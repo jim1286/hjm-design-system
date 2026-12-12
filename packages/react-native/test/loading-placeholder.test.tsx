@@ -1,7 +1,7 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, expect, it } from "vitest";
 import { Text, View } from "react-native";
-import { CompositionLayout, ScreenLayout } from "../src/screens.js";
+import { ChatScreen, CompositionLayout, ScreenLayout } from "../src/screens.js";
 import { HjmNativeProvider } from "../src/provider.js";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -20,6 +20,30 @@ it.each(["composition", "screen"] as const)("draws the %s loading placeholder in
   expect(busy[0]!.props.accessibilityLabel).toBe("기록을 불러오는 중");
   expect(t.root.findByProps({ testID: "shape" })).toBeTruthy();
   expect(t.root.findAll(node => node.props.children === "본문")).toHaveLength(0);
+});
+
+it("stretches a screen's placeholder to the body height, and leaves a composition's at its content height", () => {
+  const loading = { kind: "loading" as const, title: "불러오는 중" };
+  const wrappers = (t: ReactTestRenderer) => t.root.findAll(node => typeof node.type !== "string" && (node.props.accessibilityRole === "progressbar" || node.props.importantForAccessibility === "no-hide-descendants") && node.findAll(inner => inner.props.testID === "shape").length > 0);
+  const screen = render(<ScreenLayout title="피드" scroll="content" state={loading} loadingPlaceholder={<View testID="shape" style={{ flex: 1 }} />}><Text>본문</Text></ScreenLayout>);
+  const stretched = wrappers(screen);
+  expect(stretched.length).toBeGreaterThanOrEqual(2);
+  for (const node of stretched) expect(node.props.style).toEqual({ flexGrow: 1 });
+  act(() => tree!.unmount()); tree = undefined;
+  const composition = render(<CompositionLayout title="공격" state={loading} loadingPlaceholder={<View testID="shape" />}><Text>본문</Text></CompositionLayout>);
+  for (const node of wrappers(composition)) expect(node.props.style).toBeUndefined();
+});
+
+it("keeps a chat's composer in place but inert while its placeholder loads, and hides it under a spinner", () => {
+  const loading = { kind: "loading" as const, title: "메시지를 불러오는 중" };
+  const composer = <View testID="composer" />;
+  const inert = (t: ReactTestRenderer) => t.root.findAll(node => typeof node.type !== "string" && node.props.pointerEvents === "none" && node.props.importantForAccessibility === "no-hide-descendants" && node.findAll(inner => inner.props.testID === "composer").length > 0);
+  const drawn = render(<ChatScreen title="대화" state={loading} loadingPlaceholder={<View testID="shape" />} composer={composer}><Text>본문</Text></ChatScreen>);
+  expect(drawn.root.findAll(node => node.props.testID === "composer").length).toBeGreaterThan(0);
+  expect(inert(drawn).length).toBeGreaterThan(0);
+  act(() => tree!.unmount()); tree = undefined;
+  const spinner = render(<ChatScreen title="대화" state={loading} composer={composer}><Text>본문</Text></ChatScreen>);
+  expect(spinner.root.findAll(node => node.props.testID === "composer")).toHaveLength(0);
 });
 
 it("keeps the shared state group for empty and error even with a placeholder", () => {

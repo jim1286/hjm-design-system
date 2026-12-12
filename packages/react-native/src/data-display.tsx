@@ -91,6 +91,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  Animated,
   Image as NativeImage,
   LayoutAnimation,
   Pressable,
@@ -108,6 +109,7 @@ import {
 } from "react-native";
 
 import { useControllableState } from "./internal/state.js";
+import { useSkeletonOpacity } from "./internal/skeleton-pulse.js";
 import { minimumTargetStyle } from "./internal/styles.js";
 import { webDisclosureProps, webOnly } from "./internal/web-a11y.js";
 import Plus from "lucide-react-native/icons/plus";
@@ -592,6 +594,12 @@ export type ListRowProps = Omit<
     loading?: boolean;
     /** Localized status name; omit on duplicate placeholder rows. */
     loadingLabel?: string;
+    /**
+     * While `loading`, drawn inside the leading frame in place of the filled frame: a composed leading (a rank column
+     * beside a picture, widened through `leadingStyle`) is not one block, so the product passes its pieces as Skeletons
+     * (2026-12-12 Utilverse 랭킹: the frame drew one wide rectangle where the rank and the tile would stand).
+     */
+    loadingLeading?: ReactNode;
     selected?: boolean;
     /** Frame the ListRow paints around `leading`; the recipe owns its size. */
     leadingShape?: ListRowLeadingShape;
@@ -627,6 +635,7 @@ export function ListRow({
   density: suppliedDensity,
   loading = false,
   loadingLabel,
+  loadingLeading,
   selected: selectedProp,
   leadingShape = "square",
   leadingSize = leadingShape === "circle" ? "large" : "default",
@@ -661,6 +670,9 @@ export function ListRow({
     reportLeading(hasLeading ? leadingWidth + listRowRecipe.gap : 0);
     return () => reportLeading(0);
   }, [reportLeading, hasLeading, leadingWidth]);
+  // Skeleton's pulse, so loading rows and Skeleton blocks on one screen read as one state. Called before the loading
+  // return to keep hook order; a row that is not loading runs no animation.
+  const loadingOpacity = useSkeletonOpacity(loading);
   const metrics = listRowRecipe.density[density];
   validateListRowTrailingAccessory(trailingAccessory);
   const accessory = trailingAccessory === "none" ? null : listRowRecipe.accessories[trailingAccessory];
@@ -709,24 +721,34 @@ export function ListRow({
     // loose Skeletons. Never mount placeholder actions or forward touch handlers while loading.
     // Same placeholder fill as Skeleton so a loading screen mixing both reads as one state (2026-10-17).
     const placeholder = { backgroundColor: resolveColorReference(skeletonRecipe.background, theme.palette), borderRadius: theme.tokens.radius.sm };
-    return <View testID={props.testID} onLayout={props.onLayout}
+    // Text slots as Skeleton `text` draws them: a text-height bar centred in the line the words will take (line height ×
+    // text scale). A bar the full line tall read as a heavier, darker block than the Skeleton lines beside it, and the
+    // row did not pulse at all (2026-12-12 Utilverse 랭킹: rows darker than the podium covers above them).
+    const line = (variant: keyof typeof theme.tokens.typography, width: ViewStyle["width"]) => (
+      <View style={{ height: theme.tokens.typography[variant].lineHeight * theme.textScaling.scale, justifyContent: "center" }}>
+        <View style={[placeholder, { width, height: skeletonRecipe.shapes.text.defaultHeight }]} />
+      </View>
+    );
+    return <Animated.View testID={props.testID} onLayout={props.onLayout}
       accessible={Boolean(loadingLabel)} accessibilityRole="progressbar"
       accessibilityLabel={loadingLabel} accessibilityState={{ busy: true }}
       importantForAccessibility={loadingLabel ? "yes" : "no-hide-descendants"}
       style={[{ alignItems: "center", flexDirection: "row", direction: theme.environment.direction,
         gap: listRowRecipe.gap, minHeight: visualState.minHeight, marginHorizontal: -metrics.paddingHorizontal,
         paddingHorizontal: metrics.paddingHorizontal - rowBorder, paddingVertical: metrics.paddingVertical - rowBorder,
-        borderWidth: rowBorder, borderColor: "transparent" }, layoutStyle]}>
-      {leading ? <View onLayout={measureLeading} style={[placeholder, leadingFrameStyle, leadingStyle]} /> : null}
+        borderWidth: rowBorder, borderColor: "transparent", opacity: loadingOpacity }, layoutStyle]}>
+      {leading ? loadingLeading != null
+        ? <View onLayout={measureLeading} style={[leadingFrameStyle, { borderRadius: 0, overflow: "visible" }, leadingStyle]}>{loadingLeading}</View>
+        : <View onLayout={measureLeading} style={[placeholder, leadingFrameStyle, leadingStyle]} /> : null}
       <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-        <View style={[placeholder, { width: `${listRowRecipe.loading.titleWidthPercent}%`, height: theme.tokens.typography[listRowRecipe.title.textVariant].lineHeight }]} />
-        {description ? <View style={[placeholder, { width: `${listRowRecipe.loading.descriptionWidthPercent}%`, height: theme.tokens.typography[listRowRecipe.description.textVariant].lineHeight }]} /> : null}
+        {line(listRowRecipe.title.textVariant, `${listRowRecipe.loading.titleWidthPercent}%`)}
+        {description ? line(listRowRecipe.description.textVariant, `${listRowRecipe.loading.descriptionWidthPercent}%`) : null}
       </View>
-      {trailing || trailingText ? <View style={[placeholder, { width: listRowRecipe.loading.trailingWidth, height: theme.tokens.typography[listRowRecipe.trailing.textVariant].lineHeight }]} /> : null}
+      {trailing || trailingText ? line(listRowRecipe.trailing.textVariant, listRowRecipe.loading.trailingWidth) : null}
       {/* Keep the accessory's box so the text column does not shift when the real row arrives. */}
       {accessory ? <View testID="hjm-list-row-accessory" style={{ width: glyph[accessory.glyph], height: glyph[accessory.glyph],
         ...(trailing || trailingText ? { marginStart: accessory.gap - listRowRecipe.gap } : {}) }} /> : null}
-    </View>;
+    </Animated.View>;
   }
   const rowContent = (
     <>

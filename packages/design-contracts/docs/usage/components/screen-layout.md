@@ -84,7 +84,7 @@ import { ScreenLayout } from "@hjmds/react-native/screens";
 | `state` | `{ kind: "ready" }` · `{ kind: "loading" \| "empty" \| "error" \| "restricted"; title; description? }` | `{ kind: "ready" }` | ready가 아니면 children을 그리지 않고 상태와 `stateAction`을 가운데에 놓는다. 로딩은 Spinner 하나만 보이고 `title`·`description`은 Spinner의 접근성 이름이 된다 |
 | `stateAction` | `ReactNode` | 없음 | 상태 안내 아래 행동(재시도 등) |
 | `loadingIndicator` | `ReactNode` | 없음 | 미게시(1.30.0 이후). `state.kind === "loading"`일 때 Spinner 대신 그리는 브랜드 표시. 표시 자체는 보조기술에서 숨기고, `title`·`description`을 이름으로 하는 busy 상태(Web `role="status"`, Native `progressbar`)·가운데 배치·알림은 HJM이 맡는다. [CompositionLayout](composition-layout.md)의 같은 prop과 같은 계약 |
-| `loadingPlaceholder` | `ReactNode` | 없음 | 개발 소스·미게시(2026-11-26). 첫 로딩에 Spinner 대신 본문 자리에 그리는 자리표시([Skeleton](skeleton.md)). 본문 여백 안에 놓이고 `state.title`로 한 번 busy 안내한다. `loadingIndicator`보다 우선하며 loading 외 상태에는 쓰지 않는다 |
+| `loadingPlaceholder` | `ReactNode` | 없음 | 개발 소스·미게시(2026-11-26). 첫 로딩에 Spinner 대신 본문 자리에 그리는 자리표시([Skeleton](skeleton.md)). 본문 여백 안에 놓이고 `state.title`로 한 번 busy 안내한다. 자리표시 묶음은 본문 높이까지 늘어나므로 `flex: 1` 자리표시(카드 덱·페이지 격자)가 ready 본문과 같은 크기로 그려진다(2026-12-12 유틸버스 피드·홈). `loadingIndicator`보다 우선하며 loading 외 상태에는 쓰지 않는다 |
 | `scroll` | `"screen"` · `"content"` | `"screen"` | `content`는 본문 자식(가상화 목록)이 스크롤을 소유한다. 상태 교체 중에는 `screen`으로 돌아간다 |
 | `contentAlignment` | `"start"` · `"center"` | `"start"` | ready 본문을 사용 영역 중앙에 배치. 긴 본문은 위가 잘리지 않게 스크롤한다. 로그인/제품 안내를 가짜 query state로 바꾸지 않는다(1.24.0) |
 | `surface` | `"default"` · `"transparent"` | `"default"` | 투명은 제품 host의 배경·wallpaper를 보존. 배경색 style 우회 대신 사용(1.24.0) |

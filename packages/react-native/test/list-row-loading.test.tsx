@@ -5,6 +5,7 @@ import { ListRow } from "../src/data-display.js";
 import { Button } from "../src/actions.js";
 import { SearchScreen } from "../src/screen-flows.js";
 import { Text } from "../src/primitives.js";
+import { View } from "react-native";
 import { listRowRecipe } from "@hjmds/design-contracts/recipes";
 import { searchScreenRecipe } from "@hjmds/design-contracts/screen-patterns";
 
@@ -46,4 +47,17 @@ it("search uses two-line loading rows with one named status and then mounts resu
   expect(tree!.root.findAll(node => typeof node.type === "string" && node.props.accessibilityLabel === "Loading results")).toHaveLength(1);
   act(() => tree!.update(view(1)));
   expect(tree!.root.findAllByType(ListRow).map(row => row.props.title)).toEqual(["Result"]);
+});
+
+it("draws a composed loading leading inside the frame instead of filling the frame, and pulses like Skeleton", () => {
+  act(() => { tree = create(<HjmNativeProvider reducedMotion><ListRow testID="row" title="Title" loading leading={<Text>1</Text>} leadingStyle={{ width: 76 }} loadingLeading={<View testID="pieces" />} /></HjmNativeProvider>); });
+  const pieces = tree!.root.findAll(node => typeof node.type === "string" && node.props.testID === "pieces");
+  expect(pieces).toHaveLength(1);
+  let frame = pieces[0]!.parent!;
+  while (typeof frame.type !== "string") frame = frame.parent!;
+  expect(flatten(frame.props.style)).toMatchObject({ width: 76 });
+  expect(flatten(frame.props.style).backgroundColor).toBeUndefined();
+  // Reduced motion pins the pulse at the opaque end, as Skeleton does.
+  const host = tree!.root.findAll(node => typeof node.type === "string" && node.props.testID === "row")[0]!;
+  expect(flatten(host.props.style).opacity).toBe(1);
 });

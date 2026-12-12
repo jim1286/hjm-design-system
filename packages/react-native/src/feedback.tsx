@@ -1,5 +1,6 @@
 import type { ComponentRef } from "react";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
+import { useSkeletonOpacity } from "./internal/skeleton-pulse.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { easing, glyph, spacing } from "@hjmds/design-contracts/foundations";
 import {
@@ -694,45 +695,10 @@ export function Skeleton({
   accessibilityLabel,
   layoutStyle,
 }: SkeletonProps) {
-  const { environment, palette, tokens } = useHjmNativeTheme();
+  const { palette, tokens } = useHjmNativeTheme();
   const shapeSpec = skeletonRecipe.shapes[shape];
-  const { duration, easing: easingName, fromOpacity, toOpacity } =
-    skeletonRecipe.animation;
-  // The recipe declares reducedMotion: "static". Rather than running the pulse
-  // at a 0ms duration, pin the progress value to the opaque end of the range.
-  const shouldAnimate = animated && !environment.reducedMotion;
-  const [pulse] = useState(() => new Animated.Value(shouldAnimate ? 0 : 1));
-
-  useEffect(() => {
-    if (!shouldAnimate) {
-      pulse.stopAnimation();
-      pulse.setValue(1);
-      return undefined;
-    }
-    const curve = easing[easingName];
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, {
-          duration,
-          easing: Easing.bezier(curve[0], curve[1], curve[2], curve[3]),
-          toValue: 1,
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulse, {
-          duration,
-          easing: Easing.bezier(curve[0], curve[1], curve[2], curve[3]),
-          toValue: 0,
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [duration, easingName, pulse, shouldAnimate]);
-
-  const opacity = shouldAnimate
-    ? pulse.interpolate({ inputRange: [0, 1], outputRange: [fromOpacity, toOpacity] })
-    : toOpacity;
+  // The pulse (static under reduced motion) is shared with ListRow `loading` so both read as one state.
+  const opacity = useSkeletonOpacity(animated);
   // Filled placeholder, no outline: canvas + hairline was invisible on white (2026-10-17, skeleton.md rationale).
   const fill = {
     backgroundColor: resolveColorReference(skeletonRecipe.background, palette),

@@ -243,7 +243,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   // body-edge/body-bleed hand the body gutter to product content (rows, a map); the shared state group has no inset
   // of its own, so it keeps the screen gutter instead of putting copy against the screen edge.
   const stateInline = contentInset === "body-edge" || bleed ? padding : 0;
-  const body = state.kind === "ready" ? <ScreenBodyInsetContext.Provider value={bodyInline}>{ready}</ScreenBodyInsetContext.Provider> : resolved.busy && loadingPlaceholder != null ? <ScreenBodyInsetContext.Provider value={bodyInline}><LoadingPlaceholder state={state}>{loadingPlaceholder}</LoadingPlaceholder></ScreenBodyInsetContext.Provider> : <View style={{ marginVertical: "auto", flexShrink: 0, alignItems: "center", gap: recipe.stateGap, paddingVertical: profileLayout?.gap ?? recipe.sectionGap, paddingHorizontal: stateInline }}>
+  const body = state.kind === "ready" ? <ScreenBodyInsetContext.Provider value={bodyInline}>{ready}</ScreenBodyInsetContext.Provider> : resolved.busy && loadingPlaceholder != null ? <ScreenBodyInsetContext.Provider value={bodyInline}><LoadingPlaceholder state={state} fill>{loadingPlaceholder}</LoadingPlaceholder></ScreenBodyInsetContext.Provider> : <View style={{ marginVertical: "auto", flexShrink: 0, alignItems: "center", gap: recipe.stateGap, paddingVertical: profileLayout?.gap ?? recipe.sectionGap, paddingHorizontal: stateInline }}>
     {/* Keep loading copy in Spinner's accessibility name rather than a visible
         second status, matching the shared spinner-only loading contract. */}
     {resolved.busy ? (loadingIndicator ? <View accessible accessibilityRole="progressbar" accessibilityLabel={[state.title, state.description].filter(Boolean).join(". ")} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={{ alignItems: "center" }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : <Spinner label={[state.title, state.description].filter(Boolean).join(". ")} />) : <View accessibilityRole={state.kind === "error" ? "alert" : "text"} accessibilityLiveRegion={resolved.announcement} style={{ alignItems: "center", gap: recipe.itemGap }}>
@@ -403,11 +403,15 @@ export type ChatScreenProps = Omit<ScreenLayoutProps, "footer" | "titleLeading" 
 /** Wrap with existing KeyboardAvoiding (or the host's keyboard adapter), never both. */
 export function ChatScreen({ composer, jumpToLatest, avatar, avatarAction, scroll = "content", ...props }: ChatScreenProps) {
   // An empty conversation must still allow its first message; unavailable states hide input.
-  const showComposer = !props.state || props.state.kind === "ready" || props.state.kind === "empty";
+  // A first load drawn as a loading placeholder keeps the composer bar where it will be, inert and out of the reader's
+  // way: the timeline is anchored to the composer, so without the bar the placeholder bubbles sat a bar lower and the
+  // real ones landed above them (2026-12-12 Utilverse DM skeleton). The busy region stays the one thing announced.
+  const placeholderLoad = props.state?.kind === "loading" && props.loadingPlaceholder != null;
+  const showComposer = !props.state || props.state.kind === "ready" || props.state.kind === "empty" || placeholderLoad;
   // Anchor the jump control to the composer edge so it floats over the timeline without measuring the footer.
   // Conversations center the peer between back and tools and use the measured 10pt timeline gutter (2026-10-16).
-  return <ScreenLayout {...props} scroll={scroll} hjmBodyInlinePadding={chatMessageRecipe.timelineInset} titleLeading={avatar} {...(avatarAction ? { titleLeadingAction: avatarAction } : {})} footer={showComposer ? <View style={{ position: "relative" }}>
-    {jumpToLatest ? <View style={{ position: "absolute", bottom: "100%", end: 0, marginBottom: chatMessageRecipe.jumpToLatestGap + screenPatternRecipe.padding }}><IconButton label={jumpToLatest.label} size="small" shape="circle" tone="secondary" onPress={jumpToLatest.onPress}>{jumpToLatest.icon}</IconButton></View> : null}
+  return <ScreenLayout {...props} scroll={scroll} hjmBodyInlinePadding={chatMessageRecipe.timelineInset} titleLeading={avatar} {...(avatarAction ? { titleLeadingAction: avatarAction } : {})} footer={showComposer ? <View style={{ position: "relative" }} {...(placeholderLoad ? { pointerEvents: "none" as const, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const } : {})}>
+    {jumpToLatest && !placeholderLoad ? <View style={{ position: "absolute", bottom: "100%", end: 0, marginBottom: chatMessageRecipe.jumpToLatestGap + screenPatternRecipe.padding }}><IconButton label={jumpToLatest.label} size="small" shape="circle" tone="secondary" onPress={jumpToLatest.onPress}>{jumpToLatest.icon}</IconButton></View> : null}
     {composer}</View> : null} />;
 }
 
@@ -633,10 +637,17 @@ export type CompositionLayoutProps = Readonly<{
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** One busy announcement around a decorative placeholder, shared by ScreenLayout and CompositionLayout. */
-function LoadingPlaceholder({ state, children }: Readonly<{ state: ScreenContentState; children: ReactNode }>) {
+/**
+ * `fill`: the placeholder takes the whole body height, as ScreenLayout's ready body does. A screen body that fills it
+ * (a swipe deck, a paged launcher, `flex: 1`) could not draw its shape at that size while both wrappers kept their
+ * content height inside the state scroll (2026-12-12 Utilverse feed card and home launcher skeletons).
+ * CompositionLayout leaves it off: its region keeps its content height, so a footer after it does not move.
+ */
+function LoadingPlaceholder({ state, fill = false, children }: Readonly<{ state: ScreenContentState; fill?: boolean; children: ReactNode }>) {
   const label = "title" in state ? [state.title, "description" in state ? state.description : undefined].filter(Boolean).join(". ") : undefined;
-  return <View accessible accessibilityRole="progressbar" {...(label ? { accessibilityLabel: label } : {})} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite">
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{children}</View>
+  const stretch = fill ? { flexGrow: 1 } : undefined;
+  return <View accessible accessibilityRole="progressbar" {...(label ? { accessibilityLabel: label } : {})} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={stretch}>
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={stretch}>{children}</View>
   </View>;
 }
 

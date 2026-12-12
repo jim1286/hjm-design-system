@@ -70,7 +70,8 @@ import { Avatar, ListRow } from "@hjmds/react-native/data-display";
 | `href`(Web) | 문자열 | — | 있으면 `<a>` 행 |
 | `onClick`(Web) | `(event: MouseEvent<HTMLElement>) => void` | — | 있으면 `<button>` 행 |
 | `onPress`(Native) | `(event: GestureResponderEvent) => void` | — | 있으면 누를 수 있는 행 |
-| `loading`·`loadingLabel` | `boolean` · 현지화 문자열 | `false` · — | 같은 슬롯 모양의 자리표시 행. `loadingLabel`이 상태로 읽힌다 |
+| `loading`·`loadingLabel` | `boolean` · 현지화 문자열 | `false` · — | 같은 슬롯 모양의 자리표시 행. `loadingLabel`이 상태로 읽힌다. 글자 칸은 [Skeleton](skeleton.md) `text`처럼 줄 높이 안의 글자 높이 막대로 그리고 Skeleton과 같은 맥동(움직임 줄이기면 정지)을 써서, 한 화면에 섞여도 한 가지 회색으로 읽힌다(2026-12-12) |
+| `loadingLeading` | `ReactNode` | — | Native, 개발 소스·미게시(2026-12-12). `loading` 동안 채운 앞 틀 대신 그 틀 안에 그리는 조각들([Skeleton](skeleton.md)). 순위 숫자+사진처럼 `leadingStyle`로 넓힌 합성 앞 칸이 한 덩어리 사각형으로 보이지 않게 한다 |
 | `trailingAccessory` | `none` · `disclosure` | `none` | `disclosure`: 행을 누르면 다른 화면으로 이동한다는 chevron(`chevronEnd`, `glyph.sm` 20, `content.decorative`, Icon `regular` 굵기)을 HJM이 그린다. 장식이라 보조기기 이름에 더하지 않고 RTL에서 뒤집힌다. 제품은 `trailing`에 chevron을 직접 넣지 않는다(개발 소스, 미게시) |
 | `trailingAction` | ReactNode | — | 행 명령 옆에 따로 그리는 별도 target(IconButton 등, 끝에 둘 때 `edge="end"`). 자기 `onPress`/`onClick`을 가진다 |
 | `layoutStyle` | 배치 key만 | — | 행 루트 배치. Native는 슬롯 배치용 `leadingStyle`·`contentStyle`·`titleRowStyle`·`trailingStyle`·`trailingActionStyle`(모두 배치 key만)도 받는다 |
