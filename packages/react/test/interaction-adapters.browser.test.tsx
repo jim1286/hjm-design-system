@@ -38,6 +38,76 @@ it("prevents duplicate pending row actions and reports rejection", async () => {
   await act(async () => { reject(new Error("offline")); });
   expect(error).toHaveBeenCalledOnce();
 });
+// Design 2 §2 (2026-12-08): actionsLabel folds the actions behind a row-end more button; without it the row is unchanged.
+it("keeps the always-visible action row when no actionsLabel is given", async () => {
+  await render(<SwipeActions label="Row" actions={[{ id: "archive", label: "Archive" }, { id: "delete", label: "Delete", intent: "danger" }]} onAction={() => {}} onError={() => {}}>Record</SwipeActions>);
+  expect(host.querySelectorAll('[role="group"]')).toHaveLength(1);
+  expect(host.querySelector('[role="group"]')!.getAttribute("aria-label")).toBe("Row");
+  expect([...host.querySelectorAll("button")].map(button => button.textContent)).toEqual(["Archive", "Delete"]);
+  expect(host.querySelector("[aria-expanded]")).toBeNull();
+});
+it("folds the actions behind one more button, opens them, and closes on Escape with focus back on the button", async () => {
+  const action = vi.fn();
+  await render(<SwipeActions label="Row" actionsLabel="More" actions={[{ id: "archive", label: "Archive" }, { id: "delete", label: "Delete", intent: "danger" }]} onAction={action} onError={() => {}}>Record</SwipeActions>);
+  const more = host.querySelector<HTMLButtonElement>('button[aria-label="More"]')!;
+  const group = host.querySelector<HTMLElement>('[role="group"]')!;
+  expect(host.querySelectorAll('button[aria-label="More"]')).toHaveLength(1);
+  expect(more.getAttribute("aria-expanded")).toBe("false");
+  expect(more.getAttribute("aria-controls")).toBe(group.id);
+  expect(group.getAttribute("aria-label")).toBe("Row");
+  expect(group.hidden).toBe(true);
+  await act(() => more.click());
+  expect(more.getAttribute("aria-expanded")).toBe("true");
+  expect(group.hidden).toBe(false);
+  const tiles = [...group.querySelectorAll("button")];
+  expect(tiles.map(tile => tile.textContent)).toEqual(["Archive", "Delete"]);
+  tiles[1]!.focus();
+  await act(() => tiles[1]!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+  expect(group.hidden).toBe(true);
+  expect(document.activeElement).toBe(more);
+  expect(action).not.toHaveBeenCalled();
+});
+it("keeps one folded row open across a list when the open row is controlled", async () => {
+  function List() {
+    const [openRow, setOpenRow] = useState<string | null>(null);
+    return <>{["a", "b"].map(id => <SwipeActions key={id} rowId={id} openRowId={openRow} onOpenRowChange={setOpenRow} label={`Row ${id}`} actionsLabel={`More ${id}`}
+      actions={[{ id: "archive", label: "Archive" }]} onAction={() => {}} onError={() => {}}>{id}</SwipeActions>)}</>;
+  }
+  await render(<List />);
+  await act(() => host.querySelector<HTMLButtonElement>('button[aria-label="More a"]')!.click());
+  await act(() => host.querySelector<HTMLButtonElement>('button[aria-label="More b"]')!.click());
+  expect(host.querySelector('button[aria-label="More a"]')!.getAttribute("aria-expanded")).toBe("false");
+  expect(host.querySelector('button[aria-label="More b"]')!.getAttribute("aria-expanded")).toBe("true");
+});
+// 2026-12-13 device QA: a row whose own action removed it must not stay open (an undo restoring the id drew it open), and
+// the late finish must not close a row the person opened meanwhile.
+it("releases a folded row its own action removed and leaves a row opened meanwhile open", async () => {
+  let remove!: () => void; let finish!: () => void; let setRows!: (ids: string[]) => void; let openRowId: string | null = null;
+  function List() {
+    const [ids, setIds] = useState(["a", "b"]);
+    const [openRow, setOpenRow] = useState<string | null>(null);
+    setRows = setIds; openRowId = openRow;
+    return <>{ids.map(id => <SwipeActions key={id} rowId={id} openRowId={openRow} onOpenRowChange={setOpenRow} label={`Row ${id}`} actionsLabel={`More ${id}`}
+      actions={[{ id: "delete", label: `Delete ${id}` }]} onError={() => {}}
+      onAction={() => new Promise<void>(resolve => { remove = () => setIds(previous => previous.filter(other => other !== id)); finish = resolve; })}>{id}</SwipeActions>)}</>;
+  }
+  const more = (id: string) => host.querySelector<HTMLButtonElement>(`button[aria-label="More ${id}"]`)!;
+  const tile = (label: string) => [...host.querySelectorAll("button")].find(button => button.textContent === label)!;
+  await render(<List />);
+  await act(() => more("a").click());
+  await act(() => tile("Delete a").click());
+  await act(() => remove());
+  expect(openRowId).toBeNull();
+  await act(async () => { finish(); });
+  await act(() => setRows(["a", "b"]));
+  expect(more("a").getAttribute("aria-expanded")).toBe("false");
+  await act(() => more("a").click());
+  await act(() => tile("Delete a").click());
+  await act(() => remove());
+  await act(() => more("b").click());
+  await act(async () => { finish(); });
+  expect(more("b").getAttribute("aria-expanded")).toBe("true");
+});
 it("renders only the current interactive panel and preserves whole graphemes", async () => {
   await render(<ContentTransition stateKey="a"><input aria-label="Old" /></ContentTransition>, false);
   await render(<ContentTransition stateKey="b"><input aria-label="New" /></ContentTransition>, false);
