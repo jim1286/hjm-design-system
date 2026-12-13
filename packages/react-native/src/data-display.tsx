@@ -73,6 +73,7 @@ import {
   type CounterBadgeVariant,
   resolveBadgeCategoryColor,
   validateListRowTrailingAccessory,
+  validateListRowCompletion,
   dividerRecipe,
   validateDividerLineStyle,
   type DividerLineStyle,
@@ -672,6 +673,12 @@ export type ListRowProps = Omit<
      */
     loadingLeading?: ReactNode;
     selected?: boolean;
+    /**
+     * A checklist row: `true` draws the done title (secondary ink, struck through; `listRowRecipe.completed`) and a
+     * pressable row reports `checked`, so give it whenever the row is in a checklist (`false` for an open item). Use on
+     * rows whose press toggles completion. Exclusive with `selected` (a pick list).
+     */
+    completed?: boolean;
     /** Frame the ListRow paints around `leading`; the recipe owns its size. */
     leadingShape?: ListRowLeadingShape;
     /** Large member portraits use the shared 48px frame; icons retain the default frame. */
@@ -711,6 +718,7 @@ export function ListRow({
   loadingLabel,
   loadingLeading,
   selected: selectedProp,
+  completed,
   leadingShape = "square",
   leadingSize = leadingShape === "circle" ? "large" : "default",
   layoutStyle,
@@ -754,6 +762,7 @@ export function ListRow({
   const loadingOpacity = useSkeletonOpacity(loading);
   const metrics = listRowRecipe.density[density];
   validateListRowTrailingAccessory(trailingAccessory);
+  validateListRowCompletion(selectedProp, completed);
   const accessory = trailingAccessory === "none" ? null : listRowRecipe.accessories[trailingAccessory];
   const separateActions = Boolean(trailingAction || leadingAction);
   const interactive = onPress !== undefined;
@@ -859,9 +868,10 @@ export function ListRow({
           <Text
             style={[
               {
-                color: resolveColorReference(listRowRecipe.tones[tone].titleColor, theme.palette),
+                color: resolveColorReference(completed ? listRowRecipe.completed.titleColor : listRowRecipe.tones[tone].titleColor, theme.palette),
                 flexShrink: 1,
                 fontWeight: hjmTitleEmphasis === "regular" ? fontWeight.regular : listRowRecipe.title.fontWeight,
+                ...(completed ? { textDecorationLine: listRowRecipe.completed.titleDecoration } : {}),
               },
             ]}
             variant={listRowRecipe.title.textVariant}
@@ -970,6 +980,7 @@ export function ListRow({
         ...accessibilityState,
         disabled,
         ...(selectedProp === undefined ? {} : { selected: selectedProp }),
+        ...(completed === undefined ? {} : { checked: completed }),
       }}
       disabled={disabled}
       onPress={onPress}

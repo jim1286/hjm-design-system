@@ -11,6 +11,7 @@ import {
   type BadgeVariant as ContractBadgeVariant,
   resolveBadgeCategoryColor,
   validateListRowTrailingAccessory,
+  validateListRowCompletion,
   type BadgeCategoryColor,
   type ListRowDensity,
   type ListRowLeadingShape,
@@ -428,6 +429,12 @@ export type ListRowProps = Omit<HTMLAttributes<HTMLElement>, "title" | "onClick"
     /** Large member portraits use the shared 48px frame; icons retain the default frame. */
     leadingSize?: "default" | "large";
     selected?: boolean;
+    /**
+     * A checklist row: `true` draws the done title (secondary ink, struck through; `listRowRecipe.completed`) and a
+     * button row reports it as `aria-pressed`, so give it whenever the row is in a checklist (`false` for an open item).
+     * Use on rows whose activation toggles completion. Exclusive with `selected` (a pick list).
+     */
+    completed?: boolean;
     disabled?: boolean;
     /**
      * Placeholder row while the real one loads. It keeps the row's own height
@@ -461,6 +468,7 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
     leadingShape = "square",
     leadingSize = leadingShape === "circle" ? "large" : "default",
     selected,
+    completed,
     disabled = false,
     loading = false,
     loadingLabel,
@@ -482,6 +490,7 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
   });
   const density = densityProp ?? densityDefault;
   validateListRowTrailingAccessory(trailingAccessory);
+  validateListRowCompletion(selected, completed);
   if (leadingIcon !== undefined && leadingProp !== undefined) throw new TypeError("ListRow takes leading or leadingIcon, not both");
   const leading = leadingIcon ? <ListRowLeadingIconMark icon={leadingIcon} /> : leadingProp;
   const accessory = trailingAccessory === "none" ? null : listRowRecipe.accessories[trailingAccessory];
@@ -530,7 +539,7 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
           type: "button" as const,
           onClick: disabled ? undefined : onClick,
           disabled,
-          "aria-pressed": selected,
+          "aria-pressed": selected ?? completed,
         }
       : {};
 
@@ -546,6 +555,7 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
       // (listRecipe.separators.indented.leadingInsetStart) only when this row has one.
       "data-leading": leading ? "" : undefined,
       "data-tone": tone,
+      "data-completed": completed ? "" : undefined,
       // One- and two-line rows have different minimum heights in the recipe;
       // the web renderer used a single hardcoded value until now.
       "data-lines": description ? "two" : "one",

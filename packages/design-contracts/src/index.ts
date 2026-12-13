@@ -335,6 +335,7 @@ export {
   badgeRecipe,
   resolveBadgeCategoryColor,
   validateListRowTrailingAccessory,
+  validateListRowCompletion,
   choiceRowRecipe,
   validateDividerLineStyle,
   bottomNavigationRecipe,

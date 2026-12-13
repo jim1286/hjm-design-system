@@ -830,6 +830,14 @@ export const listRowRecipe = {
    * detail → accessory pairing; otherwise the row gap applies.
    */
   selectionMark: selectionTreatmentContract.chosen.mark,
+  /**
+   * `completed`: a checklist row that is done (2026-12-13 Utilverse QA: a finished item looked the same as an open one
+   * apart from the product's leading circle). The title takes the secondary ink with a line through it, the iOS
+   * Reminders / Things pattern; the row keeps full opacity because half opacity already means `disabled` and a done
+   * item is still pressable (to undo it). The leading mark stays the product's. The state is spoken through the row
+   * command's checked / pressed state, so the strike is the visual twin, not the only evidence.
+   */
+  completed: { titleColor: semanticColors.content.secondary, titleDecoration: "line-through" },
   states: {
     pressedBackground: semanticColors.canvas,
     disabledOpacity: opacity.disabled,
@@ -864,8 +872,17 @@ export const listRowRecipe = {
     gap: number;
   }>;
   selectionMark: { icon: "check"; glyph: GlyphSize; weight: IconWeight; color: ColorReference; gap: number };
+  completed: { titleColor: ColorReference; titleDecoration: "line-through" };
   states: unknown;
 };
+
+/**
+ * `selected` marks the chosen value of a pick list; `completed` marks a done item of a checklist. A row is in one kind of
+ * list, and both would claim the same command state (Native checked/selected, Web aria-pressed), so a row takes one.
+ */
+export function validateListRowCompletion(selected: boolean | undefined, completed: boolean | undefined): void {
+  if (selected !== undefined && completed !== undefined) throw new TypeError("ListRow takes selected (a pick list) or completed (a checklist), not both");
+}
 
 /**
  * ChoiceRow per-item picture (2026-10-23: utilverse's shell theme row showed ThemeArtwork per choice and so rebuilt

@@ -92,3 +92,26 @@ it("keeps the frame with a separate action free of a selected fill or border", (
   // The check is inside the command, before the separate action.
   expect(command.findAll(node => node.props.testID === "hjm-list-row-selection" && typeof node.type !== "string")).toHaveLength(1);
 });
+
+it("draws a done checklist row struck through in the secondary ink and reports it as checked", () => {
+  // 2026-12-13 Utilverse QA: a done item looked like an open one apart from the product's leading circle.
+  let palette!: ReturnType<typeof useHjmNativeTheme>["colors"];
+  function Probe() { palette = useHjmNativeTheme().colors; return null; }
+  act(() => { tree = create(<HjmNativeProvider><Probe />
+    <ListRow title="우유 사기" completed onPress={() => {}} />
+    <ListRow title="빵 사기" completed={false} onPress={() => {}} />
+    <ListRow title="일반" tone="danger" onPress={() => {}} />
+  </HjmNativeProvider>); });
+  const title = (text: string) => flat(tree!.root.findAll(node => node.type === Text && node.props.children === text)[0]!.props.style);
+  const rows = tree!.root.findAllByType(Pressable);
+  expect(title("우유 사기")).toMatchObject({ color: palette.textMuted, textDecorationLine: "line-through" });
+  expect(title("빵 사기").textDecorationLine).toBeUndefined();
+  expect(title("빵 사기").color).toBe(palette.textBody);
+  expect(rows[0]!.props.accessibilityState).toMatchObject({ checked: true, disabled: false });
+  expect(rows[1]!.props.accessibilityState).toMatchObject({ checked: false });
+  // Rows outside a checklist keep their state as before: no checked key at all.
+  expect("checked" in rows[2]!.props.accessibilityState).toBe(false);
+  // Full opacity: half opacity means disabled, and a done item is still pressable.
+  expect(flat(rows[0]!.props.style({ pressed: false })).opacity).toBe(1);
+  expect(() => act(() => { tree!.update(<HjmNativeProvider><ListRow title="x" selected completed onPress={() => {}} /></HjmNativeProvider>); })).toThrow(/not both/);
+});
