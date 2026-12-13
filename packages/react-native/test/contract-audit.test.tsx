@@ -397,12 +397,18 @@ describe("Native input and navigation intent", () => {
       backgroundColor: lightProviderValue.palette.theme[fieldRecipe.variants.inset.background],
       borderColor: lightProviderValue.palette.theme[fieldRecipe.states.invalid.border],
       borderRadius: radius[fieldRecipe.shapes.large],
-      borderWidth: fieldRecipe.states.invalid.borderWidth,
+      // The frame keeps its resting border; the invalid width is the state ring's, so the editor does not move.
+      borderWidth: fieldRecipe.borderWidth,
       minHeight: fieldRecipe.multilineMinHeight,
       paddingHorizontal: fieldRecipe.paddingHorizontal,
     });
+    expect(flattenStyle(textArea.root.findByProps({ testID: "hjm-field-state-ring" }).props.style)).toMatchObject({
+      borderColor: lightProviderValue.palette.theme[fieldRecipe.states.invalid.border],
+      borderRadius: radius[fieldRecipe.shapes.large],
+      borderWidth: fieldRecipe.states.invalid.borderWidth,
+    });
     expect(flattenStyle(textArea.root.findByType(TextInput).props.style)).toMatchObject({
-      minHeight: fieldRecipe.multilineMinHeight - (fieldRecipe.states.invalid.borderWidth * 2),
+      minHeight: fieldRecipe.multilineMinHeight - (fieldRecipe.borderWidth * 2),
       paddingVertical: fieldRecipe.paddingVertical,
       textAlignVertical: "top",
     });

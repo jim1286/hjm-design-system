@@ -149,13 +149,15 @@ describe("disabled switch still reports its setting", () => {
 
 // 포커스 표시가 색조에만 기대면 회색조에서 상태 전환을 알아챌 수 없다. 비포커스↔포커스
 // 테두리 명도 대비는 낮 1.06:1 · 밤 1.44:1이라 색은 단서가 되지 못한다 (#19).
+// 2026-12-13: 두께는 fieldRecipe.states.focused.borderWidth(2)로 바뀌고, 테두리 안쪽 1px outline과
+// 바깥 후광(focusHalo)으로 그려 틀 크기와 글자 위치가 움직이지 않는다.
 describe("field focus reads as a shape change", () => {
-  const ringWidth = (boxShadow: string) =>
+  const haloWidth = (boxShadow: string) =>
     Number.parseFloat(boxShadow.match(/(\d+(?:\.\d+)?)px\s*$/)?.[1] ?? "0");
 
-  it.each(["light", "dark"] as const)("grows the frame when a field takes focus in %s mode", async (theme) => {
+  it.each(["light", "dark"] as const)("thickens the frame inward and adds a halo when a field takes focus in %s mode", async (theme) => {
     await act(async () => root.render(
-      <HjmProvider theme={theme}>
+      <HjmProvider theme={theme} reducedMotion>
         <TextField label="제목" name="title" />
         <TextArea label="본문" name="body" />
       </HjmProvider>,
@@ -167,18 +169,52 @@ describe("field focus reads as a shape change", () => {
       const idle = getComputedStyle(frame);
       expect(idle.boxShadow).toBe("none");
       const idleBorder = Number.parseFloat(idle.borderTopWidth);
+      const idleFrame = frame.getBoundingClientRect();
+      const idleEditor = element.getBoundingClientRect();
 
       await act(async () => element.focus());
       const focused = getComputedStyle(frame);
-      // 계약이 정한 포커스 표시 두께는 focusIndicatorContract.width = 2다.
-      expect(ringWidth(focused.boxShadow)).toBeGreaterThanOrEqual(2);
-      expect(ringWidth(focused.boxShadow) + Number.parseFloat(focused.borderTopWidth))
-        .toBeGreaterThan(idleBorder);
+      // 테두리 1 + 안쪽 outline 1 = stroke.focus 2. 같은 색이라 한 줄로 보인다.
+      expect(Number.parseFloat(focused.borderTopWidth) + Number.parseFloat(focused.outlineWidth)).toBe(2);
+      expect(Number.parseFloat(focused.borderTopWidth) + Number.parseFloat(focused.outlineWidth)).toBeGreaterThan(idleBorder);
+      expect(focused.outlineColor).toBe(focused.borderTopColor);
+      expect(Number.parseFloat(focused.outlineOffset)).toBe(-2);
       expect(contrast(focused.borderTopColor, focused.backgroundColor)).toBeGreaterThanOrEqual(3);
+      // 후광은 같은 색의 옅은 고리다(불투명 링이 아니다).
+      expect(haloWidth(focused.boxShadow)).toBe(3);
+      expect(focused.boxShadow).toMatch(/rgba\(.*0\.2\)/);
+      // 포커스가 틀·입력 칸의 크기와 위치를 바꾸지 않는다.
+      expect(frame.getBoundingClientRect().toJSON()).toEqual(idleFrame.toJSON());
+      expect(element.getBoundingClientRect().toJSON()).toEqual(idleEditor.toJSON());
+      // 브라우저 기본 포커스 사각형은 입력 칸 안에 따로 그려지지 않는다.
+      expect(getComputedStyle(element).outlineStyle).toBe("none");
 
       await act(async () => element.blur());
       expect(getComputedStyle(frame).boxShadow).toBe("none");
+      expect(getComputedStyle(frame).outlineStyle).toBe("none");
     }
+  });
+
+  it("keeps the danger stroke and turns the halo danger on a focused invalid field", async () => {
+    await act(async () => root.render(
+      <HjmProvider theme="light" reducedMotion>
+        <TextField label="제목" name="title" error="필수" />
+      </HjmProvider>,
+    ));
+    const element = container.querySelector<HTMLElement>("input")!;
+    const frame = element.closest<HTMLElement>(".hjm-field__control")!;
+    const idle = getComputedStyle(frame);
+    const danger = idle.borderTopColor;
+    const idleFrame = frame.getBoundingClientRect();
+    await act(async () => element.focus());
+    const focused = getComputedStyle(frame);
+    expect(focused.borderTopColor).toBe(danger);
+    expect(focused.borderTopWidth).toBe("2px");
+    expect(Number.parseFloat(focused.outlineWidth)).toBe(0);
+    expect(haloWidth(focused.boxShadow)).toBe(3);
+    const [r, g, b] = danger.match(/\d+/g)!;
+    expect(focused.boxShadow).toContain(`rgba(${r}, ${g}, ${b}, 0.2)`);
+    expect(frame.getBoundingClientRect().toJSON()).toEqual(idleFrame.toJSON());
   });
 });
 

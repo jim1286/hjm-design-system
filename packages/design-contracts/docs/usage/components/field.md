@@ -80,9 +80,37 @@ import { Field } from "@hjmds/react-native/forms";
 | `busy`(Native `TextField`) | `boolean` | `false` | 편집을 막고 접근성 busy를 싣는다 |
 | `characterCount`(`TextField`·`TextArea`) | `CharacterCountOptions` | — | 미게시. 틀 아래 `n/max`와 상태 문장. [글자 수 표시](#글자-수-표시-미게시) |
 
-- 상태 테두리는 recipe가 정한다: 기본 `borderControl`, 포커스 `contentBrand`, 오류 `danger`.
+- 상태 테두리는 recipe가 정한다. 아래 [상태별 틀](#상태별-틀)을 따른다.
 - 도움말은 오류가 생겨도 사라지지 않고 둘 다 보인다(Web은 `aria-describedby`로 둘 다 연결).
 - 비활성(`disabled`)은 라벨과 컨트롤만 흐리고 도움말·오류는 원래 대비 그대로 둔다(`fieldRecipe.disabledScope`).
+
+### 상태별 틀
+
+`resolveFieldFrameState`(`@hjmds/design-contracts/recipes/base`)가 두 renderer의 한 해석이다. 제품은 틀 색·두께·그림자를 덮지 않는다.
+
+| 상태 | 테두리 색 | 보이는 두께 | 바깥 후광 | 근거 |
+| --- | --- | --- | --- | --- |
+| 기본 | `borderControl`(`border.control`) | 1 | 없음 | `fieldRecipe.states.idle`. 바탕·안쪽 면 대비 3:1 이상이어야 칸이 보인다 |
+| 포커스 | `contentBrand`(`border.focus`) | 2(`stroke.focus`) | 같은 색 20%(`accentTint.strong`), 3 | `fieldRecipe.states.focused`, `fieldRecipe.focusHalo` |
+| 오류 | `danger` | 2 | 없음 | `fieldRecipe.states.invalid` |
+| 오류 + 포커스 | `danger` | 2 | `danger` 20%, 3 | 오류가 포커스보다 우선한다. 후광은 입력 중인 칸을 계속 알린다 |
+| 비활성·읽기 전용 | 기존 상태 그대로 | — | — | 비활성은 `disabledScope`로 흐린다. 비활성 칸은 포커스되지 않는다 |
+
+- **크기는 바뀌지 않는다.** 틀 자신의 테두리는 모든 상태에서 1이고, 2까지의 나머지는 안쪽(여백 위)에, 후광은 바깥에 그린다.
+  Native는 틀 안의 겹침 View(`FieldStateRing`, 테두리 + `outline` 후광), Web은 테두리 안쪽 1px `outline`(offset −2)과 `box-shadow` 후광이다.
+  포커스·오류가 바뀌어도 글자와 이웃 칸이 1px도 움직이지 않는다. 2026-12-13 전에는 Native 오류(와 NumberField 포커스)가 틀
+  테두리를 키워 한 줄 칸이 2pt 커지고 글자가 1pt 밀렸다.
+- **포커스 색은 제품 브랜드다.** `border.focus`는 HJM의 모든 포커스 링과 같은 `contentBrand`라 제품 테마와 범위별 `brandPalette`(예: 미니앱 강조색)를
+  그대로 따른다. 1px 색만 바뀌던 이전 포커스는 기본 테두리와의 명도 대비가 1.3~1.6:1이라 알아보기 어려웠다(2026-12-13 Utilverse 기기 점검).
+  포커스 테두리는 안쪽 면·후광 대비 3:1 이상이다(`test/field-frame-state.test.ts`).
+- **캐럿·선택 영역도 같은 색이다**(`fieldRecipe.caret`). Android는 선택 영역을 글자 위에 불투명하게 칠하므로 30%(`accentTint.border`)로, 캐럿·손잡이는 불투명으로 준다.
+  iOS는 `selectionColor` 하나로 캐럿·손잡이·선택 영역을 칠한다. 제품이 `selectionColor`를 넘기면 그 값이 이긴다.
+- **Web**: 편집 칸(`input`·`textarea`)은 포인터로 눌러도 포커스 틀을 그린다. 고르는 트리거(Select 트리거·NativeSelect·DatePicker 트리거)는
+  키보드 포커스(`:focus-visible`)일 때만 같은 틀을 그린다. 브라우저 기본 포커스 사각형은 안쪽 입력에 그리지 않는다(`.hjm-field__input { outline: 0 }`;
+  react-native-web의 `TextInput`도 `outlineStyle: "none"`). 틀이 곧 포커스 표시다.
+- **Native 트리거**: Select·DatePicker 트리거는 누름 대상이라 포커스 모양을 더하지 않는다.
+- 상태 전환은 `motion.fast`(120ms) 색 전환만 쓴다(Web). 움직임 줄이기에서는 즉시 바뀐다. 튀기·확대는 없다.
+- 후광은 틀 밖 3에 그려지므로 틀 바로 옆에서 자르는 스크롤 영역(가로 여백 0)에서는 잘린다. 화면·시트 본문 여백 안에서는 잘리지 않는다.
 
 ### 오류 알림
 
@@ -107,6 +135,7 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 컨트롤 최소 높이 44(`control.minTouchTarget`), 안쪽 여백 좌우 `spacing.md`(16)·위아래 `spacing.sm`(12), 테두리 1. 여러 줄 입력은 최소 80(`fieldRecipe.multilineMinHeight`)이고 `minVisibleLines`를 줘도 이 하한 아래로 내려가지 않는다(한 줄 시작은 MessageComposer 내부만). 폭은 부모를 채운다 | `base-recipes.ts` `fieldRecipe`, `styles.css` `.hjm-field__control` |
+| 안쪽 면 | 화면 배경과 무관하게 테마 `surface`(라이트는 흰색, 다크는 그 테마의 기본 표면색)에 컨트롤 테두리를 항상 그린다. TextField·TextArea·SearchField·MessageComposer 공통. 2026-12-09 사용자 지시 "입력창 안쪽은 흰색이 기본이다"로, 캔버스(`bg`)를 따라 물들던 안쪽 면과 테두리 없는 회색 `filled` 변형·찾기 `filled` 외형(2026-12-07 개발 소스, 미게시)을 없앴다. 비활성·읽기 전용 상태의 처리는 따로 둔다 | `fieldRecipe.variants`, `searchFieldRecipe.colors.background`, `.hjm-field__control` |
 | 간격 | 라벨과 컨트롤 사이 `spacing.xs`(8). 컨트롤과 도움말·오류 사이는 Web `spacing.xs`(8), Native 내장 필드 6(`fieldRecipe.support.gap`)이다. 필드 사이 간격은 [Form](form.md) `density`가 정한다(`comfortable` `spacing.lg` 20). Form 없이 쌓을 때는 Stack `gap`으로 같은 값을 쓴다 | `styles.css` `.hjm-field`, `react-native/src/internal/field-frame.tsx` |
 | 순서·정렬 | 위→아래 순서는 라벨 → 컨트롤 → 도움말 → 오류다. 필드 여러 개는 Form 안에 세로로 쌓는다 | `react-native/src/internal/field-frame.tsx` |
 | 고정·스크롤 | — | — |
@@ -225,6 +254,9 @@ Web TextField의 `aria-invalid={true}`는 외부 오류 ID를 `aria-describedby`
 
 `fieldRecipe.states.invalid.borderWidth`는 2px/2dp다. 기본 테두리1과 구별하여 브랜드 포커스와
 오류색이 비슷한 제품에서도 오류를 색만으로 전달하지 않는다(2026-10-20 다에리의 제품별 오류 CSS 이관).
+2026-12-13부터 포커스도 2다. 두께는 오류 칸을 다른 쉬는 칸과 가르고, 포커스 칸은 후광으로 오류 칸과 갈린다(브랜드와 오류색이 비슷한 제품 포함).
+포커스된 오류 칸은 후광까지 `danger`다.
+Native의 2는 틀 위 겹침(`FieldStateRing`)이 그리고 틀 자신의 테두리는 1로 남는다([상태별 틀](#상태별-틀)).
 Web TextArea도 `aria-invalid`를 공통 frame에 전달한다. 오류가 비활성 입력에 남아 있어도
 오류 테두리·별도 안내는 유지하며, label/control의 비활성 흐림과 기존 error 안내/읽기는 그대로다.
 제품에서 `.hjm-field__control:has(...)`로 유효성을 다시 추론하거나 테두리를 덮지 않는다.

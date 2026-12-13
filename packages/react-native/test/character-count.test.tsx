@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { AccessibilityInfo, Text, TextInput, View } from "react-native";
+import { AccessibilityInfo, Text, TextInput } from "react-native";
 import { afterEach, expect, it, vi } from "vitest";
 import { characterCountRecipe, type CharacterCountOptions } from "@hjmds/design-contracts/character-count";
 import { HjmNativeProvider } from "../src/provider.js";
@@ -41,8 +41,9 @@ it("draws the counter row hidden from the tree, reads it in the hint and announc
   expect(announce).toHaveBeenLastCalledWith("2자 초과");
   const counter = row().findAllByType(Text).find(node => node.props.children === "12/10")!;
   expect(flatten(counter.props.style).fontWeight).toBe(characterCountRecipe.counterFontWeight.invalid);
-  const frame = tree!.root.findAllByType(View).find(node => typeof flatten(node.props.style).minHeight === "number" && typeof flatten(node.props.style).borderWidth === "number")!;
-  expect(flatten(frame.props.style).borderWidth).toBe(2);
+  // Over the limit draws the invalid stroke, as the field's state ring over an unchanged frame (2026-12-13).
+  const ring = tree!.root.findAllByProps({ testID: "hjm-field-state-ring" }).find(node => typeof node.type === "string")!;
+  expect(flatten(ring.props.style).borderWidth).toBe(2);
 });
 
 it("blocks typing at max by default and rejects a second maxLength", () => {

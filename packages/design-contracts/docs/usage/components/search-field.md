@@ -104,6 +104,7 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
 
 ## 꼭 지킬 것
 
+- 포커스·오류 틀은 [Field 상태별 틀](field.md#상태별-틀)과 같다(포커스 `border.focus` 2 + 후광, 틀 크기 불변). 색은 `searchFieldRecipe.colors.focus`·`invalid`가 같은 역할을 가리킨다. 제품이 틀 색·그림자를 덮지 않는다.
 - 모든 문구(`placeholder`, `clearLabel`, `busyLabel`)는 i18n 키로 넣는다.
 - 아이콘은 제품 adapter로 그린다(`renderSearchIcon`/`renderLeading`, `renderClearIcon`). 크기·색은 렌더 함수가
   받은 값을 쓴다. 지우기 버튼·스피너를 `trailing`으로 따로 만들지 않는다. `trailing`은 지우기/진행이

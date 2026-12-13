@@ -106,7 +106,8 @@ describe("Web core normalization", () => {
       fileURLToPath(new URL("../src/styles.css", import.meta.url)),
       "utf8",
     );
-    expect(css).toContain('.hjm-field[data-state="focused"] .hjm-field__control');
+    // The frame draws focus when its own editor has it (2026-12-13 fieldRecipe.focusHalo), never the editor itself.
+    expect(css).toContain(".hjm-field__control:has(> :is(input, textarea):focus)");
     expect(css).not.toContain(".hjm-field__input:focus-visible");
   });
 
@@ -203,12 +204,21 @@ describe("Web core normalization", () => {
     // 2026-10-28 (8c02a337, button.md): selection keeps the tone's own fill and border and changes only the
     // foreground of non-filled tones; primary/danger keep their inverse content.
     const selectedRule = css.match(
-      /\.hjm-button\[data-selected="true"\]:not\(\[data-tone="primary"\]\):not\(\[data-tone="danger"\]\),\s*\.hjm-icon-button\[data-selected="true"\]:not\(\[data-tone="primary"\]\):not\(\[data-tone="danger"\]\),[^{]*\{([^}]*)\}/s,
+      /\.hjm-button\[data-selected="true"\]:not\(\[data-tone="primary"\]\):not\(\[data-tone="danger"\]\):not\(\[data-tone="dangerSecondary"\]\),\s*\.hjm-icon-button\[data-selected="true"\]:not\(\[data-tone="primary"\]\):not\(\[data-tone="danger"\]\),[^{]*\{([^}]*)\}/s,
     )?.[1];
     expect(selectedRule).toBeDefined();
     expect(selectedRule).toContain("color: var(--hjm-color-text);");
     expect(selectedRule).not.toMatch(/background|border/);
     expect(css).not.toMatch(/\.hjm-(?:icon-)?button\[data-selected="true"\][^{}]*\{[^}]*(background|--hjm-button-face-fill|border-color)/s);
+  });
+
+  it("draws dangerSecondary as an unfilled danger outline with danger text (buttonRecipe.tones.dangerSecondary)", () => {
+    const css = readFileSync(fileURLToPath(new URL("../src/styles.css", import.meta.url)), "utf8");
+    expect(css).toContain('.hjm-button[data-tone="dangerSecondary"] { color: var(--hjm-color-danger); background: transparent; border-color: var(--hjm-color-danger); }');
+    const markup = renderToStaticMarkup(<Button tone="dangerSecondary">삭제</Button>);
+    expect(markup).toContain('data-tone="dangerSecondary"');
+    // Unfilled tones never take the raised face (resolveButtonDepth).
+    expect(renderToStaticMarkup(<Button tone="dangerSecondary" appearance="raised">삭제</Button>)).not.toContain('data-raised="true"');
   });
 
   it("gives an icon-button toggle the same selected treatment", () => {

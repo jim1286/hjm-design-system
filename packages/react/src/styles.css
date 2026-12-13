@@ -111,6 +111,18 @@
 @media (prefers-reduced-transparency: reduce) {
   .hjm-surface[data-tone] { background: var(--hjm-color-bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+/* `filled`: a borderless white card on a grey grouped canvas (2026-12-07). It paints the `surface` role, so it is
+   declared after the canvas material rules above, which would otherwise repaint it with `bg`. */
+.hjm-surface[data-tone="filled"] { background: var(--hjm-color-surface); }
+@supports (background: color-mix(in srgb, white 90%, transparent)) and ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .hjm-surface[data-tone="filled"] { background: color-mix(in srgb, var(--hjm-color-surface) calc(var(--hjm-surface-fill-opacity, 1) * 100%), transparent); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .hjm-surface[data-tone="filled"] { background: var(--hjm-color-surface); }
+}
+/* surfaceRecipe.filled `edgeOnMatchingGround`: the hairline only where the ground is the card's own colour (cardEdge). */
+.hjm-surface[data-bordered="matching-ground"] { border-color: var(--hjm-card-edge, transparent); }
+[data-surface="elevated"] .hjm-surface[data-bordered="matching-ground"] { border-color: var(--hjm-color-border); }
 
 .hjm-stack,
 .hjm-grid { min-inline-size: 0; }
@@ -265,14 +277,17 @@
 }
 .hjm-button[data-tone="primary"], .hjm-icon-button[data-tone="primary"] { color: var(--hjm-color-on-primary); background: var(--hjm-color-primary); }
 .hjm-button[data-tone="secondary"], .hjm-icon-button[data-tone="secondary"] { color: var(--hjm-color-text); background: var(--hjm-color-bg); border-color: var(--hjm-color-border-control); }
+.hjm-button[data-tone="outline"], .hjm-icon-button[data-tone="outline"] { color: var(--hjm-color-text); background: var(--hjm-color-bg); border-color: var(--hjm-color-border); }
 .hjm-button[data-tone="ghost"], .hjm-icon-button[data-tone="ghost"] { color: var(--hjm-color-text-muted); background: transparent; }
 .hjm-button[data-tone="danger"], .hjm-icon-button[data-tone="danger"] { color: var(--hjm-color-on-danger); background: var(--hjm-color-danger-fill); }
+/* buttonRecipe.tones.dangerSecondary: the destructive action beside the primary one, secondary's outline in the danger colour, unfilled. */
+.hjm-button[data-tone="dangerSecondary"] { color: var(--hjm-color-danger); background: transparent; border-color: var(--hjm-color-danger); }
 /* A link-tone control is inline copy; the size axis' padding would push it out
    of alignment with the text around it. */
 .hjm-button[data-tone="link"] { color: var(--hjm-color-content-brand); background: transparent; padding-inline: 0; }
 /* 2026-10-28: selection retains the tone's fill/border. Filled tones retain inverse content for contrast;
    ghost/secondary/link may emphasize content without adding a selection plate. Focus remains independent. */
-.hjm-button[data-selected="true"]:not([data-tone="primary"]):not([data-tone="danger"]),
+.hjm-button[data-selected="true"]:not([data-tone="primary"]):not([data-tone="danger"]):not([data-tone="dangerSecondary"]),
 .hjm-icon-button[data-selected="true"]:not([data-tone="primary"]):not([data-tone="danger"]),
 .hjm-icon-button[aria-current="page"]:not([data-tone="primary"]):not([data-tone="danger"]) { color: var(--hjm-color-text); }
 .hjm-button:active:not(:disabled):not([aria-disabled="true"]), .hjm-icon-button:active:not(:disabled):not([aria-disabled="true"]) { opacity: var(--hjm-button-pressed-opacity); }
@@ -334,8 +349,8 @@
 .hjm-icon-button[data-tone="ghost"] { --hjm-edge-overhang: var(--hjm-icon-button-edge-medium); }
 .hjm-icon-button[data-tone="ghost"][data-size="small"] { --hjm-edge-overhang: var(--hjm-icon-button-edge-small); }
 .hjm-icon-button[data-tone="ghost"][data-size="large"] { --hjm-edge-overhang: var(--hjm-icon-button-edge-large); }
-/* + 1px: every Web button keeps a 1px transparent frame border (.hjm-button above) inside which the padding starts;
-   Native ghost buttons have no border, so their overhang is the padding alone. */
+/* + 1px: every button keeps a 1px transparent frame border (.hjm-button above, buttonRecipe.frameBorderWidth on
+   Native) inside which the padding starts. */
 .hjm-button[data-tone="ghost"] { --hjm-edge-overhang: calc(var(--hjm-button-edge-medium) + 1px); }
 .hjm-button[data-tone="ghost"][data-size="small"] { --hjm-edge-overhang: calc(var(--hjm-button-edge-small) + 1px); }
 .hjm-button[data-tone="ghost"][data-size="large"] { --hjm-edge-overhang: calc(var(--hjm-button-edge-large) + 1px); }
@@ -348,8 +363,10 @@
 /* Count badge (iconButtonRecipe.badge / resolveIconButtonBadgeOffset, 2026-10-23 web check): on the button's end edge,
    raised above the glyph slot so only the floating ring overlaps the glyph. The bell is always the small IconButton. */
 .hjm-notification-bell__badge { position: absolute; inset-inline-end: var(--hjm-icon-button-badge-inline-end-small); inset-block-start: var(--hjm-icon-button-badge-block-start-small); display: flex; pointer-events: none; }
+.hjm-notification-bell[data-indicator="dot"] .hjm-notification-bell__badge { inset-inline-end: var(--hjm-icon-button-dot-inline-end-small); inset-block-start: var(--hjm-icon-button-dot-block-start-small); }
 .hjm-link { display: inline-flex; align-items: center; gap: var(--hjm-space-xxs); max-inline-size: 100%; min-inline-size: 0; overflow-wrap: anywhere; color: var(--hjm-color-content-brand); text-underline-offset: 0.18em; }
 .hjm-link[data-tone="neutral"] { color: var(--hjm-color-text-body); }
+.hjm-link[data-size="small"] { font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
 .hjm-link[data-variant="standalone"] { min-block-size: var(--hjm-control-min-touch-target); min-inline-size: var(--hjm-control-min-touch-target); justify-content: center; text-decoration: none; }
 .hjm-link[aria-disabled="true"] { opacity: 0.5; text-decoration: none; }
 
@@ -384,16 +401,37 @@
   padding-inline: var(--hjm-space-md);
   border: var(--hjm-field-resolved-border-width) solid var(--hjm-color-border-control);
   border-radius: var(--hjm-radius-md);
-  background: var(--hjm-color-bg);
+  /* fieldRecipe.variants: the interior is `surface` with the outline whatever the page behind it is (2026-12-09). */
+  background: var(--hjm-color-surface);
 }
-.hjm-field[data-variant="inset"] .hjm-field__control { background: var(--hjm-color-bg); }
+.hjm-field[data-variant="inset"] .hjm-field__control { background: var(--hjm-color-surface); }
 .hjm-field[data-shape="large"] .hjm-field__control { border-radius: var(--hjm-radius-lg); }
 .hjm-field[data-shape="full"] .hjm-field__control { border-radius: var(--hjm-radius-full); }
-/* The ring is 2px (focusIndicatorContract.width), not 1px: at 1px the focused and
-   unfocused frames differ by 1.06:1 in light and 1.44:1 in dark, so the state change
-   reads as hue only. The wider ring makes it a shape change like every other control.
-   See issue #19. */
-.hjm-field[data-state="focused"] .hjm-field__control { border-color: var(--hjm-color-content-brand); box-shadow: 0 0 0 var(--hjm-field-focus-ring-width) var(--hjm-color-content-brand); }
+/* Field focus (fieldRecipe.states.focused + fieldRecipe.focusHalo, resolveFieldFrameState; 2026-12-13): the frame turns
+   the brand border role at stroke.focus 2, drawn as a 1px outline just inside the 1px border so nothing resizes, plus
+   a soft halo outside in the same colour. The 1px border alone differs from the resting one by 1.06:1 in light and
+   1.44:1 in dark (issue #19), so the width carries the change; the solid 2px ring that did it before stacked into a
+   3px band and read harsh. The outline also survives forced colours, where box-shadow does not. A focused editor
+   (any pointer) shows it; a native select and the Select/DatePicker triggers only on keyboard focus. Every editor
+   is .hjm-field__input with outline 0, so the browser draws no second rectangle inside. */
+.hjm-field__control, .hjm-date-picker__trigger { transition: border-color var(--hjm-motion-fast), box-shadow var(--hjm-motion-fast); }
+@media (prefers-reduced-motion: reduce) { .hjm-field__control, .hjm-date-picker__trigger { transition: none; } }
+.hjm-field__control:has(> :is(input, textarea):focus),
+.hjm-field__control:has(> select:focus-visible),
+.hjm-select__trigger.hjm-field__control:focus-visible,
+.hjm-date-picker__trigger:focus-visible {
+  border-color: var(--hjm-color-content-brand);
+  outline: calc(var(--hjm-field-focus-border-width) - var(--hjm-field-resolved-border-width, var(--hjm-field-border-width))) solid var(--hjm-color-content-brand);
+  outline-offset: calc(-1 * var(--hjm-field-focus-border-width));
+  box-shadow: 0 0 0 var(--hjm-field-focus-halo-width) var(--hjm-field-focus-halo-color);
+}
+/* Invalid keeps priority while focused: danger stroke (already 2 on the field frame) and the halo in danger. */
+.hjm-field:is([data-state="invalid"], [data-invalid="true"]) .hjm-field__control:is(:has(> :is(input, textarea):focus), :has(> select:focus-visible), .hjm-select__trigger:focus-visible),
+.hjm-date-picker[data-invalid] .hjm-date-picker__trigger:focus-visible {
+  border-color: var(--hjm-color-danger);
+  outline-color: var(--hjm-color-danger);
+  box-shadow: 0 0 0 var(--hjm-field-focus-halo-width) var(--hjm-field-invalid-halo-color);
+}
 /* Validation remains visible when availability is disabled; support text and aria-invalid keep their existing contracts. */
 .hjm-field[data-state="invalid"] .hjm-field__control,
 .hjm-field[data-invalid="true"] .hjm-field__control { border-color: var(--hjm-color-danger); --hjm-field-resolved-border-width: var(--hjm-field-invalid-border-width); }
@@ -649,6 +687,18 @@
   font-size: var(--hjm-type-caption-size);
   line-height: 1;
 }
+
+/* Dot badge (descriptor badge `dot`, unreleased 2026-12-09): no numeral, the item's name carries the meaning. It sits on
+   the glyph's top-end corner (bottomNavigationRecipe.badge.dotAnchor), the numeral's anchor would float it off the glyph. */
+.hjm-bottom-navigation__badge[data-dot] {
+  inset-block-start: 0;
+  inset-inline-end: var(--hjm-space-xxs);
+  min-inline-size: var(--hjm-counter-dot-size);
+  min-block-size: var(--hjm-counter-dot-size);
+  inline-size: var(--hjm-counter-dot-size);
+  block-size: var(--hjm-counter-dot-size);
+  padding: 0;
+}
 .hjm-bottom-navigation__primary-action {
   position: absolute;
   inset-inline-start: 50%;
@@ -832,10 +882,9 @@
 .hjm-choice[data-readonly="true"] { cursor: default; }
 .hjm-choice[data-presentation="plain"] { padding: 0; border-color: transparent; background: transparent; }
 .hjm-choice[data-presentation="grouped"] { border: 0; border-radius: 0; background: transparent; }
+/* Only `card` items fill when chosen (selectionControlRecipe `selectedFill`); a grouped row's mark shows the choice. */
 .hjm-choice[data-presentation="card"][data-state="checked"],
-.hjm-choice[data-presentation="card"][data-state="mixed"],
-.hjm-choice[data-presentation="grouped"][data-state="checked"],
-.hjm-choice[data-presentation="grouped"][data-state="mixed"] { border-color: var(--hjm-color-border-control); background: var(--hjm-color-surface-selected); }
+.hjm-choice[data-presentation="card"][data-state="mixed"] { border-color: var(--hjm-color-border-control); background: var(--hjm-color-surface-selected); }
 .hjm-choice[data-size="small"] { min-block-size: 44px; gap: var(--hjm-space-xs); padding: var(--hjm-space-xs) var(--hjm-space-sm); }
 .hjm-choice[data-size="small"][data-presentation="plain"] { padding: 0; }
 .hjm-glyph { flex: none; vertical-align: -0.125em; }
@@ -880,6 +929,12 @@
 .hjm-checkbox-group[data-orientation="horizontal"] .hjm-checkbox-group__items { flex-direction: row; flex-wrap: wrap; gap: var(--hjm-space-md); }
 .hjm-checkbox-group[data-orientation="horizontal"][data-presentation="plain"] .hjm-checkbox-group__items { gap: var(--hjm-space-sm); }
 .hjm-checkbox-group[data-orientation="horizontal"][data-presentation="grouped"] .hjm-checkbox-group__items { gap: 0; }
+/* selectionGroupRecipe.grouped (2026-12-07): `none` leaves the card to the host; stacked rows get a rule indented to
+   the label's start (row padding + indicator + gap), the iOS grouped list rule. */
+:is(.hjm-radio-group, .hjm-checkbox-group)[data-grouped-surface="none"] :is(.hjm-radio-group__items, .hjm-checkbox-group__items) { border: 0; border-radius: 0; background: transparent; }
+:is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="grouped"]:not([data-orientation="horizontal"]) :is(.hjm-radio-group__items, .hjm-checkbox-group__items) > * + * { position: relative; }
+:is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="grouped"]:not([data-orientation="horizontal"]) :is(.hjm-radio-group__items, .hjm-checkbox-group__items) > * + *::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: calc(var(--hjm-space-md) + 24px + var(--hjm-space-sm)) 0; border-block-start: 1px solid var(--hjm-color-border); pointer-events: none; }
+:is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="grouped"][data-size="small"]:not([data-orientation="horizontal"]) :is(.hjm-radio-group__items, .hjm-checkbox-group__items) > * + *::before { inset-inline-start: calc(var(--hjm-space-sm) + 20px + var(--hjm-space-xs)); }
 
 .hjm-switch { display: inline-flex; align-items: center; gap: var(--hjm-space-sm); min-block-size: var(--hjm-switch-row-min-height); padding: 0; border: 0; color: inherit; background: transparent; font: inherit; cursor: pointer; }
 /* Disabled switch colors preserve on/off contrast; row opacity would erase state
@@ -910,6 +965,8 @@
 .hjm-checkbox-group[data-presentation="chips"][data-overflow="scroll"] .hjm-checkbox-group__items { flex-direction: row; flex-wrap: nowrap; gap: var(--hjm-space-xs); inline-size: max-content; }
 .hjm-checkbox-group[data-presentation="chips"][data-overflow="scroll"] .hjm-choice { flex-shrink: 0; }
 .hjm-choice[data-presentation="chips"] > .hjm-choice__target { padding-block: 0; }
+/* A chip in a group `grid` fills its cell (grid items stretch), so its label centres in it: start-aligned labels in three columns read as a ragged scatter (2026-12-09 Utilverse 단위 변환). Native passes `fillCell`. */
+.hjm-grid > .hjm-choice[data-presentation="chips"], .hjm-grid > .hjm-choice[data-presentation="chips"] > .hjm-choice__target { justify-content: center; }
 .hjm-choice[data-presentation="chips"] .hjm-choice__indicator { display: none; }
 .hjm-choice[data-presentation="chips"] .hjm-choice__leading { color: inherit; }
 .hjm-choice[data-presentation="chips"] .hjm-choice__copy { min-inline-size: 0; overflow-wrap: anywhere; padding-block: 0; }
@@ -941,19 +998,21 @@
    padding md (medium) / sm (small). Web had drawn a 2px track with radius md, no small size, and a 1px selected ring;
    Native already read the recipe. */
 /* 2026-10-17 ("높이 맞춰"): the connected control's OUTER height is the Button/Chip height of its size
-   (--hjm-segmented-height, segmentedControlRecipe.sizes.height); options get that minus the 4 padding + 1 border on
+   (--hjm-segmented-height, segmentedControlRecipe.sizes.height); options get that minus the track padding + 1 border on
    each side and reach the 44 target with an invisible vertical ::after. The scroller sits outside the drawn track and
    reaches past a short track by negative margin, so neither the hit area is clipped nor the layout grows. */
-.hjm-segmented { --hjm-segmented-height: var(--hjm-control-button-medium); }
+/* 2026-12-09 ("토글이랑 안에 여백 좀 줄이자"): track padding 4 → 2 (segmentedControlRecipe.container.padding); the
+   outer height is unchanged, so the options grow by the inset given back. */
+.hjm-segmented { --hjm-segmented-height: var(--hjm-control-button-medium); --hjm-segmented-inset: 2px; }
 .hjm-segmented[data-size="small"] { --hjm-segmented-height: var(--hjm-control-button-small); }
 .hjm-segmented__scroller { min-inline-size: 0; overflow-x: auto; }
 .hjm-segmented:where(:not([data-presentation="pills"]):not([data-presentation="text"])) .hjm-segmented__scroller { --hjm-segmented-outer-slop: max(0px, (var(--hjm-control-min-touch-target) - var(--hjm-segmented-height)) / 2); padding-block: var(--hjm-segmented-outer-slop); margin-block: calc(-1 * var(--hjm-segmented-outer-slop)); }
 .hjm-segmented:where(:not([data-presentation="pills"]):not([data-presentation="text"])) .hjm-segmented__items { inline-size: max-content; min-inline-size: 100%; }
-.hjm-segmented__items { display: flex; min-inline-size: 0; gap: var(--hjm-space-xxs); padding: var(--hjm-space-xxs); border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-lg); background: var(--hjm-color-bg); }
-.hjm-segmented__item { position: relative; flex: 1 1 0; min-inline-size: max-content; min-block-size: calc(var(--hjm-segmented-height) - 2 * (var(--hjm-space-xxs) + 1px)); display: grid; place-items: center; gap: var(--hjm-space-xxs); padding: 0 var(--hjm-space-md); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-muted); font-weight: var(--hjm-text-emphasis-medium); cursor: pointer; }
+.hjm-segmented__items { display: flex; min-inline-size: 0; gap: var(--hjm-space-xxs); padding: var(--hjm-segmented-inset); border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-lg); background: var(--hjm-color-bg); }
+.hjm-segmented__item { position: relative; flex: 1 1 0; min-inline-size: max-content; min-block-size: calc(var(--hjm-segmented-height) - 2 * (var(--hjm-segmented-inset) + 1px)); display: grid; place-items: center; gap: var(--hjm-space-xxs); padding: 0 var(--hjm-space-md); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-muted); font-weight: var(--hjm-text-emphasis-medium); cursor: pointer; }
 .hjm-segmented[data-size="small"]:not([data-presentation="pills"]) .hjm-segmented__item { padding-inline: var(--hjm-space-sm); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
 /* Vertical only: neighbours are 4px apart, so a horizontal slop would overlap the next option's target. */
-.hjm-segmented:where(:not([data-presentation="pills"]):not([data-presentation="text"])) .hjm-segmented__item::after { content: ""; position: absolute; inset: calc((var(--hjm-segmented-height) - 2 * (var(--hjm-space-xxs) + 1px) - var(--hjm-control-min-touch-target)) / 2) 0; }
+.hjm-segmented:where(:not([data-presentation="pills"]):not([data-presentation="text"])) .hjm-segmented__item::after { content: ""; position: absolute; inset: calc((var(--hjm-segmented-height) - 2 * (var(--hjm-segmented-inset) + 1px) - var(--hjm-control-min-touch-target)) / 2) 0; }
 .hjm-segmented__item input { position: absolute; opacity: 0; }
 .hjm-segmented__item[data-state="checked"] { box-shadow: inset 0 0 0 2px var(--hjm-color-focus); color: var(--hjm-color-text); background: var(--hjm-color-surface-selected); font-weight: var(--hjm-font-weight-semibold); }
 .hjm-segmented__item[data-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
@@ -1079,7 +1138,7 @@
 /* Row rhythm reads the recipe density variables so the stylesheet does not
    carry a second copy of the same numbers. */
 /* Inline placement (listRowRecipe.surfaceBleed, 2026-10-17 user decision): the row text sits on the container's content
-   edge and the row box — hover/pressed/selected fill, focus ring, hit area — bleeds outward by the density's inline
+   edge and the row box — focus ring, hit area — bleeds outward by the density's inline
    padding. The padding used to sit inside the container's content box, so row text started at 16 + 8 = 24 while section
    titles and result headers started at 16. Containers need that much inline room (screen gutter, card/sheet padding). */
 .hjm-list-row { --hjm-list-row-inline: var(--hjm-list-row-comfortable-padding-inline); inline-size: calc(100% + 2 * var(--hjm-list-row-inline)); margin-inline: calc(-1 * var(--hjm-list-row-inline)); display: flex; align-items: center; gap: var(--hjm-list-row-gap); min-block-size: var(--hjm-list-row-comfortable-one-line); padding-inline: var(--hjm-list-row-inline); padding-block: var(--hjm-list-row-comfortable-padding-block); border: 0; color: inherit; background: transparent; text-align: start; text-decoration: none; font: inherit; }
@@ -1092,7 +1151,6 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-list-row[data-density="relaxed"][data-lines="two"] { min-block-size: var(--hjm-list-row-relaxed-two-line); }
 .hjm-list-row[data-density="spacious"] { --hjm-list-row-inline: var(--hjm-list-row-spacious-padding-inline); min-block-size: var(--hjm-list-row-spacious-one-line); padding-block: var(--hjm-list-row-spacious-padding-block); }
 .hjm-list-row[data-density="spacious"][data-lines="two"] { min-block-size: var(--hjm-list-row-spacious-two-line); }
-.hjm-list-row[data-state="selected"] { background: var(--hjm-color-surface-selected);  box-shadow: inset 0 0 0 1px var(--hjm-color-border-control); }
 .hjm-list-row[data-state="disabled"] { opacity: 0.5; cursor: not-allowed; }
 /* trailingAction: one surface for the row command and its separate action, as Native. The frame takes the bleed; the
    command keeps the start padding and the action the end padding, so the action box ends on the content edge (an
@@ -1101,10 +1159,9 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-list-row-frame[data-density="compact"] { --hjm-list-row-inline: var(--hjm-list-row-compact-padding-inline); }
 .hjm-list-row-frame[data-density="relaxed"] { --hjm-list-row-inline: var(--hjm-list-row-relaxed-padding-inline); }
 .hjm-list-row-frame[data-density="spacious"] { --hjm-list-row-inline: var(--hjm-list-row-spacious-padding-inline); }
-.hjm-list-row-frame[data-state="selected"] { background: var(--hjm-color-surface-selected); box-shadow: inset 0 0 0 1px var(--hjm-color-border-control); }
 .hjm-list-row-frame[data-state="disabled"] { opacity: 0.5; }
 .hjm-list-row-frame > .hjm-list-row { flex: 1 1 auto; min-inline-size: 0; inline-size: auto; margin-inline: 0; padding-inline-end: 0; }
-.hjm-list-row-frame > .hjm-list-row[data-state] { background: transparent; box-shadow: none; opacity: 1; }
+.hjm-list-row-frame > .hjm-list-row[data-state] { opacity: 1; }
 .hjm-list-row-frame > .hjm-list-row[data-state="disabled"] { cursor: not-allowed; }
 .hjm-list-row__action { flex: 0 0 auto; display: flex; align-items: center; padding-inline-end: var(--hjm-list-row-inline); }
 .hjm-list-row__leading, .hjm-list-row__trailing { flex: 0 0 auto; }
@@ -1116,7 +1173,12 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
    row command. The row gap applies before it; a preceding trailing value pulls it to the tighter accessory gap. */
 .hjm-list-row__accessory { flex: 0 0 auto; display: flex; align-items: center; color: var(--hjm-color-text-weak); }
 .hjm-list-row__accessory .hjm-icon { color: inherit; }
-.hjm-list-row__trailing + .hjm-list-row__accessory { margin-inline-start: calc(var(--hjm-list-row-accessory-gap) - var(--hjm-list-row-gap)); }
+.hjm-list-row__trailing + .hjm-list-row__accessory,
+.hjm-list-row__selection + .hjm-list-row__accessory { margin-inline-start: calc(var(--hjm-list-row-accessory-gap) - var(--hjm-list-row-gap)); }
+/* Selected mark (listRowRecipe.selectionMark, 2026-12-08 user decision): the shared chosen check (`.hjm-selection-check`)
+   after any trailing value and before the chevron. Only the ListRow spacing lives here: a preceding trailing value pulls
+   the check to the tighter mark gap, as the chevron. */
+.hjm-list-row__trailing + .hjm-list-row__selection { margin-inline-start: calc(var(--hjm-selection-mark-gap) - var(--hjm-list-row-gap)); }
 /* `leadingSize` was declared by the recipe but unbound, so consumers rebuilt
    the avatar box in product styles. */
 .hjm-list-row__leading { display: flex; align-items: center; justify-content: center; inline-size: var(--hjm-list-row-leading-size); block-size: var(--hjm-list-row-leading-size); overflow: hidden; }
@@ -1130,6 +1192,13 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 /* listRowRecipe title bodyLarge / description body (2026-10-17: Web inherited 14 for both while Native used the recipe). */
 .hjm-list-row__title { color: var(--hjm-color-text-body); font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); font-weight: var(--hjm-type-title-weight); overflow-wrap: anywhere; }
 .hjm-list-row[data-tone="danger"] .hjm-list-row__title { color: var(--hjm-color-danger); }
+/* ListRow leadingIcon (listRowRecipe.leadingIcon, 2026-12-07): a flat colour plate with a white glyph, or a bare glyph. */
+.hjm-list-row__icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.hjm-list-row__icon[data-presentation="plate"] { inline-size: 30px; block-size: 30px; border-radius: calc(30px * 0.22); color: #ffffff; }
+/* listRowRecipe.leadingIcon.plate.neutralBackground: the brand tint, not a grey plate (2026-12-08). */
+.hjm-list-row__icon[data-presentation="plate"][data-neutral] { background: var(--hjm-color-surface-accent); color: var(--hjm-color-text-body); }
+.hjm-list-row__icon[data-presentation="glyph"] { color: var(--hjm-color-text-body); }
+.hjm-list-row[data-tone="danger"] .hjm-list-row__icon[data-presentation="glyph"] { color: var(--hjm-color-danger); }
 .hjm-list-row[data-tone="brand"] .hjm-list-row__title { color: var(--hjm-color-content-brand); }
 .hjm-list-row__description, .hjm-list-row__trailing { color: var(--hjm-color-text-muted); overflow-wrap: anywhere; }
 .hjm-list-row__description { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); }
@@ -1178,6 +1247,9 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
    A grouped list clips to its rounded surface, so it keeps that bleed as inline padding (listRecipe.grouped). */
 .hjm-list { min-inline-size: 0; }
 .hjm-list[data-appearance="grouped"] { overflow: hidden; padding-inline: var(--hjm-list-grouped-padding-inline); border-radius: var(--hjm-radius-lg); background: var(--hjm-color-bg); }
+/* listRecipe.appearances.filled: the grouped card painted with the `surface` role at the large radius (2026-12-07). Its
+   `edge` hairline shows only where the canvas is the card's own colour (--hjm-card-edge, cardEdge, 2026-12-09). */
+.hjm-list[data-appearance="filled"] { overflow: hidden; padding: var(--hjm-space-xs) var(--hjm-space-md); border: 1px solid var(--hjm-card-edge, transparent); border-radius: var(--hjm-radius-xl); background: var(--hjm-color-surface); }
 .hjm-list__item { min-inline-size: 0; }
 .hjm-list-separator { border-block-start: 1px solid var(--hjm-color-border); flex-shrink: 0; pointer-events: none; }
 /* Indent only the divider: moving the row shifted every title after the first
@@ -1208,6 +1280,11 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-statistic__value { color: var(--hjm-statistic-value-color, var(--hjm-color-text)); font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); font-weight: var(--hjm-font-weight-semibold); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .hjm-statistic[data-density="compact"] .hjm-statistic__value { font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
 .hjm-statistic__affix { color: var(--hjm-color-text-body); font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); font-weight: var(--hjm-text-emphasis-medium); }
+/* statisticRecipe.density.hero: one result number above the 24 cap (heroNumeric 44/52, 2026-12-07 user approval). */
+.hjm-statistic[data-density="hero"][data-presentation="surface"] { padding: var(--hjm-space-lg); }
+.hjm-statistic[data-density="hero"] .hjm-statistic__label { font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
+.hjm-statistic[data-density="hero"] .hjm-statistic__value { font-size: var(--hjm-type-hero-numeric-size); line-height: var(--hjm-type-hero-numeric-line-height); }
+.hjm-statistic[data-density="hero"] .hjm-statistic__affix { font-size: var(--hjm-type-heading-size); line-height: var(--hjm-type-heading-line-height); }
 .hjm-statistic__hint { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); }
 .hjm-statistic__trend { display: inline-flex; align-items: center; gap: var(--hjm-space-xxs); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); font-weight: var(--hjm-text-emphasis-medium); overflow-wrap: anywhere; }
 .hjm-statistic__trend[data-tone="success"] { color: var(--hjm-accent-success); }
@@ -1220,7 +1297,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 
 /* noticeRecipe 2026-10-25: no outline; tone lives in the tint, the leading accentBar and the icon. The bar is
    positioned in the padding so it spans the whole notice even when the action wraps to a second line. */
-.hjm-notice { --hjm-notice-accent: var(--hjm-accent-info); position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--hjm-space-sm); padding: var(--hjm-space-md); padding-inline-start: calc(var(--hjm-space-md) + 4px + var(--hjm-space-sm)); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-body); background: var(--hjm-color-surface-alt); }
+.hjm-notice { --hjm-notice-accent: var(--hjm-accent-info); position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--hjm-space-sm); padding: var(--hjm-space-md); padding-inline-start: calc(var(--hjm-space-md) + 4px + var(--hjm-space-sm)); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-body); background: var(--hjm-color-surface-accent); }
 .hjm-notice[data-appearance="panel"]::before { content: ""; position: absolute; inset-block: var(--hjm-space-md); inset-inline-start: var(--hjm-space-md); inline-size: 4px; border-radius: var(--hjm-radius-full); background: var(--hjm-notice-accent); }
 .hjm-notice[data-tone="success"] { --hjm-notice-accent: var(--hjm-accent-success); background: color-mix(in srgb, var(--hjm-accent-success) 10%, var(--hjm-color-bg)); }
 .hjm-notice[data-tone="warning"] { --hjm-notice-accent: var(--hjm-accent-warning); background: color-mix(in srgb, var(--hjm-accent-warning) 10%, var(--hjm-color-bg)); }
@@ -1245,6 +1322,8 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-empty-state { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); display: grid; flex-grow: 1; align-content: center; justify-items: center; gap: var(--hjm-space-xs); padding: var(--hjm-space-xxxl) var(--hjm-space-xl); color: var(--hjm-color-text-muted); text-align: center; }
 .hjm-empty-state[data-density="compact"] { flex-grow: 0; padding-block: var(--hjm-space-xl); }
 .hjm-empty-state__title { color: var(--hjm-color-text); font-weight: var(--hjm-type-title-weight); }
+/* emptyStateRecipe.actionGap: the action starts its own block below the copy (16 from the text, not the 8 between lines). */
+.hjm-empty-state__action { margin-block-start: calc(var(--hjm-space-md) - var(--hjm-space-xs)); }
 .hjm-result { display: grid; justify-items: center; gap: var(--hjm-space-sm); padding: var(--hjm-space-xxxl) var(--hjm-space-xl); text-align: center; }
 .hjm-result__icon { inline-size: 3.5rem; block-size: 3.5rem; display: grid; place-items: center; border-radius: var(--hjm-radius-full); font-size: 1.5rem; font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-result[data-status="success"] .hjm-result__icon { color: var(--hjm-accent-success); background: color-mix(in srgb, var(--hjm-accent-success) 12%, transparent); }
@@ -1393,7 +1472,6 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   padding-inline: var(--hjm-space-sm);
   border-radius: var(--hjm-radius-sm);
 }
-.hjm-command-palette__item[aria-selected="true"] { background: var(--hjm-color-bg);  box-shadow: inset 0 0 0 1px var(--hjm-color-content-brand); }
 .hjm-command-palette__item[aria-disabled="true"] { color: var(--hjm-color-text-weak); }
 .hjm-command-palette__item[data-tone="danger"] { color: var(--hjm-color-danger); }
 .hjm-command-palette__copy { display: flex; min-inline-size: 0; flex: 1 1 auto; flex-wrap: wrap; align-items: baseline; gap: var(--hjm-space-xs); overflow-wrap: anywhere; }
@@ -1645,7 +1723,6 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   border-radius: var(--hjm-radius-sm);
   overflow-wrap: anywhere;
 }
-.hjm-mentions__option[aria-selected="true"] { background: var(--hjm-color-bg);  box-shadow: inset 0 0 0 1px var(--hjm-color-content-brand); }
 .hjm-mentions__description { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); }
 .hjm-mentions__empty { margin: 0; padding: var(--hjm-space-xs); color: var(--hjm-color-text-muted); }
 
@@ -1697,7 +1774,8 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 /* Panel headings and empty-state copy share the same narrow column as rows. */
 .hjm-transfer-list__title,
 .hjm-transfer-list__empty { min-inline-size: 0; overflow-wrap: anywhere; }
-.hjm-transfer-list__option[aria-selected="true"] { background: var(--hjm-color-surface-selected);  box-shadow: inset 0 0 0 1px var(--hjm-color-border-control); }
+/* The checkbox is the chosen mark of this persistent multi-select panel (selectionTreatmentContract.chosen.multipleMark);
+   the option paints no fill or ring of its own (2026-12-08). */
 .hjm-transfer-list__option[aria-disabled="true"] { color: var(--hjm-color-text-weak); }
 .hjm-transfer-list__option:focus-visible,
 .hjm-transfer-list__empty:focus-visible,
@@ -2038,11 +2116,6 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.hjm-sidebar__item[aria-current="page"] {
-  background: var(--hjm-color-bg);
-  color: var(--hjm-color-content-brand);
-  font-weight: var(--hjm-text-emphasis-strong);
- box-shadow: inset 0 0 0 1px var(--hjm-color-content-brand); }
 .hjm-sidebar__item[aria-disabled="true"] { color: var(--hjm-color-text-weak); }
 .hjm-sidebar__item:focus-visible,
 .hjm-sidebar__toggle:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: -2px; }
@@ -2163,7 +2236,6 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.hjm-tags-input__suggestion[aria-selected="true"] { box-shadow: inset 0 0 0 1px var(--hjm-color-content-brand); background: var(--hjm-color-bg); }
 .hjm-tags-input__suggestion[aria-disabled="true"] { color: var(--hjm-color-text-weak); cursor: default; }
 .hjm-tags-input__description { margin: 0; color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); }
 /* fieldRecipe.disabledScope: the label fades with the frame (it stayed at full contrast before
@@ -2311,7 +2383,6 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   color: var(--hjm-color-text);
   cursor: default;
 }
-.hjm-tree__node[aria-selected="true"] { background: var(--hjm-color-surface-selected);  box-shadow: inset 0 0 0 1px var(--hjm-color-border-control); }
 .hjm-tree__node[aria-disabled="true"] { color: var(--hjm-color-text-weak); }
 .hjm-tree__node:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: -2px; }
 .hjm-tree__indent { flex: 0 0 auto; inline-size: calc(var(--hjm-tree-depth) * var(--hjm-tree-indent)); }
@@ -2441,6 +2512,13 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   background: var(--hjm-dialog-background);
   box-shadow: var(--hjm-dialog-shadow);
 }
+/* surface="elevated" (2026-12-07 Utilverse): the theme surface over a canvas-coloured dark page. The fill separates a
+   dialog, so it drops the outline; a sheet keeps its edge. A filled list inside keeps `surface` and draws a hairline
+   (listRecipe.appearances.filled.edge), or its card would vanish into the sheet; no grey step (2026-12-08). */
+.hjm-dialog[data-surface="elevated"],
+.hjm-alert-dialog[data-surface="elevated"] { background: var(--hjm-color-surface); border-color: transparent; border-width: 0; }
+.hjm-sheet[data-surface="elevated"] { background: var(--hjm-color-surface); }
+[data-surface="elevated"] .hjm-list[data-appearance="filled"] { background: var(--hjm-color-surface); border: 1px solid var(--hjm-color-border); }
 .hjm-dialog { inline-size: min(36rem, 100%); }
 .hjm-dialog[data-size="small"] { inline-size: min(28rem, 100%); }
 .hjm-dialog[data-size="large"] { inline-size: min(48rem, 100%); }
@@ -2571,6 +2649,9 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
    the Dialog's 20px top padding leaked in; scope by the sheet instead. */
 .hjm-sheet .hjm-sheet__header { min-block-size: var(--hjm-control-min-touch-target); gap: var(--hjm-space-sm); padding: 0 var(--hjm-space-lg); }
 .hjm-sheet > .hjm-sheet__footer { padding: var(--hjm-space-sm) var(--hjm-space-lg) 0; }
+/* titleVisibility="visible": the action-sheet title (sheetRecipe.visibleTitle), small, muted, start-aligned. */
+.hjm-sheet .hjm-sheet__title { flex: 0 0 auto; margin: 0; padding: 0 var(--hjm-space-lg) var(--hjm-space-xs); color: var(--hjm-color-text-muted); font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); font-weight: var(--hjm-text-emphasis-medium); }
+.hjm-sheet .hjm-sheet__header > .hjm-sheet__title { flex: 1 1 auto; min-inline-size: 0; padding: 0; }
 .hjm-sheet__body {
   min-block-size: 0;
   flex: 1 1 auto;
@@ -2774,11 +2855,9 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   cursor: pointer;
 }
 .hjm-menu__content[data-density="comfortable"] .hjm-menu__item { min-block-size: 3.5rem; }
-.hjm-menu__item:hover,
-.hjm-menu__item[data-focus="true"] { background: var(--hjm-color-bg);  box-shadow: inset 0 0 0 1px var(--hjm-color-content-brand); }
 .hjm-menu__item[data-tone="danger"] { color: var(--hjm-color-danger); }
-.hjm-menu__item[data-state="selected"] { background: var(--hjm-color-surface-selected); color: var(--hjm-color-text); font-weight: var(--hjm-text-emphasis-strong); }
-.hjm-menu__item[data-state="selected"][data-tone="danger"] { color: var(--hjm-color-danger); }
+/* After a trailing value the chosen check sits the tighter mark gap away, as in ListRow. */
+.hjm-menu__trailing + .hjm-selection-check { margin-inline-start: calc(var(--hjm-selection-mark-gap) - var(--hjm-space-sm)); }
 .hjm-menu__item:disabled { opacity: 0.5; cursor: not-allowed; }
 .hjm-menu__state-message { min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; padding: var(--hjm-space-xs) var(--hjm-space-sm); color: var(--hjm-color-text-muted); overflow-wrap: anywhere; }
 .hjm-menu__section-label { padding: var(--hjm-space-xs) var(--hjm-space-sm); color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); font-weight: var(--hjm-text-emphasis-medium); }
@@ -2831,12 +2910,9 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-select[data-density="comfortable"] .hjm-select__option,
 .hjm-select__listbox[data-density="comfortable"] .hjm-select__option { min-block-size: 3.5rem; }
 .hjm-select__option { cursor: pointer; }
-.hjm-select__option[data-active="true"] { box-shadow: inset 0 0 0 1px var(--hjm-color-content-brand); background: var(--hjm-color-bg); }
-.hjm-select__option[data-state="selected"] { background: var(--hjm-color-surface-selected); color: var(--hjm-color-text); font-weight: var(--hjm-font-weight-semibold); }
 .hjm-select__option[data-state="disabled"] { opacity: 0.5; cursor: not-allowed; }
 .hjm-select__option-copy { min-inline-size: 0; flex: 1 1 auto; display: grid; gap: var(--hjm-space-xxs); }
 .hjm-select__option-description, .hjm-select__message { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); }
-.hjm-select__check { flex: 0 0 auto; }
 .hjm-select[data-size="large"] .hjm-field__control,
 .hjm-combobox[data-size="large"] .hjm-field__control { min-block-size: var(--hjm-control-button-large); }
 .hjm-combobox__anchor { position: relative; min-inline-size: 0; }
@@ -2871,9 +2947,9 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 }
 .hjm-combobox[data-density="comfortable"] .hjm-combobox__option,
 .hjm-combobox__listbox[data-density="comfortable"] .hjm-combobox__option { min-block-size: 3.5rem; }
-.hjm-combobox__option { cursor: pointer; }
-.hjm-combobox__option[data-state="active"] { box-shadow: inset 0 0 0 1px var(--hjm-color-content-brand); background: var(--hjm-color-bg); }
-.hjm-combobox__option[aria-selected="true"] { background: var(--hjm-color-surface-selected); color: var(--hjm-color-text); font-weight: var(--hjm-font-weight-semibold); }
+/* The label takes the row and the chosen check (.hjm-selection-check) sits at the end, the collection row gap apart. */
+.hjm-combobox__option { cursor: pointer; gap: var(--hjm-space-sm); }
+.hjm-combobox__option-label { flex: 1 1 auto; min-inline-size: 0; }
 .hjm-combobox__option[data-state="disabled"] { opacity: 0.5; cursor: not-allowed; }
 .hjm-combobox__message { color: var(--hjm-color-text-muted); }
 .hjm-form__fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
@@ -2904,7 +2980,6 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 /* Selectable record (timelineRecipe.item.selected): the neutral persistent-selection surface + ring shared with ListRow.
    Selection outranks passive emphasis; the focus ring stays the shared focus role. */
 .hjm-timeline[data-selectable] .hjm-timeline__item { cursor: pointer; }
-.hjm-timeline__item[aria-selected="true"] { background: var(--hjm-color-surface-selected); box-shadow: inset 0 0 0 1px var(--hjm-color-border-control); }
 .hjm-timeline__item[role="option"]:focus-visible { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: var(--hjm-focus-offset); }
 .hjm-timeline__details { display: grid; gap: var(--hjm-space-xxs); }
 .hjm-timeline__details[hidden] { display: none; }
@@ -3127,7 +3202,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 
 /* Toast ------------------------------------------------------------------ */
 .hjm-toast-viewport { position: fixed; z-index: var(--hjm-layer-toast); inset-inline: max(var(--hjm-space-md), env(safe-area-inset-left)) max(var(--hjm-space-md), env(safe-area-inset-right)); display: flex; flex-direction: column; gap: var(--hjm-space-sm); max-inline-size: min(26.25rem, calc(100vw - (2 * var(--hjm-space-md)))); margin-inline: auto; pointer-events: none; }
-.hjm-toast-viewport[data-placement^="top"] { inset-block-start: max(var(--hjm-space-md), env(safe-area-inset-top)); }
+.hjm-toast-viewport[data-placement^="top"] { inset-block-start: calc(max(var(--hjm-space-md), env(safe-area-inset-top)) + var(--hjm-toast-top-offset, 0px)); }
 .hjm-toast-viewport[data-placement^="bottom"] { inset-block-end: calc(max(var(--hjm-space-md), env(safe-area-inset-bottom)) + var(--hjm-toast-bottom-offset, 0px)); flex-direction: column-reverse; }
 .hjm-toast-viewport[data-placement$="-start"] { margin-inline-start: 0; }
 .hjm-toast-viewport[data-placement$="-end"] { margin-inline-end: 0; }
@@ -3185,12 +3260,10 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-table__sort:focus-visible,
 .hjm-breadcrumb__link:focus-visible,
 .hjm-pagination__item:focus-visible,
-.hjm-select__trigger:focus-visible,
 .hjm-load-more__trigger:focus-visible,
 .hjm-toast__action:focus-visible,
 .hjm-toast__close:focus-visible,
 .hjm-file-picker__dropzone button:focus-visible,
-.hjm-date-picker__trigger:focus-visible,
 .hjm-date-picker__clear:focus-visible,
 .hjm-table-scroll:focus-visible {
   outline: 2px solid var(--hjm-color-content-brand);
@@ -3257,6 +3330,14 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-top-bar[data-large-text="true"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .hjm-top-bar[data-large-text="true"] .hjm-top-bar__title { grid-column: 1 / -1; grid-row: 2; padding-block: var(--hjm-space-xs); text-align: start; }
 .hjm-top-bar[data-large-text="true"] .hjm-top-bar__trailing { grid-column: 2; grid-row: 1; }
+/* TopBarActionGroup: framed canvas pill of 44-wide icon tools with hairline dividers (topBarRecipe.actionGroup). */
+.hjm-top-bar-action-group { display: inline-flex; align-items: center; block-size: var(--hjm-top-bar-action-group-height); padding-inline: var(--hjm-top-bar-action-group-padding); background: var(--hjm-color-surface); border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-full); }
+.hjm-top-bar-action-group__divider { flex: 0 0 auto; inline-size: 1px; block-size: var(--hjm-top-bar-action-group-divider-height); background: var(--hjm-color-border); }
+.hjm-top-bar-action-group__action { display: inline-flex; align-items: center; justify-content: center; align-self: stretch; min-inline-size: var(--hjm-top-bar-action-group-segment); padding: 0; border: 0; border-radius: var(--hjm-radius-full); color: var(--hjm-color-text); background: transparent; cursor: pointer; }
+/* semanticColors.interaction.pressed: the text color at stateLayer.pressed (10%). */
+.hjm-top-bar-action-group__action:active:not(:disabled) { background: color-mix(in srgb, var(--hjm-color-text) 10%, transparent); }
+.hjm-top-bar-action-group__action:disabled { opacity: 0.5; cursor: not-allowed; }
+.hjm-top-bar-action-group__action:focus-visible { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: calc(-1 * var(--hjm-focus-width)); }
 .hjm-bottom-cta { display: grid; gap: var(--hjm-bottom-cta-gap); min-block-size: var(--hjm-bottom-cta-min-height); padding: var(--hjm-bottom-cta-padding-top) var(--hjm-bottom-cta-padding-inline) max(var(--hjm-bottom-cta-padding-bottom), env(safe-area-inset-bottom, 0px), var(--hjm-bottom-cta-safe-area)); border-block-start: 1px solid var(--hjm-color-border); background: var(--hjm-color-bg); box-shadow: var(--hjm-bottom-cta-shadow, none); }
 .hjm-bottom-cta[data-position="sticky"] { position: sticky; inset-block-end: 0; z-index: var(--hjm-layer-sticky); }
 /* Inside a padded ScreenLayout or Sheet footer the parent owns padding, surface and safe area; BottomCTA keeps only its copy,
@@ -3353,7 +3434,10 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 
 /* Disclosure, context menu, menubar --------------------------------------- */
 .hjm-collapsible { display: grid; gap: var(--hjm-collapsible-gap); min-inline-size: 0; }
-.hjm-collapsible__trigger { inline-size: 100%; min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; justify-content: space-between; gap: var(--hjm-space-sm); padding: var(--hjm-space-xs) 0; border: 0; background: transparent; color: var(--hjm-color-text-body); font: inherit; text-align: start; cursor: pointer; }
+/* The untitled trigger is the disclosure's only label, so it breaks unspaced identifiers like every HJM text slot
+   (root rule: keep-all for Korean, overflow-wrap: anywhere on text). Without it the label's anonymous flex item kept
+   its min-content width and a long identifier pushed the button past the component (scenario-matrix long-copy). */
+.hjm-collapsible__trigger { inline-size: 100%; min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; justify-content: space-between; gap: var(--hjm-space-sm); padding: var(--hjm-space-xs) 0; border: 0; background: transparent; color: var(--hjm-color-text-body); font: inherit; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
 .hjm-collapsible__header { display: flex; align-items: center; gap: var(--hjm-space-xs); min-block-size: var(--hjm-control-min-touch-target); min-inline-size: 0; }
 .hjm-collapsible__title { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
 .hjm-collapsible__header[data-titled] > .hjm-collapsible__trigger { inline-size: auto; min-inline-size: var(--hjm-control-min-touch-target); flex: 0 0 auto; }
@@ -3377,7 +3461,6 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 /* Leading icon slot is 24 wide with the item gap (sm 12) before the label, as Native ContextMenu; the label takes the rest so a trailing shortcut stays at the end. */
 .hjm-context-menu__icon { flex: 0 0 24px; display: inline-flex; align-items: center; justify-content: center; }
 .hjm-context-menu__label { flex: 1 1 auto; }
-.hjm-context-menu__item[data-active] { background: var(--hjm-color-bg);  box-shadow: inset 0 0 0 1px var(--hjm-color-content-brand); }
 .hjm-context-menu__item[data-tone="danger"] { color: var(--hjm-color-danger); }
 .hjm-context-menu__item[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 .hjm-context-menu__shortcut { flex: 0 0 auto; white-space: nowrap; color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); }
@@ -3390,7 +3473,6 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-menubar__label:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
 .hjm-menubar__panel { position: absolute; inset-block-start: 100%; inset-inline-start: 0; z-index: var(--hjm-layer-dropdown); min-inline-size: 13.75rem; max-inline-size: min(24rem, 90vw); padding: var(--hjm-space-xxs); border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-md); background: var(--hjm-color-bg); box-shadow: var(--hjm-shadow-floating); }
 .hjm-menubar__item { min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; justify-content: space-between; gap: var(--hjm-space-sm); padding: var(--hjm-space-xs) var(--hjm-space-sm); border-radius: var(--hjm-radius-sm); color: var(--hjm-color-text-body); cursor: pointer; }
-.hjm-menubar__item[data-active] { background: var(--hjm-color-bg);  box-shadow: inset 0 0 0 1px var(--hjm-color-content-brand); }
 .hjm-menubar__item[data-tone="danger"] { color: var(--hjm-color-danger); }
 .hjm-menubar__item[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 .hjm-menubar__shortcut { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); }
@@ -3520,6 +3602,16 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-bottom-navigation[data-presentation="capsule"][data-expanded-labels="false"] .hjm-bottom-navigation__item:not([data-state="selected"]) .hjm-bottom-navigation__label { display: none; }
 .hjm-bottom-navigation[data-presentation="capsule"]:not([data-selection="tile"]) .hjm-bottom-navigation__item[data-state="selected"] { background: var(--hjm-color-surface-selected); color: var(--hjm-color-text); }
 .hjm-bottom-navigation[data-presentation="capsule"] .hjm-bottom-navigation__primary-action { position: static; translate: none; flex-shrink: 0; }
+/* Inline action (primaryActionPlacement: "inline") joins the destination row but never takes a destination's share. */
+.hjm-bottom-navigation[data-presentation="capsule"] li.hjm-bottom-navigation__primary-action[data-placement="inline"] {
+  flex: 0 0 auto; min-inline-size: 0; display: flex; align-items: center; justify-content: center; padding-inline: var(--hjm-space-xxs);
+}
+/* Leading round frame repeats the capsule list paint at the capsule's own height (bottomNavigationRecipe.leadingAction). */
+.hjm-bottom-navigation__leading-action {
+  display: flex; flex: 0 0 auto; align-self: stretch; aspect-ratio: 1; align-items: center; justify-content: center;
+  background: var(--hjm-color-surface); border: 1px solid var(--hjm-color-border);
+  border-radius: var(--hjm-radius-full); box-shadow: var(--hjm-shadow-floating);
+}
 @media (prefers-reduced-motion: reduce) { .hjm-bottom-navigation[data-presentation="capsule"] .hjm-bottom-navigation__item { transition: none; } }
 
 /* An opaque baseline remains readable when backdrop filtering is unsupported.
@@ -3627,14 +3719,15 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-chat-message__body > :not(.hjm-chat-message__meta) { flex: 0 1 auto; min-inline-size: 0; }
 .hjm-chat-message[data-direction="outgoing"] .hjm-chat-message__body { flex-direction: row-reverse; }
 /* Incoming bubbles use the alternate surface because the light canvas and surface are both white. */
-.hjm-chat-message__bubble { border-radius: 14px; background: var(--hjm-color-surface-alt); padding: 6px 10px; min-inline-size: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+/* Received bubbles take the light brand tone, not grey (2026-12-09 user decision). */
+.hjm-chat-message__bubble { border-radius: 14px; background: var(--hjm-color-surface-accent); padding: 6px 10px; min-inline-size: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 /* iMessage-style filled authorship contrast; the product primary/onPrimary pair stays authoritative. */
 .hjm-chat-message[data-direction="outgoing"] .hjm-chat-message__bubble { background: var(--hjm-color-primary); color: var(--hjm-color-on-primary); }
 .hjm-chat-message[data-direction="outgoing"] .hjm-chat-message__bubble .hjm-text:is([data-tone="primary"], [data-tone="body"], [data-tone="muted"], [data-tone="subtle"], [data-tone="weak"]) { color: var(--hjm-color-on-primary); }
 /* Tighten the first corner to join the overlapping rounded tip. */
 .hjm-chat-message[data-tail] .hjm-chat-message__bubble { position: relative; border-start-start-radius: 4px; }
 /* The reference tip follows the top edge; its curved underside joins the bubble (2026-10-20). */
-.hjm-chat-message[data-tail] .hjm-chat-message__bubble::before { content: ""; position: absolute; top: 0; inset-inline-start: -6px; width: 11px; height: 10px; border-start-start-radius: 1px; border-end-start-radius: 10px; background: var(--hjm-color-surface-alt); pointer-events: none; }
+.hjm-chat-message[data-tail] .hjm-chat-message__bubble::before { content: ""; position: absolute; top: 0; inset-inline-start: -6px; width: 11px; height: 10px; border-start-start-radius: 1px; border-end-start-radius: 10px; background: var(--hjm-color-surface-accent); pointer-events: none; }
 .hjm-chat-message[data-tail][data-direction="outgoing"] .hjm-chat-message__bubble { border-start-start-radius: 14px; border-start-end-radius: 4px; }
 .hjm-chat-message[data-tail][data-direction="outgoing"] .hjm-chat-message__bubble::before { inset-inline-start: auto; inset-inline-end: -6px; border-start-start-radius: 0; border-end-start-radius: 0; border-start-end-radius: 1px; border-end-end-radius: 10px; background: var(--hjm-color-primary); }
 /* Logical corner radii and insets mirror the curved tail in RTL. */
@@ -3680,9 +3773,18 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-media-album__controls { display: flex; align-items: center; justify-content: space-between; }
 .hjm-chat-message__bubble[data-photo-only] { background: none; padding: 0; }
 .hjm-chat-message__bubble[data-photo-only]::before { display: none; }
+/* contentSurface="none": a card message draws no plate (the hold-menu trigger carries the same bubble class). */
+.hjm-chat-message[data-content-surface="none"] .hjm-chat-message__bubble { background: none; padding: 0; color: inherit; }
+.hjm-chat-message[data-content-surface="none"] .hjm-chat-message__bubble::before { display: none; }
 /* Only the shared default gutter narrows to the timeline gutter; "none" and "body-edge" keep their own meaning. */
 .hjm-chat-screen[data-content-inset="default"] .hjm-screen__body { --hjm-screen-body-inline: 10px; }
 .hjm-chat-screen__footer { position: relative; }
+/* A Sheet pads its body inline itself, so a screen inside keeps only its vertical padding: the sheet's inset applies
+   once (2026-12-08 Utilverse 댓글 sheet: rows 16 further in than the sheet title). Native: HostInlineInsetContext.
+   After the chat gutter rule above so the sheet wins at equal specificity. */
+.hjm-sheet .hjm-screen > :is(.hjm-screen__header, .hjm-screen__notice, .hjm-screen__footer) { padding-inline: 0; }
+.hjm-sheet .hjm-screen > .hjm-screen__body, .hjm-sheet .hjm-chat-screen .hjm-screen__body { --hjm-screen-body-inline: 0px; }
+.hjm-sheet .hjm-screen > .hjm-screen__body > .hjm-screen__state { padding-inline: 0; }
 /* ImageChoiceGroup (2026-10-16): square tiles, brand ring + check when chosen. */
 /* Screen exit (2026-10-17): back chevron follows reading direction. */
 .hjm-screen__exit-glyph[data-kind="back"]:dir(rtl) { transform: scaleX(-1); }
@@ -3850,7 +3952,8 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
    An opt-in avoids changing existing connected/pill consumers before review. */
 .hjm-segmented__items:has(> .hjm-segmented__highlight) { position: relative; isolation: isolate; }
 .hjm-segmented__highlight { position: absolute; pointer-events: none; z-index: 1; border-radius: var(--hjm-radius-md); background: var(--hjm-color-surface-selected); box-shadow: inset 0 0 0 2px var(--hjm-color-focus); }
-.hjm-segmented__highlight[data-moving="true"] { transition: left var(--hjm-motion-normal) ease-out, top var(--hjm-motion-normal) ease-out, width var(--hjm-motion-normal) ease-out, height var(--hjm-motion-normal) ease-out; }
+/* easing.standard (0.2,0,0,1), as Native: ease-out was outside the easing tokens (2026-12-08 HJM extension design §3-2-5). */
+.hjm-segmented__highlight[data-moving="true"] { transition: left var(--hjm-motion-normal) cubic-bezier(0.2, 0, 0, 1), top var(--hjm-motion-normal) cubic-bezier(0.2, 0, 0, 1), width var(--hjm-motion-normal) cubic-bezier(0.2, 0, 0, 1), height var(--hjm-motion-normal) cubic-bezier(0.2, 0, 0, 1); }
 .hjm-segmented__items[data-highlight-ready="true"] > .hjm-segmented__item[data-state="checked"] { background: transparent; box-shadow: none; }
 .hjm-segmented__items[data-highlight-ready="true"] > .hjm-segmented__item > span { position: relative; z-index: 2; pointer-events: none; }
 .hjm-segmented[data-presentation="pills"] .hjm-segmented__highlight { border-radius: var(--hjm-radius-full); background: var(--hjm-color-surface-selected); box-shadow: none; }
@@ -3946,6 +4049,22 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-statistic-group[data-arrangement="bar"] { grid-template-columns: repeat(var(--hjm-statistic-columns), minmax(0, 1fr)); gap: 0; }
 .hjm-statistic-group[data-arrangement="bar"] > * { min-inline-size: 0; padding-inline: var(--hjm-space-xs); }
 .hjm-statistic-group[data-arrangement="bar"] > * + * { border-inline-start: 1px solid var(--hjm-color-border); }
+/* arrangement="inline" (statisticRecipe.group.inline, 2026-12-07): counts as one wrapping metadata line. */
+.hjm-statistic-group[data-arrangement="inline"] { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--hjm-space-sm); row-gap: var(--hjm-space-xxs); }
+.hjm-statistic-group[data-arrangement="inline"][data-icons] { column-gap: var(--hjm-space-md); }
+.hjm-statistic-group[data-arrangement="inline"][data-actionable] { row-gap: 0; }
+.hjm-statistic-inline { display: inline-flex; align-items: baseline; gap: var(--hjm-space-xxs); margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
+.hjm-statistic-group[data-actionable] .hjm-statistic-inline { min-block-size: var(--hjm-control-min-touch-target); align-items: center; }
+button.hjm-statistic-inline { cursor: pointer; }
+button.hjm-statistic-inline:active:not(:disabled) { opacity: 0.86; }
+button.hjm-statistic-inline:disabled { opacity: 0.5; cursor: default; }
+button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: var(--hjm-focus-offset); }
+.hjm-statistic-inline__icon { display: inline-flex; align-self: center; color: var(--hjm-color-text-muted); }
+.hjm-statistic-inline__value { color: var(--hjm-color-text); font-weight: var(--hjm-text-emphasis-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hjm-statistic-group[data-density="comfortable"] .hjm-statistic-inline__value { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); }
+.hjm-statistic-group[data-density="compact"] .hjm-statistic-inline__value,
+.hjm-statistic-inline__label { font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
+.hjm-statistic-inline__label { color: var(--hjm-color-text-muted); }
 .hjm-statistic[data-arrangement="bar"] { align-items: center; text-align: center; gap: var(--hjm-space-xxs); }
 .hjm-statistic[data-arrangement="bar"] .hjm-statistic__label { order: 1; }
 .hjm-statistic[data-arrangement="bar"] .hjm-statistic__value-row { justify-content: center; align-items: center; }
@@ -4016,7 +4135,8 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-time-picker__caption { text-align:center; color:var(--hjm-color-text-muted); margin-block-end:var(--hjm-space-xs); }
 .hjm-time-picker__list { position:relative; block-size:var(--hjm-time-height); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
 .hjm-time-picker__list button { display:block; inline-size:100%; min-block-size:var(--hjm-time-row); border:0; border-radius:var(--hjm-radius-md); background:transparent; color:var(--hjm-color-text); font:inherit; font-variant-numeric:tabular-nums; cursor:pointer; }
-.hjm-time-picker__list button[aria-selected=true] { background:var(--hjm-color-surface-selected); color:var(--hjm-color-text); font-weight:500; }
+/* The wheel row is a value cursor, not a list choice: it keeps its fill and weight 500 (documented exception) and only borrows the `current` fill reference. */
+.hjm-time-picker__list button[aria-selected=true] { background:var(--hjm-selection-current-background); color:var(--hjm-color-text); font-weight:500; }
 .hjm-time-picker__list button:disabled { opacity:.4; cursor:default; }
 .hjm-time-picker__list button:focus-visible,.hjm-time-picker__trigger:focus-visible { outline:2px solid var(--hjm-color-content-brand); outline-offset:-2px; }
 .hjm-time-picker__description { color:var(--hjm-color-text-muted); }
@@ -4025,6 +4145,8 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-time-picker__center { position:absolute; inset-inline:0; inset-block-start:calc((var(--hjm-time-height) - var(--hjm-time-row)) / 2); block-size:var(--hjm-time-row); border:var(--hjm-stroke-default) solid var(--hjm-color-border-control); border-radius:var(--hjm-radius-md); pointer-events:none; z-index:1; }
 .hjm-time-picker__list[data-wheel] { box-sizing:border-box; padding-block:calc((var(--hjm-time-height) - var(--hjm-time-row)) / 2); scroll-snap-type:y mandatory; overflow-anchor:none; scrollbar-width:none; }
 .hjm-time-picker__list[data-wheel] button { block-size:var(--hjm-time-row); scroll-snap-align:center; }
+/* The centre frame marks the wheel's chosen row; no selection fill under it (2026-12-10, same as Native). */
+.hjm-time-picker__list[data-wheel] button[aria-selected=true] { background:transparent; }
 .hjm-time-picker__list[data-wheel][aria-disabled=true] { overflow-y:hidden; }
 
 /* IconTile's own target keeps the full artwork width; Button's face padding would squeeze narrow grid cells. */
@@ -4091,7 +4213,6 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 /* Persistent selection uses a neutral surface; active-descendant focus keeps its own treatment. */
 .hjm-surface[data-tone="selected"] { background: var(--hjm-color-surface-selected); }
 .hjm-surface[data-tone="selected"][data-bordered="true"] { border-color: var(--hjm-color-border-control); }
-.hjm-data-table__table tr[aria-selected="true"] > :is(td, th) { background-color: var(--hjm-color-surface-selected); }
 
 /* Room management (chatRoomRecipe): Telegram/KakaoTalk/WhatsApp hierarchy; canvas and surfaces follow the HJM/product theme. */
 .hjm-chat-room__name { text-align:center; overflow-wrap:anywhere; }
@@ -4122,6 +4243,9 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-identity-action:focus-visible { outline: 2px solid var(--hjm-color-content-brand); outline-offset: 2px; }
 .hjm-identity-action:active { opacity: var(--hjm-identity-pressed-opacity); }
 .hjm-identity-action:disabled { cursor: default; }
+/* Laid out at the mark's own size (chat runs, comment rows); the ::before keeps the 44 target around it. */
+.hjm-identity-action[data-visible-size] { position: relative; }
+.hjm-identity-action[data-visible-size]::before { content: ""; position: absolute; inset: calc((100% - var(--hjm-identity-target)) / 2); }
 /* A name that opens the member profile stays text: no button chrome, same font, a focus ring only. */
 .hjm-identity-name-action { display: inline; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
 .hjm-identity-name-action:focus-visible { outline: 2px solid var(--hjm-color-content-brand); outline-offset: 2px; border-radius: var(--hjm-radius-sm); }
@@ -4165,4 +4289,70 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-choice[data-selection-tone="brand-outline"][data-state="checked"] {
   background: var(--hjm-color-bg);
   border-color: var(--hjm-color-primary);
+}
+
+/* IdentityLink (beta, identityLinkRecipe, 2026-12-07): avatar + name as one profile target, muted suffix outside it. */
+.hjm-identity-link { display: inline-flex; align-items: center; gap: var(--hjm-space-xxs); min-inline-size: 0; max-inline-size: 100%; }
+.hjm-identity-link__target { position: relative; display: inline-flex; align-items: center; gap: var(--hjm-space-xs); min-inline-size: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--hjm-color-text); font: inherit; cursor: pointer; }
+/* The chip is avatar-tall; the block extension keeps the 44 target without spacing the line apart. */
+.hjm-identity-link__target::after { content: ""; position: absolute; inset-inline: 0; inset-block: calc(-1 * var(--hjm-space-sm)); }
+.hjm-identity-link__target:active:not(:disabled) { opacity: 0.86; }
+.hjm-identity-link__target:focus-visible { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: var(--hjm-focus-offset); }
+.hjm-identity-link__avatar { display: inline-flex; flex: 0 0 auto; }
+.hjm-identity-link__name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); font-weight: var(--hjm-text-emphasis-strong); }
+.hjm-identity-link__suffix { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
+
+/* QuickActions (beta, quickActionsRecipe): equal surface tiles, glyph over word, 44 tall through padding. */
+.hjm-quick-actions { display: flex; gap: var(--hjm-space-xs); }
+.hjm-quick-actions__tile { display: flex; flex: 1 1 0; min-inline-size: 0; min-block-size: var(--hjm-control-min-touch-target); flex-direction: column; align-items: center; justify-content: center; gap: var(--hjm-space-xxs); margin: 0; padding: var(--hjm-space-xs) var(--hjm-space-xxs); border: 1px solid var(--hjm-card-edge, transparent); border-radius: var(--hjm-radius-md); background: var(--hjm-color-surface); color: var(--hjm-color-text); font: inherit; cursor: pointer; }
+/* quickActionsRecipe.tile.edge: on an elevated sheet, or a canvas of the tile's colour, a hairline sets the tile off. */
+[data-surface="elevated"] .hjm-quick-actions__tile { border-color: var(--hjm-color-border); }
+.hjm-quick-actions__tile:active:not(:disabled) { opacity: 0.86; }
+.hjm-quick-actions__tile:disabled { opacity: 0.5; cursor: default; }
+.hjm-quick-actions__tile[aria-busy="true"] { cursor: progress; }
+.hjm-quick-actions__tile:focus-visible { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: var(--hjm-focus-offset); }
+.hjm-quick-actions__icon { display: inline-flex; }
+.hjm-quick-actions__label { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); font-weight: var(--hjm-text-emphasis-medium); }
+
+/* ItemSummary (beta, itemSummaryRecipe): repository head. */
+.hjm-item-summary { display: flex; flex-direction: column; gap: var(--hjm-space-sm); min-inline-size: 0; }
+.hjm-item-summary__head { display: flex; align-items: center; gap: var(--hjm-space-md); }
+.hjm-item-summary__artwork { display: inline-flex; flex: 0 0 auto; }
+.hjm-item-summary__title-block { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; }
+.hjm-item-summary__title-row { display: flex; align-items: center; gap: var(--hjm-space-xs); min-inline-size: 0; }
+.hjm-item-summary__title { display: -webkit-box; margin: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--hjm-color-text); font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); font-weight: var(--hjm-text-emphasis-strong); overflow-wrap: anywhere; }
+.hjm-item-summary__description { margin: 0; color: var(--hjm-color-text-muted); font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); }
+.hjm-item-summary__origin { position: relative; display: inline-flex; align-self: flex-start; align-items: center; gap: var(--hjm-space-xxs); max-inline-size: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--hjm-color-text-muted); font: inherit; cursor: pointer; }
+.hjm-item-summary__origin::after { content: ""; position: absolute; inset-inline: 0; inset-block: calc(-1 * var(--hjm-space-sm)); }
+.hjm-item-summary__origin:active { opacity: 0.86; }
+.hjm-item-summary__origin:focus-visible { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: var(--hjm-focus-offset); }
+.hjm-item-summary__origin-icon { display: inline-flex; }
+.hjm-item-summary__origin-label { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
+
+/* Selection treatments, defined once by meaning (selectionTreatmentContract, 2026-12-08). Rows opt in with
+   `hjm-selection-row` and say which state they are in; the values come from theme.ts, never from a component rule.
+   - chosen: `.hjm-selection-check` (internal ChosenMark), a trailing brand check. No fill, border or weight change.
+   - current: `data-selection="current"` — borderless fill; the row's main label (`.hjm-selection-label`) steps to 600.
+   - active: `data-active` — the keyboard position, a brand 1px inset ring on the canvas. It layers over current: the ring
+     always draws and the current fill wins, so the current rule comes after this one at the same specificity.
+   aria-* / data-state attributes stay on the rows for assistive tech, tests and product selectors. */
+.hjm-selection-check { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; inline-size: var(--hjm-selection-mark-size); block-size: var(--hjm-selection-mark-size); color: var(--hjm-selection-mark-color); }
+.hjm-selection-check .hjm-icon { color: inherit; }
+/* Menu tracks the pointer with CSS, not state, so its hover is listed here: pointer hover inside a popup is the same
+   keyboard position as roving focus (one highlight model, as Select's mousemove). */
+.hjm-selection-row[data-active],
+.hjm-menu__item.hjm-selection-row:hover { background: var(--hjm-selection-active-background); box-shadow: var(--hjm-selection-active-ring); }
+.hjm-selection-row[data-selection="current"] { background: var(--hjm-selection-current-background); }
+/* A full-width table row paints its cells (square; the rounded container clips the corners). */
+.hjm-selection-row[data-selection="current"] > :is(td, th) { background-color: var(--hjm-selection-current-background); }
+.hjm-selection-row[data-selection="current"] .hjm-selection-label { color: var(--hjm-selection-current-content); font-weight: var(--hjm-selection-current-weight); }
+@media (forced-colors: active) {
+  /* The fill disappears in forced colours; the weight stays and a system-colour outline marks the current row. */
+  .hjm-selection-row[data-selection="current"] { outline: 1px solid Highlight; outline-offset: -1px; }
+  /* Forced colours drop box-shadow, so the active ring above vanished and the keyboard position had no mark at all.
+     It takes a real outline at the focus ring's width (focusIndicatorContract), drawn inside the row so it never
+     overlaps a neighbour. The 2px ring stays distinct from current's 1px one; on a row that is both, this later rule
+     wins the single outline and current is still read from its 600 weight, as the ring wins in the unforced picture. */
+  .hjm-selection-row[data-active],
+  .hjm-menu__item.hjm-selection-row:hover { outline: var(--hjm-focus-width) solid Highlight; outline-offset: calc(-1 * var(--hjm-focus-width)); }
 }

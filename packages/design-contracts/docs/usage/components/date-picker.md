@@ -149,6 +149,7 @@ Web                                  Native
 
 ## 꼭 지킬 것
 
+- Web 트리거는 키보드 포커스(`:focus-visible`)일 때 [Field 상태별 틀](field.md#상태별-틀)과 같은 포커스(브랜드 2 + 후광, 오류면 `danger`)를 그린다. 바깥 2px 링은 2026-12-13에 대체됐다. Native 트리거는 포커스 모양을 더하지 않는다.
 - `label` 또는 `accessibilityLabel` 중 하나, 비어 있지 않은 `placeholder`가 필수다. 어기면 `TypeError`.
 - 모든 문구(라벨·placeholder·`clearLabel`·`closeLabel`·월 이동 라벨·셀 이름)는 i18n 키로 만든다.
   셀 이름(`composeAccessibleName`)의 어순·문법은 제품이 소유한다.

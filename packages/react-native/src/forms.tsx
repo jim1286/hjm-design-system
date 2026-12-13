@@ -1,9 +1,9 @@
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 import type { ComponentRef } from "react";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
-import { FieldErrorText, NativeFieldFrame } from "./internal/field-frame.js";
+import { FieldErrorText, FieldStateRing, NativeFieldFrame, fieldCaretProps, webEditorOutlineReset } from "./internal/field-frame.js";
 import { focusAccessibleHost } from "./internal/accessible-focus.js";
-import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
+import { fieldRecipe, resolveFieldFrameState } from "@hjmds/design-contracts/recipes/base";
 import {
   formRecipe,
   type FormSubmitStatus,
@@ -72,8 +72,9 @@ import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import X from "lucide-react-native/icons/x";
-import Check from "lucide-react-native/icons/check";
 import { ChevronGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
+import { ChosenMark } from "./internal/chosen-mark.js";
+import { resolveActiveRowStyle } from "./internal/selection-treatment.js";
 
 type NativeCollectionLeadingRenderProps = Readonly<{
   placement: "trigger" | "option";
@@ -584,15 +585,13 @@ export function Select<
             ? () => onSelectionAfterDismiss(option.id)
             : null);
         }}
+        // Shared selection treatments (selectionTreatmentContract): the chosen option is the trailing check only, with no
+        // fill or weight change (2026-12-08); a press shows the `active` canvas fill.
         style={({ pressed }) => [
           minimumTargetStyle,
           {
             alignItems: "center",
-            backgroundColor: checked
-              ? resolveColorReference(densityContract.selectedBackground, theme.palette)
-              : pressed
-                ? resolveColorReference(densityContract.highlightedBackground, theme.palette)
-                : "transparent",
+            ...resolveActiveRowStyle(theme.palette, pressed),
             borderRadius: tokens.radius[densityContract.radius],
             direction: environment.direction,
             flexDirection: "row",
@@ -613,9 +612,7 @@ export function Select<
               fontRole="ui"
             style={{
               color: resolveColorReference(densityContract.label.color, theme.palette),
-              fontWeight: checked
-                ? selectRecipe.optionLabel.selectedFontWeight
-                : selectRecipe.optionLabel.fontWeight,
+              fontWeight: selectRecipe.optionLabel.fontWeight,
             }}
             variant={densityContract.label.textVariant}
           >
@@ -630,7 +627,8 @@ export function Select<
             </Text>
           ) : null}
         </View>
-        {checked ? <LucideGlyph icon={Check} size={glyph.sm} color={theme.colors.contentBrand} /> : null}
+        {/* Every option keeps the check's box so choosing never moves a label. */}
+        <ChosenMark selected={checked} />
       </Pressable>
     );
   };
@@ -987,7 +985,12 @@ export function Combobox<
     lineHeight: inputTypography.lineHeight,
     minHeight: sizeContract.minHeight,
     textAlign: logicalTextAlign(environment.direction),
+    ...webEditorOutlineReset,
   });
+  // The query input is a text editor, so it takes the field focus treatment (resolveFieldFrameState); Select and
+  // DatePicker triggers on Native are touch targets and show none.
+  const [inputFocused, setInputFocused] = useState(false);
+  const frameState = resolveFieldFrameState({ focused: inputFocused && !disabled, invalid: Boolean(error) });
   const close = useCallback((reason: SelectOpenChangeReason, after?: PendingDismissAction) => {
     modalDismiss.queue(async () => {
       focusAccessibleHost(inputRef.current);
@@ -1116,16 +1119,13 @@ export function Combobox<
         accessibilityState={{ checked, disabled: itemDisabled }}
         disabled={itemDisabled}
         onPress={() => commit(item)}
+        // Shared selection treatments (selectionTreatmentContract): the committed option is the trailing check only, with
+        // no fill or brand label (2026-12-08); the keyboard candidate or a press shows the `active` canvas fill.
         style={({ pressed }) => [
           minimumTargetStyle,
           {
             alignItems: "center",
-            backgroundColor: checked
-              ? resolveColorReference(densityContract.selectedBackground, theme.palette)
-              : active ? resolveColorReference(densityContract.highlightedBackground, theme.palette)
-              : pressed
-                ? colors.bg
-                : "transparent",
+            ...resolveActiveRowStyle(theme.palette, active || pressed),
             borderRadius: tokens.radius[densityContract.radius],
             direction: environment.direction,
             flexDirection: "row",
@@ -1143,10 +1143,10 @@ export function Combobox<
         ) : null}
         <View style={{ flex: 1, gap: spacing.xxs, minWidth: 0 }}>
           <Text
-              fontRole="ui" tone={checked ? "brand" : "body"} variant={densityContract.label.textVariant}>{item.label}</Text>
+              fontRole="ui" tone="body" variant={densityContract.label.textVariant}>{item.label}</Text>
           {item.description ? <Text tone="muted" variant={densityContract.description.textVariant}>{item.description}</Text> : null}
         </View>
-        {checked ? <LucideGlyph icon={Check} size={glyph.sm} color={theme.colors.contentBrand} /> : null}
+        <ChosenMark selected={checked} />
       </Pressable>
     );
   };
@@ -1185,9 +1185,10 @@ export function Combobox<
         style={{
           alignItems: "center",
           backgroundColor: colors.bg,
-          borderColor: colors[error ? fieldRecipe.states.invalid.border : fieldRecipe.states.idle.border],
+          borderColor: colors[frameState.border],
           borderRadius: tokens.radius.md,
-          borderWidth: error ? fieldRecipe.states.invalid.borderWidth : fieldRecipe.borderWidth,
+          // The state stroke is FieldStateRing's; the frame keeps its resting border so the input never moves.
+          borderWidth: fieldRecipe.borderWidth,
           direction: environment.direction,
           flexDirection: "row",
           minHeight: sizeContract.minHeight,
@@ -1201,6 +1202,8 @@ export function Combobox<
           </View>
         ) : null}
         <TextInput
+          keyboardAppearance={theme.environment.theme}
+          {...fieldCaretProps(colors)}
           {...inputTextScaleProps}
           ref={inputRef}
           accessibilityHint={readOnly
@@ -1224,8 +1227,10 @@ export function Combobox<
               inputRef.current?.blur?.();
               return;
             }
+            setInputFocused(true);
             if (openOnFocus && !disabled && !readOnly && !busy) requestOpen(true, "trigger");
           }}
+          onBlur={() => setInputFocused(false)}
           onKeyPress={(event) => {
             if (disabled || readOnly || busy) return;
             const key = event.nativeEvent.key;
@@ -1261,6 +1266,8 @@ export function Combobox<
             <LucideGlyph icon={X} size={glyph.sm} color={theme.colors.textMuted} />
           </Pressable>
         ) : null}
+        <FieldStateRing color={colors[frameState.border]} state={frameState} restWidth={fieldRecipe.borderWidth}
+          radius={tokens.radius.md} offset={-fieldRecipe.borderWidth} />
       </View>
       {error ? (
         <FieldErrorText error={error} />

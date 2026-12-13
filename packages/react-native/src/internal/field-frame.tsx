@@ -1,7 +1,9 @@
 import type { ComponentRef } from "react";
-import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
+import { withAlpha, type ThemeColors } from "@hjmds/design-contracts/colors";
+import { fieldRecipe, type FieldFrameState } from "@hjmds/design-contracts/recipes/base";
 import { useEffect, type ReactNode, type RefObject } from "react";
-import { AccessibilityInfo, Platform, View, type StyleProp, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Platform, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { webOnly } from "./web-a11y.js";
 import { Text } from "../primitives.js";
 import { useHjmNativeTheme } from "../provider.js";
 
@@ -52,3 +54,63 @@ export function NativeFieldFrame({ label, required = false, error, description, 
     {groupControl ? <View style={{ gap: fieldRecipe.support.gap }}>{children}{message}</View> : <>{children}{message}</>}
   </View>;
 }
+
+/**
+ * The field frame's state stroke and focus halo (fieldRecipe.states, fieldRecipe.focusHalo, resolveFieldFrameState),
+ * drawn as an overlay so the frame keeps its resting border and never resizes: growing the frame's own border moved
+ * the text and grew a one-line field by 2pt whenever focus or validity changed (2026-12-13). Place it last inside the
+ * frame with `offset` = minus the frame's border width (an absolute child is placed from the padding edge), or as a
+ * sibling over a frame that clips its children with `offset` 0. The halo is an `outline`: it follows the radius, takes
+ * no space and is not clipped by the frame, though a scroll container flush against the field still clips it.
+ */
+export function FieldStateRing({ color, state, restWidth, radius, offset }: Readonly<{
+  /** The resolved `state.border` colour (six-digit hex from the palette). */
+  color: string;
+  state: FieldFrameState;
+  restWidth: number;
+  radius: number;
+  offset: number;
+}>) {
+  if (state.borderWidth <= restWidth && state.halo === null) return null;
+  return (
+    <View
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      testID="hjm-field-state-ring"
+      style={{
+        position: "absolute",
+        top: offset,
+        right: offset,
+        bottom: offset,
+        left: offset,
+        borderColor: color,
+        borderRadius: radius,
+        borderWidth: Math.max(state.borderWidth, restWidth),
+        ...(state.halo
+          ? { outlineColor: withAlpha(color, state.halo.opacity), outlineOffset: 0, outlineStyle: "solid", outlineWidth: state.halo.width }
+          : {}),
+      }}
+    />
+  );
+}
+
+/**
+ * Caret and selection in the focus colour (fieldRecipe.caret). Spread before the caller's props so a product value
+ * still wins. Android paints `selectionColor` as an opaque highlight over the text, so it gets the translucent value
+ * and its caret and handles the opaque one; iOS tints caret, handles and highlight from `selectionColor`.
+ */
+export function fieldCaretProps(colors: ThemeColors): Readonly<{ selectionColor: string; cursorColor?: string; selectionHandleColor?: string }> {
+  const caret = colors[fieldRecipe.caret.color];
+  return Platform.OS === "android"
+    ? { cursorColor: caret, selectionHandleColor: caret, selectionColor: withAlpha(caret, fieldRecipe.caret.highlightOpacity) }
+    : { selectionColor: caret };
+}
+
+/**
+ * react-native-web leaves the browser's own focus outline on the editor's `<input>`/`<textarea>`, a second rectangle
+ * inside the frame that already shows focus (2026-12-13 Utilverse web host). The frame is the focus indicator.
+ * `outlineStyle: "none"` is a CSS value React Native's style type does not list, hence the web-only spread.
+ */
+export const webEditorOutlineReset: TextStyle = webOnly({ outlineStyle: "none" });

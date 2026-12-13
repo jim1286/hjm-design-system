@@ -5,7 +5,14 @@ import { setInputVisibilityFrame } from "./internal/field-visibility.js";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
 import { InheritedTextColorContext } from "./internal/text-colors.js";
 import { SelectionMark } from "./internal/selection-mark.js";
-import { FieldMessage, NativeFieldFrame, useFieldErrorAnnouncement } from "./internal/field-frame.js";
+import {
+  FieldMessage,
+  FieldStateRing,
+  NativeFieldFrame,
+  fieldCaretProps,
+  useFieldErrorAnnouncement,
+  webEditorOutlineReset,
+} from "./internal/field-frame.js";
 import type { FieldPrivateProps } from "./internal/field-private.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import {
@@ -13,10 +20,12 @@ import {
   glyph,
   spacing,
   typography,
+  easing as easingCurve,
   motion as motionTiming,
 } from "@hjmds/design-contracts/foundations";
 import {
   fieldRecipe,
+  resolveFieldFrameState,
   type FieldAlign,
   type FieldShape,
   type FieldVariant,
@@ -33,6 +42,7 @@ import {
   type SegmentedControlSize,
   type SelectionControlPresentation,
   type SelectionGroupOverflow,
+  type SelectionGroupSurface,
   type SelectionControlSize,
   type SwitchSize,
   type SwitchPresentation,
@@ -80,6 +90,8 @@ import {
   type SelectionOrientation,
 } from "@hjmds/design-contracts/behaviors";
 import {
+  Children,
+  Fragment,
   forwardRef,
   useCallback,
   useEffect,
@@ -364,8 +376,10 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
     const searchSizing = searchFieldRecipe.sizes[searchSize];
     const resolvedMaxVisibleLines =
       maxVisibleLines ?? fieldRecipe.multilineMaxVisibleLines;
-    const borderWidth = error || invalidState ? fieldRecipe.states.invalid.borderWidth
-      : search ? searchFieldRecipe.borderWidth : fieldRecipe.borderWidth;
+    // The frame keeps its resting border in every state; FieldStateRing draws the heavier state stroke inward and the
+    // focus halo outside, so neither focus nor validity resizes the frame or moves the text (resolveFieldFrameState).
+    const borderWidth = search ? searchFieldRecipe.borderWidth : fieldRecipe.borderWidth;
+    const frameState = resolveFieldFrameState({ focused: focused && !disabled, invalid: Boolean(error) || invalidState });
     const borderColor = search
       ? resolveColorReference(
           error || invalidState
@@ -375,13 +389,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
             : searchFieldRecipe.colors.border,
           theme.palette,
         )
-      : colors[
-          error || invalidState
-            ? fieldRecipe.states.invalid.border
-            : focused
-            ? fieldRecipe.states.focused.border
-            : fieldRecipe.states.idle.border
-        ];
+      : colors[frameState.border];
     const backgroundColor =
       search && variant === fieldRecipe.defaults.variant
         ? resolveColorReference(
@@ -473,6 +481,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
               ? "center"
               : logicalTextAlign(environment.direction),
           textAlignVertical: multiline ? "top" : "center",
+          ...webEditorOutlineReset,
         },
       ],
       allowFontScaling,
@@ -486,6 +495,10 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
     // composers unscrollable until their content exceeds the recipe cap; ordinary editors retain caller behavior.
     const editor = (<TextInput
             key={editorKey}
+            // iOS draws a light keyboard under a dark theme unless told; the theme owns the field, so it owns the
+            // keyboard appearance too (2026-12-07 Utilverse dark zone review). A caller value still wins.
+            keyboardAppearance={environment.theme}
+            {...fieldCaretProps(colors)}
             {...props}
             {...(count.maxLength === undefined ? {} : { maxLength: count.maxLength })}
             {...inputTextScaleProps}
@@ -579,6 +592,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
             {editor}
           </View> : editor}
           {trailing}
+          <FieldStateRing color={borderColor} state={frameState} restWidth={borderWidth} radius={controlRadius} offset={-borderWidth} />
         </View>
         {count.state ? <CharacterCountRow state={count.state} /> : null}
       </NativeFieldFrame>
@@ -966,6 +980,7 @@ export const OtpField: ReturnType<typeof forwardRef<ComponentRef<typeof TextInpu
           }}
         >
           <TextInput
+            keyboardAppearance={theme.environment.theme}
             {...props}
             ref={ref}
             accessibilityHint={error ?? supportText}
@@ -1085,6 +1100,11 @@ type ChoiceVisualProps = Readonly<{
 }>;
 
 type ChoiceRowProps = ChoiceVisualProps & Readonly<{
+  /**
+   * The row sits in a group `grid` cell. A chip then fills its column with the label centred: hugging its label left
+   * each chip at the start of a wider cell, so three columns read as a ragged scatter (2026-12-09 Utilverse 단위 변환).
+   */
+  fillCell?: boolean;
   selectionTone?: "neutral" | "brand" | "brand-outline";
   kind: "checkbox" | "radio";
   label: string;
@@ -1139,10 +1159,12 @@ function ChoiceRow({
   layoutStyle,
   onRailLayout,
   onRailFocus,
+  fillCell = false,
 }: ChoiceRowProps) {
   const theme = useHjmNativeTheme();
   const metrics = selectionControlRecipe.sizes[size];
   const chips = presentation === "chips", chipMetrics = chipRecipe.sizes[size];
+  const hugsLabel = chips && !fillCell;
   const rowMinHeight = chips ? visibleControlHeight(chipMetrics.height, theme.environment.minimumVisualTarget) : metrics.rowMinHeight;
   const plate = selectionControlRecipe.presentations[presentation];
   const selected = checked === true || checked === "mixed";
@@ -1163,9 +1185,12 @@ function ChoiceRow({
     size: metrics.control,
   };
   const resolvedLeading = leading ?? renderLeading?.(appearance);
-  const plateBackground = outlineSelected ? selectionControlRecipe.states.idleBackground : brandSelected ? selectionControlRecipe.states.selectedBrand.background : chips ? chipState.background : selected
+  // `plain` and `grouped` rows have no plate of their own (background null), as on Web: until 2026-12-07 Native painted
+  // them the canvas, which showed as grey bars inside a grouped card on a surface host.
+  // A selected `grouped`/`plain` row keeps its surface (`selectedFill`): its mark already shows the choice.
+  const plateBackground = outlineSelected ? selectionControlRecipe.states.idleBackground : brandSelected ? selectionControlRecipe.states.selectedBrand.background : chips ? chipState.background : selected && plate.selectedFill
     ? selectionControlRecipe.states.selectedBackground
-    : plate.background ?? selectionControlRecipe.states.idleBackground;
+    : plate.background;
   const plateBorder = invalid
     ? selectionControlRecipe.states.invalidBorder
     : brandSelected || outlineSelected ? selectionControlRecipe.states.selectedBrand.background : chips ? chipState.border : selected
@@ -1173,7 +1198,7 @@ function ChoiceRow({
       : plate.border;
   const frameStyle = {
     ...(chips ? { maxWidth: "100%" as const } : {}),
-    backgroundColor: resolveColorReference(plateBackground, theme.palette),
+    backgroundColor: plateBackground === null ? "transparent" : resolveColorReference(plateBackground, theme.palette),
     borderColor: plateBorder ? resolveColorReference(plateBorder, theme.palette) : "transparent",
     borderRadius: theme.tokens.radius[plate.radius],
     borderWidth: plate.borderWidth,
@@ -1209,7 +1234,8 @@ function ChoiceRow({
       style={({ pressed }) => [
         {
           alignItems: "center",
-          alignSelf: chips ? "flex-start" : "stretch",
+          alignSelf: hugsLabel ? "flex-start" : "stretch",
+          ...(chips && fillCell ? { justifyContent: "center" } as const : {}),
           // Grid cells stretch to the tallest sibling; the visible card must fill that cell too.
           flexGrow: presentation === "card" ? 1 : undefined,
           ...frameStyle,
@@ -1285,7 +1311,7 @@ function ChoiceRow({
   // The selection target owns its accessible label; the action is a separate sibling
   // so rename/manage never changes the selected option or nests a button in a radio.
   return <View {...(onRailLayout ? { onLayout: onRailLayout } : {})} style={[{
-    alignItems: "center", alignSelf: chips ? "flex-start" : "stretch", flexDirection: "row", direction: theme.environment.direction,
+    alignItems: "center", alignSelf: hugsLabel ? "flex-start" : "stretch", flexDirection: "row", direction: theme.environment.direction,
     minHeight: rowMinHeight,
     flexGrow: presentation === "card" ? 1 : undefined,
     ...frameStyle,
@@ -1448,6 +1474,11 @@ export type RadioGroupItem<Value extends string = string> = Readonly<{
 
 type ChoiceGroupVisualProps = ChoiceVisualProps & Readonly<{
   orientation?: SelectionOrientation;
+  /**
+   * `presentation="grouped"` only: `card` (default) draws the group's card, `none` leaves the card to a host that
+   * already is one (selectionGroupRecipe.grouped).
+   */
+  groupedSurface?: SelectionGroupSurface;
   /** Equal-width responsive options, measured and arranged by the shared Grid. */
   grid?: GridDescriptor;
   disabled?: boolean;
@@ -1530,6 +1561,8 @@ function ChoiceGroupFrame({
   role,
   orientation,
   presentation,
+  groupedSurface,
+  size,
   grid,
   layoutStyle,
   rail,
@@ -1548,6 +1581,8 @@ function ChoiceGroupFrame({
   orientation: SelectionOrientation;
   grid?: GridDescriptor | undefined;
   presentation: SelectionControlPresentation;
+  groupedSurface: SelectionGroupSurface | undefined;
+  size: SelectionControlSize;
   layoutStyle?: HjmCompositionStyleProp | undefined;
   /** Chip rail for overflow="scroll"; the frame owns the scroll view and its inset. */
   rail?: ChipRail | undefined;
@@ -1563,6 +1598,19 @@ function ChoiceGroupFrame({
     readOnly ? readOnlyLabel : undefined,
   ].filter(Boolean).join(", ");
   const gap = selectionGroupRecipe.orientations[orientation].gap[presentation];
+  if (groupedSurface !== undefined && presentation !== "grouped") {
+    throw new TypeError('groupedSurface requires presentation="grouped"');
+  }
+  // Web draws the grouped card on the items list (.hjm-radio-group[data-presentation="grouped"]); Native drew none, so
+  // the rows floated on the page (2026-12-07). Rows share edges inside it and the card clips the first and last fill.
+  const groupedCard = presentation === "grouped" ? selectionGroupRecipe.grouped.surfaces[groupedSurface ?? "card"] : null;
+  const vertical = !(orientation === "horizontal" && theme.environment.textScale < 1.6);
+  const metrics = selectionControlRecipe.sizes[size];
+  // Between stacked grouped rows: a rule from the label's start (row padding + mark + gap) to the trailing edge.
+  const separator = presentation === "grouped" && vertical ? <View accessible={false} importantForAccessibility="no-hide-descendants"
+    style={{ height: selectionGroupRecipe.grouped.separator.width, marginStart: metrics.paddingHorizontal + metrics.control + metrics.gap,
+      backgroundColor: resolveColorReference(selectionGroupRecipe.grouped.separator.color, theme.palette) }} /> : null;
+  const rows = separator ? Children.toArray(children).map((child, index) => <Fragment key={index}>{index > 0 ? separator : null}{child}</Fragment>) : children;
   useFieldErrorAnnouncement(error);
   return (
     <View
@@ -1606,11 +1654,18 @@ function ChoiceGroupFrame({
       ) : grid ? <Grid {...grid}>{children}</Grid> : (
         <View style={{
           direction: theme.environment.direction,
-          flexDirection: presentation === "chips" || (orientation === "horizontal" && theme.environment.textScale < 1.6) ? "row" : "column",
+          flexDirection: presentation === "chips" || !vertical ? "row" : "column",
           flexWrap: presentation === "chips" ? "wrap" : undefined,
           gap,
+          ...(groupedCard ? {
+            overflow: "hidden" as const,
+            backgroundColor: resolveColorReference(groupedCard.background, theme.palette),
+            borderColor: resolveColorReference(groupedCard.border, theme.palette),
+            borderWidth: groupedCard.borderWidth,
+            borderRadius: theme.tokens.radius[groupedCard.radius],
+          } : {}),
         }}>
-          {children}
+          {rows}
         </View>
       )}
       {error ? (
@@ -1643,6 +1698,7 @@ export function RadioGroup<Value extends string = string>(props: RadioGroupProps
   grid,
   overflow = selectionGroupRecipe.overflow.default,
   presentation = selectionGroupRecipe.defaults.presentation,
+  groupedSurface,
   size = selectionControlRecipe.defaults.size,
   indicator = "default",
   selectionTone = "neutral",
@@ -1695,6 +1751,8 @@ export function RadioGroup<Value extends string = string>(props: RadioGroupProps
       grid={grid}
       rail={rail}
       presentation={presentation}
+      groupedSurface={groupedSurface}
+      size={size}
       readOnly={readOnly}
       readOnlyLabel={readOnlyLabel}
       required={required}
@@ -1719,6 +1777,7 @@ export function RadioGroup<Value extends string = string>(props: RadioGroupProps
             invalid={hasError}
             invalidLabel={invalidLabel ?? error}
             kind="radio"
+            fillCell={grid !== undefined}
             selectionTone={selectionTone}
             label={item.label}
             labelContent={renderLabel?.(item)}
@@ -1776,6 +1835,7 @@ export function CheckboxGroup<Value extends string = string>({
   orientation = selectionGroupBehaviorDefaults.orientation,
   grid,
   presentation = selectionGroupRecipe.defaults.presentation,
+  groupedSurface,
   overflow = selectionGroupRecipe.overflow.default,
   size = selectionControlRecipe.defaults.size,
   indicator = "default",
@@ -1810,6 +1870,8 @@ export function CheckboxGroup<Value extends string = string>({
       orientation={orientation}
       grid={grid}
       presentation={presentation}
+      groupedSurface={groupedSurface}
+      size={size}
       readOnly={readOnly}
       readOnlyLabel={readOnlyLabel}
       required={required}
@@ -1831,6 +1893,7 @@ export function CheckboxGroup<Value extends string = string>({
             invalid={hasError}
             invalidLabel={invalidLabel ?? error}
             kind="checkbox"
+            fillCell={grid !== undefined}
             label={item.label}
             onActivate={() => setSelected(toggleCheckboxSelection(items, selected, item.id))}
             presentation={presentation}
@@ -2050,8 +2113,9 @@ function NativeSelectionHighlight({ rect, selection, reducedMotion, pills, disab
     if (!changed || reducedMotion || AppState.currentState !== "active") { settle(); return; }
     // Width/height must follow measured text and wrapping, so use the layout
     // driver instead of scaling labels or assuming equal-width index positions.
-    // The curve matches CSS ease-out; RN's implicit ease-in-out would drift from Web.
-    const animations = keys.map(key => Animated.timing(positions[key], { toValue: rect[key], duration: motionTiming.normal, easing: Easing.bezier(0, 0, 0.58, 1), useNativeDriver: false }));
+    // `easing.standard`, the same curve as the Tabs indicator and Web's highlight. It was CSS ease-out (0,0,0.58,1),
+    // a curve outside the easing tokens (2026-12-08 HJM extension design §3-2-5); RN's implicit ease-in-out would drift.
+    const animations = keys.map(key => Animated.timing(positions[key], { toValue: rect[key], duration: motionTiming.normal, easing: Easing.bezier(...easingCurve.standard), useNativeDriver: false }));
     animations.forEach(animation => animation.start());
     const sub = AppState.addEventListener("change", state => { if (state !== "active") settle(); });
     return () => { animations.forEach(animation => animation.stop()); sub.remove(); };

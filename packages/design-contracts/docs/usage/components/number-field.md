@@ -86,7 +86,7 @@ const decreaseKey = { hours: "timer.decrease.hours", minutes: "timer.decrease.mi
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `value` · `defaultValue` | `number \| null` | `null` | `null`은 아직 입력하지 않은 상태 |
-| `onValueChange` | `(value: number \| null) => void` | — | blur 확정·증감 때 호출. 지운 채 확정하면 `null` |
+| `onValueChange` | `(value: number \| null) => void` | — | blur 확정·증감 때 호출. 지운 채 확정하면 `null`. Native는 이미 유효한 값(범위 안·step 위, 또는 빈 칸)을 치는 즉시도 호출한다(미게시) |
 | `min` · `max` | 숫자 | 필수 | |
 | `step` | 양수 | 1 | |
 | `size` | `medium` · `large` | `medium` | |
@@ -100,7 +100,7 @@ const decreaseKey = { hours: "timer.decrease.hours", minutes: "timer.decrease.mi
 | `min`(DurationField) | 정수 초 | 0 | |
 | `max`(DurationField) | 정수 초 | 필수 | 1시간 미만이면 시 칸이 비활성 |
 
-타이핑은 blur에서 clamp·step snap으로 확정되고, 증감 버튼과 ↑/↓는 즉시 확정된다.
+타이핑은 blur에서 clamp·step snap으로 확정되고, 증감 버튼과 ↑/↓는 즉시 확정된다. Native는 그대로 확정될 값(범위 안·step 위·빈 칸)을 치는 즉시 넘기고 입력 중인 글자는 바꾸지 않는다(미게시, 2026-12-08). HJM 화면·시트는 탭해도 키보드를 유지(`keyboardShouldPersistTaps`)해서 버튼을 눌러도 칸이 blur되지 않고, 제출 버튼이 입력 전 값을 보았다(Utilverse 미니앱 "기록하기"가 12000을 친 뒤에도 꺼져 있었다). Web은 누르기 전에 blur가 먼저 일어난다.
 
 ## 배치
 
@@ -116,6 +116,7 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
 
 ## 꼭 지킬 것
 
+- 값 칸이 포커스되면 스테퍼를 포함한 틀 전체가 [Field 상태별 틀](field.md#상태별-틀)을 그린다. Native는 틀이 스테퍼를 잘라 내므로 상태 겹침을 틀의 형제로 두고, 틀 테두리는 1로 남는다. 2026-12-13 전에는 포커스 때 틀 테두리를 2로 키워 칸이 2pt 커졌다.
 - `decrementLabel`·`incrementLabel`은 필수이며 i18n 키로 넣는다. 화면에 보이지 않아도 접근성 이름이다.
 - 단위·통화·소수 자릿수 표시는 만들지 않는다. 보조기기용 문구가 필요하면 `getValueText`로 제품이 포맷한다.
 - 제어형과 비제어형을 렌더 사이에 바꾸지 않는다(`value`를 넣었다 뺐다 하면 던진다).
