@@ -796,10 +796,15 @@ async function checkRenderer(renderer) {
     // release check failed (2026-10-30). Native react-native-svg and lucide-react-native are required peers since
     // Lucide became the only icon source (user instruction 2026-11-05): core controls draw their marks with them, so
     // the manifest no longer marks them optional and this gate treats them like react-native itself.
-    const optionalEntries = new Set(["./design-profile", "./avatar-blobatar-motion", "./progressive-blur", "./effect-surface", "./icon-lucide", "./avatar-blobatar", "./sortable", "./swipe-actions", "./content-transition", "./carousel-motion", "./celebration", "./screen-transition", "./qr-code", "./thinking-orb", "./toast-liquid", "./statistic-motion", "./menu-morph", "./image-viewer", "./keyboard-controller", "./sheet-gesture", "./context-menu-native"]);
+    // ./overlay-region opts into react-native-teleport (contained overlays, 2026-12-08).
+    const optionalEntries = new Set(["./design-profile", "./avatar-blobatar-motion", "./progressive-blur", "./effect-surface", "./icon-lucide", "./avatar-blobatar", "./sortable", "./swipe-actions", "./content-transition", "./carousel-motion", "./celebration", "./screen-transition", "./qr-code", "./thinking-orb", "./toast-liquid", "./statistic-motion", "./menu-morph", "./image-viewer", "./keyboard-controller", "./sheet-gesture", "./context-menu-native", "./overlay-region"]);
     const compositionPeers = renderer.packageName === "@hjmds/react"
       ? { "./social-compositions": ["@number-flow/react"], "./toggle-feedback": ["@number-flow/react"], "./drawing-editor": ["lucide-react"] }
-      : { "./sheet-panel": ["react-native-reanimated", "react-native-worklets", "react-native-gesture-handler"] };
+      // ./swipe-deck drags its top card with the Gesture Handler builder on Reanimated (2026-12-08 HJM extension design §1-2).
+      : {
+        "./sheet-panel": ["react-native-reanimated", "react-native-worklets", "react-native-gesture-handler"],
+        "./swipe-deck": ["react-native-reanimated", "react-native-worklets", "react-native-gesture-handler"],
+      };
     if (!optionalEntries.has(exportPath)) {
       for (const [peer, metadata] of Object.entries(packageJson.peerDependenciesMeta ?? {})) {
         if (metadata.optional && !(compositionPeers[exportPath] ?? []).includes(peer) && measured.externals.some(specifier => specifier === peer || specifier.startsWith(`${peer}/`))) {

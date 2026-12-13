@@ -75,7 +75,7 @@ import { Text } from "@hjmds/react-native/primitives";
 | --- | --- | --- | --- |
 | `label` | 현지화 문자열(필수) | — | 목록의 접근성 이름. 비면 `TypeError` |
 | `separator` | `indented` · `full` · `content` · `none` | `indented` | `indented`는 위 행의 글자 열에서 시작(leading이 있으면 52, 없으면 0) |
-| `appearance` | `plain` · `grouped` | `plain` | `grouped`는 배경과 둥근 모서리로 한 덩어리 |
+| `appearance` | `plain` · `grouped` · `filled` | `filled` | 기본값은 2026-12-09 사용자 결정으로 `plain`에서 `filled`로 바뀌었다(미게시. 유틸버스 랭킹 검토: 화면 위에 그대로 놓인 행이 흩어진 설정 줄처럼 읽혔다). 이미 카드·시트 안에 있거나 맨 행이 필요한 목록은 `plain`을 적는다. `grouped`는 바탕(`bg`)과 `lg` 모서리로 한 덩어리. `filled`는 테마 `surface` 색과 `xl` 모서리의 흰 카드로, 회색 바탕 위에 행을 담는다(Surface `tone="filled"`의 목록판, 미게시 2026-12-07). 두 카드 모두 자른다. 안쪽 여백은 `grouped` 좌우 8(행 bleed), `filled` 좌우 16·위아래 8이라 행 글자가 `filled` Surface `padding="md"` 본문과 같은 선에 선다(`listRecipe.appearances`). |
 | `layoutStyle` | 배치 key만 | — | 목록 루트 배치. Native `style`은 제거된 속성 — `layoutStyle`, 모양은 `appearance`·`separator` |
 | TaskList `items` | `readonly TaskItem[]` — `{ id, label, completed, description?, disabled? }` | — | `id`·`label`이 비거나 `id`가 중복되거나 `completed`가 boolean이 아니면 `TypeError` |
 | TaskList `onCompletedChange` | `(id: string, completed: boolean) => void` | — | 필수. 체크 하나마다 한 번. 목록 순서·저장은 제품이 정한다 |
@@ -92,7 +92,11 @@ import { Text } from "@hjmds/react-native/primitives";
 
 ## 배치
 
-Native `grouped` 프레임은 Provider의 `tokens.radius.lg`를 읽는다. plain 목록과 separator 의미는 변하지 않는다.
+Native `grouped`·`filled` 프레임은 `listRecipe.appearances`의 색 역할과 Provider의 `tokens.radius`(`lg`·`xl`)를 읽는다.
+`filled`는 `bg`와 `surface`가 다른 테마(회색 묶음 바탕, dark)에서만 카드로 보인다. 같은 테마에서는 `grouped`를 쓴다
+([Surface `filled`](surface.md#filled-회색-바탕-위-흰-카드-미게시-2026-12-07-사용자-승인)). `filled` 목록을 다시 Surface로 감싸지 않는다. plain 목록과 separator 의미는 변하지 않는다.
+카드 안에서 고른 행은 [ListRow `selected`](list-row.md#축과-기본값)의 끝 체크로 보인다. 행 배경·테두리를 칠하지 않으므로 둥근 카드 안에 각진 상자가 생기지 않는다(2026-12-08 사용자 결정).
+`filled` 카드는 바탕이 카드와 같은 색이면 가는 `border` 선(`listRecipe.appearances.filled.edge`, `cardEdge`)을 두른다(개발 소스·미게시): `surface="elevated"` Sheet·Dialog·AlertDialog 안(Web·Native, 시트 자기 색 `surface`)과, 2026-12-09부터 `bg`가 `surface`와 같은 흰 캔버스(HJM 기본 light, 유틸버스)다. 회색 묶음 바탕이나 dark처럼 색이 다르면 선이 없다. 2026-12-07 Utilverse 프로필 사진 시트에서 행이 카드 없이 시트 위에 떠 보여 `surfaceAlt`로 한 단계 올렸으나, 2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지 않는다"(유틸버스 FLOW_QA_UX_IMPROVEMENTS C13 H1)에 따라 회색 면 대신 선으로 바꿨다. 오버레이가 자기 `surface`로 정하므로 제품은 따로 넘기지 않는다. `canvas` 시트 안에서는 그대로 `surface`다.
 
 2026-10-19 오늘야구 순위 행은 공개 `leadingStyle`로 순위+사진 슬롯을 넓혔지만 Native 구분선은 기본 40+12만 사용해 사진 아래에서 시작했다. Native는 앞쪽 프레임의 실제 layout 폭+recipe gap을 항목에 전달해 구분선을 글자 열에 맞춘다(checkout 변경·미게시). 기본 40폭은 여전히52이며 leading 없는 행은0이다. RTL은 논리적 시작 쪽에 적용하고 `full`/`none`은 변하지 않는다. Web은 고정된 기본 leading 프레임을 사용하므로 기존 CSS를 유지한다.
 

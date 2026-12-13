@@ -10,6 +10,7 @@ import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
 import { semanticColors } from "@hjmds/design-contracts";
 import {
   accordionRecipe,
+  avatarRecipe,
   badgeRecipe,
   chipRecipe,
   emptyStateRecipe,
@@ -546,10 +547,20 @@ describe("Recipe axes that replace product style overrides", () => {
     );
     const frame = circle.root.findByProps({ testID: "leading-visual" }).parent!;
     const framed = flattenStyle(frame.props.style);
+    // A circle leading is a member portrait and defaults to the shared large 48 frame (2026-10-25 user size
+    // unification, 1c4f4ea6, usage/components/list-row.md); `leadingSize="default"` keeps the recipe's 40 frame.
     expect(framed).toMatchObject({
       borderRadius: radius.full,
-      height: listRowRecipe.leadingSize,
+      height: avatarRecipe.sizes.large,
       overflow: "hidden",
+      width: avatarRecipe.sizes.large,
+    });
+    const compact = render(
+      <ListRow leading={<View testID="compact-visual" />} leadingShape="circle" leadingSize="default" onPress={() => undefined} title="Row" />,
+    );
+    expect(flattenStyle(compact.root.findByProps({ testID: "compact-visual" }).parent!.props.style)).toMatchObject({
+      borderRadius: radius.full,
+      height: listRowRecipe.leadingSize,
       width: listRowRecipe.leadingSize,
     });
 
@@ -564,14 +575,17 @@ describe("Recipe axes that replace product style overrides", () => {
   });
 
   it("paints the toggle treatment and drops link padding from the recipe", () => {
+    // 2026-10-28 user decision (buttonRecipe.states.selected, usage/components/button.md): selection adds no plate or
+    // border; the toggle keeps exactly its tone's resting fill and border and reports the state.
     const selected = render(<Button selected tone="secondary">Toggle</Button>);
     const node = byLabel(selected, "Toggle");
-    expect(flattenStyle((node.props.style as (s: { pressed: boolean }) => unknown)({ pressed: false })))
-      .toMatchObject({
-        backgroundColor: lightValue.palette.theme.surfaceSelected,
-        borderColor: "transparent",
-        borderWidth: 0,
-      });
+    const rest = byLabel(render(<Button selected={false} tone="secondary">Toggle</Button>), "Toggle");
+    const paint = (target: typeof node) => {
+      const { backgroundColor, borderColor, borderWidth } = flattenStyle((target.props.style as (s: { pressed: boolean }) => unknown)({ pressed: false }));
+      return { backgroundColor, borderColor, borderWidth };
+    };
+    expect(paint(node)).toEqual(paint(rest));
+    expect(paint(node).backgroundColor).not.toBe(lightValue.palette.theme.surfaceSelected);
     expect(node.props.accessibilityState.selected).toBe(true);
 
     const link = render(<Button tone="link">Inline</Button>);
@@ -593,15 +607,18 @@ describe("Recipe axes that replace product style overrides", () => {
   });
 
   it("gives an icon-button toggle the same selected treatment", () => {
+    // Same 2026-10-28 rule as Button (iconButtonRecipe.states.selected): the tone's resting fill and border stay.
     const renderer = render(
       <IconButton label="Sound" selected tone="secondary"><View /></IconButton>,
     );
     const node = byLabel(renderer, "Sound");
-    expect(pressableStyleOf(node)).toMatchObject({
-      backgroundColor: lightValue.palette.theme.surfaceSelected,
-      borderColor: "transparent",
-        borderWidth: 0,
-    });
+    const rest = byLabel(render(<IconButton label="Sound" selected={false} tone="secondary"><View /></IconButton>), "Sound");
+    const paint = (target: typeof node) => {
+      const { backgroundColor, borderColor, borderWidth } = pressableStyleOf(target);
+      return { backgroundColor, borderColor, borderWidth };
+    };
+    expect(paint(node)).toEqual(paint(rest));
+    expect(paint(node).backgroundColor).not.toBe(lightValue.palette.theme.surfaceSelected);
     expect(node.props.accessibilityState.selected).toBe(true);
   });
 
@@ -761,20 +778,18 @@ describe("Native canonical recipe bindings", () => {
     const row = byLabel(renderer, "선택된 행, 상세 설명");
     const metrics = listRowRecipe.density.compact;
     expect(row.props.accessibilityState).toEqual({ disabled: false, expanded: true, selected: true });
-    expect(flattenStyle(row.props.style({ pressed: false }))).toMatchObject({
-      backgroundColor: resolveColorReference(
-        listRowRecipe.states.selectedBackground,
-        lightValue.palette,
-      ),
+    const idle = flattenStyle(row.props.style({ pressed: false }));
+    expect(idle).toMatchObject({
+      // Selection is the trailing check, not a fill or a box (2026-12-08).
+      backgroundColor: "transparent",
       gap: listRowRecipe.gap,
       minHeight: metrics.twoLineMinHeight,
-      // Content on the container edge, surface bleeding by paddingHorizontal; the 1pt selection border is part of
-      // the recipe padding (2026-10-17).
+      // Content on the container edge, surface bleeding by paddingHorizontal (2026-10-17); no border any more.
       marginHorizontal: -metrics.paddingHorizontal,
-      borderWidth: 1,
-      paddingHorizontal: metrics.paddingHorizontal - 1,
-      paddingVertical: metrics.paddingVertical - 1,
+      paddingHorizontal: metrics.paddingHorizontal,
+      paddingVertical: metrics.paddingVertical,
     });
+    expect(idle.borderWidth).toBeUndefined();
     expect(flattenStyle(row.props.style({ pressed: true }))).toMatchObject({
       backgroundColor: resolveColorReference(
         listRowRecipe.states.pressedBackground,
@@ -856,11 +871,14 @@ describe("Native canonical recipe bindings", () => {
     });
     const trend = copy(renderer, "전주 대비 증가");
     expect(flattenStyle(trend.props.style)).toMatchObject({ flexShrink: 1 });
+    // The mark labels its trend, so they share one line and the label wraps beside the mark (2026-10-23 be65da80: a
+    // wrapping row dropped a long label under a lone arrow in a narrow bar cell; Web is nowrap too).
     expect(flattenStyle(trend.parent?.props.style)).toMatchObject({
       flexDirection: "row",
-      flexWrap: "wrap",
+      flexWrap: "nowrap",
       minWidth: 0,
     });
+    expect(flattenStyle(renderer.root.findByProps({ testID: "trend-mark" }).parent?.props.style)).toMatchObject({ flexShrink: 0 });
     expect(flattenStyle(copy(renderer, "세전 금액").props.style)).toMatchObject({
       color: resolveColorReference(statisticRecipe.hint.color, lightValue.palette),
     });

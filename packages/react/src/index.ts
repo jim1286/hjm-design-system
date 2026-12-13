@@ -6,7 +6,14 @@ export {
   type HjmProviderProps,
 } from "./provider.js";
 
-export { TopBar, type TopBarProps } from "./top-bar.js";
+export {
+  TopBar,
+  TopBarActionGroup,
+  type TopBarActionGroupAction,
+  type TopBarActionGroupIconRenderProps,
+  type TopBarActionGroupProps,
+  type TopBarProps,
+} from "./top-bar.js";
 export { BottomCTA, type BottomCTAAction, type BottomCTAProps } from "./bottom-cta.js";
 
 export {

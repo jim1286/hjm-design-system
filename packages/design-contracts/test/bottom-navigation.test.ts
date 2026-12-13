@@ -17,6 +17,8 @@ import {
   validateBottomNavigationConfiguration,
   validateBottomNavigationDescriptor,
   validateBottomNavigationProminence,
+  resolveBottomNavigationInlineActionIndex,
+  validateBottomNavigationLeadingAction,
   type BottomNavigationDescriptor,
   type BottomNavigationIconDescriptor,
   type BottomNavigationItemDescriptor,
@@ -123,6 +125,22 @@ describe("BottomNavigation semantic contract", () => {
       },
     });
     expect(resolved.items[1]?.badge).not.toHaveProperty("accessibilityLabel");
+  });
+
+  it("resolves a named dot badge that still hides at zero", () => {
+    const item = (count: number, dot: unknown) => resolveBottomNavigationItem({
+      id: "activity",
+      label: "활동",
+      icon: { name: "notifications" },
+      badge: { count, dot, accessibilityLabel: "새 활동이 있어요" } as never,
+    });
+    expect(item(3, true)).toMatchObject({
+      resolvedAccessibilityLabel: "활동, 새 활동이 있어요",
+      badge: { dot: true, hiddenFromAccessibility: true },
+    });
+    expect(item(0, true).badge).toBeNull();
+    expect(item(2, undefined).badge).toMatchObject({ dot: false, visibleLabel: "2" });
+    expect(() => item(1, "yes")).toThrow("badge dot must be a boolean");
   });
 
   it("uses the visible label as the base name and ignores a zero badge", () => {
@@ -466,6 +484,7 @@ describe("BottomNavigation visual and behavior contracts", () => {
       iconSize: "standard",
       shape: "standard",
       iconEmphasis: "scale",
+      primaryActionPlacement: "adjacent",
     });
     expect(
       resolveBottomNavigationConfiguration(
@@ -492,6 +511,7 @@ describe("BottomNavigation visual and behavior contracts", () => {
       iconSize: "standard",
       shape: "standard",
       iconEmphasis: "scale",
+      primaryActionPlacement: "adjacent",
     });
     expect(() =>
       validateBottomNavigationConfiguration({ distribution: "center-gap" }, 3),
@@ -560,6 +580,7 @@ describe("BottomNavigation visual and behavior contracts", () => {
       iconSize: "standard",
       shape: "standard",
       iconEmphasis: "scale",
+      primaryActionPlacement: "adjacent",
       minItems: 2,
       maxItems: 6,
     });
@@ -671,4 +692,21 @@ it("separates flat tile background tone from selected brand emphasis", () => {
   expect(() => resolveBottomNavigationConfiguration({ ...configuration, tone: "white" as never }, 3)).toThrow("Unsupported BottomNavigation tone");
   expect(() => resolveBottomNavigationConfiguration({ tone: "neutral" }, 3)).toThrow("flat tile selection");
   expect(() => resolveBottomNavigationConfiguration({ ...configuration, surface: "raised", tone: "neutral" }, 3)).toThrow("flat tile selection");
+});
+
+// 2026-12-07 Utilverse launcher dock: "+" among the capsule destinations and a round "home" control beside it.
+it("places an inline primary action between capsule destinations and limits the leading action to capsules", () => {
+  expect(resolveBottomNavigationConfiguration({ presentation: "capsule", primaryActionPlacement: "inline" }, 3).primaryActionPlacement).toBe("inline");
+  expect(() => resolveBottomNavigationConfiguration({ presentation: "floating", primaryActionPlacement: "inline" }, 4))
+    .toThrow("inline primaryActionPlacement requires capsule presentation");
+  expect(() => resolveBottomNavigationConfiguration({ primaryActionPlacement: "inline" }, 4)).toThrow(/capsule/);
+  expect(() => resolveBottomNavigationConfiguration({ presentation: "capsule", primaryActionPlacement: "middle" as never }, 4))
+    .toThrow("Unsupported BottomNavigation primaryActionPlacement");
+  expect([2, 3, 4, 5, 6].map(resolveBottomNavigationInlineActionIndex)).toEqual([1, 1, 2, 2, 3]);
+  const capsule = resolveBottomNavigationConfiguration({ presentation: "capsule" }, 3);
+  expect(() => validateBottomNavigationLeadingAction(true, capsule)).not.toThrow();
+  expect(() => validateBottomNavigationLeadingAction(false, resolveBottomNavigationConfiguration({}, 3))).not.toThrow();
+  expect(() => validateBottomNavigationLeadingAction(true, resolveBottomNavigationConfiguration({ presentation: "floating" }, 3)))
+    .toThrow("leadingAction requires capsule presentation");
+  expect(bottomNavigationRecipe.leadingAction).toEqual({ radius: "full", gap: 8 });
 });

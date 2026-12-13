@@ -27,8 +27,11 @@ describe("@hjmds/react-native package boundary", () => {
       expect(packageJson.peerDependenciesMeta[peer]?.optional, peer).toBe(required.includes(peer) ? undefined : true);
     }
     expect(packageJson.sideEffects).toBe(false);
+    // The one data export (embeddability manifest, 2026-12-08) is a generated JSON file, not a renderer family.
+    expect(packageJson.exports["./embeddability.json"]).toEqual({ default: "./docs/generated/embeddability.json" });
+    await access(new URL("../docs/generated/embeddability.json", import.meta.url));
     const familyTargets = await Promise.all(Object.entries(packageJson.exports)
-      .filter(([path]) => path !== "." && path !== "./top-bar" && path !== "./bottom-cta")
+      .filter(([path]) => path !== "." && path !== "./top-bar" && path !== "./bottom-cta" && path !== "./embeddability.json")
       .map(async ([, entry]) => {
         const definition = entry as Record<string, string>;
         expect(definition["react-native"]).toMatch(/^\.\/dist\/.+\.js$/);

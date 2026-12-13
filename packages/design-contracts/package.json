@@ -547,6 +547,36 @@
       "import": "./dist/masonry.js",
       "default": "./dist/masonry.js"
     },
+    "./components/cell-grid": {
+      "types": "./dist/cell-grid.d.ts",
+      "react-native": "./dist/cell-grid.js",
+      "import": "./dist/cell-grid.js",
+      "default": "./dist/cell-grid.js"
+    },
+    "./components/flip-card": {
+      "types": "./dist/flip-card.d.ts",
+      "react-native": "./dist/flip-card.js",
+      "import": "./dist/flip-card.js",
+      "default": "./dist/flip-card.js"
+    },
+    "./components/timer": {
+      "types": "./dist/timer.d.ts",
+      "react-native": "./dist/timer.js",
+      "import": "./dist/timer.js",
+      "default": "./dist/timer.js"
+    },
+    "./components/swipe-deck": {
+      "types": "./dist/swipe-deck.d.ts",
+      "react-native": "./dist/swipe-deck.js",
+      "import": "./dist/swipe-deck.js",
+      "default": "./dist/swipe-deck.js"
+    },
+    "./components/swipe-actions": {
+      "types": "./dist/swipe-actions.d.ts",
+      "react-native": "./dist/swipe-actions.js",
+      "import": "./dist/swipe-actions.js",
+      "default": "./dist/swipe-actions.js"
+    },
     "./components/virtual-list": {
       "types": "./dist/virtual-list.d.ts",
       "react-native": "./dist/virtual-list.js",

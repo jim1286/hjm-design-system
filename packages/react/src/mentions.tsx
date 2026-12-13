@@ -181,7 +181,8 @@ export const Mentions = forwardRef(function Mentions<TriggerId extends string = 
                 id={`${id}-${candidate.id}`}
                 role="option"
                 aria-selected={candidate.id === activeCandidate?.id}
-                className="hjm-mentions__option"
+                data-active={candidate.id === activeCandidate?.id || undefined}
+                className="hjm-mentions__option hjm-selection-row"
                 // Pointer commit must not blur the textarea first, or the caret
                 // position the insertion depends on would already be gone.
                 onMouseDown={(event) => { event.preventDefault(); commit(candidate); }}

@@ -7,6 +7,7 @@ import { Button } from "./actions.js";
 import { Sheet, type SheetProps } from "./overlays.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { resolveCurrentRowStyle } from "./internal/selection-treatment.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
 export type TimePickerProps = TimePickerOptions & Readonly<{ layoutStyle?: HjmCompositionStyleProp; safeAreaInsets?: SheetProps["safeAreaInsets"] }>;
@@ -58,7 +59,7 @@ export function TimePicker(props: TimePickerProps) {
 function TimeColumn({ part, label, draft, options, locked, onSelect, onMoving }: {
   part: TimePickerPart; label: string; draft: ReturnType<typeof timePickerDraft>; options: TimePickerOptions; locked: boolean; onSelect(value: string): void; onMoving(moving: boolean): void;
 }) {
-  const { colors, tokens, environment } = useHjmNativeTheme();
+  const { colors, tokens, environment, palette } = useHjmNativeTheme();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const interacting = useRef(false);
   const emitted = useRef<string | null>(null);
@@ -134,7 +135,11 @@ function TimeColumn({ part, label, draft, options, locked, onSelect, onMoving }:
       } : {})}>
       {items.map((item, itemIndex) => <Pressable key={item.value} accessibilityRole="radio" accessibilityLabel={`${item.value} ${label}`} accessibilityState={{ checked: draft[part] === item.value, disabled: locked || item.disabled }} disabled={locked || item.disabled}
         onPress={() => { if (!locked && !item.disabled) choose(itemIndex); }}
-        style={({ pressed }) => ({ height: rowHeight, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius[timePickerRecipe.radius], backgroundColor: draft[part] === item.value ? colors.surfaceSelected : "transparent", opacity: locked || item.disabled ? 0.4 : pressed ? 0.72 : 1 })}>
+        // A wheel cell is its value, so the chosen cell keeps its own picture (no trailing check); only its fill colour
+        // comes from the shared `current` treatment (selectionTreatmentContract, 2026-12-08), the same value as before.
+        // The wheel's centre frame already marks the chosen row, so the wheel adds no fill under it (2026-12-10 Unairplane
+        // 이륙 시각 시트: the grey plate inside the frame read as a grey selection band, against the no-grey-fill rule).
+        style={({ pressed }) => ({ height: rowHeight, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius[timePickerRecipe.radius], ...resolveCurrentRowStyle(palette, !wheel && draft[part] === item.value), opacity: locked || item.disabled ? 0.4 : pressed ? 0.72 : 1 })}>
         <Text fontRole="ui" style={{ color: draft[part] === item.value ? colors.text : colors.textBody, fontWeight: draft[part] === item.value ? "500" : "400", fontVariant: ["tabular-nums"] }}>{item.value}</Text>
       </Pressable>)}
     </SheetScrollView>

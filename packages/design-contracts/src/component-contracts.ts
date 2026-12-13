@@ -40,6 +40,47 @@ export const floatingSurfaceContract = {
   padding: spacing.xs,
 } as const;
 
+/**
+ * How a row draws a selection, defined once by meaning (2026-12-08 user approval of the selection-treatment design).
+ * Colours already had one home (`semanticColors.selection`), but each recipe, stylesheet and renderer picked its own
+ * picture — fill, border or check — so the same meaning looked different per component and per platform (Web Menu
+ * filled + bold, Native Menu filled + check; Web Sidebar's current page drew the keyboard-position ring).
+ *
+ * - `chosen`: the value the user picked and the product keeps (Select/Combobox/Menu option, ChoiceRow, ListRow). Only a
+ *   mark: no fill, no border, no weight or colour change — a weight change rewraps the label. A popup or single choice
+ *   shows the trailing check; an always-visible multi-select panel with select-all/mixed (TransferList, DataTable check
+ *   column, Agreement) shows the `selectionControlRecipe` box instead, which already is the mark. Rows of a selectable
+ *   set keep the mark's box while unchosen so choosing never moves trailing content.
+ * - `current`: what the screen or detail pane shows now, or the row held as the working target (Tree node, selectable
+ *   Timeline record, DataTable row, Sidebar item). Borderless fill plus one weight step on the main label (500 → 600):
+ *   the fill alone is ≈1.1:1 against the canvas, so the weight is the non-colour cue (WCAG 1.4.1).
+ * - `active`: the temporary keyboard position — Enter would run it (active descendant, roving focus, pointer hover
+ *   inside a popup). Brand 1px inset ring on the canvas, unchanged. It layers over the other two: the ring always draws,
+ *   and a `current` fill wins over the canvas fill. DOM focus stays `focusIndicatorContract` (2px outer outline).
+ */
+export const selectionTreatmentContract = {
+  chosen: {
+    // Same five values as the ListRow check of 2026-12-08 (listRowRecipe.selectionMark points here).
+    mark: { icon: "check", glyph: "sm", weight: "strong", color: semanticColors.content.brand, gap: spacing.xs },
+    // The persistent multi-select mark is the selectionControlRecipe box (the Checkbox's); that recipe owns its values.
+    multipleMark: "selectionControl",
+    reserveBox: true,
+  },
+  current: {
+    background: semanticColors.selection.background,
+    content: semanticColors.selection.content,
+    labelFontWeight: fontWeight.semibold,
+    // No border. The fill takes the row's own radius; a full-width row that reaches its container's edge (table row)
+    // has none and the rounded container clips it.
+  },
+  active: {
+    background: semanticColors.canvas,
+    ring: { color: semanticColors.border.focus, width: stroke.default, inset: true },
+  },
+} as const;
+
+export type SelectionTreatmentKind = keyof typeof selectionTreatmentContract;
+
 export const collectionItemContract = {
   minHeight: 44,
   paddingHorizontal: spacing.sm,
@@ -50,9 +91,11 @@ export const collectionItemContract = {
     color: semanticColors.content.secondary,
     textVariant: "label" as const,
   },
-  highlightedBackground: semanticColors.canvas,
+  // The three state keys keep their names (public recipe types) and point at the shared treatment.
+  highlightedBackground: selectionTreatmentContract.active.background,
   focus: focusIndicatorContract,
-  selectedBackground: semanticColors.selection.background,
-  selectedIndicator: semanticColors.selection.content,
+  selectedBackground: selectionTreatmentContract.current.background,
+  // The chosen check colour: `content.brand` since 2026-12-08 (was `selection.content`, which Native ignored).
+  selectedIndicator: selectionTreatmentContract.chosen.mark.color,
   danger: semanticColors.content.danger,
 } as const;

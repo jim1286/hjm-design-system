@@ -1,0 +1,5962 @@
+{
+  "schemaVersion": 1,
+  "package": "@hjmds/react-native",
+  "basePeers": [
+    "@hjmds/design-contracts",
+    "lucide-react-native",
+    "react",
+    "react-native",
+    "react-native-svg"
+  ],
+  "exports": [
+    {
+      "subpath": ".",
+      "name": "Accordion",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Agreement",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "descriptor.items[].detail.href"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "AlertDialog",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "modalRef",
+          "returnFocusRef"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "AspectRatio",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Asset",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "AssetGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "AuthProviderButton",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "AuthScreenFooter",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "AuthScreenHero",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "AuthScreenLayout",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Avatar",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "source"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Badge",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "BottomCTA",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "BottomInfo",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "BottomNavigation",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "BottomNavigationInsetProvider",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Button",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Calendar",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "CalendarFoldHeader",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Card",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Carousel",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Checkbox",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "CheckboxGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Chip",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Collapsible",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "CollapsibleMarker",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Combobox",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "modalRef"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Container",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "CounterBadge",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "DatePicker",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "DateRangePicker",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "DescriptionList",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Dialog",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "modalRef",
+          "returnFocusRef"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Divider",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "EmptyState",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Field",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "FilePicker",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "FloatingActionButton",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Form",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "firstInvalidFieldRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "getDynamicTabPanelId",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "getTabId",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "getTabPanelId",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Grid",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Heading",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "hjmCompositionStyleKeys",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "HjmNativeProvider",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Icon",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "IconButton",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "IconButtonLink",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "destination.href"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Image",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "defaultSource",
+          "src"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "ImmersiveOverlay",
+      "presentation": "window",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "react-native:Modal (overlays.tsx)"
+        ],
+        "address": [],
+        "ref": [
+          "returnFocusRef"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "KeyboardAvoiding",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Layout",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "mainRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Link",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "descriptor.destination.href"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "List",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "ListRow",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "ListSeparator",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "LoadMore",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Mentions",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Menu",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "modalRef"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Notice",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "NumberField",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "OtpField",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "PageIndicator",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Pagination",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "PasswordField",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "PendingContent",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Progress",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "QuoteCard",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Radio",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "RadioGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "resolveFloatingActionButtonContentClearance",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "resolveKeyboardAvoidanceBehavior",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Result",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "SearchField",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Section",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "SegmentedControl",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Select",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "modalRef"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Sheet",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "modalRef",
+          "returnFocusRef"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "SheetScrollView",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "innerViewRef",
+          "ref",
+          "scrollViewRef"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Skeleton",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Slider",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Spinner",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Stack",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Statistic",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "StatisticGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "StatusText",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Steps",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Surface",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Switch",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "TabPanel",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Tabs",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Tag",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "TagsInput",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Text",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "TextArea",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "TextField",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Timeline",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "TimePicker",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Toast",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "ToastRegion",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "ToggleGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "Top",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "TopBar",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "TopBarAction",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "destination.href"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "TopBarActionGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "TransferList",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "UploadItem",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "useBottomNavigationInset",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "useFloatingActionButtonScroll",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "useGlyphAppearance",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "useHjmNativeSafeAreaInsets",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "useHjmNativeTheme",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "useHjmTextFace",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
+      "name": "useToastRegion",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./actions",
+      "name": "BottomCTA",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./actions",
+      "name": "Button",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./actions",
+      "name": "IconButton",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./actions",
+      "name": "IconButtonLink",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "destination.href"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./actions",
+      "name": "Link",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "descriptor.destination.href"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./activity-chip",
+      "name": "ActivityChip",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./activity-heatmap",
+      "name": "ActivityHeatmap",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./agreement",
+      "name": "Agreement",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "descriptor.items[].detail.href"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./alert-dialog-queue",
+      "name": "AlertDialogQueueProvider",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./alert-dialog-queue",
+      "name": "useAlertDialogQueue",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "(return)"
+        ]
+      }
+    },
+    {
+      "subpath": "./asset",
+      "name": "Asset",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./asset",
+      "name": "AssetGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./auth-screen",
+      "name": "AuthScreenFooter",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./auth-screen",
+      "name": "AuthScreenHero",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./auth-screen",
+      "name": "AuthScreenLayout",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./auth-screen",
+      "name": "authScreenRecipe",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./authoring-tools",
+      "name": "authoringToolsCapabilities",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./authoring-tools",
+      "name": "BezierEditor",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./avatar-blobatar",
+      "name": "createBlobatarFallback",
+      "presentation": "none",
+      "optionalPeers": [
+        "@blobatar/react-native",
+        "blobatar"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./avatar-blobatar-motion",
+      "name": "createAnimatedBlobatarFallback",
+      "presentation": "none",
+      "optionalPeers": [
+        "@blobatar/react-native",
+        "blobatar"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./bottom-cta",
+      "name": "BottomCTA",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./bottom-cta",
+      "name": "Button",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./bottom-cta",
+      "name": "IconButton",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./bottom-cta",
+      "name": "IconButtonLink",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "destination.href"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./bottom-cta",
+      "name": "Link",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "descriptor.destination.href"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./bottom-info",
+      "name": "BottomInfo",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./calendar",
+      "name": "Calendar",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./calendar",
+      "name": "CalendarFoldHeader",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./carousel",
+      "name": "Carousel",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./carousel",
+      "name": "PageIndicator",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./carousel-motion",
+      "name": "CarouselMotion",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-reanimated-carousel",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./celebration",
+      "name": "Celebration",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-fast-confetti"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./cell-grid",
+      "name": "CellGrid",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./chart",
+      "name": "BarChart",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./chart",
+      "name": "ChartLegend",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./chart",
+      "name": "LineChart",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./chart",
+      "name": "PieChart",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./chart",
+      "name": "RadarChart",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./chart",
+      "name": "ScatterChart",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./chart",
+      "name": "Sparkline",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./choice-row",
+      "name": "ChoiceRow",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./code-block",
+      "name": "CodeBlock",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./collapsible",
+      "name": "Collapsible",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./collapsible",
+      "name": "CollapsibleMarker",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./collection-editing",
+      "name": "FilterRecovery",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./collection-editing",
+      "name": "InlineEdit",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./collection-editing",
+      "name": "RepeatableFieldGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./collection-editing",
+      "name": "SelectionActionBar",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./collection-editing",
+      "name": "TableColumnSettings",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./collection-rail",
+      "name": "CollectionRail",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./color-picker",
+      "name": "ColorPicker",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./color-picker",
+      "name": "ColorSwatchPicker",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./communication",
+      "name": "ChatRoomActions",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./communication",
+      "name": "ChatRoomCreate",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [
+          "members[].photoUrl",
+          "value.photoUrl"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./communication",
+      "name": "ChatRoomDetails",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [
+          "members.members[].photoUrl",
+          "profile.photoUrl"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./communication",
+      "name": "ChatRoomInvite",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [
+          "members[].photoUrl"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./communication",
+      "name": "ChatRoomMembers",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [
+          "members[].photoUrl"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./communication",
+      "name": "ChatRoomProfile",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "value.photoUrl"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./communication",
+      "name": "ExpandableSearch",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./communication",
+      "name": "ReplyComposer",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "inputRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./communication",
+      "name": "ReplyMessage",
+      "presentation": "window",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "react-native:Modal (internal/message-reactions.tsx)"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./composition-style",
+      "name": "hjmCompositionStyleKeys",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./content-transition",
+      "name": "ContentTransition",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./content-transition",
+      "name": "EnterStagger",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./content-transition",
+      "name": "IconTransition",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./content-transition",
+      "name": "TextTransition",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./context-menu",
+      "name": "ContextMenu",
+      "presentation": "window",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "react-native:Modal (context-menu.tsx)"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./context-menu-native",
+      "name": "NativeContextMenu",
+      "presentation": "window",
+      "optionalPeers": [
+        "zeego"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "zeego:Content (context-menu-native.tsx)",
+          "zeego:Item (context-menu-native.tsx)",
+          "zeego:ItemTitle (context-menu-native.tsx)",
+          "zeego:Root (context-menu-native.tsx)",
+          "zeego:Trigger (context-menu-native.tsx)"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./conversation-row",
+      "name": "ConversationRow",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "Accordion",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "Avatar",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "source"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "Badge",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "Card",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "CounterBadge",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "DescriptionList",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "Divider",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "Image",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "defaultSource",
+          "src"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "List",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "ListRow",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "ListSeparator",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "QuoteCard",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "Statistic",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "StatisticGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "Tag",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-display",
+      "name": "Timeline",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-table",
+      "name": "ComparisonTable",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-table",
+      "name": "DataTable",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-table",
+      "name": "LineScore",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-table",
+      "name": "MatrixTable",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-workflows",
+      "name": "CohortRetentionTable",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-workflows",
+      "name": "ConversionFunnel",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-workflows",
+      "name": "CorrelationMatrix",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-workflows",
+      "name": "HistogramExplorer",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-workflows",
+      "name": "ImportFieldMapping",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./data-workflows",
+      "name": "TargetSummary",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./date-entry",
+      "name": "DateEntry",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./date-picker",
+      "name": "DatePicker",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./date-range",
+      "name": "DateRangePicker",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./design-profile",
+      "name": "OverviewScreen",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./document-resource",
+      "name": "DocumentResource",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./drawing-editor",
+      "name": "DrawingEditor",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./duration-field",
+      "name": "DurationField",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./effect-surface",
+      "name": "EffectSurface",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./evidence",
+      "name": "reactNativeRendererEvidence",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./evidence",
+      "name": "reactNativeRendererEvidenceSchemaVersion",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./feedback",
+      "name": "ActivityChip",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./feedback",
+      "name": "EmptyState",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./feedback",
+      "name": "Notice",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./feedback",
+      "name": "PendingContent",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./feedback",
+      "name": "Progress",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./feedback",
+      "name": "Result",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./feedback",
+      "name": "Skeleton",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./feedback",
+      "name": "Spinner",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./feedback",
+      "name": "Toast",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./feedback",
+      "name": "ToastRegion",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./feedback",
+      "name": "useToastRegion",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./field-group",
+      "name": "FieldGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./file-picker",
+      "name": "FilePicker",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./flip-card",
+      "name": "FlipCard",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./floating-action-button",
+      "name": "FloatingActionButton",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./floating-action-button",
+      "name": "resolveFloatingActionButtonContentClearance",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./floating-action-button",
+      "name": "useFloatingActionButtonScroll",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./folder-preview",
+      "name": "FolderPreview",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./follow-list",
+      "name": "FollowListScreen",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./fonts",
+      "name": "hjmPretendardFonts",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./forms",
+      "name": "Combobox",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "modalRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./forms",
+      "name": "Field",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./forms",
+      "name": "Form",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "firstInvalidFieldRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./forms",
+      "name": "Select",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "modalRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./gravity-letters",
+      "name": "GravityLetters",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./grid-reveal",
+      "name": "GridReveal",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./heading",
+      "name": "Heading",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./icon-lucide",
+      "name": "createLucideGlyph",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./icon-svg",
+      "name": "renderSemanticGlyph",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./icon-svg",
+      "name": "semanticIconGlyphs",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./identity-link",
+      "name": "IdentityLink",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./image-choice",
+      "name": "ImageChoiceGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./image-comparison",
+      "name": "ImageComparison",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "after.src",
+          "before.src"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./image-viewer",
+      "name": "AttachedPhoto",
+      "presentation": "contained",
+      "optionalPeers": [
+        "react-native-gesture-handler",
+        "react-native-reanimated",
+        "react-native-worklets",
+        "react-native-zoom-toolkit"
+      ],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [
+          "photo.uri"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./image-viewer",
+      "name": "CircularPhotoCropper",
+      "presentation": "window",
+      "optionalPeers": [
+        "react-native-gesture-handler",
+        "react-native-reanimated",
+        "react-native-worklets",
+        "react-native-zoom-toolkit"
+      ],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "react-native:Modal (internal/circular-photo-cropper.tsx)"
+        ],
+        "address": [
+          "source.uri"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./image-viewer",
+      "name": "ImageViewer",
+      "presentation": "contained",
+      "optionalPeers": [
+        "react-native-gesture-handler",
+        "react-native-reanimated",
+        "react-native-worklets",
+        "react-native-zoom-toolkit"
+      ],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [
+          "items[].uri"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./image-viewer",
+      "name": "ImageViewerTrigger",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-gesture-handler",
+        "react-native-reanimated",
+        "react-native-worklets",
+        "react-native-zoom-toolkit"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./image-viewer",
+      "name": "PhotoAttachmentField",
+      "presentation": "contained",
+      "optionalPeers": [
+        "react-native-gesture-handler",
+        "react-native-reanimated",
+        "react-native-worklets",
+        "react-native-zoom-toolkit"
+      ],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [
+          "photo.uri"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./inline-confirm",
+      "name": "InlineConfirm",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "Checkbox",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "CheckboxGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "Chip",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "DatePicker",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "FilePicker",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "NumberField",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "OtpField",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "PasswordField",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "Radio",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "RadioGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "SearchField",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "SegmentedControl",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "Slider",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "Switch",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "TextArea",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./inputs",
+      "name": "TextField",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./item-summary",
+      "name": "ItemSummary",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./keyboard",
+      "name": "KeyboardAvoidanceContext",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./keyboard",
+      "name": "KeyboardAvoiding",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./keyboard",
+      "name": "NestedKeyboardOwnersContext",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./keyboard",
+      "name": "resolveKeyboardAvoidanceBehavior",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./keyboard",
+      "name": "useInsideKeyboardAvoidance",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./keyboard",
+      "name": "useKeyboardAvoidanceHost",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./keyboard",
+      "name": "useKeyboardOverlap",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./keyboard",
+      "name": "useScrollFocusedInputIntoView",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./keyboard-controller",
+      "name": "KeyboardDock",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-keyboard-controller"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./keyboard-controller",
+      "name": "KeyboardFormScrollView",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-keyboard-controller"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./keyboard-controller",
+      "name": "KeyboardMotionProvider",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-keyboard-controller"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./masonry",
+      "name": "Masonry",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./media-transport",
+      "name": "MediaTransport",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./mentions",
+      "name": "Mentions",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./navigation",
+      "name": "BottomNavigation",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./navigation",
+      "name": "BottomNavigationInsetProvider",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./navigation",
+      "name": "getDynamicTabPanelId",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./navigation",
+      "name": "getTabId",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./navigation",
+      "name": "getTabPanelId",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./navigation",
+      "name": "LoadMore",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./navigation",
+      "name": "Menu",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "modalRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./navigation",
+      "name": "TabPanel",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./navigation",
+      "name": "Tabs",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./navigation",
+      "name": "TopBar",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./navigation",
+      "name": "TopBarAction",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "destination.href"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./navigation",
+      "name": "TopBarActionGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./navigation",
+      "name": "useBottomNavigationInset",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./navigation-bar",
+      "name": "NavigationBar",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./notification-bell",
+      "name": "NotificationBell",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./number-field",
+      "name": "NumberField",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./otp-field",
+      "name": "OtpField",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./overlay-region",
+      "name": "OverlayRegion",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-teleport"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./overlays",
+      "name": "AlertDialog",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "modalRef",
+          "returnFocusRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./overlays",
+      "name": "Dialog",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "modalRef",
+          "returnFocusRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./overlays",
+      "name": "ImmersiveOverlay",
+      "presentation": "window",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "react-native:Modal (overlays.tsx)"
+        ],
+        "address": [],
+        "ref": [
+          "returnFocusRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./overlays",
+      "name": "Sheet",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "modalRef",
+          "returnFocusRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./overlays",
+      "name": "SheetScrollView",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "innerViewRef",
+          "ref",
+          "scrollViewRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./pagination",
+      "name": "Pagination",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./password-field",
+      "name": "PasswordField",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./primitives",
+      "name": "AspectRatio",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./primitives",
+      "name": "Container",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./primitives",
+      "name": "Grid",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./primitives",
+      "name": "Icon",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./primitives",
+      "name": "Layout",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "mainRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./primitives",
+      "name": "Section",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./primitives",
+      "name": "Stack",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./primitives",
+      "name": "Surface",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./primitives",
+      "name": "Text",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./primitives",
+      "name": "useGlyphAppearance",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./primitives",
+      "name": "useHjmTextFace",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./progressive-blur",
+      "name": "ProgressiveBlur",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./provider",
+      "name": "HjmNativeProvider",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./provider",
+      "name": "useHjmNativeSafeAreaInsets",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./provider",
+      "name": "useHjmNativeTheme",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./provider-button",
+      "name": "AuthProviderButton",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./qr-code",
+      "name": "QRCode",
+      "presentation": "none",
+      "optionalPeers": [
+        "qrcode-generator"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./quick-actions",
+      "name": "QuickActions",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./rating",
+      "name": "Rating",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./reaction-picker",
+      "name": "ReactionPicker",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./saved-items",
+      "name": "SavedItemsScreen",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screen-flows",
+      "name": "CommentThreadRow",
+      "presentation": "window",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "react-native:Modal (internal/message-reactions.tsx)"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screen-flows",
+      "name": "CommentThreadScreen",
+      "presentation": "window",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "react-native:Modal (internal/message-reactions.tsx)"
+        ],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screen-flows",
+      "name": "EditorScreen",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screen-flows",
+      "name": "FilterSheet",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screen-flows",
+      "name": "ListDetailScreen",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screen-flows",
+      "name": "MediaSelectionCell",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screen-flows",
+      "name": "MediaSelectionScreen",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screen-flows",
+      "name": "ModerationForm",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screen-flows",
+      "name": "ModerationScreen",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screen-flows",
+      "name": "OnboardingScreen",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screen-flows",
+      "name": "PermissionScreen",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screen-flows",
+      "name": "PhotoSourceSheet",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screen-flows",
+      "name": "ProfileScreen",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screen-flows",
+      "name": "ProfileSummary",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screen-flows",
+      "name": "SearchScreen",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screen-transition",
+      "name": "createHjmTransitionStack",
+      "presentation": "none",
+      "optionalPeers": [
+        "@react-navigation/native",
+        "react-native-screen-transitions"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "declared in screen-transition.tsx"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screen-transition",
+      "name": "SharedTransitionElement",
+      "presentation": "none",
+      "optionalPeers": [
+        "@react-navigation/native",
+        "react-native-screen-transitions"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screen-transition",
+      "name": "SharedTransitionScreen",
+      "presentation": "none",
+      "optionalPeers": [
+        "@react-navigation/native",
+        "react-native-screen-transitions"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screen-transition",
+      "name": "useSharedTransitionOptions",
+      "presentation": "none",
+      "optionalPeers": [
+        "@react-navigation/native",
+        "react-native-screen-transitions"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "ChatDateSeparator",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "ChatMessage",
+      "presentation": "window",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "react-native:Modal (internal/message-reactions.tsx)"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "ChatScreen",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "CompositionLayout",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "ConversationListScreen",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "EntryFocusBoundary",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "IconTile",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "MediaAlbumPageStatus",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "MessageComposer",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "inputRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "NotificationInboxScreen",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "NotificationItem",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "NotificationRow",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "ScreenHost",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "ScreenLayout",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "ScreenRefreshControl",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "SettingsScreen",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "TypingIndicator",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./screens",
+      "name": "useScreenBodyScrollRoom",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./scroll-progress",
+      "name": "ScrollProgress",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./share-sheet",
+      "name": "ShareSheet",
+      "presentation": "window",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "react-native:Share (share-sheet.tsx)"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./sheet-gesture",
+      "name": "dismissTopGestureSheet",
+      "presentation": "none",
+      "optionalPeers": [
+        "@gorhom/bottom-sheet",
+        "react-native-reanimated"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./sheet-gesture",
+      "name": "GestureSheet",
+      "presentation": "window",
+      "optionalPeers": [
+        "@gorhom/bottom-sheet",
+        "react-native-reanimated"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "@gorhom/bottom-sheet:BottomSheetModal (sheet-gesture.tsx)"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./sheet-gesture",
+      "name": "GestureSheetInput",
+      "presentation": "none",
+      "optionalPeers": [
+        "@gorhom/bottom-sheet",
+        "react-native-reanimated"
+      ],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef",
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./sheet-gesture",
+      "name": "GestureSheetProvider",
+      "presentation": "window",
+      "optionalPeers": [
+        "@gorhom/bottom-sheet",
+        "react-native-reanimated"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "@gorhom/bottom-sheet:BottomSheetModalProvider (sheet-gesture.tsx)"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./sheet-panel",
+      "name": "SheetPanel",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-gesture-handler",
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./shortcut-rail",
+      "name": "ShortcutRail",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./slider",
+      "name": "Slider",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./social-compositions",
+      "name": "EventAttendanceCard",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./social-compositions",
+      "name": "FollowProfileCard",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./sortable",
+      "name": "SortableCollection",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-sortables"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./statistic-motion",
+      "name": "AnimatedStatistic",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./status-text",
+      "name": "StatusText",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./step-player",
+      "name": "StepPlayer",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./steps",
+      "name": "Steps",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./streaming-answer",
+      "name": "StreamingAnswer",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./swipe-actions",
+      "name": "SwipeActions",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-gesture-handler",
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./swipe-deck",
+      "name": "SwipeDeck",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-gesture-handler",
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./tags-input",
+      "name": "TagsInput",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./task-controls",
+      "name": "AccountSwitcher",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./task-controls",
+      "name": "PasswordRulesField",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "forwardedRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./task-controls",
+      "name": "PricingChoice",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./task-controls",
+      "name": "SplitAction",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./task-list",
+      "name": "TaskList",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./thinking-orb",
+      "name": "ThinkingOrb",
+      "presentation": "none",
+      "optionalPeers": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./time-picker",
+      "name": "TimePicker",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./timer",
+      "name": "TimerDisplay",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./toast-liquid",
+      "name": "createLiquidToastPresentation",
+      "presentation": "none",
+      "optionalPeers": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./toggle-feedback",
+      "name": "ToggleFeedbackButton",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./toggle-group",
+      "name": "ToggleGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./top",
+      "name": "Top",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./top-bar",
+      "name": "BottomNavigation",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./top-bar",
+      "name": "BottomNavigationInsetProvider",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./top-bar",
+      "name": "getDynamicTabPanelId",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./top-bar",
+      "name": "getTabId",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./top-bar",
+      "name": "getTabPanelId",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./top-bar",
+      "name": "LoadMore",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "subpath": "./top-bar",
+      "name": "Menu",
+      "presentation": "contained",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [],
+        "ref": [
+          "modalRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./top-bar",
+      "name": "TabPanel",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./top-bar",
+      "name": "Tabs",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./top-bar",
+      "name": "TopBar",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./top-bar",
+      "name": "TopBarAction",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [
+          "destination.href"
+        ],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./top-bar",
+      "name": "TopBarActionGroup",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./top-bar",
+      "name": "useBottomNavigationInset",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./transfer-list",
+      "name": "TransferList",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./transfer-task",
+      "name": "TransferTask",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./upload-item",
+      "name": "UploadItem",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./virtual-list",
+      "name": "VirtualList",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "scrollRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./voice-note",
+      "name": "VoiceNote",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    }
+  ]
+}

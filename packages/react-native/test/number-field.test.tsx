@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Pressable, TextInput, View } from "react-native";
 import { describe, expect, it, vi } from "vitest";
@@ -98,6 +99,62 @@ describe("Native NumberField", () => {
     act(() => renderer.root.findByType(TextInput).props.onBlur({}));
     expect(renderer.root.findByType(TextInput).props.value).toBe("0.357");
     expect(onValueChange).toHaveBeenLastCalledWith(0.357);
+  });
+
+  it("reports a typed value that is already valid without waiting for blur, and keeps the typed text", () => {
+    // A form's taps keep the keyboard (keyboardShouldPersistTaps), so pressing 기록하기 does not blur the field: the
+    // button must see 12000 while the field still has focus (2026-12-08 Utilverse).
+    const onValueChange = vi.fn();
+    function Controlled() {
+      const [amount, setAmount] = useState<number | null>(null);
+      return <NumberField decrementLabel="감소" incrementLabel="증가" label="금액" max={100000000} min={0} step={0.5} value={amount}
+        onValueChange={(next) => { onValueChange(next); setAmount(next); }} />;
+    }
+    const renderer = render(<Controlled />);
+    const type = (text: string) => act(() => renderer.root.findByType(TextInput).props.onChangeText(text));
+    type("12000");
+    expect(onValueChange).toHaveBeenLastCalledWith(12000);
+    expect(renderer.root.findByType(TextInput).props.value).toBe("12000");
+    // The controlled echo does not rewrite text that is still being typed.
+    type("12.");
+    expect(onValueChange).toHaveBeenLastCalledWith(12);
+    expect(renderer.root.findByType(TextInput).props.value).toBe("12.");
+    // Text blur would snap waits for blur; emptying the field reports null at once.
+    const calls = onValueChange.mock.calls.length;
+    type("12.3");
+    expect(onValueChange).toHaveBeenCalledTimes(calls);
+    act(() => renderer.root.findByType(TextInput).props.onBlur({}));
+    expect(onValueChange).toHaveBeenLastCalledWith(12.5);
+    expect(renderer.root.findByType(TextInput).props.value).toBe("12.5");
+    type("");
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("settles text past max on max at once, before any blur", () => {
+    // A sheet's save pressed with the keyboard up stored 0 for 999999999990 (2026-12-09 Utilverse QA; clamp at once).
+    const onValueChange = vi.fn();
+    function Controlled() {
+      const [cups, setCups] = useState<number | null>(0);
+      return <NumberField decrementLabel="감소" incrementLabel="증가" label="잔" max={30} min={0} value={cups}
+        onValueChange={(next) => { onValueChange(next); setCups(next); }} />;
+    }
+    const renderer = render(<Controlled />);
+    act(() => renderer.root.findByType(TextInput).props.onChangeText("999999999990"));
+    expect(onValueChange).toHaveBeenLastCalledWith(30);
+    expect(renderer.root.findByType(TextInput).props.value).toBe("30");
+  });
+
+  it("shows the value its owner kept when the owner clamps a typed value back to the one it already had", () => {
+    // DurationField at its 3시간 cap: 59 typed into 초 is reported, the total clamps back to 3:00:00, so 초 stays 0 and
+    // the controlled value never changes (2026-12-10 Utilverse QA showed "59" until blur).
+    function Capped() {
+      const [seconds, setSeconds] = useState<number | null>(0);
+      return <NumberField decrementLabel="감소" incrementLabel="증가" label="초" max={59} min={0} value={seconds}
+        onValueChange={() => setSeconds(0)} />;
+    }
+    const renderer = render(<Capped />);
+    act(() => renderer.root.findByType(TextInput).props.onChangeText("59"));
+    expect(renderer.root.findByType(TextInput).props.value).toBe("0");
   });
 
   it("announces a valid draft and steps to the next directional boundary", () => {

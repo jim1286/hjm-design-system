@@ -23,6 +23,21 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./identity-link": {
+      "types": "./dist/identity-link.d.ts",
+      "import": "./dist/identity-link.js",
+      "default": "./dist/identity-link.js"
+    },
+    "./item-summary": {
+      "types": "./dist/item-summary.d.ts",
+      "import": "./dist/item-summary.js",
+      "default": "./dist/item-summary.js"
+    },
+    "./quick-actions": {
+      "types": "./dist/quick-actions.d.ts",
+      "import": "./dist/quick-actions.js",
+      "default": "./dist/quick-actions.js"
+    },
     "./status-text": {
       "types": "./dist/status-text.d.ts",
       "import": "./dist/status-text.js",

@@ -6,6 +6,9 @@ it('resolves one depth for both hosts while leaving frameless actions flat', () 
   expect(resolveButtonDepth('flat', 'primary', 'medium')).toBe(0);
   expect(resolveButtonDepth('raised', 'ghost', 'large')).toBe(0);
   expect(resolveButtonDepth('raised', 'link', 'small')).toBe(0);
+  // Unfilled: a raised face would show its side through the transparent face.
+  expect(resolveButtonDepth('raised', 'dangerSecondary', 'medium')).toBe(0);
+  expect(resolveButtonDepth('raised', 'secondary', 'medium')).toBe(4);
   expect(() => resolveButtonDepth('unknown' as never, 'primary', 'medium')).toThrow();
 });
 it('normalizes brand button defaults without freezing or changing caller data', () => {

@@ -214,7 +214,8 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
               role="option"
               aria-selected={item.id === activeSuggestionId}
               aria-disabled={item.disabled || undefined}
-              className="hjm-tags-input__suggestion"
+              data-active={item.id === activeSuggestionId || undefined}
+              className="hjm-tags-input__suggestion hjm-selection-row"
               onMouseDown={(event) => {
                 // Commit before blur so the draft is still there to replace.
                 event.preventDefault();

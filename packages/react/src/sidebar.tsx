@@ -153,16 +153,19 @@ export const Sidebar = forwardRef(function Sidebar<Id extends string = string, G
               const content = (
                 <>
                   {renderIcon ? <span aria-hidden="true" className="hjm-sidebar__icon">{renderIcon(item)}</span> : null}
-                  <span className="hjm-sidebar__label">{item.label}</span>
+                  <span className="hjm-sidebar__label hjm-selection-label">{item.label}</span>
                   {item.badgeCount !== undefined ? (
                     <span className="hjm-sidebar__badge">{renderBadge?.(item.badgeCount, item) ?? item.badgeCount}</span>
                   ) : null}
                 </>
               );
               const linkProps = {
-                className: "hjm-sidebar__item",
+                // The page shown now is the shared `current` treatment (selectionTreatmentContract.current, 2026-12-08):
+                // borderless fill and a 600 label. The brand ring it drew before was the keyboard-position picture.
+                className: "hjm-sidebar__item hjm-selection-row",
                 href,
                 "aria-current": current ? "page" as const : undefined,
+                "data-selection": current ? "current" as const : undefined,
                 "data-bounce": current && activatedId === item.id || undefined,
                 "aria-disabled": item.disabled || undefined,
                 // Collapsed labels are hidden visually, so the name comes

@@ -52,6 +52,9 @@ describe("cross-platform core normalization", () => {
       borderAlways: true,
     });
     expect(surfaceRecipe.subtle.borderAlways).toBe(true);
+    // 2026-12-07: the filled tone is the only borderless fill, a grouped card at the large radius.
+    expect(surfaceRecipe.filled).toMatchObject({ background: "surface", borderAlways: false, radius: "xl", elevated: false });
+    expect(surfaceRecipe[surfaceDefaults.tone].radius).toBe(surfaceDefaults.radius);
   });
 
   it("defines one Card anatomy above Surface", () => {

@@ -28,3 +28,30 @@ it("adds long-press and an accessibility action to the host and runs the item af
   Platform.OS = previousOS;
   act(() => tree!.unmount());
 });
+
+// 2026-12-08 Utilverse HOME_FOLDERS_DESIGN H1: a product gesture host opens the menu on release through `open`.
+it("leaves long press to the host when controlled and opens through open/onOpenChange", () => {
+  const change = vi.fn(), action = vi.fn();
+  const previousOS = Platform.OS; Platform.OS = "ios";
+  const render = (open: boolean) => <HjmNativeProvider><ContextMenu accessibilityLabel="계산기 메뉴" onAction={action} open={open} anchorY={240} onOpenChange={change}
+    items={[{ id: "edit", label: "홈 편집" }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel="계산기"><Text>계산기</Text></Pressable>
+  </ContextMenu></HjmNativeProvider>;
+  let tree: ReactTestRenderer;
+  act(() => { tree = create(render(false)); });
+  const host = () => tree!.root.findAll(node => node.props.accessibilityLabel === "계산기" && Array.isArray(node.props.accessibilityActions))[0]!;
+  expect(host().props.onLongPress).toBeUndefined();
+  expect(tree!.root.findByType(Modal).props.visible).toBe(false);
+  act(() => host().props.onAccessibilityAction({ nativeEvent: { actionName: "contextMenu" } }));
+  expect(change).toHaveBeenLastCalledWith(true);
+  expect(tree!.root.findByType(Modal).props.visible).toBe(false);
+  act(() => tree!.update(render(true)));
+  expect(tree!.root.findByType(Modal).props.visible).toBe(true);
+  act(() => tree!.root.findAll(node => node.props.accessibilityLabel === "홈 편집" && typeof node.props.onPress === "function")[0]!.props.onPress());
+  expect(change).toHaveBeenLastCalledWith(false);
+  act(() => tree!.update(render(false)));
+  act(() => tree!.root.findByType(Modal).props.onDismiss());
+  expect(action).toHaveBeenCalledExactlyOnceWith("edit");
+  Platform.OS = previousOS;
+  act(() => tree!.unmount());
+});

@@ -48,7 +48,9 @@ const executableFamilyExports = Object.entries(packageJson.exports)
       // became the only icon source (user instruction 2026-11-05), so SVG-only families (design-profile, effect-surface,
       // chart, icon-svg, media-transport, toggle-feedback, authoring-tools, data-workflows) belong to the baseline.
       // ./qr-code also needs qrcode-generator; ./sheet-panel requires Gesture Handler, Reanimated and Worklets, like ./sheet-gesture.
-      exportPath !== "." && exportPath !== "./toast-liquid" && !(["./avatar-blobatar", "./avatar-blobatar-motion", "./sortable", "./swipe-actions", "./carousel-motion", "./celebration", "./screen-transition", "./qr-code", "./thinking-orb", "./image-viewer", "./keyboard-controller", "./sheet-gesture", "./sheet-panel", "./context-menu-native"].includes(exportPath)) && typeof target === "string" && target.endsWith(".js"),
+      // ./overlay-region needs react-native-teleport (contained overlays, 2026-12-08). ./swipe-deck needs Gesture Handler,
+      // Reanimated and Worklets like ./sheet-panel (HJM extension design §1-2, 2026-12-08).
+      exportPath !== "." && exportPath !== "./toast-liquid" && !(["./avatar-blobatar", "./avatar-blobatar-motion", "./sortable", "./swipe-actions", "./carousel-motion", "./celebration", "./screen-transition", "./qr-code", "./thinking-orb", "./image-viewer", "./keyboard-controller", "./sheet-gesture", "./sheet-panel", "./swipe-deck", "./context-menu-native", "./overlay-region"].includes(exportPath)) && typeof target === "string" && target.endsWith(".js"),
   );
 
 const requiredRendererSources = executableFamilyExports.map(([, target]) =>

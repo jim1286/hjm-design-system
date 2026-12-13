@@ -77,6 +77,7 @@ import { AlertDialog } from "@hjmds/react-native/overlays";
 | --- | --- | --- | --- |
 | `request` | `{ mode, tone?, title, description, confirmLabel, cancelLabel?, onConfirm?, fallbackErrorMessage?, resolveErrorMessage? }`(`AlertDialogRequest`) | 필수 | `mode`에 따라 허용 key가 갈린다(아래) |
 | `request.mode` | `alert` · `confirm` | — | alert는 확인 버튼 하나, confirm은 취소 + 확인(`cancelLabel` 필수) |
+| `surface` | `canvas` · `elevated` | `canvas` | 개발 소스·미게시(2026-12-07, Web·Native). Dialog `surface`와 같다. `elevated`는 테마 `surface` 채움, 테두리 없음(`alertDialogRecipe.content.elevatedBackground`) |
 | `request.tone` | `attention` · `info` · `success` · `danger` | `attention` | `danger`는 `confirm` 모드에서만 허용된다(타입으로 막힌다) |
 | `request.onConfirm` | `() => void \| Promise<void>` | — | confirm 모드만. 주면 `fallbackErrorMessage: string`도 필수, 선택 `resolveErrorMessage: (error: unknown) => string` |
 | `open` · `defaultOpen` | `boolean` | 비제어 `false` | 제어가 기본 |

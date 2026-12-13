@@ -73,7 +73,7 @@ import { Statistic } from "@hjmds/react-native/data-display";
 | `descriptor` | `id`·`label`·`value`(포맷이 끝난 문자열) 필수, `prefix`·`suffix`·`hint`·`trend` 선택 | — | 빈 문자열은 `TypeError` |
 | `trend.direction` | `up` · `down` · `flat` | — | — |
 | `trend.tone` | `neutral` · `success` · `warning` · `danger` | `neutral` | 보이는 `trend.label` 필수 |
-| `density` | `comfortable` · `compact` | `comfortable` | 값 크기 `heading` · `title` |
+| `density` | `comfortable` · `compact` · `hero` | `comfortable` | 값 크기 `title` 18 · `bodyLarge` 16 · `heroNumeric` 44. `hero`는 화면의 결과 숫자 하나 전용(아래 절, 미게시 2026-12-07). `StatisticGroup`은 `hero`를 받지 않는다(타입에서 제외, 실행 시 `TypeError`) |
 | `presentation` | `plain` · `surface` | `plain` | `surface`는 테두리 상자 |
 | `columns`(`StatisticGroup`) | 1~4 | 3 | 폭이 좁거나 글자가 크면 renderer가 1열까지 줄인다 |
 | `value`(`AnimatedStatistic`) | 유한한 숫자 | — (필수) | `locale` 필수, `format`(`Intl.NumberFormatOptions`) |
@@ -82,12 +82,27 @@ import { Statistic } from "@hjmds/react-native/data-display";
 | `composeAccessibilityLabel` | `(input: { contextLabel?, descriptor, valueText }) => string` | 기본 어순 | `descriptor`는 trend tone 기본값이 채워진 descriptor, `valueText`는 prefix·value·suffix를 이은 문자열 |
 | `renderTrendMark` | `(props: { name: "trendUp" \| "trendDown" \| "trendFlat", color, size }) => ReactNode` | 내장 표시 | 추세 아이콘을 제품 아이콘으로 바꾼다. `color`는 Web `"currentColor"`, Native trend tone 색 |
 | `renderValue`(Web) | `(value: string) => ReactNode` | — | 보이는 값만 바꾼다. 접근성 값은 descriptor 그대로 |
-| `arrangement`(`StatisticGroup`, 미게시) | `grid` · `bar` | `grid` | bar는 짧은 수치들을 같은 폭 한 줄로 표시 |
+| `arrangement`(`StatisticGroup`, 미게시) | `grid` · `bar` · `inline` | `grid` | bar는 짧은 수치들을 같은 폭 한 줄로 표시. `inline`은 아래 [메타 줄 통계](#inline-한-줄-메타-통계-개발-소스미게시-2026-12-07) |
+| `getItemAction`(`StatisticGroup`, `inline`만) | `(item) => { onPress, accessibilityLabel?, disabled? } \| undefined` | — | 개발 소스·미게시(2026-12-07). 수를 버튼으로 만든다(팔로워 → 팔로워 목록). `grid`·`bar`에 주면 `TypeError` |
 | `leading` · `valueColor`(미게시) | ReactNode · 색 문자열 | 없음 | 수치 옆 장식과 제품 범주/시리즈 색 |
 | `renderLeading` · `getValueColor`(`StatisticGroup`, 미게시) | callback | 없음 | 항목별 장식/색. 아래 한 줄 통계 바 참조 |
 | `availableWidth`(Native `StatisticGroup`) | `number` | 측정 폭 | 열 수 계산에 쓸 폭 |
 | `layoutStyle` | `HjmCompositionStyleProp` | — | 루트 배치. Web·Native 모두 |
 | Native `style`·`labelStyle`·`valueStyle`·`affixStyle`·`trendStyle`·`hintStyle`, 그룹 `style`·`itemStyle` | 지원하지 않음 | — | 제거된 속성 — `layoutStyle` 또는 `density`·`presentation`. 현재 공개 props에서 제거되었다 |
+
+## `inline`: 한 줄 메타 통계 (개발 소스·미게시, 2026-12-07)
+
+"7 써본 사람 · 5 팔로워"처럼 수를 줄바꿈되는 한 줄 메타 정보로 보인다(GitHub Mobile "12 followers · 3 following"). Utilverse 프로필 머리와 미니앱 정보 머리가 각자 손으로 그리던 줄을 옮겼다(`statisticRecipe.group.inline`).
+
+- 값이 이름 앞에 온다. 값은 진한 본문색·굵게·고정폭 숫자, 이름은 보조색 `label`. `density="comfortable"`(기본) 값은 `body`(프로필 머리), `compact` 값은 `label`(항목 머리 메타 줄)이다.
+- 항목 사이 `spacing.sm`, `renderLeading`으로 아이콘(16, 보조색)을 붙이면 `spacing.md`로 벌려 아이콘이 앞 수의 표시로 읽히지 않게 한다. 값은 줄이지 않고, 긴 이름은 줄을 넘긴다.
+- `getItemAction`이 있는 항목은 버튼이 되고, 그때는 모든 항목이 44 높이를 가져 한 기준선에 선다. 0을 사회적 증거로 보이지 않으려면 제품이 그 항목을 빼고 넘긴다.
+- 각 항목은 따로 읽힌다(기본 "이름, 값", `composeAccessibilityLabel`이나 `accessibilityLabel`로 바꾼다).
+
+```tsx
+<StatisticGroup label={t("profile.title")} arrangement="inline" descriptor={{ items }}
+  getItemAction={(item) => item.id === "followers" ? { onPress: openFollowers, accessibilityLabel: t("profile.countAction", item.label, item.value) } : undefined} />
+```
 
 ## 한 줄 통계 바(미게시)
 
@@ -108,6 +123,22 @@ import { Statistic } from "@hjmds/react-native/data-display";
   renderLeading={(item, { color, size }) => <SeriesIcon id={item.id} color={color} size={size} />} />
 // Native: 같은 공개 props와 callback. descriptor.value는 제품에서 포맷한 문자열이다.
 ```
+
+### `hero`: 화면의 결과 숫자 하나 (미게시, 2026-12-07 사용자 승인)
+
+HJM 글자 상한 24(`typography.heading`, 2026-10-17 결정)의 **유일한 예외**다. 유틸버스 미니앱 개편에서 더치페이 금액·변환
+결과 같은 답이 24로는 다른 제목과 구분되지 않아(시안은 약 48) 사용자가 큰 결과 숫자를 승인했다.
+
+| 항목 | 값 |
+| --- | --- |
+| 값 | `heroNumeric` 44 / 줄 52, semibold, 고정폭 숫자(`tabular-nums`). Text 변형이 아니며 디자인 프로필 글자 단계도 아니다 |
+| 단위(prefix·suffix) | `heading` 24 medium. 44 숫자 옆 "원"이 본문 크기로 작아지지 않게 한다 |
+| 라벨 | `bodyLarge` 16, 값 위. "한 사람당"처럼 무엇의 답인지 적는다 |
+| `presentation="surface"` 여백 | `spacing.lg` 20 |
+
+- **한 화면에 하나.** 그 화면이 계산해 보여 주는 답 하나에만 쓴다. 합계·요약 여러 개를 나란히 키우지 않는다(그룹은 거부된다).
+- 제목·안내 문장·숫자가 아닌 값을 크게 쓰는 용도가 아니다. 그 밖의 글자는 여전히 24를 넘지 않는다.
+- 값 문자열의 숫자 형식·단위는 제품이 정한다. 긴 값은 줄바꿈된다. OS 최대 글자 설정 대응은 범위 밖이다(포트폴리오 지침).
 
 ## 배치
 
@@ -136,7 +167,7 @@ Native 프레임의 모서리는 `statisticRecipe.presentations`의 역할을 Pr
 | 항목 | Web | Native |
 | --- | --- | --- |
 | 값 렌더 교체 | `renderValue`(접근성 값은 descriptor 유지) | 없음 |
-| 그룹 폭 | CSS grid, 좁은 화면에서 1열 | `availableWidth` 또는 측정 폭, 최소 항목 폭 120×글자 배율로 열 수 감소 |
+| 그룹 폭 | CSS grid, 좁은 화면에서 1열 | `availableWidth` 또는 측정 폭(측정 전에는 창 폭, `OverlayRegion` 안에서는 region 폭), 최소 항목 폭 120×글자 배율로 열 수 감소 |
 | 슬롯 스타일 prop | 없음(`className`, 배치는 `layoutStyle`) | `style`·`*Style`, 그룹 `itemStyle`(모두 제거된 속성, 배치는 `layoutStyle`) |
 | `AnimatedStatistic` 모션 | 숫자 자리 단위 NumberFlow | 지표 전체 `rise` 전환 |
 | `renderTrendMark` color | `"currentColor"` | trend tone을 푼 색 문자열 |

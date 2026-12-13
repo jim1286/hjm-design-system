@@ -202,7 +202,7 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
                       aria-disabled={item.disabled || undefined}
                       data-active={index === resolvedItemIndex && item.disabled !== true ? "" : undefined}
                       data-tone={item.tone}
-                      className="hjm-menubar__item"
+                      className="hjm-menubar__item hjm-selection-row"
                       onMouseMove={() => { if (index >= 0) setActiveItemIndex(index); }}
                       onClick={() => {
                         if (item.disabled) return;

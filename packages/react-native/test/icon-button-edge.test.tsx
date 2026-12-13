@@ -37,7 +37,7 @@ describe("IconButton / Button edge rule", () => {
     expect(resolveIconButtonEdgeOverhang("ghost", "small")).toBe((iconButtonRecipe.sizes.small.diameter - glyph.sm) / 2);
     expect(resolveIconButtonEdgeOverhang("ghost", "small", 44)).toBe((44 - glyph.sm) / 2);
     expect(resolveIconButtonEdgeOverhang("secondary", "medium")).toBe(0);
-    expect(resolveButtonEdgeOverhang("ghost", "small")).toBe(12);
+    expect(resolveButtonEdgeOverhang("ghost", "small")).toBe(13);
     expect(resolveButtonEdgeOverhang("primary", "small")).toBe(0);
     expect(resolveButtonEdgeOverhang("link", "medium")).toBe(0);
   });
@@ -58,7 +58,7 @@ describe("IconButton / Button edge rule", () => {
     expect(pressable(tree, "both")).toMatchObject({ marginStart: -10, marginEnd: -10 });
     expect(pressable(tree, "framed").marginEnd).toBeUndefined();
     const buttons = tree.root.findAllByType(Pressable).filter(node => node.props.accessibilityLabel === undefined || !["start", "end", "both", "framed"].includes(node.props.accessibilityLabel));
-    expect(flatten(buttons[0]!.props.style).marginEnd).toBe(-12);
+    expect(flatten(buttons[0]!.props.style).marginEnd).toBe(-13);
     expect(flatten(buttons[1]!.props.style).marginEnd).toBeUndefined();
   });
 

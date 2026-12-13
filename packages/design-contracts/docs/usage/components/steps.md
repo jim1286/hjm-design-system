@@ -81,6 +81,8 @@ import { Steps } from "@hjmds/react-native/steps";
 | `presentation` | `focus` · `compact` · `vertical` | `focus` | 같은 커서와 이동 규칙을 세 표현으로 제공 |
 | `overviewLabel` | `string` | — | compact의 전체 단계 펼침 버튼에 쓰는 제품 번역 문구. compact에서는 필수 |
 | `renderStepContent` | `(id) => ReactNode` | 없음 | vertical 전용 현재 단계 본문 슬롯. 다른 단계는 접힘; 초안은 상위 제품 상태로 보관 |
+| `renderStepTrailing`(Native) | `(id) => ReactNode` | 없음 | 미게시. vertical 전용, 단계 줄 끝의 짧은 값(현재 단계에 걸린 시간 등). 값이 없는 단계는 `null`. 단계 이름 요소 밖에 따로 놓이므로 값에 자기 접근성 이름을 준다. 2026-12-08 Utilverse 만들기의 경과 시간이 `renderStepContent`로 단계 아래 따로 떨어져 있던 것을 줄 끝으로 옮겼다. Web에는 아직 없다 |
+| `statusLabelVisibility` | `visible` · `hidden` | `visible` | 미게시. `hidden`이면 vertical 단계 아래와 compact 요약의 상태 문구("완료"·"진행 중")를 그리지 않는다. 상태는 접근성 설명(Web `aria-describedby`·Native `accessibilityHint`)에 그대로 남는다. 라벨 자체가 상태를 말하는 단계("정했어요"·"그리고 있어요")에서 체크·강조 번호와 같은 말을 반복하지 않으려고 둔다(2026-12-08 Utilverse 만들기) |
 | `renderMark` | `(status: StepStatus, position: number) => ReactNode` | `✓`·`!`·번호 | 원 안 표시를 바꾸며 제품 그림 공간 44를 보존한다 |
 | `onStepPress` | `(id) => void` | 없음 | 1.31.0. 기본 linear에서 커서 앞 단계(`revisitable`, 상태는 늘 `complete`)만 원·라벨 전체가 한 버튼이 되고 누르면 그 `id`를 넘긴다. linear의 현재·다음 단계는 표시 전용으로 남는다. free에서는 현재·다음도 버튼이다. 버튼 이름은 `composeAccessibleName` 결과, 상태 문구는 설명(Web `aria-describedby`·Native `accessibilityHint`). 흐름이 잠긴 동안(제출 중)은 prop을 빼면 모두 표시 전용이 된다 |
 | `layoutStyle` | `HjmCompositionStyleProp` | — | 루트 배치. Web·Native 모두 |

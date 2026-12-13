@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View, type ViewProps } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { cancelAnimation, clamp, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
@@ -28,6 +28,13 @@ export type SheetPanelProps = Readonly<{
   safeAreaBottom?: number;
   /** Product artwork above the scrolling body; it must not replace the handle. */
   overlay?: ReactNode;
+  /**
+   * Summary under the handle that stays visible when the panel folds (unreleased, 2026-12-09 Diairy map sheet: folding
+   * to a bare handle hid which letter was selected, so readers kept the panel open over half the map). Folding keeps
+   * handle + peek; dragging the peek moves the panel like the handle does. Keep it to one or two short lines; the
+   * scrolling body holds the rest. Omit it for the handle-only fold.
+   */
+  peek?: ReactNode;
   /** Domain navigation, such as horizontal letter paging; vertical ownership remains here. */
   contentGesture?: Parameters<typeof Gesture.Exclusive>[number];
   handleActions?: ViewProps["accessibilityActions"];
@@ -37,7 +44,7 @@ export type SheetPanelProps = Readonly<{
 
 /** A nonmodal, bottom-anchored sheet. The map behind it keeps pointer and accessibility access. */
 export function SheetPanel({ children, handleLabel, maximumHeight, height, onHeightChange,
-  layoutStyle, safeAreaBottom = 0, overlay, contentGesture, handleActions, onHandleAction, testID }: SheetPanelProps) {
+  layoutStyle, safeAreaBottom = 0, overlay, peek, contentGesture, handleActions, onHandleAction, testID }: SheetPanelProps) {
   const theme = useHjmNativeTheme();
   const { tokens, palette, designProfile, environment } = theme;
   const reduced = environment.reducedMotion;
@@ -49,6 +56,8 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
   const touchX = useSharedValue(0);
   const touchY = useSharedValue(0);
   const bodyDragging = useSharedValue(false);
+  // Fold distance depends on two measurements (panel and peek); keep the latest of each so either layout recomputes it.
+  const measured = useRef({ panel: 0, peek: 0 });
   if (!handleLabel.trim() || [maximumHeight, height].some(value => value !== undefined && (!Number.isFinite(value) || value <= 0))) {
     throw new TypeError("SheetPanel requires a handle label and positive finite heights");
   }
@@ -64,6 +73,11 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
   const start = () => { "worklet"; cancelAnimation(translateY); dragStart.value = translateY.value; };
   const update = (translationY: number) => { "worklet"; translateY.value = clamp(dragStart.value + translationY, 0, collapsedBy.value); };
   const drag = Gesture.Pan().maxPointers(1).onStart(start)
+    .onUpdate(event => update(event.translationY)).onEnd((event, success) => settle(event.velocityY, success));
+  // A gesture object attaches to one detector; the peek gets its own with the same snap policy. Vertical-only activation
+  // leaves taps and horizontal paging inside the summary to their own controls.
+  const peekDrag = Gesture.Pan().maxPointers(1).activeOffsetY([-sheetPanelBehavior.activationDistance, sheetPanelBehavior.activationDistance])
+    .failOffsetX([-sheetPanelBehavior.activationDistance, sheetPanelBehavior.activationDistance]).onStart(start)
     .onUpdate(event => update(event.translationY)).onEnd((event, success) => settle(event.velocityY, success));
   // Decide ownership before the native scroll begins; reaching the top mid-scroll never folds the sheet.
   const bodyDrag = Gesture.Pan().maxPointers(1).manualActivation(true)
@@ -90,6 +104,14 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
   useEffect(() => () => cancelAnimation(translateY), [translateY]);
   const shadow = designProfile?.tokens.shadow.floating ?? sheetRecipe.content.shadow;
   const radius = tokens.radius[sheetRecipe.content.radius];
+  // Re-measured panels keep their snap: folded stays folded at the new distance, open stays open.
+  const refold = () => {
+    const previous = collapsedBy.get();
+    const wasCollapsed = previous > 0 && translateY.get() > previous / 2;
+    const next = Math.max(0, measured.current.panel - control.minTouchTarget - measured.current.peek - safeAreaBottom);
+    cancelAnimation(translateY);
+    collapsedBy.set(next); translateY.set(wasCollapsed ? next : 0); setExpanded(!wasCollapsed);
+  };
   const toggle = () => {
     cancelAnimation(translateY);
     const nextExpanded = translateY.get() > collapsedBy.get() / 2;
@@ -103,11 +125,8 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
     shadowOffset: { width: 0, height: shadow.offsetY }, ...resolveNativeShadowElevation(shadow, designProfile !== undefined, 8),
   }, layoutStyle, motion]} onLayout={event => {
     const measuredHeight = event.nativeEvent.layout.height;
-    const previous = collapsedBy.get();
-    const wasCollapsed = previous > 0 && translateY.get() > previous / 2;
-    const next = Math.max(0, measuredHeight - control.minTouchTarget - safeAreaBottom);
-    cancelAnimation(translateY);
-    collapsedBy.set(next); translateY.set(wasCollapsed ? next : 0); setExpanded(!wasCollapsed);
+    measured.current.panel = measuredHeight;
+    refold();
     onHeightChange?.(measuredHeight);
   }}>
     <GestureDetector gesture={drag}><Pressable testID={testID ? `${testID}-handle` : undefined}
@@ -118,7 +137,14 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
       <View accessibilityElementsHidden importantForAccessibility="no" style={{ width: sheetRecipe.handle.width, height: sheetRecipe.handle.height,
         borderRadius: tokens.radius[sheetRecipe.handle.radius], backgroundColor: resolveColorReference(sheetRecipe.handle.color, palette) }} />
     </Pressable></GestureDetector>
-    {/* Folded panels expose only their handle; keep product artwork mounted but out of view and hit testing. */}
+    {peek != null ? <GestureDetector gesture={peekDrag}><View testID={testID ? `${testID}-peek` : undefined}
+      style={{ paddingHorizontal: sheetRecipe.content.paddingHorizontal }}
+      onLayout={event => {
+        // Only a measurable panel can refold; before its first layout the panel's own onLayout uses this value.
+        measured.current.peek = event.nativeEvent.layout.height;
+        if (measured.current.panel > 0) refold();
+      }}>{peek}</View></GestureDetector> : null}
+    {/* Folded panels expose only their handle and peek; keep product artwork mounted but out of view and hit testing. */}
     {overlay ? <View pointerEvents={expanded ? "box-none" : "none"} style={[StyleSheet.absoluteFill, { opacity: expanded ? 1 : 0 }]}
       accessibilityElementsHidden={!expanded} importantForAccessibility={expanded ? "auto" : "no-hide-descendants"}>{overlay}</View> : null}
     <GestureDetector gesture={bodyGesture}><Animated.ScrollView testID={testID ? `${testID}-scroll` : undefined}

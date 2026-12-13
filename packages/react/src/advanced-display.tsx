@@ -21,6 +21,7 @@ import {
 import {
   resolveStatisticDescriptor,
   validateStatisticGroup,
+  validateStatisticGroupDensity,
   type ResolvedStatisticDescriptor,
   type StatisticDescriptor,
   type StatisticGroupDescriptor,
@@ -490,7 +491,8 @@ export function ListSeparator({ separator = "content", leading = false, layoutSt
   }} />;
 }
 
-export type ListAppearance = "grouped" | "plain";
+/** `filled`: rows on the theme's `surface` card over a grey grouped canvas (Surface tone `filled` for a list). */
+export type ListAppearance = keyof typeof listRecipe.appearances;
 
 export type ListProps = Omit<HTMLAttributes<HTMLDivElement>, "children"> &
   Readonly<{
@@ -508,7 +510,7 @@ export const List = forwardRef<HTMLDivElement, ListProps>(function List(
     label,
     children,
     separator = listRecipe.defaults.separator,
-    appearance = "plain",
+    appearance = listRecipe.defaults.appearance,
     className,
     layoutStyle,
     ...props
@@ -640,18 +642,30 @@ function StatisticView<Id extends string = string>({
   );
 }
 
+export type StatisticGroupArrangement = "grid" | "bar" | "inline";
+export type StatisticItemAction = Readonly<{ onPress: () => void; accessibilityLabel?: string; disabled?: boolean }>;
+
 export type StatisticGroupProps<Id extends string = string> = Omit<
   HTMLAttributes<HTMLDivElement>,
   "children"
 > & Readonly<{
   label: string;
   descriptor: StatisticGroupDescriptor<Id>;
-  density?: StatisticDensity;
+  /** `hero` is a single result number's density; a group of values cannot use it. */
+  density?: Exclude<StatisticDensity, "hero">;
   presentation?: StatisticPresentation;
   composeAccessibilityLabel?: ComposeStatisticAccessibilityLabel<Id>;
-  /** A bar is a single equal-width row for a few short counts; grid retains responsive columns. */
-  arrangement?: "grid" | "bar";
+  /**
+   * A bar is a single equal-width row for a few short counts; grid retains responsive columns. `inline`: one wrapping
+   * metadata line, value before label ("7 users · 5 followers", statisticRecipe.group.inline), as Native.
+   */
+  arrangement?: StatisticGroupArrangement;
   renderLeading?: (item: StatisticDescriptor<Id>, context: { color: string; size: number }) => ReactNode;
+  /**
+   * `inline` only: makes a count a button (followers → the follower list). When any item has one, every item keeps the
+   * 44 touch height so the line keeps one baseline. `accessibilityLabel` replaces the item's announcement.
+   */
+  getItemAction?: (item: StatisticDescriptor<Id>) => StatisticItemAction | undefined;
   getValueColor?: (item: StatisticDescriptor<Id>) => string | undefined;
   renderTrendMark?: (props: StatisticTrendMarkRenderProps) => ReactNode;
   /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
@@ -666,6 +680,7 @@ export function StatisticGroup<Id extends string = string>({
   composeAccessibilityLabel,
   arrangement = "grid",
   renderLeading,
+  getItemAction,
   getValueColor,
   renderTrendMark,
   className,
@@ -674,7 +689,59 @@ export function StatisticGroup<Id extends string = string>({
   ...props
 }: StatisticGroupProps<Id>) {
   validateStatisticGroup(descriptor);
+  validateStatisticGroupDensity(density);
   if (!label.trim()) throw new TypeError("StatisticGroup label must not be empty");
+  if (arrangement !== "grid" && arrangement !== "bar" && arrangement !== "inline") {
+    throw new TypeError(`Unknown StatisticGroup arrangement: ${String(arrangement)}`);
+  }
+  if (getItemAction !== undefined && arrangement !== "inline") {
+    throw new TypeError("StatisticGroup getItemAction is for arrangement=\"inline\"; a grid or bar cell is not a button");
+  }
+  if (arrangement === "inline") {
+    const inline = statisticRecipe.group.inline;
+    const actions = descriptor.items.map((item) => getItemAction?.(item));
+    const actionable = actions.some((action) => action !== undefined);
+    const lineDensity = density ?? "comfortable";
+    // Each count is its own item (or button), value before label; the value never truncates, so a long label wraps the
+    // line instead of hiding a number.
+    return (
+      <div
+        {...props}
+        aria-label={label}
+        className={classNames("hjm-statistic-group", className)}
+        role="list"
+        data-arrangement="inline"
+        data-density={lineDensity}
+        data-icons={renderLeading ? "" : undefined}
+        data-actionable={actionable ? "" : undefined}
+        style={{ ...style, ...layoutStyle }}
+      >
+        {descriptor.items.map((item, index) => {
+          const resolved = resolveStatisticDescriptor(item);
+          const valueCopy = `${resolved.prefix ?? ""}${resolved.value}${resolved.suffix ?? ""}`;
+          const action = actions[index];
+          const announcement = action?.accessibilityLabel ?? composeAccessibilityLabel?.({ contextLabel: label, descriptor: resolved, valueText: valueCopy })
+            ?? [resolved.label, valueCopy].join(", ");
+          if (!announcement.trim()) throw new TypeError("Statistic accessibility label must not be empty");
+          const valueColor = getValueColor?.(item);
+          const content = <>
+            {renderLeading ? <span className="hjm-statistic-inline__icon" aria-hidden="true">{renderLeading(item, { color: "currentColor", size: inline.iconSize })}</span> : null}
+            <span className="hjm-statistic-inline__value" aria-hidden="true" style={valueColor ? { color: valueColor } : undefined}>{valueCopy}</span>
+            <span className="hjm-statistic-inline__label" aria-hidden="true">{resolved.label}</span>
+          </>;
+          return (
+            <div key={item.id} role="listitem">
+              {action ? (
+                <button type="button" className="hjm-statistic-inline" aria-label={announcement} disabled={action.disabled} onClick={action.onPress}>{content}</button>
+              ) : (
+                <span className="hjm-statistic-inline"><span className="hjm-visually-hidden">{announcement}</span>{content}</span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
   return (
     <div
       {...props}
@@ -984,7 +1051,8 @@ function TimelineInner<Id extends string = string>(
           </span>
           <span className="hjm-timeline__content">
             <span className="hjm-timeline__heading">
-              <strong className="hjm-timeline__label">{item.label}</strong>
+              <strong className="hjm-timeline__label hjm-selection-label"
+                style={item.labelLines === undefined ? undefined : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: item.labelLines, overflow: "hidden" }}>{item.label}</strong>
               {!journal ? renderMetadata?.(item) : selectable ? <span className="hjm-timeline__chevron" aria-hidden="true"><LucideGlyph node={ChevronDown} /></span> : null}
             </span>
             {journal && item.timestamp ? <time className="hjm-timeline__timestamp" dateTime={item.dateTime}>{item.timestamp}</time> : null}
@@ -1002,11 +1070,14 @@ function TimelineInner<Id extends string = string>(
             aria-expanded={expanded} aria-controls={`${idPrefix}-${index}-details`} aria-describedby={expanded ? `${idPrefix}-${index}-details` : undefined}
             onClick={event => select(event.currentTarget.closest("ol")!, item.id, true)}>{body}</button>
         </li>;
-        return <li aria-label={item.accessibleName} className="hjm-timeline__item" data-tone={item.tone}
+        // A selectable record is the shared `current` treatment (selectionTreatmentContract.current): the record the
+        // detail shows now — borderless fill and a 600 label.
+        return <li aria-label={item.accessibleName} className={selectable ? "hjm-timeline__item hjm-selection-row" : "hjm-timeline__item"} data-tone={item.tone}
           data-emphasized={item.emphasized || undefined} key={item.id}
           {...(selectable ? {
             role: "option", "aria-selected": item.selected, "aria-describedby": detailIds || undefined,
             "data-timeline-id": item.id, "data-state": item.selected ? "selected" : undefined,
+            "data-selection": item.selected ? "current" : undefined,
             tabIndex: item.id === tabStopId ? 0 : -1,
             onClick: (event: { currentTarget: HTMLLIElement }) => select(event.currentTarget.parentElement as HTMLOListElement, item.id),
           } : {})}>{body}</li>

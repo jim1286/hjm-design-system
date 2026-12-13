@@ -16,6 +16,7 @@ import {
   type SelectionControlSize,
   type SelectionGroupOrientation,
   type SelectionGroupOverflow,
+  type SelectionGroupSurface,
   type SelectionGroupPresentation,
   type SwitchSize,
   type SwitchPresentation,
@@ -395,6 +396,8 @@ type CheckboxGroupBaseProps<Key extends string> = Omit<
     /** Equal-width responsive options; uses the shared Grid contract instead of intrinsic row widths. */
     grid?: GridDescriptor;
     presentation?: SelectionGroupPresentation;
+    /** `presentation="grouped"` only: `card` (default) draws the group's card, `none` leaves it to a host card. */
+    groupedSurface?: SelectionGroupSurface;
     /**
      * Chip line overflow, the same meaning as SegmentedControl `overflow`: `wrap` (default) breaks onto more lines,
      * `scroll` keeps one horizontal line and scrolls a focused chip into view. Requires `presentation="chips"`
@@ -426,6 +429,7 @@ function CheckboxGroupInner<Key extends string>(
     orientation = selectionGroupRecipe.defaults.orientation,
     grid,
     presentation = selectionGroupRecipe.defaults.presentation,
+    groupedSurface,
     overflow = selectionGroupRecipe.overflow.default,
     size = selectionControlRecipe.defaults.size,
     name,
@@ -451,6 +455,7 @@ function CheckboxGroupInner<Key extends string>(
   if (overflow === "scroll" && (presentation !== "chips" || grid)) {
     throw new TypeError('CheckboxGroup overflow="scroll" requires presentation="chips" without grid');
   }
+  if (groupedSurface !== undefined && presentation !== "grouped") throw new TypeError('groupedSurface requires presentation="grouped"');
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [value, setValue] = useControllableState<ReadonlySet<Key>>({
     ...(valueProp === undefined ? {} : { value: valueProp }),
@@ -476,6 +481,7 @@ function CheckboxGroupInner<Key extends string>(
       className={classNames("hjm-checkbox-group", className)}
       data-orientation={orientation}
       data-presentation={presentation}
+      data-grouped-surface={presentation === "grouped" ? groupedSurface ?? "card" : undefined}
       data-overflow={presentation === "chips" ? overflow : undefined}
       onFocusCapture={(event) => {
         props.onFocusCapture?.(event);
@@ -588,6 +594,8 @@ export type RadioGroupProps = Omit<
     /** Equal-width responsive options; uses the shared Grid contract instead of intrinsic row widths. */
     grid?: GridDescriptor;
     presentation?: SelectionGroupPresentation;
+    /** `presentation="grouped"` only: `card` (default) draws the group's card, `none` leaves it to a host card. */
+    groupedSurface?: SelectionGroupSurface;
     size?: SelectionControlSize;
     /** Hide the decorative dot when a product preview already communicates the choice. */
     indicator?: "default" | "none";
@@ -640,6 +648,7 @@ export const RadioGroup = forwardRef<HTMLFieldSetElement, RadioGroupProps>(
       grid,
       overflow = selectionGroupRecipe.overflow.default,
       presentation = selectionGroupRecipe.defaults.presentation,
+      groupedSurface,
       size = selectionControlRecipe.defaults.size,
       description,
       error,
@@ -703,6 +712,7 @@ export const RadioGroup = forwardRef<HTMLFieldSetElement, RadioGroupProps>(
     if (overflow === "scroll" && (grid || !["card", "chips"].includes(presentation))) {
       throw new TypeError('RadioGroup overflow="scroll" requires card or chips without grid');
     }
+    if (groupedSurface !== undefined && presentation !== "grouped") throw new TypeError('groupedSurface requires presentation="grouped"');
     const scrollerRef = useRef<HTMLDivElement>(null);
     useLayoutEffect(() => {
       const scroller = scrollerRef.current;
@@ -725,6 +735,7 @@ export const RadioGroup = forwardRef<HTMLFieldSetElement, RadioGroupProps>(
           if (overflow === "scroll" && scrollerRef.current && option) revealInScroller(scrollerRef.current, option, selectionGroupRecipe.overflow.scrollInset);
         }}
         data-presentation={presentation}
+        data-grouped-surface={presentation === "grouped" ? groupedSurface ?? "card" : undefined}
         data-size={size}
         data-state={error ? "invalid" : disabled ? "disabled" : "idle"}
         disabled={disabled}

@@ -7,7 +7,7 @@ vi.mock("react-native-svg", async (importOriginal) => {
 });
 import { BarChart, LineChart, PieChart, RadarChart, Sparkline } from "../src/chart.js";
 import { HjmNativeProvider } from "../src/provider.js";
-import { chartRecipe } from "@hjmds/design-contracts/components/chart";
+import { chartRecipe, estimateChartLabelWidth } from "@hjmds/design-contracts/components/chart";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const categories = ["3월", "4월", "5월"];
@@ -48,6 +48,24 @@ it("BarChart draws one bar per observed value and keeps a tapped focus", () => {
     act(() => adjustable(tree).props.onResponderRelease({ nativeEvent: {} }));
     expect(adjustable(tree).props.accessibilityValue.text).toBe("3월 3");
   } finally { act(() => tree.unmount()); }
+});
+
+// 2026-12-08 iPhone report ("최근 7일" spend): "4,000원" was cut to "000원" by the fixed 36px gutter, and an all-zero
+// week read −1원…1원 in 0.5원 steps.
+it("BarChart value labels fit their gutter and stay whole and non-negative", () => {
+  const week = ["월", "화", "수", "목", "금", "토", "일"];
+  const won = (value: number) => `${new Intl.NumberFormat("ko-KR").format(value)}원`;
+  const valueLabels = (tree: ReactTestRenderer) => tree.root.findAll(n => typeof n.type === "string" && n.props.textAnchor === "end")
+    .map(n => ({ text: String(n.props.children), x: n.props.x as number, fontSize: n.props.fontSize as number }));
+  for (const [values, expected] of [[[0, 0, 0, 0, 0, 0, 0], ["0원", "1원"]], [[0, 0, 0, 4000, 0, 0, 0], ["0원", "1,000원", "2,000원", "3,000원", "4,000원"]]] as const) {
+    const tree = render(<BarChart categories={week} series={[{ id: "spend", label: "지출", values }]} showAxis accessibilityLabel="최근 7일" formatValue={won} missingLabel="—" />);
+    try {
+      layout(tree, 343);
+      const labels = valueLabels(tree);
+      expect(labels.map(label => label.text)).toEqual(expected);
+      for (const label of labels) expect(label.x - estimateChartLabelWidth(label.text, label.fontSize)).toBeGreaterThanOrEqual(chartRecipe.insets.axis.left);
+    } finally { act(() => tree.unmount()); }
+  }
 });
 
 it("PieChart reports shares and toggles selection from the legend", () => {

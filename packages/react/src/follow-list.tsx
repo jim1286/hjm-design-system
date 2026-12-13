@@ -32,6 +32,12 @@ export type FollowListScreenProps = Omit<ScreenLayoutProps, "children" | "notice
   /** Product sorting and search controls, between tabs and the optional search field. */
   toolbar?: ReactNode;
   searchVisible?: boolean;
+  /**
+   * `comfortable` (default): large avatar frame and comfortable rows. `compact`: ListRow's own default frame and compact
+   * rows, for a product whose other lists use 40 avatars (2026-12-07 Utilverse density, as Native). Pass a `medium`
+   * avatar in `people[].avatar` with it.
+   */
+  density?: "comfortable" | "compact";
   /** Virtualized hosts use scroll="content" and retain HJM's row layout and action scope. */
   renderPeople?: (people: readonly FollowListPerson[], renderPerson: (person: FollowListPerson) => ReactNode) => ReactNode;
   onTabChange(tab: "followers" | "following"): void;
@@ -42,11 +48,11 @@ export type FollowListScreenProps = Omit<ScreenLayoutProps, "children" | "notice
 }>;
 
 /** Products own queries, pagination, permissions and mutations. HJM owns the two-tab people layout. */
-export function FollowListScreen({ tab, labels, people, query, onTabChange, onQueryChange, onOpenProfile, onFollowChange, state, notice, toolbar, searchVisible = true, renderPeople, ...screen }: FollowListScreenProps) {
+export function FollowListScreen({ tab, labels, people, query, onTabChange, onQueryChange, onOpenProfile, onFollowChange, state, notice, toolbar, searchVisible = true, density = "comfortable", renderPeople, ...screen }: FollowListScreenProps) {
   const tabsId = useId();
   const contentState = (state?.kind ?? "ready") === "ready" && people.length === 0
     ? { kind: "empty" as const, title: labels.empty } : state;
-  const renderPerson = (person: FollowListPerson) => <FollowPersonRow key={person.id} person={person} labels={labels}
+  const renderPerson = (person: FollowListPerson) => <FollowPersonRow key={person.id} person={person} labels={labels} density={density}
     onOpenProfile={onOpenProfile} onFollowChange={onFollowChange} />;
   return <ScreenLayout {...screen} initialFocus={screen.initialFocus ?? "none"} contentInset="default"
     {...(contentState ? { state: contentState } : {})}
@@ -69,12 +75,13 @@ export function FollowListScreen({ tab, labels, people, query, onTabChange, onQu
   </ScreenLayout>;
 }
 
-function FollowPersonRow({ person, labels, onOpenProfile, onFollowChange }: Pick<FollowListScreenProps, "labels" | "onOpenProfile" | "onFollowChange"> & { person: FollowListPerson }) {
+function FollowPersonRow({ person, labels, density, onOpenProfile, onFollowChange }: Pick<FollowListScreenProps, "labels" | "onOpenProfile" | "onFollowChange"> & { person: FollowListPerson; density: "comfortable" | "compact" }) {
+  const compact = density === "compact";
   const action = useCompositionAction<boolean>(person.disabled);
   // Keep the confirmed relationship visible until success; failures never leave a false followed state.
   return <Stack gap="xxs">
-    <ListRow className="hjm-follow-list__person" title={person.username} {...(person.name ? { description: person.name } : {})} leadingShape="circle" leadingSize="large" density="comfortable"
-      leading={person.avatar ?? <Avatar size="large" name={person.name ?? person.username} aria-hidden />}
+    <ListRow className="hjm-follow-list__person" title={person.username} {...(person.name ? { description: person.name } : {})} leadingShape="circle" leadingSize={compact ? "default" : "large"} density={density}
+      leading={person.avatar ?? <Avatar size={compact ? "medium" : "large"} name={person.name ?? person.username} aria-hidden />}
       {...(person.href ? { href: person.href, ...(person.renderLink ? { renderLink: person.renderLink } : {}) } : { onClick: () => onOpenProfile(person.id) })}
       trailingAction={<Stack axis="inline" gap="xs" align="center">{person.message ? <Button size="small" tone="secondary"
         aria-label={person.message.accessibilityLabel ?? `${person.username}: ${person.message.label}`}

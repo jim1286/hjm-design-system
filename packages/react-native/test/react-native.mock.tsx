@@ -99,6 +99,19 @@ export const Animated = {
       for (const animation of animations) animation.stop();
     },
   }),
+  // Like RN: the group finishes once every member reports finished (a spied, unfinished timing keeps it running).
+  parallel: (animations: readonly MockAnimation[]): MockAnimation => ({
+    start: (callback) => {
+      let finished = 0;
+      if (animations.length === 0) callback?.({ finished: true });
+      for (const animation of animations) {
+        animation.start((result) => { if (result.finished && ++finished === animations.length) callback?.({ finished: true }); });
+      }
+    },
+    stop: () => {
+      for (const animation of animations) animation.stop();
+    },
+  }),
   delay: (_duration: number): MockAnimation => ({
     start: (callback) => { callback?.({ finished: true }); },
     stop: () => undefined,
@@ -116,6 +129,7 @@ export const Animated = {
 };
 export const Easing = {
   bezier: (..._coordinates: readonly number[]) => (value: number) => value,
+  linear: (value: number) => value,
 };
 export const StyleSheet = {
   absoluteFill: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
@@ -238,6 +252,8 @@ export const Keyboard = {
   },
 };
 export const findNodeHandle = (_target: unknown) => 1;
+// Keyboard avoidance animates its lift with LayoutAnimation; layout itself is what the tests read.
+export const LayoutAnimation = { configureNext: (_config: unknown) => {}, Types: { easeInEaseOut: "easeInEaseOut" } };
 
 // Type-only compatibility placeholders used by Vitest's aliased production modules.
 export type StyleProp<Value> = Value | readonly StyleProp<Value>[] | null | undefined | false;

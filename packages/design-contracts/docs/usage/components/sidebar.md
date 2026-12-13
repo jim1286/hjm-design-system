@@ -105,6 +105,7 @@ Native: 없음. 폰은 BottomNavigation, 태블릿 split view는 navigator가 �
 | 크기 | 폭 단계: 펼침 `regular` 260 · `compact` 220, 접힘 72. 높이는 부모를 채운다(`min-block-size: 100%`). 항목 최소 높이 44(`control.minTouchTarget`), radius `radius.md` 12. 접기 버튼 44×44 | `sidebarRecipe.sizes`·`widths`·`itemMinHeight`·`itemRadius`, `.hjm-sidebar__toggle` |
 | 간격 | 안쪽 위아래 `spacing.sm` 12 · 좌우 `spacing.xs` 8. 그룹 사이 `spacing.md` 16, 항목 사이 `spacing.xxs` 4. 항목 좌우 `spacing.sm` 12, 아이콘·라벨·배지 사이 `spacing.sm` 12. 그룹 제목 좌우 `spacing.sm` 12 · 위아래 `spacing.xxs` 4 | `sidebarRecipe`, `collectionItemContract` |
 | 순서·정렬 | 앱 셸 시작 쪽(LTR 왼쪽) 세로 열. 셸의 열 배치·반응형 전환은 [Layout](layout.md)이 맡는다. 접기 버튼(`collapseLabels`를 줄 때만)이 맨 위 끝 쪽, 그 아래 그룹. 항목은 [아이콘][라벨][배지], 라벨이 남은 폭을 채운다. 끝 쪽 경계선 1px | `.hjm-sidebar`, `src/sidebar.tsx` |
+| 선택 표현 | 현재 항목(`currentId`)은 `current`: 테두리 없는 `selection.background` 면 + 라벨 600, 글자 `selection.content`. 2026-12-08 사용자 결정으로 브랜드 테두리·브랜드 글자(키보드 위치와 같은 모양)를 바꿨다. 현재 위치 막대(hook)는 유지 | `selectionTreatmentContract.current`, `.hjm-selection-row[data-selection="current"]` |
 | 고정·스크롤 | 항목이 넘치면 Sidebar 자체가 스크롤된다(`overflow: auto`) | `.hjm-sidebar` |
 | 좁은 폭·큰 글자 | 긴 라벨·그룹 제목은 폭을 늘리지 않고 줄을 바꾼다. 큰 글자에서도 폭은 그대로, 항목 높이가 늘어난다. 접힘은 라벨·그룹 제목을 숨기고 아이콘 가운데(좌우 `spacing.xxs` 4), 배지는 아이콘 위 끝 쪽에 겹친다 | `.hjm-sidebar[data-collapsed]` |
 

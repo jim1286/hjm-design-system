@@ -5,7 +5,7 @@ import {
   resolveKeyboardInset,
   type KeyboardAvoidanceDescriptor,
 } from "@hjmds/design-contracts/components/native-platform";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   Keyboard,
   LayoutAnimation,
@@ -40,11 +40,34 @@ export type KeyboardAvoidingProps = KeyboardAvoidanceDescriptor &
 export const KeyboardAvoidanceContext = createContext(false);
 
 /**
- * Height of the keyboard overlapping `host`'s bottom edge. Padding only the real overlap keeps hosts above
- * a tab bar or toolbar from showing an empty band (2026-10-16).
+ * Fields inside an OverlayRegion (a contained host region such as a Utilverse mini-app preview) raise a keyboard that
+ * belongs to that region: its overlays and screens meet the keyboard inside it, against the region's own frame. A
+ * keyboard-avoiding layout around the region (a ScreenLayout with a footer under the preview) must then stay where it
+ * is; lifting its footer as well squeezed the region between the header and a footer floating on the keyboard, and a
+ * sheet open in it lost its lower fields and its button (2026-12-08 Utilverse 초안 preview, a 거래 입력 sheet).
+ * The region claims the keyboard while one of its fields has focus (focus events bubble through the React tree,
+ * portals included) and releases it on blur.
  */
-export function useKeyboardOverlap(host: RefObject<Pick<ComponentRef<typeof View>, "measureInWindow"> | null>, enabled = true): number {
+export type NestedKeyboardOwners = Readonly<{ claim(key: object, focused: boolean): void }>;
+export const NestedKeyboardOwnersContext = createContext<NestedKeyboardOwners | null>(null);
+
+/**
+ * Height of the keyboard overlapping `host`'s bottom edge. Padding only the real overlap keeps hosts above
+ * a tab bar or toolbar from showing an empty band (2026-10-16). A keyboard claimed by a nested OverlayRegion
+ * (NestedKeyboardOwnersContext, which the caller provides with `nestedOwners`) overlaps nothing of the host's own.
+ */
+export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeof View>, "measureInWindow"> | null>, enabled = true): { overlap: number; nestedOwners: NestedKeyboardOwners } {
   const [overlap, setOverlap] = useState(0);
+  const claims = useRef(new Set<object>());
+  const nestedOwners = useMemo<NestedKeyboardOwners>(() => ({
+    claim(key, focused) {
+      if (focused) {
+        claims.current.add(key);
+        // Focus moved from a field of the host's into the region: the host's lift goes at once.
+        setOverlap(0);
+      } else claims.current.delete(key);
+    },
+  }), []);
   useEffect(() => {
     if (!enabled) { setOverlap(0); return; }
     // iOS reports the frame before the animation, Android only after it ends;
@@ -56,6 +79,7 @@ export function useKeyboardOverlap(host: RefObject<Pick<ComponentRef<typeof View
       setOverlap(Math.max(0, next));
     };
     const show = Keyboard.addListener(showEvent, (event) => {
+      if (claims.current.size > 0) { apply(0); return; }
       const keyboardHeight = event.endCoordinates?.height ?? 0;
       const keyboardTop = event.endCoordinates?.screenY;
       if (keyboardTop === undefined || !host.current) { apply(keyboardHeight); return; }
@@ -64,7 +88,11 @@ export function useKeyboardOverlap(host: RefObject<Pick<ComponentRef<typeof View
     const hide = Keyboard.addListener(hideEvent, () => apply(0));
     return () => { show.remove(); hide.remove(); };
   }, [enabled, host]);
-  return overlap;
+  return { overlap, nestedOwners };
+}
+
+export function useKeyboardOverlap(host: RefObject<Pick<ComponentRef<typeof View>, "measureInWindow"> | null>, enabled = true): number {
+  return useKeyboardAvoidanceHost(host, enabled).overlap;
 }
 
 /**
@@ -97,12 +125,12 @@ export function useScrollFocusedInputIntoView(scroll: RefObject<ComponentRef<typ
 
 export function KeyboardAvoiding({ children, offset, safeAreaBottom, style }: KeyboardAvoidingProps) {
   const host = useRef<ComponentRef<typeof View>>(null);
-  const height = useKeyboardOverlap(host);
+  const { overlap: height, nestedOwners } = useKeyboardAvoidanceHost(host);
   const inset = resolveKeyboardInset(height, {
     ...(offset === undefined ? {} : { offset }),
     ...(safeAreaBottom === undefined ? {} : { safeAreaBottom }),
   });
-  return <View ref={host} style={[{ paddingBottom: inset }, style]}><KeyboardAvoidanceContext.Provider value>{children}</KeyboardAvoidanceContext.Provider></View>;
+  return <View ref={host} style={[{ paddingBottom: inset }, style]}><NestedKeyboardOwnersContext.Provider value={nestedOwners}><KeyboardAvoidanceContext.Provider value>{children}</KeyboardAvoidanceContext.Provider></NestedKeyboardOwnersContext.Provider></View>;
 }
 
 export function useInsideKeyboardAvoidance() { return useContext(KeyboardAvoidanceContext); }

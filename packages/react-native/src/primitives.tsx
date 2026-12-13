@@ -50,6 +50,7 @@ import {
   sectionRecipe,
   stackRecipe,
   textRecipe,
+  cardEdge,
   type StackAlign,
   type StackAxis,
   type StackGap,
@@ -57,12 +58,14 @@ import {
   type TextEmphasis,
   type TextTone as ContractTextTone,
 } from "@hjmds/design-contracts/recipes";
+import { RaisedSurfaceContext } from "./internal/raised-surface.js";
 import {
   Children,
   Component,
   Fragment,
   forwardRef,
   isValidElement,
+  useContext,
   useEffect,
   useMemo,
   useState,
@@ -74,7 +77,6 @@ import {
   StyleSheet,
   Text as NativeText,
   View,
-  useWindowDimensions,
   type LayoutChangeEvent,
   type StyleProp,
   type TextProps as NativeTextProps,
@@ -85,7 +87,10 @@ import {
 
 import { useHjmNativeTheme, type HjmNativeTheme } from "./provider.js";
 import { useInheritedTextColor } from "./internal/text-colors.js";
+// Public: a product glyph adapter reads the enclosing control slot's content colour and glyph edge (icon-button.md).
+export { useGlyphAppearance, type GlyphAppearance } from "./internal/glyph-appearance.js";
 import { useInheritedTextAlign } from "./internal/text-align.js";
+import { useRegionViewport } from "./internal/overlay-region-context.js";
 import { pretendardNativeFaces, resolvePretendardNativeFace } from "@hjmds/design-contracts/foundations";
 import {
   logicalTextAlign,
@@ -306,6 +311,7 @@ export type SurfaceProps = Omit<ViewProps, "style"> &
   Readonly<{
     tone?: SurfaceTone;
     padding?: SurfacePadding;
+    /** Omitted, the tone's radius (`surfaceRecipe[tone].radius`: `filled` xl, the others lg). */
     radius?: SurfaceRadius;
     bordered?: boolean;
     /**
@@ -324,7 +330,7 @@ function resolveThemeColor(colors: ThemeColors, key: keyof ThemeColors): string 
 export function Surface({
   tone = surfaceDefaults.tone,
   padding = surfaceDefaults.padding,
-  radius: radiusValue = surfaceDefaults.radius,
+  radius,
   bordered,
   elevation,
   layoutStyle,
@@ -342,8 +348,15 @@ export function Surface({
     : undefined;
   const normalizedTone = tone;
   const contract = surfaceRecipe[normalizedTone];
-  const shouldDrawBorder = bordered ?? (surfaceDefaults.bordered || contract.borderAlways);
+  // The tone owns its corner when the caller omits one: `filled` is a grouped card at `xl`, the rest `lg`.
+  const radiusValue = radius ?? contract.radius;
   const borderColor = resolveThemeColor(colors, contract.border);
+  // A `filled` card on a ground of its own colour (a white canvas, or a raised overlay's `surface`) draws its hairline
+  // so it does not vanish (surfaceRecipe.filled `edgeOnMatchingGround`, cardEdge).
+  const raised = useContext(RaisedSurfaceContext);
+  const groundEdge = "edgeOnMatchingGround" in contract
+    && cardEdge(resolveThemeColor(colors, contract.background), raised ? colors.surface : colors.bg, borderColor) !== null;
+  const shouldDrawBorder = bordered ?? (surfaceDefaults.bordered || contract.borderAlways || groundEdge);
   // Raised cards use the low elevation token; floating is reserved for floating controls and overlays.
   const step = elevation ?? (contract.elevated ? "raised" : "none");
   const elevatedStyle = resolveNativeElevationStyle(step, tokens.shadow, designProfile !== undefined);
@@ -535,7 +548,9 @@ export function Grid({
   onLayout,
   ...props
 }: GridProps) {
-  const { width: windowWidth } = useWindowDimensions();
+  // The breakpoint class (and the width before the grid measures itself) comes from the nearest OverlayRegion, so a
+  // mini-app body narrower than the window gets its own class rather than the window's (2026-12-08).
+  const { width: windowWidth } = useRegionViewport();
   const { environment } = useHjmNativeTheme();
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
   const innerWidth = availableWidth ?? measuredWidth ?? windowWidth;

@@ -116,6 +116,7 @@ await handle.closed; // portal 제거·초점 복구 뒤. 다음 오버레이는
 | --- | --- | --- | --- |
 | `initialFocus` | `single-input` · `first-input` · `none` | `single-input` | 1.28.1. 열린 뒤(Native: 표시·진입 애니메이션 뒤, Web: 포커스 이동 시점) 포커스할 텍스트 입력. 기본은 텍스트 입력이 **하나뿐일 때만** 그 칸(이름 바꾸기·메모 한 줄), 여럿이면 기존 규칙(Web 첫 포커스 가능 요소, Native 접근성 포커스) 그대로. `first-input`은 `initialFocusTarget` 칸, 없으면 첫 칸. `initialFocusRef`(Web)가 있으면 그쪽이 이긴다. 열 때마다 다시 고른다. 1.28.2: 열린 뒤 칸이 늦게 나타나도 조작 전이면 고르고, 진입 종료 뒤 단계가 바뀌거나 입력이 새로 나타나도 자동 포커스를 다시 시작하지 않는다(1.33.0 정책 변경). 위에 다른 오버레이가 열려 있는 동안은 고르지 않는다 |
 | `size` | `small` · `medium` · `large` | `medium` | Native recipe 최대 폭 320 · 420 · 640. Web 최대 폭 28rem · 36rem · 48rem(아래 배치 표) |
+| `surface` | `canvas` · `elevated` | `canvas` | 개발 소스·미게시(2026-12-07, Web·Native). `elevated`는 카드를 테마 `surface`로 칠하고 테두리를 그리지 않는다(`dialogRecipe.content.elevatedBackground`). 바탕이 캔버스 색인 어두운 화면에서 검은 카드가 같은 검은 면에 테두리로만 구분되던 문제(Utilverse 번뚝 검토)에서 나왔다. 안의 `List appearance="filled"`는 한 단계 위 `surfaceAlt`가 된다 |
 | `dismissible` | `true` · `false` | `true` | `false`면 닫기 버튼과 바깥·Escape/back 닫기가 사라진다 |
 | `busy` | `true` · `false` | `false` | 비동기 작업 중에는 `open`을 유지하고 `busy`로 반복 행동과 닫기를 막는다 |
 | `motionOrigin` | `{ x, y, width, height }`(`TransitionRect`) | 없음 | 열기 직전 측정한 출발 영역. Web viewport/Native window의 물리 좌표를 쓴다. 1.14.0 양 renderer의 게시 타입에 포함. 선택적 stable 표현 계약이며 모든 기기·성능 검증 완료와 구분한다 |
@@ -252,6 +253,7 @@ import { ImmersiveOverlay } from "@hjmds/react-native/overlays";
 | 초점 | `initialFocusRef`·`returnFocusRef` | `returnFocusRef` |
 | 모달 층·마운트 | `modalPriority`, `portalContainer` | 없음. RN `Modal` prop(`onShow` 등)을 그대로 받음 |
 | 명령형 API | `OverlayStackProvider` | 없음 |
+| 창 대신 영역 안에 표시 | 없음 | `OverlayRegion`(`/overlay-region`, 미게시) 아래에서 열면 그 영역 안에 그려진다. [담긴 표시](../../overlay-stack.md#담긴-표시--overlayregion-2026-12-08-native-개발-소스미게시) |
 
 ## 함정
 

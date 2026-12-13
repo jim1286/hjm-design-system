@@ -161,6 +161,18 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       setDraft(valueToInput(controlled ? currentValue : next));
     };
 
+    // Same rule as Native (2026-12-09 user decision): text past a bound that more typing only moves further from
+    // settles on that bound at once; everything else waits for blur or Enter.
+    const typeDraft = (text: string) => {
+      setDraft(text);
+      if (disabled || readOnly) return;
+      const parsed = parseNumberFieldInput(text);
+      if (typeof parsed !== "number" || !((parsed > max && max >= 0) || (parsed < min && min <= 0))) return;
+      const next = commitNumberFieldInput(text, descriptor);
+      if (typeof next !== "number") return;
+      setDraft(valueToInput(next));
+      if (!Object.is(next, currentValue)) setCurrentValue(next);
+    };
     const commitDraft = () => {
       if (disabled || readOnly) return;
       const next = commitNumberFieldInput(draft, descriptor);
@@ -275,7 +287,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
             aria-valuemax={max}
             {...(announcedValue === null ? {} : { "aria-valuenow": announcedValue })}
             {...(valueText === undefined ? {} : { "aria-valuetext": valueText })}
-            onChange={(event) => setDraft(event.currentTarget.value)}
+            onChange={(event) => typeDraft(event.currentTarget.value)}
             onFocus={handleFocus}
             onBlur={handleBlur}
             onKeyDown={handleKeyDown}

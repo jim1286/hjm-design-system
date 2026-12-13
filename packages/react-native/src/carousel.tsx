@@ -44,6 +44,8 @@ export type PageIndicatorProps = Readonly<{
   interactive?: boolean;
   /** Compact dots retain full target height with narrower, non-overlapping horizontal targets. */
   density?: "comfortable" | "compact";
+  /** Current-dot colour: the brand (default) or the primary ink for a pager over a launcher or wallpaper. */
+  tone?: "brand" | "neutral";
   /** Requested page from a dot press or an adjustable action. It can repeat the current index. */
   onCurrentIndexChange: (index: number) => void;
   composeAccessibleName: ComposePageIndicatorAccessibleName;
@@ -59,8 +61,9 @@ export type PageIndicatorProps = Readonly<{
  * control, so a screen reader hears "label: page name" and swipes up/down to move; each dot is a 44pt target.
  */
 export function PageIndicator({ label, count, currentIndex, maxVisibleDots, interactive = true, density = "comfortable", onCurrentIndexChange, composeAccessibleName, labels,
-  layoutStyle, testID }: PageIndicatorProps) {
+  tone = "brand", layoutStyle, testID }: PageIndicatorProps) {
   const { palette } = useHjmNativeTheme();
+  const currentColor = tone === "neutral" ? carouselRecipe.dot.color.currentNeutral : carouselRecipe.dot.color.current;
   if (!label.trim() || !labels.previous.trim() || !labels.next.trim()) throw new TypeError("PageIndicator labels must not be empty");
   const descriptor = { count, currentIndex, ...(maxVisibleDots === undefined ? {} : { maxVisibleDots }) };
   const dots = resolvePageIndicator(descriptor, composeAccessibleName);
@@ -70,7 +73,7 @@ export function PageIndicator({ label, count, currentIndex, maxVisibleDots, inte
     style={[{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: carouselRecipe.dot.compactGap }, layoutStyle]}>
     {dots.map(dot => <View key={dot.index} accessible={false} style={{ width: carouselRecipe.dot.diameter, height: carouselRecipe.dot.diameter,
       borderRadius: carouselRecipe.dot.diameter / 2,
-      backgroundColor: resolveColorReference(dot.current ? carouselRecipe.dot.color.current : carouselRecipe.dot.color.inactive, palette) }} />)}
+      backgroundColor: resolveColorReference(dot.current ? currentColor : carouselRecipe.dot.color.inactive, palette) }} />)}
   </View>;
   return <View testID={testID} accessible accessibilityRole="adjustable" accessibilityLabel={`${label}: ${current.accessibleName}`}
     accessibilityValue={{ min: 1, max: count, now: current.position, text: current.accessibleName }}
@@ -79,7 +82,7 @@ export function PageIndicator({ label, count, currentIndex, maxVisibleDots, inte
     style={[{ flexDirection: "row", flexShrink: 1, flexWrap: "wrap", justifyContent: "center" }, layoutStyle]}>
     {dots.map((dot) => <Pressable key={dot.index} accessible={false} accessibilityLabel={dot.accessibleName} onPress={() => onCurrentIndexChange(dot.index)}
       style={{ alignItems: "center", height: carouselRecipe.dot.hitTarget, justifyContent: "center", width: density === "compact" ? carouselRecipe.dot.compactHitWidth : carouselRecipe.dot.hitTarget }}>
-      <View style={{ backgroundColor: resolveColorReference(dot.current ? carouselRecipe.dot.color.current : carouselRecipe.dot.color.inactive, palette), borderRadius: carouselRecipe.dot.diameter / 2, height: carouselRecipe.dot.diameter, width: carouselRecipe.dot.diameter }} />
+      <View style={{ backgroundColor: resolveColorReference(dot.current ? currentColor : carouselRecipe.dot.color.inactive, palette), borderRadius: carouselRecipe.dot.diameter / 2, height: carouselRecipe.dot.diameter, width: carouselRecipe.dot.diameter }} />
     </Pressable>)}
   </View>;
 }

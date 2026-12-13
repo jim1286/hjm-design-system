@@ -129,6 +129,7 @@ const [clearance, setClearance] = useState(0);
 | 위치 | CSS(`.hjm-fab`) | positioned 부모 안 `absolute` |
 | 스크롤 hook | `useFloatingActionButtonScroll(target?)` → `layoutMode` | `useFloatingActionButtonScroll()` → `{ layoutMode, onScroll }` |
 | 여백 측정 | `ResizeObserver`·`resize` | `onLayout` |
+| 라벨 최대 폭 | CSS | 창 폭 − 여백 2개. `OverlayRegion` 안에서는 region 폭 기준 |
 | 그 밖의 prop | `id`, `className`, `onFocus`, `onBlur` | `testID`, `onFocus`, `onBlur` |
 | ref | `HTMLButtonElement` | `View` |
 | 배치 prop | 없음(`layoutStyle`을 받지 않는다. 위치는 CSS가 소유) | 없음(`layoutStyle`·`style` 없음) |

@@ -58,7 +58,7 @@ export function TagsInput({
   layoutStyle,
 }: TagsInputProps) {
 
-  const { palette, tokens, textScaling } = useHjmNativeTheme();
+  const { environment, palette, tokens, textScaling } = useHjmNativeTheme();
   const [internal, setInternal] = useState<readonly string[]>(defaultTags ?? []);
   const tags = controlledTags ?? internal;
   const [draft, setDraft] = useState("");
@@ -139,6 +139,7 @@ export function TagsInput({
             The single-line default ("blurAndSubmit") closed it after every tag
             (2026-09-30 audit). blurOnSubmit is deprecated in RN 0.81. */}
         <TextInput
+          keyboardAppearance={environment.theme}
           accessibilityLabel={label}
           editable={!disabled}
           placeholder={placeholder}

@@ -46,6 +46,9 @@ it("moves a multi-selection entirely by keyboard and reports which ids moved", a
   await key("ArrowDown");
   await key(" ");
   expect(row("함께 먹은 저녁").getAttribute("aria-selected")).toBe("true");
+  // The checkbox is the chosen mark (selectionTreatmentContract.chosen.multipleMark): no selection fill or inset ring.
+  expect(getComputedStyle(row("함께 먹은 저녁")).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  expect(getComputedStyle(row("함께 먹은 저녁")).boxShadow).toBe("none");
   await act(async () => button("담기").click());
   expect(rowsOf("고른 기록")).toEqual(["느리게 걸었던 오후", "함께 먹은 저녁"]);
   expect(onMove.mock.calls).toEqual([[["walk", "meal"], "toTarget"]]);

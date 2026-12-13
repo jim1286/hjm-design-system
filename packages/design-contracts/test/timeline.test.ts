@@ -109,6 +109,13 @@ describe("Timeline descriptor validation", () => {
     ).toThrow(/description/);
   });
 
+  it("accepts a positive whole labelLines and rejects any other", () => {
+    expect(() => validateTimelineItemDescriptor({ id: "a", label: "A", labelLines: 2 })).not.toThrow();
+    for (const labelLines of [0, -1, 1.5, Number.NaN]) {
+      expect(() => validateTimelineItemDescriptor({ id: "a", label: "A", labelLines })).toThrow(/labelLines/);
+    }
+  });
+
   it("rejects an unsupported item tone", () => {
     expect(() =>
       validateTimelineItemDescriptor({ id: "a", label: "A", tone: "danger" as never }),

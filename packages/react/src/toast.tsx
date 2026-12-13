@@ -307,6 +307,11 @@ export type ToastProviderProps = Readonly<{
   locale?: string;
   /** Extra space above a fixed product dock, in pixels or any CSS length. */
   bottomOffset?: number | string;
+  /**
+   * Extra space below a fixed product header for top placements, in pixels or any CSS length, as Native ToastRegion
+   * `topOffset` (2026-12-07 Utilverse: a top toast under the zone header). `screenHeaderHeight` is the HJM header's.
+   */
+  topOffset?: number | string;
   /** Optional discoverable keyboard shortcut, for example `F8`. */
   hotkey?: string;
   /** Screen-reader help associated with the viewport when `hotkey` is supplied. */
@@ -380,6 +385,7 @@ export function ToastProvider({
   portalContainer,
   locale,
   bottomOffset = 0,
+  topOffset = 0,
   hotkey,
   hotkeyHelp,
 }: ToastProviderProps) {
@@ -398,6 +404,12 @@ export function ToastProvider({
   }
   if (typeof bottomOffset === "string" && !bottomOffset.trim()) {
     throw new TypeError("ToastProvider bottomOffset must not be empty");
+  }
+  if (typeof topOffset === "number" && (!Number.isFinite(topOffset) || topOffset < 0)) {
+    throw new RangeError("ToastProvider topOffset must be a non-negative finite number");
+  }
+  if (typeof topOffset === "string" && !topOffset.trim()) {
+    throw new TypeError("ToastProvider topOffset must not be empty");
   }
   const internalStoreRef = useRef<ToastStore | null>(null);
   const localeByIdRef = useRef(new Map<ToastId, string>());
@@ -570,6 +582,7 @@ export function ToastProvider({
   const viewportStyle = {
     "--hjm-toast-bottom-offset":
       typeof bottomOffset === "number" ? `${bottomOffset}px` : bottomOffset,
+    "--hjm-toast-top-offset": typeof topOffset === "number" ? `${topOffset}px` : topOffset,
   } as CSSProperties;
 
   return (

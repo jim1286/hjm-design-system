@@ -47,3 +47,15 @@ it("keeps the shared header below the window inset once in ready, loading and er
     await act(async () => tree.unmount());
   }
 });
+
+it("draws compact rows in ListRow's own 40 frame when asked, and comfortable 48 rows by default", async () => {
+  let tree!: ReactTestRenderer;
+  const screen = (density?: "compact") => <HjmNativeProvider><FollowListScreen title="팔로워" labels={labels}
+    tab="followers" onTabChange={() => {}} query="" onQueryChange={() => {}} {...(density ? { density } : {})}
+    people={[{ id: "one", username: "minji", following: false }]} onOpenProfile={() => {}} onFollowChange={() => {}} /></HjmNativeProvider>;
+  await act(async () => { tree = create(screen()); });
+  expect(tree.root.findByType(ListRow).props).toMatchObject({ density: "comfortable", leadingSize: "large" });
+  await act(async () => { tree.update(screen("compact")); });
+  expect(tree.root.findByType(ListRow).props).toMatchObject({ density: "compact", leadingSize: "default" });
+  await act(async () => tree.unmount());
+});

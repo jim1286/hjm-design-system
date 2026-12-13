@@ -30,7 +30,8 @@ describe("IconTile icon edge", () => {
     const edges: number[] = [];
     const view = render(<IconTile label="Tool" size="fill" frame="none" icon={({ edge }) => { edges.push(edge); return <View testID="art" style={{ width: edge, height: edge }} />; }} />);
     expect(edges.at(-1)).toBe(iconTileRecipe.fillMinSize);
-    act(() => frameOf(view).props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 57.5, height: 57.5 } } }));
+    // The edge comes from the measured cell (the frame's parent), clamped to the recipe bounds.
+    act(() => frameOf(view).parent!.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 57.5, height: 80 } } }));
     expect(edges.at(-1)).toBe(57.5);
     expect(view.root.findByProps({ testID: "art" }).props.style).toEqual({ width: 57.5, height: 57.5 });
   });

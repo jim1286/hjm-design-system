@@ -306,6 +306,16 @@
         "role": "canonical"
       },
       {
+        "name": "CalendarFoldHeader",
+        "source": "packages/react/src/calendar.tsx",
+        "entries": [
+          ".",
+          "./calendar"
+        ],
+        "canonicalComponent": "Calendar",
+        "role": "companion-or-alternative"
+      },
+      {
         "name": "Card",
         "source": "packages/react/src/display.tsx",
         "entries": [
@@ -823,6 +833,15 @@
         "role": "canonical"
       },
       {
+        "name": "EntryFocusBoundary",
+        "source": "packages/react/src/screens.tsx",
+        "entries": [
+          "./screens"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "EventAttendanceCard",
         "source": "packages/react/src/social-compositions.tsx",
         "entries": [
@@ -878,6 +897,15 @@
         ],
         "canonicalComponent": null,
         "role": "supplemental"
+      },
+      {
+        "name": "FilterSheet",
+        "source": "packages/react/src/screen-flows.tsx",
+        "entries": [
+          "./screen-flows"
+        ],
+        "canonicalComponent": "SearchScreen",
+        "role": "companion-or-alternative"
       },
       {
         "name": "FloatingActionButton",
@@ -1023,6 +1051,15 @@
         "role": "canonical"
       },
       {
+        "name": "IdentityLink",
+        "source": "packages/react/src/identity-link.tsx",
+        "entries": [
+          "./identity-link"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "Image",
         "source": "packages/react/src/supplemental-display.tsx",
         "entries": [
@@ -1101,6 +1138,15 @@
         "source": "packages/react/src/collection-editing.tsx",
         "entries": [
           "./collection-editing"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
+        "name": "ItemSummary",
+        "source": "packages/react/src/item-summary.tsx",
+        "entries": [
+          "./item-summary"
         ],
         "canonicalComponent": null,
         "role": "supplemental"
@@ -1578,6 +1624,15 @@
         ],
         "canonicalComponent": "QRCode",
         "role": "canonical"
+      },
+      {
+        "name": "QuickActions",
+        "source": "packages/react/src/quick-actions.tsx",
+        "entries": [
+          "./quick-actions"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
       },
       {
         "name": "QuoteCard",
@@ -2234,6 +2289,16 @@
         "role": "canonical"
       },
       {
+        "name": "TopBarActionGroup",
+        "source": "packages/react/src/top-bar.tsx",
+        "entries": [
+          ".",
+          "./top-bar"
+        ],
+        "canonicalComponent": "TopBar",
+        "role": "companion-or-alternative"
+      },
+      {
         "name": "Tour",
         "source": "packages/react/src/tour.tsx",
         "entries": [
@@ -2589,6 +2654,16 @@
         "role": "canonical"
       },
       {
+        "name": "CalendarFoldHeader",
+        "source": "packages/react-native/src/calendar.tsx",
+        "entries": [
+          ".",
+          "./calendar"
+        ],
+        "canonicalComponent": "Calendar",
+        "role": "companion-or-alternative"
+      },
+      {
         "name": "Card",
         "source": "packages/react-native/src/data-display.tsx",
         "entries": [
@@ -2622,6 +2697,15 @@
         "source": "packages/react-native/src/celebration.tsx",
         "entries": [
           "./celebration"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
+        "name": "CellGrid",
+        "source": "packages/react-native/src/cell-grid.tsx",
+        "entries": [
+          "./cell-grid"
         ],
         "canonicalComponent": null,
         "role": "supplemental"
@@ -3074,6 +3158,24 @@
         "role": "canonical"
       },
       {
+        "name": "EnterStagger",
+        "source": "packages/react-native/src/content-transition.tsx",
+        "entries": [
+          "./content-transition"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
+        "name": "EntryFocusBoundary",
+        "source": "packages/react-native/src/screens.tsx",
+        "entries": [
+          "./screens"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "EventAttendanceCard",
         "source": "packages/react-native/src/social-compositions.tsx",
         "entries": [
@@ -3126,6 +3228,24 @@
         "source": "packages/react-native/src/collection-editing.tsx",
         "entries": [
           "./collection-editing"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
+        "name": "FilterSheet",
+        "source": "packages/react-native/src/screen-flows.tsx",
+        "entries": [
+          "./screen-flows"
+        ],
+        "canonicalComponent": "SearchScreen",
+        "role": "companion-or-alternative"
+      },
+      {
+        "name": "FlipCard",
+        "source": "packages/react-native/src/flip-card.tsx",
+        "entries": [
+          "./flip-card"
         ],
         "canonicalComponent": null,
         "role": "supplemental"
@@ -3303,6 +3423,24 @@
         "role": "canonical"
       },
       {
+        "name": "IconTransition",
+        "source": "packages/react-native/src/content-transition.tsx",
+        "entries": [
+          "./content-transition"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
+        "name": "IdentityLink",
+        "source": "packages/react-native/src/identity-link.tsx",
+        "entries": [
+          "./identity-link"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "Image",
         "source": "packages/react-native/src/data-display.tsx",
         "entries": [
@@ -3381,6 +3519,15 @@
         "source": "packages/react-native/src/collection-editing.tsx",
         "entries": [
           "./collection-editing"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
+        "name": "ItemSummary",
+        "source": "packages/react-native/src/item-summary.tsx",
+        "entries": [
+          "./item-summary"
         ],
         "canonicalComponent": null,
         "role": "supplemental"
@@ -3641,6 +3788,15 @@
         "role": "companion-or-alternative"
       },
       {
+        "name": "NestedKeyboardOwnersContext",
+        "source": "packages/react-native/src/keyboard.tsx",
+        "entries": [
+          "./keyboard"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "Notice",
         "source": "packages/react-native/src/feedback.tsx",
         "entries": [
@@ -3716,6 +3872,15 @@
         ],
         "canonicalComponent": "OtpField",
         "role": "canonical"
+      },
+      {
+        "name": "OverlayRegion",
+        "source": "packages/react-native/src/overlay-region.tsx",
+        "entries": [
+          "./overlay-region"
+        ],
+        "canonicalComponent": "Dialog",
+        "role": "companion-or-alternative"
       },
       {
         "name": "OverviewScreen",
@@ -3866,6 +4031,15 @@
         ],
         "canonicalComponent": "QRCode",
         "role": "canonical"
+      },
+      {
+        "name": "QuickActions",
+        "source": "packages/react-native/src/quick-actions.tsx",
+        "entries": [
+          "./quick-actions"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
       },
       {
         "name": "QuoteCard",
@@ -4129,6 +4303,16 @@
         "role": "optional-extension"
       },
       {
+        "name": "SheetScrollView",
+        "source": "packages/react-native/src/internal/sheet-scroll-view.tsx",
+        "entries": [
+          ".",
+          "./overlays"
+        ],
+        "canonicalComponent": "Sheet",
+        "role": "companion-or-alternative"
+      },
+      {
         "name": "ShortcutRail",
         "source": "packages/react-native/src/shortcut-rail.tsx",
         "entries": [
@@ -4283,6 +4467,15 @@
         "role": "supplemental"
       },
       {
+        "name": "SwipeDeck",
+        "source": "packages/react-native/src/swipe-deck.tsx",
+        "entries": [
+          "./swipe-deck"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "Switch",
         "source": "packages/react-native/src/inputs.tsx",
         "entries": [
@@ -4430,6 +4623,15 @@
         "role": "canonical"
       },
       {
+        "name": "TimerDisplay",
+        "source": "packages/react-native/src/timer.tsx",
+        "entries": [
+          "./timer"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "Toast",
         "source": "packages/react-native/src/feedback.tsx",
         "entries": [
@@ -4491,6 +4693,17 @@
       },
       {
         "name": "TopBarAction",
+        "source": "packages/react-native/src/navigation.tsx",
+        "entries": [
+          ".",
+          "./navigation",
+          "./top-bar"
+        ],
+        "canonicalComponent": "TopBar",
+        "role": "companion-or-alternative"
+      },
+      {
+        "name": "TopBarActionGroup",
         "source": "packages/react-native/src/navigation.tsx",
         "entries": [
           ".",

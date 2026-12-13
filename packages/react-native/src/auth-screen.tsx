@@ -58,6 +58,12 @@ export type AuthScreenLayoutProps = AuthScreenDescriptor &
     /** Consent notice and policy links. Omit with `hasFooter: false`. */
     footer?: ReactNode;
     /**
+     * A result notice under the main block (a cancelled or failed sign-in). The hero and actions keep their place when it
+     * appears: the centered block mirrors the notice's height above the hero (2026-12-09, diairy: an inline notice in
+     * `main` grew the centered block, so the mark, title and buttons jumped 40–50pt up on a cancelled Google sign-in).
+     */
+    notice?: ReactNode;
+    /**
      * Bottom safe-area inset of the window edge this screen reaches (`useSafeAreaInsets().bottom`; 0 inside a host that
      * already insets the bottom). The layout's bottom padding becomes max(paddingBlock, inset) — the ScreenLayout rule,
      * never their sum — so policy links clear the home indicator / Android gesture bar without a product wrapper
@@ -119,6 +125,7 @@ export function AuthScreenLayout({
   hero,
   main,
   footer,
+  notice,
   density,
   hasFooter,
   pendingLabel,
@@ -147,6 +154,8 @@ export function AuthScreenLayout({
   const keyboardOpen = useKeyboardOverlap(keyboardHost) > 0;
   const paddingBottom = resolveScreenBottomPadding(resolved.paddingBlock, safeAreaBottom, keyboardOpen);
   const focusScope = useInitialFocusScope({ mode: initialFocus });
+  const hasNotice = notice !== undefined && notice !== null && notice !== false;
+  const [noticeHeight, setNoticeHeight] = useState(0);
   const scroll = (
     <ScrollView
       ref={scrollRef}
@@ -187,11 +196,14 @@ export function AuthScreenLayout({
           gap: resolved.mainGap,
         }}
       >
+        {/* Mirror of the notice below main: one gap and the notice's height on each side keep hero and main centered where they were. */}
+        {hasNotice ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ height: noticeHeight }} /> : null}
         {/* Web centers hero copy with inherited text-align; Native needs the explicit context. */}
         <AuthScreenDensityContext.Provider value={resolved.density}><InheritedTextAlignContext.Provider value="center"><View style={{ width: "100%", alignItems: "center", gap: resolved.heroGap }}>{hero}</View></InheritedTextAlignContext.Provider></AuthScreenDensityContext.Provider>
         <MainContainer style={{ width: "100%" }}>
           <PendingContent pending={pending} label={pendingLabel ?? ""}>{main}</PendingContent>
         </MainContainer>
+        {hasNotice ? <View style={{ width: "100%" }} onLayout={event => setNoticeHeight(event.nativeEvent.layout.height)}>{notice}</View> : null}
       </View>
       {showFooter ? (
         <View

@@ -68,7 +68,8 @@ const renderGlyph = createLucideGlyph({ chevronEnd: ChevronRight }); // 제품�
 
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `tone`(Web) | `brand` · `neutral` | `brand` | — |
+| `tone` | `brand` · `neutral` | `brand` | Native는 개발 소스·미게시(2026-12-07). `neutral`은 본문 글자색(`content.body`)이며 밑줄은 유지한다. 화면의 주 행동과 경쟁하지 않아야 하는 메타 줄 안 링크에 쓴다 |
+| `size` | `medium` · `small` | `medium` | 개발 소스·미게시(2026-12-07, Web·Native). `small`은 `label` 크기(`linkRecipe.sizes.small`)로, label 크기 메타 줄 옆에 쓴다. `medium`은 각 renderer의 기존 크기(Web 주변 글자, Native `bodyLarge`) 그대로다 |
 | `variant`(Web) | `inline` · `standalone` | `inline` | `inline`은 밑줄 항상, `standalone`은 밑줄 hover, 최소 44 target |
 | `target`·`rel`(Web) | — | — | `target="_blank"`이고 `rel`이 없으면 `noreferrer noopener`를 붙인다 |
 | `descriptor.label`·`accessibilityLabel`(Native) | 문자열 | — | 앞뒤 공백 없이 비어 있지 않아야 하고, `accessibilityLabel`은 보이는 label을 포함해야 한다 |
@@ -81,7 +82,7 @@ const renderGlyph = createLucideGlyph({ chevronEnd: ChevronRight }); // 제품�
 | `layoutStyle` | 배치 key만 | — | 양쪽 있음. Web은 `renderAnchor`에도 병합된 `style`로 전달된다 |
 | `style`(Native) | — | — | 제거된 속성 — `layoutStyle`을 쓴다 |
 
-- Native는 tone·variant가 없다. 항상 brand 색 · 밑줄 · `bodyLarge` 글자 · 최소 터치 target이다.
+- Native는 variant가 없다. 밑줄과 최소 터치 target은 항상 유지하고, 색은 `tone`, 글자 크기는 `size`(기본 `bodyLarge`)로 정한다.
 
 ## 배치
 

@@ -168,8 +168,9 @@ vertical slice는 이 조사에서 확인하지 못했다. 구단 상세의 영�
   선택형 기록은 하나의 대상(Web option, Native 선택 버튼)이라 안에 별도 명령을 둘 수 없다.
 - 키보드: `getTimelineSelectionTarget`이 공용 collection 이동 계산(`getCollectionNavigationTarget`, 순환 없음)을 재사용한다.
   기록에는 처음과 끝이 있어 순환하지 않는다. 선택이 포커스를 따르는 이유는 선택이 옆 표시만 바꾸는 가벼운 동작이기 때문이다.
-- 표현: `timelineRecipe.item.selected` — `selection.background` 면 + `selection.border` 1 테두리. ListRow 선택과 같은
-  중립 선택 면이며 브랜드 면이 아니다(theme-palette 선택 상태 기준).
+- 표현: `timelineRecipe.item.selected` — `selectionTreatmentContract.current`(테두리 없는 `selection.background` 면 +
+  label 600). 지금 보는 기록이라 `current` 종류이며 브랜드 면이 아니다([선택 행의 세 종류](theme-palette.md#선택-행의-세-종류-2026-12-08)).
+  2026-12-08 `selection.border` 1 테두리와 그 자리용 Native 투명 테두리를 뺐다.
 - 기존 API로 표현할 수 없었던 이유: `renderActions`의 Button은 기록과 별도 대상이라 선택 의미가 기록에 붙지 않고,
   [선택 지침](usage/SELECTION.md#조립-규칙필수)이 `selected` Button 나열을 금지한다. RadioGroup·ListRow로 바꾸면
   레일·시각·기록 의미를 제품이 다시 조립해야 한다(다에리 여정 일지 감사).

@@ -73,6 +73,7 @@ Native: 없음.
 | 크기 | 행 최소 높이 `control.minTouchTarget` 44 | `treeRecipe.node`(`collectionItemContract`), `.hjm-tree__node` |
 | 간격 | 들여쓰기는 깊이 1단계마다 `spacing.lg` 20씩 늘어난다(최상위 0) | `treeRecipe.indentPerLevel`, `.hjm-tree__indent` |
 | 순서·정렬 | 행은 위→아래 한 열. 행 안 순서는 들여쓰기 → 펼침 표시 → (체크) → 라벨·설명 | `react/src/tree.tsx` |
+| 선택 표현 | 선택 모드(`aria-selected`)의 노드는 `current`: 테두리 없는 `selection.background` 면 + 라벨 600. 체크 모드(`aria-checked`)는 앞 체크박스가 표시다. 키보드 포커스는 기존 포커스 링 | `selectionTreatmentContract.current`, `.hjm-selection-row[data-selection="current"]` |
 | 고정·스크롤 | 넓은 Web 화면의 옆 열(파일 트리·카테고리 탐색)이나 본문 패널에 둔다. 트리 자체는 높이 상한·스크롤이 없어 담는 열·패널이 세로 스크롤을 맡는다. 폭을 사용자가 바꾸게 하려면 [Splitter](splitter.md) 한쪽에 넣는다 | `.hjm-tree` |
 | 좁은 폭·큰 글자 | 깊은 트리는 좁은 폭에서 라벨 폭이 줄어 줄바꿈된다. 깊이가 깊고 폭이 좁은 화면이면 단계별 목록 이동을 검토한다 | `.hjm-tree__label`(overflow-wrap) |
 

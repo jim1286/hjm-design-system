@@ -19,6 +19,24 @@ export const radius = {
 } as const;
 
 /**
+ * Concentric corners: the radius of an element inset by `padding` inside an `outer` corner is the largest radius token
+ * at or below `outer − padding`, so the two curves share a centre. When the padding reaches the outer radius no
+ * concentric curve exists and the smallest token (`sm`) is used; inside a capsule (`full`) the element is a capsule.
+ * 2026-12-08 HJM extension design §3-2-9: radius.md only said "the inner corner is not larger than the outer", which
+ * left each new recipe (CellGrid frame and cells, SwipeDeck hint pill) to pick a value by eye. Existing recipe values are
+ * not rewritten with it (no visual change); new nested surfaces use it. Returns a token name so a design profile's
+ * radius scale still applies.
+ */
+export function resolveInnerRadius(outer: keyof typeof radius, padding: keyof typeof spacing): keyof typeof radius {
+  if (!(outer in radius)) throw new TypeError(`Unknown radius token: ${String(outer)}`);
+  if (!(padding in spacing)) throw new TypeError(`Unknown spacing token: ${String(padding)}`);
+  if (outer === "full") return "full";
+  const target = radius[outer] - spacing[padding];
+  const fitting = (["xl", "lg", "md", "sm"] as const).find((token) => radius[token] <= target);
+  return fitting ?? "sm";
+}
+
+/**
  * Ordered fallbacks keep the contract platform-neutral: Web renderers join
  * the list as a CSS stack, while native renderers request the first named
  * family (or their OS default mapping), rather than receiving a CSS stack.
@@ -130,6 +148,16 @@ export const typography = {
   heading: { fontSize: 24, lineHeight: 32, fontWeight: fontWeight.medium },
 } as const;
 
+/**
+ * The one exception to the `heading` 24 cap: a screen's single result number (a split-bill amount, a converted
+ * value). 2026-12-07 user approval for the Utilverse mini-app UI (Toss-style result screens drew ~48pt): a 24pt
+ * result read like any other title, so the answer did not stand out. Kept out of `typography` on purpose so it is
+ * not a Text variant or a design-profile step — only `Statistic density="hero"` and `TimerDisplay size="large"`
+ * (2026-12-08 HJM extension design §1-1: a timer screen's one value) draw it, which keeps it to one labelled numeric
+ * value (StatisticGroup rejects the hero density).
+ */
+export const heroNumeric = { fontSize: 44, lineHeight: 52, fontWeight: fontWeight.semibold } as const;
+
 export type TextVariant = keyof typeof typography;
 
 /** Visual variants choose a default family role; semantics and sizes remain independent. */
@@ -232,6 +260,14 @@ export const spring = {
   responsive: { stiffness: 760, damping: 52, mass: 1 },
   expressive: { stiffness: 520, damping: 38, mass: 1 },
 } as const;
+
+/**
+ * Sequential entrance (EnterStagger): each direct child fades in and rises `distance` over `motion.normal` with the
+ * enter curve, `step` ms after the previous one; the delay stops growing at the `maxSteps`-th child so a long group
+ * does not keep the screen waiting. 2026-12-08 HJM extension design §3-2-3: sections of a screen had no way to enter
+ * in order. Once per mount only (motion.md frequency rule).
+ */
+export const stagger = { step: 40, maxSteps: 6, distance: spacing.xs } as const;
 
 /** Reusable state strengths. Components still decide which states are valid. */
 export const opacity = {

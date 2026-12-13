@@ -59,6 +59,7 @@
 | 다음 | `nextLabel` → Button primary | footer 첫째 | 마지막 단계 전까지 1 |
 | 완료(시작하기) | `complete` → Button primary, `pending`이면 `loading`·비활성 | footer 첫째(마지막 단계) | 1. 저장 중 중복 실행을 막는다 |
 | 이전 | `backLabel` → Button ghost | footer 둘째 | 첫 단계에는 없다(숨김) |
+| 이전(머리 배치) | `backPlacement="header"`(Native 미게시, 2026-12-09 다에리) → 머리 시작 끝 뒤로 버튼, 이름은 `backLabel` | 둘째 단계부터 머리 | footer에는 다음·완료 하나만 남아 모든 단계에서 같은 높이에 선다. 이전이 footer 둘째로 생기면 둘째 단계부터 주 버튼이 한 칸 위로 올라갔다. 첫 단계도 뒤로 버튼 자리만큼 머리줄을 비워 두어 제목·그림이 단계마다 같은 높이에서 시작한다(머리줄이 없으면 첫 단계 제목만 위에 있다가 다음 단계에서 밀렸다) |
 | 건너뛰기 | `skip` → Button ghost | 머리 끝(actions) | 선택. 1 |
 | 관심 주제 고르기 | Chip `selectionMode="multiple"`(checkbox 역할) | 2단계 본문 | 주제 수만큼, 여러 개 선택. 선택 상태는 제품이 든다 |
 | 다시 시도 | 실패 Notice `action` > Button `tone="secondary" size="small"` | 마지막 단계 본문 | 실패일 때만 1. footer의 완료를 다시 눌러도 같다 |

@@ -4,7 +4,7 @@ import {
   isLargeTextScale,
   visibleControlHeight,
 } from "@hjmds/design-contracts/components/design-system-provider";
-import { control, spacing } from "@hjmds/design-contracts/foundations";
+import { control, glyph, spacing } from "@hjmds/design-contracts/foundations";
 import {
   buttonRecipe,
   resolveButtonDepth,
@@ -24,6 +24,7 @@ import {
 } from "react-native";
 
 import { Text } from "../primitives.js";
+import { GlyphAppearanceProvider } from "./glyph-appearance.js";
 import { useHjmNativeTheme } from "../provider.js";
 
 import type { ButtonProps } from "../actions.js";
@@ -85,7 +86,7 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
     const shape = suppliedShape ?? designProfile?.controls?.button?.shape ?? buttonRecipe.defaults.shape;
     const appearance = suppliedAppearance ?? designProfile?.controls?.button?.appearance ?? buttonRecipe.defaults.appearance;
     const depth = resolveButtonDepth(appearance, tone, size);
-    const sideColor = tone === "secondary" ? colors.borderControl : tone === "danger" ? colors.dangerFill : colors.primary;
+    const sideColor = tone === "secondary" ? colors.borderControl : tone === "outline" ? colors.border : tone === "danger" ? colors.dangerFill : colors.primary;
     const [pressOffset] = useState(() => new Animated.Value(0));
     useEffect(() => { pressOffset.stopAnimation(); pressOffset.setValue(0); }, [pressOffset, depth, disabled, loading]);
     useEffect(() => () => pressOffset.stopAnimation(), [pressOffset]);
@@ -114,7 +115,8 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
     const edgeOverhang = edge === undefined ? 0 : resolveButtonEdgeOverhang(tone, size);
     const sizeContract = buttonRecipe.sizes[size];
     const selectedContract =
-      selected === true && tone !== "primary" && tone !== "danger" ? buttonRecipe.states.selected : null;
+      // Danger tones keep their danger content when selected: the colour is the warning, not a resting state.
+      selected === true && tone !== "primary" && tone !== "danger" && tone !== "dangerSecondary" ? buttonRecipe.states.selected : null;
     const resolveColor = (key: keyof ThemeColors | null): string =>
       key === null ? "transparent" : colors[key];
     const contentColor = resolveColor(
@@ -138,7 +140,9 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
         return current[label] === height ? current : { ...current, [label]: height };
       });
     };
-    const slots = <>
+    // A bare glyph in leading/trailing or as the content takes the label's colour and the size's glyph edge
+    // (useGlyphAppearance); a glyph given its own colour or size keeps it.
+    const slots = <GlyphAppearanceProvider color={contentColor} size={glyph[sizeContract.glyph]}>
         {loading && leading != null ? <View style={{ opacity: 0 }}>{leading}</View> : leading}
         {completion ? <View style={{ flexShrink: 1, minWidth: 0, height: slotHeight }}>
           <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 0, opacity: 0 }}>
@@ -168,7 +172,7 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
         {loading ? <View pointerEvents="none" style={{ alignItems: "center", bottom: 0, justifyContent: "center", left: 0, position: "absolute", right: 0, top: 0 }}>
           {renderLoadingIndicator?.({ color: contentColor, size: "small" }) ?? <ActivityIndicator color={contentColor} size="small" />}
         </View> : null}
-    </>;
+    </GlyphAppearanceProvider>;
     const faceStyle = (): ViewStyle => ({
             alignItems: "center",
             backgroundColor: resolveColor(
@@ -178,7 +182,7 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
               toneContract.border,
             ),
             borderRadius: tokens.radius[buttonRecipe.shapes[shape]],
-            borderWidth: toneContract.border ? 1 : 0,
+            borderWidth: buttonRecipe.frameBorderWidth,
             direction: environment.direction,
             flexDirection: "row",
             gap: spacing.xs,
@@ -229,7 +233,7 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
               toneContract.border,
             ),
             borderRadius: tokens.radius[buttonRecipe.shapes[shape]],
-            borderWidth: toneContract.border ? 1 : 0,
+            borderWidth: buttonRecipe.frameBorderWidth,
             direction: environment.direction,
             flexDirection: "row",
             gap: spacing.xs,
@@ -246,7 +250,7 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
               : 1,
             paddingHorizontal:
               toneContract.paddingHorizontal ?? sizeContract.paddingHorizontal,
-            // Edge alignment (resolveButtonEdgeOverhang): a frameless button overhangs by its own padding.
+            // Edge alignment (resolveButtonEdgeOverhang): a frameless button overhangs by its padding and transparent frame.
             ...(edgeOverhang > 0 && edge !== "end" ? { marginStart: -edgeOverhang } : {}),
             ...(edgeOverhang > 0 && edge !== "start" ? { marginEnd: -edgeOverhang } : {}),
             // Stretch alone fills a column's cross axis, but becomes height in Card's row of actions.

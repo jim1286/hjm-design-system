@@ -14,6 +14,14 @@ export type SortableCollectionProps = {
   onCommit(intent: ReorderIntent): void; onCancel?(): void; disabled?: boolean;
   /** Pass route focus when screens remain mounted across tabs; resets GH2 drag state. */
   active?: boolean;
+  /**
+   * `buttons` (default): grip at the start, the item, the stacked move pair at the end. `handle`: the item, then a
+   * quiet grip at the trailing edge, the iOS edit-mode list (2026-12-07 Utilverse home editing, where the move pair made
+   * every row twice the height of a list row). One-step moves stay on the grip as adjustable actions for assistive
+   * tech. Drag is off under reduced motion, so there `handle` shows the move pair too: it is then the only visible way
+   * to reorder. Native only; Web keeps the move pair, which is its keyboard path.
+   */
+  presentation?: "buttons" | "handle";
 };
 export function SortableCollection(props: SortableCollectionProps) {
   validateItems(props.items);
@@ -23,6 +31,9 @@ export function SortableCollection(props: SortableCollectionProps) {
   const dragging = useRef(false);
   const latest = useRef(props); latest.current = props;
   const [session, setSession] = useState(0);
+  const handleOnly = props.presentation === "handle";
+  const dragAvailable = !environment.reducedMotion;
+  const showMoveButtons = !handleOnly || !dragAvailable;
   const signature = JSON.stringify(props.items);
   useEffect(() => {
     if (dragging.current) { dragging.current = false; latest.current.onCancel?.(); }
@@ -48,7 +59,7 @@ export function SortableCollection(props: SortableCollectionProps) {
   }
   return <View accessibilityLabel={props.label}>
     <Sortable.Grid key={`${signature}:${session}:${props.active !== false}`} columns={1} data={[...props.items]} keyExtractor={item => item.id}
-      itemEntering={null} itemExiting={null} customHandle sortEnabled={!props.disabled && props.active !== false && !environment.reducedMotion} hapticsEnabled={false}
+      itemEntering={null} itemExiting={null} customHandle sortEnabled={!props.disabled && props.active !== false && dragAvailable} hapticsEnabled={false}
       activationAnimationDuration={environment.reducedMotion ? 0 : 120} dropAnimationDuration={environment.reducedMotion ? 0 : 200}
       onDragStart={() => { snapshot.current = signature; dragging.current = true; }}
       onDragEnd={({ key, toIndex }) => {
@@ -57,8 +68,8 @@ export function SortableCollection(props: SortableCollectionProps) {
       }}
       // Yoga `direction` mirrors the rows under HJM RTL even when the OS is LTR;
       // without it the grip and the move buttons stayed left-to-right (2026-09-30 audit).
-      renderItem={({ item, index }) => <View style={{ alignItems: "center", direction: environment.direction, flexDirection: "row", gap: tokens.spacing.sm, paddingVertical: tokens.spacing.xs }}>
-        <Sortable.Handle mode={props.disabled || item.disabled ? "non-draggable" : "draggable"}>
+      renderItem={({ item, index }) => {
+        const handle = <Sortable.Handle mode={props.disabled || item.disabled ? "non-draggable" : "draggable"}>
           {/* Localized text avoids iOS treating ordinal positions as percentages. */}
           <View accessible accessibilityRole="adjustable" accessibilityLabel={props.labels.handle(item)}
             accessibilityValue={{ text: props.labels.position(item, index + 1, props.items.length) }}
@@ -69,14 +80,18 @@ export function SortableCollection(props: SortableCollectionProps) {
               }
             }}
             // The handle names the item only to assistive tech; a visible label repeated the row's own title (2026-10-17).
-            style={{ alignItems: "center", justifyContent: "center", minHeight: control.minTouchTarget, minWidth: control.minTouchTarget }}><LucideGlyph icon={GripVertical} size={glyph.sm} color={colors.text} /></View>
-        </Sortable.Handle>
-        <View style={{ flex: 1, minWidth: 0 }}>{props.renderItem(item)}</View>
-        {/* Same as Web: one row, the move pair stacked as named icon buttons in the trailing column. */}
-        <View style={{ gap: tokens.spacing.xs }}>
-          <IconButton tone="ghost" label={props.labels.previous(item)} disabled={props.disabled || item.disabled || index === 0} onPress={() => commit(item.id, index - 1, "accessibility-action")}><ChevronGlyph direction="up" size={glyph.md} color={colors.text} /></IconButton>
-          <IconButton tone="ghost" label={props.labels.next(item)} disabled={props.disabled || item.disabled || index === props.items.length - 1} onPress={() => commit(item.id, index + 1, "accessibility-action")}><ChevronGlyph direction="down" size={glyph.md} color={colors.text} /></IconButton>
-        </View>
-      </View>} />
+            style={{ alignItems: "center", justifyContent: "center", minHeight: control.minTouchTarget, minWidth: control.minTouchTarget }}><LucideGlyph icon={GripVertical} size={glyph.sm} color={handleOnly ? colors.textWeak : colors.text} /></View>
+        </Sortable.Handle>;
+        return <View style={{ alignItems: "center", direction: environment.direction, flexDirection: "row", gap: tokens.spacing.sm, paddingVertical: tokens.spacing.xs }}>
+          {handleOnly ? null : handle}
+          <View style={{ flex: 1, minWidth: 0 }}>{props.renderItem(item)}</View>
+          {/* Same as Web: one row, the move pair stacked as named icon buttons in the trailing column. */}
+          {showMoveButtons ? <View style={{ gap: tokens.spacing.xs }}>
+            <IconButton tone="ghost" label={props.labels.previous(item)} disabled={props.disabled || item.disabled || index === 0} onPress={() => commit(item.id, index - 1, "accessibility-action")}><ChevronGlyph direction="up" size={glyph.md} color={colors.text} /></IconButton>
+            <IconButton tone="ghost" label={props.labels.next(item)} disabled={props.disabled || item.disabled || index === props.items.length - 1} onPress={() => commit(item.id, index + 1, "accessibility-action")}><ChevronGlyph direction="down" size={glyph.md} color={colors.text} /></IconButton>
+          </View> : null}
+          {handleOnly ? handle : null}
+        </View>;
+      }} />
   </View>;
 }

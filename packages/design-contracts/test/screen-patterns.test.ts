@@ -65,7 +65,9 @@ describe("search screen phases", () => {
     expect(resolveSearchFilterRailVisible("results", true, "query", "scope")).toBe(true);
     expect(resolveSearchFilterRailVisible("results", false, "query", "scope")).toBe(true);
     expect(resolveSearchFilterRailVisible("results", true, "filters")).toBe(true);
-    expect(resolveSearchFilterRailVisible("typing", true, "none", "scope")).toBe(false);
+    expect(resolveSearchFilterRailVisible("typing", true, "none")).toBe(false);
+    expect(resolveSearchFilterRailVisible("typing", true, "none", "scope")).toBe(true);
+    expect(resolveSearchFilterRailVisible("idle", true, "none", "scope")).toBe(true);
     expect(resolveSearchFilterRailVisible("idle", false, "none")).toBe(true);
     expect(() => resolveSearchFilterRailVisible("results", true, "query", "wide" as never)).toThrow(RangeError);
   });
@@ -201,5 +203,25 @@ describe("comment reply paging", () => {
     expect(resolveCommentReplyPage({ loaded: 2, total: 9, visible: 5, canFetch: false })).toEqual({ shown: 2, remaining: 7, more: null });
     expect(resolveCommentReplyPage({ loaded: 3, total: 3, visible: 5, canFetch: true })).toEqual({ shown: 3, remaining: 0, more: null });
     expect(resolveCommentReplyPage({ loaded: 9, total: 9, visible: 5, revealIndex: 8, canFetch: false })).toEqual({ shown: 9, remaining: 0, more: null });
+  });
+});
+
+// 2026-12-07 Utilverse run screen "more | close" pill: each icon-only tool needs its own localized name.
+describe("TopBar action group", () => {
+  it("accepts two or three uniquely named tools", async () => {
+    const { validateTopBarActionGroup } = await import("../src/screen-patterns.js");
+    const { topBarRecipe } = await import("../src/recipes.js");
+    const more = { id: "more", accessibilityLabel: "더보기" };
+    const close = { id: "close", accessibilityLabel: "닫기" };
+    expect(() => validateTopBarActionGroup([more, close])).not.toThrow();
+    expect(() => validateTopBarActionGroup([more, close, { id: "home", accessibilityLabel: "홈에 추가", disabled: true }])).not.toThrow();
+    expect(() => validateTopBarActionGroup([more])).toThrow(RangeError);
+    expect(() => validateTopBarActionGroup([more, close, { id: "a", accessibilityLabel: "a" }, { id: "b", accessibilityLabel: "b" }])).toThrow(RangeError);
+    expect(() => validateTopBarActionGroup([more, { id: "more", accessibilityLabel: "또" }])).toThrow("Duplicate");
+    expect(() => validateTopBarActionGroup([more, { id: "close", accessibilityLabel: "  " }])).toThrow("accessibilityLabel");
+    // Header tools keep the 2026-10-21 compact size: the small 36 height without touch expansion.
+    expect(topBarRecipe.actionGroup.height).toBe(topBarRecipe.action.minHeight);
+    expect(topBarRecipe.actionGroup.hitSlop).toBe(topBarRecipe.action.hitSlop);
+    expect(topBarRecipe.actionGroup.segmentMinWidth).toBe(44);
   });
 });

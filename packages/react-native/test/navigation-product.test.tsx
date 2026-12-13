@@ -128,6 +128,48 @@ describe("Native navigation product adapters", () => {
     expect(hidden.root.findByProps({ testID: "hidden-profile" }).props.accessibilityLabel).toBe("Profile");
   });
 
+  it("draws a named dot badge on the glyph corner, without its numeral, and hides it at zero", () => {
+    const descriptor = (count: number) => ({
+      accessibilityLabel: "주요 메뉴",
+      items: [
+        { id: "feed", label: "피드", icon: { name: "home" } },
+        { id: "activity", label: "활동", icon: { name: "notifications" }, badge: { count, dot: true, accessibilityLabel: "새 활동이 있어요" } },
+      ],
+      selectedKey: "feed",
+    });
+    const renderer = render(
+      <BottomNavigation
+        configuration={{ presentation: "capsule", labels: "hidden" }}
+        descriptor={descriptor(4)}
+        getItemTestID={(item) => `destination-${item.id}`}
+        onActivate={() => undefined}
+        renderIcon={() => <View />}
+      />,
+    );
+    const dot = renderer.root.findByProps({ testID: "hjm-bottom-navigation-badge-dot" });
+    expect(dot.props.style).toMatchObject({ height: 8, width: 8 });
+    expect(dot.parent?.props.style).toMatchObject({
+      end: bottomNavigationRecipe.badge.dotAnchor.inlineEnd,
+      top: bottomNavigationRecipe.badge.dotAnchor.blockStart,
+    });
+    expect(renderer.root.findAllByType(Text).some((node) => node.props.children === "4")).toBe(false);
+    expect(renderer.root.findByProps({ testID: "destination-activity" }).props.accessibilityLabel).toBe("활동, 새 활동이 있어요");
+    act(() => {
+      renderer.update(
+        <HjmNativeProvider value={providerValue}>
+          <BottomNavigation
+            configuration={{ presentation: "capsule", labels: "hidden" }}
+            descriptor={descriptor(0)}
+            getItemTestID={(item) => `destination-${item.id}`}
+            onActivate={() => undefined}
+            renderIcon={() => <View />}
+          />
+        </HjmNativeProvider>,
+      );
+    });
+    expect(renderer.root.findAllByProps({ testID: "hjm-bottom-navigation-badge-dot" })).toHaveLength(0);
+  });
+
   it("binds BottomNavigation slots, appearance, intents, safe area, and keyboard behavior", () => {
     const onActivate = vi.fn();
     const onLongActivate = vi.fn();

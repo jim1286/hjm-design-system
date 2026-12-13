@@ -358,6 +358,11 @@ export const carouselRecipe = {
     color: {
       inactive: semanticColors.border.strong,
       current: semanticColors.content.brand,
+      /**
+       * `tone="neutral"`: a pager on a launcher or wallpaper, where brand-coloured dots compete with the content
+       * (Utilverse home, 2026-12-07). Same ink as the platform page control.
+       */
+      currentNeutral: semanticColors.content.primary,
     },
   },
   /** Previous/next chrome is composed from IconButton (ghost tone) rather than owning new button visuals. */
@@ -389,7 +394,7 @@ export const carouselRecipe = {
     compactGap: number;
     hitTarget: number;
     compactHitWidth: number;
-    color: Record<"inactive" | "current", ColorReference>;
+    color: Record<"inactive" | "current" | "currentNeutral", ColorReference>;
   };
   control: {
     icons: Readonly<{ previous: SemanticIconName; next: SemanticIconName }>;

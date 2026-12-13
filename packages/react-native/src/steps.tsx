@@ -23,6 +23,20 @@ export type StepsProps<Id extends string = string> = Readonly<{
   overviewLabel?: string;
   /** Vertical-only slot. Keep drafts in the product's controlled state. */
   renderStepContent?: (id: Id) => ReactNode;
+  /**
+   * Vertical-only slot at the end of a step's row, beside its label: a short value of that step, such as the time
+   * spent on the current one. Return null for steps without one. It stays its own accessibility element (the row's
+   * name is the step), so give it its own label. Added 2026-12-08 for Utilverse 만들기, whose timer sat in
+   * `renderStepContent` as a separate block under the step it measured.
+   */
+  renderStepTrailing?: (id: Id) => ReactNode;
+  /**
+   * `visible` (default) draws each step's status word ("완료", "진행 중") under its label in vertical rows and the compact
+   * header. `hidden` leaves it to the mark and the label, for steps whose wording already says it ("정했어요" ·
+   * "그리고 있어요"); the status stays in each step's accessibility hint either way (2026-12-08 Utilverse 만들기:
+   * "완료 / 진행 중 / 대기" under every step repeated the check mark, the highlighted number and the wording).
+   */
+  statusLabelVisibility?: "visible" | "hidden";
   renderMark?: (status: StepStatus, position: number) => ReactNode;
   onStepPress?: (id: Id) => void;
   layoutStyle?: HjmCompositionStyleProp;
@@ -60,11 +74,13 @@ function StepMark({ status, position, renderMark }: { status: StepStatus; positi
 
 /** All presentations share one resolver: changing the layout never skips form validation. */
 export function Steps<Id extends string>({ descriptor, statusLabels, composeAccessibleName, presentation = stepsDefaults.presentation,
-  overviewLabel, renderStepContent, renderMark, onStepPress, layoutStyle }: StepsProps<Id>) {
+  overviewLabel, renderStepContent, renderStepTrailing, renderMark, onStepPress, statusLabelVisibility = "visible", layoutStyle }: StepsProps<Id>) {
   const { colors, environment, palette, tokens } = useHjmNativeTheme();
   const steps = resolveStepsDescriptor(descriptor, { statusLabels, composeAccessibleName });
   validateStepsPresentation(presentation, overviewLabel);
   if (renderStepContent && presentation !== "vertical") throw new TypeError("Steps renderStepContent requires vertical presentation");
+  if (renderStepTrailing && presentation !== "vertical") throw new TypeError("Steps renderStepTrailing requires vertical presentation");
+  const showStatus = statusLabelVisibility === "visible";
   const [expanded, setExpanded] = useState(false);
   const compact = presentation === "compact";
   const collapsed = compact && !expanded;
@@ -84,24 +100,30 @@ export function Steps<Id extends string>({ descriptor, statusLabels, composeAcce
       const copy = <View style={{ flexShrink: 1, ...(vertical ? { flex: 1 } : {}), gap: tokens.spacing.xxs }}>
         <Text align={!vertical && terminal ? "end" : "start"} emphasis={selected ? "medium" : "regular"} variant="label" style={{ color: color(stepsRecipe.label.color[step.status]), ...(!vertical && !terminal ? { paddingEnd: stepsRecipe.gap } : {}) }}>{step.label}</Text>
         {step.description !== undefined && (!vertical || cursor) ? <Text variant="caption" tone="muted" align={!vertical && terminal ? "end" : "start"}>{step.description}</Text> : null}
-        {vertical ? <Text variant="caption" tone="muted" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{step.statusLabel}</Text> : null}
+        {vertical && showStatus ? <Text variant="caption" tone="muted" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{step.statusLabel}</Text> : null}
       </View>;
       const mark = <StepMark status={step.status} position={step.position} {...(renderMark ? { renderMark } : {})} />;
       const content = vertical ? <>{mark}{copy}</> : <><View accessible={false} style={{ flexDirection: "row", alignItems: "center" }}>{terminal ? segment(steps[index - 1]?.status === "complete") : null}{mark}{terminal ? null : segment(step.status === "complete")}</View>{copy}</>;
       const headerStyle: ViewStyle = { minHeight: stepsRecipe.press.minTouchTarget, gap: vertical ? tokens.spacing.md : stepsRecipe.gap, ...(vertical ? { flexDirection: "row", alignItems: "center" } : {}) };
       const canPress = (descriptor.navigationMode === "free" || step.revisitable) && onStepPress;
+      // The trailing value sits beside the step's header, not inside it: an accessible header names the step and would
+      // swallow the value's own label.
+      const trailing = presentation === "vertical" ? renderStepTrailing?.(step.id) : null;
+      const hasTrailing = trailing !== null && trailing !== undefined && trailing !== false;
+      const rowStyle: ViewStyle = hasTrailing ? { ...headerStyle, flex: 1 } : headerStyle;
+      const header = canPress ? <Pressable accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={step.accessibleName} accessibilityHint={step.statusLabel}
+        onPress={() => onStepPress(step.id)} style={({ pressed }) => [rowStyle, { opacity: pressed ? controlOpacity.pressed : 1 }]}>{content}</Pressable>
+        : <View accessible accessibilityLabel={step.accessibleName} accessibilityHint={step.statusLabel} style={rowStyle}>{content}</View>;
       return <View key={step.id} style={cell}>
         {vertical && !terminal ? <View pointerEvents="none" style={{ position: "absolute", start: size / 2, top: size, bottom: 0, width: 1, backgroundColor: colors.border }} /> : null}
-        {canPress ? <Pressable accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={step.accessibleName} accessibilityHint={step.statusLabel}
-          onPress={() => onStepPress(step.id)} style={({ pressed }) => [headerStyle, { opacity: pressed ? controlOpacity.pressed : 1 }]}>{content}</Pressable>
-          : <View accessible accessibilityLabel={step.accessibleName} accessibilityHint={step.statusLabel} style={headerStyle}>{content}</View>}
+        {hasTrailing ? <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.spacing.sm }}>{header}<View style={{ flexShrink: 0 }}>{trailing}</View></View> : header}
         {presentation === "vertical" && cursor && renderStepContent ? <View style={{ marginStart: size + tokens.spacing.md, paddingVertical: tokens.spacing.sm }}>{renderStepContent(step.id)}</View> : null}
       </View>;
     })}
   </View>;
   return <View style={[{ direction: environment.direction }, layoutStyle]}>
     {compact ? <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: tokens.spacing.sm, marginBottom: tokens.spacing.xs }}>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flex: 1 }}><Text variant="label">{current.position} / {current.total} · {current.label}</Text><Text variant="caption" tone="muted">{current.statusLabel}</Text></View>
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flex: 1 }}><Text variant="label">{current.position} / {current.total} · {current.label}</Text>{showStatus ? <Text variant="caption" tone="muted">{current.statusLabel}</Text> : null}</View>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={overviewLabel} onPress={() => setExpanded(value => !value)}
         style={({ pressed }) => ({ minHeight: stepsRecipe.press.minTouchTarget, justifyContent: "center", opacity: pressed ? controlOpacity.pressed : 1 })}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.spacing.xxs }}>

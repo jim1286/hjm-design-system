@@ -337,3 +337,10 @@ profile/neutral 복귀를 검증했다. 이 수정의 실제 Native 기기·AT·
 입체 버튼이 필요했던 다에리의 제품 상태 엔진을 없애기 위해 추가했다. 앱 자체의 햅틱 허용/전송 요청은 제품에 남긴다.
 Native에서 controls만 선택하는 neutral 서체 프로필은 호스트의 `fonts="pretendard"` 설정을 유지하고,
 프로필에 별도 UI 서체를 명시하면 그 서체를 우선한다.
+
+### 화면 출구 모양 (미게시, 2026-12-09)
+
+`controls.screenExit?: { appearance?: "plain" | "plate" }`은 ScreenLayout·TopBar·AuthScreen `exit`(뒤로·닫기)의 모양을 제품 단위로 고른다.
+`plain`(기본)은 글리프만, `plate`는 화면 바탕색 원에 카드와 같은 옅은 테두리를 두른 원형 판(IconButton `outline`·`circle`)이다.
+호출마다 고르는 prop은 두지 않는다. 한 앱 안에서 출구 모양이 섞이지 않게 하기 위해서다. 회색 채움이 아니라 테두리로 구분한다.
+유틸버스 만들기 화면에서 헤더에 X만 혼자 있고 그 아래 큰 질문이 붙어 어색해 보인다는 지적이 있었다. 사용자가 iOS 시트처럼 둥근 닫기와 가운데 제목을 고른 데서 추가했다.

@@ -86,8 +86,12 @@ it("exposes a named vertical listbox with one roving tab stop and the neutral se
   expect(changes).toEqual(["b"]);
   expect(options()[1]!.getAttribute("aria-selected")).toBe("true");
   expect(options()[1]!.tabIndex).toBe(0);
-  expect(getComputedStyle(options()[1]!).boxShadow).not.toBe("none");
+  // `current` treatment: borderless selection fill + label weight 600 (selectionTreatmentContract.current).
+  expect(getComputedStyle(options()[1]!).boxShadow).toBe("none");
   expect(getComputedStyle(options()[1]!).backgroundColor).not.toBe(getComputedStyle(options()[0]!).backgroundColor);
+  const weight = (option: HTMLElement) => getComputedStyle(option.querySelector(".hjm-timeline__label")!).fontWeight;
+  expect(weight(options()[1]!)).toBe("600");
+  expect(weight(options()[0]!)).not.toBe("600");
 });
 
 it("moves selection with ArrowDown/ArrowUp/Home/End without wrapping and selects with Enter", async () => {

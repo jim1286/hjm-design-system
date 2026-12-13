@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { page } from "vitest/browser";
 import { screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
-import { listRecipe, menuRecipe, searchFieldRecipe, segmentedControlRecipe, sheetRecipe, statisticRecipe, tooltipRecipe } from "@hjmds/design-contracts/recipes";
+import { badgeRecipe, listRecipe, menuRecipe, searchFieldRecipe, segmentedControlRecipe, sheetRecipe, statisticRecipe, tooltipRecipe } from "@hjmds/design-contracts/recipes";
 import { uploadItemRecipe } from "@hjmds/design-contracts/components/upload-item";
 import { transferListRecipe } from "@hjmds/design-contracts/components/transfer-list";
 import { control, spacing } from "@hjmds/design-contracts/foundations";
@@ -124,7 +124,8 @@ it("SegmentedControl, Chip and Badge sizes follow their recipes", async () => {
   const [small, medium] = [...container.querySelectorAll(".hjm-chip")];
   expect(css(small!).paddingInlineStart).toBe(px(spacing.sm));
   expect(css(medium!).paddingInlineStart).toBe(px(spacing.md));
-  expect(css(container.querySelector(".hjm-badge")!).paddingInlineStart).toBe(px(spacing.xxs));
+  // The small badge padding moved xxs -> xs with the opaque status plates (2026-10-18 7ade4796); read it from the recipe.
+  expect(css(container.querySelector(".hjm-badge")!).paddingInlineStart).toBe(px(badgeRecipe.sizes.small.paddingHorizontal));
 });
 
 it("Section keeps one header row at phone width and stacks only at large text, like Native", async () => {

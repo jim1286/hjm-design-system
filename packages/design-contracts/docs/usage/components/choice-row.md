@@ -70,19 +70,21 @@ import { ChoiceRow } from "@hjmds/react-native/choice-row";
 | `items` | `ChoiceRowItem[]` | 필수 | 2개 이상, 값 중복 금지. `description`·`disabled`·`leading`(항목 그림, 개발 소스·미게시) 지원 |
 | `onValueChange` | `(value) => void` 또는 `(value) => Promise<void>` | 필수 | 동기 저장은 시트를 바로 닫는다. Promise를 돌려주면 끝날 때까지 시트가 잠기고, 거부되면 시트를 연 채 `errorLabel`을 보인다 |
 | `errorLabel` | string | 비동기 저장일 때 필수 | 동기 저장에는 줄 수 없다. 시트 안 실패가 없기 때문이다(1.41.2) |
-| `sheetTitle`·`sheetDescription` | string | `title`·없음 | 시트 머리 |
+| `sheetTitle`·`sheetDescription` | string | `title`·없음 | 시트 머리. `sheetTitle`을 손잡이 아래 작은 시작 정렬 제목으로 보인다(Sheet `titleVisibility="visible"`, 개발 소스·미게시, Web·Native) |
 | `leading`·`trailing` | ReactNode | `leading`은 확인된 항목의 `leading`, `trailing`은 없음 | 제품 아이콘·꼬리 표시. ListRow 슬롯 그대로. 행 `leading`을 주면 항목 그림보다 우선한다 |
+| `leadingIcon` | ListRow `leadingIcon` | 없음 | 행의 Lucide 색 판·글리프를 ListRow가 그린다. 주변 설정 행과 같은 판(개발 소스·미게시, 2026-12-07). `leading`과 함께 줄 수 없다 |
 | `density` | ListRow density | ListRow 기본값 | 주변 설정 행과 같은 밀도(예: `compact`)를 맞춘다 |
 | Native `accessibilityHint` | string | 없음 | 행을 눌렀을 때 일어날 일(예: 언어 목록 열기)을 제품 언어로 |
 | `disabled`·`loading` | boolean | false | ListRow의 비활성·자리 유지 로딩 |
+| `open`·`onOpenChange` | boolean·`(open) => void` | 없음(ChoiceRow가 소유) | 둘 다 주거나 둘 다 생략. 화면이 초점을 잃을 때 시트를 닫는 등 호스트가 열림을 소유할 때(개발 소스·미게시, 2026-12-07 Utilverse 설정 시트가 다음 경로 위에 남은 사례). 호스트가 닫아도 진행 중 저장은 취소되지 않는다 |
 
 ## 배치
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | ListRow 기본 높이와 터치 영역. 시트는 내용 높이(`size="auto"`). 항목 그림은 `choiceRowRecipe.itemLeading` 40×40 상자 가운데에 놓이고 넘치면 잘린다(ListRow leading과 같은 크기) | [ListRow](list-row.md#배치), [Sheet](sheet.md#배치), `choiceRowRecipe` |
-| 간격 | ListRow·RadioGroup recipe 간격을 그대로 쓴다 | 같은 recipe |
-| 순서·정렬 | 행: leading → 제목·현재 값(description) → trailing. 시트: 제목 → 설명 → 세로 선택지(선택 표시 → 그림 → 이름·설명) → 오류. 그림이 있는 항목이 하나라도 있으면 그림 없는 항목도 빈 상자를 둬 이름 시작선을 맞춘다 | [설정 화면](../screens/common-settings.md#버튼과-행동-위치) |
+| 간격 | ListRow·List recipe 간격을 그대로 쓴다 | 같은 recipe |
+| 순서·정렬 | 행: leading → 제목·현재 값(description) → trailing. 시트(개발 소스·미게시, 2026-12-07, Web·Native): 작은 제목 → 설명 → 선택지를 담은 `List appearance="filled"` 카드 하나(그림 → 이름·설명 → 선택된 행 끝의 브랜드 색 체크 `glyph.sm`) → 오류. 행 사이 구분선은 이름 시작점까지 들인다. 이미 체크된 행을 누르면 저장 없이 시트가 닫힌다. 그림이 있는 항목이 하나라도 있으면 그림 없는 항목도 빈 상자를 둬 이름 시작선을 맞춘다 | [설정 화면](../screens/common-settings.md#버튼과-행동-위치), [Sheet 행동·선택 시트 구성](sheet.md#행동선택-시트-구성-2026-12-07-개발-소스미게시) |
 | 고정·스크롤 | 행은 바깥 화면 스크롤을 따른다. 선택지가 길면 시트 본문이 스크롤된다 | Sheet |
 | 좁은 폭·큰 글자 | 제목과 현재 값이 줄바꿈되며 행 높이가 늘어난다 | ListRow |
 
@@ -94,3 +96,4 @@ import { ChoiceRow } from "@hjmds/react-native/choice-row";
 - 행은 시트가 열렸는지를 낭독한다(Web `aria-expanded`·`aria-haspopup="dialog"`, Native `expanded`). 시트는 머리를 고정하고 선택지만 스크롤한다(1.41.1, utilverse 언어 행 이관에서 확인).
 - 문구·선택지·저장은 제품이 공급한다. 언어 목록이나 테마 적용 로직은 이 컴포넌트에 없다.
 - 항목 그림(`leading`)은 장식이다. 보조기술은 항목 이름(`label`)만 읽으므로 그림에만 있는 정보를 두지 않는다. 크기·정렬을 제품 style로 다시 맞추지 않는다(2026-10-23 유틸버스 셸 테마 그림 때문에 ChoiceRow 대신 `ListRow`+`Sheet`+`RadioGroup`을 조립했던 사례).
+- 선택 시트 구성(개발 소스·미게시, Web·Native): 2026-12-07 Utilverse 화면 모드·언어 시트에 대한 사용자 지적("하단 시트 좀 어색한데"). 가운데 18pt 제목 아래 테두리 상자 라디오가 세로로 늘어서 빠른 선택이 아닌 입력 폼처럼 보였다. iOS 설정·GitHub Mobile처럼 한 카드 안의 행과 끝 체크로 바꿨고, 선택된 행은 행 바탕을 칠하지 않고 Native는 `selected`, Web은 `aria-pressed`로 낭독한다(2026-12-08: `aria-current`는 탐색 위치용이라 고른 설정값에 맞지 않아 ListRow 버튼 행의 `aria-pressed`로 바꿨다). 끝 체크는 ChoiceRow가 따로 그리지 않고 ListRow `selected`가 그리며(`selectionTreatmentContract.chosen`, 굵기 2.5), 고르지 않은 행도 같은 빈 상자를 둔다. Web도 같은 날 같은 구성으로 옮겼다.

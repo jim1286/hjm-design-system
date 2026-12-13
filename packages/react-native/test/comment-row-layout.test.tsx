@@ -3,6 +3,8 @@ import { Text as RNText } from "react-native";
 import { afterEach, expect, it, vi } from "vitest";
 import { HjmNativeProvider } from "../src/provider.js";
 import { CommentThreadRow, type CommentThreadItem } from "../src/screen-flows.js";
+import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
+import { commentThreadRecipe } from "@hjmds/design-contracts/screen-patterns";
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -52,4 +54,14 @@ it("makes the author name the avatar's profile action", () => {
   const name = tree!.root.findAll(node => node.props.accessibilityLabel === "서연 프로필 열기" && typeof node.props.onPress === "function" && node.props.suppressHighlighting === true)[0]!;
   act(() => name.props.onPress({ stopPropagation() {} }));
   expect(onPress).toHaveBeenCalledTimes(1);
+});
+
+// 2026-12-08 Utilverse: a 44 avatar column put the avatar 6 in from the row inset and the parent's text 12 right of its
+// replies. The profile action is drawn at the avatar's size and reaches the 44 target by hitSlop.
+it("draws the avatar profile action at the avatar's size with a 44 target", () => {
+  order({ ...base, avatar: <RNText>사진</RNText>, avatarAction: { label: "서연 프로필 열기", onPress: () => {} } });
+  const press = tree!.root.findAll(node => node.props.accessibilityLabel === "서연 프로필 열기" && node.props.hitSlop !== undefined && typeof node.props.style !== "function")[0]!;
+  const size = commentThreadRecipe.avatarSize;
+  expect(press.props.hitSlop).toBe((iconButtonRecipe.sizes.medium.diameter - size) / 2);
+  expect([press.props.style].flat(Infinity).reduce((all, style) => ({ ...all, ...style }), {})).toMatchObject({ width: size, height: size });
 });

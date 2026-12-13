@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.21.0
-- 검토일: 2026-10-23
+- 검토일: 2026-12-08
 - 근거: [Chart](../../chart.md), `src/chart.ts`(`chartRecipe`, `describeChart`, `resolveLineGeometry`), `src/dataviz.ts`(`resolveDatavizSeriesColor`, `datavizChromeTokens`)
 - 스토리북: `배포/컴포넌트/데이터 표시/차트`
 
@@ -233,7 +233,7 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 선·막대·산점도는 부모 폭을 채우고 높이는 `chartRecipe.heights`(`compact` 128 · `regular` 180 · `tall` 240)에서 고른다. 파이 180, 레이더 240 정사각. Sparkline 72 × 28 | `src/chart.ts` `chartRecipe.heights`·`sparkline` |
-| 간격 | plot 안쪽 여백: 축 없음 위 `spacing.lg` 20 · 나머지 `spacing.xs` 8, 축 있음 위 `spacing.md` 16 · 아래 `spacing.lg` 20 · 왼쪽 36(y 눈금 칸). 차트와 위 제목·현재 값, 아래 범례 사이는 부모 [Stack](stack.md)의 gap으로 준다 | `chartRecipe.insets` |
+| 간격 | plot 안쪽 여백: 축 없음 위 `spacing.lg` 20 · 나머지 `spacing.xs` 8, 축 있음 위 `spacing.md` 16 · 아래 `spacing.lg` 20 · 왼쪽 `spacing.xs` 8 + y 눈금 칸. y 눈금 칸은 `formatValue`로 만든 가장 긴 눈금 글자 폭(라벨 글자 크기 × `chartRecipe.axis.labelAdvance`, 한글 등 넓은 글자는 전각) + `chartRecipe.axis.labelGap` 6이다. 2026-12-08 고정 36px 칸이 "4,000원"을 "000원"으로 잘라 글자에서 계산하도록 바꿨다(LineChart·BarChart 세로·ScatterChart 공통). 차트와 위 제목·현재 값, 아래 범례 사이는 부모 [Stack](stack.md)의 gap으로 준다 | `chartRecipe.insets`·`chartRecipe.axis` |
 | 순서·정렬 | 위에서 제목([Section](section.md)·[Heading](heading.md)) → 현재 값 텍스트(제품, `onFocusChange`로 갱신) → 차트 → 범례. y 눈금은 왼쪽, 첫·끝 범주는 plot 아래 양끝 | [계약 스크럽 절](../../chart.md#스크럽linechart) |
 | 고정·스크롤 | 차트는 스크롤하지 않는다. 가로로 끌면 스크럽, 세로로 끌면 페이지 스크롤이다. 가로 스크롤 컨테이너·[Carousel](carousel.md) 안에 `LineChart`를 두지 않는다(제스처 충돌) | 계약 스크럽 3단계 |
 | 좁은 폭·큰 글자 | 높이는 `height`로 고정되고 가로만 줄어든다. 축 글자는 caption 변형(`chartRecipe.chrome.labelVariant`)이다. 범주가 많아도 축에는 첫·끝 범주만 나오므로 범주 이름 길이에 배치가 흔들리지 않는다. 범주 이름이 긴 막대는 `orientation="horizontal"` | `datavizChromeTokens` |
@@ -259,6 +259,7 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 - 계열 색은 제품 `color` 또는 dataviz 팔레트만 쓴다. `success`·`warning` 같은 상태색을 계열색으로 쓰지 않는다.
 - 순위·평균자책점처럼 작을수록 좋은 값은 `invert`로 그린다(데이터를 음수로 바꾸지 않는다).
 - 막대·쌓기의 0 기준선을 `domain`으로 빼지 않는다. 막대 길이가 값의 크기다.
+- 자동 범위는 음수가 없는 데이터에서 0 아래로 내려가지 않고, 값이 모두 정수이면 눈금도 정수만 쓴다. 값이 모두 0이면 `[0, 1]`(눈금 0·1)이다. 2026-12-08 지출이 없는 주가 −1원…1원, 0.5원 간격으로 그려진 결함을 고쳤다.
 - 현재 값 텍스트는 차트 밖에 두고 `onFocusChange`로 갱신한다. 차트 안 툴팁에 제품 컴포넌트를 넣는 경로는 없다.
 - 레이더는 한 척도의 값만 넣는다. 단위가 다른 축을 섞어야 하면 [DataTable](data-table.md)이나 막대 여러 개를 쓴다.
 

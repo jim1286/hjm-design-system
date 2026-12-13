@@ -86,7 +86,7 @@ import { Grid } from "@hjmds/react-native/primitives";
 | 항목 | Web | Native |
 | --- | --- | --- |
 | 구현 | CSS Grid(`repeat(n, minmax(0, 1fr))`) | `flexWrap` 행 + 자식마다 고정 폭 셀 View |
-| 창 너비 | `window.innerWidth`, `windowWidth`로 덮기(테스트·SSR) | `useWindowDimensions` |
+| 창 너비 | `window.innerWidth`, `windowWidth`로 덮기(테스트·SSR) | `useWindowDimensions`. `OverlayRegion` 안에서는 region의 측정 폭(2026-12-08, [overlay-stack](../../overlay-stack.md)) |
 | SSR 첫 렌더 | 창 너비를 모르면 320으로 계산 | 해당 없음 |
 | 셀 스타일 | 없음(자식이 직접) | `itemStyle` |
 | 결과 통지 | `data-columns`·`data-state` 속성 | `onLayoutResolved(layout)` |

@@ -400,7 +400,7 @@ export const Surface = forwardRef<HTMLElement, SurfaceProps>(function Surface(
     tone = surfaceDefaults.tone,
     bordered,
     padding = surfaceDefaults.padding,
-    radius = surfaceDefaults.radius,
+    radius: radiusProp,
     elevation,
     className,
     layoutStyle,
@@ -410,6 +410,8 @@ export const Surface = forwardRef<HTMLElement, SurfaceProps>(function Surface(
   ref,
 ) {
   const contract = surfaceRecipe[tone];
+  // The tone owns its corner when the caller omits one: `filled` is a grouped card at `xl`, the rest `lg`.
+  const radius = radiusProp ?? contract.radius;
   if (elevation !== undefined) validateElevationStep(elevation, "Surface");
   const lifted = elevation === undefined ? contract.elevated : elevation !== "none";
   return createElement(as, {
@@ -417,8 +419,9 @@ export const Surface = forwardRef<HTMLElement, SurfaceProps>(function Surface(
     ref,
     className: classNames("hjm-surface", className),
     "data-tone": tone,
-    // Canvas framing is the default; preserve the caller's explicit border opt-out.
-    "data-bordered": bordered ?? (surfaceDefaults.bordered || contract.borderAlways),
+    // Canvas framing is the default; preserve the caller's explicit border opt-out. A `filled` card draws its hairline
+    // only on a ground of its own colour (`matching-ground`, surfaceRecipe.filled `edgeOnMatchingGround`, cardEdge).
+    "data-bordered": bordered ?? (surfaceDefaults.bordered || contract.borderAlways || ("edgeOnMatchingGround" in contract ? "matching-ground" : false)),
     "data-elevated": lifted,
     "data-elevation": elevation,
     "data-clips": contract.clipsContent && !lifted,

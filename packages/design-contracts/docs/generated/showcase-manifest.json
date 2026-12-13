@@ -2772,7 +2772,8 @@
       "label": "상단 탐색 막대",
       "companions": [
         "NavigationBar",
-        "TopBarAction"
+        "TopBarAction",
+        "TopBarActionGroup"
       ],
       "extensions": [],
       "category": "navigation",
@@ -4132,7 +4133,9 @@
       "storyId": "data-display/calendar",
       "name": "Calendar",
       "label": "달력",
-      "companions": [],
+      "companions": [
+        "CalendarFoldHeader"
+      ],
       "extensions": [],
       "category": "data-display",
       "platform": "shared",
@@ -4992,7 +4995,8 @@
       "label": "대화상자",
       "companions": [
         "OverlayStackProvider",
-        "ImmersiveOverlay"
+        "ImmersiveOverlay",
+        "OverlayRegion"
       ],
       "extensions": [],
       "category": "overlay",
@@ -5644,7 +5648,9 @@
       "storyId": "layout/search-screen",
       "name": "SearchScreen",
       "label": "검색 화면",
-      "companions": [],
+      "companions": [
+        "FilterSheet"
+      ],
       "extensions": [],
       "category": "layout",
       "platform": "adaptive",

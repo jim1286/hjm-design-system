@@ -25,7 +25,9 @@ it("preserves a failed draft, suppresses IME submits and retries with the same i
   expect(save).not.toHaveBeenCalled();
   await act(async () => page.getByRole("button", { name: "저장", exact: true }).click());
   expect(host.querySelector("input")!.value).toBe("새 제목");
-  expect(host.querySelector('[role="alert"]')?.textContent).toBe("저장 실패");
+  // The edit field keeps its own pre-mounted, empty error alert (one Field error contract, 2026-10-18 d227f329,
+  // internal/field-error.tsx), so the composition's save failure is the other alert.
+  expect(host.querySelector('[role="alert"]:not([data-hjm-field-error])')?.textContent).toBe("저장 실패");
   await act(async () => page.getByRole("button", { name: "저장", exact: true }).click());
   expect(save.mock.calls.map(call => call[0])).toEqual(["새 제목", "새 제목"]);
   expect(host.querySelector("input")).toBeNull();

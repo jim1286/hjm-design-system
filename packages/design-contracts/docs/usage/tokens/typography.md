@@ -26,6 +26,7 @@
 | `typography.title` | 18 / 줄 26 / 500 | `--hjm-type-title-*` | `theme.tokens.typography.title` | 카드 제목(`heading.level5`) |
 | `typography.titleLarge` | 20 / 줄 28 / 500 | `--hjm-type-title-large-*` | `theme.tokens.typography.titleLarge` | 큰 구획 제목(`heading.level4`) |
 | `typography.heading` | 24 / 줄 32 / 500 | `--hjm-type-heading-*` | `theme.tokens.typography.heading` | 화면의 가장 큰 제목. **HJM 글자 크기의 상한** |
+| `heroNumeric`(예외) | 44 / 줄 52 / 600 | `--hjm-type-hero-numeric-*` | — (Statistic이 직접 읽음) | Statistic `density="hero"`의 결과 숫자 하나 전용. 상한의 유일한 예외(2026-12-07 사용자 승인). Text 변형이 아니다 |
 
 굵기 열은 토큰 원본값이다. 프로필 없는 Text는 기본 `emphasis="regular"`(400)를 사용하므로
 variant만 지정해도 위 굵기가 자동 적용되는 것은 아니다. 예외는 `label`이다. `label`은 프로필이 없어도
@@ -102,6 +103,8 @@ import { Heading } from "@hjmds/react-native/heading";
 
 - `font-size: 15px`, `fontWeight: "900"`처럼 단계 밖 값을 쓰지 않는다.
 - 24보다 큰 글자(히어로·큰 숫자·표지 제목)를 제품 CSS·StyleSheet로 만들지 않는다. 강조는 위계(level3 → level4 → level5)·굵기·여백으로 한다.
+  유일한 예외는 화면의 결과 숫자 하나를 그리는 [Statistic `density="hero"`](../components/statistic.md#hero-화면의-결과-숫자-하나-미게시-2026-12-07-사용자-승인)다
+  (`heroNumeric` 44/52, 2026-12-07 사용자 승인). `heroNumeric`은 Text 변형·디자인 프로필 단계가 아니므로 제품이 직접 크기로 쓰지 않는다.
 - 크기를 맞추려고 Heading의 `semanticLevel`을 바꾸지 않는다. 시각 크기는 `level`, 문서 구조는 `semanticLevel`이다.
 - 글자 크기를 고정해 OS 글자 크기 설정을 막지 않는다(`allowFontScaling={false}`, px 고정 `font-size`).
 - 줄 높이를 지워 글자를 겹치게 하지 않는다. 한국어 본문은 토큰 줄 높이를 그대로 쓴다.

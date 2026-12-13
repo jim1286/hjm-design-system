@@ -83,6 +83,7 @@ import { SortableCollection } from "@hjmds/react-native/sortable";
 | `onCancel` | `() => void` | — | 거절·취소된 드래그, 드래그 중 목록 변경, Native 백그라운드 전환 |
 | `disabled` | `boolean` | `false` | 전체 이동을 막는다 |
 | `active`(Native) | `boolean` | — | 탭 이동 뒤에도 마운트가 남는 화면은 route focus를 넘긴다(드래그 상태 초기화) |
+| `presentation`(Native) | `buttons` · `handle` | `buttons` | `handle`은 iOS 편집 목록처럼 행 끝에 옅은 손잡이만 두고 위/아래 버튼을 숨긴다. 한 칸 이동은 손잡이의 보조 기술 동작으로 남는다. 동작 줄이기에서는 드래그가 꺼지므로 위/아래 버튼을 다시 보인다. Web은 위/아래 버튼이 키보드 경로라 유지한다(2026-12-07 Utilverse 홈 편집) |
 | `layoutStyle`(Web) | 배치 전용 style 객체 | — | 목록(`<ul>`) 배치. Native는 없음 |
 
 ## 배치

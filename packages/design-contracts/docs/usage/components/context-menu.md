@@ -93,6 +93,7 @@ import { Pressable } from "react-native";
 | `onAction` | Web `(id: Key) => void` · Native `(id: string) => void` | — (필수) | 고른 항목 id. 메뉴는 닫힌다 |
 | Web `accessibilityLabel` | `string` | — (필수) | 메뉴 이름 |
 | Native `onOpenChange` | `(open: boolean) => void` | — | OS 메뉴가 열리고 닫힐 때 |
+| Native canonical `open` · `anchorY` | `boolean` · `number` | 없음(비제어) | 미게시(2026-12-08). `open`을 주면 제어형이다: 자식에 `onLongPress`를 붙이지 않고 `open`·`onOpenChange`로만 여닫는다. 접근성 동작("메뉴")은 그대로 자식에 붙어 `onOpenChange(true)`를 부른다. `anchorY`는 메뉴를 여는 창 기준 y(놓은 지점), 없으면 창 가운데. 제품 제스처 host가 "들었다가 뗄 때" 메뉴를 여는 경우(유틸버스 홈 폴더 설계 H1)에 쓰며, 가짜 이벤트로 `onLongPress`를 부르지 않는다 |
 | Web `layoutStyle` | 배치 전용 style | — | 영역 래퍼(흐름 안)에 붙는다. 떠 있는 메뉴는 배치하지 않는다 |
 | Web `className` | `string` | — | 영역 래퍼 |
 

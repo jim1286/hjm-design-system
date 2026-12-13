@@ -16,7 +16,7 @@
 | 누름·비동기 피드백 | Button의 pressed/loading/busy, InlineConfirm | 서버 작업의 성공·취소·중복 방지는 제품 소유. motion 종료를 mutation 완료로 쓰지 않는다 |
 | 선택 피드백 | Tabs, SegmentedControl, Switch, ReactionPicker | 선택 값·접근성 상태가 먼저 바뀌고 표시가 따라간다. 색이나 햅틱만으로 설명하지 않는다 |
 | 내용 변경 | ContentTransition/TextTransition, AnimatedStatistic | 기존 fade/rise/slide/scale 사용. 문장·금액을 쪼개 읽히게 하지 않는다 |
-| 행 작업 | SwipeActions | 스와이프는 버튼을 드러낼 뿐 삭제하지 않는다. 명시적 Actions 버튼, 확인/undo, 실패 복원 경로 유지 |
+| 행 작업 | SwipeActions | 밀기는 행 뒤 타일을 드러낼 뿐 삭제하지 않는다(놓은 위치만으로 열림, 세로 스크롤에 양보). 행 끝 더보기 버튼·접근성 행동, 확인/undo, 실패 복원 경로 유지 |
 | 순서 변경 | SortableCollection | 짧은 단일 열. 이동 버튼/접근성 action을 함께 제공. 비활성 행·stale drag·백그라운드 취소 보존 |
 | 화면·시트 | 제품 Expo Router, Sheet/GestureSheet | 플랫폼 back·dismiss 우선. screen-transition은 별도 React Navigation과 patch가 필요한 실험적 경로 |
 | 입력·키보드 | 기본 RN KeyboardAvoidingView 또는 기존 HJM KeyboardAvoiding; 선택형 KeyboardFormScrollView | 동일 화면에 두 회피 레이어를 중복하지 않는다. Android resize/pan, iOS offset, 하단 safe area 실제 확인 |
@@ -47,7 +47,7 @@ diairy의 편지/섬 서사, unairplane의 비행 정보, utilverse의 도구별
 | P0 | 9. 낙관적 갱신 | 제품 data/query 계층: 오래된 요청 실패가 새 변경을 rollback하지 않기 |
 | P0 | 10. 피드백/Undo | ToastRegion + 제품 보상 작업: 실제 취소 가능성, 하나의 알림, focus 유지 |
 | P0 | 11. 피드 갱신/페이지 | 제품 list/query: 세대별 요청, stable key, 새로고침 후 옛 페이지 차단 |
-| P1 | 12. 스와이프 reveal | SwipeActions: 한 행 open, 풀스와이프 파괴 동작 금지, 대체 버튼 |
+| P1 | 12. 스와이프 reveal | SwipeActions: 한 행 open, 풀스와이프 파괴 동작 금지, 행 끝 더보기 버튼 |
 | P1 | 13. 길게 누르기 | 기존 menu/overflow: 명시적 대체 동작, scroll 경합 |
 | P1 | 14. 재정렬 | SortableCollection: handle + 위/아래 이동, 취소 복원 |
 | P1 | 15. 접기 | Collapsible: 숨은 자식 접근성/focus 제거, 다시 열기 |

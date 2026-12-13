@@ -33,3 +33,18 @@ it("places a bottom-end accessory and rejects a lock without onActivate or a rea
   expect(() => mount(<IconTile label="x" icon={<Text>x</Text>} onActivate={() => {}} locked />)).toThrow(TypeError);
   expect(() => mount(<IconTile label="x" icon={<Text>x</Text>} locked lockedLabel="잠김" />)).toThrow(TypeError);
 });
+
+// 2026-12-08 Utilverse HOME_FOLDERS_DESIGN H2: an edit-state remove disc on the top-start corner beside the update dot.
+it("places a start accessory on the top-start corner, pressable and readable on a static tile only", () => {
+  const t = mount(<IconTile label="도구" icon={<Text>A</Text>} accessory={<View testID="dot" />} startAccessory={<View testID="remove" accessible accessibilityLabel="도구 홈에서 빼기" />} />);
+  const holder = t.root.findByProps({ testID: "hjm-icon-tile-start-accessory" });
+  expect(StyleSheet.flatten(holder.props.style)).toMatchObject({ position: "absolute", top: -iconTileRecipe.accessory.offset, start: -iconTileRecipe.accessory.offset });
+  expect(holder.parent!.props.pointerEvents).toBe("box-none");
+  expect(holder.parent!.props.accessibilityElementsHidden).toBeUndefined();
+  expect(t.root.findAllByProps({ testID: "dot" }).length).toBeGreaterThan(0);
+  act(() => t.unmount());
+  const active = mount(<IconTile label="도구" icon={<Text>A</Text>} onActivate={() => {}} startAccessory={<View />} />);
+  const decorative = active.root.findByProps({ testID: "hjm-icon-tile-start-accessory" }).parent!;
+  expect(decorative.props.pointerEvents).toBe("none");
+  expect(decorative.props.accessibilityElementsHidden).toBe(true);
+});

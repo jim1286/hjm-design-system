@@ -24,12 +24,16 @@ it("renders each record as a selected-state button that reports the chosen id", 
   expect(records.map(record => record.props.accessibilityRole)).toEqual(["button", "button"]);
   expect(records[1]!.props.accessibilityLabel).toBe("2단계 도착, 9:00");
   const [selected, idle] = records.map(record => flat(record.props.style));
-  // Same 1pt ring on both records so selecting never shifts the text; only the selected one is painted.
-  expect(selected!.borderWidth).toBe(1);
-  expect(idle!.borderWidth).toBe(1);
-  expect(idle!.borderColor).toBe("transparent");
-  expect(selected!.backgroundColor).toBeTruthy();
-  expect(selected!.borderColor).not.toBe("transparent");
+  // The selected record is the shared `current` treatment (2026-12-08): a borderless fill, the same padding on both
+  // records so selecting never shifts the text, and the label one weight step up.
+  expect(selected!.borderWidth).toBeUndefined();
+  expect(idle!.borderWidth).toBeUndefined();
+  expect(selected!.padding).toBe(idle!.padding);
+  expect(selected!.backgroundColor).toBe("#f0f1f3");
+  expect(idle!.backgroundColor).toBeUndefined();
+  const labelWeight = (record: (typeof records)[number]) => flat(record.findAll(node => node.props.children === (record === records[0] ? "출발" : "도착") && node.props.style !== undefined)[0]!.props.style).fontWeight;
+  expect(labelWeight(records[0]!)).toBe("600");
+  expect(labelWeight(records[1]!)).not.toBe("600");
   act(() => records[1]!.props.onPress());
   act(() => records[0]!.props.onPress());
   expect(changes).toEqual(["b"]);

@@ -1,5 +1,6 @@
 import type { ComponentRef } from "react";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
+import { ProgressRing } from "./internal/progress-ring.js";
 import { useSkeletonOpacity } from "./internal/skeleton-pulse.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { easing, glyph, spacing } from "@hjmds/design-contracts/foundations";
@@ -52,6 +53,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -66,7 +68,6 @@ import {
   Platform,
   Pressable,
   View,
-  useWindowDimensions,
   type ViewProps,
   type StyleProp,
   type ViewStyle,
@@ -82,7 +83,15 @@ import { Text } from "./primitives.js";
 import { Badge } from "./data-display.js";
 import { useHjmNativeTheme } from "./provider.js";
 import X from "lucide-react-native/icons/x";
+import Bell from "lucide-react-native/icons/bell";
+import Check from "lucide-react-native/icons/check";
+import Info from "lucide-react-native/icons/info";
+import OctagonAlert from "lucide-react-native/icons/octagon-alert";
+import TriangleAlert from "lucide-react-native/icons/triangle-alert";
+import type { LucideIcon } from "lucide-react-native";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { useRegionViewport } from "./internal/overlay-region-context.js";
+import { ScreenHeaderEdgeReporterContext, type ScreenHeaderEdgeReporter } from "./internal/screen-footer.js";
 
 export type AnnouncementMode = "none" | "polite" | "assertive";
 export type NoticeTone = ContractNoticeTone;
@@ -333,7 +342,7 @@ export function EmptyState({
       ) : null}
       {/* Percentage-width actions need a definite parent width; intrinsic sizing here
           makes Yoga resolve the stack and its full-width buttons against each other. */}
-      {action ? <View style={{ alignSelf: "stretch", alignItems: "center" }}>{action}</View> : null}
+      {action ? <View style={{ alignSelf: "stretch", alignItems: "center", marginTop: emptyStateRecipe.actionGap - emptyStateRecipe.gap }}>{action}</View> : null}
       {usesUpperSpacers ? <View accessible={false} style={{ flexGrow: 3 }} /> : null}
     </View>
   );
@@ -512,9 +521,8 @@ export type ProgressProps = ProgressName & Readonly<{
   accessibilityHint?: string;
   size?: ProgressSize;
   /**
-   * `circular` draws the same value as a ring. Native has no conic gradient, so
-   * the ring is four quarter-arcs clipped by rotation — still one accessibility
-   * contract, because the announcing element is unchanged.
+   * `circular` draws the same value as a ring (the shared SVG ring, internal/progress-ring.tsx) — still one
+   * accessibility contract, because the announcing element is unchanged.
    */
   shape?: ProgressShape;
   /** Content inside the ring. Ignored when linear. */
@@ -580,41 +588,32 @@ export function Progress({
         >
           <Text variant="label">{label}</Text>
           {showValue && resolvedValueText ? (
-            <Text tone="muted" variant="caption">{resolvedValueText}</Text>
+            // The value changes in place as the task runs: tabular digits keep "9%" → "10%" from shifting the row
+            // (2026-12-08 HJM extension design §3-2-8).
+            <Text tone="muted" variant="caption" numeric="tabular">{resolvedValueText}</Text>
           ) : null}
         </View>
       )}
       {shape === "circular" ? (
         <View
           accessible={false}
-          style={[
-            {
-              alignItems: "center",
-              borderColor: resolveColorReference(progressRecipe.track, theme.palette),
-              borderRadius: progressRecipe.circular.sizes[size] / 2,
-              borderWidth: progressRecipe.circular.strokeWidth[size],
-              height: progressRecipe.circular.sizes[size],
-              justifyContent: "center",
-              width: progressRecipe.circular.sizes[size],
-            },
-          ]}
+          style={{
+            alignItems: "center",
+            height: progressRecipe.circular.sizes[size],
+            justifyContent: "center",
+            width: progressRecipe.circular.sizes[size],
+          }}
         >
-          {/* Each clipped half grows independently. Rotating a fixed three-quarter
-              border showed the same amount at 0% and 100%, despite its numeric value. */}
-          {([0, 1] as const).map(half => {
-            const diameter = progressRecipe.circular.sizes[size];
-            const fraction = (percentage ?? 25) / 100;
-            const sweep = Math.max(0, Math.min(1, fraction * 2 - half));
-            if (sweep === 0) return null;
-            const left = half === 0 ? diameter / 2 : 0;
-            return <View key={half} pointerEvents="none" style={{ position: "absolute", top: -progressRecipe.circular.strokeWidth[size], left: left - progressRecipe.circular.strokeWidth[size], width: diameter / 2, height: diameter, overflow: "hidden" }}>
-              <View style={{ position: "absolute", left: -left, width: diameter, height: diameter, transform: [{ rotate: `${(sweep - 1) * 180}deg` }] }}>
-                <View style={{ position: "absolute", left, width: diameter / 2, height: diameter, overflow: "hidden" }}>
-                  <View style={[{ position: "absolute", left: -left, width: diameter, height: diameter, borderRadius: diameter / 2, borderWidth: progressRecipe.circular.strokeWidth[size], borderColor: resolveColorReference(progressRecipe.tones[tone], theme.palette) }]} />
-                </View>
-              </View>
-            </View>;
-          })}
+          {/* Drawn by the shared SVG ring (D1, 2026-12-08) with butt ends and the recipe diameter/stroke, so it looks as
+              the clipped half-border ring did. An indeterminate ring keeps its fixed quarter. */}
+          <ProgressRing
+            diameter={progressRecipe.circular.sizes[size]}
+            strokeWidth={progressRecipe.circular.strokeWidth[size]}
+            fraction={(percentage ?? 25) / 100}
+            trackColor={resolveColorReference(progressRecipe.track, theme.palette)}
+            color={resolveColorReference(progressRecipe.tones[tone], theme.palette)}
+            linecap="butt"
+          />
           {children}
         </View>
       ) : segmentFills ? (
@@ -759,10 +758,21 @@ export function Skeleton({
   );
 }
 
+/**
+ * Native toast anatomy. `panel` (default) is the published 1.20 panel: tone badge for every tone, the action as a pill
+ * under the copy, and a close button on every toast. `row` is the one-row result notice (Utilverse 2026-12-08, local
+ * source only): a status glyph only for info/success/warning/danger, the single action as a text button at the end of
+ * the copy row, and "×" only when the toast has an action, is a danger failure, or stays until closed. Plain
+ * confirmations then leave on their own timer without a close control.
+ */
+export type ToastLayout = "panel" | "row";
+
 export type ToastProps = Readonly<{
   descriptor: ToastDescriptor;
   onDismiss?: (reason: ToastDismissReason) => void;
   placement?: ToastPlacement;
+  /** Anatomy of the surface; see ToastLayout. Native only. */
+  layout?: ToastLayout;
   renderToneIcon?: (props: ToastToneIconRenderProps) => ReactNode;
   /** Canonical layout-only placement. Controlled visual keys are excluded. */
   layoutStyle?: HjmCompositionStyleProp;
@@ -788,12 +798,25 @@ type ToastSurfaceProps = Readonly<{
   onPause: (reason: ToastPauseReason) => void;
   onResume: (reason: ToastPauseReason) => void;
   placement: ToastPlacement;
+  layout?: ToastLayout;
   renderToneIcon?: (props: ToastToneIconRenderProps) => ReactNode;
   style?: StyleProp<ViewStyle>;
 }>;
 
 
 const toastActionAlign: Readonly<Record<"start" | "end", "flex-start" | "flex-end">> = { start: "flex-start", end: "flex-end" };
+
+// The one-line toast's tone mark, the same Lucide marks Web's ToneGlyph draws (react/src/toast.tsx). Both renderers
+// carry tone by this glyph's shape (docs/toast.md; colour stays the neutral material since 2026-10-20). Native used to
+// draw it only when the product passed `renderToneIcon` — a pre-Lucide hook for products' own icon sets — so a host
+// without one showed danger exactly like neutral (Utilverse mini-app toast, 2026-12-08). `renderToneIcon` still replaces it.
+const toastToneGlyphs = {
+  notifications: Bell,
+  info: Info,
+  success: Check,
+  warning: TriangleAlert,
+  alert: OctagonAlert,
+} as const satisfies Record<ToastToneMark, LucideIcon>;
 
 // Step dots beside their labels so state never depends on colour alone (WCAG 1.4.1). The spoken message
 // already names the running step (resolveToastDescriptor), so the dots are hidden from assistive technology.
@@ -846,10 +869,15 @@ function ToastSurface({
   onPause,
   onResume,
   placement,
+  layout = "panel",
   renderToneIcon,
   style,
 }: ToastSurfaceProps) {
   const resolved = snapshot.descriptor;
+  const row = layout === "row";
+  // Row anatomy (ToastLayout): neutral carries no glyph, and a plain confirmation that times out has nothing to close.
+  const showsToneGlyph = !row || resolved.tone !== "neutral";
+  const showsClose = !row || resolved.action !== null || resolved.tone === "danger" || resolved.durationMs === null;
   const [pressFocused, setPressFocused] = useState(false);
   const theme = useHjmNativeTheme();
   // Managed liquid presentation owns its shadow; ordinary toast chrome follows
@@ -910,12 +938,10 @@ function ToastSurface({
   const translateY = managedMotion || theme.environment.reducedMotion
     ? 0
     : motionProgress.interpolate({ inputRange: [0, 1], outputRange: [entryOffset, 0] });
-  const renderedToneIcon = renderToneIcon?.({
-    color: accent,
-    mark: tone.mark,
-    size: glyph[toastRecipe.icon.glyph],
-    tone: resolved.tone,
-  });
+  const toneIconProps = { color: accent, mark: tone.mark, size: glyph[toastRecipe.icon.glyph], tone: resolved.tone } as const;
+  const renderedToneIcon = renderToneIcon
+    ? renderToneIcon(toneIconProps)
+    : <LucideGlyph icon={toastToneGlyphs[tone.mark]} size={toneIconProps.size} color={toneIconProps.color} />;
 
   // First-line anchor (toastRecipe.anchor, 2026-10-17): centre the first copy line on the badge box using the line
   // height Text actually renders (token × the Provider's controlled or OS text scale), so badge/media column, first
@@ -1030,7 +1056,7 @@ function ToastSurface({
           >
             {resolved.media as ReactNode}
           </View>
-        ) : resolved.title || renderedToneIcon === undefined ? null : (
+        ) : resolved.title || !showsToneGlyph || renderedToneIcon === undefined ? null : (
           <View
             pointerEvents={resolved.press ? "none" : "auto"}
             accessibilityElementsHidden
@@ -1069,7 +1095,7 @@ function ToastSurface({
             </Text>
             {resolved.progress ? <ToastProgressRow progress={resolved.progress} /> : null}
           </View>
-          {resolved.action ? (
+          {resolved.action && !row ? (
             // 1.10.0 tinted pill; 1.20 panel: under the copy at the start edge (toastRecipe.action.align).
             <Pressable
               accessibilityLabel={resolved.action.accessibilityLabel}
@@ -1102,7 +1128,40 @@ function ToastSurface({
             </Pressable>
           ) : null}
         </View>
-        {closeControl}
+        {resolved.action && row ? (
+          // Row anatomy: a brand text button on the copy row. The 44 target overhangs the 32 anchor like the close
+          // button, so it centres on the first line without making the one-line toast taller.
+          <Pressable
+            accessibilityLabel={resolved.action.accessibilityLabel}
+            accessibilityRole="button"
+            onBlur={resumeFocus}
+            onFocus={pauseFocus}
+            onPress={onAction}
+            style={({ pressed }) => ({
+              alignItems: "center",
+              flexShrink: 0,
+              justifyContent: "center",
+              marginVertical: -toastRecipe.close.blockOverhang,
+              minHeight: toastRecipe.action.minHeight,
+              minWidth: toastRecipe.action.minHeight,
+              opacity: pressed ? toastRecipe.states.pressedOpacity : 1,
+              paddingHorizontal: spacing.xs,
+            })}
+          >
+            <Text
+              fontRole="ui"
+              numberOfLines={1}
+              style={{
+                color: resolveColorReference(toastRecipe.action.color, theme.palette),
+                fontWeight: toastRecipe.action.fontWeight,
+              }}
+              variant={toastRecipe.action.textVariant}
+            >
+              {resolved.action.label}
+            </Text>
+          </Pressable>
+        ) : null}
+        {showsClose ? closeControl : null}
       </View>
     </Animated.View>
   );
@@ -1113,6 +1172,7 @@ export function Toast({
   descriptor,
   onDismiss,
   placement = toastRecipe.defaults.placement,
+  layout = "panel",
   renderToneIcon,
   layoutStyle,
 }: ToastProps) {
@@ -1184,6 +1244,7 @@ export function Toast({
       onPause={(reason) => { flushTime(); session.pause(reason); }}
       onResume={(reason) => { flushTime(); session.resume(reason); }}
       placement={placement}
+      layout={layout}
       {...(renderToneIcon === undefined ? {} : { renderToneIcon })}
       snapshot={snapshot}
       style={[layoutStyle]}
@@ -1233,8 +1294,28 @@ export type ToastRegionProps = Readonly<{
   safeAreaInsets?: ToastSafeAreaInsets;
   /** Observe the Native keyboard and keep bottom placements above it. */
   avoidKeyboard?: boolean;
-  /** Additional product-owned offset, for example a persistent bottom bar. */
+  /**
+   * Additional product-owned offset, for example a persistent bottom bar outside a ScreenLayout. A bottom region
+   * already stands above the footer bar of a ScreenLayout inside it (measured, safe area included); do not add it here.
+   */
   keyboardOffset?: number;
+  /**
+   * Top placements only: extra room below the top safe-area inset for product chrome the region covers that is not a
+   * ScreenLayout header (a TopBar the host draws, a control row under it). ScreenLayout headers inside the region are
+   * measured by the region itself (ScreenHeaderEdgeReporterContext) and are not added here; the toasts start under
+   * whichever reaches lower. Products had added a header to a faked `safeAreaInsets.top` instead (2026-12-07 Utilverse
+   * BurnTok zone), which also shrank the bottom-measured room.
+   */
+  topOffset?: number;
+  /**
+   * Top placements only. `true` (default): toasts start under the lowest ScreenLayout header inside the region. `false`:
+   * they start right under the top safe area (the Dynamic Island / status bar) over every screen's header, the system
+   * banner position most iOS apps use, so one product shows its toasts at one height on every screen (2026-12-09
+   * Utilverse owner: "토스트 위치는 다 동일하게 … 최상단에 … 다이나믹 아일랜드 아래쪽").
+   */
+  clearScreenHeaders?: boolean;
+  /** Anatomy of every toast in this region; see ToastLayout. Native only. */
+  layout?: ToastLayout;
   renderToneIcon?: (props: ToastToneIconRenderProps) => ReactNode;
   /** Canonical layout-only placement. Controlled visual keys are excluded. */
   layoutStyle?: HjmCompositionStyleProp;
@@ -1356,6 +1437,9 @@ export function ToastRegion({
   safeAreaInsets = {},
   avoidKeyboard = true,
   keyboardOffset = 0,
+  topOffset = 0,
+  clearScreenHeaders = true,
+  layout = "panel",
   renderToneIcon,
   layoutStyle,
 }: ToastRegionProps) {
@@ -1389,7 +1473,9 @@ export function ToastRegion({
     if (elapsed > 0) store.advanceTime(elapsed);
   }, [store]);
   const [appActive, setAppActive] = useState(AppState.currentState === "active");
-  const dimensions = useWindowDimensions();
+  // Toasts size against the screen they float over: the nearest OverlayRegion inside one (a mini-app body under the
+  // host's bar), the window otherwise (2026-12-08). `y` is that screen's window-space top.
+  const viewport = useRegionViewport();
   const viewportRef = useRef<ComponentRef<typeof View>>(null);
   const [viewportWidth, setViewportWidth] = useState<number | null>(null);
   const [windowOrigin, setWindowOrigin] = useState<{ x: number; y: number }>();
@@ -1401,6 +1487,20 @@ export function ToastRegion({
   const placementContract = toastRecipe.placements[placement];
   const bottomPlacement = placementContract.blockEdge === "bottom";
   const keyboardHeight = useToastKeyboardHeight(avoidKeyboard && bottomPlacement);
+  // Window-space bottom edges of the headers of the ScreenLayouts inside a top region, by screen
+  // (ScreenHeaderEdgeReporterContext). The lowest one, made relative to this region's own window top, is the top chrome
+  // the toasts start under; it is compared with the safe area and `topOffset`, so a screen without a header, or a header
+  // above product chrome passed as `topOffset`, still clears both.
+  const headerEdges = useRef(new Map<object, number>());
+  const [headerEdge, setHeaderEdge] = useState(0);
+  const reportHeaderEdge = useMemo<ScreenHeaderEdgeReporter>(() => (key, windowBottom) => {
+    if (Number.isFinite(windowBottom) && windowBottom > 0) headerEdges.current.set(key, windowBottom);
+    else headerEdges.current.delete(key);
+    const lowest = Math.max(0, ...headerEdges.current.values());
+    setHeaderEdge(current => current === lowest ? current : lowest);
+  }, []);
+  const regionRef = useRef<ComponentRef<typeof View>>(null);
+  const [regionTop, setRegionTop] = useState<number | null>(null);
   const safeTop = safeAreaInsets.top ?? 0;
   const safeBottom = safeAreaInsets.bottom ?? 0;
   const safeLeft = safeAreaInsets.left ?? 0;
@@ -1410,6 +1510,7 @@ export function ToastRegion({
   const safeEnd = safeAreaInsets.end
     ?? (theme.environment.direction === "rtl" ? safeLeft : safeRight);
   assertNonNegativeOffset(keyboardOffset, "keyboardOffset");
+  assertNonNegativeOffset(topOffset, "topOffset");
   assertNonNegativeOffset(safeTop, "safeAreaInsets.top");
   assertNonNegativeOffset(safeBottom, "safeAreaInsets.bottom");
   assertNonNegativeOffset(safeLeft, "safeAreaInsets.left");
@@ -1536,16 +1637,31 @@ export function ToastRegion({
     flushTime();
     return store.invokeAction(id);
   }, [store]);
-  const controller = {
-    publish,
-    dismiss,
-    pause: (id: string, reason: ToastPauseReason = "programmatic") => { flushTime(); return !disposed.current && store.pause(id, reason); },
-    resume: (id: string, reason: ToastPauseReason = "programmatic") => { flushTime(); return !disposed.current && store.resume(id, reason); },
-  } satisfies ToastRegionController;
+  const pause = useCallback((id: string, reason: ToastPauseReason = "programmatic") => {
+    flushTime();
+    return !disposed.current && store.pause(id, reason);
+  }, [flushTime, store]);
+  const resume = useCallback((id: string, reason: ToastPauseReason = "programmatic") => {
+    flushTime();
+    return !disposed.current && store.resume(id, reason);
+  }, [flushTime, store]);
+  // useToastRegion() hands this object to consumers, who list it as an effect/callback dependency. A fresh literal
+  // per render made every region render look like a new controller, and a Utilverse consumer reloaded in a loop
+  // (2026-12-08). It depends only on the store-bound callbacks, so it stays the same for the region's lifetime.
+  const controller = useMemo(
+    () => ({ publish, dismiss, pause, resume }) satisfies ToastRegionController,
+    [publish, dismiss, pause, resume],
+  );
 
   const suspended = occluded || !appActive;
-  const width = viewportWidth ?? Math.max(0, dimensions.width - safeLeft - safeRight - toastRecipe.viewport.inset * 2);
-  const availableHeight = Math.max(0, dimensions.height - (windowOrigin?.y ?? safeTop + toastRecipe.viewport.inset) - safeBottom - toastRecipe.viewport.inset);
+  const width = viewportWidth ?? Math.max(0, viewport.width - safeLeft - safeRight - toastRecipe.viewport.inset * 2);
+  // Before the viewport is measured, a top region's origin is estimated with its top edge (safe area and `topOffset`, or
+  // the lowest measured header); once measured, the window origin already includes it. Both are compared with the
+  // screen's window-space bottom.
+  const headerClearance = clearScreenHeaders && headerEdge > 0 && regionTop !== null ? Math.max(0, headerEdge - regionTop) : 0;
+  const topEdge = Math.max(safeTop + topOffset, headerClearance);
+  const toastTop = windowOrigin?.y ?? viewport.y + (bottomPlacement ? safeTop : topEdge) + toastRecipe.viewport.inset;
+  const availableHeight = Math.max(0, viewport.y + viewport.height - toastTop - safeBottom - toastRecipe.viewport.inset);
   const hasChildren = children !== undefined && children !== null;
   const inlineAlignment = placementContract.inlineEdge === "start"
     ? "flex-start"
@@ -1553,11 +1669,16 @@ export function ToastRegion({
       ? "flex-end"
       : "center";
   const blockOffset = toastRecipe.viewport.inset
-    + (bottomPlacement ? safeBottom + keyboardHeight + keyboardOffset : safeTop);
+    + (bottomPlacement ? safeBottom + keyboardHeight + keyboardOffset : topEdge);
   return (
     <ToastRegionContext.Provider value={controller}>
-      <View style={[{ flex: hasChildren ? 1 : undefined }, layoutStyle]}>
-        {children}
+      <View
+        ref={regionRef}
+        onLayout={bottomPlacement ? undefined : () => regionRef.current?.measureInWindow?.((_x, y) => setRegionTop(y))}
+        style={[{ flex: hasChildren ? 1 : undefined }, layoutStyle]}
+      >
+        {/* A bottom region sets null too: the screens inside it belong to it, not to a top region further out. */}
+        <ScreenHeaderEdgeReporterContext.Provider value={bottomPlacement || !clearScreenHeaders ? null : reportHeaderEdge}>{children}</ScreenHeaderEdgeReporterContext.Provider>
         <View
           ref={viewportRef}
           onLayout={event => {
@@ -1597,6 +1718,7 @@ export function ToastRegion({
               onPause={(reason) => { controller.pause(entry.descriptor.id, reason); }}
               onResume={(reason) => { controller.resume(entry.descriptor.id, reason); }}
               placement={placement}
+              layout={layout}
               {...(renderToneIcon === undefined ? {} : { renderToneIcon })}
               snapshot={entry}
             />

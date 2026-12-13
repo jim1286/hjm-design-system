@@ -2,7 +2,8 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Pressable } from "react-native";
 import { afterEach, expect, it } from "vitest";
 import { ListRow } from "../src/data-display.js";
-import { HjmNativeProvider } from "../src/provider.js";
+import Check from "lucide-react-native/icons/check";
+import { HjmNativeProvider, useHjmNativeTheme } from "../src/provider.js";
 import { Text } from "../src/primitives.js";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -38,4 +39,56 @@ it("adds no chevron by default and keeps the loading row's accessory box", () =>
   expect(byTestId("hjm-list-row-accessory")).toHaveLength(0);
   act(() => tree!.update(<HjmNativeProvider><ListRow title="계정" loading trailingAccessory="disclosure" /></HjmNativeProvider>));
   expect(flat(byTestId("hjm-list-row-accessory")[0]!.props.style)).toMatchObject({ width: 20, height: 20 });
+});
+
+it("marks a selected row with a decorative brand check, keeps the box while unselected and adds no fill or border", () => {
+  let brand: string | undefined;
+  function Brand() { brand = useHjmNativeTheme().colors.contentBrand; return null; }
+  const view = (selected?: boolean) => <HjmNativeProvider><Brand />
+    <ListRow title="언어" trailingText="한국어" trailingAccessory="disclosure" onPress={() => {}} {...(selected === undefined ? {} : { selected })} />
+  </HjmNativeProvider>;
+  act(() => { tree = create(view(true)); });
+  const command = tree!.root.findByType(Pressable);
+  const [mark] = byTestId("hjm-list-row-selection");
+  expect(mark!.props).toMatchObject({ accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" });
+  // Trailing value → check → chevron, each at the 8 mark gap; the check never replaces the chevron.
+  expect(flat(mark!.props.style)).toMatchObject({ width: 20, height: 20, marginStart: -4, flexShrink: 0 });
+  expect(flat(byTestId("hjm-list-row-accessory")[0]!.props.style)).toMatchObject({ marginStart: -4 });
+  const json = JSON.stringify(tree!.toJSON());
+  expect(json.indexOf("한국어")).toBeLessThan(json.indexOf("hjm-list-row-selection"));
+  expect(json.indexOf("hjm-list-row-selection")).toBeLessThan(json.indexOf("hjm-list-row-accessory"));
+  const check = mark!.findByType(Check);
+  expect(check.props).toMatchObject({ color: brand, size: 20, strokeWidth: 2.5 });
+  // Selection is spoken by the row; the mark adds nothing to the name, and the row paints no fill or box.
+  expect(command.props.accessibilityState).toMatchObject({ selected: true });
+  expect(command.props.accessibilityLabel).toBe("언어, 한국어");
+  const selectedStyle = flat(command.props.style({ pressed: false }));
+  expect(selectedStyle.backgroundColor).toBe("transparent");
+  expect(selectedStyle.borderWidth).toBeUndefined();
+
+  // Unselected but selectable: the same box without the glyph, so choosing the row never reflows it.
+  act(() => tree!.update(view(false)));
+  const [empty] = byTestId("hjm-list-row-selection");
+  expect(flat(empty!.props.style)).toMatchObject({ width: 20, height: 20 });
+  expect(empty!.findAllByType(Check)).toHaveLength(0);
+  expect(flat(tree!.root.findByType(Pressable).props.style({ pressed: false }))).toEqual(
+    expect.objectContaining({ backgroundColor: "transparent", paddingHorizontal: selectedStyle.paddingHorizontal, minHeight: selectedStyle.minHeight }));
+
+  // Not a selectable row: no box at all, and the chevron keeps its trailing-value gap.
+  act(() => tree!.update(view()));
+  expect(byTestId("hjm-list-row-selection")).toHaveLength(0);
+});
+
+it("keeps the frame with a separate action free of a selected fill or border", () => {
+  act(() => { tree = create(<HjmNativeProvider>
+    <ListRow title="라이트" selected onPress={() => {}} trailingAction={<Text>도구</Text>} />
+  </HjmNativeProvider>); });
+  const command = tree!.root.findByType(Pressable);
+  const frame = tree!.root.findAll(node => typeof node.type === "string" && node.props.children?.[1]?.type === Pressable)[0]
+    ?? command.parent!;
+  const frameStyle = flat(frame.props.style);
+  expect(frameStyle.backgroundColor).toBeUndefined();
+  expect(frameStyle.borderWidth).toBeUndefined();
+  // The check is inside the command, before the separate action.
+  expect(command.findAll(node => node.props.testID === "hjm-list-row-selection" && typeof node.type !== "string")).toHaveLength(1);
 });

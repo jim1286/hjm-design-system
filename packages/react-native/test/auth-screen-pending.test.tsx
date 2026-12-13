@@ -114,3 +114,23 @@ it("pads max(paddingBlock, safeAreaBottom) once and passes per-link accessibilit
     expect(() => act(() => tree.update(screen(-1)))).toThrow(/safeAreaBottom must be non-negative/u);
   } finally { act(() => tree.unmount()); }
 });
+
+it("mirrors a result notice above the hero so the centered hero and actions keep their place", () => {
+  let tree!: ReactTestRenderer;
+  const screen = (notice: boolean) => <HjmNativeProvider><AuthScreenLayout hero={<Text>제목</Text>}
+    main={<Pressable accessibilityLabel="Google" />} {...(notice ? { notice: <Text>취소했어요</Text> } : {})} /></HjmNativeProvider>;
+  act(() => { tree = create(screen(false)); });
+  try {
+    const mirror = () => tree.root.findAllByType(View).filter(node => node.props.accessibilityElementsHidden && node.props.pointerEvents === "none" && "height" in flattenStyle(node.props.style));
+    expect(mirror()).toHaveLength(0);
+    act(() => tree.update(screen(true)));
+    const host = tree.root.findAllByType(View).find(node => typeof node.props.onLayout === "function" && node.findAllByType(Text).some(text => text.props.children === "취소했어요"))!;
+    act(() => host.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 320, height: 64 } } }));
+    expect(mirror()).toHaveLength(1);
+    expect(flattenStyle(mirror()[0]!.props.style).height).toBe(64);
+    act(() => tree.update(screen(false)));
+    expect(mirror()).toHaveLength(0);
+  } finally {
+    act(() => tree.unmount());
+  }
+});

@@ -76,6 +76,7 @@ import {
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { TriangleAlert, X } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { ChosenMark } from "./internal/chosen-mark.js";
 
 export type { OverlayTrigger } from "./modal.js";
 
@@ -130,6 +131,12 @@ export type DialogProps = ModalOpenState<Readonly<{ reason: DialogOpenChangeReas
     modalPriority?: number;
     portalContainer?: HTMLElement;
     className?: string;
+    /**
+     * `canvas` (default) paints the page colour with the floating outline. `elevated` paints the theme surface without
+     * an outline, for a dialog over a page whose background is the canvas colour in a dark theme
+     * (dialogRecipe.content.elevatedBackground), as on Native.
+     */
+    surface?: "canvas" | "elevated";
   }>;
 
 export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
@@ -156,6 +163,7 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
     defaultOpen,
     onOpenChange,
     className,
+    surface = "canvas",
   },
   forwardedRef,
 ) {
@@ -268,6 +276,7 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
               tabIndex={-1}
               className={classNames("hjm-dialog", className)}
               data-hjm-modal-content=""
+              data-surface={surface === "elevated" ? "elevated" : undefined}
               data-size={size}
               data-state={busy ? "busy" : "idle"}
               data-scroll={scrollEnabled ? undefined : "locked"}
@@ -315,6 +324,8 @@ export type AlertDialogProps = ModalOpenState<
     modalPriority?: number;
     portalContainer?: HTMLElement;
     className?: string;
+    /** As Dialog `surface`: `elevated` paints the theme surface without an outline (alertDialogRecipe.content). */
+    surface?: "canvas" | "elevated";
   }>;
 
 export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
@@ -332,6 +343,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
       defaultOpen,
       onOpenChange,
       className,
+      surface = "canvas",
     },
     forwardedRef,
   ) {
@@ -453,6 +465,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
                 tabIndex={-1}
                 className={classNames("hjm-alert-dialog", className)}
                 data-hjm-modal-content=""
+                data-surface={surface === "elevated" ? "elevated" : undefined}
                 data-size={size}
                 data-tone={tone}
                 data-state={busy ? "busy" : error ? "error" : "idle"}
@@ -542,6 +555,16 @@ export type SheetProps = ModalOpenState<SheetOpenChangeDetails> &
     className?: string;
     /** Visible × in the header. Off by default for bottom sheets, which close by dragging (2026-10-16). */
     showClose?: boolean;
+    /**
+     * `canvas` (default) paints the page colour. `elevated` paints the theme surface, for a sheet over a page whose own
+     * colour is the canvas in a dark theme, where no shadow can separate the two (sheetRecipe.content rationale).
+     */
+    surface?: "canvas" | "elevated";
+    /**
+     * `hidden` (default) keeps the 2026-10-17 rule: the title is the accessible name only. `visible` draws it as a small
+     * start-aligned muted line under the handle (sheetRecipe.visibleTitle), the action-sheet title, as on Native.
+     */
+    titleVisibility?: "hidden" | "visible";
   }>;
 
 export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
@@ -572,6 +595,8 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
     onOpenChange,
     className,
     showClose,
+    surface = "canvas",
+    titleVisibility = "hidden",
   },
   forwardedRef,
 ) {
@@ -583,6 +608,9 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
   });
   const policy: SheetDismissPolicy = resolveSheetDismissPolicy(placement, dismissPolicy);
   const closeVisible = resolveSheetCloseButton(placement, showClose);
+  // A visible title with no description takes the start of the × row, as on native (2026-12-09 Utilverse QA: alone on
+  // its own line it left the × on a second, empty-looking row under it).
+  const titleInHeaderRow = titleVisibility === "visible" && !description && policy.dismissible && closeVisible;
   // Drag-to-dismiss (2026-10-16 user decision; body touch pull-downs joined 2026-10-27): the sheet follows the pointer downward and a
   // release past the distance or velocity threshold closes with reason "swipe".
   const showHandle = (placement === "bottom" || swipeDirection === "down") && policy.dismissible && policy.swipeDismiss;
@@ -784,6 +812,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
               tabIndex={-1}
               className={classNames("hjm-sheet", className)}
               data-hjm-modal-content=""
+              data-surface={surface === "elevated" ? "elevated" : undefined}
               data-placement={placement}
               data-detent={activeDetent ?? (size === "auto" ? undefined : size)}
               data-has-footer={footer ? true : undefined}
@@ -793,7 +822,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
             >
               {/* 2026-10-17 user decision: sheets show no visible title line. The title stays the dialog's
                   accessible name (aria-labelledby) and a screen-reader heading. */}
-              <h2 id={titleId} className="hjm-visually-hidden">{title}</h2>
+              {titleVisibility === "visible" ? null : <h2 id={titleId} className="hjm-visually-hidden">{title}</h2>}
               {/*
                 The handle is a real control, not a drag-only affordance: a
                 keyboard or switch user must be able to change the height too.
@@ -871,7 +900,10 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
                   )}
                 </div>
               ) : null}
+              {/* The action-sheet title comes first under the handle, then the header row's description and ×. */}
+              {titleVisibility === "visible" && !titleInHeaderRow ? <h2 id={titleId} className="hjm-sheet__title">{title}</h2> : null}
               {description || (policy.dismissible && closeVisible) ? <header className="hjm-sheet__header">
+                {titleInHeaderRow ? <h2 id={titleId} className="hjm-sheet__title">{title}</h2> : null}
                 {description ? <div><p id={descriptionId} className="hjm-sheet__description">{description}</p></div> : null}
                 {policy.dismissible && closeVisible ? (
                   <button
@@ -1680,10 +1712,13 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
         type="button"
         role={role}
         aria-checked={selectionMode === "action" ? undefined : selected}
-        className="hjm-menu__item"
+        // Shared selection treatments (selectionTreatmentContract): a chosen item is the trailing check only (as
+        // Native), and the roving focus / hover position (`data-active`) draws the brand inset ring.
+        className="hjm-menu__item hjm-selection-row"
         data-tone={item.tone ?? menuRecipe.defaults.itemTone}
         data-state={itemDisabled ? "disabled" : selected ? "selected" : "idle"}
         data-focus={index === focusIndex || undefined}
+        data-active={index === focusIndex || undefined}
         disabled={itemDisabled}
         tabIndex={!itemDisabled && index === focusIndex ? 0 : -1}
         onClick={() => activateItem(item, index)}
@@ -1697,6 +1732,8 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
           {item.description ? <span className="hjm-menu__description">{item.description}</span> : null}
         </span>
         {item.trailing ? <span className="hjm-menu__trailing">{item.trailing}</span> : null}
+        {/* Every item of a selectable menu keeps the check's box, so choosing never shifts a label or trailing value. */}
+        {selectionMode === "action" ? null : <ChosenMark selected={selected} />}
       </button>
     );
   }

@@ -21,6 +21,7 @@ import {
   type IconButtonShape,
   type IconButtonSize,
   type IconButtonTone,
+  type LinkSize,
   type LinkTone,
   type LinkVariant,
 } from "@hjmds/design-contracts/recipes";
@@ -82,7 +83,7 @@ function useButtonPaint(tone: ButtonTone, size: ButtonSize, suppliedShape?: Butt
   const shape = suppliedShape ?? profile?.controls?.button?.shape ?? buttonRecipe.defaults.shape;
   const appearance = suppliedAppearance ?? profile?.controls?.button?.appearance ?? buttonRecipe.defaults.appearance;
   const depth = resolveButtonDepth(appearance, tone, size);
-  const side = tone === "secondary" ? "var(--hjm-color-border-control)" : tone === "danger" ? "var(--hjm-color-danger-fill)" : "var(--hjm-color-primary)";
+  const side = tone === "secondary" ? "var(--hjm-color-border-control)" : tone === "outline" ? "var(--hjm-color-border)" : tone === "danger" ? "var(--hjm-color-danger-fill)" : "var(--hjm-color-primary)";
   return { shape, appearance, depth, style: {
     "--hjm-button-label-lines": buttonRecipe.label.maxLines,
     "--hjm-button-depth": `${depth}px`, "--hjm-button-side": side,
@@ -375,6 +376,7 @@ export type LinkRenderProps = AnchorHTMLAttributes<HTMLAnchorElement> &
     ref: ForwardedRef<HTMLAnchorElement>;
     "data-tone": LinkTone;
     "data-variant": LinkVariant;
+    "data-size"?: "small";
     "data-state": "disabled" | "idle";
   }>;
 
@@ -382,6 +384,8 @@ export type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> &
   Readonly<{
     tone?: LinkTone;
     variant?: LinkVariant;
+    /** `medium` (default) inherits the surrounding font size as before; `small` uses `label` (linkRecipe.sizes) in a metadata line. */
+    size?: LinkSize;
     disabled?: boolean;
     leading?: ReactNode;
     trailing?: ReactNode;
@@ -395,6 +399,7 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
   {
     tone = linkRecipe.defaults.tone,
     variant = linkRecipe.defaults.variant,
+    size = "medium",
     disabled = false,
     leading,
     trailing,
@@ -426,6 +431,7 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
     className: classNames("hjm-link", className),
     "data-tone": tone,
     "data-variant": variant,
+    ...(size === "small" ? { "data-size": "small" as const } : {}),
     "data-state": disabled ? "disabled" : "idle",
     "aria-disabled": disabled || undefined,
     tabIndex: disabled ? -1 : tabIndex,

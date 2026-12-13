@@ -1,10 +1,13 @@
 import { IdentityAction } from "./internal/identity-action.js";
+import { ChosenMark } from "./internal/chosen-mark.js";
+import { resolveCurrentLabelStyle, resolveCurrentRowStyle } from "./internal/selection-treatment.js";
 import { resolveDensityDefault } from "@hjmds/design-contracts/components/design-system-provider";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
 import { resolveAvatarInitials, type AvatarFallbackContext } from "@hjmds/design-contracts/avatar-fallback";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { GlyphAppearanceProvider } from "./internal/glyph-appearance.js";
 import { notificationRowRecipe } from "@hjmds/design-contracts/screen-patterns";
-import { fontWeight, glyph, radius, spacing } from "@hjmds/design-contracts/foundations";
+import { control, fontWeight, glyph, opacity as opacityScale, radius, spacing } from "@hjmds/design-contracts/foundations";
 import {
   resolveDescriptionListColumnCount,
   resolveDescriptionListDescriptor,
@@ -13,6 +16,7 @@ import {
 import {
   resolveStatisticDescriptor,
   validateStatisticGroup,
+  validateStatisticGroupDensity,
   type ResolvedStatisticDescriptor,
   type StatisticDescriptor,
   type StatisticGroupDescriptor,
@@ -47,12 +51,13 @@ import {
   type ResolvedTimelineItemDescriptor,
   type TimelineItemDescriptor,
 } from "@hjmds/design-contracts/components/timeline";
-import { surfaceDefaults, surfaceGeometry } from "@hjmds/design-contracts/recipes/base";
+import { surfaceGeometry, surfaceRecipe } from "@hjmds/design-contracts/recipes/base";
 import { avatarRecipe, resolveAvatarInitialsTextVariant, resolveAvatarSize, skeletonRecipe, validateAvatarPresentation, type AvatarFrame, type AvatarShape, type AvatarSize, type CornerAccessoryPlacement } from "@hjmds/design-contracts/recipes";
 import {
   accordionRecipe,
   counterBadgeRecipe,
   badgeRecipe,
+  cardEdge,
   listRecipe,
   formatCounterBadgeCount,
   iconRecipe,
@@ -97,7 +102,6 @@ import {
   Pressable,
   StyleSheet,
   View,
-  useWindowDimensions,
   type ImageProps as NativeImageProps,
   type ImageSourcePropType,
   type ImageStyle,
@@ -110,6 +114,7 @@ import {
 
 import { useControllableState } from "./internal/state.js";
 import { useSkeletonOpacity } from "./internal/skeleton-pulse.js";
+import { useRegionViewport } from "./internal/overlay-region-context.js";
 import { minimumTargetStyle } from "./internal/styles.js";
 import { webDisclosureProps, webOnly } from "./internal/web-a11y.js";
 import Plus from "lucide-react-native/icons/plus";
@@ -119,6 +124,7 @@ import TrendingDown from "lucide-react-native/icons/trending-down";
 import Equal from "lucide-react-native/icons/equal";
 import Quote from "lucide-react-native/icons/quote";
 import { ChevronGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
+import { RaisedSurfaceContext } from "./internal/raised-surface.js";
 import {
   Surface,
   Text,
@@ -373,12 +379,20 @@ export function Card({
   accessibilityLabel,
   accessibilityHint,
   tone = cardRecipe.defaults.tone,
-  bordered = cardRecipe.defaults.bordered,
+  bordered: borderedProp,
   padding = cardRecipe.defaults.padding,
   layoutStyle,
-  radius: cornerRadius = surfaceDefaults.radius,
+  radius: radiusProp,
   ...props
 }: CardProps) {
+  // The grouped `filled` tone (2026-12-07) keeps its own frame: the xl corner, and a border only where its ground is
+  // its own colour, which Surface decides (surfaceRecipe.filled `edgeOnMatchingGround`, 2026-12-09) unless the caller
+  // asks. Every other tone draws its border, so `cardRecipe.defaults.bordered` still applies to them.
+  const surfaceTone = selected ? cardRecipe.selectedTone : tone;
+  const toneContract = surfaceRecipe[surfaceTone];
+  const bordered = borderedProp
+    ?? ("edgeOnMatchingGround" in toneContract ? undefined : toneContract.borderAlways && cardRecipe.defaults.bordered);
+  const cornerRadius = radiusProp ?? surfaceRecipe[surfaceTone].radius;
   const { environment, tokens, colors } = useHjmNativeTheme();
   if (onActivate && !accessibilityLabel?.trim()) {
     throw new TypeError("Interactive Card requires accessibilityLabel");
@@ -408,12 +422,12 @@ export function Card({
   const frame = (
     <Surface
       {...props}
-      bordered={bordered}
+      {...(bordered === undefined ? {} : { bordered })}
       padding="none"
       radius={cornerRadius}
       {...(onActivate ? {} : { accessibilityLabel, accessibilityHint })}
       {...(onActivate && !split ? { layoutStyle: { flexGrow: 1 } } : layoutStyle === undefined ? {} : { layoutStyle })}
-      tone={selected ? cardRecipe.selectedTone : tone}
+      tone={surfaceTone}
     >
       {/* The inner clip must use the same theme radius as Surface; foundation-only
           geometry left images mismatched after profile changes. Keep shadows outside. */}
@@ -558,6 +572,54 @@ export function QuoteCard({ children, attribution, renderMark, ...props }: Quote
  */
 const ListItemLeadingContext = createContext<((contentInset: number) => void) | null>(null);
 
+export type ListRowLeadingIconRenderProps = Readonly<{ color: string; size: number; strokeWidth: number }>;
+
+/**
+ * A row's Lucide mark that ListRow draws in its leading frame (listRowRecipe.leadingIcon). `plate`: the settings mark,
+ * a white glyph on one flat `color` fill (the neutral sunken surface without one). `glyph`: the bare glyph in `color`, the
+ * body ink, or the danger ink on a `tone="danger"` row. The product picks the glyph and the colour from its own palette;
+ * HJM owns the plate, sizes and stroke. Exclusive with `leading`.
+ */
+export type ListRowLeadingIcon = Readonly<{
+  render: (props: ListRowLeadingIconRenderProps) => ReactNode;
+  color?: string;
+  presentation?: "plate" | "glyph";
+}>;
+
+function ListRowLeadingIconMark({ icon, danger }: Readonly<{ icon: ListRowLeadingIcon; danger: boolean }>) {
+  const { palette } = useHjmNativeTheme();
+  const recipe = listRowRecipe.leadingIcon;
+  if (icon.presentation === "glyph") {
+    const color = icon.color ?? resolveColorReference(danger ? recipe.glyph.dangerContent : recipe.glyph.defaultContent, palette);
+    return <View accessible={false} importantForAccessibility="no-hide-descendants">
+      {icon.render({ color, size: recipe.glyph.size, strokeWidth: recipe.glyph.strokeWidth })}
+    </View>;
+  }
+  const plate = recipe.plate;
+  return (
+    <View
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        alignItems: "center",
+        backgroundColor: icon.color ?? resolveColorReference(plate.neutralBackground, palette),
+        borderCurve: "continuous",
+        borderRadius: plate.size * plate.radiusShare,
+        height: plate.size,
+        justifyContent: "center",
+        width: plate.size,
+      }}
+      testID="hjm-list-row-leading-icon"
+    >
+      {icon.render({
+        color: icon.color === undefined ? resolveColorReference(plate.neutralContent, palette) : plate.content,
+        size: plate.glyphSize,
+        strokeWidth: plate.strokeWidth,
+      })}
+    </View>
+  );
+}
+
 export type ListRowProps = Omit<
   PressableProps,
   "accessibilityLabel" | "accessibilityRole" | "children" | "disabled" | "style"
@@ -565,7 +627,16 @@ export type ListRowProps = Omit<
   Readonly<{
     title: string;
     description?: string;
+    /**
+     * Most lines the title / description take before ending in an ellipsis (unreleased, 2026-12-09 Utilverse
+     * MINIAPP_LIST_BROWSING_DESIGN §2-6: a dense list of hundreds of rows keeps every row at the two-line height, so a
+     * long introduction cannot double one row). Omit to wrap freely, as before. The spoken name keeps the full text.
+     */
+    titleLines?: number;
+    descriptionLines?: number;
     leading?: ReactNode;
+    /** HJM-drawn Lucide mark in the leading frame (coloured plate or bare glyph); exclusive with `leading`. */
+    leadingIcon?: ListRowLeadingIcon;
     /** Independent member destination; rendered beside, never inside, the row command. */
     leadingAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>;
     trailing?: ReactNode;
@@ -619,7 +690,10 @@ export function ListRow({
   title,
   tone = listRowRecipe.defaults.tone,
   description,
-  leading,
+  titleLines,
+  descriptionLines,
+  leading: leadingProp,
+  leadingIcon,
   leadingAction,
   trailing,
   trailingAccessory = listRowRecipe.defaults.trailingAccessory,
@@ -653,6 +727,11 @@ export function ListRow({
   assertNoRemovedStyleProps("ListRow", forwarded, ["titleStyle","descriptionStyle"]);
   const { hjmTitleEmphasis, hjmMeta, hjmUnreadLabel, ...props } = forwarded as typeof forwarded & ListRowPrivateProps;
   const theme = useHjmNativeTheme();
+  if (leadingIcon && leadingProp) throw new TypeError("ListRow takes either leading or leadingIcon, not both");
+  const leading = leadingIcon ? <ListRowLeadingIconMark icon={leadingIcon} danger={tone === "danger"} /> : leadingProp;
+  // A bare glyph passed as `leading` takes the same ink and edge as a `leadingIcon` glyph (useGlyphAppearance). The
+  // provider sits outside the leading frame so the frame stays the visual's direct parent.
+  const leadingInk = resolveColorReference(tone === "danger" ? listRowRecipe.leadingIcon.glyph.dangerContent : listRowRecipe.leadingIcon.glyph.defaultContent, theme.palette);
   const density = suppliedDensity ?? resolveDensityDefault(theme.environment.density, { comfortable: listRowRecipe.defaults.density, compact: "compact" } as const);
   // Tell the enclosing List item whether this row has a leading frame, so the indented separator after it starts at
   // this row's text column (listRecipe.separators). Runs before the loading early return to keep hook order.
@@ -679,6 +758,9 @@ export function ListRow({
   const separateActions = Boolean(trailingAction || leadingAction);
   const interactive = onPress !== undefined;
   const selected = selectedProp ?? listRowRecipe.defaults.selected;
+  // A row that states `selected` belongs to a selectable set: it keeps the check's box while unselected so choosing it
+  // never moves trailing content or rewraps the title (listRowRecipe.selectionMark).
+  const selectionMark = selectedProp === undefined ? null : listRowRecipe.selectionMark;
   const resolvedMetadata = titleMetadata;
   const resolvedTrailingLabel = trailingLabel ?? trailingText;
   // The NotificationItem status·time caption and unread mark are row content; a pressable row announces only this
@@ -692,9 +774,6 @@ export function ListRow({
     resolvedTrailingLabel,
   ].filter(Boolean).join(", ");
   const visualState = {
-    backgroundColor: selected
-      ? resolveColorReference(listRowRecipe.states.selectedBackground, theme.palette)
-      : "transparent",
     direction: theme.environment.direction,
     minHeight: description || hjmMeta ? metrics.twoLineMinHeight : metrics.oneLineMinHeight,
     opacity: disabled ? listRowRecipe.states.disabledOpacity : 1,
@@ -703,10 +782,9 @@ export function ListRow({
   // the avatar box themselves. The frame belongs here; `leadingStyle` keeps
   // only composition keys.
   // Inline placement (listRowRecipe.surfaceBleed, 2026-10-17 user decision): the row content sits on the container's
-  // content edge and the pressable surface (pressed/selected fill, border, hit area) bleeds outward by
-  // `paddingHorizontal` through the same negative margin. The selection border is part of that padding, not added to
-  // it: the always-present 1pt border used to push content 1pt further than Web's inset ring (text at 25, not 24).
-  const rowBorder = 1;
+  // content edge and the pressable surface (pressed fill, hit area) bleeds outward by `paddingHorizontal` through the
+  // same negative margin. The row has no border: the 1pt transparent one existed only for the selected box, which the
+  // trailing check replaced (listRowRecipe.selectionMark, 2026-12-08), so the full recipe padding is the inset again.
   const leadingRadius = listRowRecipe.leadingShapes[leadingShape];
   const leadingFrameStyle = {
     alignItems: "center",
@@ -735,8 +813,7 @@ export function ListRow({
       importantForAccessibility={loadingLabel ? "yes" : "no-hide-descendants"}
       style={[{ alignItems: "center", flexDirection: "row", direction: theme.environment.direction,
         gap: listRowRecipe.gap, minHeight: visualState.minHeight, marginHorizontal: -metrics.paddingHorizontal,
-        paddingHorizontal: metrics.paddingHorizontal - rowBorder, paddingVertical: metrics.paddingVertical - rowBorder,
-        borderWidth: rowBorder, borderColor: "transparent", opacity: loadingOpacity }, layoutStyle]}>
+        paddingHorizontal: metrics.paddingHorizontal, paddingVertical: metrics.paddingVertical, opacity: loadingOpacity }, layoutStyle]}>
       {leading ? loadingLeading != null
         ? <View onLayout={measureLeading} style={[leadingFrameStyle, { borderRadius: 0, overflow: "visible" }, leadingStyle]}>{loadingLeading}</View>
         : <View onLayout={measureLeading} style={[placeholder, leadingFrameStyle, leadingStyle]} /> : null}
@@ -745,14 +822,16 @@ export function ListRow({
         {description ? line(listRowRecipe.description.textVariant, `${listRowRecipe.loading.descriptionWidthPercent}%`) : null}
       </View>
       {trailing || trailingText ? line(listRowRecipe.trailing.textVariant, listRowRecipe.loading.trailingWidth) : null}
-      {/* Keep the accessory's box so the text column does not shift when the real row arrives. */}
+      {/* Keep the check's and the accessory's boxes so the text column does not shift when the real row arrives. */}
+      {selectionMark ? <ChosenMark markTestID="hjm-list-row-selection" selected={false} followsTrailing={Boolean(trailing || trailingText)} rowGap={listRowRecipe.gap} /> : null}
       {accessory ? <View testID="hjm-list-row-accessory" style={{ width: glyph[accessory.glyph], height: glyph[accessory.glyph],
-        ...(trailing || trailingText ? { marginStart: accessory.gap - listRowRecipe.gap } : {}) }} /> : null}
+        ...(trailing || trailingText || selectionMark ? { marginStart: accessory.gap - listRowRecipe.gap } : {}) }} /> : null}
     </Animated.View>;
   }
   const rowContent = (
     <>
       {leading && !leadingAction ? (
+        <GlyphAppearanceProvider color={leadingInk} size={listRowRecipe.leadingIcon.glyph.size}>
         <View
           onLayout={measureLeading}
           accessible={interactive ? false : undefined}
@@ -761,6 +840,7 @@ export function ListRow({
         >
           {leading}
         </View>
+        </GlyphAppearanceProvider>
       ) : null}
       <View style={[{ flex: 1, gap: spacing.xxs, minWidth: 0 }, contentStyle]}>
         <View
@@ -769,7 +849,8 @@ export function ListRow({
               alignItems: "center",
               direction: theme.environment.direction,
               flexDirection: "row",
-              flexWrap: "wrap",
+              // A limited title shrinks beside its metadata; wrapping would move the badge to a line of its own.
+              flexWrap: titleLines === undefined ? "wrap" : "nowrap",
               gap: spacing.xxs,
             },
             titleRowStyle,
@@ -784,6 +865,7 @@ export function ListRow({
               },
             ]}
             variant={listRowRecipe.title.textVariant}
+            {...(titleLines === undefined ? {} : { numberOfLines: titleLines })}
           >
             {title}
           </Text>
@@ -802,6 +884,7 @@ export function ListRow({
               { color: resolveColorReference(listRowRecipe.description.color, theme.palette) },
             ]}
             variant={listRowRecipe.description.textVariant}
+            {...(descriptionLines === undefined ? {} : { numberOfLines: descriptionLines })}
           >
             {description}
           </Text>
@@ -831,14 +914,20 @@ export function ListRow({
           ) : trailing}
         </View>
       ) : null}
+      {/* The shared chosen check (listRowRecipe.selectionMark = selectionTreatmentContract.chosen.mark). The box stays
+          while unselected so selecting never reflows the row; a preceding trailing value pulls it to the tighter mark
+          gap, as the chevron. */}
+      {selectionMark ? (
+        <ChosenMark markTestID="hjm-list-row-selection" selected={selected} followsTrailing={Boolean(trailing || trailingText)} rowGap={listRowRecipe.gap} />
+      ) : null}
       {accessory ? (
         <View
           testID="hjm-list-row-accessory"
           accessible={false}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          // A preceding trailing value pulls the chevron to the tighter accessory gap (iOS detail → chevron).
-          style={{ flexShrink: 0, ...(trailing || trailingText ? { marginStart: accessory.gap - listRowRecipe.gap } : {}) }}
+          // A preceding trailing value or check pulls the chevron to the tighter accessory gap (iOS detail → chevron).
+          style={{ flexShrink: 0, ...(trailing || trailingText || selectionMark ? { marginStart: accessory.gap - listRowRecipe.gap } : {}) }}
         >
           <ChevronGlyph
             direction="end"
@@ -856,22 +945,18 @@ export function ListRow({
       alignItems: "center",
       backgroundColor: pressed
         ? resolveColorReference(listRowRecipe.states.pressedBackground, theme.palette)
-        : separateActions
-          ? "transparent"
-          : visualState.backgroundColor,
-      borderColor: selected && !separateActions ? theme.colors.borderControl : "transparent",
-      borderWidth: separateActions ? 0 : rowBorder,
+        : "transparent",
       direction: visualState.direction,
       flex: separateActions ? 1 : undefined,
       flexDirection: "row",
       gap: listRowRecipe.gap,
       minHeight: visualState.minHeight,
       opacity: separateActions ? 1 : visualState.opacity,
-      // With trailingAction the outer frame owns the bleed and border; the command keeps the start padding.
+      // With trailingAction the outer frame owns the bleed; the command keeps the start padding.
       ...(separateActions
-        ? { paddingStart: leadingAction ? 0 : metrics.paddingHorizontal - rowBorder, ...(trailingAction ? {} : { paddingEnd: metrics.paddingHorizontal - rowBorder }), paddingVertical: metrics.paddingVertical - rowBorder }
-        : { marginHorizontal: -metrics.paddingHorizontal, paddingHorizontal: metrics.paddingHorizontal - rowBorder,
-            paddingVertical: metrics.paddingVertical - rowBorder }),
+        ? { paddingStart: leadingAction ? 0 : metrics.paddingHorizontal, ...(trailingAction ? {} : { paddingEnd: metrics.paddingHorizontal }), paddingVertical: metrics.paddingVertical }
+        : { marginHorizontal: -metrics.paddingHorizontal, paddingHorizontal: metrics.paddingHorizontal,
+            paddingVertical: metrics.paddingVertical }),
     },
     separateActions ? undefined : layoutStyle,
   ];
@@ -911,9 +996,6 @@ export function ListRow({
       style={[
         {
           alignItems: "center",
-          backgroundColor: visualState.backgroundColor,
-          borderColor: selected ? theme.colors.borderControl : "transparent",
-          borderWidth: rowBorder,
           direction: visualState.direction,
           flexDirection: "row",
           // Command and action sit listRowRecipe.gap apart, as Web's frame.
@@ -925,12 +1007,12 @@ export function ListRow({
         layoutStyle,
       ]}
     >
-      {leadingAction && leading ? <View style={{ paddingStart: metrics.paddingHorizontal - rowBorder, flexShrink: 0 }}><View onLayout={measureLeading}><IdentityAction action={leadingAction}>{leading}</IdentityAction></View></View> : null}
+      {leadingAction && leading ? <GlyphAppearanceProvider color={leadingInk} size={listRowRecipe.leadingIcon.glyph.size}><View style={{ paddingStart: metrics.paddingHorizontal, flexShrink: 0 }}><View onLayout={measureLeading}><IdentityAction action={leadingAction}>{leading}</IdentityAction></View></View></GlyphAppearanceProvider> : null}
       {main}
       {trailingAction ? <View
         style={[
           // The action box ends on the content edge, so an `edge="end"` IconButton puts its glyph on that line.
-          { flexShrink: 0, paddingEnd: metrics.paddingHorizontal - rowBorder },
+          { flexShrink: 0, paddingEnd: metrics.paddingHorizontal },
           trailingActionStyle,
         ]}
       >
@@ -1323,7 +1405,8 @@ export function DescriptionList<Id extends string = string>({
 }: DescriptionListProps<Id>) {
   assertNoRemovedStyleProps("DescriptionList", props, ["style","itemStyle"]);
   const resolved = resolveDescriptionListDescriptor(descriptor);
-  const { width: windowWidth } = useWindowDimensions();
+  // Before it measures itself, the list's columns come from the nearest OverlayRegion's width, not the window's.
+  const { width: windowWidth } = useRegionViewport();
   const { environment, colors } = useHjmNativeTheme();
   const inline = resolved.layout === "inline";
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
@@ -1687,6 +1770,11 @@ export type CounterBadgeProps = Readonly<{
   tone?: CounterBadgeTone;
   size?: CounterBadgeSize;
   variant?: CounterBadgeVariant;
+  /**
+   * Says "there is something new" without a number (counterBadgeRecipe.dotSize), as on Web. Use it where the count is
+   * unknown or not worth reading; it still hides at zero. Requires `accessibilityLabel`.
+   */
+  dot?: boolean;
   /** Canonical layout-only placement. Controlled visual keys are excluded. */
   layoutStyle?: HjmCompositionStyleProp;
 }>;
@@ -1698,10 +1786,15 @@ export function CounterBadge({
   tone = counterBadgeRecipe.defaults.tone,
   size = counterBadgeRecipe.defaults.size,
   variant = counterBadgeRecipe.defaults.variant,
+  dot = false,
   layoutStyle,
 }: CounterBadgeProps) {
   if (accessibilityLabel !== undefined && !accessibilityLabel.trim()) {
     throw new TypeError("CounterBadge accessibilityLabel must not be empty");
+  }
+  if (dot && accessibilityLabel === undefined) {
+    // A dot with no name is a decoration that nobody can read (same rule as Web).
+    throw new TypeError("CounterBadge dot requires an accessibilityLabel");
   }
   // A zero count hides the badge, but must not change its Hook call order.
   const { colors } = useHjmNativeTheme();
@@ -1713,6 +1806,33 @@ export function CounterBadge({
     neutral: { background: colors.textBody, content: colors.bg },
   } as const;
   const metrics = counterBadgeRecipe.sizes[size];
+  const ring = counterBadgeRecipe.variants[variant];
+  if (dot) {
+    // Same box as Web (border-box): dotSize is the outer edge and a floating ring is drawn inside it, so the dot stays a
+    // separate mark where it overlaps an icon stroke.
+    const edge = counterBadgeRecipe.dotSize;
+    return (
+      <View
+        accessibilityLabel={accessibilityLabel}
+        accessibilityRole={accessibilityLabel === undefined ? undefined : "image"}
+        accessible={accessibilityLabel !== undefined}
+        importantForAccessibility={accessibilityLabel === undefined ? "no-hide-descendants" : "yes"}
+        testID="hjm-counter-badge-dot"
+        style={[
+          {
+            alignSelf: "flex-start",
+            backgroundColor: presentation[tone].background,
+            borderColor: ring.border === null ? "transparent" : colors.bg,
+            borderRadius: radius.full,
+            borderWidth: ring.borderWidth,
+            height: edge,
+            width: edge,
+          },
+          layoutStyle,
+        ]}
+      />
+    );
+  }
   return (
     <View
       accessibilityLabel={accessibilityLabel}
@@ -1735,14 +1855,17 @@ export function CounterBadge({
         layoutStyle,
       ]}
     >
-      <Text accessible={false} align="center" style={{ color: presentation[tone].content, fontWeight: counterBadgeRecipe.fontWeight }} variant="caption">
+      {/* Tabular digits: a count changing in place must not change the badge's width digit by digit (as Web's
+          `.hjm-counter-badge`; 2026-12-08 HJM extension design §3-2-8). */}
+      <Text accessible={false} align="center" numeric="tabular" style={{ color: presentation[tone].content, fontWeight: counterBadgeRecipe.fontWeight }} variant="caption">
         {visibleLabel}
       </Text>
     </View>
   );
 }
 
-export type ListAppearance = "grouped" | "plain";
+/** `filled`: rows on the theme's `surface` card over a grey grouped canvas (Surface tone `filled` for a list). */
+export type ListAppearance = keyof typeof listRecipe.appearances;
 
 export type ListProps = Omit<
   ViewProps,
@@ -1762,15 +1885,21 @@ export function List({
   label,
   children,
   separator = listRecipe.defaults.separator,
-  appearance = "plain",
+  appearance = listRecipe.defaults.appearance,
   layoutStyle,
   ...props
 }: ListProps) {
   assertNoRemovedStyleProps("List", props, ["style"]);
   const { colors, environment, tokens } = useHjmNativeTheme();
+  const raised = useContext(RaisedSurfaceContext);
   const items = Children.toArray(children);
   const separatorContract = listRecipe.separators[separator];
+  if (!(appearance in listRecipe.appearances)) throw new TypeError(`Unsupported List appearance: ${String(appearance)}`);
+  const card = listRecipe.appearances[appearance];
   if (!label.trim()) throw new TypeError("List label must not be empty");
+  const edge = card
+    ? cardEdge(colors[raised ? card.raisedBackground : card.background], raised ? colors.surface : colors.bg, card.edge === null ? null : colors[card.edge])
+    : null;
   return (
     <View
       {...props}
@@ -1779,14 +1908,18 @@ export function List({
       style={[
         {
           direction: environment.direction,
-          // A grouped list clips to its rounded surface, so it keeps the row surface bleed as inline padding
-          // (listRecipe.grouped); a plain list lets rows bleed into the host's inset (2026-10-17).
-          ...(appearance === "grouped"
+          // A grouped or filled list clips to its rounded card, so it keeps at least the row surface bleed as inline
+          // padding (listRecipe.appearances); a plain list lets rows bleed into the host's inset (2026-10-17).
+          ...(card
             ? {
-                backgroundColor: colors.bg,
-                borderRadius: tokens.radius.lg,
+                // A card of its ground's colour (a raised overlay's `surface`, or a canvas equal to `surface`) draws the
+                // hairline edge instead of a grey fill (listRecipe.appearances rationale, cardEdge).
+                backgroundColor: colors[raised ? card.raisedBackground : card.background],
+                ...(edge ? { borderColor: edge, borderWidth: StyleSheet.hairlineWidth } : {}),
+                borderRadius: tokens.radius[card.radius],
                 overflow: "hidden" as const,
-                paddingHorizontal: listRecipe.grouped.paddingInline,
+                paddingHorizontal: card.paddingInline,
+                paddingVertical: card.paddingBlock,
               }
             : {}),
         },
@@ -1981,19 +2114,24 @@ function renderStatistic<Id extends string = string>({
                 fontWeight: statisticRecipe.affix.fontWeight,
               },
             ]}
-            variant={statisticRecipe.affix.textVariant}
+            variant={densityContract.affixVariant}
           >
             {resolved.prefix}
           </Text>
         ) : null}
         <Text
           accessible={false}
+          {...(densityContract.fitValue
+            ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: densityContract.fitValue.minimumFontScale }
+            : {})}
           style={[
             {
               color: valueColor ?? resolveColorReference(statisticRecipe.value.color, theme.palette),
               flexShrink: 1,
               fontVariant: ["tabular-nums"],
               fontWeight: statisticRecipe.value.fontWeight,
+              // Hero only: the result number draws above the type scale (heroNumeric, 2026-12-07 exception).
+              ...densityContract.valueSize,
             },
           ]}
           variant={densityContract.valueVariant}
@@ -2009,7 +2147,7 @@ function renderStatistic<Id extends string = string>({
                 fontWeight: statisticRecipe.affix.fontWeight,
               },
             ]}
-            variant={statisticRecipe.affix.textVariant}
+            variant={densityContract.affixVariant}
           >
             {resolved.suffix}
           </Text>
@@ -2071,6 +2209,9 @@ function renderStatistic<Id extends string = string>({
   );
 }
 
+export type StatisticGroupArrangement = "grid" | "bar" | "inline";
+export type StatisticItemAction = Readonly<{ onPress: () => void; accessibilityLabel?: string; disabled?: boolean }>;
+
 export type StatisticGroupProps<Id extends string = string> = Omit<
   ViewProps,
   "accessibilityLabel" | "accessibilityRole" | "children" | "style"
@@ -2078,11 +2219,21 @@ export type StatisticGroupProps<Id extends string = string> = Omit<
   label: string;
   descriptor: StatisticGroupDescriptor<Id>;
   availableWidth?: number;
-  density?: StatisticDensity;
+  /** `hero` is a single result number's density; a group of values cannot use it. */
+  density?: Exclude<StatisticDensity, "hero">;
   presentation?: StatisticPresentation;
   composeAccessibilityLabel?: ComposeStatisticAccessibilityLabel<Id>;
-  arrangement?: "grid" | "bar";
+  /**
+   * `grid` (default) cells, `bar` one divided row, or `inline`: one wrapping metadata line, value before label
+   * ("7 users · 5 followers", statisticRecipe.group.inline). `renderLeading` draws a small icon before each count there.
+   */
+  arrangement?: StatisticGroupArrangement;
   renderLeading?: (item: StatisticDescriptor<Id>, context: { color: string; size: number }) => ReactNode;
+  /**
+   * `inline` only: makes a count a button (followers → the follower list). When any item has one, every item keeps the
+   * 44 touch height so the line keeps one baseline. `accessibilityLabel` replaces the item's announcement.
+   */
+  getItemAction?: (item: StatisticDescriptor<Id>) => StatisticItemAction | undefined;
   getValueColor?: (item: StatisticDescriptor<Id>) => string | undefined;
   renderTrendMark?: (props: StatisticTrendMarkRenderProps) => ReactNode;
   /** Canonical layout-only placement. Controlled visual keys are excluded. */
@@ -2098,6 +2249,7 @@ export function StatisticGroup<Id extends string = string>({
   composeAccessibilityLabel,
   arrangement = "grid",
   renderLeading,
+  getItemAction,
   getValueColor,
   renderTrendMark,
   layoutStyle,
@@ -2106,7 +2258,155 @@ export function StatisticGroup<Id extends string = string>({
 }: StatisticGroupProps<Id>) {
   assertNoRemovedStyleProps("StatisticGroup", props, ["style","itemStyle"]);
   validateStatisticGroup(descriptor);
-  const { width: windowWidth } = useWindowDimensions();
+  validateStatisticGroupDensity(density);
+  if (arrangement !== "grid" && arrangement !== "bar" && arrangement !== "inline") {
+    throw new TypeError(`Unknown StatisticGroup arrangement: ${String(arrangement)}`);
+  }
+  if (getItemAction !== undefined && arrangement !== "inline") {
+    throw new TypeError("StatisticGroup getItemAction is for arrangement=\"inline\"; a grid or bar cell is not a button");
+  }
+  if (arrangement === "inline") {
+    return (
+      <InlineStatisticLine
+        {...props}
+        label={label}
+        descriptor={descriptor}
+        density={density ?? "comfortable"}
+        {...(composeAccessibilityLabel === undefined ? {} : { composeAccessibilityLabel })}
+        {...(renderLeading === undefined ? {} : { renderLeading })}
+        {...(getItemAction === undefined ? {} : { getItemAction })}
+        {...(getValueColor === undefined ? {} : { getValueColor })}
+        {...(layoutStyle === undefined ? {} : { layoutStyle })}
+        {...(onLayout === undefined ? {} : { onLayout })}
+      />
+    );
+  }
+  return <StatisticGrid
+    {...props}
+    label={label}
+    descriptor={descriptor}
+    arrangement={arrangement}
+    {...(availableWidth === undefined ? {} : { availableWidth })}
+    {...(density === undefined ? {} : { density })}
+    {...(presentation === undefined ? {} : { presentation })}
+    {...(composeAccessibilityLabel === undefined ? {} : { composeAccessibilityLabel })}
+    {...(renderLeading === undefined ? {} : { renderLeading })}
+    {...(getValueColor === undefined ? {} : { getValueColor })}
+    {...(renderTrendMark === undefined ? {} : { renderTrendMark })}
+    {...(layoutStyle === undefined ? {} : { layoutStyle })}
+    {...(onLayout === undefined ? {} : { onLayout })}
+  />;
+}
+
+/**
+ * `arrangement="inline"`: counts as one wrapping metadata line. Each count is its own accessible item (or button), value
+ * before label; the value never truncates, so a long label wraps the line instead of hiding a number.
+ */
+function InlineStatisticLine<Id extends string = string>({
+  label,
+  descriptor,
+  density,
+  composeAccessibilityLabel,
+  renderLeading,
+  getItemAction,
+  getValueColor,
+  layoutStyle,
+  ...props
+}: Omit<StatisticGroupProps<Id>, "arrangement" | "availableWidth" | "presentation" | "renderTrendMark" | "density"> & { density: Exclude<StatisticDensity, "hero"> }) {
+  const theme = useHjmNativeTheme();
+  const inline = statisticRecipe.group.inline;
+  const actions = descriptor.items.map((item) => getItemAction?.(item));
+  const actionable = actions.some((action) => action !== undefined);
+  const iconColor = resolveColorReference(inline.iconColor, theme.palette);
+  const labelColor = resolveColorReference(statisticRecipe.label.color, theme.palette);
+  const valueDefault = resolveColorReference(statisticRecipe.value.color, theme.palette);
+  return (
+    <View
+      {...props}
+      accessibilityLabel={label}
+      accessibilityRole="list"
+      style={[
+        {
+          alignItems: "center",
+          columnGap: renderLeading ? inline.iconColumnGap : inline.columnGap,
+          direction: theme.environment.direction,
+          flexDirection: "row",
+          flexWrap: "wrap",
+          rowGap: actionable ? 0 : inline.rowGap,
+        },
+        layoutStyle,
+      ]}
+    >
+      {descriptor.items.map((item, index) => {
+        const resolved = resolveStatisticDescriptor(item);
+        const valueCopy = `${resolved.prefix ?? ""}${resolved.value}${resolved.suffix ?? ""}`;
+        const action = actions[index];
+        const announcement = action?.accessibilityLabel ?? composeAccessibilityLabel?.({
+          contextLabel: label,
+          descriptor: resolved,
+          valueText: valueCopy,
+        }) ?? [resolved.label, valueCopy].join(", ");
+        if (!announcement.trim()) throw new TypeError("Statistic accessibility label must not be empty");
+        const leading = renderLeading?.(item, { color: iconColor, size: inline.iconSize });
+        const content = (
+          <View accessible={false} style={{ alignItems: "center", flexDirection: "row", gap: inline.iconGap }}>
+            {leading ? <View accessible={false} importantForAccessibility="no-hide-descendants">{leading}</View> : null}
+            <View style={{ alignItems: "baseline", flexDirection: "row", flexShrink: 1, gap: inline.valueGap }}>
+              <Text
+                accessible={false}
+                emphasis="strong"
+                numberOfLines={1}
+                style={{ color: getValueColor?.(item) ?? valueDefault, fontVariant: ["tabular-nums"] }}
+                variant={inline.valueVariant[density]}
+              >
+                {valueCopy}
+              </Text>
+              <Text accessible={false} style={{ color: labelColor, flexShrink: 1 }} variant={inline.labelVariant}>
+                {resolved.label}
+              </Text>
+            </View>
+          </View>
+        );
+        const itemStyle = actionable ? { justifyContent: "center" as const, minHeight: control.minTouchTarget } : null;
+        return action ? (
+          <Pressable
+            key={item.id}
+            accessibilityLabel={announcement}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: action.disabled === true }}
+            disabled={action.disabled}
+            onPress={action.onPress}
+            style={({ pressed }) => [itemStyle, { opacity: action.disabled ? opacityScale.disabled : pressed ? inline.pressedOpacity : 1 }]}
+          >
+            {content}
+          </Pressable>
+        ) : (
+          <View key={item.id} accessible accessibilityLabel={announcement} style={itemStyle}>
+            {content}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function StatisticGrid<Id extends string = string>({
+  label,
+  descriptor,
+  availableWidth,
+  density,
+  presentation,
+  composeAccessibilityLabel,
+  arrangement = "grid",
+  renderLeading,
+  getValueColor,
+  renderTrendMark,
+  layoutStyle,
+  onLayout,
+  ...props
+}: Omit<StatisticGroupProps<Id>, "getItemAction">) {
+  // Same pre-measurement width as DescriptionList: the nearest OverlayRegion's, not the window's.
+  const { width: windowWidth } = useRegionViewport();
   const { environment, colors } = useHjmNativeTheme();
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
   const innerWidth = availableWidth ?? measuredWidth ?? windowWidth;
@@ -2253,22 +2553,19 @@ export function Timeline<Id extends string = string>({
         ]
           .filter(Boolean)
           .join(", ");
-        const selectedStyle = timelineRecipe.item.selected;
-        // A selectable record always carries its 1pt ring (transparent until selected) inside the recipe padding, so
-        // selecting never shifts the text — the same rule as ListRow's selection border.
+        // The selected record is the shared `current` treatment (timelineRecipe.item.selected =
+        // selectionTreatmentContract.current): a borderless fill and a 600 label. With the 1pt ring gone (2026-12-08) the
+        // record keeps the full recipe padding, so the text sits where it did.
+        const current = !journal && item.selected;
         const recordStyle = {
           flexDirection: "row",
           gap: spacing.sm,
-          padding: journal ? 0 : selectable ? recordPadding - selectedStyle.borderWidth : recordPadding,
+          padding: journal ? 0 : recordPadding,
           ...(journal ? {paddingVertical: recordPadding, minHeight: 44} : {}),
           borderRadius: radius.md,
-          backgroundColor: journal ? undefined : item.selected
-            ? resolveColorReference(selectedStyle.background, theme.palette)
+          backgroundColor: journal ? undefined : current
+            ? resolveCurrentRowStyle(theme.palette, true).backgroundColor
             : item.emphasized ? resolveColorReference(timelineRecipe.item.emphasisBackground, theme.palette) : undefined,
-          ...(selectable && !journal ? {
-            borderWidth: selectedStyle.borderWidth,
-            borderColor: item.selected ? resolveColorReference(selectedStyle.border, theme.palette) : "transparent",
-          } : {}),
         } as const;
         const Record = selectable ? Pressable : View;
         return (
@@ -2345,8 +2642,10 @@ export function Timeline<Id extends string = string>({
                       timelineRecipe.label.color,
                       theme.palette,
                     ),
+                    ...resolveCurrentLabelStyle(theme.palette, current),
                   }}
                   variant={timelineRecipe.label.textVariant}
+                  numberOfLines={item.labelLines}
                 >
                   {item.label}
                 </Text>

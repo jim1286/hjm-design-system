@@ -115,6 +115,10 @@ HJM: semantic color role과 light/dark 대비, spacing·type scale·radius·moti
 제품: 이름·로고·대표 이미지, 검증한 `designProfile` 데이터와 `brandPalette`로 표현한 브랜드 색, 도메인 상태 → `AccentTone` 매핑, 콘텐츠 밀도와
 정보 우선순위, copy·i18n·내비게이션 구조.
 
+제품 프로필의 바탕(`bg`)과 한 단계 면(`surfaceAlt`·`surfaceSelected`)은 중립 회색이 아닌 제품 색조(브랜드 색의 옅은 톤)로
+정한다. 2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지 않는다"에 따른 것으로, HJM 기본 프로필(`neutral`)의 값은 바꾸지
+않으므로 기본값을 쓰는 제품은 자기 테마에서 고친다(유틸버스 FLOW_QA_UX_IMPROVEMENTS C13 H4, 개발 소스·미게시).
+
 ### 제품 분류 색(Badge `categoryColor`) — 개발 소스, 미게시
 
 경기 시리즈·계약 등급처럼 상태(`AccentTone`)도 브랜드도 아닌 **제품 분류**는 Badge의 `categoryColor`(테마별 6자리 hex)로 넣는다.

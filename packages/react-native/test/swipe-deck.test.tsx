@@ -1,0 +1,237 @@
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
+import { AccessibilityInfo, StyleSheet, View } from "react-native";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { swipeDeckBehavior, swipeDeckRecipe } from "@hjmds/design-contracts/components/swipe-deck";
+import { motion } from "@hjmds/design-contracts/foundations";
+import { HjmNativeProvider } from "../src/provider.js";
+import { SwipeDeck, type SwipeDeckProps } from "../src/swipe-deck.js";
+
+// Gesture Handler and Reanimated need the native runtime. The pan builder records its configuration and callbacks so
+// a test can play a drag through them; animations land when `landTimings` runs their completion callbacks. This proves
+// the deck's decisions, not native gesture dispatch or UI-thread execution (simulator checklist).
+const state = vi.hoisted(() => ({
+  pans: [] as { config: Record<string, unknown>; handlers: Record<string, (...args: unknown[]) => void> }[],
+  timings: [] as ((finished: boolean) => void)[],
+  // Every withTiming call: target value and duration, so a test can tell the swipe flight from the rest flight.
+  timed: [] as { value: number; duration: number | undefined }[],
+}));
+vi.mock("react-native-gesture-handler", () => {
+  const Pan = () => {
+    const record = { config: {} as Record<string, unknown>, handlers: {} as Record<string, (...args: unknown[]) => void> };
+    state.pans.push(record);
+    const gesture: Record<string, (...args: unknown[]) => unknown> = {};
+    for (const method of ["enabled", "maxPointers", "minDistance", "activeOffsetX", "activeOffsetY", "failOffsetY"]) {
+      gesture[method] = (value: unknown) => { record.config[method] = value; return gesture; };
+    }
+    for (const method of ["onStart", "onUpdate", "onEnd"]) {
+      gesture[method] = (handler: unknown) => { record.handlers[method] = handler as (...args: unknown[]) => void; return gesture; };
+    }
+    return gesture;
+  };
+  return { Gesture: { Pan }, GestureDetector: ({ children }: { children: React.ReactNode }) => children };
+});
+vi.mock("react-native-reanimated", async () => {
+  const { useState } = await import("react");
+  const { View } = await import("react-native");
+  return {
+    default: { View },
+    cancelAnimation: () => undefined,
+    Easing: { bezier: () => (value: number) => value },
+    useSharedValue(initial: number) {
+      const [port] = useState(() => ({ value: initial }));
+      return port;
+    },
+    useAnimatedStyle: (resolve: () => unknown) => resolve(),
+    withSpring: (value: number) => value,
+    withTiming: (value: number, config: { duration?: number } | undefined, callback?: (finished: boolean) => void) => {
+      state.timed.push({ value, duration: config?.duration });
+      if (callback) state.timings.push(callback);
+      return value;
+    },
+  };
+});
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+type Card = Readonly<{ id: string; title: string }>;
+const cards: readonly Card[] = [{ id: "a", title: "Bakery" }, { id: "b", title: "Florist" }, { id: "c", title: "Cafe" }, { id: "d", title: "Books" }];
+const icon = (name: string) => <View testID={`icon-${name}`} />;
+let tree: ReactTestRenderer | undefined;
+beforeEach(() => { state.pans.length = 0; state.timings.length = 0; state.timed.length = 0; });
+afterEach(() => { act(() => tree?.unmount()); tree = undefined; vi.restoreAllMocks(); });
+
+const base: SwipeDeckProps<Card> = {
+  label: "Flyers",
+  items: cards,
+  keyExtractor: (card) => card.id,
+  renderCard: (card) => <View testID={`card-${card.id}`} />,
+  getCardLabel: (card) => card.title,
+  actions: { left: { label: "Pass", icon: icon("pass") }, right: { label: "Save", icon: icon("save"), tone: "brand" } },
+  onCommit: () => undefined,
+  empty: <View testID="empty" />,
+};
+const element = (props: Partial<SwipeDeckProps<Card>>, reducedMotion = false) =>
+  <HjmNativeProvider reducedMotion={reducedMotion} theme="light"><SwipeDeck {...base} {...props} /></HjmNativeProvider>;
+function render(props: Partial<SwipeDeckProps<Card>> = {}, reducedMotion = false) {
+  act(() => { tree = create(element(props, reducedMotion)); });
+  const area = tree!.root.findAll((node) => node.type === View && typeof node.props.onLayout === "function")[0]!;
+  act(() => area.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 400 } } }));
+  return tree!;
+}
+const rerender = (props: Partial<SwipeDeckProps<Card>>, reducedMotion = false) => act(() => tree!.update(element(props, reducedMotion)));
+const mounted = () => tree!.root.findAll((node) => typeof node.type === "string" && /^card-/u.test(String(node.props.testID))).map((node) => String(node.props.testID).slice(5));
+const topCard = () => tree!.root.find((node) => typeof node.type === "string" && node.props.accessible === true && Array.isArray(node.props.accessibilityActions));
+const button = (label: string) => tree!.root.find((node) => typeof node.type === "string" && node.props.accessibilityRole === "button" && node.props.accessibilityLabel === label);
+const pan = () => state.pans.at(-1)!;
+const drag = (dx: number, dy = 0, velocity: Readonly<{ x: number; y: number }> = { x: 0, y: 0 }) => act(() => {
+  const { handlers } = pan();
+  handlers.onStart!();
+  handlers.onUpdate!({ translationX: dx, translationY: dy });
+  handlers.onEnd!({ velocityX: velocity.x, velocityY: velocity.y }, true);
+});
+const landTimings = () => act(() => { for (const finish of state.timings.splice(0)) finish(true); });
+const leavingLayers = () => tree!.root.findAll((node: ReactTestInstance) => typeof node.type === "string" && node.props.pointerEvents === "none"
+  && StyleSheet.flatten(node.props.style)?.opacity !== undefined && Array.isArray(StyleSheet.flatten(node.props.style)?.transform)
+  && node.findAll((child) => /^card-/u.test(String(child.props.testID))).length > 0);
+
+it("draws the top card, the one behind and nothing else, with the top card as one named element", () => {
+  render();
+  expect(mounted()).toEqual(["b", "a"]);
+  expect(topCard().props.accessibilityLabel).toBe("Bakery");
+  expect(topCard().props.accessibilityActions).toEqual([{ name: "swipe-left", label: "Pass" }, { name: "swipe-right", label: "Save" }]);
+});
+
+it("commits once from a button, flies the card on its own layer and announces the next card", () => {
+  const onCommit = vi.fn();
+  const announce = vi.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+  render({ onCommit });
+  act(() => button("Save").props.onPress());
+  expect(onCommit).toHaveBeenCalledTimes(1);
+  expect(onCommit).toHaveBeenCalledWith("a", "right", "button");
+  // The product has not removed it yet: the deck already shows the next card on top and the leaving copy above.
+  expect(topCard().props.accessibilityLabel).toBe("Florist");
+  expect(leavingLayers()).toHaveLength(1);
+  expect(mounted()).toHaveLength(3);
+  expect(announce).toHaveBeenLastCalledWith("Florist", { queue: true });
+  rerender({ onCommit, items: cards.slice(1) });
+  landTimings();
+  expect(leavingLayers()).toHaveLength(0);
+  expect(mounted()).toEqual(["c", "b"]);
+});
+
+it("brings a refused card back to the top once its fly-away ends", () => {
+  render();
+  act(() => button("Pass").props.onPress());
+  expect(topCard().props.accessibilityLabel).toBe("Florist");
+  landTimings();
+  expect(topCard().props.accessibilityLabel).toBe("Bakery");
+  expect(leavingLayers()).toHaveLength(0);
+});
+
+it("commits from an accessibility action with its source", () => {
+  const onCommit = vi.fn();
+  render({ onCommit, actions: { ...base.actions, up: { label: "Message", icon: icon("chat") } } });
+  act(() => topCard().props.onAccessibilityAction({ nativeEvent: { actionName: "swipe-up" } }));
+  expect(onCommit).toHaveBeenCalledWith("a", "up", "accessibility-action");
+});
+
+it("commits a drag past 28% of the width or a quick flick, and springs back from a short slow one", () => {
+  const onCommit = vi.fn(), onArmedChange = vi.fn();
+  render({ onCommit, onArmedChange });
+  expect(pan().config).toMatchObject({ enabled: true, activeOffsetX: [-12, 12], failOffsetY: [-12, 12] });
+  drag(60);
+  expect(onCommit).not.toHaveBeenCalled();
+  expect(onArmedChange).not.toHaveBeenCalled();
+  drag(-90);
+  expect(onArmedChange.mock.calls[0]).toEqual(["left"]);
+  expect(onCommit).toHaveBeenLastCalledWith("a", "left", "swipe");
+  rerender({ onCommit, onArmedChange, items: cards.slice(1) });
+  landTimings();
+  drag(20, 0, { x: 800, y: 0 });
+  expect(onCommit).toHaveBeenLastCalledWith("b", "right", "swipe");
+});
+
+it("marks the armed direction's button selected while the drag is past the commit distance", () => {
+  render();
+  act(() => {
+    pan().handlers.onStart!();
+    pan().handlers.onUpdate!({ translationX: 120, translationY: 0 });
+  });
+  expect(button("Save").props.accessibilityState).toMatchObject({ selected: true });
+  expect(button("Pass").props.accessibilityState?.selected).not.toBe(true);
+});
+
+it("turns the drag off under reduced motion and keeps the buttons", () => {
+  const onCommit = vi.fn();
+  render({ onCommit }, true);
+  expect(pan().config.enabled).toBe(false);
+  act(() => button("Save").props.onPress());
+  expect(onCommit).toHaveBeenCalledWith("a", "right", "button");
+});
+
+it("shows the empty state when no card is left and disables the direction buttons", () => {
+  render({ items: [] });
+  expect(tree!.root.findAll((node) => node.props.testID === "empty").length).toBeGreaterThan(0);
+  expect(button("Save").props.accessibilityState).toMatchObject({ disabled: true });
+  expect(pan().config.enabled).toBe(false);
+});
+
+it("asks for undo as a handler, label and icon together", () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  expect(() => render({ onUndo: () => undefined })).toThrow(TypeError);
+  const onUndo = vi.fn();
+  render({ onUndo, undoLabel: "Undo", undoIcon: icon("undo"), canUndo: false });
+  expect(button("Undo").props.accessibilityState).toMatchObject({ disabled: true });
+});
+
+// Design 2 §4 (2026-12-08): a rest commit (button, accessibility action) flies longer, promotes the card behind and
+// carries the direction's pill; a swipe keeps its values.
+const flightDurations = () => state.timed.filter((entry) => Math.abs(entry.value) >= 300).map((entry) => entry.duration);
+const leavingHint = () => tree!.root.findAll((node) => typeof node.type === "string" && node.props.testID === "hjm-swipe-deck-leaving-hint");
+const topScale = () => (StyleSheet.flatten(topCard().props.style)?.transform as Record<string, unknown>[]).find((entry) => "scale" in entry)?.scale;
+
+it("flies a button commit over motion.slow and a swipe over motion.normal", () => {
+  render();
+  act(() => button("Save").props.onPress());
+  expect(flightDurations()).toEqual([motion.slow]);
+  expect(swipeDeckBehavior.flyFromRest.duration).toBe(motion.slow);
+  landTimings();
+  state.timed.length = 0;
+  drag(-120);
+  expect(flightDurations()).toEqual([motion.normal]);
+});
+
+it("flies an accessibility-action commit over motion.slow", () => {
+  render();
+  act(() => topCard().props.onAccessibilityAction({ nativeEvent: { actionName: "swipe-left" } }));
+  expect(flightDurations()).toEqual([motion.slow]);
+});
+
+it("grows the new top card from nextScale after a button commit and starts it at 1 after a swipe", () => {
+  render();
+  expect(topScale()).toBe(1);
+  act(() => button("Pass").props.onPress());
+  // The mock lands timings at once, so the scale reads 1; the start and the target are the promote animation's.
+  expect(state.timed).toContainEqual({ value: 1, duration: swipeDeckBehavior.promote.duration });
+  landTimings();
+  state.timed.length = 0;
+  drag(120);
+  expect(state.timed.some((entry) => entry.value === 1 && entry.duration === swipeDeckBehavior.promote.duration)).toBe(false);
+  expect(topScale()).toBe(1);
+});
+
+it("carries the committed direction's pill on the leaving card, fading it in from rest", () => {
+  render();
+  act(() => button("Save").props.onPress());
+  const pill = leavingHint();
+  expect(pill).toHaveLength(1);
+  expect(pill[0]!.findAll((node) => typeof node.type === "string" && node.props.children === "Save").length).toBeGreaterThan(0);
+  expect(StyleSheet.flatten(pill[0]!.props.style)).toMatchObject({ top: swipeDeckRecipe.hint.inset, left: swipeDeckRecipe.hint.inset });
+  expect(state.timed).toContainEqual({ value: 1, duration: swipeDeckBehavior.flyHintIn.duration });
+});
+
+it("keeps reduced motion as a fade in place, with no pill and no promote", () => {
+  render({}, true);
+  act(() => button("Save").props.onPress());
+  expect(leavingHint()).toHaveLength(0);
+  expect(state.timed.map((entry) => entry.duration)).toEqual([swipeDeckBehavior.reducedMotionDuration]);
+});

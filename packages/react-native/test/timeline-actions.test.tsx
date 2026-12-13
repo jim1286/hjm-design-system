@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Pressable, View } from "react-native";
+import { Pressable, Text as NativeText, View } from "react-native";
 import { expect, it, vi } from "vitest";
 import { Timeline } from "../src/data-display.js";
 import { HjmNativeProvider } from "../src/provider.js";
@@ -21,5 +21,19 @@ it("lets a virtual host mount only visible shared records while keeping commands
   expect(renderer.root.findAll(node => node.props.accessible === true && node.props.accessibilityLabel === "101/200: Version 100, Existing change, Today").length).toBeGreaterThan(0);
   for (let parent = command.parent; parent; parent = parent.parent) expect(parent.props.accessible).not.toBe(true);
   act(() => command.props.onPress()); expect(restore).toHaveBeenCalledOnce();
+  act(() => renderer.unmount());
+});
+
+it("caps a record label at its labelLines and keeps the whole label in the accessible name", () => {
+  const label = "A long change line that the product wants on two lines at most";
+  let renderer!: ReactTestRenderer;
+  act(() => { renderer = create(<HjmNativeProvider><Timeline
+    items={[{ id: "a", label, labelLines: 2 }, { id: "b", label: "Short" }]}
+    composeAccessibleName={({ label: name }) => name}
+  /></HjmNativeProvider>); });
+  const labels = renderer.root.findAllByType(NativeText).filter(node => node.props.children === label || node.props.children === "Short");
+  expect(labels.find(node => node.props.children === label)?.props.numberOfLines).toBe(2);
+  expect(labels.find(node => node.props.children === "Short")?.props.numberOfLines).toBeUndefined();
+  expect(renderer.root.findAll(node => node.props.accessible === true && node.props.accessibilityLabel === label).length).toBeGreaterThan(0);
   act(() => renderer.unmount());
 });

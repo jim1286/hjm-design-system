@@ -173,6 +173,23 @@ it("puts scroll-mode filters in one horizontal rail that bleeds over the screen 
 });
 
 // 2026-10-06 platform parity review: Web places layoutStyle on the outer root of these screens.
+it("keeps the onboarding primary action alone in the footer when back moves to the header",()=>{
+ const move=vi.fn();
+ const steps=[{id:"one",title:"하나",description:"설명",content:"a"},{id:"two",title:"둘",description:"설명",content:"b"}];
+ const screen=(index:number)=><OnboardingScreen steps={steps} index={index} onIndexChange={move} nextLabel="다음" backLabel="이전" complete={{label:"완료",onAction:()=>{}}} progressLabel={()=>""} backPlacement="header"/>;
+ const tree=render(screen(0));
+ expect(tree.root.findAllByType(IconButton).some(button=>button.props.label==="이전")).toBe(false);
+ // The first step reserves the exit's header row, so the heading starts where the later steps' headings do.
+ const headerRow=(at:typeof tree)=>at.root.findAll(node=>typeof node.type==="string"&&node.props.style?.minHeight===48).length;
+ expect(headerRow(tree)).toBe(1);
+ act(()=>tree.update(<HjmNativeProvider theme="light" textScale={1}>{screen(1)}</HjmNativeProvider>));
+ // Only the primary action is a footer Button; back is the header exit.
+ expect(headerRow(tree)).toBe(1);
+ expect(tree.root.findAllByType(Button).map(button=>button.props.children)).not.toContain("이전");
+ const back=tree.root.findAllByType(IconButton).find(button=>button.props.label==="이전")!;
+ act(()=>back.props.onPress());expect(move).toHaveBeenCalledWith(0);
+ act(()=>tree.unmount());
+});
 it("places OnboardingScreen layoutStyle on the screen root",async()=>{
  const {ScreenLayout}=await import("../src/screens.js");
  const tree=render(<OnboardingScreen steps={[{id:"one",title:"시작",description:"안내",content:"내용"}]} index={0} onIndexChange={()=>{}} nextLabel="다음" backLabel="이전" complete={{label:"완료",onAction:()=>{}}} progressLabel={()=>"1/1"} layoutStyle={{marginTop:314}}/>);

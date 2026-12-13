@@ -132,6 +132,7 @@ Client Component에서 연결한다.
 | `onPress`(NotificationBell) | `() => void` | 필수 | Web·Native 모두 `onPress`다(Web도 `onClick`이 아니다) |
 | `active`(NotificationBell) | `true` · `false` | `true` | — |
 | `disabled`(NotificationBell) | `true` · `false` | `false` | — |
+| `indicator`(NotificationBell) | `count` · `dot` | `count` | 개발 소스·미게시(2026-12-07, Web·Native). `dot`은 숫자 없이 "읽지 않은 것이 있음"만 아이콘 칸의 위·끝 모서리 안쪽에 점(CounterBadge `dot`, `resolveIconButtonDotOffset`)으로 보인다. 숫자가 판단에 쓰이지 않는 진입점(Utilverse 메시지 탭 종)에 쓴다. 점은 이름이 없으므로 `label`이 읽지 않음 여부를 말해야 한다(예: "알림, 읽지 않음 있음") |
 | Web `layoutStyle`(NotificationBell) | `HjmCompositionStyleProp` | — | 루트 배치. 기본 `alignSelf: "flex-start"`보다 우선하지만 `width`는 무시된다(루트는 항상 `max-content`). 떠 있는 배지가 루트의 끝 모서리에 붙어 있어 루트가 넓어지면 아이콘에서 떨어지기 때문이다. margin·`alignSelf`로 배치한다. 1.13.0 변경 |
 
 ### 상단 도구 예외
@@ -182,8 +183,17 @@ TopBar
 
 ## 함정
 
-- children의 색은 버튼이 칠하지 않는다. HJM Icon은 자기 `tone` 색을 쓰므로, `primary`·`danger` 버튼 안에서는
-  `tone="inverse"`를 준다. 다른 아이콘 라이브러리의 컴포넌트를 직접 넣으면(Native) 색을 제품이 넘겨야 한다.
+- children의 색은 버튼이 칠하지 않는다. 자식 element를 복제해 `color`·`size`를 넣지도 않는다.
+  - 이유: Utilverse `ShellIcon`처럼 `size`를 글리프 토큰으로 읽는 래퍼에 숫자가 들어가면 HJM Icon 검사가 오류를 냈다(2026-12-08).
+  - 대신 Native 버튼의 아이콘 칸은 그 칸의 내용색과 glyph 크기를 context로 알린다.
+    - IconButton·IconButtonLink children의 값은 `frame.content`와 `iconButtonRecipe.sizes[size].glyph`다.
+    - 같은 context를 [Button](button.md)의 leading·trailing·아이콘 내용과 ListRow `leading`도 연다.
+  - 제품의 glyph adapter는 `useGlyphAppearance()`(루트·`/primitives`, 개발 소스·미게시)로 `{ color, size }`를 읽는다.
+    - 자기 `color`·`size`가 없을 때만 그 값을 쓰고, 명시한 값이 이긴다.
+    - 버튼 밖에서는 테마 `text` 색과 `glyph.md`(24)다.
+    - 예: Utilverse 미니앱 런타임이 넘기는 Lucide 아이콘(`runtime/safe-media.tsx` `safeIcon`).
+  - context를 읽지 않는 자식은 그대로 그려진다. 예: Lucide를 직접 import한 아이콘, Fragment나 View로 감싼 자식, 자기 색을 고정한 래퍼.
+  - HJM Icon은 계속 자기 `tone` 색을 쓴다. `primary`·`danger` 버튼 안에서는 `tone="inverse"`를 준다.
 - Native `IconButton`의 `style`은 제거되었다. 배치는 `layoutStyle`, 외형은 `tone`·`size`·`shape`로 지정한다.
 
 2026-10-28 사용자 지시: **선택해도 배경색은 바꾸지 않는다.** Button·IconButton·현재 경로인 IconButtonLink는 원래 tone의 배경과 테두리를 유지한다. ghost는 선택 후에도 투명하며 primary·danger는 원래 채움과 대비되는 글자색을 유지한다. 선택은 글자·아이콘의 전경 표현 또는 채운 glyph로 표시한다. Web `aria-pressed`/`aria-current`, Native `accessibilityState.selected`와 키보드 focus outline을 유지한다. 스핀트 꽃 반응 주변에 선택 면이 중복으로 생긴 사례가 계기이며 2026-10-10의 선택 배경 지침을 대체한다. 제품별 접근성 상태 우회나 배경 덮어쓰기를 추가하지 않고 `selected`를 그대로 쓴다.

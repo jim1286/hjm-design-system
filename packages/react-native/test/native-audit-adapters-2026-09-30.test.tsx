@@ -9,14 +9,12 @@ import { Switch } from "../src/inputs.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { GestureSheet, GestureSheetInput, dismissTopGestureSheet } from "../src/sheet-gesture.js";
 import { SortableCollection } from "../src/sortable.js";
-import { SwipeActions } from "../src/swipe-actions.js";
 
 /**
  * Mock regressions for the optional/experimental adapter findings of the
  * 2026-09-30 installed iOS/Android audit, plus the Switch row alignment.
  */
 vi.mock("react-native-sortables", () => ({ default: { Handle: "Handle", Grid: (p: { data: unknown[]; renderItem(i: { item: unknown; index: number }): ReactNode }) => createElement("Grid", p, p.data.map((item, index) => createElement("Cell", { key: index }, p.renderItem({ item, index })))) } }));
-vi.mock("react-native-gesture-handler/ReanimatedSwipeable", () => ({ default: "Swipeable" }));
 vi.mock("react-native-reanimated-carousel", () => ({ Carousel: "Carousel" }));
 vi.mock("react-native-gesture-handler", () => ({ GestureHandlerRootView: "GestureRoot" }));
 vi.mock("react-native-reanimated", () => import("./reanimated.stub.js"));
@@ -44,7 +42,9 @@ const rowOf = (node: ReactTestInstance) => {
   return at!;
 };
 
-it("Sortable and SwipeActions rows mirror under HJM RTL", async () => {
+// The SwipeActions half of this audit (its tiles mirror under RTL) moved to swipe-actions.test.tsx with the engine change
+// (2026-12-08 HJM extension design 2 §2).
+it("Sortable rows mirror under HJM RTL", async () => {
   const labels = { instructions: "Move", dragStart: () => "Start", dragCancel: "Cancel", handle: (i: { label: string }) => i.label, previous: (i: { label: string }) => `${i.label} earlier`, next: (i: { label: string }) => `${i.label} later`, position: (i: { label: string }) => i.label };
   await render(<SortableCollection items={[{ id: "a", label: "Alpha" }, { id: "b", label: "Beta" }]} label="Items" labels={labels} renderItem={(i) => i.label} onCommit={() => {}} />, "rtl");
   // Move buttons are icon-only since component review C, so they are found by accessible name rather than text.
@@ -53,12 +53,6 @@ it("Sortable and SwipeActions rows mirror under HJM RTL", async () => {
   const handle = tree!.root.find((n) => n.props.accessibilityRole === "adjustable" && n.props.accessibilityLabel === "Alpha");
   // The handle holds only the grip since 2026-10-17; the row around it carries the mirrored direction.
   expect(flat(rowOf(handle).props.style)).toMatchObject({ direction: "rtl", flexDirection: "row" });
-  act(() => tree!.unmount()); tree = undefined;
-
-  await render(<SwipeActions rowId="row" label="Row" actionsLabel="Actions" openRowId={null} onOpenRowChange={() => {}}
-    actions={[{ id: "archive", label: "Archive" }, { id: "delete", label: "Delete", intent: "danger" }]} onAction={() => {}} onError={() => {}}>content</SwipeActions>, "rtl");
-  const archive = tree!.root.findAll((n) => n.props.children === "Archive" && typeof n.type === "string");
-  expect(flat(rowOf(archive[archive.length - 1]!).props.style).direction).toBe("rtl");
 });
 
 it("CarouselMotion pages a slow release past half a slide and leaves short or flung-back drags alone", async () => {

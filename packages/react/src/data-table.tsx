@@ -77,7 +77,7 @@ export type DataTableProps<ColumnKey extends string = string, RowKey extends str
   maxBodyHeight?: number;
   /**
    * `false` keeps every column at its natural width in a short table instead of stretching the scrolling columns to the
-   * card width, so a five-column row reads like its long sibling table (2026-11-06, Yajalal 공격/주루). Default `true`.
+   * card width, so a five-column row reads like its long sibling table (2026-11-06, Yajalal batting/baserunning tables). Default `true`.
    */
   fill?: boolean;
   className?: string;
@@ -317,7 +317,11 @@ export const DataTable = forwardRef(function DataTable<
             </tr>
           ) : null}
           {section.rows.map((rowId) => rowById.get(rowId)!).map((row) => (
-            <tr key={row.id} aria-selected={selection && selection.mode !== "none" ? selectedKeys.has(row.id) : undefined} data-disabled={row.disabled || undefined}>
+            // A selected row is the working target: the shared `current` fill (selectionTreatmentContract.current), square
+            // across the full width. Its non-colour cue is the check column, so no cell changes weight on Web.
+            <tr key={row.id} aria-selected={selection && selection.mode !== "none" ? selectedKeys.has(row.id) : undefined} data-disabled={row.disabled || undefined}
+              className={selection && selection.mode !== "none" ? "hjm-selection-row" : undefined}
+              data-selection={selection && selection.mode !== "none" && selectedKeys.has(row.id) ? "current" : undefined}>
               {selection && selection.mode !== "none" ? (
                 <td className={classNames("hjm-data-table__selector", selectorSticky.className)} style={selectorSticky.style}>
                   <button

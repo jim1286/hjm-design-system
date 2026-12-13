@@ -96,7 +96,9 @@ function useProfileSavedToast() {
 | `dismiss` | Web `(id, reason) => boolean`, Native `(id, reason?) => boolean` | — | 닫았으면 `true`. Web은 `close(id)`도 있다. Native는 `pause`·`resume(id, reason?)`도 있다 |
 | 닫힘 사유 `ToastDismissReason` | `timeout` · `action` · `press` · `close-action` · `escape` · `swipe` · `programmatic` · `queue-overflow` · `interrupted` | — | Web `Toast` `onDismissRequest`·Native `onDismiss`가 받는다 |
 | `toasts`/`defaultToasts` + `onToastsChange`(Native `ToastRegion`) | `readonly ToastDescriptor[]`, `(toasts) => void` | — | 큐를 제품 상태로 제어할 때 |
-| `safeAreaInsets`(Native) | `{ top?, bottom?, left?, right?, start?, end? }` | `{}` | — |
+| `safeAreaInsets`(Native) | `{ top?, bottom?, left?, right?, start?, end? }` | `{}` | 기기 안전 영역만 넣는다. 고정 머리 높이를 더해 넣지 않는다(아래 `topOffset`) |
+| `topOffset`(Native `ToastRegion`·Web `ToastProvider`) | Native `number` · Web `number` 또는 CSS 길이 | `0` | 개발 소스·미게시(2026-12-07). 위 배치 토스트를 영역이 덮는 제품 머리(ScreenLayout이 아닌 TopBar·그 아래 조작 줄) 아래로 내린다. Native 위쪽 영역은 그 안의 `ScreenLayout` 머리를 직접 재므로(아래 고정·스크롤 행) 그 높이를 여기에 더하지 않는다. 둘 중 더 아래가 이긴다. Web에서 HJM 화면 머리 높이는 `screenHeaderHeight`(`@hjmds/design-contracts/screen-patterns`, `minHeight + paddingVertical×2`)다. Utilverse 번뚝 영역이 머리 높이를 `safeAreaInsets.top`에 더해 넘기다가 아래 배치의 남은 높이 계산까지 줄였던 일에서 나왔다. 음수는 `RangeError` |
+| `layout`(Native `Toast`·`ToastRegion`) | `panel` · `row` | `panel` | 개발 소스·미게시(2026-12-08). `row`는 한 줄 결과 알림이다. 상태 표시는 `info`·`success`·`warning`·`danger`일 때만 그리고 `neutral`은 아이콘 없이 문구만 둔다. `action`은 문구 줄 끝의 브랜드색 글자 버튼(44 터치)이다. "×"는 `action`이 있거나 `danger`이거나 `durationMs: null`일 때만 그리고, 그 밖의 확인 알림은 시간이 지나면 스스로 닫힌다. `panel`은 지금 게시 모양(모든 tone 배지, 문구 아래 알약 버튼, 늘 닫기)이다. Utilverse가 토스트·결과 알림을 한 규칙으로 묶으며 "실행 버튼은 같은 줄, 단순 확인엔 × 없음"을 요구해서 나왔다 |
 | `layoutStyle`(Native `Toast`·`ToastRegion`) | `HjmCompositionStyleProp` | — | Web Toast·ToastProvider에는 없다(떠 있는 층이라 배치 대상이 아님) |
 | `style`·`toastStyle`(Native) | 지원하지 않음 | — | 제거된 속성 — `layoutStyle` 또는 `placement`·`safeAreaInsets`. 현재 공개 props에서 제거되었다 |
 
@@ -126,7 +128,7 @@ Native의 선택형 `/toast-liquid`도 가장 가까운 프로필의 `radius.xl`
 | 첫 줄 기준 | 배지 32 상자(`toastRecipe.anchor.blockSize`)가 기준선이다. 첫 줄(제목, 없으면 설명)은 (32 − 그 줄의 행간)/2만큼 내려 배지 가운데에 맞추고, 닫기는 위아래 −(44 − 32)/2 = −6(`close.blockOverhang`)으로 같은 가운데에 둔 채 행을 늘리지 않는다. 한 줄이면 12 + 32 + 12 = 56에 배지·글자·닫기 가운데가 모두 28. 여러 줄이면 배지·닫기는 첫 줄 옆에 남고 나머지 줄은 아래로 자란다(문구 덩어리 전체의 가운데에 맞추지 않는다). `media` 44는 같은 위쪽에서 시작하고 기준 상자가 아니다 — 제목을 media 가운데에 맞추면 설명이 아바타 아래로 밀려나서다. Web은 첫 줄의 `1lh`, Native는 body 토큰 행간 × 현재 글자 배율로 계산해 프로필·글자 확대에서도 맞는다 | `toastRecipe.anchor`·`close`, `.hjm-toast__content`, `react-native/src/feedback.tsx` |
 | 간격 | 화면 가장자리에서 `spacing.md` 16 + 안전 영역(`safeAreaMode: "additive"`). 여러 장 사이 `spacing.sm` 12. 카드 안 열 간격 `spacing.sm` 12 | `toastRecipe.viewport`, `.hjm-toast-viewport` |
 | 순서·정렬 | 기본은 아래 가운데(`placement="bottom"`). 위쪽 배치는 위에서 아래로, 아래쪽 배치는 가장자리부터 위로 쌓인다. 문구 열 안 순서는 제목 → 설명 → `progress` → `action`. `action`은 문구 아래 시작 쪽(`toastRecipe.action.align` `start`, 미게시 1.17.2 이후. 그전 둘째 줄 끝) | `toastRecipe.placements`, `.hjm-toast__action` |
-| 고정·스크롤 | 화면 흐름 밖에 떠 있는 층이라 본문 레이아웃에 자리를 만들지 않는다. 하단 고정 바(BottomNavigation·BottomCTA)가 있으면 Web `bottomOffset`(px 또는 CSS 길이), Native `keyboardOffset`으로 그 위에 띄운다. Native 아래쪽 배치는 `avoidKeyboard`(기본 true)로 키보드 위에 선다 | `react/src/toast.tsx`, `react-native/src/feedback.tsx`(`ToastRegion`) |
+| 고정·스크롤 | 화면 흐름 밖에 떠 있는 층이라 본문 레이아웃에 자리를 만들지 않는다. 하단 고정 바(BottomNavigation·BottomCTA)가 있으면 Web `bottomOffset`(px 또는 CSS 길이), Native `keyboardOffset`으로 그 위에 띄운다. Native 위쪽 영역은 그 안의 `ScreenLayout` 머리(머리와 안내줄)의 창 기준 아래 끝을 재어 그 아래에서 시작한다(안전 영역·`topOffset`과 비교해 더 아래, 미게시). 시트·대화상자 안의 머리와 아래쪽 영역 안의 화면은 세지 않는다. Native 아래쪽 배치는 `avoidKeyboard`(기본 true)로 키보드 위에 선다 | `react/src/toast.tsx`, `react-native/src/feedback.tsx`(`ToastRegion`) |
 | 좁은 폭·큰 글자 | 폭이 줄고 문구가 줄바꿈되어 카드가 세로로 자란다. 잘라 내지 않는다 | `.hjm-toast__content`(`overflow-wrap: anywhere`) |
 
 ```text
@@ -165,7 +167,10 @@ Native의 선택형 `/toast-liquid`도 가장 가까운 프로필의 `radius.xl`
 - 가장자리 상태색 띠는 없다. tone은 배지(또는 `media`)와 문구가 전달한다. 띠를 숨기는 옵션·CSS·팔레트 덮어쓰기를 두지 않는다 —
   1.10.0에 띠를 없앴고, 미게시(1.32.0 예정)부터는 Web의 늘 숨겨져 있던 `.hjm-toast__tone-mark` 요소도 그리지 않는다.
   Native에서 `statusAccents`·`danger`를 바탕색으로 바꾸면 띠가 아니라 tone 아이콘에 넘기는 색(`renderToneIcon`의 `color`)이 지워진다.
-- Native는 `safeAreaInsets`를 제품이 넘긴다(기본 `{}`). 하단 고정 바가 있으면 Web `bottomOffset`, Native `keyboardOffset`으로 띄운다.
+- Native는 `safeAreaInsets`를 제품이 넘긴다(기본 `{}`). 하단 고정 바가 있으면 Web `bottomOffset`, Native `keyboardOffset`으로 띄운다. 고정 머리 아래에 띄울 때는 `topOffset`을 쓴다.
+- Native 위쪽 영역 안의 `ScreenLayout` 머리는 영역이 직접 재서 피한다(미게시). 2026-12-08 Utilverse가 토스트를 다시 위로 두면서(제품 결정) 머리의 뒤로·닫기·행동 버튼을 가리지 않게 HJM이 맡았다. 고정 `topOffset`은 접힌 머리·탭 안내줄·호스트 막대 아래 화면에서 틀렸다. 창 기준 아래 끝을 쓰는 것은 호스트 막대 아래에 놓인 화면 머리(겹친 머리는 더해야 하고 형제 화면 머리는 더하면 안 된다)를 함께 다루기 위해서다. 같은 날 넣었던 아래쪽 영역의 `footer` 측정은 쓰는 곳이 없어 지웠다.
+- Native `layout="row"`에서 "×"가 없는 토스트는 보조기술 사용자가 닫을 수단이 없으므로 시간 제한(`durationMs` 숫자 또는 기본 3000)으로만 쓴다. 오래 남아야 하는 알림은 `durationMs: null`로 두면 "×"가 붙는다. 실행 버튼은 하나만 둔다.
+- ToastRegion을 겹쳐 두면(앱 전체 영역 안에 한 구역의 영역) `useToastRegion`은 가장 가까운 바깥 영역을 쓴다. 그래서 그 구역 안에서 낸 토스트는 구역의 영역(예: 머리 아래 위 배치)에 뜨고, 밖에서 낸 토스트는 앱 영역에 뜬다. 같은 화면에 두 영역의 토스트가 함께 보일 수 있으므로 구역 영역은 그 구역이 보이는 동안의 알림에만 쓴다.
 
 ## 플랫폼 차이
 
@@ -174,8 +179,10 @@ Native의 선택형 `/toast-liquid`도 가장 가까운 프로필의 `radius.xl`
 | 영역 이름 | `label` 필수(빈 문자열이면 throw) | `accessibilityLabel` 선택 |
 | 키보드 | `hotkey`+`hotkeyHelp`(둘 다 주거나 둘 다 생략), Escape로 닫기 | `avoidKeyboard`(기본 true) |
 | `Toast` 단독 닫힘 콜백 | `onDismissRequest` 필수 | `onDismiss` 선택 |
-| tone 아이콘 교체 | 없음 | `renderToneIcon` |
+| tone 아이콘 교체 | 없음 | `renderToneIcon`. 넘기지 않으면 Web과 같은 Lucide 표시(종·i·체크·삼각형·팔각형)를 그린다(개발 소스, 2026-12-08. 그전 Native는 이 함수가 없으면 아이콘을 그리지 않아 한 줄 토스트의 tone이 보이지 않았다) |
+| 한 줄 모양 | 없음 | `layout="row"`(개발 소스, 2026-12-08) |
 | 모달 위 가림 | 없음 | `occluded` |
+| 기준 화면 | 창 | 창. `OverlayRegion` 안에서는 region 폭·아래 끝으로 카드 폭과 남은 높이를 잰다(2026-12-08) |
 | `presentation: "liquid"` | 무시하고 기본 카드 | `presentationAdapter`가 있을 때만 리퀴드 |
 
 ## 함정

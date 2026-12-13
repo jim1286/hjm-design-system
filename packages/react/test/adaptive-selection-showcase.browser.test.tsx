@@ -12,12 +12,15 @@ const memo = () => host.querySelector<HTMLInputElement>('input.hjm-field__input'
 const type = (value: string) => act(async () => { memo().focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(memo(), value); memo().dispatchEvent(new Event("input", { bubbles: true })); });
 const selectedRadio = (group: string) => [...host.querySelectorAll("fieldset")].find(node => node.querySelector("legend")?.textContent === group)!.querySelector<HTMLInputElement>("input:checked")!;
 const checked = (group: string) => selectedRadio(group).value;
+// A segment is pressed where the user presses it: its label. Since the 2026-10-17 user review (f5d88f47) the label's
+// ::after carries the 44px touch target over the visually hidden radio, so a pointer never lands on the input itself.
+const press = (radio: ReturnType<typeof page.getByRole>) => userEvent.click(radio.element().closest("label")!);
 
 it("keeps the adaptive memo while rapidly changing panels and cancelling motion during input", async () => {
   const view = (reducedMotion = false) => <HjmProvider reducedMotion={reducedMotion}><AdaptiveContentPreview /></HjmProvider>;
   await act(async () => root.render(view()));
   await type("남겨 둔 메모"); const original = memo();
-  await act(async () => page.getByRole("radio", { name: "상세", exact: true }).click());
+  await act(async () => press(page.getByRole("radio", { name: "상세", exact: true })));
   expect(host.textContent).toContain("나중에 다시 걷고 싶은 길");
   // Safari pointer activation leaves focus outside radios; establish the keyboard origin explicitly.
   await act(async () => selectedRadio("기록 정보").focus());
@@ -50,9 +53,9 @@ it("keeps the toolbar draft and choice through keyboard selection and pointer cl
 it("synchronizes both period selectors in both directions while preserving the memo", async () => {
   await act(async () => root.render(<HjmProvider><SelectionMotionPreview /></HjmProvider>));
   await type("기간이 바뀌어도 남는 메모"); const original = memo();
-  await act(async () => page.getByRole("group", { name: "연결형 기간 선택" }).getByRole("radio", { name: "일주일", exact: true }).click());
+  await act(async () => press(page.getByRole("group", { name: "연결형 기간 선택" }).getByRole("radio", { name: "일주일", exact: true })));
   expect(checked("연결형 기간 선택")).toBe("week"); expect(checked("필터형 기간 선택")).toBe("week");
-  await act(async () => page.getByRole("group", { name: "필터형 기간 선택" }).getByRole("radio", { name: "한 달", exact: true }).click());
+  await act(async () => press(page.getByRole("group", { name: "필터형 기간 선택" }).getByRole("radio", { name: "한 달", exact: true })));
   expect(checked("연결형 기간 선택")).toBe("month"); expect(checked("필터형 기간 선택")).toBe("month");
   await act(async () => selectedRadio("필터형 기간 선택").focus());
   await act(async () => userEvent.keyboard("{ArrowLeft}"));

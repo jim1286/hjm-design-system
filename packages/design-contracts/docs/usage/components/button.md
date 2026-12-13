@@ -63,18 +63,18 @@ import { Button } from "@hjmds/react-native/actions";
 
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `tone` | `primary` · `secondary` · `ghost` · `danger` · `link` | `primary` | 한 화면의 `primary`는 하나(예외는 아래 꼭 지킬 것) |
+| `tone` | `primary` · `secondary` · `outline` · `ghost` · `danger` · `dangerSecondary` · `link` | `primary` | 한 화면의 `primary`는 하나(예외는 아래 꼭 지킬 것). `outline`(미게시)은 `secondary`의 테두리를 카드 hairline(`border`)으로 옅게 한 것으로, 아이콘·라벨이 이미 뜻을 말해 테두리가 구분만 하면 되는 상단 도구·격자 칸에 쓴다(2026-12-09 Utilverse 뚝딱권 수 "옅게 바꿔줘"). 경계가 보여야 하는 행동은 `secondary`. `dangerSecondary`는 [주 행동 옆의 파괴적 보조 행동](#주-행동-옆의-파괴적-보조-행동-2026-12-08) |
 | `size` | `small` · `medium` · `large` | `medium` | 높이 36 · 44 · 52 |
 | `shape` | `rounded` · `pill` | `rounded` | `radius.md` · `full` |
 | `align` | `center` · `leading` | `center` | `leading`은 꽉 찬 폭의 행 행동 |
 | `edge` | `start` · `end` · `both` | — | 버튼이 놓인 컨테이너 가장자리(논리 방향). `ghost`면 자기 좌우 여백만큼 그 쪽으로 내밀어 라벨·trailing 아이콘이 여백 선에 온다(`small` 12, `medium` 16, `large` 24, `resolveButtonEdgeOverhang`; Web은 투명 테두리 1을 더한다). 틀이 보이는 tone과 `link`는 움직이지 않는다. 규칙과 근거는 [IconButton](icon-button.md#근거) |
-| `appearance` | `flat` · `raised` | 프로필 controls.button.appearance / 없으면 flat | 미게시. framed primary/secondary/danger에 옆면·눌림을 제공한다. ghost/link는 항상 평면이며 루트 입력 목표는 움직이지 않는다 |
+| `appearance` | `flat` · `raised` | 프로필 controls.button.appearance / 없으면 flat | 미게시. 채움이 있는 primary/secondary/outline/danger에 옆면·눌림을 제공한다. 채움이 없는 ghost/link/dangerSecondary는 항상 평면이며(투명한 면 뒤로 옆면이 비친다) 루트 입력 목표는 움직이지 않는다 |
 | `fullWidth` | boolean | false | 부모 폭을 채운다. Native와 같은 축으로 Web에도 제공(미게시). 줄 안의 비율은 부모 구성이 맡는다 |
 | `selected` | `boolean` | — | 눌림 상태를 갖는 행동 토글(저장·북마크, 켜 둔 도구). Web `aria-pressed`, Native 접근성 state. 선택지 고르기·설정 켜고 끄기에는 쓰지 않는다 |
 | `loading` | `boolean` | `false` | 기존 문구·아이콘을 시각적으로 숨기고 중앙 스피너 하나만 표시한다. 같은 children을 유지해 크기를 보존하고 누름을 막는다. 접근성 이름·포커스는 유지한다(Web `aria-disabled`, Native는 `disableWhileLoading`으로만 옛 disabled 동작) |
 | Web `onClick` | `(event: MouseEvent<HTMLButtonElement>) => void` | — | `disabled`·`loading`·`aria-disabled`이면 부르지 않는다 |
 | Native `onPress` | `(event: GestureResponderEvent) => void` | — | 같은 조건에서 부르지 않는다 |
-| `leading` · `trailing` | `ReactNode` | — | 라벨 앞뒤 아이콘 |
+| `leading` · `trailing` | `ReactNode` | — | 라벨 앞뒤 아이콘. 버튼은 자식을 칠하거나 복제하지 않는다. 대신 이 칸과 아이콘 내용에 라벨 색과 `buttonRecipe.sizes[size].glyph`(`small`·`medium` 20, `large` 24)를 context로 알린다. glyph adapter는 `useGlyphAppearance()`로 읽고, 명시한 값이 이긴다(Native, 개발 소스·미게시, [IconButton 함정](icon-button.md#함정)) |
 | `layoutStyle` | margin·width·flex·`alignSelf` | — | 배치. Web 꽉 찬 폭은 `layoutStyle={{ width: "100%" }}` |
 | Native `fullWidth` | `boolean` | `false` | 부모 폭을 채운다. 가로 행동 행에서도 폭을 유지한다(미게시 보완) |
 | Native `loadingLabel` · `renderLoadingIndicator` | `ReactNode` · `(props: { color: string; size: "small" }) => ReactNode` | — | 로딩 중 읽기 문구·스피너 교체 |
@@ -118,6 +118,22 @@ import { Button } from "@hjmds/react-native/actions";
 세 개 이상이면 주 행동 하나를 강조하고 나머지 보조 행동은 같은 중립색 계열을 공유할 수 있다.
 선택지·탭·토글의 같은 역할 항목은 각 선택 컴포넌트의 상태 색상 계약을 따른다.
 Web·Native와 라이트·다크 테마에 동일하게 적용한다.
+
+## 주 행동 옆의 파괴적 보조 행동 (2026-12-08)
+
+`tone="dangerSecondary"`(개발 소스·미게시, Web·Native). 주 행동 옆에서 되돌릴 수 없는 일을 하는 보조 행동에 쓴다.
+예를 들어 초안의 [삭제] [홈에 추가하기]처럼 `BottomCTA`의 `secondaryAction`이나 행동 줄의 보조 자리다.
+
+- **외형:** secondary와 같은 위계의 테두리 버튼이다. 글자와 테두리는 테마 `danger`이고 채움이 없다.
+  - 회색이나 붉은 판을 깔지 않는다.
+  - `danger` 글자는 `bg`·`surface` 위에서 두 테마 모두 4.5:1 이상이다(계약 시험).
+- **상태:** 눌림·비활성은 다른 tone과 같은 `buttonRecipe.opacity`(0.86 · 0.5)다. `selected`여도 위험색을 유지한다.
+- **채운 `danger`와 구분:** 채운 `danger`는 그 행동이 화면의 주 행동일 때만 쓴다(확인 대화 상자의 [삭제], 좁은 AlertDialog의 위 버튼).
+  주 행동 옆에 채운 `danger`를 두면 채운 버튼 두 개가 같은 무게로 서서 우선순위가 사라진다.
+- **보조 행동이 파괴적이지 않으면** `secondary`·`ghost`다.
+  - 위험색을 경고 장식으로 쓰지 않는다.
+  - 확인 대화 상자의 확인 버튼은 채운 `danger`(AlertDialog `tone: "danger"`)로 둔다.
+- 근거: Utilverse 초안 보기에서 "버리기"를 "삭제"로 바꾸고 라이트에서 빨갛게 보이라는 사용자 지시(2026-12-08)다. 공개 tone이 채운 `danger`뿐이어서 secondary로 남아 있었다.
 
 ## 꼭 지킬 것
 

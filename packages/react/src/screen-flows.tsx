@@ -1,5 +1,4 @@
 "use client";
-import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
 import { Children, Fragment, isValidElement } from "react";
 import { IdentityAction, IdentityNameAction } from "./internal/identity-action.js";
 import { ImageViewerTrigger } from "./image-viewer.js";
@@ -24,7 +23,7 @@ import { AlertDialog, Menu, Sheet, type SheetProps } from "./overlays.js";
 import { UploadItem } from "./upload-item.js";
 import { type UploadItemDescriptor, type UploadItemLabels } from "@hjmds/design-contracts/components/upload-item";
 import { type AlertDialogRequest } from "@hjmds/design-contracts/components/alert-dialog";
-import { initialFocusDefaults, validateCommentThread, resolvePermissionAction, resolvePermissionFooter, resolveOnboardingStep, resolveSearchCommit, resolveSearchDebounceMs, resolveSearchEmptyCause, resolveSearchFilterRailVisible, resolveSearchScreenPhase, resolveFocusAfterRemoval, screenPatternRecipe, commentThreadRecipe, profileSummaryRecipe, searchScreenRecipe, resolveCommentMenuItems, resolveCommentReplyPage, type CommentMenuItemDescriptor, type SearchEmptyCause, type SearchFiltersRole, type PermissionScreenStatus } from "@hjmds/design-contracts/screen-patterns";
+import { initialFocusDefaults, validateCommentThread, resolvePermissionAction, resolvePermissionFooter, resolveOnboardingStep, resolveSearchCommit, resolveSearchDebounceMs, resolveSearchEmptyCause, resolveSearchFilterRailVisible, resolveSearchScreenPhase, resolveFocusAfterRemoval, screenHeaderRecipe, screenPatternRecipe, commentThreadRecipe, profileSummaryRecipe, searchScreenRecipe, resolveCommentMenuItems, resolveCommentReplyPage, type CommentMenuItemDescriptor, type SearchEmptyCause, type SearchFiltersRole, type PermissionScreenStatus } from "@hjmds/design-contracts/screen-patterns";
 import { resolveWindowClass } from "@hjmds/design-contracts/responsive";
 import { containerRecipe, type ContainerGutter } from "@hjmds/design-contracts/components/container";
 import { ListRow } from "./display.js";
@@ -508,7 +507,15 @@ function sidePlacement() {
   return typeof window !== "undefined" && ["expanded", "wide"].includes(resolveWindowClass(window.innerWidth));
 }
 
-function SearchFilterSheetView<F>({ sheet }: { sheet: SearchFilterSheet<F> }) {
+/** FilterSheet props: SearchScreen's `filterSheet` without its trigger chip; the host draws its own opener. */
+export type FilterSheetProps<F> = Omit<SearchFilterSheet<F>, "trigger">;
+
+/**
+ * The filter sheet SearchScreen opens, on its own (unreleased, 2026-12-09, Native twin; Utilverse
+ * MINIAPP_LIST_BROWSING_DESIGN H2): lists outside a search screen narrow with the same draft rules. SearchScreen renders
+ * this same component.
+ */
+export function FilterSheet<F>(sheet: FilterSheetProps<F>) {
   // The draft lives only while the sheet is open: seeded from `value` on open, dropped on every close,
   // so closing (×, scrim, back, Escape) never leaks half-edited conditions into the next opening.
   const [session, setSession] = useState<{ draft: F; side: boolean } | null>(null);
@@ -577,8 +584,8 @@ export function SearchScreen<F = unknown>({embedded=false,query,queryLabel,query
  const phase=resolveSearchScreenPhase(query,committedQuery);
  const appliedCount=appliedFilters?.items.length??0;
  const cause=phase==="results"&&resultSummary?resolveSearchEmptyCause(resultSummary.count,appliedCount):"none";
- // Two-step search shows the rail only beside results; a query-caused zero hides narrowing filters (none can fix it)
- // but keeps scope filters, which are that zero's recovery (resolveSearchFilterRailVisible, Native twin).
+ // Two-step search shows narrowing filters only beside results; scope filters show in every phase because they choose
+ // what the search looks up. A query-caused zero hides narrowing filters (none can fix it) but keeps scope filters (resolveSearchFilterRailVisible, Native twin).
  const showRail=resolveSearchFilterRailVisible(phase,committedQuery!==undefined,cause,filtersRole);
  const trigger=filterSheet?.trigger?<SearchFilterTrigger sheet={filterSheet} appliedCount={appliedCount} triggerRef={focus.filterTrigger}/>:null;
  const rail=!showRail?null:trigger&&filters!=null?<Stack axis="inline" align="center" gap="xs" wrap={filtersOverflow==="wrap"}>{trigger}{filters}</Stack>:trigger??filters;
@@ -607,7 +614,8 @@ export function SearchScreen<F = unknown>({embedded=false,query,queryLabel,query
  // Keep explicit host headers and described/titled screens in their existing layout.
  const inlineNavigation=!embedded&&screen.titleVisibility==="hidden"&&screen.header==null;
  const searchInput=queryField ?? <SearchField {...labelProps} clearLabel={queryClearLabel!} value={query} onValueChange={onQueryChange} loading={searching??false} {...submitProps}/>;
- const queryRow=inlineNavigation?<Stack axis="inline" align="center" gap="sm">{screen.exit?<ScreenExitButton {...screen.exit}/>:null}<div style={{flex:1,minWidth:0}}>{searchInput}</div>{screen.actions}</Stack>:searchInput;
+ // The inline row stands in for the route header, so it keeps the header's height and block padding (Native twin).
+ const queryRow=inlineNavigation?<div style={{display:"flex",flexDirection:"column",justifyContent:"center",minBlockSize:screenHeaderRecipe.minHeight,paddingBlock:screenHeaderRecipe.paddingVertical,boxSizing:"border-box"}}><Stack axis="inline" align="center" gap="sm">{screen.exit?<ScreenExitButton {...screen.exit}/>:null}<div style={{flex:1,minWidth:0}}>{searchInput}</div>{screen.actions}</Stack></div>:searchInput;
  // The query field is the search screen's primary input (2026-10-18 entry focus).
  // Empty results belong to the visible body below the pinned query/filter/map region.
  // Reuse ScreenLayout's centering contract rather than giving EmptyState an arbitrary top inset.
@@ -621,7 +629,7 @@ export function SearchScreen<F = unknown>({embedded=false,query,queryLabel,query
  return <>{embedded?<div className="hjm-search-screen--embedded"><CompositionLayout notice={notice} {...(screen.state===undefined?{}:{state:screen.state})} stateAction={screen.stateAction}
    loadingIndicator={screen.loadingIndicator} footer={screen.footer} layoutStyle={{flex:1,...screen.layoutStyle}}>{results}</CompositionLayout></div>
    :<ScreenLayout {...screen} contentAlignment={phase==="results"&&cause!=="none"&&resultSummary?.empty?"center":screen.contentAlignment??"start"} initialFocus={initialFocus} {...(inlineNavigation?{header:<></>}: {})} notice={notice}>{results}</ScreenLayout>}
-  {filterSheet?<SearchFilterSheetView sheet={filterSheet}/>:null}</>;
+  {filterSheet?<FilterSheet {...filterSheet}/>:null}</>;
 }
 
 export type PermissionScreenProps = Base & {status:PermissionScreenStatus;illustration?:ReactNode;explanation:ReactNode;request:ScreenFlowAction;settings:ScreenFlowAction;continueAction:ScreenFlowAction;
@@ -736,7 +744,7 @@ export function CommentThreadRow({ item, onLike, onReply, replyLabel, layoutStyl
  const menuItems=commentMenu?resolveCommentMenuItems(commentMenu.items(item)):[];
  const time=item.timeLabel?<time className="hjm-comment-row__time" dateTime={item.timeDateTime}><Text variant="caption" tone="muted">{item.timeLabel}</Text></time>:null;
  // The like count sits under the heart so the text column carries only identity, body and reply.
- return <Stack key={item.id} axis="inline" align="start" gap="xs" {...(layoutStyle === undefined ? {} : {layoutStyle})}>{item.avatar?<div className="hjm-comment-row__avatar" style={{inlineSize:item.avatarAction?iconButtonRecipe.sizes.medium.diameter:avatarSize}}>{item.avatarAction?<IdentityAction action={item.avatarAction}>{item.avatar}</IdentityAction>:item.avatar}</div>:null}<div className="hjm-comment-row__text" style={{gap:commentThreadRecipe.lineGap}}>
+ return <Stack key={item.id} axis="inline" align="start" gap="xs" {...(layoutStyle === undefined ? {} : {layoutStyle})}>{item.avatar?<div className="hjm-comment-row__avatar" style={{inlineSize:avatarSize}}>{item.avatarAction?<IdentityAction action={item.avatarAction} visibleSize={avatarSize}>{item.avatar}</IdentityAction>:item.avatar}</div>:null}<div className="hjm-comment-row__text" style={{gap:commentThreadRecipe.lineGap}}>
  {/* A definite media width resolves percentage-sized children; the parent cap preserves narrow comment columns (Spint photo adoption). */}
  {/* Only identity and body are the hold target, so the reply action keeps its own button semantics. */}
  {(()=>{const identity=<>{item.bodyText!==undefined?(item.authorBadge?<Stack axis="inline" gap="xxs" align="center" layoutStyle={{flexWrap:"wrap"}}>{authorName(<Text emphasis="strong">{item.author}</Text>)}{item.authorBadge}<Text>{item.bodyText}</Text></Stack>:<Text>{authorName(<Text emphasis="strong">{item.author}</Text>)}{" "}{item.bodyText}</Text>):(item.author||item.authorBadge||(item.timeLabel&&!timeInActions))?<Stack axis="inline" gap="xxs" align="center" layoutStyle={{flexWrap:"wrap"}}>{item.author?authorName(<Text variant="caption" emphasis="strong">{item.author}</Text>):null}{item.authorBadge}{timeInActions?null:time}</Stack>:null}
@@ -745,7 +753,7 @@ export function CommentThreadRow({ item, onLike, onReply, replyLabel, layoutStyl
  {(timeInActions&&time)||canReply||item.reactionSummary||item.textActions?.length?<Stack axis="inline" gap="sm" align="center" layoutStyle={{flexWrap:"wrap"}}>{timeInActions?time:null}{item.reactionSummary}{canReply?<CommentTextAction label={replyLabel} disabled={item.replyDisabled??false} onPress={()=>onReply(item.id)}/>:null}{item.textActions?.map(action=><CommentTextAction key={action.id} label={action.label} disabled={action.disabled??false} onPress={action.onPress}/>)}</Stack>:null}
  {/* The text column already spaces lines by lineGap; the panel adds the rest of panelGap. */}
  {item.panel!=null?<div className="hjm-comment-row__panel" style={{marginBlockStart:commentThreadRecipe.panelGap-commentThreadRecipe.lineGap}}>{item.panel}</div>:null}</div>
- <div className="hjm-comment-row__like" {...(menuItems.length||item.actions==null&&item.likeAction===undefined?{"data-edge":"end"}:{})} style={{"--hjm-comment-anchor-line":`var(--hjm-type-${item.bodyText!==undefined?commentThreadRecipe.actionAnchor.inlineTextVariant:commentThreadRecipe.actionAnchor.authorTextVariant}-line-height)`} as CSSProperties}><Stack axis="inline" style={{gap:0}} align="center" layoutStyle={{flexShrink:0}}>{item.likeAction!==undefined?item.likeAction:<IconButton label={item.likeLabel} tone="ghost" size={commentThreadRecipe.actionButtonSize} onClick={()=>onLike(item.id)}>{item.likeIcon}</IconButton>}{item.actions}{commentMenu&&menuItems.length?<CommentMenuButton item={item} menu={commentMenu} items={menuItems}/>:null}</Stack>{item.likeCountLabel?<div className="hjm-comment-row__like-count" style={{inlineSize:commentThreadRecipe.likeColumnWidth}}><Text variant="caption" tone="muted">{item.likeCountLabel}</Text></div>:null}</div></Stack>;
+ <div className="hjm-comment-row__like" {...(menuItems.length||item.actions==null&&item.likeAction===undefined?{"data-edge":"end"}:{})} style={{"--hjm-comment-anchor-line":`var(--hjm-type-${item.bodyText!==undefined?commentThreadRecipe.actionAnchor.inlineTextVariant:commentThreadRecipe.actionAnchor.authorTextVariant}-line-height)`} as CSSProperties}><Stack axis="inline" style={{gap:0}} align="center" layoutStyle={{flexShrink:0}}>{item.likeAction!==undefined?item.likeAction:<IconButton label={item.likeLabel} tone="ghost" size={commentThreadRecipe.actionButtonSize} onClick={()=>onLike(item.id)}>{item.likeIcon}</IconButton>}{item.actions}{commentMenu&&menuItems.length?<CommentMenuButton item={item} menu={commentMenu} items={menuItems}/>:null}</Stack>{item.likeCountLabel?<div className="hjm-comment-row__like-count" style={{inlineSize:commentThreadRecipe.likeColumnWidth,marginBlockStart:-commentThreadRecipe.likeCountRise}}><Text variant="caption" tone="muted">{item.likeCountLabel}</Text></div>:null}</div></Stack>;
 }
 
 /** Controlled thread: server ordering, permission checks and receipt-based draft clearing belong to the product. */

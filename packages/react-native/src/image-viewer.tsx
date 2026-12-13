@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Image, Modal, Platform, View, useWindowDimensions, type ModalProps } from "react-native";
+import { AccessibilityInfo, Image, Platform, View, useWindowDimensions, type ModalProps } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { Gallery, type VerticalPullOptions } from "react-native-zoom-toolkit";
 import { containerDefaults, containerRecipe } from "@hjmds/design-contracts/components/container";
 import { Spinner } from "./internal/spinner.js";
+import { OverlayPresenter } from "./internal/overlay-containment.js";
 import { Button, IconButton } from "./actions.js";
 import { SegmentedControl } from "./inputs.js";
 import { ImageInspection, type ImageViewerInspection } from "./internal/image-inspection.js";
@@ -111,8 +112,10 @@ export function ImageViewer(props: ImageViewerProps) {
   }
   // Structured identity avoids delimiter collisions in product IDs/URIs. A replaced
   // collection must retire image callbacks as well as reset the gesture engine.
-  // Photo presentation stays black in every product and system theme (2026-10-23 shared photo viewer request).
-  return <HjmNativeProvider theme="dark" brandPalette={{ dark: { bg: "#000000" } }}><ImageViewerSession key={JSON.stringify(props.items.map(item => [item.id, item.uri, item.width, item.height]))} {...props} /></HjmNativeProvider>;
+  // Photo presentation stays black in every product and system theme (2026-10-23 shared photo viewer request). Only
+  // `bg` is HJM's: `extend` keeps the product's dark roles for its controls and `actions` slot, which `replace` reset
+  // to HJM defaults (2026-12-07, same cause as CircularPhotoCropper).
+  return <HjmNativeProvider theme="dark" brandPalette={{ dark: { bg: "#000000" } }} brandPaletteMode="extend"><ImageViewerSession key={JSON.stringify(props.items.map(item => [item.id, item.uri, item.width, item.height]))} {...props} /></HjmNativeProvider>;
 }
 
 /**
@@ -166,7 +169,9 @@ function ImageViewerSession(props: ImageViewerProps) {
     setStatuses(previous => new Map(previous).set(event.item.id, event.status));
     props.onImageStatusChange?.(event);
   };
-  return <Modal visible presentationStyle="fullScreen" supportedOrientations={props.supportedOrientations}
+  // Inside an OverlayRegion the viewer fills the region (the caller passes the region's safeAreaInsets); outside it is
+  // the same full-screen Modal as before.
+  return <OverlayPresenter visible presentationStyle="fullScreen" supportedOrientations={props.supportedOrientations}
     animationType={theme.environment.reducedMotion ? "none" : "fade"} onRequestClose={props.onClose}>
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       <View accessibilityViewIsModal style={{ flex: 1, paddingTop: props.safeAreaInsets.top, paddingBottom: props.safeAreaInsets.bottom }}>
@@ -211,7 +216,7 @@ function ImageViewerSession(props: ImageViewerProps) {
         </Animated.View>
       </View>
     </GestureHandlerRootView>
-  </Modal>;
+  </OverlayPresenter>;
 }
 
 // One optional photo under written content (2026-11-03, Spint marks and Diairy letters). It opens this viewer, so it

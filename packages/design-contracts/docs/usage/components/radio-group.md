@@ -71,6 +71,7 @@ import { RadioGroup } from "@hjmds/react-native/inputs";
 | `onValueChange` | Web `(value: string) => void` · Native `(value: Value \| null) => void` | — | 고를 때 호출 |
 | `orientation` | `vertical` · `horizontal` | `vertical` | Native는 글자 크기 160% 이상이면 가로를 세로로 쌓는다 |
 | `presentation` | `plain` · `card` · `grouped` · `chips` | `card` | `grouped`는 한 카드 안에 행이 붙는다 |
+| `groupedSurface` | `card` · `none` | `card` | `presentation="grouped"`에서만. `card`는 그룹이 테두리 1·`radius.lg` 카드를 그린다(Native는 2026-12-07 전까지 카드를 그리지 않아 행이 화면에 떠 있었다). `none`은 이미 카드인 호스트(제품 grouped 카드, 시트 구역) 안에서 행만 그린다. 세로로 쌓인 grouped 행 사이에는 글자 시작점부터 들여 쓴 구분선이 들어간다(`selectionGroupRecipe.grouped`) |
 | `size` | `small` · `medium` | `medium` | — |
 | `required` | `boolean` | `false` | 켜면 초기 선택을 보정한다 |
 | `description` · `error` | Web `ReactNode` · Native `string` | — | 그룹 설명·오류 문구 |

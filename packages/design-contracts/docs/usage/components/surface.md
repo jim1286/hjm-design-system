@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-23
+- 검토일: 2026-12-07
 - 근거: `src/base-recipes.ts`(`surfaceRecipe`·`surfaceDefaults`·`surfaceGeometry`)
 - 스토리북: `배포/컴포넌트/레이아웃/배경 영역`
 
@@ -62,11 +62,11 @@ import { Surface } from "@hjmds/react-native/primitives";
 
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `tone` | `default` · `raised` · `sunken` · `accent` · `subtle` · `selected` | `default` | `raised`는 그림자, `accent`는 primary 색 테두리. `selected`는 `surfaceSelected` 배경, 나머지는 테마 `bg` 바탕에 테두리·그림자로 위계를 나타낸다 |
+| `tone` | `default` · `raised` · `sunken` · `accent` · `subtle` · `selected` · `filled` | `default` | `raised`는 그림자, `accent`는 primary 색 테두리. `selected`는 `surfaceSelected` 배경. `filled`는 테마 `surface` 색으로 채운 묶음 카드이고, 바탕이 같은 색일 때만 가는 테두리를 그린다(아래 절, 미게시 2026-12-07·12-09). 나머지는 테마 `bg` 바탕에 테두리·그림자로 위계를 나타낸다 |
 | `padding` | `none` 또는 spacing 토큰(`xxs`~`xxxl`) | `none` | — |
-| `radius` | `sm` · `md` · `lg` · `xl` · `full` | `lg`(16) | — |
+| `radius` | `sm` · `md` · `lg` · `xl` · `full` | tone이 정함: `filled` → `xl`(24), 나머지 `lg`(16) | `surfaceRecipe[tone].radius`. 직접 주면 그 값 |
 | `elevation` | `none` · `raised` · `floating` · `overlay` | tone이 정함(`raised` tone → `raised`, 나머지 `none`) | 그림자 토큰 단계([그림자와 투명도](../tokens/elevation-opacity.md)). `none`은 raised tone의 그림자도 뺀다. 그림자가 있는 면은 내용을 자르지 않는다(Native `overflow: visible`). 떠 있는 안내·받침에 쓰고 className `shadow-*`나 감싸는 View로 그림자를 주지 않는다(미게시, 2026-10-23) |
-| `bordered` | `boolean` | 생략 시 테두리 그림 | 모든 tone이 `borderAlways`. `bordered={false}`로만 끈다 |
+| `bordered` | `boolean` | 생략 시 테두리 그림(`filled`는 바탕이 같은 색일 때만) | `filled`를 뺀 tone은 `borderAlways`라 `bordered={false}`로만 끈다. `filled`는 `bordered`로 강제로 켜거나 끈다 |
 | 자식 자르기 | — | `raised` 외 자름 | `raised`를 뺀 tone은 둥근 모서리 밖으로 넘친 자식을 자른다. `raised`는 그림자가 잘리지 않게 자르지 않는다 |
 | `as`(Web) | `div` · `section` · `article` | `div` | — |
 | `layoutStyle` | `HjmCompositionStyleProp` | — | Surface 자신의 바깥 여백·폭·flex·`alignSelf`. Web·Native 모두 |
@@ -105,6 +105,39 @@ subtree라 질감을 바꾸거나 host가 실패해도 본문/초안은 유지�
 | 그림자(`raised`) | CSS | `elevation: 4`와 iOS shadow |
 | ref | `forwardRef` | 없음 |
 | import 경로 | `/layout` | `/primitives` |
+
+### `sunken`·`subtle`·`accent`가 기본과 같은 바탕인 이유 (2026-12-07 확인)
+
+유틸버스가 세 tone이 모두 기본 바탕으로 그려져 칸을 구분할 수 없다고 보고했다. renderer 결함이 아니다.
+`surfaceRecipe`가 세 tone의 `background`를 모두 `bg`로 정한 것을 Web·Native가 그대로 그린다.
+2026-09-29 canvas 토큰 정리(사용자 검토)에서 tone별 회색 채움(`sunken`=`surfaceAlt`, `default`=`surface`)을 없애고
+면은 canvas 하나, 위계는 테두리·그림자로 나타내기로 했다. `accent`는 primary 색 테두리만 다르다. tone 이름은 기존
+소비 코드가 깨지지 않도록 남아 있다.
+
+그래서 이 tone들로는 **채운 칸을 만들 수 없다**. Surface에 `style`·임의 색을 덮지 않는다. 회색 채움을 쓰는 기존 공개
+API였던 `Notice tone="info"`와 `IconTile frame="surface"`는 2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지
+않는다"에 따라 옅은 브랜드 색조(`surface.brand`)로 바꿨다(개발 소스·미게시). 둘 다 일반 칸 대용으로 쓰지 않는다. 회색 바탕 위 흰 카드는 아래 `filled`가 맡는다.
+
+### `filled`: 회색 바탕 위 흰 카드 (미게시, 2026-12-07 사용자 승인)
+
+유틸버스 미니앱 개편(토스·iOS 묶음 목록 모양)에서 사용자가 승인했다. 바탕(`bg`)이 회색인 테마에서 다른 tone은 모두
+같은 회색에 테두리만 그려 "테두리 카드"로 보였고, 제품이 `surface` 색 View를 따로 그려 맞추고 있었다(유틸버스
+`GroupedSurface`). 위 2026-09-29 결정(면은 canvas 하나)의 예외로, 이 tone 하나만 채움을 위계로 쓴다.
+
+| 항목 | 값 |
+| --- | --- |
+| 바탕 | 테마 `surface` 역할(`surfaceRecipe.filled.background`) |
+| 테두리 | 바탕이 카드와 같은 색일 때만 `border` 가는 선(`edgeOnMatchingGround`, `cardEdge`): 흰 캔버스(HJM 기본 light), `surface="elevated"` 시트·대화상자 안. 바탕이 다르면(회색 묶음 바탕, dark) 없음. `bordered`가 주어지면 그 값이 이긴다 |
+| 모서리 | `xl` 24(`surfaceRecipe.filled.radius`). `radius`를 주면 그 값 |
+| 그림자·자르기 | 그림자 없음, 둥근 모서리 밖 자식은 자른다 |
+| 목록 | 행을 같은 카드에 담을 때는 Surface로 감싸지 말고 [List](list.md) `appearance="filled"`를 쓴다 |
+
+- **카드는 어떤 바탕에서도 보인다.** 바탕과 면 색이 다르면 채움이 위계이고, 같으면(HJM 기본 light, 유틸버스 흰 바탕
+  `bg`·`surface #ffffff`) 가는 `border` 선이 카드를 나눈다. 2026-12-09 유틸버스가 회색·하늘색 바탕을 버리고 흰 바탕으로
+  가면서 카드가 바탕에 녹아든 것을 테마마다 `default`로 바꾸게 하지 않고 HJM이 그리도록 고쳤다(개발 소스·미게시).
+  Web은 테마가 `--hjm-card-edge`(같은 색이면 `border`, 아니면 투명)를 내보내고 `data-bordered="matching-ground"`가 읽는다.
+- 카드 안에 다시 `filled` 카드를 겹치지 않는다. 안쪽 구분은 Divider나 간격으로 한다.
+- 채운 회색 칸(`sunken` 채움)을 되살리는 결정이 아니다. 회색 칸이 필요하면 별도 사용자 결정이 먼저다.
 
 ### 선택 면
 

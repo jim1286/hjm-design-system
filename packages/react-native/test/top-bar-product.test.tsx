@@ -395,6 +395,26 @@ describe("Native TopBar product API", () => {
     expect(onNavigate).not.toHaveBeenCalled();
   });
 
+  // 2026-12-08 Utilverse run screen: a 44pt button plus a two-tool capsule (~143pt) in a start-aligned bar spilled over
+  // the title because the trailing slot was a fixed flex share (basis 0) that Yoga never grows to its content.
+  it("sizes start-aligned trailing tools to their content and keeps centred sides equal", () => {
+    const trailingSlot = (centered: boolean) => {
+      const renderer = render(
+        <TopBar
+          centered={centered}
+          title="더치페이"
+          actions={<View testID="tools" />}
+        />,
+      );
+      return flattenStyle(renderer.root.findByProps({ testID: "tools" }).parent?.props.style);
+    };
+    const start = trailingSlot(false);
+    expect(start.flex).toBeUndefined();
+    expect(start.flexBasis).toBeUndefined();
+    expect(start.flexShrink).toBe(1);
+    expect(trailingSlot(true).flex).toBe(1);
+  });
+
   it("fails closed when localized action copy or link activation is missing", () => {
     expect(() => render(<TopBar title="   " />))
       .toThrow(/title must be omitted or contain non-whitespace copy/u);

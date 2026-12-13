@@ -4,8 +4,8 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-13
-- 근거: `src/foundations.ts`(`radius`), `src/base-recipes.ts`(`buttonRecipe.shapes`·`fieldRecipe.shapes`·`surfaceDefaults`), `src/component-recipes.ts`, `packages/react/src/theme.ts`
+- 검토일: 2026-12-08
+- 근거: `src/foundations.ts`(`radius`·`resolveInnerRadius`), `src/base-recipes.ts`(`buttonRecipe.shapes`·`fieldRecipe.shapes`·`surfaceDefaults`), `src/component-recipes.ts`, `packages/react/src/theme.ts`
 - 스토리북: `배포/토큰/표면과 움직임/둥글기`
 
 ## 언제 쓰나
@@ -23,7 +23,8 @@
 | `radius.xl` | 24 | `--hjm-radius-xl` | `radius.xl` · `theme.tokens.radius.xl` | Sheet 위쪽 모서리 |
 | `radius.full` | 999 | `--hjm-radius-full` | `radius.full` · `theme.tokens.radius.full` | 원·캡슐: Button `shape="pill"`, Badge, Chip, SearchField, Avatar `shape="circle"`, BottomNavigation 캡슐 |
 
-- 안쪽 요소의 radius는 바깥보다 크지 않게 고른다. 예: `radius.lg` Surface 안의 이미지 틀은 `radius.md`.
+- 안쪽 요소는 바깥과 **동심**으로 고른다: 안쪽 반경 = 바깥 반경 − 안쪽 여백. 토큰으로는 `resolveInnerRadius(outer, padding)`가 그 값 이하의 가장 큰 radius 토큰을 준다. 예: `lg`(16) 틀·여백 `xs`(8) → `sm`(8), `xl`(24)·여백 `sm`(12) → `md`(12). 여백이 바깥 반경 이상이면 동심이 성립하지 않으므로 가장 작은 `sm`, 캡슐(`full`) 안의 요소는 `full`.
+- 이 규칙은 새 recipe부터 쓴다(CellGrid의 틀과 칸). 기존 recipe 값은 모양을 바꾸지 않으려고 그대로 둔다.
 - Native 경로의 `radius`는 `@hjmds/design-contracts/foundations` import다.
 
 ## 쓰는 법
@@ -60,3 +61,7 @@ const styles = StyleSheet.create({ thumb: { borderRadius: radius.md, overflow: "
 컴포넌트는 Web CSS 변수 또는 Native `theme.tokens`/semantic palette를 읽는다.
 직접 foundations를 import한 값은 기본 상수이므로 프로필 변경을 따라가지 않는다. 현재 연결 API의 범위는
 프로필 계약에서 확인하고 앱 CSS로 내부 값을 덮지 않는다.
+
+## 근거
+
+- 동심 반경: 2026-12-08 HJM 확장 설계 §3-2-9. "바깥보다 크지 않게"만으로는 안쪽 값을 하나로 정할 수 없어 같은 틀 안의 칸이 화면마다 달랐다.

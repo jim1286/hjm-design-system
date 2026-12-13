@@ -4,8 +4,8 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-13
-- 근거: `src/foundations.ts`(`motion`·`easing`·`motionPreset`·`spring`), `packages/react/src/theme.ts`, `packages/react/src/provider.tsx`, `packages/react-native/src/provider.tsx`
+- 검토일: 2026-12-08
+- 근거: `src/foundations.ts`(`motion`·`easing`·`motionPreset`·`spring`·`stagger`), `packages/react/src/theme.ts`, `packages/react/src/provider.tsx`, `packages/react-native/src/provider.tsx`
 - 스토리북: `배포/토큰/표면과 움직임/모션`
 
 ## 언제 쓰나
@@ -39,6 +39,7 @@
 | `easing.emphasized` | `cubic-bezier(0.2, 0, 0, 1)` | — | `easing.emphasized` | 강조 전환 |
 | `spring.responsive` | stiffness 760 · damping 52 · mass 1 | — | `spring.responsive` | 손을 따라가는 빠른 스프링(Native) |
 | `spring.expressive` | stiffness 520 · damping 38 · mass 1 | — | `spring.expressive` | 튀는 느낌의 스프링(Native) |
+| `stagger` | step 40ms · maxSteps 6 · distance 8(`spacing.xs`) | — | `stagger` | 구획 순차 진입([EnterStagger](../components/content-transition.md)). 지연은 6번째 자식에서 멈춘다 |
 
 Web의 `--hjm-motion-*`는 동작 줄이기가 켜지면 `0ms`가 된다. Native 경로의 이름은 `@hjmds/design-contracts/foundations` import다.
 
@@ -72,6 +73,23 @@ Animated.timing(value, {
 
 Web에서 JS로 직접 움직일 때는 `useHjmTheme().environment.reducedMotion`을 확인한다.
 
+## 얼마나 자주 일어나는가(빈도 규칙)
+
+자주 일어나는 일일수록 덜 움직인다. 컴포넌트와 제품 화면의 모션은 아래 표에서 고른다.
+
+| 얼마나 자주 | 예 | 허용하는 움직임 |
+| --- | --- | --- |
+| 초마다·연타 | 키패드, 판 칸, 스테퍼, 타이머 틱, 입력 중 결과 | 상태 층·색만. 진입 모션·크기 변화·순차 진입 없음 |
+| 화면마다 여러 번 | 탭·선택 전환, 토글, 행 밀기, 카드 넘기기 | `micro`(120ms) 또는 손을 따르는 이동. 튐 없음 |
+| 가끔 | 시트·대화상자, 화면 진입, 카드 뒤집기 | `enter`/`exit`/`context`, 순차 진입(`stagger`) 가능 |
+| 드물게 | 목표 달성, 연속 기록, 끝 | `spring.expressive`·Celebration 가능. 한 흐름에 한 번 |
+
+## 스프링 기본값
+
+- 손을 놓은 뒤의 복귀·붙기는 `spring.responsive`(감쇠비 약 0.94, 사실상 튀지 않음)에 `overshootClamping`을 준다.
+- `spring.expressive`(감쇠비 약 0.83, 살짝 넘침)는 위 표의 "드물게"에서만 쓴다.
+- 새 컴포넌트는 스프링 값을 직접 적지 않고 토큰을 쓴다. 시트 패널의 자체 값(`sheetPanelBehavior.spring`)은 토큰과 다르지만 넘침을 막고 있어 규칙을 어기지 않는다. 느낌이 바뀌므로 맞추지 않고 불일치로 둔다.
+
 ## 하지 말 것
 
 - 동작 줄이기를 무시하지 않는다. `reducedMotion`이 켜지면 프리셋의 줄이기 값대로 바꾼다.
@@ -95,3 +113,7 @@ Web에서 JS로 직접 움직일 때는 `useHjmTheme().environment.reducedMotion
 프로필은 선택 값·패널 수명·제품 초안을 결정하지 않는다. 동작 줄이기와 배경 상태에서는
 선택 위치로 즉시 정리한다. 원본 대조에서 발견한 누락과 플랫폼 검증 범위는
 [채택 판단](../../../../../docs/plans/aceternity-interaction-adoption-2026-10-07.md)에 남겼다.
+
+## 근거
+
+- 빈도·스프링 규칙과 `stagger`: 2026-12-08 HJM 확장 설계 §3-2-3·10·11. 자주 일어나는 조작에 진입 모션을 붙이면 반복될수록 기다림이 되고, 문서에 빈도 기준이 없어 컴포넌트마다 판단이 달랐다.

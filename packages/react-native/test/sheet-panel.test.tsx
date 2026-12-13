@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({ values: [] as { value: unknown; get(): unknown
 vi.mock("react-native-gesture-handler", () => {
   const chain = () => {
     const gesture: Record<string, unknown> = {};
-    for (const method of ["maxPointers", "manualActivation", "onStart", "onUpdate", "onEnd", "onFinalize", "onTouchesDown", "onTouchesMove", "onTouchesUp"]) gesture[method] = () => gesture;
+    for (const method of ["maxPointers", "manualActivation", "onStart", "onUpdate", "onEnd", "onFinalize", "onTouchesDown", "onTouchesMove", "onTouchesUp", "activeOffsetY", "failOffsetX"]) gesture[method] = () => gesture;
     return gesture;
   };
   return { Gesture: { Pan: chain, Native: chain, Exclusive: chain }, GestureDetector: ({ children }: { children: React.ReactNode }) => children };
@@ -100,5 +100,27 @@ it("keeps its body and folded handle above a covered bottom edge while the surfa
   expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBe(sheetRecipe.content.paddingBottom + 20);
   vi.spyOn(console, "error").mockImplementation(() => {});
   expect(() => act(() => { create(<HjmNativeProvider><SheetPanel handleLabel="x" safeAreaBottom={-1}>{null}</SheetPanel></HjmNativeProvider>); })).toThrow(RangeError);
+  act(() => tree.unmount());
+});
+
+it("keeps the peek summary visible and accessible when folded, measuring it into the fold distance", () => {
+  let tree!: ReactTestRenderer;
+  state.values = [];
+  act(() => { tree = create(<HjmNativeProvider reducedMotion>
+    <SheetPanel testID="panel" handleLabel="Journey panel" safeAreaBottom={20} peek={<Pressable accessibilityLabel="Greet" />}>
+      <Pressable accessibilityLabel="Open letter" />
+    </SheetPanel>
+  </HjmNativeProvider>); });
+  const shell = tree.root.findAllByType(View).find(node => node.props.testID === "panel")!;
+  const peek = tree.root.findAllByType(View).find(node => node.props.testID === "panel-peek")!;
+  act(() => peek.props.onLayout({ nativeEvent: { layout: { height: 60 } } }));
+  act(() => shell.props.onLayout({ nativeEvent: { layout: { height: 300 } } }));
+  act(() => tree.root.findAllByType(Pressable).find(node => node.props.testID === "panel-handle")!.props.onPress());
+  // Folded: handle 44 + peek 60 + covered 20 stay visible.
+  expect(StyleSheet.flatten(shell.props.style).transform).toEqual([{ translateY: 176 }]);
+  expect(peek.props.accessibilityElementsHidden).toBeUndefined();
+  // A taller summary refolds at the new distance without opening the panel.
+  act(() => peek.props.onLayout({ nativeEvent: { layout: { height: 80 } } }));
+  expect(state.values[0]!.get()).toBe(156);
   act(() => tree.unmount());
 });

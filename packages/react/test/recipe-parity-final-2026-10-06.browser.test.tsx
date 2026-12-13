@@ -2,7 +2,7 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { page } from "vitest/browser";
 import { screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
-import { comboboxRecipe, menuRecipe, selectRecipe, statisticRecipe, tooltipRecipe } from "@hjmds/design-contracts/recipes";
+import { comboboxRecipe, menuRecipe, sectionRecipe, selectRecipe, statisticRecipe, tooltipRecipe } from "@hjmds/design-contracts/recipes";
 import { datePickerRecipe } from "@hjmds/design-contracts/components/date-picker";
 import { typography } from "@hjmds/design-contracts/foundations";
 import { afterEach, beforeEach, expect, it } from "vitest";
@@ -59,8 +59,11 @@ it("Tooltip pads its content with tooltipRecipe.surface.padding on every side", 
 it("Section title and description use sectionRecipe text variants", async () => {
   await render(<Section title="최근 기록" description="이번 주">내용</Section>);
   // Before: both inherited body (14).
-  expect(css(container.querySelector(".hjm-section__title")!).fontSize).toBe(px(typography.title.fontSize));
-  expect(css(container.querySelector(".hjm-section__description")!).fontSize).toBe(px(typography.caption.fontSize));
+  // Repeated section headings use the bodyLarge size since the 2026-10-25 BurnTok review (1c4f4ea6); weight carries
+  // the hierarchy. Both sizes are read from sectionRecipe rather than restated.
+  expect(css(container.querySelector(".hjm-section__title")!).fontSize).toBe(px(typography[sectionRecipe.title.textVariant].fontSize));
+  expect(css(container.querySelector(".hjm-section__title")!).fontWeight).toBe(String(sectionRecipe.title.fontWeight));
+  expect(css(container.querySelector(".hjm-section__description")!).fontSize).toBe(px(typography[sectionRecipe.description.textVariant].fontSize));
 });
 
 it("Menu, ContextMenu, Select and Combobox popups use the floating surface padding", async () => {

@@ -33,6 +33,7 @@ import { classNames, composeRefs, useControllableState } from "./internal.js";
 import { AnchoredPortal, useAnchoredPopup } from "./portal.js";
 import { ChevronDown } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { ChosenMark } from "./internal/chosen-mark.js";
 
 function useControlId(id: string | undefined, prefix: string): string {
   const generated = useId().replaceAll(":", "");
@@ -503,7 +504,10 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
                       role="option"
                       aria-selected={item.value === selectedValue}
                       aria-disabled={item.disabled || undefined}
-                      className="hjm-combobox__option"
+                      // Shared selection treatments (selectionTreatmentContract): the committed value is the trailing
+                      // check only; the keyboard/pointer candidate (`data-active`) draws the brand inset ring.
+                      className="hjm-combobox__option hjm-selection-row"
+                      data-active={(!item.disabled && index === activeIndex) || undefined}
                       data-state={
                         item.disabled
                           ? "disabled"
@@ -519,7 +523,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
                       }}
                       onClick={() => selectItem(item)}
                     >
-                      {item.label}
+                      <span className="hjm-combobox__option-label">{item.label}</span>
+                      <ChosenMark selected={item.value === selectedValue} />
                     </div>
                   ))
                 )}

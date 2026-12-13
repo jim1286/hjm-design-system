@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-18
+- 검토일: 2026-12-07
 - 근거: [BottomNavigation](../../bottom-navigation.md), recipe `bottomNavigationRecipe`
 - 스토리북: `배포/컴포넌트/탐색/하단 탐색`
 
@@ -83,14 +83,16 @@ import { BottomNavigation } from "@hjmds/react-native/navigation";
 | `configuration.iconEmphasis` | `scale` · `lift` | `scale` | 1.32.0 추가. `scale`은 선택 아이콘 1.06배. `lift`는 그 위에 선택 아이콘을 4 올리고 선택하지 않은 아이콘을 0.82로 흐리게 한다(`bottomNavigationRecipe.icon.liftEmphasis`). 색을 바꿀 수 없는 앱 아이콘 그림에 쓴다. 배지와 `prominent` 원은 흐려지지 않는다 |
 | 항목 `prominent` | `boolean` | `false` | 1.31.0 추가. 가운데 목적지를 막대 위로 솟은 브랜드 원(지름 56, 글리프 28)으로 그린다. 선택·재선택·router 소유는 다른 항목과 같다. 홀수 개 항목의 정가운데 하나만, `distribution: "equal"`·`bar`/`floating`·`selection: "emphasis"`에서만 허용(위반 시 오류) |
 | Native `placement` | `inline` · `overlay` | `inline` | 1.31.0 추가. `overlay`는 막대를 host 아래쪽에 겹쳐 고정하고(본문이 떠 있는 막대 뒤로 스크롤) 덮는 높이를 `BottomNavigationInsetProvider`에 알린다. `inline`은 자기 높이를 차지하므로 알리지 않는다 |
-| `primaryAction` | `ReactNode`(Button/IconButton) | — | `configuration` 밖의 별도 prop. 생성 같은 비목적지 행동이며 `center-gap` 또는 `capsule`과 짝짓는다 |
-| 항목 `badge` | `{ count, max?, accessibilityLabel }` | `max` 99 | 숫자만. 점 배지는 없다. `count`가 0이면 그리지 않는다 |
+| `primaryAction` | `ReactNode`(Button/IconButton, 또는 제품 그림 버튼) | — | `configuration` 밖의 별도 prop. 생성 같은 비목적지 행동이며 `center-gap` 또는 `capsule`과 짝짓는다. `capsule`에서는 캡슐 옆 줄에 세로 가운데로 놓이고 줄지 않는다(`flexShrink` 0). 원 전체를 브랜드 그림으로 채우는 진입 버튼처럼 글리프로 그릴 수 없는 것은 제품이 버튼 역할·이름·누름 상태를 가진 컨트롤로 만들어 넣는다(2026-12-09 Utilverse 번뚝 진입 원). 키보드가 열려 막대가 숨을 때 함께 숨는다 |
+| `configuration.primaryActionPlacement` | `adjacent` · `inline` | `adjacent` | 미게시(2026-12-07). `capsule`의 `primaryAction` 자리. `adjacent`는 지금처럼 캡슐 옆, `inline`은 캡슐 안 목적지 사이(인덱스 `floor(항목 수 / 2)` 앞: 3개면 첫 항목 뒤, 4개면 둘째 뒤). `capsule` 전용(다른 presentation은 오류. bar·floating 가운데 행동은 `center-gap`) |
+| `leadingAction` | `ReactNode`(아이콘 전용 IconButton) | — | 미게시(2026-12-07). `capsule` 전용(다른 presentation은 오류). 캡슐 앞에 따로 선 원형 틀을 HJM이 캡슐과 같은 면·테두리·그림자·높이로 그리고 그 안에 넣는다. "홈으로" 같은 막대 밖 행동이며 목적지가 아니다. 접근성 이름은 넣는 컨트롤이 가진다. `placement="overlay"`도 그대로다 |
+| 항목 `badge` | `{ count, max?, accessibilityLabel, dot? }` | `max` 99 · `dot` false | `count`가 0이면 그리지 않는다. `dot: true`는 숫자 대신 점(`counterBadgeRecipe.dotSize` 8)을 아이콘 끝·위 모서리(`bottomNavigationRecipe.badge.dotAnchor`: 위 0, 끝 4)에 그린다. 개수가 아니라 "새것이 있다"만 필요한 목적지(열면 전부 읽음이 되는 활동 탭)에 쓴다. 점에도 `accessibilityLabel`이 필수라 칸 이름 뒤에 읽힌다("활동, 새 활동이 있어요"). 미게시(2026-12-09, Utilverse 하단 내비게이션 개편: 제품이 `renderBadge`로 점을 그리던 우회를 흡수) |
 | `onActivate` | `(activation: { key: Key; reason: "navigate" \| "reselect" }) => void` | Web 선택 · Native 필수 | 이동 의도만 알린다. 선택은 바꾸지 않는다. `reselect`는 이미 선택된 항목을 다시 누른 경우 |
 | Native `onLongActivate` | 같은 시그니처 | — | 길게 누름(tabLongPress 등) |
 | `renderIcon` | `(props: { item; name: IconName; selected: boolean; color: string; size: number; strokeWidth: number }) => ReactNode` | 필수 | Web `color`는 `"currentColor"`이고 `scale: number`가 더 있다 |
 | Web `getHref` | `(item: ResolvedBottomNavigationItemDescriptor) => string` | 필수 | 빈 문자열은 `TypeError` |
 | Web `renderLink` | `(props: AnchorHTMLAttributes & { href: string; children: ReactNode; "data-state": "idle" \| "selected" }) => ReactElement` | 일반 `<a>` | 라우터 Link를 연결한다. props를 그대로 펼친다 |
-| Native `renderBadge` | `(props: { item; badge: { visibleLabel: string; hiddenFromAccessibility: true }; count: number; max?: number; selected: boolean }) => ReactNode` | 기본 배지 | 결과 subtree는 보조기기에서 숨겨진다 |
+| Native `renderBadge` | `(props: { item; badge: { visibleLabel: string; dot: boolean; hiddenFromAccessibility: true }; count: number; max?: number; selected: boolean }) => ReactNode` | 기본 배지 | 결과 subtree는 보조기기에서 숨겨진다. 점 배지는 `renderBadge`로 그리지 않고 항목 `badge.dot`을 쓴다 |
 | Native `getItemTestID` | `(item) => string \| undefined` | — | — |
 | Native `safeAreaBottom` | 0 이상 숫자 | 0 | recipe 최소 하단 padding에 더한다 |
 | `layoutStyle` | margin·width·flex·`alignSelf` | — | 배치 전용. Native `style`·`surfaceStyle`·`listStyle`·`primaryActionStyle`은 제거된 속성 — layoutStyle 또는 `configuration` |
@@ -173,6 +175,41 @@ Native `inline`은 원이 막대 위로 솟는 높이도 상단 padding으로 �
   renderIcon={({ name, color, size, strokeWidth }) => <AppIcon name={name} color={color} size={size} strokeWidth={strokeWidth} />}
 />
 ```
+
+### 캡슐 앞 원형 행동과 캡슐 안 만들기 (`leadingAction`·`primaryActionPlacement`, 미게시)
+
+2026-12-07 유틸버스 런처 독: 홈으로 돌아가는 둥근 버튼이 캡슐 앞에 따로 서고, 만들기 `+`가 캡슐 안 목적지 사이에 있다.
+제품이 캡슐을 다시 그리지 않도록 두 자리를 HJM이 소유한다.
+
+```text
+┌────┐ ┌─────────────────────────────────┐
+│ ⌂  │ │ (번뚝)  [ ＋ ]  (채팅)  (나)     │   ← 캡슐(radius.full, 최대 폭 480 안에 원+캡슐)
+└────┘ └─────────────────────────────────┘
+ ↑ leadingAction: 캡슐과 같은 높이의 원(Native regular 64+4×2+1×2 = 74), 사이 spacing.xs 8
+                 ↑ primaryAction + primaryActionPlacement "inline": floor(3/2)=1 앞
+```
+
+| 영역 | 값 | 근거 |
+| --- | --- | --- |
+| 원형 틀 | 캡슐 목록과 같은 높이·지름, `radius.full`, 캡슐 면(`surface.default`)·hairline(`border.default`)·floating 그림자 | `bottomNavigationRecipe.leadingAction`·`presentations.capsule` |
+| 틀↔캡슐 | `spacing.xs` 8 | `bottomNavigationRecipe.leadingAction.gap` |
+| inline 행동 | 목적지 몫을 나누지 않는 고유 폭, 좌우 `spacing.xxs` 4, 세로 가운데 | `resolveBottomNavigationInlineActionIndex` |
+
+```tsx
+// Native
+<BottomNavigation
+  placement="overlay"
+  configuration={{ presentation: "capsule", labels: "hidden", primaryActionPlacement: "inline" }}
+  descriptor={descriptor}
+  onActivate={({ key }) => navigation.navigate(key)}
+  renderIcon={({ name, color, size, strokeWidth }) => <AppIcon name={name} color={color} size={size} strokeWidth={strokeWidth} />}
+  leadingAction={<IconButton label={t("nav.home")} tone="ghost" onPress={goHome}><House /></IconButton>}
+  primaryAction={<IconButton label={t("nav.create")} tone="primary" shape="circle" onPress={openCreate}><Plus /></IconButton>}
+/>
+```
+
+Web도 같은 prop이다(`leadingAction`에는 홈 링크나 IconButton). `inline` 행동은 목록 안 `<li>`라 링크 목록 사이에서
+Tab 순서도 화면 순서와 같다. Native는 tablist 줄 안에 버튼 하나가 섞이며 탭 위치 안내("n개 중 m번째")는 RN이 계산하지 않는다.
 
 ### 앱 아이콘 자리 (`iconSize`, 1.31.0)
 

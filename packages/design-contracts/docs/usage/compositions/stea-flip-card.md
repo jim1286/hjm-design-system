@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-15
+- 검토일: 2026-12-08
 - 근거: `showcase/web/src/patterns/stea-expression-previews.tsx`(`FlipInfoCard`), `showcase/native/src/stea-expression-previews.tsx`, `showcase/shared/stea-expressions.ts`(`flipCopy`), `src/content-transition.ts`, `src/card.ts`
 - 스토리북: `배포/구성/정보 표시/앞면과 상세 정보 전환`
 
@@ -15,6 +15,9 @@
 모임·상품처럼 한 카드에 요약(앞면)과 상세 항목(뒷면)이 있고, 사용자가 버튼 하나로 두 면을 오가게 할 때 쓴다.
 3D 뒤집기 대신 같은 자리에서 `ContentTransition` `scale`로 내용을 바꾼다. 상세가 길거나 여러 묶음이면
 [Collapsible](../components/collapsible.md)·[Accordion](../components/accordion.md)으로 펼치거나 상세 화면으로 이동한다.
+
+**카드 자체를 눌러 답을 보는** 암기·퀴즈 카드는 이 구성이 아니라 [FlipCard](../components/flip-card.md)(Native 베타)를 쓴다.
+구분은 정보의 양과 누름 대상이다: 상세가 길거나 버튼으로 오가는 정보 카드는 이 구성, 짧은 두 면을 카드 전체 누름으로 뒤집는 카드는 FlipCard다.
 
 ## 구성 요소
 
@@ -159,6 +162,10 @@ const toggle = () => {
 
 ## 함정
 
-- 3D 회전으로 뒤집지 않고 `ContentTransition`으로 면을 바꾼다. 모션 감소 처리를 ContentTransition이 맡고, 한 번에 한 면만 마운트된다.
+- 이 구성은 3D 회전으로 뒤집지 않고 `ContentTransition`으로 면을 바꾼다. 모션 감소 처리를 ContentTransition이 맡고, 한 번에 한 면만 마운트된다. 3D로 도는 누름 카드는 [FlipCard](../components/flip-card.md)가 맡는다(모션 감소에서는 투명도만 바꾸고, 안 보이는 면을 터치·낭독에서 뺀다).
 - 현재 스토리는 Web 면 알림을 `<span className="hjm-visually-hidden" role="status">`로 직접 그린다. 규칙은 공개 컴포넌트 [VisuallyHidden](../components/visually-hidden.md)이다.
 - 현재 스토리는 면 문구를 `faceStatus(back)` 함수로 만든다. 제품은 i18n 키 상수 표(`faceKey`)로 둔다.
+
+## 근거
+
+- FlipCard와의 역할 구분: 2026-12-08 HJM 확장 설계 §1-3(D2). 누르는 암기·퀴즈 카드는 3D 회전을 쓰는 FlipCard로, 버튼으로 오가는 정보 카드는 이 구성으로 나눴다.

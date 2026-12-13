@@ -6,11 +6,13 @@ import {
   type LinkDestination,
 } from "@hjmds/design-contracts/components/link";
 import type { SemanticIconName } from "@hjmds/design-contracts/components/icon";
-import { glyph, spacing, type ElevationStep } from "@hjmds/design-contracts/foundations";
+import { glyph, opacity as opacityToken, spacing, type ElevationStep } from "@hjmds/design-contracts/foundations";
 import {
   bottomCtaRecipe,
   actionGroupRecipe,
   linkRecipe,
+  type LinkSize,
+  type LinkTone,
   iconButtonRecipe,
   resolveIconButtonPresentation,
   validateIconButtonElevation,
@@ -41,6 +43,7 @@ import { ScreenFooterContext } from "./internal/screen-footer.js";
 
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { assertNoRemovedStyleProps, warnOnce } from "./internal/diagnostics.js";
+import { GlyphAppearanceProvider } from "./internal/glyph-appearance.js";
 import { minimumTargetStyle, resolveNativeElevationStyle, resolveNativeShadowElevation } from "./internal/styles.js";
 import { Icon, Text, type NativeIconRenderProps } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
@@ -206,7 +209,7 @@ export const IconButton: ReturnType<typeof forwardRef<ComponentRef<typeof Native
           <ActivityIndicator color={frame.content} size="small" />
         )
       ) : (
-        <IconButtonGlyph size={frame.glyphSize}>{resolvedIcon}</IconButtonGlyph>
+        <IconButtonGlyph size={frame.glyphSize} color={frame.content}>{resolvedIcon}</IconButtonGlyph>
       )}
     </Pressable>
   );
@@ -259,8 +262,11 @@ function iconButtonFrame(theme: ReturnType<typeof useHjmNativeTheme>, { tone, si
   };
 }
 
-function IconButtonGlyph({ size, children }: Readonly<{ size: number; children: ReactNode }>) {
+// The slot tells a bare glyph the button's content colour and glyph edge (useGlyphAppearance). It does not paint or
+// clone the child: an HJM Icon keeps its own tone, and a glyph given a colour or size keeps it.
+function IconButtonGlyph({ size, color, children }: Readonly<{ size: number; color: string; children: ReactNode }>) {
   return (
+    <GlyphAppearanceProvider color={color} size={size}>
     <View
       accessible={false}
       style={{
@@ -272,6 +278,7 @@ function IconButtonGlyph({ size, children }: Readonly<{ size: number; children: 
     >
       {children}
     </View>
+    </GlyphAppearanceProvider>
   );
 }
 
@@ -358,7 +365,7 @@ export function IconButtonLink({
     accessibilityLabel: label,
     accessibilityRole: "link",
     accessibilityState: { selected: current, disabled },
-    children: <IconButtonGlyph size={frame.glyphSize}>{children}</IconButtonGlyph>,
+    children: <IconButtonGlyph size={frame.glyphSize} color={frame.content}>{children}</IconButtonGlyph>,
     destination,
     disabled,
     hitSlop: hitSlop ?? frame.hitSlop,
@@ -390,6 +397,13 @@ export type LinkProps = Omit<
      */
     renderIcon?: (props: NativeIconRenderProps<SemanticIconName>) => ReactNode;
     accessibilityHint?: string;
+    /**
+     * `brand` (default) or `neutral` (body text colour), as Web `tone`: a link inside a quiet metadata line that should
+     * not compete with the screen's primary action (2026-12-07 Utilverse "forked from" line). It stays underlined.
+     */
+    tone?: LinkTone;
+    /** `medium` (default) keeps `bodyLarge`; `small` steps the label down to `label` (linkRecipe.sizes) beside label text. */
+    size?: LinkSize;
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
   }>;
@@ -403,11 +417,16 @@ export function Link({
   trailing,
   renderIcon,
   accessibilityHint,
+  tone = linkRecipe.defaults.tone,
+  size = "medium",
   layoutStyle,
   ...props
 }: LinkProps) {
   const { colors, environment } = useHjmNativeTheme();
+  if (tone !== "brand" && tone !== "neutral") throw new TypeError(`Unknown Link tone: ${String(tone)}`);
+  if (size !== "medium" && size !== "small") throw new TypeError(`Unknown Link size: ${String(size)}`);
   const resolved = resolveLinkDescriptor(descriptor);
+  const labelColor = tone === "neutral" ? colors.textBody : colors.contentBrand;
   assertNoRemovedStyleProps("Link", props, ["style"]);
   // Until 1.12 the resolver validated leadingIcon/trailingIcon but Native never drew them, so a
   // descriptor shared with Web silently lost its chevron. A missing renderIcon now warns instead of
@@ -433,7 +452,7 @@ export function Link({
     }
     return (
       <Icon
-        descriptor={{ name: icon.name, size: linkRecipe.icon.glyph, tone: "brand", decorative: true }}
+        descriptor={{ name: icon.name, size: linkRecipe.icon.glyph, tone: tone === "neutral" ? "primary" : "brand", decorative: true }}
         renderGlyph={renderIcon}
       />
     );
@@ -455,7 +474,8 @@ export function Link({
           direction: environment.direction,
           flexDirection: "row",
           gap: spacing.xs,
-          opacity: pressed ? 0.72 : 1,
+          // The pressed-opacity token; 0.72 was off the scale (it is `opacity.muted`), 2026-12-08 HJM extension design §3-2-11.
+          opacity: pressed ? opacityToken.pressed : 1,
         },
         layoutStyle,
       ]}
@@ -465,8 +485,8 @@ export function Link({
               fontRole="ui"
         // Shrink beside a leading/trailing glyph so a long label wraps inside the parent (link.md: long labels wrap);
         // at its natural width the label plus the glyph overran it (2026-10-23 flex audit).
-        style={{ color: colors.contentBrand, flexShrink: 1, textDecorationLine: "underline" }}
-        variant="bodyLarge"
+        style={{ color: labelColor, flexShrink: 1, textDecorationLine: "underline" }}
+        variant={size === "small" ? linkRecipe.sizes.small.textVariant : "bodyLarge"}
       >
         {resolved.label}
       </Text>

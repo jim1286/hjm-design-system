@@ -1,6 +1,7 @@
 import { buttonRecipe, type ButtonAppearance, type ButtonShape } from "./base-recipes.js";
 import { THEMES, type ResolvedTheme, type ThemeColors } from "./colors.js";
 import { radius, fontFamily, typography, heading, shadow, fontWeight, type FontWeightValue, type FontFamilyRoles } from "./foundations.js";
+import { screenExitRecipe, type ScreenExitAppearance } from "./screen-patterns.js";
 import { checkPaletteContrast, resolveSurfaceFillOpacity } from "./palette-contrast.js";
 import { resolveEffectSurface, type EffectSurfaceDescriptor } from "./effect-surface.js";
 import type { ContentTransitionPreset } from "./content-transition.js";
@@ -26,7 +27,7 @@ type Palette = Readonly<Record<ResolvedTheme, Readonly<ThemeColors>>>;
 export type HjmDesignProfile = Readonly<{
   id: string;
   /** Optional brand defaults. The shared renderer still owns behavior, dimensions and states. */
-  controls?: Readonly<{ button?: Readonly<{ appearance: ButtonAppearance; shape: ButtonShape }> }>;
+  controls?: Readonly<{ button?: Readonly<{ appearance: ButtonAppearance; shape: ButtonShape }>; screenExit?: Readonly<{ appearance: ScreenExitAppearance }> }>;
   palette: Palette;
   tokens: Readonly<{
     radius: RadiusTokens;
@@ -52,7 +53,7 @@ export type HjmDesignProfile = Readonly<{
 export type HjmDesignProfileInput = Readonly<{
   extends?: HjmDesignPreset;
   id?: string;
-  controls?: Readonly<{ button?: Readonly<{ appearance?: ButtonAppearance; shape?: ButtonShape }> }>;
+  controls?: Readonly<{ button?: Readonly<{ appearance?: ButtonAppearance; shape?: ButtonShape }>; screenExit?: Readonly<{ appearance?: ScreenExitAppearance }> }>;
   palette?: Readonly<Partial<Record<ResolvedTheme, Readonly<Partial<ThemeColors>>>>>;
   tokens?: Readonly<{
     radius?: Readonly<Partial<RadiusTokens>>;
@@ -262,10 +263,15 @@ function merge(base: HjmDesignProfile, input: HjmDesignProfileInput): HjmDesignP
   const reading = requestedFonts?.reading ?? base.tokens.fontFamily.reading;
   const profile: HjmDesignProfile = {
     id: input.id ?? base.id, palette,
-    ...(input.controls || base.controls ? { controls: { button: {
-      appearance: input.controls?.button?.appearance ?? base.controls?.button?.appearance ?? buttonRecipe.defaults.appearance,
-      shape: input.controls?.button?.shape ?? base.controls?.button?.shape ?? buttonRecipe.defaults.shape,
-    } } } : {}),
+    ...(input.controls || base.controls ? { controls: {
+      ...(input.controls?.button || base.controls?.button || !(input.controls?.screenExit || base.controls?.screenExit) ? { button: {
+        appearance: input.controls?.button?.appearance ?? base.controls?.button?.appearance ?? buttonRecipe.defaults.appearance,
+        shape: input.controls?.button?.shape ?? base.controls?.button?.shape ?? buttonRecipe.defaults.shape,
+      } } : {}),
+      ...(input.controls?.screenExit || base.controls?.screenExit ? { screenExit: {
+        appearance: input.controls?.screenExit?.appearance ?? base.controls?.screenExit?.appearance ?? screenExitRecipe.defaultAppearance,
+      } } : {}),
+    } } : {}),
     tokens: {
       radius: { ...base.tokens.radius, ...input.tokens?.radius },
       // Copy caller-owned arrays: freezing the resolved profile must never freeze app input.
@@ -280,7 +286,9 @@ function merge(base: HjmDesignProfile, input: HjmDesignProfileInput): HjmDesignP
     compositions: { ...base.compositions, ...input.compositions },
     screens: { ...base.screens, ...input.screens },
   };
-  for (const key of Object.keys(input.controls ?? {})) if (key !== "button") throw new TypeError("Unsupported design profile control");
+  for (const key of Object.keys(input.controls ?? {})) if (key !== "button" && key !== "screenExit") throw new TypeError("Unsupported design profile control");
+  for (const key of Object.keys(input.controls?.screenExit ?? {})) if (key !== "appearance") throw new TypeError("Unsupported design profile screen exit setting");
+  if (profile.controls?.screenExit) choose(profile.controls.screenExit.appearance, Object.keys(screenExitRecipe.appearances), "screen exit appearance");
   for (const key of Object.keys(input.controls?.button ?? {})) if (key !== "appearance" && key !== "shape") throw new TypeError("Unsupported design profile button setting");
   if (profile.controls?.button) {
     choose(profile.controls.button.appearance, ["flat", "raised"], "button appearance");

@@ -68,7 +68,7 @@ import { FollowListScreen } from "@hjmds/react-native/follow-list";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | Avatar large 48, ListRow comfortable | avatarRecipe/listRowRecipe |
+| 크기 | Avatar large 48, ListRow comfortable. `density="compact"`(개발 소스·미게시, 2026-12-07, Web·Native)는 ListRow 기본 40 틀·compact 행이며 제품이 `people[].avatar`에 Avatar medium 40을 넘긴다 | avatarRecipe/listRowRecipe |
 | 간격 | 탭·검색 spacing.sm 12, 행 행동 spacing.xs 8 | Stack props |
 | 순서·정렬 | 헤더 → 탭 → 정렬·검색 도구 → 선택적 검색 → 목록, 행동은 우측 | FollowListScreen |
 | 고정·스크롤 | 헤더·검색 유지, 목록은 screen 또는 제품 가상화 host | ScreenLayout.scroll |
@@ -88,6 +88,7 @@ import { FollowListScreen } from "@hjmds/react-native/follow-list";
 ScreenLayout 기본 본문 여백 안에서 List appearance=plain, separator=none을 사용한다.
 탭은 fitted/standard/underline, 검색과 탭 간격은 spacing.sm(12)이다.
 행은 ListRow comfortable/circle, leadingSize=large와 Avatar large(48), 우측 Button small을 쓴다.
+다른 목록이 모두 40 아바타인 제품은 `density="compact"`로 같은 크기에 맞춘다. 2026-12-07 Utilverse 번뚝 화면을 GitHub Mobile 밀도로 줄일 때 팔로워 목록만 48로 남아 추가했다. Web에는 아직 없다.
 이미 팔로우한 회원에게는 `person.message`로 secondary 메시지 버튼을 제공한다. 미팔로우는 제품 테마의 primary다. 팔로우 취소는 제품 action의 더보기 메뉴로 분리한다. 독립 카드와 행 구분선은 없다.
 검색 입력으로 진입 즉시 키보드가 열리지 않도록 initialFocus=none을 기본으로 한다.
 

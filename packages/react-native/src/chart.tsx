@@ -118,15 +118,23 @@ function CursorBubble({ x, width, text, surface, color }: { x: number; width: nu
   </View>;
 }
 
+/** The font size ChartLabel draws; geometry reserves value-axis room from it (profile typography and text scale included). */
+function useChartLabelFontSize(): number {
+  const theme = useHjmNativeTheme();
+  return theme.tokens.typography[chartRecipe.chrome.labelVariant].fontSize * theme.textScaling.scale;
+}
+
 function ChartLabel({ fontWeight, ...props }: Omit<React.ComponentProps<typeof SvgText>, "fontWeight"> & { fontWeight?: "400" | "500" | "600" | "700" | "800" }) {
   const theme = useHjmNativeTheme();
   const metrics = theme.tokens.typography[chartRecipe.chrome.labelVariant];
+  const fontSize = useChartLabelFontSize();
   const face = useHjmTextFace({ fontRole: "ui", weight: fontWeight ?? metrics.fontWeight });
-  return <SvgText {...props} {...(face.fontFamily ? { fontFamily: face.fontFamily } : {})} fontWeight={face.fontWeight ?? metrics.fontWeight} fontSize={metrics.fontSize * theme.textScaling.scale} />;
+  return <SvgText {...props} {...(face.fontFamily ? { fontFamily: face.fontFamily } : {})} fontWeight={face.fontWeight ?? metrics.fontWeight} fontSize={fontSize} />;
 }
 
-function AxisLabels({ ticks, y, x, color, format }: { ticks: readonly number[]; y: (value: number) => number; x: number; color: string; format: (value: number) => string }) {
-  return <>{ticks.map(tick => <ChartLabel key={tick} x={x} y={y(tick) + 4} fill={color} textAnchor="end">{format(tick)}</ChartLabel>)}</>;
+/** Right-aligned value labels ending `axis.labelGap` before the plot, inside the gutter the geometry sized for them. */
+function AxisLabels({ ticks, y, plotLeft, color, format }: { ticks: readonly number[]; y: (value: number) => number; plotLeft: number; color: string; format: (value: number) => string }) {
+  return <>{ticks.map(tick => <ChartLabel key={tick} x={plotLeft - chartRecipe.axis.labelGap} y={y(tick) + 4} fill={color} textAnchor="end">{format(tick)}</ChartLabel>)}</>;
 }
 
 // Paths/rectangles update their host attributes directly; values, axes and accessibility
@@ -239,7 +247,7 @@ export type LineChartProps = Readonly<{
 } & FocusProps>;
 
 export function LineChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height = chartRecipe.heights.regular, curve = "linear", missingConnection = "none", area, stacked = false, invert = false, domain, includeZero, referenceValue, extremes, summary, showLegend, showAxis = !!summary, valueAxis = false, ticks: tickOverride, cursorLabel, animateChanges = false, scrubEmphasis, ...focusProps }: LineChartProps) {
-  const palette = useChartPalette(), id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const palette = useChartPalette(), id = useId().replace(/[^a-zA-Z0-9]/g, ""), labelFontSize = useChartLabelFontSize();
   const [width, onLayout] = useWidth();
   const available = useMemo(() => observedIndices(series), [series]);
   const { focus, scrubbing, set, release } = useFocus({ ...focusProps, holdOnRelease: focusProps.holdOnRelease ?? !!summary }, available.at(-1) ?? null, categories);
@@ -253,7 +261,10 @@ export function LineChart({ categories, series, accessibilityLabel, formatValue,
       bottom: !summary && extremes ? Math.max(base.bottom, spacing.lg) : base.bottom,
     };
   }, [showAxis, valueAxis, focusProps.showFocusLabel, !!extremes, !!summary]);
-  const g = useMemo(() => width > 0 ? resolveLineGeometry({ categories, series, width, height, insets, invert, stacked, domain, includeZero }) : null, [categories, series, width, height, insets, invert, stacked, domain, includeZero]);
+  const labelled = showAxis || valueAxis;
+  const g = useMemo(() => width > 0 ? resolveLineGeometry({ categories, series, width, height, insets, invert, stacked, domain, includeZero,
+    valueLabels: labelled ? { format: formatValue, fontSize: labelFontSize, ticks: tickOverride } : undefined,
+  }) : null, [categories, series, width, height, insets, invert, stacked, domain, includeZero, labelled, formatValue, labelFontSize, tickOverride]);
   const handlers = useScrub(x => g ? nearestChartIndex(g.xs, x, available) : null, index => set(index, true), release);
   const showArea = area ?? series.length === 1;
   const reference = referenceValue === "first" ? series[0]?.values.find(isChartNumber) : referenceValue;
@@ -266,7 +277,7 @@ export function LineChart({ categories, series, accessibilityLabel, formatValue,
     {g && <Svg width={width} height={height} {...decorativeSvgAccessibility}>
       <Defs>{scrubEmphasis && <ClipPath id={`hjmScrub${id}`}><Rect x={scrubEmphasis === "after" && focus !== null ? g.xs[focus] ?? g.plot.left : g.plot.left} y={0} width={focus === null ? width : scrubEmphasis === "after" ? g.plot.right - (g.xs[focus] ?? g.plot.left) : (g.xs[focus] ?? g.plot.right) - g.plot.left} height={height} /></ClipPath>}{series.map((item, s) => <LinearGradient key={item.id} id={`hjmArea${id}${s}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={palette.seriesColor(item, s)} stopOpacity={chartRecipe.area.topOpacity} /><Stop offset="1" stopColor={palette.seriesColor(item, s)} stopOpacity={chartRecipe.area.bottomOpacity} /></LinearGradient>)}</Defs>
       {(tickOverride ?? g.ticks).map(tick => <Line key={tick} x1={g.plot.left} x2={g.plot.right} y1={g.y(tick)} y2={g.y(tick)} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} />)}
-      {(showAxis || valueAxis) && <AxisLabels ticks={tickOverride ?? g.ticks} y={g.y} x={g.plot.left - 6} color={palette.label} format={formatValue} />}
+      {labelled && <AxisLabels ticks={tickOverride ?? g.ticks} y={g.y} plotLeft={g.plot.left} color={palette.label} format={formatValue} />}
       {isChartNumber(reference) && <Line x1={g.plot.left} x2={g.plot.right} y1={g.y(reference)} y2={g.y(reference)} stroke={palette.label} strokeDasharray={[...chartRecipe.reference.dash]} strokeWidth={1} />}
       {g.paintOrder.map(s => {
         const item = series[s]!, color = palette.seriesColor(item, s), segments = splitSegments(g.plots[s]!);
@@ -351,7 +362,7 @@ export type BarChartProps = Readonly<{
 } & FocusProps>;
 
 export function BarChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height, orientation = "vertical", layout = "grouped", domain, summary, showLegend, showAxis = !!summary, showValues = false, animateChanges = false, ...focusProps }: BarChartProps) {
-  const palette = useChartPalette();
+  const palette = useChartPalette(), labelFontSize = useChartLabelFontSize();
   const [width, onLayout] = useWidth();
   const vertical = orientation === "vertical";
   // Horizontal bars grow with the category count so labels never overlap (gifted-charts horizontal mode).
@@ -362,7 +373,10 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
   const insets = vertical
     ? (showAxis ? chartRecipe.insets.axis : { ...chartRecipe.insets.plot, bottom: spacing.lg })
     : { top: spacing.xs, right: showValues ? 48 : spacing.sm, bottom: spacing.xs, left: 72 };
-  const g = useMemo(() => width > 0 ? resolveBarGeometry({ categories, series, width, height: resolvedHeight, insets, orientation, layout, domain }) : null, [categories, series, width, resolvedHeight, insets, orientation, layout, domain]);
+  const valueAxis = showAxis && vertical;
+  const g = useMemo(() => width > 0 ? resolveBarGeometry({ categories, series, width, height: resolvedHeight, insets, orientation, layout, domain,
+    valueLabels: valueAxis ? { format: formatValue, fontSize: labelFontSize } : undefined,
+  }) : null, [categories, series, width, resolvedHeight, insets, orientation, layout, domain, valueAxis, formatValue, labelFontSize]);
   const categoryKeys = useMemo(() => {
     const occurrences = new Map<string, number>();
     return categories.map(label => { const occurrence = occurrences.get(label) ?? 0; occurrences.set(label, occurrence + 1); return JSON.stringify([label, occurrence]); });
@@ -376,7 +390,7 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
       {g.ticks.map(tick => vertical
         ? <Line key={tick} x1={g.plot.left} x2={g.plot.right} y1={g.value(tick)} y2={g.value(tick)} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} />
         : <Line key={tick} y1={g.plot.top} y2={g.plot.bottom} x1={g.value(tick)} x2={g.value(tick)} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} />)}
-      {showAxis && vertical && <AxisLabels ticks={g.ticks} y={g.value} x={g.plot.left - 6} color={palette.label} format={formatValue} />}
+      {valueAxis && <AxisLabels ticks={g.ticks} y={g.value} plotLeft={g.plot.left} color={palette.label} format={formatValue} />}
       {g.bars.map(bar => <MotionBar key={`${series[bar.seriesIndex]!.id}-${categoryKeys[bar.index]}`} bar={bar} animate={animateChanges && g.bars.length <= 200} rx={chartRecipe.bar.radius} fill={palette.seriesColor(series[bar.seriesIndex]!, bar.seriesIndex)} opacity={focus === null || focus === bar.index ? 1 : chartRecipe.bar.restOpacity} />)}
       {showValues && layout === "grouped" && g.bars.map(bar => <ChartLabel key={`v${bar.seriesIndex}-${bar.index}`} x={vertical ? bar.x + bar.width / 2 : bar.x + bar.width + 4} y={vertical ? bar.y - 4 : bar.y + bar.height / 2 + 4} fontWeight={textRecipe.emphasis.medium} fill={palette.legend} textAnchor={vertical ? "middle" : "start"}>{formatValue(bar.value)}</ChartLabel>)}
       {/* Stack totals, as on Web: showValues on a stacked bar labels each stack's total at its end (Native drew none). */}
@@ -536,12 +550,12 @@ export type ScatterChartProps = Readonly<{
   onFocusChange?: (id: string | null) => void;
 }>;
 export function ScatterChart({ points, accessibilityLabel, xLabel, yLabel, formatX, formatY, height = chartRecipe.heights.tall, seriesLabels, focusId, onFocusChange }: ScatterChartProps) {
-  const palette = useChartPalette();
+  const palette = useChartPalette(), labelFontSize = useChartLabelFontSize();
   const [width, onLayout] = useWidth();
   const [own, setOwn] = useState<string | null>(null);
   const focused = focusId !== undefined ? focusId : own;
   const choose = (id: string | null) => { if (focusId === undefined) setOwn(id); onFocusChange?.(id); };
-  const g = useMemo(() => width > 0 ? resolveScatterGeometry({ points, width, height }) : null, [points, width, height]);
+  const g = useMemo(() => width > 0 ? resolveScatterGeometry({ points, width, height, yLabels: { format: formatY, fontSize: labelFontSize } }) : null, [points, width, height, formatY, labelFontSize]);
   const ordered = useMemo(() => [...points].sort((a, b) => a.x - b.x || a.y - b.y), [points]);
   const handlers = useScrub((x, y) => { const index = g ? nearestScatterPoint(g.points, x, y) : null; return index; }, index => { if (index !== null) choose(points[index]!.id); }, () => undefined);
   const focusPoint = g?.points.find(p => p.id === focused);
@@ -553,7 +567,7 @@ export function ScatterChart({ points, accessibilityLabel, xLabel, yLabel, forma
         if (next) choose(next.id);
       }} onLayout={onLayout} style={{ height }} {...handlers}>
       {g && <Svg width={width} height={height} {...decorativeSvgAccessibility}>
-        {g.yTicks.map(tick => { const y = g.plot.bottom - (tick - g.yDomain[0]) / ((g.yDomain[1] - g.yDomain[0]) || 1) * (g.plot.bottom - g.plot.top); return <G key={`y${tick}`}><Line x1={g.plot.left} x2={g.plot.right} y1={y} y2={y} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} /><ChartLabel x={g.plot.left - 6} y={y + 4} fill={palette.label} textAnchor="end">{formatY(tick)}</ChartLabel></G>; })}
+        {g.yTicks.map(tick => { const y = g.plot.bottom - (tick - g.yDomain[0]) / ((g.yDomain[1] - g.yDomain[0]) || 1) * (g.plot.bottom - g.plot.top); return <G key={`y${tick}`}><Line x1={g.plot.left} x2={g.plot.right} y1={y} y2={y} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} /><ChartLabel x={g.plot.left - chartRecipe.axis.labelGap} y={y + 4} fill={palette.label} textAnchor="end">{formatY(tick)}</ChartLabel></G>; })}
         {g.xTicks.map(tick => { const x = g.plot.left + (tick - g.xDomain[0]) / ((g.xDomain[1] - g.xDomain[0]) || 1) * (g.plot.right - g.plot.left); return <ChartLabel key={`x${tick}`} x={x} y={height - 4} fill={palette.label} textAnchor="middle">{formatX(tick)}</ChartLabel>; })}
         {g.points.map(p => <Circle key={p.id} cx={p.px} cy={p.py} r={p.id === focused ? chartRecipe.scatter.focusRadius : chartRecipe.scatter.radius} fill={palette.seriesColor({}, p.seriesIndex ?? 0)} opacity={focused && p.id !== focused ? 0.45 : 0.9} stroke={p.id === focused ? palette.background : "none"} strokeWidth={2} />)}
       </Svg>}

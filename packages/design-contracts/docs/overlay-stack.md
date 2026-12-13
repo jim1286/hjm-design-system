@@ -49,3 +49,54 @@ openSheet({ … });      // 그 다음에 다음 표면을 연다
   재마운트 때 interrupt된 세션을 새로 만든다. 번뚝은 이를 피하려고 열기를 한 task 미뤘다.
 - 아이콘(Web `icon`)·크기(`size`)는 요청별 `options`, Native 초점 복귀는 `options.returnFocusRef`로 넘긴다. 문구·행동은 `AlertDialogRequest`가 그대로 소유한다.
 
+## 담긴 표시 — `OverlayRegion` (2026-12-08, Native, 개발 소스·미게시)
+
+Native `Sheet`·`Dialog`·`AlertDialog`·`Menu`·`ImageViewer`는 창 전체를 덮는 RN `Modal`이다. 창의 일부에 남의 UI를 그리는
+호스트(유틸버스 미니앱)에서는 그 UI가 연 시트가 호스트의 상단 바를 덮고 그 위에 가짜 바를 그릴 수 있었다.
+`OverlayRegion` 아래에서 열린 이 오버레이들은 `Modal` 대신 region 안의 층에 그려지고 region 밖으로 잘린다.
+설계와 근거는 포트폴리오 `docs/design/utilverse/CONTAINED_OVERLAY_DESIGN.md`다.
+
+```tsx
+import { OverlayRegion } from "@hjmds/react-native/overlay-region";
+
+<OverlayRegion safeAreaInsets={{ top: 0, right: 0, bottom: windowInsets.bottom, left: 0 }} active={routeFocused}>
+  {body}
+</OverlayRegion>
+```
+
+| prop | 뜻 |
+| --- | --- |
+| `children` | 본문. 이 아래 어디서 열어도 region 층에 뜬다 |
+| `safeAreaInsets` (필수) | region 각 변을 시스템 UI가 가리는 길이. 창 가장자리에 닿는 변만 창 inset을 넘긴다(상단 바 아래 region은 `top: 0`) |
+| `active` (기본 `true`) | region이 앞에 있는지. `false`면 Android 뒤로 가기를 받지 않는다 |
+| `layoutStyle` | 배치 전용(기본 `flex: 1`) |
+
+- **언제:** 호스트가 자기 UI(상단 바 등) 아래 영역에 다른 주체의 화면을 그리고, 그 화면의 오버레이가 호스트 UI를 덮으면 안 될 때.
+  일반 앱 화면에는 쓰지 않는다(창 단위 `Modal`이 맞다). 호스트 자신의 시트·확인은 region **밖**에 두어 창 단위로 남긴다.
+- **담기는 것:** `Sheet`·`Dialog`·`AlertDialog`·`Menu`·`ImageViewer`와 이들을 여는 `Select`·`Combobox`·`DatePicker`·`TimePicker`·`ChoiceRow`·`ShareSheet`.
+  **창 단위 그대로인 것:** `ImmersiveOverlay`(상태 바를 숨기는 계약), `ContextMenu`, 메시지 반응 선택, `CircularPhotoCropper`, `GestureSheet`(gorhom 포털).
+  `Modal` 사용 지점은 `packages/react-native/test/modal-sites.test.ts`가 지킨다.
+- **Modal과 다른 점:**
+  - scrim은 region만 덮는다. region 밖(상단 바)은 어두워지지 않고 눌리며 **화면 읽기 도구에도 그대로 닿는다**(닫기·더보기를 늘 쓸 수 있어야 한다). 일반 모달 관례와 다르다.
+  - 오버레이가 열린 동안 region 본문은 터치를 받지 않고 접근성 트리에서 숨는다. 여러 개가 열리면 나중에 연 것이 위이고 아래 것은 터치·접근성에서 빠진다.
+    Sheet 안의 Select도 같은 층에 쌓인다(iOS 형제 Modal의 두 번째 표시 거부 제약이 없다).
+  - Android 뒤로 가기는 `active`인 동안 맨 위 오버레이의 닫기 요청으로 간다. 닫기를 거절해도(처리 중·닫기 불가) 뒤로 가기는 소비한다.
+  - safe area와 키보드 회피는 창이 아니라 region 기준이다(`safeAreaInsets`, region의 창 좌표). 호출부가 오버레이에 준 `safeAreaInsets`가 이기는 규칙은 같다.
+    `ImageViewer`는 `safeAreaInsets`를 prop으로 받으므로 region 안에서는 region 기준 값을 넘긴다.
+  - `presentationStyle`·`supportedOrientations`·`statusBarTranslucent` 등 창 전용 `Modal` prop은 무시된다. `ImageViewer`의 네이티브 `fade`는 불투명도 진입으로 대신한다(감속 모션이면 없음).
+- **region 크기(2026-12-08):** region 안의 `Grid`·`DescriptionList`·`StatisticGroup` breakpoint와 측정 전 폭, `FloatingActionButton` 라벨 최대 폭,
+  `ToastRegion` 카드 폭·남은 높이는 창 대신 가장 가까운 region의 측정 크기(`measureInWindow`)를 쓴다. region이 처음 측정되기 전 한 번은 창 크기다.
+  아직 창을 읽는 것: `Dialog`·`AlertDialog` 버튼 세로 쌓기 기준 폭, `Sheet` 진입 이동 거리, `Menu`·`ImageViewer`의 측정 전 초기값.
+- **무엇이 어디에 뜨는지:** `@hjmds/react-native/embeddability.json`이 공개 export(subpath + 이름)마다 `presentation`(`window`·`contained`·`none`),
+  `optionalPeers`, `takesAddress`, `handsOutRef`를 적는다. 소스에서 파생하며(`pnpm api-map:sync`, `scripts/embeddability-manifest.mjs`)
+  `packages/react-native/test/embeddability.test.ts`가 소스와 어긋나면 실패한다. 참조를 따라가 판정하므로 `window`로 넘치게 분류할 수는 있어도
+  읽을 수 있는 코드를 `none`으로 놓치지는 않는다. `ShareSheet`는 "더보기"가 시스템 공유 시트(`Share.share`)를 열어 `window`다.
+  의존 패키지에서 그대로 다시 내보내는 값만 그 re-export 바로 위의 `// @embeddability presentation=…: 이유` 주석으로 손으로 적는다.
+- **선택 peer:** `react-native-teleport`(>=1.2.0, 네이티브 모듈 — 개발 빌드를 다시 만든다). 네이티브 포털이라 React 트리가 그대로여서
+  시트 안에서도 호출부의 context를 읽는다. 이 하위 경로만 teleport를 import하고 루트 진입점에서는 내보내지 않는다.
+  region은 teleport의 `PortalProvider`를 안에 두며 그 provider가 만드는 기본 `root` 호스트는 쓰지 않는다. 앱이 teleport의 `root` 호스트를
+  직접 쓰면 region이 마운트된 동안 그 이름이 region 안 사본으로 갈 수 있으니 그런 앱에서는 쓰지 않는다.
+- **Web:** 미지원. 유틸버스에 미니앱을 돌리는 웹 표면이 없다. 필요해지면 region이 기본 `portalContainer`를 공급하고 modal 층·scrim·inert·초점 가두기를
+  region 기준으로 바꾼다(이름·prop 뜻은 그대로).
+- **기기 확인 전:** 터치 전달, 접근성 낭독 순서, teleport된 뷰의 `measureInWindow`, Android edge-to-edge 키보드 좌표는 시뮬레이터·기기에서 확인한다.
+

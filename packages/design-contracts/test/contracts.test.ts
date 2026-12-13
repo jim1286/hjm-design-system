@@ -301,6 +301,21 @@ describe("color and accessibility contracts", () => {
     }
   });
 
+  it("paints the destructive secondary action in the danger colour, unfilled, legible in both themes", () => {
+    const tone = buttonRecipe.tones.dangerSecondary;
+    expect(tone.background).toBeNull();
+    expect(tone.content).toBe("danger");
+    expect(tone.border).toBe("danger");
+    for (const themeName of ["light", "dark"] as const) {
+      const theme = THEMES[themeName];
+      // Unfilled, so it sits on whatever page or sheet surface holds it.
+      for (const ground of [theme.bg, theme.surface]) {
+        expect(contrast(theme[tone.content], ground)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(theme[tone.border], ground)).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
   it("separates secondary action outlines from their fill in both themes", () => {
     const button = buttonRecipe.tones.secondary;
     const iconButton = iconButtonRecipe.tones.secondary;
@@ -463,8 +478,10 @@ describe("foundation and recipe contracts", () => {
     expect(Object.keys(buttonRecipe.tones)).toEqual([
       "primary",
       "secondary",
+      "outline",
       "ghost",
       "danger",
+      "dangerSecondary",
       "link",
     ]);
     expect(Object.keys(buttonRecipe.sizes)).toEqual(["small", "medium", "large"]);
@@ -1622,10 +1639,10 @@ describe("expanded cross-platform component contracts", () => {
       menuRecipe.density.compact.description.color,
     );
     expect(menuRecipe.density.compact.focus.width).toBeGreaterThanOrEqual(2);
-    // Focus stays the brand focus ring while the selected-row indicator follows the neutral selection role
-    // (88ba6e84 split these on purpose); they must not be tied together again.
+    // Focus stays the focus-ring role; the chosen item's check is the shared chosen mark (content.brand since the
+    // 2026-12-08 selection-treatment design, the colour Native already drew). Two roles, so either can move alone.
     expect(menuRecipe.density.compact.focus.color).toEqual(focusIndicatorContract.color);
-    expect(menuRecipe.indicator.color).toEqual(semanticColors.selection.content);
+    expect(menuRecipe.indicator.color).toBe(semanticColors.content.brand);
     expect(menuRecipe.dangerIndicator.color).toEqual(menuRecipe.tones.danger);
     expect(menuRecipe.dangerIndicator.mark).toBe("alert");
     expect(menuRecipe.slots).toContain("dangerIndicator");
@@ -1776,9 +1793,8 @@ describe("expanded cross-platform component contracts", () => {
     expect(selectRecipe.density.comfortable.selectedIndicator).toBe(
       selectRecipe.selectionIndicator.color,
     );
-    expect(selectRecipe.optionLabel.selectedFontWeight).not.toBe(
-      selectRecipe.optionLabel.fontWeight,
-    );
+    // A chosen option is marked by the trailing check only (selectionTreatmentContract.chosen): no weight step.
+    expect(selectRecipe.optionLabel).not.toHaveProperty("selectedFontWeight");
     expect(selectRecipe.transition.web.exit.duration).toBeLessThanOrEqual(
       selectRecipe.transition.web.enter.duration,
     );

@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-23
+- 검토일: 2026-12-08
 - 근거: [ListRow](../../list-row.md), recipe `listRowRecipe`(`src/component-recipes.ts`)
 - 스토리북: `배포/컴포넌트/데이터 표시/목록 행`
 
@@ -64,8 +64,9 @@ import { Avatar, ListRow } from "@hjmds/react-native/data-display";
 | --- | --- | --- | --- |
 | `density` | `compact` · `comfortable` · `relaxed` · `spacious` | `comfortable` | 최소 높이는 설명 유무(한 줄·두 줄)와 함께 정해진다 |
 | `leadingShape` | `square` · `circle` | `square` | leading 프레임 크기는 recipe가 그린다 |
+| `leadingIcon` | `{ render({ color, size, strokeWidth }), color?, presentation?: "plate" \| "glyph" }` | — | 개발 소스·미게시(2026-12-07, Web·Native). HJM이 그리는 행 표시. `plate`(기본)는 설정 화면 표시: 30 정사각 판(모서리 30×0.22, 연속 곡선)에 제품 `color` 한 가지 평면색, 흰 glyph 18·굵기 2(`listRowRecipe.leadingIcon.plate`). `color`가 없으면 옅은 브랜드 색조 판(`surface.brand`)에 본문색 glyph(2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지 않는다"로 중성 `surfaceAlt`에서 바꿨다). `glyph`는 판 없이 `glyph.sm` 20 glyph, 색은 `color` 또는 본문색, `tone="danger"` 행은 위험 색. glyph는 Lucide만 쓰고 `render`가 받은 값을 그대로 넘긴다. `leading`과 함께 주면 `TypeError`. 그러데이션·그림자 판은 없다(2026-12-07 사용자 방향) |
 | `tone` | `default` · `danger` | `default` | 탈퇴 같은 파괴적 목적지 제목은 `danger`로 강조한다. 선택·잠금·밀도와 독립적이다 |
-| `selected` | `true` · `false` | `false` | — |
+| `selected` | `true` · `false` | 생략 | 고른 값(`chosen`)에만 준다: 여러 선택지 중 사용자가 고르고 제품이 유지하는 값(설정값·필터·정렬 옵션 묶음). 지금 열어 보거나 편집 중인 행(`current`)에는 쓰지 않는다. 그런 행은 `current` 면을 그리는 Tree(선택 모드)·선택형 Timeline·DataTable 행·Sidebar 항목으로 표현한다. 선택된 행은 끝에 브랜드색 Lucide `check`(`glyph.sm` 20, Icon `strong` 굵기 2.5, `content.brand`)를 HJM이 그리고 배경·테두리는 칠하지 않는다(`listRowRecipe.selectionMark` = `selectionTreatmentContract.chosen.mark`, 개발 소스·미게시 2026-12-08). 같은 날 Select·Combobox·Menu·ChoiceRow 옵션도 이 `chosen` 표시로 통일했다([선택 행의 세 종류](../../theme-palette.md#선택-행의-세-종류-2026-12-08)). `false`인 행도 같은 크기의 빈 상자를 둬서 선택이 바뀌어도 trailing·제목 줄바꿈·행 높이가 움직이지 않는다. 생략한 행은 상자가 없다. 체크는 장식이라 보조기기 이름에 더하지 않는다(선택 상태는 Web `aria-pressed`·`aria-current`, Native `accessibilityState.selected`가 읽힌다) |
 | `disabled` | `true` · `false` | `false` | — |
 | `href`(Web) | 문자열 | — | 있으면 `<a>` 행 |
 | `onClick`(Web) | `(event: MouseEvent<HTMLElement>) => void` | — | 있으면 `<button>` 행 |
@@ -81,7 +82,7 @@ import { Avatar, ListRow } from "@hjmds/react-native/data-display";
   둘 다 없으면 `<div>`. Native는 `onPress`가 있으면 누를 수 있는 행이 된다.
 - Web의 `selected`를 생략하면 일반 행동 버튼이며 `aria-pressed`를 붙이지 않는다.
   선택 가능한 행에만 `selected={true|false}`를 명시한다. 프로필 이동 행까지 토글로 읽히던 문제를
-  2026-10-19에 수정했으며, 선택되지 않은 기본 모양은 그대로다.
+  2026-10-19에 수정했다. Native도 생략과 `false`를 구분해 `false`일 때만 체크 상자를 미리 둔다.
 
 ## 배치
 
@@ -89,9 +90,9 @@ Native 원형 leading의 `full`은 Provider token에서 읽지만 고정 원형 
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 행 표면(누름·hover·선택 배경, 포커스 링, 누를 수 있는 영역)은 부모 콘텐츠 폭보다 양쪽으로 `listRowRecipe.surfaceBleed`(= density `paddingHorizontal`, `spacing.xs` 8)씩 넓다(Web `inline-size: calc(100% + 16)` + `margin-inline: -8`, Native `marginHorizontal: -8`). 글자·leading·trailing은 부모 콘텐츠 가장자리에 놓인다. leading 프레임은 40×40(`leadingSize`), `circle`이면 `radius.full`. trailing 아이콘은 `glyph.sm` 20. 최소 높이는 아래 density 표 | `design-contracts/src/component-recipes.ts`(`listRowRecipe`), `design-contracts/src/foundations.ts`(`layout.rowHeight`) |
-| 간격 | leading·content·trailing 사이 `spacing.sm` 12(`listRowRecipe.gap`). 행 안 좌우 여백 8은 표면이 바깥으로 넓어진 만큼이라 글자는 부모 콘텐츠 가장자리(기본 화면이면 여백 선 16)에서 시작한다. 위아래 여백은 아래 density 표. Native의 투명 선택 테두리 1은 이 여백 안에 포함된다(테두리 + padding = 8). 제품은 행에 margin을 주지 않는다 | `design-contracts/src/component-recipes.ts`(`listRowRecipe`), `react/src/styles.css`(`.hjm-list-row`) |
-| 순서·정렬 | leading → content(제목·설명) → trailing → 이동 표시(`trailingAccessory`) → `trailingAction`. 이동 표시는 행 명령(link/button) 안에 있고, trailing 값이 있으면 그 뒤 `accessories.disclosure.gap` `spacing.xs` 8(행 간격 12보다 좁은 iOS 값·chevron 짝), 없으면 content 뒤 행 간격 12에 놓인다. 로딩 행은 같은 크기의 빈 상자를 둔다. trailing 내용(아이콘·Switch·문구)은 행의 세로 가운데에 둔다(Web `.hjm-list-row__trailing` flex 가운데, Native 행 가운데 정렬 View). `trailingAction`(두 플랫폼)은 행 명령 바깥 끝에 `listRowRecipe.gap` 12 떨어져 놓이고, 명령과 함께 하나의 표면(선택 배경·테두리)을 쓴다. 행동 상자의 끝은 부모 콘텐츠 가장자리에 맞으므로 ghost IconButton에 `edge="end"`를 주면 glyph 칸 끝이 여백 선 16에 온다. 행 사이 구분선·바깥 둥근 배경은 [List](list.md)가 그린다. 행은 leading 여부를 List에 알려(Web 루트 `data-leading`, Native List 항목 context) 자기 아래 `indented` 구분선이 글자 열(leading 있으면 52, 없으면 0)에서 시작하게 한다 | `react-native/src/data-display.tsx`(ListRow), `react/src/styles.css`(`.hjm-list-row__trailing`) |
+| 크기 | 행 표면(누름 배경, 포커스 링, 누를 수 있는 영역)은 부모 콘텐츠 폭보다 양쪽으로 `listRowRecipe.surfaceBleed`(= density `paddingHorizontal`, `spacing.xs` 8)씩 넓다(Web `inline-size: calc(100% + 16)` + `margin-inline: -8`, Native `marginHorizontal: -8`). 글자·leading·trailing은 부모 콘텐츠 가장자리에 놓인다. leading 프레임은 40×40(`leadingSize`), `circle`이면 `radius.full`. trailing 아이콘은 `glyph.sm` 20. 최소 높이는 아래 density 표 | `design-contracts/src/component-recipes.ts`(`listRowRecipe`), `design-contracts/src/foundations.ts`(`layout.rowHeight`) |
+| 간격 | leading·content·trailing 사이 `spacing.sm` 12(`listRowRecipe.gap`). 행 안 좌우 여백 8은 표면이 바깥으로 넓어진 만큼이라 글자는 부모 콘텐츠 가장자리(기본 화면이면 여백 선 16)에서 시작한다. 위아래 여백은 아래 density 표. 행에는 테두리가 없다(Native의 투명 선택 테두리 1은 2026-12-08 선택 상자와 함께 없앴고 여백은 그대로 8). 제품은 행에 margin을 주지 않는다 | `design-contracts/src/component-recipes.ts`(`listRowRecipe`), `react/src/styles.css`(`.hjm-list-row`) |
+| 순서·정렬 | leading → content(제목·설명) → trailing → 선택 체크(`selected`) → 이동 표시(`trailingAccessory`) → `trailingAction`. 체크와 이동 표시는 행 명령(link/button) 안에 있다. 체크는 trailing 값이 있으면 그 뒤 `selectionMark.gap` 8, 없으면 행 간격 12. 이동 표시는 앞에 trailing 값이나 체크가 있으면 `accessories.disclosure.gap` `spacing.xs` 8(행 간격 12보다 좁은 iOS 값·chevron 짝), 없으면 content 뒤 행 간격 12에 놓인다. 선택과 이동은 서로 다른 사실이라 체크가 chevron을 대신하지 않고 chevron이 늘 가장 끝이다. 로딩 행은 체크·이동 표시와 같은 크기의 빈 상자를 둔다. trailing 내용(아이콘·Switch·문구)은 행의 세로 가운데에 둔다(Web `.hjm-list-row__trailing` flex 가운데, Native 행 가운데 정렬 View). `trailingAction`(두 플랫폼)은 행 명령 바깥 끝에 `listRowRecipe.gap` 12 떨어져 놓이고, 명령과 함께 하나의 표면(누름 배경)을 쓴다. 선택 체크는 명령 안, `trailingAction` 앞에 놓인다. 행동 상자의 끝은 부모 콘텐츠 가장자리에 맞으므로 ghost IconButton에 `edge="end"`를 주면 glyph 칸 끝이 여백 선 16에 온다. 행 사이 구분선·바깥 둥근 배경은 [List](list.md)가 그린다. 행은 leading 여부를 List에 알려(Web 루트 `data-leading`, Native List 항목 context) 자기 아래 `indented` 구분선이 글자 열(leading 있으면 52, 없으면 0)에서 시작하게 한다 | `react-native/src/data-display.tsx`(ListRow), `react/src/styles.css`(`.hjm-list-row__trailing`) |
 | 고정·스크롤 | — | — |
 | 좁은 폭·큰 글자 | 긴 제목·설명은 줄바꿈되고(`overflow-wrap: anywhere`) 행 높이가 늘어난다. 큰 글자에서도 자르지 않는다 | `react/src/styles.css`(`.hjm-list-row`) |
 
@@ -104,7 +105,7 @@ Native 원형 leading의 `full`은 Provider token에서 읽지만 고정 원형 
 
 ```text
 화면 끝 ↓   여백 선 16 ↓                                  ↓ 여백 선 16
-        ┌─8─┬──────────────────────────────────────────┬─8─┐ ← 행 표면(누름·선택 배경), 8씩 바깥으로
+        ┌─8─┬──────────────────────────────────────────┬─8─┐ ← 행 표면(누름 배경), 8씩 바깥으로
         │   │[40×40]│12│ 제목(bodyLarge 500)   │12│ 값 ›│   │
         │   │leading│  │ 설명(body, secondary) │  │trail│   │
         └───┴──────────────────────────────────────────┴───┘
@@ -118,6 +119,7 @@ Native 원형 leading의 `full`은 Provider token에서 읽지만 고정 원형 
 
 - 제목·설명은 i18n 키로 넣는다. leading의 사진·아이콘은 장식으로 두고 의미는 제목이 말한다.
 - 행 안에 다른 버튼을 넣지 않는다. 별도 target은 `trailingAction`에 둔다(행 명령 옆에 따로 그린다).
+- 선택 표시는 `selected`로 켠다. 선택된 행에 배경·테두리를 덧칠하거나 `trailing`에 체크를 직접 넣지 않는다(색·굵기·간격·자리 확보가 앱마다 갈라진다).
 - 이동하는 행의 chevron은 `trailingAccessory="disclosure"`로 켠다. `trailing`에 `ChevronRight`·`UiGlyph`·`Icon`을 직접 넣으면 크기·색·RTL·값과의 간격이 앱마다 갈라진다. 이동하지 않는 행(Switch 설정·정보 행)에는 쓰지 않는다.
 - 행은 부모가 좌우로 8 이상의 여백을 가진 곳에 둔다(화면 본문 16, Card·Sheet·SidePanel 본문, `grouped` List). 여백이 0인 상자(예: 여백 없는 분할 패널, 제품의 꽉 찬 div)에 바로 두면 표면이 잘리고 Web은 가로 스크롤이 생긴다. 그 상자에 콘텐츠 여백을 준다. HJM의 스크롤 상자는 이 여유를 스스로 만든다: VirtualList는 바깥으로 8 넓히고 안쪽 8을 두며, 스크롤 Sheet 본문은 시트 여백 끝까지 넓고 여백을 안쪽에 둔다(내부 `listRowScrollRoom`). 콘텐츠 위치는 그대로다. 화면을 바깥 Container 여백 + `contentInset="none"`으로 감싸는 구성은 지원하지 않는다([ScreenLayout](screen-layout.md#꼭-지킬-것)). `ScreenLayout contentInset="body-edge"` 본문은 자기 여백 16을 가진 전체 폭 행(ConversationRow·NotificationRow) 전용이다. ListRow·NotificationItem은 `default` 본문에 둔다(그래야 글자가 여백 선 16에 온다).
 - 배치는 `layoutStyle`로 한다. 높이·여백·배경을 덮지 않는다. 밀도는 `density`로 바꾼다.
@@ -145,6 +147,17 @@ Native 원형 leading의 `full`은 Provider token에서 읽지만 고정 원형 
 trailingAction은 실행할 수 없으며 실제 슬롯 내용도 마운트하지 않는다. 여러 로딩 행 중 첫 행에만
 `loadingLabel`을 주고 나머지는 접근성 트리에서 숨긴다. 검색 화면도 임의 Skeleton 조립 대신 이 계약을 쓴다.
 
+### 줄 수 제한과 길게 누르기 메뉴 (미게시, 2026-12-09)
+
+- `titleLines`·`descriptionLines`: 제목·설명이 넘으면 그 줄 수에서 말줄임으로 끝난다(Native `numberOfLines`, Web
+  line clamp). 수백 개가 쌓이는 촘촘한 목록에서 긴 소개 한 줄이 그 행만 두 배로 키우지 않게 한다(유틸버스
+  MINIAPP_LIST_BROWSING_DESIGN §2-6). `titleLines`를 주면 제목 줄이 접히지 않아 `titleMetadata` 배지가 제목 옆에
+  남고 제목이 줄어든다. 접근성 이름은 잘리지 않은 전체 글자다. 주지 않으면 지금처럼 자유롭게 접힌다.
+- 길게 누르기 메뉴: Native ListRow는 `PressableProps`(`onLongPress`·`delayLongPress`·`accessibilityActions`·
+  `onAccessibilityAction`)를 누름 호스트에 그대로 넘기므로 `ContextMenu`로 감싸면 행에서 바로 동작한다. 제품이
+  행을 Pressable로 다시 감싸지 않는다. 행에 이미 준 접근성 동작(예: 해보기)은 메뉴 동작과 함께 남는다. Web은
+  `ContextMenu`가 자체 호스트로 우클릭·길게 누르기를 받는다.
+
 ### 독립 행동과 라우터 연결 (미게시, 1.23.0 이후)
 
 Web도 Native와 같이 `trailingAction`을 지원한다. 이 슬롯은 행의 link/button 바깥에 놓이므로
@@ -153,6 +166,8 @@ Web도 Native와 같이 `trailingAction`을 지원한다. 이 슬롯은 행의 l
 예: `renderLink={props => <Link {...props} href={props.href!} />}`.
 
 ## 근거
+
+- 선택 체크(`selected`): 2026-12-08 사용자 결정. 선택된 행이 회색 배경(`selection.background`)과 각진 1pt `borderControl` 테두리를 그려, 둥근 `List appearance="filled"` 카드 안에서 거칠어 보였다(유틸버스 타이머 미니앱, "둥근 카드 안에서 각진 회색 상자가 거칠다"). 모든 앱의 기본을 iOS 설정처럼 배경·테두리 없이 끝의 브랜드색 체크로 바꿨다. 체크가 색 외의 선택 근거라 색만으로 선택을 전하지 않는다. 구분선과 카드는 그대로다. `listRowRecipe.states.selectedBackground`는 더 그리지 않아 recipe에서 뺐다.
 
 - 이동 표시(`trailingAccessory`): 2026-10-23 소비 감사. 야잘알 `ChevronRight` 10곳, 유틸버스 `UiGlyph name="next"` 24곳, spint SettingsRow·PlaceRow·NearbyMapScreen 3곳이 trailing에 chevron을 직접 그렸다. iOS disclosure indicator처럼 행 의미(이동)를 HJM 축으로 두고 모양은 recipe가 소유한다. 이름은 기존 `trailing`·`trailingText`·`trailingAction` 계열을 따랐다.
 

@@ -45,6 +45,13 @@ export const screenHeaderRecipe = {
 } as const;
 
 /**
+ * Outer height of the standard route header row (`minHeight` + `paddingVertical` above and below). Products that start
+ * an overlay under the header (a toast region's `topOffset`, 2026-12-07 Utilverse 번뚝 zone) read this instead of
+ * re-adding the recipe parts. The compact header is a separate measure and is not covered.
+ */
+export const screenHeaderHeight: number = screenHeaderRecipe.minHeight + screenHeaderRecipe.paddingVertical * 2;
+
+/**
  * Leaving a screen (back, close, "설정 나가기") is an icon-only button fixed at the header's leading edge
  * (2026-10-17 user rule: exits had drifted into body text buttons with mixed glyphs). The label is read
  * by assistive tech only. `back` mirrors in RTL; `close` is for modal-style routes.
@@ -55,11 +62,56 @@ export const screenExitRecipe = {
   chevronSize: 10,
   closeSize: 14,
   stroke: 2,
+  /**
+   * `plain` is the bare glyph (default). `plate` sets it in a circle on the page surface ringed by the card hairline (IconButton `outline`), the iOS 26 sheet
+   * close: a lone exit above a large body heading read as stray text (2026-12-09, Utilverse 만들기 "X 밑에 글이 있는게
+   * 어색해"), and the plate makes it read as the screen's frame. Chosen per product through the design profile
+   * (`controls.screenExit`), not per call, so one app's exits never mix. The plate is an outline, not a gray fill
+   * (portfolio rule 2026-12-08).
+   */
+  appearances: {
+    plain: { tone: "ghost", shape: "rounded" },
+    plate: { tone: "outline", shape: "circle" },
+  },
+  defaultAppearance: "plain",
 } as const;
+export type ScreenExitAppearance = keyof typeof screenExitRecipe.appearances;
 export function validateScreenExit(exit: Readonly<{ kind: string; label: string }>, hasLeading: boolean) {
   if (exit.kind !== "back" && exit.kind !== "close") throw new TypeError("Screen exit kind must be back or close");
   if (!exit.label.trim()) throw new TypeError("Screen exit needs a localized accessible label");
   if (hasLeading) throw new TypeError("Screen exit owns the leading slot; do not also pass leading");
+}
+
+/**
+ * Grouped trailing tools in one pill, e.g. "more | close" on a mini-app run screen (Utilverse, 2026-12-07: the
+ * product could only place loose icon buttons in `TopBar.actions`). Two or three icon-only actions; each needs its
+ * own localized accessible name because nothing visible names it. Visual values live in `topBarRecipe.actionGroup`.
+ */
+export type TopBarActionGroupItemDescriptor = Readonly<{
+  id: string;
+  /** Product-localized name read by assistive tech, e.g. "더보기", "닫기". */
+  accessibilityLabel: string;
+  disabled?: boolean;
+}>;
+export const topBarActionGroupLimits = { minItems: 2, maxItems: 3 } as const;
+export function validateTopBarActionGroup(items: readonly TopBarActionGroupItemDescriptor[]): void {
+  if (!Array.isArray(items)) throw new TypeError("TopBarActionGroup actions must be an array");
+  // One action is a plain TopBar action; four or more no longer fit the trailing slot beside a title.
+  if (items.length < topBarActionGroupLimits.minItems || items.length > topBarActionGroupLimits.maxItems) {
+    throw new RangeError(`TopBarActionGroup requires ${topBarActionGroupLimits.minItems} to ${topBarActionGroupLimits.maxItems} actions`);
+  }
+  const ids = new Set<string>();
+  for (const item of items) {
+    if (typeof item.id !== "string" || !item.id.trim()) throw new TypeError("TopBarActionGroup action id must not be empty");
+    if (ids.has(item.id)) throw new TypeError(`Duplicate TopBarActionGroup action id: ${item.id}`);
+    ids.add(item.id);
+    if (typeof item.accessibilityLabel !== "string" || !item.accessibilityLabel.trim()) {
+      throw new TypeError("TopBarActionGroup action needs a localized accessibilityLabel");
+    }
+    if (item.disabled !== undefined && typeof item.disabled !== "boolean") {
+      throw new TypeError("TopBarActionGroup action disabled must be a boolean");
+    }
+  }
 }
 
 /**
@@ -574,7 +626,9 @@ export function resolveOnboardingStep(total:number,index:number){
  */
 export const commentThreadRecipe = {
   avatarSize: 32,
-  replyAvatarSize: 24,
+  // 2026-12-09 user decision (Utilverse): a reply's photo is the same size as its comment's; the 24 measured from
+  // Instagram read as a lesser member. Kept as its own field because products pass it to their avatar.
+  replyAvatarSize: 32,
   avatarGap: spacing.xs,
   // 2026-10-20 Spint feedback: separate comment blocks and identity/body/action lines for readability.
   lineGap: spacing.xxs,
@@ -589,6 +643,13 @@ export const commentThreadRecipe = {
   // (36 frame + 4 hitSlop = the same 44 target), so the visible gap shrinks while the touch target does not.
   actionButtonSize: "small",
   likeColumnWidth: 36,
+  /**
+   * The count rises into the heart button's frame by the space under its glyph ((36 − 20) / 2), so it sits right under
+   * the heart, as Instagram's does. Below the frame it hung ~26pt from the heart and made the like column taller than
+   * the text beside it, so rows with a count stood further apart (2026-12-09 Utilverse 댓글 QA). It stays clear of the
+   * 44 target only visually; the count is not interactive.
+   */
+  likeCountRise: (36 - 20) / 2,
   // Optional photo/sticker under the body; the measured reference keeps it thumbnail-sized.
   mediaMaxWidth: 160,
   mediaRadius: radius.md,
@@ -657,7 +718,15 @@ export function isReplySwipe(dx: number, dy: number): boolean {
 
 /** The UI never infers permission or camera availability; product adapters own both. */
 export type PhotoSource = "library" | "camera";
-export type PhotoSourceLabels = Readonly<{ title:string; library:string; camera:string; cancel:string }>;
+export type PhotoSourceLabels = Readonly<{ title:string; library:string; camera:string; cancel:string;
+  /** Row name for PhotoSourceSheet `onRemove` (removing the current photo); required when `onRemove` is passed. */
+  remove?:string }>;
+/** PhotoSourceSheet `appearance`: `plain` peer rows with plates (default) or `filled` action-sheet cards. */
+export type PhotoSourceSheetAppearance = "plain" | "filled";
+/** A remove row needs its own localized name; an unnamed destructive row would be announced as nothing. */
+export function validatePhotoSourceRemoval(hasRemove:boolean,labels:PhotoSourceLabels):void{
+  if(hasRemove&&!labels.remove?.trim())throw new TypeError("PhotoSourceSheet onRemove requires labels.remove");
+}
 
 export type SavedItem = Readonly<{ id: string; title: string }>;
 export type SavedCollection = Readonly<{ id: string; title: string; itemIds: readonly string[] }>;
@@ -724,15 +793,19 @@ export function resolveSearchEmptyCause(count: number | null, appliedFilterCount
 export type SearchFiltersRole = "narrow" | "scope";
 export const searchFiltersRoles = ["narrow", "scope"] as const satisfies readonly SearchFiltersRole[];
 /**
- * Whether SearchScreen shows its filter rail (`filters` and the filter sheet trigger). Two-step search shows it only
- * beside results so typing keeps the pinned area short. A query-caused zero hides it only when the filters narrow,
- * because then none of them can fix the zero; scope filters stay as the recovery path. A filter-caused zero always keeps
- * it so the cause can be undone. Both renderers call this so the rule cannot drift between platforms.
+ * Whether SearchScreen shows its filter rail (`filters` and the filter sheet trigger). Two-step search shows narrowing
+ * filters only beside results so typing keeps the pinned area short. Scope filters choose what the search will look
+ * up, so they show before the first search and while typing as well (2026-12-10: Unairplane's date chips were hidden
+ * until one lookup had run, forcing a wasted paid lookup for today before tomorrow could be picked). A query-caused
+ * zero hides the rail only when the filters narrow, because then none of them can fix the zero; scope filters stay as
+ * the recovery path. A filter-caused zero always keeps it so the cause can be undone. Both renderers call this so the
+ * rule cannot drift between platforms.
  */
 export function resolveSearchFilterRailVisible(phase: SearchScreenPhase, twoStep: boolean, cause: SearchEmptyCause, role: SearchFiltersRole = "narrow"): boolean {
   if (!searchFiltersRoles.includes(role)) throw new RangeError("SearchScreen filtersRole must be narrow or scope");
+  if (role === "scope") return true;
   if (twoStep && phase !== "results") return false;
-  return cause !== "query" || role === "scope";
+  return cause !== "query";
 }
 
 /**
@@ -844,6 +917,11 @@ export const iconTileRecipe = Object.freeze({ iconSize: 64, labelMaxWidth: 72, m
   locked: Object.freeze({ opacity: opacity.disabled }),
   /** Corner mark on the icon frame; `offset` is the outward overhang (Asset/Avatar meaning), spacing.xxs 4. */
   accessory: Object.freeze({ offset: spacing.xxs }),
+  /**
+   * Fill of the `surface` frame: the brand tint, not the neutral `surfaceAlt` grey (2026-12-08 portfolio rule "회색
+   * 채움을 배경색으로 쓰지 않는다", Utilverse FLOW_QA_UX_IMPROVEMENTS C13 H2). The hairline `border` stays.
+   */
+  frameBackground: semanticColors.surface.brand,
   defaults: Object.freeze({ frame: "surface" as IconTileFrame, shape: "squircle" as IconTileShape, size: "fixed" as IconTileSize, accessoryPlacement: "top-end" as CornerAccessoryPlacement }) });
 
 /**
@@ -857,4 +935,49 @@ export type IconTileArtwork = Readonly<{ edge: number }>;
 export function resolveIconTileFillEdge(cellWidth: number): number {
   if (!Number.isFinite(cellWidth) || cellWidth < 0) throw new RangeError("IconTile cell width must be a non-negative finite number");
   return Math.min(iconTileRecipe.fillMaxSize, Math.max(iconTileRecipe.fillMinSize, cellWidth));
+}
+
+
+/**
+ * IdentityLink (2026-12-07): the member's name is the visible label and the product's localized link name (for example
+ * "닉네임의 프로필") is what assistive tech reads; both are required, since the avatar is decorative inside the link.
+ */
+export type IdentityLinkDescriptor = Readonly<{ name: string; accessibilityLabel: string; suffix?: string }>;
+export function validateIdentityLink(descriptor: IdentityLinkDescriptor): void {
+  if (!descriptor.name.trim()) throw new TypeError("IdentityLink name must not be empty");
+  if (!descriptor.accessibilityLabel.trim()) throw new TypeError("IdentityLink needs a localized accessibilityLabel");
+  if (descriptor.suffix !== undefined && !descriptor.suffix.trim()) throw new TypeError("IdentityLink suffix must not be empty");
+}
+
+/** QuickActions item: visible word plus optional fuller name ("좋아요 취소") read by assistive tech. */
+export type QuickActionDescriptor = Readonly<{
+  id: string;
+  label: string;
+  accessibilityLabel?: string;
+  /** Toggle actions only (like, add to home): the current state, announced as selected. */
+  selected?: boolean;
+  loading?: boolean;
+  disabled?: boolean;
+}>;
+export function validateQuickActions(actions: readonly QuickActionDescriptor[], groupLabel: string): void {
+  if (!groupLabel.trim()) throw new TypeError("QuickActions label must not be empty");
+  // One action is a Button; five or more no longer fit a phone width as equal tiles.
+  if (actions.length < 2 || actions.length > 4) throw new RangeError("QuickActions requires 2 to 4 actions");
+  const ids = new Set<string>();
+  for (const action of actions) {
+    if (!action.id.trim()) throw new TypeError("QuickActions action id must not be empty");
+    if (ids.has(action.id)) throw new TypeError(`Duplicate QuickActions action id: ${action.id}`);
+    ids.add(action.id);
+    if (!action.label.trim()) throw new TypeError("QuickActions action label must not be empty");
+    if (action.accessibilityLabel !== undefined && !action.accessibilityLabel.trim()) {
+      throw new TypeError("QuickActions action accessibilityLabel must not be empty");
+    }
+  }
+}
+
+/** ItemSummary origin ("forked from"): the visible line is also the link name unless a fuller one is given. */
+export type ItemSummaryOriginDescriptor = Readonly<{ label: string; accessibilityLabel?: string }>;
+export function validateItemSummary(title: string, origin?: ItemSummaryOriginDescriptor): void {
+  if (!title.trim()) throw new TypeError("ItemSummary title must not be empty");
+  if (origin && !origin.label.trim()) throw new TypeError("ItemSummary origin label must not be empty");
 }

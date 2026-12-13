@@ -107,6 +107,16 @@ function useSvgId(): string {
   return useId().replace(/[^a-zA-Z0-9_-]/g, "");
 }
 
+/**
+ * The `.hjm-chart__label` font size (caption × text scale, profile typography included). Geometry reserves value-axis
+ * room from it with the same estimate as Native, so the server render and both platforms share one gutter.
+ */
+function useChartLabelFontSize(): number {
+  const theme = useOptionalHjmTheme();
+  const metrics = theme?.designProfile?.tokens.typography[chrome.labelVariant] ?? typography[chrome.labelVariant];
+  return metrics.fontSize * (theme?.environment.textScale ?? 1);
+}
+
 /** Responsive width: `fallback` renders on the server and before the first measurement. */
 function useMeasuredWidth(fallback: number): [(node: HTMLDivElement | null) => void, number] {
   const [width, setWidth] = useState(fallback);
@@ -341,6 +351,7 @@ export function LineChart({
   validateChartSeries(categories, series);
   const colorOf = useSeriesColor(), id = useSvgId(), descriptionId = `${id}-description`;
   const [measure, width] = useMeasuredWidth(fallbackWidth);
+  const labelFontSize = useChartLabelFontSize(), labelled = showAxis || valueAxis;
   const available = useMemo(() => observedIndices(series), [series]);
   const { focus, scrubbing, set, release } = useFocus({ ...focusProps, holdOnRelease: focusProps.holdOnRelease ?? !!summary }, available.at(-1) ?? null, categories);
   // The persistent cursor bubble occupies the top row. Reserve it in the geometry,
@@ -356,7 +367,8 @@ export function LineChart({
   const g = useMemo(() => resolveLineGeometry({
     categories, series, width, height, insets, invert, stacked,
     ...(domain ? { domain } : {}), ...(includeZero === undefined ? {} : { includeZero }),
-  }), [categories, series, width, height, insets, invert, stacked, domain, includeZero]);
+    ...(labelled ? { valueLabels: { format: formatValue, fontSize: labelFontSize, ticks: tickOverride } } : {}),
+  }), [categories, series, width, height, insets, invert, stacked, domain, includeZero, labelled, formatValue, labelFontSize, tickOverride]);
   // Release returns to the default (latest) focus unless holdOnRelease keeps the scrubbed point.
   const handlers = useScrub((x) => nearestChartIndex(g.xs, x, available), (index) => set(index, true), release);
   const showArea = area ?? series.length === 1;
@@ -398,7 +410,7 @@ export function LineChart({
             ))}
           </defs>
           {(tickOverride ?? g.ticks).map((tick) => <line key={tick} className="hjm-chart__grid" x1={g.plot.left} x2={g.plot.right} y1={g.y(tick)} y2={g.y(tick)} />)}
-          {showAxis || valueAxis ? (tickOverride ?? g.ticks).map((tick) => <text key={`t${tick}`} className="hjm-chart__label" x={g.plot.left - 6} y={g.y(tick)} dominantBaseline="middle" textAnchor="end">{formatValue(tick)}</text>) : null}
+          {labelled ? (tickOverride ?? g.ticks).map((tick) => <text key={`t${tick}`} className="hjm-chart__label" x={g.plot.left - chartRecipe.axis.labelGap} y={g.y(tick)} dominantBaseline="middle" textAnchor="end">{formatValue(tick)}</text>) : null}
           {isChartNumber(reference) ? (
             <line className="hjm-chart__reference" x1={g.plot.left} x2={g.plot.right} y1={g.y(reference)} y2={g.y(reference)} strokeDasharray={chartRecipe.reference.dash.join(" ")} />
           ) : null}
@@ -517,7 +529,8 @@ export function BarChart({
   validateChartSeries(categories, series);
   const colorOf = useSeriesColor(), id = useSvgId(), descriptionId = `${id}-description`;
   const [measure, width] = useMeasuredWidth(fallbackWidth);
-  const vertical = orientation === "vertical";
+  const labelFontSize = useChartLabelFontSize();
+  const vertical = orientation === "vertical", valueAxis = showAxis && vertical;
   // Horizontal bars grow with the category count so labels never overlap (same rule as Native).
   const resolvedHeight = height ?? (vertical ? chartRecipe.heights.regular : Math.max(chartRecipe.heights.compact, categories.length * 36 + spacing.lg));
   const available = useMemo(() => observedIndices(series), [series]);
@@ -526,8 +539,9 @@ export function BarChart({
   const insets: ChartInsets = vertical
     ? (showAxis ? chartRecipe.insets.axis : { ...chartRecipe.insets.plot, bottom: spacing.lg })
     : { top: spacing.xs, right: showValues ? 48 : spacing.sm, bottom: spacing.xs, left: 72 };
-  const g = useMemo(() => resolveBarGeometry({ categories, series, width, height: resolvedHeight, insets, orientation, layout, ...(domain ? { domain } : {}) }),
-    [categories, series, width, resolvedHeight, insets, orientation, layout, domain]);
+  const g = useMemo(() => resolveBarGeometry({ categories, series, width, height: resolvedHeight, insets, orientation, layout, ...(domain ? { domain } : {}),
+    ...(valueAxis ? { valueLabels: { format: formatValue, fontSize: labelFontSize } } : {}) }),
+    [categories, series, width, resolvedHeight, insets, orientation, layout, domain, valueAxis, formatValue, labelFontSize]);
   const categoryKeys = useMemo(() => {
     const occurrences = new Map<string, number>();
     return categories.map(label => { const occurrence = occurrences.get(label) ?? 0; occurrences.set(label, occurrence + 1); return JSON.stringify([label, occurrence]); });
@@ -581,7 +595,7 @@ export function BarChart({
           {g.ticks.map((tick) => vertical
             ? <line key={tick} className="hjm-chart__grid" x1={g.plot.left} x2={g.plot.right} y1={g.value(tick)} y2={g.value(tick)} />
             : <line key={tick} className="hjm-chart__grid" y1={g.plot.top} y2={g.plot.bottom} x1={g.value(tick)} x2={g.value(tick)} />)}
-          {showAxis && vertical ? g.ticks.map((tick) => <text key={`t${tick}`} className="hjm-chart__label" x={g.plot.left - 6} y={g.value(tick)} dominantBaseline="middle" textAnchor="end">{formatValue(tick)}</text>) : null}
+          {valueAxis ? g.ticks.map((tick) => <text key={`t${tick}`} className="hjm-chart__label" x={g.plot.left - chartRecipe.axis.labelGap} y={g.value(tick)} dominantBaseline="middle" textAnchor="end">{formatValue(tick)}</text>) : null}
           {g.bars.map((bar) => (
             <MotionBar
               key={`${series[bar.seriesIndex]!.id}-${categoryKeys[bar.index]}`}
@@ -866,7 +880,8 @@ export function ScatterChart({
   const [own, setOwn] = useState<string | null>(null);
   const focused = focusId !== undefined ? focusId : own;
   const choose = (next: string | null) => { if (focusId === undefined) setOwn(next); onFocusChange?.(next); };
-  const g = useMemo(() => resolveScatterGeometry({ points, width, height }), [points, width, height]);
+  const labelFontSize = useChartLabelFontSize();
+  const g = useMemo(() => resolveScatterGeometry({ points, width, height, yLabels: { format: formatY, fontSize: labelFontSize } }), [points, width, height, formatY, labelFontSize]);
   // Keyboard order follows the x axis so arrows read left to right.
   const ordered = useMemo(() => [...points].sort((a, b) => a.x - b.x || a.y - b.y), [points]);
   const handlers = useScrub((x, y) => nearestScatterPoint(g.points, x, y), (index) => { if (index !== null) choose(points[index]!.id); }, () => undefined);
@@ -905,7 +920,7 @@ export function ScatterChart({
           {g.yTicks.map((tick) => (
             <g key={`y${tick}`}>
               <line className="hjm-chart__grid" x1={g.plot.left} x2={g.plot.right} y1={sy(tick)} y2={sy(tick)} />
-              <text className="hjm-chart__label" x={g.plot.left - 6} y={sy(tick)} dominantBaseline="middle" textAnchor="end">{formatY(tick)}</text>
+              <text className="hjm-chart__label" x={g.plot.left - chartRecipe.axis.labelGap} y={sy(tick)} dominantBaseline="middle" textAnchor="end">{formatY(tick)}</text>
             </g>
           ))}
           {g.xTicks.map((tick) => <text key={`x${tick}`} className="hjm-chart__label" x={sx(tick)} y={height - 4} textAnchor="middle">{formatX(tick)}</text>)}

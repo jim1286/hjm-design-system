@@ -7,12 +7,14 @@ import {
   floatingSurfaceContract,
   focusIndicatorContract,
   formSupportContract,
+  selectionTreatmentContract,
 } from "./component-contracts.js";
 import {
   backdrop,
   breakpoint,
   control,
   glyph,
+  heroNumeric,
   layer,
   largeTextThreshold,
   layout,
@@ -37,6 +39,7 @@ export {
   iconButtonEdges,
   iconButtonRecipe,
   resolveIconButtonBadgeOffset,
+  resolveIconButtonDotOffset,
   resolveIconButtonEdgeOverhang,
   resolveIconButtonPresentation,
   validateIconButtonElevation,
@@ -218,6 +221,8 @@ export const stackRecipe = {
 
 export type LinkTone = "brand" | "neutral";
 export type LinkVariant = "inline" | "standalone";
+/** `medium` (default) is the renderer's existing link size; `small` steps down to `label` (linkRecipe.sizes). */
+export type LinkSize = "medium" | "small";
 
 export const linkRecipe = {
   slots: ["root", "leading", "label", "trailing"] as const,
@@ -245,6 +250,12 @@ export const linkRecipe = {
   },
   gap: spacing.xxs,
   icon: { glyph: "xs", inheritsTone: true },
+  /**
+   * `size="small"`: a link inside a metadata line (a repository head's "forked from", 2026-12-07 Utilverse) at the
+   * `label` step beside label-sized text. `medium` (default) keeps each renderer's existing size: the variant's `body`
+   * on Web, `bodyLarge` on Native as since 1.x.
+   */
+  sizes: { small: { textVariant: "label" } },
   states: {
     pressedOpacity: opacity.pressed,
     focus: focusIndicatorContract,
@@ -265,6 +276,7 @@ export const linkRecipe = {
   >;
   gap: number;
   icon: { glyph: GlyphSize; inheritsTone: true };
+  sizes: Record<Exclude<LinkSize, "medium">, { textVariant: TextVariant }>;
   states: {
     pressedOpacity: number;
     focus: typeof focusIndicatorContract;
@@ -305,9 +317,24 @@ export const selectionGroupRecipe = {
    * otherwise be clipped by the scrollport, and the last chip ends with the same gap as the first starts.
    */
   overflow: { default: "wrap", scrollInset: spacing.xxs },
+  /**
+   * The shared card of `presentation="grouped"` and the rule between its rows. `card` (default) is the group's own
+   * bordered canvas card, as Web always drew it; Native drew none until 2026-12-07, so grouped rows floated on the
+   * page (Utilverse 신고 reasons). `none` is for a group whose host already is the card (a product grouped card, a
+   * sheet section): the group then draws only its rows. The separator is indented to the label's start, the iOS
+   * grouped list rule, so the selection marks stand in one uninterrupted column.
+   */
+  grouped: {
+    surfaces: {
+      card: { background: semanticColors.canvas, border: semanticColors.border.default, borderWidth: stroke.default, radius: "lg" },
+      none: null,
+    },
+    separator: { color: semanticColors.border.default, width: stroke.subtle },
+  },
 } as const;
 
 export type SelectionGroupOverflow = "wrap" | "scroll";
+export type SelectionGroupSurface = keyof typeof selectionGroupRecipe.grouped.surfaces;
 export type SelectionGroupOrientation = keyof typeof selectionGroupRecipe.orientations;
 export type SelectionGroupPresentation = keyof typeof selectionGroupRecipe.orientations.vertical.gap;
 
@@ -465,7 +492,10 @@ export const searchFieldRecipe = {
     },
   },
   colors: {
-    background: semanticColors.canvas,
+    // The interior is `surface` with the control outline whatever the page behind it is, like every field
+    // (fieldRecipe.variants, 2026-12-09 "입력창 안쪽은 흰색이 기본이다"). The 2026-12-07 `filled` appearance (a borderless
+    // surface pill) was removed with it.
+    background: semanticColors.surface.default,
     content: semanticColors.content.primary,
     placeholder: semanticColors.content.secondary,
     leading: semanticColors.content.decorative,
@@ -619,7 +649,7 @@ export function validateDividerLineStyle(value: unknown): asserts value is Divid
 }
 
 /**
- * How far a ListRow surface (pressed, hover, selected, focus ring) reaches past the row text on each inline side.
+ * How far a ListRow surface (pressed, hover, focus ring) reaches past the row text on each inline side.
  * 2026-10-17 user decision: the row text sits on its container's content edge (the 16 screen gutter on a default
  * screen) and only the surface bleeds outward by this amount. Rows used to put it inside as padding, so row text
  * started at 16 + 8 = 24 while section titles and result headers started at 16. Containers that clip (grouped List,
@@ -632,7 +662,10 @@ const listRowGap = spacing.sm;
 
 export const listRecipe = {
   slots: ["root", "item", "separator"] as const,
-  defaults: { separator: "indented" },
+  // `appearance: "filled"`: a list is one bordered card unless the caller says otherwise (2026-12-09 user decision,
+  // Utilverse ranking review: rows lying bare on the screen read as loose settings rows). A list already inside a
+  // card or sheet, or one that wants bare rows, states `appearance="plain"`.
+  defaults: { separator: "indented", appearance: "filled" },
   /**
    * Separators are measured from the list's content edge, where the row text sits, and each one belongs to the row
    * above it (iOS cell separator). "full" spans the row surface (content edge ± bleed). "indented" follows that row's
@@ -651,8 +684,43 @@ export const listRecipe = {
   // A grouped list paints its own rounded surface and clips to it, so it leaves the row bleed as inline padding:
   // rows keep their full surface inside the radius and the text stays 8 inside the group edge as before.
   grouped: { paddingInline: listRowSurfaceBleed },
+  /**
+   * The rounded card each appearance paints behind its rows (`null`: rows sit on the host); every card clips.
+   * `grouped` keeps only the row bleed (`grouped.paddingInline`). `filled` is Surface tone `filled` for a list: the
+   * theme's `surface` role with the large radius on a grey grouped canvas (2026-12-07 user approval, Utilverse
+   * mini-apps: `grouped` paints the canvas `bg`, so on a grey canvas the rows had no card and products wrapped the
+   * list in their own white View). Its row text sits `md` 16 inside the card, the same inset as a filled Surface's
+   * `padding="md"` content, so text lines up between a card and a list; `xs` above and below keeps the first and last
+   * row off the 24 corner.
+   */
+  /**
+   * `raisedBackground`: the card's fill when the list sits on a raised overlay (Sheet or Dialog `surface="elevated"`),
+   * which already paints `surface`. `edge`: the hairline drawn around the card whenever its fill is the same colour as
+   * the ground under it (`cardEdge`): on a raised overlay, and on a canvas whose `bg` equals `surface` (a white page, the
+   * HJM default light theme, Utilverse 2026-12-09). A card of the ground's own colour had no outline, so its rows floated
+   * with nothing around them (2026-12-07 Utilverse 프로필 사진 sheet: "하단 시트 좀 어색한데"); the earlier step up to
+   * `surfaceAlt` painted a neutral grey block instead (2026-12-08 portfolio rule "회색 채움을 배경색으로 쓰지 않는다",
+   * FLOW_QA_UX_IMPROVEMENTS C13 H1). On a grey grouped canvas the white card already stands out and draws no edge.
+   * `grouped` keeps its canvas card.
+   */
+  appearances: {
+    plain: null,
+    grouped: { background: "bg", raisedBackground: "bg", edge: null, radius: "lg", paddingInline: listRowSurfaceBleed, paddingBlock: 0 },
+    filled: { background: "surface", raisedBackground: "surface", edge: "border", radius: "xl", paddingInline: spacing.md, paddingBlock: spacing.xs },
+  },
   background: null,
 } as const;
+
+/**
+ * The edge a card needs on its ground, from resolved colours: `edge` when the card's fill is the same colour as the ground
+ * it sits on (the canvas `bg`, or `surface` inside a raised overlay), otherwise `null`. A card of its ground's colour has
+ * no visible outline, so the hairline is what makes it a card; where the fill already differs no line is added
+ * (listRecipe.appearances `edge`, quickActionsRecipe.tile `edge`, surfaceRecipe `filled`; 2026-12-09).
+ */
+export function cardEdge(fill: string, ground: string, edge: string | null): string | null {
+  if (edge === null) return null;
+  return fill.toLowerCase() === ground.toLowerCase() ? edge : null;
+}
 
 export type ListRowDensity = "compact" | "comfortable" | "relaxed" | "spacious";
 /** Frame geometry the ListRow paints around its leading slot. */
@@ -707,7 +775,7 @@ export const listRowRecipe = {
   /**
    * Inline placement (2026-10-17 user decision, see `listRowSurfaceBleed`): the content box sits on the container's
    * content edge and the surface bleeds outward by `paddingHorizontal` — renderers draw the row with that padding and
-   * the same negative inline margin, so pressed/selected fills keep 8 of room beyond the text.
+   * the same negative inline margin, so the pressed fill keeps 8 of room beyond the text.
    */
   surfaceBleed: listRowSurfaceBleed,
   gap: listRowGap,
@@ -718,6 +786,20 @@ export const listRowRecipe = {
    * clipping, centering) in product styles.
    */
   leadingShapes: { square: null, circle: "full" },
+  /**
+   * `leadingIcon`: a row's Lucide glyph drawn by ListRow inside the leading frame, so products stop painting their own
+   * coloured plates (Utilverse RowIcon/RowGlyph, 2026-12-07). `plate` is the iOS Settings mark: one flat fill per row
+   * (2026-12-07 user direction: per-row colours, no gradients) with a white glyph at 60% of a 30 plate and the launcher
+   * squircle share (iconTileRecipe.shapes.squircle 0.22). The glyph is always white, so a product fill must keep white at
+   * 3:1 or more (WCAG non-text contrast); without a fill the plate is the brand tint `surface.brand` with the body ink
+   * (2026-12-08 portfolio rule "회색 채움을 배경색으로 쓰지 않는다": the neutral `surfaceAlt` plate was a grey block;
+   * Utilverse FLOW_QA_UX_IMPROVEMENTS C13 H2). `glyph` is the action-sheet row mark: the bare glyph at `glyph.sm` in the
+   * row colour, or the danger ink on a danger row.
+   */
+  leadingIcon: {
+    plate: { size: 30, radiusShare: 0.22, glyphSize: 18, strokeWidth: stroke.strong, content: "#ffffff", neutralBackground: semanticColors.surface.brand, neutralContent: semanticColors.content.body },
+    glyph: { size: glyph.sm, strokeWidth: stroke.strong, defaultContent: semanticColors.content.body, dangerContent: semanticColors.content.danger },
+  },
   title: { color: semanticColors.content.body, textVariant: "bodyLarge", fontWeight: typography.title.fontWeight },
   description: { color: semanticColors.content.secondary, textVariant: "body" },
   trailing: {
@@ -734,9 +816,22 @@ export const listRowRecipe = {
   accessories: {
     disclosure: { icon: "chevronEnd", glyph: "sm", weight: "regular", color: semanticColors.content.decorative, gap: spacing.xs },
   },
+  /**
+   * The selected row's mark (2026-12-08 user decision): a trailing Lucide check in the brand content colour, iOS
+   * Settings style, with no row fill and no border. The earlier `selection.background` fill + 1pt `borderControl` box
+   * had square corners and read as a crude grey box inside a rounded `List appearance="filled"` card (Utilverse timer:
+   * "둥근 카드 안에서 각진 회색 상자가 거칠다"). The check is the non-colour evidence; the row's selected / pressed /
+   * current state is what assistive tech announces, so the mark is decorative.
+   * A row that states `selected` (true or false) is part of a selectable set and keeps the mark's box while unselected,
+   * so choosing a row never moves trailing content or rewraps the title (the row height stays).
+   * Order inside the row command: trailing → check → disclosure chevron. Selection (this row's state) and disclosure
+   * (activating opens another screen) are independent facts, so the check never replaces the chevron; the chevron stays
+   * the outermost mark as before. A mark that follows a trailing value or another mark sits `gap` after it, the iOS
+   * detail → accessory pairing; otherwise the row gap applies.
+   */
+  selectionMark: selectionTreatmentContract.chosen.mark,
   states: {
     pressedBackground: semanticColors.canvas,
-    selectedBackground: semanticColors.selection.background,
     disabledOpacity: opacity.disabled,
   },
 } as const satisfies {
@@ -754,6 +849,10 @@ export const listRowRecipe = {
   gap: number;
   leadingSize: number;
   leadingShapes: Record<ListRowLeadingShape, keyof typeof radius | null>;
+  leadingIcon: {
+    plate: { size: number; radiusShare: number; glyphSize: number; strokeWidth: number; content: string; neutralBackground: ColorReference; neutralContent: ColorReference };
+    glyph: { size: number; strokeWidth: number; defaultContent: ColorReference; dangerContent: ColorReference };
+  };
   title: unknown;
   description: unknown;
   trailing: unknown;
@@ -764,6 +863,7 @@ export const listRowRecipe = {
     color: ColorReference;
     gap: number;
   }>;
+  selectionMark: { icon: "check"; glyph: GlyphSize; weight: IconWeight; color: ColorReference; gap: number };
   states: unknown;
 };
 
@@ -780,6 +880,7 @@ export const choiceRowRecipe = {
 export function validateListRowTrailingAccessory(value: unknown): asserts value is ListRowTrailingAccessory {
   if (value !== "none" && value !== "disclosure") throw new TypeError(`Unsupported ListRow trailingAccessory: ${String(value)}`);
 }
+
 
 export type AccordionDensity = "compact" | "comfortable";
 
@@ -853,7 +954,8 @@ export const menuRecipe = {
   },
   leading: { color: semanticColors.content.secondary, glyph: "sm" },
   shortcut: { color: semanticColors.content.secondary, textVariant: "caption" },
-  indicator: { color: collectionItemContract.selectedIndicator, glyph: "sm" },
+  // The chosen item's check (selectionTreatmentContract.chosen): brand colour, `glyph.sm`, no fill or weight change.
+  indicator: { color: selectionTreatmentContract.chosen.mark.color, glyph: selectionTreatmentContract.chosen.mark.glyph },
   separator: semanticColors.border.default,
   dangerIndicator: {
     color: collectionItemContract.danger,
@@ -980,8 +1082,11 @@ export const selectRecipe = {
     paddingVertical: spacing.xs,
   },
   optionLeading: { color: semanticColors.content.secondary, glyph: "sm" },
-  optionLabel: { fontWeight: fontWeight.medium, selectedFontWeight: fontWeight.semibold },
-  selectionIndicator: { color: semanticColors.selection.content, glyph: "sm" },
+  // A chosen option keeps its label weight and colour (selectionTreatmentContract.chosen, 2026-12-08): the old
+  // `selectedFontWeight` (600) plus the selection fill was removed because a weight change rewraps the label and a fill
+  // read as the `current` treatment. The trailing check is the only mark, the same brand check as ListRow.
+  optionLabel: { fontWeight: fontWeight.medium },
+  selectionIndicator: { color: selectionTreatmentContract.chosen.mark.color, glyph: selectionTreatmentContract.chosen.mark.glyph },
   stateMessage: {
     color: semanticColors.content.secondary,
     textVariant: "body",
@@ -1037,7 +1142,7 @@ export const selectRecipe = {
     paddingVertical: number;
   };
   optionLeading: { color: ColorReference; glyph: GlyphSize };
-  optionLabel: { fontWeight: FontWeightValue; selectedFontWeight: FontWeightValue };
+  optionLabel: { fontWeight: FontWeightValue };
   selectionIndicator: { color: ColorReference; glyph: GlyphSize };
   stateMessage: {
     color: ColorReference;
@@ -1131,8 +1236,14 @@ export const comboboxRecipe = {
   transition: typeof selectRecipe.transition;
 };
 
+/**
+ * Track padding of the connected control. 2026-12-09 user request ("토글이랑 안에 여백 좀 줄이자", Utilverse word-card
+ * 공부/단어 toggle): the 4pt spacing.xxs inset read as a loose gap around the selected thumb, so the track hugs the
+ * thumb at 2pt. The outer height stays the Button/Chip step; the thumb grows by the 2 × 2pt given back.
+ */
+const segmentedTrackPadding = 2;
 /** Block-side inset of the connected track: `container.padding` + `container.borderWidth`. */
-const segmentedTrackInset = spacing.xxs + stroke.subtle;
+const segmentedTrackInset = segmentedTrackPadding + stroke.subtle;
 
 export const segmentedControlRecipe = {
   // Text navigation reuses radio selection, without cloning a product-only tab engine.
@@ -1175,7 +1286,7 @@ export const segmentedControlRecipe = {
     border: semanticColors.border.default,
     borderWidth: stroke.subtle,
     radius: "lg",
-    padding: spacing.xxs,
+    padding: segmentedTrackPadding,
     gap: spacing.xxs,
   },
   /**
@@ -1339,6 +1450,7 @@ export const selectionControlRecipe = {
       borderWidth: chipRecipe.borderWidth,
       radius: chipRecipe.radius,
       useSizePadding: true,
+      selectedFill: false,
       labelColor: null,
     },
     plain: {
@@ -1347,6 +1459,7 @@ export const selectionControlRecipe = {
       borderWidth: 0,
       radius: "md",
       useSizePadding: false,
+      selectedFill: false,
       labelColor: null,
     },
     card: {
@@ -1355,6 +1468,7 @@ export const selectionControlRecipe = {
       borderWidth: stroke.default,
       radius: "md",
       useSizePadding: true,
+      selectedFill: true,
       labelColor: null,
     },
     // A row inside a card shared by the whole group (paired with
@@ -1365,12 +1479,17 @@ export const selectionControlRecipe = {
     // pinned here (rather than left to the row) because a grouped row's
     // label sits directly on the shared card background, not on its own
     // plate — the row needs to know the label reads correctly there.
+    // `selectedFill` false: the radio dot or check mark already says which row is chosen, so a selected grouped or
+    // plain row keeps the card's surface. The neutral grey plate on the chosen row read as a grey block inside the
+    // white card (2026-12-09 Utilverse 공개 범위 sheet, user: "여기 배경색 없애"; portfolio rule: no grey fills).
+    // `card` items are separate plates, so their selected plate still marks the choice.
     grouped: {
       background: null,
       border: null,
       borderWidth: 0,
       radius: "lg",
       useSizePadding: true,
+      selectedFill: false,
       labelColor: semanticColors.content.primary,
     },
   },
@@ -1480,6 +1599,16 @@ export const bottomNavigationRecipe = {
     pill: { radius: "full" as const, surfacePadding: spacing.xs },
     compact: { radius: "lg" as const, surfacePadding: spacing.xxs },
     square: { radius: "sm" as const, surfacePadding: spacing.xxs },
+  },
+  /**
+   * Round frame for the renderer `leadingAction` slot beside a capsule (Utilverse "back to home", 2026-12-07). It
+   * repeats `presentations.capsule` paint (surface, hairline, floating shadow) at the capsule's own height, so the
+   * frame and the capsule read as a pair instead of a product-drawn circle that drifts from the bar in dark mode or a
+   * profile. The product supplies the control inside (an icon-only `IconButton`) and owns its accessible name.
+   */
+  leadingAction: {
+    radius: "full" as const,
+    gap: spacing.xs,
   },
   adaptive: {
     web: "fixed-compact-viewport",
@@ -1601,6 +1730,9 @@ export const bottomNavigationRecipe = {
     size: "small" as const,
     variant: "floating" as const,
     anchor: { blockStart: -spacing.xxs, inlineEnd: -spacing.xs },
+    // The dot (badge `dot`) is a fifth of the numeral's width, so at the numeral's anchor it floated off the glyph;
+    // here it sits on the 24 glyph's top-end corner inside the 40×28 indicator (2026-12-09, unreleased).
+    dotAnchor: { blockStart: 0, inlineEnd: spacing.xxs },
     subtreeHiddenFromAccessibility: true,
   },
   safeArea: {
@@ -1705,9 +1837,10 @@ export const noticeRecipe = {
     ...semanticColors.feedback,
     info: {
       ...semanticColors.feedback.info,
-      // 파란 wash는 선택 상태 tint보다 진해 안내가 조작 대상을 앞섰다. info만 중립 면을 쓰고
-      // accent는 막대·아이콘에 남긴다. 테두리가 없어져 canvas 면으로는 경계가 사라지므로 sunken을 쓴다.
-      background: semanticColors.surface.sunken,
+      // 파란 wash는 선택 상태 tint보다 진해 안내가 조작 대상을 앞섰다. info는 accent를 막대·아이콘에 남기고
+      // 면은 테마의 옅은 브랜드 색조(surface.brand)를 쓴다. 테두리가 없어 canvas 면으로는 경계가 사라진다.
+      // 2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지 않는다"로 중립 sunken(회색)에서 바꿨다(유틸버스 C13 H3).
+      background: semanticColors.surface.brand,
     },
   },
   radius: "md",
@@ -1763,6 +1896,11 @@ export const emptyStateRecipe = {
   },
   paddingHorizontal: spacing.xl,
   gap: spacing.xs,
+  /**
+   * Copy to action. The one `gap` (8) kept the title and description together but put the button 8 under the copy as
+   * if it were a third line of text (2026-12-07 Utilverse 즐겨찾기); the action starts its own block at the stack gap.
+   */
+  actionGap: spacing.md,
   icon: { size: "lg", color: semanticColors.content.decorative },
   title: { textVariant: "body", color: semanticColors.content.primary, fontWeight: typography.title.fontWeight },
   description: { textVariant: "body", color: semanticColors.content.secondary },
@@ -1929,7 +2067,11 @@ export function resolveAvatarInitialsTextVariant(size: number): "label" | "body"
   return "title";
 }
 
-export type StatisticDensity = "compact" | "comfortable";
+/**
+ * `hero` is the screen's one result number (2026-12-07 user-approved exception to the 24 type cap, see
+ * `heroNumeric`). Statistic only: StatisticGroup rejects it so a screen cannot line up several hero values.
+ */
+export type StatisticDensity = "compact" | "comfortable" | "hero";
 export type StatisticPresentation = "plain" | "surface";
 
 export const statisticRecipe = {
@@ -1953,6 +2095,9 @@ export const statisticRecipe = {
       labelVariant: "caption",
       // Small summary cards need a quieter count (Diairy today log, 2026-10-21 user feedback).
       valueVariant: "bodyLarge",
+      valueSize: null,
+      affixVariant: "body",
+      fitValue: null,
     },
     comfortable: {
       padding: spacing.md,
@@ -1960,6 +2105,25 @@ export const statisticRecipe = {
       labelVariant: "label",
       // Repeated summary counts should not outweigh content titles (BurnTok review, 2026-10-25).
       valueVariant: "title",
+      valueSize: null,
+      affixVariant: "body",
+      fitValue: null,
+    },
+    // A result screen's answer (Utilverse mini-apps, 2026-12-07 user approval): the value draws at `heroNumeric`
+    // 44/52 over the `heading` variant's face, and the unit beside it steps up to `heading` 24 so "원" does not
+    // shrink to body copy next to a 44pt figure.
+    hero: {
+      padding: spacing.lg,
+      gap: spacing.xs,
+      labelVariant: "bodyLarge",
+      valueVariant: "heading",
+      valueSize: { fontSize: heroNumeric.fontSize, lineHeight: heroNumeric.lineHeight },
+      affixVariant: "heading",
+      // At 44pt about 14 digits fill a phone line, and a longer answer broke between its digits ("0.00000003" /
+      // "937008", 2026-12-09 Utilverse 단위 변환). The hero figure stays on one line and shrinks to fit instead; the
+      // floor (44 × 0.4 ≈ 18pt, body size) still holds a 30-character value, so nothing is cut in practice. The other
+      // densities keep `value.maxLines: null` (values wrap, never truncate).
+      fitValue: { minimumFontScale: 0.4 },
     },
   },
   presentations: {
@@ -1976,6 +2140,27 @@ export const statisticRecipe = {
     minItemWidth: 120,
     // Read-only social/count bars retain one row, with the value before its label.
     bar: { cellPadding: spacing.xs, valueGap: spacing.xxs, iconSize: glyph.sm },
+    /**
+     * `arrangement="inline"`: counts as one wrapping metadata line ("7 써본 사람 · 5 팔로워", GitHub Mobile's
+     * "12 followers · 3 following"; Utilverse profile and mini-app heads drew it by hand, 2026-12-07). Value before
+     * label, value strong in the primary ink, label muted. Comfortable values are `body` (a profile head), compact
+     * values `label` (a repository head's metadata). With icons the items stand further apart (`iconColumnGap`) so an
+     * icon reads as its own count's mark, not the previous one's. `iconSize` 16 sits between `glyph.xs` 14 and
+     * `glyph.sm` 20: it matches the 14/20 label line it marks. An item with an action keeps the 44 touch height, and
+     * then every item in the line does, so a mixed line keeps one baseline.
+     */
+    inline: {
+      columnGap: spacing.sm,
+      iconColumnGap: spacing.md,
+      rowGap: spacing.xxs,
+      valueGap: spacing.xxs,
+      iconGap: spacing.xxs,
+      iconSize: 16,
+      valueVariant: { compact: "label", comfortable: "body" },
+      labelVariant: "label",
+      iconColor: semanticColors.content.secondary,
+      pressedOpacity: opacity.pressed,
+    },
     columns: [1, 2, 3, 4] as const,
   },
   label: {
@@ -2029,6 +2214,11 @@ export const statisticRecipe = {
       gap: number;
       labelVariant: TextVariant;
       valueVariant: TextVariant;
+      /** Size above the type scale; only the hero density sets it (`heroNumeric`). */
+      valueSize: Readonly<{ fontSize: number; lineHeight: number }> | null;
+      affixVariant: TextVariant;
+      /** One line that shrinks to fit (no lower than `minimumFontScale`), or `null` to wrap like other values. */
+      fitValue: Readonly<{ minimumFontScale: number }> | null;
     }
   >;
   presentations: Record<
@@ -2044,6 +2234,18 @@ export const statisticRecipe = {
     gap: number;
     minItemWidth: number;
     bar: { cellPadding: number; valueGap: number; iconSize: number };
+    inline: {
+      columnGap: number;
+      iconColumnGap: number;
+      rowGap: number;
+      valueGap: number;
+      iconGap: number;
+      iconSize: number;
+      valueVariant: Record<"compact" | "comfortable", TextVariant>;
+      labelVariant: TextVariant;
+      iconColor: ColorReference;
+      pressedOpacity: number;
+    };
     columns: readonly (1 | 2 | 3 | 4)[];
   };
   label: { color: ColorReference; fontWeight: FontWeightValue };
@@ -2091,6 +2293,12 @@ export const sheetRecipe = {
   backdrop: backdrop.modal,
   content: {
     background: semanticColors.canvas,
+    /**
+     * `surface="elevated"`: the sheet over a canvas-coloured page in a dark theme. Dark themes cannot lift a sheet with
+     * a shadow, so a canvas sheet over a black page reads as one black plane (2026-12-07 Utilverse 번뚝 review); iOS
+     * paints such sheets in its elevated system background, which is the theme's `surface` role here.
+     */
+    elevatedBackground: semanticColors.surface.default,
     border: semanticColors.border.default,
     borderWidth: floatingSurfaceContract.borderWidth,
     radius: "xl",
@@ -2117,8 +2325,19 @@ export const sheetRecipe = {
     showWhen: "swipe-dismiss-enabled",
   },
   header: { minHeight: control.minTouchTarget, gap: spacing.sm },
-  // No visual `title` region: sheets render the title only as the accessible name (2026-10-17 user decision).
+  // By default no visual `title` region: sheets render the title only as the accessible name (2026-10-17 user decision).
   // The "title" slot stays because the title is still the dialog's name.
+  /**
+   * `titleVisibility="visible"`: a small start-aligned muted line under the handle, the iOS / GitHub Mobile action-sheet
+   * title. Products drew their own centred 18pt titles over left-aligned rows instead (2026-12-07 Utilverse sheets,
+   * user: "하단 시트 좀 어색한데"), which read as a page heading over a list that did not line up with it.
+   */
+  visibleTitle: {
+    textVariant: "body",
+    color: semanticColors.content.secondary,
+    emphasis: "medium" as TextEmphasis,
+    paddingBottom: spacing.xs,
+  },
   body: {
     color: semanticColors.content.body,
     textVariant: "body",
@@ -2145,6 +2364,13 @@ export const dialogRecipe = {
   backdrop: backdrop.modal,
   content: {
     background: semanticColors.canvas,
+    /**
+     * `surface="elevated"`: the dialog over a canvas-coloured page in a dark theme, the Sheet rule (sheetRecipe
+     * elevatedBackground). A canvas card on a black page was one black plane told apart only by its outline (2026-12-07
+     * Utilverse 번뚝 review); iOS paints alerts in its elevated system background, which is the theme's `surface`. The
+     * fill separates the card, so the elevated dialog draws no outline.
+     */
+    elevatedBackground: semanticColors.surface.default,
     border: semanticColors.border.default,
     borderWidth: floatingSurfaceContract.borderWidth,
     radius: "lg",
@@ -2607,6 +2833,31 @@ export const topBarRecipe = {
     color: semanticColors.content.primary,
     fontWeight: fontWeight.medium,
   },
+  /**
+   * `TopBarActionGroup`: two or three icon-only tools in one pill with hairline dividers (Utilverse run screen
+   * "more | close", 2026-12-07). The pill is the small control height with no touch expansion, like every header
+   * tool since the 2026-10-21 compact-tools approval (`action.hitSlop` 0); each segment is 44 wide so the pill reads
+   * as two tools rather than two touching circles. Its paint is a framed canvas pill, not a grey fill: neutral
+   * controls use canvas fills with a hairline since the 2026-09-29 canvas-token review, and the same frame stays
+   * legible over `surface="transparent"`.
+   */
+  actionGroup: {
+    height: control.buttonHeight.small,
+    hitSlop: 0,
+    segmentMinWidth: control.minTouchTarget,
+    paddingHorizontal: spacing.xxs,
+    radius: "full" as const,
+    background: semanticColors.surface.default,
+    border: semanticColors.border.default,
+    borderWidth: stroke.default,
+    content: semanticColors.content.primary,
+    glyph: "sm" as const,
+    iconStrokeWidth: stroke.strong,
+    divider: { color: semanticColors.border.default, width: stroke.default, height: spacing.md },
+    pressedBackground: semanticColors.interaction.pressed,
+    disabledOpacity: opacity.disabled,
+    focus: focusIndicatorContract,
+  },
   background: semanticColors.canvas,
 } as const;
 
@@ -2671,3 +2922,105 @@ export type SpinnerTone = keyof typeof spinnerRecipe.tones;
 export type AvatarSize = keyof typeof avatarRecipe.sizes;
 export type AvatarShape = keyof typeof avatarRecipe.shapes;
 export type DialogSize = keyof typeof dialogRecipe.sizes;
+
+/**
+ * IdentityLink: a member's small avatar and nickname as ONE link to that member's profile (Utilverse MakerLink,
+ * 2026-12-07; the portfolio rule of 2026-10-25 says a member's avatar and the nickname beside it open the profile).
+ * One target, not an avatar beside a text button: the button's own inline padding left an uneven gap between picture
+ * and name. The 22 avatar keeps a label-height line; the vertical hit slop restores the 44 touch target without
+ * spacing the line apart. An optional muted suffix ("· 2시간 전") follows outside the link.
+ */
+export const identityLinkRecipe = {
+  avatarSize: 22,
+  gap: spacing.xs,
+  suffixGap: spacing.xxs,
+  name: { textVariant: "label", emphasis: "strong" },
+  suffix: { textVariant: "label", color: semanticColors.content.secondary, separator: "·" },
+  hitSlopBlock: spacing.sm,
+  pressedOpacity: opacity.pressed,
+} as const satisfies {
+  avatarSize: number;
+  gap: number;
+  suffixGap: number;
+  name: { textVariant: TextVariant; emphasis: "strong" };
+  suffix: { textVariant: TextVariant; color: ColorReference; separator: string };
+  hitSlopBlock: number;
+  pressedOpacity: number;
+};
+
+/**
+ * QuickActions: two to four peer actions on an item page as one equal-width row of tiles, each its glyph over its
+ * word (GitHub Mobile Star · Fork · Watch; Utilverse 좋아요 · 리믹스 · 홈에 추가 · 공유하기, 2026-12-07). Glyph over word
+ * because four words beside their glyphs do not fit a phone width. The tile is the theme `surface` with the medium
+ * corner and keeps the 44 touch height through its padding, not a larger type step; the glyph is the 16 inline size.
+ * A selected tile (a given like, an added item) is told by the product's glyph and the accessible selected state, not
+ * by a second fill.
+ */
+export const quickActionsRecipe = {
+  minItems: 2,
+  maxItems: 4,
+  gap: spacing.xs,
+  tile: {
+    minHeight: control.minTouchTarget,
+    gap: spacing.xxs,
+    paddingBlock: spacing.xs,
+    paddingInline: spacing.xxs,
+    radius: "md",
+    background: semanticColors.surface.default,
+    /**
+     * The hairline a tile draws when its fill is the same colour as its ground (`cardEdge`): inside a raised overlay
+     * (Sheet or Dialog `surface="elevated"`), which paints the same `surface`, or on a canvas whose `bg` is `surface`.
+     * It replaces a grey fill, as `listRecipe` filled cards do (2026-12-08 portfolio rule "회색 채움을 배경색으로 쓰지 않는다";
+     * Utilverse 미니앱 더보기 sheet, C11·C13; white canvas 2026-12-09).
+     */
+    edge: semanticColors.border.default,
+    pressedOpacity: opacity.pressed,
+    disabledOpacity: opacity.disabled,
+  },
+  icon: { size: 16, strokeWidth: stroke.strong, color: semanticColors.content.primary },
+  label: { textVariant: "label", emphasis: "medium", lines: 1 },
+} as const satisfies {
+  minItems: number;
+  maxItems: number;
+  gap: number;
+  tile: {
+    minHeight: number;
+    gap: number;
+    paddingBlock: number;
+    paddingInline: number;
+    radius: keyof typeof radius;
+    background: ColorReference;
+    edge: ColorReference;
+    pressedOpacity: number;
+    disabledOpacity: number;
+  };
+  icon: { size: number; strokeWidth: number; color: ColorReference };
+  label: { textVariant: TextVariant; emphasis: "medium"; lines: 1 };
+};
+
+/**
+ * ItemSummary: the head of an item page in the repository layout (GitHub Mobile repo head; Utilverse 미니앱 정보,
+ * 2026-12-07): a 56 artwork tile, then beside it the owner's IdentityLink over the item title (the page's one `title`
+ * step, two lines) with an optional badge, then under the row a muted one-line description, the origin link
+ * ("forked from") and an inline statistic line. The tile is a repository avatar, not a hero, so it stays 56.
+ */
+export const itemSummaryRecipe = {
+  artworkSize: 56,
+  gap: spacing.sm,
+  headGap: spacing.md,
+  titleBlockGap: spacing.xxs,
+  titleGap: spacing.xs,
+  title: { textVariant: "title", emphasis: "strong", lines: 2 },
+  description: { textVariant: "body", color: semanticColors.content.secondary },
+  // The origin line is a quiet link: muted, label-sized, its 44 target from block slop (hitSlop = spacing.sm).
+  origin: { iconSize: 16, gap: spacing.xxs, textVariant: "label", hitSlopBlock: spacing.sm, pressedOpacity: opacity.pressed },
+} as const satisfies {
+  artworkSize: number;
+  gap: number;
+  headGap: number;
+  titleBlockGap: number;
+  titleGap: number;
+  title: { textVariant: TextVariant; emphasis: "strong"; lines: number };
+  description: { textVariant: TextVariant; color: ColorReference };
+  origin: { iconSize: number; gap: number; textVariant: TextVariant; hitSlopBlock: number; pressedOpacity: number };
+};

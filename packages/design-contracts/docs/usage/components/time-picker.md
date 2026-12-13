@@ -90,6 +90,7 @@ import { TimePicker } from '@hjmds/react/time-picker';
 | 좁은 폭·큰 글자 | 좁은 폭은 두 열을 같은 폭으로 유지. 최대 글자 조건은 사용자 지침으로 범위 제외 | 포트폴리오 AGENTS.md |
 | 선택 표시 | radius.md, surfaceAccent 배경·text 글자·500 굵기 | 시간 값은 주요 글자로 강조하고, 제품 선택 배경과 확정 버튼 대표색을 구분(2026-10-20 토스 공개 팔레트 참고 요청) |
 | 휠 중앙·끝 여백 | 행 44, 5행 높이 220, 위아래 여백 88, 중앙 테두리 stroke.default(1) | timePickerRecipe와 양 renderer. 첫 값·마지막 값도 중앙 정렬 |
+| 휠 선택 표시 | 중앙 테두리만. 고른 칸에 선택 면(`current` 채움)을 깔지 않는다 | 양 renderer. 2026-12-10 비행중 이륙 시각 시트에서 테두리 안 회색 면이 회색 선택 띠로 보인 지적(회색 채움 금지 규칙)에 따른다. 목록(`list`)은 기존 `current` 면을 유지 |
 | 설명·오류 | 입력 아래 description/error. 오류는 보조기술에도 알림 | 양 renderer |
 
 

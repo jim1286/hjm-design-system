@@ -1,10 +1,10 @@
 "use client";
 
-import { topBarRecipe } from "@hjmds/design-contracts/recipes";
-import { forwardRef, type CSSProperties, type HTMLAttributes, type MouseEventHandler, type ReactNode } from "react";
+import { iconRecipe, topBarRecipe } from "@hjmds/design-contracts/recipes";
+import { Fragment, forwardRef, type CSSProperties, type HTMLAttributes, type MouseEventHandler, type ReactNode } from "react";
 import { Button } from "./actions.js";
 import { ScreenExitButton, type ScreenExit } from "./internal/screen-exit.js";
-import { validateScreenExit } from "@hjmds/design-contracts/screen-patterns";
+import { validateScreenExit, validateTopBarActionGroup, type TopBarActionGroupItemDescriptor } from "@hjmds/design-contracts/screen-patterns";
 import { classNames } from "./internal.js";
 import { useOptionalHjmTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -69,5 +69,53 @@ export const TopBar = forwardRef<HTMLDivElement, TopBarProps>(function TopBar({
       </Heading>)}
     </div>
     <div className="hjm-top-bar__trailing">{actions ?? trailing}</div>
+  </div>;
+});
+
+export type TopBarActionGroupIconRenderProps = Readonly<{
+  color: string;
+  /** Pixel size resolved from `topBarRecipe.actionGroup.glyph`. */
+  size: number;
+  strokeWidth: number;
+  disabled: boolean;
+}>;
+
+export type TopBarActionGroupAction = TopBarActionGroupItemDescriptor & Readonly<{
+  onClick: MouseEventHandler<HTMLButtonElement>;
+  /** Lucide icon for this tool; HJM supplies color, size and stroke. */
+  renderIcon: (props: TopBarActionGroupIconRenderProps) => ReactNode;
+}>;
+
+export type TopBarActionGroupProps = Omit<HTMLAttributes<HTMLDivElement>, "children" | "role"> & Readonly<{
+  /** Two or three icon-only tools in reading order, e.g. more then close. */
+  actions: readonly TopBarActionGroupAction[];
+  /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
+  layoutStyle?: HjmCompositionStyleProp;
+}>;
+
+/**
+ * Grouped trailing tools in one pill with dividers ("more | close"), for `TopBar actions`. Each tool is its own
+ * named button; the dividers are decoration hidden from assistive tech.
+ */
+export const TopBarActionGroup = forwardRef<HTMLDivElement, TopBarActionGroupProps>(function TopBarActionGroup({
+  actions, className, style, layoutStyle, ...props
+}, ref) {
+  validateTopBarActionGroup(actions);
+  const recipe = topBarRecipe.actionGroup;
+  return <div {...props} ref={ref} role="group" className={classNames("hjm-top-bar-action-group", className)}
+    style={{
+      "--hjm-top-bar-action-group-height": `${recipe.height}px`,
+      "--hjm-top-bar-action-group-segment": `${recipe.segmentMinWidth}px`,
+      "--hjm-top-bar-action-group-padding": `${recipe.paddingHorizontal}px`,
+      "--hjm-top-bar-action-group-divider-height": `${recipe.divider.height}px`,
+      ...style, ...layoutStyle,
+    } as CSSProperties}>
+    {actions.map((action, index) => <Fragment key={action.id}>
+      {index > 0 ? <span aria-hidden="true" className="hjm-top-bar-action-group__divider" /> : null}
+      <button type="button" className="hjm-top-bar-action-group__action" aria-label={action.accessibilityLabel}
+        disabled={action.disabled} onClick={action.onClick}>
+        {action.renderIcon({ color: "currentColor", size: iconRecipe.sizes[recipe.glyph], strokeWidth: recipe.iconStrokeWidth, disabled: action.disabled === true })}
+      </button>
+    </Fragment>)}
   </div>;
 });

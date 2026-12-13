@@ -1,6 +1,6 @@
 import type { BehaviorContract } from "./behaviors.js";
 import { datavizChromeTokens } from "./dataviz.js";
-import { radius, spacing, stroke } from "./foundations.js";
+import { radius, spacing, stroke, typography } from "./foundations.js";
 
 /**
  * Chart geometry contract (2026-10-14, user request: "absorb the well-known chart libraries into our
@@ -90,12 +90,40 @@ export function resolveChartSummary(categories: readonly string[], series: reado
 export function resolveChartCategoryTicks(categories: readonly string[], width: number): readonly number[] {
   if (!categories.length || width <= 0) return [];
   if (categories.length === 1) return [0];
-  const estimatedWidth = (label: string) => Array.from(label).reduce((sum, char) => sum + (char.charCodeAt(0) > 255 ? 12 : 7), 0);
+  const estimatedWidth = (label: string) => estimateChartLabelWidth(label, typography[chartRecipe.chrome.labelVariant].fontSize);
   const gap = spacing.sm;
   if (estimatedWidth(categories[0]!) + estimatedWidth(categories.at(-1)!) + gap > width) return [0];
   const step = Math.max(...categories.map(label => estimatedWidth(label) + gap));
   const count = Math.min(categories.length, Math.max(2, Math.floor(width / step) + 1));
   return Array.from({ length: count }, (_, index) => Math.round(index * (categories.length - 1) / (count - 1)));
+}
+
+/**
+ * Width an SVG chart label will take, from its characters and the label font size actually drawn. SVG text cannot be
+ * measured before layout on Native, so both renderers reserve room from this one estimate: `chartRecipe.axis`'s
+ * per-character advance in em, with CJK and other wide scripts counted as full-width.
+ */
+export function estimateChartLabelWidth(label: string, fontSize: number): number {
+  const { narrow, wide } = chartRecipe.axis.labelAdvance;
+  return Array.from(label).reduce((sum, char) => sum + (char.codePointAt(0)! > 255 ? wide : narrow) * fontSize, 0);
+}
+
+/** Formatted value-axis labels a Cartesian geometry reserves its left gutter for. */
+export type ChartValueLabels = Readonly<{
+  format: (value: number) => string;
+  /** The label font size the renderer draws, text scale included. */
+  fontSize: number;
+  /** Ticks the renderer labels instead of the geometry's own (LineChart `ticks`). */
+  ticks?: readonly number[] | undefined;
+}>;
+
+/**
+ * Left gutter for value labels that end `axis.labelGap` before the plot. A fixed 36px gutter cut a formatted label
+ * such as "4,000원" to "000원" on iPhone (2026-12-08), so the gutter follows the widest label actually drawn.
+ */
+function valueAxisGutter(ticks: readonly number[], labels: ChartValueLabels): number {
+  const widest = Math.max(0, ...(labels.ticks ?? ticks).map(tick => estimateChartLabelWidth(labels.format(tick), labels.fontSize)));
+  return Math.ceil(widest) + chartRecipe.axis.labelGap;
 }
 
 export type ChartPlot = Readonly<{ index: number; seriesIndex: number; x: number; y: number; value: number }>;
@@ -105,8 +133,15 @@ export const chartRecipe = {
   heights: { sparkline: 28, compact: 128, regular: 180, tall: 240 },
   insets: {
     plot: { top: spacing.lg, right: spacing.xs, bottom: spacing.xs, left: spacing.xs },
-    axis: { top: spacing.md, right: spacing.xs, bottom: spacing.lg, left: 36 },
+    // `left` is the margin outside the value labels; the geometry adds the label gutter from `ChartValueLabels`.
+    axis: { top: spacing.md, right: spacing.xs, bottom: spacing.lg, left: spacing.xs },
   },
+  /**
+   * Value-axis labels end `labelGap` before the plot edge. `labelAdvance` is the em width per character used to size
+   * label room: the 7px Latin / 12px wide advances category ticks have used at the 11px caption since 2026-11-06,
+   * kept as em so profile typography and text scale carry into the estimate.
+   */
+  axis: { labelGap: 6, labelAdvance: { narrow: 7 / 11, wide: 12 / 11 } },
   line: { strokeWidth: 2.4, contextStrokeWidth: 1.5, contextPointRadius: 3.5, dash: [5, 4] as const, lowSampleRadius: 3.5, lowSampleStrokeWidth: 1.5, pointRadius: 4.5, focusHaloRadius: 9, focusHaloOpacity: 0.25, missingDash: [1, 5] as const, missingOpacity: 0.55 },
   area: { topOpacity: 0.32, bottomOpacity: 0 },
   bar: { radius: radius.sm / 2, maxWidth: 28, bandPadding: 0.36, groupGap: 2, restOpacity: 0.4 },
@@ -164,18 +199,24 @@ export const isChartNumber = (value: ChartValue | undefined): value is number =>
 // Scales and ticks
 // ---------------------------------------------------------------------------------------------
 
-/** "Nice" step (1, 2, 2.5, 5 × 10^n) so axis labels read like 0/25/50 rather than 0/23.7/47.4. */
-export function niceStep(span: number, count: number): number {
+/**
+ * "Nice" step (1, 2, 2.5, 5 × 10^n) so axis labels read like 0/25/50 rather than 0/23.7/47.4. With `whole`, only
+ * whole-number steps qualify: counts and won amounts cannot sit on 0.5 or 2.5 (2026-12-08, an all-zero spend chart
+ * labelled 0.5원 steps).
+ */
+export function niceStep(span: number, count: number, whole = false): number {
   if (!(span > 0) || count < 1) return 1;
   const raw = span / count, power = 10 ** Math.floor(Math.log10(raw)), ratio = raw / power;
-  const nice = ratio <= 1 ? 1 : ratio <= 2 ? 2 : ratio <= 2.5 ? 2.5 : ratio <= 5 ? 5 : 10;
-  return nice * power;
+  const nice = [1, 2, 2.5, 5, 10].find(n => ratio <= n && (!whole || Number.isInteger(n * power)));
+  // Below 1 no whole step is nicer than 1 itself.
+  return nice === undefined ? 1 : nice * power;
 }
 
-export function niceTicks(min: number, max: number, count = 4): number[] {
+/** Ticks on nice steps inside [min, max]; `whole` keeps them on whole numbers for whole-number data. */
+export function niceTicks(min: number, max: number, count = 4, whole = false): number[] {
   if (!Number.isFinite(min) || !Number.isFinite(max)) return [];
   if (min === max) return [min];
-  const step = niceStep(max - min, count), start = Math.ceil(min / step - 1e-9) * step;
+  const step = niceStep(max - min, count, whole), start = Math.ceil(min / step - 1e-9) * step;
   const ticks: number[] = [];
   for (let tick = start; tick <= max + step * 1e-9; tick += step) ticks.push(Number(tick.toPrecision(12)));
   return ticks;
@@ -191,11 +232,22 @@ export function resolveChartDomain(values: readonly ChartValue[], { domain, incl
   const observed = values.filter(isChartNumber);
   if (!observed.length) return [0, 1];
   let min = Math.min(...observed), max = Math.max(...observed);
+  const nonNegative = min >= 0, whole = hasWholeValues(observed);
   if (includeZero) { min = Math.min(0, min); max = Math.max(0, max); }
-  if (min === max) { const pad = Math.abs(min) * 0.1 || 1; min -= pad; max += pad; }
+  if (min === max) {
+    // A flat series is widened off the edge, but never below zero for non-negative data and by whole units for
+    // whole-number data: an all-zero spend chart drew −1원…1원 (2026-12-08). All zeros now give [0, 1].
+    const spread = Math.abs(min) * 0.1 || 1, pad = whole ? Math.ceil(spread) : spread;
+    min = nonNegative ? Math.max(0, min - pad) : min - pad; max += pad;
+  }
   if (padding > 0) { const pad = (max - min) * padding; if (!(includeZero && min === 0)) min -= pad; max += pad; }
-  if (nice) { const step = niceStep(max - min, 4); min = Math.floor(min / step) * step; max = Math.ceil(max / step) * step; }
+  if (nice) { const step = niceStep(max - min, 4, whole); min = Math.floor(min / step) * step; max = Math.ceil(max / step) * step; }
   return [min, max];
+}
+
+/** Whether ticks between these observations must stay whole (counts, won amounts). No observation counts as whole. */
+function hasWholeValues(values: readonly ChartValue[]): boolean {
+  return values.filter(isChartNumber).every(Number.isInteger);
 }
 
 /** Linear scale from value domain to pixel range; `invert` puts the minimum at the top (ranks, ERA). */
@@ -288,6 +340,8 @@ export type LineGeometryInput = Readonly<{
   insets?: ChartInsets;
   invert?: boolean;
   stacked?: boolean;
+  /** Value-axis labels to reserve room for; `insets.left` is then the margin outside them. */
+  valueLabels?: ChartValueLabels | undefined;
 } & ChartDomainOptions>;
 
 export type LineGeometry = Readonly<{
@@ -306,14 +360,16 @@ export type LineGeometry = Readonly<{
   paintOrder: readonly number[];
 }>;
 
-export function resolveLineGeometry({ categories, series, width, height, insets = chartRecipe.insets.plot, invert = false, stacked = false, ...domainOptions }: LineGeometryInput): LineGeometry {
+export function resolveLineGeometry({ categories, series, width, height, insets = chartRecipe.insets.plot, invert = false, stacked = false, valueLabels, ...domainOptions }: LineGeometryInput): LineGeometry {
   validateChartSeries(categories, series);
-  const plot = { left: insets.left, right: width - insets.right, top: insets.top, bottom: height - insets.bottom };
   const totals = stacked ? stackValues(series) : null;
   // A stacked total has no single observation to set apart, so stacked charts plot every value on the line.
   const isLowSample = (item: ChartSeries, i: number) => !stacked && item.lowSample?.[i] === true;
   const domainValues = totals ? totals.flatMap(row => row.map(cell => cell?.[1] ?? null)) : series.flatMap(item => item.values.map((value, i) => isLowSample(item, i) ? null : value));
   const domain = resolveChartDomain(domainValues, { includeZero: stacked || domainOptions.includeZero, ...domainOptions });
+  // Domain and ticks do not depend on the plot box, so the label gutter is known before the plot is laid out.
+  const ticks = niceTicks(domain[0], domain[1], 4, hasWholeValues(domainValues));
+  const plot = { left: insets.left + (valueLabels ? valueAxisGutter(ticks, valueLabels) : 0), right: width - insets.right, top: insets.top, bottom: height - insets.bottom };
   const y = scaleLinear(domain, [plot.bottom, plot.top], invert);
   const xs = pointPositions(categories.length, [plot.left, plot.right]);
   const plots = series.map((item, s) => item.values.map((value, i) => {
@@ -324,7 +380,7 @@ export function resolveLineGeometry({ categories, series, width, height, insets 
     isChartNumber(value) && isLowSample(item, i) ? { index: i, seriesIndex: s, x: xs[i]!, y: Math.min(plot.bottom, Math.max(plot.top, y(value))), value } : null));
   const lower = totals ? series.map((_, s) => categories.map((__, i) => { const cell = totals[s]![i]; return cell ? { index: i, seriesIndex: s, x: xs[i]!, y: y(cell[0]), value: cell[0] } : null; })) : null;
   const paintOrder = series.map((_, s) => s).sort((a, b) => Number(series[a]!.emphasis !== "context") - Number(series[b]!.emphasis !== "context"));
-  return { plot, domain, ticks: niceTicks(domain[0], domain[1], 4), xs, y, plots, lower, lowSample, paintOrder };
+  return { plot, domain, ticks, xs, y, plots, lower, lowSample, paintOrder };
 }
 
 /** Cumulative [lower, upper] per series per category; missing values do not add to the stack. */
@@ -351,6 +407,8 @@ export type BarGeometryInput = Readonly<{
   insets?: ChartInsets;
   orientation?: ChartOrientation;
   layout?: ChartBarLayout;
+  /** Vertical bars: value-axis labels to reserve room for; `insets.left` is then the margin outside them. */
+  valueLabels?: ChartValueLabels | undefined;
 } & ChartDomainOptions>;
 export type BarGeometry = Readonly<{
   plot: Readonly<{ left: number; right: number; top: number; bottom: number }>;
@@ -362,13 +420,16 @@ export type BarGeometry = Readonly<{
   value(value: number): number;
 }>;
 
-export function resolveBarGeometry({ categories, series, width, height, insets = chartRecipe.insets.plot, orientation = "vertical", layout = "grouped", ...domainOptions }: BarGeometryInput): BarGeometry {
+export function resolveBarGeometry({ categories, series, width, height, insets = chartRecipe.insets.plot, orientation = "vertical", layout = "grouped", valueLabels, ...domainOptions }: BarGeometryInput): BarGeometry {
   validateChartSeries(categories, series);
-  const plot = { left: insets.left, right: width - insets.right, top: insets.top, bottom: height - insets.bottom };
   const stacks = layout === "stacked" ? stackValues(series) : null;
   const values = stacks ? stacks.flatMap(row => row.flatMap(cell => cell ? [cell[0], cell[1]] : [])) : series.flatMap(item => item.values);
   const domain = resolveChartDomain(values, { includeZero: true, ...domainOptions });
+  const ticks = niceTicks(domain[0], domain[1], 4, hasWholeValues(values));
   const vertical = orientation === "vertical";
+  // Value labels sit left of a vertical plot only; horizontal bars label categories there.
+  const gutter = vertical && valueLabels ? valueAxisGutter(ticks, valueLabels) : 0;
+  const plot = { left: insets.left + gutter, right: width - insets.right, top: insets.top, bottom: height - insets.bottom };
   const valueScale = vertical ? scaleLinear(domain, [plot.bottom, plot.top]) : scaleLinear(domain, [plot.left, plot.right]);
   const band = scaleBand(categories.length, vertical ? [plot.left, plot.right] : [plot.top, plot.bottom]);
   const thickness = Math.min(chartRecipe.bar.maxWidth * (layout === "grouped" ? series.length : 1), band.bandwidth);
@@ -383,7 +444,7 @@ export function resolveBarGeometry({ categories, series, width, height, insets =
       ? { index: i, seriesIndex: s, value, x: offset, y: Math.min(a, b), width: each, height: Math.max(1, Math.abs(a - b)) }
       : { index: i, seriesIndex: s, value, x: Math.min(a, b), y: offset, width: Math.max(1, Math.abs(a - b)), height: each });
   }));
-  return { plot, domain, ticks: niceTicks(domain[0], domain[1], 4), bars, centers: categories.map((_, i) => band.center(i)), value: valueScale };
+  return { plot, domain, ticks, bars, centers: categories.map((_, i) => band.center(i)), value: valueScale };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -466,11 +527,14 @@ export type ScatterGeometry = Readonly<{
   xTicks: readonly number[]; yTicks: readonly number[];
   points: readonly (ScatterDatum & { px: number; py: number })[];
 }>;
-export function resolveScatterGeometry({ points, width, height, insets = chartRecipe.insets.axis, xDomain, yDomain }: Readonly<{ points: readonly ScatterDatum[]; width: number; height: number; insets?: ChartInsets; xDomain?: readonly [number, number]; yDomain?: readonly [number, number] }>): ScatterGeometry {
-  const plot = { left: insets.left, right: width - insets.right, top: insets.top, bottom: height - insets.bottom };
-  const xd = resolveChartDomain(points.map(p => p.x), { domain: xDomain, padding: 0.06 }), yd = resolveChartDomain(points.map(p => p.y), { domain: yDomain, padding: 0.06 });
+/** `yLabels` reserves the left gutter for the formatted y ticks; `insets.left` is then the margin outside them. */
+export function resolveScatterGeometry({ points, width, height, insets = chartRecipe.insets.axis, xDomain, yDomain, yLabels }: Readonly<{ points: readonly ScatterDatum[]; width: number; height: number; insets?: ChartInsets; xDomain?: readonly [number, number]; yDomain?: readonly [number, number]; yLabels?: ChartValueLabels | undefined }>): ScatterGeometry {
+  const xs = points.map(p => p.x), ys = points.map(p => p.y);
+  const xd = resolveChartDomain(xs, { domain: xDomain, padding: 0.06 }), yd = resolveChartDomain(ys, { domain: yDomain, padding: 0.06 });
+  const xTicks = niceTicks(xd[0], xd[1], 4, hasWholeValues(xs)), yTicks = niceTicks(yd[0], yd[1], 4, hasWholeValues(ys));
+  const plot = { left: insets.left + (yLabels ? valueAxisGutter(yTicks, yLabels) : 0), right: width - insets.right, top: insets.top, bottom: height - insets.bottom };
   const sx = scaleLinear(xd, [plot.left, plot.right]), sy = scaleLinear(yd, [plot.bottom, plot.top]);
-  return { plot, xDomain: xd, yDomain: yd, xTicks: niceTicks(xd[0], xd[1], 4), yTicks: niceTicks(yd[0], yd[1], 4), points: points.map(p => ({ ...p, px: sx(p.x), py: sy(p.y) })) };
+  return { plot, xDomain: xd, yDomain: yd, xTicks, yTicks, points: points.map(p => ({ ...p, px: sx(p.x), py: sy(p.y) })) };
 }
 
 // ---------------------------------------------------------------------------------------------

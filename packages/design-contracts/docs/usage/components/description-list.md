@@ -96,7 +96,7 @@ import { DescriptionList } from "@hjmds/react-native/data-display";
 | --- | --- | --- |
 | 데이터 전달 | `items`, `columns` 평면 prop | `descriptor={{ items, columns }}` |
 | 목록 이름 | 없음(`dl`/`dt`/`dd` 의미 구조) | `label` 필수, `accessibilityRole="list"` |
-| 폭 측정 | 요소 폭 측정 | `availableWidth`가 우선, 없으면 `onLayout` 측정, 첫 프레임은 창 폭 |
+| 폭 측정 | 요소 폭 측정 | `availableWidth`가 우선, 없으면 `onLayout` 측정, 첫 프레임은 창 폭(`OverlayRegion` 안에서는 region 폭) |
 | 배치 prop | `layoutStyle`(`style`과 합친다) | `layoutStyle`(`style`·`itemStyle`은 제거된 속성) |
 
 ## 함정

@@ -96,6 +96,9 @@ export const publicExportEntries = {
   Calendar: [
     "./calendar"
   ],
+  CalendarFoldHeader: [
+    "./calendar"
+  ],
   Card: [
     "./display"
   ],
@@ -262,6 +265,9 @@ export const publicExportEntries = {
   EmptyState: [
     "./feedback"
   ],
+  EntryFocusBoundary: [
+    "./screens"
+  ],
   EventAttendanceCard: [
     "./social-compositions"
   ],
@@ -280,6 +286,9 @@ export const publicExportEntries = {
   ],
   FilterRecovery: [
     "./collection-editing"
+  ],
+  FilterSheet: [
+    "./screen-flows"
   ],
   FloatingActionButton: [
     "./floating-action-button"
@@ -326,6 +335,9 @@ export const publicExportEntries = {
   IconTile: [
     "./screens"
   ],
+  IdentityLink: [
+    "./identity-link"
+  ],
   Image: [
     "./display"
   ],
@@ -352,6 +364,9 @@ export const publicExportEntries = {
   ],
   InlineEdit: [
     "./collection-editing"
+  ],
+  ItemSummary: [
+    "./item-summary"
   ],
   Layout: [
     "./layout"
@@ -506,6 +521,9 @@ export const publicExportEntries = {
   ],
   QRCode: [
     "./qr-code"
+  ],
+  QuickActions: [
+    "./quick-actions"
   ],
   QuoteCard: [
     "./display"
@@ -711,6 +729,9 @@ export const publicExportEntries = {
     "./top"
   ],
   TopBar: [
+    "./top-bar"
+  ],
+  TopBarActionGroup: [
     "./top-bar"
   ],
   Tour: [

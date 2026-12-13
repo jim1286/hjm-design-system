@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-17
+- 검토일: 2026-12-07
 - 근거: [화면 제목과 마지막 행동](../../screen-chrome.md), [NavigationBar](../../navigation-bar.md), `src/component-recipes.ts`(`topBarRecipe`)
 - 스토리북: `배포/컴포넌트/탐색/상단 탐색 막대`, `배포/컴포넌트/탐색/검색·메뉴가 있는 상단 바`, `배포/컴포넌트/탐색/내비게이션 바`
 
@@ -34,6 +34,7 @@ Top과 TopBar의 구분: TopBar는 고정 크롬(이동·화면 이름·액션),
 | --- | --- | --- | --- |
 | `TopBar` | 기본 | `@hjmds/react`, `/top-bar` | `@hjmds/react-native`, `/navigation`, `/top-bar` |
 | `TopBarAction` | 동반(아이콘 위 짧은 라벨 행동) | — | `@hjmds/react-native`, `/navigation`, `/top-bar` |
+| `TopBarActionGroup` | 동반(끝 열 도구 2~3개를 한 알약으로 묶음, 미게시 2026-12-07) | `@hjmds/react`, `/top-bar` | `@hjmds/react-native`, `/navigation`, `/top-bar` |
 | `NavigationBar` | 확장(사이트 탐색 다중 슬롯 조합) | `/navigation-bar` | `/navigation-bar` |
 
 ## 최소 사용 예
@@ -102,6 +103,51 @@ NavigationBar의 Native 프레임 모서리는 Provider의 `tokens.radius.xl`을
 ───────────── 아래부터 스크롤 영역 ─────────────
 ```
 
+## 묶은 끝 도구 (`TopBarActionGroup`, 미게시)
+
+2026-12-07 유틸버스 미니앱 실행 화면: 끝 열의 "더보기 | 닫기"가 한 알약 안에 구분선으로 나뉘어 있다.
+낱개 IconButton 둘로는 이 묶음을 표현할 수 없어 제품이 알약을 직접 그리던 자리를 HJM이 소유한다.
+
+```text
+┌──────────────────────────────────────────────┐
+│ [▣] 더치페이                    ( ⋯ │ ✕ )    │   ← actions 슬롯, 끝 정렬
+└──────────────────────────────────────────────┘
+                                   ↑ 높이 36 · radius.full · 각 칸 최소 폭 44 · 구분선 1×16
+```
+
+| 영역 | 값 | 근거 |
+| --- | --- | --- |
+| 알약 | 높이 `control.buttonHeight.small` 36, `radius.full`, 좌우 `spacing.xxs` 4, `surface.default` 면 + `border.default` hairline. 회색 채움이 아니라 canvas 면+테두리다(2026-09-29 canvas 토큰 결정) | `topBarRecipe.actionGroup` |
+| 칸 | 최소 폭 `control.minTouchTarget` 44, 터치 확장 0(2026-10-21 상단 도구 기준과 같음), 아이콘 `glyph.sm` 20 · 선 굵기 2 · `content.primary` | `actionGroup.segmentMinWidth`·`hitSlop`·`glyph`·`iconStrokeWidth` |
+| 구분선 | `border.default` 1×16, 보조기기에서 숨김 | `actionGroup.divider` |
+| 개수 | 2~3개, id 중복 금지, 칸마다 `accessibilityLabel` 필수(보이는 글자가 없음). 1개면 일반 IconButton, 4개 이상이면 Menu로 묶는다 | `validateTopBarActionGroup` |
+
+```tsx
+// Native
+import { TopBar, TopBarActionGroup } from "@hjmds/react-native/top-bar";
+import { Ellipsis, X } from "lucide-react-native";
+
+<TopBar
+  centered={false}
+  title={app.name}
+  titleLeading={<AppIconTile app={app} />}
+  safeAreaTop={insets.top}
+  actions={(
+    <TopBarActionGroup
+      accessibilityLabel={t("miniapp.menu")}
+      actions={[
+        { id: "more", accessibilityLabel: t("common.more"), onPress: openMore, renderIcon: ({ color, size, strokeWidth }) => <Ellipsis color={color} size={size} strokeWidth={strokeWidth} /> },
+        { id: "close", accessibilityLabel: t("common.close"), onPress: close, renderIcon: ({ color, size, strokeWidth }) => <X color={color} size={size} strokeWidth={strokeWidth} /> },
+      ]}
+    />
+  )}
+/>
+```
+
+Web은 같은 `actions`에 `onPress` 대신 `onClick`을 주고 그룹 이름은 `aria-label`로 준다. 루트는 `role="group"`, 각 칸은
+`<button aria-label>`이다. 뒤로·닫기만 있는 화면은 이 묶음 대신 `exit`을 쓴다. 이 묶음의 닫기는 화면 나가기가 아니라
+미니앱 같은 실행 중인 내용 닫기처럼 다른 도구와 한 묶음일 때만 쓴다.
+
 ## 상단 도구의 공통 크기
 
 2026-10-21 오늘야구 홈의 축소 시안 승인에 따라, 상단 도구는 Web·Native 모두 `size="small"`(36), `hitSlop={0}`을 명시한다. 아이콘은 36×36, 글자 버튼은 높이 36과 문구 폭을 사용한다. 인접 도구는 `Stack gap="xxs"`(4)로 묶고 `edge` 음수 여백을 주지 않는다. Native `TopBarAction`은 recipe에서 최소 36과 확장 0을 직접 읽는다. 명시적으로 표시하는 라벨 등 콘텐츠가 크면 필요한 만큼 높이가 늘어난다.
@@ -129,6 +175,7 @@ NavigationBar의 Native 프레임 모서리는 Provider의 `tokens.radius.xl`을
 | 슬롯 스타일 | `className`·`style`, 배치는 `layoutStyle` | 배치는 `layoutStyle`(`style`·`leadingStyle`·`titleStyle`·`trailingStyle`은 제거된 속성) |
 | 큰 글자 | CSS가 제목을 다음 행으로 | 글자 배율이 `largeTextThreshold` 이상이면 leading+제목 행 아래에 행동 행 |
 | 행동 컴포넌트 | 일반 `IconButton`·`Link` | `TopBarAction`(아이콘 + 선택적 마이크로 라벨, 최소 36pt) |
+| 묶은 도구 | `TopBarActionGroup`(`onClick`, `aria-label`) | `TopBarActionGroup`(`onPress`, `accessibilityLabel`) |
 | `NavigationBar` 배경 | 지원 시 blur + 92% 불투명 | 불투명 surface(blur 없음) |
 
 ### 제품 제어를 중앙에 넣기

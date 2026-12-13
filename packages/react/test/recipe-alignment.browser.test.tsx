@@ -51,20 +51,30 @@ async function flush() {
 describe.each(["light", "dark"] as const)("Web renderer follows the recipes in %s mode", (theme) => {
   const palette = resolveDesignSystemProviderValue({ theme }, { systemTheme: theme }).palette;
 
-  it("keeps selected button and icon-button color without a visible border", async () => {
+  it("keeps selected button and icon-button on their tone's fill and border", async () => {
+    // 2026-10-28 user decision (buttonRecipe.states.selected, usage/components/button.md, icon-button.md): selecting a
+    // toggle adds no plate or border. It keeps exactly its tone's resting fill and border (ghost stays clear, secondary
+    // keeps its control border) and shows selection in the foreground (`text`), no longer the brand content colour.
     await act(async () => root.render(
       <HjmProvider theme={theme} systemTheme={theme}>
         <Button tone="ghost" selected>Petals</Button>
         <IconButton tone="secondary" selected label="Sound"><span /></IconButton>
+        <Button tone="ghost" selected={false}>Petals</Button>
+        <IconButton tone="secondary" selected={false} label="Sound"><span /></IconButton>
       </HjmProvider>,
     ));
     await flush();
-    for (const button of container.querySelectorAll<HTMLButtonElement>("button")) {
-      const style = getComputedStyle(button);
-      expect(style.borderTopColor).toBe("rgba(0, 0, 0, 0)");
-      expect(style.color).toBe(rgb(palette.theme.contentBrand));
-      expect(button.getAttribute("aria-pressed")).toBe("true");
+    const [ghost, secondary, ghostRest, secondaryRest] = [...container.querySelectorAll<HTMLButtonElement>("button")];
+    for (const [selected, rest] of [[ghost!, ghostRest!], [secondary!, secondaryRest!]] as const) {
+      const style = getComputedStyle(selected);
+      const resting = getComputedStyle(rest);
+      expect(style.backgroundColor).toBe(resting.backgroundColor);
+      expect(style.borderTopColor).toBe(resting.borderTopColor);
+      expect(style.borderTopWidth).toBe(resting.borderTopWidth);
+      expect(style.color).toBe(rgb(palette.theme[buttonRecipe.states.selected.content]));
+      expect(selected.getAttribute("aria-pressed")).toBe("true");
     }
+    expect(getComputedStyle(ghost!).backgroundColor).toBe("rgba(0, 0, 0, 0)");
     // Selection and keyboard focus are independent: removing selection chrome keeps the focus outline.
     const button = container.querySelector<HTMLButtonElement>("button")!;
     button.focus();
@@ -120,9 +130,18 @@ describe.each(["light", "dark"] as const)("Web renderer follows the recipes in %
     const toast = document.body.querySelector<HTMLElement>(".hjm-toast")!;
     const style = getComputedStyle(toast);
     expect(Number(getComputedStyle(toast.closest(".hjm-toast-viewport")!).zIndex)).toBe(layer.toast);
-    expect(style.backgroundColor).toBe(rgb(resolveColorReference(toastRecipe.surface.background, palette)));
-    expect(style.borderTopColor).toBe(rgb(resolveColorReference(toastRecipe.surface.border, palette)));
-    expect(style.borderTopLeftRadius).toBe(`${radius[toastRecipe.surface.radius]}px`);
+    // The 2026-10-20 approved notification material (c8d103f3, usage/components/toast.md) replaced the semantic surface
+    // colours: renderers paint toastRecipe.material for the theme, and Web glass fills it at `material.opacity` behind a
+    // real backdrop blur when the browser supports one (Chromium does).
+    const material = toastRecipe.material[theme];
+    const probe = document.createElement("span");
+    probe.style.color = `color-mix(in srgb, ${material.background} ${toastRecipe.material.opacity * 100}%, transparent)`;
+    document.body.append(probe);
+    const glass = getComputedStyle(probe).color; probe.remove();
+    expect(style.backgroundColor).toBe(glass);
+    expect(style.backdropFilter).toBe(`blur(${toastRecipe.material.blur}px)`);
+    expect(style.borderTopColor).toBe(rgb(material.border));
+    expect(style.borderTopLeftRadius).toBe(`${toastRecipe.material.radius}px`);
     expect(style.boxShadow).toBe(shadow(toastRecipe.surface.shadow));
   });
 
@@ -137,7 +156,9 @@ describe.each(["light", "dark"] as const)("Web renderer follows the recipes in %
     await flush();
     const surface = container.querySelector<HTMLElement>(".hjm-surface")!;
     const menu = document.body.querySelector<HTMLElement>('[role="menu"]')!;
-    expect(getComputedStyle(surface).boxShadow).toBe(shadow(shadowTokens.floating));
+    // A raised Surface rests one step down at the raised token (2026-10-20 6f3a5bcf; usage/components/surface.md
+    // `elevation`: raised tone -> raised); the portalled menu still floats.
+    expect(getComputedStyle(surface).boxShadow).toBe(shadow(shadowTokens.raised));
     expect(getComputedStyle(menu).boxShadow).toBe(shadow(shadowTokens.floating));
     expect(Number(getComputedStyle(menu).zIndex)).toBe(layer.dropdown);
     expect(layer.dropdown).toBeLessThan(layer.modal);

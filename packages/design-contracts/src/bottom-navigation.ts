@@ -59,8 +59,17 @@ export type BottomNavigationConfiguration = Readonly<{
    * cannot take the selected tint. Added 2026-10-18 with `shape` for the same Utilverse dock.
    */
   iconEmphasis?: BottomNavigationIconEmphasis;
+  /**
+   * Where the renderer's `primaryAction` sits. `adjacent` (default) keeps it beside the destination surface, as
+   * before. `inline` places it inside the capsule, between the destinations at index `floor(items.length / 2)`
+   * (three destinations: after the first; four: after the second). Capsule only: bar and floating centre an action
+   * with `distribution: "center-gap"`. Added 2026-12-07 for Utilverse's launcher dock ("+" between the feed and
+   * chat destinations), which could not be expressed without redrawing the capsule.
+   */
+  primaryActionPlacement?: BottomNavigationPrimaryActionPlacement;
 }>;
 
+export type BottomNavigationPrimaryActionPlacement = "adjacent" | "inline";
 export type BottomNavigationSurface = "flat" | "raised";
 export type BottomNavigationIconSize = "standard" | "large" | "xlarge";
 export type BottomNavigationShape = "standard" | "rounded" | "pill" | "compact" | "square";
@@ -79,17 +88,24 @@ export type ResolvedBottomNavigationConfiguration = Readonly<{
   iconSize: BottomNavigationIconSize;
   shape: BottomNavigationShape;
   iconEmphasis: BottomNavigationIconEmphasis;
+  primaryActionPlacement: BottomNavigationPrimaryActionPlacement;
 }>;
 
 /**
- * Bottom navigation only accepts numeric counters. A silent status dot is too
- * ambiguous for a persistent, top-level destination.
+ * A counter on a top-level destination. A silent status dot is too ambiguous
+ * for a persistent destination, so every badge is named (`accessibilityLabel`).
+ * `dot` draws the named counter as a dot (counterBadgeRecipe.dotSize) where the
+ * number is not worth reading, only that something is new (an activity tab
+ * that is read in full on opening). Like the numeral, it hides at zero.
+ * Unreleased (2026-12-09, Utilverse BOTTOM_NAV_REDESIGN §6): added so a product
+ * needing a dot does not draw one through `renderBadge` outside this contract.
  */
 export type BottomNavigationCounterBadge = Readonly<{
   count: number;
   max?: number;
-  /** Product-localized copy, for example "3 unread messages". */
+  /** Product-localized copy, for example "3 unread messages" or "New activity". */
   accessibilityLabel: string;
+  dot?: boolean;
 }>;
 
 /**
@@ -155,7 +171,9 @@ export type BottomNavigationDescriptor<
  * counter from being announced twice.
  */
 export type ResolvedBottomNavigationCounterBadge = Readonly<{
+  /** The formatted count; a dot badge does not draw it. */
   visibleLabel: string;
+  dot: boolean;
   hiddenFromAccessibility: true;
 }>;
 
@@ -202,6 +220,7 @@ export const bottomNavigationBehaviorDefaults = {
   iconSize: "standard",
   shape: "standard",
   iconEmphasis: "scale",
+  primaryActionPlacement: "adjacent",
   minItems: 2,
   maxItems: 6,
 } as const satisfies Readonly<{
@@ -214,6 +233,7 @@ export const bottomNavigationBehaviorDefaults = {
   iconSize: BottomNavigationIconSize;
   shape: BottomNavigationShape;
   iconEmphasis: BottomNavigationIconEmphasis;
+  primaryActionPlacement: BottomNavigationPrimaryActionPlacement;
   minItems: number;
   maxItems: number;
 }>;
@@ -244,6 +264,7 @@ const configurationKeys = new Set([
   "iconSize",
   "shape",
   "iconEmphasis",
+  "primaryActionPlacement",
 ]);
 const descriptorKeys = new Set(["accessibilityLabel", "items", "selectedKey"]);
 const itemKeys = new Set([
@@ -256,7 +277,7 @@ const itemKeys = new Set([
   "prominent",
 ]);
 const iconKeys = new Set(["name", "decorative"]);
-const badgeKeys = new Set(["count", "max", "accessibilityLabel"]);
+const badgeKeys = new Set(["count", "max", "accessibilityLabel", "dot"]);
 
 function rejectUnknownKeys(
   value: Readonly<Record<string, unknown>>,
@@ -287,6 +308,9 @@ function validateBadge(badge: BottomNavigationCounterBadge): void {
     (!Number.isSafeInteger(badge.max) || badge.max < 1)
   ) {
     throw new TypeError("BottomNavigation badge max must be a positive safe integer");
+  }
+  if (badge.dot !== undefined && typeof badge.dot !== "boolean") {
+    throw new TypeError("BottomNavigation badge dot must be a boolean");
   }
   validateTrimmedCopy(
     badge.accessibilityLabel,
@@ -347,6 +371,7 @@ const labelModes = new Set<BottomNavigationLabels>(["visible", "hidden"]);
 const iconSizes = new Set<BottomNavigationIconSize>(["standard", "large", "xlarge"]);
 const shapes = new Set<BottomNavigationShape>(["standard", "rounded", "pill", "compact", "square"]);
 const iconEmphases = new Set<BottomNavigationIconEmphasis>(["scale", "lift"]);
+const primaryActionPlacements = new Set<BottomNavigationPrimaryActionPlacement>(["adjacent", "inline"]);
 
 export function validateBottomNavigationConfiguration(
   configuration: BottomNavigationConfiguration,
@@ -457,6 +482,18 @@ export function validateBottomNavigationConfiguration(
       `Unsupported BottomNavigation iconEmphasis: ${String(configuration.iconEmphasis)}`,
     );
   }
+  if (
+    configuration.primaryActionPlacement !== undefined &&
+    !primaryActionPlacements.has(configuration.primaryActionPlacement)
+  ) {
+    throw new TypeError(
+      `Unsupported BottomNavigation primaryActionPlacement: ${String(configuration.primaryActionPlacement)}`,
+    );
+  }
+  // Only the capsule owns a destination row the action can join; bar/floating already centre it with center-gap.
+  if (configuration.primaryActionPlacement === "inline" && configuration.presentation !== "capsule") {
+    throw new TypeError("BottomNavigation inline primaryActionPlacement requires capsule presentation");
+  }
   if (configuration.distribution === "center-gap" && itemCount % 2 !== 0) {
     throw new RangeError(
       "BottomNavigation center-gap distribution requires an even destination count",
@@ -486,7 +523,27 @@ export function resolveBottomNavigationConfiguration(
     iconSize: configuration.iconSize ?? bottomNavigationBehaviorDefaults.iconSize,
     shape: configuration.shape ?? bottomNavigationBehaviorDefaults.shape,
     iconEmphasis: configuration.iconEmphasis ?? bottomNavigationBehaviorDefaults.iconEmphasis,
+    primaryActionPlacement:
+      configuration.primaryActionPlacement ?? bottomNavigationBehaviorDefaults.primaryActionPlacement,
   };
+}
+
+/** Index in the destination row before which an `inline` primaryAction is rendered. */
+export function resolveBottomNavigationInlineActionIndex(itemCount: number): number {
+  return Math.floor(itemCount / 2);
+}
+
+/**
+ * The leading action is a separate round control beside the capsule (Utilverse "back to home", 2026-12-07). Only the
+ * capsule leaves room beside its surface: bar spans the viewport and floating already frames the whole row.
+ */
+export function validateBottomNavigationLeadingAction(
+  hasLeadingAction: boolean,
+  configuration: ResolvedBottomNavigationConfiguration,
+): void {
+  if (hasLeadingAction && configuration.presentation !== "capsule") {
+    throw new TypeError("BottomNavigation leadingAction requires capsule presentation");
+  }
 }
 
 export function validateBottomNavigationDescriptor<
@@ -586,6 +643,7 @@ export function resolveBottomNavigationItem<
   const badge = visibleBadgeLabel
     ? ({
         visibleLabel: visibleBadgeLabel,
+        dot: item.badge?.dot === true,
         hiddenFromAccessibility: true,
       } as const)
     : null;

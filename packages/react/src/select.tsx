@@ -49,8 +49,9 @@ import {
   type AnchoredPopupAlign,
 } from "./portal.js";
 import { FieldError } from "./internal/field-error.js";
-import { Check, ChevronDown } from "lucide";
+import { ChevronDown } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { ChosenMark } from "./internal/chosen-mark.js";
 
 export type SelectItem<Key extends string = string> = SelectItemDescriptor<Key>;
 export type SelectSection<
@@ -597,7 +598,9 @@ function SelectInner<Key extends string, SectionKey extends string>(
         }}
         id={optionId(item.id)}
         role="option"
-        className="hjm-select__option"
+        // Shared selection treatments (selectionTreatmentContract): the chosen option is the trailing check only, and
+        // `data-active` (keyboard candidate / pointer hover) draws the brand inset ring.
+        className="hjm-select__option hjm-selection-row"
         aria-selected={selected}
         aria-disabled={item.disabled || undefined}
         data-state={item.disabled ? "disabled" : selected ? "selected" : "idle"}
@@ -619,7 +622,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
             <span className="hjm-select__option-description">{item.description}</span>
           ) : null}
         </span>
-        {selected ? <span className="hjm-select__check" aria-hidden="true"><LucideGlyph node={Check} /></span> : null}
+        <ChosenMark selected={selected} className="hjm-select__check" />
       </div>
     );
   };

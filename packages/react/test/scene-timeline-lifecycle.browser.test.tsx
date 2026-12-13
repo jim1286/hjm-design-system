@@ -14,7 +14,12 @@ const result={blob:new Blob(["video"],{type:"video/webm"}),extension:"webm"};
 beforeEach(async()=>{(globalThis as {IS_REACT_ACT_ENVIRONMENT?:boolean}).IS_REACT_ACT_ENVIRONMENT=true;vi.clearAllMocks();host=document.createElement("div");document.body.append(host);root=createRoot(host);live=true;const canvas=document.createElement("canvas");canvas.width=20;canvas.height=30;canvas.getContext("2d")!.fillRect(0,0,20,30);image=await createImageBitmap(canvas);});
 afterEach(async()=>{if(live)await act(async()=>root.unmount());host.remove();image.close();vi.restoreAllMocks();vi.unstubAllGlobals();});
 async function render(ui:ReactNode){await act(async()=>root.render(<HjmProvider reducedMotion={false}>{ui}</HjmProvider>));}
-const button=(label:string)=>[...host.querySelectorAll("button")].find(node=>node.textContent===label)!;
+// Text buttons are found by their text; the playback controls became named IconButtons (aria-label, no text) in the
+// 2026-10-17 screen review (4e87ebc9, SceneTimeline.tsx "named IconButtons beside the scrubber").
+const button=(label:string)=>[...host.querySelectorAll("button")].find(node=>node.textContent===label||node.getAttribute("aria-label")===label)!;
+// A loading Button keeps focus and its name and refuses presses through aria-disabled, not the native attribute
+// (2026-10-20 2be1c34d; usage/components/button.md `loading`), so a busy export is read from aria-disabled.
+const refuses=(node:HTMLButtonElement)=>node.disabled||node.getAttribute("aria-disabled")==="true";
 const ui=(source:ImageBitmap|null=image,scene=initialMockupScene)=><SceneTimeline image={source} scene={scene} frame={0} onFrame={()=>{}} onTimeline={()=>{}}/>;
 it("locks same-render video clicks and ignores a cancelled encoder completion",async()=>{
  const pending=deferred<typeof result>();vi.mocked(exportSceneVideo).mockReturnValue(pending.promise);await render(ui());
@@ -25,9 +30,9 @@ it("locks same-render video clicks and ignores a cancelled encoder completion",a
 it.each(["image", "scene"] as const)("aborts video on %s replacement and keeps late progress/result from the next operation",async(change)=>{
  const first=deferred<typeof result>(),second=deferred<typeof result>();vi.mocked(exportSceneVideo).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);await render(ui());await act(async()=>button("영상 내보내기").click());
  const other=await createImageBitmap(image);await render(ui(change==='image'?other:image,change==='scene'?{...initialMockupScene,title:'Next'}:initialMockupScene));
- expect(vi.mocked(exportSceneVideo).mock.calls[0]![2].aborted).toBe(true);expect(button("영상 내보내기").disabled).toBe(false);
+ expect(vi.mocked(exportSceneVideo).mock.calls[0]![2].aborted).toBe(true);expect(refuses(button("영상 내보내기"))).toBe(false);
  await act(async()=>button("영상 내보내기").click());await act(async()=>{vi.mocked(exportSceneVideo).mock.calls[0]![3](1);first.resolve(result);});
- expect(downloadStudioBlob).not.toHaveBeenCalled();expect(button("영상 내보내기").disabled).toBe(true);expect(host.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')).toBe('0');await act(async()=>vi.mocked(exportSceneVideo).mock.calls[1]![3](0.5));expect(host.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')).toBe('50');
+ expect(downloadStudioBlob).not.toHaveBeenCalled();expect(refuses(button("영상 내보내기"))).toBe(true);expect(host.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')).toBe('0');await act(async()=>vi.mocked(exportSceneVideo).mock.calls[1]![3](0.5));expect(host.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')).toBe('50');
  await act(async()=>second.resolve(result));expect(downloadStudioBlob).toHaveBeenCalledTimes(1);other.close();
 });
 it("locks duplicate poster saves and discards the encoded result after image removal",async()=>{
@@ -37,7 +42,7 @@ it("locks duplicate poster saves and discards the encoded result after image rem
 });
 it("downloads a real PNG with the scene dimensions and releases the poster lock",async()=>{
  const actual=await vi.importActual<typeof import("../../../showcase/web/src/studio/draw-mockup.js")>("../../../showcase/web/src/studio/draw-mockup.js");vi.mocked(mockupPng).mockImplementation(actual.mockupPng);await render(ui());await act(async()=>{button("포스터 PNG 저장").click();await expect.poll(()=>vi.mocked(downloadStudioBlob).mock.calls.length).toBe(1);});
- const [blob,name]=vi.mocked(downloadStudioBlob).mock.calls[0]!;expect(name).toBe('hjm-poster.png');expect(blob.type).toBe('image/png');const decoded=await createImageBitmap(blob);expect([decoded.width,decoded.height]).toEqual([1080,1440]);decoded.close();expect(button('포스터 PNG 저장').disabled).toBe(false);
+ const [blob,name]=vi.mocked(downloadStudioBlob).mock.calls[0]!;expect(name).toBe('hjm-poster.png');expect(blob.type).toBe('image/png');const decoded=await createImageBitmap(blob);expect([decoded.width,decoded.height]).toEqual([1080,1440]);decoded.close();expect(refuses(button('포스터 PNG 저장'))).toBe(false);
 });
 it("aborts pending video and ignores poster completion after unmount",async()=>{
  const video=deferred<typeof result>(),poster=deferred<Blob>();vi.mocked(exportSceneVideo).mockReturnValueOnce(video.promise);vi.mocked(mockupPng).mockReturnValueOnce(poster.promise);await render(ui());await act(async()=>{button('영상 내보내기').click();button('포스터 PNG 저장').click();});await act(async()=>root.unmount());live=false;expect(vi.mocked(exportSceneVideo).mock.calls[0]![2].aborted).toBe(true);await act(async()=>{video.resolve(result);poster.resolve(new Blob(['png']));});expect(downloadStudioBlob).not.toHaveBeenCalled();

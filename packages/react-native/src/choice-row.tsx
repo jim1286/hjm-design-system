@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { resolveChoiceRow, type ChoiceRowItem as ChoiceRowItemContract } from "@hjmds/design-contracts/choice-row";
-import { choiceRowRecipe, type ListRowDensity } from "@hjmds/design-contracts/recipes";
-import { ListRow } from "./data-display.js";
-import { RadioGroup } from "./inputs.js";
+import { choiceRowRecipe, selectionGroupRecipe, type ListRowDensity } from "@hjmds/design-contracts/recipes";
+import { List, ListRow, type ListRowLeadingIcon } from "./data-display.js";
 import { Sheet } from "./overlays.js";
+import { Stack, Text } from "./primitives.js";
 
 /**
  * A choice. `leading` is the product picture for that choice (theme artwork, flag); the sheet draws it in the
@@ -36,6 +36,11 @@ export type ChoiceRowProps<Value extends string = string> = ChoiceRowSave<Value>
   placeholder?: string;
   /** Row picture; defaults to the confirmed item's `leading`. */
   leading?: ReactNode;
+  /**
+   * The row's Lucide mark drawn by ListRow (`ListRow leadingIcon`), so a ChoiceRow carries the same colour plate as the
+   * settings rows around it (2026-12-07 Utilverse settings page). Exclusive with `leading`; item pictures stay in the sheet.
+   */
+  leadingIcon?: ListRowLeadingIcon;
   trailing?: ReactNode;
   /** Spoken result of activating the row, e.g. "Opens the language list". */
   accessibilityHint?: string;
@@ -43,37 +48,69 @@ export type ChoiceRowProps<Value extends string = string> = ChoiceRowSave<Value>
   density?: ListRowDensity;
   disabled?: boolean;
   loading?: boolean;
+  /**
+   * Controlled sheet state, both or neither. The row still opens the sheet through `onOpenChange(true)`; the host
+   * passes them to close the sheet itself, as when its screen loses focus (2026-12-07 Utilverse settings: the theme
+   * and language sheets are modals above the navigator and stayed over the next route, and only the screen, not
+   * ChoiceRow, knows it left). A host close does not cancel a save that is already running.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }>;
 
 export function ChoiceRow<Value extends string = string>(props: ChoiceRowProps<Value>) {
   const { title, items, value, closeLabel, errorLabel, sheetTitle, sheetDescription, placeholder, leading, trailing, accessibilityHint, density, disabled = false, loading = false } = props;
   const { selected, valueLabel } = resolveChoiceRow({ title, items, value, ...(placeholder === undefined ? {} : { placeholder }) });
   if (!closeLabel.trim() || (errorLabel !== undefined && !errorLabel.trim())) throw new TypeError("ChoiceRow text must not be empty");
-  const [open, setOpen] = useState(false);
+  if ((props.open === undefined) !== (props.onOpenChange === undefined)) throw new TypeError("ChoiceRow open and onOpenChange go together");
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = props.open ?? ownOpen;
+  const setOpen = (next: boolean) => { if (props.open === undefined) setOwnOpen(next); props.onOpenChange?.(next); };
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
-  const choose = (next: Value | null) => {
-    if (next === null || next === value || pending) return;
+  const choose = (next: Value) => {
+    if (pending) return;
+    // Picking the row that is already checked confirms it, so the quick-pick sheet simply closes.
+    if (next === value) { setOpen(false); return; }
     setFailed(false);
     const result: void | Promise<void> = props.onValueChange(next);
     if (!result) { setOpen(false); return; }
     setPending(true);
     result.then(() => { setPending(false); setOpen(false); }, () => { setPending(false); setFailed(true); });
   };
-  const rowLeading = leading ?? items.find((item) => item.value === selected?.value)?.leading;
+  if (leading !== undefined && props.leadingIcon !== undefined) throw new TypeError("ChoiceRow takes leading or leadingIcon, not both");
+  const rowLeading = props.leadingIcon === undefined ? leading ?? items.find((item) => item.value === selected?.value)?.leading : undefined;
   // Any picture puts every item in the recipe box (empty when missing) so the labels share one start line.
   const pictured = items.some((item) => item.leading != null);
-  const sheetItems = pictured ? items.map((item) => ({ ...item, leading: <View testID="hjm-choice-row-item-leading" style={itemLeadingBox}>{item.leading}</View> })) : items;
+  const sheetTitleText = sheetTitle ?? title;
   return <>
-    <ListRow title={title} description={valueLabel} {...(rowLeading == null ? {} : { leading: rowLeading })} {...(trailing === undefined ? {} : { trailing })} {...(density === undefined ? {} : { density })} disabled={disabled} loading={loading}
+    <ListRow title={title} description={valueLabel} {...(rowLeading == null ? {} : { leading: rowLeading })} {...(props.leadingIcon === undefined ? {} : { leadingIcon: props.leadingIcon })} {...(trailing === undefined ? {} : { trailing })} {...(density === undefined ? {} : { density })} disabled={disabled} loading={loading}
       accessibilityState={{ expanded: open }} {...(accessibilityHint === undefined ? {} : { accessibilityHint })}
       onPress={() => { setFailed(false); setOpen(true); }} />
-    <Sheet open={open} onOpenChange={(next) => { if (!pending) setOpen(next); }} title={sheetTitle ?? title} closeLabel={closeLabel} busy={pending}
+    {/* The iOS / GitHub Mobile choice sheet (2026-12-07 Utilverse theme and language sheets, which the user found awkward):
+        a small visible question, then the choices as one grouped card whose chosen row carries a trailing check. The
+        earlier centred 18pt title over a column of outlined radio boxes read as a form, not a quick pick. Each choice is a
+        selectable ListRow (`selected`): the chosen one draws the shared chosen check (selectionTreatmentContract.chosen)
+        and reports `selected`, the iOS Settings idiom, and every row keeps the check's box so choosing never shifts a
+        label (2026-12-08; the hand-drawn trailing check had a thinner stroke and no reserved box). */}
+    <Sheet open={open} onOpenChange={(next) => { if (!pending) setOpen(next); }} title={sheetTitleText} closeLabel={closeLabel} busy={pending}
       // Locale and region lists outgrow the screen; the header stays fixed while the choices scroll.
-      scrollable
+      scrollable titleVisibility="visible"
       {...(sheetDescription === undefined ? {} : { description: sheetDescription })}>
-      <RadioGroup accessibilityLabel={sheetTitle ?? title} orientation="vertical" value={value} items={sheetItems} disabled={pending}
-        {...(failed && errorLabel !== undefined ? { error: errorLabel } : {})} onValueChange={choose} />
+      <Stack gap="sm">
+        <List label={sheetTitleText} appearance="filled">
+          {items.map((item) => {
+            const chosen = item.value === value;
+            return <ListRow key={item.value} title={item.label} {...(item.description === undefined ? {} : { description: item.description })}
+              {...(pictured ? { leading: <View testID="hjm-choice-row-item-leading" style={itemLeadingBox}>{item.leading}</View> } : {})}
+              selected={chosen} disabled={pending || item.disabled === true}
+              onPress={() => choose(item.value)} />;
+          })}
+        </List>
+        {failed && errorLabel !== undefined ? (
+          <Text accessibilityLiveRegion="assertive" accessibilityRole="alert" tone="danger" variant={selectionGroupRecipe.error.textVariant}>{errorLabel}</Text>
+        ) : null}
+      </Stack>
     </Sheet>
   </>;
 }

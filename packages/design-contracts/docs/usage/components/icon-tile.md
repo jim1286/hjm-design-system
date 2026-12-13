@@ -60,10 +60,12 @@ import { IconTile } from "@hjmds/react-native/screens";
 | layoutStyle | 배치 전용 style | 없음 | 정적 타일 또는 interactive 루트의 폭·외부 배치 |
 | overlay | ReactNode | 없음 | 틀 안 자유 배치 슬롯(기존). 모서리 표식은 `accessory`를 쓴다 |
 | `accessory` · `accessoryPlacement` | `ReactNode` · `"top-end"` · `"bottom-end"` | 없음 · `"top-end"` | 아이콘 틀 모서리 표식(잠금·대기·개수). `iconTileRecipe.accessory.offset` 4만큼 바깥으로 나가고 `locked`에도 흐려지지 않는다. 누르는 타일 안에서는 보조기기에서 숨기므로 뜻은 `lockedLabel`·`activationLabel`에 담는다(미게시, 2026-10-23) |
+| `startAccessory` | `ReactNode` | 없음 | 미게시(2026-12-08). 아이콘 틀의 시작 쪽 위 모서리 표식. `accessory`와 같은 내밀기(`iconTileRecipe.accessory.offset` 4). 정적 타일(`onActivate` 없음)에서는 보조기기에 보이고 터치를 받을 수 있고, 누르는 타일 안에서는 장식이다. 끝 쪽 표식(새 버전 점)과 시작 쪽 표식(편집 상태의 빼기 원)이 함께 있어야 하는 런처를 위해 더했다(유틸버스 홈 폴더 설계 H2). 제품이 절대 좌표로 배지를 얹지 않는다 |
 | `locked` · `lockedLabel` | boolean · string | false · 없음 | 눌리지만 흐린 잠금 상태(`iconTileRecipe.locked.opacity` = 비활성 투명도). `onActivate`가 그대로 불려 제품이 이유를 보여 준다. 접근성 이름은 `"<이름>, <lockedLabel>"`. `onActivate`·`lockedLabel` 없이 쓰면 `TypeError`(미게시, 2026-10-23) |
 | labelLines | 1 또는 2 | 1 | 제목 줄 수 |
+| labelHeight | `reserved` · `fit` | `reserved` | `reserved`는 두 줄 제목 높이 44를 예약해 격자 칸을 맞춘다. `fit`은 쓰는 줄만큼만 차지한다. 한 줄로 늘어선 타일(시트 동작 줄)에서 빈 둘째 줄이 아래 블록과의 간격을 벌리지 않게 한다(2026-12-07) |
 | ghost | boolean | false | 이동 대상 표시 |
-| frame | `"surface"` · `"none"` | `"surface"` | 미게시(1.30.0 이후). `surface`는 공통 틀(`surfaceAlt` 채움 + 테두리 1), `none`은 틀을 그리지 않는다. 아이콘 원본이 이미 완성된 런처 아이콘(모양·배경 포함)일 때 `none` |
+| frame | `"surface"` · `"none"` | `"surface"` | 미게시(1.30.0 이후). `surface`는 공통 틀(옅은 브랜드 색조 `surface.brand` 채움 + 테두리 1, `iconTileRecipe.frameBackground`. 2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지 않는다"로 `surfaceAlt`에서 바꿨다), `none`은 틀을 그리지 않는다. 아이콘 원본이 이미 완성된 런처 아이콘(모양·배경 포함)일 때 `none` |
 | shape | `"squircle"` · `"square"` · `"circle"` | `"squircle"` | 미게시. 틀(과 ghost 점선)의 모서리. 크기 대비 비율 `iconTileRecipe.shapes`(squircle 0.22 · square 0 · circle 0.5). 제품 아이콘 테마(아이폰 셸 squircle, Windows·Linux 셸 square)를 따른다 |
 | size | `"fixed"` · `"fill"` | `"fixed"` | 미게시. `fixed`는 64×64, `fill`은 격자 칸 폭을 채우되 `fillMinSize` 48 ~ `fillMaxSize` 68 사이로 제한한 정사각형. 열 수·칸 폭은 host Grid가 정하고 제품이 칸 크기를 계산해 넘기지 않는다 |
 

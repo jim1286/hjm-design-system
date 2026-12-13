@@ -5,6 +5,8 @@ import {
   resolveBottomNavigationConfiguration,
   resolveBottomNavigationDescriptor,
   validateBottomNavigationProminence,
+  resolveBottomNavigationInlineActionIndex,
+  validateBottomNavigationLeadingAction,
   type BottomNavigationActivation,
   type BottomNavigationConfiguration,
   type BottomNavigationDescriptor,
@@ -12,11 +14,13 @@ import {
 } from "@hjmds/design-contracts/components/bottom-navigation";
 import {
   bottomNavigationRecipe,
+  counterBadgeRecipe,
   iconRecipe,
 } from "@hjmds/design-contracts/recipes";
 import {
   createContext,
   forwardRef,
+  Fragment,
   useContext,
   useEffect,
   useMemo,
@@ -107,7 +111,16 @@ export type BottomNavigationProps<
     renderIcon: (props: BottomNavigationIconRenderProps<Key, IconName>) => ReactNode;
     /** Framework navigation adapter, for example Next.js Link. */
     renderLink?: (props: BottomNavigationLinkRenderProps) => ReactElement;
+    /**
+     * Centered sibling action. In a capsule it sits beside the destinations, or among them with
+     * `configuration.primaryActionPlacement: "inline"`.
+     */
     primaryAction?: ReactNode;
+    /**
+     * Capsule only: a separate round control before the capsule (for example "back to home"). HJM draws the round
+     * frame in the capsule's paint and height; pass an icon-only `IconButton` or link (it carries the accessible name).
+     */
+    leadingAction?: ReactNode;
     onActivate?: (activation: BottomNavigationActivation<Key>) => void;
     /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
@@ -196,6 +209,7 @@ function BottomNavigationInner<
     renderIcon,
     renderLink,
     primaryAction,
+    leadingAction,
     onActivate,
     className,
     style,
@@ -215,6 +229,11 @@ function BottomNavigationInner<
     resolved.items.length,
   );
   validateBottomNavigationProminence(resolved.items, presentation);
+  const hasLeadingAction = leadingAction !== undefined && leadingAction !== null && leadingAction !== false;
+  validateBottomNavigationLeadingAction(hasLeadingAction, presentation);
+  const inlinePrimaryAction = presentation.presentation === "capsule" &&
+    presentation.primaryActionPlacement === "inline" && primaryAction ? primaryAction : null;
+  const inlineActionIndex = resolveBottomNavigationInlineActionIndex(resolved.items.length);
   const hidden = useKeyboardHidden(presentation.keyboardBehavior);
   const density = bottomNavigationRecipe.density[presentation.density];
   const presentationRecipe =
@@ -310,6 +329,9 @@ function BottomNavigationInner<
       } as CSSProperties}
     >
       <div className="hjm-bottom-navigation__surface">
+        {hasLeadingAction ? (
+          <div className="hjm-bottom-navigation__leading-action">{leadingAction}</div>
+        ) : null}
         <ul className="hjm-bottom-navigation__list">
           {resolved.items.map((item, index) => {
             const selected = item.id === resolved.selectedKey;
@@ -334,8 +356,13 @@ function BottomNavigationInner<
                       : bottomNavigationRecipe.icon.selectedEmphasis.scale.idle,
                   })}
                   {item.badge ? (
-                    <span aria-hidden="true" className="hjm-bottom-navigation__badge">
-                      {item.badge.visibleLabel}
+                    <span
+                      aria-hidden="true"
+                      className="hjm-bottom-navigation__badge"
+                      data-dot={item.badge.dot ? "" : undefined}
+                      style={item.badge.dot ? { "--hjm-counter-dot-size": `${counterBadgeRecipe.dotSize}px` } as CSSProperties : undefined}
+                    >
+                      {item.badge.dot ? null : item.badge.visibleLabel}
                     </span>
                   ) : null}
                 </span>
@@ -353,9 +380,14 @@ function BottomNavigationInner<
                 presentation.distribution,
               ),
             };
+            const inlineAction = inlinePrimaryAction && index === inlineActionIndex ? (
+              <li className="hjm-bottom-navigation__primary-action" data-placement="inline">{inlinePrimaryAction}</li>
+            ) : null;
             if (item.disabled) {
               return (
-                <li key={item.id} style={itemStyle} data-selected="false" data-prominent={item.prominent || undefined}>
+                <Fragment key={item.id}>
+                {inlineAction}
+                <li style={itemStyle} data-selected="false" data-prominent={item.prominent || undefined}>
                   <span
                     aria-disabled="true"
                     aria-label={item.resolvedAccessibilityLabel}
@@ -366,6 +398,7 @@ function BottomNavigationInner<
                     {content}
                   </span>
                 </li>
+                </Fragment>
               );
             }
             const href = getHref(item);
@@ -386,13 +419,16 @@ function BottomNavigationInner<
               children: content,
             };
             return (
-              <li key={item.id} style={itemStyle} data-selected={selected} data-prominent={item.prominent || undefined}>
+              <Fragment key={item.id}>
+              {inlineAction}
+              <li style={itemStyle} data-selected={selected} data-prominent={item.prominent || undefined}>
                 {renderLink ? renderLink(linkProps) : <a {...linkProps} />}
               </li>
+              </Fragment>
             );
           })}
         </ul>
-        {primaryAction ? (
+        {primaryAction && !inlinePrimaryAction ? (
           <div className="hjm-bottom-navigation__primary-action">{primaryAction}</div>
         ) : null}
       </div>

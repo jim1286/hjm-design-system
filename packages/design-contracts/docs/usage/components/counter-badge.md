@@ -59,7 +59,7 @@ import { CounterBadge } from "@hjmds/react-native/data-display";
 | `size` | `small` · `medium` | `medium` | — |
 | `variant` | `inline` · `floating` | `inline` | `floating`은 아이콘 모서리에 겹칠 때 쓰는 테두리 있는 판 |
 | `max` | 숫자 | `99` | 소수는 버리고 음수·`NaN`은 0으로 본다 |
-| `dot` | `true` · `false` | `false` | Web만. 숫자 대신 8px 점을 그린다 |
+| `dot` | `true` · `false` | `false` | 숫자 대신 `counterBadgeRecipe.dotSize` 8의 점을 그린다(테두리 포함 바깥 크기, `floating`이면 테두리가 안쪽). `accessibilityLabel` 필수, 0이면 그리지 않는다. Native는 개발 소스·미게시(2026-12-07). 알림 진입점의 점은 NotificationBell `indicator="dot"`을 쓴다 |
 | `count` | `number` | — (필수) | 0 이하면 아무것도 그리지 않는다 |
 | `accessibilityLabel` | `string` | — | 없으면 보조기술에서 숨는다. 빈 문자열은 `TypeError` |
 | `layoutStyle` | 배치 전용 style | — | 위치·여백만. Native `style`은 제거된 속성 |

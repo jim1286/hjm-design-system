@@ -1,5 +1,6 @@
 "use client";
 import { IdentityAction } from "./internal/identity-action.js";
+import { ChosenMark } from "./internal/chosen-mark.js";
 
 import {
   badgeRecipe,
@@ -28,6 +29,7 @@ import {
 } from "@hjmds/design-contracts/components/card";
 import {
   surfaceGeometry,
+  surfaceRecipe,
   type SurfacePadding,
   type SurfaceRadius,
   type SurfaceTone,
@@ -223,7 +225,7 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
     onActivate, href, renderLink,
     disabled = false,
     tone = cardRecipe.defaults.tone,
-    bordered = cardRecipe.defaults.bordered,
+    bordered: borderedProp,
     padding = cardRecipe.defaults.padding,
     radius,
     className,
@@ -240,6 +242,13 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
   if (mediaAction && (onActivate || href !== undefined || !media || !mediaAction.label.trim())) throw new TypeError("Card mediaAction requires passive media, a label, and no whole-card activation");
   if (backgroundMedia && (media || mediaAction || onActivate || href !== undefined)) throw new TypeError("Card backgroundMedia is decorative and cannot combine with media, mediaAction, onActivate or href");
   if ((backgroundInteraction !== undefined || mediaBadges !== undefined) && !backgroundMedia) throw new TypeError("Card backgroundInteraction/mediaBadges require backgroundMedia");
+  // The grouped `filled` tone (2026-12-07) keeps its own frame (xl corner from Surface, and a border only where its
+  // ground is its own colour, which Surface decides: surfaceRecipe.filled `edgeOnMatchingGround`, 2026-12-09) unless
+  // the caller asks. Every other tone draws its border, so `cardRecipe.defaults.bordered` still applies to them.
+  const surfaceTone = selected ? cardRecipe.selectedTone : tone;
+  const toneContract = surfaceRecipe[surfaceTone];
+  const bordered = borderedProp
+    ?? ("edgeOnMatchingGround" in toneContract ? undefined : toneContract.borderAlways && cardRecipe.defaults.bordered);
   const hasHeader =
     leading !== undefined || title !== undefined || description !== undefined || headerActions !== undefined;
   // Whole-card open plus separate commands (2026-10-18 unairplane journey card: open + delete). A root button cannot
@@ -264,8 +273,8 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
         "data-interactive": true, onClick: activate,
       } : {})}
       {...(overlay ? { "data-activation": "overlay" } : {})}
-      tone={selected ? cardRecipe.selectedTone : tone}
-      bordered={bordered}
+      tone={surfaceTone}
+      {...(bordered === undefined ? {} : { bordered })}
       {...(radius === undefined ? {} : { radius })}
       className={classNames("hjm-card", className)}
       data-background-media={backgroundMedia ? true : undefined}
@@ -354,11 +363,51 @@ export function QuoteCard({ children, attribution, renderMark, ...props }: Quote
   </Card>;
 }
 
+export type ListRowLeadingIconRenderProps = Readonly<{ color: string; size: number; strokeWidth: number }>;
+
+/**
+ * A row's Lucide mark that ListRow draws in its leading frame (listRowRecipe.leadingIcon), as Native. `plate`: the
+ * settings mark, a white glyph on one flat `color` fill (the neutral sunken surface without one). `glyph`: the bare
+ * glyph in `color`, the body ink, or the danger ink on a `tone="danger"` row. Exclusive with `leading`.
+ */
+export type ListRowLeadingIcon = Readonly<{
+  render: (props: ListRowLeadingIconRenderProps) => ReactNode;
+  color?: string;
+  presentation?: "plate" | "glyph";
+}>;
+
+function ListRowLeadingIconMark({ icon }: Readonly<{ icon: ListRowLeadingIcon }>) {
+  const recipe = listRowRecipe.leadingIcon;
+  // The glyph paints in currentColor; the span's colour is the product colour or the CSS default (body / danger ink).
+  if (icon.presentation === "glyph") {
+    return <span className="hjm-list-row__icon" data-presentation="glyph" aria-hidden="true" style={icon.color === undefined ? undefined : { color: icon.color }}>
+      {icon.render({ color: "currentColor", size: recipe.glyph.size, strokeWidth: recipe.glyph.strokeWidth })}
+    </span>;
+  }
+  return <span className="hjm-list-row__icon" data-presentation="plate" data-neutral={icon.color === undefined || undefined} aria-hidden="true"
+    style={icon.color === undefined ? undefined : { background: icon.color }}>
+    {icon.render({ color: "currentColor", size: recipe.plate.glyphSize, strokeWidth: recipe.plate.strokeWidth })}
+  </span>;
+}
+
+/** ListRow `titleLines` / `descriptionLines`: the CSS line clamp, so the cut ends in an ellipsis as Native's numberOfLines. */
+function lineClamp(lines: number | undefined): CSSProperties | undefined {
+  return lines === undefined ? undefined : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lines, overflow: "hidden" };
+}
+
 export type ListRowProps = Omit<HTMLAttributes<HTMLElement>, "title" | "onClick"> &
   Readonly<{
     title: ReactNode;
     description?: ReactNode;
+    /**
+     * Most lines the title / description take before ending in an ellipsis (unreleased, 2026-12-09, Native twin:
+     * Utilverse MINIAPP_LIST_BROWSING_DESIGN §2-6 keeps dense rows at the two-line height). Omit to wrap freely.
+     */
+    titleLines?: number;
+    descriptionLines?: number;
     leading?: ReactNode;
+    /** HJM-drawn Lucide mark in the leading frame (coloured plate or bare glyph); exclusive with `leading`. */
+    leadingIcon?: ListRowLeadingIcon;
     /** Independent member destination; rendered beside, never inside, the row command. */
     leadingAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>;
     trailing?: ReactNode;
@@ -398,7 +447,10 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
   {
     title,
     description,
-    leading,
+    titleLines,
+    descriptionLines,
+    leading: leadingProp,
+    leadingIcon,
     leadingAction,
     trailing,
     trailingAccessory = listRowRecipe.defaults.trailingAccessory,
@@ -430,7 +482,12 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
   });
   const density = densityProp ?? densityDefault;
   validateListRowTrailingAccessory(trailingAccessory);
+  if (leadingIcon !== undefined && leadingProp !== undefined) throw new TypeError("ListRow takes leading or leadingIcon, not both");
+  const leading = leadingIcon ? <ListRowLeadingIconMark icon={leadingIcon} /> : leadingProp;
   const accessory = trailingAccessory === "none" ? null : listRowRecipe.accessories[trailingAccessory];
+  // A row that states `selected` belongs to a selectable set: it keeps the check's box while unselected so choosing it
+  // never moves trailing content or rewraps the title (listRowRecipe.selectionMark, 2026-12-08, as Native).
+  const selectionMark = selected === undefined ? null : listRowRecipe.selectionMark;
   if (loading) {
     // A loading row is never interactive: there is nothing to activate yet.
     return (
@@ -454,7 +511,8 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
           {description ? <span className="hjm-list-row__description" data-placeholder="" style={{ width: `${listRowRecipe.loading.descriptionWidthPercent}%` }} /> : null}
         </span>
         {trailing ? <span className="hjm-list-row__trailing" data-placeholder="" style={{ width: listRowRecipe.loading.trailingWidth }} /> : null}
-        {/* Keep the accessory's box so the text column does not shift when the real row arrives. */}
+        {/* Keep the check's and the accessory's boxes so the text column does not shift when the real row arrives. */}
+        {selectionMark ? <ChosenMark selected={false} className="hjm-list-row__selection" /> : null}
         {accessory ? <span className="hjm-list-row__accessory" data-accessory={trailingAccessory} style={{ inlineSize: glyph[accessory.glyph], blockSize: glyph[accessory.glyph] }} /> : null}
       </div>
     );
@@ -500,12 +558,14 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
       ? <span className="hjm-list-row__leading" data-shape={leadingShape} data-size={leadingSize}>{leading}</span>
       : null,
     <span className="hjm-list-row__content">
-      <span className="hjm-list-row__title">{title}</span>
+      <span className="hjm-list-row__title" style={lineClamp(titleLines)}>{title}</span>
       {description ? (
-        <span className="hjm-list-row__description">{description}</span>
+        <span className="hjm-list-row__description" style={lineClamp(descriptionLines)}>{description}</span>
       ) : null}
     </span>,
     trailing ? <span className="hjm-list-row__trailing">{trailing}</span> : null,
+    // The check is decorative: the row's aria-pressed / aria-current already carries the selected state.
+    selectionMark ? <ChosenMark selected={selected === true} className="hjm-list-row__selection" /> : null,
     accessory
       ? <span className="hjm-list-row__accessory" data-accessory={trailingAccessory} aria-hidden="true">
           <Icon name={accessory.icon} size={accessory.glyph} weight={accessory.weight} />

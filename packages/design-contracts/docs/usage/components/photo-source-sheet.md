@@ -88,6 +88,10 @@ import { PhotoSourceSheet } from "@hjmds/react-native/screen-flows";
 | `labels` | `{ title, library, camera, cancel }` | 필수 | `cancel`은 Sheet 닫기 버튼 이름 |
 | `cameraAvailable` | `boolean` | `true` | `false`면 촬영 행을 숨긴다. 기기 카메라 유무는 제품이 판단한다 |
 | `disabled` | `boolean` | `false` | 두 선택 행을 막고 선택을 무시한다 |
+| `onRemove` | `() => void` | — | 개발 소스·미게시(2026-12-07, Web·Native). 지금 사진을 지우는 위험 행(`tone="danger"`, 휴지통 glyph)을 맨 아래에 더한다. 사진이 있을 때만 넘기고 `labels.remove`가 필요하다(없으면 `TypeError`). Native는 시트가 닫힌 뒤, Web은 즉시 호출한다. 삭제 요청과 실패 문구는 제품이 소유한다 |
+| `labels.remove` | 문구 | — | `onRemove`와 함께만 쓴다 |
+| `appearance` | `plain` · `filled` | `plain` | 개발 소스·미게시(2026-12-07). `filled`는 [행동 시트 구성](sheet.md#행동선택-시트-구성-2026-12-07-개발-소스미게시)대로 출처 행을 `List appearance="filled"` 카드 하나에, 지우기를 별도 카드에 두고 판 없는 glyph(ListRow `leadingIcon` `glyph`)로 표시한다 |
+| `surface` | `canvas` · `elevated` | `canvas` | Sheet `surface`를 그대로 넘긴다. 캔버스 색 어두운 화면 위에서는 `elevated` |
 
 ## 배치
 

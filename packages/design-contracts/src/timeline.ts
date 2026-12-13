@@ -2,6 +2,7 @@ import type { ColorReference } from "./color-references.js";
 import type { FontWeightValue, TextVariant } from "./foundations.js";
 import { fontWeight, spacing, stroke } from "./foundations.js";
 import { semanticColors } from "./semantic-colors.js";
+import { selectionTreatmentContract } from "./component-contracts.js";
 import { getCollectionNavigationIntent, getCollectionNavigationTarget } from "./collection.js";
 
 /**
@@ -28,6 +29,12 @@ export type TimelineItemDescriptor<Id extends string = string> = Readonly<{
   tone?: TimelineItemTone;
   /** Passive emphasis for a notable record, not a progress cursor or selection. */
   emphasized?: boolean;
+  /**
+   * Most lines the label wraps to before it ends in an ellipsis; omitted = the whole label. For product-written labels of
+   * any length on a fixed-height surface (Utilverse's feed card shows a version's change line, which can be a long
+   * request as typed: FLOW_QA_UX_IMPROVEMENTS C8 extension 7, 2026-12-08). The accessible name keeps the whole label.
+   */
+  labelLines?: number;
 }>;
 
 export type TimelineDescriptor<Id extends string = string> = Readonly<{
@@ -90,6 +97,9 @@ export function validateTimelineItemDescriptor<Id extends string>(
   assertNonEmpty(item.id, "item id");
   if (item.emphasized !== undefined && typeof item.emphasized !== "boolean") {
     throw new TypeError("Timeline item emphasized must be a boolean");
+  }
+  if (item.labelLines !== undefined && (!Number.isInteger(item.labelLines) || item.labelLines < 1)) {
+    throw new RangeError("Timeline item labelLines must be a positive integer");
   }
   if (item.id !== item.id.trim()) {
     throw new TypeError("Timeline item id must not start or end with whitespace");
@@ -239,14 +249,12 @@ export const timelineRecipe = {
     padding: spacing.sm,
     emphasisBackground: semanticColors.feedback.info.background,
     /**
-     * Selected record (selectable Timeline): the neutral persistent-selection surface and ring shared with ListRow,
-     * not brand fill (theme-palette.md 선택 상태 색상 기준). Selection outranks passive emphasis on the same record.
+     * Selected record (selectable Timeline): the record the detail shows now, so the shared `current` treatment
+     * (selectionTreatmentContract.current) — a borderless neutral fill, not brand fill, with the record label one weight
+     * step up. The 1px `selection.border` ring was dropped on 2026-12-08: it was the keyboard-position picture's shape.
+     * Selection outranks passive emphasis on the same record.
      */
-    selected: {
-      background: semanticColors.selection.background,
-      border: semanticColors.selection.border,
-      borderWidth: stroke.default,
-    },
+    selected: { background: selectionTreatmentContract.current.background },
   },
   dot: {
     diameter: 10,
@@ -295,7 +303,7 @@ export const timelineRecipe = {
   item: {
     padding: number;
     emphasisBackground: ColorReference;
-    selected: { background: ColorReference; border: ColorReference; borderWidth: number };
+    selected: { background: ColorReference };
   };
   dot: {
     diameter: number;

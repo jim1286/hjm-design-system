@@ -222,7 +222,7 @@ export function ContextMenu<Key extends string = string>({
                   aria-disabled={item.disabled || undefined}
                   data-active={index === resolvedActiveIndex && !item.disabled ? "" : undefined}
                   data-tone={item.tone}
-                  className="hjm-context-menu__item"
+                  className="hjm-context-menu__item hjm-selection-row"
                   onMouseMove={() => { if (index >= 0) setActiveIndex(index); }}
                   onClick={() => {
                     if (item.disabled) return;

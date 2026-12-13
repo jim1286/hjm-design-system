@@ -370,7 +370,12 @@ const checks: Readonly<Record<Exclude<ReactRendererEvidenceScenario, "default" |
     expect(holder, "long copy is not rendered inside the component").toBeDefined();
     // Two pixels absorb sub-pixel rounding in line-clamped labels (buttonRecipe.label.maxLines).
     expect(holder!.scrollWidth, "long copy overflows its box").toBeLessThanOrEqual(holder!.clientWidth + 2);
-    expect(element.getBoundingClientRect().width, "component grew past its container").toBeLessThanOrEqual(containerWidth + 1);
+    // The inline space the component takes from its container: its box plus its own margins. A designed negative-margin
+    // bleed (VirtualList reaches past its box by the ListRow surface bleed and pads it back, 2026-10-17 user decision,
+    // internal/list-row-scroll-room.ts) takes no extra room; copy that widens the box still does.
+    const { marginInlineStart, marginInlineEnd } = getComputedStyle(element);
+    const footprint = element.getBoundingClientRect().width + parseFloat(marginInlineStart) + parseFloat(marginInlineEnd);
+    expect(footprint, "component grew past its container").toBeLessThanOrEqual(containerWidth + 1);
   },
 };
 

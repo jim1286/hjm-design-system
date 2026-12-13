@@ -289,7 +289,8 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
                       role="option"
                       aria-selected={item.id === active?.id}
                       aria-disabled={inert || undefined}
-                      className="hjm-command-palette__item"
+                      data-active={item.id === active?.id || undefined}
+                      className="hjm-command-palette__item hjm-selection-row"
                       data-tone={item.tone}
                       onMouseDown={(event) => {
                         event.preventDefault();

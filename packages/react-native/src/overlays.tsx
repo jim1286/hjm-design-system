@@ -1,8 +1,10 @@
 import type { ComponentRef } from "react";
-import { ScreenBodyInsetContext } from "./internal/screen-body-inset.js";
-import { ScreenFooterContext } from "./internal/screen-footer.js";
+import { HostInlineInsetContext, ScreenBodyInsetContext, ScreenBodyScrollContext } from "./internal/screen-body-inset.js";
+// An overlay is not part of the page under it: a header inside it must not move that page's top toasts.
+import { ScreenFooterContext, ScreenHeaderEdgeReporterContext } from "./internal/screen-footer.js";
 // Overlays cover the bottom bar, so screens inside them must not pad for it.
 import { BottomNavigationInsetContext } from "./internal/bottom-navigation-inset.js";
+import { RaisedSurfaceContext } from "./internal/raised-surface.js";
 import { InitialFocusProvider, useInitialFocusScope, useOverlayLayer } from "./internal/initial-focus.js";
 import { initialFocusDefaults, type InitialFocusMode } from "@hjmds/design-contracts/screen-patterns";
 import { resolveOriginTransition, type TransitionRect } from "@hjmds/design-contracts/content-transition";
@@ -50,7 +52,6 @@ import {
 import {
   Animated,
   Easing,
-  Keyboard,
   Modal,
   PanResponder,
   Platform,
@@ -60,7 +61,6 @@ import {
   View,
   useWindowDimensions,
   type Insets,
-  type KeyboardMetrics,
   type ModalProps,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -73,6 +73,8 @@ import {
   type NativeModalTeardownTask,
 } from "./internal/modal-lifecycle.js";
 import { isDevelopment } from "./internal/diagnostics.js";
+import { OverlayPresenter, useOverlayKeyboardViewport, useOverlaySafeAreaInsets } from "./internal/overlay-containment.js";
+import { useRegionViewport } from "./internal/overlay-region-context.js";
 import X from "lucide-react-native/icons/x";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
@@ -115,51 +117,9 @@ function DialogScrollBody({ children, gap, scrollEnabled = true }: { children: R
   >{children}</ScrollView>;
 }
 
-// Dialog input QA on iOS 26.5 exposed a Save action behind the keyboard.
-// Share Sheet's measured viewport math so centered modals also avoid double
-// clearance on Android adjustResize and ignore undocked/floating keyboards.
-function useModalKeyboardViewport(active: boolean, enabled = true) {
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const [modalHeight, setModalHeight] = useState<number | null>(null);
-  const [keyboardFrame, setKeyboardFrame] = useState<KeyboardMetrics | null>(null);
-  useEffect(() => {
-    if (!active || !enabled) {
-      setKeyboardFrame(null);
-      return;
-    }
-    // A modal may open while an input elsewhere already owns the keyboard. Event-only
-    // tracking misses that case; metrics also restores the correct state on reopen.
-    // RN Web has no metrics() API; its keyboard events can still update the frame.
-    setKeyboardFrame(Keyboard.metrics?.() ?? null);
-    const change = (event: { endCoordinates: KeyboardMetrics }) => setKeyboardFrame(event.endCoordinates);
-    const hide = () => setKeyboardFrame(null);
-    const subscriptions = [
-      Keyboard.addListener("keyboardDidShow", change),
-      Keyboard.addListener("keyboardDidHide", hide),
-      ...(Platform.OS === "ios" ? [
-        Keyboard.addListener("keyboardWillChangeFrame", change),
-        Keyboard.addListener("keyboardWillHide", hide),
-      ] : []),
-    ];
-    return () => subscriptions.forEach((subscription) => subscription.remove());
-  }, [enabled, active]);
-
-  // Modal owns a full-screen coordinate space (statusBarTranslucent). Measure its
-  // actual height so Android adjustResize does not subtract the keyboard twice.
-  const viewportHeight = modalHeight ?? windowHeight;
-  const dockedKeyboard = enabled && keyboardFrame !== null
-    // Android converts IME pixels to float dp independently from window dimensions;
-    // exact width comparison rejected a full-width keyboard by 0.000013 dp on API 36.
-    && keyboardFrame.height > 0 && Math.abs(keyboardFrame.screenX) <= 1
-    && keyboardFrame.width >= windowWidth - 1;
-  const keyboardInset = dockedKeyboard
-    ? Math.max(0, viewportHeight - keyboardFrame.screenY)
-    : 0;
-  return { viewportHeight, keyboardInset, dockedKeyboard, setModalHeight };
-}
-
 function useDialogViewportPadding() {
-  const insets = useHjmNativeSafeAreaInsets();
+  // A region's insets inside an OverlayRegion, the window's otherwise.
+  const insets = useOverlaySafeAreaInsets();
   // Missing insets count as zero.
   return {
     paddingTop: spacing.md + (insets.top ?? 0),
@@ -283,8 +243,10 @@ function OverlayActions({
         gap: stacked ? actionGroupRecipe.stackedGap : actionGroupRecipe.inlineGap,
       }}
     >
+      {/* Stacked, primary renders first so visual and screen-reader order match AlertDialog's confirm-first rule (2026-12-09). */}
+      {stacked && primaryAction ? renderAction(primaryAction, "primary") : null}
       {secondaryAction ? renderAction(secondaryAction, "secondary") : null}
-      {primaryAction ? renderAction(primaryAction, "primary") : null}
+      {!stacked && primaryAction ? renderAction(primaryAction, "primary") : null}
     </View>
   );
 }
@@ -365,6 +327,12 @@ export type DialogProps = NativeModalProps &
      * turn it back on when the gesture ends.
      */
     scrollEnabled?: boolean;
+    /**
+     * `canvas` (default) paints the page colour with the floating outline. `elevated` paints the theme surface without
+     * an outline, for a dialog over a page whose background is the canvas colour in a dark theme
+     * (dialogRecipe.content.elevatedBackground).
+     */
+    surface?: "canvas" | "elevated";
   }>;
 
 /** Native modal boundary with one reasoned close intent for each user attempt. */
@@ -390,6 +358,7 @@ export function Dialog({
   initialFocus = initialFocusDefaults.overlay,
   overlayLayer,
   scrollEnabled = true,
+  surface = "canvas",
   ...modalProps
 }: DialogProps) {
   const [actionPending, setActionPending] = useState<OverlayAction | null>(null);
@@ -406,7 +375,9 @@ export function Dialog({
   const surfaceShadow = designProfile?.tokens.shadow.floating ?? dialogRecipe.content.shadow;
   const accessibleTitle = resolveOverlayAccessibleTitle(title, accessibilityTitle);
   const viewportPadding = useDialogViewportPadding();
-  const { width: windowWidth } = useWindowDimensions();
+  // The card's room is the region the dialog is presented in (a mini-app body inside an OverlayRegion is narrower than
+  // the window), so its button stacking follows that width; outside a region it is the window (2026-12-08).
+  const { width: viewportWidth } = useRegionViewport();
   const [visible, changeOpen] = useReasonedOpenState({
     ...(open === undefined ? {} : { open }),
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
@@ -423,7 +394,7 @@ export function Dialog({
   const [layered, setLayered] = useState(visible);
   useEffect(() => { if (!visible) setEntered(false); else setLayered(true); }, [visible]);
   const focusScope = useInitialFocusScope({ mode: initialFocus, active: visible && entered, layer: useOverlayLayer(layered) });
-  const keyboardViewport = useModalKeyboardViewport(nativeVisible);
+  const keyboardViewport = useOverlayKeyboardViewport(nativeVisible);
   const nativeVisibleRef = useRef(visible);
   nativeVisibleRef.current = nativeVisible;
   const nativeShownRef = useRef(false);
@@ -587,14 +558,15 @@ export function Dialog({
     } catch (error) { finish(false, error); }
   };
   const sizeRecipe = dialogRecipe.sizes[size];
-  const contentBackground = resolveColorReference(dialogRecipe.content.background, palette);
+  const contentBackground = resolveColorReference(surface === "elevated" ? dialogRecipe.content.elevatedBackground : dialogRecipe.content.background, palette);
   const contentBorder = resolveColorReference(dialogRecipe.content.border, palette);
-  const stackActions = environment.textScale >= 1.6 || windowWidth < 480;
+  const contentBorderWidth = surface === "elevated" ? 0 : dialogRecipe.content.borderWidth;
+  const stackActions = environment.textScale >= 1.6 || viewportWidth < 480;
 
   // Overlay content is not in the screen body: a bleeding rail inside must not reach for the screen gutter.
   return (
-    <ScreenBodyInsetContext.Provider value={0}><BottomNavigationInsetContext.Provider value={0}><InitialFocusProvider scope={focusScope}>
-    <Modal
+    <ScreenBodyInsetContext.Provider value={0}><ScreenBodyScrollContext.Provider value={null}><BottomNavigationInsetContext.Provider value={0}><ScreenHeaderEdgeReporterContext.Provider value={null}><RaisedSurfaceContext.Provider value={surface === "elevated"}><InitialFocusProvider scope={focusScope}>
+    <OverlayPresenter
       {...modalProps}
       animationType="none"
       onDismiss={() => {
@@ -615,7 +587,7 @@ export function Dialog({
     >
       <ModalInteractionBoundary visible={visible} onTouchStart={focusScope.onTouchStart}>
         <Animated.View
-          onLayout={(event) => keyboardViewport.setModalHeight(event.nativeEvent.layout.height)}
+          onLayout={(event) => keyboardViewport.setLayerHeight(event.nativeEvent.layout.height)}
           style={{
             flex: 1,
             justifyContent: "center",
@@ -655,7 +627,7 @@ export function Dialog({
                 backgroundColor: contentBackground,
                 borderColor: contentBorder,
                 borderRadius: tokens.radius[dialogRecipe.content.radius],
-                borderWidth: dialogRecipe.content.borderWidth,
+                borderWidth: contentBorderWidth,
                 ...resolveNativeShadowElevation(surfaceShadow, designProfile !== undefined, 8),
                 gap: dialogRecipe.content.gap,
                 maxWidth: sizeRecipe.maxWidth,
@@ -729,8 +701,8 @@ export function Dialog({
           style={{ bottom: 0, left: 0, opacity: motionProgress, position: "absolute", right: 0, top: 0 }}
         >{overlayLayer}</Animated.View> : null}
       </ModalInteractionBoundary>
-    </Modal>
-    </InitialFocusProvider></BottomNavigationInsetContext.Provider></ScreenBodyInsetContext.Provider>
+    </OverlayPresenter>
+    </InitialFocusProvider></RaisedSurfaceContext.Provider></ScreenHeaderEdgeReporterContext.Provider></BottomNavigationInsetContext.Provider></ScreenBodyScrollContext.Provider></ScreenBodyInsetContext.Provider>
   );
 }
 
@@ -745,6 +717,12 @@ export type AlertDialogProps = NativeModalProps &
     onResult?: (result: AlertDialogResult) => void;
     /** Layout-only placement; semantic size and the recipe own appearance. */
     contentStyle?: HjmCompositionStyleProp;
+    /**
+     * `canvas` (default) paints the page colour with the floating outline. `elevated` paints the theme surface without
+     * an outline, for a dialog over a page whose background is the canvas colour in a dark theme
+     * (dialogRecipe.content.elevatedBackground).
+     */
+    surface?: "canvas" | "elevated";
   }>;
 
 /** Contract session owns duplicate confirms, busy dismissal, error and settlement. */
@@ -759,6 +737,7 @@ export function AlertDialog({
   onResult,
   contentStyle,
   onShow,
+  surface = "canvas",
   ...modalProps
 }: AlertDialogProps) {
   // Prompt-style content with one text entry is focused on open; confirm-only dialogs have no field to choose.
@@ -769,7 +748,8 @@ export function AlertDialog({
   // The profile floating role is shared with Web. Modal lifecycle, inset and
   // action state remain recipe-owned; changing decoration must not replace them.
   const surfaceShadow = designProfile?.tokens.shadow.floating ?? alertDialogRecipe.content.shadow;
-  const { width: windowWidth } = useWindowDimensions();
+  // Button stacking follows the region the alert is presented in, the window outside one (as Dialog, 2026-12-08).
+  const { width: viewportWidth } = useRegionViewport();
   const [visible, changeOpen] = useReasonedOpenState({
     ...(open === undefined ? {} : { open }),
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
@@ -796,7 +776,7 @@ export function AlertDialog({
   const [layered, setLayered] = useState(visible);
   useEffect(() => { if (!visible) setEntered(false); else setLayered(true); }, [visible]);
   const focusScope = useInitialFocusScope({ mode: initialFocus, active: visible && entered, layer: useOverlayLayer(layered) });
-  const keyboardViewport = useModalKeyboardViewport(nativeVisible);
+  const keyboardViewport = useOverlayKeyboardViewport(nativeVisible);
   const nativeVisibleRef = useRef(visible);
   nativeVisibleRef.current = nativeVisible;
   const nativeShownRef = useRef(false);
@@ -1015,16 +995,17 @@ export function AlertDialog({
   const toneRecipe = alertDialogRecipe.tones[resolvedTone];
   const sizeRecipe = alertDialogRecipe.sizes[size];
   const stackActions =
-    windowWidth < alertDialogRecipe.actions.stackBelow ||
+    viewportWidth < alertDialogRecipe.actions.stackBelow ||
     environment.textScale >= 1.6;
   const contentBackground = resolveColorReference(
-    alertDialogRecipe.content.background,
+    surface === "elevated" ? alertDialogRecipe.content.elevatedBackground : alertDialogRecipe.content.background,
     palette,
   );
   const contentBorder = resolveColorReference(
     alertDialogRecipe.content.border,
     palette,
   );
+  const contentBorderWidth = surface === "elevated" ? 0 : alertDialogRecipe.content.borderWidth;
   const confirmBackground = resolveColorReference(toneRecipe.confirm, palette);
   const confirmContent = resolveColorReference(toneRecipe.confirmContent, palette);
   const errorColor = resolveColorReference(alertDialogRecipe.error.color, palette);
@@ -1062,8 +1043,8 @@ export function AlertDialog({
 
   // Overlay content is not in the screen body: a bleeding rail inside must not reach for the screen gutter.
   return (
-    <ScreenBodyInsetContext.Provider value={0}><BottomNavigationInsetContext.Provider value={0}><InitialFocusProvider scope={focusScope}>
-    <Modal
+    <ScreenBodyInsetContext.Provider value={0}><ScreenBodyScrollContext.Provider value={null}><BottomNavigationInsetContext.Provider value={0}><ScreenHeaderEdgeReporterContext.Provider value={null}><RaisedSurfaceContext.Provider value={surface === "elevated"}><InitialFocusProvider scope={focusScope}>
+    <OverlayPresenter
       {...modalProps}
       animationType="none"
       onDismiss={() => {
@@ -1079,7 +1060,7 @@ export function AlertDialog({
     >
       <ModalInteractionBoundary visible={visible} onTouchStart={focusScope.onTouchStart}>
         <Animated.View
-          onLayout={(event) => keyboardViewport.setModalHeight(event.nativeEvent.layout.height)}
+          onLayout={(event) => keyboardViewport.setLayerHeight(event.nativeEvent.layout.height)}
           style={{
             flex: 1,
             justifyContent: "center",
@@ -1103,7 +1084,7 @@ export function AlertDialog({
                 backgroundColor: contentBackground,
                 borderColor: contentBorder,
                 borderRadius: tokens.radius[alertDialogRecipe.content.radius],
-                borderWidth: alertDialogRecipe.content.borderWidth,
+                borderWidth: contentBorderWidth,
                 ...resolveNativeShadowElevation(surfaceShadow, designProfile !== undefined, 8),
                 gap: alertDialogRecipe.content.gap,
                 maxWidth: sizeRecipe.maxWidth,
@@ -1183,8 +1164,8 @@ export function AlertDialog({
           </View>
         </Animated.View>
       </ModalInteractionBoundary>
-    </Modal>
-    </InitialFocusProvider></BottomNavigationInsetContext.Provider></ScreenBodyInsetContext.Provider>
+    </OverlayPresenter>
+    </InitialFocusProvider></RaisedSurfaceContext.Provider></ScreenHeaderEdgeReporterContext.Provider></BottomNavigationInsetContext.Provider></ScreenBodyScrollContext.Provider></ScreenBodyInsetContext.Provider>
   );
 }
 
@@ -1224,6 +1205,17 @@ export type SheetProps = NativeModalProps &
     showClose?: boolean;
     /** Side sheets only: same as Dialog. Bottom sheets disable automatic input focus, including nested screens. */
     initialFocus?: InitialFocusMode;
+    /**
+     * `canvas` (default) paints the page colour. `elevated` paints the theme surface, for a sheet over a page whose
+     * own colour is the canvas in a dark theme, where no shadow can separate the two (sheetRecipe.content rationale).
+     */
+    surface?: "canvas" | "elevated";
+    /**
+     * `hidden` (default) keeps the 2026-10-17 rule: the title is the accessible name only. `visible` draws it as a small
+     * start-aligned muted line under the handle (sheetRecipe.visibleTitle), the action-sheet title, for a sheet whose
+     * rows do not say on their own what they choose. Products no longer draw their own titles into the body.
+     */
+    titleVisibility?: "hidden" | "visible";
   }>;
 
 /** Native Sheet applies policy before emitting a concrete dismissal reason. */
@@ -1252,6 +1244,8 @@ export function Sheet({
   showClose,
   onShow,
   initialFocus = initialFocusDefaults.overlay,
+  surface = "canvas",
+  titleVisibility = "hidden",
   ...modalProps
 }: SheetProps) {
   const { environment, palette, tokens, designProfile } = useHjmNativeTheme();
@@ -1260,7 +1254,8 @@ export function Sheet({
   const surfaceShadow = designProfile?.tokens.shadow.floating ?? sheetRecipe.content.shadow;
   // Default to the provider's window insets so a bare <Sheet> clears the home
   // indicator and navigation bar (2026-09-30 audit). Edges the call site passes win.
-  const providerInsets = useHjmNativeSafeAreaInsets();
+  // Inside an OverlayRegion the region's insets replace the window's (its layer is the coordinate space).
+  const providerInsets = useOverlaySafeAreaInsets();
   const safeAreaInsets = {
     top: suppliedSafeAreaInsets?.top ?? providerInsets.top,
     right: suppliedSafeAreaInsets?.right ?? providerInsets.right,
@@ -1272,6 +1267,8 @@ export function Sheet({
   const sizeRatio = sheetRecipe.sizes[size];
   const policy: SheetDismissPolicy = resolveSheetDismissPolicy(placement, dismissPolicy);
   const closeVisible = resolveSheetCloseButton(placement, showClose);
+  // A visible title with no description takes the start of the × row (see the header below).
+  const titleInHeaderRow = titleVisibility === "visible" && !description && policy.dismissible && closeVisible;
   const [visible, changeOpen] = useReasonedOpenState({
     ...(open === undefined ? {} : { open }),
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
@@ -1289,7 +1286,7 @@ export function Sheet({
   const [layered, setLayered] = useState(visible);
   useEffect(() => { if (!visible) setEntered(false); else setLayered(true); }, [visible]);
   const focusScope = useInitialFocusScope({ mode: initialFocus, active: visible && entered, layer: useOverlayLayer(layered), enabled: placement !== "bottom" });
-  const { viewportHeight, keyboardInset, dockedKeyboard, setModalHeight } = useModalKeyboardViewport(nativeVisible, keyboardAvoidance);
+  const { viewportHeight, keyboardInset, dockedKeyboard, setLayerHeight } = useOverlayKeyboardViewport(nativeVisible, keyboardAvoidance);
   const nativeVisibleRef = useRef(visible);
   nativeVisibleRef.current = nativeVisible;
   const nativeShownRef = useRef(false);
@@ -1483,6 +1480,10 @@ export function Sheet({
         if (!visibleRef.current) return;
         lifecycle.current = createSheetLifecycle(true);
         pendingDismissReason.current = null;
+        // The owner kept the sheet open (an unsaved-input question, 2026-12-07 Utilverse leave guard). A drag that
+        // asked to close was released where the finger left it, and the reset effect only runs when `visible`
+        // changes, so the sheet must spring back here or it stays half dragged down.
+        settleDrag();
       }, 0);
     }
   };
@@ -1665,7 +1666,7 @@ export function Sheet({
   const bodyFill = side || sizeRatio !== null ? { flexGrow: 1, minHeight: 0 } : {};
   const sheetBodyRoom = listRowScrollRoom(sheetRecipe.content.paddingHorizontal);
   const contentBackground = resolveColorReference(
-    sheetRecipe.content.background,
+    surface === "elevated" ? sheetRecipe.content.elevatedBackground : sheetRecipe.content.background,
     palette,
   );
   const contentBorder = resolveColorReference(
@@ -1674,9 +1675,10 @@ export function Sheet({
   );
 
   // Overlay content is not in the screen body: a bleeding rail inside must not reach for the screen gutter.
+  // The sheet pads its content inline itself, so a ScreenLayout inside adds no second gutter (HostInlineInsetContext).
   return (
-    <ScreenBodyInsetContext.Provider value={0}><BottomNavigationInsetContext.Provider value={0}><InitialFocusProvider scope={focusScope}>
-    <Modal
+    <ScreenBodyInsetContext.Provider value={0}><ScreenBodyScrollContext.Provider value={null}><BottomNavigationInsetContext.Provider value={0}><ScreenHeaderEdgeReporterContext.Provider value={null}><RaisedSurfaceContext.Provider value={surface === "elevated"}><InitialFocusProvider scope={focusScope}><HostInlineInsetContext.Provider value>
+    <OverlayPresenter
       {...modalProps}
       animationType="none"
       onDismiss={() => {
@@ -1697,7 +1699,7 @@ export function Sheet({
     >
       <ModalInteractionBoundary visible={visible} onTouchStart={focusScope.onTouchStart}>
         <Animated.View
-          onLayout={(event) => setModalHeight(event.nativeEvent.layout.height)}
+          onLayout={(event) => setLayerHeight(event.nativeEvent.layout.height)}
           style={{
             alignItems: physicalPlacement === "right" ? "flex-end" : "flex-start",
             flex: 1,
@@ -1786,8 +1788,10 @@ export function Sheet({
             {/* 2026-10-17 user decision: sheets show no visible title line. The title remains the dialog's
                 accessible name (accessibilityLabel above) and this off-layout header is the screen reader's first
                 stop, as Web's visually hidden h2. Absolute, so it adds no height or gap. */}
-            <View accessible accessibilityRole="header" accessibilityLabel={accessibleTitle}
-              style={{ position: "absolute", top: 0, start: 0, width: 1, height: 1, overflow: "hidden" }} />
+            {titleVisibility === "hidden" ? (
+              <View accessible accessibilityRole="header" accessibilityLabel={accessibleTitle}
+                style={{ position: "absolute", top: 0, start: 0, width: 1, height: 1, overflow: "hidden" }} />
+            ) : null}
             <View {...(canSwipe ? dragResponder.panHandlers : {})} style={{ flexShrink: 0 }}>
             {showHandle && sheetRecipe.handle.visibleByDefault ? (
               // An explicit × owns the close command; its handle remains a drag affordance.
@@ -1803,6 +1807,21 @@ export function Sheet({
                 </Pressable>
               )
             ) : null}
+            {/* The action-sheet title comes first, then the header row's description and ×. Without a description the
+                title shares the × row instead: on its own line it left the × alone on a second, empty-looking row
+                under it (2026-12-09 Utilverse QA, 닉네임 바꾸기). */}
+            {titleVisibility === "visible" && !titleInHeaderRow ? (
+              <Text
+                accessibilityRole="header"
+                variant={sheetRecipe.visibleTitle.textVariant}
+                emphasis={sheetRecipe.visibleTitle.emphasis}
+                color={resolveColorReference(sheetRecipe.visibleTitle.color, palette)}
+                numberOfLines={2}
+                style={{ paddingBottom: sheetRecipe.visibleTitle.paddingBottom, writingDirection: environment.direction }}
+              >
+                {accessibleTitle}
+              </Text>
+            ) : null}
             {description || (policy.dismissible && closeVisible) ? (
             <View
               style={{
@@ -1816,6 +1835,18 @@ export function Sheet({
                 gap: spacing.sm,
               }}
             >
+              {titleInHeaderRow ? (
+                <Text
+                  accessibilityRole="header"
+                  variant={sheetRecipe.visibleTitle.textVariant}
+                  emphasis={sheetRecipe.visibleTitle.emphasis}
+                  color={resolveColorReference(sheetRecipe.visibleTitle.color, palette)}
+                  numberOfLines={2}
+                  style={{ flex: 1, writingDirection: environment.direction }}
+                >
+                  {accessibleTitle}
+                </Text>
+              ) : null}
               {description ? <View style={{ flex: 1 }}><Text tone="muted">{description}</Text></View> : null}
               {policy.dismissible && closeVisible ? (
                 <IconButton
@@ -1866,8 +1897,8 @@ export function Sheet({
           </Animated.View>
         </Animated.View>
       </ModalInteractionBoundary>
-    </Modal>
-    </InitialFocusProvider></BottomNavigationInsetContext.Provider></ScreenBodyInsetContext.Provider>
+    </OverlayPresenter>
+    </HostInlineInsetContext.Provider></InitialFocusProvider></RaisedSurfaceContext.Provider></ScreenHeaderEdgeReporterContext.Provider></BottomNavigationInsetContext.Provider></ScreenBodyScrollContext.Provider></ScreenBodyInsetContext.Provider>
   );
 }
 
@@ -1919,7 +1950,7 @@ export function ImmersiveOverlay({ open, onOpenChange, label, exitLabel, childre
   const background = resolveColorReference(recipe.background, palette);
   // The stage is not in a screen body: a bleeding rail inside must not reach for the screen gutter.
   return (
-    <ScreenBodyInsetContext.Provider value={0}><InitialFocusProvider scope={focusScope}>
+    <ScreenBodyInsetContext.Provider value={0}><ScreenBodyScrollContext.Provider value={null}><InitialFocusProvider scope={focusScope}>
     <Modal
       visible={open}
       // Animation "none": teardown completion is scheduled after removal, which assumes no built-in exit animation.
@@ -1957,7 +1988,7 @@ export function ImmersiveOverlay({ open, onOpenChange, label, exitLabel, childre
         </View>
       </View>
     </Modal>
-    </InitialFocusProvider></ScreenBodyInsetContext.Provider>
+    </InitialFocusProvider></ScreenBodyScrollContext.Provider></ScreenBodyInsetContext.Provider>
   );
 }
 

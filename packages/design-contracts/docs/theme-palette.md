@@ -120,14 +120,30 @@ SegmentedControl의 `selectionTone="brand"`와 solid 탭은 브랜드 강조를 
 색 이름이나 HTML `aria-selected`만으로 일괄 치환하지 않고, 제품에서 유지하는 값인지
 현재 키보드/포인터 조작 위치인지에 따라 다음처럼 적용한다. 각 API의 기존 지원 플랫폼에 적용한다.
 
-| 의미 | 색상 기준 | 해당 공개 표면 |
-| --- | --- | --- |
-| 지속되는 일반 선택 면 | `selection.background`/`selection.content`, 경계가 필요하면 `selection.border` | Chip·칩 그룹, neutral SegmentedControl, TimePicker, filled Tabs, capsule BottomNavigation, ReactionPicker, ToggleGroup, 선택 Card·ListRow·Select·Combobox·Menu·Tree·TransferList·DataTable 행 |
-| 현재 조작 위치 | 기존 focus/hover/pressed 역할. 확정 선택과 합치지 않음 | CommandPalette·Mentions·TagsInput 제안의 active descendant, Select·Combobox의 active 항목, 포커스 링 |
-| 진한 브랜드 면 | `primary`/`onPrimary` | `Tabs indicator="solid"`, `SegmentedControl` 기본 `selectionTone="brand"`, `BottomNavigation selection="tile"`, prominent destination |
-| 작은 값 표시·현재 위치 표시 | 기존 전용 체크·점·밑줄·테두리 계약 | Checkbox·Radio의 glyph, Switch on, Calendar 날짜 원, underline/text Tabs, 일반 BottomNavigation 아이콘·글자, Pagination·Steps·Anchor·Carousel 위치 표시, 읽기 전용 반응 요약 |
-| 브랜드·장식·업무 강조 | 기존 브랜드/상태 역할 | ChatMessage outgoing, 폴더 그림, liquid toast, 표의 `highlighted` 업무 강조, 브랜드 Surface/Badge, 오류·성공 등 상태 |
-| 미디어 위 선택 증거 | 읽을 수 있는 전용 링·스크림 유지 | ImageChoice·MediaSelection. 회색 면으로 사진을 덮지 않음 |
+| 의미 | 종류 | 모양 | 색상 기준 | 해당 공개 표면 |
+| --- | --- | --- | --- | --- |
+| 목록에서 고른 값(행) | `chosen` | 행 끝 브랜드색 Lucide `check`(`glyph.sm` 20, 굵기 2.5). 면·테두리·글자 굵기 변화 없음. 고르지 않은 행도 같은 크기 빈 상자 | 표시 `content.brand` | Select·Combobox·Menu(radio·다중) 옵션, ChoiceRow 선택 시트, 선택 가능한 ListRow 묶음 |
+| 상시 다중 선택 패널의 고른 값 | `chosen`(체크박스) | 앞 체크박스(`selectionControlRecipe` 상자)만. 행 면·테두리 없음 | Checkbox 계약 | TransferList 항목, DataTable(Web) 체크 열, Tree 체크 모드 |
+| 지금 보는 항목(행) | `current` | 테두리 없는 면 + 주 글자 600 | `selection.background`/`selection.content` | Tree 선택 노드, 선택형 Timeline(`record`) 기록, DataTable 선택 행(Web 면만·Native 면 + 이름 칸 600), Sidebar 현재 항목 |
+| 현재 조작 위치(행) | `active` | 캔버스 면 + 브랜드 1px 안쪽 테두리(Web). Native는 누름 면만. 확정 선택과 합치지 않음 | `canvas`/`border.focus` | Select·Combobox·Menu·ContextMenu·Menubar의 키보드·호버 항목, CommandPalette·Mentions·TagsInput 제안의 active descendant |
+| 지속되는 일반 선택 면(행 밖) | — | 면 | `selection.background`/`selection.content`, 경계가 필요하면 `selection.border` | Chip·칩 그룹, neutral SegmentedControl, filled Tabs, capsule BottomNavigation, ReactionPicker, ToggleGroup, 선택 Card. TimePicker 휠 칸은 고른 값이지만 끝 체크 자리가 없는 칸 관용 표현이라 이 면(글자 500)을 유지하는 예외 |
+| 진한 브랜드 면 | — | 면 | `primary`/`onPrimary` | `Tabs indicator="solid"`, `SegmentedControl` 기본 `selectionTone="brand"`, `BottomNavigation selection="tile"`, prominent destination |
+| 작은 값 표시·현재 위치 표시 | — | 기존 전용 체크·점·밑줄·테두리 계약 | 각 계약 | Checkbox·Radio의 glyph, Switch on, Calendar 날짜 원, underline/text Tabs, 일반 BottomNavigation 아이콘·글자, Pagination·Steps·Anchor·Carousel 위치 표시, 읽기 전용 반응 요약 |
+| 브랜드·장식·업무 강조 | — | 기존 | 기존 브랜드/상태 역할 | ChatMessage outgoing, 폴더 그림, liquid toast, 표의 `highlighted` 업무 강조, 브랜드 Surface/Badge, 오류·성공 등 상태 |
+| 미디어 위 선택 증거 | — | 읽을 수 있는 전용 링·스크림 유지 | 기존 | ImageChoice·MediaSelection. 회색 면으로 사진을 덮지 않음 |
+
+### 선택 행의 세 종류 (2026-12-08)
+
+같은 "선택"이 컴포넌트마다 다른 모양(회색 면·각진 테두리·브랜드 글자·굵기)으로 그려져 뜻이 섞이던 문제를 정리했다.
+행 모양은 `selectionTreatmentContract`(`@hjmds/design-contracts`)의 세 종류 하나로만 정해지고,
+`collectionItemContract`·`listRowRecipe.selectionMark`·`select/combobox/menuRecipe` 표시·`timelineRecipe.item.selected`는 그 값을 가리킨다.
+
+- 한 행에 겹치면 `active` 테두리는 항상 그리고 면은 `current`가 `active`의 캔버스 면보다 우선한다. `chosen` 체크는 내용이라 테두리와 독립이다.
+- `chosen`은 글자 굵기·색을 바꾸지 않는다(줄바꿈이 움직이지 않도록). `current`는 면 대비(#f0f1f3/#fff ≈ 1.1:1)만으로는 색 외 단서가 부족해 주 글자를 600으로 올린다.
+- `surfaceAlt` 바탕(`List appearance="filled"`) 안의 행은 ListRow이고 `chosen`을 쓴다. 그 바탕에서 `current` 면은 구분이 약하다.
+- 체크 `content.brand`의 비텍스트 대비(3:1)는 light 6.50–7.56, dark 6.03–9.14(바탕 `canvas`·`surface`·`surfaceAlt`·`surfaceSelected`)로 `selection-treatment.test.ts`가 확인한다.
+- 강제 색(Web): `current`에는 1px `Highlight` outline을 더한다. `active`의 테두리는 `box-shadow`라 강제 색에서 사라지므로 포커스 링 두께(`focusIndicatorContract.width` 2px)의 `Highlight` outline을 행 안쪽(offset −2px)에 그려 이웃 행과 겹치지 않게 한다. 두께(1px/2px)로 두 종류가 구분되고, 한 행이 둘 다이면 `active` outline이 이기며 `current`는 600 굵기로 남는다(2026-12-08 해결, `selection-treatment.browser.test.tsx`가 Chromium 강제 색 에뮬레이션으로 확인).
+- 설계 경위: 포트폴리오 `docs/design/HJM_SELECTION_TREATMENT_DESIGN.md`. 개발 소스, 미게시.
 
 행동 토글인 Button·IconButton과 현재 경로인 IconButtonLink는 2026-10-28 사용자 지시로 이 선택 면을 적용하지 않는다. 선택 전후 원래 tone 배경·테두리를 유지하며 전경 표현·채운 glyph와 접근성 상태로 선택을 알린다. 스핀트의 꽃 반응 주변에 선택 배경이 중복으로 생긴 사례에 따른 변경이다. 선택 컴포넌트의 전용 상태 계약은 해당 컴포넌트 지침이 소유한다.
 

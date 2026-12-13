@@ -231,7 +231,10 @@ export const Tree = forwardRef(function Tree<Id extends string = string>(
           aria-disabled={node.disabled || undefined}
           aria-label={node.accessibleName}
           tabIndex={node.id === activeId ? 0 : -1}
-          className="hjm-tree__node"
+          // Selection mode (`aria-selected`) is the shared `current` treatment (selectionTreatmentContract.current): the
+          // node the detail shows now — borderless fill and a 600 label. Check mode keeps its checkbox as the mark.
+          className="hjm-tree__node hjm-selection-row"
+          data-selection={selection && selection.mode !== "none" && selected.has(node.id) ? "current" : undefined}
           style={{ "--hjm-tree-depth": node.depth - 1 } as CSSProperties}
           onClick={(event) => {
             setFocusedId(node.id);
@@ -258,7 +261,7 @@ export const Tree = forwardRef(function Tree<Id extends string = string>(
             {node.hasChildren ? renderToggle?.({ expanded: node.expanded }) ?? (node.expanded ? <LucideGlyph node={ChevronDown} /> : <LucideGlyph node={ChevronRight} mirrored />) : null}
           </span>
           <span aria-hidden="true" className="hjm-tree__label">
-            {node.label}
+            <span className="hjm-selection-label">{node.label}</span>
             {node.description ? <span className="hjm-tree__description">{node.description}</span> : null}
           </span>
         </div>

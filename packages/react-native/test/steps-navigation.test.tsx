@@ -36,3 +36,29 @@ it("toggles the compact overview without opening future form steps and renders o
     expect(body.mock.calls.map(([id])=>id)).toEqual(["b"]);
   } finally {act(()=>tree!.unmount());}
 });
+
+it("hides the visible status word on request and puts a trailing value beside the step, outside its name", () => {
+  let tree: ReactTestRenderer;
+  const steps = [{ id: "plan", label: "정했어요" }, { id: "draw", label: "그리고 있어요" }, { id: "check", label: "확인할게요" }];
+  const statusLabels = { pending: "대기", current: "진행 중", complete: "완료", error: "멈춤" };
+  const common = { descriptor: { steps, currentStepId: "draw" }, statusLabels, composeAccessibleName: ({ label }: { label: string }) => label, presentation: "vertical" as const };
+  const texts = () => tree!.root.findAllByType(Text).map((node) => node.props.children);
+  act(() => { tree = create(<HjmNativeProvider><Steps {...common} /></HjmNativeProvider>); });
+  try {
+    expect(texts()).toEqual(expect.arrayContaining(["완료", "진행 중", "대기"]));
+    const trailing = vi.fn((id: string) => id === "draw" ? <Text accessibilityLabel="9초">0:09</Text> : null);
+    act(() => tree!.update(<HjmNativeProvider><Steps {...common} statusLabelVisibility="hidden" renderStepTrailing={trailing} /></HjmNativeProvider>));
+    expect(texts()).not.toEqual(expect.arrayContaining(["완료"]));
+    expect(texts()).not.toEqual(expect.arrayContaining(["진행 중"]));
+    // The status stays in each step's hint.
+    const named = tree!.root.findAll((node) => node.props.accessible === true && node.props.accessibilityLabel === "그리고 있어요");
+    expect(named[0]!.props.accessibilityHint).toBe("진행 중");
+    // The value is beside the named step element, not inside it.
+    const value = tree!.root.findAll((node) => node.type === Text && node.props.children === "0:09")[0]!;
+    let inside = false;
+    for (let node = value.parent; node; node = node.parent) if (node.props.accessibilityLabel === "그리고 있어요") inside = true;
+    expect(inside).toBe(false);
+    expect(trailing.mock.calls.map(([id]) => id)).toEqual(["plan", "draw", "check"]);
+    expect(() => act(() => tree!.update(<HjmNativeProvider><Steps {...common} presentation="focus" renderStepTrailing={trailing} /></HjmNativeProvider>))).toThrow(TypeError);
+  } finally { act(() => tree!.unmount()); }
+});

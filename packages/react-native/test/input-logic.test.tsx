@@ -49,7 +49,10 @@ it("unlocks the native picker after a StrictMode completion",async()=> {
 it("does not commit a NumberField draft after becoming readonly", () => {
  const changed=vi.fn();
  const ui=(readOnly:boolean)=><NumberField label="Amount" defaultValue={1} min={0} max={10} incrementLabel="More" decrementLabel="Less" readOnly={readOnly} onValueChange={changed} />;
- render(ui(false)); act(()=>renderer!.root.findByType(TextInput).props.onChangeText("2"));
+ // An off-grid draft (step 1) is the text blur would snap, so it is still uncommitted when the field turns readonly.
+ // A value that already commits as-is ("2") is reported as it is typed since 2026-12-08 (number-field usage), so it is
+ // no longer a pending draft and cannot test the readonly guard on blur.
+ render(ui(false)); act(()=>renderer!.root.findByType(TextInput).props.onChangeText("2.5"));
  render(ui(true)); act(()=>renderer!.root.findByType(TextInput).props.onBlur({}));
  expect(changed).not.toHaveBeenCalled();
 });

@@ -73,3 +73,15 @@ it("preserves elapsed visible time when a standalone toast is paused", async () 
     expect(onDismiss).toHaveBeenCalledExactlyOnceWith("timeout");
   } finally { vi.useRealTimers(); }
 });
+
+// 2026-12-08: a consumer that listed useToastRegion() as a dependency reloaded in a loop because each region render
+// handed out a new controller object.
+it("keeps the region controller identity across region renders", () => {
+  const seen: ToastRegionController[] = [];
+  function Record() { seen.push(useToastRegion()); return null; }
+  act(() => { renderer = create(<HjmNativeProvider reducedMotion><ToastRegion><Record /></ToastRegion></HjmNativeProvider>); });
+  act(() => { seen[0]!.publish(message()); });
+  act(() => renderer!.update(<HjmNativeProvider reducedMotion><ToastRegion keyboardOffset={8}><Record /></ToastRegion></HjmNativeProvider>));
+  expect(seen.length).toBeGreaterThan(1);
+  expect(new Set(seen).size).toBe(1);
+});

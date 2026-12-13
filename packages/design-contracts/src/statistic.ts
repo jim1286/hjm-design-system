@@ -124,6 +124,14 @@ export function validateStatisticGroup<Id extends string>(
   }
 }
 
+/**
+ * A StatisticGroup lines up several values, so it cannot use the hero density: `hero` is the 2026-12-07 exception
+ * to the 24 type cap for a screen's single result number, and a row of 44pt values is exactly what the cap prevents.
+ */
+export function validateStatisticGroupDensity(density: string | undefined): void {
+  if (density === "hero") throw new TypeError("StatisticGroup cannot use the hero density; render one Statistic for the result");
+}
+
 export const statisticTrendMarks = {
   up: "trendUp",
   down: "trendDown",

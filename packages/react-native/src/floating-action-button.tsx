@@ -21,11 +21,11 @@ import {
   Animated,
   Easing,
   View,
-  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
 import { RecipeButton } from "./internal/recipe-button.js";
+import { useRegionViewport } from "./internal/overlay-region-context.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { resolveNativeShadowElevation } from "./internal/styles.js";
@@ -47,7 +47,9 @@ export const FloatingActionButton: ReturnType<typeof forwardRef<ComponentRef<typ
   // A profile owns floating depth throughout the screen. Reuse the existing
   // elevation translation so a flat theme also removes Android's host shadow.
   const surfaceShadow = designProfile?.tokens.shadow.floating ?? recipe.shadow;
-  const { width } = useWindowDimensions();
+  // The label is capped to the screen the button floats over: the nearest OverlayRegion inside one (a mini-app body
+  // narrower than the window), the window otherwise.
+  const { width } = useRegionViewport();
   const resolved = resolveFloatingActionButtonDescriptor(descriptor);
   const minimumClearance = resolveFloatingActionButtonContentClearance(safeAreaBottomInset, size);
   const collapsed = resolved.layoutMode === "collapsed";

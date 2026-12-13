@@ -35,12 +35,17 @@ it.each(["light", "dark"] as const)("shares selected surfaces across components 
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const rgb = override ? theme === "light" ? "rgb(248, 248, 250)" : "rgb(36, 40, 47)" : theme === "light" ? "rgb(240, 241, 243)" : "rgb(48, 52, 59)";
       for (const selector of [
-        '.hjm-button[data-selected="true"]', '.hjm-card[data-state="selected"]',
+        '.hjm-card[data-state="selected"]',
         '.hjm-tabs[data-indicator="filled"] [data-state="selected"]',
         '.hjm-bottom-navigation[data-presentation="capsule"] [data-state="selected"]',
         '.hjm-reaction-picker__chip[data-selected]', '.hjm-toggle-group__item[aria-pressed="true"]',
         '.hjm-tabs[data-appearance="slide"] .hjm-tabs__indicator',
       ]) expect(getComputedStyle(host.querySelector(selector)!).backgroundColor, selector).toBe(rgb);
+      // A selected action toggle is not a selection surface (2026-10-28 user decision, theme-palette.md): the ghost
+      // Button keeps its clear fill under any surfaceSelected override and says "selected" through aria-pressed.
+      const toggle = host.querySelector<HTMLElement>('.hjm-button[data-selected="true"]')!;
+      expect(getComputedStyle(toggle).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+      expect(toggle.getAttribute("aria-pressed")).toBe("true");
       const primary = getComputedStyle(host.querySelector('.hjm-button[data-tone="primary"]')!).backgroundColor;
       expect(getComputedStyle(host.querySelector('.hjm-tabs[data-indicator="solid"] [data-state="selected"]')!).backgroundColor).toBe(primary);
       expect(primary).not.toBe(rgb);
@@ -58,12 +63,20 @@ it("keeps committed combobox selection distinct from the keyboard's active candi
     const input = host.querySelector("input")!;
     const down = () => act(async () => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })); });
     await down();
+    // The committed value is the shared chosen check (selectionTreatmentContract.chosen): no fill, no weight change.
     const chosen = document.querySelector('.hjm-combobox__option[aria-selected="true"]')!;
-    expect(getComputedStyle(chosen).backgroundColor).toBe("rgb(240, 241, 243)");
+    const check = (option: Element) => option.querySelector(".hjm-selection-check svg")?.getAttribute("data-name") ?? null;
+    expect(check(chosen)).toBe("check");
     await down();
     const active = document.querySelector('.hjm-combobox__option[data-state="active"]')!;
     expect(active.getAttribute("aria-selected")).toBe("false");
+    expect(check(active)).toBeNull();
+    // The keyboard candidate is the brand inset ring on the canvas; the chosen option keeps no fill and no ring.
     expect(getComputedStyle(active).backgroundColor).toBe("rgb(255, 255, 255)");
-    expect(getComputedStyle(chosen).backgroundColor).toBe("rgb(240, 241, 243)");
+    expect(getComputedStyle(active).boxShadow).toBe("rgb(7, 89, 133) 0px 0px 0px 1px inset");
+    expect(getComputedStyle(chosen).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(chosen).boxShadow).toBe("none");
+    expect(getComputedStyle(chosen).fontWeight).toBe(getComputedStyle(active).fontWeight);
+    expect(check(chosen)).toBe("check");
   } finally { await act(async () => root.unmount()); host.remove(); }
 });

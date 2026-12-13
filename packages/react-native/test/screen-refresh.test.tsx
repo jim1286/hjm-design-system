@@ -67,3 +67,20 @@ it("requires a label and a single owner of the pull gesture", () => {
   expect(() => render({ refreshLabel: "r", scrollProps: { refreshControl: <RefreshControl refreshing={false} /> } })).toThrow(TypeError);
   expect(() => render({ refreshLabel: "r", pullToDismiss: true, exit: { kind: "close", label: "닫기", onPress: () => {} } })).toThrow(/pullToDismiss/);
 });
+
+it("stands the product indicator in for the transparent system control while the body is pulled down", () => {
+  const screen = (refreshing: boolean) => <HjmNativeProvider><ScreenLayout title="둥지" onRefresh={() => {}} refreshing={refreshing} refreshLabel="불러오는 중" loadingIndicator={<View testID="postmark" />}><Text>본문</Text></ScreenLayout></HjmNativeProvider>;
+  act(() => { tree = create(screen(false)); });
+  const scrollTo = (y: number) => act(() => tree!.root.findByType(ScrollView).props.onScroll({ nativeEvent: { contentOffset: { x: 0, y } } }));
+  expect(indicator()).toHaveLength(0);
+  // A refresh that settles before release would otherwise never be seen: the pull itself shows the product visual.
+  scrollTo(-40);
+  const [pulling] = indicator();
+  expect(pulling!.props).toMatchObject({ accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" });
+  expect(pulling!.props.accessibilityRole).toBeUndefined();
+  act(() => tree!.update(screen(true)));
+  expect(indicator()[0]!.props).toMatchObject({ accessibilityRole: "progressbar", accessibilityLabel: "불러오는 중" });
+  act(() => tree!.update(screen(false)));
+  scrollTo(0);
+  expect(indicator()).toHaveLength(0);
+});

@@ -302,7 +302,8 @@ export const Progress = forwardRef<HTMLProgressElement, ProgressProps>(
           <span className="hjm-progress__copy">
             {/* Label and value use the label/caption roles, as Native Progress does; both inherited body 16 before (2026-10-17 review). */}
             <Text id={labelId} variant="label">{label}</Text>
-            {showValue && resolvedValueText ? <Text variant="caption" tone="muted">{resolvedValueText}</Text> : null}
+            {/* Tabular digits keep a changing value from shifting the row (2026-12-08 HJM extension design §3-2-8). */}
+            {showValue && resolvedValueText ? <Text variant="caption" tone="muted" numeric="tabular">{resolvedValueText}</Text> : null}
           </span>
         )}
         {shape === "circular" ? (

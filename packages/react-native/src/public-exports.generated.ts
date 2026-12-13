@@ -84,6 +84,9 @@ export const publicExportEntries = {
   Calendar: [
     "./calendar"
   ],
+  CalendarFoldHeader: [
+    "./calendar"
+  ],
   Card: [
     "./data-display"
   ],
@@ -95,6 +98,9 @@ export const publicExportEntries = {
   ],
   Celebration: [
     "./celebration"
+  ],
+  CellGrid: [
+    "./cell-grid"
   ],
   ChartLegend: [
     "./chart"
@@ -241,6 +247,12 @@ export const publicExportEntries = {
   EmptyState: [
     "./feedback"
   ],
+  EnterStagger: [
+    "./content-transition"
+  ],
+  EntryFocusBoundary: [
+    "./screens"
+  ],
   EventAttendanceCard: [
     "./social-compositions"
   ],
@@ -259,6 +271,12 @@ export const publicExportEntries = {
   ],
   FilterRecovery: [
     "./collection-editing"
+  ],
+  FilterSheet: [
+    "./screen-flows"
+  ],
+  FlipCard: [
+    "./flip-card"
   ],
   FloatingActionButton: [
     "./floating-action-button"
@@ -316,6 +334,12 @@ export const publicExportEntries = {
   IconTile: [
     "./screens"
   ],
+  IconTransition: [
+    "./content-transition"
+  ],
+  IdentityLink: [
+    "./identity-link"
+  ],
   Image: [
     "./data-display"
   ],
@@ -342,6 +366,9 @@ export const publicExportEntries = {
   ],
   InlineEdit: [
     "./collection-editing"
+  ],
+  ItemSummary: [
+    "./item-summary"
   ],
   KeyboardAvoidanceContext: [
     "./keyboard"
@@ -427,6 +454,9 @@ export const publicExportEntries = {
   NavigationBar: [
     "./navigation-bar"
   ],
+  NestedKeyboardOwnersContext: [
+    "./keyboard"
+  ],
   Notice: [
     "./feedback"
   ],
@@ -452,6 +482,9 @@ export const publicExportEntries = {
   OtpField: [
     "./otp-field",
     "./inputs"
+  ],
+  OverlayRegion: [
+    "./overlay-region"
   ],
   OverviewScreen: [
     "./design-profile"
@@ -501,6 +534,9 @@ export const publicExportEntries = {
   ],
   QRCode: [
     "./qr-code"
+  ],
+  QuickActions: [
+    "./quick-actions"
   ],
   QuoteCard: [
     "./data-display"
@@ -586,6 +622,9 @@ export const publicExportEntries = {
   SheetPanel: [
     "./sheet-panel"
   ],
+  SheetScrollView: [
+    "./overlays"
+  ],
   ShortcutRail: [
     "./shortcut-rail"
   ],
@@ -635,6 +674,9 @@ export const publicExportEntries = {
   SwipeActions: [
     "./swipe-actions"
   ],
+  SwipeDeck: [
+    "./swipe-deck"
+  ],
   Switch: [
     "./inputs"
   ],
@@ -682,6 +724,9 @@ export const publicExportEntries = {
   TimePicker: [
     "./time-picker"
   ],
+  TimerDisplay: [
+    "./timer"
+  ],
   Toast: [
     "./feedback"
   ],
@@ -702,6 +747,10 @@ export const publicExportEntries = {
     "./navigation"
   ],
   TopBarAction: [
+    "./top-bar",
+    "./navigation"
+  ],
+  TopBarActionGroup: [
     "./top-bar",
     "./navigation"
   ],

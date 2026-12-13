@@ -93,6 +93,8 @@ import { Sheet } from "@hjmds/react-native/overlays";
 | `showClose` | `boolean` | 하단 `false` · 옆 `true`(미게시) | 머리의 × 표시. 하단 시트는 드래그로 닫는 것이 기본이라 끈다 |
 | `busy` | `boolean` | `false` | 사용자 닫기를 막는다 |
 | `title` · `closeLabel` | 문구 | 필수 | `title`은 화면에 보이지 않는다. Web은 `aria-labelledby`가 가리키는 시각 숨김 `h2`, Native는 대화상자 `accessibilityLabel`과 배치 밖 1pt 머리글이다(미게시). Native `title`이 element면 `accessibilityTitle`(string) 필수이며 element 자체는 그려지지 않는다. `closeLabel`은 손잡이·×·가림막 닫기의 이름 |
+| `titleVisibility` | `hidden` · `visible` | `hidden` | 개발 소스·미게시(2026-12-07, Web·Native). `visible`이면 손잡이 아래에 `title`을 작은 시작 정렬 줄(`sheetRecipe.visibleTitle`: `body`·중간 굵기·보조 글자색, 아래 `spacing.xs`)로 그리고 그 줄이 머리글이 된다. 행만 보고는 무엇을 고르는지 알 수 없는 선택·행동 시트에만 쓴다. 행이 스스로 설명되면 기본값으로 둔다. Web은 같은 자리의 `h2.hjm-sheet__title`이다 |
+| `surface` | `canvas` · `elevated` | `canvas` | `elevated`는 시트를 `surface` 색으로 칠한다. 그 안의 `List appearance="filled"` 카드는 한 단계 위 `surfaceAlt`가 된다(개발 소스·미게시, Web은 `data-surface="elevated"`. Dialog·AlertDialog `elevated`도 같다). `canvas` 시트 안 카드는 `surface`다 |
 | `description` · `footer` | 노드(Native `description`은 `string`) | — | `footer`는 스크롤 밖 고정. 저장 행동은 여기 |
 | `detents`(Web) · `activeDetent` · `onDetentChange` | `readonly ("medium" \| "large" \| "full")[]` · `(detent) => void` | — | 사용자가 높이를 바꿀 단계. `detentLabels: { expand, collapse }` 필수 |
 | `scrollable`(Native) | `boolean` | `false` | 긴 본문은 켜고 가상 목록은 중첩하지 않는다 |
@@ -135,7 +137,7 @@ Native 스크롤 본문은 viewport 높이만큼 content를 채운다(미게시)
 | --- | --- | --- |
 | 크기 | 하단 시트 높이: `auto` 내용 높이(최대 화면 높이 × `maxHeightRatio` 0.9), `medium` 60%, `large` 85%, `full` 위 safe area 안 전체 높이(0.9 상한 없음). Web 하단 시트 최대 폭 640. 위 두 모서리만 `radius.xl` 24. 옆 시트(`start`·`end`): Web 폭 `min(28rem, 100%)`·높이 화면 − 32, Native 폭 88%(최대 420)·화면 높이 | `sheetRecipe.sizes`·`content`·`web`, `.hjm-sheet`, Native `Sheet` |
 | 간격 | 두 플랫폼 같은 값: 좌우 `content.paddingHorizontal`(`spacing.lg` 20), 위·아래 `content.paddingTop/Bottom`(`spacing.sm` 12, 하단 시트는 아래 safe area를 더함), 머리·본문·footer 사이 `body.gap`(`spacing.md` 16), footer 위 `footer.paddingTop`(`spacing.sm` 12), 제목–닫기 `header.gap`(`spacing.sm` 12), footer 버튼 사이 `footer.gap`(`spacing.xs` 8) | `.hjm-sheet__*`, `sheetRecipe.content`·`body`·`footer` |
-| 순서·정렬 | 손잡이(하단) → 머리(설명 + 닫기, 둘 다 없으면 그리지 않음) → 본문 → `footer`. 보이는 제목 줄은 없다(미게시). 머리 최소 높이 44(`control.minTouchTarget`), ×는 설명이 없어도 끝 쪽 같은 자리다. 기본 하단 시트는 머리가 없어 본문이 손잡이 영역 바로 아래 `body.gap` 16에서 시작한다. Web footer는 오른쪽 정렬 가로 줄 [보조][주]. Native footer는 세로 열이라 꽉 찬 폭 버튼을 주 행동 먼저 둔다. 하단 시트는 항상 위 가운데 36×4 손잡이(터치 최소 폭·높이44)를 둔다. `detents`가 있으면 높이 전환 버튼, 없고 ×가 없으면 `closeLabel` 이름의 닫기 버튼이다. `showClose: true`로 ×를 표시하면 손잡이는 장식으로 남겨 같은 닫기 버튼이 중복되지 않는다(미게시). 손잡이·머리 영역을 아래로 끌어 `sheetDragRecipe.dismissDistanceRatio`(시트 높이의 25%) 또는 `dismissVelocity` 0.5px/ms를 넘기면 `swipe`로 닫고, 아니면 제자리로 돌아간다(미게시, Web·Native 동일). 본문도 같은 끌기로 닫는다(2026-10-27 사용자 결정, 미게시). 스크롤 본문은 이미 맨 위일 때 시작한 아래 끌기만 시트가 가져가고, 스크롤된 상태에서는 같은 동작이 먼저 내용을 위로 되돌린다. 스크롤하지 않는 본문 안에 들어간 목록 스크롤(시트 안 `SearchScreen embedded`)도 같은 규칙을 따른다. Native는 그 목록이 시트의 끌기 연결을 넘겨받아 목록 위치로 판단한다(2026-10-30 Spint 도시 시트에서 스크롤된 목록을 되돌리면 시트도 함께 내려가던 결함, 미게시). iOS는 UIScrollView가 JS 응답자 아래서도 스스로 끌기를 가져가므로 본문 맨 위의 당김(overscroll)으로 시트를 움직이고 UIKit 탄성 거리로 환산한 같은 임계값을 쓴다. Web 본문 끌기는 터치만 받고 마우스는 글자 선택을 위해 손잡이를 쓴다. 입력칸에서 시작한 끌기와 가로 끌기는 본문 안의 행동으로 남긴다 | `sheetRecipe.header`·`handle`, `.hjm-sheet__footer`, `.hjm-sheet__handle` |
+| 순서·정렬 | 손잡이(하단) → 머리(설명 + 닫기, 둘 다 없으면 그리지 않음) → 본문 → `footer`. 보이는 제목 줄은 없다(미게시). `titleVisibility="visible"`이면 손잡이와 머리 사이에 작은 시작 정렬 제목이 온다(개발 소스·미게시, 2026-12-07, Web·Native). 머리 최소 높이 44(`control.minTouchTarget`), ×는 설명이 없어도 끝 쪽 같은 자리다. 기본 하단 시트는 머리가 없어 본문이 손잡이 영역 바로 아래 `body.gap` 16에서 시작한다. Web footer는 오른쪽 정렬 가로 줄 [보조][주]. Native footer는 세로 열이라 꽉 찬 폭 버튼을 주 행동 먼저 둔다. 하단 시트는 항상 위 가운데 36×4 손잡이(터치 최소 폭·높이44)를 둔다. `detents`가 있으면 높이 전환 버튼, 없고 ×가 없으면 `closeLabel` 이름의 닫기 버튼이다. `showClose: true`로 ×를 표시하면 손잡이는 장식으로 남겨 같은 닫기 버튼이 중복되지 않는다(미게시). 손잡이·머리 영역을 아래로 끌어 `sheetDragRecipe.dismissDistanceRatio`(시트 높이의 25%) 또는 `dismissVelocity` 0.5px/ms를 넘기면 `swipe`로 닫고, 아니면 제자리로 돌아간다(미게시, Web·Native 동일). 본문도 같은 끌기로 닫는다(2026-10-27 사용자 결정, 미게시). 스크롤 본문은 이미 맨 위일 때 시작한 아래 끌기만 시트가 가져가고, 스크롤된 상태에서는 같은 동작이 먼저 내용을 위로 되돌린다. 스크롤하지 않는 본문 안에 들어간 목록 스크롤(시트 안 `SearchScreen embedded`)도 같은 규칙을 따른다. Native는 그 목록이 시트의 끌기 연결을 넘겨받아 목록 위치로 판단한다(2026-10-30 Spint 도시 시트에서 스크롤된 목록을 되돌리면 시트도 함께 내려가던 결함, 미게시). iOS는 UIScrollView가 JS 응답자 아래서도 스스로 끌기를 가져가므로 본문 맨 위의 당김(overscroll)으로 시트를 움직이고 UIKit 탄성 거리로 환산한 같은 임계값을 쓴다. Web 본문 끌기는 터치만 받고 마우스는 글자 선택을 위해 손잡이를 쓴다. 입력칸에서 시작한 끌기와 가로 끌기는 본문 안의 행동으로 남긴다 | `sheetRecipe.header`·`handle`, `.hjm-sheet__footer`, `.hjm-sheet__handle` |
 | 고정·스크롤 | 본문만 스크롤, 머리·`footer` 고정(Native는 `scrollable`일 때 ScrollView). 스크롤 영역은 시트 좌우 여백(`sheetRecipe.content.paddingHorizontal` 20) 끝까지 넓고 여백은 스크롤 내용 안쪽에 둔다(Web `.hjm-sheet__body` padding, Native ScrollView `marginHorizontal: -20` + 내용 `paddingHorizontal: 20`). 그래서 본문 ListRow의 8 표면이 잘리지 않고 내용 위치는 그대로다. 고정 높이(`medium`·`large`·`full`, 옆 시트)에서는 본문이 머리·footer를 뺀 남은 높이를 차지하고 `footer`는 시트 아래에 붙는다. 그래서 본문의 `flex: 1` 자식(SearchScreen, 목록 화면)이 그 높이를 채운다(Web `.hjm-sheet__body` `flex: 1 1 auto`, Native 본문 `flexGrow: 1`·`minHeight: 0`, 1.13.1 변경). `auto`는 내용 높이 그대로다. 저장·확인은 `footer`에. 아래 안전 영역은 시트가 자기 여백에 더한다(`spacing.sm` 12 + 아래 inset, Web은 `env(safe-area-inset-bottom)`). 위 inset은 시트가 올라갈 높이를 줄인다. 제품이 inset을 다시 더하지 않는다 | `.hjm-sheet__body`, `sheetRecipe.safeArea`, Native `Sheet` |
 | 좁은 폭·큰 글자 | 폭 < 640이면 하단 시트가 화면 폭을 채운다. Web footer는 줄을 바꾼다. 큰 글자로 내용이 길어지면 `auto`는 최대 90%에서 멈추고 본문이 스크롤된다(`full`은 위 safe area까지) | `.hjm-sheet[data-placement="bottom"]`, `maxHeightRatio` |
 
@@ -156,10 +158,35 @@ Native 스크롤 본문은 viewport 높이만큼 content를 채운다(미게시)
 └─┴──────────────────────────┴─┘
 ```
 
+### 행동·선택 시트 구성 (2026-12-07, 개발 소스·미게시)
+
+사진 바꾸기·더보기·화면 모드처럼 몇 개 중 하나를 누르는 시트는 iOS 행동 시트·GitHub Mobile 구성을 따른다.
+
+- 손잡이 → (필요할 때만) `titleVisibility="visible"` 작은 제목 → 선택지를 담은 `List appearance="filled"` 카드 하나. 본문에 제품이 `Text variant="title"` 같은 가운데 큰 제목을 그리지 않는다.
+- 각 행은 `ListRow`다. `leadingIcon`(`presentation: "glyph"`, `glyph.sm` 20, 위험 행은 위험 색을 HJM이 칠한다)에 Lucide 아이콘, 제목 한 줄, 필요하면 끝에 값이나 체크를 둔다. 행 사이 구분선은 List 기본(`indented`)이 글자 시작점까지 들여 긋는다.
+- 삭제·신고처럼 되돌리기 어려운 행동은 `tone="danger"` 행을 **맨 아래 별도 `List`** 에 둔다. 빨간 글자만으로 구분하지 않는다. 아이콘 색도 위험 색으로 맞춘다.
+- 시트 높이는 `size="auto"`로 내용에 맞춘다. 아래 여백은 시트가 safe area + `spacing.sm`으로 더한다. 제품이 빈 공간이나 하단 여백을 따로 넣지 않는다.
+- 선택 시트(언어·화면 모드)는 [ChoiceRow](choice-row.md)가 같은 구성을 소유한다. 선택된 행 끝에 체크가 붙는다.
+
+```tsx
+<Sheet open={open} onOpenChange={setOpen} title={t("photo.title")} closeLabel={t("common.close")} surface="elevated">
+  <Stack gap="sm">
+    <List label={t("photo.title")} appearance="filled">
+      <ListRow leadingIcon={{ presentation: "glyph", render: (glyph) => <ImagePlus {...glyph} /> }} title={t("photo.pick")} onPress={pick} />
+    </List>
+    <List label={t("photo.remove")} appearance="filled">
+      <ListRow leadingIcon={{ presentation: "glyph", render: (glyph) => <Trash {...glyph} /> }} title={t("photo.remove")} tone="danger" onPress={remove} />
+    </List>
+  </Stack>
+</Sheet>
+```
+
 ## 꼭 지킬 것
 
+- 화면이 초점을 잃으면(다른 경로로 이동, 탭 전환) 그 화면이 연 시트는 닫는다. 열린 상태를 화면 상태로 들고 있으면 이동한 화면 위에 시트가 남는다(2026-12-07 Utilverse 내 정보의 화면 모드·언어 시트). 닫기는 제품 라우터의 초점 이벤트(Expo Router `useFocusEffect`의 정리 함수 등)에서 `open`을 false로 내린다. Sheet는 라우터를 모르므로 이 판단을 소유하지 않는다. 시트를 내부에 가진 컴포넌트([ChoiceRow](choice-row.md))는 `open`·`onOpenChange`로 열림을 화면에 넘긴 뒤 같은 방법으로 닫는다.
 - 하단 시트는 드래그로 내려 닫을 수 있어야 한다(필수). 시트 밖(가림막)을 누르거나 클릭해도 닫힌다(모든 위치, 미게시). ×는 하단 시트에서 기본으로 끈다. 드래그를 쓸 수 없는 사용자를 위해 손잡이 닫기 버튼, 가림막 닫기(Native는 `closeLabel` 이름의 버튼), Escape·Android back, VoiceOver 닫기 제스처는 유지한다. Web은 누름이 가림막에서 시작할 때만 닫아 시트 안에서 시작한 드래그 선택은 닫지 않는다. `outsideDismiss: false`·`swipeDismiss: false`는 결제 확인처럼 실수로 닫히면 안 되는 흐름에만 쓰고 이유를 제품 코드에 남긴다.
-- 저장하지 않은 입력을 버릴지 묻는 흐름은 제어형 `onOpenChange`에서 처리한다. 가림막(`outside`)·드래그(`swipe`)·Escape·back·손잡이 모두 같은 경로로 들어오므로 확인을 건너뛰지 않는다. 저장 중 `busy`는 모든 사용자 닫기를 막는다.
+- 저장하지 않은 입력을 버릴지 묻는 흐름은 제어형 `onOpenChange`에서 처리한다. 가림막(`outside`)·드래그(`swipe`)·Escape·back·손잡이 모두 같은 경로로 들어오므로 확인을 건너뛰지 않는다. 저장 중 `busy`는 모든 사용자 닫기를 막는다. 닫기를 거절하면(`open`을 그대로 두면) 끌던 시트는 제자리로 돌아온다(2026-12-07).
+- 열린 시트 위에서 묻는 `AlertDialog`는 Native에서 시트의 `children` 안에 둔다. iOS의 RN `Modal`은 React 트리에서 가장 가까운 조상 view controller가 띄우므로, 시트 옆(형제)에 둔 대화상자는 이미 시트를 띄우고 있는 화면 controller에 다시 표시를 요청하고 UIKit이 오류 없이 거절한다(2026-12-07 Utilverse: 나가기 확인이 보이지 않고 시트만 남음). 시트 안에 두면 시트의 controller가 띄우고, 시트 내용과 함께 사라진다.
 
 - 입력 폼 Native Sheet는 `keyboardAvoidance`와 `scrollable`을 함께 켜고, 제품의 키보드 listener·maxHeight·
   중첩 ScrollView를 지운다. 본문이 FlatList 등 가상화 목록이면 `scrollable={false}`로 둔다.
@@ -181,7 +208,9 @@ Native 스크롤 본문은 viewport 높이만큼 content를 채운다(미게시)
 | 고정 높이 본문 채우기 | 항상 `flex: 1 1 auto` | `size`가 `auto`가 아니거나 옆 시트일 때 `flexGrow: 1`(1.13.1부터). `scrollable`이면 ScrollView 자체만 늘고 그 안 내용은 내용 높이다 |
 | 초점 | `initialFocusRef`, `returnFocusRef`, focus trap | `returnFocusRef` |
 | 겹침 순서 | `modalPriority`, `portalContainer` | RN `Modal` props(`testID` 등) |
+| 창 대신 영역 안에 표시 | 없음 | `OverlayRegion`(`/overlay-region`, 미게시) 아래에서 열면 그 영역 안에 그려지고 높이는 영역 기준이다. [담긴 표시](../../overlay-stack.md#담긴-표시--overlayregion-2026-12-08-native-개발-소스미게시) |
 | `title` 타입(보이지 않음) | `ReactNode`(시각 숨김 `h2` 안) | `string` 또는 element + `accessibilityTitle`(element는 그리지 않음) |
+| 보이는 작은 제목·올린 카드 | `titleVisibility="visible"`(`h2.hjm-sheet__title`), `surface="elevated"`(`data-surface`) 안 filled List `surfaceAlt` | `titleVisibility="visible"`, `surface="elevated"` 안 filled List `surfaceAlt` |
 
 ### GestureSheet(Native optional)
 
@@ -204,6 +233,7 @@ Native 스크롤 본문은 viewport 높이만큼 content를 채운다(미게시)
 ## 근거
 
 - 하단 시트의 아래 테두리 없음(개발 소스, 미게시): 2026-10-23 Utilverse 달력 화면에서 화면 끝의 가로선이 잘린 테두리처럼 보인다는 사용자 지적. 하단은 화면에 이어지는 면이므로 Web·Native 모두 아래 선을 그리지 않고, 위·좌우 테두리와 아래 safe area는 유지한다. `start`·`end` 옆 시트의 닫힌 테두리는 유지한다.
+- 행동·선택 시트 구성과 `titleVisibility`(개발 소스, 미게시): 2026-12-07 Utilverse 프로필 사진 시트에 대한 사용자 지적("하단 시트 좀 어색한데 하단 시트들도 개편해줘"). 가운데 18pt 제목 아래 아이콘 없는 왼쪽 정렬 행이 표면·구분선 없이 떠 있었고, 위험 행은 빨간 글자뿐이었다. 2026-10-17 결정의 기본값(제목 숨김)은 유지하고, 무엇을 고르는지 행만으로 알 수 없는 시트에만 작은 시작 정렬 제목을 켠다. 제품이 본문에 직접 그리던 가운데 제목은 이 prop으로 옮긴다. Web도 같은 축(`h2.hjm-sheet__title`, `data-surface`)을 갖췄다(같은 날).
 - 시트에 보이는 제목 없음: 2026-10-17 사용자 결정 — 시트 위쪽 제목 줄(예: SearchScreen 필터 시트의 "필터")을 모든 시트에서 없앤다. `title`은 대화상자 접근성 이름으로 남는다. Native Select·Combobox 선택 시트와 GestureSheet도 같다. 같은 작업에서 머리가 손잡이 영역(`.hjm-sheet__drag`, 2026-10-16) 안으로 들어가 `.hjm-sheet > .hjm-sheet__header` 선택자가 맞지 않아 Dialog 위 여백 20이 섞이던 Web 결함을 고쳤다.
 - 가림막 누르면 닫힘: 2026-10-17 사용자 결정 — 하단 시트도 시트 밖을 누르면 닫힌다(2026-10-16의 드래그 전용 기본을 대체). 닫기 경로는 손잡이·드래그와 같은 `requestClose`라 `busy`·`dismissPolicy`·제어형 owner의 확인을 그대로 따른다.
 - 스크롤 영역을 시트 여백 끝까지: 2026-10-17 1.27.2 채택 점검. utilverse 테마·언어 시트(Native `scrollable`)에서 여백 20이 ScrollView 바깥에 있어 ListRow 선택 표면의 양옆이 잘렸다(3x 측정: 선택 테두리 옆 선 없음, 위 선 21–381pt). Web은 본문 스크롤 상자가 이미 여백을 안쪽에 두어 잘림 0(402·1280, LTR·RTL)이었고 Native를 같은 구조로 맞췄다(수정 후 옆 선 13pt·끝 13pt).
@@ -260,6 +290,7 @@ import { SheetPanel } from "@hjmds/react-native/sheet-panel";
 - `maximumHeight`는 부모의 지도/탭 영역을 제외한 가용 높이, `height`는 선택 상태 간 유지할 높이다. 본문만 스크롤하며 고정 높이에서 남은 영역을 채운다. 부모가 이미 safe area를 제외한 지도 높이를 주므로 safe area를 다시 더하지 않는다.
 - `safeAreaBottom`(기본 0)은 시트 아래 가장자리를 덮는 다른 요소의 높이다(예: 위로 솟은 하단 탭 버튼). 표면은 그대로 아래 끝까지 닿아 탭바와 한 면으로 이어지고, 본문 아래 여백과 접힌 상태의 보이는 높이에 이 값을 더해 내용과 손잡이가 가려지지 않는다. 음수·무한대는 `RangeError`다. 2026-10-25 다에리 지도 시트가 솟은 메아리 탭과 겹치지 않으려고 탭바 위로 떠서 지도 띠가 보였던 문제에서 추가했다.
 - 접으면 손잡이만 남는다. 손잡이 끌기와 본문 맨 위의 아래 방향 끌기가 같은 snap 정책을 쓴다. 취소되면 시작 위치로 돌아오며 높이가 바뀌어도 접힘 상태를 유지한다. 내용 안에서 시작한 스크롤은 중간에 맨 위에 도달해도 시트를 끌지 않는다.
+- `peek`(미게시, 2026-12-09 다에리 지도 시트): 접혀도 손잡이 아래에 남는 한두 줄 요약이다. 손잡이만 남기면 무엇을 고른 상태인지 사라져 시트를 계속 펼쳐 둔 채 지도를 가렸다. 접힌 높이는 손잡이 + 요약 + `safeAreaBottom`이고, 요약을 세로로 끌어도 손잡이와 같은 snap 정책으로 움직인다(가로 움직임과 탭은 요약 안 컨트롤이 갖는다). 요약은 접혀도 보조기술에 남는다.
 - 손잡이를 눌러도 접기/펼치기가 가능하며 `accessibilityState.expanded`가 바뀐다. 접힌 본문은 보조기술에서 숨기고 뒤 지도는 숨기지 않는다. 포커스 격리·backdrop·Android back 가로채기는 없다.
 - 제품의 가로 넘김은 `contentGesture`로 제공한다. 수직 동작/멀티터치/짧은 탭을 가로 넘김이 빼앗지 않도록 제품 gesture의 방향 기준을 지정한다. `handleActions`/`onHandleAction`으로 이전/다음 같은 도메인 접근성 행동을 추가할 수 있다. `overlay`는 제품 그림·소인 슬롯이다.
 - 현재 호스트 검사와 소비 앱 타입/동작 검사 대상이며, 새 패널의 실제 iOS/Android 제스처·지도 동시 조작은 별도 기기 확인이 필요하다. 안정화·게시 완료를 뜻하지 않는다.

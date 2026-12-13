@@ -24,13 +24,18 @@ export type StepsProps<Id extends string = string> = Omit<HTMLAttributes<HTMLOLi
   renderMark?: (status: StepStatus, position: number) => ReactNode;
   /** Backward-only in linear forms; free reading permits any step. Omit while locked. */
   onStepPress?: (id: Id) => void;
+  /**
+   * `hidden` stops drawing the status word under each vertical step and in the compact header, for steps whose wording
+   * already says it; the visually hidden status that describes each step stays. Same as Native (2026-12-08).
+   */
+  statusLabelVisibility?: "visible" | "hidden";
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 
 /** Presentation never changes the shared single-cursor state or validation/navigation policy. */
 export const Steps = forwardRef<HTMLOListElement, StepsProps>(function Steps(
   { descriptor, statusLabels, composeAccessibleName, presentation = stepsDefaults.presentation, overviewLabel,
-    renderStepContent, renderMark, onStepPress, className, layoutStyle, ...props }, ref,
+    renderStepContent, renderMark, onStepPress, statusLabelVisibility = "visible", className, layoutStyle, ...props }, ref,
 ) {
   const steps = resolveStepsDescriptor(descriptor, { statusLabels, composeAccessibleName });
   validateStepsPresentation(presentation, overviewLabel);
@@ -62,7 +67,7 @@ export const Steps = forwardRef<HTMLOListElement, StepsProps>(function Steps(
         <div className="hjm-steps__copy">
           <span className="hjm-steps__label">{step.label}</span>
           {step.description !== undefined && (!vertical || cursor) ? <span className="hjm-steps__description">{step.description}</span> : null}
-          {vertical ? <span className="hjm-steps__status" aria-hidden="true">{step.statusLabel}</span> : null}
+          {vertical && statusLabelVisibility === "visible" ? <span className="hjm-steps__status" aria-hidden="true">{step.statusLabel}</span> : null}
           <span className="hjm-visually-hidden" id={`${statusId}-${index}`}>{step.statusLabel}</span>
         </div>
       </>;
@@ -76,7 +81,7 @@ export const Steps = forwardRef<HTMLOListElement, StepsProps>(function Steps(
   </ol>;
   return compact ? <div className="hjm-steps-compact" style={layoutStyle}>
     <div className="hjm-steps-compact__header">
-      <span aria-hidden="true">{current.position} / {current.total} · {current.label}<span className="hjm-steps__status"> · {current.statusLabel}</span></span>
+      <span aria-hidden="true">{current.position} / {current.total} · {current.label}{statusLabelVisibility === "visible" ? <span className="hjm-steps__status"> · {current.statusLabel}</span> : null}</span>
       <button type="button" className="hjm-steps-compact__toggle" aria-expanded={expanded} aria-controls={props.id ?? `${statusId}-list`} onClick={() => setExpanded(value => !value)}>
         {overviewLabel}<LucideGlyph node={expanded ? ChevronUp : ChevronDown} />
       </button>

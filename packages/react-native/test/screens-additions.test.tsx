@@ -63,10 +63,14 @@ describe("IconTile frame options", () => {
   });
   it("fills the cell between the recipe bounds and keeps the shape at the measured edge", () => {
     const view = render(<IconTile icon={<Text>A</Text>} label="채움" size="fill" shape="circle" />);
-    const frame = frameOf(view);
-    expect(frame.props.style).toMatchObject({ width: "100%", minWidth: 48, maxWidth: 68, aspectRatio: 1 });
-    act(() => frame.props.onLayout({ nativeEvent: { layout: { width: 60, height: 60 } } }));
-    expect(frameOf(view).props.style.borderRadius).toBe(30);
+    // Before the cell is measured the icon takes the smallest edge.
+    expect(frameOf(view).props.style).toMatchObject({ width: 48, height: 48 });
+    const cell = () => frameOf(view).parent!;
+    // A wide cell clamps to the largest edge and stays square (no height from the unclamped width).
+    act(() => cell().props.onLayout({ nativeEvent: { layout: { width: 84, height: 110 } } }));
+    expect(frameOf(view).props.style).toMatchObject({ width: 68, height: 68, borderRadius: 34 });
+    act(() => cell().props.onLayout({ nativeEvent: { layout: { width: 60, height: 90 } } }));
+    expect(frameOf(view).props.style).toMatchObject({ width: 60, height: 60, borderRadius: 30 });
   });
 });
 

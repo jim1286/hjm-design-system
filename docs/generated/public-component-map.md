@@ -4,7 +4,7 @@
 
 ## @hjmds/react
 
-고유 공개 컴포넌트 및 provider 이름 244개. 재노출된 이름은 한 번만 센다.
+고유 공개 컴포넌트 및 provider 이름 251개. 재노출된 이름은 한 번만 센다.
 
 | 공개 API | 계약 | 역할 | import 경로 |
 | --- | --- | --- | --- |
@@ -39,6 +39,7 @@
 | Button | Button | canonical | root, ./actions |
 | ButtonLink | Button | companion-or-alternative | root, ./actions |
 | Calendar | Calendar | canonical | root, ./calendar |
+| CalendarFoldHeader | Calendar | companion-or-alternative | root, ./calendar |
 | Card | Card | canonical | root, ./display |
 | Carousel | Carousel | canonical | root, ./carousel |
 | CarouselMotion | Carousel | optional-extension | ./carousel-motion |
@@ -94,12 +95,14 @@
 | EditorScreen | EditorScreen | canonical | ./screen-flows |
 | EffectSurface | 별도 보조 기능 | supplemental | ./effect-surface |
 | EmptyState | EmptyState | canonical | root, ./feedback |
+| EntryFocusBoundary | 별도 보조 기능 | supplemental | ./screens |
 | EventAttendanceCard | 별도 보조 기능 | supplemental | ./social-compositions |
 | ExpandableSearch | 별도 보조 기능 | supplemental | ./communication |
 | Field | Field | canonical | root, ./forms |
 | FieldGroup | Field | optional-extension | ./field-group |
 | FilePicker | FilePicker | canonical | root, ./file-picker, ./forms |
 | FilterRecovery | 별도 보조 기능 | supplemental | ./collection-editing |
+| FilterSheet | SearchScreen | companion-or-alternative | ./screen-flows |
 | FloatingActionButton | FloatingActionButton | canonical | root, ./floating-action-button |
 | FolderPreview | Collapsible | optional-extension | ./folder-preview |
 | FollowListScreen | 별도 보조 기능 | supplemental | ./follow-list |
@@ -115,6 +118,7 @@
 | IconButton | IconButton | canonical | root, ./actions |
 | IconButtonLink | IconButton | companion-or-alternative | root, ./actions |
 | IconTile | IconTile | canonical | ./screens |
+| IdentityLink | 별도 보조 기능 | supplemental | ./identity-link |
 | Image | Image | canonical | root, ./display |
 | ImageChoiceGroup | ImageChoiceGroup | canonical | ./image-choice |
 | ImageComparison | 별도 보조 기능 | supplemental | ./image-comparison |
@@ -124,6 +128,7 @@
 | ImportFieldMapping | 별도 보조 기능 | supplemental | ./data-workflows |
 | InlineConfirm | Button | optional-extension | ./inline-confirm |
 | InlineEdit | 별도 보조 기능 | supplemental | ./collection-editing |
+| ItemSummary | 별도 보조 기능 | supplemental | ./item-summary |
 | Layout | Layout | canonical | root, ./layout |
 | LineChart | Chart | companion-or-alternative | ./chart |
 | LineScore | DataTable | companion-or-alternative | ./data-table |
@@ -174,6 +179,7 @@
 | Progress | Progress | canonical | root, ./feedback |
 | ProgressiveBlur | 별도 보조 기능 | supplemental | ./progressive-blur |
 | QRCode | QRCode | canonical | ./qr-code |
+| QuickActions | 별도 보조 기능 | supplemental | ./quick-actions |
 | QuoteCard | Card | companion-or-alternative | root, ./display |
 | RadarChart | Chart | companion-or-alternative | ./chart |
 | Radio | Radio | canonical | root, ./selection |
@@ -242,6 +248,7 @@
 | Tooltip | Tooltip | canonical | root, ./overlays |
 | Top | Top | canonical | root, ./top |
 | TopBar | TopBar | canonical | root, ./top-bar |
+| TopBarActionGroup | TopBar | companion-or-alternative | root, ./top-bar |
 | Tour | Tour | canonical | root, ./tour |
 | TransferList | TransferList | canonical | root, ./transfer-list |
 | TransferTask | 별도 보조 기능 | supplemental | ./transfer-task |
@@ -255,7 +262,7 @@
 
 ## @hjmds/react-native
 
-고유 공개 컴포넌트 및 provider 이름 234개. 재노출된 이름은 한 번만 센다.
+고유 공개 컴포넌트 및 provider 이름 250개. 재노출된 이름은 한 번만 센다.
 
 | 공개 API | 계약 | 역할 | import 경로 |
 | --- | --- | --- | --- |
@@ -285,10 +292,12 @@
 | BottomNavigationInsetProvider | BottomNavigation | companion-or-alternative | root, ./navigation, ./top-bar |
 | Button | Button | canonical | root, ./actions, ./bottom-cta |
 | Calendar | Calendar | canonical | root, ./calendar |
+| CalendarFoldHeader | Calendar | companion-or-alternative | root, ./calendar |
 | Card | Card | canonical | root, ./data-display |
 | Carousel | Carousel | canonical | root, ./carousel |
 | CarouselMotion | Carousel | optional-extension | ./carousel-motion |
 | Celebration | 별도 보조 기능 | supplemental | ./celebration |
+| CellGrid | 별도 보조 기능 | supplemental | ./cell-grid |
 | ChartLegend | Chart | companion-or-alternative | ./chart |
 | ChatDateSeparator | ChatDateSeparator | canonical | ./screens |
 | ChatMessage | ChatMessage | canonical | ./screens |
@@ -337,12 +346,16 @@
 | EditorScreen | EditorScreen | canonical | ./screen-flows |
 | EffectSurface | 별도 보조 기능 | supplemental | ./effect-surface |
 | EmptyState | EmptyState | canonical | root, ./feedback |
+| EnterStagger | 별도 보조 기능 | supplemental | ./content-transition |
+| EntryFocusBoundary | 별도 보조 기능 | supplemental | ./screens |
 | EventAttendanceCard | 별도 보조 기능 | supplemental | ./social-compositions |
 | ExpandableSearch | 별도 보조 기능 | supplemental | ./communication |
 | Field | Field | canonical | root, ./forms |
 | FieldGroup | Field | optional-extension | ./field-group |
 | FilePicker | FilePicker | canonical | root, ./file-picker, ./inputs |
 | FilterRecovery | 별도 보조 기능 | supplemental | ./collection-editing |
+| FilterSheet | SearchScreen | companion-or-alternative | ./screen-flows |
+| FlipCard | 별도 보조 기능 | supplemental | ./flip-card |
 | FloatingActionButton | FloatingActionButton | canonical | root, ./floating-action-button |
 | FolderPreview | Collapsible | optional-extension | ./folder-preview |
 | FollowListScreen | 별도 보조 기능 | supplemental | ./follow-list |
@@ -361,6 +374,8 @@
 | IconButton | IconButton | canonical | root, ./actions, ./bottom-cta |
 | IconButtonLink | IconButton | companion-or-alternative | root, ./actions, ./bottom-cta |
 | IconTile | IconTile | canonical | ./screens |
+| IconTransition | 별도 보조 기능 | supplemental | ./content-transition |
+| IdentityLink | 별도 보조 기능 | supplemental | ./identity-link |
 | Image | Image | canonical | root, ./data-display |
 | ImageChoiceGroup | ImageChoiceGroup | canonical | ./image-choice |
 | ImageComparison | 별도 보조 기능 | supplemental | ./image-comparison |
@@ -370,6 +385,7 @@
 | ImportFieldMapping | 별도 보조 기능 | supplemental | ./data-workflows |
 | InlineConfirm | Button | optional-extension | ./inline-confirm |
 | InlineEdit | 별도 보조 기능 | supplemental | ./collection-editing |
+| ItemSummary | 별도 보조 기능 | supplemental | ./item-summary |
 | KeyboardAvoidanceContext | 별도 보조 기능 | supplemental | ./keyboard |
 | KeyboardAvoiding | 별도 보조 기능 | supplemental | root, ./keyboard |
 | KeyboardDock | 별도 보조 기능 | supplemental | ./keyboard-controller |
@@ -397,6 +413,7 @@
 | ModerationScreen | ModerationScreen | canonical | ./screen-flows |
 | NativeContextMenu | ContextMenu | optional-extension | ./context-menu-native |
 | NavigationBar | TopBar | companion-or-alternative | ./navigation-bar |
+| NestedKeyboardOwnersContext | 별도 보조 기능 | supplemental | ./keyboard |
 | Notice | Notice | canonical | root, ./feedback |
 | NotificationBell | IconButton | optional-extension | ./notification-bell |
 | NotificationInboxScreen | NotificationInboxScreen | canonical | ./screens |
@@ -405,6 +422,7 @@
 | NumberField | NumberField | canonical | root, ./inputs, ./number-field |
 | OnboardingScreen | OnboardingScreen | canonical | ./screen-flows |
 | OtpField | OtpField | canonical | root, ./inputs, ./otp-field |
+| OverlayRegion | Dialog | companion-or-alternative | ./overlay-region |
 | OverviewScreen | 별도 보조 기능 | supplemental | ./design-profile |
 | PageIndicator | PageIndicator | canonical | root, ./carousel |
 | Pagination | Pagination | canonical | root, ./pagination |
@@ -421,6 +439,7 @@
 | Progress | Progress | canonical | root, ./feedback |
 | ProgressiveBlur | 별도 보조 기능 | supplemental | ./progressive-blur |
 | QRCode | QRCode | canonical | ./qr-code |
+| QuickActions | 별도 보조 기능 | supplemental | ./quick-actions |
 | QuoteCard | Card | companion-or-alternative | root, ./data-display |
 | RadarChart | Chart | companion-or-alternative | ./chart |
 | Radio | Radio | canonical | root, ./inputs |
@@ -449,6 +468,7 @@
 | ShareSheet | 별도 보조 기능 | supplemental | ./share-sheet |
 | Sheet | Sheet | canonical | root, ./overlays |
 | SheetPanel | Sheet | optional-extension | ./sheet-panel |
+| SheetScrollView | Sheet | companion-or-alternative | root, ./overlays |
 | ShortcutRail | Chip | companion-or-alternative | ./shortcut-rail |
 | Skeleton | Skeleton | canonical | root, ./feedback |
 | Slider | Slider | canonical | root, ./inputs, ./slider |
@@ -465,6 +485,7 @@
 | StreamingAnswer | 별도 보조 기능 | supplemental | ./streaming-answer |
 | Surface | Surface | canonical | root, ./primitives |
 | SwipeActions | 별도 보조 기능 | supplemental | ./swipe-actions |
+| SwipeDeck | 별도 보조 기능 | supplemental | ./swipe-deck |
 | Switch | Switch | canonical | root, ./inputs |
 | TableColumnSettings | 별도 보조 기능 | supplemental | ./collection-editing |
 | TabPanel | Tabs | companion-or-alternative | root, ./navigation, ./top-bar |
@@ -480,6 +501,7 @@
 | ThinkingOrb | ThinkingOrb | canonical | ./thinking-orb |
 | Timeline | Timeline | canonical | root, ./data-display |
 | TimePicker | TimePicker | canonical | root, ./time-picker |
+| TimerDisplay | 별도 보조 기능 | supplemental | ./timer |
 | Toast | Toast | canonical | root, ./feedback |
 | ToastRegion | Toast | companion-or-alternative | root, ./feedback |
 | ToggleFeedbackButton | 별도 보조 기능 | supplemental | ./toggle-feedback |
@@ -487,6 +509,7 @@
 | Top | Top | canonical | root, ./top |
 | TopBar | TopBar | canonical | root, ./navigation, ./top-bar |
 | TopBarAction | TopBar | companion-or-alternative | root, ./navigation, ./top-bar |
+| TopBarActionGroup | TopBar | companion-or-alternative | root, ./navigation, ./top-bar |
 | TransferList | TransferList | canonical | root, ./transfer-list |
 | TransferTask | 별도 보조 기능 | supplemental | ./transfer-task |
 | TypingIndicator | TypingIndicator | canonical | ./screens |

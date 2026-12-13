@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Pressable, ScrollView, Text as NativeText, View } from "react-native";
+import { Animated, Pressable, Text as NativeText, View } from "react-native";
 import { afterEach, describe, expect, it } from "vitest";
 import { iconButtonRecipe, resolveIconButtonEdgeOverhang, sheetRecipe } from "@hjmds/design-contracts/recipes";
 import { HjmNativeProvider } from "../src/provider.js";
@@ -25,7 +25,8 @@ function flat(style: unknown): Style {
 
 describe("scrollable Sheet keeps the ListRow bleed room", () => {
   it("extends the scroll viewport to the sheet's padding edge with the padding inside", () => {
-    const scroll = render(<Sheet open scrollable title="테마" closeLabel="닫기"><ListRow title="라이트" selected /></Sheet>).root.findByType(ScrollView);
+    // The body scroller is an Animated.ScrollView since the sheet closes from a body drag (2026-10-27 155c3c04).
+    const scroll = render(<Sheet open scrollable title="테마" closeLabel="닫기"><ListRow title="라이트" selected /></Sheet>).root.findByType(Animated.ScrollView);
     expect(flat(scroll.props.style).marginHorizontal).toBe(-sheetRecipe.content.paddingHorizontal);
     expect(flat(scroll.props.contentContainerStyle).paddingHorizontal).toBe(sheetRecipe.content.paddingHorizontal);
   });

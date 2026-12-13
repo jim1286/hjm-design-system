@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { selectionTreatmentContract } from "../src/component-contracts.js";
 import { getTimelineSelectionTarget, resolveTimelineDescriptor, timelineRecipe, validateTimelineSelection } from "../src/timeline.js";
 
 const items = [{ id: "a", label: "A" }, { id: "b", label: "B" }, { id: "c", label: "C" }] as const;
@@ -8,7 +9,8 @@ it("marks only the selected record and rejects unknown ids", () => {
   expect(resolveTimelineDescriptor({ items, selectedId: "b" }, { composeAccessibleName: compose }).map(item => item.selected)).toEqual([false, true, false]);
   expect(resolveTimelineDescriptor({ items }, { composeAccessibleName: compose }).every(item => !item.selected)).toBe(true);
   expect(() => resolveTimelineDescriptor({ items, selectedId: "z" as "a" }, { composeAccessibleName: compose })).toThrow(RangeError);
-  expect(timelineRecipe.item.selected.borderWidth).toBe(1);
+  // The selected record is the shared `current` treatment: a borderless fill (2026-12-08; the 1px ring is gone).
+  expect(timelineRecipe.item.selected).toEqual({ background: selectionTreatmentContract.current.background });
 });
 
 it("navigates without wrapping and ignores keys it does not own", () => {

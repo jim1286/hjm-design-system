@@ -11,6 +11,9 @@ import {
   statisticTrendMarks,
   validateStatisticDescriptor,
   validateStatisticGroup,
+  validateStatisticGroupDensity,
+  heroNumeric,
+  typography,
   type StatisticDescriptor,
 } from "../src/index.js";
 
@@ -135,5 +138,22 @@ describe("Statistic visual identity", () => {
         }
       }
     }
+  });
+});
+
+describe("hero result number (2026-12-07 exception to the 24 cap)", () => {
+  it("draws only the single Statistic value above the type scale", () => {
+    expect(heroNumeric.fontSize).toBeGreaterThan(typography.heading.fontSize);
+    expect(statisticRecipe.density.hero.valueSize).toEqual({ fontSize: heroNumeric.fontSize, lineHeight: heroNumeric.lineHeight });
+    expect(statisticRecipe.density.compact.valueSize).toBeNull();
+    expect(statisticRecipe.density.comfortable.valueSize).toBeNull();
+    // Every Text variant stays at or below the cap; the hero size is not a variant.
+    expect(Math.max(...Object.values(typography).map((step) => step.fontSize))).toBe(typography.heading.fontSize);
+  });
+
+  it("keeps the hero density out of groups", () => {
+    expect(() => validateStatisticGroupDensity("hero")).toThrow(/hero density/);
+    expect(() => validateStatisticGroupDensity("comfortable")).not.toThrow();
+    expect(() => validateStatisticGroupDensity(undefined)).not.toThrow();
   });
 });

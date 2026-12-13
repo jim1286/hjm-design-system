@@ -22,6 +22,48 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./identity-link": {
+      "types": "./dist/identity-link.d.ts",
+      "react-native": "./dist/identity-link.js",
+      "import": "./dist/identity-link.js",
+      "default": "./dist/identity-link.js"
+    },
+    "./item-summary": {
+      "types": "./dist/item-summary.d.ts",
+      "react-native": "./dist/item-summary.js",
+      "import": "./dist/item-summary.js",
+      "default": "./dist/item-summary.js"
+    },
+    "./quick-actions": {
+      "types": "./dist/quick-actions.d.ts",
+      "react-native": "./dist/quick-actions.js",
+      "import": "./dist/quick-actions.js",
+      "default": "./dist/quick-actions.js"
+    },
+    "./cell-grid": {
+      "types": "./dist/cell-grid.d.ts",
+      "react-native": "./dist/cell-grid.js",
+      "import": "./dist/cell-grid.js",
+      "default": "./dist/cell-grid.js"
+    },
+    "./flip-card": {
+      "types": "./dist/flip-card.d.ts",
+      "react-native": "./dist/flip-card.js",
+      "import": "./dist/flip-card.js",
+      "default": "./dist/flip-card.js"
+    },
+    "./timer": {
+      "types": "./dist/timer.d.ts",
+      "react-native": "./dist/timer.js",
+      "import": "./dist/timer.js",
+      "default": "./dist/timer.js"
+    },
+    "./swipe-deck": {
+      "types": "./dist/swipe-deck.d.ts",
+      "react-native": "./dist/swipe-deck.js",
+      "import": "./dist/swipe-deck.js",
+      "default": "./dist/swipe-deck.js"
+    },
     "./status-text": {
       "types": "./dist/status-text.d.ts",
       "react-native": "./dist/status-text.js",
@@ -285,6 +327,15 @@
       "react-native": "./dist/image-viewer.js",
       "import": "./dist/image-viewer.js",
       "default": "./dist/image-viewer.js"
+    },
+    "./overlay-region": {
+      "types": "./dist/overlay-region.d.ts",
+      "react-native": "./dist/overlay-region.js",
+      "import": "./dist/overlay-region.js",
+      "default": "./dist/overlay-region.js"
+    },
+    "./embeddability.json": {
+      "default": "./docs/generated/embeddability.json"
     },
     "./keyboard-controller": {
       "types": "./dist/keyboard-controller.d.ts",
@@ -736,7 +787,8 @@
     "react-native-safe-area-context": "5.7.0 || ~5.10.1",
     "blobatar": "2.7.0",
     "@blobatar/react-native": "2.7.0",
-    "lucide-react-native": "1.49.0"
+    "lucide-react-native": "1.49.0",
+    "react-native-teleport": ">=1.2.0"
   },
   "devDependencies": {
     "@babel/runtime": "7.29.10",
@@ -773,6 +825,7 @@
     "blobatar": "2.7.0",
     "@blobatar/react-native": "2.7.0",
     "lucide-react-native": "1.49.0",
+    "react-native-teleport": "1.2.0",
     "vite": "8.3.4"
   },
   "engines": {
@@ -837,6 +890,9 @@
       "optional": true
     },
     "@blobatar/react-native": {
+      "optional": true
+    },
+    "react-native-teleport": {
       "optional": true
     }
   }

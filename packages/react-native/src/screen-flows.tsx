@@ -14,7 +14,7 @@ import { AlertDialog, Sheet, type SheetProps } from "./overlays.js";
 import { UploadItem } from "./upload-item.js";
 import { type UploadItemDescriptor, type UploadItemLabels } from "@hjmds/design-contracts/components/upload-item";
 import { type AlertDialogRequest } from "@hjmds/design-contracts/components/alert-dialog";
-import { initialFocusDefaults, validateCommentThread, resolvePermissionAction, resolvePermissionFooter, resolveOnboardingStep, resolveSearchCommit, resolveSearchDebounceMs, resolveSearchEmptyCause, resolveSearchFilterRailVisible, resolveSearchScreenPhase, screenPatternRecipe, commentThreadRecipe, profileSummaryRecipe, searchScreenRecipe, resolveCommentMenuItems, resolveCommentReplyPage, type CommentMenuItemDescriptor, type SearchEmptyCause, type SearchFiltersRole, type PermissionScreenStatus } from "@hjmds/design-contracts/screen-patterns";
+import { initialFocusDefaults, validateCommentThread, resolvePermissionAction, resolvePermissionFooter, resolveOnboardingStep, resolveSearchCommit, resolveSearchDebounceMs, resolveSearchEmptyCause, resolveSearchFilterRailVisible, resolveSearchScreenPhase, screenHeaderRecipe, screenPatternRecipe, commentThreadRecipe, profileSummaryRecipe, searchScreenRecipe, resolveCommentMenuItems, resolveCommentReplyPage, type CommentMenuItemDescriptor, type SearchEmptyCause, type SearchFiltersRole, type PermissionScreenStatus } from "@hjmds/design-contracts/screen-patterns";
 import { chipRecipe, iconButtonRecipe, resolveIconButtonEdgeOverhang, resolveIconButtonPresentation } from "@hjmds/design-contracts/recipes";
 import { visibleControlHeight } from "@hjmds/design-contracts/components/design-system-provider";
 import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical";
@@ -376,7 +376,16 @@ function SearchFilterTrigger<F>({ sheet, appliedCount }: { sheet: SearchFilterSh
     {...(trigger.icon === undefined ? {} : { leading: trigger.icon })} onPress={() => sheet.onOpenChange(true)} />;
 }
 
-function SearchFilterSheetView<F>({ sheet }: { sheet: SearchFilterSheet<F> }) {
+/** FilterSheet props: SearchScreen's `filterSheet` without its trigger chip; the host draws its own opener. */
+export type FilterSheetProps<F> = Omit<SearchFilterSheet<F>, "trigger">;
+
+/**
+ * The filter sheet SearchScreen opens, on its own (unreleased, 2026-12-09 Utilverse MINIAPP_LIST_BROWSING_DESIGN H2): a
+ * list outside a search screen — a profile's mini-apps, 즐겨찾기 — narrows with the same draft rules instead of a product
+ * copy of them. The draft is seeded from `value` on open and dropped on every close; only the primary "show N" applies
+ * it (disabled at 0), and the reset clears the draft only. SearchScreen renders this same component.
+ */
+export function FilterSheet<F>(sheet: FilterSheetProps<F>) {
   // The draft lives only while the sheet is open: seeded from `value` on open, dropped on every close.
   const [session, setSession] = useState<{ draft: F } | null>(null);
   if (sheet.open && !session) setSession({ draft: sheet.value });
@@ -435,8 +444,8 @@ export function SearchScreen<F = unknown>({embedded=false,query,queryLabel,query
  const phase=resolveSearchScreenPhase(query,committedQuery);
  const appliedCount=appliedFilters?.items.length??0;
  const cause=phase==="results"&&resultSummary?resolveSearchEmptyCause(resultSummary.count,appliedCount):"none";
- // Two-step search shows the rail only beside results; a query-caused zero hides narrowing filters (none can fix it)
- // but keeps scope filters, which are that zero's recovery (resolveSearchFilterRailVisible, Web twin).
+ // Two-step search shows narrowing filters only beside results; scope filters show in every phase because they choose
+ // what the search looks up. A query-caused zero hides narrowing filters (none can fix it) but keeps scope filters (resolveSearchFilterRailVisible, Web twin).
  const showRail=resolveSearchFilterRailVisible(phase,committedQuery!==undefined,cause,filtersRole);
  const trigger=filterSheet?.trigger?<SearchFilterTrigger sheet={filterSheet} appliedCount={appliedCount}/>:null;
  const rail=!showRail?null:trigger&&filters!=null?<Stack axis="inline" align="center" gap="xs" wrap={filtersOverflow==="wrap"}>{trigger}{filters}</Stack>:trigger??filters;
@@ -467,7 +476,10 @@ export function SearchScreen<F = unknown>({embedded=false,query,queryLabel,query
  // Keep explicit host headers and described/titled screens in their existing layout.
  const inlineNavigation=!embedded&&screen.titleVisibility==="hidden"&&screen.header==null;
  const input=queryField??<SearchField {...labelProps} clearLabel={queryClearLabel!} value={query} onValueChange={onQueryChange} busy={searching??false} busyLabel={searchingLabel??queryLabel} {...submitProps}/>;
- const queryRow=inlineNavigation?<Stack axis="inline" align="center" gap="sm">{screen.exit?<ScreenExitButton {...screen.exit}/>:null}<View style={{flex:1,minWidth:0}}>{input}</View>{screen.actions}</Stack>:input;
+ // The inline row stands in for the route header, so it keeps the header's height and vertical padding: in the notice
+ // slot alone (horizontal padding only) the field sat flush under the status bar while titled routes start a header
+ // band lower (2026-12-07 Utilverse search).
+ const queryRow=inlineNavigation?<View style={{minHeight:screenHeaderRecipe.minHeight,paddingVertical:screenHeaderRecipe.paddingVertical,justifyContent:"center"}}><Stack axis="inline" align="center" gap="sm">{screen.exit?<ScreenExitButton {...screen.exit}/>:null}<View style={{flex:1,minWidth:0}}>{input}</View>{screen.actions}</Stack></View>:input;
  // The query field is the search screen's primary input (2026-10-18 entry focus).
  // Empty results belong to the visible body below the pinned query/filter/map region.
  // Reuse ScreenLayout's centering contract rather than giving EmptyState an arbitrary top inset.
@@ -480,7 +492,7 @@ export function SearchScreen<F = unknown>({embedded=false,query,queryLabel,query
  return <>{embedded?<CompositionLayout notice={notice} {...(screen.state===undefined?{}:{state:screen.state})} stateAction={screen.stateAction}
    loadingIndicator={screen.loadingIndicator} footer={screen.footer} layoutStyle={[{flex:1},screen.layoutStyle]}>{embeddedResults}</CompositionLayout>
    :<ScreenLayout {...screen} contentAlignment={phase==="results"&&cause!=="none"&&resultSummary?.empty?"center":screen.contentAlignment??"start"} initialFocus={initialFocus} {...(inlineNavigation?{header:<></>}: {})} scrollRef={scrollRef} notice={notice}>{results}</ScreenLayout>}
-  {filterSheet?<SearchFilterSheetView sheet={filterSheet}/>:null}</>;
+  {filterSheet?<FilterSheet {...filterSheet}/>:null}</>;
 }
 
 export type PermissionScreenProps = Base & {status:PermissionScreenStatus;illustration?:ReactNode;explanation:ReactNode;request:ScreenFlowAction;settings:ScreenFlowAction;continueAction:ScreenFlowAction;
@@ -499,16 +511,26 @@ export function PermissionScreen({status,illustration,explanation,request,settin
 export type OnboardingStep = {id:string;title:string;description:string;content:ReactNode};
 export type OnboardingScreenProps = {steps:readonly OnboardingStep[];index:number;onIndexChange(index:number):void;nextLabel:string;backLabel:string;complete:ScreenFlowAction;skip?:ScreenFlowAction;progressLabel(index:number,total:number):string;exit?:ScreenLayoutProps["exit"];layoutStyle?:ScreenLayoutProps["layoutStyle"];
  /** Same as ScreenLayout: the footer pads max(16, inset) (yajalal/diairy wrapped the screen in their own inset, 2026-10-17). */
- safeAreaBottom?:ScreenLayoutProps["safeAreaBottom"]};
+ safeAreaBottom?:ScreenLayoutProps["safeAreaBottom"];
+ /**
+  * Where "back" lives after the first step (unreleased, 2026-12-09 Diairy onboarding). `footer` (default) stacks it under
+  * the primary action, which lifts the primary button once back appears, so it sits at a different height on step 1.
+  * `header` makes back the top-start back exit (named `backLabel`) and keeps the footer to the primary action alone, so
+  * the primary button stays put on every step. The first step keeps `exit` (or no header action) either way.
+  */
+ backPlacement?:"footer"|"header"};
 // Large headings and a software keyboard can consume the entire fixed header
 // area. Keep step guidance in the existing scroll body, with completion actions fixed.
-export function OnboardingScreen({steps,index,onIndexChange,nextLabel,backLabel,complete,skip,progressLabel,exit,layoutStyle,safeAreaBottom}:OnboardingScreenProps){const position=resolveOnboardingStep(steps.length,index);const step=steps[index]!;
+export function OnboardingScreen({steps,index,onIndexChange,nextLabel,backLabel,complete,skip,progressLabel,exit,layoutStyle,safeAreaBottom,backPlacement="footer"}:OnboardingScreenProps){const position=resolveOnboardingStep(steps.length,index);const step=steps[index]!;
  // Completion and skip persist the same flow: keep navigation stable until the receipt.
  const scrollRef=useRef<ComponentRef<typeof ScrollView>|null>(null);
  // A new step starts at its guidance even when the previous story was scrolled.
  useEffect(()=>{scrollRef.current?.scrollTo({y:0,animated:false});},[index]);
  const pending=!!(complete.pending||skip?.pending);
- return <ScreenLayout scrollRef={scrollRef} {...(layoutStyle===undefined?{}:{layoutStyle})} {...(safeAreaBottom===undefined?{}:{safeAreaBottom})} title={step.title} titleVisibility="hidden" {...(exit?{exit:{...exit,disabled:!!(exit.disabled||pending)}}:{header:<></>})} footer={<Stack gap="xs"><Action action={position.last?{...complete,disabled:!!(complete.disabled||pending)}:{label:nextLabel,disabled:pending,onAction:()=>onIndexChange(index+1)}}/>{!position.first?<Action action={{label:backLabel,disabled:pending,onAction:()=>onIndexChange(index-1)}} secondary/>:null}</Stack>}><Stack gap="md"><Text variant="titleLarge" accessibilityRole="header">{step.title}</Text><Text tone="muted">{step.description}</Text><Text variant="caption" tone="muted">{progressLabel(index+1,steps.length)}</Text>{skip?<Action action={{...skip,disabled:!!(skip.disabled||pending)}} secondary/>:null}{step.content}</Stack></ScreenLayout>;}
+ const headerBack=backPlacement==="header"&&!position.first;
+ // Header placement keeps the header row on the first step too (an empty exit slot), so headings do not jump between steps.
+ const stepExit:ScreenLayoutProps["exit"]|undefined=headerBack?{kind:"back",label:backLabel,onPress:()=>onIndexChange(index-1)}:exit;
+ return <ScreenLayout scrollRef={scrollRef} {...(layoutStyle===undefined?{}:{layoutStyle})} {...(safeAreaBottom===undefined?{}:{safeAreaBottom})} title={step.title} titleVisibility="hidden" {...(stepExit?{exit:{...stepExit,disabled:!!(stepExit.disabled||pending)}}:backPlacement==="header"?{hjmExitSlot:true}:{header:<></>})} footer={<Stack gap="xs"><Action action={position.last?{...complete,disabled:!!(complete.disabled||pending)}:{label:nextLabel,disabled:pending,onAction:()=>onIndexChange(index+1)}}/>{!position.first&&!headerBack?<Action action={{label:backLabel,disabled:pending,onAction:()=>onIndexChange(index-1)}} secondary/>:null}</Stack>}><Stack gap="md"><Text variant="titleLarge" accessibilityRole="header">{step.title}</Text><Text tone="muted">{step.description}</Text><Text variant="caption" tone="muted">{progressLabel(index+1,steps.length)}</Text>{skip?<Action action={{...skip,disabled:!!(skip.disabled||pending)}} secondary/>:null}{step.content}</Stack></ScreenLayout>;}
 
 export type CommentThreadItem = Readonly<{
  /** Root-only reply branch. Total can exceed the loaded preview; HJM owns its indentation and expansion. */
@@ -607,7 +629,10 @@ export function CommentThreadRow({ item, onLike, onReply, replyLabel, layoutStyl
  const anchorOffset=(theme.tokens.typography[anchorVariant].lineHeight*theme.textScaling.scale-visibleTarget)/2;
  const edgeOverhang=menuItems.length||item.actions==null&&item.likeAction===undefined?resolveIconButtonEdgeOverhang("ghost",commentThreadRecipe.actionButtonSize,visibleTarget):0;
  // The like count sits under the heart so the text column carries only identity, body and reply.
- return <Stack key={item.id} axis="inline" align="start" gap="xs" {...(layoutStyle === undefined ? {} : {layoutStyle})}>{item.avatar?<View style={{width:item.avatarAction?iconButtonRecipe.sizes.medium.diameter:avatarSize,alignItems:"center"}}>{item.avatarAction?<IdentityAction action={item.avatarAction}>{item.avatar}</IdentityAction>:item.avatar}</View>:null}<View style={{flex:1,minWidth:0,gap:commentThreadRecipe.lineGap}}>
+ // The avatar column is the avatar's size (the profile action's 44 target is hitSlop), so the avatar starts on the row
+ // inset and the text column starts at avatarSize + avatarGap, where replyIndent puts a branch (2026-12-08: a 44 column
+ // put the avatar 6 in and the parent's text 12 right of its replies).
+ return <Stack key={item.id} axis="inline" align="start" gap="xs" {...(layoutStyle === undefined ? {} : {layoutStyle})}>{item.avatar?<View style={{width:avatarSize,alignItems:"center"}}>{item.avatarAction?<IdentityAction action={item.avatarAction} visibleSize={avatarSize}>{item.avatar}</IdentityAction>:item.avatar}</View>:null}<View style={{flex:1,minWidth:0,gap:commentThreadRecipe.lineGap}}>
  {/* A definite media width resolves percentage-sized children; the parent cap preserves narrow comment columns (Spint photo adoption). */}
  {/* Only identity and body are the hold target, so the reply action keeps its own button semantics. */}
  {(()=>{const identity=<>{item.bodyText!==undefined?(item.authorBadge?<Stack axis="inline" gap="xxs" align="center" layoutStyle={{flexWrap:"wrap"}}>{authorName(<Text emphasis="strong">{item.author}</Text>)}{item.authorBadge}<Text>{item.bodyText}</Text></Stack>:<Text>{authorName(<Text emphasis="strong">{item.author}</Text>)}{" "}{item.bodyText}</Text>):(item.author||item.authorBadge||(item.timeLabel&&!timeInActions))?<Stack axis="inline" gap="xxs" align="center" layoutStyle={{flexWrap:"wrap"}}>{item.author?authorName(<Text variant="caption" emphasis="strong">{item.author}</Text>):null}{item.authorBadge}{item.timeLabel&&!timeInActions?<Text variant="caption" tone="muted">{item.timeLabel}</Text>:null}</Stack>:null}
@@ -616,7 +641,7 @@ export function CommentThreadRow({ item, onLike, onReply, replyLabel, layoutStyl
  {(timeInActions&&item.timeLabel)||(item.canReply??item.parentId===null)||item.reactionSummary||item.textActions?.length?<Stack axis="inline" gap="sm" align="center" layoutStyle={{flexWrap:"wrap"}}>{timeInActions&&item.timeLabel?<Text variant="caption" tone="muted">{item.timeLabel}</Text>:null}{item.reactionSummary}{(item.canReply??item.parentId===null)?<CommentTextAction label={replyLabel} disabled={item.replyDisabled??false} onPress={()=>onReply(item.id)}/>:null}{item.textActions?.map(action=><CommentTextAction key={action.id} label={action.label} disabled={action.disabled??false} onPress={action.onPress}/>)}</Stack>:null}
  {/* The text column already spaces lines by lineGap; the panel adds the rest of panelGap. */}
  {item.panel!=null?<View style={{marginTop:commentThreadRecipe.panelGap-commentThreadRecipe.lineGap}}>{item.panel}</View>:null}</View>
- <View style={{flexShrink:0,marginTop:anchorOffset,...(edgeOverhang?{marginEnd:-edgeOverhang}:{})}}><Stack axis="inline" gap={0} align="center" layoutStyle={{flexShrink:0}}>{item.likeAction!==undefined?item.likeAction:<IconButton label={item.likeLabel} tone="ghost" size={commentThreadRecipe.actionButtonSize} onPress={()=>onLike(item.id)}>{item.likeIcon}</IconButton>}{item.actions}{commentMenu&&menuItems.length?<CommentMenuButton item={item} menu={commentMenu} items={menuItems}/>:null}</Stack>{item.likeCountLabel?<View style={{width:commentThreadRecipe.likeColumnWidth}}><Text variant="caption" tone="muted" align="center">{item.likeCountLabel}</Text></View>:null}</View></Stack>;
+ <View style={{flexShrink:0,marginTop:anchorOffset,...(edgeOverhang?{marginEnd:-edgeOverhang}:{})}}><Stack axis="inline" gap={0} align="center" layoutStyle={{flexShrink:0}}>{item.likeAction!==undefined?item.likeAction:<IconButton label={item.likeLabel} tone="ghost" size={commentThreadRecipe.actionButtonSize} onPress={()=>onLike(item.id)}>{item.likeIcon}</IconButton>}{item.actions}{commentMenu&&menuItems.length?<CommentMenuButton item={item} menu={commentMenu} items={menuItems}/>:null}</Stack>{item.likeCountLabel?<View style={{width:commentThreadRecipe.likeColumnWidth,marginTop:-commentThreadRecipe.likeCountRise}}><Text variant="caption" tone="muted" align="center">{item.likeCountLabel}</Text></View>:null}</View></Stack>;
 }
 
 /** Controlled thread: server ordering, permission checks and receipt-based draft clearing belong to the product. */

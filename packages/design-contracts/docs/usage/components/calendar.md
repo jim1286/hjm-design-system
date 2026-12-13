@@ -27,6 +27,7 @@
 | 이름 | 역할 | Web | Native |
 | --- | --- | --- | --- |
 | `Calendar` | 기본 | `@hjmds/react`, `/calendar` | `@hjmds/react-native`, `/calendar` |
+| `CalendarFoldHeader` | 접히는 월 머리(월 이름·펼침 버튼). Calendar 보조 이름 | `@hjmds/react`, `/calendar` | `@hjmds/react-native`, `/calendar` |
 
 평범한 Gregorian 월의 `grid.cells`는 개발 소스의 미게시
 `createCalendarMonthCells(month, { weekStartsOn?: 0..6, outsideMonth?: "adjacent" | "blank" })`로 만든다.

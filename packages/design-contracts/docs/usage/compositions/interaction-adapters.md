@@ -22,7 +22,7 @@ Web·Native stable, Native `screen-transition`도 명시한 React Navigation hos
 | 컴포넌트 | 역할 | 지침 |
 | --- | --- | --- |
 | `SortableCollection` | 짧은 한 열 목록의 순서 바꾸기. 드래그 + 앞/뒤 버튼 경로 | [SortableCollection](../components/sortable-collection.md) |
-| `SwipeActions` | 행 작업(보관·삭제). Native는 스와이프로 버튼을 드러내기만 하고 실행은 버튼으로 | [SwipeActions](../components/swipe-actions.md) |
+| `SwipeActions` | 행 작업(보관·삭제). Native는 밀기나 행 끝 더보기로 행 뒤 타일을 드러내기만 하고 실행은 타일로 | [SwipeActions](../components/swipe-actions.md) |
 | `ContentTransition`·`TextTransition` | 상태가 바뀔 때 내용·문장 전체를 페이드 | [ContentTransition](../components/content-transition.md), [TextTransition](../components/text-transition.md) |
 | `CarouselMotion` | 카드 넘기기. 이전/다음 버튼, 반복·자동 재생 없음 | [Carousel](../components/carousel.md) |
 | `Celebration` | 제품이 확인한 성공 뒤 입자 효과(장식) | [Celebration](../components/celebration.md) |
@@ -58,14 +58,14 @@ Native(전체 화면 host)                    Web(문서 흐름)
 | 바깥 틀 | Native: `GestureHandlerRootView` → `ScrollView` → `Container` → `Stack gap="xl"`. Web: `Container size="reading"` → `Stack gap="xl"` | 화면 루트. Native host가 상·하 안전 영역을 padding으로 받고, 스크롤은 `ScrollView` 하나. 텍스트 입력이 없어 키보드 처리는 없다 | Native `ScrollView` 위아래 `spacing.md` 16, 좌우는 `Container` `gutter`(폭 600 미만 `compact` 16, 이상 `regular` 20). Web 최대 폭 `layout.readingMaxWidth` 720. 구획 사이 `layout.sectionGap` 24(`Stack gap="xl"`) |
 | 구획 제목 | [Section](../components/section.md) `title` | 각 어댑터 묶음 위 | 제목과 본문 사이 `spacing.xs` 8(`sectionRecipe`) |
 | 순서 목록 | `SortableCollection` | 본문, 스크롤 | Native 행 padding·간격 `spacing.xs` 8, 손잡이 줄 최소 높이 44. Web 손잡이 44×44, 행 위아래 `spacing.xs` 8 |
-| 행 작업 | `SwipeActions` + [ListRow](../components/list-row.md) | 목록 행 | 행 높이·여백은 `ListRow`(한 줄 56), 작업 버튼 높이 44·간격 `spacing.xs` 8 |
+| 행 작업 | `SwipeActions` + [ListRow](../components/list-row.md) | 목록 행 | 행 높이·여백은 `ListRow`(한 줄 56). Native 타일은 행 높이를 채우고 최소 폭 76, 행 끝 더보기 44 |
 | 결과 문구 | `StatusText`(Web `role="status"`, Native live region + iOS 알림) | 작업·축하 바로 아래 | 구획 안 간격은 Section이 정한다 |
 | 내용 전환 | `ContentTransition`·`TextTransition` | 바뀌는 내용 자리 | 크기 변화 없음(전환은 투명도·짧은 이동만) |
 | 카드 | `CarouselMotion` | 본문 | Native는 `onLayout`으로 잰 폭 × 제품이 정한 높이, Web은 부모 폭. 이전·다음은 슬라이드 아래 끝 정렬 아이콘 버튼(`spacing.sm` 간격) |
 | 축하 | `Celebration` | Native: 스크롤 **밖** 화면 오버레이(host의 형제), Web: 자체 canvas | 입자 32/64개, 1.6/2.4초(`celebrationRecipe`) |
 
 - Native `Celebration`을 스크롤 내용 안에 두면 화면 밖에서 시작해 보이지 않는다(기기 QA 확인). 항상 화면 host의 형제로 둔다.
-- `SwipeActions`는 Web에서 버튼을 바로 보이고, Native에서 스와이프·상시 "작업 보기" 버튼·동작 줄이기 모두 같은 버튼을 드러낸다. 목록 전체가 `openRowId` 하나를 공유한다.
+- `SwipeActions`는 Web에서 버튼을 바로 보이거나(`actionsLabel` 없음) 행 끝 더보기로 접고, Native에서 밀기·행 끝 더보기·접근성 행동이 같은 타일을 드러낸다(2026-12-08). 목록 전체가 `openRowId` 하나를 공유한다.
 - 카드 높이·색·이미지는 제품 소유다. 예제 카드는 `Surface padding="lg"` 안 가운데 정렬 `Stack`의 [Heading](../components/heading.md) `level4`이고, Native 높이는 첫 카드의 실제 높이를 잰 값이다.
 
 근거: `packages/react-native/src/sortable.tsx`, `packages/react/src/sortable.tsx`, `packages/react-native/src/swipe-actions.tsx`, `src/interaction-adapters.ts`(`celebrationRecipe`), `src/foundations.ts`(`layout`)
@@ -179,7 +179,7 @@ const gutter = resolveWindowClass(useWindowDimensions().width) === "compact" ? "
 | 항목 | Web | Native |
 | --- | --- | --- |
 | 순서 이동 엔진 | `@dnd-kit/react` 0.5.0, 키보드(스페이스·화살표·Escape) | `react-native-sortables` 1.10.1, 길게 눌러 끌기 + 조절 접근성 행동 |
-| 행 작업 | 버튼 상시 노출 | 스와이프로 드러냄 + 상시 "작업 보기", `rowId`·`openRowId`·`actionsLabel` 필수 |
+| 행 작업 | 버튼 상시 노출, `actionsLabel`을 주면 더보기로 접힘 | 밀기로 드러냄 + 행 끝 더보기, `rowId`·`openRowId`·`actionsLabel` 필수 |
 | 카드 크기 | 부모 폭 | 측정한 `width`·`height` 필수 |
 | 축하 위치 | 자체 canvas | 스크롤 밖 화면 오버레이, Skia 필요 |
 | 화면 전환 | 없음(제품 라우터) | `screen-transition`(stable, React Navigation 7.4.1 + 문서화한 patch) |

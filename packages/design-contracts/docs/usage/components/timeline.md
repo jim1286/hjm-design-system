@@ -94,6 +94,7 @@ import { Timeline } from "@hjmds/react-native/data-display";
 | `items`(필수) | `id`·`label` 필수, `timestamp`·`description`·`tone` 선택 | — | 배열 순서가 곧 표시 순서 |
 | `items[].dateTime` | string | — | timestamp의 원래 시각. Web time의 dateTime에 연결하며 표시 문구를 바꾸지 않는다. timestamp와 함께 사용 |
 | `items[].emphasized` | boolean | false | 기록 배경의 은은한 강조. 진행 커서·선택 상태를 만들지 않는다 |
+| `items[].labelLines` | 양의 정수 | 없음(전부 줄바꿈) | label이 넘으면 이 줄 수에서 말줄임한다. 높이가 정해진 면에서 제품이 쓴 긴 label을 줄일 때(2026-12-08 유틸버스 피드 카드 바뀐 기록). 접근성 이름은 label 전체를 읽는다 |
 | `items[].tone` | `neutral` · `info` · `success` · `attention` | `neutral` | `warning`·`danger`는 없다 |
 | `composeAccessibleName`(필수) | `(info: { position: number, total: number, label: string }) => string` | — | position은 1부터 |
 | `renderMetadata` | `(item: TimelineItemDescriptor) => ReactNode` | — | 제목 줄의 수동적 배지·메타데이터 |
@@ -109,14 +110,14 @@ import { Timeline } from "@hjmds/react-native/data-display";
 
 기본 `journal`은 항목 사이 0, 위아래 `spacing.md` 16, 가로 안쪽 여백 0, dot 8, connector 1이다.
 선택 배경·테두리는 없으며 펼친 설명 앞에는 `spacing.xs` 8(Web), 본문 기본 간격 `spacing.xxs` 4(Native)를 쓴다.
-아래 표의 24/12/10 배치·중립 선택 면은 호환 `variant="record"`에 해당한다.
+아래 표의 24/12/10 배치·`current` 선택 면은 호환 `variant="record"`에 해당한다.
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 각 항목은 [레일 16][본문] 두 열. 레일은 지름 10의 dot과 다음 항목까지 이어지는 1px connector. 기록 본문은 누름 대상이 아니며 `renderActions`가 있으면 별도의 행동 열을 추가한다 | `timelineRecipe`, `.hjm-timeline__item`·`__dot`·`__connector` |
 | 간격 | 항목 사이 `spacing.lg` 24, 각 항목 안쪽 `spacing.sm` 12, 레일과 본문 열 간격 `spacing.sm` 12, 본문 줄 간격 `spacing.xxs` 4 | `timelineRecipe.gap`, `.hjm-timeline*` |
 | 순서·정렬 | 본문은 label·metadata → description → timestamp 순서다. dot은 label 첫 줄의 가운데에, 독립 행동은 기록 본문 높이의 가운데에 둔다. 강조 배경은 명시적 emphasized에만 적용한다 | `.hjm-timeline__heading`·`__dot`·`__timestamp`, Native `Timeline` |
-| 선택 표현 | 선택형이면 기록 전체(안쪽 여백 12 포함)가 누름 대상이다. 선택된 기록은 `timelineRecipe.item.selected`의 `selection.background` 면과 `selection.border` 1 테두리(ListRow 선택과 같은 중립 선택 면)를 그린다. 강조(`emphasized`)보다 선택이 우선한다. Native는 모든 선택형 기록이 투명 1 테두리를 안쪽 여백 안에 가져 선택해도 글자가 움직이지 않는다 | `timelineRecipe.item.selected`, `.hjm-timeline__item[aria-selected="true"]` |
+| 선택 표현 | 선택형이면 기록 전체(안쪽 여백 12 포함)가 누름 대상이다. 선택된 기록은 `current`: `timelineRecipe.item.selected`의 테두리 없는 `selection.background` 면 + label 600(`selection.content`). 강조(`emphasized`)보다 선택이 우선한다. 2026-12-08 선택 종류 정리로 `selection.border` 1 테두리와 Native의 투명 1 테두리 자리를 뺐다(안쪽 여백 12 그대로) | `selectionTreatmentContract.current`, `timelineRecipe.item.selected`, `.hjm-selection-row[data-selection="current"]` |
 | 고정·스크롤 | 본문 스크롤 영역 안의 한 섹션으로 폭을 꽉 채운다. 더 불러오기는 Timeline 아래에 [LoadMore](load-more.md) | — |
 | 좁은 폭·큰 글자 | 제목과 metadata는 좁으면 줄바꿈하고 timestamp는 별도 줄에 둔다 | `.hjm-timeline__heading`·`__label` |
 

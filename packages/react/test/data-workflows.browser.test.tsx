@@ -1,6 +1,6 @@
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CohortRetentionTable, ConversionFunnel, CorrelationMatrix, HistogramExplorer, ImportFieldMapping, TargetSummary } from "../src/data-workflows.js";
 import { HjmProvider } from "../src/provider.js";
@@ -19,7 +19,10 @@ it("blocks ambiguous CSV mappings and preserves the exact import snapshot after 
   await act(async () => root.render(render(false)));
   await act(async () => page.getByRole("button", { name: "가져오기", exact: true }).click());
   expect(importRows).toHaveBeenCalledWith({ a: "name", b: null });
-  expect(host.querySelector('[role="alert"]')?.textContent).toBe("가져오기 실패");
+  // Since d227f329 (2026-10-18, usage/components/field.md "미리 mount된 role=\"alert\" 영역") every Select keeps an empty
+  // field-error alert mounted, so the first alert in the host is no longer the import error. The import failure must be
+  // the only alert that announces anything.
+  expect([...host.querySelectorAll('[role="alert"]')].map(alert => alert.textContent).filter(Boolean)).toEqual(["가져오기 실패"]);
   expect(host.textContent).toContain("이름");
 });
 
@@ -35,7 +38,10 @@ it("renders observed zero, future absence and self-correlation without hiding th
 it("changes funnel detail from selected real stages and never divides by a zero target", async () => {
   await act(async () => root.render(<HjmProvider><ConversionFunnel label="구매 흐름" stages={[{ id: "visit", label: "방문", count: 100 }, { id: "buy", label: "구매", count: 20, reason: "사용자 응답" }]} formatCount={String} missingLabel="없음" detailLabel={stage => `${stage.label} ${stage.lost ?? 0}명 이탈 ${stage.reason ?? ""}`} />
     <TargetSummary label="목표" actual={12} target={0} formatActual={String} summaryLabel={summary => summary.ratio === null ? "목표 미설정" : String(summary.ratio)} /></HjmProvider>));
-  await act(async () => page.getByRole("radio", { name: "구매", exact: true }).click());
+  // People press the visible segment. Since f5d88f47 (2026-10-17) every medium SegmentedControl label carries a 44px
+  // `::after` touch target (usage/components/segmented-control.md 크기 row) that covers the visually hidden radio, so a
+  // click aimed at the input is intercepted by its own label.
+  await act(async () => userEvent.click(page.getByRole("radio", { name: "구매", exact: true }).element().closest("label")!));
   expect(host.textContent).toContain("80명 이탈 사용자 응답");
   expect(host.textContent).toContain("목표 미설정"); expect(host.querySelector("progress")).toBeNull();
 });
@@ -45,7 +51,8 @@ it("rebuilds histogram labels and counts from the same supplied samples", async 
     binLabel={bin => `${bin.lower}–${bin.upper}`} binCountLabel={n => `${n}구간`} formatCount={String} missingLabel="미관측" summaryLabel={h => `${h.bins.length}구간 / ${h.observed}관측 / ${h.missing}누락`} />; }
   await act(async () => root.render(<HjmProvider><Demo /></HjmProvider>));
   expect(host.textContent).toContain("2구간 / 4관측 / 1누락");
-  await act(async () => page.getByRole("radio", { name: "4구간", exact: true }).click());
+  // Press the visible segment: its 44px `::after` touch target (f5d88f47) covers the hidden radio input.
+  await act(async () => userEvent.click(page.getByRole("radio", { name: "4구간", exact: true }).element().closest("label")!));
   expect(host.textContent).toContain("4구간 / 4관측 / 1누락");
   expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
 });

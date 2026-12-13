@@ -5,6 +5,7 @@ import { DataTable } from "../src/data-table.js";
 import { LucideGlyph } from "../src/internal/lucide-glyph.js";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import { HjmNativeProvider } from "../src/provider.js";
+import { THEMES } from "@hjmds/design-contracts/colors";
 import { View } from "react-native";
 import { useState } from "react";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -116,5 +117,21 @@ it.each([[true, 160], [false, 54]])("stretches short tables only when fill is on
     while (box && typeof box.props.style?.width !== "number") box = box.parent;
     // 368 − 48 pinned = 320 shared by two 54pt columns → 160 each when filling.
     expect(box!.props.style.width).toBe(expected);
+  } finally { act(() => tree.unmount()); }
+});
+
+it("paints the selected row with the shared current fill and steps only its name cell to 600 (2026-12-08)", () => {
+  let tree!: ReactTestRenderer;
+  act(() => { tree = create(<HjmNativeProvider><DataTable columns={columns} rows={["a", "b"].map(id => ({ id }))} labels={{ table: "타율", sortColumn: header => header }}
+    renderCell={(row, column) => data[row]![column]!} onRowPress={() => {}} selectedRowId="b" /></HjmNativeProvider>); });
+  try {
+    const text = (value: string) => tree.root.findAll(n => typeof n.type === "string" && n.props.children === value && n.props.style?.fontSize === 14)[0]!.props.style;
+    // Name cell of the selected row: one weight step up in the selection ink; its other cells and other rows keep theirs.
+    expect(text("레이예스")).toMatchObject({ fontWeight: "600", color: THEMES.light.text });
+    expect(text("구자욱").fontWeight).not.toBe("600");
+    expect(text(".351").fontWeight).not.toBe("600");
+    const rowFill = (name: string) => tree.root.findAll(n => typeof n.type === "string" && n.props.accessibilityRole === "button" && typeof n.props.accessibilityLabel === "string" && n.props.accessibilityLabel.includes(name))[0]!.props.style.backgroundColor;
+    expect(rowFill("레이예스")).toBe("#f0f1f3");
+    expect(rowFill("구자욱")).toBe("transparent");
   } finally { act(() => tree.unmount()); }
 });

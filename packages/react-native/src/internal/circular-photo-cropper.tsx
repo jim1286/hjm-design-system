@@ -35,8 +35,10 @@ export function CircularPhotoCropper(props: CircularPhotoCropperProps) {
   if (!props.open) return null;
   if ([props.title, props.confirmLabel, props.cancelLabel].some(label => !label.trim()) || !props.source.uri.trim() ||
     !(props.source.width > 0 && props.source.height > 0)) throw new TypeError("CircularPhotoCropper needs labels and a sized source");
-  // Same black surface as ImageViewer in every theme.
-  return <HjmNativeProvider theme="dark" brandPalette={{ dark: { bg: "#000000" } }}><CropSession key={props.source.uri} {...props} /></HjmNativeProvider>;
+  // Same black surface as ImageViewer in every theme. Only `bg` is HJM's: `extend` keeps the product's dark roles
+  // (its confirm button's primary/onPrimary), which `replace` reset to HJM defaults, so a product scope such as the
+  // Utilverse BurnTok zone's white primary showed the default blue here (2026-12-07 simulator review).
+  return <HjmNativeProvider theme="dark" brandPalette={{ dark: { bg: "#000000" } }} brandPaletteMode="extend"><CropSession key={props.source.uri} {...props} /></HjmNativeProvider>;
 }
 
 function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = false, safeAreaInsets, onCancel, onConfirm }: CircularPhotoCropperProps) {

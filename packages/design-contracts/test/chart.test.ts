@@ -3,10 +3,11 @@ import {
   areaPath, arcPath, describeChart, linePath, nearestChartIndex, nearestScatterPoint, niceTicks, observedIndices,
   resolveBarGeometry, resolveChartDomain, resolveLineGeometry, resolvePieGeometry, resolveRadarGeometry,
   resolveScatterGeometry, scaleLinear, seriesExtremes, splitSegments, stackValues, stepChartIndex, validateChartSeries,
-  resolveChartSummary, resolveChartCategoryTicks,
+  resolveChartSummary, resolveChartCategoryTicks, chartRecipe, estimateChartLabelWidth,
 } from "../src/chart.js";
 
 const categories = ["3월", "4월", "5월", "6월"];
+const week = ["월", "화", "수", "목", "금", "토", "일"];
 const ops = { id: "ops", label: "OPS", values: [0.8, null, 0.9, 1.0] };
 
 it("resolves summary values and extrema from the named primary series, not paint order", () => {
@@ -56,6 +57,47 @@ describe("scales and ticks", () => {
     const [min, max] = resolveChartDomain([2, 2]);
     expect(min).toBeLessThan(2); expect(max).toBeGreaterThan(2);
     expect(resolveChartDomain([null, null])).toEqual([0, 1]);
+  });
+  // 2026-12-08 iPhone report: a 7-day spend BarChart with no spending drew −1원…1원 in 0.5원 steps.
+  it("keeps an all-zero bar series at a zero-based domain with whole ticks", () => {
+    const g = resolveBarGeometry({ categories: week, series: [{ id: "spend", label: "지출", values: [0, 0, 0, 0, 0, 0, 0] }], width: 320, height: 180 });
+    expect(g.domain).toEqual([0, 1]);
+    expect(g.ticks).toEqual([0, 1]);
+    expect(resolveChartDomain([0, 0])).toEqual([0, 1]);
+  });
+  it("gives a single non-zero value a zero baseline and whole ticks", () => {
+    const g = resolveBarGeometry({ categories: week, series: [{ id: "spend", label: "지출", values: [0, 0, 0, 4000, 0, 0, 0] }], width: 320, height: 180 });
+    expect(g.domain).toEqual([0, 4000]);
+    expect(g.ticks).toEqual([0, 1000, 2000, 3000, 4000]);
+    // A flat non-negative line is widened by whole units and never below zero.
+    expect(resolveChartDomain([1])).toEqual([0, 2]);
+    expect(resolveChartDomain([5])).toEqual([4, 6]);
+    expect(resolveChartDomain([-5])).toEqual([-6, -4]);
+  });
+  it("keeps ticks whole for whole-number data and fractional for fractional data", () => {
+    expect(niceTicks(0, 10, 4)).toEqual([0, 2.5, 5, 7.5, 10]);
+    expect(niceTicks(0, 10, 4, true)).toEqual([0, 5, 10]);
+    expect(niceTicks(0, 3, 4, true)).toEqual([0, 1, 2, 3]);
+    expect(resolveBarGeometry({ categories: ["A", "B"], series: [{ id: "n", label: "N", values: [0, 10] }], width: 200, height: 100 }).ticks).toEqual([0, 5, 10]);
+    expect(resolveBarGeometry({ categories: ["A", "B"], series: [{ id: "r", label: "R", values: [0, 0.4] }], width: 200, height: 100 }).ticks).toEqual([0, 0.1, 0.2, 0.3, 0.4]);
+  });
+  it("sizes the value-axis gutter to the widest formatted label", () => {
+    const won = (value: number) => `${new Intl.NumberFormat("ko-KR").format(value)}원`;
+    const fontSize = 11, margin = chartRecipe.insets.axis.left;
+    const g = resolveBarGeometry({ categories: week, series: [{ id: "spend", label: "지출", values: [0, 1200, 0, 4000, 800, 0, 2500] }], width: 320, height: 180, insets: chartRecipe.insets.axis, valueLabels: { format: won, fontSize } });
+    const widest = Math.max(...g.ticks.map(tick => estimateChartLabelWidth(won(tick), fontSize)));
+    expect(estimateChartLabelWidth("4,000원", fontSize)).toBeGreaterThan(36 - chartRecipe.axis.labelGap);
+    // The right-aligned label ending labelGap before the plot starts inside the margin, not off the canvas.
+    expect(g.plot.left - chartRecipe.axis.labelGap - widest).toBeGreaterThanOrEqual(margin);
+    // Text scale widens the gutter with the glyphs; horizontal bars leave the left side to category labels.
+    const scaled = resolveBarGeometry({ categories: week, series: [{ id: "spend", label: "지출", values: [0, 1200, 0, 4000, 800, 0, 2500] }], width: 320, height: 180, insets: chartRecipe.insets.axis, valueLabels: { format: won, fontSize: fontSize * 1.3 } });
+    expect(scaled.plot.left).toBeGreaterThan(g.plot.left);
+    expect(resolveBarGeometry({ categories: week, series: [{ id: "spend", label: "지출", values: [0, 1, 0, 4, 0, 0, 2] }], width: 320, height: 180, insets: chartRecipe.insets.axis, orientation: "horizontal", valueLabels: { format: won, fontSize } }).plot.left).toBe(margin);
+    // LineChart labels its own ticks (rank charts), so the gutter follows those labels.
+    const line = resolveLineGeometry({ categories, series: [ops], width: 300, height: 120, insets: chartRecipe.insets.axis, valueLabels: { format: value => `#${value}`, fontSize, ticks: [1, 5, 10] } });
+    expect(line.plot.left).toBe(margin + Math.ceil(estimateChartLabelWidth("#10", fontSize)) + chartRecipe.axis.labelGap);
+    const scatter = resolveScatterGeometry({ points: [{ id: "a", label: "A", x: 1, y: 40000 }, { id: "b", label: "B", x: 2, y: 90000 }], width: 300, height: 200, yLabels: { format: won, fontSize } });
+    expect(scatter.plot.left - chartRecipe.axis.labelGap - Math.max(...scatter.yTicks.map(tick => estimateChartLabelWidth(won(tick), fontSize)))).toBeGreaterThanOrEqual(margin);
   });
   it("inverts so the smallest value is on top", () => {
     const y = scaleLinear([1, 10], [100, 0], true);

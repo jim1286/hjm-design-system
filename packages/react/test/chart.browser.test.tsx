@@ -76,6 +76,19 @@ it("dims unfocused bars and starts without a focus", async () => {
   expect(slider().getAttribute("aria-valuetext")).toBe("월별 홈런");
 });
 
+// 2026-12-08 iPhone report ("최근 7일" spend): the fixed 36px gutter cut "4,000원" to "000원". Real glyph boxes must
+// start inside the SVG at default and enlarged text, and an all-zero week reads 0원…1원 instead of −1원…1원.
+it.each([1, 1.3])("fits formatted value labels inside the bar chart (textScale %s)", async textScale => {
+  const won = (value: number) => `${new Intl.NumberFormat("ko-KR").format(value)}원`;
+  const week = ["월", "화", "수", "목", "금", "토", "일"];
+  const labels = () => [...host.querySelectorAll<SVGTextElement>('.hjm-chart__label[text-anchor="end"]')];
+  await act(async () => root.render(<HjmProvider reducedMotion textScale={textScale}><BarChart categories={week} series={[{ id: "spend", label: "지출", values: [0, 1200, 0, 4000, 800, 0, 2500] }]} showAxis accessibilityLabel="최근 7일" formatValue={won} missingLabel="—" /></HjmProvider>));
+  expect(labels().map(label => label.textContent)).toEqual(["0원", "1,000원", "2,000원", "3,000원", "4,000원"]);
+  for (const label of labels()) expect(label.getBBox().x).toBeGreaterThanOrEqual(0);
+  await act(async () => root.render(<HjmProvider reducedMotion textScale={textScale}><BarChart categories={week} series={[{ id: "spend", label: "지출", values: [0, 0, 0, 0, 0, 0, 0] }]} showAxis accessibilityLabel="최근 7일" formatValue={won} missingLabel="—" /></HjmProvider>));
+  expect(labels().map(label => label.textContent)).toEqual(["0원", "1원"]);
+});
+
 it("stacks bars and labels the stack total", async () => {
   const series = [{ id: "a", label: "단타", values: [3, 4, 5, 6] }, { id: "b", label: "홈런", values: [1, 2, 3, 4] }];
   await render(<BarChart categories={months} series={series} layout="stacked" orientation="horizontal" accessibilityLabel="안타" formatValue={String} missingLabel="-" showValues />);
