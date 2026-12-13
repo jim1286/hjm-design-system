@@ -17,6 +17,10 @@
 - Web은 실제 radio와 name으로 키보드/폼 제출을 사용한다. Native는 radio role과 checked/disabled
   상태를 제공한다. 읽기 전용은 하나의 이름 있는 이미지이며 입력처럼 초점을 받지 않는다.
 - 별은 값의 장식이고 현지화된 값 텍스트가 의미를 전달한다. 외부 SVG·폰트·아이콘 패키지를 추가하지 않았다.
+- 값 텍스트는 접근성 이름에 늘 들어가고, 보이는 글자는 `valueLabelVisibility="hidden"`으로 끌 수 있다(2026-12-13
+  Utilverse QA: 줄의 점수 글자와 별 옆 "4점"이 겹쳤다). 입력형은 radio가 자기 점수를 읽으므로 live 문구 없이도 선택이 전해진다.
+- `ratingRecipe.sizes`: `medium`(별 `glyph.lg`, 간격 `spacing.xs`, 기존 값)과 읽기 전용 줄용 `small`(별 `glyph.xs`, 간격
+  `spacing.xxs`, 값 `caption`). 입력형의 `small`은 44 radio 영역에 14 별만 남아 고를 곳이 흐려지므로 `resolveRating`이 거부한다.
 - Web은 기존 styles.css가 필요하다. 큰 글자에서는 별 행을 감아 배치한다.
 
 ## ImageComparison

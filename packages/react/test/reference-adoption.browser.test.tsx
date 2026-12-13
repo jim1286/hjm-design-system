@@ -63,3 +63,20 @@ it("keeps comparison captions on their physical image sides in RTL", async () =>
  expect(captions[0]!.getBoundingClientRect().left).toBeLessThan(captions[1]!.getBoundingClientRect().left);
  expect(captions[0]!.getAttribute('dir')).toBe('auto');
 });
+it("hides the value text on request, keeps it in the name and draws the small row size",async()=>{
+ await act(async()=>root.render(<HjmProvider><Rating label="평균" value={4} readOnly getValueLabel={label}/></HjmProvider>));
+ const average=host.querySelector<HTMLElement>('[role="img"]')!;
+ expect(average.textContent).toBe("4점");
+ const mediumStar=average.querySelector<HTMLElement>('span[aria-hidden="true"]')!;
+ const mediumWidth=mediumStar.getBoundingClientRect().width;
+ await act(async()=>root.render(<HjmProvider><Rating label="평균" value={4} readOnly size="small" valueLabelVisibility="hidden" getValueLabel={label}/></HjmProvider>));
+ const row=host.querySelector<HTMLElement>('[role="img"]')!;
+ expect(row.getAttribute("aria-label")).toBe("평균: 4점");
+ expect(row.textContent).toBe("");
+ expect(row.dataset.size).toBe("small");
+ expect(row.querySelector<HTMLElement>('span[aria-hidden="true"]')!.getBoundingClientRect().width).toBeCloseTo(mediumWidth/2,0);
+ expect(getComputedStyle(row).columnGap).toBe("4px");
+ await act(async()=>root.render(<HjmProvider><Rating label="평가" value={4} onValueChange={()=>{}} valueLabelVisibility="hidden" getValueLabel={label}/></HjmProvider>));
+ expect(host.querySelector('[role="status"]')).toBeNull();
+ expect(host.querySelector<HTMLInputElement>('input[aria-label="4점"]')!.checked).toBe(true);
+});

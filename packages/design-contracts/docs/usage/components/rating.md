@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.14.0
-- 검토일: 2026-10-07
+- 검토일: 2026-12-13
 - 근거: [계약](../../reference-controls.md)
 - 스토리북: `배포/컴포넌트/입력/별점 선택`
 
@@ -50,6 +50,19 @@ Native는 import를 `@hjmds/react-native/rating`로 바꾼다.
 | `value` | number 또는 null | 필수 | 5개 기본, max 1~10. 미평가는 null이며 입력 점수는 1~max의 정수, 평균은 readOnly의 0~max 소수다. |
 | Web `layoutStyle` | 배치 전용 style | 없음 | 바깥 틀의 폭·margin·flex 배치 |
 | `disabled` | boolean | false | 변경을 막고 현재 값을 유지 |
+| `valueLabelVisibility` | `visible` · `hidden` | `visible` | `hidden`이면 별 옆(입력형은 별 아래)의 값 글자를 그리지 않는다. 접근성 이름(`label: 값`)과 입력형 radio의 점수 이름은 그대로다(미게시) |
+| `size` | `small` · `medium` | `medium` | `small`은 읽기 전용 줄 크기: 별 `glyph.xs` 14, 별 사이 `spacing.xxs` 4(별 5개 86), 값 글자 `caption`. 입력형은 44 터치 영역 때문에 `medium`만 받는다(타입·런타임 모두 거부)(미게시) |
+
+### 줄·자세히 화면에서(`valueLabelVisibility`·`size`)
+
+목록 줄이나 자세히 화면처럼 같은 점수를 이미 글자로 보이는 곳에서는 `valueLabelVisibility="hidden"`으로 별만 둔다
+(2026-12-13 Utilverse QA: 별 옆 "4점"과 줄의 점수 글자가 겹쳤다). 기록 한 줄에 별을 넣을 때는 `readOnly size="small"`을 쓴다:
+기본 28 별 다섯 개는 줄 끝에서 4 + 1로 꺾였다. 점수만 짧게 보이면 되는 자리는 여전히 ListRow `trailingText`("4점")가 더 낫다.
+
+```tsx
+// Native·Web 같은 props. 줄 끝(`trailing`)에 둔다.
+<ListRow title={book.title} trailing={<Rating label={t("book.score")} value={book.score} readOnly size="small" valueLabelVisibility="hidden" getValueLabel={formatScore} />} />
+```
 
 ## 배치
 

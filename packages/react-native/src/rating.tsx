@@ -1,36 +1,51 @@
 import { Pressable, View } from "react-native";
-import { resolveRating, type RatingDescriptor } from "@hjmds/design-contracts/reference-controls";
-import { control, glyph, spacing } from "@hjmds/design-contracts/foundations";
+import { ratingRecipe, resolveRating, resolveRatingSize, type RatingDescriptor, type RatingSize, type RatingValueLabelVisibility } from "@hjmds/design-contracts/reference-controls";
+import { control, spacing } from "@hjmds/design-contracts/foundations";
 import StarIcon from "lucide-react-native/icons/star";
 import { Text } from "./primitives.js";
 import { Button } from "./actions.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
-export type RatingProps = RatingDescriptor & Readonly<{ getValueLabel: (value: number | null) => string; disabled?: boolean; clearLabel?: string }> &
-  (Readonly<{ readOnly: true; onValueChange?: never }> | Readonly<{ readOnly?: false; onValueChange: (value: number | null) => void }>);
-function Star({ fraction }: { fraction: number }) {
+export type { RatingSize, RatingValueLabelVisibility };
+export type RatingProps = Omit<RatingDescriptor, "size"> & Readonly<{
+  getValueLabel: (value: number | null) => string; disabled?: boolean; clearLabel?: string;
+  /**
+   * `hidden`: no value text beside (read-only) or under (input) the stars, for a row or screen that already shows the
+   * score. The accessible name still carries it (`label: value`; an input's radios announce their own scores).
+   */
+  valueLabelVisibility?: RatingValueLabelVisibility;
+}> &
+  (Readonly<{ readOnly: true; onValueChange?: never; /** `small`: the 14pt row size. Read-only only. */ size?: RatingSize }> |
+    Readonly<{ readOnly?: false; onValueChange: (value: number | null) => void; size?: "medium" }>);
+function Star({ fraction, size }: { fraction: number; size: number }) {
   const { colors } = useHjmNativeTheme();
   return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "relative" }}>
-    <LucideGlyph icon={StarIcon} size={glyph.lg} color={colors.contentBrand} />
+    <LucideGlyph icon={StarIcon} size={size} color={colors.contentBrand} />
     {/* The filled star is clipped to the score fraction over the outline. */}
-    <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${fraction * 100}%`, overflow: "hidden" }}><LucideGlyph icon={StarIcon} size={glyph.lg} color={colors.contentBrand} fill={colors.contentBrand} /></View>
+    <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${fraction * 100}%`, overflow: "hidden" }}><LucideGlyph icon={StarIcon} size={size} color={colors.contentBrand} fill={colors.contentBrand} /></View>
   </View>;
 }
 export function Rating(props: RatingProps) {
-  const { label, value, readOnly = false, disabled = false, getValueLabel, clearLabel } = props;
-  const { max, fractions } = resolveRating(props);
+  const { label, value, readOnly = false, disabled = false, getValueLabel, clearLabel, valueLabelVisibility = ratingRecipe.defaults.valueLabelVisibility } = props;
+  const { max, fractions, size } = resolveRating(props);
+  const metrics = resolveRatingSize(size);
   const { environment, colors, tokens } = useHjmNativeTheme();
   const valueLabel = getValueLabel(value);
   if (!valueLabel.trim() || (clearLabel !== undefined && !clearLabel.trim())) throw new TypeError("Rating text must not be empty");
-  const row = { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: spacing.xs, direction: environment.direction };
-  if (readOnly) return <View accessible accessibilityRole="image" accessibilityLabel={`${label}: ${valueLabel}`} style={row}>{fractions.map((fraction, index) => <Star key={index} fraction={fraction} />)}<Text accessible={false}>{valueLabel}</Text></View>;
+  const showValue = valueLabelVisibility === "visible";
+  // A small row centres its 14pt stars on the caption; medium keeps the stretch alignment it always had.
+  const row = { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: metrics.gap, direction: environment.direction };
+  if (readOnly) return <View accessible accessibilityRole="image" accessibilityLabel={`${label}: ${valueLabel}`} style={size === "small" ? [row, { alignItems: "center" }] : row}>
+    {fractions.map((fraction, index) => <Star key={index} fraction={fraction} size={metrics.star} />)}
+    {showValue ? <Text accessible={false} variant={metrics.valueTextVariant}>{valueLabel}</Text> : null}
+  </View>;
   return <View style={{ gap: spacing.xs }}><Text variant="label">{label}</Text><View accessibilityRole="radiogroup" accessibilityLabel={label} style={row}>
     {Array.from({ length: max }, (_, index) => {
       const score = index + 1; const optionLabel = getValueLabel(score);
       if (!optionLabel.trim()) throw new TypeError("Rating option text must not be empty");
       return <Pressable key={score} accessibilityRole="radio" accessibilityLabel={optionLabel} accessibilityState={{ checked: value === score, disabled }} disabled={disabled}
         onPress={() => { if (!disabled) props.onValueChange?.(score); }}
-        style={({ pressed }) => ({ minWidth: control.minTouchTarget, minHeight: control.minTouchTarget, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.sm, borderWidth: 1, borderColor: value === score ? colors.contentBrand : colors.border, opacity: disabled ? 0.5 : pressed ? 0.7 : 1 })}><Star fraction={fractions[index]!} /></Pressable>;
+        style={({ pressed }) => ({ minWidth: control.minTouchTarget, minHeight: control.minTouchTarget, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.sm, borderWidth: 1, borderColor: value === score ? colors.contentBrand : colors.border, opacity: disabled ? 0.5 : pressed ? 0.7 : 1 })}><Star fraction={fractions[index]!} size={metrics.star} /></Pressable>;
     })}
-  </View><Text accessibilityLiveRegion="polite">{valueLabel}</Text>{clearLabel ? <Button tone="ghost" layoutStyle={{ alignSelf: "flex-start" }} disabled={disabled || value === null} onPress={() => props.onValueChange?.(null)}>{clearLabel}</Button> : null}</View>;
+  </View>{showValue ? <Text accessibilityLiveRegion="polite">{valueLabel}</Text> : null}{clearLabel ? <Button tone="ghost" layoutStyle={{ alignSelf: "flex-start" }} disabled={disabled || value === null} onPress={() => props.onValueChange?.(null)}>{clearLabel}</Button> : null}</View>;
 }

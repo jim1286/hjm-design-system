@@ -34,3 +34,17 @@ it("reserves first height without animation, animates later layout and honors re
  act(()=>tree.update(<HjmNativeProvider reducedMotion><ContentTransition stateKey="a" animateHeight><View/></ContentTransition></HjmNativeProvider>));startedAnimatedTimings.length=0;
  act(()=>measure().props.onLayout({nativeEvent:{layout:{height:90}}}));expect(startedAnimatedTimings).toHaveLength(0);act(()=>tree.unmount());
 });
+it("hides the value text on request, keeps it in the name and draws the small row size",()=>{
+ // 2026-12-13 Utilverse QA: "4점" beside the stars repeated the row's own score text.
+ const texts=(tree:ReactTestRenderer)=>tree.root.findAll(n=>typeof n.props.children==="string"&&n.props.children==="4점");
+ const stars=(tree:ReactTestRenderer)=>tree.root.findAll(n=>n.props.icon!==undefined&&typeof n.props.size==="number").map(n=>n.props.size as number);
+ const shown=render(<Rating label="평균" value={4} getValueLabel={label} readOnly/>);
+ expect(texts(shown).length).toBeGreaterThan(0);expect(new Set(stars(shown))).toEqual(new Set([28]));act(()=>shown.unmount());
+ const row=render(<Rating label="평균" value={4} getValueLabel={label} readOnly size="small" valueLabelVisibility="hidden"/>);
+ expect(texts(row)).toHaveLength(0);expect(row.root.findAllByType(View).some(v=>v.props.accessibilityLabel==="평균: 4점")).toBe(true);
+ expect(new Set(stars(row))).toEqual(new Set([14]));
+ expect(row.root.findAllByType(View).find(v=>v.props.accessibilityLabel==="평균: 4점")!.props.style).toEqual([expect.objectContaining({gap:4}),{alignItems:"center"}]);act(()=>row.unmount());
+ const input=render(<Rating label="평가" value={4} getValueLabel={label} onValueChange={()=>{}} valueLabelVisibility="hidden"/>);
+ expect(texts(input).filter(n=>n.props.accessibilityLiveRegion==="polite")).toHaveLength(0);
+ expect(input.root.findAllByType(Pressable).find(n=>n.props.accessibilityLabel==="4점")!.props.accessibilityState.checked).toBe(true);act(()=>input.unmount());
+});
