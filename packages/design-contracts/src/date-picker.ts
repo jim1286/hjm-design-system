@@ -2,6 +2,8 @@ import type { ColorReference } from "./color-references.js";
 import type { BehaviorContract } from "./behaviors.js";
 import {
   assertIsoCalendarDate,
+  assertIsoCalendarMonth,
+  shiftCalendarMonth,
   validateCalendarGridDescriptor,
   type CalendarGridDescriptor,
   type CalendarMonthNavigation,
@@ -80,6 +82,20 @@ export function validateDatePickerSelection(selection: DatePickerSelection): voi
 }
 
 /**
+ * One month page, or a function that builds the page of any month (cells, weekday labels and today stay
+ * product-owned either way). With a function and no controlled `focusedMonth`, DatePicker keeps the visible month
+ * itself and always offers previous/next. 2026-12-13: the declared uncontrolled month (`defaultFocusedMonth`) had no
+ * renderer behind it, because one static page cannot show another month, so a generated D-day mini-app that passed only
+ * this month's page could never leave it.
+ */
+export type DatePickerGrid<Content = unknown> =
+  | CalendarGridDescriptor<Content>
+  | ((month: string) => CalendarGridDescriptor<Content>);
+
+/** Product-formatted heading ("2026년 8월"), or a function of the visible "YYYY-MM" month; DatePicker never formats a date. */
+export type DatePickerMonthLabel = string | ((month: string) => string);
+
+/**
  * Field + grid + adaptive overlay. The grid itself is the exact
  * `CalendarGridDescriptor` from `calendar.ts` — Web renders it inside an
  * anchored popover, Native inside a Sheet (the `Select` adaptive split:
@@ -87,7 +103,7 @@ export function validateDatePickerSelection(selection: DatePickerSelection): voi
  * reinterprets the grid's cells, navigation, or accessible-name contract.
  */
 export type DatePickerDescriptor<Content = unknown> = Readonly<{
-  grid: CalendarGridDescriptor<Content>;
+  grid: DatePickerGrid<Content>;
   /** Product-formatted trigger copy for the committed date ("2026년 8월 19일"); DatePicker never formats a date itself. */
   displayValue: string | null;
   placeholder: string;
@@ -103,7 +119,8 @@ export type DatePickerDescriptor<Content = unknown> = Readonly<{
 export function validateDatePickerDescriptor<Content>(
   descriptor: DatePickerDescriptor<Content>,
 ): void {
-  validateCalendarGridDescriptor(descriptor.grid);
+  // A month-building grid is checked page by page in resolveDatePickerMonthPage.
+  if (typeof descriptor.grid !== "function") validateCalendarGridDescriptor(descriptor.grid);
   assertNonEmpty(descriptor.placeholder, "placeholder");
   if (descriptor.displayValue !== null) {
     assertNonEmpty(descriptor.displayValue, "displayValue");
@@ -124,10 +141,108 @@ export function resolveDatePickerTriggerText(
 }
 
 /**
+ * DatePicker keeps the visible month itself when its grid builds any month and `focusedMonth` is not controlled. A
+ * static page keeps the caller-paged contract (`focusedMonth` + `onFocusedMonthChange` + previous/next actions).
+ */
+export function isDatePickerMonthOwned(
+  descriptor: Pick<DatePickerDescriptor, "grid" | "focusedMonth">,
+): boolean {
+  return typeof descriptor.grid === "function" && descriptor.focusedMonth === undefined;
+}
+
+/**
+ * The month a picker shows as it opens: a controlled `focusedMonth`, else the committed date's month (a picker that
+ * pages itself reopens where the value is, not where the last browse stopped), else `defaultFocusedMonth`.
+ */
+export function resolveDatePickerOpeningMonth(
+  descriptor: Pick<DatePickerDescriptor, "focusedMonth" | "defaultFocusedMonth">,
+  selectedDate: string | null,
+): string | undefined {
+  if (descriptor.focusedMonth !== undefined) return descriptor.focusedMonth;
+  if (selectedDate !== null) {
+    assertIsoCalendarDate(selectedDate, "selectedDate");
+    return selectedDate.slice(0, 7);
+  }
+  return descriptor.defaultFocusedMonth;
+}
+
+function requireVisibleMonth(month: string | undefined): string {
+  if (month === undefined) {
+    throw new TypeError("DatePicker needs focusedMonth, defaultFocusedMonth or a selected date to build a month page");
+  }
+  assertIsoCalendarMonth(month, "visible month");
+  return month;
+}
+
+/** The page of `month`: the static grid as given, or the grid function's page for that month (validated either way). */
+export function resolveDatePickerMonthGrid<Content>(
+  grid: DatePickerGrid<Content>,
+  month: string | undefined,
+): CalendarGridDescriptor<Content> {
+  const page = typeof grid === "function" ? grid(requireVisibleMonth(month)) : grid;
+  validateCalendarGridDescriptor(page);
+  return page;
+}
+
+/**
+ * The page and heading a renderer draws for its visible month. A picker that pages itself must be able to name every
+ * month, so it needs `monthLabel` as a function; its previous/next come from `resolveDatePickerMonthActions`, so the
+ * caller's month actions would be a second, conflicting source.
+ */
+export function resolveDatePickerMonthPage<Content>(
+  descriptor: Pick<DatePickerDescriptor<Content>, "grid" | "focusedMonth">,
+  options: Readonly<{ monthLabel: DatePickerMonthLabel; month: string | undefined; hasMonthActions: boolean }>,
+): Readonly<{ grid: CalendarGridDescriptor<Content>; monthLabel: string }> {
+  if (isDatePickerMonthOwned(descriptor)) {
+    if (typeof options.monthLabel !== "function") {
+      throw new TypeError("A DatePicker that pages its own months needs monthLabel as a function of the month");
+    }
+    if (options.hasMonthActions) {
+      throw new TypeError("previousMonth/nextMonth page a controlled focusedMonth; a month-building grid pages itself");
+    }
+  }
+  const grid = resolveDatePickerMonthGrid(descriptor.grid, options.month);
+  const monthLabel = typeof options.monthLabel === "function"
+    ? options.monthLabel(requireVisibleMonth(options.month))
+    : options.monthLabel;
+  assertNonEmpty(monthLabel, "monthLabel");
+  return { grid, monthLabel };
+}
+
+/** Optional names for the two paging buttons of a picker that pages itself ("이전 달"/"다음 달" from the product's copy). */
+export type DatePickerMonthNavigationLabels = Readonly<{ previous: string; next: string }>;
+
+/**
+ * Previous/next of a picker that pages itself. Without product names, each button is named by the month it opens,
+ * through the product's own monthLabel ("2026년 11월"), so the buttons always have an accessible name and HJM assumes
+ * no language. No button past the years a month key can name.
+ */
+export function resolveDatePickerMonthActions(
+  month: string,
+  monthLabel: (month: string) => string,
+  labels?: DatePickerMonthNavigationLabels,
+): Readonly<{ previousMonth?: Readonly<{ month: string; label: string }>; nextMonth?: Readonly<{ month: string; label: string }> }> {
+  if (labels !== undefined) {
+    assertNonEmpty(labels.previous, "previous month label");
+    assertNonEmpty(labels.next, "next month label");
+  }
+  const action = (delta: -1 | 1) => {
+    const target = shiftCalendarMonth(month, delta);
+    if (target === undefined) return undefined;
+    const label = labels === undefined ? monthLabel(target) : delta < 0 ? labels.previous : labels.next;
+    assertNonEmpty(label, delta < 0 ? "previous month label" : "next month label");
+    return { month: target, label };
+  };
+  const previousMonth = action(-1);
+  const nextMonth = action(1);
+  return { ...(previousMonth ? { previousMonth } : {}), ...(nextMonth ? { nextMonth } : {}) };
+}
+
+/**
  * Resolves the popover/sheet content: the exact same cell shape, today/
  * selected marks, and accessible names Calendar renders inline. DatePicker
  * adds no per-cell semantics of its own — only the surrounding field/overlay
- * lifecycle is new.
+ * lifecycle is new. A month-building grid resolves the page it opens at.
  */
 export function resolveDatePickerGrid<Content>(
   descriptor: DatePickerDescriptor<Content>,
@@ -135,7 +250,8 @@ export function resolveDatePickerGrid<Content>(
 ): readonly ResolvedCalendarGridCell<Content>[] {
   validateDatePickerDescriptor(descriptor);
   const selectedDate = descriptor.selectedDate ?? descriptor.defaultSelectedDate ?? null;
-  return resolveCalendarGridDescriptor(descriptor.grid, selectedDate, options);
+  const grid = resolveDatePickerMonthGrid(descriptor.grid, resolveDatePickerOpeningMonth(descriptor, selectedDate));
+  return resolveCalendarGridDescriptor(grid, selectedDate, options);
 }
 
 export type DatePickerSize = "medium" | "large";
@@ -283,6 +399,7 @@ export const datePickerBehavior = {
     "outside-press-closes-without-commit",
     "controlled-owner-may-defer-a-selection-close-request",
     "changing-the-focused-month-never-changes-or-clears-the-selection",
+    "a-month-building-grid-without-a-controlled-month-pages-itself-and-reopens-at-the-selected-month",
     "range-selection-is-not-part-of-the-contract",
   ],
 } as const satisfies BehaviorContract;

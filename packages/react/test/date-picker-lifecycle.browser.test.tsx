@@ -5,6 +5,7 @@ import { userEvent } from "vitest/browser";
 import { DatePicker } from "../src/date-picker.js";
 import { DateEntry } from "../src/date-entry.js";
 import type { DatePickerDescriptor } from "@hjmds/design-contracts/components/date-picker";
+import { createCalendarMonthCells } from "@hjmds/design-contracts/components/calendar";
 import { HjmProvider } from "../src/provider.js";
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?:boolean}).IS_REACT_ACT_ENVIRONMENT=true;
 let host:HTMLDivElement;let root:Root;
@@ -56,4 +57,18 @@ it("keeps the outside click target focused after dismissal",async()=>{
  await render(<>{picker({...base,defaultOpen:true})}<input id="target" aria-label="Outside"/></>);
  await act(async()=>userEvent.click(host.querySelector<HTMLInputElement>("#target")!));
  expect(host.querySelector('[role="dialog"]')).toBeNull();expect(document.activeElement).toBe(host.querySelector("#target"));
+});
+
+// 2026-12-13: a month-building grid without a controlled month pages itself, by button and by arrow keys past the page.
+const monthGrid=(month:string)=>({todayDate:"2026-10-01",cells:createCalendarMonthCells(month),weekdayLabels:grid.weekdayLabels});
+const selfPaging=(descriptor:Partial<DatePickerDescriptor>)=><DatePicker descriptor={{...base,grid:monthGrid,...descriptor} as DatePickerDescriptor} monthLabel={(month)=>`month ${month}`} clearLabel="Clear" closeLabel="Close" composeAccessibleName={d=>d.date}/>;
+it("pages its own months by button and by arrow keys past the visible page",async()=>{
+ const paged=vi.fn();await render(selfPaging({defaultOpen:true,defaultFocusedMonth:"2026-10",onFocusedMonthChange:paged}));
+ await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="month 2026-11"]')!.click());
+ expect(host.querySelector(".hjm-calendar__header strong")!.textContent).toBe("month 2026-11");expect(paged).toHaveBeenLastCalledWith("2026-11","next");
+ await act(async()=>host.querySelector<HTMLButtonElement>('[data-date="2026-11-30"]')!.focus());
+ // November 2026 ends on a Monday in the last row; ArrowDown from it leaves the page.
+ await act(async()=>userEvent.keyboard("{ArrowDown}"));
+ expect(host.querySelector(".hjm-calendar__header strong")!.textContent).toBe("month 2026-12");
+ expect(document.activeElement).toBe(host.querySelector('[data-date="2026-12-07"]'));
 });

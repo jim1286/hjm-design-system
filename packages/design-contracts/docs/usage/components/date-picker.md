@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-07
+- 검토일: 2026-12-13
 - 근거: [DatePicker](../../date-picker.md), 격자는 [Calendar](../../calendar.md), recipe `datePickerRecipe`(`src/date-picker.ts`)
 - 스토리북: `배포/컴포넌트/입력/날짜 선택`
 
@@ -33,6 +33,33 @@
 
 격자 `cells`(7의 배수, 행 우선)·`weekdayLabels`·`todayDate`는 제품이 자기 시계와 로캘로 만든다.
 DatePicker는 날짜를 포맷하지 않으므로 `displayValue`도 제품이 만든다.
+
+기본은 **달 함수**다. `grid`와 `monthLabel`을 달(`"YYYY-MM"`)을 받는 함수로 주면 DatePicker가 보이는 달을
+직접 들고 이전·다음 버튼을 항상 그린다(2026-12-13). 열 때는 고른 날짜의 달, 없으면 `defaultFocusedMonth`다.
+
+```tsx
+// Web·Native 같은 모양
+import { createCalendarMonthCells } from "@hjmds/design-contracts/components/calendar";
+
+<DatePicker
+  descriptor={{
+    grid: (month) => ({ cells: createCalendarMonthCells(month), weekdayLabels, todayDate }),
+    defaultFocusedMonth: todayDate.slice(0, 7),
+    label: t("visit.date"),
+    placeholder: t("visit.datePlaceholder"),
+    displayValue: visitDate === null ? null : formatDate(visitDate),
+    selectedDate: visitDate,
+    onSelectionChange: (date) => setVisitDate(date),
+  }}
+  monthLabel={(month) => formatMonth(month)}
+  composeAccessibleName={composeCellName}
+  clearLabel={t("visit.clearDate")}
+  closeLabel={t("calendar.close")}
+/>
+```
+
+보이는 달을 제품이 들고 있어야 할 때(같은 달을 다른 곳에도 보여 줌, 달마다 데이터를 불러옴)는 제어형으로 쓴다.
+이때는 제품이 달을 넘길 때마다 새 `cells`와 `monthLabel`을 만들고 이동 버튼을 넘긴다.
 
 ```tsx
 // Web
@@ -77,17 +104,18 @@ import { DatePicker } from "@hjmds/react-native/date-picker";
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `size` | `medium` · `large` | `medium` | — |
-| `descriptor.grid` | `{ cells: { date?, outsideFocusedMonth?, disabled?, content? }[], weekdayLabels: [7개 string], todayDate: string }` | — (필수) | `cells`는 7의 배수, 행 우선 |
+| `descriptor.grid` | `{ cells: { date?, outsideFocusedMonth?, disabled?, content? }[], weekdayLabels: [7개 string], todayDate: string }` 또는 `(month: string) => 그 모양` | — (필수) | `cells`는 7의 배수, 행 우선. 함수면 그 달의 격자를 만든다 |
 | `descriptor.label` · `accessibilityLabel` | `string` | — | 둘 중 하나는 필수 |
 | `descriptor.placeholder` · `displayValue` | `string` · `string \| null` | — (필수) | 트리거 문구. `displayValue`는 제품이 포맷한다 |
 | `descriptor.open` / `defaultOpen` / `onOpenChange` | `boolean` · `(open: boolean, reason: "trigger" \| "keyboard" \| "selection" \| "clear" \| "escape" \| "outside" \| "blur" \| "programmatic") => void` | 비제어 닫힘 | 제어(`open`+`onOpenChange`) 또는 비제어 한 쌍 |
 | `descriptor.selectedDate` / `defaultSelectedDate` / `onSelectionChange` | ISO `YYYY-MM-DD` \| `null` · `(date: string \| null, reason: "activate" \| "clear") => void` | — | 제어 또는 비제어 한 쌍만 쓴다. 지우기는 `null`, `"clear"` |
-| `descriptor.focusedMonth` / `defaultFocusedMonth` / `onFocusedMonthChange` | `YYYY-MM` · `(month: string, reason: "previous" \| "next" \| "jump") => void` | — | 표시 달. 제어 또는 비제어 한 쌍만 쓴다 |
+| `descriptor.focusedMonth` / `defaultFocusedMonth` / `onFocusedMonthChange` | `YYYY-MM` · `(month: string, reason: "previous" \| "next" \| "jump") => void` | — | 표시 달. 제어 또는 비제어 한 쌍만 쓴다. 달 함수 `grid`에 비제어면 DatePicker가 달을 들고 넘길 때 `onFocusedMonthChange`로 알린다 |
 | `descriptor.disabled` · `readOnly` | `boolean` | `false` | 트리거를 열지 않고 모든 날짜 셀을 비활성으로 그린다. `disabled`는 라벨과 트리거 줄을 `fieldRecipe.disabledOpacity`(0.6)로 흐리고 도움말·오류는 그대로 둔다([Field](field.md)) |
 | `descriptor.invalid` · `error` | `boolean` · 오류 문구(Web `ReactNode`, Native `string`) | — | 둘 중 하나가 있으면 오류 테두리 |
-| `monthLabel` | `string` | — (필수) | 제품이 포맷한 달 제목 |
+| `monthLabel` | `string` 또는 `(month: string) => string` | — (필수) | 제품이 포맷한 달 제목. 달 함수 `grid`에 비제어면 함수여야 한다(아니면 `TypeError`) |
 | `composeAccessibleName` | `(info: { date, isToday, isSelected, disabled, content? }) => string` | — (필수) | 셀 이름 |
-| `previousMonth` · `nextMonth` | `{ month: string, label: string }` | — | 없으면 이동 버튼이 없다 |
+| `previousMonth` · `nextMonth` | `{ month: string, label: string }` | — | 제어 `focusedMonth`·정적 격자용. 없으면 이동 버튼이 없다. 달 함수 `grid`에 비제어면 주지 않는다(`TypeError`) |
+| `monthNavigationLabels` | `{ previous: string, next: string }` | 여는 달의 제목 | DatePicker가 달을 직접 넘길 때 두 버튼의 이름. 없으면 각 버튼이 여는 달의 `monthLabel`이 이름이다 |
 | `renderCellContent` | `(cell: ResolvedCalendarDateCell) => ReactNode` | — | 날짜 아래 보조 표시 |
 | Web `onNavigateBeyondGrid` | `(detail: { date, intent, overflow: "before" \| "after" }, focusDate: (date: string) => void) => void` | — | 키보드가 격자 밖으로 나갈 때 |
 | Native `safeAreaInsets` | Sheet `safeAreaInsets` | Provider 값 | — |
@@ -124,7 +152,9 @@ Web                                  Native
 - `label` 또는 `accessibilityLabel` 중 하나, 비어 있지 않은 `placeholder`가 필수다. 어기면 `TypeError`.
 - 모든 문구(라벨·placeholder·`clearLabel`·`closeLabel`·월 이동 라벨·셀 이름)는 i18n 키로 만든다.
   셀 이름(`composeAccessibleName`)의 어순·문법은 제품이 소유한다.
-- 달을 넘기면 제품이 새 달의 `cells`와 `monthLabel`을 다시 만들어 넘긴다. 달을 바꿔도 선택값은 바뀌지 않는다.
+- 달 함수 `grid`면 달 넘기기는 DatePicker가 한다. 정적 격자·제어 `focusedMonth`면 제품이 새 달의 `cells`와
+  `monthLabel`을 다시 만들어 넘긴다. 어느 쪽이든 달을 바꿔도 선택값은 바뀌지 않는다.
+- 최소·최대 날짜 prop은 없다. 고를 수 없는 날은 격자(함수) 안에서 `disabled: true`로 만든다.
 - 배치는 `layoutStyle`로 한다(Web·Native). 트리거 색·높이를 덮지 않는다. Native `style`은 제거된 속성 — `layoutStyle` 또는 `size`로 옮긴다.
 
 ## 플랫폼 차이
@@ -133,12 +163,14 @@ Web                                  Native
 | --- | --- | --- |
 | 달력이 뜨는 곳 | 필드에 붙은 팝오버(뷰포트 안으로 밀고 공간이 없으면 위로 뒤집음) | `Sheet` |
 | `description`·`error` | `ReactNode` | `string` |
-| 격자 밖 이동 알림 `onNavigateBeyondGrid` | 있음 | 없음 |
+| 격자 밖 이동 알림 `onNavigateBeyondGrid` | 있음. 달 함수 `grid`에 비제어면 주지 않아도 옆 달로 넘기고 이어지는 날짜에 포커스한다 | 없음 |
 | 하단 안전 영역 `safeAreaInsets` | 없음 | 있음(기본은 Provider 값) |
 | 배치 | `layoutStyle`(그 밖에 `className`) | `layoutStyle`(`style`은 제거된 속성) |
 
 ## 함정
 
-- `previousMonth`/`nextMonth`를 넘겨도 `descriptor.onFocusedMonthChange`가 없으면 두 renderer 모두 이동 버튼이 비활성이다.
-- 예시의 Native 호출처럼 `previousMonth`/`nextMonth`를 빼면 이동 버튼 자체가 없다. 여러 달을 오가야 하면 넘긴다.
+- 정적 격자 한 장을 넘기면 그 달만 고를 수 있다. 2026-12-13 생성된 D-day 미니앱이 이번 달 격자만 넘겨 다른 달로
+  갈 수 없었다. 여러 달을 오가야 하면 달 함수 `grid`를 쓴다.
+- 정적 격자에 `previousMonth`/`nextMonth`를 넘겨도 `descriptor.onFocusedMonthChange`가 없으면 두 renderer 모두 이동 버튼이 비활성이다.
+- 정적 격자에서 `previousMonth`/`nextMonth`를 빼면 이동 버튼 자체가 없다.
 - 1.12.1 이하를 쓰는 화면은 트리거 높이가 recipe(`medium` 44 · `large` 52)와 달랐다(Web 44·56, Native 48·56). 다음 릴리스로 올리면 Native `medium`은 4, `large`는 두 플랫폼 모두 4 낮아지므로 그 높이로 맞춘 고정 높이 계산을 다시 본다.

@@ -3,11 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 import { ACCENTS, THEMES, accentFill } from "../src/colors.js";
 import { resolveColorReference } from "../src/color-references.js";
 import { fieldFrameContract } from "../src/component-contracts.js";
-import type { CalendarGridDescriptor } from "../src/calendar.js";
+import { createCalendarMonthCells, type CalendarGridDescriptor } from "../src/calendar.js";
 import {
   datePickerBehavior,
   datePickerRecipe,
+  isDatePickerMonthOwned,
   resolveDatePickerGrid,
+  resolveDatePickerMonthActions,
+  resolveDatePickerMonthPage,
+  resolveDatePickerOpeningMonth,
   resolveDatePickerTriggerText,
   validateDatePickerDescriptor,
   validateDatePickerSelection,
@@ -95,12 +99,9 @@ describe("DatePicker descriptor validation", () => {
   });
 
   it("delegates grid shape validation to the Calendar contract unchanged", () => {
-    const malformed = buildDescriptor();
+    const grid = buildGrid();
     expect(() =>
-      validateDatePickerDescriptor({
-        ...malformed,
-        grid: { ...malformed.grid, cells: malformed.grid.cells.slice(0, 3) },
-      }),
+      validateDatePickerDescriptor(buildDescriptor({ grid: { ...grid, cells: grid.cells.slice(0, 3) } })),
     ).toThrow(/multiple of seven/);
   });
 });
@@ -130,6 +131,65 @@ describe("DatePicker grid resolution", () => {
       selectable: true,
     });
     expect(resolved[0]).toEqual({ row: 1, column: 1, filler: true });
+  });
+});
+
+describe("DatePicker month paging", () => {
+  // 2026-12-13: a page per month lets the picker keep the visible month itself (the declared uncontrolled month).
+  const monthGrid = (month: string): CalendarGridDescriptor => ({
+    cells: createCalendarMonthCells(month), weekdayLabels: WEEKDAY_LABELS, todayDate: "2027-02-19",
+  });
+  const label = (month: string) => `${month.slice(0, 4)}년 ${Number(month.slice(5))}월`;
+
+  it("owns the month only for a month-building grid without a controlled focusedMonth", () => {
+    expect(isDatePickerMonthOwned({ grid: monthGrid })).toBe(true);
+    expect(isDatePickerMonthOwned({ grid: monthGrid, focusedMonth: "2027-02" })).toBe(false);
+    expect(isDatePickerMonthOwned({ grid: buildGrid() })).toBe(false);
+  });
+
+  it("opens at a controlled month, else the committed date's month, else defaultFocusedMonth", () => {
+    expect(resolveDatePickerOpeningMonth({ focusedMonth: "2027-05" }, "2027-02-05")).toBe("2027-05");
+    expect(resolveDatePickerOpeningMonth({ defaultFocusedMonth: "2027-01" }, "2027-02-05")).toBe("2027-02");
+    expect(resolveDatePickerOpeningMonth({ defaultFocusedMonth: "2027-01" }, null)).toBe("2027-01");
+    expect(resolveDatePickerOpeningMonth({}, null)).toBeUndefined();
+  });
+
+  it("builds and names the page of the visible month", () => {
+    const page = resolveDatePickerMonthPage({ grid: monthGrid }, { monthLabel: label, month: "2027-03", hasMonthActions: false });
+    expect(page.monthLabel).toBe("2027년 3월");
+    expect(page.grid.cells.some((cell) => cell.date === "2027-03-31")).toBe(true);
+    // A static page with a fixed heading is the caller-paged contract, unchanged.
+    expect(resolveDatePickerMonthPage({ grid: buildGrid() }, { monthLabel: "2027년 2월", month: undefined, hasMonthActions: true }))
+      .toMatchObject({ monthLabel: "2027년 2월" });
+  });
+
+  it("rejects a self-paging picker that cannot name its months, has no month, or is also given month actions", () => {
+    expect(() => resolveDatePickerMonthPage({ grid: monthGrid }, { monthLabel: "2027년 2월", month: "2027-02", hasMonthActions: false }))
+      .toThrow(/monthLabel as a function/);
+    expect(() => resolveDatePickerMonthPage({ grid: monthGrid }, { monthLabel: label, month: undefined, hasMonthActions: false }))
+      .toThrow(/defaultFocusedMonth/);
+    expect(() => resolveDatePickerMonthPage({ grid: monthGrid }, { monthLabel: label, month: "2027-02", hasMonthActions: true }))
+      .toThrow(/pages itself/);
+  });
+
+  it("names each paging button by the month it opens unless the product names them", () => {
+    expect(resolveDatePickerMonthActions("2027-01", label)).toEqual({
+      previousMonth: { month: "2026-12", label: "2026년 12월" },
+      nextMonth: { month: "2027-02", label: "2027년 2월" },
+    });
+    expect(resolveDatePickerMonthActions("2027-01", label, { previous: "이전 달", next: "다음 달" })).toEqual({
+      previousMonth: { month: "2026-12", label: "이전 달" },
+      nextMonth: { month: "2027-02", label: "다음 달" },
+    });
+    expect(resolveDatePickerMonthActions("9999-12", label)).toEqual({ previousMonth: { month: "9999-11", label: "9999년 11월" } });
+  });
+
+  it("resolves a month-building grid at the month it opens", () => {
+    const resolved = resolveDatePickerGrid(
+      buildDescriptor({ grid: monthGrid, selectedDate: "2027-04-02" }),
+      { composeAccessibleName },
+    );
+    expect(resolved.find((cell) => cell.date === "2027-04-02")).toMatchObject({ isSelected: true });
   });
 });
 

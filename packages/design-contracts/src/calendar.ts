@@ -92,6 +92,27 @@ export function createCalendarMonthCells(
   });
 }
 
+/**
+ * The month `delta` months away ("2026-12", 1 → "2027-01"), or `undefined` past the four-digit years a "YYYY-MM" key can
+ * name. A picker that pages months itself (DatePicker with a month-building grid) draws no button toward `undefined`.
+ */
+export function shiftCalendarMonth(month: string, delta: number): string | undefined {
+  assertIsoCalendarMonth(month, "month");
+  if (!Number.isInteger(delta)) throw new RangeError("Calendar month delta must be an integer");
+  const index = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + delta;
+  if (index < 0 || index > 9999 * 12 + 11) return undefined;
+  return `${String(Math.floor(index / 12)).padStart(4, "0")}-${String((index % 12) + 1).padStart(2, "0")}`;
+}
+
+/** The civil date `days` days away, or `undefined` past the four-digit years (same UTC day arithmetic as the month cells). */
+export function shiftCalendarDate(date: string, days: number): string | undefined {
+  assertIsoCalendarDate(date, "date");
+  if (!Number.isInteger(days)) throw new RangeError("Calendar day delta must be an integer");
+  const value = new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000);
+  const year = value.getUTCFullYear();
+  return year < 0 || year > 9999 ? undefined : value.toISOString().slice(0, 10);
+}
+
 export type CalendarWeekdayLabels = readonly [
   string,
   string,

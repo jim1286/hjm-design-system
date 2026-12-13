@@ -14,6 +14,8 @@ import {
   resolveCalendarVisibleRows,
   calendarVisibleDateRange,
   calendarFoldStep,
+  shiftCalendarDate,
+  shiftCalendarMonth,
   validateCalendarDescriptor,
   validateCalendarGridDescriptor,
   validateCalendarMonthNavigation,
@@ -67,6 +69,22 @@ describe("plain civil month cells", () => {
     expect(() => createCalendarMonthCells("2026-13")).toThrow();
     expect(() => createCalendarMonthCells("2026-03", { weekStartsOn: 7 as 0 })).toThrow();
     expect(() => createCalendarMonthCells("2026-03", { outsideMonth: "other" as "blank" })).toThrow();
+  });
+});
+
+describe("Calendar month and day arithmetic", () => {
+  it("steps months across years and stops at the years a key can name", () => {
+    expect(shiftCalendarMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftCalendarMonth("2026-01", -1)).toBe("2025-12");
+    expect(shiftCalendarMonth("2026-03", -14)).toBe("2025-01");
+    expect(shiftCalendarMonth("0000-01", -1)).toBeUndefined();
+    expect(shiftCalendarMonth("9999-12", 1)).toBeUndefined();
+    expect(() => shiftCalendarMonth("2026-13", 1)).toThrow();
+  });
+  it("steps civil days across month and leap-year ends", () => {
+    expect(shiftCalendarDate("2026-12-31", 1)).toBe("2027-01-01");
+    expect(shiftCalendarDate("2028-03-01", -1)).toBe("2028-02-29");
+    expect(shiftCalendarDate("9999-12-31", 1)).toBeUndefined();
   });
 });
 

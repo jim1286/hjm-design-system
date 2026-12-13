@@ -7,6 +7,7 @@ import { Calendar } from "../src/calendar.js";
 import { Sheet } from "../src/overlays.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import type { DatePickerDescriptor } from "@hjmds/design-contracts/components/date-picker";
+import { createCalendarMonthCells } from "@hjmds/design-contracts/components/calendar";
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?:boolean}).IS_REACT_ACT_ENVIRONMENT=true;
 let tree:ReactTestRenderer|undefined;
 afterEach(()=>{act(()=>tree?.unmount());tree=undefined;});
@@ -41,4 +42,37 @@ it("restores accessible trigger focus after clearing a closed Native picker",()=
   expect(tree!.root.findAllByType(Pressable).some(n=>n.props.accessibilityLabel==="Clear")).toBe(false);
   expect(focus).toHaveBeenCalledExactlyOnceWith(1);
  } finally {focus.mockRestore();}
+});
+
+// 2026-12-13: a month-building grid without a controlled month pages itself (a generated D-day mini-app was stuck in
+// the month it rendered: only a caller holding the month could page, and it had not).
+const monthGrid=(month:string)=>({todayDate:"2026-10-01",cells:createCalendarMonthCells(month),weekdayLabels:grid.weekdayLabels});
+const monthName=(month:string)=>`month ${month}`;
+const selfPaging=(descriptor:Partial<DatePickerDescriptor>,extra:{monthNavigationLabels?:{previous:string;next:string}}={})=><DatePicker descriptor={{...base,grid:monthGrid,...descriptor} as DatePickerDescriptor} monthLabel={monthName} clearLabel="Clear" closeLabel="Close" composeAccessibleName={d=>d.date} {...extra}/>;
+const dismissed=()=>{for(const modal of tree!.root.findAll(node=>typeof node.type!=="string"&&typeof node.props.onDismiss==="function"))act(()=>modal.props.onDismiss());};
+const press=(label:string)=>{const target=tree!.root.findAllByType(Pressable).find(n=>n.props.accessibilityLabel===label);if(!target)throw new Error(`no ${label}`);act(()=>target.props.onPress());};
+it("pages its own months from a month-building grid, naming each button by the month it opens",()=>{
+ const paged=vi.fn();render(selfPaging({defaultOpen:true,defaultFocusedMonth:"2026-10",onFocusedMonthChange:paged}));
+ const calendar=()=>tree!.root.findByType(Calendar).props;
+ expect(calendar()).toMatchObject({previousMonth:{month:"2026-09",label:"month 2026-09"},nextMonth:{month:"2026-11",label:"month 2026-11"}});
+ press("month 2026-11");
+ expect(calendar().descriptor).toMatchObject({focusedMonth:"2026-11",monthLabel:"month 2026-11"});
+ expect(calendar().descriptor.grid.cells.some((cell:{date?:string})=>cell.date==="2026-11-30")).toBe(true);
+ expect(paged).toHaveBeenLastCalledWith("2026-11","next");
+});
+it("reopens a self-paging picker at the committed date's month",()=>{
+ const changed=vi.fn();render(selfPaging({defaultFocusedMonth:"2026-10",onSelectionChange:changed}));
+ press("Date, Choose");press("month 2026-11");press("2026-11-12");
+ // The Sheet reopens only after the native Modal reports its dismissal; the mock never fires it on its own.
+ expect(changed).toHaveBeenLastCalledWith("2026-11-12","activate");
+ dismissed();press("Date, Choose");press("month 2026-12");
+ act(()=>tree!.root.findByType(Sheet).props.onOpenChange(false));
+ dismissed();press("Date, Choose");
+ expect(tree!.root.findByType(Calendar).props.descriptor.focusedMonth).toBe("2026-11");
+});
+it("uses product names for the paging buttons and rejects ambiguous paging setups",()=>{
+ render(selfPaging({defaultOpen:true,defaultFocusedMonth:"2026-10"},{monthNavigationLabels:{previous:"Previous month",next:"Next month"}}));
+ expect(tree!.root.findByType(Calendar).props.nextMonth).toEqual({month:"2026-11",label:"Next month"});
+ vi.spyOn(console,"error").mockImplementation(()=>undefined);
+ expect(()=>render(<DatePicker descriptor={{...base,grid:monthGrid,defaultFocusedMonth:"2026-10"}} monthLabel="October" clearLabel="Clear" closeLabel="Close" composeAccessibleName={d=>d.date}/>)).toThrow(/monthLabel as a function/);
 });

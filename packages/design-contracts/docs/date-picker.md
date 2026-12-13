@@ -59,6 +59,17 @@ Select의 축과 동일하되 `content`(idle/loading/loadingMore/error)는 없�
 
 - 트리거는 `displayValue`(제품이 포맷한 문자열, 예: "2026년 8월 19일")를 보여주고, 없으면
   `placeholder`를 보여준다. Statistic이 값을 절대 스스로 포맷하지 않는 것과 같은 원칙이다.
+- 달 넘기기는 날짜 선택기에 내장된 동작이다(2026-12-13). `grid`를 달 하나를 받는 함수
+  `(month) => CalendarGridDescriptor`로 주고 `focusedMonth`를 제어하지 않으면 DatePicker가 보이는 달을
+  직접 들고 이전·다음 버튼을 항상 그린다. 열 때는 고른 날짜의 달, 없으면 `defaultFocusedMonth`에서 시작한다.
+  셀·요일·오늘·비활성 날짜는 그대로 제품이 함수 안에서 만들고, 달 제목은 `monthLabel`을 달 함수로 받아 제품이
+  포맷한다. 버튼 이름은 제품이 `monthNavigationLabels`로 주지 않으면 그 버튼이 여는 달의 제목이다 — 문구를
+  HJM이 정하지 않으면서도 이름이 비지 않는다. 계기: 생성된 D-day 미니앱이 이번 달 한 장만 넘겨 다른 달로 갈 수
+  없었다. 비제어 축(`defaultFocusedMonth`)은 계약에 있었지만 정적 격자 한 장으로는 다른 달을 그릴 수 없어
+  어느 렌더러도 이 축을 구현하지 못했다. 정적 격자와 제어 `focusedMonth`·`previousMonth`/`nextMonth` 사용은
+  그대로다. 달을 직접 넘기는 picker에 `previousMonth`/`nextMonth`나 문자열 `monthLabel`을 함께 주면 이동
+  주체가 둘이 되거나 다른 달 제목을 만들 수 없으므로 `TypeError`다. 최소·최대 날짜 축은 두지 않는다 — 범위
+  밖 날짜는 제품이 격자 함수에서 `disabled`로 만든다.
 - `clear`는 `onSelectionChange(null, "clear")`를 커밋하고 닫는다 — 별도 "빈 선택 금지"
   설정을 두지 않았다. 대부분의 날짜 필드는 선택 사항이고(Select가 기본으로 빈 선택을
   허용하는 것과 같다), 강제로 채워야 하는 날짜 필드는 폼 레벨 validation(`invalid` 축)이
@@ -71,7 +82,8 @@ Select의 축과 동일하되 `content`(idle/loading/loadingMore/error)는 없�
   리스트박스 패턴과 다르다(Select 팝업의 옵션은 실제 포커스를 받지 않고 트리거가 계속
   포커스를 쥔다). 날짜 격자는 WAI-ARIA Date Picker Dialog 패턴을 따라 실제 focus가
   gridcell 사이를 roving하므로, `datePickerBehavior.web.focus`는 `"roving"`이다. 닫히면
-  포커스는 트리거로 복원된다.
+  포커스는 트리거로 복원된다. 달을 직접 넘기는 picker는 방향키가 격자 끝을 넘으면 옆 달로 넘기고 이어지는
+  날짜에 포커스를 둔다(제품이 `onNavigateBeyondGrid`를 주면 그 처리가 우선한다).
 - Native: 트리거는 버튼, 오버레이는 Sheet — Select의 Native 렌더러와 동일한 조합이다.
 - 두 플랫폼 모두 Escape/뒤로가기·바깥 탭·선택 커밋이 같은 세 가지 닫힘 경로를 낸다
   (`dismiss: ["selection", "escape"/"back", "outside"]`).

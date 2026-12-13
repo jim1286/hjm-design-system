@@ -1,13 +1,20 @@
 import type { ComponentRef } from "react";
 import {
+  type CalendarMonthChangeReason,
   type ComposeCalendarAccessibleName,
   type ResolvedCalendarDateCell,
 } from "@hjmds/design-contracts/components/calendar";
 import {
   datePickerRecipe,
+  isDatePickerMonthOwned,
+  resolveDatePickerMonthActions,
+  resolveDatePickerMonthPage,
+  resolveDatePickerOpeningMonth,
   resolveDatePickerTriggerText,
   validateDatePickerDescriptor,
   type DatePickerDescriptor,
+  type DatePickerMonthLabel,
+  type DatePickerMonthNavigationLabels,
   type DatePickerOpenChangeReason,
   type DatePickerSize,
 } from "@hjmds/design-contracts/components/date-picker";
@@ -30,10 +37,14 @@ export type DatePickerMonthAction = Readonly<{ month: string; label: string }>;
 
 export type DatePickerProps<Content = unknown> = Readonly<{
   descriptor: DatePickerDescriptor<Content>;
-  monthLabel: string;
+  /** The visible month's heading, or a function of the "YYYY-MM" month (required when the grid builds any month). */
+  monthLabel: DatePickerMonthLabel;
   composeAccessibleName: ComposeCalendarAccessibleName<Content>;
+  /** Paging of a controlled `focusedMonth` or a static page. A month-building grid pages itself and rejects these. */
   previousMonth?: DatePickerMonthAction;
   nextMonth?: DatePickerMonthAction;
+  /** Names of the paging buttons when the picker pages itself; by default each is named by the month it opens. */
+  monthNavigationLabels?: DatePickerMonthNavigationLabels;
   clearLabel: string;
   closeLabel: string;
   size?: DatePickerSize;
@@ -59,6 +70,7 @@ export function DatePicker<Content>({
   composeAccessibleName,
   previousMonth,
   nextMonth,
+  monthNavigationLabels,
   clearLabel,
   closeLabel,
   size = "medium",
@@ -78,6 +90,20 @@ export function DatePicker<Content>({
   const [internalSelection, setInternalSelection] = useState(descriptor.defaultSelectedDate ?? null);
   const selectedDate = controlledSelection ? descriptor.selectedDate ?? null : internalSelection;
   const returnFocusRef = useRef<ComponentRef<typeof View>>(null);
+  // A month-building grid without a controlled month: the picker keeps the visible month and reopens at the committed
+  // date's month (2026-12-13; before, only a caller holding the month could page, so the uncontrolled branch was dead).
+  const ownsMonth = isDatePickerMonthOwned(descriptor);
+  const openingMonth = resolveDatePickerOpeningMonth(descriptor, selectedDate);
+  const [ownedMonth, setOwnedMonth] = useState(openingMonth);
+  const [pagedOpen, setPagedOpen] = useState(open);
+  if (pagedOpen !== open) {
+    setPagedOpen(open);
+    if (open && ownsMonth) setOwnedMonth(openingMonth);
+  }
+  const visibleMonth = ownsMonth ? ownedMonth : openingMonth;
+  const page = resolveDatePickerMonthPage(descriptor, {
+    monthLabel, month: visibleMonth, hasMonthActions: previousMonth !== undefined || nextMonth !== undefined,
+  });
   const requestOpen = useCallback((next: boolean, reason: DatePickerOpenChangeReason) => {
     if (!controlledOpen) setInternalOpen(next);
     descriptor.onOpenChange?.(next, reason);
@@ -100,9 +126,30 @@ export function DatePicker<Content>({
   };
   // The outer field owns selection; the shared grid receives only its resolved controlled value.
   const { defaultSelectedDate: _defaultSelectedDate, ...calendarDescriptor } = descriptor;
+  // Paging the picker itself: Calendar gets the kept month as a controlled one, and the paging buttons come from it.
+  const {
+    focusedMonth: _focusedMonth, defaultFocusedMonth: _defaultFocusedMonth, onFocusedMonthChange: _onFocusedMonthChange,
+    ...unpagedDescriptor
+  } = calendarDescriptor;
+  const owned = ownsMonth && visibleMonth !== undefined && typeof monthLabel === "function"
+    ? { month: visibleMonth, label: monthLabel }
+    : null;
+  const pagedDescriptor = owned
+    ? {
+        ...unpagedDescriptor,
+        focusedMonth: owned.month,
+        onFocusedMonthChange: (month: string, reason: CalendarMonthChangeReason) => {
+          setOwnedMonth(month);
+          descriptor.onFocusedMonthChange?.(month, reason);
+        },
+      }
+    : calendarDescriptor;
+  const monthActions = owned
+    ? resolveDatePickerMonthActions(owned.month, owned.label, monthNavigationLabels)
+    : { ...(previousMonth ? { previousMonth } : {}), ...(nextMonth ? { nextMonth } : {}) };
   const calendarGrid = descriptor.disabled || descriptor.readOnly
-    ? { ...descriptor.grid, cells: descriptor.grid.cells.map((cell) => cell.date ? { ...cell, disabled: true } : cell) }
-    : descriptor.grid;
+    ? { ...page.grid, cells: page.grid.cells.map((cell) => cell.date ? { ...cell, disabled: true } : cell) }
+    : page.grid;
   const label = descriptor.label ?? descriptor.accessibilityLabel;
   const triggerText = resolveDatePickerTriggerText(descriptor);
   // Trigger height and inset use the shared datePickerRecipe instead of the old
@@ -142,9 +189,8 @@ export function DatePicker<Content>({
         {...(safeAreaInsets === undefined ? {} : { safeAreaInsets })}
         title={label}
       >
-        <Calendar descriptor={{ ...calendarDescriptor, grid: calendarGrid, monthLabel, selectedDate, onSelectionChange: (date) => commit(date, "activate") }}
-          composeAccessibleName={composeAccessibleName} size={size}
-          {...(previousMonth ? { previousMonth } : {})} {...(nextMonth ? { nextMonth } : {})}
+        <Calendar descriptor={{ ...pagedDescriptor, grid: calendarGrid, monthLabel: page.monthLabel, selectedDate, onSelectionChange: (date) => commit(date, "activate") }}
+          composeAccessibleName={composeAccessibleName} size={size} {...monthActions}
           {...(renderCellContent ? { renderCellContent } : {})} />
       </Sheet>
     </View>
