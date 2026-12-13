@@ -68,6 +68,9 @@ const supplemental = new Set([
   // Same design §3-2-3/4: EnterStagger (sections entering once in order) and IconTransition (glyph swap) live beside
   // ContentTransition/TextTransition in ./content-transition and are supplemental like them.
   "EnterStagger", "IconTransition",
+  // 2026-12-13 Utilverse round 17: RevealText (a drawn result flickering through candidates, then landing) joins them in
+  // ./content-transition, supplemental and Beta the same way.
+  "RevealText",
 ]);
 const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z])([A-Z][a-z])/g, "$1-$2").toLowerCase();
 const files = ["react", "react-native"].flatMap(pkg => {

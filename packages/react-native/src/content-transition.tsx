@@ -1,4 +1,5 @@
-import { contentTransitionMotion, resolveContentTransition, type ContentTransitionPreset } from "@hjmds/design-contracts/content-transition";
+import { contentTransitionMotion, resolveContentTransition, resolveRevealFrames, resolveRevealIntervals, revealTextMotion, type ContentTransitionPreset } from "@hjmds/design-contracts/content-transition";
+import type { TextVariant } from "@hjmds/design-contracts/foundations";
 import { Children, isValidElement, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, AppState, Easing, View, type LayoutChangeEvent } from "react-native";
 import { easing, motion as timing, spacing, stagger } from "@hjmds/design-contracts/foundations";
@@ -172,6 +173,95 @@ export function IconTransition({ stateKey, children, motion: preference = "syste
           {previous.node}
         </Animated.View>
       ) : null}
+    </View>
+  );
+}
+
+export type RevealTextProps = Readonly<{
+  /** The result. It is the accessible text from the start: the flicker is hidden from assistive tech. */
+  value: string;
+  /** Texts flickered through before `value` lands (shuffle them for a varying order). `value` among them is skipped. */
+  candidates: readonly string[];
+  /** A new key replays the reveal (each draw). The first key shows `value` at once unless `revealOnMount`. */
+  revealKey: string;
+  revealOnMount?: boolean;
+  /** `none` shows `value` at once. */
+  motion?: "system" | "none";
+  /** HJM Text variant of the flicker and the result; the box is as wide as the widest of them, so nothing reflows. */
+  variant?: TextVariant;
+  /** `center` for a result centred in its slot; default follows the reading direction. */
+  align?: "start" | "center";
+  /** Once each reveal lands (at once when it does not animate): the product's haptic or next step. */
+  onSettle?: () => void;
+  /** Canonical layout-only placement. Controlled visual keys are excluded. */
+  layoutStyle?: HjmCompositionStyleProp;
+}>;
+
+/**
+ * A drawn result revealed in place (2026-12-13 Utilverse round 17): candidate texts flicker, slowing from 40 to 120ms a
+ * frame (`revealTextMotion`, `resolveRevealIntervals`), then `value` lands and settles from
+ * `contentTransitionMotion.scale` over `motion.fast` with the enter curve. Hidden copies of every text reserve the widest
+ * width so the slot never reflows. Assistive tech reads `value` only; announcing it is the product's (as with
+ * TextTransition). Reduced motion, `motion="none"` and an inactive app land at once.
+ */
+export function RevealText({ value, candidates, revealKey, revealOnMount = false, motion: preference = "system", variant, align = "start", onSettle, layoutStyle }: RevealTextProps) {
+  const { environment } = useHjmNativeTheme();
+  const frames = resolveRevealFrames(candidates, value);
+  const [frame, setFrame] = useState<string | null>(null);
+  const settle = useRef(new Animated.Value(1)).current;
+  const played = useRef<string | null>(revealOnMount ? null : revealKey);
+  const latest = useRef({ frames, onSettle });
+  latest.current = { frames, onSettle };
+  useLayoutEffect(() => {
+    if (played.current === revealKey) return;
+    played.current = revealKey;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    let landing: Animated.CompositeAnimation | null = null;
+    const land = (animate: boolean) => {
+      for (const timer of timers.splice(0)) clearTimeout(timer);
+      setFrame(null);
+      if (animate) {
+        settle.setValue(0);
+        landing = Animated.timing(settle, { toValue: 1, duration: revealTextMotion.settleMs, easing: Easing.bezier(...easing.enter), useNativeDriver: true });
+        landing.start();
+      } else {
+        settle.setValue(1);
+      }
+      latest.current.onSettle?.();
+    };
+    const { frames: sequence } = latest.current;
+    if (environment.reducedMotion || preference === "none" || AppState.currentState !== "active" || sequence.length === 0) {
+      land(false);
+      return;
+    }
+    const intervals = resolveRevealIntervals(sequence.length);
+    setFrame(sequence[0]!);
+    let at = 0;
+    sequence.forEach((_, index) => {
+      at += intervals[index]!;
+      timers.push(setTimeout(() => (index + 1 < sequence.length ? setFrame(sequence[index + 1]!) : land(true)), at));
+    });
+    // Leaving the app lands the result: timers do not run in the background and the flicker has no end state there.
+    const subscription = AppState.addEventListener("change", (state) => { if (state !== "active" && timers.length > 0) land(false); });
+    return () => {
+      subscription.remove();
+      for (const timer of timers.splice(0)) clearTimeout(timer);
+      landing?.stop();
+      settle.setValue(1);
+    };
+  }, [revealKey]);
+  const textAlign = align === "center" ? "center" : undefined;
+  const scale = settle.interpolate({ inputRange: [0, 1], outputRange: [contentTransitionMotion.scale, 1] });
+  return (
+    <View accessible accessibilityRole="text" accessibilityLabel={value} style={layoutStyle}>
+      <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ transform: [{ scale }] }}>
+        <Text {...(variant ? { variant } : {})} align={textAlign}>{frame ?? value}</Text>
+      </Animated.View>
+      {/* Width reservation: every text at zero height, so the widest decides the box and the flicker never reflows. */}
+      {[...new Set([value, ...candidates])].map((text) => (
+        <Text key={text} {...(variant ? { variant } : {})} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+          style={{ height: 0, opacity: 0 }}>{text}</Text>
+      ))}
     </View>
   );
 }

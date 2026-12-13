@@ -568,6 +568,9 @@ export const publicExportEntries = {
   Result: [
     "./feedback"
   ],
+  RevealText: [
+    "./content-transition"
+  ],
   SavedItemsScreen: [
     "./saved-items"
   ],

@@ -3,7 +3,8 @@ import { Animated, View } from "react-native";
 import { afterEach, expect, it, vi } from "vitest";
 import { motion, stagger } from "@hjmds/design-contracts/foundations";
 import { contentTransitionMotion } from "@hjmds/design-contracts/content-transition";
-import { EnterStagger, IconTransition } from "../src/content-transition.js";
+import { EnterStagger, IconTransition, RevealText } from "../src/content-transition.js";
+import { Text } from "../src/primitives.js";
 import { HjmNativeProvider } from "../src/provider.js";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -78,4 +79,38 @@ it("swaps the glyph at once under reduced motion", () => {
   act(() => tree!.update(<HjmNativeProvider reducedMotion><IconTransition stateKey="pause">{glyph("pause")}</IconTransition></HjmNativeProvider>));
   expect(runs).toHaveLength(0);
   expect(tree!.root.findAllByProps({ testID: "play" })).toHaveLength(0);
+});
+
+it("flickers RevealText through the candidates on a new revealKey, slowing, then lands the value and settles", () => {
+  vi.useFakeTimers();
+  try {
+    const runs = observeTimings();
+    const settled = vi.fn();
+    const reveal = (key: string, reducedMotion = false) => (
+      <HjmNativeProvider reducedMotion={reducedMotion}>
+        <RevealText value="라면" candidates={["김밥", "라면", "짜장면"]} revealKey={key} onSettle={settled} />
+      </HjmNativeProvider>
+    );
+    act(() => { tree = create(reveal("draw-0")); });
+    const shown = () => tree!.root.findAll((node) => node.type === Text && node.props.style === undefined).map((node) => node.props.children);
+    const root = () => tree!.root.find((node) => typeof node.type === "string" && node.props.accessibilityRole === "text");
+    // The first key shows the value without a flicker; the name is the value throughout.
+    expect(shown()).toEqual(["라면"]);
+    expect(settled).not.toHaveBeenCalled();
+    act(() => tree!.update(reveal("draw-1")));
+    expect(shown()).toEqual(["김밥"]);
+    expect(root().props.accessibilityLabel).toBe("라면");
+    act(() => { vi.advanceTimersByTime(stagger.step); });
+    expect(shown()).toEqual(["짜장면"]);
+    act(() => { vi.advanceTimersByTime(2_000); });
+    expect(shown()).toEqual(["라면"]);
+    expect(settled).toHaveBeenCalledOnce();
+    expect(runs.at(-1)!.config).toMatchObject({ toValue: 1, duration: motion.fast });
+    // Every text is reserved at zero height so the widest decides the width.
+    expect(tree!.root.findAll((node) => node.type === Text && node.props.style?.height === 0).map((node) => node.props.children)).toEqual(["라면", "김밥", "짜장면"]);
+    // Reduced motion lands at once.
+    act(() => tree!.update(reveal("draw-2", true)));
+    expect(shown()).toEqual(["라면"]);
+    expect(settled).toHaveBeenCalledTimes(2);
+  } finally { vi.useRealTimers(); }
 });

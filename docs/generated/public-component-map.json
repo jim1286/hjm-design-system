@@ -4136,6 +4136,15 @@
         "role": "canonical"
       },
       {
+        "name": "RevealText",
+        "source": "packages/react-native/src/content-transition.tsx",
+        "entries": [
+          "./content-transition"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "SavedItemsScreen",
         "source": "packages/react-native/src/saved-items.tsx",
         "entries": [

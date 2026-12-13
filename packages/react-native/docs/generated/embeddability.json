@@ -2512,6 +2512,19 @@
     },
     {
       "subpath": "./content-transition",
+      "name": "RevealText",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./content-transition",
       "name": "TextTransition",
       "presentation": "none",
       "optionalPeers": [],

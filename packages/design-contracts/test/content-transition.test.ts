@@ -43,3 +43,22 @@ it("falls back for reduced motion, absent, empty, invalid or overflowing measure
   expect(resolveOriginTransition({ ...rect, width: Number.MAX_VALUE }, { ...rect, width: Number.MIN_VALUE })).toBeNull();
   expect(resolveOriginTransition({ ...rect, width: Number.MIN_VALUE }, { ...rect, width: Number.MAX_VALUE })).toBeNull();
 });
+
+it("slows a reveal's flicker from stagger.step to motion.fast and never lands on the same text it last showed", async () => {
+  const { resolveRevealFrames, resolveRevealIntervals, revealTextMotion } = await import("../src/content-transition.js");
+  const { motion, stagger } = await import("../src/foundations.js");
+  const intervals = resolveRevealIntervals();
+  expect(intervals).toHaveLength(revealTextMotion.steps);
+  expect(intervals[0]).toBe(stagger.step);
+  expect(intervals.at(-1)).toBe(motion.fast);
+  expect(intervals.every((ms, index) => index === 0 || ms >= intervals[index - 1]!)).toBe(true);
+  expect(resolveRevealIntervals(0)).toEqual([]);
+  expect(() => resolveRevealIntervals(-1)).toThrow(RangeError);
+  const frames = resolveRevealFrames(["김밥", "라면", "짜장면", "라면"], "라면");
+  expect(frames).toEqual(["김밥", "짜장면", "김밥", "짜장면", "김밥", "짜장면", "김밥", "짜장면"]);
+  // One other text alternates with the value and still ends on the other one.
+  expect(resolveRevealFrames(["앞면", "뒷면"], "앞면")).toEqual(["뒷면", "앞면", "뒷면", "앞면", "뒷면", "앞면", "뒷면"]);
+  expect(resolveRevealFrames(["라면"], "라면")).toEqual([]);
+  expect(() => resolveRevealFrames(["김밥", " "], "라면")).toThrow(TypeError);
+  expect(() => resolveRevealFrames(["김밥"], "")).toThrow(TypeError);
+});

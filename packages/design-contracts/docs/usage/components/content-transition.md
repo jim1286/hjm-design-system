@@ -30,6 +30,7 @@
 | `TextTransition` | 동반 — 텍스트 전용, [별도 지침](text-transition.md) | `/content-transition` | `/content-transition` |
 | `EnterStagger` | 동반 — 구획 순차 진입(마운트 때 한 번), [별도 지침](enter-stagger.md). 베타 | 없음 | `/content-transition` |
 | `IconTransition` | 동반 — 글리프 교체 전환, [별도 지침](icon-transition.md). 베타 | 없음 | `/content-transition` |
+| `RevealText` | 동반 — 뽑기 결과 공개(후보 깜빡임 뒤 결과), [별도 지침](reveal-text.md). 베타 | 없음 | `/content-transition` |
 
 root에서 export되지 않고 granular subpath로만 import 된다. Web은 optional peer `framer-motion`이 필요하다.
 Native는 React Native `Animated`만 써서 추가 peer가 없다.
