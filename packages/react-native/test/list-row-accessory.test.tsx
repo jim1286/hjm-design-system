@@ -93,7 +93,7 @@ it("keeps the frame with a separate action free of a selected fill or border", (
   expect(command.findAll(node => node.props.testID === "hjm-list-row-selection" && typeof node.type !== "string")).toHaveLength(1);
 });
 
-it("draws a done checklist row struck through in the secondary ink and reports it as checked", () => {
+it("draws a done checklist row struck through in the tertiary ink and reports it as checked", () => {
   // 2026-12-13 Utilverse QA: a done item looked like an open one apart from the product's leading circle.
   let palette!: ReturnType<typeof useHjmNativeTheme>["colors"];
   function Probe() { palette = useHjmNativeTheme().colors; return null; }
@@ -104,7 +104,9 @@ it("draws a done checklist row struck through in the secondary ink and reports i
   </HjmNativeProvider>); });
   const title = (text: string) => flat(tree!.root.findAll(node => node.type === Text && node.props.children === text)[0]!.props.style);
   const rows = tree!.root.findAllByType(Pressable);
-  expect(title("우유 사기")).toMatchObject({ color: palette.textMuted, textDecorationLine: "line-through" });
+  expect(title("우유 사기")).toMatchObject({ color: palette.textSub, textDecorationLine: "line-through" });
+  // The strike follows the text colour: no separate decoration colour that could stay dark.
+  expect(title("우유 사기").textDecorationColor).toBeUndefined();
   expect(title("빵 사기").textDecorationLine).toBeUndefined();
   expect(title("빵 사기").color).toBe(palette.textBody);
   expect(rows[0]!.props.accessibilityState).toMatchObject({ checked: true, disabled: false });

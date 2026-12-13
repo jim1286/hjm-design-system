@@ -832,12 +832,15 @@ export const listRowRecipe = {
   selectionMark: selectionTreatmentContract.chosen.mark,
   /**
    * `completed`: a checklist row that is done (2026-12-13 Utilverse QA: a finished item looked the same as an open one
-   * apart from the product's leading circle). The title takes the secondary ink with a line through it, the iOS
+   * apart from the product's leading circle). The title takes the tertiary ink with a line through it, the iOS
    * Reminders / Things pattern; the row keeps full opacity because half opacity already means `disabled` and a done
    * item is still pressable (to undo it). The leading mark stays the product's. The state is spoken through the row
    * command's checked / pressed state, so the strike is the visual twin, not the only evidence.
+   * Tertiary, not secondary (same day, device check): `textMuted` sat so close to the title ink that the strike, drawn
+   * in the text colour, merged into the Hangul strokes and a done "우유" was read as unstruck. `textSub` is the lightest
+   * ink still held to text AA 4.5 (palette-contrast `readable`); `textWeak` is the disabled/decorative tier, exempt.
    */
-  completed: { titleColor: semanticColors.content.secondary, titleDecoration: "line-through" },
+  completed: { titleColor: semanticColors.content.tertiary, titleDecoration: "line-through" },
   states: {
     pressedBackground: semanticColors.canvas,
     disabledOpacity: opacity.disabled,

@@ -67,7 +67,7 @@ import { Avatar, ListRow } from "@hjmds/react-native/data-display";
 | `leadingIcon` | `{ render({ color, size, strokeWidth }), color?, presentation?: "plate" \| "glyph" }` | — | 개발 소스·미게시(2026-12-07, Web·Native). HJM이 그리는 행 표시. `plate`(기본)는 설정 화면 표시: 30 정사각 판(모서리 30×0.22, 연속 곡선)에 제품 `color` 한 가지 평면색, 흰 glyph 18·굵기 2(`listRowRecipe.leadingIcon.plate`). `color`가 없으면 옅은 브랜드 색조 판(`surface.brand`)에 본문색 glyph(2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지 않는다"로 중성 `surfaceAlt`에서 바꿨다). `glyph`는 판 없이 `glyph.sm` 20 glyph, 색은 `color` 또는 본문색, `tone="danger"` 행은 위험 색. glyph는 Lucide만 쓰고 `render`가 받은 값을 그대로 넘긴다. `leading`과 함께 주면 `TypeError`. 그러데이션·그림자 판은 없다(2026-12-07 사용자 방향) |
 | `tone` | `default` · `danger` | `default` | 탈퇴 같은 파괴적 목적지 제목은 `danger`로 강조한다. 선택·잠금·밀도와 독립적이다 |
 | `selected` | `true` · `false` | 생략 | 고른 값(`chosen`)에만 준다: 여러 선택지 중 사용자가 고르고 제품이 유지하는 값(설정값·필터·정렬 옵션 묶음). 지금 열어 보거나 편집 중인 행(`current`)에는 쓰지 않는다. 그런 행은 `current` 면을 그리는 Tree(선택 모드)·선택형 Timeline·DataTable 행·Sidebar 항목으로 표현한다. 선택된 행은 끝에 브랜드색 Lucide `check`(`glyph.sm` 20, Icon `strong` 굵기 2.5, `content.brand`)를 HJM이 그리고 배경·테두리는 칠하지 않는다(`listRowRecipe.selectionMark` = `selectionTreatmentContract.chosen.mark`, 개발 소스·미게시 2026-12-08). 같은 날 Select·Combobox·Menu·ChoiceRow 옵션도 이 `chosen` 표시로 통일했다([선택 행의 세 종류](../../theme-palette.md#선택-행의-세-종류-2026-12-08)). `false`인 행도 같은 크기의 빈 상자를 둬서 선택이 바뀌어도 trailing·제목 줄바꿈·행 높이가 움직이지 않는다. 생략한 행은 상자가 없다. 체크는 장식이라 보조기기 이름에 더하지 않는다(선택 상태는 Web `aria-pressed`·`aria-current`, Native `accessibilityState.selected`가 읽힌다) |
-| `completed` | `true` · `false` | 생략 | 체크리스트 줄의 완료 상태(개발 소스·미게시 2026-12-13). `true`면 제목을 `content.secondary` 글자색에 취소선으로 그린다(`listRowRecipe.completed`, tone보다 우선). 행 불투명도는 그대로다(반투명은 `disabled`의 뜻이고 끝낸 항목도 눌러 되돌린다). leading 표시는 제품 것이다. 누르는 행은 Native `accessibilityState.checked`, Web `aria-pressed`로 완료 여부를 읽힌다. 체크리스트의 모든 줄에 준다(열린 항목은 `false`). `selected`와 같이 주면 오류다 |
+| `completed` | `true` · `false` | 생략 | 체크리스트 줄의 완료 상태(개발 소스·미게시 2026-12-13). `true`면 제목을 `content.tertiary`(`textSub`) 글자색에 취소선으로 그린다(`listRowRecipe.completed`, tone보다 우선). 취소선은 글자색을 따른다. 행 불투명도는 그대로다(반투명은 `disabled`의 뜻이고 끝낸 항목도 눌러 되돌린다). leading 표시는 제품 것이다. 누르는 행은 Native `accessibilityState.checked`, Web `aria-pressed`로 완료 여부를 읽힌다. 체크리스트의 모든 줄에 준다(열린 항목은 `false`). `selected`와 같이 주면 오류다 |
 | `disabled` | `true` · `false` | `false` | — |
 | `href`(Web) | 문자열 | — | 있으면 `<a>` 행 |
 | `onClick`(Web) | `(event: MouseEvent<HTMLElement>) => void` | — | 있으면 `<button>` 행 |
@@ -91,6 +91,11 @@ import { Avatar, ListRow } from "@hjmds/react-native/data-display";
 열린 항목과 같아 보였다). 체크리스트의 줄마다 `completed={item.done}`을 준다. 고른 값 하나를 표시하는 `selected`(선택 목록)와는
 다른 목록이라 한 줄에 둘을 같이 주지 않는다. 누르면 상세 화면이 열리는 줄은 눌림 상태가 완료를 뜻하지 않으므로 `completed` 대신
 완료 여부를 `description` 글자로 둔다. 누르지 않는 줄(`onPress`·`onClick` 없음)은 취소선이 읽히지 않으니 상태를 글자로 함께 둔다.
+
+글자색은 `content.secondary`(`textMuted`)에서 같은 날 `content.tertiary`(`textSub`)로 옮겼다. 기기에서 `textMuted`가 본문 제목색과 거의
+같아 글자색으로 그려지는 취소선이 한글 획에 묻혔고 QA가 끝낸 "우유"를 취소선 없음으로 읽었다. 완료는 장식이 아니라 상태라
+본문 대비 기준(4.5, [브랜드 경계](../../brand-boundary.md)의 `textSub` 행)을 지키는 가장 옅은 글자색을 쓴다. `textWeak`는
+비활성·장식 단계(대비 면제)라 쓰지 않는다.
 
 ```tsx
 <ListRow title={item.title} completed={item.done} leading={item.done ? <CircleCheck /> : <Circle />} onPress={() => toggle(item)} />

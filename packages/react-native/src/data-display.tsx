@@ -674,7 +674,7 @@ export type ListRowProps = Omit<
     loadingLeading?: ReactNode;
     selected?: boolean;
     /**
-     * A checklist row: `true` draws the done title (secondary ink, struck through; `listRowRecipe.completed`) and a
+     * A checklist row: `true` draws the done title (tertiary ink, struck through; `listRowRecipe.completed`) and a
      * pressable row reports `checked`, so give it whenever the row is in a checklist (`false` for an open item). Use on
      * rows whose press toggles completion. Exclusive with `selected` (a pick list).
      */

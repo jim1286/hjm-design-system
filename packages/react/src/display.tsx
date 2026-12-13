@@ -430,7 +430,7 @@ export type ListRowProps = Omit<HTMLAttributes<HTMLElement>, "title" | "onClick"
     leadingSize?: "default" | "large";
     selected?: boolean;
     /**
-     * A checklist row: `true` draws the done title (secondary ink, struck through; `listRowRecipe.completed`) and a
+     * A checklist row: `true` draws the done title (tertiary ink, struck through; `listRowRecipe.completed`) and a
      * button row reports it as `aria-pressed`, so give it whenever the row is in a checklist (`false` for an open item).
      * Use on rows whose activation toggles completion. Exclusive with `selected` (a pick list).
      */
