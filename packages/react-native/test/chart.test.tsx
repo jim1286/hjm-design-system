@@ -245,6 +245,18 @@ it("labels Native stacked bar totals like Web", () => {
   } finally { act(() => tree.unmount()); }
 });
 
+it("keeps the longest horizontal bar's value label inside the chart", () => {
+  // 2026-12-14 Utilverse QA: "1시간 30분" past the longest bar was cut to "1시간 30" by a fixed 48px right inset.
+  const duration = (minutes: number) => minutes >= 60 ? `${Math.floor(minutes / 60)}시간 ${minutes % 60}분` : `${minutes}분`;
+  const tree = render(<BarChart categories={["수학", "영어"]} series={[{ id: "m", label: "분", values: [90, 45] }]} orientation="horizontal" showValues
+    accessibilityLabel="과목별" formatValue={duration} missingLabel="—" />);
+  try {
+    layout(tree, 320);
+    const label = tree.root.find(n => typeof n.type === "string" && n.props.children === "1시간 30분");
+    expect(label.props.x + estimateChartLabelWidth("1시간 30분", label.props.fontSize)).toBeLessThanOrEqual(320);
+  } finally { act(() => tree.unmount()); }
+});
+
 it("tone=\"brand\" draws a single series in the brand ink and leaves several series on the palette", () => {
   // 2026-12-13 Utilverse QA: a one-series record chart drew the palette blue on a green product.
   const brandPalette = { light: { contentBrand: "#00754a" } };

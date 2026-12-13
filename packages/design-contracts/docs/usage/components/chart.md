@@ -181,7 +181,7 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 | `layout` | `grouped` · `stacked` | `grouped` | 범위는 항상 0을 포함 |
 | `domain` | `readonly [number, number]` | 0을 포함한 관측 범위 | — |
 | `showAxis` | `boolean` | `false` | — |
-| `showValues` | `boolean` | `false` | 막대 끝 값 글자 |
+| `showValues` | `boolean` | `false` | 막대 끝 값 글자. 가로 막대는 가장 긴 값 글자만큼 오른쪽 자리를 둔다(2026-12-14, 고정 48px이 "1시간 30분"을 잘랐다) |
 | `focusIndex`·`defaultFocusIndex`·`onFocusChange` | LineChart와 같음 | — | 누름·끌기로 범주 선택, 나머지 막대 불투명도 `chartRecipe.bar.restOpacity` 0.4 |
 | `showLegend` | `boolean` | 계열이 둘 이상이고 `summary`가 없으면 `true` | LineChart와 같음. 쌓은 막대가 범례 없이 그려져 색의 뜻을 읽을 수 없던 문제(2026-11-06 검수)로 기본값을 켰다 (개발 소스, 미게시) |
 

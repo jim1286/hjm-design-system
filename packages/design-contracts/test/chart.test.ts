@@ -99,6 +99,23 @@ describe("scales and ticks", () => {
     const scatter = resolveScatterGeometry({ points: [{ id: "a", label: "A", x: 1, y: 40000 }, { id: "b", label: "B", x: 2, y: 90000 }], width: 300, height: 200, yLabels: { format: won, fontSize } });
     expect(scatter.plot.left - chartRecipe.axis.labelGap - Math.max(...scatter.yTicks.map(tick => estimateChartLabelWidth(won(tick), fontSize)))).toBeGreaterThanOrEqual(margin);
   });
+  // 2026-12-14 Utilverse study-time QA: a fixed 48px right inset cut "1시간 30분" past the longest horizontal bar.
+  it("sizes a horizontal bar chart's right gutter to the widest value label past a bar end", () => {
+    const duration = (minutes: number) => minutes >= 60 ? `${Math.floor(minutes / 60)}시간${minutes % 60 ? ` ${minutes % 60}분` : ""}` : `${minutes}분`;
+    const fontSize = 11, margin = 8, width = 320;
+    const input = { categories: ["수학", "영어"], series: [{ id: "m", label: "분", values: [90, 45] }], width, height: 120, orientation: "horizontal" as const, insets: { top: 4, right: margin, bottom: 4, left: 72 } };
+    const g = resolveBarGeometry({ ...input, barValueLabels: { format: duration, fontSize } });
+    const longest = g.bars.find(bar => bar.value === 90)!;
+    expect(estimateChartLabelWidth("1시간 30분", fontSize)).toBeGreaterThan(48 - chartRecipe.bar.valueGap);
+    // The label starting valueGap past the longest bar ends inside the margin.
+    expect(longest.x + longest.width + chartRecipe.bar.valueGap + estimateChartLabelWidth("1시간 30분", fontSize)).toBeLessThanOrEqual(width - margin);
+    // Without labels the plot runs to the margin; stacked bars reserve room for each stack's total.
+    expect(resolveBarGeometry(input).plot.right).toBe(width - margin);
+    const stacked = resolveBarGeometry({ ...input, series: [{ id: "a", label: "A", values: [60, 10] }, { id: "b", label: "B", values: [30, null] }], layout: "stacked", barValueLabels: { format: duration, fontSize } });
+    expect(stacked.plot.right).toBe(g.plot.right);
+    // Vertical bars label above each bar, not in a right gutter.
+    expect(resolveBarGeometry({ ...input, orientation: "vertical", barValueLabels: { format: duration, fontSize } }).plot.right).toBe(width - margin);
+  });
   it("inverts so the smallest value is on top", () => {
     const y = scaleLinear([1, 10], [100, 0], true);
     expect(y(1)).toBe(0); expect(y(10)).toBe(100);

@@ -142,6 +142,19 @@ function valueAxisGutter(ticks: readonly number[], labels: ChartValueLabels): nu
   return Math.ceil(widest) + chartRecipe.axis.labelGap;
 }
 
+/**
+ * Right gutter for the value labels past horizontal bars (`showValues`): each value, or each stack's total. A fixed 48px
+ * cut "1시간 30분" to "1시간 30" at the longest bar on iPhone (2026-12-14 Utilverse study-time QA), so the gutter follows
+ * the widest label drawn, as `valueAxisGutter` does for the vertical axis.
+ */
+function barEndGutter(categories: readonly string[], series: readonly ChartSeries[], layout: ChartBarLayout, labels: Omit<ChartValueLabels, "ticks">): number {
+  const drawn = layout === "stacked"
+    ? categories.flatMap((_, i) => series.some(item => isChartNumber(item.values[i])) ? [series.reduce((sum, item) => sum + (isChartNumber(item.values[i]) ? item.values[i]! : 0), 0)] : [])
+    : series.flatMap(item => item.values.filter(isChartNumber));
+  const widest = Math.max(0, ...drawn.map(value => estimateChartLabelWidth(labels.format(value), labels.fontSize)));
+  return drawn.length === 0 ? 0 : Math.ceil(widest) + chartRecipe.bar.valueGap;
+}
+
 export type ChartPlot = Readonly<{ index: number; seriesIndex: number; x: number; y: number; value: number }>;
 
 export const chartRecipe = {
@@ -160,7 +173,8 @@ export const chartRecipe = {
   axis: { labelGap: 6, labelAdvance: { narrow: 7 / 11, wide: 12 / 11 } },
   line: { strokeWidth: 2.4, contextStrokeWidth: 1.5, contextPointRadius: 3.5, dash: [5, 4] as const, lowSampleRadius: 3.5, lowSampleStrokeWidth: 1.5, pointRadius: 4.5, focusHaloRadius: 9, focusHaloOpacity: 0.25, missingDash: [1, 5] as const, missingOpacity: 0.55 },
   area: { topOpacity: 0.32, bottomOpacity: 0 },
-  bar: { radius: radius.sm / 2, maxWidth: 28, bandPadding: 0.36, groupGap: 2, restOpacity: 0.4 },
+  /** `valueGap`: from a horizontal bar's end to its `showValues` label (the 4px both renderers drew). */
+  bar: { radius: radius.sm / 2, maxWidth: 28, bandPadding: 0.36, groupGap: 2, restOpacity: 0.4, valueGap: 4 },
   pie: { donutRatio: 0.62, padAngle: 0.012, minLabelPercent: 4 },
   radar: { levels: 4, strokeWidth: 2, fillOpacity: 0.22, labelOffset: spacing.sm },
   scatter: { radius: 5, focusRadius: 8 },
@@ -428,6 +442,11 @@ export type BarGeometryInput = Readonly<{
   layout?: ChartBarLayout;
   /** Vertical bars: value-axis labels to reserve room for; `insets.left` is then the margin outside them. */
   valueLabels?: ChartValueLabels | undefined;
+  /**
+   * Horizontal bars with `showValues`: the labels drawn `chartRecipe.bar.valueGap` past each bar's end (each value, or
+   * each stack's total when stacked). The right gutter follows the widest one; `insets.right` is the margin outside it.
+   */
+  barValueLabels?: Omit<ChartValueLabels, "ticks"> | undefined;
 } & ChartDomainOptions>;
 export type BarGeometry = Readonly<{
   plot: Readonly<{ left: number; right: number; top: number; bottom: number }>;
@@ -439,7 +458,7 @@ export type BarGeometry = Readonly<{
   value(value: number): number;
 }>;
 
-export function resolveBarGeometry({ categories, series, width, height, insets = chartRecipe.insets.plot, orientation = "vertical", layout = "grouped", valueLabels, ...domainOptions }: BarGeometryInput): BarGeometry {
+export function resolveBarGeometry({ categories, series, width, height, insets = chartRecipe.insets.plot, orientation = "vertical", layout = "grouped", valueLabels, barValueLabels, ...domainOptions }: BarGeometryInput): BarGeometry {
   validateChartSeries(categories, series);
   const stacks = layout === "stacked" ? stackValues(series) : null;
   const values = stacks ? stacks.flatMap(row => row.flatMap(cell => cell ? [cell[0], cell[1]] : [])) : series.flatMap(item => item.values);
@@ -448,7 +467,8 @@ export function resolveBarGeometry({ categories, series, width, height, insets =
   const vertical = orientation === "vertical";
   // Value labels sit left of a vertical plot only; horizontal bars label categories there.
   const gutter = vertical && valueLabels ? valueAxisGutter(ticks, valueLabels) : 0;
-  const plot = { left: insets.left + gutter, right: width - insets.right, top: insets.top, bottom: height - insets.bottom };
+  const endGutter = !vertical && barValueLabels ? barEndGutter(categories, series, layout, barValueLabels) : 0;
+  const plot = { left: insets.left + gutter, right: width - insets.right - endGutter, top: insets.top, bottom: height - insets.bottom };
   const valueScale = vertical ? scaleLinear(domain, [plot.bottom, plot.top]) : scaleLinear(domain, [plot.left, plot.right]);
   const band = scaleBand(categories.length, vertical ? [plot.left, plot.right] : [plot.top, plot.bottom]);
   const thickness = Math.min(chartRecipe.bar.maxWidth * (layout === "grouped" ? series.length : 1), band.bandwidth);

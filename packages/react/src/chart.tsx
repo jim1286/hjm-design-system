@@ -549,10 +549,13 @@ export function BarChart({
   const summaryData = summary ? resolveChartSummary(categories, series, focus, summary) : null;
   const insets: ChartInsets = vertical
     ? (showAxis ? chartRecipe.insets.axis : { ...chartRecipe.insets.plot, bottom: spacing.lg })
-    : { top: spacing.xs, right: showValues ? 48 : spacing.sm, bottom: spacing.xs, left: 72 };
+    : { top: spacing.xs, right: spacing.sm, bottom: spacing.xs, left: 72 };
+  // Horizontal value labels past the bar ends: the geometry sizes the right gutter to the widest one (barEndGutter).
+  const endLabels = showValues && !vertical;
   const g = useMemo(() => resolveBarGeometry({ categories, series, width, height: resolvedHeight, insets, orientation, layout, ...(domain ? { domain } : {}),
-    ...(valueAxis ? { valueLabels: { format: formatValue, fontSize: labelFontSize } } : {}) }),
-    [categories, series, width, resolvedHeight, insets, orientation, layout, domain, valueAxis, formatValue, labelFontSize]);
+    ...(valueAxis ? { valueLabels: { format: formatValue, fontSize: labelFontSize } } : {}),
+    ...(endLabels ? { barValueLabels: { format: formatValue, fontSize: labelFontSize } } : {}) }),
+    [categories, series, width, resolvedHeight, insets, orientation, layout, domain, valueAxis, endLabels, formatValue, labelFontSize]);
   const categoryKeys = useMemo(() => {
     const occurrences = new Map<string, number>();
     return categories.map(label => { const occurrence = occurrences.get(label) ?? 0; occurrences.set(label, occurrence + 1); return JSON.stringify([label, occurrence]); });
@@ -619,14 +622,14 @@ export function BarChart({
           ))}
           {showValues && layout === "grouped" ? g.bars.map((bar) => (
             <text key={`v${bar.seriesIndex}-${bar.index}`} className="hjm-chart__label hjm-chart__value"
-              x={vertical ? bar.x + bar.width / 2 : bar.x + bar.width + 4} y={vertical ? bar.y - 4 : bar.y + bar.height / 2}
+              x={vertical ? bar.x + bar.width / 2 : bar.x + bar.width + chartRecipe.bar.valueGap} y={vertical ? bar.y - 4 : bar.y + bar.height / 2}
               dominantBaseline={vertical ? undefined : "middle"} textAnchor={vertical ? "middle" : "start"}>{formatValue(bar.value)}</text>
           )) : null}
           {totals ? totals.map((total, i) => {
             if (!available.includes(i)) return null;
             const end = g.value(Math.max(0, ...stackValues(series).map((row) => row[i]?.[1] ?? 0)));
             return (
-              <text key={`total${i}`} className="hjm-chart__label hjm-chart__value" x={vertical ? g.centers[i] : end + 4} y={vertical ? end - 4 : g.centers[i]}
+              <text key={`total${i}`} className="hjm-chart__label hjm-chart__value" x={vertical ? g.centers[i] : end + chartRecipe.bar.valueGap} y={vertical ? end - 4 : g.centers[i]}
                 dominantBaseline={vertical ? undefined : "middle"} textAnchor={vertical ? "middle" : "start"}>{formatValue(total)}</text>
             );
           }) : null}
