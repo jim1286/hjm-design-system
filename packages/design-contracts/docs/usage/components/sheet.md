@@ -93,7 +93,7 @@ import { Sheet } from "@hjmds/react-native/overlays";
 | `showClose` | `boolean` | 하단 `false` · 옆 `true`(미게시) | 머리의 × 표시. 하단 시트는 드래그로 닫는 것이 기본이라 끈다 |
 | `busy` | `boolean` | `false` | 사용자 닫기를 막는다 |
 | `title` · `closeLabel` | 문구 | 필수 | `title`은 화면에 보이지 않는다. Web은 `aria-labelledby`가 가리키는 시각 숨김 `h2`, Native는 대화상자 `accessibilityLabel`과 배치 밖 1pt 머리글이다(미게시). Native `title`이 element면 `accessibilityTitle`(string) 필수이며 element 자체는 그려지지 않는다. `closeLabel`은 손잡이·×·가림막 닫기의 이름 |
-| `titleVisibility` | `hidden` · `visible` | `hidden` | 개발 소스·미게시(2026-12-07, Web·Native). `visible`이면 손잡이 아래에 `title`을 작은 시작 정렬 줄(`sheetRecipe.visibleTitle`: `body`·중간 굵기·보조 글자색, 아래 `spacing.xs`)로 그리고 그 줄이 머리글이 된다. 행만 보고는 무엇을 고르는지 알 수 없는 선택·행동 시트에만 쓴다. 행이 스스로 설명되면 기본값으로 둔다. Web은 같은 자리의 `h2.hjm-sheet__title`이다 |
+| `titleVisibility` | `hidden` · `visible` | `hidden` | 개발 소스·미게시(2026-12-07, Web·Native). `visible`이면 손잡이 아래에 `title`을 작은 시작 정렬 줄(`sheetRecipe.visibleTitle`: `body`·중간 굵기·보조 글자색, 아래 `spacing.xs`)로 그리고 그 줄이 머리글이 된다. 행만 보고는 무엇을 고르는지 알 수 없는 선택·행동 시트와, 같은 칸으로 추가와 고치기를 함께 받는 입력 시트(2026-12-13)에 쓴다. 행이나 칸이 스스로 설명되면 기본값으로 둔다. Web은 같은 자리의 `h2.hjm-sheet__title`이다 |
 | `surface` | `canvas` · `elevated` | `canvas` | `elevated`는 시트를 `surface` 색으로 칠한다. 그 안의 `List appearance="filled"` 카드는 한 단계 위 `surfaceAlt`가 된다(개발 소스·미게시, Web은 `data-surface="elevated"`. Dialog·AlertDialog `elevated`도 같다). `canvas` 시트 안 카드는 `surface`다 |
 | `description` · `footer` | 노드(Native `description`은 `string`) | — | `footer`는 스크롤 밖 고정. 저장 행동은 여기 |
 | `detents`(Web) · `activeDetent` · `onDetentChange` | `readonly ("medium" \| "large" \| "full")[]` · `(detent) => void` | — | 사용자가 높이를 바꿀 단계. `detentLabels: { expand, collapse }` 필수 |
@@ -234,6 +234,7 @@ Native 스크롤 본문은 viewport 높이만큼 content를 채운다(미게시)
 
 - 하단 시트의 아래 테두리 없음(개발 소스, 미게시): 2026-10-23 Utilverse 달력 화면에서 화면 끝의 가로선이 잘린 테두리처럼 보인다는 사용자 지적. 하단은 화면에 이어지는 면이므로 Web·Native 모두 아래 선을 그리지 않고, 위·좌우 테두리와 아래 safe area는 유지한다. `start`·`end` 옆 시트의 닫힌 테두리는 유지한다.
 - 행동·선택 시트 구성과 `titleVisibility`(개발 소스, 미게시): 2026-12-07 Utilverse 프로필 사진 시트에 대한 사용자 지적("하단 시트 좀 어색한데 하단 시트들도 개편해줘"). 가운데 18pt 제목 아래 아이콘 없는 왼쪽 정렬 행이 표면·구분선 없이 떠 있었고, 위험 행은 빨간 글자뿐이었다. 2026-10-17 결정의 기본값(제목 숨김)은 유지하고, 무엇을 고르는지 행만으로 알 수 없는 시트에만 작은 시작 정렬 제목을 켠다. 제품이 본문에 직접 그리던 가운데 제목은 이 prop으로 옮긴다. Web도 같은 축(`h2.hjm-sheet__title`, `data-surface`)을 갖췄다(같은 날).
+- 입력 시트의 보이는 제목(2026-12-13): Utilverse 미니앱의 추가·고치기 시트가 손잡이 바로 아래 첫 입력칸으로 시작해, 같은 칸을 쓰는 두 시트가 무엇을 하는 화면인지 화면에서 구분되지 않았다(세 시뮬 QA, 화면 읽기 이름으로만 구분). 2026-10-17 기본값(제목 숨김)은 유지하고, 추가와 고치기가 같은 칸을 쓰는 입력 시트는 `titleVisibility="visible"`로 같은 작은 시작 정렬 제목을 켠다. 제목은 고정 영역이라 본문이 스크롤돼도 남는다. 사용자가 결정을 추천안에 맡겼다(같은 날).
 - 시트에 보이는 제목 없음: 2026-10-17 사용자 결정 — 시트 위쪽 제목 줄(예: SearchScreen 필터 시트의 "필터")을 모든 시트에서 없앤다. `title`은 대화상자 접근성 이름으로 남는다. Native Select·Combobox 선택 시트와 GestureSheet도 같다. 같은 작업에서 머리가 손잡이 영역(`.hjm-sheet__drag`, 2026-10-16) 안으로 들어가 `.hjm-sheet > .hjm-sheet__header` 선택자가 맞지 않아 Dialog 위 여백 20이 섞이던 Web 결함을 고쳤다.
 - 가림막 누르면 닫힘: 2026-10-17 사용자 결정 — 하단 시트도 시트 밖을 누르면 닫힌다(2026-10-16의 드래그 전용 기본을 대체). 닫기 경로는 손잡이·드래그와 같은 `requestClose`라 `busy`·`dismissPolicy`·제어형 owner의 확인을 그대로 따른다.
 - 스크롤 영역을 시트 여백 끝까지: 2026-10-17 1.27.2 채택 점검. utilverse 테마·언어 시트(Native `scrollable`)에서 여백 20이 ScrollView 바깥에 있어 ListRow 선택 표면의 양옆이 잘렸다(3x 측정: 선택 테두리 옆 선 없음, 위 선 21–381pt). Web은 본문 스크롤 상자가 이미 여백을 안쪽에 두어 잘림 0(402·1280, LTR·RTL)이었고 Native를 같은 구조로 맞췄다(수정 후 옆 선 13pt·끝 13pt).
