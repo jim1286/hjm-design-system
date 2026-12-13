@@ -9,6 +9,7 @@ import { type SurfacePadding as ContractSurfacePadding, type SurfaceRadius as Co
 import { type StackAlign, type StackAxis, type StackGap, type StackJustify, type TextEmphasis, type TextTone as ContractTextTone } from "@hjmds/design-contracts/recipes";
 import { forwardRef, type Ref, type ReactNode } from "react";
 import { Text as NativeText, View, type StyleProp, type TextProps as NativeTextProps, type TextStyle, type ViewProps, type ViewStyle } from "react-native";
+export { useGlyphAppearance, type GlyphAppearance } from "./internal/glyph-appearance.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 export type { StackAlign, StackAxis, StackGap, StackJustify, TextEmphasis, } from "@hjmds/design-contracts/recipes";
 export type TextTone = ContractTextTone;
@@ -76,6 +77,7 @@ export type SurfaceRadius = ContractSurfaceRadius;
 export type SurfaceProps = Omit<ViewProps, "style"> & Readonly<{
     tone?: SurfaceTone;
     padding?: SurfacePadding;
+    /** Omitted, the tone's radius (`surfaceRecipe[tone].radius`: `filled` xl, the others lg). */
     radius?: SurfaceRadius;
     bordered?: boolean;
     /**
@@ -86,7 +88,7 @@ export type SurfaceProps = Omit<ViewProps, "style"> & Readonly<{
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-export declare function Surface({ tone, padding, radius: radiusValue, bordered, elevation, layoutStyle, children, ...props }: SurfaceProps): import("react").JSX.Element;
+export declare function Surface({ tone, padding, radius, bordered, elevation, layoutStyle, children, ...props }: SurfaceProps): import("react").JSX.Element;
 export type StackProps = ViewProps & Readonly<{
     axis?: StackAxis;
     gap?: StackGap | number;

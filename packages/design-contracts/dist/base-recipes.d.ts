@@ -1,5 +1,6 @@
+import { type ThemeColors } from "./colors.js";
 import { control, radius, spacing } from "./foundations.js";
-export type ButtonTone = "primary" | "secondary" | "ghost" | "danger" | "link";
+export type ButtonTone = "primary" | "secondary" | "outline" | "ghost" | "danger" | "dangerSecondary" | "link";
 /** Corner geometry of the control frame. Mirrors `IconButtonShape`. */
 export type ButtonAppearance = "flat" | "raised";
 export type ButtonShape = "rounded" | "pill";
@@ -9,7 +10,7 @@ export type ButtonShape = "rounded" | "pill";
  */
 export type ButtonAlign = "center" | "leading";
 export type ButtonSize = keyof typeof control.buttonHeight;
-export type SurfaceTone = "default" | "raised" | "accent" | "sunken" | "subtle" | "selected";
+export type SurfaceTone = "default" | "raised" | "accent" | "sunken" | "subtle" | "selected" | "filled";
 export type SurfacePadding = "none" | keyof typeof spacing;
 export type SurfaceRadius = keyof typeof radius;
 export type FieldVariant = "surface" | "inset";
@@ -33,6 +34,7 @@ export declare const buttonRecipe: {
         readonly sideShade: 0.25;
         readonly settleDuration: 120;
     };
+    readonly frameBorderWidth: 1;
     readonly tones: {
         readonly primary: {
             readonly background: "primary";
@@ -46,6 +48,12 @@ export declare const buttonRecipe: {
             readonly border: "borderControl";
             readonly paddingHorizontal: null;
         };
+        readonly outline: {
+            readonly background: "bg";
+            readonly content: "text";
+            readonly border: "border";
+            readonly paddingHorizontal: null;
+        };
         readonly ghost: {
             readonly background: null;
             readonly content: "textMuted";
@@ -56,6 +64,12 @@ export declare const buttonRecipe: {
             readonly background: "dangerFill";
             readonly content: "onDanger";
             readonly border: null;
+            readonly paddingHorizontal: null;
+        };
+        readonly dangerSecondary: {
+            readonly background: null;
+            readonly content: "danger";
+            readonly border: "danger";
             readonly paddingHorizontal: null;
         };
         readonly link: {
@@ -76,18 +90,21 @@ export declare const buttonRecipe: {
             readonly hitSlop: 4;
             readonly paddingHorizontal: 12;
             readonly textVariant: "label";
+            readonly glyph: "sm";
         };
         readonly medium: {
             readonly height: 44;
             readonly hitSlop: 0;
             readonly paddingHorizontal: 16;
             readonly textVariant: "body";
+            readonly glyph: "sm";
         };
         readonly large: {
             readonly height: 52;
             readonly hitSlop: 0;
             readonly paddingHorizontal: 20;
             readonly textVariant: "bodyLarge";
+            readonly glyph: "md";
         };
     };
     readonly shapes: {
@@ -120,13 +137,16 @@ export declare const buttonRecipe: {
         readonly liftCapOnLargeText: true;
     };
 };
-/** Raised paint never adds a frame to a frameless ghost/link action. */
+/**
+ * Raised paint needs a filled face to cover its side, so unfilled tones stay flat: frameless ghost/link and the
+ * outlined dangerSecondary (a raised face would show the side colour through its transparent face).
+ */
 export declare function resolveButtonDepth(appearance: ButtonAppearance, tone: ButtonTone, size: ButtonSize): number;
 /**
  * Edge alignment for a ghost text Button at a row/header edge (2026-10-17 measured audit: a sort trigger's chevron
  * sat 29px from the edge against a 16px inset). Same rule as `resolveIconButtonEdgeOverhang`: a frameless control
  * overhangs the edge by its own inline padding so its label/glyph, not the transparent box, sets the inset.
- * Framed tones (primary, secondary, danger) align their frame instead, and `link` already has no padding: 0.
+ * Framed tones (primary, secondary, outline, danger, dangerSecondary) align their frame instead, and `link` already has no padding: 0.
  */
 export type ButtonEdge = "start" | "end" | "both";
 export declare function resolveButtonEdgeOverhang(tone: ButtonTone, size: ButtonSize): number;
@@ -140,6 +160,7 @@ export declare const surfaceRecipe: {
         readonly elevated: false;
         readonly borderAlways: true;
         readonly clipsContent: true;
+        readonly radius: "lg";
     };
     readonly raised: {
         readonly background: "bg";
@@ -148,6 +169,7 @@ export declare const surfaceRecipe: {
         readonly elevated: true;
         readonly borderAlways: true;
         readonly clipsContent: false;
+        readonly radius: "lg";
     };
     readonly sunken: {
         readonly background: "bg";
@@ -156,6 +178,7 @@ export declare const surfaceRecipe: {
         readonly elevated: false;
         readonly borderAlways: true;
         readonly clipsContent: true;
+        readonly radius: "lg";
     };
     readonly accent: {
         readonly background: "bg";
@@ -164,6 +187,7 @@ export declare const surfaceRecipe: {
         readonly elevated: false;
         readonly borderAlways: true;
         readonly clipsContent: true;
+        readonly radius: "lg";
     };
     readonly selected: {
         readonly background: "surfaceSelected";
@@ -172,6 +196,7 @@ export declare const surfaceRecipe: {
         readonly elevated: false;
         readonly borderAlways: true;
         readonly clipsContent: true;
+        readonly radius: "lg";
     };
     readonly subtle: {
         readonly background: "bg";
@@ -180,6 +205,17 @@ export declare const surfaceRecipe: {
         readonly elevated: false;
         readonly borderAlways: true;
         readonly clipsContent: true;
+        readonly radius: "lg";
+    };
+    readonly filled: {
+        readonly background: "surface";
+        readonly border: "border";
+        readonly borderAlpha: 1;
+        readonly elevated: false;
+        readonly borderAlways: false;
+        readonly edgeOnMatchingGround: true;
+        readonly clipsContent: true;
+        readonly radius: "xl";
     };
 };
 /** Text placement inside a field control. */
@@ -192,11 +228,18 @@ export declare const fieldRecipe: {
         readonly align: "start";
     };
     readonly variants: {
+        /**
+         * The interior is the theme's `surface` (white in light, the theme's base surface in dark) whatever the screen
+         * behind it is, and the control outline always separates it (2026-12-09 user rule "입력창 안쪽은 흰색이 기본이다").
+         * Inputs used to sit on `bg`, so a tinted canvas tinted every field, and the 2026-12-07 `filled` variant painted a
+         * grey `surfaceAlt` pill without an outline; both made the interior follow the background, so `filled` was removed.
+         * Disabled and read-only fields keep their own state treatment.
+         */
         readonly surface: {
-            readonly background: "bg";
+            readonly background: "surface";
         };
         readonly inset: {
-            readonly background: "bg";
+            readonly background: "surface";
         };
     };
     readonly shapes: {
@@ -208,13 +251,41 @@ export declare const fieldRecipe: {
         readonly idle: {
             readonly border: "borderControl";
         };
+        /**
+         * Focus is the brand's border role (`border.focus`, the same `contentBrand` every HJM focus ring uses, so a
+         * product theme or a scoped `brandPalette` carries through) at `stroke.focus`, twice the resting stroke. At the
+         * resting 1 only the hue changed — from `borderControl` that is 1.0–1.5:1 away from it — so focus was easy to miss
+         * (2026-12-13 Utilverse device review: "입력 강조가 어색해"). Renderers draw the extra width inward over the padding
+         * and never resize the frame: see `resolveFieldFrameState`.
+         */
         readonly focused: {
             readonly border: "contentBrand";
+            readonly borderWidth: 2;
         };
         readonly invalid: {
             readonly border: "danger";
             readonly borderWidth: 2;
         };
+    };
+    /**
+     * Soft ring outside the frame while its editor holds focus, in the state's own border colour (brand, or danger on
+     * an invalid field) at `accentTint.strong`. It follows the frame radius, takes no layout space and is not drawn
+     * at rest. Added with the heavier focus stroke (2026-12-13) so focus reads as a calm, unmistakable state, the way
+     * current mobile products mark the field being typed into; the solid 2px Web ring it replaces doubled the border
+     * into a 3px band. A renderer that cannot draw an unclipped, radius-following ring omits it rather than faking it.
+     */
+    readonly focusHalo: {
+        readonly width: 3;
+        readonly opacity: 0.2;
+    };
+    /**
+     * Caret and selection take the focus colour. Android paints `selectionColor` as an opaque highlight over the text,
+     * so the highlight there is the colour at `accentTint.border`; caret and handles stay opaque. iOS derives its own
+     * highlight from the tint, and Web only takes the caret.
+     */
+    readonly caret: {
+        readonly color: "contentBrand";
+        readonly highlightOpacity: 0.3;
     };
     readonly minHeight: 44;
     readonly multilineMinHeight: 80;
@@ -225,7 +296,12 @@ export declare const fieldRecipe: {
      */
     readonly multilineMaxVisibleLines: number | null;
     readonly borderWidth: 1;
+    /**
+     * @deprecated The frame no longer draws a separate solid ring (`states.focused` + `focusHalo` since 2026-12-13).
+     * Kept for API compatibility; nothing in HJM reads them. Remove at the next major.
+     */
     readonly focusRingWidth: 2;
+    /** @deprecated See `focusRingWidth`. */
     readonly focusRingOffset: 2;
     readonly paddingHorizontal: 16;
     readonly paddingVertical: 12;
@@ -264,6 +340,32 @@ export declare const fieldRecipe: {
         readonly unchanged: readonly ["hint", "error"];
     };
 };
+export type FieldFrameStateInput = Readonly<{
+    /** The field's own editor holds focus (not an affix button inside the frame). */
+    focused: boolean;
+    /** Inline error, `aria-invalid`/`invalid`, or a character count over its limit. */
+    invalid: boolean;
+}>;
+export type FieldFrameState = Readonly<{
+    border: keyof ThemeColors;
+    /**
+     * The visible stroke. The frame's own border stays `fieldRecipe.borderWidth`; a renderer draws the rest inward over
+     * the padding, so content and neighbouring fields never move when focus or validity changes.
+     */
+    borderWidth: number;
+    /** Ring outside the frame in the `border` colour at `opacity`; null when the field is not focused. */
+    halo: Readonly<{
+        width: number;
+        opacity: number;
+    }> | null;
+}>;
+/**
+ * One resolution of the field frame's state treatment for every field-like control on both renderers (2026-12-13).
+ * Invalid outranks focus for colour and width, and a focused invalid field keeps its halo in the danger colour, so
+ * typing into a field that is in error still shows where the caret is. Native drew the invalid width by growing the
+ * frame's own border, which moved the text 1pt and grew a one-line field 2pt; NumberField did the same on focus.
+ */
+export declare function resolveFieldFrameState({ focused, invalid }: FieldFrameStateInput): FieldFrameState;
 /**
  * Renderer-neutral Surface geometry. Tone colors stay in `surfaceRecipe` for
  * compatibility; these axes make the previously implicit Web/Native defaults

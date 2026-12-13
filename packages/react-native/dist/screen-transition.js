@@ -5,6 +5,8 @@ import Transition, {} from "react-native-screen-transitions";
 import { motion as timing } from "@hjmds/design-contracts/foundations";
 import { useHjmNativeTheme } from "./provider.js";
 /** The host owns its navigation container, route types and back behavior. */
+// @embeddability presentation=none: the stack draws its screens inside the navigator the host mounts (StackView; its
+// portals are scoped to that view), not in a window. Read from react-native-screen-transitions 4.0.0 (2026-12-08).
 export { createBlankStackNavigator as createHjmTransitionStack } from "react-native-screen-transitions/react-navigation";
 /** Wrap each route: retained shared-element screens must not leak into accessibility. */
 export function SharedTransitionScreen({ children, style, ...props }) {

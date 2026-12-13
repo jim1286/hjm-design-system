@@ -1,5 +1,5 @@
 export { HjmProvider, useHjmTheme, } from "./provider.js";
-export { TopBar } from "./top-bar.js";
+export { TopBar, TopBarActionGroup, } from "./top-bar.js";
 export { BottomCTA } from "./bottom-cta.js";
 export { hjmCompositionStyleKeys, } from "./composition-style.js";
 export { AspectRatio, Container, Grid, Layout, Section, Stack, Surface, Text, VisuallyHidden, } from "./layout.js";

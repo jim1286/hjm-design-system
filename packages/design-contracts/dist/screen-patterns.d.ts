@@ -9,7 +9,7 @@ export type ScreenContentState = Readonly<{
     description?: string;
 }>;
 export declare function resolveScreenContentState(state?: ScreenContentState): {
-    readonly kind: "error" | "empty" | "loading" | "ready" | "restricted";
+    readonly kind: "error" | "empty" | "ready" | "loading" | "restricted";
     readonly replacesContent: boolean;
     readonly busy: boolean;
     readonly titleVariant: "body" | "title";
@@ -34,6 +34,12 @@ export declare const screenHeaderRecipe: {
     readonly centeredTitleLevel: "level5";
 };
 /**
+ * Outer height of the standard route header row (`minHeight` + `paddingVertical` above and below). Products that start
+ * an overlay under the header (a toast region's `topOffset`, 2026-12-07 Utilverse 번뚝 zone) read this instead of
+ * re-adding the recipe parts. The compact header is a separate measure and is not covered.
+ */
+export declare const screenHeaderHeight: number;
+/**
  * Leaving a screen (back, close, "설정 나가기") is an icon-only button fixed at the header's leading edge
  * (2026-10-17 user rule: exits had drifted into body text buttons with mixed glyphs). The label is read
  * by assistive tech only. `back` mirrors in RTL; `close` is for modal-style routes.
@@ -44,11 +50,46 @@ export declare const screenExitRecipe: {
     readonly chevronSize: 10;
     readonly closeSize: 14;
     readonly stroke: 2;
+    /**
+     * `plain` is the bare glyph (default). `plate` sets it in a circle on the page surface ringed by the card hairline (IconButton `outline`), the iOS 26 sheet
+     * close: a lone exit above a large body heading read as stray text (2026-12-09, Utilverse 만들기 "X 밑에 글이 있는게
+     * 어색해"), and the plate makes it read as the screen's frame. Chosen per product through the design profile
+     * (`controls.screenExit`), not per call, so one app's exits never mix. The plate is an outline, not a gray fill
+     * (portfolio rule 2026-12-08).
+     */
+    readonly appearances: {
+        readonly plain: {
+            readonly tone: "ghost";
+            readonly shape: "rounded";
+        };
+        readonly plate: {
+            readonly tone: "outline";
+            readonly shape: "circle";
+        };
+    };
+    readonly defaultAppearance: "plain";
 };
+export type ScreenExitAppearance = keyof typeof screenExitRecipe.appearances;
 export declare function validateScreenExit(exit: Readonly<{
     kind: string;
     label: string;
 }>, hasLeading: boolean): void;
+/**
+ * Grouped trailing tools in one pill, e.g. "more | close" on a mini-app run screen (Utilverse, 2026-12-07: the
+ * product could only place loose icon buttons in `TopBar.actions`). Two or three icon-only actions; each needs its
+ * own localized accessible name because nothing visible names it. Visual values live in `topBarRecipe.actionGroup`.
+ */
+export type TopBarActionGroupItemDescriptor = Readonly<{
+    id: string;
+    /** Product-localized name read by assistive tech, e.g. "더보기", "닫기". */
+    accessibilityLabel: string;
+    disabled?: boolean;
+}>;
+export declare const topBarActionGroupLimits: {
+    readonly minItems: 2;
+    readonly maxItems: 3;
+};
+export declare function validateTopBarActionGroup(items: readonly TopBarActionGroupItemDescriptor[]): void;
 /**
  * Who owns the screen gutters. `default`: the shared shell pads header, notice, body and footer. `none`: the host
  * route already insets everything (≈45 product call sites rely on this meaning, so it cannot change).
@@ -449,7 +490,7 @@ export type ChatMessageDescriptor = Readonly<{
 }>;
 /** A denied permission goes to settings; rendering never requests OS access automatically. */
 export type PermissionScreenStatus = "prompt" | "denied" | "granted" | "unavailable";
-export declare function resolvePermissionAction(status: PermissionScreenStatus): "settings" | "request" | "continue" | null;
+export declare function resolvePermissionAction(status: PermissionScreenStatus): "request" | "settings" | "continue" | null;
 /** Footer slot of PermissionScreen in display order. */
 export type PermissionFooterSlot = "primary" | "recheck" | "alternative" | "skip";
 /** Button emphasis per slot: one filled primary, framed same-width secondaries, a quiet skip last. */
@@ -484,7 +525,7 @@ export declare function resolveOnboardingStep(total: number, index: number): {
  */
 export declare const commentThreadRecipe: {
     readonly avatarSize: 32;
-    readonly replyAvatarSize: 24;
+    readonly replyAvatarSize: 32;
     readonly avatarGap: 8;
     readonly lineGap: 4;
     readonly rowGap: 20;
@@ -492,6 +533,13 @@ export declare const commentThreadRecipe: {
     readonly replyPageSize: 5;
     readonly actionButtonSize: "small";
     readonly likeColumnWidth: 36;
+    /**
+     * The count rises into the heart button's frame by the space under its glyph ((36 − 20) / 2), so it sits right under
+     * the heart, as Instagram's does. Below the frame it hung ~26pt from the heart and made the like column taller than
+     * the text beside it, so rows with a count stood further apart (2026-12-09 Utilverse 댓글 QA). It stays clear of the
+     * 44 target only visually; the count is not interactive.
+     */
+    readonly likeCountRise: number;
     readonly mediaMaxWidth: 160;
     readonly mediaRadius: 12;
     readonly panelGap: 8;
@@ -553,7 +601,13 @@ export type PhotoSourceLabels = Readonly<{
     library: string;
     camera: string;
     cancel: string;
+    /** Row name for PhotoSourceSheet `onRemove` (removing the current photo); required when `onRemove` is passed. */
+    remove?: string;
 }>;
+/** PhotoSourceSheet `appearance`: `plain` peer rows with plates (default) or `filled` action-sheet cards. */
+export type PhotoSourceSheetAppearance = "plain" | "filled";
+/** A remove row needs its own localized name; an unnamed destructive row would be announced as nothing. */
+export declare function validatePhotoSourceRemoval(hasRemove: boolean, labels: PhotoSourceLabels): void;
 export type SavedItem = Readonly<{
     id: string;
     title: string;
@@ -612,10 +666,13 @@ export declare function resolveSearchEmptyCause(count: number | null, appliedFil
 export type SearchFiltersRole = "narrow" | "scope";
 export declare const searchFiltersRoles: readonly ["narrow", "scope"];
 /**
- * Whether SearchScreen shows its filter rail (`filters` and the filter sheet trigger). Two-step search shows it only
- * beside results so typing keeps the pinned area short. A query-caused zero hides it only when the filters narrow,
- * because then none of them can fix the zero; scope filters stay as the recovery path. A filter-caused zero always keeps
- * it so the cause can be undone. Both renderers call this so the rule cannot drift between platforms.
+ * Whether SearchScreen shows its filter rail (`filters` and the filter sheet trigger). Two-step search shows narrowing
+ * filters only beside results so typing keeps the pinned area short. Scope filters choose what the search will look
+ * up, so they show before the first search and while typing as well (2026-12-10: Unairplane's date chips were hidden
+ * until one lookup had run, forcing a wasted paid lookup for today before tomorrow could be picked). A query-caused
+ * zero hides the rail only when the filters narrow, because then none of them can fix the zero; scope filters stay as
+ * the recovery path. A filter-caused zero always keeps it so the cause can be undone. Both renderers call this so the
+ * rule cannot drift between platforms.
  */
 export declare function resolveSearchFilterRailVisible(phase: SearchScreenPhase, twoStep: boolean, cause: SearchEmptyCause, role?: SearchFiltersRole): boolean;
 /**
@@ -745,6 +802,15 @@ export declare const iconTileRecipe: Readonly<{
     accessory: Readonly<{
         offset: 4;
     }>;
+    /**
+     * Fill of the `surface` frame: the brand tint, not the neutral `surfaceAlt` grey (2026-12-08 portfolio rule "회색
+     * 채움을 배경색으로 쓰지 않는다", Utilverse FLOW_QA_UX_IMPROVEMENTS C13 H2). The hairline `border` stays.
+     */
+    frameBackground: Readonly<{
+        source: "theme";
+        key: "surfaceAccent";
+        alpha?: number;
+    }>;
     defaults: Readonly<{
         frame: IconTileFrame;
         shape: IconTileShape;
@@ -762,4 +828,31 @@ export type IconTileArtwork = Readonly<{
 }>;
 /** The edge a `size="fill"` icon takes in a cell of `cellWidth`, for layout estimates made before the tile measures. */
 export declare function resolveIconTileFillEdge(cellWidth: number): number;
+/**
+ * IdentityLink (2026-12-07): the member's name is the visible label and the product's localized link name (for example
+ * "닉네임의 프로필") is what assistive tech reads; both are required, since the avatar is decorative inside the link.
+ */
+export type IdentityLinkDescriptor = Readonly<{
+    name: string;
+    accessibilityLabel: string;
+    suffix?: string;
+}>;
+export declare function validateIdentityLink(descriptor: IdentityLinkDescriptor): void;
+/** QuickActions item: visible word plus optional fuller name ("좋아요 취소") read by assistive tech. */
+export type QuickActionDescriptor = Readonly<{
+    id: string;
+    label: string;
+    accessibilityLabel?: string;
+    /** Toggle actions only (like, add to home): the current state, announced as selected. */
+    selected?: boolean;
+    loading?: boolean;
+    disabled?: boolean;
+}>;
+export declare function validateQuickActions(actions: readonly QuickActionDescriptor[], groupLabel: string): void;
+/** ItemSummary origin ("forked from"): the visible line is also the link name unless a fuller one is given. */
+export type ItemSummaryOriginDescriptor = Readonly<{
+    label: string;
+    accessibilityLabel?: string;
+}>;
+export declare function validateItemSummary(title: string, origin?: ItemSummaryOriginDescriptor): void;
 //# sourceMappingURL=screen-patterns.d.ts.map

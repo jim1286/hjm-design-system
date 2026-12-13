@@ -17,6 +17,14 @@ export const iconButtonRecipe = {
             content: semanticColors.action.neutral.content,
             border: semanticColors.action.neutral.border,
         },
+        // `secondary` with the card hairline instead of the control outline: a frame for a control whose glyph already
+        // names it (the round screen exit, 2026-12-09 "옅게 바꿔줘"), so the ring only separates and stays as light as a
+        // card edge. Not for actions that need their boundary to be seen.
+        outline: {
+            background: semanticColors.action.neutral.background,
+            content: semanticColors.action.neutral.content,
+            border: semanticColors.border.default,
+        },
         ghost: {
             background: null,
             content: semanticColors.content.secondary,
@@ -46,7 +54,7 @@ export const iconButtonRecipe = {
      * `elevation` (2026-10-23) lifts a floating control (Burntok Dock's center action) with a shadow token. Only filled
      * tones can carry it: a ghost button has no frame for the shadow to belong to (Android draws none without a fill).
      */
-    elevation: { default: "none", tones: ["primary", "secondary", "danger"] },
+    elevation: { default: "none", tones: ["primary", "secondary", "outline", "danger"] },
     /**
      * Count badge on an IconButton (NotificationBell). 2026-10-23 web check: a medium badge at the button's top-end
      * corner (top 0, end 0) covered 82% of BurnTok's 18px heart in a small (36) bell. The badge is now the compact
@@ -102,6 +110,14 @@ export function resolveIconButtonBadgeOffset(size, visibleDiameter = iconButtonR
         blockStart: slotInset + badge.glyphOverlap - counterBadgeRecipe.sizes[badge.size].height,
         inlineEnd: badge.inlineEnd,
     };
+}
+/**
+ * Where an unread dot (NotificationBell `indicator="dot"`) sits: on the glyph slot's top-end corner, inside the
+ * glyph box, so it reads as part of the icon rather than a floating count (2026-12-07 Utilverse 메시지 bell).
+ */
+export function resolveIconButtonDotOffset(size, visibleDiameter = iconButtonRecipe.sizes[size].diameter) {
+    const slotInset = Math.max(0, (visibleDiameter - glyph[iconButtonRecipe.sizes[size].glyph]) / 2);
+    return { blockStart: slotInset, inlineEnd: slotInset };
 }
 /** Throws for an unknown step or an elevated ghost IconButton (iconButtonRecipe.elevation). */
 export function validateIconButtonElevation(elevation, tone) {

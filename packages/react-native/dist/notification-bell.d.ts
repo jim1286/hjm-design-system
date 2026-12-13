@@ -9,6 +9,13 @@ export type NotificationBellProps = Readonly<{
     active?: boolean;
     /** Container edge(s) the bell sits on, as IconButton `edge`: its glyph slot lands on the container inset (top-bar end). */
     edge?: IconButtonEdge;
+    /**
+     * `count` (default): the floating number. `dot`: only "something unread", a dot on the glyph's top-end corner, for
+     * surfaces where the number is not worth reading (2026-12-07 Utilverse messages-tab bell). The dot has no name of its own,
+     * so `label` must say whether anything is unread.
+     */
+    indicator?: NotificationBellIndicator;
 }>;
-export declare function NotificationBell({ label, count, icon, onPress, disabled, active, edge }: NotificationBellProps): import("react").JSX.Element;
+export type NotificationBellIndicator = "count" | "dot";
+export declare function NotificationBell({ label, count, icon, onPress, disabled, active, edge, indicator }: NotificationBellProps): import("react").JSX.Element;
 //# sourceMappingURL=notification-bell.d.ts.map

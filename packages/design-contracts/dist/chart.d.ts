@@ -128,6 +128,20 @@ export declare function resolveChartSummary(categories: readonly string[], serie
  * the widest label plus a gap and every category shows when they all fit; longer or denser labels still thin out.
  */
 export declare function resolveChartCategoryTicks(categories: readonly string[], width: number): readonly number[];
+/**
+ * Width an SVG chart label will take, from its characters and the label font size actually drawn. SVG text cannot be
+ * measured before layout on Native, so both renderers reserve room from this one estimate: `chartRecipe.axis`'s
+ * per-character advance in em, with CJK and other wide scripts counted as full-width.
+ */
+export declare function estimateChartLabelWidth(label: string, fontSize: number): number;
+/** Formatted value-axis labels a Cartesian geometry reserves its left gutter for. */
+export type ChartValueLabels = Readonly<{
+    format: (value: number) => string;
+    /** The label font size the renderer draws, text scale included. */
+    fontSize: number;
+    /** Ticks the renderer labels instead of the geometry's own (LineChart `ticks`). */
+    ticks?: readonly number[] | undefined;
+}>;
 export type ChartPlot = Readonly<{
     index: number;
     seriesIndex: number;
@@ -159,7 +173,19 @@ export declare const chartRecipe: {
             readonly top: 16;
             readonly right: 8;
             readonly bottom: 20;
-            readonly left: 36;
+            readonly left: 8;
+        };
+    };
+    /**
+     * Value-axis labels end `labelGap` before the plot edge. `labelAdvance` is the em width per character used to size
+     * label room: the 7px Latin / 12px wide advances category ticks have used at the 11px caption since 2026-11-06,
+     * kept as em so profile typography and text scale carry into the estimate.
+     */
+    readonly axis: {
+        readonly labelGap: 6;
+        readonly labelAdvance: {
+            readonly narrow: number;
+            readonly wide: number;
         };
     };
     readonly line: {
@@ -292,9 +318,14 @@ export declare const chartRecipe: {
 export declare function validateChartLegendLayout(value: unknown): asserts value is ChartLegendLayout;
 export declare function validateChartSeries(categories: readonly string[], series: readonly ChartSeries[]): void;
 export declare const isChartNumber: (value: ChartValue | undefined) => value is number;
-/** "Nice" step (1, 2, 2.5, 5 × 10^n) so axis labels read like 0/25/50 rather than 0/23.7/47.4. */
-export declare function niceStep(span: number, count: number): number;
-export declare function niceTicks(min: number, max: number, count?: number): number[];
+/**
+ * "Nice" step (1, 2, 2.5, 5 × 10^n) so axis labels read like 0/25/50 rather than 0/23.7/47.4. With `whole`, only
+ * whole-number steps qualify: counts and won amounts cannot sit on 0.5 or 2.5 (2026-12-08, an all-zero spend chart
+ * labelled 0.5원 steps).
+ */
+export declare function niceStep(span: number, count: number, whole?: boolean): number;
+/** Ticks on nice steps inside [min, max]; `whole` keeps them on whole numbers for whole-number data. */
+export declare function niceTicks(min: number, max: number, count?: number, whole?: boolean): number[];
 export type ChartDomainOptions = Readonly<{
     domain?: readonly [number, number] | undefined;
     includeZero?: boolean | undefined;
@@ -336,6 +367,8 @@ export type LineGeometryInput = Readonly<{
     insets?: ChartInsets;
     invert?: boolean;
     stacked?: boolean;
+    /** Value-axis labels to reserve room for; `insets.left` is then the margin outside them. */
+    valueLabels?: ChartValueLabels | undefined;
 } & ChartDomainOptions>;
 export type LineGeometry = Readonly<{
     plot: Readonly<{
@@ -357,7 +390,7 @@ export type LineGeometry = Readonly<{
     /** Series indices in paint order: `context` lines first, so `primary` lines sit on top. */
     paintOrder: readonly number[];
 }>;
-export declare function resolveLineGeometry({ categories, series, width, height, insets, invert, stacked, ...domainOptions }: LineGeometryInput): LineGeometry;
+export declare function resolveLineGeometry({ categories, series, width, height, insets, invert, stacked, valueLabels, ...domainOptions }: LineGeometryInput): LineGeometry;
 /** Cumulative [lower, upper] per series per category; missing values do not add to the stack. */
 export declare function stackValues(series: readonly ChartSeries[]): (readonly [number, number] | null)[][];
 export type ChartBar = Readonly<{
@@ -377,6 +410,8 @@ export type BarGeometryInput = Readonly<{
     insets?: ChartInsets;
     orientation?: ChartOrientation;
     layout?: ChartBarLayout;
+    /** Vertical bars: value-axis labels to reserve room for; `insets.left` is then the margin outside them. */
+    valueLabels?: ChartValueLabels | undefined;
 } & ChartDomainOptions>;
 export type BarGeometry = Readonly<{
     plot: Readonly<{
@@ -392,7 +427,7 @@ export type BarGeometry = Readonly<{
     centers: readonly number[];
     value(value: number): number;
 }>;
-export declare function resolveBarGeometry({ categories, series, width, height, insets, orientation, layout, ...domainOptions }: BarGeometryInput): BarGeometry;
+export declare function resolveBarGeometry({ categories, series, width, height, insets, orientation, layout, valueLabels, ...domainOptions }: BarGeometryInput): BarGeometry;
 export type PieSlice = Readonly<{
     index: number;
     value: number;
@@ -469,13 +504,15 @@ export type ScatterGeometry = Readonly<{
         py: number;
     })[];
 }>;
-export declare function resolveScatterGeometry({ points, width, height, insets, xDomain, yDomain }: Readonly<{
+/** `yLabels` reserves the left gutter for the formatted y ticks; `insets.left` is then the margin outside them. */
+export declare function resolveScatterGeometry({ points, width, height, insets, xDomain, yDomain, yLabels }: Readonly<{
     points: readonly ScatterDatum[];
     width: number;
     height: number;
     insets?: ChartInsets;
     xDomain?: readonly [number, number];
     yDomain?: readonly [number, number];
+    yLabels?: ChartValueLabels | undefined;
 }>): ScatterGeometry;
 /** Category index whose x is closest to a pointer x, among categories that have any value. */
 export declare function nearestChartIndex(xs: readonly number[], x: number, available?: readonly number[]): number | null;

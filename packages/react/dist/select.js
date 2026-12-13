@@ -8,8 +8,9 @@ import { forwardRef, useCallback, useEffect, useId, useRef, useState, } from "re
 import { classNames, useControllableState } from "./internal.js";
 import { AnchoredPortal, useAnchoredPopup, } from "./portal.js";
 import { FieldError } from "./internal/field-error.js";
-import { Check, ChevronDown } from "lucide";
+import { ChevronDown } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { ChosenMark } from "./internal/chosen-mark.js";
 const emptySelectionKey = Symbol("hjm-select-empty-selection");
 function SelectInner(props, forwardedRef) {
     const { items, sections, label, accessibilityLabel, description, error, placeholder, emptySelectionLabel, asyncState = { status: "idle" }, selectedItem, disallowEmptySelection = selectBehaviorDefaults.disallowEmptySelection, loop = selectBehaviorDefaults.loop, busy = false, readOnly = false, size = selectRecipe.defaults.size, density = selectRecipe.defaults.density, align = "start", fieldClassName, layoutStyle, portalContainer, locale, renderLeading, renderOptionLeading, selectionMode = "single", selectedKeys, defaultSelectedKeys, onSelectedKeysChange, formatSelectedLabels, className, id: idProp, name, disabled = false, required = false, selectedKey: selectedKeyProp, defaultSelectedKey, onSelectionChange, open: openProp, defaultOpen = false, onOpenChange, onClick, onFocus, onBlur, onKeyDown, ...buttonProps } = props;
@@ -369,10 +370,13 @@ function SelectInner(props, forwardedRef) {
                     optionRefs.current.set(item.id, node);
                 else
                     optionRefs.current.delete(item.id);
-            }, id: optionId(item.id), role: "option", className: "hjm-select__option", "aria-selected": selected, "aria-disabled": item.disabled || undefined, "data-state": item.disabled ? "disabled" : selected ? "selected" : "idle", "data-active": active || undefined, onMouseDown: (event) => event.preventDefault(), onMouseMove: () => {
+            }, id: optionId(item.id), role: "option", 
+            // Shared selection treatments (selectionTreatmentContract): the chosen option is the trailing check only, and
+            // `data-active` (keyboard candidate / pointer hover) draws the brand inset ring.
+            className: "hjm-select__option hjm-selection-row", "aria-selected": selected, "aria-disabled": item.disabled || undefined, "data-state": item.disabled ? "disabled" : selected ? "selected" : "idle", "data-active": active || undefined, onMouseDown: (event) => event.preventDefault(), onMouseMove: () => {
                 if (!item.disabled)
                     setHighlightedKey(item.id);
-            }, onClick: () => commit(item.id), children: [leading ? (_jsx("span", { className: "hjm-select__option-leading", "aria-hidden": "true", children: leading })) : null, _jsxs("span", { className: "hjm-select__option-copy", children: [_jsx("span", { children: item.label }), item.description ? (_jsx("span", { className: "hjm-select__option-description", children: item.description })) : null] }), selected ? _jsx("span", { className: "hjm-select__check", "aria-hidden": "true", children: _jsx(LucideGlyph, { node: Check }) }) : null] }, item.id));
+            }, onClick: () => commit(item.id), children: [leading ? (_jsx("span", { className: "hjm-select__option-leading", "aria-hidden": "true", children: leading })) : null, _jsxs("span", { className: "hjm-select__option-copy", children: [_jsx("span", { children: item.label }), item.description ? (_jsx("span", { className: "hjm-select__option-description", children: item.description })) : null] }), _jsx(ChosenMark, { selected: selected, className: "hjm-select__check" })] }, item.id));
     };
     const triggerLeadingSize = iconRecipe.sizes[selectRecipe.sizes[size].glyph];
     const triggerLeading = renderLeading?.(resolvedSelectedItem, {

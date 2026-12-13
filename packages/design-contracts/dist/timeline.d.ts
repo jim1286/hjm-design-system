@@ -21,6 +21,12 @@ export type TimelineItemDescriptor<Id extends string = string> = Readonly<{
     tone?: TimelineItemTone;
     /** Passive emphasis for a notable record, not a progress cursor or selection. */
     emphasized?: boolean;
+    /**
+     * Most lines the label wraps to before it ends in an ellipsis; omitted = the whole label. For product-written labels of
+     * any length on a fixed-height surface (Utilverse's feed card shows a version's change line, which can be a long
+     * request as typed: FLOW_QA_UX_IMPROVEMENTS C8 extension 7, 2026-12-08). The accessible name keeps the whole label.
+     */
+    labelLines?: number;
 }>;
 export type TimelineDescriptor<Id extends string = string> = Readonly<{
     items: readonly TimelineItemDescriptor<Id>[];
@@ -99,8 +105,10 @@ export declare const timelineRecipe: {
             alpha?: number;
         }>;
         /**
-         * Selected record (selectable Timeline): the neutral persistent-selection surface and ring shared with ListRow,
-         * not brand fill (theme-palette.md 선택 상태 색상 기준). Selection outranks passive emphasis on the same record.
+         * Selected record (selectable Timeline): the record the detail shows now, so the shared `current` treatment
+         * (selectionTreatmentContract.current) — a borderless neutral fill, not brand fill, with the record label one weight
+         * step up. The 1px `selection.border` ring was dropped on 2026-12-08: it was the keyboard-position picture's shape.
+         * Selection outranks passive emphasis on the same record.
          */
         readonly selected: {
             readonly background: Readonly<{
@@ -108,12 +116,6 @@ export declare const timelineRecipe: {
                 key: "surfaceSelected";
                 alpha?: number;
             }>;
-            readonly border: Readonly<{
-                source: "theme";
-                key: "borderControl";
-                alpha?: number;
-            }>;
-            readonly borderWidth: 1;
         };
     };
     readonly dot: {

@@ -1,7 +1,7 @@
 import { type ButtonAppearance, type ButtonAlign, type ButtonEdge, type ButtonShape, type ButtonSize, type ButtonTone } from "@hjmds/design-contracts/recipes/base";
 export type { ButtonAlign, ButtonEdge, ButtonShape, ButtonAppearance };
 import type { ElevationStep } from "@hjmds/design-contracts/foundations";
-import { type IconButtonEdge, type IconButtonShape, type IconButtonSize, type IconButtonTone, type LinkTone, type LinkVariant } from "@hjmds/design-contracts/recipes";
+import { type IconButtonEdge, type IconButtonShape, type IconButtonSize, type IconButtonTone, type LinkSize, type LinkTone, type LinkVariant } from "@hjmds/design-contracts/recipes";
 import { type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ForwardedRef, type ReactElement, type ReactNode } from "react";
 export type { ButtonSize, ButtonTone } from "@hjmds/design-contracts/recipes/base";
 export type { IconButtonEdge, IconButtonShape, IconButtonSize, IconButtonTone, } from "@hjmds/design-contracts/recipes";
@@ -166,11 +166,14 @@ export type LinkRenderProps = AnchorHTMLAttributes<HTMLAnchorElement> & Readonly
     ref: ForwardedRef<HTMLAnchorElement>;
     "data-tone": LinkTone;
     "data-variant": LinkVariant;
+    "data-size"?: "small";
     "data-state": "disabled" | "idle";
 }>;
 export type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & Readonly<{
     tone?: LinkTone;
     variant?: LinkVariant;
+    /** `medium` (default) inherits the surrounding font size as before; `small` uses `label` (linkRecipe.sizes) in a metadata line. */
+    size?: LinkSize;
     disabled?: boolean;
     leading?: ReactNode;
     trailing?: ReactNode;
@@ -182,6 +185,8 @@ export type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & Readonly<{
 export declare const Link: import("react").ForwardRefExoticComponent<AnchorHTMLAttributes<HTMLAnchorElement> & Readonly<{
     tone?: LinkTone;
     variant?: LinkVariant;
+    /** `medium` (default) inherits the surrounding font size as before; `small` uses `label` (linkRecipe.sizes) in a metadata line. */
+    size?: LinkSize;
     disabled?: boolean;
     leading?: ReactNode;
     trailing?: ReactNode;

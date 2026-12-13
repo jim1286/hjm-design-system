@@ -32,7 +32,16 @@ export type BottomNavigationProps<Key extends string = string, IconName extends 
     renderIcon: (props: BottomNavigationIconRenderProps<Key, IconName>) => ReactNode;
     /** Framework navigation adapter, for example Next.js Link. */
     renderLink?: (props: BottomNavigationLinkRenderProps) => ReactElement;
+    /**
+     * Centered sibling action. In a capsule it sits beside the destinations, or among them with
+     * `configuration.primaryActionPlacement: "inline"`.
+     */
     primaryAction?: ReactNode;
+    /**
+     * Capsule only: a separate round control before the capsule (for example "back to home"). HJM draws the round
+     * frame in the capsule's paint and height; pass an icon-only `IconButton` or link (it carries the accessible name).
+     */
+    leadingAction?: ReactNode;
     onActivate?: (activation: BottomNavigationActivation<Key>) => void;
     /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;

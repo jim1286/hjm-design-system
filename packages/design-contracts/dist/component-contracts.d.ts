@@ -83,6 +83,71 @@ export declare const floatingSurfaceContract: {
     };
     readonly padding: 8;
 };
+/**
+ * How a row draws a selection, defined once by meaning (2026-12-08 user approval of the selection-treatment design).
+ * Colours already had one home (`semanticColors.selection`), but each recipe, stylesheet and renderer picked its own
+ * picture — fill, border or check — so the same meaning looked different per component and per platform (Web Menu
+ * filled + bold, Native Menu filled + check; Web Sidebar's current page drew the keyboard-position ring).
+ *
+ * - `chosen`: the value the user picked and the product keeps (Select/Combobox/Menu option, ChoiceRow, ListRow). Only a
+ *   mark: no fill, no border, no weight or colour change — a weight change rewraps the label. A popup or single choice
+ *   shows the trailing check; an always-visible multi-select panel with select-all/mixed (TransferList, DataTable check
+ *   column, Agreement) shows the `selectionControlRecipe` box instead, which already is the mark. Rows of a selectable
+ *   set keep the mark's box while unchosen so choosing never moves trailing content.
+ * - `current`: what the screen or detail pane shows now, or the row held as the working target (Tree node, selectable
+ *   Timeline record, DataTable row, Sidebar item). Borderless fill plus one weight step on the main label (500 → 600):
+ *   the fill alone is ≈1.1:1 against the canvas, so the weight is the non-colour cue (WCAG 1.4.1).
+ * - `active`: the temporary keyboard position — Enter would run it (active descendant, roving focus, pointer hover
+ *   inside a popup). Brand 1px inset ring on the canvas, unchanged. It layers over the other two: the ring always draws,
+ *   and a `current` fill wins over the canvas fill. DOM focus stays `focusIndicatorContract` (2px outer outline).
+ */
+export declare const selectionTreatmentContract: {
+    readonly chosen: {
+        readonly mark: {
+            readonly icon: "check";
+            readonly glyph: "sm";
+            readonly weight: "strong";
+            readonly color: Readonly<{
+                source: "theme";
+                key: "contentBrand";
+                alpha?: number;
+            }>;
+            readonly gap: 8;
+        };
+        readonly multipleMark: "selectionControl";
+        readonly reserveBox: true;
+    };
+    readonly current: {
+        readonly background: Readonly<{
+            source: "theme";
+            key: "surfaceSelected";
+            alpha?: number;
+        }>;
+        readonly content: Readonly<{
+            source: "theme";
+            key: "text";
+            alpha?: number;
+        }>;
+        readonly labelFontWeight: "600";
+    };
+    readonly active: {
+        readonly background: Readonly<{
+            source: "theme";
+            key: "bg";
+            alpha?: number;
+        }>;
+        readonly ring: {
+            readonly color: Readonly<{
+                source: "theme";
+                key: "contentBrand";
+                alpha?: number;
+            }>;
+            readonly width: 1;
+            readonly inset: true;
+        };
+    };
+};
+export type SelectionTreatmentKind = keyof typeof selectionTreatmentContract;
 export declare const collectionItemContract: {
     readonly minHeight: 44;
     readonly paddingHorizontal: 12;
@@ -125,7 +190,7 @@ export declare const collectionItemContract: {
     }>;
     readonly selectedIndicator: Readonly<{
         source: "theme";
-        key: "text";
+        key: "contentBrand";
         alpha?: number;
     }>;
     readonly danger: Readonly<{

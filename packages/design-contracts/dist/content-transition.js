@@ -1,6 +1,8 @@
 /** Small local travel preserves context; these are presentation values, never
  * gesture activation thresholds. Retain the existing geometry for compatibility. */
-export const contentTransitionMotion = { rise: 12, slide: 16, scale: 0.96 };
+// `icon`: IconTransition's swap scale — the old glyph shrinks to it as it fades, the new one grows from it
+// (2026-12-08 HJM extension design §3-2-4).
+export const contentTransitionMotion = { rise: 12, slide: 16, scale: 0.96, icon: 0.8 };
 /** Bounded travel keeps decorative motion close to the destination.
  * Single-subtree recipes: preserve wrapping, focus and accessible content. */
 export function resolveContentTransition(preset = "fade", direction = "ltr", travelDirection = "forward") {

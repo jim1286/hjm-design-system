@@ -1,5 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { cancelAnimation, clamp, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
@@ -11,7 +11,7 @@ import { resolveColorReference } from "@hjmds/design-contracts/color-references"
 import { useHjmNativeTheme } from "./provider.js";
 import { resolveNativeShadowElevation } from "./internal/styles.js";
 /** A nonmodal, bottom-anchored sheet. The map behind it keeps pointer and accessibility access. */
-export function SheetPanel({ children, handleLabel, maximumHeight, height, onHeightChange, layoutStyle, safeAreaBottom = 0, overlay, contentGesture, handleActions, onHandleAction, testID }) {
+export function SheetPanel({ children, handleLabel, maximumHeight, height, onHeightChange, layoutStyle, safeAreaBottom = 0, overlay, peek, contentGesture, handleActions, onHandleAction, testID }) {
     const theme = useHjmNativeTheme();
     const { tokens, palette, designProfile, environment } = theme;
     const reduced = environment.reducedMotion;
@@ -23,6 +23,8 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
     const touchX = useSharedValue(0);
     const touchY = useSharedValue(0);
     const bodyDragging = useSharedValue(false);
+    // Fold distance depends on two measurements (panel and peek); keep the latest of each so either layout recomputes it.
+    const measured = useRef({ panel: 0, peek: 0 });
     if (!handleLabel.trim() || [maximumHeight, height].some(value => value !== undefined && (!Number.isFinite(value) || value <= 0))) {
         throw new TypeError("SheetPanel requires a handle label and positive finite heights");
     }
@@ -46,6 +48,11 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
         translateY.value = clamp(dragStart.value + translationY, 0, collapsedBy.value);
     };
     const drag = Gesture.Pan().maxPointers(1).onStart(start)
+        .onUpdate(event => update(event.translationY)).onEnd((event, success) => settle(event.velocityY, success));
+    // A gesture object attaches to one detector; the peek gets its own with the same snap policy. Vertical-only activation
+    // leaves taps and horizontal paging inside the summary to their own controls.
+    const peekDrag = Gesture.Pan().maxPointers(1).activeOffsetY([-sheetPanelBehavior.activationDistance, sheetPanelBehavior.activationDistance])
+        .failOffsetX([-sheetPanelBehavior.activationDistance, sheetPanelBehavior.activationDistance]).onStart(start)
         .onUpdate(event => update(event.translationY)).onEnd((event, success) => settle(event.velocityY, success));
     // Decide ownership before the native scroll begins; reaching the top mid-scroll never folds the sheet.
     const bodyDrag = Gesture.Pan().maxPointers(1).manualActivation(true)
@@ -83,6 +90,16 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
     useEffect(() => () => cancelAnimation(translateY), [translateY]);
     const shadow = designProfile?.tokens.shadow.floating ?? sheetRecipe.content.shadow;
     const radius = tokens.radius[sheetRecipe.content.radius];
+    // Re-measured panels keep their snap: folded stays folded at the new distance, open stays open.
+    const refold = () => {
+        const previous = collapsedBy.get();
+        const wasCollapsed = previous > 0 && translateY.get() > previous / 2;
+        const next = Math.max(0, measured.current.panel - control.minTouchTarget - measured.current.peek - safeAreaBottom);
+        cancelAnimation(translateY);
+        collapsedBy.set(next);
+        translateY.set(wasCollapsed ? next : 0);
+        setExpanded(!wasCollapsed);
+    };
     const toggle = () => {
         cancelAnimation(translateY);
         const nextExpanded = translateY.get() > collapsedBy.get() / 2;
@@ -96,18 +113,18 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
                 shadowOffset: { width: 0, height: shadow.offsetY }, ...resolveNativeShadowElevation(shadow, designProfile !== undefined, 8),
             }, layoutStyle, motion], onLayout: event => {
             const measuredHeight = event.nativeEvent.layout.height;
-            const previous = collapsedBy.get();
-            const wasCollapsed = previous > 0 && translateY.get() > previous / 2;
-            const next = Math.max(0, measuredHeight - control.minTouchTarget - safeAreaBottom);
-            cancelAnimation(translateY);
-            collapsedBy.set(next);
-            translateY.set(wasCollapsed ? next : 0);
-            setExpanded(!wasCollapsed);
+            measured.current.panel = measuredHeight;
+            refold();
             onHeightChange?.(measuredHeight);
         }, children: [_jsx(GestureDetector, { gesture: drag, children: _jsx(Pressable, { testID: testID ? `${testID}-handle` : undefined, accessibilityRole: handleActions?.length ? "adjustable" : "button", accessibilityLabel: handleLabel, accessibilityState: { expanded }, accessibilityActions: [{ name: "activate" }, ...(handleActions ?? [])], onAccessibilityAction: event => { if (event.nativeEvent.actionName === "activate")
                         toggle();
                     else
                         onHandleAction?.(event); }, onPress: toggle, style: { height: control.minTouchTarget, alignSelf: "stretch", alignItems: "center", justifyContent: "center" }, children: _jsx(View, { accessibilityElementsHidden: true, importantForAccessibility: "no", style: { width: sheetRecipe.handle.width, height: sheetRecipe.handle.height,
-                            borderRadius: tokens.radius[sheetRecipe.handle.radius], backgroundColor: resolveColorReference(sheetRecipe.handle.color, palette) } }) }) }), overlay ? _jsx(View, { pointerEvents: expanded ? "box-none" : "none", style: [StyleSheet.absoluteFill, { opacity: expanded ? 1 : 0 }], accessibilityElementsHidden: !expanded, importantForAccessibility: expanded ? "auto" : "no-hide-descendants", children: overlay }) : null, _jsx(GestureDetector, { gesture: bodyGesture, children: _jsx(Animated.ScrollView, { testID: testID ? `${testID}-scroll` : undefined, accessibilityElementsHidden: !expanded, importantForAccessibility: expanded ? "auto" : "no-hide-descendants", style: { flexGrow: height === undefined ? 0 : 1, flexShrink: 1, overflow: "hidden" }, contentContainerStyle: { flexGrow: 1, paddingHorizontal: sheetRecipe.content.paddingHorizontal, paddingBottom: sheetRecipe.content.paddingBottom + safeAreaBottom }, onScroll: onScroll, scrollEventThrottle: 16, showsVerticalScrollIndicator: true, bounces: false, overScrollMode: "never", contentInsetAdjustmentBehavior: "never", children: children }) })] });
+                            borderRadius: tokens.radius[sheetRecipe.handle.radius], backgroundColor: resolveColorReference(sheetRecipe.handle.color, palette) } }) }) }), peek != null ? _jsx(GestureDetector, { gesture: peekDrag, children: _jsx(View, { testID: testID ? `${testID}-peek` : undefined, style: { paddingHorizontal: sheetRecipe.content.paddingHorizontal }, onLayout: event => {
+                        // Only a measurable panel can refold; before its first layout the panel's own onLayout uses this value.
+                        measured.current.peek = event.nativeEvent.layout.height;
+                        if (measured.current.panel > 0)
+                            refold();
+                    }, children: peek }) }) : null, overlay ? _jsx(View, { pointerEvents: expanded ? "box-none" : "none", style: [StyleSheet.absoluteFill, { opacity: expanded ? 1 : 0 }], accessibilityElementsHidden: !expanded, importantForAccessibility: expanded ? "auto" : "no-hide-descendants", children: overlay }) : null, _jsx(GestureDetector, { gesture: bodyGesture, children: _jsx(Animated.ScrollView, { testID: testID ? `${testID}-scroll` : undefined, accessibilityElementsHidden: !expanded, importantForAccessibility: expanded ? "auto" : "no-hide-descendants", style: { flexGrow: height === undefined ? 0 : 1, flexShrink: 1, overflow: "hidden" }, contentContainerStyle: { flexGrow: 1, paddingHorizontal: sheetRecipe.content.paddingHorizontal, paddingBottom: sheetRecipe.content.paddingBottom + safeAreaBottom }, onScroll: onScroll, scrollEventThrottle: 16, showsVerticalScrollIndicator: true, bounces: false, overScrollMode: "never", contentInsetAdjustmentBehavior: "never", children: children }) })] });
 }
 //# sourceMappingURL=sheet-panel.js.map

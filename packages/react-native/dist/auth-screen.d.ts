@@ -30,6 +30,12 @@ export type AuthScreenLayoutProps = AuthScreenDescriptor & Readonly<{
     /** Consent notice and policy links. Omit with `hasFooter: false`. */
     footer?: ReactNode;
     /**
+     * A result notice under the main block (a cancelled or failed sign-in). The hero and actions keep their place when it
+     * appears: the centered block mirrors the notice's height above the hero (2026-12-09, diairy: an inline notice in
+     * `main` grew the centered block, so the mark, title and buttons jumped 40–50pt up on a cancelled Google sign-in).
+     */
+    notice?: ReactNode;
+    /**
      * Bottom safe-area inset of the window edge this screen reaches (`useSafeAreaInsets().bottom`; 0 inside a host that
      * already insets the bottom). The layout's bottom padding becomes max(paddingBlock, inset) — the ScreenLayout rule,
      * never their sum — so policy links clear the home indicator / Android gesture bar without a product wrapper
@@ -56,7 +62,7 @@ export type AuthScreenLayoutProps = AuthScreenDescriptor & Readonly<{
  * inset adjustment is off because it added the home-indicator inset on iOS only, on top of paddingBlock, which made
  * every product add its own Android inset (spint) or wrap the layout (diairy, utilverse) — 2026-10-17.
  */
-export declare function AuthScreenLayout({ title, exit, backdrop, hero, main, footer, density, hasFooter, pendingLabel, mainCard, safeAreaBottom, layoutStyle, testID, initialFocus, }: AuthScreenLayoutProps): import("react").JSX.Element;
+export declare function AuthScreenLayout({ title, exit, backdrop, hero, main, footer, notice, density, hasFooter, pendingLabel, mainCard, safeAreaBottom, layoutStyle, testID, initialFocus, }: AuthScreenLayoutProps): import("react").JSX.Element;
 export type AuthScreenHeroProps = AuthScreenHeroDescriptor & Readonly<{
     /** Product mark asset. HJM never ships product marks. */
     mark?: ReactNode;

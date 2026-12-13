@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { visibleControlHeight } from "@hjmds/design-contracts/components/design-system-provider";
 import { resolveLinkDescriptor, } from "@hjmds/design-contracts/components/link";
-import { glyph, spacing } from "@hjmds/design-contracts/foundations";
+import { glyph, opacity as opacityToken, spacing } from "@hjmds/design-contracts/foundations";
 import { bottomCtaRecipe, actionGroupRecipe, linkRecipe, iconButtonRecipe, resolveIconButtonPresentation, validateIconButtonElevation, } from "@hjmds/design-contracts/recipes";
 import {} from "@hjmds/design-contracts/recipes/base";
 import { forwardRef, useContext } from "react";
@@ -10,6 +10,7 @@ import { RecipeButton } from "./internal/recipe-button.js";
 import { iconButtonEdgeMargins } from "./internal/icon-button-edge.js";
 import { ScreenFooterContext } from "./internal/screen-footer.js";
 import { assertNoRemovedStyleProps, warnOnce } from "./internal/diagnostics.js";
+import { GlyphAppearanceProvider } from "./internal/glyph-appearance.js";
 import { minimumTargetStyle, resolveNativeElevationStyle, resolveNativeShadowElevation } from "./internal/styles.js";
 import { Icon, Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
@@ -41,7 +42,7 @@ export const IconButton = forwardRef(function IconButton({ label, children, tone
             ...(selected === undefined ? {} : { selected }),
             disabled: unavailable,
             busy: loading,
-        }, disabled: unavailable, hitSlop: hitSlop ?? frame.hitSlop, onPress: loading ? () => undefined : onPress, onLongPress: loading ? () => undefined : onLongPress, style: ({ pressed }) => [frame.style(disabled ? "disabled" : loading ? "idle" : pressed ? "pressed" : "idle"), lift, layoutStyle], children: loading ? (renderLoadingIndicator?.({ color: frame.content, size: "small" }) ?? (_jsx(ActivityIndicator, { color: frame.content, size: "small" }))) : (_jsx(IconButtonGlyph, { size: frame.glyphSize, children: resolvedIcon })) }));
+        }, disabled: unavailable, hitSlop: hitSlop ?? frame.hitSlop, onPress: loading ? () => undefined : onPress, onLongPress: loading ? () => undefined : onLongPress, style: ({ pressed }) => [frame.style(disabled ? "disabled" : loading ? "idle" : pressed ? "pressed" : "idle"), lift, layoutStyle], children: loading ? (renderLoadingIndicator?.({ color: frame.content, size: "small" }) ?? (_jsx(ActivityIndicator, { color: frame.content, size: "small" }))) : (_jsx(IconButtonGlyph, { size: frame.glyphSize, color: frame.content, children: resolvedIcon })) }));
 });
 /** One frame for IconButton and IconButtonLink: size, tone/selected paint, radius, edge overhang and press opacity. */
 function iconButtonFrame(theme, { tone, size, shape, edge, selected }) {
@@ -78,13 +79,15 @@ function iconButtonFrame(theme, { tone, size, shape, edge, selected }) {
         }),
     };
 }
-function IconButtonGlyph({ size, children }) {
-    return (_jsx(View, { accessible: false, style: {
-            alignItems: "center",
-            height: size,
-            justifyContent: "center",
-            width: size,
-        }, children: children }));
+// The slot tells a bare glyph the button's content colour and glyph edge (useGlyphAppearance). It does not paint or
+// clone the child: an HJM Icon keeps its own tone, and a glyph given a colour or size keeps it.
+function IconButtonGlyph({ size, color, children }) {
+    return (_jsx(GlyphAppearanceProvider, { color: color, size: size, children: _jsx(View, { accessible: false, style: {
+                alignItems: "center",
+                height: size,
+                justifyContent: "center",
+                width: size,
+            }, children: children }) }));
 }
 export function IconButtonLink({ label, children, destination, onNavigate, renderLink, current = false, disabled = false, tone = iconButtonRecipe.defaults.tone, size = iconButtonRecipe.defaults.size, shape = iconButtonRecipe.defaults.shape, edge, hitSlop, layoutStyle, ...props }) {
     const theme = useHjmNativeTheme();
@@ -103,7 +106,7 @@ export function IconButtonLink({ label, children, destination, onNavigate, rende
         accessibilityLabel: label,
         accessibilityRole: "link",
         accessibilityState: { selected: current, disabled },
-        children: _jsx(IconButtonGlyph, { size: frame.glyphSize, children: children }),
+        children: _jsx(IconButtonGlyph, { size: frame.glyphSize, color: frame.content, children: children }),
         destination,
         disabled,
         hitSlop: hitSlop ?? frame.hitSlop,
@@ -120,9 +123,14 @@ export function IconButtonLink({ label, children, destination, onNavigate, rende
     return _jsx(Pressable, { ...pressableProps });
 }
 // UI control labels keep the ui font even when their metric variant is body; content still uses reading.
-export function Link({ descriptor, onNavigate, leading, trailing, renderIcon, accessibilityHint, layoutStyle, ...props }) {
+export function Link({ descriptor, onNavigate, leading, trailing, renderIcon, accessibilityHint, tone = linkRecipe.defaults.tone, size = "medium", layoutStyle, ...props }) {
     const { colors, environment } = useHjmNativeTheme();
+    if (tone !== "brand" && tone !== "neutral")
+        throw new TypeError(`Unknown Link tone: ${String(tone)}`);
+    if (size !== "medium" && size !== "small")
+        throw new TypeError(`Unknown Link size: ${String(size)}`);
     const resolved = resolveLinkDescriptor(descriptor);
+    const labelColor = tone === "neutral" ? colors.textBody : colors.contentBrand;
     assertNoRemovedStyleProps("Link", props, ["style"]);
     // Until 1.12 the resolver validated leadingIcon/trailingIcon but Native never drew them, so a
     // descriptor shared with Web silently lost its chevron. A missing renderIcon now warns instead of
@@ -137,7 +145,7 @@ export function Link({ descriptor, onNavigate, leading, trailing, renderIcon, ac
             warnOnce(`Link.${slot}.renderIcon`, `Link descriptor.${slot} needs renderIcon to draw a glyph; the icon is not rendered.`);
             return null;
         }
-        return (_jsx(Icon, { descriptor: { name: icon.name, size: linkRecipe.icon.glyph, tone: "brand", decorative: true }, renderGlyph: renderIcon }));
+        return (_jsx(Icon, { descriptor: { name: icon.name, size: linkRecipe.icon.glyph, tone: tone === "neutral" ? "primary" : "brand", decorative: true }, renderGlyph: renderIcon }));
     };
     const leadingNode = renderDescriptorIcon(resolved.leadingIcon, "leadingIcon", leading);
     const trailingNode = renderDescriptorIcon(resolved.trailingIcon, "trailingIcon", trailing);
@@ -149,13 +157,14 @@ export function Link({ descriptor, onNavigate, leading, trailing, renderIcon, ac
                 direction: environment.direction,
                 flexDirection: "row",
                 gap: spacing.xs,
-                opacity: pressed ? 0.72 : 1,
+                // The pressed-opacity token; 0.72 was off the scale (it is `opacity.muted`), 2026-12-08 HJM extension design §3-2-11.
+                opacity: pressed ? opacityToken.pressed : 1,
             },
             layoutStyle,
         ], children: [leadingNode ? _jsx(View, { accessible: false, children: leadingNode }) : null, _jsx(Text, { fontRole: "ui", 
                 // Shrink beside a leading/trailing glyph so a long label wraps inside the parent (link.md: long labels wrap);
                 // at its natural width the label plus the glyph overran it (2026-10-23 flex audit).
-                style: { color: colors.contentBrand, flexShrink: 1, textDecorationLine: "underline" }, variant: "bodyLarge", children: resolved.label }), trailingNode ? _jsx(View, { accessible: false, children: trailingNode }) : null] }));
+                style: { color: labelColor, flexShrink: 1, textDecorationLine: "underline" }, variant: size === "small" ? linkRecipe.sizes.small.textVariant : "bodyLarge", children: resolved.label }), trailingNode ? _jsx(View, { accessible: false, children: trailingNode }) : null] }));
 }
 function BottomCTAButton({ action, fallbackTone, }) {
     return (_jsx(Button, { ref: action.buttonRef, ...(action.accessibilityLabel === undefined ? {} : { accessibilityLabel: action.accessibilityLabel }), ...(action.accessibilityHint === undefined ? {} : { accessibilityHint: action.accessibilityHint }), ...(action.disabled === undefined ? {} : { disabled: action.disabled }), ...(action.loading === undefined ? {} : { loading: action.loading }), ...(action.loadingLabel === undefined ? {} : { loadingLabel: action.loadingLabel }), leading: action.leading, trailing: action.trailing, fullWidth: true, onPress: action.onPress, ...(action.size === undefined ? {} : { size: action.size }), tone: action.tone ?? fallbackTone, children: action.label }));

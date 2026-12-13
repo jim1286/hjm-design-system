@@ -8,4 +8,5 @@ export const ScreenFooterContext = createContext(null);
 export function resolveScreenBottomPadding(padding, safeAreaBottom, keyboardOpen) {
     return keyboardOpen ? padding : Math.max(padding, safeAreaBottom);
 }
+export const ScreenHeaderEdgeReporterContext = createContext(null);
 //# sourceMappingURL=screen-footer.js.map

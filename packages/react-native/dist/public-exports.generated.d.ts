@@ -25,10 +25,12 @@ export declare const publicExportEntries: {
     readonly BottomNavigationInsetProvider: readonly ["./top-bar", "./navigation"];
     readonly Button: readonly ["./bottom-cta", "./actions"];
     readonly Calendar: readonly ["./calendar"];
+    readonly CalendarFoldHeader: readonly ["./calendar"];
     readonly Card: readonly ["./data-display"];
     readonly Carousel: readonly ["./carousel"];
     readonly CarouselMotion: readonly ["./carousel-motion"];
     readonly Celebration: readonly ["./celebration"];
+    readonly CellGrid: readonly ["./cell-grid"];
     readonly ChartLegend: readonly ["./chart"];
     readonly ChatDateSeparator: readonly ["./screens"];
     readonly ChatMessage: readonly ["./screens"];
@@ -77,12 +79,16 @@ export declare const publicExportEntries: {
     readonly EditorScreen: readonly ["./screen-flows"];
     readonly EffectSurface: readonly ["./effect-surface"];
     readonly EmptyState: readonly ["./feedback"];
+    readonly EnterStagger: readonly ["./content-transition"];
+    readonly EntryFocusBoundary: readonly ["./screens"];
     readonly EventAttendanceCard: readonly ["./social-compositions"];
     readonly ExpandableSearch: readonly ["./communication"];
     readonly Field: readonly ["./forms"];
     readonly FieldGroup: readonly ["./field-group"];
     readonly FilePicker: readonly ["./file-picker", "./inputs"];
     readonly FilterRecovery: readonly ["./collection-editing"];
+    readonly FilterSheet: readonly ["./screen-flows"];
+    readonly FlipCard: readonly ["./flip-card"];
     readonly FloatingActionButton: readonly ["./floating-action-button"];
     readonly FolderPreview: readonly ["./folder-preview"];
     readonly FollowListScreen: readonly ["./follow-list"];
@@ -101,6 +107,8 @@ export declare const publicExportEntries: {
     readonly IconButton: readonly ["./bottom-cta", "./actions"];
     readonly IconButtonLink: readonly ["./bottom-cta", "./actions"];
     readonly IconTile: readonly ["./screens"];
+    readonly IconTransition: readonly ["./content-transition"];
+    readonly IdentityLink: readonly ["./identity-link"];
     readonly Image: readonly ["./data-display"];
     readonly ImageChoiceGroup: readonly ["./image-choice"];
     readonly ImageComparison: readonly ["./image-comparison"];
@@ -110,6 +118,7 @@ export declare const publicExportEntries: {
     readonly ImportFieldMapping: readonly ["./data-workflows"];
     readonly InlineConfirm: readonly ["./inline-confirm"];
     readonly InlineEdit: readonly ["./collection-editing"];
+    readonly ItemSummary: readonly ["./item-summary"];
     readonly KeyboardAvoidanceContext: readonly ["./keyboard"];
     readonly KeyboardAvoiding: readonly ["./keyboard"];
     readonly KeyboardDock: readonly ["./keyboard-controller"];
@@ -137,6 +146,7 @@ export declare const publicExportEntries: {
     readonly ModerationScreen: readonly ["./screen-flows"];
     readonly NativeContextMenu: readonly ["./context-menu-native"];
     readonly NavigationBar: readonly ["./navigation-bar"];
+    readonly NestedKeyboardOwnersContext: readonly ["./keyboard"];
     readonly Notice: readonly ["./feedback"];
     readonly NotificationBell: readonly ["./notification-bell"];
     readonly NotificationInboxScreen: readonly ["./screens"];
@@ -145,6 +155,7 @@ export declare const publicExportEntries: {
     readonly NumberField: readonly ["./number-field", "./inputs"];
     readonly OnboardingScreen: readonly ["./screen-flows"];
     readonly OtpField: readonly ["./otp-field", "./inputs"];
+    readonly OverlayRegion: readonly ["./overlay-region"];
     readonly OverviewScreen: readonly ["./design-profile"];
     readonly PageIndicator: readonly ["./carousel"];
     readonly Pagination: readonly ["./pagination"];
@@ -161,6 +172,7 @@ export declare const publicExportEntries: {
     readonly Progress: readonly ["./feedback"];
     readonly ProgressiveBlur: readonly ["./progressive-blur"];
     readonly QRCode: readonly ["./qr-code"];
+    readonly QuickActions: readonly ["./quick-actions"];
     readonly QuoteCard: readonly ["./data-display"];
     readonly RadarChart: readonly ["./chart"];
     readonly Radio: readonly ["./inputs"];
@@ -189,6 +201,7 @@ export declare const publicExportEntries: {
     readonly ShareSheet: readonly ["./share-sheet"];
     readonly Sheet: readonly ["./overlays"];
     readonly SheetPanel: readonly ["./sheet-panel"];
+    readonly SheetScrollView: readonly ["./overlays"];
     readonly ShortcutRail: readonly ["./shortcut-rail"];
     readonly Skeleton: readonly ["./feedback"];
     readonly Slider: readonly ["./slider", "./inputs"];
@@ -205,6 +218,7 @@ export declare const publicExportEntries: {
     readonly StreamingAnswer: readonly ["./streaming-answer"];
     readonly Surface: readonly ["./primitives"];
     readonly SwipeActions: readonly ["./swipe-actions"];
+    readonly SwipeDeck: readonly ["./swipe-deck"];
     readonly Switch: readonly ["./inputs"];
     readonly TableColumnSettings: readonly ["./collection-editing"];
     readonly TabPanel: readonly ["./top-bar", "./navigation"];
@@ -220,6 +234,7 @@ export declare const publicExportEntries: {
     readonly ThinkingOrb: readonly ["./thinking-orb"];
     readonly Timeline: readonly ["./data-display"];
     readonly TimePicker: readonly ["./time-picker"];
+    readonly TimerDisplay: readonly ["./timer"];
     readonly Toast: readonly ["./feedback"];
     readonly ToastRegion: readonly ["./feedback"];
     readonly ToggleFeedbackButton: readonly ["./toggle-feedback"];
@@ -227,6 +242,7 @@ export declare const publicExportEntries: {
     readonly Top: readonly ["./top"];
     readonly TopBar: readonly ["./top-bar", "./navigation"];
     readonly TopBarAction: readonly ["./top-bar", "./navigation"];
+    readonly TopBarActionGroup: readonly ["./top-bar", "./navigation"];
     readonly TransferList: readonly ["./transfer-list"];
     readonly TransferTask: readonly ["./transfer-task"];
     readonly TypingIndicator: readonly ["./screens"];

@@ -1,9 +1,9 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
-import { FieldErrorText, NativeFieldFrame } from "./internal/field-frame.js";
+import { FieldErrorText, FieldStateRing, NativeFieldFrame, fieldCaretProps, webEditorOutlineReset } from "./internal/field-frame.js";
 import { focusAccessibleHost } from "./internal/accessible-focus.js";
-import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
+import { fieldRecipe, resolveFieldFrameState } from "@hjmds/design-contracts/recipes/base";
 import { formRecipe, } from "@hjmds/design-contracts/components/form";
 import { comboboxBehaviorDefaults, resolveControlAccessibleName, } from "@hjmds/design-contracts/behaviors";
 import { flattenCollectionItems, isComboboxResultCurrent, reconcileSelectSelection, resolveComboboxSelectedItem, resolveSelectSelectedItem, validateCollection, } from "@hjmds/design-contracts/components/collection";
@@ -19,8 +19,9 @@ import { logicalTextAlign, minimumTargetStyle, resolveNativeFontStyle, resolveNa
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 import X from "lucide-react-native/icons/x";
-import Check from "lucide-react-native/icons/check";
 import { ChevronGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
+import { ChosenMark } from "./internal/chosen-mark.js";
+import { resolveActiveRowStyle } from "./internal/selection-treatment.js";
 // Sheet owns native teardown. Commit locale/navigation changes only after its exit completes.
 function useAfterSheetDismiss() {
     const pendingRef = useRef(null);
@@ -284,15 +285,14 @@ export function Select({ label, accessibilityLabel, source: sourceProp, items, s
                 close("selection", onSelectionAfterDismiss
                     ? () => onSelectionAfterDismiss(option.id)
                     : null);
-            }, style: ({ pressed }) => [
+            }, 
+            // Shared selection treatments (selectionTreatmentContract): the chosen option is the trailing check only, with no
+            // fill or weight change (2026-12-08); a press shows the `active` canvas fill.
+            style: ({ pressed }) => [
                 minimumTargetStyle,
                 {
                     alignItems: "center",
-                    backgroundColor: checked
-                        ? resolveColorReference(densityContract.selectedBackground, theme.palette)
-                        : pressed
-                            ? resolveColorReference(densityContract.highlightedBackground, theme.palette)
-                            : "transparent",
+                    ...resolveActiveRowStyle(theme.palette, pressed),
                     borderRadius: tokens.radius[densityContract.radius],
                     direction: environment.direction,
                     flexDirection: "row",
@@ -303,10 +303,8 @@ export function Select({ label, accessibilityLabel, source: sourceProp, items, s
                 },
             ], children: [optionLeading ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", children: optionLeading })) : null, _jsxs(View, { style: { flex: 1, gap: spacing.xxs, minWidth: 0 }, children: [_jsx(Text, { fontRole: "ui", style: {
                                 color: resolveColorReference(densityContract.label.color, theme.palette),
-                                fontWeight: checked
-                                    ? selectRecipe.optionLabel.selectedFontWeight
-                                    : selectRecipe.optionLabel.fontWeight,
-                            }, variant: densityContract.label.textVariant, children: option.label }), option.description ? (_jsx(Text, { style: { color: resolveColorReference(densityContract.description.color, theme.palette) }, variant: densityContract.description.textVariant, children: option.description })) : null] }), checked ? _jsx(LucideGlyph, { icon: Check, size: glyph.sm, color: theme.colors.contentBrand }) : null] }, option.id));
+                                fontWeight: selectRecipe.optionLabel.fontWeight,
+                            }, variant: densityContract.label.textVariant, children: option.label }), option.description ? (_jsx(Text, { style: { color: resolveColorReference(densityContract.description.color, theme.palette) }, variant: densityContract.description.textVariant, children: option.description })) : null] }), _jsx(ChosenMark, { selected: checked })] }, option.id));
     };
     const collection = source.sections ? source.sections.map((section) => (_jsxs(View, { accessibilityLabel: section.accessibilityLabel ?? section.label, children: [section.label ? (_jsx(Text, { style: {
                     color: resolveColorReference(selectRecipe.sectionLabel.color, theme.palette),
@@ -436,7 +434,12 @@ export function Combobox({ label, accessibilityLabel, items, sections, source: s
         lineHeight: inputTypography.lineHeight,
         minHeight: sizeContract.minHeight,
         textAlign: logicalTextAlign(environment.direction),
+        ...webEditorOutlineReset,
     });
+    // The query input is a text editor, so it takes the field focus treatment (resolveFieldFrameState); Select and
+    // DatePicker triggers on Native are touch targets and show none.
+    const [inputFocused, setInputFocused] = useState(false);
+    const frameState = resolveFieldFrameState({ focused: inputFocused && !disabled, invalid: Boolean(error) });
     const close = useCallback((reason, after) => {
         modalDismiss.queue(async () => {
             focusAccessibleHost(inputRef.current);
@@ -560,16 +563,14 @@ export function Combobox({ label, accessibilityLabel, items, sections, source: s
                     optionRefs.current.set(item.id, node);
                 else
                     optionRefs.current.delete(item.id);
-            }, accessibilityHint: item.description, accessibilityLabel: item.label, accessibilityRole: "radio", accessibilityState: { checked, disabled: itemDisabled }, disabled: itemDisabled, onPress: () => commit(item), style: ({ pressed }) => [
+            }, accessibilityHint: item.description, accessibilityLabel: item.label, accessibilityRole: "radio", accessibilityState: { checked, disabled: itemDisabled }, disabled: itemDisabled, onPress: () => commit(item), 
+            // Shared selection treatments (selectionTreatmentContract): the committed option is the trailing check only, with
+            // no fill or brand label (2026-12-08); the keyboard candidate or a press shows the `active` canvas fill.
+            style: ({ pressed }) => [
                 minimumTargetStyle,
                 {
                     alignItems: "center",
-                    backgroundColor: checked
-                        ? resolveColorReference(densityContract.selectedBackground, theme.palette)
-                        : active ? resolveColorReference(densityContract.highlightedBackground, theme.palette)
-                            : pressed
-                                ? colors.bg
-                                : "transparent",
+                    ...resolveActiveRowStyle(theme.palette, active || pressed),
                     borderRadius: tokens.radius[densityContract.radius],
                     direction: environment.direction,
                     flexDirection: "row",
@@ -578,7 +579,7 @@ export function Combobox({ label, accessibilityLabel, items, sections, source: s
                     opacity: itemDisabled ? comboboxRecipe.states.disabledOpacity : 1,
                     paddingHorizontal: densityContract.paddingHorizontal,
                 },
-            ], children: [optionLeading ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", children: optionLeading })) : null, _jsxs(View, { style: { flex: 1, gap: spacing.xxs, minWidth: 0 }, children: [_jsx(Text, { fontRole: "ui", tone: checked ? "brand" : "body", variant: densityContract.label.textVariant, children: item.label }), item.description ? _jsx(Text, { tone: "muted", variant: densityContract.description.textVariant, children: item.description }) : null] }), checked ? _jsx(LucideGlyph, { icon: Check, size: glyph.sm, color: theme.colors.contentBrand }) : null] }, item.id));
+            ], children: [optionLeading ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", children: optionLeading })) : null, _jsxs(View, { style: { flex: 1, gap: spacing.xxs, minWidth: 0 }, children: [_jsx(Text, { fontRole: "ui", tone: "body", variant: densityContract.label.textVariant, children: item.label }), item.description ? _jsx(Text, { tone: "muted", variant: densityContract.description.textVariant, children: item.description }) : null] }), _jsx(ChosenMark, { selected: checked })] }, item.id));
     };
     let optionIndex = -1;
     const collection = source.sections ? source.sections.map((section) => {
@@ -597,15 +598,16 @@ export function Combobox({ label, accessibilityLabel, items, sections, source: s
     return (_jsxs(View, { style: [{ gap: spacing.xs }, layoutStyle], children: [label ? _jsxs(Text, { tone: "primary", variant: "label", style: disabled ? { opacity: fieldRecipe.disabledOpacity } : undefined, children: [label, required ? " *" : ""] }) : null, _jsxs(View, { style: {
                     alignItems: "center",
                     backgroundColor: colors.bg,
-                    borderColor: colors[error ? fieldRecipe.states.invalid.border : fieldRecipe.states.idle.border],
+                    borderColor: colors[frameState.border],
                     borderRadius: tokens.radius.md,
-                    borderWidth: error ? fieldRecipe.states.invalid.borderWidth : fieldRecipe.borderWidth,
+                    // The state stroke is FieldStateRing's; the frame keeps its resting border so the input never moves.
+                    borderWidth: fieldRecipe.borderWidth,
                     direction: environment.direction,
                     flexDirection: "row",
                     minHeight: sizeContract.minHeight,
                     opacity: disabled ? fieldRecipe.disabledOpacity : 1,
                     paddingStart: spacing.sm,
-                }, children: [leading ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", children: leading })) : null, _jsx(TextInput, { ...inputTextScaleProps, ref: inputRef, accessibilityHint: readOnly
+                }, children: [leading ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", children: leading })) : null, _jsx(TextInput, { keyboardAppearance: theme.environment.theme, ...fieldCaretProps(colors), ...inputTextScaleProps, ref: inputRef, accessibilityHint: readOnly
                             ? readOnlyLabel
                             : [error ?? description, openHint].filter(Boolean).join(". ") || undefined, accessibilityLabel: accessibleName, accessibilityRole: "combobox", accessibilityState: {
                             busy: busy || viewStatus === "loading" || viewStatus === "loadingMore",
@@ -621,9 +623,10 @@ export function Combobox({ label, accessibilityLabel, items, sections, source: s
                                 inputRef.current?.blur?.();
                                 return;
                             }
+                            setInputFocused(true);
                             if (openOnFocus && !disabled && !readOnly && !busy)
                                 requestOpen(true, "trigger");
-                        }, onKeyPress: (event) => {
+                        }, onBlur: () => setInputFocused(false), onKeyPress: (event) => {
                             if (disabled || readOnly || busy)
                                 return;
                             const key = event.nativeEvent.key;
@@ -651,7 +654,7 @@ export function Combobox({ label, accessibilityLabel, items, sections, source: s
                                 if (active)
                                     commit(active);
                             }
-                        }, placeholder: placeholder, placeholderTextColor: colors.textWeak, value: query }), query.length > 0 && !readOnly ? (_jsx(Pressable, { accessibilityLabel: clearLabel, accessibilityRole: "button", disabled: disabled || busy || viewStatus === "loading", onPress: clear, style: [minimumTargetStyle, { alignItems: "center", justifyContent: "center" }], children: _jsx(LucideGlyph, { icon: X, size: glyph.sm, color: theme.colors.textMuted }) })) : null] }), error ? (_jsx(FieldErrorText, { error: error })) : description ? (_jsx(Text, { tone: "muted", variant: "caption", children: description })) : null, _jsx(Sheet, { ...modalProps, open: visible, title: sheetTitle ?? label ?? accessibleName, closeLabel: dismissLabel, onOpenChange: (next, detail) => { if (!next)
+                        }, placeholder: placeholder, placeholderTextColor: colors.textWeak, value: query }), query.length > 0 && !readOnly ? (_jsx(Pressable, { accessibilityLabel: clearLabel, accessibilityRole: "button", disabled: disabled || busy || viewStatus === "loading", onPress: clear, style: [minimumTargetStyle, { alignItems: "center", justifyContent: "center" }], children: _jsx(LucideGlyph, { icon: X, size: glyph.sm, color: theme.colors.textMuted }) })) : null, _jsx(FieldStateRing, { color: colors[frameState.border], state: frameState, restWidth: fieldRecipe.borderWidth, radius: tokens.radius.md, offset: -fieldRecipe.borderWidth })] }), error ? (_jsx(FieldErrorText, { error: error })) : description ? (_jsx(Text, { tone: "muted", variant: "caption", children: description })) : null, _jsx(Sheet, { ...modalProps, open: visible, title: sheetTitle ?? label ?? accessibleName, closeLabel: dismissLabel, onOpenChange: (next, detail) => { if (!next)
                     dismiss(collectionDismissReason(detail.reason)); }, onDismissComplete: modalDismiss.onDismiss, onShow: focusInitialOption, children: _jsx(View, { accessibilityLabel: resultsAccessibilityLabel ?? accessibleName, accessibilityRole: "radiogroup", style: { flexShrink: 1 }, children: viewStatus === "loading" || viewStatus === "prompt" || viewStatus === "error" || viewStatus === "empty" ? (_jsxs(View, { accessibilityLabel: viewStatus === "loading" ? stateMessage : undefined, accessibilityRole: viewStatus === "loading" ? "progressbar" : undefined, style: { alignItems: "center", gap: spacing.sm, justifyContent: "center", minHeight: comboboxRecipe.stateMessage.minHeight }, children: [viewStatus === "loading" ? _jsx(ActivityIndicator, {}) : null, viewStatus !== "loading" ? _jsx(Text, { accessibilityLiveRegion: viewStatus === "error" ? "assertive" : "polite", accessibilityRole: viewStatus === "error" ? "alert" : undefined, tone: viewStatus === "error" ? "danger" : "muted", children: stateMessage }) : null, viewStatus === "error" && onRetry ? (_jsx(Button, { onPress: onRetry, tone: "secondary", children: retryLabel ?? dismissLabel })) : null] })) : (_jsxs(SheetScrollView, { keyboardShouldPersistTaps: "handled", children: [collection, viewStatus === "loadingMore" ? (_jsx(View, { accessibilityLabel: stateMessage || loadingMoreMessage || loadingMessage, accessibilityRole: "progressbar", accessibilityState: { busy: true }, style: { alignItems: "center", justifyContent: "center" }, children: _jsx(ActivityIndicator, {}) })) : null] })) }) })] }));
 }
 //# sourceMappingURL=forms.js.map

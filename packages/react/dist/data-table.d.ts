@@ -46,7 +46,7 @@ export type DataTableProps<ColumnKey extends string = string, RowKey extends str
     maxBodyHeight?: number;
     /**
      * `false` keeps every column at its natural width in a short table instead of stretching the scrolling columns to the
-     * card width, so a five-column row reads like its long sibling table (2026-11-06, Yajalal 공격/주루). Default `true`.
+     * card width, so a five-column row reads like its long sibling table (2026-11-06, Yajalal batting/baserunning tables). Default `true`.
      */
     fill?: boolean;
     className?: string;

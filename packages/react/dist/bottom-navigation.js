@@ -1,8 +1,8 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { resolveBottomNavigationActivation, resolveBottomNavigationConfiguration, resolveBottomNavigationDescriptor, validateBottomNavigationProminence, } from "@hjmds/design-contracts/components/bottom-navigation";
-import { bottomNavigationRecipe, iconRecipe, } from "@hjmds/design-contracts/recipes";
-import { createContext, forwardRef, useContext, useEffect, useMemo, useRef, useState, } from "react";
+import { resolveBottomNavigationActivation, resolveBottomNavigationConfiguration, resolveBottomNavigationDescriptor, validateBottomNavigationProminence, resolveBottomNavigationInlineActionIndex, validateBottomNavigationLeadingAction, } from "@hjmds/design-contracts/components/bottom-navigation";
+import { bottomNavigationRecipe, counterBadgeRecipe, iconRecipe, } from "@hjmds/design-contracts/recipes";
+import { createContext, forwardRef, Fragment, useContext, useEffect, useMemo, useRef, useState, } from "react";
 import { assignRef, classNames } from "./internal.js";
 import { useOptionalHjmTheme } from "./provider.js";
 const virtualKeyboardMinimumOcclusion = 120;
@@ -81,7 +81,7 @@ function useKeyboardHidden(behavior) {
     }, [behavior]);
     return hidden;
 }
-function BottomNavigationInner({ descriptor, configuration = {}, getHref, renderIcon, renderLink, primaryAction, onActivate, className, style, layoutStyle, ...props }, ref) {
+function BottomNavigationInner({ descriptor, configuration = {}, getHref, renderIcon, renderLink, primaryAction, leadingAction, onActivate, className, style, layoutStyle, ...props }, ref) {
     const resolved = resolveBottomNavigationDescriptor(descriptor);
     const theme = useOptionalHjmTheme();
     const direction = configuration.direction ?? theme?.environment.direction;
@@ -90,6 +90,11 @@ function BottomNavigationInner({ descriptor, configuration = {}, getHref, render
         ...(direction === undefined ? {} : { direction }),
     }, resolved.items.length);
     validateBottomNavigationProminence(resolved.items, presentation);
+    const hasLeadingAction = leadingAction !== undefined && leadingAction !== null && leadingAction !== false;
+    validateBottomNavigationLeadingAction(hasLeadingAction, presentation);
+    const inlinePrimaryAction = presentation.presentation === "capsule" &&
+        presentation.primaryActionPlacement === "inline" && primaryAction ? primaryAction : null;
+    const inlineActionIndex = resolveBottomNavigationInlineActionIndex(resolved.items.length);
     const hidden = useKeyboardHidden(presentation.keyboardBehavior);
     const density = bottomNavigationRecipe.density[presentation.density];
     const presentationRecipe = bottomNavigationRecipe.presentations[presentation.presentation];
@@ -162,7 +167,7 @@ function BottomNavigationInner({ descriptor, configuration = {}, getHref, render
             } : {}),
             ...style,
             ...layoutStyle,
-        }, children: _jsxs("div", { className: "hjm-bottom-navigation__surface", children: [_jsx("ul", { className: "hjm-bottom-navigation__list", children: resolved.items.map((item, index) => {
+        }, children: _jsxs("div", { className: "hjm-bottom-navigation__surface", children: [hasLeadingAction ? (_jsx("div", { className: "hjm-bottom-navigation__leading-action", children: leadingAction })) : null, _jsx("ul", { className: "hjm-bottom-navigation__list", children: resolved.items.map((item, index) => {
                         const selected = item.id === resolved.selectedKey;
                         const content = (_jsxs(_Fragment, { children: [_jsxs("span", { "aria-hidden": "true", className: "hjm-bottom-navigation__indicator", "data-state": selected ? "selected" : "idle", children: [renderIcon({
                                             item,
@@ -176,12 +181,13 @@ function BottomNavigationInner({ descriptor, configuration = {}, getHref, render
                                             scale: selected
                                                 ? bottomNavigationRecipe.icon.selectedEmphasis.scale.selected
                                                 : bottomNavigationRecipe.icon.selectedEmphasis.scale.idle,
-                                        }), item.badge ? (_jsx("span", { "aria-hidden": "true", className: "hjm-bottom-navigation__badge", children: item.badge.visibleLabel })) : null] }), presentation.labels === "visible" ? (_jsx("span", { className: "hjm-bottom-navigation__label", children: item.label })) : null] }));
+                                        }), item.badge ? (_jsx("span", { "aria-hidden": "true", className: "hjm-bottom-navigation__badge", "data-dot": item.badge.dot ? "" : undefined, style: item.badge.dot ? { "--hjm-counter-dot-size": `${counterBadgeRecipe.dotSize}px` } : undefined, children: item.badge.dot ? null : item.badge.visibleLabel })) : null] }), presentation.labels === "visible" ? (_jsx("span", { className: "hjm-bottom-navigation__label", children: item.label })) : null] }));
                         const itemStyle = {
                             gridColumn: getBottomNavigationGridColumn(index, resolved.items.length, presentation.distribution),
                         };
+                        const inlineAction = inlinePrimaryAction && index === inlineActionIndex ? (_jsx("li", { className: "hjm-bottom-navigation__primary-action", "data-placement": "inline", children: inlinePrimaryAction })) : null;
                         if (item.disabled) {
-                            return (_jsx("li", { style: itemStyle, "data-selected": "false", "data-prominent": item.prominent || undefined, children: _jsx("span", { "aria-disabled": "true", "aria-label": item.resolvedAccessibilityLabel, className: "hjm-bottom-navigation__item", "data-state": "disabled", role: "link", children: content }) }, item.id));
+                            return (_jsxs(Fragment, { children: [inlineAction, _jsx("li", { style: itemStyle, "data-selected": "false", "data-prominent": item.prominent || undefined, children: _jsx("span", { "aria-disabled": "true", "aria-label": item.resolvedAccessibilityLabel, className: "hjm-bottom-navigation__item", "data-state": "disabled", role: "link", children: content }) })] }, item.id));
                         }
                         const href = getHref(item);
                         if (!href.trim()) {
@@ -202,8 +208,8 @@ function BottomNavigationInner({ descriptor, configuration = {}, getHref, render
                             },
                             children: content,
                         };
-                        return (_jsx("li", { style: itemStyle, "data-selected": selected, "data-prominent": item.prominent || undefined, children: renderLink ? renderLink(linkProps) : _jsx("a", { ...linkProps }) }, item.id));
-                    }) }), primaryAction ? (_jsx("div", { className: "hjm-bottom-navigation__primary-action", children: primaryAction })) : null] }) }));
+                        return (_jsxs(Fragment, { children: [inlineAction, _jsx("li", { style: itemStyle, "data-selected": selected, "data-prominent": item.prominent || undefined, children: renderLink ? renderLink(linkProps) : _jsx("a", { ...linkProps }) })] }, item.id));
+                    }) }), primaryAction && !inlinePrimaryAction ? (_jsx("div", { className: "hjm-bottom-navigation__primary-action", children: primaryAction })) : null] }) }));
 }
 export const BottomNavigation = forwardRef(BottomNavigationInner);
 //# sourceMappingURL=bottom-navigation.js.map

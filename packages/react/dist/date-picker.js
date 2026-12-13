@@ -1,15 +1,17 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import {} from "@hjmds/design-contracts/components/calendar";
-import { datePickerRecipe, resolveDatePickerTriggerText, validateDatePickerDescriptor, } from "@hjmds/design-contracts/components/date-picker";
+import { shiftCalendarDate, } from "@hjmds/design-contracts/components/calendar";
+import { datePickerRecipe, isDatePickerMonthOwned, resolveDatePickerMonthActions, resolveDatePickerMonthPage, resolveDatePickerOpeningMonth, resolveDatePickerTriggerText, validateDatePickerDescriptor, } from "@hjmds/design-contracts/components/date-picker";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, } from "react";
 import { IconButton } from "./actions.js";
 import { Calendar } from "./calendar.js";
 import { Icon } from "./supplemental-display.js";
 import { classNames } from "./internal.js";
 const popoverViewportInset = 16;
+// Arrow keys past the page edge of a picker that pages itself land on the adjacent day or week in the next page.
+const overflowDays = { "next-day": 1, "previous-day": -1, "next-week": 7, "previous-week": -7 };
 /** Single-date field with an anchored, focus-bearing calendar dialog. */
-export function DatePicker({ descriptor, monthLabel, composeAccessibleName, previousMonth, nextMonth, clearLabel, closeLabel, size = "medium", description, error, renderCellContent, onNavigateBeyondGrid, className, layoutStyle, }) {
+export function DatePicker({ descriptor, monthLabel, composeAccessibleName, previousMonth, nextMonth, monthNavigationLabels, clearLabel, closeLabel, size = "medium", description, error, renderCellContent, onNavigateBeyondGrid, className, layoutStyle, }) {
     validateDatePickerDescriptor(descriptor);
     const generatedId = useId().replaceAll(":", "");
     const dialogId = `hjm-date-picker-${generatedId}`;
@@ -21,6 +23,21 @@ export function DatePicker({ descriptor, monthLabel, composeAccessibleName, prev
     const controlledSelection = descriptor.selectedDate !== undefined;
     const [internalSelection, setInternalSelection] = useState(descriptor.defaultSelectedDate ?? null);
     const selectedDate = controlledSelection ? descriptor.selectedDate ?? null : internalSelection;
+    // A month-building grid without a controlled month: the picker keeps the visible month and reopens at the committed
+    // date's month (2026-12-13; before, only a caller holding the month could page, so the uncontrolled branch was dead).
+    const ownsMonth = isDatePickerMonthOwned(descriptor);
+    const openingMonth = resolveDatePickerOpeningMonth(descriptor, selectedDate);
+    const [ownedMonth, setOwnedMonth] = useState(openingMonth);
+    const [pagedOpen, setPagedOpen] = useState(open);
+    if (pagedOpen !== open) {
+        setPagedOpen(open);
+        if (open && ownsMonth)
+            setOwnedMonth(openingMonth);
+    }
+    const visibleMonth = ownsMonth ? ownedMonth : openingMonth;
+    const page = resolveDatePickerMonthPage(descriptor, {
+        monthLabel, month: visibleMonth, hasMonthActions: previousMonth !== undefined || nextMonth !== undefined,
+    });
     const closeReasonRef = useRef("programmatic");
     const requestOpen = useCallback((next, reason) => {
         closeReasonRef.current = next ? "programmatic" : reason;
@@ -104,9 +121,35 @@ export function DatePicker({ descriptor, monthLabel, composeAccessibleName, prev
     }, [open]);
     // The outer field owns selection; the shared grid receives only its resolved controlled value.
     const { defaultSelectedDate: _defaultSelectedDate, ...calendarDescriptor } = descriptor;
+    // Paging the picker itself: Calendar gets the kept month as a controlled one, and the paging buttons come from it.
+    const { focusedMonth: _focusedMonth, defaultFocusedMonth: _defaultFocusedMonth, onFocusedMonthChange: _onFocusedMonthChange, ...unpagedDescriptor } = calendarDescriptor;
+    const pageTo = (month, reason) => {
+        setOwnedMonth(month);
+        descriptor.onFocusedMonthChange?.(month, reason);
+    };
+    const owned = ownsMonth && visibleMonth !== undefined && typeof monthLabel === "function"
+        ? { month: visibleMonth, label: monthLabel }
+        : null;
+    const pagedDescriptor = owned
+        ? { ...unpagedDescriptor, focusedMonth: owned.month, onFocusedMonthChange: pageTo }
+        : calendarDescriptor;
+    const monthActions = owned
+        ? resolveDatePickerMonthActions(owned.month, owned.label, monthNavigationLabels)
+        : { ...(previousMonth ? { previousMonth } : {}), ...(nextMonth ? { nextMonth } : {}) };
+    // A product handler still decides; without one, a picker that pages itself moves to the adjacent page and focuses there.
+    const navigateBeyondGrid = onNavigateBeyondGrid ?? (owned
+        ? (detail, focusDate) => {
+            const days = detail.intent in overflowDays ? overflowDays[detail.intent] : undefined;
+            const target = days === undefined ? undefined : shiftCalendarDate(detail.date, days);
+            if (target === undefined)
+                return;
+            pageTo(target.slice(0, 7), detail.overflow === "before" ? "previous" : "next");
+            focusDate(target);
+        }
+        : undefined);
     const calendarGrid = descriptor.disabled || descriptor.readOnly
-        ? { ...descriptor.grid, cells: descriptor.grid.cells.map((cell) => cell.date ? { ...cell, disabled: true } : cell) }
-        : descriptor.grid;
+        ? { ...page.grid, cells: page.grid.cells.map((cell) => cell.date ? { ...cell, disabled: true } : cell) }
+        : page.grid;
     const label = descriptor.label ?? descriptor.accessibilityLabel;
     const triggerText = resolveDatePickerTriggerText(descriptor);
     return (_jsxs("div", { style: layoutStyle, className: classNames("hjm-date-picker", className), onBlur: (event) => {
@@ -118,6 +161,6 @@ export function DatePicker({ descriptor, monthLabel, composeAccessibleName, prev
         }, "data-disabled": descriptor.disabled || undefined, "data-invalid": descriptor.invalid || error !== undefined || undefined, "data-size": size, children: [descriptor.label === undefined ? null : _jsx("span", { className: "hjm-date-picker__label", children: descriptor.label }), _jsxs("div", { className: "hjm-date-picker__anchor", children: [_jsxs("button", { "aria-controls": open ? dialogId : undefined, "aria-expanded": open, "aria-haspopup": "dialog", "aria-label": descriptor.accessibilityLabel ?? `${label}, ${triggerText}`, className: "hjm-date-picker__trigger", disabled: descriptor.disabled, onClick: () => !descriptor.readOnly && requestOpen(!open, "trigger"), ref: triggerRef, type: "button", children: [_jsx(Icon, { name: "calendar", size: datePickerRecipe.sizes[size].glyph }), _jsx("span", { "data-placeholder": descriptor.displayValue === null || undefined, children: triggerText })] }), selectedDate === null ? null : (_jsx(IconButton, { label: clearLabel, tone: "ghost", className: "hjm-date-picker__clear", disabled: descriptor.disabled || descriptor.readOnly, onClick: () => commit(null, "clear"), children: _jsx(Icon, { name: "close" }) })), open ? (_jsxs("div", { "aria-label": label, className: "hjm-date-picker__popover", id: dialogId, ref: dialogRef, role: "dialog", onKeyDown: (event) => { if (event.key === "Escape") {
                             event.preventDefault();
                             requestOpen(false, "escape");
-                        } }, children: [_jsx(IconButton, { label: closeLabel, tone: "ghost", className: "hjm-date-picker__calendar-close", onClick: () => requestOpen(false, "trigger"), children: _jsx(Icon, { name: "close" }) }), _jsx(Calendar, { descriptor: { ...calendarDescriptor, grid: calendarGrid, monthLabel, selectedDate, onSelectionChange: (date) => commit(date, "activate") }, composeAccessibleName: composeAccessibleName, size: size, autoFocus: true, ...(previousMonth ? { previousMonth } : {}), ...(nextMonth ? { nextMonth } : {}), ...(renderCellContent ? { renderCellContent } : {}), ...(onNavigateBeyondGrid ? { onNavigateBeyondGrid } : {}) })] })) : null] }), description === undefined ? null : _jsx("span", { className: "hjm-date-picker__description", children: description }), error === undefined ? null : _jsx("span", { className: "hjm-date-picker__error", role: "alert", children: error })] }));
+                        } }, children: [_jsx(IconButton, { label: closeLabel, tone: "ghost", className: "hjm-date-picker__calendar-close", onClick: () => requestOpen(false, "trigger"), children: _jsx(Icon, { name: "close" }) }), _jsx(Calendar, { descriptor: { ...pagedDescriptor, grid: calendarGrid, monthLabel: page.monthLabel, selectedDate, onSelectionChange: (date) => commit(date, "activate") }, composeAccessibleName: composeAccessibleName, size: size, autoFocus: true, ...monthActions, ...(renderCellContent ? { renderCellContent } : {}), ...(navigateBeyondGrid ? { onNavigateBeyondGrid: navigateBeyondGrid } : {}) })] })) : null] }), description === undefined ? null : _jsx("span", { className: "hjm-date-picker__description", children: description }), error === undefined ? null : _jsx("span", { className: "hjm-date-picker__error", role: "alert", children: error })] }));
 }
 //# sourceMappingURL=date-picker.js.map

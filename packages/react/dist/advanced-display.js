@@ -7,7 +7,7 @@ import { TableSortButton } from "./table-sort-button.js";
 import { dataTableColumnDefaults, getNextDataTableSortState } from "@hjmds/design-contracts/components/data-table";
 import { resolveDescriptionListColumnCount, resolveDescriptionListDescriptor, } from "@hjmds/design-contracts/components/description-list";
 import { getTimelineSelectionTarget, resolveTimelineDescriptor, timelineDefaults, validateTimelineSelection, } from "@hjmds/design-contracts/components/timeline";
-import { resolveStatisticDescriptor, validateStatisticGroup, } from "@hjmds/design-contracts/components/statistic";
+import { resolveStatisticDescriptor, validateStatisticGroup, validateStatisticGroupDensity, } from "@hjmds/design-contracts/components/statistic";
 import { accordionRecipe, avatarRecipe, resolveAvatarSize, validateAvatarPresentation, dividerRecipe, listRecipe, validateDividerLineStyle, statisticRecipe, } from "@hjmds/design-contracts/recipes";
 import { Children, createElement, forwardRef, Fragment, isValidElement, useId, useLayoutEffect, useMemo, useRef, useState, } from "react";
 import { assignRef, classNames, useControllableState, useElementWidth } from "./internal.js";
@@ -189,7 +189,7 @@ export function ListSeparator({ separator = "content", leading = false, layoutSt
         } });
 }
 /** Semantic list container that owns separators around composed rows. */
-export const List = forwardRef(function List({ label, children, separator = listRecipe.defaults.separator, appearance = "plain", className, layoutStyle, ...props }, ref) {
+export const List = forwardRef(function List({ label, children, separator = listRecipe.defaults.separator, appearance = listRecipe.defaults.appearance, className, layoutStyle, ...props }, ref) {
     if (!label.trim())
         throw new TypeError("List label must not be empty");
     const items = Children.toArray(children);
@@ -215,10 +215,37 @@ function StatisticView({ descriptor, density = "comfortable", presentation = "pl
         : undefined;
     return (_jsxs("article", { ...props, style: { ...props.style, ...layoutStyle, ...(valueColor ? { "--hjm-statistic-value-color": valueColor } : {}) }, "aria-label": announcement, className: classNames("hjm-statistic", className), "data-arrangement": bar ? "bar" : undefined, "data-density": density, "data-presentation": presentation, children: [_jsx("span", { "aria-hidden": "true", className: "hjm-statistic__label", children: resolved.label }), _jsxs("span", { "aria-hidden": "true", className: "hjm-statistic__value-row", "data-leading": leading === undefined ? undefined : "", children: [leading === undefined ? null : _jsx("span", { className: "hjm-statistic__leading", children: leading }), resolved.prefix ? _jsx("span", { className: "hjm-statistic__affix", children: resolved.prefix }) : null, _jsx("strong", { className: "hjm-statistic__value", children: renderValue?.(resolved.value) ?? resolved.value }), resolved.suffix ? _jsx("span", { className: "hjm-statistic__affix", children: resolved.suffix }) : null] }), resolved.trend ? (_jsxs("span", { "aria-hidden": "true", className: "hjm-statistic__trend", "data-tone": resolved.trend.tone, children: [_jsx("span", { className: "hjm-statistic__trend-mark", children: renderTrendMark?.({ name: trendName, color: "currentColor", size: 16 }) ?? (_jsx(LucideGlyph, { node: semanticIconNodes[trendName], size: 16 })) }), resolved.trend.label] })) : null, resolved.hint ? _jsx("span", { "aria-hidden": "true", className: "hjm-statistic__hint", children: resolved.hint }) : null] }));
 }
-export function StatisticGroup({ label, descriptor, density, presentation, composeAccessibilityLabel, arrangement = "grid", renderLeading, getValueColor, renderTrendMark, className, style, layoutStyle, ...props }) {
+export function StatisticGroup({ label, descriptor, density, presentation, composeAccessibilityLabel, arrangement = "grid", renderLeading, getItemAction, getValueColor, renderTrendMark, className, style, layoutStyle, ...props }) {
     validateStatisticGroup(descriptor);
+    validateStatisticGroupDensity(density);
     if (!label.trim())
         throw new TypeError("StatisticGroup label must not be empty");
+    if (arrangement !== "grid" && arrangement !== "bar" && arrangement !== "inline") {
+        throw new TypeError(`Unknown StatisticGroup arrangement: ${String(arrangement)}`);
+    }
+    if (getItemAction !== undefined && arrangement !== "inline") {
+        throw new TypeError("StatisticGroup getItemAction is for arrangement=\"inline\"; a grid or bar cell is not a button");
+    }
+    if (arrangement === "inline") {
+        const inline = statisticRecipe.group.inline;
+        const actions = descriptor.items.map((item) => getItemAction?.(item));
+        const actionable = actions.some((action) => action !== undefined);
+        const lineDensity = density ?? "comfortable";
+        // Each count is its own item (or button), value before label; the value never truncates, so a long label wraps the
+        // line instead of hiding a number.
+        return (_jsx("div", { ...props, "aria-label": label, className: classNames("hjm-statistic-group", className), role: "list", "data-arrangement": "inline", "data-density": lineDensity, "data-icons": renderLeading ? "" : undefined, "data-actionable": actionable ? "" : undefined, style: { ...style, ...layoutStyle }, children: descriptor.items.map((item, index) => {
+                const resolved = resolveStatisticDescriptor(item);
+                const valueCopy = `${resolved.prefix ?? ""}${resolved.value}${resolved.suffix ?? ""}`;
+                const action = actions[index];
+                const announcement = action?.accessibilityLabel ?? composeAccessibilityLabel?.({ contextLabel: label, descriptor: resolved, valueText: valueCopy })
+                    ?? [resolved.label, valueCopy].join(", ");
+                if (!announcement.trim())
+                    throw new TypeError("Statistic accessibility label must not be empty");
+                const valueColor = getValueColor?.(item);
+                const content = _jsxs(_Fragment, { children: [renderLeading ? _jsx("span", { className: "hjm-statistic-inline__icon", "aria-hidden": "true", children: renderLeading(item, { color: "currentColor", size: inline.iconSize }) }) : null, _jsx("span", { className: "hjm-statistic-inline__value", "aria-hidden": "true", style: valueColor ? { color: valueColor } : undefined, children: valueCopy }), _jsx("span", { className: "hjm-statistic-inline__label", "aria-hidden": "true", children: resolved.label })] });
+                return (_jsx("div", { role: "listitem", children: action ? (_jsx("button", { type: "button", className: "hjm-statistic-inline", "aria-label": announcement, disabled: action.disabled, onClick: action.onPress, children: content })) : (_jsxs("span", { className: "hjm-statistic-inline", children: [_jsx("span", { className: "hjm-visually-hidden", children: announcement }), content] })) }, item.id));
+            }) }));
+    }
     return (_jsx("div", { ...props, "aria-label": label, className: classNames("hjm-statistic-group", className), role: "list", "data-arrangement": arrangement, style: { ...style, ...layoutStyle, "--hjm-statistic-columns": arrangement === "bar" ? descriptor.items.length : descriptor.columns ?? statisticRecipe.defaults.columns }, children: descriptor.items.map((item) => {
             const valueColor = getValueColor?.(item);
             return (_jsx("div", { role: "listitem", children: _jsx(StatisticView, { bar: arrangement === "bar", ...(valueColor ? { valueColor } : {}), ...(renderLeading ? { leading: renderLeading(item, { color: valueColor ?? "currentColor", size: statisticRecipe.group.bar.iconSize }) } : {}), contextLabel: label, descriptor: item, ...(composeAccessibilityLabel === undefined ? {} : { composeAccessibilityLabel }), ...(density === undefined ? {} : { density }), ...(presentation === undefined ? {} : { presentation }), ...(renderTrendMark === undefined ? {} : { renderTrendMark }) }) }, item.id));
@@ -320,12 +347,15 @@ function TimelineInner({ items, variant = timelineDefaults.variant, composeAcces
                 ? [item.description ? `${idPrefix}-${index}-description` : null, item.timestamp ? `${idPrefix}-${index}-timestamp` : null].filter(Boolean).join(" ")
                 : "";
             const expanded = !selectable || (item.selected && (disclosure.id !== selectedId || !disclosure.collapsed));
-            const body = _jsxs(_Fragment, { children: [_jsxs("span", { className: "hjm-timeline__rail", "aria-hidden": "true", children: [_jsx("span", { className: "hjm-timeline__dot" }), index < resolved.length - 1 ? _jsx("span", { className: "hjm-timeline__connector" }) : null] }), _jsxs("span", { className: "hjm-timeline__content", children: [_jsxs("span", { className: "hjm-timeline__heading", children: [_jsx("strong", { className: "hjm-timeline__label", children: item.label }), !journal ? renderMetadata?.(item) : selectable ? _jsx("span", { className: "hjm-timeline__chevron", "aria-hidden": "true", children: _jsx(LucideGlyph, { node: ChevronDown }) }) : null] }), journal && item.timestamp ? _jsx("time", { className: "hjm-timeline__timestamp", dateTime: item.dateTime, children: item.timestamp }) : null, _jsxs("span", { className: "hjm-timeline__details", id: `${idPrefix}-${index}-details`, hidden: journal && !expanded, children: [journal ? renderMetadata?.(item) : null, item.description ? _jsx("span", { className: "hjm-timeline__description", id: selectable && !journal ? `${idPrefix}-${index}-description` : undefined, children: item.description }) : null, !journal && item.timestamp ? _jsx("time", { className: "hjm-timeline__timestamp", dateTime: item.dateTime, id: selectable ? `${idPrefix}-${index}-timestamp` : undefined, children: item.timestamp }) : null] })] }), actions ? _jsx("div", { className: "hjm-timeline__actions", children: actions }) : null] });
+            const body = _jsxs(_Fragment, { children: [_jsxs("span", { className: "hjm-timeline__rail", "aria-hidden": "true", children: [_jsx("span", { className: "hjm-timeline__dot" }), index < resolved.length - 1 ? _jsx("span", { className: "hjm-timeline__connector" }) : null] }), _jsxs("span", { className: "hjm-timeline__content", children: [_jsxs("span", { className: "hjm-timeline__heading", children: [_jsx("strong", { className: "hjm-timeline__label hjm-selection-label", style: item.labelLines === undefined ? undefined : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: item.labelLines, overflow: "hidden" }, children: item.label }), !journal ? renderMetadata?.(item) : selectable ? _jsx("span", { className: "hjm-timeline__chevron", "aria-hidden": "true", children: _jsx(LucideGlyph, { node: ChevronDown }) }) : null] }), journal && item.timestamp ? _jsx("time", { className: "hjm-timeline__timestamp", dateTime: item.dateTime, children: item.timestamp }) : null, _jsxs("span", { className: "hjm-timeline__details", id: `${idPrefix}-${index}-details`, hidden: journal && !expanded, children: [journal ? renderMetadata?.(item) : null, item.description ? _jsx("span", { className: "hjm-timeline__description", id: selectable && !journal ? `${idPrefix}-${index}-description` : undefined, children: item.description }) : null, !journal && item.timestamp ? _jsx("time", { className: "hjm-timeline__timestamp", dateTime: item.dateTime, id: selectable ? `${idPrefix}-${index}-timestamp` : undefined, children: item.timestamp }) : null] })] }), actions ? _jsx("div", { className: "hjm-timeline__actions", children: actions }) : null] });
             if (journal && selectable)
                 return _jsx("li", { children: _jsx("button", { type: "button", className: "hjm-timeline__item", "data-tone": item.tone, "data-state": item.selected ? "selected" : undefined, "data-timeline-id": item.id, "aria-label": [item.accessibleName, item.timestamp].filter(Boolean).join(", "), "aria-expanded": expanded, "aria-controls": `${idPrefix}-${index}-details`, "aria-describedby": expanded ? `${idPrefix}-${index}-details` : undefined, onClick: event => select(event.currentTarget.closest("ol"), item.id, true), children: body }) }, item.id);
-            return _jsx("li", { "aria-label": item.accessibleName, className: "hjm-timeline__item", "data-tone": item.tone, "data-emphasized": item.emphasized || undefined, ...(selectable ? {
+            // A selectable record is the shared `current` treatment (selectionTreatmentContract.current): the record the
+            // detail shows now — borderless fill and a 600 label.
+            return _jsx("li", { "aria-label": item.accessibleName, className: selectable ? "hjm-timeline__item hjm-selection-row" : "hjm-timeline__item", "data-tone": item.tone, "data-emphasized": item.emphasized || undefined, ...(selectable ? {
                     role: "option", "aria-selected": item.selected, "aria-describedby": detailIds || undefined,
                     "data-timeline-id": item.id, "data-state": item.selected ? "selected" : undefined,
+                    "data-selection": item.selected ? "current" : undefined,
                     tabIndex: item.id === tabStopId ? 0 : -1,
                     onClick: (event) => select(event.currentTarget.parentElement, item.id),
                 } : {}), children: body }, item.id);

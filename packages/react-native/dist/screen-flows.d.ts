@@ -284,6 +284,15 @@ export type SearchFilterSheet<F> = Readonly<{
         icon?: ReactNode;
     }>;
 }>;
+/** FilterSheet props: SearchScreen's `filterSheet` without its trigger chip; the host draws its own opener. */
+export type FilterSheetProps<F> = Omit<SearchFilterSheet<F>, "trigger">;
+/**
+ * The filter sheet SearchScreen opens, on its own (unreleased, 2026-12-09 Utilverse MINIAPP_LIST_BROWSING_DESIGN H2): a
+ * list outside a search screen — a profile's mini-apps, 즐겨찾기 — narrows with the same draft rules instead of a product
+ * copy of them. The draft is seeded from `value` on open and dropped on every close; only the primary "show N" applies
+ * it (disabled at 0), and the reset clears the draft only. SearchScreen renders this same component.
+ */
+export declare function FilterSheet<F>(sheet: FilterSheetProps<F>): import("react").JSX.Element;
 type SearchInputSlot = {
     queryField: ReactNode;
     queryClearLabel?: string;
@@ -371,8 +380,15 @@ export type OnboardingScreenProps = {
     layoutStyle?: ScreenLayoutProps["layoutStyle"];
     /** Same as ScreenLayout: the footer pads max(16, inset) (yajalal/diairy wrapped the screen in their own inset, 2026-10-17). */
     safeAreaBottom?: ScreenLayoutProps["safeAreaBottom"];
+    /**
+     * Where "back" lives after the first step (unreleased, 2026-12-09 Diairy onboarding). `footer` (default) stacks it under
+     * the primary action, which lifts the primary button once back appears, so it sits at a different height on step 1.
+     * `header` makes back the top-start back exit (named `backLabel`) and keeps the footer to the primary action alone, so
+     * the primary button stays put on every step. The first step keeps `exit` (or no header action) either way.
+     */
+    backPlacement?: "footer" | "header";
 };
-export declare function OnboardingScreen({ steps, index, onIndexChange, nextLabel, backLabel, complete, skip, progressLabel, exit, layoutStyle, safeAreaBottom }: OnboardingScreenProps): import("react").JSX.Element;
+export declare function OnboardingScreen({ steps, index, onIndexChange, nextLabel, backLabel, complete, skip, progressLabel, exit, layoutStyle, safeAreaBottom, backPlacement }: OnboardingScreenProps): import("react").JSX.Element;
 export type CommentThreadItem = Readonly<{
     /** Root-only reply branch. Total can exceed the loaded preview; HJM owns its indentation and expansion. */
     repliesCount?: number;

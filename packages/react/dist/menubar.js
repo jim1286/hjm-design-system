@@ -161,7 +161,7 @@ export function Menubar({ descriptor, openMenuId: controlledOpen, defaultOpenMen
                                 // Popup positioning can cause mouseenter under a stationary
                                 // cursor. Only movement should replace a keyboard choice.
                                 const index = openItems.findIndex((candidate) => candidate.id === item.id);
-                                return (_jsxs("div", { role: "menuitem", "aria-disabled": item.disabled || undefined, "data-active": index === resolvedItemIndex && item.disabled !== true ? "" : undefined, "data-tone": item.tone, className: "hjm-menubar__item", onMouseMove: () => { if (index >= 0)
+                                return (_jsxs("div", { role: "menuitem", "aria-disabled": item.disabled || undefined, "data-active": index === resolvedItemIndex && item.disabled !== true ? "" : undefined, "data-tone": item.tone, className: "hjm-menubar__item hjm-selection-row", onMouseMove: () => { if (index >= 0)
                                         setActiveItemIndex(index); }, onClick: () => {
                                         if (item.disabled)
                                             return;

@@ -130,7 +130,7 @@ export declare const sidebarRecipe: {
         }>;
         readonly selectedIndicator: Readonly<{
             source: "theme";
-            key: "text";
+            key: "contentBrand";
             alpha?: number;
         }>;
         readonly danger: Readonly<{

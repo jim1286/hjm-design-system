@@ -28,6 +28,13 @@ export declare function createCalendarMonthCells(month: string, { weekStartsOn, 
     weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
     outsideMonth?: "adjacent" | "blank";
 }>): readonly CalendarDateCellDescriptor[];
+/**
+ * The month `delta` months away ("2026-12", 1 → "2027-01"), or `undefined` past the four-digit years a "YYYY-MM" key can
+ * name. A picker that pages months itself (DatePicker with a month-building grid) draws no button toward `undefined`.
+ */
+export declare function shiftCalendarMonth(month: string, delta: number): string | undefined;
+/** The civil date `days` days away, or `undefined` past the four-digit years (same UTC day arithmetic as the month cells). */
+export declare function shiftCalendarDate(date: string, days: number): string | undefined;
 export type CalendarWeekdayLabels = readonly [
     string,
     string,

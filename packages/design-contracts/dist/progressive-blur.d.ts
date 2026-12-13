@@ -20,7 +20,7 @@ export type ProgressiveBlurLayer = Readonly<{
     end: number;
 }>;
 export declare function resolveProgressiveBlur(descriptor: ProgressiveBlurDescriptor, direction?: 'ltr' | 'rtl'): {
-    side: "top" | "bottom" | "left" | "right";
+    side: "top" | "bottom" | "right" | "left";
     extent: number;
     visible: boolean;
     layers: Readonly<{

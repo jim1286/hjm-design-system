@@ -2,6 +2,9 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { forwardRef, useCallback, useContext, useEffect, useMemo, useRef } from "react";
 import { Animated, ScrollView, StyleSheet, View } from "react-native";
 import { SheetBodyScrollContext, SheetScrollOwnershipContext } from "./sheet-body-scroll.js";
+const horizontalMarginKeys = ["marginHorizontal", "marginLeft", "marginRight", "marginStart", "marginEnd"];
+const wrapperLayoutKeys = ["flex", "flexGrow", "flexBasis", ...horizontalMarginKeys];
+const noHorizontalMargins = { marginHorizontal: 0, marginLeft: 0, marginRight: 0, marginStart: 0, marginEnd: 0 };
 /** A Sheet's primary scroller lends its offset to dismissal; deeper scrollers keep their own gesture. */
 export const SheetScrollView = forwardRef(function SheetScrollView({ gestureRole = "body", children, ...props }, ref) {
     const available = useContext(SheetBodyScrollContext);
@@ -17,17 +20,20 @@ export const SheetScrollView = forwardRef(function SheetScrollView({ gestureRole
         Animated.unforkEvent(nativeScroll, forwardScroll); }, [nativeScroll, forwardScroll]);
     if (!ownership)
         return _jsx(ScrollView, { ...props, ref: ref, children: children });
-    // Only flex layout is mirrored onto the responder wrapper; all visual/scroll viewport props stay on the scroller.
-    const layout = StyleSheet.flatten(props.style);
+    // Flex layout is mirrored onto the responder wrapper and horizontal margins move to it; all visual/scroll viewport
+    // props stay on the scroller. A VirtualList in a Sheet reaches past its box by a negative margin for the ListRow
+    // bleed (listRowScrollRoom); left on the scroller inside a wrapper of the original width, that reach would hang
+    // outside the wrapper, where Android stops taking touches (2026-12-08 HJM extension design 2 §3).
+    const layout = StyleSheet.flatten(props.style) ?? {};
+    const wrapperLayout = Object.fromEntries(wrapperLayoutKeys.flatMap(key => layout[key] === undefined ? [] : [[key, layout[key]]]));
+    const movesMargins = horizontalMarginKeys.some(key => layout[key] !== undefined);
     const ScrollHost = wiring ? Animated.ScrollView : ScrollView;
     return _jsx(View, { ...wiring?.wrapperProps, 
         // Capture runs from outer to inner: the deepest scroller decides ownership before any responder claims it.
         onTouchStart: undefined, onTouchStartCapture: () => { if (wiring)
             wiring.wrapperProps.onTouchStart();
         else
-            ownership.keepScroll(); }, style: { flexShrink: 1, minHeight: 0, ...(layout?.flex === undefined ? {} : { flex: layout.flex }),
-            ...(layout?.flexGrow === undefined ? {} : { flexGrow: layout.flexGrow }),
-            ...(layout?.flexBasis === undefined ? {} : { flexBasis: layout.flexBasis }) }, children: _jsx(ScrollHost, { ...props, ref: ref, scrollEnabled: props.scrollEnabled !== false && wiring?.scrollProps.scrollEnabled !== false, onLayout: event => { wiring?.scrollProps.onLayout?.(event); props.onLayout?.(event); }, 
+            ownership.keepScroll(); }, style: { flexShrink: 1, minHeight: 0, ...wrapperLayout }, children: _jsx(ScrollHost, { ...props, style: movesMargins ? [props.style, noHorizontalMargins] : props.style, ref: ref, scrollEnabled: props.scrollEnabled !== false && wiring?.scrollProps.scrollEnabled !== false, onLayout: event => { wiring?.scrollProps.onLayout?.(event); props.onLayout?.(event); }, 
             // RN's forkEvent returns AnimatedEvent at runtime; Animated.ScrollView accepts it, while its TS prop only lists functions.
             onScroll: (onScroll ?? props.onScroll), scrollEventThrottle: wiring ? 16 : props.scrollEventThrottle, onScrollBeginDrag: event => { wiring?.scrollProps.onScrollBeginDrag?.(event); props.onScrollBeginDrag?.(event); }, onScrollEndDrag: event => { wiring?.scrollProps.onScrollEndDrag?.(event); props.onScrollEndDrag?.(event); }, children: _jsx(SheetBodyScrollContext.Provider, { value: null, children: wiring ? _jsx(Animated.View, { style: [{ flexGrow: 1 }, wiring.contentStyle], children: children }) : children }) }) });
 });

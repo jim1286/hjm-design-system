@@ -151,7 +151,8 @@ export type ListSeparatorProps = Readonly<{
 }>;
 /** Decorative separator for a product-owned virtual collection. List owns separators for finite rows. */
 export declare function ListSeparator({ separator, leading, layoutStyle }: ListSeparatorProps): import("react").JSX.Element | null;
-export type ListAppearance = "grouped" | "plain";
+/** `filled`: rows on the theme's `surface` card over a grey grouped canvas (Surface tone `filled` for a list). */
+export type ListAppearance = keyof typeof listRecipe.appearances;
 export type ListProps = Omit<HTMLAttributes<HTMLDivElement>, "children"> & Readonly<{
     label: string;
     children: ReactNode;
@@ -196,24 +197,39 @@ export type StatisticProps<Id extends string = string> = Omit<HTMLAttributes<HTM
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 export declare function Statistic<Id extends string = string>(props: StatisticProps<Id>): import("react").JSX.Element;
+export type StatisticGroupArrangement = "grid" | "bar" | "inline";
+export type StatisticItemAction = Readonly<{
+    onPress: () => void;
+    accessibilityLabel?: string;
+    disabled?: boolean;
+}>;
 export type StatisticGroupProps<Id extends string = string> = Omit<HTMLAttributes<HTMLDivElement>, "children"> & Readonly<{
     label: string;
     descriptor: StatisticGroupDescriptor<Id>;
-    density?: StatisticDensity;
+    /** `hero` is a single result number's density; a group of values cannot use it. */
+    density?: Exclude<StatisticDensity, "hero">;
     presentation?: StatisticPresentation;
     composeAccessibilityLabel?: ComposeStatisticAccessibilityLabel<Id>;
-    /** A bar is a single equal-width row for a few short counts; grid retains responsive columns. */
-    arrangement?: "grid" | "bar";
+    /**
+     * A bar is a single equal-width row for a few short counts; grid retains responsive columns. `inline`: one wrapping
+     * metadata line, value before label ("7 users · 5 followers", statisticRecipe.group.inline), as Native.
+     */
+    arrangement?: StatisticGroupArrangement;
     renderLeading?: (item: StatisticDescriptor<Id>, context: {
         color: string;
         size: number;
     }) => ReactNode;
+    /**
+     * `inline` only: makes a count a button (followers → the follower list). When any item has one, every item keeps the
+     * 44 touch height so the line keeps one baseline. `accessibilityLabel` replaces the item's announcement.
+     */
+    getItemAction?: (item: StatisticDescriptor<Id>) => StatisticItemAction | undefined;
     getValueColor?: (item: StatisticDescriptor<Id>) => string | undefined;
     renderTrendMark?: (props: StatisticTrendMarkRenderProps) => ReactNode;
     /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-export declare function StatisticGroup<Id extends string = string>({ label, descriptor, density, presentation, composeAccessibilityLabel, arrangement, renderLeading, getValueColor, renderTrendMark, className, style, layoutStyle, ...props }: StatisticGroupProps<Id>): import("react").JSX.Element;
+export declare function StatisticGroup<Id extends string = string>({ label, descriptor, density, presentation, composeAccessibilityLabel, arrangement, renderLeading, getItemAction, getValueColor, renderTrendMark, className, style, layoutStyle, ...props }: StatisticGroupProps<Id>): import("react").JSX.Element;
 export type DescriptionListProps<Id extends string = string> = Omit<HTMLAttributes<HTMLDListElement>, "children"> & Readonly<{
     items: readonly DescriptionItemDescriptor<Id>[];
     columns?: DescriptionListColumns;

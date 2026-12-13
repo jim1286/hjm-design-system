@@ -57,6 +57,12 @@ export type DialogProps = ModalOpenState<Readonly<{
     modalPriority?: number;
     portalContainer?: HTMLElement;
     className?: string;
+    /**
+     * `canvas` (default) paints the page colour with the floating outline. `elevated` paints the theme surface without
+     * an outline, for a dialog over a page whose background is the canvas colour in a dark theme
+     * (dialogRecipe.content.elevatedBackground), as on Native.
+     */
+    surface?: "canvas" | "elevated";
 }>;
 export declare const Dialog: import("react").ForwardRefExoticComponent<DialogProps & import("react").RefAttributes<HTMLDivElement>>;
 export type AlertDialogProps = ModalOpenState<Readonly<{
@@ -72,6 +78,8 @@ export type AlertDialogProps = ModalOpenState<Readonly<{
     modalPriority?: number;
     portalContainer?: HTMLElement;
     className?: string;
+    /** As Dialog `surface`: `elevated` paints the theme surface without an outline (alertDialogRecipe.content). */
+    surface?: "canvas" | "elevated";
 }>;
 export declare const AlertDialog: import("react").ForwardRefExoticComponent<AlertDialogProps & import("react").RefAttributes<HTMLDivElement>>;
 export type SheetPlacement = "bottom" | "start" | "end";
@@ -126,6 +134,16 @@ export type SheetProps = ModalOpenState<SheetOpenChangeDetails> & Readonly<{
     className?: string;
     /** Visible × in the header. Off by default for bottom sheets, which close by dragging (2026-10-16). */
     showClose?: boolean;
+    /**
+     * `canvas` (default) paints the page colour. `elevated` paints the theme surface, for a sheet over a page whose own
+     * colour is the canvas in a dark theme, where no shadow can separate the two (sheetRecipe.content rationale).
+     */
+    surface?: "canvas" | "elevated";
+    /**
+     * `hidden` (default) keeps the 2026-10-17 rule: the title is the accessible name only. `visible` draws it as a small
+     * start-aligned muted line under the handle (sheetRecipe.visibleTitle), the action-sheet title, as on Native.
+     */
+    titleVisibility?: "hidden" | "visible";
 }>;
 export declare const Sheet: import("react").ForwardRefExoticComponent<SheetProps & import("react").RefAttributes<HTMLDivElement>>;
 export type TooltipProps = OpenState<TooltipOpenChangeDetails> & Readonly<{

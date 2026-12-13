@@ -1,5 +1,5 @@
 import { type ComposeCalendarAccessibleName, type ResolvedCalendarDateCell } from "@hjmds/design-contracts/components/calendar";
-import { type DatePickerDescriptor, type DatePickerSize } from "@hjmds/design-contracts/components/date-picker";
+import { type DatePickerDescriptor, type DatePickerMonthLabel, type DatePickerMonthNavigationLabels, type DatePickerSize } from "@hjmds/design-contracts/components/date-picker";
 import { type ReactNode } from "react";
 import { type CalendarOverflow, type CalendarHandle } from "./calendar.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -9,10 +9,14 @@ export type DatePickerMonthAction = Readonly<{
 }>;
 export type DatePickerProps<Content = unknown> = Readonly<{
     descriptor: DatePickerDescriptor<Content>;
-    monthLabel: string;
+    /** The visible month's heading, or a function of the "YYYY-MM" month (required when the grid builds any month). */
+    monthLabel: DatePickerMonthLabel;
     composeAccessibleName: ComposeCalendarAccessibleName<Content>;
+    /** Paging of a controlled `focusedMonth` or a static page. A month-building grid pages itself and rejects these. */
     previousMonth?: DatePickerMonthAction;
     nextMonth?: DatePickerMonthAction;
+    /** Names of the paging buttons when the picker pages itself; by default each is named by the month it opens. */
+    monthNavigationLabels?: DatePickerMonthNavigationLabels;
     clearLabel: string;
     closeLabel: string;
     size?: DatePickerSize;
@@ -25,5 +29,5 @@ export type DatePickerProps<Content = unknown> = Readonly<{
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Single-date field with an anchored, focus-bearing calendar dialog. */
-export declare function DatePicker<Content>({ descriptor, monthLabel, composeAccessibleName, previousMonth, nextMonth, clearLabel, closeLabel, size, description, error, renderCellContent, onNavigateBeyondGrid, className, layoutStyle, }: DatePickerProps<Content>): import("react").JSX.Element;
+export declare function DatePicker<Content>({ descriptor, monthLabel, composeAccessibleName, previousMonth, nextMonth, monthNavigationLabels, clearLabel, closeLabel, size, description, error, renderCellContent, onNavigateBeyondGrid, className, layoutStyle, }: DatePickerProps<Content>): import("react").JSX.Element;
 //# sourceMappingURL=date-picker.d.ts.map

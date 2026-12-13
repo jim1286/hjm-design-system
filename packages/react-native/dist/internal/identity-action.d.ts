@@ -1,6 +1,6 @@
 import type { HjmCompositionStyleProp } from "../composition-style.js";
 import type { ReactNode } from "react";
-export declare function IdentityAction({ action, children, layoutStyle }: Readonly<{
+export declare function IdentityAction({ action, children, layoutStyle, visibleSize }: Readonly<{
     action: Readonly<{
         label: string;
         onPress(): void;
@@ -8,6 +8,7 @@ export declare function IdentityAction({ action, children, layoutStyle }: Readon
     }>;
     children: ReactNode;
     layoutStyle?: HjmCompositionStyleProp;
+    visibleSize?: number;
 }>): import("react").JSX.Element;
 /**
  * The member's name as the same profile action as their picture (2026-10-25 avatar rule extended to names on

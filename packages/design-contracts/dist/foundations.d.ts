@@ -17,6 +17,16 @@ export declare const radius: {
     readonly full: 999;
 };
 /**
+ * Concentric corners: the radius of an element inset by `padding` inside an `outer` corner is the largest radius token
+ * at or below `outer − padding`, so the two curves share a centre. When the padding reaches the outer radius no
+ * concentric curve exists and the smallest token (`sm`) is used; inside a capsule (`full`) the element is a capsule.
+ * 2026-12-08 HJM extension design §3-2-9: radius.md only said "the inner corner is not larger than the outer", which
+ * left each new recipe (CellGrid frame and cells, SwipeDeck hint pill) to pick a value by eye. Existing recipe values are
+ * not rewritten with it (no visual change); new nested surfaces use it. Returns a token name so a design profile's
+ * radius scale still applies.
+ */
+export declare function resolveInnerRadius(outer: keyof typeof radius, padding: keyof typeof spacing): keyof typeof radius;
+/**
  * Ordered fallbacks keep the contract platform-neutral: Web renderers join
  * the list as a CSS stack, while native renderers request the first named
  * family (or their OS default mapping), rather than receiving a CSS stack.
@@ -107,6 +117,19 @@ export declare const typography: {
         readonly lineHeight: 32;
         readonly fontWeight: "500";
     };
+};
+/**
+ * The one exception to the `heading` 24 cap: a screen's single result number (a split-bill amount, a converted
+ * value). 2026-12-07 user approval for the Utilverse mini-app UI (Toss-style result screens drew ~48pt): a 24pt
+ * result read like any other title, so the answer did not stand out. Kept out of `typography` on purpose so it is
+ * not a Text variant or a design-profile step — only `Statistic density="hero"` and `TimerDisplay size="large"`
+ * (2026-12-08 HJM extension design §1-1: a timer screen's one value) draw it, which keeps it to one labelled numeric
+ * value (StatisticGroup rejects the hero density).
+ */
+export declare const heroNumeric: {
+    readonly fontSize: 44;
+    readonly lineHeight: 52;
+    readonly fontWeight: "600";
 };
 export type TextVariant = keyof typeof typography;
 /** Visual variants choose a default family role; semantics and sizes remain independent. */
@@ -211,6 +234,17 @@ export declare const spring: {
         readonly damping: 38;
         readonly mass: 1;
     };
+};
+/**
+ * Sequential entrance (EnterStagger): each direct child fades in and rises `distance` over `motion.normal` with the
+ * enter curve, `step` ms after the previous one; the delay stops growing at the `maxSteps`-th child so a long group
+ * does not keep the screen waiting. 2026-12-08 HJM extension design §3-2-3: sections of a screen had no way to enter
+ * in order. Once per mount only (motion.md frequency rule).
+ */
+export declare const stagger: {
+    readonly step: 40;
+    readonly maxSteps: 6;
+    readonly distance: 8;
 };
 /** Reusable state strengths. Components still decide which states are valid. */
 export declare const opacity: {

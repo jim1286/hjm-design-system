@@ -8,12 +8,16 @@ import { resolveColorReference } from "@hjmds/design-contracts/color-references"
 import { withAlpha } from "@hjmds/design-contracts/colors";
 import { glyph, numeric as numericVariants, resolveTextFontRole, resolveFontFamilyStack, validateElevationStep, } from "@hjmds/design-contracts/foundations";
 import { surfaceDefaults, surfaceGeometry, surfaceRecipe, } from "@hjmds/design-contracts/recipes/base";
-import { resolveTextDefaultWeight, sectionRecipe, stackRecipe, textRecipe, } from "@hjmds/design-contracts/recipes";
-import { Children, Component, Fragment, forwardRef, isValidElement, useEffect, useMemo, useState, } from "react";
-import { PixelRatio, StyleSheet, Text as NativeText, View, useWindowDimensions, } from "react-native";
+import { resolveTextDefaultWeight, sectionRecipe, stackRecipe, textRecipe, cardEdge, } from "@hjmds/design-contracts/recipes";
+import { RaisedSurfaceContext } from "./internal/raised-surface.js";
+import { Children, Component, Fragment, forwardRef, isValidElement, useContext, useEffect, useMemo, useState, } from "react";
+import { PixelRatio, StyleSheet, Text as NativeText, View, } from "react-native";
 import { useHjmNativeTheme } from "./provider.js";
 import { useInheritedTextColor } from "./internal/text-colors.js";
+// Public: a product glyph adapter reads the enclosing control slot's content colour and glyph edge (icon-button.md).
+export { useGlyphAppearance } from "./internal/glyph-appearance.js";
 import { useInheritedTextAlign } from "./internal/text-align.js";
+import { useRegionViewport } from "./internal/overlay-region-context.js";
 import { pretendardNativeFaces, resolvePretendardNativeFace } from "@hjmds/design-contracts/foundations";
 import { logicalTextAlign, resolveNativeFontStyle, resolveNativeElevationStyle, resolveNativeTextScaleProps, } from "./internal/styles.js";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
@@ -101,7 +105,7 @@ function resolveBundledFace(style) {
 function resolveThemeColor(colors, key) {
     return colors[key];
 }
-export function Surface({ tone = surfaceDefaults.tone, padding = surfaceDefaults.padding, radius: radiusValue = surfaceDefaults.radius, bordered, elevation, layoutStyle, children, ...props }) {
+export function Surface({ tone = surfaceDefaults.tone, padding = surfaceDefaults.padding, radius, bordered, elevation, layoutStyle, children, ...props }) {
     if (elevation !== undefined)
         validateElevationStep(elevation, "Surface");
     const { colors, tokens, designProfile, environment, surfaceEffects, reducedTransparency, surfaceMaterial: material } = useHjmNativeTheme();
@@ -113,8 +117,15 @@ export function Surface({ tone = surfaceDefaults.tone, padding = surfaceDefaults
         : undefined;
     const normalizedTone = tone;
     const contract = surfaceRecipe[normalizedTone];
-    const shouldDrawBorder = bordered ?? (surfaceDefaults.bordered || contract.borderAlways);
+    // The tone owns its corner when the caller omits one: `filled` is a grouped card at `xl`, the rest `lg`.
+    const radiusValue = radius ?? contract.radius;
     const borderColor = resolveThemeColor(colors, contract.border);
+    // A `filled` card on a ground of its own colour (a white canvas, or a raised overlay's `surface`) draws its hairline
+    // so it does not vanish (surfaceRecipe.filled `edgeOnMatchingGround`, cardEdge).
+    const raised = useContext(RaisedSurfaceContext);
+    const groundEdge = "edgeOnMatchingGround" in contract
+        && cardEdge(resolveThemeColor(colors, contract.background), raised ? colors.surface : colors.bg, borderColor) !== null;
+    const shouldDrawBorder = bordered ?? (surfaceDefaults.bordered || contract.borderAlways || groundEdge);
     // Raised cards use the low elevation token; floating is reserved for floating controls and overlays.
     const step = elevation ?? (contract.elevated ? "raised" : "none");
     const elevatedStyle = resolveNativeElevationStyle(step, tokens.shadow, designProfile !== undefined);
@@ -209,7 +220,9 @@ export function AspectRatio({ ratio, style, ...props }) {
     return (_jsx(View, { ...props, style: [{ aspectRatio: resolved.ratio, width: "100%" }, style] }));
 }
 export function Grid({ children, columns, gap, minColumnWidth, availableWidth, onLayoutResolved, itemStyle, style, onLayout, ...props }) {
-    const { width: windowWidth } = useWindowDimensions();
+    // The breakpoint class (and the width before the grid measures itself) comes from the nearest OverlayRegion, so a
+    // mini-app body narrower than the window gets its own class rather than the window's (2026-12-08).
+    const { width: windowWidth } = useRegionViewport();
     const { environment } = useHjmNativeTheme();
     const [measuredWidth, setMeasuredWidth] = useState(null);
     const innerWidth = availableWidth ?? measuredWidth ?? windowWidth;

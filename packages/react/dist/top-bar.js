@@ -1,10 +1,10 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { topBarRecipe } from "@hjmds/design-contracts/recipes";
-import { forwardRef } from "react";
+import { iconRecipe, topBarRecipe } from "@hjmds/design-contracts/recipes";
+import { Fragment, forwardRef } from "react";
 import { Button } from "./actions.js";
 import { ScreenExitButton } from "./internal/screen-exit.js";
-import { validateScreenExit } from "@hjmds/design-contracts/screen-patterns";
+import { validateScreenExit, validateTopBarActionGroup } from "@hjmds/design-contracts/screen-patterns";
 import { classNames } from "./internal.js";
 import { useOptionalHjmTheme } from "./provider.js";
 /** Screen chrome stays composable inside pages and dialogs, without adding a second banner landmark. */
@@ -37,5 +37,20 @@ export const TopBar = forwardRef(function TopBar({ title, titleContent, subtitle
             "--hjm-top-bar-safe-area": `${safeAreaTop}px`, ...style, ...layoutStyle,
         }, children: [_jsx("div", { className: "hjm-top-bar__leading", children: leading }), _jsx("div", { className: "hjm-top-bar__title", children: titleContent ?? (title === undefined ? null : _jsx(Heading, { className: "hjm-top-bar__heading", children: onTitleClick ? _jsx(Button, { tone: "ghost", onClick: onTitleClick, "aria-label": titleAccessibilityLabel, leading: titleLeading, children: title })
                         : _jsxs("span", { "aria-label": titleAccessibilityLabel, children: [titleLeading, title] }) })) }), _jsx("div", { className: "hjm-top-bar__trailing", children: actions ?? trailing })] });
+});
+/**
+ * Grouped trailing tools in one pill with dividers ("more | close"), for `TopBar actions`. Each tool is its own
+ * named button; the dividers are decoration hidden from assistive tech.
+ */
+export const TopBarActionGroup = forwardRef(function TopBarActionGroup({ actions, className, style, layoutStyle, ...props }, ref) {
+    validateTopBarActionGroup(actions);
+    const recipe = topBarRecipe.actionGroup;
+    return _jsx("div", { ...props, ref: ref, role: "group", className: classNames("hjm-top-bar-action-group", className), style: {
+            "--hjm-top-bar-action-group-height": `${recipe.height}px`,
+            "--hjm-top-bar-action-group-segment": `${recipe.segmentMinWidth}px`,
+            "--hjm-top-bar-action-group-padding": `${recipe.paddingHorizontal}px`,
+            "--hjm-top-bar-action-group-divider-height": `${recipe.divider.height}px`,
+            ...style, ...layoutStyle,
+        }, children: actions.map((action, index) => _jsxs(Fragment, { children: [index > 0 ? _jsx("span", { "aria-hidden": "true", className: "hjm-top-bar-action-group__divider" }) : null, _jsx("button", { type: "button", className: "hjm-top-bar-action-group__action", "aria-label": action.accessibilityLabel, disabled: action.disabled, onClick: action.onClick, children: action.renderIcon({ color: "currentColor", size: iconRecipe.sizes[recipe.glyph], strokeWidth: recipe.iconStrokeWidth, disabled: action.disabled === true }) })] }, action.id)) });
 });
 //# sourceMappingURL=top-bar.js.map

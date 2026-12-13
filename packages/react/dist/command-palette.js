@@ -122,7 +122,7 @@ export const CommandPalette = forwardRef(function CommandPalette({ descriptor, s
                                                 // Positioning or filtering can enter a stationary cursor;
                                                 // only mouse movement should override keyboard navigation.
                                                 const inert = item.disabled === true || !results.current;
-                                                return (_jsxs("div", { id: `${id}-${item.id}`, role: "option", "aria-selected": item.id === active?.id, "aria-disabled": inert || undefined, className: "hjm-command-palette__item", "data-tone": item.tone, onMouseDown: (event) => {
+                                                return (_jsxs("div", { id: `${id}-${item.id}`, role: "option", "aria-selected": item.id === active?.id, "aria-disabled": inert || undefined, "data-active": item.id === active?.id || undefined, className: "hjm-command-palette__item hjm-selection-row", "data-tone": item.tone, onMouseDown: (event) => {
                                                         event.preventDefault();
                                                         if (!inert)
                                                             activate(item.id, "pointer");

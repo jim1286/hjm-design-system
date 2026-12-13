@@ -1,0 +1,53 @@
+import { type ReactNode } from "react";
+import { type AspectRatioValue } from "@hjmds/design-contracts/components/aspect-ratio";
+import { type SwipeDeckActionTone, type SwipeDeckDirection } from "@hjmds/design-contracts/components/swipe-deck";
+import type { HjmCompositionStyleProp } from "./composition-style.js";
+export type { SwipeDeckActionTone, SwipeDeckDirection };
+export type SwipeDeckAction = Readonly<{
+    label: string;
+    icon: ReactNode;
+    tone?: SwipeDeckActionTone;
+}>;
+export type SwipeDeckCommitSource = "swipe" | "button" | "accessibility-action";
+/**
+ * SwipeDeck (beta): a stack of cards sorted by sliding the top one left or right (and optionally up), with a button row
+ * that does the same and cannot be hidden (the path that does not need the gesture). Controlled: the product removes
+ * the item in `onCommit`; a card still at `items[0]` after its fly-away was refused and springs back. The meaning of
+ * each direction (wording, icon, colour), the cards, loading, haptics and the undo policy are the product's.
+ */
+export type SwipeDeckProps<T> = Readonly<{
+    /** Accessible name of the deck. */
+    label: string;
+    /** Remaining cards; `items[0]` is on top. */
+    items: readonly T[];
+    keyExtractor: (item: T) => string;
+    renderCard: (item: T, state: Readonly<{
+        top: boolean;
+    }>) => ReactNode;
+    /** Screen-reader name of a card. */
+    getCardLabel: (item: T) => string;
+    actions: Readonly<{
+        left: SwipeDeckAction;
+        right: SwipeDeckAction;
+        up?: SwipeDeckAction;
+    }>;
+    onCommit: (key: string, direction: SwipeDeckDirection, source: SwipeDeckCommitSource) => void;
+    /** Once each time a drag crosses the commit distance or comes back under it: the product's haptic. */
+    onArmedChange?: (direction: SwipeDeckDirection | null) => void;
+    /** Undo: `onUndo`, `undoLabel` and `undoIcon` together or none. `canUndo={false}` disables the button. */
+    onUndo?: () => void;
+    undoLabel?: string;
+    undoIcon?: ReactNode;
+    canUndo?: boolean;
+    /** Shown in the card area once no card is left. */
+    empty: ReactNode;
+    /** Card area: slot width × this ratio (width ÷ height). Default `portrait` (3:4). */
+    cardAspectRatio?: AspectRatioValue;
+    disabled?: boolean;
+    /** `false` while the screen is out of focus: no drag, a flying card lands at once. */
+    active?: boolean;
+    /** Canonical layout-only placement. Controlled visual keys are excluded. */
+    layoutStyle?: HjmCompositionStyleProp;
+}>;
+export declare function SwipeDeck<T>({ label, items, keyExtractor, renderCard, getCardLabel, actions, onCommit, onArmedChange, onUndo, undoLabel, undoIcon, canUndo, empty, cardAspectRatio, disabled, active, layoutStyle, }: SwipeDeckProps<T>): import("react").JSX.Element;
+//# sourceMappingURL=swipe-deck.d.ts.map

@@ -182,6 +182,15 @@ export declare const carouselRecipe: {
                 key: "contentBrand";
                 alpha?: number;
             }>;
+            /**
+             * `tone="neutral"`: a pager on a launcher or wallpaper, where brand-coloured dots compete with the content
+             * (Utilverse home, 2026-12-07). Same ink as the platform page control.
+             */
+            readonly currentNeutral: Readonly<{
+                source: "theme";
+                key: "text";
+                alpha?: number;
+            }>;
         };
     };
     /** Previous/next chrome is composed from IconButton (ghost tone) rather than owning new button visuals. */

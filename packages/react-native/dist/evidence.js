@@ -112,7 +112,7 @@ const activeNativeEntries = componentCatalog.filter((entry) => {
 export const reactNativeRendererEvidence = {
     schemaVersion: reactNativeRendererEvidenceSchemaVersion,
     packageName: "@hjmds/react-native",
-    packageVersion: "2.8.2",
+    packageVersion: "2.9.0",
     surface: "native",
     components: activeNativeEntries.map(derivedClaim),
 };

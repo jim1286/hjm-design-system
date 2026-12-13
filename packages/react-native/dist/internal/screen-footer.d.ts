@@ -17,4 +17,16 @@ export declare const ScreenFooterContext: import("react").Context<Readonly<{
  * the keyboard overlap already clears the home indicator, so only the gutter remains (Web: max(padding, env())).
  */
 export declare function resolveScreenBottomPadding(padding: number, safeAreaBottom: number, keyboardOpen: boolean): number;
+/**
+ * Set by a top-placed ToastRegion for the screens inside it: a ScreenLayout reports the window-space bottom edge of
+ * its header and notice (0 when it has none or unmounts) under its own key, and the region starts its toasts below the
+ * lowest one. A top toast otherwise covered the header's back, close and action buttons, and a product could only pass
+ * a fixed `topOffset` that is wrong for compact headers, notices with tabs and screens nested under a host bar
+ * (2026-12-08 Utilverse: toasts back at the top, under each screen's header). Window space, not a height, because a
+ * header can sit under host chrome inside the region (a mini-app's screen under the run screen's bar), where heights
+ * of stacked headers would have to be summed but those of sibling screens must not. Overlays and bottom regions set
+ * `null`, so a header inside a sheet or under another region never moves the page's toasts.
+ */
+export type ScreenHeaderEdgeReporter = (key: object, windowBottom: number) => void;
+export declare const ScreenHeaderEdgeReporterContext: import("react").Context<ScreenHeaderEdgeReporter | null>;
 //# sourceMappingURL=screen-footer.d.ts.map

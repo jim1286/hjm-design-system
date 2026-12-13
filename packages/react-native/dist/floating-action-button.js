@@ -2,8 +2,9 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { floatingActionButtonRecipe as recipe, resolveFloatingActionButtonContentClearance, resolveFloatingActionButtonDescriptor, resolveFloatingActionButtonLayoutMode, } from "@hjmds/design-contracts/components/floating-action-button";
 import { easing, glyph } from "@hjmds/design-contracts/foundations";
 import { forwardRef, useCallback, useEffect, useRef, useState, } from "react";
-import { Animated, Easing, View, useWindowDimensions, } from "react-native";
+import { Animated, Easing, View, } from "react-native";
 import { RecipeButton } from "./internal/recipe-button.js";
+import { useRegionViewport } from "./internal/overlay-region-context.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { resolveNativeShadowElevation } from "./internal/styles.js";
@@ -14,7 +15,9 @@ export const FloatingActionButton = forwardRef(function FloatingActionButton({ d
     // A profile owns floating depth throughout the screen. Reuse the existing
     // elevation translation so a flat theme also removes Android's host shadow.
     const surfaceShadow = designProfile?.tokens.shadow.floating ?? recipe.shadow;
-    const { width } = useWindowDimensions();
+    // The label is capped to the screen the button floats over: the nearest OverlayRegion inside one (a mini-app body
+    // narrower than the window), the window otherwise.
+    const { width } = useRegionViewport();
     const resolved = resolveFloatingActionButtonDescriptor(descriptor);
     const minimumClearance = resolveFloatingActionButtonContentClearance(safeAreaBottomInset, size);
     const collapsed = resolved.layoutMode === "collapsed";

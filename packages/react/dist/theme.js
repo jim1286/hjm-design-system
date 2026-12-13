@@ -1,10 +1,11 @@
 import { resolveSurfaceFillOpacity } from "@hjmds/design-contracts/palette-contrast";
-import { backdrop, control, easing, fontFamily, resolveFontFamilyStack, fontWeight, motion, layer, radius, shadow, spacing, stroke, typography, } from "@hjmds/design-contracts/foundations";
+import { backdrop, control, easing, glyph, fontFamily, resolveFontFamilyStack, fontWeight, heroNumeric, motion, layer, radius, shadow, spacing, stroke, typography, } from "@hjmds/design-contracts/foundations";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
-import { focusIndicatorContract } from "@hjmds/design-contracts/contracts";
+import { withAlpha } from "@hjmds/design-contracts/colors";
+import { focusIndicatorContract, selectionTreatmentContract } from "@hjmds/design-contracts/contracts";
 import { visibleControlHeight, } from "@hjmds/design-contracts/components/design-system-provider";
 import { buttonRecipe, fieldRecipe, resolveButtonEdgeOverhang } from "@hjmds/design-contracts/recipes/base";
-import { bottomNavigationRecipe, iconButtonRecipe, resolveIconButtonBadgeOffset, resolveIconButtonEdgeOverhang, comboboxRecipe, dialogRecipe, listRecipe, listRowRecipe, choiceRowRecipe, dividerRecipe, menuRecipe, searchFieldRecipe, selectRecipe, sheetRecipe, skeletonRecipe, tooltipRecipe, switchRecipe, toastRecipe, textRecipe, } from "@hjmds/design-contracts/recipes";
+import { bottomNavigationRecipe, cardEdge, iconButtonRecipe, resolveIconButtonBadgeOffset, resolveIconButtonDotOffset, resolveIconButtonEdgeOverhang, comboboxRecipe, dialogRecipe, listRecipe, listRowRecipe, choiceRowRecipe, dividerRecipe, menuRecipe, searchFieldRecipe, selectRecipe, sheetRecipe, skeletonRecipe, tooltipRecipe, switchRecipe, toastRecipe, textRecipe, } from "@hjmds/design-contracts/recipes";
 function kebab(value) {
     return value.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 }
@@ -50,6 +51,10 @@ export function createHjmThemeStyle(value) {
             `calc(${rem(value.lineHeight)} * var(--hjm-text-scale))`;
         style[`--hjm-type-${kebab(name)}-weight`] = value.fontWeight;
     }
+    // The single result number above the type scale (Statistic density="hero", 2026-12-07 exception to the 24 cap).
+    // Not a profile typography step, so it does not follow `profileTokens.typography`.
+    style["--hjm-type-hero-numeric-size"] = `calc(${rem(heroNumeric.fontSize)} * var(--hjm-text-scale))`;
+    style["--hjm-type-hero-numeric-line-height"] = `calc(${rem(heroNumeric.lineHeight)} * var(--hjm-text-scale))`;
     for (const [name, value] of Object.entries(fontWeight)) {
         style[`--hjm-font-weight-${kebab(name)}`] = value;
     }
@@ -67,10 +72,24 @@ export function createHjmThemeStyle(value) {
     for (const [name, value] of Object.entries(stroke)) {
         style[`--hjm-stroke-${kebab(name)}`] = `${value}px`;
     }
+    // A `surface` card on a canvas of the same colour draws its hairline; on a grey grouped canvas none (cardEdge, 2026-12-09).
+    // Inside an elevated overlay the ground is always `surface`, so those rules use `--hjm-color-border` directly.
+    style["--hjm-card-edge"] = cardEdge(palette.theme.surface, palette.theme.bg, palette.theme.border) ?? "transparent";
     // Unset before 1.4.1, so focus rules were invalid and drew no ring.
     style["--hjm-color-focus"] = resolveColorReference(focusIndicatorContract.color, palette);
     style["--hjm-focus-width"] = `${focusIndicatorContract.width}px`;
     style["--hjm-focus-offset"] = `${focusIndicatorContract.offset}px`;
+    // Selection treatments (selectionTreatmentContract, 2026-12-08): one stylesheet rule per meaning reads these, so no
+    // component rule carries its own copy of the chosen check, the current fill or the active ring.
+    const { chosen, current, active } = selectionTreatmentContract;
+    style["--hjm-selection-mark-color"] = resolveColorReference(chosen.mark.color, palette);
+    style["--hjm-selection-mark-size"] = `${glyph[chosen.mark.glyph]}px`;
+    style["--hjm-selection-mark-gap"] = rem(chosen.mark.gap);
+    style["--hjm-selection-current-background"] = resolveColorReference(current.background, palette);
+    style["--hjm-selection-current-content"] = resolveColorReference(current.content, palette);
+    style["--hjm-selection-current-weight"] = current.labelFontWeight;
+    style["--hjm-selection-active-background"] = resolveColorReference(active.background, palette);
+    style["--hjm-selection-active-ring"] = `${active.ring.inset ? "inset " : ""}0 0 0 ${active.ring.width}px ${resolveColorReference(active.ring.color, palette)}`;
     style["--hjm-bottom-navigation-pressed-background"] = resolveColorReference(bottomNavigationRecipe.states.pressedBackground, palette);
     // Row rhythm and the leading frame come from the recipe so the stylesheet
     // does not carry a second copy of the same numbers.
@@ -238,6 +257,12 @@ export function createHjmThemeStyle(value) {
     style["--hjm-field-border-width"] = `${fieldRecipe.borderWidth}px`;
     style["--hjm-field-invalid-border-width"] = `${fieldRecipe.states.invalid.borderWidth}px`;
     style["--hjm-field-focus-ring-width"] = `${fieldRecipe.focusRingWidth}px`;
+    // Field focus (fieldRecipe.states.focused + focusHalo, 2026-12-13): the heavier stroke is drawn inward and the halo
+    // outside, both as box-shadow, so the frame never resizes. Halo colours are the state colours at the recipe opacity.
+    style["--hjm-field-focus-border-width"] = `${fieldRecipe.states.focused.borderWidth}px`;
+    style["--hjm-field-focus-halo-width"] = `${fieldRecipe.focusHalo.width}px`;
+    style["--hjm-field-focus-halo-color"] = withAlpha(palette.theme[fieldRecipe.states.focused.border], fieldRecipe.focusHalo.opacity);
+    style["--hjm-field-invalid-halo-color"] = withAlpha(palette.theme[fieldRecipe.states.invalid.border], fieldRecipe.focusHalo.opacity);
     style["--hjm-field-disabled-opacity"] = fieldRecipe.disabledOpacity;
     style["--hjm-control-min-touch-target"] = `${control.minTouchTarget}px`;
     style["--hjm-control-field-height"] = `${control.fieldHeight}px`;
@@ -258,6 +283,10 @@ export function createHjmThemeStyle(value) {
         const badge = resolveIconButtonBadgeOffset(size, visible);
         style[`--hjm-icon-button-badge-block-start-${size}`] = `${badge.blockStart}px`;
         style[`--hjm-icon-button-badge-inline-end-${size}`] = `${badge.inlineEnd}px`;
+        // Unread dot (NotificationBell indicator="dot"): on the glyph slot's top-end corner.
+        const dot = resolveIconButtonDotOffset(size, visible);
+        style[`--hjm-icon-button-dot-block-start-${size}`] = `${dot.blockStart}px`;
+        style[`--hjm-icon-button-dot-inline-end-${size}`] = `${dot.inlineEnd}px`;
     }
     for (const size of Object.keys(buttonRecipe.sizes)) {
         style[`--hjm-button-edge-${size}`] = `${resolveButtonEdgeOverhang("ghost", size)}px`;

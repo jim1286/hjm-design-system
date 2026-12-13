@@ -32,10 +32,15 @@ export type ToastProviderProps = Readonly<{
     locale?: string;
     /** Extra space above a fixed product dock, in pixels or any CSS length. */
     bottomOffset?: number | string;
+    /**
+     * Extra space below a fixed product header for top placements, in pixels or any CSS length, as Native ToastRegion
+     * `topOffset` (2026-12-07 Utilverse: a top toast under the zone header). `screenHeaderHeight` is the HJM header's.
+     */
+    topOffset?: number | string;
     /** Optional discoverable keyboard shortcut, for example `F8`. */
     hotkey?: string;
     /** Screen-reader help associated with the viewport when `hotkey` is supplied. */
     hotkeyHelp?: string;
 }>;
-export declare function ToastProvider({ children, label, placement, store, initialToasts, maxVisible, maxQueued, duplicatePolicy, timerUpdatePolicy, overflowPolicy, portalContainer, locale, bottomOffset, hotkey, hotkeyHelp, }: ToastProviderProps): import("react").JSX.Element;
+export declare function ToastProvider({ children, label, placement, store, initialToasts, maxVisible, maxQueued, duplicatePolicy, timerUpdatePolicy, overflowPolicy, portalContainer, locale, bottomOffset, topOffset, hotkey, hotkeyHelp, }: ToastProviderProps): import("react").JSX.Element;
 //# sourceMappingURL=toast.d.ts.map

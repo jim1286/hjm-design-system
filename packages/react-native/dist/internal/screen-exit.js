@@ -6,13 +6,15 @@ import { useHjmNativeTheme } from "../provider.js";
 import { ChevronGlyph, LucideGlyph } from "./lucide-glyph.js";
 /** Lucide chevron/X so back and close look identical on every platform and font; back mirrors with the reading direction. */
 export function ScreenExitButton({ kind, label, onPress, disabled = false }) {
-    const { colors } = useHjmNativeTheme();
+    const { colors, designProfile } = useHjmNativeTheme();
     const { chevronSize, closeSize, stroke } = screenExitRecipe;
+    // The product's design profile picks the bare glyph or the hairline plate (screenExitRecipe.appearances).
+    const appearance = screenExitRecipe.appearances[designProfile?.controls?.screenExit?.appearance ?? screenExitRecipe.defaultAppearance];
     // Lucide draws both marks across half of its 24-unit grid, so a frame of twice the recipe's close arm keeps the
     // ink at the recipe extent, and the recipe stroke stays in points at that frame.
     const size = Math.max(chevronSize, closeSize) * 2;
     const glyph = { size, color: colors.text, strokeWidth: stroke * 24 / size };
-    // The compact target aligns to the header gutter without an edge overhang (2026-10-21).
-    return _jsx(IconButton, { label: label, tone: "ghost", size: "small", hitSlop: 0, disabled: disabled, onPress: onPress, children: kind === "back" ? _jsx(ChevronGlyph, { direction: "start", ...glyph }) : _jsx(LucideGlyph, { icon: X, ...glyph }) });
+    // The compact target aligns to the header gutter without an edge overhang (2026-10-21); a plate's frame is what aligns.
+    return _jsx(IconButton, { label: label, tone: appearance.tone, shape: appearance.shape, size: "small", hitSlop: 0, disabled: disabled, onPress: onPress, children: kind === "back" ? _jsx(ChevronGlyph, { direction: "start", ...glyph }) : _jsx(LucideGlyph, { icon: X, ...glyph }) });
 }
 //# sourceMappingURL=screen-exit.js.map

@@ -10,18 +10,22 @@ import { Text } from "./primitives.js";
  * same hold menu as chat). Reply/report-style rows match the chat hold menu; danger rows are last by product order.
  * Screen-reader users open it from the host's accessibility action instead of a long press.
  */
-export function ContextMenu({ children, items, onAction, accessibilityLabel, disabled = false, onOpenChange }) {
+export function ContextMenu({ children, items, onAction, accessibilityLabel, disabled = false, onOpenChange, open: controlledOpen, anchorY }) {
     if (!items.length || new Set(items.map(item => item.id)).size !== items.length || items.some(item => !item.id.trim() || !item.label.trim())) {
         throw new TypeError("ContextMenu needs unique, named items");
     }
     const { colors, tokens, environment } = useHjmNativeTheme();
     const insets = useHjmNativeSafeAreaInsets();
     const { width, height } = useWindowDimensions();
-    const [anchor, setAnchor] = useState();
+    const controlled = controlledOpen !== undefined;
+    const [ownAnchor, setAnchor] = useState();
+    const anchor = controlled ? (controlledOpen ? anchorY ?? height / 2 : undefined) : ownAnchor;
     const queued = useRef(null);
     const open = anchor !== undefined && !disabled;
-    const show = (y) => { setAnchor(y); onOpenChange?.(true); };
-    const close = () => { setAnchor(undefined); onOpenChange?.(false); };
+    const show = (y) => { if (!controlled)
+        setAnchor(y); onOpenChange?.(true); };
+    const close = () => { if (!controlled)
+        setAnchor(undefined); onOpenChange?.(false); };
     // iOS must dismiss this modal before the product opens another sheet; Android has no onDismiss.
     const runQueued = () => { const id = queued.current; queued.current = null; if (id)
         onAction(id); };
@@ -35,9 +39,11 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, dis
     const top = Math.max((insets.top ?? 0) + tokens.spacing.sm, Math.min((anchor ?? height / 2) + tokens.spacing.xs, height - (insets.bottom ?? 0) - tokens.spacing.sm - menuHeight));
     const host = children.props;
     const trigger = cloneElement(children, {
-        delayLongPress: host.delayLongPress ?? screenPatternRecipe.reactionHoldMs,
-        onLongPress: (event) => { host.onLongPress?.(event); if (!disabled)
-            show(event.nativeEvent.pageY); },
+        ...(controlled ? {} : {
+            delayLongPress: host.delayLongPress ?? screenPatternRecipe.reactionHoldMs,
+            onLongPress: (event) => { host.onLongPress?.(event); if (!disabled)
+                show(event.nativeEvent.pageY); },
+        }),
         accessibilityActions: [...(host.accessibilityActions ?? []), { name: "contextMenu", label: accessibilityLabel }],
         onAccessibilityAction: (event) => {
             if (event.nativeEvent.actionName === "contextMenu") {

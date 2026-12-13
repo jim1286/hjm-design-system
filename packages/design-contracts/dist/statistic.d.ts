@@ -33,6 +33,11 @@ export type ResolvedStatisticDescriptor<Id extends string = string> = Omit<Stati
 export declare function validateStatisticDescriptor<Id extends string>(descriptor: StatisticDescriptor<Id>): void;
 export declare function resolveStatisticDescriptor<Id extends string>(descriptor: StatisticDescriptor<Id>): ResolvedStatisticDescriptor<Id>;
 export declare function validateStatisticGroup<Id extends string>(group: StatisticGroupDescriptor<Id>): void;
+/**
+ * A StatisticGroup lines up several values, so it cannot use the hero density: `hero` is the 2026-12-07 exception
+ * to the 24 type cap for a screen's single result number, and a row of 44pt values is exactly what the cap prevents.
+ */
+export declare function validateStatisticGroupDensity(density: string | undefined): void;
 export declare const statisticTrendMarks: {
     readonly up: "trendUp";
     readonly down: "trendDown";

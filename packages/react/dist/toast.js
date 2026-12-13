@@ -108,7 +108,7 @@ function renderStoreToast(snapshot, store, locale) {
     const id = snapshot.descriptor.id;
     return (_jsx(ToastCard, { descriptor: snapshot.descriptor, phase: snapshot.phase, ...(locale === undefined ? {} : { locale }), onAction: () => store.invokeAction(id), onPress: () => store.invokePress(id), onDismiss: (reason) => store.dismiss(id, reason), onPointerPause: () => store.pause(id, "pointer"), onPointerResume: () => store.resume(id, "pointer"), onFocusPause: () => store.pause(id, "focus"), onFocusResume: () => store.resume(id, "focus") }, id));
 }
-export function ToastProvider({ children, label, placement = toastRecipe.defaults.placement, store, initialToasts = [], maxVisible, maxQueued, duplicatePolicy, timerUpdatePolicy, overflowPolicy, portalContainer, locale, bottomOffset = 0, hotkey, hotkeyHelp, }) {
+export function ToastProvider({ children, label, placement = toastRecipe.defaults.placement, store, initialToasts = [], maxVisible, maxQueued, duplicatePolicy, timerUpdatePolicy, overflowPolicy, portalContainer, locale, bottomOffset = 0, topOffset = 0, hotkey, hotkeyHelp, }) {
     if (label.trim().length === 0)
         throw new TypeError("ToastProvider label must not be empty");
     if ((hotkey === undefined) !== (hotkeyHelp === undefined)) {
@@ -125,6 +125,12 @@ export function ToastProvider({ children, label, placement = toastRecipe.default
     }
     if (typeof bottomOffset === "string" && !bottomOffset.trim()) {
         throw new TypeError("ToastProvider bottomOffset must not be empty");
+    }
+    if (typeof topOffset === "number" && (!Number.isFinite(topOffset) || topOffset < 0)) {
+        throw new RangeError("ToastProvider topOffset must be a non-negative finite number");
+    }
+    if (typeof topOffset === "string" && !topOffset.trim()) {
+        throw new TypeError("ToastProvider topOffset must not be empty");
     }
     const internalStoreRef = useRef(null);
     const localeByIdRef = useRef(new Map());
@@ -288,6 +294,7 @@ export function ToastProvider({ children, label, placement = toastRecipe.default
     };
     const viewportStyle = {
         "--hjm-toast-bottom-offset": typeof bottomOffset === "number" ? `${bottomOffset}px` : bottomOffset,
+        "--hjm-toast-top-offset": typeof topOffset === "number" ? `${topOffset}px` : topOffset,
     };
     return (_jsxs(ToastContext.Provider, { value: api, children: [children, snapshot.visible.length > 0 ? (_jsx(ToastPortal, { ...(portalContainer === undefined ? {} : { container: portalContainer }), children: _jsxs("div", { ref: viewportRef, className: "hjm-toast-viewport", "data-placement": placement, role: "region", "aria-label": label, "aria-describedby": hotkeyHelp === undefined ? undefined : hotkeyHelpId, "aria-keyshortcuts": hotkey, tabIndex: hotkey === undefined ? undefined : -1, onFocusCapture: handleViewportFocus, onBlurCapture: handleViewportBlur, style: viewportStyle, children: [hotkeyHelp === undefined ? null : (_jsx("span", { id: hotkeyHelpId, className: "hjm-visually-hidden", children: hotkeyHelp })), snapshot.visible.map((entry) => renderStoreToast(entry, activeStore, localeByIdRef.current.get(entry.descriptor.id)))] }) })) : null] }));
 }

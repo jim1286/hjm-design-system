@@ -5,6 +5,7 @@ export declare const contentTransitionMotion: {
     readonly rise: 12;
     readonly slide: 16;
     readonly scale: 0.96;
+    readonly icon: 0.8;
 };
 /** Bounded travel keeps decorative motion close to the destination.
  * Single-subtree recipes: preserve wrapping, focus and accessible content. */

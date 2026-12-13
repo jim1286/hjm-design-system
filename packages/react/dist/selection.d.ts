@@ -1,5 +1,5 @@
 import type { GridDescriptor } from "@hjmds/design-contracts/grid";
-import { chipRecipe, type SegmentedControlSize, type SelectionControlPresentation, type SelectionControlSize, type SelectionGroupOrientation, type SelectionGroupOverflow, type SelectionGroupPresentation, type SwitchSize, type SwitchPresentation } from "@hjmds/design-contracts/recipes";
+import { chipRecipe, type SegmentedControlSize, type SelectionControlPresentation, type SelectionControlSize, type SelectionGroupOrientation, type SelectionGroupOverflow, type SelectionGroupSurface, type SelectionGroupPresentation, type SwitchSize, type SwitchPresentation } from "@hjmds/design-contracts/recipes";
 export type { SwitchSize, SwitchPresentation };
 import { type CheckboxGroupSelection, type SelectionItemDescriptor } from "@hjmds/design-contracts/behaviors";
 import { type ButtonHTMLAttributes, type ChangeEvent, type FieldsetHTMLAttributes, type InputHTMLAttributes, type MouseEvent, type ReactElement, type ReactNode, type RefAttributes } from "react";
@@ -57,7 +57,7 @@ export type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type" |
      */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-export declare const Checkbox: import("react").ForwardRefExoticComponent<Omit<InputHTMLAttributes<HTMLInputElement>, "children" | "type" | "size" | "onChange" | "defaultChecked" | "checked"> & Readonly<{
+export declare const Checkbox: import("react").ForwardRefExoticComponent<Omit<InputHTMLAttributes<HTMLInputElement>, "children" | "size" | "type" | "onChange" | "defaultChecked" | "checked"> & Readonly<{
     label: ReactNode;
     description?: ReactNode;
     checked?: boolean;
@@ -109,6 +109,8 @@ type CheckboxGroupBaseProps<Key extends string> = Omit<FieldsetHTMLAttributes<HT
     /** Equal-width responsive options; uses the shared Grid contract instead of intrinsic row widths. */
     grid?: GridDescriptor;
     presentation?: SelectionGroupPresentation;
+    /** `presentation="grouped"` only: `card` (default) draws the group's card, `none` leaves it to a host card. */
+    groupedSurface?: SelectionGroupSurface;
     /**
      * Chip line overflow, the same meaning as SegmentedControl `overflow`: `wrap` (default) breaks onto more lines,
      * `scroll` keeps one horizontal line and scrolls a focused chip into view. Requires `presentation="chips"`
@@ -156,6 +158,8 @@ export type RadioGroupProps = Omit<FieldsetHTMLAttributes<HTMLFieldSetElement>, 
     /** Equal-width responsive options; uses the shared Grid contract instead of intrinsic row widths. */
     grid?: GridDescriptor;
     presentation?: SelectionGroupPresentation;
+    /** `presentation="grouped"` only: `card` (default) draws the group's card, `none` leaves it to a host card. */
+    groupedSurface?: SelectionGroupSurface;
     size?: SelectionControlSize;
     /** Hide the decorative dot when a product preview already communicates the choice. */
     indicator?: "default" | "none";

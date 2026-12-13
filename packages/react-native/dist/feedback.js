@@ -1,20 +1,29 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
+import { ProgressRing } from "./internal/progress-ring.js";
+import { useSkeletonOpacity } from "./internal/skeleton-pulse.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { easing, glyph, spacing } from "@hjmds/design-contracts/foundations";
 import { resolveControlAccessibleName, } from "@hjmds/design-contracts/behaviors";
 import { emptyStateRecipe, noticeRecipe, progressRecipe, resolveProgressSegments, skeletonRecipe, textRecipe, toastRecipe, } from "@hjmds/design-contracts/recipes";
 import { resolveResultDescriptor, resultRecipe, } from "@hjmds/design-contracts/components/result";
 import { liquidToastRecipe, createToastSession, createToastStore, resolveToastDescriptor, toastBehaviorDefaults, } from "@hjmds/design-contracts/components/toast";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, } from "react";
-import { AccessibilityInfo, Animated, AppState, Easing, Keyboard, Platform, Pressable, View, useWindowDimensions, } from "react-native";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, } from "react";
+import { AccessibilityInfo, Animated, AppState, Easing, Keyboard, Platform, Pressable, View, } from "react-native";
 import { buttonRecipe } from "@hjmds/design-contracts/recipes/base";
 import { Button, IconButton } from "./actions.js";
 import { Text } from "./primitives.js";
 import { Badge } from "./data-display.js";
 import { useHjmNativeTheme } from "./provider.js";
 import X from "lucide-react-native/icons/x";
+import Bell from "lucide-react-native/icons/bell";
+import Check from "lucide-react-native/icons/check";
+import Info from "lucide-react-native/icons/info";
+import OctagonAlert from "lucide-react-native/icons/octagon-alert";
+import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { useRegionViewport } from "./internal/overlay-region-context.js";
+import { ScreenHeaderEdgeReporterContext } from "./internal/screen-footer.js";
 export function Notice({ title, description, tone = noticeRecipe.defaults.tone, appearance = noticeRecipe.defaults.appearance, announcement = "none", icon, renderIcon, action, layoutStyle, ...props }) {
     assertNoRemovedStyleProps("Notice", props, ["style"]);
     const theme = useHjmNativeTheme();
@@ -104,7 +113,7 @@ export function EmptyState({ title, description, illustration, action, density =
                     {
                         color: resolveColorReference(emptyStateRecipe.description.color, theme.palette),
                     },
-                ], variant: emptyStateRecipe.description.textVariant, children: description })) : null, action ? _jsx(View, { style: { alignSelf: "stretch", alignItems: "center" }, children: action }) : null, usesUpperSpacers ? _jsx(View, { accessible: false, style: { flexGrow: 3 } }) : null] }));
+                ], variant: emptyStateRecipe.description.textVariant, children: description })) : null, action ? _jsx(View, { style: { alignSelf: "stretch", alignItems: "center", marginTop: emptyStateRecipe.actionGap - emptyStateRecipe.gap }, children: action }) : null, usesUpperSpacers ? _jsx(View, { accessible: false, style: { flexGrow: 3 } }) : null] }));
 }
 /** Terminal flow outcome with platform announcement and canonical actions. */
 export function Result({ status, title, description, actions, renderIcon, layoutStyle, ...props }) {
@@ -188,25 +197,15 @@ export function Progress({ value, max = progressRecipe.defaults.max, label, acce
                     direction: theme.environment.direction,
                     flexDirection: "row",
                     justifyContent: "space-between",
-                }, children: [_jsx(Text, { variant: "label", children: label }), showValue && resolvedValueText ? (_jsx(Text, { tone: "muted", variant: "caption", children: resolvedValueText })) : null] })), shape === "circular" ? (_jsxs(View, { accessible: false, style: [
-                    {
-                        alignItems: "center",
-                        borderColor: resolveColorReference(progressRecipe.track, theme.palette),
-                        borderRadius: progressRecipe.circular.sizes[size] / 2,
-                        borderWidth: progressRecipe.circular.strokeWidth[size],
-                        height: progressRecipe.circular.sizes[size],
-                        justifyContent: "center",
-                        width: progressRecipe.circular.sizes[size],
-                    },
-                ], children: [[0, 1].map(half => {
-                        const diameter = progressRecipe.circular.sizes[size];
-                        const fraction = (percentage ?? 25) / 100;
-                        const sweep = Math.max(0, Math.min(1, fraction * 2 - half));
-                        if (sweep === 0)
-                            return null;
-                        const left = half === 0 ? diameter / 2 : 0;
-                        return _jsx(View, { pointerEvents: "none", style: { position: "absolute", top: -progressRecipe.circular.strokeWidth[size], left: left - progressRecipe.circular.strokeWidth[size], width: diameter / 2, height: diameter, overflow: "hidden" }, children: _jsx(View, { style: { position: "absolute", left: -left, width: diameter, height: diameter, transform: [{ rotate: `${(sweep - 1) * 180}deg` }] }, children: _jsx(View, { style: { position: "absolute", left, width: diameter / 2, height: diameter, overflow: "hidden" }, children: _jsx(View, { style: [{ position: "absolute", left: -left, width: diameter, height: diameter, borderRadius: diameter / 2, borderWidth: progressRecipe.circular.strokeWidth[size], borderColor: resolveColorReference(progressRecipe.tones[tone], theme.palette) }] }) }) }) }, half);
-                    }), children] })) : segmentFills ? (_jsx(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { flexDirection: "row", direction: theme.environment.direction, gap: progressRecipe.segmented.gap }, children: segmentFills.map((fill, index) => _jsx(View, { style: { flex: 1, height: progressRecipe.sizes[size], borderRadius: theme.tokens.radius[progressRecipe.radius], overflow: "hidden", backgroundColor: resolveColorReference(progressRecipe.track, theme.palette) }, children: _jsx(View, { style: { height: "100%", width: `${fill * 100}%`, backgroundColor: resolveColorReference(progressRecipe.tones[tone], theme.palette) } }) }, index)) })) : (_jsx(View, { accessible: false, style: [
+                }, children: [_jsx(Text, { variant: "label", children: label }), showValue && resolvedValueText ? (
+                    // The value changes in place as the task runs: tabular digits keep "9%" → "10%" from shifting the row
+                    // (2026-12-08 HJM extension design §3-2-8).
+                    _jsx(Text, { tone: "muted", variant: "caption", numeric: "tabular", children: resolvedValueText })) : null] })), shape === "circular" ? (_jsxs(View, { accessible: false, style: {
+                    alignItems: "center",
+                    height: progressRecipe.circular.sizes[size],
+                    justifyContent: "center",
+                    width: progressRecipe.circular.sizes[size],
+                }, children: [_jsx(ProgressRing, { diameter: progressRecipe.circular.sizes[size], strokeWidth: progressRecipe.circular.strokeWidth[size], fraction: (percentage ?? 25) / 100, trackColor: resolveColorReference(progressRecipe.track, theme.palette), color: resolveColorReference(progressRecipe.tones[tone], theme.palette), linecap: "butt" }), children] })) : segmentFills ? (_jsx(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { flexDirection: "row", direction: theme.environment.direction, gap: progressRecipe.segmented.gap }, children: segmentFills.map((fill, index) => _jsx(View, { style: { flex: 1, height: progressRecipe.sizes[size], borderRadius: theme.tokens.radius[progressRecipe.radius], overflow: "hidden", backgroundColor: resolveColorReference(progressRecipe.track, theme.palette) }, children: _jsx(View, { style: { height: "100%", width: `${fill * 100}%`, backgroundColor: resolveColorReference(progressRecipe.tones[tone], theme.palette) } }) }, index)) })) : (_jsx(View, { accessible: false, style: [
                     {
                         backgroundColor: resolveColorReference(progressRecipe.track, theme.palette),
                         borderRadius: theme.tokens.radius[progressRecipe.radius],
@@ -231,40 +230,10 @@ export { Spinner } from "./internal/spinner.js";
  * `shape`. Migration: .changeset/skeleton-pulse-by-default.md
  */
 export function Skeleton({ shape = skeletonRecipe.defaults.shape, animated = skeletonRecipe.defaults.animated, lines = skeletonRecipe.defaults.lines, buttonShape = buttonRecipe.defaults.shape, width, height, radius: radiusValue, accessibilityLabel, layoutStyle, }) {
-    const { environment, palette, tokens } = useHjmNativeTheme();
+    const { palette, tokens } = useHjmNativeTheme();
     const shapeSpec = skeletonRecipe.shapes[shape];
-    const { duration, easing: easingName, fromOpacity, toOpacity } = skeletonRecipe.animation;
-    // The recipe declares reducedMotion: "static". Rather than running the pulse
-    // at a 0ms duration, pin the progress value to the opaque end of the range.
-    const shouldAnimate = animated && !environment.reducedMotion;
-    const [pulse] = useState(() => new Animated.Value(shouldAnimate ? 0 : 1));
-    useEffect(() => {
-        if (!shouldAnimate) {
-            pulse.stopAnimation();
-            pulse.setValue(1);
-            return undefined;
-        }
-        const curve = easing[easingName];
-        const loop = Animated.loop(Animated.sequence([
-            Animated.timing(pulse, {
-                duration,
-                easing: Easing.bezier(curve[0], curve[1], curve[2], curve[3]),
-                toValue: 1,
-                useNativeDriver: true,
-            }),
-            Animated.timing(pulse, {
-                duration,
-                easing: Easing.bezier(curve[0], curve[1], curve[2], curve[3]),
-                toValue: 0,
-                useNativeDriver: true,
-            }),
-        ]));
-        loop.start();
-        return () => loop.stop();
-    }, [duration, easingName, pulse, shouldAnimate]);
-    const opacity = shouldAnimate
-        ? pulse.interpolate({ inputRange: [0, 1], outputRange: [fromOpacity, toOpacity] })
-        : toOpacity;
+    // The pulse (static under reduced motion) is shared with ListRow `loading` so both read as one state.
+    const opacity = useSkeletonOpacity(animated);
     // Filled placeholder, no outline: canvas + hairline was invisible on white (2026-10-17, skeleton.md rationale).
     const fill = {
         backgroundColor: resolveColorReference(skeletonRecipe.background, palette),
@@ -304,6 +273,17 @@ export function Skeleton({ shape = skeletonRecipe.defaults.shape, animated = ske
         ] }));
 }
 const toastActionAlign = { start: "flex-start", end: "flex-end" };
+// The one-line toast's tone mark, the same Lucide marks Web's ToneGlyph draws (react/src/toast.tsx). Both renderers
+// carry tone by this glyph's shape (docs/toast.md; colour stays the neutral material since 2026-10-20). Native used to
+// draw it only when the product passed `renderToneIcon` — a pre-Lucide hook for products' own icon sets — so a host
+// without one showed danger exactly like neutral (Utilverse mini-app toast, 2026-12-08). `renderToneIcon` still replaces it.
+const toastToneGlyphs = {
+    notifications: Bell,
+    info: Info,
+    success: Check,
+    warning: TriangleAlert,
+    alert: OctagonAlert,
+};
 // Step dots beside their labels so state never depends on colour alone (WCAG 1.4.1). The spoken message
 // already names the running step (resolveToastDescriptor), so the dots are hidden from assistive technology.
 function ToastProgressRow({ progress }) {
@@ -324,8 +304,12 @@ function ToastProgressRow({ progress }) {
         }) }));
 }
 // UI control labels keep the ui font even when their metric variant is body; content still uses reading.
-function ToastSurface({ snapshot, managedMotion = false, announces = true, suspended = false, onDismiss, onAction, onPress, onExitComplete, onPause, onResume, placement, renderToneIcon, style, }) {
+function ToastSurface({ snapshot, managedMotion = false, announces = true, suspended = false, onDismiss, onAction, onPress, onExitComplete, onPause, onResume, placement, layout = "panel", renderToneIcon, style, }) {
     const resolved = snapshot.descriptor;
+    const row = layout === "row";
+    // Row anatomy (ToastLayout): neutral carries no glyph, and a plain confirmation that times out has nothing to close.
+    const showsToneGlyph = !row || resolved.tone !== "neutral";
+    const showsClose = !row || resolved.action !== null || resolved.tone === "danger" || resolved.durationMs === null;
     const [pressFocused, setPressFocused] = useState(false);
     const theme = useHjmNativeTheme();
     // Managed liquid presentation owns its shadow; ordinary toast chrome follows
@@ -386,12 +370,10 @@ function ToastSurface({ snapshot, managedMotion = false, announces = true, suspe
     const translateY = managedMotion || theme.environment.reducedMotion
         ? 0
         : motionProgress.interpolate({ inputRange: [0, 1], outputRange: [entryOffset, 0] });
-    const renderedToneIcon = renderToneIcon?.({
-        color: accent,
-        mark: tone.mark,
-        size: glyph[toastRecipe.icon.glyph],
-        tone: resolved.tone,
-    });
+    const toneIconProps = { color: accent, mark: tone.mark, size: glyph[toastRecipe.icon.glyph], tone: resolved.tone };
+    const renderedToneIcon = renderToneIcon
+        ? renderToneIcon(toneIconProps)
+        : _jsx(LucideGlyph, { icon: toastToneGlyphs[tone.mark], size: toneIconProps.size, color: toneIconProps.color });
     // First-line anchor (toastRecipe.anchor, 2026-10-17): centre the first copy line on the badge box using the line
     // height Text actually renders (token × the Provider's controlled or OS text scale), so badge/media column, first
     // line and close share one centre and extra lines grow downward. Negative when a large line exceeds the box.
@@ -451,7 +433,7 @@ function ToastSurface({ snapshot, managedMotion = false, announces = true, suspe
                             justifyContent: "center",
                             overflow: "hidden",
                             width: toastRecipe.media.size,
-                        }, children: resolved.media })) : resolved.title || renderedToneIcon === undefined ? null : (_jsx(View, { pointerEvents: resolved.press ? "none" : "auto", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: {
+                        }, children: resolved.media })) : resolved.title || !showsToneGlyph || renderedToneIcon === undefined ? null : (_jsx(View, { pointerEvents: resolved.press ? "none" : "auto", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: {
                             alignItems: "center",
                             backgroundColor: "transparent",
                             borderRadius: theme.tokens.radius[toastRecipe.icon.badgeRadius],
@@ -462,7 +444,7 @@ function ToastSurface({ snapshot, managedMotion = false, announces = true, suspe
                         }, children: renderedToneIcon })), _jsxs(View, { pointerEvents: resolved.press ? "box-none" : "auto", style: { flex: 1, gap: toastRecipe.content.gap, minHeight: toastRecipe.anchor.blockSize, minWidth: 0 }, children: [_jsxs(View, { pointerEvents: resolved.press ? "none" : "auto", style: { gap: toastRecipe.content.gap, marginTop: firstLineInset }, children: [resolved.title ? (_jsx(Text, { style: {
                                             color: material.foreground,
                                             fontWeight: toastRecipe.title.fontWeight,
-                                        }, variant: toastRecipe.title.textVariant, children: resolved.title })) : null, _jsx(Text, { style: { color: resolved.title ? material.secondary : material.foreground }, variant: toastRecipe.description.textVariant, children: resolved.description }), resolved.progress ? _jsx(ToastProgressRow, { progress: resolved.progress }) : null] }), resolved.action ? (
+                                        }, variant: toastRecipe.title.textVariant, children: resolved.title })) : null, _jsx(Text, { style: { color: resolved.title ? material.secondary : material.foreground }, variant: toastRecipe.description.textVariant, children: resolved.description }), resolved.progress ? _jsx(ToastProgressRow, { progress: resolved.progress }) : null] }), resolved.action && !row ? (
                             // 1.10.0 tinted pill; 1.20 panel: under the copy at the start edge (toastRecipe.action.align).
                             _jsx(Pressable, { accessibilityLabel: resolved.action.accessibilityLabel, accessibilityRole: "button", onBlur: resumeFocus, onFocus: pauseFocus, onPress: onAction, style: ({ pressed }) => ({
                                     alignItems: "center",
@@ -477,10 +459,25 @@ function ToastSurface({ snapshot, managedMotion = false, announces = true, suspe
                                 }), children: _jsx(Text, { fontRole: "ui", style: {
                                         color: resolveColorReference(toastRecipe.action.color, theme.palette),
                                         fontWeight: toastRecipe.action.fontWeight,
-                                    }, variant: toastRecipe.action.textVariant, children: resolved.action.label }) })) : null] }), closeControl] })] }));
+                                    }, variant: toastRecipe.action.textVariant, children: resolved.action.label }) })) : null] }), resolved.action && row ? (
+                    // Row anatomy: a brand text button on the copy row. The 44 target overhangs the 32 anchor like the close
+                    // button, so it centres on the first line without making the one-line toast taller.
+                    _jsx(Pressable, { accessibilityLabel: resolved.action.accessibilityLabel, accessibilityRole: "button", onBlur: resumeFocus, onFocus: pauseFocus, onPress: onAction, style: ({ pressed }) => ({
+                            alignItems: "center",
+                            flexShrink: 0,
+                            justifyContent: "center",
+                            marginVertical: -toastRecipe.close.blockOverhang,
+                            minHeight: toastRecipe.action.minHeight,
+                            minWidth: toastRecipe.action.minHeight,
+                            opacity: pressed ? toastRecipe.states.pressedOpacity : 1,
+                            paddingHorizontal: spacing.xs,
+                        }), children: _jsx(Text, { fontRole: "ui", numberOfLines: 1, style: {
+                                color: resolveColorReference(toastRecipe.action.color, theme.palette),
+                                fontWeight: toastRecipe.action.fontWeight,
+                            }, variant: toastRecipe.action.textVariant, children: resolved.action.label }) })) : null, showsClose ? closeControl : null] })] }));
 }
 /** One Native toast driven by the same exactly-once session as a queued region. */
-export function Toast({ descriptor, onDismiss, placement = toastRecipe.defaults.placement, renderToneIcon, layoutStyle, }) {
+export function Toast({ descriptor, onDismiss, placement = toastRecipe.defaults.placement, layout = "panel", renderToneIcon, layoutStyle, }) {
     const descriptorRef = useRef(descriptor);
     const additionalDismissRef = useRef(onDismiss);
     descriptorRef.current = descriptor;
@@ -533,7 +530,7 @@ export function Toast({ descriptor, onDismiss, placement = toastRecipe.defaults.
     };
     return (_jsx(ToastSurface, { onAction: () => {
             session.invokeAction();
-        }, onPress: () => { session.invokePress(); }, onDismiss: completeDismiss, onExitComplete: () => session.completeExit(), onPause: (reason) => { flushTime(); session.pause(reason); }, onResume: (reason) => { flushTime(); session.resume(reason); }, placement: placement, ...(renderToneIcon === undefined ? {} : { renderToneIcon }), snapshot: snapshot, style: [layoutStyle] }));
+        }, onPress: () => { session.invokePress(); }, onDismiss: completeDismiss, onExitComplete: () => session.completeExit(), onPause: (reason) => { flushTime(); session.pause(reason); }, onResume: (reason) => { flushTime(); session.resume(reason); }, placement: placement, layout: layout, ...(renderToneIcon === undefined ? {} : { renderToneIcon }), snapshot: snapshot, style: [layoutStyle] }));
 }
 const ToastRegionContext = createContext(null);
 function useToastKeyboardHeight(enabled) {
@@ -623,7 +620,7 @@ function PresentedToast({ adapter, width, availableHeight, windowOrigin, ...prop
     return _jsxs(_Fragment, { children: [announcer, _jsx(Surface, { anchor: selected.anchor, snapshot: props.snapshot, width: width, availableHeight: availableHeight, ...(windowOrigin === undefined ? {} : { windowOrigin }), suspended: props.suspended ?? false, body: _jsx(ToastSurface, { ...props, announces: false, managedMotion: true }), fallback: fallback, onPause: props.onPause, onResume: props.onResume, onDismiss: props.onDismiss, onExitComplete: props.onExitComplete })] });
 }
 /** Bounded FIFO region with one clock, app-state pause and teardown interruption. */
-export function ToastRegion({ presentationAdapter, occluded = false, children, accessibilityLabel, toasts, defaultToasts = [], onToastsChange, maxVisible = toastBehaviorDefaults.maxVisible, maxQueued = toastBehaviorDefaults.maxQueued, duplicatePolicy = toastBehaviorDefaults.duplicatePolicy, timerUpdatePolicy = toastBehaviorDefaults.timerUpdatePolicy, overflowPolicy = toastBehaviorDefaults.overflowPolicy, placement = toastRecipe.defaults.placement, safeAreaInsets = {}, avoidKeyboard = true, keyboardOffset = 0, renderToneIcon, layoutStyle, }) {
+export function ToastRegion({ presentationAdapter, occluded = false, children, accessibilityLabel, toasts, defaultToasts = [], onToastsChange, maxVisible = toastBehaviorDefaults.maxVisible, maxQueued = toastBehaviorDefaults.maxQueued, duplicatePolicy = toastBehaviorDefaults.duplicatePolicy, timerUpdatePolicy = toastBehaviorDefaults.timerUpdatePolicy, overflowPolicy = toastBehaviorDefaults.overflowPolicy, placement = toastRecipe.defaults.placement, safeAreaInsets = {}, avoidKeyboard = true, keyboardOffset = 0, topOffset = 0, clearScreenHeaders = true, layout = "panel", renderToneIcon, layoutStyle, }) {
     if (presentationAdapter && (presentationAdapter.kind !== "liquid" || placement !== "top" || maxVisible !== 1)) {
         throw new TypeError("Liquid Toast requires top placement and maxVisible=1");
     }
@@ -650,7 +647,9 @@ export function ToastRegion({ presentationAdapter, occluded = false, children, a
             store.advanceTime(elapsed);
     }, [store]);
     const [appActive, setAppActive] = useState(AppState.currentState === "active");
-    const dimensions = useWindowDimensions();
+    // Toasts size against the screen they float over: the nearest OverlayRegion inside one (a mini-app body under the
+    // host's bar), the window otherwise (2026-12-08). `y` is that screen's window-space top.
+    const viewport = useRegionViewport();
     const viewportRef = useRef(null);
     const [viewportWidth, setViewportWidth] = useState(null);
     const [windowOrigin, setWindowOrigin] = useState();
@@ -662,6 +661,22 @@ export function ToastRegion({ presentationAdapter, occluded = false, children, a
     const placementContract = toastRecipe.placements[placement];
     const bottomPlacement = placementContract.blockEdge === "bottom";
     const keyboardHeight = useToastKeyboardHeight(avoidKeyboard && bottomPlacement);
+    // Window-space bottom edges of the headers of the ScreenLayouts inside a top region, by screen
+    // (ScreenHeaderEdgeReporterContext). The lowest one, made relative to this region's own window top, is the top chrome
+    // the toasts start under; it is compared with the safe area and `topOffset`, so a screen without a header, or a header
+    // above product chrome passed as `topOffset`, still clears both.
+    const headerEdges = useRef(new Map());
+    const [headerEdge, setHeaderEdge] = useState(0);
+    const reportHeaderEdge = useMemo(() => (key, windowBottom) => {
+        if (Number.isFinite(windowBottom) && windowBottom > 0)
+            headerEdges.current.set(key, windowBottom);
+        else
+            headerEdges.current.delete(key);
+        const lowest = Math.max(0, ...headerEdges.current.values());
+        setHeaderEdge(current => current === lowest ? current : lowest);
+    }, []);
+    const regionRef = useRef(null);
+    const [regionTop, setRegionTop] = useState(null);
     const safeTop = safeAreaInsets.top ?? 0;
     const safeBottom = safeAreaInsets.bottom ?? 0;
     const safeLeft = safeAreaInsets.left ?? 0;
@@ -671,6 +686,7 @@ export function ToastRegion({ presentationAdapter, occluded = false, children, a
     const safeEnd = safeAreaInsets.end
         ?? (theme.environment.direction === "rtl" ? safeLeft : safeRight);
     assertNonNegativeOffset(keyboardOffset, "keyboardOffset");
+    assertNonNegativeOffset(topOffset, "topOffset");
     assertNonNegativeOffset(safeTop, "safeAreaInsets.top");
     assertNonNegativeOffset(safeBottom, "safeAreaInsets.bottom");
     assertNonNegativeOffset(safeLeft, "safeAreaInsets.left");
@@ -797,15 +813,27 @@ export function ToastRegion({ presentationAdapter, occluded = false, children, a
         flushTime();
         return store.invokeAction(id);
     }, [store]);
-    const controller = {
-        publish,
-        dismiss,
-        pause: (id, reason = "programmatic") => { flushTime(); return !disposed.current && store.pause(id, reason); },
-        resume: (id, reason = "programmatic") => { flushTime(); return !disposed.current && store.resume(id, reason); },
-    };
+    const pause = useCallback((id, reason = "programmatic") => {
+        flushTime();
+        return !disposed.current && store.pause(id, reason);
+    }, [flushTime, store]);
+    const resume = useCallback((id, reason = "programmatic") => {
+        flushTime();
+        return !disposed.current && store.resume(id, reason);
+    }, [flushTime, store]);
+    // useToastRegion() hands this object to consumers, who list it as an effect/callback dependency. A fresh literal
+    // per render made every region render look like a new controller, and a Utilverse consumer reloaded in a loop
+    // (2026-12-08). It depends only on the store-bound callbacks, so it stays the same for the region's lifetime.
+    const controller = useMemo(() => ({ publish, dismiss, pause, resume }), [publish, dismiss, pause, resume]);
     const suspended = occluded || !appActive;
-    const width = viewportWidth ?? Math.max(0, dimensions.width - safeLeft - safeRight - toastRecipe.viewport.inset * 2);
-    const availableHeight = Math.max(0, dimensions.height - (windowOrigin?.y ?? safeTop + toastRecipe.viewport.inset) - safeBottom - toastRecipe.viewport.inset);
+    const width = viewportWidth ?? Math.max(0, viewport.width - safeLeft - safeRight - toastRecipe.viewport.inset * 2);
+    // Before the viewport is measured, a top region's origin is estimated with its top edge (safe area and `topOffset`, or
+    // the lowest measured header); once measured, the window origin already includes it. Both are compared with the
+    // screen's window-space bottom.
+    const headerClearance = clearScreenHeaders && headerEdge > 0 && regionTop !== null ? Math.max(0, headerEdge - regionTop) : 0;
+    const topEdge = Math.max(safeTop + topOffset, headerClearance);
+    const toastTop = windowOrigin?.y ?? viewport.y + (bottomPlacement ? safeTop : topEdge) + toastRecipe.viewport.inset;
+    const availableHeight = Math.max(0, viewport.y + viewport.height - toastTop - safeBottom - toastRecipe.viewport.inset);
     const hasChildren = children !== undefined && children !== null;
     const inlineAlignment = placementContract.inlineEdge === "start"
         ? "flex-start"
@@ -813,8 +841,8 @@ export function ToastRegion({ presentationAdapter, occluded = false, children, a
             ? "flex-end"
             : "center";
     const blockOffset = toastRecipe.viewport.inset
-        + (bottomPlacement ? safeBottom + keyboardHeight + keyboardOffset : safeTop);
-    return (_jsx(ToastRegionContext.Provider, { value: controller, children: _jsxs(View, { style: [{ flex: hasChildren ? 1 : undefined }, layoutStyle], children: [children, _jsx(View, { ref: viewportRef, onLayout: event => {
+        + (bottomPlacement ? safeBottom + keyboardHeight + keyboardOffset : topEdge);
+    return (_jsx(ToastRegionContext.Provider, { value: controller, children: _jsxs(View, { ref: regionRef, onLayout: bottomPlacement ? undefined : () => regionRef.current?.measureInWindow?.((_x, y) => setRegionTop(y)), style: [{ flex: hasChildren ? 1 : undefined }, layoutStyle], children: [_jsx(ScreenHeaderEdgeReporterContext.Provider, { value: bottomPlacement || !clearScreenHeaders ? null : reportHeaderEdge, children: children }), _jsx(View, { ref: viewportRef, onLayout: event => {
                         setViewportWidth(event.nativeEvent.layout.width);
                         viewportRef.current?.measureInWindow?.((x, y) => setWindowOrigin(previous => previous?.x === x && previous?.y === y ? previous : { x, y }));
                     }, accessibilityLabel: accessibilityLabel, accessibilityElementsHidden: suspended, importantForAccessibility: suspended ? "no-hide-descendants" : "auto", pointerEvents: suspended ? "none" : "box-none", style: {
@@ -829,7 +857,7 @@ export function ToastRegion({ presentationAdapter, occluded = false, children, a
                         start: toastRecipe.viewport.inset + safeStart,
                         zIndex: toastRecipe.viewport.layer,
                         ...(bottomPlacement ? { bottom: blockOffset } : { top: blockOffset }),
-                    }, children: snapshot.visible.map((entry) => (_jsx(PresentedToast, { adapter: presentationAdapter, width: width, availableHeight: availableHeight, windowOrigin: windowOrigin, suspended: suspended, onAction: () => invokeAction(entry.descriptor.id), onPress: () => invokePress(entry.descriptor.id), onDismiss: (reason) => dismiss(entry.descriptor.id, reason), onExitComplete: () => completeExit(entry.descriptor.id), onPause: (reason) => { controller.pause(entry.descriptor.id, reason); }, onResume: (reason) => { controller.resume(entry.descriptor.id, reason); }, placement: placement, ...(renderToneIcon === undefined ? {} : { renderToneIcon }), snapshot: entry }, entry.descriptor.id))) })] }) }));
+                    }, children: snapshot.visible.map((entry) => (_jsx(PresentedToast, { adapter: presentationAdapter, width: width, availableHeight: availableHeight, windowOrigin: windowOrigin, suspended: suspended, onAction: () => invokeAction(entry.descriptor.id), onPress: () => invokePress(entry.descriptor.id), onDismiss: (reason) => dismiss(entry.descriptor.id, reason), onExitComplete: () => completeExit(entry.descriptor.id), onPause: (reason) => { controller.pause(entry.descriptor.id, reason); }, onResume: (reason) => { controller.resume(entry.descriptor.id, reason); }, placement: placement, layout: layout, ...(renderToneIcon === undefined ? {} : { renderToneIcon }), snapshot: entry }, entry.descriptor.id))) })] }) }));
 }
 export function useToastRegion() {
     const controller = useContext(ToastRegionContext);

@@ -1,7 +1,7 @@
 import { type ColorReferencePalette } from "./color-references.js";
 export type IconButtonSize = "small" | "medium" | "large";
 export type IconButtonShape = "rounded" | "circle";
-export type IconButtonTone = "primary" | "secondary" | "ghost" | "danger";
+export type IconButtonTone = "primary" | "secondary" | "outline" | "ghost" | "danger";
 /**
  * Which container edge a ghost IconButton sits on (logical: `start`/`end` follow the reading direction). The
  * button keeps its full touch target but overhangs that edge so its glyph slot, not the transparent hit area,
@@ -44,6 +44,23 @@ export declare const iconButtonRecipe: {
             readonly border: Readonly<{
                 source: "theme";
                 key: "borderControl";
+                alpha?: number;
+            }>;
+        };
+        readonly outline: {
+            readonly background: Readonly<{
+                source: "theme";
+                key: "bg";
+                alpha?: number;
+            }>;
+            readonly content: Readonly<{
+                source: "theme";
+                key: "text";
+                alpha?: number;
+            }>;
+            readonly border: Readonly<{
+                source: "theme";
+                key: "border";
                 alpha?: number;
             }>;
         };
@@ -107,7 +124,7 @@ export declare const iconButtonRecipe: {
      */
     readonly elevation: {
         readonly default: "none";
-        readonly tones: readonly ["primary", "secondary", "danger"];
+        readonly tones: readonly ["primary", "secondary", "outline", "danger"];
     };
     /**
      * Count badge on an IconButton (NotificationBell). 2026-10-23 web check: a medium badge at the button's top-end
@@ -154,6 +171,14 @@ export declare function resolveIconButtonEdgeOverhang(tone: IconButtonTone, size
  * Provider's minimumVisualTarget axis, so the badge follows the glyph slot when the button grows (Web and Native).
  */
 export declare function resolveIconButtonBadgeOffset(size: IconButtonSize, visibleDiameter?: number): Readonly<{
+    blockStart: number;
+    inlineEnd: number;
+}>;
+/**
+ * Where an unread dot (NotificationBell `indicator="dot"`) sits: on the glyph slot's top-end corner, inside the
+ * glyph box, so it reads as part of the icon rather than a floating count (2026-12-07 Utilverse 메시지 bell).
+ */
+export declare function resolveIconButtonDotOffset(size: IconButtonSize, visibleDiameter?: number): Readonly<{
     blockStart: number;
     inlineEnd: number;
 }>;

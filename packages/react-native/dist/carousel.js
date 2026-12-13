@@ -13,8 +13,9 @@ import { useControllableState } from "./internal/state.js";
  * Carousel's position dots for a product-owned pager. The row is one adjustable element, like a platform page
  * control, so a screen reader hears "label: page name" and swipes up/down to move; each dot is a 44pt target.
  */
-export function PageIndicator({ label, count, currentIndex, maxVisibleDots, interactive = true, density = "comfortable", onCurrentIndexChange, composeAccessibleName, labels, layoutStyle, testID }) {
+export function PageIndicator({ label, count, currentIndex, maxVisibleDots, interactive = true, density = "comfortable", onCurrentIndexChange, composeAccessibleName, labels, tone = "brand", layoutStyle, testID }) {
     const { palette } = useHjmNativeTheme();
+    const currentColor = tone === "neutral" ? carouselRecipe.dot.color.currentNeutral : carouselRecipe.dot.color.current;
     if (!label.trim() || !labels.previous.trim() || !labels.next.trim())
         throw new TypeError("PageIndicator labels must not be empty");
     const descriptor = { count, currentIndex, ...(maxVisibleDots === undefined ? {} : { maxVisibleDots }) };
@@ -24,10 +25,10 @@ export function PageIndicator({ label, count, currentIndex, maxVisibleDots, inte
     if (!interactive)
         return _jsx(View, { testID: testID, accessible: true, accessibilityRole: "image", accessibilityLabel: current.accessibleName, style: [{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: carouselRecipe.dot.compactGap }, layoutStyle], children: dots.map(dot => _jsx(View, { accessible: false, style: { width: carouselRecipe.dot.diameter, height: carouselRecipe.dot.diameter,
                     borderRadius: carouselRecipe.dot.diameter / 2,
-                    backgroundColor: resolveColorReference(dot.current ? carouselRecipe.dot.color.current : carouselRecipe.dot.color.inactive, palette) } }, dot.index)) });
+                    backgroundColor: resolveColorReference(dot.current ? currentColor : carouselRecipe.dot.color.inactive, palette) } }, dot.index)) });
     return _jsx(View, { testID: testID, accessible: true, accessibilityRole: "adjustable", accessibilityLabel: `${label}: ${current.accessibleName}`, accessibilityValue: { min: 1, max: count, now: current.position, text: current.accessibleName }, accessibilityActions: [{ name: "increment", label: labels.next }, { name: "decrement", label: labels.previous }], onAccessibilityAction: ({ nativeEvent }) => { if (nativeEvent.actionName === "increment")
             move("next"); if (nativeEvent.actionName === "decrement")
-            move("previous"); }, style: [{ flexDirection: "row", flexShrink: 1, flexWrap: "wrap", justifyContent: "center" }, layoutStyle], children: dots.map((dot) => _jsx(Pressable, { accessible: false, accessibilityLabel: dot.accessibleName, onPress: () => onCurrentIndexChange(dot.index), style: { alignItems: "center", height: carouselRecipe.dot.hitTarget, justifyContent: "center", width: density === "compact" ? carouselRecipe.dot.compactHitWidth : carouselRecipe.dot.hitTarget }, children: _jsx(View, { style: { backgroundColor: resolveColorReference(dot.current ? carouselRecipe.dot.color.current : carouselRecipe.dot.color.inactive, palette), borderRadius: carouselRecipe.dot.diameter / 2, height: carouselRecipe.dot.diameter, width: carouselRecipe.dot.diameter } }) }, dot.index)) });
+            move("previous"); }, style: [{ flexDirection: "row", flexShrink: 1, flexWrap: "wrap", justifyContent: "center" }, layoutStyle], children: dots.map((dot) => _jsx(Pressable, { accessible: false, accessibilityLabel: dot.accessibleName, onPress: () => onCurrentIndexChange(dot.index), style: { alignItems: "center", height: carouselRecipe.dot.hitTarget, justifyContent: "center", width: density === "compact" ? carouselRecipe.dot.compactHitWidth : carouselRecipe.dot.hitTarget }, children: _jsx(View, { style: { backgroundColor: resolveColorReference(dot.current ? currentColor : carouselRecipe.dot.color.inactive, palette), borderRadius: carouselRecipe.dot.diameter / 2, height: carouselRecipe.dot.diameter, width: carouselRecipe.dot.diameter } }) }, dot.index)) });
 }
 export function Carousel({ label, slides, renderSlide, composeAccessibleName, labels, autoplay, currentKey, defaultCurrentKey, onCurrentKeyChange, layoutStyle, swipeEnabled = true, slideMaxHeight }) {
     const { environment, palette, tokens } = useHjmNativeTheme();

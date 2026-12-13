@@ -1,3 +1,4 @@
+import { layout } from "./foundations.js";
 export function resolveVirtualWindow(count, rowHeight, viewportHeight, scrollTop, overscan = 3) {
     if (!Number.isInteger(count) || count < 0 || !Number.isFinite(rowHeight) || rowHeight <= 0 || !Number.isFinite(viewportHeight) || viewportHeight <= 0 || !Number.isFinite(scrollTop) || scrollTop < 0 || !Number.isInteger(overscan) || overscan < 0)
         throw new TypeError("Invalid VirtualList dimensions");
@@ -10,4 +11,13 @@ export function validateListKeys(keys, label) {
         throw new TypeError("List needs a label and unique nonempty keys");
 }
 export const virtualListRecipe = { layout: "fixed-row-window", overscan: 3, readingOrder: "source" };
+/** Pixels of a row height: a name from `layout.rowHeight`, or a positive finite number. */
+export function resolveVirtualListRowHeight(rowHeight) {
+    if (rowHeight === "singleLine" || rowHeight === "twoLine")
+        return layout.rowHeight[rowHeight];
+    if (typeof rowHeight !== "number" || !Number.isFinite(rowHeight) || rowHeight <= 0) {
+        throw new TypeError(`Invalid VirtualList rowHeight: ${String(rowHeight)}`);
+    }
+    return rowHeight;
+}
 //# sourceMappingURL=virtual-list.js.map

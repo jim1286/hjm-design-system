@@ -11,6 +11,7 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 export { BottomNavigationInsetProvider, useBottomNavigationInset, type BottomNavigationInsetProviderProps, } from "./internal/bottom-navigation-inset.js";
 export type { TabsAppearance };
 import { type ScreenExit } from "./internal/screen-exit.js";
+import { type TopBarActionGroupItemDescriptor } from "@hjmds/design-contracts/screen-patterns";
 export type TabItem<Value extends string = string> = Readonly<{
     id: Value;
     label: string;
@@ -113,8 +114,16 @@ export type BottomNavigationProps<Key extends string = string, IconName extends 
     /** Product badge adapter; its subtree remains hidden from accessibility. */
     renderBadge?: (props: BottomNavigationBadgeRenderProps<Key, IconName>) => ReactNode;
     getItemTestID?: (item: ResolvedBottomNavigationItemDescriptor<Key, IconName>) => string | undefined;
-    /** Centered sibling action. Pair with `distribution: "center-gap"`. */
+    /**
+     * Centered sibling action. Pair with `distribution: "center-gap"`; in a capsule it sits beside the destinations,
+     * or among them with `configuration.primaryActionPlacement: "inline"`.
+     */
     primaryAction?: ReactNode;
+    /**
+     * Capsule only: a separate round control before the capsule (for example "back to home"). HJM draws the round
+     * frame in the capsule's paint and height; pass an icon-only `IconButton` (it carries the accessible name).
+     */
+    leadingAction?: ReactNode;
     configuration?: BottomNavigationConfiguration;
     safeAreaBottom?: number;
     /**
@@ -128,7 +137,7 @@ export type BottomNavigationProps<Key extends string = string, IconName extends 
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Router-owned persistent destinations; activation emits intent without mutating selection. */
-export declare function BottomNavigation<Key extends string = string, IconName extends string = string>({ descriptor, onActivate, onLongActivate, renderIcon, renderBadge, getItemTestID, primaryAction, configuration, safeAreaBottom, placement, layoutStyle, ...removedProps }: BottomNavigationProps<Key, IconName>): import("react").JSX.Element | null;
+export declare function BottomNavigation<Key extends string = string, IconName extends string = string>({ descriptor, onActivate, onLongActivate, renderIcon, renderBadge, getItemTestID, primaryAction, leadingAction, configuration, safeAreaBottom, placement, layoutStyle, ...removedProps }: BottomNavigationProps<Key, IconName>): import("react").JSX.Element | null;
 type TopBarActionHostProps = Omit<PressableProps, "accessible" | "accessibilityLabel" | "accessibilityRole" | "accessibilityState" | "children" | "disabled" | "onPress" | "role" | "style">;
 export type TopBarActionControlProps = TopBarActionHostProps & Readonly<{
     accessible: true;
@@ -176,6 +185,32 @@ type TopBarLinkActionProps = TopBarActionBaseProps & Readonly<{
 export type TopBarActionProps = TopBarButtonActionProps | TopBarLinkActionProps;
 /** Recipe-owned icon-over-micro-label action for Native screen chrome. */
 export declare function TopBarAction(props: TopBarActionProps): import("react").JSX.Element;
+export type TopBarActionGroupIconRenderProps = Readonly<{
+    color: string;
+    /** Pixel size resolved from `topBarRecipe.actionGroup.glyph`. */
+    size: number;
+    strokeWidth: number;
+    disabled: boolean;
+}>;
+export type TopBarActionGroupAction = TopBarActionGroupItemDescriptor & Readonly<{
+    onPress: () => void;
+    /** Lucide icon for this tool; HJM supplies color, size and stroke. */
+    renderIcon: (props: TopBarActionGroupIconRenderProps) => ReactNode;
+    testID?: string;
+}>;
+export type TopBarActionGroupProps = Readonly<{
+    /** Two or three icon-only tools in reading order, e.g. more then close. */
+    actions: readonly TopBarActionGroupAction[];
+    /** Optional localized name for the whole group, e.g. "Mini-app menu". */
+    accessibilityLabel?: string;
+    /** Canonical layout-only placement. Controlled visual keys are excluded. */
+    layoutStyle?: HjmCompositionStyleProp;
+}>;
+/**
+ * Grouped trailing tools in one pill with dividers ("more | close"), for `TopBar actions`. Each tool is its own
+ * named button; the dividers are decoration hidden from assistive tech.
+ */
+export declare function TopBarActionGroup(props: TopBarActionGroupProps): import("react").JSX.Element;
 export type TopBarProps = Readonly<{
     title?: string;
     /** Product control in the shared title slot; exclusive with text title affordances. */

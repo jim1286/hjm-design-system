@@ -49,7 +49,16 @@ export type BottomNavigationConfiguration = Readonly<{
      * cannot take the selected tint. Added 2026-10-18 with `shape` for the same Utilverse dock.
      */
     iconEmphasis?: BottomNavigationIconEmphasis;
+    /**
+     * Where the renderer's `primaryAction` sits. `adjacent` (default) keeps it beside the destination surface, as
+     * before. `inline` places it inside the capsule, between the destinations at index `floor(items.length / 2)`
+     * (three destinations: after the first; four: after the second). Capsule only: bar and floating centre an action
+     * with `distribution: "center-gap"`. Added 2026-12-07 for Utilverse's launcher dock ("+" between the feed and
+     * chat destinations), which could not be expressed without redrawing the capsule.
+     */
+    primaryActionPlacement?: BottomNavigationPrimaryActionPlacement;
 }>;
+export type BottomNavigationPrimaryActionPlacement = "adjacent" | "inline";
 export type BottomNavigationSurface = "flat" | "raised";
 export type BottomNavigationIconSize = "standard" | "large" | "xlarge";
 export type BottomNavigationShape = "standard" | "rounded" | "pill" | "compact" | "square";
@@ -67,16 +76,23 @@ export type ResolvedBottomNavigationConfiguration = Readonly<{
     iconSize: BottomNavigationIconSize;
     shape: BottomNavigationShape;
     iconEmphasis: BottomNavigationIconEmphasis;
+    primaryActionPlacement: BottomNavigationPrimaryActionPlacement;
 }>;
 /**
- * Bottom navigation only accepts numeric counters. A silent status dot is too
- * ambiguous for a persistent, top-level destination.
+ * A counter on a top-level destination. A silent status dot is too ambiguous
+ * for a persistent destination, so every badge is named (`accessibilityLabel`).
+ * `dot` draws the named counter as a dot (counterBadgeRecipe.dotSize) where the
+ * number is not worth reading, only that something is new (an activity tab
+ * that is read in full on opening). Like the numeral, it hides at zero.
+ * Unreleased (2026-12-09, Utilverse BOTTOM_NAV_REDESIGN §6): added so a product
+ * needing a dot does not draw one through `renderBadge` outside this contract.
  */
 export type BottomNavigationCounterBadge = Readonly<{
     count: number;
     max?: number;
-    /** Product-localized copy, for example "3 unread messages". */
+    /** Product-localized copy, for example "3 unread messages" or "New activity". */
     accessibilityLabel: string;
+    dot?: boolean;
 }>;
 /**
  * BottomNavigation owns icon appearance through its density and state recipe.
@@ -127,7 +143,9 @@ export type BottomNavigationDescriptor<Key extends string = string, IconName ext
  * counter from being announced twice.
  */
 export type ResolvedBottomNavigationCounterBadge = Readonly<{
+    /** The formatted count; a dot badge does not draw it. */
     visibleLabel: string;
+    dot: boolean;
     hiddenFromAccessibility: true;
 }>;
 export type ResolvedBottomNavigationItemDescriptor<Key extends string = string, IconName extends string = SemanticIconName> = Readonly<{
@@ -164,11 +182,19 @@ export declare const bottomNavigationBehaviorDefaults: {
     readonly iconSize: "standard";
     readonly shape: "standard";
     readonly iconEmphasis: "scale";
+    readonly primaryActionPlacement: "adjacent";
     readonly minItems: 2;
     readonly maxItems: 6;
 };
 export declare function validateBottomNavigationConfiguration(configuration: BottomNavigationConfiguration, itemCount: number): void;
 export declare function resolveBottomNavigationConfiguration(configuration: BottomNavigationConfiguration, itemCount: number): ResolvedBottomNavigationConfiguration;
+/** Index in the destination row before which an `inline` primaryAction is rendered. */
+export declare function resolveBottomNavigationInlineActionIndex(itemCount: number): number;
+/**
+ * The leading action is a separate round control beside the capsule (Utilverse "back to home", 2026-12-07). Only the
+ * capsule leaves room beside its surface: bar spans the viewport and floating already frames the whole row.
+ */
+export declare function validateBottomNavigationLeadingAction(hasLeadingAction: boolean, configuration: ResolvedBottomNavigationConfiguration): void;
 export declare function validateBottomNavigationDescriptor<Key extends string, IconName extends string>(descriptor: BottomNavigationDescriptor<Key, IconName>): void;
 /**
  * A prominent destination needs the plain row: center-gap reserves the same slot for a primaryAction, capsule

@@ -1,23 +1,28 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { IdentityAction } from "./internal/identity-action.js";
+import { ChosenMark } from "./internal/chosen-mark.js";
+import { resolveCurrentLabelStyle, resolveCurrentRowStyle } from "./internal/selection-treatment.js";
 import { resolveDensityDefault } from "@hjmds/design-contracts/components/design-system-provider";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
 import { resolveAvatarInitials } from "@hjmds/design-contracts/avatar-fallback";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { GlyphAppearanceProvider } from "./internal/glyph-appearance.js";
 import { notificationRowRecipe } from "@hjmds/design-contracts/screen-patterns";
-import { fontWeight, glyph, radius, spacing } from "@hjmds/design-contracts/foundations";
+import { control, fontWeight, glyph, opacity as opacityScale, radius, spacing } from "@hjmds/design-contracts/foundations";
 import { resolveDescriptionListColumnCount, resolveDescriptionListDescriptor, } from "@hjmds/design-contracts/components/description-list";
-import { resolveStatisticDescriptor, validateStatisticGroup, } from "@hjmds/design-contracts/components/statistic";
+import { resolveStatisticDescriptor, validateStatisticGroup, validateStatisticGroupDensity, } from "@hjmds/design-contracts/components/statistic";
 import { resolveTagDescriptor, resolveTagPresentation, tagRecipe, } from "@hjmds/design-contracts/components/tag";
 import { cardRecipe } from "@hjmds/design-contracts/components/card";
 import { imageRecipe, nativeResizeModes, resolveImageAspectRatio, resolveImageDescriptor, resolveImageFallbackAccessibilityLabel, } from "@hjmds/design-contracts/components/image";
 import { resolveTimelineDescriptor, timelineDefaults, timelineRecipe, validateTimelineSelection, } from "@hjmds/design-contracts/components/timeline";
-import { surfaceDefaults, surfaceGeometry } from "@hjmds/design-contracts/recipes/base";
+import { surfaceGeometry, surfaceRecipe } from "@hjmds/design-contracts/recipes/base";
 import { avatarRecipe, resolveAvatarInitialsTextVariant, resolveAvatarSize, skeletonRecipe, validateAvatarPresentation } from "@hjmds/design-contracts/recipes";
-import { accordionRecipe, counterBadgeRecipe, badgeRecipe, listRecipe, formatCounterBadgeCount, iconRecipe, listRowRecipe, statisticRecipe, resolveBadgeCategoryColor, validateListRowTrailingAccessory, dividerRecipe, validateDividerLineStyle, } from "@hjmds/design-contracts/recipes";
+import { accordionRecipe, counterBadgeRecipe, badgeRecipe, cardEdge, listRecipe, formatCounterBadgeCount, iconRecipe, listRowRecipe, statisticRecipe, resolveBadgeCategoryColor, validateListRowTrailingAccessory, dividerRecipe, validateDividerLineStyle, } from "@hjmds/design-contracts/recipes";
 import { Children, createContext, isValidElement, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, } from "react";
-import { Image as NativeImage, LayoutAnimation, Pressable, StyleSheet, View, useWindowDimensions, } from "react-native";
+import { Animated, Image as NativeImage, LayoutAnimation, Pressable, StyleSheet, View, } from "react-native";
 import { useControllableState } from "./internal/state.js";
+import { useSkeletonOpacity } from "./internal/skeleton-pulse.js";
+import { useRegionViewport } from "./internal/overlay-region-context.js";
 import { minimumTargetStyle } from "./internal/styles.js";
 import { webDisclosureProps, webOnly } from "./internal/web-a11y.js";
 import Plus from "lucide-react-native/icons/plus";
@@ -27,6 +32,7 @@ import TrendingDown from "lucide-react-native/icons/trending-down";
 import Equal from "lucide-react-native/icons/equal";
 import Quote from "lucide-react-native/icons/quote";
 import { ChevronGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
+import { RaisedSurfaceContext } from "./internal/raised-surface.js";
 import { Surface, Text, } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 export function Badge({ label, tone: toneProp, categoryColor, size = badgeRecipe.defaults.size, variant = badgeRecipe.defaults.variant, leading, trailing, accessibilityLabel, layoutStyle, ...props }) {
@@ -114,7 +120,15 @@ export function Tag({ children, tone, variant, accessibilityLabel, layoutStyle, 
             layoutStyle,
         ], children: _jsx(Text, { align: "center", emphasis: capsule ? "regular" : "medium", style: [{ color: presentation.content }], variant: tagRecipe.size.textVariant, children: descriptor.label }) }));
 }
-export function Card({ children, title, description, leading, leadingAction, media, backgroundMedia, backgroundInteraction, mediaBadges, badges, badgesAlign = cardRecipe.defaults.badgesAlign, badgesPlacement = cardRecipe.defaults.badgesPlacement, mediaAction, actions, headerActions, selected = cardRecipe.defaults.selected, onActivate, disabled = false, accessibilityLabel, accessibilityHint, tone = cardRecipe.defaults.tone, bordered = cardRecipe.defaults.bordered, padding = cardRecipe.defaults.padding, layoutStyle, radius: cornerRadius = surfaceDefaults.radius, ...props }) {
+export function Card({ children, title, description, leading, leadingAction, media, backgroundMedia, backgroundInteraction, mediaBadges, badges, badgesAlign = cardRecipe.defaults.badgesAlign, badgesPlacement = cardRecipe.defaults.badgesPlacement, mediaAction, actions, headerActions, selected = cardRecipe.defaults.selected, onActivate, disabled = false, accessibilityLabel, accessibilityHint, tone = cardRecipe.defaults.tone, bordered: borderedProp, padding = cardRecipe.defaults.padding, layoutStyle, radius: radiusProp, ...props }) {
+    // The grouped `filled` tone (2026-12-07) keeps its own frame: the xl corner, and a border only where its ground is
+    // its own colour, which Surface decides (surfaceRecipe.filled `edgeOnMatchingGround`, 2026-12-09) unless the caller
+    // asks. Every other tone draws its border, so `cardRecipe.defaults.bordered` still applies to them.
+    const surfaceTone = selected ? cardRecipe.selectedTone : tone;
+    const toneContract = surfaceRecipe[surfaceTone];
+    const bordered = borderedProp
+        ?? ("edgeOnMatchingGround" in toneContract ? undefined : toneContract.borderAlways && cardRecipe.defaults.bordered);
+    const cornerRadius = radiusProp ?? surfaceRecipe[surfaceTone].radius;
     const { environment, tokens, colors } = useHjmNativeTheme();
     if (onActivate && !accessibilityLabel?.trim()) {
         throw new TypeError("Interactive Card requires accessibilityLabel");
@@ -143,7 +157,7 @@ export function Card({ children, title, description, leading, leadingAction, med
     };
     const feedbackOpacity = (pressed) => disabled ? cardRecipe.interaction.disabledOpacity : pressed ? cardRecipe.interaction.pressedOpacity : 1;
     // The activation host owns placement; its inner frame/body fill a stretched collection slot.
-    const frame = (_jsx(Surface, { ...props, bordered: bordered, padding: "none", radius: cornerRadius, ...(onActivate ? {} : { accessibilityLabel, accessibilityHint }), ...(onActivate && !split ? { layoutStyle: { flexGrow: 1 } } : layoutStyle === undefined ? {} : { layoutStyle }), tone: selected ? cardRecipe.selectedTone : tone, children: _jsxs(View, { pointerEvents: backgroundMedia ? "box-none" : "auto", style: {
+    const frame = (_jsx(Surface, { ...props, ...(bordered === undefined ? {} : { bordered }), padding: "none", radius: cornerRadius, ...(onActivate ? {} : { accessibilityLabel, accessibilityHint }), ...(onActivate && !split ? { layoutStyle: { flexGrow: 1 } } : layoutStyle === undefined ? {} : { layoutStyle }), tone: surfaceTone, children: _jsxs(View, { pointerEvents: backgroundMedia ? "box-none" : "auto", style: {
                 overflow: "hidden",
                 flexGrow: 1,
                 borderRadius: tokens.radius[cornerRadius],
@@ -189,10 +203,38 @@ export function QuoteCard({ children, attribution, renderMark, ...props }) {
  * root's `data-leading` attribute in CSS.
  */
 const ListItemLeadingContext = createContext(null);
-export function ListRow({ title, tone = listRowRecipe.defaults.tone, description, leading, leadingAction, trailing, trailingAccessory = listRowRecipe.defaults.trailingAccessory, titleMetadata, trailingAction, trailingText, metadataLabel, trailingLabel, onPress, accessibilityLabel, accessibilityHint, disabled = false, density: suppliedDensity, loading = false, loadingLabel, selected: selectedProp, leadingShape = "square", leadingSize = leadingShape === "circle" ? "large" : "default", layoutStyle, leadingStyle, contentStyle, titleRowStyle, trailingStyle, trailingActionStyle, containerProps, accessibilityState, ...forwarded }) {
+function ListRowLeadingIconMark({ icon, danger }) {
+    const { palette } = useHjmNativeTheme();
+    const recipe = listRowRecipe.leadingIcon;
+    if (icon.presentation === "glyph") {
+        const color = icon.color ?? resolveColorReference(danger ? recipe.glyph.dangerContent : recipe.glyph.defaultContent, palette);
+        return _jsx(View, { accessible: false, importantForAccessibility: "no-hide-descendants", children: icon.render({ color, size: recipe.glyph.size, strokeWidth: recipe.glyph.strokeWidth }) });
+    }
+    const plate = recipe.plate;
+    return (_jsx(View, { accessible: false, importantForAccessibility: "no-hide-descendants", style: {
+            alignItems: "center",
+            backgroundColor: icon.color ?? resolveColorReference(plate.neutralBackground, palette),
+            borderCurve: "continuous",
+            borderRadius: plate.size * plate.radiusShare,
+            height: plate.size,
+            justifyContent: "center",
+            width: plate.size,
+        }, testID: "hjm-list-row-leading-icon", children: icon.render({
+            color: icon.color === undefined ? resolveColorReference(plate.neutralContent, palette) : plate.content,
+            size: plate.glyphSize,
+            strokeWidth: plate.strokeWidth,
+        }) }));
+}
+export function ListRow({ title, tone = listRowRecipe.defaults.tone, description, titleLines, descriptionLines, leading: leadingProp, leadingIcon, leadingAction, trailing, trailingAccessory = listRowRecipe.defaults.trailingAccessory, titleMetadata, trailingAction, trailingText, metadataLabel, trailingLabel, onPress, accessibilityLabel, accessibilityHint, disabled = false, density: suppliedDensity, loading = false, loadingLabel, loadingLeading, selected: selectedProp, leadingShape = "square", leadingSize = leadingShape === "circle" ? "large" : "default", layoutStyle, leadingStyle, contentStyle, titleRowStyle, trailingStyle, trailingActionStyle, containerProps, accessibilityState, ...forwarded }) {
     assertNoRemovedStyleProps("ListRow", forwarded, ["titleStyle", "descriptionStyle"]);
     const { hjmTitleEmphasis, hjmMeta, hjmUnreadLabel, ...props } = forwarded;
     const theme = useHjmNativeTheme();
+    if (leadingIcon && leadingProp)
+        throw new TypeError("ListRow takes either leading or leadingIcon, not both");
+    const leading = leadingIcon ? _jsx(ListRowLeadingIconMark, { icon: leadingIcon, danger: tone === "danger" }) : leadingProp;
+    // A bare glyph passed as `leading` takes the same ink and edge as a `leadingIcon` glyph (useGlyphAppearance). The
+    // provider sits outside the leading frame so the frame stays the visual's direct parent.
+    const leadingInk = resolveColorReference(tone === "danger" ? listRowRecipe.leadingIcon.glyph.dangerContent : listRowRecipe.leadingIcon.glyph.defaultContent, theme.palette);
     const density = suppliedDensity ?? resolveDensityDefault(theme.environment.density, { comfortable: listRowRecipe.defaults.density, compact: "compact" });
     // Tell the enclosing List item whether this row has a leading frame, so the indented separator after it starts at
     // this row's text column (listRecipe.separators). Runs before the loading early return to keep hook order.
@@ -213,12 +255,18 @@ export function ListRow({ title, tone = listRowRecipe.defaults.tone, description
         reportLeading(hasLeading ? leadingWidth + listRowRecipe.gap : 0);
         return () => reportLeading(0);
     }, [reportLeading, hasLeading, leadingWidth]);
+    // Skeleton's pulse, so loading rows and Skeleton blocks on one screen read as one state. Called before the loading
+    // return to keep hook order; a row that is not loading runs no animation.
+    const loadingOpacity = useSkeletonOpacity(loading);
     const metrics = listRowRecipe.density[density];
     validateListRowTrailingAccessory(trailingAccessory);
     const accessory = trailingAccessory === "none" ? null : listRowRecipe.accessories[trailingAccessory];
     const separateActions = Boolean(trailingAction || leadingAction);
     const interactive = onPress !== undefined;
     const selected = selectedProp ?? listRowRecipe.defaults.selected;
+    // A row that states `selected` belongs to a selectable set: it keeps the check's box while unselected so choosing it
+    // never moves trailing content or rewraps the title (listRowRecipe.selectionMark).
+    const selectionMark = selectedProp === undefined ? null : listRowRecipe.selectionMark;
     const resolvedMetadata = titleMetadata;
     const resolvedTrailingLabel = trailingLabel ?? trailingText;
     // The NotificationItem status·time caption and unread mark are row content; a pressable row announces only this
@@ -232,9 +280,6 @@ export function ListRow({ title, tone = listRowRecipe.defaults.tone, description
         resolvedTrailingLabel,
     ].filter(Boolean).join(", ");
     const visualState = {
-        backgroundColor: selected
-            ? resolveColorReference(listRowRecipe.states.selectedBackground, theme.palette)
-            : "transparent",
         direction: theme.environment.direction,
         minHeight: description || hjmMeta ? metrics.twoLineMinHeight : metrics.oneLineMinHeight,
         opacity: disabled ? listRowRecipe.states.disabledOpacity : 1,
@@ -243,10 +288,9 @@ export function ListRow({ title, tone = listRowRecipe.defaults.tone, description
     // the avatar box themselves. The frame belongs here; `leadingStyle` keeps
     // only composition keys.
     // Inline placement (listRowRecipe.surfaceBleed, 2026-10-17 user decision): the row content sits on the container's
-    // content edge and the pressable surface (pressed/selected fill, border, hit area) bleeds outward by
-    // `paddingHorizontal` through the same negative margin. The selection border is part of that padding, not added to
-    // it: the always-present 1pt border used to push content 1pt further than Web's inset ring (text at 25, not 24).
-    const rowBorder = 1;
+    // content edge and the pressable surface (pressed fill, hit area) bleeds outward by `paddingHorizontal` through the
+    // same negative margin. The row has no border: the 1pt transparent one existed only for the selected box, which the
+    // trailing check replaced (listRowRecipe.selectionMark, 2026-12-08), so the full recipe padding is the inset again.
     const leadingRadius = listRowRecipe.leadingShapes[leadingShape];
     const leadingFrameStyle = {
         alignItems: "center",
@@ -261,18 +305,24 @@ export function ListRow({ title, tone = listRowRecipe.defaults.tone, description
         // loose Skeletons. Never mount placeholder actions or forward touch handlers while loading.
         // Same placeholder fill as Skeleton so a loading screen mixing both reads as one state (2026-10-17).
         const placeholder = { backgroundColor: resolveColorReference(skeletonRecipe.background, theme.palette), borderRadius: theme.tokens.radius.sm };
-        return _jsxs(View, { testID: props.testID, onLayout: props.onLayout, accessible: Boolean(loadingLabel), accessibilityRole: "progressbar", accessibilityLabel: loadingLabel, accessibilityState: { busy: true }, importantForAccessibility: loadingLabel ? "yes" : "no-hide-descendants", style: [{ alignItems: "center", flexDirection: "row", direction: theme.environment.direction,
+        // Text slots as Skeleton `text` draws them: a text-height bar centred in the line the words will take (line height ×
+        // text scale). A bar the full line tall read as a heavier, darker block than the Skeleton lines beside it, and the
+        // row did not pulse at all (2026-12-12 Utilverse 랭킹: rows darker than the podium covers above them).
+        const line = (variant, width) => (_jsx(View, { style: { height: theme.tokens.typography[variant].lineHeight * theme.textScaling.scale, justifyContent: "center" }, children: _jsx(View, { style: [placeholder, { width, height: skeletonRecipe.shapes.text.defaultHeight }] }) }));
+        return _jsxs(Animated.View, { testID: props.testID, onLayout: props.onLayout, accessible: Boolean(loadingLabel), accessibilityRole: "progressbar", accessibilityLabel: loadingLabel, accessibilityState: { busy: true }, importantForAccessibility: loadingLabel ? "yes" : "no-hide-descendants", style: [{ alignItems: "center", flexDirection: "row", direction: theme.environment.direction,
                     gap: listRowRecipe.gap, minHeight: visualState.minHeight, marginHorizontal: -metrics.paddingHorizontal,
-                    paddingHorizontal: metrics.paddingHorizontal - rowBorder, paddingVertical: metrics.paddingVertical - rowBorder,
-                    borderWidth: rowBorder, borderColor: "transparent" }, layoutStyle], children: [leading ? _jsx(View, { onLayout: measureLeading, style: [placeholder, leadingFrameStyle, leadingStyle] }) : null, _jsxs(View, { style: { flex: 1, minWidth: 0, gap: spacing.xxs }, children: [_jsx(View, { style: [placeholder, { width: `${listRowRecipe.loading.titleWidthPercent}%`, height: theme.tokens.typography[listRowRecipe.title.textVariant].lineHeight }] }), description ? _jsx(View, { style: [placeholder, { width: `${listRowRecipe.loading.descriptionWidthPercent}%`, height: theme.tokens.typography[listRowRecipe.description.textVariant].lineHeight }] }) : null] }), trailing || trailingText ? _jsx(View, { style: [placeholder, { width: listRowRecipe.loading.trailingWidth, height: theme.tokens.typography[listRowRecipe.trailing.textVariant].lineHeight }] }) : null, accessory ? _jsx(View, { testID: "hjm-list-row-accessory", style: { width: glyph[accessory.glyph], height: glyph[accessory.glyph],
-                        ...(trailing || trailingText ? { marginStart: accessory.gap - listRowRecipe.gap } : {}) } }) : null] });
+                    paddingHorizontal: metrics.paddingHorizontal, paddingVertical: metrics.paddingVertical, opacity: loadingOpacity }, layoutStyle], children: [leading ? loadingLeading != null
+                    ? _jsx(View, { onLayout: measureLeading, style: [leadingFrameStyle, { borderRadius: 0, overflow: "visible" }, leadingStyle], children: loadingLeading })
+                    : _jsx(View, { onLayout: measureLeading, style: [placeholder, leadingFrameStyle, leadingStyle] }) : null, _jsxs(View, { style: { flex: 1, minWidth: 0, gap: spacing.xxs }, children: [line(listRowRecipe.title.textVariant, `${listRowRecipe.loading.titleWidthPercent}%`), description ? line(listRowRecipe.description.textVariant, `${listRowRecipe.loading.descriptionWidthPercent}%`) : null] }), trailing || trailingText ? line(listRowRecipe.trailing.textVariant, listRowRecipe.loading.trailingWidth) : null, selectionMark ? _jsx(ChosenMark, { markTestID: "hjm-list-row-selection", selected: false, followsTrailing: Boolean(trailing || trailingText), rowGap: listRowRecipe.gap }) : null, accessory ? _jsx(View, { testID: "hjm-list-row-accessory", style: { width: glyph[accessory.glyph], height: glyph[accessory.glyph],
+                        ...(trailing || trailingText || selectionMark ? { marginStart: accessory.gap - listRowRecipe.gap } : {}) } }) : null] });
     }
-    const rowContent = (_jsxs(_Fragment, { children: [leading && !leadingAction ? (_jsx(View, { onLayout: measureLeading, accessible: interactive ? false : undefined, importantForAccessibility: interactive ? "no-hide-descendants" : "auto", style: [leadingFrameStyle, leadingStyle], children: leading })) : null, _jsxs(View, { style: [{ flex: 1, gap: spacing.xxs, minWidth: 0 }, contentStyle], children: [_jsxs(View, { style: [
+    const rowContent = (_jsxs(_Fragment, { children: [leading && !leadingAction ? (_jsx(GlyphAppearanceProvider, { color: leadingInk, size: listRowRecipe.leadingIcon.glyph.size, children: _jsx(View, { onLayout: measureLeading, accessible: interactive ? false : undefined, importantForAccessibility: interactive ? "no-hide-descendants" : "auto", style: [leadingFrameStyle, leadingStyle], children: leading }) })) : null, _jsxs(View, { style: [{ flex: 1, gap: spacing.xxs, minWidth: 0 }, contentStyle], children: [_jsxs(View, { style: [
                             {
                                 alignItems: "center",
                                 direction: theme.environment.direction,
                                 flexDirection: "row",
-                                flexWrap: "wrap",
+                                // A limited title shrinks beside its metadata; wrapping would move the badge to a line of its own.
+                                flexWrap: titleLines === undefined ? "wrap" : "nowrap",
                                 gap: spacing.xxs,
                             },
                             titleRowStyle,
@@ -282,34 +332,30 @@ export function ListRow({ title, tone = listRowRecipe.defaults.tone, description
                                         flexShrink: 1,
                                         fontWeight: hjmTitleEmphasis === "regular" ? fontWeight.regular : listRowRecipe.title.fontWeight,
                                     },
-                                ], variant: listRowRecipe.title.textVariant, children: title }), resolvedMetadata === undefined ? null : (_jsx(View, { accessible: interactive ? false : undefined, importantForAccessibility: interactive ? "no-hide-descendants" : "auto", children: resolvedMetadata }))] }), description ? (_jsx(Text, { style: [
+                                ], variant: listRowRecipe.title.textVariant, ...(titleLines === undefined ? {} : { numberOfLines: titleLines }), children: title }), resolvedMetadata === undefined ? null : (_jsx(View, { accessible: interactive ? false : undefined, importantForAccessibility: interactive ? "no-hide-descendants" : "auto", children: resolvedMetadata }))] }), description ? (_jsx(Text, { style: [
                             { color: resolveColorReference(listRowRecipe.description.color, theme.palette) },
-                        ], variant: listRowRecipe.description.textVariant, children: description })) : null, hjmMeta ? (hjmUnreadLabel ? (_jsxs(View, { style: { alignItems: "center", flexDirection: "row", gap: notificationRowRecipe.contentGap }, children: [_jsx(Text, { variant: "caption", tone: "muted", children: hjmMeta }), _jsx(View, { accessible: true, accessibilityRole: "image", accessibilityLabel: hjmUnreadLabel, testID: "hjm-unread-dot", style: { backgroundColor: theme.colors.contentBrand, borderRadius: notificationRowRecipe.unreadSize / 2, flexShrink: 0,
-                                    height: notificationRowRecipe.unreadSize, width: notificationRowRecipe.unreadSize } })] })) : _jsx(Text, { variant: "caption", tone: "muted", children: hjmMeta })) : null] }), trailingText || trailing ? (_jsx(View, { accessible: interactive ? false : undefined, importantForAccessibility: interactive ? "no-hide-descendants" : "auto", style: [{ flexShrink: 0 }, trailingStyle], children: trailingText ? (_jsx(Text, { style: { color: resolveColorReference(listRowRecipe.trailing.textColor, theme.palette) }, variant: listRowRecipe.trailing.textVariant, children: trailingText })) : trailing })) : null, accessory ? (_jsx(View, { testID: "hjm-list-row-accessory", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", 
-                // A preceding trailing value pulls the chevron to the tighter accessory gap (iOS detail → chevron).
-                style: { flexShrink: 0, ...(trailing || trailingText ? { marginStart: accessory.gap - listRowRecipe.gap } : {}) }, children: _jsx(ChevronGlyph, { direction: "end", size: glyph[accessory.glyph], color: resolveColorReference(accessory.color, theme.palette), strokeWidth: iconRecipe.weights[accessory.weight] }) })) : null] }));
+                        ], variant: listRowRecipe.description.textVariant, ...(descriptionLines === undefined ? {} : { numberOfLines: descriptionLines }), children: description })) : null, hjmMeta ? (hjmUnreadLabel ? (_jsxs(View, { style: { alignItems: "center", flexDirection: "row", gap: notificationRowRecipe.contentGap }, children: [_jsx(Text, { variant: "caption", tone: "muted", children: hjmMeta }), _jsx(View, { accessible: true, accessibilityRole: "image", accessibilityLabel: hjmUnreadLabel, testID: "hjm-unread-dot", style: { backgroundColor: theme.colors.contentBrand, borderRadius: notificationRowRecipe.unreadSize / 2, flexShrink: 0,
+                                    height: notificationRowRecipe.unreadSize, width: notificationRowRecipe.unreadSize } })] })) : _jsx(Text, { variant: "caption", tone: "muted", children: hjmMeta })) : null] }), trailingText || trailing ? (_jsx(View, { accessible: interactive ? false : undefined, importantForAccessibility: interactive ? "no-hide-descendants" : "auto", style: [{ flexShrink: 0 }, trailingStyle], children: trailingText ? (_jsx(Text, { style: { color: resolveColorReference(listRowRecipe.trailing.textColor, theme.palette) }, variant: listRowRecipe.trailing.textVariant, children: trailingText })) : trailing })) : null, selectionMark ? (_jsx(ChosenMark, { markTestID: "hjm-list-row-selection", selected: selected, followsTrailing: Boolean(trailing || trailingText), rowGap: listRowRecipe.gap })) : null, accessory ? (_jsx(View, { testID: "hjm-list-row-accessory", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", 
+                // A preceding trailing value or check pulls the chevron to the tighter accessory gap (iOS detail → chevron).
+                style: { flexShrink: 0, ...(trailing || trailingText || selectionMark ? { marginStart: accessory.gap - listRowRecipe.gap } : {}) }, children: _jsx(ChevronGlyph, { direction: "end", size: glyph[accessory.glyph], color: resolveColorReference(accessory.color, theme.palette), strokeWidth: iconRecipe.weights[accessory.weight] }) })) : null] }));
     const contentStyleFor = (pressed) => [
         minimumTargetStyle,
         {
             alignItems: "center",
             backgroundColor: pressed
                 ? resolveColorReference(listRowRecipe.states.pressedBackground, theme.palette)
-                : separateActions
-                    ? "transparent"
-                    : visualState.backgroundColor,
-            borderColor: selected && !separateActions ? theme.colors.borderControl : "transparent",
-            borderWidth: separateActions ? 0 : rowBorder,
+                : "transparent",
             direction: visualState.direction,
             flex: separateActions ? 1 : undefined,
             flexDirection: "row",
             gap: listRowRecipe.gap,
             minHeight: visualState.minHeight,
             opacity: separateActions ? 1 : visualState.opacity,
-            // With trailingAction the outer frame owns the bleed and border; the command keeps the start padding.
+            // With trailingAction the outer frame owns the bleed; the command keeps the start padding.
             ...(separateActions
-                ? { paddingStart: leadingAction ? 0 : metrics.paddingHorizontal - rowBorder, ...(trailingAction ? {} : { paddingEnd: metrics.paddingHorizontal - rowBorder }), paddingVertical: metrics.paddingVertical - rowBorder }
-                : { marginHorizontal: -metrics.paddingHorizontal, paddingHorizontal: metrics.paddingHorizontal - rowBorder,
-                    paddingVertical: metrics.paddingVertical - rowBorder }),
+                ? { paddingStart: leadingAction ? 0 : metrics.paddingHorizontal, ...(trailingAction ? {} : { paddingEnd: metrics.paddingHorizontal }), paddingVertical: metrics.paddingVertical }
+                : { marginHorizontal: -metrics.paddingHorizontal, paddingHorizontal: metrics.paddingHorizontal,
+                    paddingVertical: metrics.paddingVertical }),
         },
         separateActions ? undefined : layoutStyle,
     ];
@@ -323,9 +369,6 @@ export function ListRow({ title, tone = listRowRecipe.defaults.tone, description
     return (_jsxs(View, { ...containerProps, style: [
             {
                 alignItems: "center",
-                backgroundColor: visualState.backgroundColor,
-                borderColor: selected ? theme.colors.borderControl : "transparent",
-                borderWidth: rowBorder,
                 direction: visualState.direction,
                 flexDirection: "row",
                 // Command and action sit listRowRecipe.gap apart, as Web's frame.
@@ -335,9 +378,9 @@ export function ListRow({ title, tone = listRowRecipe.defaults.tone, description
                 opacity: visualState.opacity,
             },
             layoutStyle,
-        ], children: [leadingAction && leading ? _jsx(View, { style: { paddingStart: metrics.paddingHorizontal - rowBorder, flexShrink: 0 }, children: _jsx(View, { onLayout: measureLeading, children: _jsx(IdentityAction, { action: leadingAction, children: leading }) }) }) : null, main, trailingAction ? _jsx(View, { style: [
+        ], children: [leadingAction && leading ? _jsx(GlyphAppearanceProvider, { color: leadingInk, size: listRowRecipe.leadingIcon.glyph.size, children: _jsx(View, { style: { paddingStart: metrics.paddingHorizontal, flexShrink: 0 }, children: _jsx(View, { onLayout: measureLeading, children: _jsx(IdentityAction, { action: leadingAction, children: leading }) }) }) }) : null, main, trailingAction ? _jsx(View, { style: [
                     // The action box ends on the content edge, so an `edge="end"` IconButton puts its glyph on that line.
-                    { flexShrink: 0, paddingEnd: metrics.paddingHorizontal - rowBorder },
+                    { flexShrink: 0, paddingEnd: metrics.paddingHorizontal },
                     trailingActionStyle,
                 ], children: trailingAction }) : null] }));
 }
@@ -500,7 +543,8 @@ export function Accordion({ label, items, expandedValues, defaultExpandedValues 
 export function DescriptionList({ label, descriptor, availableWidth, layoutStyle, onLayout, ...props }) {
     assertNoRemovedStyleProps("DescriptionList", props, ["style", "itemStyle"]);
     const resolved = resolveDescriptionListDescriptor(descriptor);
-    const { width: windowWidth } = useWindowDimensions();
+    // Before it measures itself, the list's columns come from the nearest OverlayRegion's width, not the window's.
+    const { width: windowWidth } = useRegionViewport();
     const { environment, colors } = useHjmNativeTheme();
     const inline = resolved.layout === "inline";
     const [measuredWidth, setMeasuredWidth] = useState(null);
@@ -674,9 +718,13 @@ const styles = StyleSheet.create({
         width: glyph.lg,
     },
 });
-export function CounterBadge({ count, accessibilityLabel, max = counterBadgeRecipe.defaults.max, tone = counterBadgeRecipe.defaults.tone, size = counterBadgeRecipe.defaults.size, variant = counterBadgeRecipe.defaults.variant, layoutStyle, }) {
+export function CounterBadge({ count, accessibilityLabel, max = counterBadgeRecipe.defaults.max, tone = counterBadgeRecipe.defaults.tone, size = counterBadgeRecipe.defaults.size, variant = counterBadgeRecipe.defaults.variant, dot = false, layoutStyle, }) {
     if (accessibilityLabel !== undefined && !accessibilityLabel.trim()) {
         throw new TypeError("CounterBadge accessibilityLabel must not be empty");
+    }
+    if (dot && accessibilityLabel === undefined) {
+        // A dot with no name is a decoration that nobody can read (same rule as Web).
+        throw new TypeError("CounterBadge dot requires an accessibilityLabel");
     }
     // A zero count hides the badge, but must not change its Hook call order.
     const { colors } = useHjmNativeTheme();
@@ -689,6 +737,24 @@ export function CounterBadge({ count, accessibilityLabel, max = counterBadgeReci
         neutral: { background: colors.textBody, content: colors.bg },
     };
     const metrics = counterBadgeRecipe.sizes[size];
+    const ring = counterBadgeRecipe.variants[variant];
+    if (dot) {
+        // Same box as Web (border-box): dotSize is the outer edge and a floating ring is drawn inside it, so the dot stays a
+        // separate mark where it overlaps an icon stroke.
+        const edge = counterBadgeRecipe.dotSize;
+        return (_jsx(View, { accessibilityLabel: accessibilityLabel, accessibilityRole: accessibilityLabel === undefined ? undefined : "image", accessible: accessibilityLabel !== undefined, importantForAccessibility: accessibilityLabel === undefined ? "no-hide-descendants" : "yes", testID: "hjm-counter-badge-dot", style: [
+                {
+                    alignSelf: "flex-start",
+                    backgroundColor: presentation[tone].background,
+                    borderColor: ring.border === null ? "transparent" : colors.bg,
+                    borderRadius: radius.full,
+                    borderWidth: ring.borderWidth,
+                    height: edge,
+                    width: edge,
+                },
+                layoutStyle,
+            ] }));
+    }
     return (_jsx(View, { accessibilityLabel: accessibilityLabel, accessibilityRole: accessibilityLabel === undefined ? undefined : "text", accessible: accessibilityLabel !== undefined, importantForAccessibility: accessibilityLabel === undefined ? "no-hide-descendants" : "yes", style: [
             {
                 alignItems: "center",
@@ -703,27 +769,38 @@ export function CounterBadge({ count, accessibilityLabel, max = counterBadgeReci
                 paddingHorizontal: metrics.paddingHorizontal,
             },
             layoutStyle,
-        ], children: _jsx(Text, { accessible: false, align: "center", style: { color: presentation[tone].content, fontWeight: counterBadgeRecipe.fontWeight }, variant: "caption", children: visibleLabel }) }));
+        ], children: _jsx(Text, { accessible: false, align: "center", numeric: "tabular", style: { color: presentation[tone].content, fontWeight: counterBadgeRecipe.fontWeight }, variant: "caption", children: visibleLabel }) }));
 }
 /** Semantic list container that owns separator rhythm around composed rows. */
-export function List({ label, children, separator = listRecipe.defaults.separator, appearance = "plain", layoutStyle, ...props }) {
+export function List({ label, children, separator = listRecipe.defaults.separator, appearance = listRecipe.defaults.appearance, layoutStyle, ...props }) {
     assertNoRemovedStyleProps("List", props, ["style"]);
     const { colors, environment, tokens } = useHjmNativeTheme();
+    const raised = useContext(RaisedSurfaceContext);
     const items = Children.toArray(children);
     const separatorContract = listRecipe.separators[separator];
+    if (!(appearance in listRecipe.appearances))
+        throw new TypeError(`Unsupported List appearance: ${String(appearance)}`);
+    const card = listRecipe.appearances[appearance];
     if (!label.trim())
         throw new TypeError("List label must not be empty");
+    const edge = card
+        ? cardEdge(colors[raised ? card.raisedBackground : card.background], raised ? colors.surface : colors.bg, card.edge === null ? null : colors[card.edge])
+        : null;
     return (_jsx(View, { ...props, accessibilityLabel: label, accessibilityRole: "list", style: [
             {
                 direction: environment.direction,
-                // A grouped list clips to its rounded surface, so it keeps the row surface bleed as inline padding
-                // (listRecipe.grouped); a plain list lets rows bleed into the host's inset (2026-10-17).
-                ...(appearance === "grouped"
+                // A grouped or filled list clips to its rounded card, so it keeps at least the row surface bleed as inline
+                // padding (listRecipe.appearances); a plain list lets rows bleed into the host's inset (2026-10-17).
+                ...(card
                     ? {
-                        backgroundColor: colors.bg,
-                        borderRadius: tokens.radius.lg,
+                        // A card of its ground's colour (a raised overlay's `surface`, or a canvas equal to `surface`) draws the
+                        // hairline edge instead of a grey fill (listRecipe.appearances rationale, cardEdge).
+                        backgroundColor: colors[raised ? card.raisedBackground : card.background],
+                        ...(edge ? { borderColor: edge, borderWidth: StyleSheet.hairlineWidth } : {}),
+                        borderRadius: tokens.radius[card.radius],
                         overflow: "hidden",
-                        paddingHorizontal: listRecipe.grouped.paddingInline,
+                        paddingHorizontal: card.paddingInline,
+                        paddingVertical: card.paddingBlock,
                     }
                     : {}),
             },
@@ -815,19 +892,23 @@ function renderStatistic({ descriptor, density = "comfortable", presentation = "
                                 color: resolveColorReference(statisticRecipe.affix.color, theme.palette),
                                 fontWeight: statisticRecipe.affix.fontWeight,
                             },
-                        ], variant: statisticRecipe.affix.textVariant, children: resolved.prefix })) : null, _jsx(Text, { accessible: false, style: [
+                        ], variant: densityContract.affixVariant, children: resolved.prefix })) : null, _jsx(Text, { accessible: false, ...(densityContract.fitValue
+                            ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: densityContract.fitValue.minimumFontScale }
+                            : {}), style: [
                             {
                                 color: valueColor ?? resolveColorReference(statisticRecipe.value.color, theme.palette),
                                 flexShrink: 1,
                                 fontVariant: ["tabular-nums"],
                                 fontWeight: statisticRecipe.value.fontWeight,
+                                // Hero only: the result number draws above the type scale (heroNumeric, 2026-12-07 exception).
+                                ...densityContract.valueSize,
                             },
                         ], variant: densityContract.valueVariant, children: resolved.value }), resolved.suffix ? (_jsx(Text, { accessible: false, style: [
                             {
                                 color: resolveColorReference(statisticRecipe.affix.color, theme.palette),
                                 fontWeight: statisticRecipe.affix.fontWeight,
                             },
-                        ], variant: statisticRecipe.affix.textVariant, children: resolved.suffix })) : null] }), bar && labelNode, resolved.trend ? (_jsxs(View, { accessible: false, style: {
+                        ], variant: densityContract.affixVariant, children: resolved.suffix })) : null] }), bar && labelNode, resolved.trend ? (_jsxs(View, { accessible: false, style: {
                     alignItems: "center",
                     flexDirection: "row",
                     // The mark labels its trend: one line whose label wraps beside the mark. A wrapping row dropped a long
@@ -848,10 +929,63 @@ function renderStatistic({ descriptor, density = "comfortable", presentation = "
                     { color: resolveColorReference(statisticRecipe.hint.color, theme.palette) },
                 ], variant: statisticRecipe.hint.textVariant, children: resolved.hint })) : null] }));
 }
-export function StatisticGroup({ label, descriptor, availableWidth, density, presentation, composeAccessibilityLabel, arrangement = "grid", renderLeading, getValueColor, renderTrendMark, layoutStyle, onLayout, ...props }) {
+export function StatisticGroup({ label, descriptor, availableWidth, density, presentation, composeAccessibilityLabel, arrangement = "grid", renderLeading, getItemAction, getValueColor, renderTrendMark, layoutStyle, onLayout, ...props }) {
     assertNoRemovedStyleProps("StatisticGroup", props, ["style", "itemStyle"]);
     validateStatisticGroup(descriptor);
-    const { width: windowWidth } = useWindowDimensions();
+    validateStatisticGroupDensity(density);
+    if (arrangement !== "grid" && arrangement !== "bar" && arrangement !== "inline") {
+        throw new TypeError(`Unknown StatisticGroup arrangement: ${String(arrangement)}`);
+    }
+    if (getItemAction !== undefined && arrangement !== "inline") {
+        throw new TypeError("StatisticGroup getItemAction is for arrangement=\"inline\"; a grid or bar cell is not a button");
+    }
+    if (arrangement === "inline") {
+        return (_jsx(InlineStatisticLine, { ...props, label: label, descriptor: descriptor, density: density ?? "comfortable", ...(composeAccessibilityLabel === undefined ? {} : { composeAccessibilityLabel }), ...(renderLeading === undefined ? {} : { renderLeading }), ...(getItemAction === undefined ? {} : { getItemAction }), ...(getValueColor === undefined ? {} : { getValueColor }), ...(layoutStyle === undefined ? {} : { layoutStyle }), ...(onLayout === undefined ? {} : { onLayout }) }));
+    }
+    return _jsx(StatisticGrid, { ...props, label: label, descriptor: descriptor, arrangement: arrangement, ...(availableWidth === undefined ? {} : { availableWidth }), ...(density === undefined ? {} : { density }), ...(presentation === undefined ? {} : { presentation }), ...(composeAccessibilityLabel === undefined ? {} : { composeAccessibilityLabel }), ...(renderLeading === undefined ? {} : { renderLeading }), ...(getValueColor === undefined ? {} : { getValueColor }), ...(renderTrendMark === undefined ? {} : { renderTrendMark }), ...(layoutStyle === undefined ? {} : { layoutStyle }), ...(onLayout === undefined ? {} : { onLayout }) });
+}
+/**
+ * `arrangement="inline"`: counts as one wrapping metadata line. Each count is its own accessible item (or button), value
+ * before label; the value never truncates, so a long label wraps the line instead of hiding a number.
+ */
+function InlineStatisticLine({ label, descriptor, density, composeAccessibilityLabel, renderLeading, getItemAction, getValueColor, layoutStyle, ...props }) {
+    const theme = useHjmNativeTheme();
+    const inline = statisticRecipe.group.inline;
+    const actions = descriptor.items.map((item) => getItemAction?.(item));
+    const actionable = actions.some((action) => action !== undefined);
+    const iconColor = resolveColorReference(inline.iconColor, theme.palette);
+    const labelColor = resolveColorReference(statisticRecipe.label.color, theme.palette);
+    const valueDefault = resolveColorReference(statisticRecipe.value.color, theme.palette);
+    return (_jsx(View, { ...props, accessibilityLabel: label, accessibilityRole: "list", style: [
+            {
+                alignItems: "center",
+                columnGap: renderLeading ? inline.iconColumnGap : inline.columnGap,
+                direction: theme.environment.direction,
+                flexDirection: "row",
+                flexWrap: "wrap",
+                rowGap: actionable ? 0 : inline.rowGap,
+            },
+            layoutStyle,
+        ], children: descriptor.items.map((item, index) => {
+            const resolved = resolveStatisticDescriptor(item);
+            const valueCopy = `${resolved.prefix ?? ""}${resolved.value}${resolved.suffix ?? ""}`;
+            const action = actions[index];
+            const announcement = action?.accessibilityLabel ?? composeAccessibilityLabel?.({
+                contextLabel: label,
+                descriptor: resolved,
+                valueText: valueCopy,
+            }) ?? [resolved.label, valueCopy].join(", ");
+            if (!announcement.trim())
+                throw new TypeError("Statistic accessibility label must not be empty");
+            const leading = renderLeading?.(item, { color: iconColor, size: inline.iconSize });
+            const content = (_jsxs(View, { accessible: false, style: { alignItems: "center", flexDirection: "row", gap: inline.iconGap }, children: [leading ? _jsx(View, { accessible: false, importantForAccessibility: "no-hide-descendants", children: leading }) : null, _jsxs(View, { style: { alignItems: "baseline", flexDirection: "row", flexShrink: 1, gap: inline.valueGap }, children: [_jsx(Text, { accessible: false, emphasis: "strong", numberOfLines: 1, style: { color: getValueColor?.(item) ?? valueDefault, fontVariant: ["tabular-nums"] }, variant: inline.valueVariant[density], children: valueCopy }), _jsx(Text, { accessible: false, style: { color: labelColor, flexShrink: 1 }, variant: inline.labelVariant, children: resolved.label })] })] }));
+            const itemStyle = actionable ? { justifyContent: "center", minHeight: control.minTouchTarget } : null;
+            return action ? (_jsx(Pressable, { accessibilityLabel: announcement, accessibilityRole: "button", accessibilityState: { disabled: action.disabled === true }, disabled: action.disabled, onPress: action.onPress, style: ({ pressed }) => [itemStyle, { opacity: action.disabled ? opacityScale.disabled : pressed ? inline.pressedOpacity : 1 }], children: content }, item.id)) : (_jsx(View, { accessible: true, accessibilityLabel: announcement, style: itemStyle, children: content }, item.id));
+        }) }));
+}
+function StatisticGrid({ label, descriptor, availableWidth, density, presentation, composeAccessibilityLabel, arrangement = "grid", renderLeading, getValueColor, renderTrendMark, layoutStyle, onLayout, ...props }) {
+    // Same pre-measurement width as DescriptionList: the nearest OverlayRegion's, not the window's.
+    const { width: windowWidth } = useRegionViewport();
     const { environment, colors } = useHjmNativeTheme();
     const [measuredWidth, setMeasuredWidth] = useState(null);
     const innerWidth = availableWidth ?? measuredWidth ?? windowWidth;
@@ -928,22 +1062,19 @@ export function Timeline({ items, variant = timelineDefaults.variant, composeAcc
         ]
             .filter(Boolean)
             .join(", ");
-        const selectedStyle = timelineRecipe.item.selected;
-        // A selectable record always carries its 1pt ring (transparent until selected) inside the recipe padding, so
-        // selecting never shifts the text — the same rule as ListRow's selection border.
+        // The selected record is the shared `current` treatment (timelineRecipe.item.selected =
+        // selectionTreatmentContract.current): a borderless fill and a 600 label. With the 1pt ring gone (2026-12-08) the
+        // record keeps the full recipe padding, so the text sits where it did.
+        const current = !journal && item.selected;
         const recordStyle = {
             flexDirection: "row",
             gap: spacing.sm,
-            padding: journal ? 0 : selectable ? recordPadding - selectedStyle.borderWidth : recordPadding,
+            padding: journal ? 0 : recordPadding,
             ...(journal ? { paddingVertical: recordPadding, minHeight: 44 } : {}),
             borderRadius: radius.md,
-            backgroundColor: journal ? undefined : item.selected
-                ? resolveColorReference(selectedStyle.background, theme.palette)
+            backgroundColor: journal ? undefined : current
+                ? resolveCurrentRowStyle(theme.palette, true).backgroundColor
                 : item.emphasized ? resolveColorReference(timelineRecipe.item.emphasisBackground, theme.palette) : undefined,
-            ...(selectable && !journal ? {
-                borderWidth: selectedStyle.borderWidth,
-                borderColor: item.selected ? resolveColorReference(selectedStyle.border, theme.palette) : "transparent",
-            } : {}),
         };
         const Record = selectable ? Pressable : View;
         return (_jsxs(Record, { accessible: !actions, accessibilityLabel: actions ? undefined : accessibilityLabel, ...(selectable ? {
@@ -981,7 +1112,8 @@ export function Timeline({ items, variant = timelineDefaults.variant, composeAcc
                             }, children: [_jsx(Text, { emphasis: "medium", style: {
                                         ...(journal ? { flex: 1 } : {}),
                                         color: resolveColorReference(timelineRecipe.label.color, theme.palette),
-                                    }, variant: timelineRecipe.label.textVariant, children: item.label }), !journal ? renderMetadata?.(item) : selectable ? _jsx(ChevronGlyph, { direction: expanded ? "up" : "down", size: glyph.xs, color: theme.colors.textMuted }) : null] }), journal && item.timestamp ? _jsx(Text, { tone: "muted", variant: timelineRecipe.timestamp.textVariant, children: item.timestamp }) : null, journal && expanded ? renderMetadata?.(item) : null, item.description && (!journal || expanded) ? (_jsx(Text, { style: {
+                                        ...resolveCurrentLabelStyle(theme.palette, current),
+                                    }, variant: timelineRecipe.label.textVariant, numberOfLines: item.labelLines, children: item.label }), !journal ? renderMetadata?.(item) : selectable ? _jsx(ChevronGlyph, { direction: expanded ? "up" : "down", size: glyph.xs, color: theme.colors.textMuted }) : null] }), journal && item.timestamp ? _jsx(Text, { tone: "muted", variant: timelineRecipe.timestamp.textVariant, children: item.timestamp }) : null, journal && expanded ? renderMetadata?.(item) : null, item.description && (!journal || expanded) ? (_jsx(Text, { style: {
                                 color: resolveColorReference(timelineRecipe.description.color, theme.palette),
                             }, variant: timelineRecipe.description.textVariant, children: item.description })) : null, !journal && item.timestamp ? _jsx(Text, { tone: "muted", variant: timelineRecipe.timestamp.textVariant, children: item.timestamp }) : null] }), actions ? _jsx(View, { style: { flexDirection: "row", alignSelf: "center", alignItems: "center", gap: spacing.xs }, children: actions }) : null] }, item.id));
     };

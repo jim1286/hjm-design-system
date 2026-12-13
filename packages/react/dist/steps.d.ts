@@ -14,6 +14,11 @@ export type StepsProps<Id extends string = string> = Omit<HTMLAttributes<HTMLOLi
     renderMark?: (status: StepStatus, position: number) => ReactNode;
     /** Backward-only in linear forms; free reading permits any step. Omit while locked. */
     onStepPress?: (id: Id) => void;
+    /**
+     * `hidden` stops drawing the status word under each vertical step and in the compact header, for steps whose wording
+     * already says it; the visually hidden status that describes each step stays. Same as Native (2026-12-08).
+     */
+    statusLabelVisibility?: "visible" | "hidden";
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Presentation never changes the shared single-cursor state or validation/navigation policy. */
@@ -44,6 +49,11 @@ export declare const Steps: import("react").ForwardRefExoticComponent<Omit<HTMLA
     renderMark?: (status: StepStatus, position: number) => ReactNode;
     /** Backward-only in linear forms; free reading permits any step. Omit while locked. */
     onStepPress?: (id: string) => void;
+    /**
+     * `hidden` stops drawing the status word under each vertical step and in the compact header, for steps whose wording
+     * already says it; the visually hidden status that describes each step stays. Same as Native (2026-12-08).
+     */
+    statusLabelVisibility?: "visible" | "hidden";
     layoutStyle?: HjmCompositionStyleProp;
 }> & import("react").RefAttributes<HTMLOListElement>>;
 //# sourceMappingURL=steps.d.ts.map

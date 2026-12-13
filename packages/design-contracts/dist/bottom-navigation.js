@@ -17,6 +17,7 @@ export const bottomNavigationBehaviorDefaults = {
     iconSize: "standard",
     shape: "standard",
     iconEmphasis: "scale",
+    primaryActionPlacement: "adjacent",
     minItems: 2,
     maxItems: 6,
 };
@@ -44,6 +45,7 @@ const configurationKeys = new Set([
     "iconSize",
     "shape",
     "iconEmphasis",
+    "primaryActionPlacement",
 ]);
 const descriptorKeys = new Set(["accessibilityLabel", "items", "selectedKey"]);
 const itemKeys = new Set([
@@ -56,7 +58,7 @@ const itemKeys = new Set([
     "prominent",
 ]);
 const iconKeys = new Set(["name", "decorative"]);
-const badgeKeys = new Set(["count", "max", "accessibilityLabel"]);
+const badgeKeys = new Set(["count", "max", "accessibilityLabel", "dot"]);
 function rejectUnknownKeys(value, allowed, field) {
     for (const key of Object.keys(value)) {
         if (!allowed.has(key)) {
@@ -78,6 +80,9 @@ function validateBadge(badge) {
     if (badge.max !== undefined &&
         (!Number.isSafeInteger(badge.max) || badge.max < 1)) {
         throw new TypeError("BottomNavigation badge max must be a positive safe integer");
+    }
+    if (badge.dot !== undefined && typeof badge.dot !== "boolean") {
+        throw new TypeError("BottomNavigation badge dot must be a boolean");
     }
     validateTrimmedCopy(badge.accessibilityLabel, "BottomNavigation badge accessibilityLabel");
 }
@@ -123,6 +128,7 @@ const labelModes = new Set(["visible", "hidden"]);
 const iconSizes = new Set(["standard", "large", "xlarge"]);
 const shapes = new Set(["standard", "rounded", "pill", "compact", "square"]);
 const iconEmphases = new Set(["scale", "lift"]);
+const primaryActionPlacements = new Set(["adjacent", "inline"]);
 export function validateBottomNavigationConfiguration(configuration, itemCount) {
     if (!isObject(configuration)) {
         throw new TypeError("BottomNavigation configuration must be an object");
@@ -199,6 +205,14 @@ export function validateBottomNavigationConfiguration(configuration, itemCount) 
     if (configuration.iconEmphasis !== undefined && !iconEmphases.has(configuration.iconEmphasis)) {
         throw new TypeError(`Unsupported BottomNavigation iconEmphasis: ${String(configuration.iconEmphasis)}`);
     }
+    if (configuration.primaryActionPlacement !== undefined &&
+        !primaryActionPlacements.has(configuration.primaryActionPlacement)) {
+        throw new TypeError(`Unsupported BottomNavigation primaryActionPlacement: ${String(configuration.primaryActionPlacement)}`);
+    }
+    // Only the capsule owns a destination row the action can join; bar/floating already centre it with center-gap.
+    if (configuration.primaryActionPlacement === "inline" && configuration.presentation !== "capsule") {
+        throw new TypeError("BottomNavigation inline primaryActionPlacement requires capsule presentation");
+    }
     if (configuration.distribution === "center-gap" && itemCount % 2 !== 0) {
         throw new RangeError("BottomNavigation center-gap distribution requires an even destination count");
     }
@@ -219,7 +233,21 @@ export function resolveBottomNavigationConfiguration(configuration, itemCount) {
         iconSize: configuration.iconSize ?? bottomNavigationBehaviorDefaults.iconSize,
         shape: configuration.shape ?? bottomNavigationBehaviorDefaults.shape,
         iconEmphasis: configuration.iconEmphasis ?? bottomNavigationBehaviorDefaults.iconEmphasis,
+        primaryActionPlacement: configuration.primaryActionPlacement ?? bottomNavigationBehaviorDefaults.primaryActionPlacement,
     };
+}
+/** Index in the destination row before which an `inline` primaryAction is rendered. */
+export function resolveBottomNavigationInlineActionIndex(itemCount) {
+    return Math.floor(itemCount / 2);
+}
+/**
+ * The leading action is a separate round control beside the capsule (Utilverse "back to home", 2026-12-07). Only the
+ * capsule leaves room beside its surface: bar spans the viewport and floating already frames the whole row.
+ */
+export function validateBottomNavigationLeadingAction(hasLeadingAction, configuration) {
+    if (hasLeadingAction && configuration.presentation !== "capsule") {
+        throw new TypeError("BottomNavigation leadingAction requires capsule presentation");
+    }
 }
 export function validateBottomNavigationDescriptor(descriptor) {
     if (!isObject(descriptor)) {
@@ -282,6 +310,7 @@ export function resolveBottomNavigationItem(item) {
     const badge = visibleBadgeLabel
         ? {
             visibleLabel: visibleBadgeLabel,
+            dot: item.badge?.dot === true,
             hiddenFromAccessibility: true,
         }
         : null;

@@ -6,4 +6,18 @@
  * one edge-to-edge carousel (spint home, 2026-10-17). Web reads the same value from `--hjm-screen-body-inline`.
  */
 export declare const ScreenBodyInsetContext: import("react").Context<number>;
+/**
+ * How the nearest ScreenLayout body scrolls: `screen` (the layout's own ScrollView), `content` (the child scroller
+ * owns the body), or null outside a body and inside overlays. A VirtualList that fills its slot needs `content`: in a
+ * screen-scrolled body it would nest in an unbounded ScrollView and neither bound nor virtualise
+ * (2026-12-08 HJM extension design 2 §3).
+ */
+export declare const ScreenBodyScrollContext: import("react").Context<"screen" | "content" | null>;
+/**
+ * True inside a Sheet, which already pads its content inline (`sheetRecipe.content.paddingHorizontal`). A ScreenLayout
+ * there drops its own inline gutter and keeps its vertical rhythm, so the sheet's inset applies once. With both, a
+ * CommentThreadScreen in Utilverse's 댓글 sheet put its rows 16 further in than the sheet title (2026-12-08 device QA:
+ * title 24, avatar about 49 from the sheet edge). Web: `.hjm-sheet .hjm-screen` in styles.css.
+ */
+export declare const HostInlineInsetContext: import("react").Context<boolean>;
 //# sourceMappingURL=screen-body-inset.d.ts.map

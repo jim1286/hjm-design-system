@@ -12,6 +12,14 @@ import { type MessageAttachmentDescriptor, type CompositionStateHeight, type Cha
 import { type ScreenExit } from "./internal/screen-exit.js";
 import { type ListRowProps } from "./display.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
+/**
+ * Content embedded in a page rather than being the page, such as a running mini-app preview under a page header and
+ * above its composer (Utilverse draft page, 2026-12-07): screens and fields inside take no entry focus, so the embedded
+ * screen's first field does not take focus from the host page. The same boundary page footers already use; as Native.
+ */
+export declare function EntryFocusBoundary({ children }: Readonly<{
+    children: ReactNode;
+}>): import("react").JSX.Element;
 export type ScreenLayoutProps = Readonly<{
     title: string;
     /** The shared header owns badge placement; the product supplies its meaning and label. */
@@ -204,7 +212,12 @@ export type MessageComposerProps = Omit<MessageComposerDescriptor, "attachmentCo
 export declare function MessageComposer({ leading, quickInserts, value, label, sendLabel, placeholder, description, descriptionAlign, error, invalid, submitMode, onBlur, disabled, pending, onValueChange, onSend, maxLength, lengthFeedback, sendDisabled, additionalContent, leadingAction, inputRef, context, replyTo, editTarget, sendIcon, sendPresentation, attachmentAction, attachments, onRemoveAttachment, layoutStyle }: MessageComposerProps): import("react").JSX.Element;
 export type ChatMessageProps = ChatMessageDescriptor & Readonly<{
     children: ReactNode;
-    interactiveContent?: boolean;
+    interactiveContent?: boolean; /**
+       * `none` draws the content without the bubble plate, as a photo-only message already is: for a message that is
+       * itself a card (a shared mini-app, a link preview). A card inside the grey received plate read as a grey block
+       * around a card (2026-12-09 Utilverse DM QA, the no-grey-fill rule). Default `bubble`.
+       */
+    contentSurface?: "bubble" | "none";
     avatar?: ReactNode;
     avatarAction?: Readonly<{
         label: string;
@@ -265,7 +278,7 @@ export type ChatMessageProps = ChatMessageDescriptor & Readonly<{
  * accessible name ("Reactions: heart 2. Open menu") come from the product; `items` in display order.
  */
 export type ChatMessageReactionSummary = ChatReactionSummary;
-export declare function ChatMessage({ direction, author, timestamp, timestampPresentation, bubbleTail, groupPosition, deliveryLabel, avatar, avatarAction, reply, replyQuote, media, mediaAlbum, actions, replyAction, replyLink, reactions, children, interactiveContent, layoutStyle }: ChatMessageProps): import("react").JSX.Element;
+export declare function ChatMessage({ direction, author, timestamp, timestampPresentation, bubbleTail, groupPosition, deliveryLabel, avatar, avatarAction, reply, replyQuote, media, mediaAlbum, actions, replyAction, replyLink, reactions, children, interactiveContent, contentSurface, layoutStyle }: ChatMessageProps): import("react").JSX.Element;
 /** Shared structure for embedded compositions. The parent supplies size; this never creates a second scroller. */
 export type CompositionLayoutProps = Readonly<{
     title?: string;
@@ -335,6 +348,12 @@ export type IconTileProps = Readonly<{
     overlay?: ReactNode;
     labelLines?: 1 | 2;
     ghost?: boolean;
+    /**
+     * `reserved` (default): a two-line label keeps the launcher's two-line height (multilineLabelMinHeight) so tiles in a
+     * grid line up. `fit`: the label takes only the lines it uses, for a single row of tiles whose row already aligns
+     * them (2026-12-07 Utilverse "more" sheet, where the reserved empty line opened a gap above the next block).
+     */
+    labelHeight?: "reserved" | "fit";
     /** `none`: the icon is complete product artwork, so no frame fill or hairline is drawn. */
     frame?: IconTileFrame;
     /** Frame (and ghost outline) corner shape from the product's icon theme. */
@@ -355,7 +374,7 @@ export type IconTileProps = Readonly<{
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Shared launcher/profile tile; simple activation and gesture-only presentation reuse identical content. */
-export declare function IconTile({ icon, label, overlay, labelLines, ghost, frame, shape, size, onActivate, activationLabel, disabled, locked, lockedLabel, accessory, accessoryPlacement, layoutStyle }: IconTileProps): import("react").JSX.Element;
+export declare function IconTile({ icon, label, overlay, labelLines, labelHeight, ghost, frame, shape, size, onActivate, activationLabel, disabled, locked, lockedLabel, accessory, accessoryPlacement, layoutStyle }: IconTileProps): import("react").JSX.Element;
 export type TypingIndicatorProps = Readonly<{
     /** Localized status read by assistive tech ("Seoyeon is typing"); the visible row shows only the dots. */
     label: string;

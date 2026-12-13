@@ -7,6 +7,7 @@ import { Button } from "./actions.js";
 import { Sheet } from "./overlays.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { resolveCurrentRowStyle } from "./internal/selection-treatment.js";
 export function TimePicker(props) {
     validateTimePicker(props);
     const { value, onValueChange, labels, disabled, readOnly, description, error, presentation = "field", layoutStyle, safeAreaInsets } = props;
@@ -47,7 +48,7 @@ export function TimePicker(props) {
     return _jsxs(View, { style: [{ gap: tokens.spacing.xs, opacity: disabled ? 0.5 : 1 }, layoutStyle], children: [presentation === "inline" ? panel : _jsxs(_Fragment, { children: [_jsx(Text, { variant: "label", emphasis: "strong", children: labels.label }), _jsx(Pressable, { ref: triggerRef, accessibilityRole: "button", accessibilityLabel: `${labels.label}, ${value ?? labels.placeholder}`, accessibilityState: { disabled: locked, expanded: open }, disabled: locked, onPress: () => setOpen(true), style: ({ pressed }) => ({ minHeight: timePickerRecipe.rowHeight, justifyContent: "center", borderWidth: 1, borderColor: error ? colors.danger : colors.borderControl, borderRadius: tokens.radius[timePickerRecipe.radius], paddingHorizontal: tokens.spacing.sm, backgroundColor: colors.bg, opacity: pressed ? 0.72 : 1 }), children: _jsx(Text, { fontRole: "ui", style: { color: value === null ? colors.textMuted : colors.textBody, fontVariant: ["tabular-nums"] }, children: value ?? labels.placeholder }) }), _jsx(Sheet, { open: open, onOpenChange: setOpen, title: labels.label, closeLabel: labels.cancel, showClose: true, returnFocusRef: triggerRef, footer: confirm, ...(safeAreaInsets ? { safeAreaInsets } : {}), children: panel })] }), description ? _jsx(Text, { variant: "label", tone: "muted", children: description }) : null, error ? _jsx(Text, { variant: "label", accessibilityLiveRegion: "assertive", style: { color: colors.danger }, children: error }) : null] });
 }
 function TimeColumn({ part, label, draft, options, locked, onSelect, onMoving }) {
-    const { colors, tokens, environment } = useHjmNativeTheme();
+    const { colors, tokens, environment, palette } = useHjmNativeTheme();
     const scroll = useRef(null);
     const interacting = useRef(false);
     const emitted = useRef(null);
@@ -133,6 +134,11 @@ function TimeColumn({ part, label, draft, options, locked, onSelect, onMoving })
                             },
                             onMomentumScrollEnd: (event) => settle(event.nativeEvent.contentOffset.y),
                         } : {}), children: items.map((item, itemIndex) => _jsx(Pressable, { accessibilityRole: "radio", accessibilityLabel: `${item.value} ${label}`, accessibilityState: { checked: draft[part] === item.value, disabled: locked || item.disabled }, disabled: locked || item.disabled, onPress: () => { if (!locked && !item.disabled)
-                                choose(itemIndex); }, style: ({ pressed }) => ({ height: rowHeight, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius[timePickerRecipe.radius], backgroundColor: draft[part] === item.value ? colors.surfaceSelected : "transparent", opacity: locked || item.disabled ? 0.4 : pressed ? 0.72 : 1 }), children: _jsx(Text, { fontRole: "ui", style: { color: draft[part] === item.value ? colors.text : colors.textBody, fontWeight: draft[part] === item.value ? "500" : "400", fontVariant: ["tabular-nums"] }, children: item.value }) }, item.value)) })] })] });
+                                choose(itemIndex); }, 
+                            // A wheel cell is its value, so the chosen cell keeps its own picture (no trailing check); only its fill colour
+                            // comes from the shared `current` treatment (selectionTreatmentContract, 2026-12-08), the same value as before.
+                            // The wheel's centre frame already marks the chosen row, so the wheel adds no fill under it (2026-12-10 Unairplane
+                            // 이륙 시각 시트: the grey plate inside the frame read as a grey selection band, against the no-grey-fill rule).
+                            style: ({ pressed }) => ({ height: rowHeight, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius[timePickerRecipe.radius], ...resolveCurrentRowStyle(palette, !wheel && draft[part] === item.value), opacity: locked || item.disabled ? 0.4 : pressed ? 0.72 : 1 }), children: _jsx(Text, { fontRole: "ui", style: { color: draft[part] === item.value ? colors.text : colors.textBody, fontWeight: draft[part] === item.value ? "500" : "400", fontVariant: ["tabular-nums"] }, children: item.value }) }, item.value)) })] })] });
 }
 //# sourceMappingURL=time-picker.js.map

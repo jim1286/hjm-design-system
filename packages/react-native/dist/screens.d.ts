@@ -7,6 +7,14 @@ import { type MessageMenuAction } from "./internal/message-reactions.js";
 import { type MediaAlbum } from "./internal/media-album.js";
 export type { MediaAlbum, MediaAlbumPageStatusProps } from "./internal/media-album.js";
 export { MediaAlbumPageStatus } from "./internal/media-album.js";
+/**
+ * Content embedded in a page rather than being the page, such as a running mini-app preview under a page header and
+ * above its composer (Utilverse draft page, 2026-12-07): screens and fields inside take no entry focus, so the embedded
+ * screen's first field does not open the keyboard over the host page. The same boundary page footers already use.
+ */
+export declare function EntryFocusBoundary({ children }: Readonly<{
+    children: ReactNode;
+}>): import("react").JSX.Element;
 import type { ReactionPickerProps } from "./reaction-picker.js";
 import { type Ref, type ReactNode } from "react";
 import { ScrollView, type RefreshControlProps, type TextInput, type ScrollViewProps } from "react-native";
@@ -15,8 +23,14 @@ import { type MessageAttachmentDescriptor, type CompositionStateHeight, type Cha
 import { type ListRowProps } from "./data-display.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 /** Internal: lets ChatScreen narrow only the timeline gutter without a public spacing escape hatch. */
+/**
+ * `hjmExitSlot`: lay the compact header out as if an exit were there, without one. A flow whose later steps put "back"
+ * in the header (OnboardingScreen backPlacement="header") keeps the first step's heading at the same height
+ * (2026-12-09, Diairy onboarding: step 1 had no header row, so its title sat higher and jumped on the next step).
+ */
 type ScreenLayoutPrivateProps = Readonly<{
     hjmBodyInlinePadding?: number;
+    hjmExitSlot?: boolean;
 }>;
 export type ScreenRefreshControlProps = Omit<RefreshControlProps, "refreshing" | "onRefresh" | "tintColor" | "colors" | "progressBackgroundColor" | "progressViewOffset">;
 /**
@@ -127,7 +141,7 @@ export type ScreenLayoutProps = Readonly<{
     refreshLabel?: string;
     scrollProps?: Pick<ScrollViewProps, "refreshControl" | "keyboardDismissMode" | "showsVerticalScrollIndicator" | "showsHorizontalScrollIndicator" | "onScroll" | "onScrollBeginDrag" | "onScrollEndDrag" | "scrollEventThrottle" | "alwaysBounceVertical" | "automaticallyAdjustKeyboardInsets">;
 }>;
-export declare function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility, headerAlignment, header, headerPosition, scrollEdgeEffect, contentInset, contentAlignment, surface, presentation: suppliedPresentation, exit, actions, notice, footer, state, stateAction, loadingIndicator, loadingPlaceholder, children, scroll, layoutStyle, testID, scrollRef, scrollProps, pullToDismiss, keyboardAvoidance, safeAreaBottom, safeAreaTop, initialFocus, onRefresh, refreshing, refreshLabel, hjmBodyInlinePadding }: ScreenLayoutProps & ScreenLayoutPrivateProps): import("react").JSX.Element;
+export declare function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility, headerAlignment, header, headerPosition, scrollEdgeEffect, contentInset, contentAlignment, surface, presentation: suppliedPresentation, exit, actions, notice, footer, state, stateAction, loadingIndicator, loadingPlaceholder, children, scroll, layoutStyle, testID, scrollRef, scrollProps, pullToDismiss, keyboardAvoidance, safeAreaBottom, safeAreaTop, initialFocus, onRefresh, refreshing, refreshLabel, hjmBodyInlinePadding, hjmExitSlot }: ScreenLayoutProps & ScreenLayoutPrivateProps): import("react").JSX.Element;
 export type { ScreenHostEdge, ScreenHostSurface } from "@hjmds/design-contracts/screen-patterns";
 export type ScreenHostProps = Readonly<{
     children?: ReactNode;
@@ -269,7 +283,12 @@ export type MessageComposerProps = Omit<MessageComposerDescriptor, "attachmentCo
 export declare function MessageComposer({ leading, quickInserts, value, label, sendLabel, placeholder, description, descriptionAlign, error, invalid, submitMode, onBlur, disabled, pending, onValueChange, onSend, maxLength, lengthFeedback, sendDisabled, additionalContent, leadingAction, inputRef, context, replyTo, editTarget, sendIcon, sendPresentation, attachmentAction, attachments, onRemoveAttachment }: MessageComposerProps): import("react").JSX.Element;
 export type ChatMessageProps = ChatMessageDescriptor & Readonly<{
     children: ReactNode;
-    interactiveContent?: boolean;
+    interactiveContent?: boolean; /**
+       * `none` draws the content without the bubble plate, as a photo-only message already is: for a message that is
+       * itself a card (a shared mini-app, a link preview). A card inside the grey received plate read as a grey block
+       * around a card (2026-12-09 Utilverse DM QA, the no-grey-fill rule). Default `bubble`.
+       */
+    contentSurface?: "bubble" | "none";
     avatar?: ReactNode;
     avatarAction?: Readonly<{
         label: string;
@@ -328,7 +347,7 @@ export type ChatMessageProps = ChatMessageDescriptor & Readonly<{
  * accessible name ("Reactions: heart 2. Open menu") come from the product; `items` in display order.
  */
 export type ChatMessageReactionSummary = ChatReactionSummary;
-export declare function ChatMessage({ direction, author, timestamp, timestampPresentation, bubbleTail, groupPosition, deliveryLabel, avatar, avatarAction, reply, replyQuote, media, mediaAlbum, actions, replyAction, replyLink, reactions, children, interactiveContent }: ChatMessageProps): import("react").JSX.Element;
+export declare function ChatMessage({ direction, author, timestamp, timestampPresentation, bubbleTail, groupPosition, deliveryLabel, avatar, avatarAction, reply, replyQuote, media, mediaAlbum, actions, replyAction, replyLink, reactions, children, interactiveContent, contentSurface }: ChatMessageProps): import("react").JSX.Element;
 /** Shared structure for embedded compositions. The parent supplies size; this never creates a second scroller. */
 export type CompositionLayoutProps = Readonly<{
     title?: string;
@@ -400,6 +419,12 @@ export type IconTileProps = Readonly<{
     overlay?: ReactNode;
     labelLines?: 1 | 2;
     ghost?: boolean;
+    /**
+     * `reserved` (default): a two-line label keeps the launcher's two-line height (multilineLabelMinHeight) so tiles in a
+     * grid line up. `fit`: the label takes only the lines it uses, for a single row of tiles whose row already aligns
+     * them (2026-12-07 Utilverse "more" sheet, where the reserved empty line opened a gap above the next block).
+     */
+    labelHeight?: "reserved" | "fit";
     /** `none`: the icon is complete product artwork, so no frame fill or hairline is drawn. */
     frame?: IconTileFrame;
     /** Frame (and ghost outline) corner shape from the product's icon theme. */
@@ -420,10 +445,16 @@ export type IconTileProps = Readonly<{
     /** Corner mark (lock, clock, count) on the icon frame, overhanging by iconTileRecipe.accessory.offset. */
     accessory?: ReactNode;
     accessoryPlacement?: CornerAccessoryPlacement;
+    /**
+     * Mark on the icon frame's top-start corner, with the same overhang as `accessory` (unreleased, 2026-12-08 Utilverse
+     * HOME_FOLDERS_DESIGN H2: an edit-state remove disc next to the top-end update dot). On a static tile (no
+     * `onActivate`) it stays visible to assistive tech and can take touches; on an activating tile it is decorative.
+     */
+    startAccessory?: ReactNode;
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Shared launcher/profile tile; simple activation and gesture-only presentation reuse identical content. */
-export declare function IconTile({ icon, label, overlay, labelLines, ghost, frame, shape, size, onActivate, activationLabel, activationHint, onLongPress, disabled, locked, lockedLabel, accessory, accessoryPlacement, layoutStyle }: IconTileProps): import("react").JSX.Element;
+export declare function IconTile({ icon, label, overlay, labelLines, labelHeight, ghost, frame, shape, size, onActivate, activationLabel, activationHint, onLongPress, disabled, locked, lockedLabel, accessory, accessoryPlacement, startAccessory, layoutStyle }: IconTileProps): import("react").JSX.Element;
 export type TypingIndicatorProps = Readonly<{
     /** Localized status read by assistive tech ("Seoyeon is typing"); the visible row shows only the dots. */
     label: string;

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "designSystemVersion": "2.8.2",
+  "designSystemVersion": "2.9.0",
   "source": "packages/design-contracts/docs/generated/showcase-manifest.json",
   "surfaces": {
     "web": {
       "packageName": "@hjmds/react",
-      "packageVersion": "2.8.2",
+      "packageVersion": "2.9.0",
       "activeComponents": 132,
       "claimedComponents": 132,
       "completeScenarioComponents": 131,
@@ -2945,7 +2945,8 @@
           "claimed": true,
           "subpath": "./top-bar",
           "exportNames": [
-            "TopBar"
+            "TopBar",
+            "TopBarActionGroup"
           ],
           "proofs": [
             {
@@ -4413,7 +4414,8 @@
           "claimed": true,
           "subpath": "./calendar",
           "exportNames": [
-            "Calendar"
+            "Calendar",
+            "CalendarFoldHeader"
           ],
           "proofs": [
             {
@@ -6067,7 +6069,8 @@
           "claimed": true,
           "subpath": "./screen-flows",
           "exportNames": [
-            "SearchScreen"
+            "SearchScreen",
+            "FilterSheet"
           ],
           "proofs": [
             {
@@ -7114,7 +7117,7 @@
     },
     "native": {
       "packageName": "@hjmds/react-native",
-      "packageVersion": "2.8.2",
+      "packageVersion": "2.9.0",
       "activeComponents": 115,
       "claimedComponents": 115,
       "completeScenarioComponents": 112,
@@ -9925,7 +9928,8 @@
           "subpath": "./top-bar",
           "exportNames": [
             "TopBar",
-            "TopBarAction"
+            "TopBarAction",
+            "TopBarActionGroup"
           ],
           "proofs": [
             {
@@ -11026,7 +11030,8 @@
           "claimed": true,
           "subpath": "./calendar",
           "exportNames": [
-            "Calendar"
+            "Calendar",
+            "CalendarFoldHeader"
           ],
           "proofs": [
             {
@@ -11912,7 +11917,8 @@
           "claimed": true,
           "subpath": "./overlays",
           "exportNames": [
-            "Sheet"
+            "Sheet",
+            "SheetScrollView"
           ],
           "proofs": [
             {
@@ -12174,7 +12180,8 @@
           "claimed": true,
           "subpath": "./screen-flows",
           "exportNames": [
-            "SearchScreen"
+            "SearchScreen",
+            "FilterSheet"
           ],
           "proofs": [
             {

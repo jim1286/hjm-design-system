@@ -1,6 +1,6 @@
 import type { ComponentRef } from "react";
 import { type FieldAlign, type FieldShape, type FieldVariant } from "@hjmds/design-contracts/recipes/base";
-import { type ChipSize, type SearchFieldSize, type SegmentedControlSize, type SelectionControlPresentation, type SelectionGroupOverflow, type SelectionControlSize, type SwitchSize, type SwitchPresentation } from "@hjmds/design-contracts/recipes";
+import { type ChipSize, type SearchFieldSize, type SegmentedControlSize, type SelectionControlPresentation, type SelectionGroupOverflow, type SelectionGroupSurface, type SelectionControlSize, type SwitchSize, type SwitchPresentation } from "@hjmds/design-contracts/recipes";
 import { type PasswordFieldAutofillHint, type PasswordFieldSize } from "@hjmds/design-contracts/components/password-field";
 import { type OtpFieldSize, type OtpFieldPresentation } from "@hjmds/design-contracts/components/otp-field";
 import { type CharacterCountOptions } from "@hjmds/design-contracts/character-count";
@@ -199,6 +199,11 @@ export type RadioGroupItem<Value extends string = string> = Readonly<{
 }>;
 type ChoiceGroupVisualProps = ChoiceVisualProps & Readonly<{
     orientation?: SelectionOrientation;
+    /**
+     * `presentation="grouped"` only: `card` (default) draws the group's card, `none` leaves the card to a host that
+     * already is one (selectionGroupRecipe.grouped).
+     */
+    groupedSurface?: SelectionGroupSurface;
     /** Equal-width responsive options, measured and arranged by the shared Grid. */
     grid?: GridDescriptor;
     disabled?: boolean;
@@ -244,7 +249,7 @@ export type CheckboxGroupProps<Value extends string = string> = ChoiceGroupVisua
     renderIndicator?: (item: SelectionItemDescriptor<Value>, props: ChoiceVisualRenderProps) => ReactNode;
 }>;
 /** Validated controlled/uncontrolled checkbox collection using immutable Sets. */
-export declare function CheckboxGroup<Value extends string = string>({ label, accessibilityLabel, items, value, defaultValue, onValueChange, required, disabled, readOnly, invalid, description, error, requiredLabel, readOnlyLabel, invalidLabel, orientation, grid, presentation, overflow, size, indicator, renderLeading, renderIndicator, layoutStyle, ...slotStyles }: CheckboxGroupProps<Value>): import("react").JSX.Element;
+export declare function CheckboxGroup<Value extends string = string>({ label, accessibilityLabel, items, value, defaultValue, onValueChange, required, disabled, readOnly, invalid, description, error, requiredLabel, readOnlyLabel, invalidLabel, orientation, grid, presentation, groupedSurface, overflow, size, indicator, renderLeading, renderIndicator, layoutStyle, ...slotStyles }: CheckboxGroupProps<Value>): import("react").JSX.Element;
 type SwitchBaseProps = Omit<NativeSwitchProps, "accessibilityHint" | "accessibilityLabel" | "defaultValue" | "onValueChange" | "style" | "value"> & Readonly<{
     label: string;
     /** Use inside a labelled ListRow; the accessible name and hint remain present. */

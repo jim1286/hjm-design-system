@@ -1,6 +1,6 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { keyboardTransitionDuration, resolveKeyboardAvoidanceBehavior, resolveKeyboardInset, } from "@hjmds/design-contracts/components/native-platform";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, LayoutAnimation, Platform, TextInput, View, } from "react-native";
 import { inputVisibilityFrame } from "./internal/field-visibility.js";
 /**
@@ -15,12 +15,26 @@ import { inputVisibilityFrame } from "./internal/field-visibility.js";
  * would each see the full overlap and pad twice.
  */
 export const KeyboardAvoidanceContext = createContext(false);
+export const NestedKeyboardOwnersContext = createContext(null);
 /**
  * Height of the keyboard overlapping `host`'s bottom edge. Padding only the real overlap keeps hosts above
- * a tab bar or toolbar from showing an empty band (2026-10-16).
+ * a tab bar or toolbar from showing an empty band (2026-10-16). A keyboard claimed by a nested OverlayRegion
+ * (NestedKeyboardOwnersContext, which the caller provides with `nestedOwners`) overlaps nothing of the host's own.
  */
-export function useKeyboardOverlap(host, enabled = true) {
+export function useKeyboardAvoidanceHost(host, enabled = true) {
     const [overlap, setOverlap] = useState(0);
+    const claims = useRef(new Set());
+    const nestedOwners = useMemo(() => ({
+        claim(key, focused) {
+            if (focused) {
+                claims.current.add(key);
+                // Focus moved from a field of the host's into the region: the host's lift goes at once.
+                setOverlap(0);
+            }
+            else
+                claims.current.delete(key);
+        },
+    }), []);
     useEffect(() => {
         if (!enabled) {
             setOverlap(0);
@@ -35,6 +49,10 @@ export function useKeyboardOverlap(host, enabled = true) {
             setOverlap(Math.max(0, next));
         };
         const show = Keyboard.addListener(showEvent, (event) => {
+            if (claims.current.size > 0) {
+                apply(0);
+                return;
+            }
             const keyboardHeight = event.endCoordinates?.height ?? 0;
             const keyboardTop = event.endCoordinates?.screenY;
             if (keyboardTop === undefined || !host.current) {
@@ -46,7 +64,10 @@ export function useKeyboardOverlap(host, enabled = true) {
         const hide = Keyboard.addListener(hideEvent, () => apply(0));
         return () => { show.remove(); hide.remove(); };
     }, [enabled, host]);
-    return overlap;
+    return { overlap, nestedOwners };
+}
+export function useKeyboardOverlap(host, enabled = true) {
+    return useKeyboardAvoidanceHost(host, enabled).overlap;
 }
 /**
  * After the keyboard settles, scroll the focused input inside `scroll` into view. A shrunken ScrollView
@@ -81,12 +102,12 @@ export function useScrollFocusedInputIntoView(scroll, enabled = true, margin = 1
 }
 export function KeyboardAvoiding({ children, offset, safeAreaBottom, style }) {
     const host = useRef(null);
-    const height = useKeyboardOverlap(host);
+    const { overlap: height, nestedOwners } = useKeyboardAvoidanceHost(host);
     const inset = resolveKeyboardInset(height, {
         ...(offset === undefined ? {} : { offset }),
         ...(safeAreaBottom === undefined ? {} : { safeAreaBottom }),
     });
-    return _jsx(View, { ref: host, style: [{ paddingBottom: inset }, style], children: _jsx(KeyboardAvoidanceContext.Provider, { value: true, children: children }) });
+    return _jsx(View, { ref: host, style: [{ paddingBottom: inset }, style], children: _jsx(NestedKeyboardOwnersContext.Provider, { value: nestedOwners, children: _jsx(KeyboardAvoidanceContext.Provider, { value: true, children: children }) }) });
 }
 export function useInsideKeyboardAvoidance() { return useContext(KeyboardAvoidanceContext); }
 /** Re-exported so a product does not import the contract twice for one value. */

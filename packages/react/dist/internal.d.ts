@@ -23,12 +23,15 @@ export declare const DesignProfileContext: import("react").Context<Readonly<{
             appearance: import("@hjmds/design-contracts/recipes/base").ButtonAppearance;
             shape: import("@hjmds/design-contracts/recipes/base").ButtonShape;
         }>;
+        screenExit?: Readonly<{
+            appearance: import("@hjmds/design-contracts/screen-patterns").ScreenExitAppearance;
+        }>;
     }>;
     palette: Readonly<Record<import("@hjmds/design-contracts/colors").ResolvedTheme, Readonly<import("@hjmds/design-contracts/colors").ThemeColors>>>;
     tokens: Readonly<{
         radius: Readonly<Record<"sm" | "md" | "lg" | "xl" | "full", number>>;
         fontFamily: import("@hjmds/design-contracts/foundations").FontFamilyRoles;
-        typography: Readonly<Record<"label" | "title" | "caption" | "heading" | "body" | "bodyLarge" | "titleLarge", Readonly<{
+        typography: Readonly<Record<"label" | "caption" | "title" | "body" | "heading" | "bodyLarge" | "titleLarge", Readonly<{
             fontSize: number;
             lineHeight: number;
             fontWeight: import("@hjmds/design-contracts/foundations").FontWeightValue;

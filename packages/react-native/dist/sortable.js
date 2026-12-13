@@ -18,6 +18,9 @@ export function SortableCollection(props) {
     const latest = useRef(props);
     latest.current = props;
     const [session, setSession] = useState(0);
+    const handleOnly = props.presentation === "handle";
+    const dragAvailable = !environment.reducedMotion;
+    const showMoveButtons = !handleOnly || !dragAvailable;
     const signature = JSON.stringify(props.items);
     useEffect(() => {
         if (dragging.current) {
@@ -49,7 +52,7 @@ export function SortableCollection(props) {
         // The engine keeps temporary order even when the controlled host rejects a move.
         setSession(value => value + 1);
     }
-    return _jsx(View, { accessibilityLabel: props.label, children: _jsx(Sortable.Grid, { columns: 1, data: [...props.items], keyExtractor: item => item.id, itemEntering: null, itemExiting: null, customHandle: true, sortEnabled: !props.disabled && props.active !== false && !environment.reducedMotion, hapticsEnabled: false, activationAnimationDuration: environment.reducedMotion ? 0 : 120, dropAnimationDuration: environment.reducedMotion ? 0 : 200, onDragStart: () => { snapshot.current = signature; dragging.current = true; }, onDragEnd: ({ key, toIndex }) => {
+    return _jsx(View, { accessibilityLabel: props.label, children: _jsx(Sortable.Grid, { columns: 1, data: [...props.items], keyExtractor: item => item.id, itemEntering: null, itemExiting: null, customHandle: true, sortEnabled: !props.disabled && props.active !== false && dragAvailable, hapticsEnabled: false, activationAnimationDuration: environment.reducedMotion ? 0 : 120, dropAnimationDuration: environment.reducedMotion ? 0 : 200, onDragStart: () => { snapshot.current = signature; dragging.current = true; }, onDragEnd: ({ key, toIndex }) => {
                 if (!dragging.current || snapshot.current !== signature)
                     return;
                 dragging.current = false;
@@ -57,12 +60,15 @@ export function SortableCollection(props) {
             }, 
             // Yoga `direction` mirrors the rows under HJM RTL even when the OS is LTR;
             // without it the grip and the move buttons stayed left-to-right (2026-09-30 audit).
-            renderItem: ({ item, index }) => _jsxs(View, { style: { alignItems: "center", direction: environment.direction, flexDirection: "row", gap: tokens.spacing.sm, paddingVertical: tokens.spacing.xs }, children: [_jsx(Sortable.Handle, { mode: props.disabled || item.disabled ? "non-draggable" : "draggable", children: _jsx(View, { accessible: true, accessibilityRole: "adjustable", accessibilityLabel: props.labels.handle(item), accessibilityValue: { text: props.labels.position(item, index + 1, props.items.length) }, accessibilityActions: [{ name: "decrement", label: props.labels.previous(item) }, { name: "increment", label: props.labels.next(item) }], onAccessibilityAction: ({ nativeEvent }) => {
-                                if (nativeEvent.actionName === "increment" || nativeEvent.actionName === "decrement") {
-                                    commit(item.id, index + (nativeEvent.actionName === "increment" ? 1 : -1), "accessibility-action");
-                                }
-                            }, 
-                            // The handle names the item only to assistive tech; a visible label repeated the row's own title (2026-10-17).
-                            style: { alignItems: "center", justifyContent: "center", minHeight: control.minTouchTarget, minWidth: control.minTouchTarget }, children: _jsx(LucideGlyph, { icon: GripVertical, size: glyph.sm, color: colors.text }) }) }), _jsx(View, { style: { flex: 1, minWidth: 0 }, children: props.renderItem(item) }), _jsxs(View, { style: { gap: tokens.spacing.xs }, children: [_jsx(IconButton, { tone: "ghost", label: props.labels.previous(item), disabled: props.disabled || item.disabled || index === 0, onPress: () => commit(item.id, index - 1, "accessibility-action"), children: _jsx(ChevronGlyph, { direction: "up", size: glyph.md, color: colors.text }) }), _jsx(IconButton, { tone: "ghost", label: props.labels.next(item), disabled: props.disabled || item.disabled || index === props.items.length - 1, onPress: () => commit(item.id, index + 1, "accessibility-action"), children: _jsx(ChevronGlyph, { direction: "down", size: glyph.md, color: colors.text }) })] })] }) }, `${signature}:${session}:${props.active !== false}`) });
+            renderItem: ({ item, index }) => {
+                const handle = _jsx(Sortable.Handle, { mode: props.disabled || item.disabled ? "non-draggable" : "draggable", children: _jsx(View, { accessible: true, accessibilityRole: "adjustable", accessibilityLabel: props.labels.handle(item), accessibilityValue: { text: props.labels.position(item, index + 1, props.items.length) }, accessibilityActions: [{ name: "decrement", label: props.labels.previous(item) }, { name: "increment", label: props.labels.next(item) }], onAccessibilityAction: ({ nativeEvent }) => {
+                            if (nativeEvent.actionName === "increment" || nativeEvent.actionName === "decrement") {
+                                commit(item.id, index + (nativeEvent.actionName === "increment" ? 1 : -1), "accessibility-action");
+                            }
+                        }, 
+                        // The handle names the item only to assistive tech; a visible label repeated the row's own title (2026-10-17).
+                        style: { alignItems: "center", justifyContent: "center", minHeight: control.minTouchTarget, minWidth: control.minTouchTarget }, children: _jsx(LucideGlyph, { icon: GripVertical, size: glyph.sm, color: handleOnly ? colors.textWeak : colors.text }) }) });
+                return _jsxs(View, { style: { alignItems: "center", direction: environment.direction, flexDirection: "row", gap: tokens.spacing.sm, paddingVertical: tokens.spacing.xs }, children: [handleOnly ? null : handle, _jsx(View, { style: { flex: 1, minWidth: 0 }, children: props.renderItem(item) }), showMoveButtons ? _jsxs(View, { style: { gap: tokens.spacing.xs }, children: [_jsx(IconButton, { tone: "ghost", label: props.labels.previous(item), disabled: props.disabled || item.disabled || index === 0, onPress: () => commit(item.id, index - 1, "accessibility-action"), children: _jsx(ChevronGlyph, { direction: "up", size: glyph.md, color: colors.text }) }), _jsx(IconButton, { tone: "ghost", label: props.labels.next(item), disabled: props.disabled || item.disabled || index === props.items.length - 1, onPress: () => commit(item.id, index + 1, "accessibility-action"), children: _jsx(ChevronGlyph, { direction: "down", size: glyph.md, color: colors.text }) })] }) : null, handleOnly ? handle : null] });
+            } }, `${signature}:${session}:${props.active !== false}`) });
 }
 //# sourceMappingURL=sortable.js.map

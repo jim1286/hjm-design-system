@@ -405,6 +405,7 @@ export declare const behaviorRegistry: {
             readonly iconSize: "standard";
             readonly shape: "standard";
             readonly iconEmphasis: "scale";
+            readonly primaryActionPlacement: "adjacent";
             readonly minItems: 2;
             readonly maxItems: 6;
         };
@@ -1341,7 +1342,7 @@ export declare const behaviorRegistry: {
             readonly actions: readonly ["activate", "dismiss"];
             readonly dismiss: readonly ["selection", "back", "outside"];
         };
-        readonly scenarios: readonly ["visible-label-or-accessibility-label-names-trigger", "trigger-shows-the-product-formatted-display-value-or-placeholder", "popover-and-sheet-content-reuse-the-calendar-grid-contract-unchanged", "activating-an-enabled-date-commits-selection-and-closes", "disabled-dates-remain-focusable-but-never-commit-or-close", "clear-commits-null-and-closes-without-reopening", "escape-closes-without-commit-and-restores-trigger-focus", "outside-press-closes-without-commit", "controlled-owner-may-defer-a-selection-close-request", "changing-the-focused-month-never-changes-or-clears-the-selection", "range-selection-is-not-part-of-the-contract"];
+        readonly scenarios: readonly ["visible-label-or-accessibility-label-names-trigger", "trigger-shows-the-product-formatted-display-value-or-placeholder", "popover-and-sheet-content-reuse-the-calendar-grid-contract-unchanged", "activating-an-enabled-date-commits-selection-and-closes", "disabled-dates-remain-focusable-but-never-commit-or-close", "clear-commits-null-and-closes-without-reopening", "escape-closes-without-commit-and-restores-trigger-focus", "outside-press-closes-without-commit", "controlled-owner-may-defer-a-selection-close-request", "changing-the-focused-month-never-changes-or-clears-the-selection", "a-month-building-grid-without-a-controlled-month-pages-itself-and-reopens-at-the-selected-month", "range-selection-is-not-part-of-the-contract"];
     };
     readonly timePicker: {
         readonly controlled: readonly ["value", "onValueChange"];

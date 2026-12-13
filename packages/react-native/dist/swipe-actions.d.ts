@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
-import { type RowAction } from "@hjmds/design-contracts/components/interaction-adapters";
+import { type RowAction, type SwipeActionsRowSurface } from "@hjmds/design-contracts/components/swipe-actions";
+export type { SwipeActionsRowSurface };
 export type SwipeActionsProps = {
     rowId: string;
     children: ReactNode;
@@ -9,9 +10,23 @@ export type SwipeActionsProps = {
     /** Share this controlled ID across a list to reveal only one row at a time. */
     openRowId: string | null;
     onOpenRowChange(id: string | null): void;
+    /** Name of the row-end more button (before 2026-12-08: the text of a button under the row). */
     actionsLabel: string;
     onAction(id: string): void | Promise<void>;
     onError(error: unknown): void;
+    /** Once each time a drag crosses the open threshold or comes back under it: the product's haptic. */
+    onArmedChange?: (armed: boolean) => void;
+    /** The surface the row sits on, painted under the row so the tiles never show through. Default `"canvas"`. */
+    rowSurface?: SwipeActionsRowSurface;
+    /** `false` while the screen is out of focus: no drag, and an open row closes. Default true. */
+    active?: boolean;
 };
+/**
+ * SwipeActions (2026-12-08 HJM extension design 2 §2): the row slides toward its start to reveal flat tiles that fill
+ * the row height behind it. Whether it opens is decided from where it is let go (`openRatio`), never the speed; a
+ * vertical move first yields to the scroll around it. The row-end more button opens and closes the same tiles without
+ * the gesture and is always there (WCAG 2.5.7); the actions are also the button's accessibility actions. Nothing runs
+ * from the swipe itself: a tile must be pressed.
+ */
 export declare function SwipeActions(props: SwipeActionsProps): import("react").JSX.Element;
 //# sourceMappingURL=swipe-actions.d.ts.map

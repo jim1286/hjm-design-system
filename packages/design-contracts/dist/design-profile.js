@@ -1,6 +1,7 @@
 import { buttonRecipe } from "./base-recipes.js";
 import { THEMES } from "./colors.js";
 import { radius, fontFamily, typography, heading, shadow, fontWeight } from "./foundations.js";
+import { screenExitRecipe } from "./screen-patterns.js";
 import { checkPaletteContrast, resolveSurfaceFillOpacity } from "./palette-contrast.js";
 import { resolveEffectSurface } from "./effect-surface.js";
 const neutral = {
@@ -201,10 +202,15 @@ function merge(base, input) {
     const reading = requestedFonts?.reading ?? base.tokens.fontFamily.reading;
     const profile = {
         id: input.id ?? base.id, palette,
-        ...(input.controls || base.controls ? { controls: { button: {
-                    appearance: input.controls?.button?.appearance ?? base.controls?.button?.appearance ?? buttonRecipe.defaults.appearance,
-                    shape: input.controls?.button?.shape ?? base.controls?.button?.shape ?? buttonRecipe.defaults.shape,
-                } } } : {}),
+        ...(input.controls || base.controls ? { controls: {
+                ...(input.controls?.button || base.controls?.button || !(input.controls?.screenExit || base.controls?.screenExit) ? { button: {
+                        appearance: input.controls?.button?.appearance ?? base.controls?.button?.appearance ?? buttonRecipe.defaults.appearance,
+                        shape: input.controls?.button?.shape ?? base.controls?.button?.shape ?? buttonRecipe.defaults.shape,
+                    } } : {}),
+                ...(input.controls?.screenExit || base.controls?.screenExit ? { screenExit: {
+                        appearance: input.controls?.screenExit?.appearance ?? base.controls?.screenExit?.appearance ?? screenExitRecipe.defaultAppearance,
+                    } } : {}),
+            } } : {}),
         tokens: {
             radius: { ...base.tokens.radius, ...input.tokens?.radius },
             // Copy caller-owned arrays: freezing the resolved profile must never freeze app input.
@@ -220,8 +226,13 @@ function merge(base, input) {
         screens: { ...base.screens, ...input.screens },
     };
     for (const key of Object.keys(input.controls ?? {}))
-        if (key !== "button")
+        if (key !== "button" && key !== "screenExit")
             throw new TypeError("Unsupported design profile control");
+    for (const key of Object.keys(input.controls?.screenExit ?? {}))
+        if (key !== "appearance")
+            throw new TypeError("Unsupported design profile screen exit setting");
+    if (profile.controls?.screenExit)
+        choose(profile.controls.screenExit.appearance, Object.keys(screenExitRecipe.appearances), "screen exit appearance");
     for (const key of Object.keys(input.controls?.button ?? {}))
         if (key !== "appearance" && key !== "shape")
             throw new TypeError("Unsupported design profile button setting");

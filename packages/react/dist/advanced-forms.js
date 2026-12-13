@@ -9,6 +9,7 @@ import { classNames, composeRefs, useControllableState } from "./internal.js";
 import { AnchoredPortal, useAnchoredPopup } from "./portal.js";
 import { ChevronDown } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { ChosenMark } from "./internal/chosen-mark.js";
 function useControlId(id, prefix) {
     const generated = useId().replaceAll(":", "");
     return id ?? `hjm-${prefix}-${generated}`;
@@ -212,7 +213,10 @@ export const Combobox = forwardRef(function Combobox({ id, name, label, descript
                                 setSelectedValue("");
                                 setOpen(true, "input");
                                 setActiveIndex(-1);
-                            }, onKeyDown: handleKeyDown }), loading ? _jsx("span", { className: "hjm-combobox__spinner", "aria-hidden": "true" }) : null, _jsx("span", { className: "hjm-select__indicator", "aria-hidden": "true", children: _jsx(LucideGlyph, { node: ChevronDown }) })] }), name ? _jsx("input", { type: "hidden", name: name, value: selectedValue }) : null, open ? (_jsx(AnchoredPortal, { anchorRef: inputRef, ssrFallback: "inline", ...(portalContainer === undefined ? {} : { container: portalContainer }), children: _jsx("div", { ref: setListboxRef, id: listboxId, role: "listbox", className: "hjm-combobox__listbox", "data-density": density, "aria-label": typeof label === "string" ? label : undefined, "aria-busy": loading || undefined, "data-placement": popupPosition.placement, "data-align": popupPosition.align, style: popupPosition.style, children: loading ? (_jsx("div", { className: "hjm-combobox__message", role: "status", children: _jsx("span", { className: "hjm-visually-hidden", children: loadingMessage }) })) : filteredItems.length === 0 ? (_jsx("div", { className: "hjm-combobox__message", children: emptyMessage })) : (filteredItems.map((item, index) => (_jsx("div", { id: `${controlId}-option-${index}`, role: "option", "aria-selected": item.value === selectedValue, "aria-disabled": item.disabled || undefined, className: "hjm-combobox__option", "data-state": item.disabled
+                            }, onKeyDown: handleKeyDown }), loading ? _jsx("span", { className: "hjm-combobox__spinner", "aria-hidden": "true" }) : null, _jsx("span", { className: "hjm-select__indicator", "aria-hidden": "true", children: _jsx(LucideGlyph, { node: ChevronDown }) })] }), name ? _jsx("input", { type: "hidden", name: name, value: selectedValue }) : null, open ? (_jsx(AnchoredPortal, { anchorRef: inputRef, ssrFallback: "inline", ...(portalContainer === undefined ? {} : { container: portalContainer }), children: _jsx("div", { ref: setListboxRef, id: listboxId, role: "listbox", className: "hjm-combobox__listbox", "data-density": density, "aria-label": typeof label === "string" ? label : undefined, "aria-busy": loading || undefined, "data-placement": popupPosition.placement, "data-align": popupPosition.align, style: popupPosition.style, children: loading ? (_jsx("div", { className: "hjm-combobox__message", role: "status", children: _jsx("span", { className: "hjm-visually-hidden", children: loadingMessage }) })) : filteredItems.length === 0 ? (_jsx("div", { className: "hjm-combobox__message", children: emptyMessage })) : (filteredItems.map((item, index) => (_jsxs("div", { id: `${controlId}-option-${index}`, role: "option", "aria-selected": item.value === selectedValue, "aria-disabled": item.disabled || undefined, 
+                            // Shared selection treatments (selectionTreatmentContract): the committed value is the trailing
+                            // check only; the keyboard/pointer candidate (`data-active`) draws the brand inset ring.
+                            className: "hjm-combobox__option hjm-selection-row", "data-active": (!item.disabled && index === activeIndex) || undefined, "data-state": item.disabled
                                 ? "disabled"
                                 : index === activeIndex
                                     ? "active"
@@ -221,7 +225,7 @@ export const Combobox = forwardRef(function Combobox({ id, name, label, descript
                                         : "idle", onMouseDown: (event) => event.preventDefault(), onMouseMove: () => {
                                 if (!item.disabled)
                                     setActiveIndex(index);
-                            }, onClick: () => selectItem(item), children: item.label }, item.value)))) }) })) : null] })) }));
+                            }, onClick: () => selectItem(item), children: [_jsx("span", { className: "hjm-combobox__option-label", children: item.label }), _jsx(ChosenMark, { selected: item.value === selectedValue })] }, item.value)))) }) })) : null] })) }));
 });
 export const Form = forwardRef(function Form({ onSubmit, busy = false, formError, actions, density = formRecipe.defaults.density, className, children, layoutStyle, ...props }, ref) {
     const [submitting, setSubmitting] = useState(false);

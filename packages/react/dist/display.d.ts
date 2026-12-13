@@ -166,10 +166,33 @@ export type QuoteCardProps = Omit<HTMLAttributes<HTMLElement>, "children" | "tit
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 export declare function QuoteCard({ children, attribution, renderMark, ...props }: QuoteCardProps): import("react").JSX.Element;
+export type ListRowLeadingIconRenderProps = Readonly<{
+    color: string;
+    size: number;
+    strokeWidth: number;
+}>;
+/**
+ * A row's Lucide mark that ListRow draws in its leading frame (listRowRecipe.leadingIcon), as Native. `plate`: the
+ * settings mark, a white glyph on one flat `color` fill (the neutral sunken surface without one). `glyph`: the bare
+ * glyph in `color`, the body ink, or the danger ink on a `tone="danger"` row. Exclusive with `leading`.
+ */
+export type ListRowLeadingIcon = Readonly<{
+    render: (props: ListRowLeadingIconRenderProps) => ReactNode;
+    color?: string;
+    presentation?: "plate" | "glyph";
+}>;
 export type ListRowProps = Omit<HTMLAttributes<HTMLElement>, "title" | "onClick"> & Readonly<{
     title: ReactNode;
     description?: ReactNode;
+    /**
+     * Most lines the title / description take before ending in an ellipsis (unreleased, 2026-12-09, Native twin:
+     * Utilverse MINIAPP_LIST_BROWSING_DESIGN §2-6 keeps dense rows at the two-line height). Omit to wrap freely.
+     */
+    titleLines?: number;
+    descriptionLines?: number;
     leading?: ReactNode;
+    /** HJM-drawn Lucide mark in the leading frame (coloured plate or bare glyph); exclusive with `leading`. */
+    leadingIcon?: ListRowLeadingIcon;
     /** Independent member destination; rendered beside, never inside, the row command. */
     leadingAction?: Readonly<{
         label: string;
@@ -211,7 +234,15 @@ export type ListRowProps = Omit<HTMLAttributes<HTMLElement>, "title" | "onClick"
 export declare const ListRow: import("react").ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "title" | "onClick"> & Readonly<{
     title: ReactNode;
     description?: ReactNode;
+    /**
+     * Most lines the title / description take before ending in an ellipsis (unreleased, 2026-12-09, Native twin:
+     * Utilverse MINIAPP_LIST_BROWSING_DESIGN §2-6 keeps dense rows at the two-line height). Omit to wrap freely.
+     */
+    titleLines?: number;
+    descriptionLines?: number;
     leading?: ReactNode;
+    /** HJM-drawn Lucide mark in the leading frame (coloured plate or bare glyph); exclusive with `leading`. */
+    leadingIcon?: ListRowLeadingIcon;
     /** Independent member destination; rendered beside, never inside, the row command. */
     leadingAction?: Readonly<{
         label: string;

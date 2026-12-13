@@ -37,11 +37,14 @@ export const Sidebar = forwardRef(function Sidebar({ descriptor, appearance = "s
         }, children: [collapseLabels ? (_jsx("button", { type: "button", className: "hjm-sidebar__toggle", "aria-expanded": !collapsed, "aria-label": collapsed ? collapseLabels.expand : collapseLabels.collapse, onClick: () => setCollapsed(!collapsed), children: _jsx("span", { "aria-hidden": "true", children: collapsed ? "»" : "«" }) })) : null, header ? _jsx("div", { className: "hjm-sidebar__header", children: header }) : null, descriptor.groups.map((group) => (_jsxs("div", { className: "hjm-sidebar__group", role: "group", "aria-label": group.label, children: [group.label ? _jsx("p", { className: "hjm-sidebar__group-label", "aria-hidden": "true", children: group.label }) : null, _jsx("ul", { className: "hjm-sidebar__list", children: group.items.map((item) => {
                             const current = descriptor.currentId === item.id;
                             const href = item.destination?.href;
-                            const content = (_jsxs(_Fragment, { children: [renderIcon ? _jsx("span", { "aria-hidden": "true", className: "hjm-sidebar__icon", children: renderIcon(item) }) : null, _jsx("span", { className: "hjm-sidebar__label", children: item.label }), item.badgeCount !== undefined ? (_jsx("span", { className: "hjm-sidebar__badge", children: renderBadge?.(item.badgeCount, item) ?? item.badgeCount })) : null] }));
+                            const content = (_jsxs(_Fragment, { children: [renderIcon ? _jsx("span", { "aria-hidden": "true", className: "hjm-sidebar__icon", children: renderIcon(item) }) : null, _jsx("span", { className: "hjm-sidebar__label hjm-selection-label", children: item.label }), item.badgeCount !== undefined ? (_jsx("span", { className: "hjm-sidebar__badge", children: renderBadge?.(item.badgeCount, item) ?? item.badgeCount })) : null] }));
                             const linkProps = {
-                                className: "hjm-sidebar__item",
+                                // The page shown now is the shared `current` treatment (selectionTreatmentContract.current, 2026-12-08):
+                                // borderless fill and a 600 label. The brand ring it drew before was the keyboard-position picture.
+                                className: "hjm-sidebar__item hjm-selection-row",
                                 href,
                                 "aria-current": current ? "page" : undefined,
+                                "data-selection": current ? "current" : undefined,
                                 "data-bounce": current && activatedId === item.id || undefined,
                                 "aria-disabled": item.disabled || undefined,
                                 // Collapsed labels are hidden visually, so the name comes

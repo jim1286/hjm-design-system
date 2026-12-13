@@ -1,5 +1,5 @@
 export { HjmProvider, useHjmTheme, type HjmBrandPalette, type HjmProviderHost, type HjmProviderProps, } from "./provider.js";
-export { TopBar, type TopBarProps } from "./top-bar.js";
+export { TopBar, TopBarActionGroup, type TopBarActionGroupAction, type TopBarActionGroupIconRenderProps, type TopBarActionGroupProps, type TopBarProps, } from "./top-bar.js";
 export { BottomCTA, type BottomCTAAction, type BottomCTAProps } from "./bottom-cta.js";
 export { hjmCompositionStyleKeys, type HjmCompositionStyle, type HjmCompositionStyleKey, type HjmCompositionStyleProp, } from "./composition-style.js";
 export { AspectRatio, Container, Grid, Layout, Section, Stack, Surface, Text, VisuallyHidden, type AspectRatioProps, type AspectRatioValue, type ContainerGutter, type ContainerProps, type ContainerSize, type GridGap, type GridProps, type LayoutProps, type LayoutSidebar, type SectionProps, type StackAlign, type StackAxis, type StackGap, type StackJustify, type StackProps, type SurfacePadding, type SurfaceProps, type SurfaceRadius, type SurfaceTone, type TextEmphasis, type TextProps, type TextTone, type VisuallyHiddenProps, } from "./layout.js";

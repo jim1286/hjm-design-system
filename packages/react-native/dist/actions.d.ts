@@ -2,7 +2,7 @@ import type { ComponentRef } from "react";
 import { type LinkDescriptor, type LinkDestination } from "@hjmds/design-contracts/components/link";
 import type { SemanticIconName } from "@hjmds/design-contracts/components/icon";
 import { type ElevationStep } from "@hjmds/design-contracts/foundations";
-import { type IconButtonEdge, type IconButtonTone as ContractIconButtonTone, type IconButtonShape, type IconButtonSize } from "@hjmds/design-contracts/recipes";
+import { type LinkSize, type LinkTone, type IconButtonEdge, type IconButtonTone as ContractIconButtonTone, type IconButtonShape, type IconButtonSize } from "@hjmds/design-contracts/recipes";
 import { type ButtonAlign as ContractButtonAlign, type ButtonAppearance as ContractButtonAppearance, type ButtonEdge as ContractButtonEdge, type ButtonShape as ContractButtonShape, type ButtonSize as ContractButtonSize, type ButtonTone as ContractButtonTone } from "@hjmds/design-contracts/recipes/base";
 import { forwardRef, type ReactElement, type ReactNode, type Ref } from "react";
 import { type View as NativeView, type PressableProps } from "react-native";
@@ -143,10 +143,17 @@ export type LinkProps = Omit<PressableProps, "accessibilityLabel" | "accessibili
      */
     renderIcon?: (props: NativeIconRenderProps<SemanticIconName>) => ReactNode;
     accessibilityHint?: string;
+    /**
+     * `brand` (default) or `neutral` (body text colour), as Web `tone`: a link inside a quiet metadata line that should
+     * not compete with the screen's primary action (2026-12-07 Utilverse "forked from" line). It stays underlined.
+     */
+    tone?: LinkTone;
+    /** `medium` (default) keeps `bodyLarge`; `small` steps the label down to `label` (linkRecipe.sizes) beside label text. */
+    size?: LinkSize;
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-export declare function Link({ descriptor, onNavigate, leading, trailing, renderIcon, accessibilityHint, layoutStyle, ...props }: LinkProps): import("react").JSX.Element;
+export declare function Link({ descriptor, onNavigate, leading, trailing, renderIcon, accessibilityHint, tone, size, layoutStyle, ...props }: LinkProps): import("react").JSX.Element;
 export type BottomCTAAction = Readonly<{
     label: string;
     onPress: NonNullable<PressableProps["onPress"]>;

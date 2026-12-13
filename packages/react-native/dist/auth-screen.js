@@ -38,7 +38,7 @@ function AuthScreenHeader({ title, exit }) {
  * inset adjustment is off because it added the home-indicator inset on iOS only, on top of paddingBlock, which made
  * every product add its own Android inset (spint) or wrap the layout (diairy, utilverse) — 2026-10-17.
  */
-export function AuthScreenLayout({ title, exit, backdrop, hero, main, footer, density, hasFooter, pendingLabel, mainCard = false, safeAreaBottom = 0, layoutStyle, testID, initialFocus = initialFocusDefaults.auth, }) {
+export function AuthScreenLayout({ title, exit, backdrop, hero, main, footer, notice, density, hasFooter, pendingLabel, mainCard = false, safeAreaBottom = 0, layoutStyle, testID, initialFocus = initialFocusDefaults.auth, }) {
     if (title !== undefined && !title.trim())
         throw new TypeError("AuthScreenLayout title must not be empty");
     if (exit)
@@ -62,6 +62,8 @@ export function AuthScreenLayout({ title, exit, backdrop, hero, main, footer, de
     const keyboardOpen = useKeyboardOverlap(keyboardHost) > 0;
     const paddingBottom = resolveScreenBottomPadding(resolved.paddingBlock, safeAreaBottom, keyboardOpen);
     const focusScope = useInitialFocusScope({ mode: initialFocus });
+    const hasNotice = notice !== undefined && notice !== null && notice !== false;
+    const [noticeHeight, setNoticeHeight] = useState(0);
     const scroll = (_jsxs(ScrollView, { ref: scrollRef, onTouchStart: focusScope.onTouchStart, 
         // With a header the outer View takes the placement; the ScrollView only fills the rest.
         style: hasHeader ? { flex: 1 } : [{ flex: 1 }, layoutStyle], testID: testID, keyboardShouldPersistTaps: "handled", keyboardDismissMode: Platform.OS === "ios" ? "interactive" : "on-drag", automaticallyAdjustKeyboardInsets: true, contentContainerStyle: {
@@ -78,7 +80,7 @@ export function AuthScreenLayout({ title, exit, backdrop, hero, main, footer, de
                     alignItems: "center",
                     justifyContent: "center",
                     gap: resolved.mainGap,
-                }, children: [_jsx(AuthScreenDensityContext.Provider, { value: resolved.density, children: _jsx(InheritedTextAlignContext.Provider, { value: "center", children: _jsx(View, { style: { width: "100%", alignItems: "center", gap: resolved.heroGap }, children: hero }) }) }), _jsx(MainContainer, { style: { width: "100%" }, children: _jsx(PendingContent, { pending: pending, label: pendingLabel ?? "", children: main }) })] }), showFooter ? (_jsx(View, { style: {
+                }, children: [hasNotice ? _jsx(View, { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", pointerEvents: "none", style: { height: noticeHeight } }) : null, _jsx(AuthScreenDensityContext.Provider, { value: resolved.density, children: _jsx(InheritedTextAlignContext.Provider, { value: "center", children: _jsx(View, { style: { width: "100%", alignItems: "center", gap: resolved.heroGap }, children: hero }) }) }), _jsx(MainContainer, { style: { width: "100%" }, children: _jsx(PendingContent, { pending: pending, label: pendingLabel ?? "", children: main }) }), hasNotice ? _jsx(View, { style: { width: "100%" }, onLayout: event => setNoticeHeight(event.nativeEvent.layout.height), children: notice }) : null] }), showFooter ? (_jsx(View, { style: {
                     width: "100%",
                     maxWidth: resolved.maxWidth,
                     alignSelf: "center",

@@ -2,14 +2,14 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { resolveDensityDefault } from "@hjmds/design-contracts/components/design-system-provider";
 import { getTabNavigationTarget, resolveInitialTabValue, tabsBehaviorDefaults, } from "@hjmds/design-contracts/behaviors";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
-import { resolveBottomNavigationActivation, resolveBottomNavigationConfiguration, resolveBottomNavigationDescriptor, validateBottomNavigationProminence, } from "@hjmds/design-contracts/components/bottom-navigation";
+import { resolveBottomNavigationActivation, resolveBottomNavigationConfiguration, resolveBottomNavigationDescriptor, validateBottomNavigationProminence, resolveBottomNavigationInlineActionIndex, validateBottomNavigationLeadingAction, } from "@hjmds/design-contracts/components/bottom-navigation";
 import { flattenCollectionItems, validateCollection, } from "@hjmds/design-contracts/components/collection";
 import { createLoadMoreController, validateLoadMoreDescriptor, } from "@hjmds/design-contracts/components/load-more";
 import { backdrop, shadow, easing, glyph, radius, spacing, } from "@hjmds/design-contracts/foundations";
 import { resolveSwipeTabIndicator, resolveTabIndicator, resolveTabsAppearance, sampleTabIndicator, } from "@hjmds/design-contracts/gooey-navigation";
 import { bottomNavigationRecipe, counterBadgeRecipe, loadMoreRecipe, menuRecipe, spinnerRecipe, tabsRecipe, topBarRecipe, } from "@hjmds/design-contracts/recipes";
 import { Fragment, forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, } from "react";
-import { AccessibilityInfo, ActivityIndicator, Animated, AppState, Easing, Keyboard, Modal, Platform, Pressable, ScrollView, View, findNodeHandle, useWindowDimensions, } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Animated, AppState, Easing, Keyboard, Platform, Pressable, ScrollView, View, findNodeHandle, useWindowDimensions, } from "react-native";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
 import { RecipeButton } from "./internal/recipe-button.js";
 import { BottomNavigationInsetReporterContext } from "./internal/bottom-navigation-inset.js";
@@ -17,17 +17,19 @@ export { BottomNavigationInsetProvider, useBottomNavigationInset, } from "./inte
 import { isWebRenderer, webOnly, webTabProps } from "./internal/web-a11y.js";
 import { Button, IconButton } from "./actions.js";
 import { ScreenExitButton } from "./internal/screen-exit.js";
-import { validateScreenExit } from "@hjmds/design-contracts/screen-patterns";
+import { validateScreenExit, validateTopBarActionGroup } from "@hjmds/design-contracts/screen-patterns";
 import { Spinner } from "./feedback.js";
 import { scheduleAfterNativeModalTeardown, shouldAwaitNativeModalDismiss, } from "./internal/modal-lifecycle.js";
 import { useControllableState } from "./internal/state.js";
 import { minimumTargetStyle, resolveNativeShadowElevation } from "./internal/styles.js";
 import { Text } from "./primitives.js";
 import { resolveNativeMenuPosition } from "./internal/menu-position.js";
-import { HjmNativeProvider, useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
+import { HjmNativeProvider, useHjmNativeTheme } from "./provider.js";
+import { OverlayPresenter, useOverlaySafeAreaInsets } from "./internal/overlay-containment.js";
 import X from "lucide-react-native/icons/x";
-import Check from "lucide-react-native/icons/check";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { ChosenMark } from "./internal/chosen-mark.js";
+import { resolveActiveRowStyle } from "./internal/selection-treatment.js";
 function encodedTabId(value) {
     return encodeURIComponent(value);
 }
@@ -401,7 +403,7 @@ function useBottomNavigationKeyboardVisible() {
     return visible;
 }
 /** Router-owned persistent destinations; activation emits intent without mutating selection. */
-export function BottomNavigation({ descriptor, onActivate, onLongActivate, renderIcon, renderBadge, getItemTestID, primaryAction, configuration = {}, safeAreaBottom = 0, placement = "inline", layoutStyle, ...removedProps }) {
+export function BottomNavigation({ descriptor, onActivate, onLongActivate, renderIcon, renderBadge, getItemTestID, primaryAction, leadingAction, configuration = {}, safeAreaBottom = 0, placement = "inline", layoutStyle, ...removedProps }) {
     assertNoRemovedStyleProps("BottomNavigation", removedProps, ["style", "surfaceStyle", "listStyle", "primaryActionStyle"]);
     const resolved = resolveBottomNavigationDescriptor(descriptor);
     if (!Number.isFinite(safeAreaBottom) || safeAreaBottom < 0) {
@@ -416,7 +418,12 @@ export function BottomNavigation({ descriptor, onActivate, onLongActivate, rende
         direction: configuration.direction ?? theme.environment.direction,
     }, resolved.items.length);
     validateBottomNavigationProminence(resolved.items, presentation);
+    const hasLeadingAction = leadingAction !== undefined && leadingAction !== null && leadingAction !== false;
+    validateBottomNavigationLeadingAction(hasLeadingAction, presentation);
     const capsule = presentation.presentation === "capsule";
+    const inlinePrimaryAction = capsule && presentation.primaryActionPlacement === "inline" && primaryAction
+        ? primaryAction : null;
+    const inlineActionIndex = resolveBottomNavigationInlineActionIndex(resolved.items.length);
     const tile = presentation.selection === "tile";
     const tileRecipe = bottomNavigationRecipe.selectionTile;
     const raised = tile && presentation.surface === "raised";
@@ -451,6 +458,7 @@ export function BottomNavigation({ descriptor, onActivate, onLongActivate, rende
         ? bottomNavigationRecipe.icon.liftEmphasis
         : null;
     const middleIndex = resolved.items.length / 2 - 1;
+    const leadingDiameter = density.itemMinHeight + spacing.xxs * 2 + presentationRecipe.borderWidth * 2;
     const idleColor = resolveColorReference(bottomNavigationRecipe.colors.idle, theme.palette);
     const selectedIconColor = resolveColorReference(tile ? tileRecipe.selectedContent : capsule ? bottomNavigationRecipe.selectionCapsule.content : bottomNavigationRecipe.colors.selectedIcon, theme.palette);
     const selectedLabelColor = resolveColorReference(tile ? tileRecipe.selectedContent : capsule ? bottomNavigationRecipe.selectionCapsule.content : bottomNavigationRecipe.colors.selectedLabel, theme.palette);
@@ -529,7 +537,23 @@ export function BottomNavigation({ descriptor, onActivate, onLongActivate, rende
                     shadowRadius: surfaceShadow?.radius,
                     width: "100%",
                 },
-            ], children: [_jsx(View, { accessibilityLabel: resolved.accessibilityLabel, accessibilityRole: "tablist", style: [
+            ], children: [hasLeadingAction ? (_jsx(View, { testID: "hjm-bottom-navigation-leading-action", style: {
+                        alignItems: "center",
+                        backgroundColor: surfaceBackground,
+                        borderColor: surfaceBorder,
+                        borderRadius: theme.tokens.radius[bottomNavigationRecipe.leadingAction.radius],
+                        borderWidth: presentationRecipe.borderWidth,
+                        flexShrink: 0,
+                        // Same height as the capsule list: destination min height + its xxs inner padding + its hairline.
+                        height: leadingDiameter,
+                        justifyContent: "center",
+                        width: leadingDiameter,
+                        ...(surfaceShadow ? resolveNativeShadowElevation(surfaceShadow, theme.designProfile !== undefined, 8) : { elevation: 0 }),
+                        shadowColor: surfaceShadow?.color,
+                        shadowOffset: surfaceShadow ? { width: 0, height: surfaceShadow.offsetY } : undefined,
+                        shadowOpacity: surfaceShadow?.opacity,
+                        shadowRadius: surfaceShadow?.radius,
+                    }, children: leadingAction })) : null, _jsx(View, { accessibilityLabel: resolved.accessibilityLabel, accessibilityRole: "tablist", style: [
                         {
                             alignItems: capsule ? "stretch" : "flex-start",
                             direction: presentation.direction,
@@ -550,174 +574,187 @@ export function BottomNavigation({ descriptor, onActivate, onLongActivate, rende
                         const selected = item.id === resolved.selectedKey;
                         const focused = focusedKey === item.id;
                         const sourceBadge = descriptor.items[index]?.badge;
-                        return (_jsxs(Pressable, { 
-                            // React Native maps `tab` to UIAccessibilityTraitNone on iOS
-                            // (RCTViewManager.m), so `accessibilityRole` alone leaves the
-                            // item with no trait: VoiceOver reads the name and never says
-                            // it can be activated. Same branch `Tabs` above already uses.
-                            role: Platform.OS === "ios" ? "button" : "tab", accessibilityLabel: item.resolvedAccessibilityLabel, accessibilityRole: "tab", accessibilityState: { disabled: item.disabled, selected }, ref: node => { if (node)
-                                destinationRefs.current.set(item.id, node);
-                            else
-                                destinationRefs.current.delete(item.id); }, ...webOnly(webTabProps({ selected, disabled: item.disabled, controls: undefined,
-                                focused: keyboardFocusKey === item.id, orientation: "horizontal", direction: presentation.direction,
-                                onActivate: () => {
-                                    const activation = resolveBottomNavigationActivation(descriptor, item.id);
-                                    if (activation)
-                                        onActivate(activation);
-                                },
-                                onMoveFocus: intent => {
-                                    const target = getTabNavigationTarget(resolved.items, item.id, intent, tabsBehaviorDefaults.loop);
-                                    if (target === undefined)
-                                        return;
-                                    setFocusedKey(target);
-                                    queueMicrotask(() => destinationRefs.current.get(target)?.focus?.());
-                                },
-                            })), disabled: item.disabled, onBlur: () => {
-                                setFocusedKey((current) => current === item.id ? null : current);
-                            }, onFocus: () => setFocusedKey(item.id), onLongPress: onLongActivate
-                                ? () => {
-                                    const activation = resolveBottomNavigationActivation(descriptor, item.id);
-                                    if (activation)
-                                        onLongActivate(activation);
-                                }
-                                : undefined, onPress: () => {
-                                const activation = resolveBottomNavigationActivation(descriptor, item.id);
-                                if (activation)
-                                    onActivate(activation);
-                            }, testID: getItemTestID?.(item), style: ({ pressed }) => [
-                                minimumTargetStyle,
-                                {
-                                    alignItems: "center",
-                                    backgroundColor: tile && selected
-                                        ? resolveColorReference(tileRecipe.selectedBackground, theme.palette)
-                                        : pressed ? pressedBackground : capsule && selected ? resolveColorReference(bottomNavigationRecipe.selectionCapsule.background, theme.palette) : "transparent",
-                                    borderRadius: tile ? theme.tokens.radius[tileRecipe.radius] : capsule ? radius.full : theme.tokens.radius.lg,
-                                    // Every raised tile reserves the edge so selection never shifts icon/label rows.
-                                    // The translucent edge composites over the brand fill, darkening it.
-                                    ...(raised ? {
-                                        borderBottomWidth: raisedRecipe.selectedDepth,
-                                        borderBottomColor: selected ? selectedDepthColor : "transparent",
-                                    } : {}),
-                                    // Floating edge items touch the frame. Their pressed fill must follow its
-                                    // inner curve; the smaller generic radius painted over the border in Spint.
-                                    // Match corners instead of clipping the whole surface (which clips shadows/focus).
-                                    ...(presentation.presentation === "floating" && !tile ? {
-                                        ...(index === 0 ? {
-                                            borderTopStartRadius: edgeItemRadius,
-                                            borderBottomStartRadius: edgeItemRadius,
-                                        } : {}),
-                                        ...(index === resolved.items.length - 1 ? {
-                                            borderTopEndRadius: edgeItemRadius,
-                                            borderBottomEndRadius: edgeItemRadius,
-                                        } : {}),
-                                    } : {}),
-                                    flexDirection: capsule && !expandedLabels ? "row" : "column",
-                                    flex: capsule && selected && !expandedLabels ? 2 : 1,
-                                    flexShrink: 1,
-                                    gap: density.gap,
-                                    // Icon-only items center the indicator instead of leaving an empty label row.
-                                    justifyContent: capsule || !labelsVisible ? "center" : "flex-start",
-                                    marginEnd: index === middleIndex ? centerGap : 0,
-                                    minHeight: density.itemMinHeight,
-                                    minWidth: capsule ? 44 : density.itemMinWidth,
-                                    opacity: item.disabled
-                                        ? bottomNavigationRecipe.states.disabledOpacity
-                                        : 1,
-                                    outlineColor: focused
-                                        ? resolveColorReference(bottomNavigationRecipe.states.focus.color, theme.palette)
-                                        : "transparent",
-                                    outlineOffset: focused
-                                        ? bottomNavigationRecipe.states.focus.offset
-                                        : 0,
-                                    outlineStyle: focused ? "solid" : undefined,
-                                    outlineWidth: focused
-                                        ? bottomNavigationRecipe.states.focus.width
-                                        : 0,
-                                    padding: density.padding,
-                                },
-                            ], children: [_jsxs(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", style: item.prominent ? {
-                                        alignItems: "center",
-                                        backgroundColor: resolveColorReference(prominentRecipe.background, theme.palette),
-                                        borderRadius: prominentRecipe.diameter / 2,
-                                        height: prominentRecipe.diameter,
-                                        justifyContent: "center",
-                                        marginTop: -prominentLift,
-                                        position: "relative",
-                                        width: prominentRecipe.diameter,
-                                        ...resolveNativeShadowElevation(prominentShadow, theme.designProfile !== undefined, 8),
-                                        shadowColor: prominentShadow.color,
-                                        shadowOffset: { width: 0, height: prominentShadow.offsetY },
-                                        shadowOpacity: prominentShadow.opacity,
-                                        shadowRadius: prominentShadow.radius,
-                                    } : {
-                                        alignItems: "center",
-                                        borderRadius: theme.tokens.radius[bottomNavigationRecipe.indicator.radius],
-                                        borderWidth: bottomNavigationRecipe.indicator.borderWidth,
-                                        justifyContent: "center",
-                                        minHeight: bottomNavigationRecipe.indicator.minHeight,
-                                        minWidth: bottomNavigationRecipe.indicator.minWidth,
-                                        position: "relative",
-                                        transform: [
-                                            // `lift` raises the selected icon (and its badge) on top of the shared selected scale.
-                                            ...(lift && selected ? [{ translateY: lift.translateY }] : []),
-                                            {
-                                                scale: selected
-                                                    ? bottomNavigationRecipe.icon.selectedEmphasis.scale.selected
-                                                    : bottomNavigationRecipe.icon.selectedEmphasis.scale.idle,
-                                            },
-                                        ],
-                                    }, children: [(() => {
-                                            const icon = renderIcon({
-                                                item,
-                                                name: item.icon.name,
-                                                selected,
-                                                color: item.prominent
-                                                    ? resolveColorReference(prominentRecipe.content, theme.palette)
-                                                    : selected ? selectedIconColor : idleColor,
-                                                size: item.prominent ? glyph[prominentRecipe.icon] : iconSize,
-                                                strokeWidth: selected
-                                                    ? bottomNavigationRecipe.icon.selectedEmphasis.strokeWidth.selected
-                                                    : bottomNavigationRecipe.icon.selectedEmphasis.strokeWidth.idle,
-                                            });
-                                            // Lift dims idle artwork only: the counter badge is a sibling and keeps full contrast, and the
-                                            // prominent circle keeps its full brand fill (prominentDestination).
-                                            return lift && !item.prominent && !selected
-                                                ? _jsx(View, { style: { opacity: lift.idleOpacity }, children: icon })
-                                                : icon;
-                                        })(), item.badge && sourceBadge ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", style: {
-                                                end: bottomNavigationRecipe.badge.anchor.inlineEnd,
-                                                position: "absolute",
-                                                top: bottomNavigationRecipe.badge.anchor.blockStart,
-                                            }, children: renderBadge ? renderBadge({
-                                                item,
-                                                badge: item.badge,
-                                                count: sourceBadge.count,
-                                                ...(sourceBadge.max === undefined ? {} : { max: sourceBadge.max }),
-                                                selected,
-                                            }) : (_jsx(View, { style: {
-                                                    alignItems: "center",
-                                                    backgroundColor: resolveColorReference(badgeTone.background, theme.palette),
-                                                    borderColor: badgeVariant.border
-                                                        ? resolveColorReference(badgeVariant.border, theme.palette)
-                                                        : "transparent",
-                                                    borderRadius: theme.tokens.radius[counterBadgeRecipe.radius],
-                                                    borderWidth: badgeVariant.borderWidth,
-                                                    justifyContent: "center",
-                                                    minHeight: badgeMetrics.height,
-                                                    minWidth: badgeMetrics.minWidth,
-                                                    paddingHorizontal: badgeMetrics.paddingHorizontal,
-                                                }, children: _jsx(Text, { accessible: false, align: "center", style: {
-                                                        color: resolveColorReference(badgeTone.content, theme.palette),
-                                                        fontWeight: counterBadgeRecipe.fontWeight,
-                                                    }, variant: badgeMetrics.textVariant, children: item.badge.visibleLabel }) })) })) : null] }), labelsVisible && (!capsule || expandedLabels || selected) && _jsx(HjmNativeProvider, { textScale: labelTextScale, children: _jsx(Text, { align: "center", allowFontScaling: bottomNavigationRecipe.largeText.allowFontScaling, maxFontSizeMultiplier: bottomNavigationRecipe.largeText.maxFontSizeMultiplier, style: {
-                                            color: selected ? selectedLabelColor : idleColor,
+                        return (_jsxs(Fragment, { children: [inlinePrimaryAction && index === inlineActionIndex ? (_jsx(View, { style: { alignItems: "center", alignSelf: "center", flexShrink: 0, justifyContent: "center", paddingHorizontal: spacing.xxs }, children: inlinePrimaryAction }, "hjm-inline-primary-action")) : null, _jsxs(Pressable, { 
+                                    // React Native maps `tab` to UIAccessibilityTraitNone on iOS
+                                    // (RCTViewManager.m), so `accessibilityRole` alone leaves the
+                                    // item with no trait: VoiceOver reads the name and never says
+                                    // it can be activated. Same branch `Tabs` above already uses.
+                                    role: Platform.OS === "ios" ? "button" : "tab", accessibilityLabel: item.resolvedAccessibilityLabel, accessibilityRole: "tab", accessibilityState: { disabled: item.disabled, selected }, ref: node => { if (node)
+                                        destinationRefs.current.set(item.id, node);
+                                    else
+                                        destinationRefs.current.delete(item.id); }, ...webOnly(webTabProps({ selected, disabled: item.disabled, controls: undefined,
+                                        focused: keyboardFocusKey === item.id, orientation: "horizontal", direction: presentation.direction,
+                                        onActivate: () => {
+                                            const activation = resolveBottomNavigationActivation(descriptor, item.id);
+                                            if (activation)
+                                                onActivate(activation);
+                                        },
+                                        onMoveFocus: intent => {
+                                            const target = getTabNavigationTarget(resolved.items, item.id, intent, tabsBehaviorDefaults.loop);
+                                            if (target === undefined)
+                                                return;
+                                            setFocusedKey(target);
+                                            queueMicrotask(() => destinationRefs.current.get(target)?.focus?.());
+                                        },
+                                    })), disabled: item.disabled, onBlur: () => {
+                                        setFocusedKey((current) => current === item.id ? null : current);
+                                    }, onFocus: () => setFocusedKey(item.id), onLongPress: onLongActivate
+                                        ? () => {
+                                            const activation = resolveBottomNavigationActivation(descriptor, item.id);
+                                            if (activation)
+                                                onLongActivate(activation);
+                                        }
+                                        : undefined, onPress: () => {
+                                        const activation = resolveBottomNavigationActivation(descriptor, item.id);
+                                        if (activation)
+                                            onActivate(activation);
+                                    }, testID: getItemTestID?.(item), style: ({ pressed }) => [
+                                        minimumTargetStyle,
+                                        {
+                                            alignItems: "center",
+                                            backgroundColor: tile && selected
+                                                ? resolveColorReference(tileRecipe.selectedBackground, theme.palette)
+                                                : pressed ? pressedBackground : capsule && selected ? resolveColorReference(bottomNavigationRecipe.selectionCapsule.background, theme.palette) : "transparent",
+                                            borderRadius: tile ? theme.tokens.radius[tileRecipe.radius] : capsule ? radius.full : theme.tokens.radius.lg,
+                                            // Every raised tile reserves the edge so selection never shifts icon/label rows.
+                                            // The translucent edge composites over the brand fill, darkening it.
+                                            ...(raised ? {
+                                                borderBottomWidth: raisedRecipe.selectedDepth,
+                                                borderBottomColor: selected ? selectedDepthColor : "transparent",
+                                            } : {}),
+                                            // Floating edge items touch the frame. Their pressed fill must follow its
+                                            // inner curve; the smaller generic radius painted over the border in Spint.
+                                            // Match corners instead of clipping the whole surface (which clips shadows/focus).
+                                            ...(presentation.presentation === "floating" && !tile ? {
+                                                ...(index === 0 ? {
+                                                    borderTopStartRadius: edgeItemRadius,
+                                                    borderBottomStartRadius: edgeItemRadius,
+                                                } : {}),
+                                                ...(index === resolved.items.length - 1 ? {
+                                                    borderTopEndRadius: edgeItemRadius,
+                                                    borderBottomEndRadius: edgeItemRadius,
+                                                } : {}),
+                                            } : {}),
+                                            flexDirection: capsule && !expandedLabels ? "row" : "column",
+                                            // The selected capsule item widens to fit its label; with labels hidden there is nothing to fit,
+                                            // and widening would only move the other tap targets on every selection.
+                                            flex: capsule && selected && labelsVisible && !expandedLabels ? 2 : 1,
                                             flexShrink: 1,
-                                            fontWeight: selected
-                                                ? bottomNavigationRecipe.label.selectedFontWeight
-                                                : bottomNavigationRecipe.label.fontWeight,
-                                            minWidth: 0,
-                                        }, variant: density.label, children: item.label }) })] }, item.id));
-                    }) }), primaryAction ? (_jsx(View, { pointerEvents: "box-none", style: [
+                                            gap: density.gap,
+                                            // Icon-only items center the indicator instead of leaving an empty label row.
+                                            justifyContent: capsule || !labelsVisible ? "center" : "flex-start",
+                                            marginEnd: index === middleIndex ? centerGap : 0,
+                                            minHeight: density.itemMinHeight,
+                                            minWidth: capsule ? 44 : density.itemMinWidth,
+                                            opacity: item.disabled
+                                                ? bottomNavigationRecipe.states.disabledOpacity
+                                                : 1,
+                                            outlineColor: focused
+                                                ? resolveColorReference(bottomNavigationRecipe.states.focus.color, theme.palette)
+                                                : "transparent",
+                                            outlineOffset: focused
+                                                ? bottomNavigationRecipe.states.focus.offset
+                                                : 0,
+                                            outlineStyle: focused ? "solid" : undefined,
+                                            outlineWidth: focused
+                                                ? bottomNavigationRecipe.states.focus.width
+                                                : 0,
+                                            padding: density.padding,
+                                        },
+                                    ], children: [_jsxs(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", style: item.prominent ? {
+                                                alignItems: "center",
+                                                backgroundColor: resolveColorReference(prominentRecipe.background, theme.palette),
+                                                borderRadius: prominentRecipe.diameter / 2,
+                                                height: prominentRecipe.diameter,
+                                                justifyContent: "center",
+                                                marginTop: -prominentLift,
+                                                position: "relative",
+                                                width: prominentRecipe.diameter,
+                                                ...resolveNativeShadowElevation(prominentShadow, theme.designProfile !== undefined, 8),
+                                                shadowColor: prominentShadow.color,
+                                                shadowOffset: { width: 0, height: prominentShadow.offsetY },
+                                                shadowOpacity: prominentShadow.opacity,
+                                                shadowRadius: prominentShadow.radius,
+                                            } : {
+                                                alignItems: "center",
+                                                borderRadius: theme.tokens.radius[bottomNavigationRecipe.indicator.radius],
+                                                borderWidth: bottomNavigationRecipe.indicator.borderWidth,
+                                                justifyContent: "center",
+                                                minHeight: bottomNavigationRecipe.indicator.minHeight,
+                                                minWidth: bottomNavigationRecipe.indicator.minWidth,
+                                                position: "relative",
+                                                transform: [
+                                                    // `lift` raises the selected icon (and its badge) on top of the shared selected scale.
+                                                    ...(lift && selected ? [{ translateY: lift.translateY }] : []),
+                                                    {
+                                                        scale: selected
+                                                            ? bottomNavigationRecipe.icon.selectedEmphasis.scale.selected
+                                                            : bottomNavigationRecipe.icon.selectedEmphasis.scale.idle,
+                                                    },
+                                                ],
+                                            }, children: [(() => {
+                                                    const icon = renderIcon({
+                                                        item,
+                                                        name: item.icon.name,
+                                                        selected,
+                                                        color: item.prominent
+                                                            ? resolveColorReference(prominentRecipe.content, theme.palette)
+                                                            : selected ? selectedIconColor : idleColor,
+                                                        size: item.prominent ? glyph[prominentRecipe.icon] : iconSize,
+                                                        strokeWidth: selected
+                                                            ? bottomNavigationRecipe.icon.selectedEmphasis.strokeWidth.selected
+                                                            : bottomNavigationRecipe.icon.selectedEmphasis.strokeWidth.idle,
+                                                    });
+                                                    // Lift dims idle artwork only: the counter badge is a sibling and keeps full contrast, and the
+                                                    // prominent circle keeps its full brand fill (prominentDestination).
+                                                    return lift && !item.prominent && !selected
+                                                        ? _jsx(View, { style: { opacity: lift.idleOpacity }, children: icon })
+                                                        : icon;
+                                                })(), item.badge && sourceBadge ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", style: {
+                                                        end: (item.badge.dot ? bottomNavigationRecipe.badge.dotAnchor : bottomNavigationRecipe.badge.anchor).inlineEnd,
+                                                        position: "absolute",
+                                                        top: (item.badge.dot ? bottomNavigationRecipe.badge.dotAnchor : bottomNavigationRecipe.badge.anchor).blockStart,
+                                                    }, children: renderBadge ? renderBadge({
+                                                        item,
+                                                        badge: item.badge,
+                                                        count: sourceBadge.count,
+                                                        ...(sourceBadge.max === undefined ? {} : { max: sourceBadge.max }),
+                                                        selected,
+                                                    }) : item.badge.dot ? (
+                                                    // Same mark as CounterBadge `dot`: dotSize outer edge with the floating ring drawn inside it.
+                                                    _jsx(View, { testID: "hjm-bottom-navigation-badge-dot", style: {
+                                                            backgroundColor: resolveColorReference(badgeTone.background, theme.palette),
+                                                            borderColor: badgeVariant.border
+                                                                ? resolveColorReference(badgeVariant.border, theme.palette)
+                                                                : "transparent",
+                                                            borderRadius: radius.full,
+                                                            borderWidth: badgeVariant.borderWidth,
+                                                            height: counterBadgeRecipe.dotSize,
+                                                            width: counterBadgeRecipe.dotSize,
+                                                        } })) : (_jsx(View, { style: {
+                                                            alignItems: "center",
+                                                            backgroundColor: resolveColorReference(badgeTone.background, theme.palette),
+                                                            borderColor: badgeVariant.border
+                                                                ? resolveColorReference(badgeVariant.border, theme.palette)
+                                                                : "transparent",
+                                                            borderRadius: theme.tokens.radius[counterBadgeRecipe.radius],
+                                                            borderWidth: badgeVariant.borderWidth,
+                                                            justifyContent: "center",
+                                                            minHeight: badgeMetrics.height,
+                                                            minWidth: badgeMetrics.minWidth,
+                                                            paddingHorizontal: badgeMetrics.paddingHorizontal,
+                                                        }, children: _jsx(Text, { accessible: false, align: "center", style: {
+                                                                color: resolveColorReference(badgeTone.content, theme.palette),
+                                                                fontWeight: counterBadgeRecipe.fontWeight,
+                                                            }, variant: badgeMetrics.textVariant, children: item.badge.visibleLabel }) })) })) : null] }), labelsVisible && (!capsule || expandedLabels || selected) && _jsx(HjmNativeProvider, { textScale: labelTextScale, children: _jsx(Text, { align: "center", allowFontScaling: bottomNavigationRecipe.largeText.allowFontScaling, maxFontSizeMultiplier: bottomNavigationRecipe.largeText.maxFontSizeMultiplier, style: {
+                                                    color: selected ? selectedLabelColor : idleColor,
+                                                    flexShrink: 1,
+                                                    fontWeight: selected
+                                                        ? bottomNavigationRecipe.label.selectedFontWeight
+                                                        : bottomNavigationRecipe.label.fontWeight,
+                                                    minWidth: 0,
+                                                }, variant: density.label, children: item.label }) })] }, item.id)] }, item.id));
+                    }) }), primaryAction && !inlinePrimaryAction ? (_jsx(View, { pointerEvents: "box-none", style: [
                         {
                             alignItems: "center",
                             bottom: 0,
@@ -807,6 +844,50 @@ export function TopBarAction(props) {
         return props.renderLink?.(linkProps) ?? _jsx(Pressable, { ...controlProps });
     }
     return props.renderAction?.(controlProps) ?? _jsx(Pressable, { ...controlProps });
+}
+/**
+ * Grouped trailing tools in one pill with dividers ("more | close"), for `TopBar actions`. Each tool is its own
+ * named button; the dividers are decoration hidden from assistive tech.
+ */
+export function TopBarActionGroup(props) {
+    const { actions, accessibilityLabel, layoutStyle } = props;
+    assertNoRemovedStyleProps("TopBarActionGroup", props, ["style"]);
+    validateTopBarActionGroup(actions);
+    if (accessibilityLabel !== undefined && !accessibilityLabel.trim()) {
+        throw new TypeError("TopBarActionGroup accessibilityLabel must not be empty");
+    }
+    const theme = useHjmNativeTheme();
+    const recipe = topBarRecipe.actionGroup;
+    const content = resolveColorReference(recipe.content, theme.palette);
+    const dividerColor = resolveColorReference(recipe.divider.color, theme.palette);
+    const pressedBackground = resolveColorReference(recipe.pressedBackground, theme.palette);
+    return (_jsx(View, { role: "group", accessibilityLabel: accessibilityLabel, style: [
+            {
+                alignItems: "center",
+                backgroundColor: resolveColorReference(recipe.background, theme.palette),
+                borderColor: resolveColorReference(recipe.border, theme.palette),
+                borderRadius: theme.tokens.radius[recipe.radius],
+                borderWidth: recipe.borderWidth,
+                direction: theme.environment.direction,
+                flexDirection: "row",
+                height: recipe.height,
+                overflow: "hidden",
+                paddingHorizontal: recipe.paddingHorizontal,
+            },
+            layoutStyle,
+        ], children: actions.map((action, index) => {
+            const disabled = action.disabled === true;
+            return (_jsxs(Fragment, { children: [index > 0 ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", pointerEvents: "none", style: { backgroundColor: dividerColor, height: recipe.divider.height, width: recipe.divider.width } })) : null, _jsx(Pressable, { accessible: true, accessibilityLabel: action.accessibilityLabel, accessibilityRole: "button", accessibilityState: { disabled }, disabled: disabled, hitSlop: { top: recipe.hitSlop, bottom: recipe.hitSlop }, onPress: () => { if (!disabled)
+                            action.onPress(); }, role: "button", testID: action.testID, style: ({ pressed }) => ({
+                            alignItems: "center",
+                            alignSelf: "stretch",
+                            backgroundColor: pressed && !disabled ? pressedBackground : "transparent",
+                            borderRadius: theme.tokens.radius[recipe.radius],
+                            justifyContent: "center",
+                            minWidth: recipe.segmentMinWidth,
+                            opacity: disabled ? recipe.disabledOpacity : 1,
+                        }), children: _jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", pointerEvents: "none", children: action.renderIcon({ color: content, size: glyph[recipe.glyph], strokeWidth: recipe.iconStrokeWidth, disabled }) }) })] }, action.id));
+        }) }));
 }
 /** Native screen top bar with logical action slots and large-text reflow. */
 export function TopBar({ title, titleContent: customTitleContent, subtitle, titleLeading, onTitlePress, titleAccessibilityLabel, titleAccessibilityHint, exit, leading: leadingSlot, trailing, actions, centered = topBarRecipe.defaults.centered, safeAreaTop = 0, surface = "default", layoutStyle, ...removedProps }) {
@@ -942,7 +1023,12 @@ export function TopBar({ title, titleContent: customTitleContent, subtitle, titl
                         {
                             alignItems: "center",
                             direction: theme.environment.direction,
-                            flex: hasTitle ? 1 : undefined,
+                            // A centred title needs equal side shares to sit on the bar's centre. A start-aligned title does not,
+                            // and `flex: 1` (basis 0) sized this slot from its share alone: Yoga has no CSS `min-width: auto`, so
+                            // tools wider than a third of the bar (Utilverse 44pt button + two-tool capsule, 2026-12-08) spilled
+                            // over the title. Basis auto gives the tools their content width (as Web's `auto` column does) and the
+                            // title takes the rest; shrink 1 still wraps tools that exceed the whole bar.
+                            ...(hasTitle ? (centered ? { flex: 1 } : { flexShrink: 1 }) : {}),
                             flexDirection: "row",
                             flexWrap: "wrap",
                             gap: topBarRecipe.gap,
@@ -1065,7 +1151,8 @@ export function Menu({ triggerLabel, title = "", description, dismissPlacement =
     const modalDismiss = useMenuAfterDismiss(visible);
     const densityContract = menuRecipe.density[density];
     const presentationRecipe = menuRecipe.presentations[presentation];
-    const insets = useHjmNativeSafeAreaInsets();
+    // A region's insets inside an OverlayRegion, the window's otherwise: the menu root is the overlay layer.
+    const insets = useOverlaySafeAreaInsets();
     const window = useWindowDimensions();
     const rootRef = useRef(null);
     const [rootBounds, setRootBounds] = useState({ x: 0, y: 0, width: window.width, height: window.height });
@@ -1177,15 +1264,14 @@ export function Menu({ triggerLabel, title = "", description, dismissPlacement =
                 disabled: itemDisabled,
                 ...(selection.mode === "single" ? { selected } : {}),
                 ...(selection.mode === "multiple" ? { checked: selected } : {}),
-            }, disabled: itemDisabled, onPress: () => activate(item), style: ({ pressed }) => [
+            }, disabled: itemDisabled, onPress: () => activate(item), 
+            // Shared selection treatments (selectionTreatmentContract): a chosen item is the trailing check only, with no
+            // fill (2026-12-08, as Web); a press shows the `active` canvas fill.
+            style: ({ pressed }) => [
                 minimumTargetStyle,
                 {
                     alignItems: "center",
-                    backgroundColor: selected
-                        ? resolveColorReference(densityContract.selectedBackground, theme.palette)
-                        : pressed
-                            ? resolveColorReference(densityContract.highlightedBackground, theme.palette)
-                            : "transparent",
+                    ...resolveActiveRowStyle(theme.palette, pressed),
                     borderRadius: theme.tokens.radius[densityContract.radius],
                     direction: environment.direction,
                     flexDirection: "row",
@@ -1196,7 +1282,7 @@ export function Menu({ triggerLabel, title = "", description, dismissPlacement =
                     opacity: itemDisabled ? menuRecipe.states.disabledOpacity : 1,
                     paddingHorizontal: densityContract.paddingHorizontal,
                 },
-            ], children: [leading ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", children: leading })) : null, _jsxs(View, { style: { flex: 1, gap: spacing.xxs, minWidth: 0 }, children: [_jsx(Text, { fontRole: "ui", style: { color: contentColor }, variant: densityContract.label.textVariant, children: item.label }), item.description ? _jsx(Text, { tone: "muted", variant: densityContract.description.textVariant, children: item.description }) : null] }), item.shortcut ? _jsx(Text, { accessible: false, tone: "muted", variant: menuRecipe.shortcut.textVariant, children: item.shortcut }) : null, trailing ? _jsx(View, { accessibilityElementsHidden: true, accessible: false, children: trailing }) : null, selection.mode !== "none" && selected ? _jsx(LucideGlyph, { icon: Check, size: glyph.sm, color: theme.colors.contentBrand }) : null] }, item.id));
+            ], children: [leading ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", children: leading })) : null, _jsxs(View, { style: { flex: 1, gap: spacing.xxs, minWidth: 0 }, children: [_jsx(Text, { fontRole: "ui", style: { color: contentColor }, variant: densityContract.label.textVariant, children: item.label }), item.description ? _jsx(Text, { tone: "muted", variant: densityContract.description.textVariant, children: item.description }) : null] }), item.shortcut ? _jsx(Text, { accessible: false, tone: "muted", variant: menuRecipe.shortcut.textVariant, children: item.shortcut }) : null, trailing ? _jsx(View, { accessibilityElementsHidden: true, accessible: false, children: trailing }) : null, selection.mode === "none" ? null : (_jsx(ChosenMark, { selected: selected, followsTrailing: Boolean(item.shortcut || trailing), rowGap: densityContract.gap }))] }, item.id));
     };
     const collection = source.sections ? source.sections.map((section) => (_jsxs(View, { accessibilityLabel: section.accessibilityLabel ?? section.label, children: [section.label ? (_jsx(Text, { style: {
                     color: resolveColorReference(menuRecipe.sectionLabel.color, theme.palette),
@@ -1217,7 +1303,7 @@ export function Menu({ triggerLabel, title = "", description, dismissPlacement =
                             justifyContent: "center",
                             opacity: disabled || busy ? menuRecipe.states.disabledOpacity : pressed ? 0.86 : 1,
                         },
-                    ], children: trigger ?? _jsx(Text, { tone: "brand", variant: "label", children: triggerLabel }) })) }), _jsx(Modal, { ...modalProps, animationType: "none", onDismiss: modalDismiss.onDismiss, onRequestClose: () => close("escape"), onShow: () => {
+                    ], children: trigger ?? _jsx(Text, { tone: "brand", variant: "label", children: triggerLabel }) })) }), _jsx(OverlayPresenter, { ...modalProps, animationType: "none", onDismiss: modalDismiss.onDismiss, onRequestClose: () => close("escape"), onShow: () => {
                     modalDismiss.onShow();
                     measureAnchor();
                     focusFirstItem();

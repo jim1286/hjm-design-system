@@ -30,6 +30,7 @@ export declare const publicExportEntries: {
     readonly Button: readonly ["./actions"];
     readonly ButtonLink: readonly ["./actions"];
     readonly Calendar: readonly ["./calendar"];
+    readonly CalendarFoldHeader: readonly ["./calendar"];
     readonly Card: readonly ["./display"];
     readonly Carousel: readonly ["./carousel"];
     readonly CarouselMotion: readonly ["./carousel-motion"];
@@ -85,12 +86,14 @@ export declare const publicExportEntries: {
     readonly EditorScreen: readonly ["./screen-flows"];
     readonly EffectSurface: readonly ["./effect-surface"];
     readonly EmptyState: readonly ["./feedback"];
+    readonly EntryFocusBoundary: readonly ["./screens"];
     readonly EventAttendanceCard: readonly ["./social-compositions"];
     readonly ExpandableSearch: readonly ["./communication"];
     readonly Field: readonly ["./forms"];
     readonly FieldGroup: readonly ["./field-group"];
     readonly FilePicker: readonly ["./file-picker", "./forms"];
     readonly FilterRecovery: readonly ["./collection-editing"];
+    readonly FilterSheet: readonly ["./screen-flows"];
     readonly FloatingActionButton: readonly ["./floating-action-button"];
     readonly FolderPreview: readonly ["./folder-preview"];
     readonly FollowListScreen: readonly ["./follow-list"];
@@ -106,6 +109,7 @@ export declare const publicExportEntries: {
     readonly IconButton: readonly ["./actions"];
     readonly IconButtonLink: readonly ["./actions"];
     readonly IconTile: readonly ["./screens"];
+    readonly IdentityLink: readonly ["./identity-link"];
     readonly Image: readonly ["./display"];
     readonly ImageChoiceGroup: readonly ["./image-choice"];
     readonly ImageComparison: readonly ["./image-comparison"];
@@ -115,6 +119,7 @@ export declare const publicExportEntries: {
     readonly ImportFieldMapping: readonly ["./data-workflows"];
     readonly InlineConfirm: readonly ["./inline-confirm"];
     readonly InlineEdit: readonly ["./collection-editing"];
+    readonly ItemSummary: readonly ["./item-summary"];
     readonly Layout: readonly ["./layout"];
     readonly LineChart: readonly ["./chart"];
     readonly LineScore: readonly ["./data-table"];
@@ -165,6 +170,7 @@ export declare const publicExportEntries: {
     readonly Progress: readonly ["./feedback"];
     readonly ProgressiveBlur: readonly ["./progressive-blur"];
     readonly QRCode: readonly ["./qr-code"];
+    readonly QuickActions: readonly ["./quick-actions"];
     readonly QuoteCard: readonly ["./display"];
     readonly RadarChart: readonly ["./chart"];
     readonly Radio: readonly ["./selection"];
@@ -233,6 +239,7 @@ export declare const publicExportEntries: {
     readonly Tooltip: readonly ["./overlays"];
     readonly Top: readonly ["./top"];
     readonly TopBar: readonly ["./top-bar"];
+    readonly TopBarActionGroup: readonly ["./top-bar"];
     readonly Tour: readonly ["./tour"];
     readonly TransferList: readonly ["./transfer-list"];
     readonly TransferTask: readonly ["./transfer-task"];

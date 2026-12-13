@@ -307,6 +307,14 @@ export type SearchFilterSheet<F> = Readonly<{
         icon?: ReactNode;
     }>;
 }>;
+/** FilterSheet props: SearchScreen's `filterSheet` without its trigger chip; the host draws its own opener. */
+export type FilterSheetProps<F> = Omit<SearchFilterSheet<F>, "trigger">;
+/**
+ * The filter sheet SearchScreen opens, on its own (unreleased, 2026-12-09, Native twin; Utilverse
+ * MINIAPP_LIST_BROWSING_DESIGN H2): lists outside a search screen narrow with the same draft rules. SearchScreen renders
+ * this same component.
+ */
+export declare function FilterSheet<F>(sheet: FilterSheetProps<F>): import("react").JSX.Element;
 type SearchInputSlot = {
     queryField: ReactNode;
     queryClearLabel?: string;

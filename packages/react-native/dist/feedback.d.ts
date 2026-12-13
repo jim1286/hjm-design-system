@@ -73,9 +73,8 @@ export type ProgressProps = ProgressName & Readonly<{
     accessibilityHint?: string;
     size?: ProgressSize;
     /**
-     * `circular` draws the same value as a ring. Native has no conic gradient, so
-     * the ring is four quarter-arcs clipped by rotation — still one accessibility
-     * contract, because the announcing element is unchanged.
+     * `circular` draws the same value as a ring (the shared SVG ring, internal/progress-ring.tsx) — still one
+     * accessibility contract, because the announcing element is unchanged.
      */
     shape?: ProgressShape;
     /** Content inside the ring. Ignored when linear. */
@@ -117,10 +116,20 @@ export type SkeletonProps = Readonly<{
  * `shape`. Migration: .changeset/skeleton-pulse-by-default.md
  */
 export declare function Skeleton({ shape, animated, lines, buttonShape, width, height, radius: radiusValue, accessibilityLabel, layoutStyle, }: SkeletonProps): import("react").JSX.Element;
+/**
+ * Native toast anatomy. `panel` (default) is the published 1.20 panel: tone badge for every tone, the action as a pill
+ * under the copy, and a close button on every toast. `row` is the one-row result notice (Utilverse 2026-12-08, local
+ * source only): a status glyph only for info/success/warning/danger, the single action as a text button at the end of
+ * the copy row, and "×" only when the toast has an action, is a danger failure, or stays until closed. Plain
+ * confirmations then leave on their own timer without a close control.
+ */
+export type ToastLayout = "panel" | "row";
 export type ToastProps = Readonly<{
     descriptor: ToastDescriptor;
     onDismiss?: (reason: ToastDismissReason) => void;
     placement?: ToastPlacement;
+    /** Anatomy of the surface; see ToastLayout. Native only. */
+    layout?: ToastLayout;
     renderToneIcon?: (props: ToastToneIconRenderProps) => ReactNode;
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
@@ -132,7 +141,7 @@ export type ToastToneIconRenderProps = Readonly<{
     tone: ToastTone;
 }>;
 /** One Native toast driven by the same exactly-once session as a queued region. */
-export declare function Toast({ descriptor, onDismiss, placement, renderToneIcon, layoutStyle, }: ToastProps): import("react").JSX.Element;
+export declare function Toast({ descriptor, onDismiss, placement, layout, renderToneIcon, layoutStyle, }: ToastProps): import("react").JSX.Element;
 export type ToastRegionController = Readonly<{
     /** Queues a toast; the same name as the Web `useToast().publish` and the contract store. */
     publish: (descriptor: ToastDescriptor) => ToastPublishResult;
@@ -171,14 +180,34 @@ export type ToastRegionProps = Readonly<{
     safeAreaInsets?: ToastSafeAreaInsets;
     /** Observe the Native keyboard and keep bottom placements above it. */
     avoidKeyboard?: boolean;
-    /** Additional product-owned offset, for example a persistent bottom bar. */
+    /**
+     * Additional product-owned offset, for example a persistent bottom bar outside a ScreenLayout. A bottom region
+     * already stands above the footer bar of a ScreenLayout inside it (measured, safe area included); do not add it here.
+     */
     keyboardOffset?: number;
+    /**
+     * Top placements only: extra room below the top safe-area inset for product chrome the region covers that is not a
+     * ScreenLayout header (a TopBar the host draws, a control row under it). ScreenLayout headers inside the region are
+     * measured by the region itself (ScreenHeaderEdgeReporterContext) and are not added here; the toasts start under
+     * whichever reaches lower. Products had added a header to a faked `safeAreaInsets.top` instead (2026-12-07 Utilverse
+     * BurnTok zone), which also shrank the bottom-measured room.
+     */
+    topOffset?: number;
+    /**
+     * Top placements only. `true` (default): toasts start under the lowest ScreenLayout header inside the region. `false`:
+     * they start right under the top safe area (the Dynamic Island / status bar) over every screen's header, the system
+     * banner position most iOS apps use, so one product shows its toasts at one height on every screen (2026-12-09
+     * Utilverse owner: "토스트 위치는 다 동일하게 … 최상단에 … 다이나믹 아일랜드 아래쪽").
+     */
+    clearScreenHeaders?: boolean;
+    /** Anatomy of every toast in this region; see ToastLayout. Native only. */
+    layout?: ToastLayout;
     renderToneIcon?: (props: ToastToneIconRenderProps) => ReactNode;
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Bounded FIFO region with one clock, app-state pause and teardown interruption. */
-export declare function ToastRegion({ presentationAdapter, occluded, children, accessibilityLabel, toasts, defaultToasts, onToastsChange, maxVisible, maxQueued, duplicatePolicy, timerUpdatePolicy, overflowPolicy, placement, safeAreaInsets, avoidKeyboard, keyboardOffset, renderToneIcon, layoutStyle, }: ToastRegionProps): import("react").JSX.Element;
+export declare function ToastRegion({ presentationAdapter, occluded, children, accessibilityLabel, toasts, defaultToasts, onToastsChange, maxVisible, maxQueued, duplicatePolicy, timerUpdatePolicy, overflowPolicy, placement, safeAreaInsets, avoidKeyboard, keyboardOffset, topOffset, clearScreenHeaders, layout, renderToneIcon, layoutStyle, }: ToastRegionProps): import("react").JSX.Element;
 export declare function useToastRegion(): ToastRegionController;
 export { ActivityChip, type ActivityChipProps } from "./activity-chip.js";
 export { PendingContent, type PendingContentProps } from "./internal/pending-content.js";

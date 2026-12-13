@@ -86,7 +86,7 @@ export type CardProps = Omit<SurfaceProps, "children" | "padding"> & Readonly<{
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-export declare function Card({ children, title, description, leading, leadingAction, media, backgroundMedia, backgroundInteraction, mediaBadges, badges, badgesAlign, badgesPlacement, mediaAction, actions, headerActions, selected, onActivate, disabled, accessibilityLabel, accessibilityHint, tone, bordered, padding, layoutStyle, radius: cornerRadius, ...props }: CardProps): import("react").JSX.Element;
+export declare function Card({ children, title, description, leading, leadingAction, media, backgroundMedia, backgroundInteraction, mediaBadges, badges, badgesAlign, badgesPlacement, mediaAction, actions, headerActions, selected, onActivate, disabled, accessibilityLabel, accessibilityHint, tone, bordered: borderedProp, padding, layoutStyle, radius: radiusProp, ...props }: CardProps): import("react").JSX.Element;
 export type QuoteCardProps = Omit<ViewProps, "children" | "style"> & Readonly<{
     children: ReactNode;
     attribution?: string;
@@ -98,10 +98,35 @@ export type QuoteCardProps = Omit<ViewProps, "children" | "style"> & Readonly<{
 }>;
 /** The quotation and caption stay one visual unit; nested disclosures remain independently accessible. */
 export declare function QuoteCard({ children, attribution, renderMark, ...props }: QuoteCardProps): import("react").JSX.Element;
+export type ListRowLeadingIconRenderProps = Readonly<{
+    color: string;
+    size: number;
+    strokeWidth: number;
+}>;
+/**
+ * A row's Lucide mark that ListRow draws in its leading frame (listRowRecipe.leadingIcon). `plate`: the settings mark,
+ * a white glyph on one flat `color` fill (the neutral sunken surface without one). `glyph`: the bare glyph in `color`, the
+ * body ink, or the danger ink on a `tone="danger"` row. The product picks the glyph and the colour from its own palette;
+ * HJM owns the plate, sizes and stroke. Exclusive with `leading`.
+ */
+export type ListRowLeadingIcon = Readonly<{
+    render: (props: ListRowLeadingIconRenderProps) => ReactNode;
+    color?: string;
+    presentation?: "plate" | "glyph";
+}>;
 export type ListRowProps = Omit<PressableProps, "accessibilityLabel" | "accessibilityRole" | "children" | "disabled" | "style"> & Readonly<{
     title: string;
     description?: string;
+    /**
+     * Most lines the title / description take before ending in an ellipsis (unreleased, 2026-12-09 Utilverse
+     * MINIAPP_LIST_BROWSING_DESIGN §2-6: a dense list of hundreds of rows keeps every row at the two-line height, so a
+     * long introduction cannot double one row). Omit to wrap freely, as before. The spoken name keeps the full text.
+     */
+    titleLines?: number;
+    descriptionLines?: number;
     leading?: ReactNode;
+    /** HJM-drawn Lucide mark in the leading frame (coloured plate or bare glyph); exclusive with `leading`. */
+    leadingIcon?: ListRowLeadingIcon;
     /** Independent member destination; rendered beside, never inside, the row command. */
     leadingAction?: Readonly<{
         label: string;
@@ -134,6 +159,12 @@ export type ListRowProps = Omit<PressableProps, "accessibilityLabel" | "accessib
     loading?: boolean;
     /** Localized status name; omit on duplicate placeholder rows. */
     loadingLabel?: string;
+    /**
+     * While `loading`, drawn inside the leading frame in place of the filled frame: a composed leading (a rank column
+     * beside a picture, widened through `leadingStyle`) is not one block, so the product passes its pieces as Skeletons
+     * (2026-12-12 Utilverse 랭킹: the frame drew one wide rectangle where the rank and the tile would stand).
+     */
+    loadingLeading?: ReactNode;
     selected?: boolean;
     /** Frame the ListRow paints around `leading`; the recipe owns its size. */
     leadingShape?: ListRowLeadingShape;
@@ -148,7 +179,7 @@ export type ListRowProps = Omit<PressableProps, "accessibilityLabel" | "accessib
     trailingActionStyle?: HjmCompositionStyleProp;
     containerProps?: Omit<ViewProps, "children" | "style">;
 }>;
-export declare function ListRow({ title, tone, description, leading, leadingAction, trailing, trailingAccessory, titleMetadata, trailingAction, trailingText, metadataLabel, trailingLabel, onPress, accessibilityLabel, accessibilityHint, disabled, density: suppliedDensity, loading, loadingLabel, selected: selectedProp, leadingShape, leadingSize, layoutStyle, leadingStyle, contentStyle, titleRowStyle, trailingStyle, trailingActionStyle, containerProps, accessibilityState, ...forwarded }: ListRowProps): import("react").JSX.Element;
+export declare function ListRow({ title, tone, description, titleLines, descriptionLines, leading: leadingProp, leadingIcon, leadingAction, trailing, trailingAccessory, titleMetadata, trailingAction, trailingText, metadataLabel, trailingLabel, onPress, accessibilityLabel, accessibilityHint, disabled, density: suppliedDensity, loading, loadingLabel, loadingLeading, selected: selectedProp, leadingShape, leadingSize, layoutStyle, leadingStyle, contentStyle, titleRowStyle, trailingStyle, trailingActionStyle, containerProps, accessibilityState, ...forwarded }: ListRowProps): import("react").JSX.Element;
 export type AvatarImageRenderProps = Readonly<{
     source: ImageSourcePropType;
     size: number;
@@ -309,11 +340,17 @@ export type CounterBadgeProps = Readonly<{
     tone?: CounterBadgeTone;
     size?: CounterBadgeSize;
     variant?: CounterBadgeVariant;
+    /**
+     * Says "there is something new" without a number (counterBadgeRecipe.dotSize), as on Web. Use it where the count is
+     * unknown or not worth reading; it still hides at zero. Requires `accessibilityLabel`.
+     */
+    dot?: boolean;
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-export declare function CounterBadge({ count, accessibilityLabel, max, tone, size, variant, layoutStyle, }: CounterBadgeProps): import("react").JSX.Element | null;
-export type ListAppearance = "grouped" | "plain";
+export declare function CounterBadge({ count, accessibilityLabel, max, tone, size, variant, dot, layoutStyle, }: CounterBadgeProps): import("react").JSX.Element | null;
+/** `filled`: rows on the theme's `surface` card over a grey grouped canvas (Surface tone `filled` for a list). */
+export type ListAppearance = keyof typeof listRecipe.appearances;
 export type ListProps = Omit<ViewProps, "accessibilityLabel" | "accessibilityRole" | "children" | "style"> & Readonly<{
     /** Localized accessible name for this list. */
     label: string;
@@ -358,24 +395,40 @@ export type StatisticProps<Id extends string = string> = Readonly<{
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 export declare function Statistic<Id extends string = string>(props: StatisticProps<Id>): import("react").JSX.Element;
+export type StatisticGroupArrangement = "grid" | "bar" | "inline";
+export type StatisticItemAction = Readonly<{
+    onPress: () => void;
+    accessibilityLabel?: string;
+    disabled?: boolean;
+}>;
 export type StatisticGroupProps<Id extends string = string> = Omit<ViewProps, "accessibilityLabel" | "accessibilityRole" | "children" | "style"> & Readonly<{
     label: string;
     descriptor: StatisticGroupDescriptor<Id>;
     availableWidth?: number;
-    density?: StatisticDensity;
+    /** `hero` is a single result number's density; a group of values cannot use it. */
+    density?: Exclude<StatisticDensity, "hero">;
     presentation?: StatisticPresentation;
     composeAccessibilityLabel?: ComposeStatisticAccessibilityLabel<Id>;
-    arrangement?: "grid" | "bar";
+    /**
+     * `grid` (default) cells, `bar` one divided row, or `inline`: one wrapping metadata line, value before label
+     * ("7 users · 5 followers", statisticRecipe.group.inline). `renderLeading` draws a small icon before each count there.
+     */
+    arrangement?: StatisticGroupArrangement;
     renderLeading?: (item: StatisticDescriptor<Id>, context: {
         color: string;
         size: number;
     }) => ReactNode;
+    /**
+     * `inline` only: makes a count a button (followers → the follower list). When any item has one, every item keeps the
+     * 44 touch height so the line keeps one baseline. `accessibilityLabel` replaces the item's announcement.
+     */
+    getItemAction?: (item: StatisticDescriptor<Id>) => StatisticItemAction | undefined;
     getValueColor?: (item: StatisticDescriptor<Id>) => string | undefined;
     renderTrendMark?: (props: StatisticTrendMarkRenderProps) => ReactNode;
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-export declare function StatisticGroup<Id extends string = string>({ label, descriptor, availableWidth, density, presentation, composeAccessibilityLabel, arrangement, renderLeading, getValueColor, renderTrendMark, layoutStyle, onLayout, ...props }: StatisticGroupProps<Id>): import("react").JSX.Element;
+export declare function StatisticGroup<Id extends string = string>({ label, descriptor, availableWidth, density, presentation, composeAccessibilityLabel, arrangement, renderLeading, getItemAction, getValueColor, renderTrendMark, layoutStyle, onLayout, ...props }: StatisticGroupProps<Id>): import("react").JSX.Element;
 export type TimelineProps<Id extends string = string> = Omit<ViewProps, "children" | "style"> & Readonly<{
     items: readonly TimelineItemDescriptor<Id>[];
     /** Unfilled reading rows with selected-record disclosure. */

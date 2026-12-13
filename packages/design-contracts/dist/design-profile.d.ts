@@ -1,6 +1,7 @@
 import { type ButtonAppearance, type ButtonShape } from "./base-recipes.js";
 import { type ResolvedTheme, type ThemeColors } from "./colors.js";
 import { radius, typography, heading, shadow, type FontWeightValue, type FontFamilyRoles } from "./foundations.js";
+import { type ScreenExitAppearance } from "./screen-patterns.js";
 import { type EffectSurfaceDescriptor } from "./effect-surface.js";
 import type { ContentTransitionPreset } from "./content-transition.js";
 /** A product chooses one portable profile; the renderer owns each host translation.
@@ -40,6 +41,9 @@ export type HjmDesignProfile = Readonly<{
             appearance: ButtonAppearance;
             shape: ButtonShape;
         }>;
+        screenExit?: Readonly<{
+            appearance: ScreenExitAppearance;
+        }>;
     }>;
     palette: Palette;
     tokens: Readonly<{
@@ -73,6 +77,9 @@ export type HjmDesignProfileInput = Readonly<{
         button?: Readonly<{
             appearance?: ButtonAppearance;
             shape?: ButtonShape;
+        }>;
+        screenExit?: Readonly<{
+            appearance?: ScreenExitAppearance;
         }>;
     }>;
     palette?: Readonly<Partial<Record<ResolvedTheme, Readonly<Partial<ThemeColors>>>>>;

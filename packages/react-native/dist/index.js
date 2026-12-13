@@ -1,6 +1,6 @@
 export { HjmNativeProvider, useHjmNativeSafeAreaInsets, useHjmNativeTheme, } from "./provider.js";
 export { hjmCompositionStyleKeys, } from "./composition-style.js";
-export { AspectRatio, Container, Grid, Icon, Layout, Section, Stack, Surface, Text, useHjmTextFace, } from "./primitives.js";
+export { AspectRatio, Container, Grid, Icon, Layout, Section, Stack, Surface, Text, useHjmTextFace, useGlyphAppearance, } from "./primitives.js";
 export { BottomCTA, Button, IconButton, IconButtonLink, Link, } from "./actions.js";
 export { Checkbox, CheckboxGroup, Chip, OtpField, PasswordField, Radio, RadioGroup, SearchField, SegmentedControl, Switch, TextArea, TextField, } from "./inputs.js";
 export { NumberField, } from "./number-field.js";
@@ -8,7 +8,7 @@ export { Slider, } from "./slider.js";
 export { DatePicker, } from "./date-picker.js";
 export { FilePicker, } from "./file-picker.js";
 export { Combobox, Field, Form, Select, } from "./forms.js";
-export { BottomNavigation, BottomNavigationInsetProvider, useBottomNavigationInset, getDynamicTabPanelId, getTabId, getTabPanelId, LoadMore, Menu, TabPanel, Tabs, TopBar, TopBarAction, } from "./navigation.js";
+export { BottomNavigation, BottomNavigationInsetProvider, useBottomNavigationInset, getDynamicTabPanelId, getTabId, getTabPanelId, LoadMore, Menu, TabPanel, Tabs, TopBar, TopBarAction, TopBarActionGroup, } from "./navigation.js";
 export { Steps, } from "./steps.js";
 export { Accordion, Avatar, Badge, Card, QuoteCard, CounterBadge, DescriptionList, Divider, Image, List, ListSeparator, ListRow, Tag, Statistic, StatisticGroup, Timeline, } from "./data-display.js";
 export { UploadItem, } from "./upload-item.js";

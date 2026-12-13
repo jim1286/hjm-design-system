@@ -1,4 +1,5 @@
-import type { PhotoSource, PhotoSourceLabels } from "@hjmds/design-contracts/screen-patterns";
+import { type PhotoSource, type PhotoSourceLabels, type PhotoSourceSheetAppearance } from "@hjmds/design-contracts/screen-patterns";
+import { type SheetProps } from "../overlays.js";
 /** Source choice only: permission, capture, decoding and draft persistence belong to the host. */
 export type PhotoSourceSheetProps = Readonly<{
     open: boolean;
@@ -7,6 +8,15 @@ export type PhotoSourceSheetProps = Readonly<{
     labels: PhotoSourceLabels;
     disabled?: boolean;
     cameraAvailable?: boolean;
+    /**
+     * Removing the current photo (2026-12-07 Utilverse profile photo), as Native. Pass it only while there is a photo; it
+     * needs `labels.remove`. The host owns the removal request and its failure message.
+     */
+    onRemove?(): void;
+    /** `plain` (default): peer rows with source plates. `filled`: the action-sheet cards, removal alone in the last card. */
+    appearance?: PhotoSourceSheetAppearance;
+    /** Sheet paint, as Sheet `surface`. */
+    surface?: SheetProps["surface"];
 }>;
-export declare function PhotoSourceSheet({ open, onOpenChange, onSelect, labels, disabled, cameraAvailable }: PhotoSourceSheetProps): import("react").JSX.Element;
+export declare function PhotoSourceSheet({ open, onOpenChange, onSelect, onRemove, labels, disabled, cameraAvailable, appearance, surface }: PhotoSourceSheetProps): import("react").JSX.Element;
 //# sourceMappingURL=photo-source-sheet.d.ts.map

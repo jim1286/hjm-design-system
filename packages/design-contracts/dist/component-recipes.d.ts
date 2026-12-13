@@ -1,6 +1,6 @@
 import { type ResolvedTheme, type ThemeColors } from "./colors.js";
 import { control, spacing, type FontWeightValue, type TextVariant } from "./foundations.js";
-export { iconButtonEdges, iconButtonRecipe, resolveIconButtonBadgeOffset, resolveIconButtonEdgeOverhang, resolveIconButtonPresentation, validateIconButtonElevation, type IconButtonEdge, type IconButtonShape, type IconButtonSize, type IconButtonTone, type ResolvedIconButtonPresentation, } from "./icon-button-recipe.js";
+export { iconButtonEdges, iconButtonRecipe, resolveIconButtonBadgeOffset, resolveIconButtonDotOffset, resolveIconButtonEdgeOverhang, resolveIconButtonPresentation, validateIconButtonElevation, type IconButtonEdge, type IconButtonShape, type IconButtonSize, type IconButtonTone, type ResolvedIconButtonPresentation, } from "./icon-button-recipe.js";
 export { counterBadgeDefaults, counterBadgeRecipe, formatCounterBadgeCount, type CounterBadgeSize, type CounterBadgeTone, type CounterBadgeVariant, } from "./counter-badge-recipe.js";
 export { progressRecipe, resolveProgressSegments, type ProgressShape, type ProgressSize, type ProgressTone, } from "./progress-recipe.js";
 export type { BottomNavigationDensity, BottomNavigationDistribution, BottomNavigationPresentation, } from "./bottom-navigation-defaults.js";
@@ -183,6 +183,8 @@ export declare const stackRecipe: {
 };
 export type LinkTone = "brand" | "neutral";
 export type LinkVariant = "inline" | "standalone";
+/** `medium` (default) is the renderer's existing link size; `small` steps down to `label` (linkRecipe.sizes). */
+export type LinkSize = "medium" | "small";
 export declare const linkRecipe: {
     readonly slots: readonly ["root", "leading", "label", "trailing"];
     readonly defaults: {
@@ -222,6 +224,16 @@ export declare const linkRecipe: {
     readonly icon: {
         readonly glyph: "xs";
         readonly inheritsTone: true;
+    };
+    /**
+     * `size="small"`: a link inside a metadata line (a repository head's "forked from", 2026-12-07 Utilverse) at the
+     * `label` step beside label-sized text. `medium` (default) keeps each renderer's existing size: the variant's `body`
+     * on Web, `bodyLarge` on Native as since 1.x.
+     */
+    readonly sizes: {
+        readonly small: {
+            readonly textVariant: "label";
+        };
     };
     readonly states: {
         readonly pressedOpacity: 0.86;
@@ -310,8 +322,43 @@ export declare const selectionGroupRecipe: {
         readonly default: "wrap";
         readonly scrollInset: 4;
     };
+    /**
+     * The shared card of `presentation="grouped"` and the rule between its rows. `card` (default) is the group's own
+     * bordered canvas card, as Web always drew it; Native drew none until 2026-12-07, so grouped rows floated on the
+     * page (Utilverse 신고 reasons). `none` is for a group whose host already is the card (a product grouped card, a
+     * sheet section): the group then draws only its rows. The separator is indented to the label's start, the iOS
+     * grouped list rule, so the selection marks stand in one uninterrupted column.
+     */
+    readonly grouped: {
+        readonly surfaces: {
+            readonly card: {
+                readonly background: Readonly<{
+                    source: "theme";
+                    key: "bg";
+                    alpha?: number;
+                }>;
+                readonly border: Readonly<{
+                    source: "theme";
+                    key: "border";
+                    alpha?: number;
+                }>;
+                readonly borderWidth: 1;
+                readonly radius: "lg";
+            };
+            readonly none: null;
+        };
+        readonly separator: {
+            readonly color: Readonly<{
+                source: "theme";
+                key: "border";
+                alpha?: number;
+            }>;
+            readonly width: 1;
+        };
+    };
 };
 export type SelectionGroupOverflow = "wrap" | "scroll";
+export type SelectionGroupSurface = keyof typeof selectionGroupRecipe.grouped.surfaces;
 export type SelectionGroupOrientation = keyof typeof selectionGroupRecipe.orientations;
 export type SelectionGroupPresentation = keyof typeof selectionGroupRecipe.orientations.vertical.gap;
 export type BadgeTone = "neutral"
@@ -611,7 +658,7 @@ export declare const searchFieldRecipe: {
     readonly colors: {
         readonly background: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "surface";
             alpha?: number;
         }>;
         readonly content: Readonly<{
@@ -821,6 +868,7 @@ export declare const listRecipe: {
     readonly slots: readonly ["root", "item", "separator"];
     readonly defaults: {
         readonly separator: "indented";
+        readonly appearance: "filled";
     };
     /**
      * Separators are measured from the list's content edge, where the row text sits, and each one belongs to the row
@@ -851,8 +899,53 @@ export declare const listRecipe: {
     readonly grouped: {
         readonly paddingInline: 8;
     };
+    /**
+     * The rounded card each appearance paints behind its rows (`null`: rows sit on the host); every card clips.
+     * `grouped` keeps only the row bleed (`grouped.paddingInline`). `filled` is Surface tone `filled` for a list: the
+     * theme's `surface` role with the large radius on a grey grouped canvas (2026-12-07 user approval, Utilverse
+     * mini-apps: `grouped` paints the canvas `bg`, so on a grey canvas the rows had no card and products wrapped the
+     * list in their own white View). Its row text sits `md` 16 inside the card, the same inset as a filled Surface's
+     * `padding="md"` content, so text lines up between a card and a list; `xs` above and below keeps the first and last
+     * row off the 24 corner.
+     */
+    /**
+     * `raisedBackground`: the card's fill when the list sits on a raised overlay (Sheet or Dialog `surface="elevated"`),
+     * which already paints `surface`. `edge`: the hairline drawn around the card whenever its fill is the same colour as
+     * the ground under it (`cardEdge`): on a raised overlay, and on a canvas whose `bg` equals `surface` (a white page, the
+     * HJM default light theme, Utilverse 2026-12-09). A card of the ground's own colour had no outline, so its rows floated
+     * with nothing around them (2026-12-07 Utilverse 프로필 사진 sheet: "하단 시트 좀 어색한데"); the earlier step up to
+     * `surfaceAlt` painted a neutral grey block instead (2026-12-08 portfolio rule "회색 채움을 배경색으로 쓰지 않는다",
+     * FLOW_QA_UX_IMPROVEMENTS C13 H1). On a grey grouped canvas the white card already stands out and draws no edge.
+     * `grouped` keeps its canvas card.
+     */
+    readonly appearances: {
+        readonly plain: null;
+        readonly grouped: {
+            readonly background: "bg";
+            readonly raisedBackground: "bg";
+            readonly edge: null;
+            readonly radius: "lg";
+            readonly paddingInline: 8;
+            readonly paddingBlock: 0;
+        };
+        readonly filled: {
+            readonly background: "surface";
+            readonly raisedBackground: "surface";
+            readonly edge: "border";
+            readonly radius: "xl";
+            readonly paddingInline: 16;
+            readonly paddingBlock: 8;
+        };
+    };
     readonly background: null;
 };
+/**
+ * The edge a card needs on its ground, from resolved colours: `edge` when the card's fill is the same colour as the ground
+ * it sits on (the canvas `bg`, or `surface` inside a raised overlay), otherwise `null`. A card of its ground's colour has
+ * no visible outline, so the hairline is what makes it a card; where the fill already differs no line is added
+ * (listRecipe.appearances `edge`, quickActionsRecipe.tile `edge`, surfaceRecipe `filled`; 2026-12-09).
+ */
+export declare function cardEdge(fill: string, ground: string, edge: string | null): string | null;
 export type ListRowDensity = "compact" | "comfortable" | "relaxed" | "spacious";
 /** Frame geometry the ListRow paints around its leading slot. */
 export type ListRowLeadingShape = "square" | "circle";
@@ -927,7 +1020,7 @@ export declare const listRowRecipe: {
     /**
      * Inline placement (2026-10-17 user decision, see `listRowSurfaceBleed`): the content box sits on the container's
      * content edge and the surface bleeds outward by `paddingHorizontal` — renderers draw the row with that padding and
-     * the same negative inline margin, so pressed/selected fills keep 8 of room beyond the text.
+     * the same negative inline margin, so the pressed fill keeps 8 of room beyond the text.
      */
     readonly surfaceBleed: 8;
     readonly gap: 12;
@@ -940,6 +1033,49 @@ export declare const listRowRecipe: {
     readonly leadingShapes: {
         readonly square: null;
         readonly circle: "full";
+    };
+    /**
+     * `leadingIcon`: a row's Lucide glyph drawn by ListRow inside the leading frame, so products stop painting their own
+     * coloured plates (Utilverse RowIcon/RowGlyph, 2026-12-07). `plate` is the iOS Settings mark: one flat fill per row
+     * (2026-12-07 user direction: per-row colours, no gradients) with a white glyph at 60% of a 30 plate and the launcher
+     * squircle share (iconTileRecipe.shapes.squircle 0.22). The glyph is always white, so a product fill must keep white at
+     * 3:1 or more (WCAG non-text contrast); without a fill the plate is the brand tint `surface.brand` with the body ink
+     * (2026-12-08 portfolio rule "회색 채움을 배경색으로 쓰지 않는다": the neutral `surfaceAlt` plate was a grey block;
+     * Utilverse FLOW_QA_UX_IMPROVEMENTS C13 H2). `glyph` is the action-sheet row mark: the bare glyph at `glyph.sm` in the
+     * row colour, or the danger ink on a danger row.
+     */
+    readonly leadingIcon: {
+        readonly plate: {
+            readonly size: 30;
+            readonly radiusShare: 0.22;
+            readonly glyphSize: 18;
+            readonly strokeWidth: 2;
+            readonly content: "#ffffff";
+            readonly neutralBackground: Readonly<{
+                source: "theme";
+                key: "surfaceAccent";
+                alpha?: number;
+            }>;
+            readonly neutralContent: Readonly<{
+                source: "theme";
+                key: "textBody";
+                alpha?: number;
+            }>;
+        };
+        readonly glyph: {
+            readonly size: 20;
+            readonly strokeWidth: 2;
+            readonly defaultContent: Readonly<{
+                source: "theme";
+                key: "textBody";
+                alpha?: number;
+            }>;
+            readonly dangerContent: Readonly<{
+                source: "theme";
+                key: "danger";
+                alpha?: number;
+            }>;
+        };
     };
     readonly title: {
         readonly color: Readonly<{
@@ -990,15 +1126,34 @@ export declare const listRowRecipe: {
             readonly gap: 8;
         };
     };
+    /**
+     * The selected row's mark (2026-12-08 user decision): a trailing Lucide check in the brand content colour, iOS
+     * Settings style, with no row fill and no border. The earlier `selection.background` fill + 1pt `borderControl` box
+     * had square corners and read as a crude grey box inside a rounded `List appearance="filled"` card (Utilverse timer:
+     * "둥근 카드 안에서 각진 회색 상자가 거칠다"). The check is the non-colour evidence; the row's selected / pressed /
+     * current state is what assistive tech announces, so the mark is decorative.
+     * A row that states `selected` (true or false) is part of a selectable set and keeps the mark's box while unselected,
+     * so choosing a row never moves trailing content or rewraps the title (the row height stays).
+     * Order inside the row command: trailing → check → disclosure chevron. Selection (this row's state) and disclosure
+     * (activating opens another screen) are independent facts, so the check never replaces the chevron; the chevron stays
+     * the outermost mark as before. A mark that follows a trailing value or another mark sits `gap` after it, the iOS
+     * detail → accessory pairing; otherwise the row gap applies.
+     */
+    readonly selectionMark: {
+        readonly icon: "check";
+        readonly glyph: "sm";
+        readonly weight: "strong";
+        readonly color: Readonly<{
+            source: "theme";
+            key: "contentBrand";
+            alpha?: number;
+        }>;
+        readonly gap: 8;
+    };
     readonly states: {
         readonly pressedBackground: Readonly<{
             source: "theme";
             key: "bg";
-            alpha?: number;
-        }>;
-        readonly selectedBackground: Readonly<{
-            source: "theme";
-            key: "surfaceSelected";
             alpha?: number;
         }>;
         readonly disabledOpacity: 0.5;
@@ -1182,7 +1337,7 @@ export declare const menuRecipe: {
             }>;
             readonly selectedIndicator: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "contentBrand";
                 alpha?: number;
             }>;
             readonly danger: Readonly<{
@@ -1233,7 +1388,7 @@ export declare const menuRecipe: {
             }>;
             readonly selectedIndicator: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "contentBrand";
                 alpha?: number;
             }>;
             readonly danger: Readonly<{
@@ -1284,7 +1439,7 @@ export declare const menuRecipe: {
     readonly indicator: {
         readonly color: Readonly<{
             source: "theme";
-            key: "text";
+            key: "contentBrand";
             alpha?: number;
         }>;
         readonly glyph: "sm";
@@ -1514,7 +1669,7 @@ export declare const selectRecipe: {
             }>;
             readonly selectedIndicator: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "contentBrand";
                 alpha?: number;
             }>;
             readonly danger: Readonly<{
@@ -1565,7 +1720,7 @@ export declare const selectRecipe: {
             }>;
             readonly selectedIndicator: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "contentBrand";
                 alpha?: number;
             }>;
             readonly danger: Readonly<{
@@ -1595,12 +1750,11 @@ export declare const selectRecipe: {
     };
     readonly optionLabel: {
         readonly fontWeight: "500";
-        readonly selectedFontWeight: "600";
     };
     readonly selectionIndicator: {
         readonly color: Readonly<{
             source: "theme";
-            key: "text";
+            key: "contentBrand";
             alpha?: number;
         }>;
         readonly glyph: "sm";
@@ -1863,7 +2017,7 @@ export declare const comboboxRecipe: {
             }>;
             readonly selectedIndicator: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "contentBrand";
                 alpha?: number;
             }>;
             readonly danger: Readonly<{
@@ -1914,7 +2068,7 @@ export declare const comboboxRecipe: {
             }>;
             readonly selectedIndicator: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "contentBrand";
                 alpha?: number;
             }>;
             readonly danger: Readonly<{
@@ -1944,12 +2098,11 @@ export declare const comboboxRecipe: {
     };
     readonly optionLabel: {
         readonly fontWeight: "500";
-        readonly selectedFontWeight: "600";
     };
     readonly selectionIndicator: {
         readonly color: Readonly<{
             source: "theme";
-            key: "text";
+            key: "contentBrand";
             alpha?: number;
         }>;
         readonly glyph: "sm";
@@ -2110,7 +2263,7 @@ export declare const segmentedControlRecipe: {
         }>;
         readonly borderWidth: 1;
         readonly radius: "lg";
-        readonly padding: 4;
+        readonly padding: 2;
         readonly gap: 4;
     };
     /**
@@ -2328,6 +2481,7 @@ export declare const selectionControlRecipe: {
             readonly borderWidth: 1;
             readonly radius: "full";
             readonly useSizePadding: true;
+            readonly selectedFill: false;
             readonly labelColor: null;
         };
         readonly plain: {
@@ -2336,6 +2490,7 @@ export declare const selectionControlRecipe: {
             readonly borderWidth: 0;
             readonly radius: "md";
             readonly useSizePadding: false;
+            readonly selectedFill: false;
             readonly labelColor: null;
         };
         readonly card: {
@@ -2352,6 +2507,7 @@ export declare const selectionControlRecipe: {
             readonly borderWidth: 1;
             readonly radius: "md";
             readonly useSizePadding: true;
+            readonly selectedFill: true;
             readonly labelColor: null;
         };
         readonly grouped: {
@@ -2360,6 +2516,7 @@ export declare const selectionControlRecipe: {
             readonly borderWidth: 0;
             readonly radius: "lg";
             readonly useSizePadding: true;
+            readonly selectedFill: false;
             readonly labelColor: Readonly<{
                 source: "theme";
                 key: "text";
@@ -2609,6 +2766,16 @@ export declare const bottomNavigationRecipe: {
             readonly surfacePadding: 4;
         };
     };
+    /**
+     * Round frame for the renderer `leadingAction` slot beside a capsule (Utilverse "back to home", 2026-12-07). It
+     * repeats `presentations.capsule` paint (surface, hairline, floating shadow) at the capsule's own height, so the
+     * frame and the capsule read as a pair instead of a product-drawn circle that drifts from the bar in dark mode or a
+     * profile. The product supplies the control inside (an icon-only `IconButton`) and owns its accessible name.
+     */
+    readonly leadingAction: {
+        readonly radius: "full";
+        readonly gap: 8;
+    };
     readonly adaptive: {
         readonly web: "fixed-compact-viewport";
         readonly native: "navigator-tab-bar";
@@ -2786,6 +2953,10 @@ export declare const bottomNavigationRecipe: {
         readonly anchor: {
             readonly blockStart: number;
             readonly inlineEnd: number;
+        };
+        readonly dotAnchor: {
+            readonly blockStart: 0;
+            readonly inlineEnd: 4;
         };
         readonly subtreeHiddenFromAccessibility: true;
     };
@@ -2998,7 +3169,7 @@ export declare const noticeRecipe: {
         readonly info: {
             readonly background: Readonly<{
                 source: "theme";
-                key: "surfaceAlt";
+                key: "surfaceAccent";
                 alpha?: number;
             }>;
             readonly foreground: Readonly<{
@@ -3200,6 +3371,11 @@ export declare const emptyStateRecipe: {
     };
     readonly paddingHorizontal: 24;
     readonly gap: 8;
+    /**
+     * Copy to action. The one `gap` (8) kept the title and description together but put the button 8 under the copy as
+     * if it were a third line of text (2026-12-07 Utilverse 즐겨찾기); the action starts its own block at the stack gap.
+     */
+    readonly actionGap: 16;
     readonly icon: {
         readonly size: "lg";
         readonly color: Readonly<{
@@ -3442,7 +3618,11 @@ export declare function validateAvatarPresentation(options: Readonly<{
     accessoryPlacement?: string;
 }>): void;
 export declare function resolveAvatarInitialsTextVariant(size: number): "label" | "body" | "title";
-export type StatisticDensity = "compact" | "comfortable";
+/**
+ * `hero` is the screen's one result number (2026-12-07 user-approved exception to the 24 type cap, see
+ * `heroNumeric`). Statistic only: StatisticGroup rejects it so a screen cannot line up several hero values.
+ */
+export type StatisticDensity = "compact" | "comfortable" | "hero";
 export type StatisticPresentation = "plain" | "surface";
 export declare const statisticRecipe: {
     readonly slots: readonly ["group", "root", "label", "valueRow", "prefix", "value", "suffix", "trend", "trendMark", "hint"];
@@ -3457,12 +3637,32 @@ export declare const statisticRecipe: {
             readonly gap: 4;
             readonly labelVariant: "caption";
             readonly valueVariant: "bodyLarge";
+            readonly valueSize: null;
+            readonly affixVariant: "body";
+            readonly fitValue: null;
         };
         readonly comfortable: {
             readonly padding: 16;
             readonly gap: 8;
             readonly labelVariant: "label";
             readonly valueVariant: "title";
+            readonly valueSize: null;
+            readonly affixVariant: "body";
+            readonly fitValue: null;
+        };
+        readonly hero: {
+            readonly padding: 20;
+            readonly gap: 8;
+            readonly labelVariant: "bodyLarge";
+            readonly valueVariant: "heading";
+            readonly valueSize: {
+                readonly fontSize: 44;
+                readonly lineHeight: 52;
+            };
+            readonly affixVariant: "heading";
+            readonly fitValue: {
+                readonly minimumFontScale: 0.4;
+            };
         };
     };
     readonly presentations: {
@@ -3494,6 +3694,34 @@ export declare const statisticRecipe: {
             readonly cellPadding: 8;
             readonly valueGap: 4;
             readonly iconSize: 20;
+        };
+        /**
+         * `arrangement="inline"`: counts as one wrapping metadata line ("7 써본 사람 · 5 팔로워", GitHub Mobile's
+         * "12 followers · 3 following"; Utilverse profile and mini-app heads drew it by hand, 2026-12-07). Value before
+         * label, value strong in the primary ink, label muted. Comfortable values are `body` (a profile head), compact
+         * values `label` (a repository head's metadata). With icons the items stand further apart (`iconColumnGap`) so an
+         * icon reads as its own count's mark, not the previous one's. `iconSize` 16 sits between `glyph.xs` 14 and
+         * `glyph.sm` 20: it matches the 14/20 label line it marks. An item with an action keeps the 44 touch height, and
+         * then every item in the line does, so a mixed line keeps one baseline.
+         */
+        readonly inline: {
+            readonly columnGap: 12;
+            readonly iconColumnGap: 16;
+            readonly rowGap: 4;
+            readonly valueGap: 4;
+            readonly iconGap: 4;
+            readonly iconSize: 16;
+            readonly valueVariant: {
+                readonly compact: "label";
+                readonly comfortable: "body";
+            };
+            readonly labelVariant: "label";
+            readonly iconColor: Readonly<{
+                source: "theme";
+                key: "textMuted";
+                alpha?: number;
+            }>;
+            readonly pressedOpacity: 0.86;
         };
         readonly columns: readonly [1, 2, 3, 4];
     };
@@ -3602,6 +3830,16 @@ export declare const sheetRecipe: {
             key: "bg";
             alpha?: number;
         }>;
+        /**
+         * `surface="elevated"`: the sheet over a canvas-coloured page in a dark theme. Dark themes cannot lift a sheet with
+         * a shadow, so a canvas sheet over a black page reads as one black plane (2026-12-07 Utilverse 번뚝 review); iOS
+         * paints such sheets in its elevated system background, which is the theme's `surface` role here.
+         */
+        readonly elevatedBackground: Readonly<{
+            source: "theme";
+            key: "surface";
+            alpha?: number;
+        }>;
         readonly border: Readonly<{
             source: "theme";
             key: "border";
@@ -3644,6 +3882,21 @@ export declare const sheetRecipe: {
     readonly header: {
         readonly minHeight: 44;
         readonly gap: 12;
+    };
+    /**
+     * `titleVisibility="visible"`: a small start-aligned muted line under the handle, the iOS / GitHub Mobile action-sheet
+     * title. Products drew their own centred 18pt titles over left-aligned rows instead (2026-12-07 Utilverse sheets,
+     * user: "하단 시트 좀 어색한데"), which read as a page heading over a list that did not line up with it.
+     */
+    readonly visibleTitle: {
+        readonly textVariant: "body";
+        readonly color: Readonly<{
+            source: "theme";
+            key: "textMuted";
+            alpha?: number;
+        }>;
+        readonly emphasis: TextEmphasis;
+        readonly paddingBottom: 8;
     };
     readonly body: {
         readonly color: Readonly<{
@@ -3705,6 +3958,17 @@ export declare const dialogRecipe: {
         readonly background: Readonly<{
             source: "theme";
             key: "bg";
+            alpha?: number;
+        }>;
+        /**
+         * `surface="elevated"`: the dialog over a canvas-coloured page in a dark theme, the Sheet rule (sheetRecipe
+         * elevatedBackground). A canvas card on a black page was one black plane told apart only by its outline (2026-12-07
+         * Utilverse 번뚝 review); iOS paints alerts in its elevated system background, which is the theme's `surface`. The
+         * fill separates the card, so the elevated dialog draws no outline.
+         */
+        readonly elevatedBackground: Readonly<{
+            source: "theme";
+            key: "surface";
             alpha?: number;
         }>;
         readonly border: Readonly<{
@@ -3794,6 +4058,17 @@ export declare const alertDialogRecipe: {
         readonly background: Readonly<{
             source: "theme";
             key: "bg";
+            alpha?: number;
+        }>;
+        /**
+         * `surface="elevated"`: the dialog over a canvas-coloured page in a dark theme, the Sheet rule (sheetRecipe
+         * elevatedBackground). A canvas card on a black page was one black plane told apart only by its outline (2026-12-07
+         * Utilverse 번뚝 review); iOS paints alerts in its elevated system background, which is the theme's `surface`. The
+         * fill separates the card, so the elevated dialog draws no outline.
+         */
+        readonly elevatedBackground: Readonly<{
+            source: "theme";
+            key: "surface";
             alpha?: number;
         }>;
         readonly border: Readonly<{
@@ -4389,6 +4664,63 @@ export declare const topBarRecipe: {
         }>;
         readonly fontWeight: "500";
     };
+    /**
+     * `TopBarActionGroup`: two or three icon-only tools in one pill with hairline dividers (Utilverse run screen
+     * "more | close", 2026-12-07). The pill is the small control height with no touch expansion, like every header
+     * tool since the 2026-10-21 compact-tools approval (`action.hitSlop` 0); each segment is 44 wide so the pill reads
+     * as two tools rather than two touching circles. Its paint is a framed canvas pill, not a grey fill: neutral
+     * controls use canvas fills with a hairline since the 2026-09-29 canvas-token review, and the same frame stays
+     * legible over `surface="transparent"`.
+     */
+    readonly actionGroup: {
+        readonly height: 36;
+        readonly hitSlop: 0;
+        readonly segmentMinWidth: 44;
+        readonly paddingHorizontal: 4;
+        readonly radius: "full";
+        readonly background: Readonly<{
+            source: "theme";
+            key: "surface";
+            alpha?: number;
+        }>;
+        readonly border: Readonly<{
+            source: "theme";
+            key: "border";
+            alpha?: number;
+        }>;
+        readonly borderWidth: 1;
+        readonly content: Readonly<{
+            source: "theme";
+            key: "text";
+            alpha?: number;
+        }>;
+        readonly glyph: "sm";
+        readonly iconStrokeWidth: 2;
+        readonly divider: {
+            readonly color: Readonly<{
+                source: "theme";
+                key: "border";
+                alpha?: number;
+            }>;
+            readonly width: 1;
+            readonly height: 16;
+        };
+        readonly pressedBackground: Readonly<{
+            source: "theme";
+            key: "text";
+            alpha?: number;
+        }>;
+        readonly disabledOpacity: 0.5;
+        readonly focus: {
+            readonly color: Readonly<{
+                source: "theme";
+                key: "contentBrand";
+                alpha?: number;
+            }>;
+            readonly width: 2;
+            readonly offset: 2;
+        };
+    };
     readonly background: Readonly<{
         source: "theme";
         key: "bg";
@@ -4459,4 +4791,116 @@ export type SpinnerTone = keyof typeof spinnerRecipe.tones;
 export type AvatarSize = keyof typeof avatarRecipe.sizes;
 export type AvatarShape = keyof typeof avatarRecipe.shapes;
 export type DialogSize = keyof typeof dialogRecipe.sizes;
+/**
+ * IdentityLink: a member's small avatar and nickname as ONE link to that member's profile (Utilverse MakerLink,
+ * 2026-12-07; the portfolio rule of 2026-10-25 says a member's avatar and the nickname beside it open the profile).
+ * One target, not an avatar beside a text button: the button's own inline padding left an uneven gap between picture
+ * and name. The 22 avatar keeps a label-height line; the vertical hit slop restores the 44 touch target without
+ * spacing the line apart. An optional muted suffix ("· 2시간 전") follows outside the link.
+ */
+export declare const identityLinkRecipe: {
+    readonly avatarSize: 22;
+    readonly gap: 8;
+    readonly suffixGap: 4;
+    readonly name: {
+        readonly textVariant: "label";
+        readonly emphasis: "strong";
+    };
+    readonly suffix: {
+        readonly textVariant: "label";
+        readonly color: Readonly<{
+            source: "theme";
+            key: "textMuted";
+            alpha?: number;
+        }>;
+        readonly separator: "·";
+    };
+    readonly hitSlopBlock: 12;
+    readonly pressedOpacity: 0.86;
+};
+/**
+ * QuickActions: two to four peer actions on an item page as one equal-width row of tiles, each its glyph over its
+ * word (GitHub Mobile Star · Fork · Watch; Utilverse 좋아요 · 리믹스 · 홈에 추가 · 공유하기, 2026-12-07). Glyph over word
+ * because four words beside their glyphs do not fit a phone width. The tile is the theme `surface` with the medium
+ * corner and keeps the 44 touch height through its padding, not a larger type step; the glyph is the 16 inline size.
+ * A selected tile (a given like, an added item) is told by the product's glyph and the accessible selected state, not
+ * by a second fill.
+ */
+export declare const quickActionsRecipe: {
+    readonly minItems: 2;
+    readonly maxItems: 4;
+    readonly gap: 8;
+    readonly tile: {
+        readonly minHeight: 44;
+        readonly gap: 4;
+        readonly paddingBlock: 8;
+        readonly paddingInline: 4;
+        readonly radius: "md";
+        readonly background: Readonly<{
+            source: "theme";
+            key: "surface";
+            alpha?: number;
+        }>;
+        /**
+         * The hairline a tile draws when its fill is the same colour as its ground (`cardEdge`): inside a raised overlay
+         * (Sheet or Dialog `surface="elevated"`), which paints the same `surface`, or on a canvas whose `bg` is `surface`.
+         * It replaces a grey fill, as `listRecipe` filled cards do (2026-12-08 portfolio rule "회색 채움을 배경색으로 쓰지 않는다";
+         * Utilverse 미니앱 더보기 sheet, C11·C13; white canvas 2026-12-09).
+         */
+        readonly edge: Readonly<{
+            source: "theme";
+            key: "border";
+            alpha?: number;
+        }>;
+        readonly pressedOpacity: 0.86;
+        readonly disabledOpacity: 0.5;
+    };
+    readonly icon: {
+        readonly size: 16;
+        readonly strokeWidth: 2;
+        readonly color: Readonly<{
+            source: "theme";
+            key: "text";
+            alpha?: number;
+        }>;
+    };
+    readonly label: {
+        readonly textVariant: "label";
+        readonly emphasis: "medium";
+        readonly lines: 1;
+    };
+};
+/**
+ * ItemSummary: the head of an item page in the repository layout (GitHub Mobile repo head; Utilverse 미니앱 정보,
+ * 2026-12-07): a 56 artwork tile, then beside it the owner's IdentityLink over the item title (the page's one `title`
+ * step, two lines) with an optional badge, then under the row a muted one-line description, the origin link
+ * ("forked from") and an inline statistic line. The tile is a repository avatar, not a hero, so it stays 56.
+ */
+export declare const itemSummaryRecipe: {
+    readonly artworkSize: 56;
+    readonly gap: 12;
+    readonly headGap: 16;
+    readonly titleBlockGap: 4;
+    readonly titleGap: 8;
+    readonly title: {
+        readonly textVariant: "title";
+        readonly emphasis: "strong";
+        readonly lines: 2;
+    };
+    readonly description: {
+        readonly textVariant: "body";
+        readonly color: Readonly<{
+            source: "theme";
+            key: "textMuted";
+            alpha?: number;
+        }>;
+    };
+    readonly origin: {
+        readonly iconSize: 16;
+        readonly gap: 4;
+        readonly textVariant: "label";
+        readonly hitSlopBlock: 12;
+        readonly pressedOpacity: 0.86;
+    };
+};
 //# sourceMappingURL=component-recipes.d.ts.map

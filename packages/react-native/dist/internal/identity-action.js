@@ -2,11 +2,18 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { Pressable, Text, View } from "react-native";
 import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
 // Interactive identity marks reserve the standard control target; the image keeps its own size.
-export function IdentityAction({ action, children, layoutStyle }) {
+// `visibleSize`: the mark's drawn diameter in a row laid out around it (chat runs, comment rows). The press box is that
+// size and hitSlop makes up the 44 target, as IconButton `small` does; a 44 layout box there pushed the avatar 6 in from
+// the row inset and made a one-line bubble's row 44 tall, so the next bubble of the same run sat about 20 below it
+// instead of the run gap (2026-12-08 Utilverse device QA).
+export function IdentityAction({ action, children, layoutStyle, visibleSize }) {
     if (!action.label.trim())
         throw new TypeError("Member profile action requires a localized label");
-    return _jsx(Pressable, { accessibilityRole: "button", accessibilityLabel: action.label, accessibilityState: { disabled: action.disabled === true }, disabled: action.disabled, onPress: event => { event.stopPropagation(); if (!action.disabled)
-            action.onPress(); }, style: ({ pressed }) => [layoutStyle, { minWidth: iconButtonRecipe.sizes.medium.diameter, minHeight: iconButtonRecipe.sizes.medium.diameter, alignItems: "center", justifyContent: "center", flexShrink: 0, opacity: action.disabled ? iconButtonRecipe.states.disabledOpacity : pressed ? iconButtonRecipe.states.pressedOpacity : 1 }], children: _jsx(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", children: children }) });
+    const target = iconButtonRecipe.sizes.medium.diameter;
+    const box = visibleSize === undefined ? { minWidth: target, minHeight: target } : { width: visibleSize, height: visibleSize };
+    const hitSlop = visibleSize === undefined ? undefined : Math.max(0, (target - visibleSize) / 2);
+    return _jsx(Pressable, { accessibilityRole: "button", accessibilityLabel: action.label, accessibilityState: { disabled: action.disabled === true }, disabled: action.disabled, ...(hitSlop === undefined ? {} : { hitSlop }), onPress: event => { event.stopPropagation(); if (!action.disabled)
+            action.onPress(); }, style: ({ pressed }) => [layoutStyle, { ...box, alignItems: "center", justifyContent: "center", flexShrink: 0, opacity: action.disabled ? iconButtonRecipe.states.disabledOpacity : pressed ? iconButtonRecipe.states.pressedOpacity : 1 }], children: _jsx(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", children: children }) });
 }
 /**
  * The member's name as the same profile action as their picture (2026-10-25 avatar rule extended to names on
