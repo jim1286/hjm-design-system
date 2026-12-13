@@ -79,6 +79,7 @@ import X from "lucide-react-native/icons/x";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { SheetBodyScrollContext, SheetScrollOwnershipContext, type SheetBodyScroll } from "./internal/sheet-body-scroll.js";
+import { useFocusedInputReveal } from "./internal/focused-input-reveal.js";
 import { minimumTargetStyle } from "./internal/styles.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
@@ -1595,6 +1596,15 @@ export function Sheet({
     const d = bodyViewportHeight.current || sheetHeight.current;
     return d > 0 ? (1 - 1 / ((finger * 0.55) / d + 1)) * d : finger;
   };
+  // The keyboard this sheet avoids is its own fields' keyboard, so keeping the focused field visible is its job too: a
+  // ScreenLayout inside skips its own (KeyboardAvoidanceContext), and a sheet screen's body has no ScreenLayout at all.
+  // Lifting the panel alone left a field focused low in the scrollable body under the footer (2026-12-13 Utilverse
+  // restaurant-log sheet: the memo TextArea showed one line above the save footer). The reveal measures the scroll
+  // viewport, which already ends at the footer and the keyboard. A body that is not scrollable has nothing to scroll.
+  const bodyScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const focusedInputReveal = useFocusedInputReveal(bodyScrollRef, { enabled: scrollable && keyboardAvoidance, mode: "focus" });
+  const focusedInputRevealRef = useRef(focusedInputReveal);
+  focusedInputRevealRef.current = focusedInputReveal;
   // One scroll wiring moves the sheet: the Sheet's own scrollable body, or, when the body is not scrollable, the one
   // nested scroller that adopts it through SheetBodyScrollContext (an embedded SearchScreen, 2026-10-30).
   const [onBodyScroll] = useState(() => Animated.event([{ nativeEvent: { contentOffset: { y: bodyPull.offsetY } } }], {
@@ -1602,6 +1612,7 @@ export function Sheet({
     listener: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = event.nativeEvent.contentOffset.y;
       bodyScrollY.current = y;
+      focusedInputRevealRef.current.onScroll(event);
       // The released pull has bounced back: later momentum bounces stay inside the content.
       if (pullOpen.current && (bodyUserDragging.current ? y > 0 : y >= 0)) setPullOpen(false);
     },
@@ -1862,8 +1873,9 @@ export function Sheet({
             </View>
             {/* Keyboard clearance belongs to the enclosing modal; UIKit must not add it again. */}
             {scrollable ? (
-              <View {...bodyScrollWrapper} onTouchStartCapture={startBodyTouch} style={{ flexShrink: 1, minHeight: 0, ...bodyFill }}>
+              <View {...bodyScrollWrapper} {...focusedInputReveal.focusProps} onTouchStartCapture={startBodyTouch} style={{ flexShrink: 1, minHeight: 0, ...bodyFill }}>
               <Animated.ScrollView
+                ref={bodyScrollRef}
                 // The sheet's inline padding used to sit outside this clipping viewport, so ListRows cut their surface
                 // bleed. The viewport now reaches the padding edge and carries the padding inside its content (Web's
                 // body scroll box does the same); content keeps its position (2026-10-17 1.27.2 adoption).
@@ -1874,6 +1886,9 @@ export function Sheet({
                 keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
                 automaticallyAdjustKeyboardInsets={false}
                 {...bodyScrollProps}
+                // The viewport shrinks when the keyboard lifts the panel; the content grows with a multi-line field.
+                onLayout={(event) => { bodyScrollProps.onLayout?.(event); focusedInputReveal.onViewportChange(); }}
+                onContentSizeChange={focusedInputReveal.onViewportChange}
               >
                 <Animated.View style={{ flexGrow: 1, gap: sheetRecipe.body.gap, transform: [{ translateY: bodyPull.pin }] }}>
                 {/* The body already scrolls; a scroller nested in it must not adopt the sheet's pull a second time. */}

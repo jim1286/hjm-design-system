@@ -12,7 +12,7 @@ import {
   type NumberFieldSize,
   type NumberFieldValue,
 } from "@hjmds/design-contracts/components/number-field";
-import { forwardRef, useEffect, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 import {
   Pressable,
   Text as NativeText,
@@ -33,6 +33,7 @@ import {
 } from "./internal/styles.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { FieldStateRing, fieldCaretProps, useFieldErrorAnnouncement, webEditorOutlineReset } from "./internal/field-frame.js";
+import { setInputVisibilityFrame } from "./internal/field-visibility.js";
 
 type NativeNumberInputProps = Omit<
   TextInputProps,
@@ -150,6 +151,17 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
         ? numberFieldRecipe.frame.focusBorder
         : numberFieldRecipe.frame.border, palette);
     const frameRadius = tokens.radius[numberFieldRecipe.frame.radius];
+    // A keyboard host reveals the whole field (label, frame, support or error line), as for TextField: revealing the
+    // editor alone left the error under a sheet's footer. The editor maps to this frame (setInputVisibilityFrame).
+    const fieldFrameRef = useRef<ComponentRef<typeof View>>(null);
+    const editorRef = useRef<ComponentRef<typeof TextInput> | null>(null);
+    const attachEditor = useCallback((node: ComponentRef<typeof TextInput> | null) => {
+      if (editorRef.current) setInputVisibilityFrame(editorRef.current, null);
+      editorRef.current = node;
+      if (node) setInputVisibilityFrame(node, fieldFrameRef);
+      if (typeof forwardedRef === "function") forwardedRef(node);
+      else if (forwardedRef) forwardedRef.current = node;
+    }, [forwardedRef]);
 
     // The value last reported while typing. Its echo through a controlled `value` must not rewrite the text being
     // typed ("1.0" would become "1", "12." would lose its point).
@@ -254,7 +266,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
     ) => resolveNativeTextScaleProps(textScaling, [resolveNativeFontStyle(tokens.fontFamily.ui), style], allowFontScaling);
 
     return (
-      <View style={[{ gap: numberFieldRecipe.support.gap }, layoutStyle]}>
+      <View ref={fieldFrameRef} collapsable={false} style={[{ gap: numberFieldRecipe.support.gap }, layoutStyle]}>
         <NativeText
           {...scaledText([
             tokens.typography[numberFieldRecipe.support.label.textVariant],
@@ -342,7 +354,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
               ],
               inputProps.allowFontScaling,
             )}
-            ref={forwardedRef}
+            ref={attachEditor}
             accessibilityHint={hint}
             accessibilityLabel={accessibilityLabel ?? visibleLabel}
             accessibilityRole="text"

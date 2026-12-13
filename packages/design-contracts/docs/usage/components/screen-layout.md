@@ -70,7 +70,7 @@ import { ScreenLayout } from "@hjmds/react-native/screens";
 
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `keyboardAvoidance` (Native) | `boolean` | `true`(미게시) | 키보드와 실제로 겹치는 만큼 footer·본문을 올리고 포커스된 입력칸을 스크롤해 보인다. Native TextField·TextArea·SearchField는 라벨·입력·도움말/오류를 포함한 필드 전체를 측정한다(Spint 작성 화면의 글자 수 안내가 고정 footer에 가린 2026-10-18 재현). `KeyboardAvoiding`·키보드 처리 Sheet/Dialog 안에서는 건너뛴다. 안에 놓인 `OverlayRegion`의 입력칸이 초점을 가지면 그 키보드는 영역의 것이라 올리지 않는다(영역 안 화면·오버레이가 영역 기준으로 피한다, 미게시 2026-12-08: Utilverse 초안 미리보기에서 footer가 키보드 위로 올라 미리보기 시트의 아래 칸과 버튼이 가려졌다) |
+| `keyboardAvoidance` (Native) | `boolean` | `true`(미게시) | 키보드와 실제로 겹치는 만큼 footer·본문을 올리고 포커스된 입력칸을 스크롤해 보인다. Native TextField·TextArea·SearchField·NumberField는 라벨·입력·도움말/오류를 포함한 필드 전체를 측정한다(NumberField는 2026-12-13 추가, 미게시)(Spint 작성 화면의 글자 수 안내가 고정 footer에 가린 2026-10-18 재현). `KeyboardAvoiding`·키보드 처리 Sheet/Dialog 안에서는 건너뛴다. 안에 놓인 `OverlayRegion`의 입력칸이 초점을 가지면 그 키보드는 영역의 것이라 올리지 않는다(영역 안 화면·오버레이가 영역 기준으로 피한다, 미게시 2026-12-08: Utilverse 초안 미리보기에서 footer가 키보드 위로 올라 미리보기 시트의 아래 칸과 버튼이 가려졌다) |
 | `title` | `string` | 필수 | 화면 제목. `header`를 주면 접근성 이름으로만 쓴다 |
 | `titleVisibility` | `"visible"` · `"hidden"` | `"visible"` | 하단 탭·상단 탐색으로 이미 식별되는 최상위 화면명은 `hidden`. 대상·하위 작업 이름은 식별에 필요하고 본문과 중복되지 않을 때 유지. 기본값이나 뒤로가기 유무로 목적지를 추정하지 않으며 제품이 맥락에 맞게 선택한다. `title` 값은 유지한다 |
 | `titleBadge` | `ReactNode` | 없음 | 기본 제목 바로 옆 배지. 값·의미는 제품, 간격·정렬은 HJM. `header` 교체 또는 제목 숨김이면 그리지 않는다. 1.23.0 추가 API |

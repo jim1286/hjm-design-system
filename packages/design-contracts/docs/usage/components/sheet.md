@@ -88,7 +88,7 @@ import { Sheet } from "@hjmds/react-native/overlays";
 | `onOpenChange` | `(open: boolean, detail: { reason }) => void` | — | reason: `trigger` · `close-action` · `escape` · `back` · `outside` · `swipe` · `programmatic`. Android 하드웨어 back은 Native에서만 `back` |
 | `onDismissComplete` | `(detail: { reason }) => void` | — | 표면이 실제로 사라진 뒤 한 번. 다음 modal·화면 이동은 여기서 |
 | `dismissPolicy` | `{ dismissible?, dismissWhileBusy?, outsideDismiss?, escapeOrBackDismiss?, swipeDismiss? }` | `dismissible` true · `dismissWhileBusy` false · `outsideDismiss` true(모든 위치, 미게시 변경, 이전 하단 false) · `escapeOrBackDismiss` true · `swipeDismiss` true(미게시 변경, 이전 false) | 닫기 허용 범위. `resolveSheetDismissPolicy(placement, override)` |
-| `keyboardAvoidance` (Native) | `boolean` | `true`(미게시 변경, 이전 `false`) | 모달이 키보드 높이만큼 비킨다. 안쪽 `ScreenLayout`은 중복 처리하지 않는다 |
+| `keyboardAvoidance` (Native) | `boolean` | `true`(미게시 변경, 이전 `false`) | 모달이 키보드 높이만큼 비킨다. `scrollable`과 함께면 본문이 포커스된 입력칸 전체(라벨·도움말/오류 줄 포함, TextField·TextArea·SearchField·NumberField)를 `footer`와 키보드 위로 스크롤한다. 키보드가 떠 있는 채 다른 칸으로 옮긴 초점, 여러 줄 입력이 한 줄씩 늘어날 때도 따라간다(개발 소스·미게시, 2026-12-13). 안쪽 `ScreenLayout`은 중복 처리하지 않는다 |
 | `swipeDirection` | `"down"` | 하단은 항상 아래 방향, 옆은 생략 시 드래그 없음 | 미게시. 옆 읽기 패널도 아래로 내려 닫아야 할 때 설정한다. 같은 손잡이·거리/속도 기준·busy/닫기 정책·`swipe` 사유를 쓰며 `placement`의 크기/위치는 바꾸지 않는다. `showClose={false}`이면 손잡이가 유일한 화면 내 닫기 버튼이다 |
 | `showClose` | `boolean` | 하단 `false` · 옆 `true`(미게시) | 머리의 × 표시. 하단 시트는 드래그로 닫는 것이 기본이라 끈다 |
 | `busy` | `boolean` | `false` | 사용자 닫기를 막는다 |
@@ -239,6 +239,7 @@ Native 스크롤 본문은 viewport 높이만큼 content를 채운다(미게시)
 - 스크롤 영역을 시트 여백 끝까지: 2026-10-17 1.27.2 채택 점검. utilverse 테마·언어 시트(Native `scrollable`)에서 여백 20이 ScrollView 바깥에 있어 ListRow 선택 표면의 양옆이 잘렸다(3x 측정: 선택 테두리 옆 선 없음, 위 선 21–381pt). Web은 본문 스크롤 상자가 이미 여백을 안쪽에 두어 잘림 0(402·1280, LTR·RTL)이었고 Native를 같은 구조로 맞췄다(수정 후 옆 선 13pt·끝 13pt).
 - Sheet가 제목 정렬·키보드·top inset·maxHeight 보정 소유: 2026-09-23 소비 감사에서 제품마다 Sheet를 직접 조립하며 이 값을 따로 보정하고 있었다.
 - Native `keyboardAvoidance` 기본 true: 2026-10-16 키보드 전수 조사 — 입력 시트가 옵션을 빠뜨려 키보드에 가려졌다.
+- 스크롤 본문이 포커스된 입력칸을 따라감(개발 소스, 미게시): 2026-12-13 Utilverse 맛집 기록 시트(`keyboardAvoidance` + `scrollable` + `footer`). 키보드가 떠 있는 채 아래쪽 여러 줄 메모 칸을 누르자 칸이 저장 버튼 밑에 남아 첫 줄만 보였다. 시트는 키보드만큼 올라가기만 했고, 안쪽 `ScreenLayout`은 키보드 처리를 시트에 맡겨(`KeyboardAvoidanceContext`) 칸을 보이게 하는 쪽은 아무도 맡지 않았다. 시트 본문이 초점 이동(React 트리를 따라 올라오는 focus), 본문 크기 변화(키보드로 줄어든 viewport, 늘어난 여러 줄 칸), 키보드 표시 때 칸 전체를 다시 잰다. 선택 peer `react-native-keyboard-controller` 설치 여부와 무관하다.
 - 디자인 프로필 상속(radius·floating shadow): 2026-10-07 테마 소비 경로 점검에서 고정 foundation/recipe 값이 남은 곳을 보완했다.
 - 하단 시트 드래그 닫기(필수): 2026-10-16 사용자 결정.
 - 1.13.0 이하 고정 높이 Sheet 함정: 2026-10-06 utilverse 채팅 도구 선택, iPhone 17 Pro · iOS 26.5에서 확인했다.

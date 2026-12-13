@@ -29,6 +29,8 @@ Native Sheet는 `keyboardAvoidance`와 `scrollable`을 제공한다. 둘 다 기
 - iOS frame change, Android didShow/didHide를 구독하고 종료 시 해제한다.
 - 화면 폭보다 좁은 floating keyboard에는 화면 전체를 밀어 올리지 않는다.
 - docked keyboard가 있으면 home indicator inset을 키보드 위에 중복 추가하지 않는다.
+- `scrollable` 본문은 포커스된 입력칸 전체를 본문 viewport(footer·키보드 위) 안으로 스크롤한다. 키보드 이벤트만이 아니라
+  본문을 지나 올라온 focus, viewport 크기 변화, 내용 크기 변화(늘어나는 여러 줄 칸)에도 다시 잰다(2026-12-13, 미게시).
 - Web은 기존 scroll body·viewport CSS·focus trap을 유지하며 헤더 정렬을 함께 고친다.
 - busy, close reason, Modal dismiss completion, focus return 계약은 유지한다.
 

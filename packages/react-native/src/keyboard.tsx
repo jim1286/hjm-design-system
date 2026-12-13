@@ -10,15 +10,12 @@ import {
   Keyboard,
   LayoutAnimation,
   Platform,
-  TextInput,
   View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
   type ScrollView,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { inputVisibilityFrame } from "./internal/field-visibility.js";
+import { useFocusedInputReveal } from "./internal/focused-input-reveal.js";
 
 export type KeyboardAvoidingProps = KeyboardAvoidanceDescriptor &
   Readonly<{
@@ -101,26 +98,7 @@ export function useKeyboardOverlap(host: RefObject<Pick<ComponentRef<typeof View
  * Returns an onScroll handler that tracks the offset; merge it with any host handler.
  */
 export function useScrollFocusedInputIntoView(scroll: RefObject<ComponentRef<typeof ScrollView> | null>, enabled = true, margin = 16) {
-  const offset = useRef(0);
-  useEffect(() => {
-    if (!enabled) return;
-    const shown = Keyboard.addListener("keyboardDidShow", () => {
-      const focused = TextInput.State.currentlyFocusedInput?.();
-      const input = focused ? inputVisibilityFrame(focused) : null;
-      const view = scroll.current as unknown as ComponentRef<typeof View> | null;
-      if (!input || !view || typeof input.measureInWindow !== "function") return;
-      view.measureInWindow((_sx, scrollTop, _sw, scrollHeight) => {
-        input.measureInWindow((_ix, inputTop, _iw, inputHeight) => {
-          const hiddenBelow = inputTop + inputHeight - (scrollTop + scrollHeight - margin);
-          const hiddenAbove = scrollTop + margin - inputTop;
-          if (hiddenBelow > 0) scroll.current?.scrollTo({ y: offset.current + hiddenBelow, animated: true });
-          else if (hiddenAbove > 0) scroll.current?.scrollTo({ y: Math.max(0, offset.current - hiddenAbove), animated: true });
-        });
-      });
-    });
-    return () => shown.remove();
-  }, [enabled, margin, scroll]);
-  return (event: NativeSyntheticEvent<NativeScrollEvent>) => { offset.current = event.nativeEvent.contentOffset.y; };
+  return useFocusedInputReveal(scroll, { enabled, margin, mode: "keyboard" }).onScroll;
 }
 
 export function KeyboardAvoiding({ children, offset, safeAreaBottom, style }: KeyboardAvoidingProps) {
