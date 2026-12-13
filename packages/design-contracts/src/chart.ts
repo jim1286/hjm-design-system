@@ -1,6 +1,8 @@
 import type { BehaviorContract } from "./behaviors.js";
 import { datavizChromeTokens } from "./dataviz.js";
 import { radius, spacing, stroke, typography } from "./foundations.js";
+import type { ColorReference } from "./color-references.js";
+import { semanticColors } from "./semantic-colors.js";
 
 /**
  * Chart geometry contract (2026-10-14, user request: "absorb the well-known chart libraries into our
@@ -48,6 +50,20 @@ export type ChartSeriesStroke = "solid" | "dashed";
 
 export type ChartInsets = Readonly<{ top: number; right: number; bottom: number; left: number }>;
 export type ChartCurve = "linear" | "monotone" | "step";
+
+/**
+ * Where a series without its own `color` takes its colour. `dataviz` (default): the series palette by index, as before.
+ * `brand`: a chart with one series draws it in the theme's brand ink (`chartRecipe.brandSeries`), so a record chart on a
+ * green product reads as the product's own instead of the palette's blue (2026-12-13 Utilverse QA). Two or more series
+ * keep the palette even with `brand`: they must stay apart, and one brand series among palette colours would read as
+ * the highlighted one. A series' own `color` wins either way.
+ */
+export type ChartTone = "dataviz" | "brand";
+
+/** True when `tone` paints this chart's series in the brand ink (only a single-series chart). */
+export function usesChartBrandSeries(tone: ChartTone, seriesCount: number): boolean {
+  return tone === "brand" && seriesCount === 1;
+}
 export type ChartOrientation = "vertical" | "horizontal";
 export type ChartBarLayout = "grouped" | "stacked";
 /**
@@ -166,7 +182,10 @@ export const chartRecipe = {
     },
   },
   chrome: datavizChromeTokens,
-} as const;
+  defaults: { tone: "dataviz" },
+  /** `tone="brand"`: the brand content ink, the colour HJM already uses for brand marks on the canvas (Rating stars). */
+  brandSeries: semanticColors.content.brand,
+} as const satisfies Readonly<{ defaults: Readonly<{ tone: ChartTone }>; brandSeries: ColorReference }> & Record<string, unknown>;
 
 export function validateChartLegendLayout(value: unknown): asserts value is ChartLegendLayout {
   if (value !== "stack" && value !== "inline") throw new TypeError(`Unsupported ChartLegend layout: ${String(value)}`);
@@ -602,6 +621,7 @@ export const chartBehavior = {
     "scrubbing-reports-the-focused-index-and-releasing-restores-the-latest",
     "the-focused-point-is-reachable-without-a-drag-via-adjustable-or-arrow-keys",
     "series-colors-come-from-the-product-or-the-dataviz-palette-never-status-colors",
+    "brand-tone-paints-a-single-series-in-the-brand-ink-and-leaves-several-on-the-palette",
     "every-chart-exposes-a-product-formatted-text-alternative",
     "radar-axes-share-one-domain",
     "pie-slices-ignore-negative-and-missing-values",

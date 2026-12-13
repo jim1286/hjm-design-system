@@ -244,3 +244,33 @@ it("labels Native stacked bar totals like Web", () => {
     expect(labels.filter(text => text === "4개")).toHaveLength(2);
   } finally { act(() => tree.unmount()); }
 });
+
+it("tone=\"brand\" draws a single series in the brand ink and leaves several series on the palette", () => {
+  // 2026-12-13 Utilverse QA: a one-series record chart drew the palette blue on a green product.
+  const brandPalette = { light: { contentBrand: "#00754a" } };
+  const renderBranded = (node: React.ReactNode) => {
+    let tree!: ReactTestRenderer;
+    act(() => { tree = create(<HjmNativeProvider theme="light" brandPalette={brandPalette}>{node}</HjmNativeProvider>); });
+    return tree;
+  };
+  const strokes = (tree: ReactTestRenderer) => new Set(tree.root.findAll(n => typeof n.type === "string" && typeof n.props.stroke === "string" && n.props.strokeWidth === chartRecipe.line.strokeWidth).map(n => n.props.stroke as string));
+  const fills = (tree: ReactTestRenderer) => new Set(tree.root.findAll(n => typeof n.type === "string" && typeof n.props.fill === "string" && n.props.fill.startsWith("#")).map(n => n.props.fill as string));
+  const one = renderBranded(<LineChart tone="brand" categories={categories} series={series} accessibilityLabel="월별" formatValue={fmt} missingLabel="없음" />);
+  const plain = renderBranded(<LineChart categories={categories} series={series} accessibilityLabel="월별" formatValue={fmt} missingLabel="없음" />);
+  const two = renderBranded(<LineChart tone="brand" categories={categories} series={[...series, { id: "avg", label: "평균", values: [0.7, 0.75, 0.72] }]} accessibilityLabel="월별" formatValue={fmt} missingLabel="없음" />);
+  const own = renderBranded(<LineChart tone="brand" categories={categories} series={[{ ...series[0]!, color: "#123456" }]} accessibilityLabel="월별" formatValue={fmt} missingLabel="없음" />);
+  const bars = renderBranded(<BarChart tone="brand" categories={categories} series={series} accessibilityLabel="월별" formatValue={fmt} missingLabel="없음" />);
+  const spark = renderBranded(<Sparkline tone="brand" values={[1, 3, 2]} />);
+  const sparkPlain = renderBranded(<Sparkline values={[1, 3, 2]} />);
+  try {
+    for (const tree of [one, plain, two, own, bars]) layout(tree);
+    expect([...strokes(one)]).toEqual(["#00754a"]);
+    expect([...strokes(plain)]).toEqual(["#2563eb"]);
+    expect([...strokes(two)].sort()).toEqual(["#2563eb", "#db2777"]);
+    expect([...strokes(own)]).toEqual(["#123456"]);
+    expect(fills(bars).has("#00754a")).toBe(true);
+    const sparkStroke = (tree: ReactTestRenderer) => tree.root.findAll(n => typeof n.type === "string" && n.props.strokeWidth === chartRecipe.sparkline.strokeWidth && n.props.stroke !== undefined).map(n => n.props.stroke);
+    expect(new Set(sparkStroke(spark))).toEqual(new Set(["#00754a"]));
+    expect(new Set(sparkStroke(sparkPlain))).toEqual(new Set(["#2563eb"]));
+  } finally { for (const tree of [one, plain, two, own, bars, spark, sparkPlain]) act(() => tree.unmount()); }
+});

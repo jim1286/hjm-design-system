@@ -105,6 +105,10 @@
 - 계열 색은 `series.color ?? resolveDatavizSeriesColor(theme, index)`다. 제품 브랜드 색이나 의미가 있는 계열(우리 팀 등)은
   제품이 `color`로 주고, 나머지는 `dataviz` 팔레트(light·dark 각 8색)를 index 순서로 쓴다. 9번째부터는 순환한다. 계열이 8개를
   넘는 화면은 대개 차트가 아니라 표가 맞다.
+- `tone="brand"`(LineChart·BarChart·Sparkline, 2026-12-13 Utilverse QA)는 계열이 하나뿐일 때 `color`가 없는 그 계열을
+  `chartRecipe.brandSeries`(`content.brand`)로 그린다(`usesChartBrandSeries`). 제품이 브랜드 hex를 `color`로 복사하지 않고도
+  테마의 포인트 색을 따르게 하려는 것이다. 계열이 둘 이상이면 무시하고 팔레트를 쓴다: 비교 계열은 서로 구분돼야 하고,
+  하나만 브랜드색이면 강조 계열로 읽힌다. Web은 chrome과 같이 provider CSS 변수(`--hjm-color-content-brand`)로 칠한다.
 - **상태색(info·success·warning·attention)을 계열색으로 쓰지 않는다.** 상태색은 뜻을 가진 색이라 "3번 계열"에 쓰면
   사용자가 경고로 읽는다. 오르내림의 의미 표시는 차트 밖 [Statistic](statistic.md)의 trend가 맡는다.
 - 축·격자·범례·커서 글자는 차트 전용 회색이 아니라 본문 토큰이다(`chartRecipe.chrome` = `datavizChromeTokens`: 축선 `border`,

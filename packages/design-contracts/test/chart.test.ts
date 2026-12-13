@@ -196,3 +196,14 @@ describe("line emphasis and low-sample observations", () => {
     expect(() => validateChartSeries(months, [{ ...past, lowSample: [true] }])).toThrow(RangeError);
   });
 });
+
+describe("chart tone", () => {
+  it("paints only a single series in the brand ink and defaults to the dataviz palette", async () => {
+    const { chartRecipe: recipe, usesChartBrandSeries } = await import("../src/chart.js");
+    expect(recipe.defaults.tone).toBe("dataviz");
+    expect(recipe.brandSeries).toEqual({ source: "theme", key: "contentBrand" });
+    expect(usesChartBrandSeries("brand", 1)).toBe(true);
+    expect(usesChartBrandSeries("brand", 2)).toBe(false);
+    expect(usesChartBrandSeries("dataviz", 1)).toBe(false);
+  });
+});

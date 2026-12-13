@@ -37,6 +37,7 @@ import {
   splitSegments,
   stackValues,
   stepChartIndex,
+  usesChartBrandSeries,
   validateChartSeries,
   type ChartBar,
   type ChartBarLayout,
@@ -44,6 +45,7 @@ import {
   type ChartInsets,
   type ChartOrientation,
   type ChartSeries,
+  type ChartTone,
   type ScatterDatum,
 } from "@hjmds/design-contracts/components/chart";
 import { spacing, typography } from "@hjmds/design-contracts/foundations";
@@ -98,9 +100,14 @@ const chromeStyle = {
   "--hjm-chart-label-content": cssColor(chrome.labelContent),
 } as CSSProperties;
 
-function useSeriesColor(): (series: Readonly<{ color?: string | undefined }>, index: number) => string {
+/**
+ * `tone` and the series count decide whether the one series takes the brand ink (`usesChartBrandSeries`). The brand ink
+ * is the provider's CSS variable, as the chrome colours, so a theme switch repaints without re-rendering.
+ */
+function useSeriesColor(tone: ChartTone = chartRecipe.defaults.tone, seriesCount = 0): (series: Readonly<{ color?: string | undefined }>, index: number) => string {
   const theme = useOptionalHjmTheme()?.environment.theme ?? "light";
-  return useCallback((series, index) => series.color ?? resolveDatavizSeriesColor(theme, index), [theme]);
+  const brand = usesChartBrandSeries(tone, seriesCount) ? cssColor(chartRecipe.brandSeries) : null;
+  return useCallback((series, index) => series.color ?? brand ?? resolveDatavizSeriesColor(theme, index), [theme, brand]);
 }
 
 function useSvgId(): string {
@@ -341,15 +348,17 @@ export type LineChartProps = CartesianCommon & FocusProps & Readonly<{
   valueAxis?: boolean;
   /** Overrides grid/label ticks. */
   ticks?: readonly number[];
+  /** `brand`: a single series without its own `color` is drawn in the brand ink. Default `dataviz` (the palette). */
+  tone?: ChartTone;
 }>;
 
 export function LineChart({
   categories, series, accessibilityLabel, formatValue, missingLabel, height = chartRecipe.heights.regular, width: fallbackWidth = 320,
   curve = "linear", missingConnection = "none", area, stacked = false, invert = false, domain, includeZero, referenceValue, extremes, summary, showLegend, showAxis = !!summary,
-  valueAxis = false, ticks: tickOverride, cursorLabel, animateChanges = false, scrubEmphasis, className, layoutStyle, ...focusProps
+  valueAxis = false, ticks: tickOverride, cursorLabel, animateChanges = false, scrubEmphasis, tone, className, layoutStyle, ...focusProps
 }: LineChartProps) {
   validateChartSeries(categories, series);
-  const colorOf = useSeriesColor(), id = useSvgId(), descriptionId = `${id}-description`;
+  const colorOf = useSeriesColor(tone, series.length), id = useSvgId(), descriptionId = `${id}-description`;
   const [measure, width] = useMeasuredWidth(fallbackWidth);
   const labelFontSize = useChartLabelFontSize(), labelled = showAxis || valueAxis;
   const available = useMemo(() => observedIndices(series), [series]);
@@ -508,6 +517,8 @@ export type BarChartProps = CartesianCommon & FocusProps & Readonly<{
   /** Value label at each bar end (the stack total for stacked bars). */
   showValues?: boolean;
   animateChanges?: boolean;
+  /** `brand`: a single series without its own `color` is drawn in the brand ink. Default `dataviz` (the palette). */
+  tone?: ChartTone;
 }>;
 
 /** Rounds only the value end of a bar so stacks read as one column. */
@@ -524,10 +535,10 @@ function barPath(bar: ChartBar, vertical: boolean, negative: boolean, round: boo
 
 export function BarChart({
   categories, series, accessibilityLabel, formatValue, missingLabel, height, width: fallbackWidth = 320, orientation = "vertical",
-  layout = "grouped", domain, summary, showLegend, showAxis = !!summary, showValues = false, animateChanges = false, className, layoutStyle, ...focusProps
+  layout = "grouped", domain, summary, showLegend, showAxis = !!summary, showValues = false, animateChanges = false, tone, className, layoutStyle, ...focusProps
 }: BarChartProps) {
   validateChartSeries(categories, series);
-  const colorOf = useSeriesColor(), id = useSvgId(), descriptionId = `${id}-description`;
+  const colorOf = useSeriesColor(tone, series.length), id = useSvgId(), descriptionId = `${id}-description`;
   const [measure, width] = useMeasuredWidth(fallbackWidth);
   const labelFontSize = useChartLabelFontSize();
   const vertical = orientation === "vertical", valueAxis = showAxis && vertical;
@@ -957,13 +968,15 @@ export type SparklineProps = ChartRootProps & Readonly<{
   missingConnection?: "none" | "bridge";
   /** Omit when the adjacent text already states the value; the sparkline is then decorative. */
   accessibilityLabel?: string;
+  /** `brand`: the line in the brand ink when no `color` is given. Default `dataviz` (the palette's first colour). */
+  tone?: ChartTone;
 }>;
 
 export function Sparkline({
   values, color, invert = false, domain, width = chartRecipe.sparkline.width, height = chartRecipe.sparkline.height, accessibilityLabel,
-  missingConnection = "bridge", className, layoutStyle,
+  missingConnection = "bridge", tone, className, layoutStyle,
 }: SparklineProps) {
-  const colorOf = useSeriesColor(), id = useSvgId();
+  const colorOf = useSeriesColor(tone, 1), id = useSvgId();
   const stroke = color ?? colorOf({}, 0);
   const pad = chartRecipe.sparkline.padding;
   const g = resolveLineGeometry({

@@ -10,6 +10,7 @@ import {
   resolveBarGeometry, resolveLineGeometry, resolvePieGeometry, resolvePieVisibility, type PieVisibilitySummary, resolveRadarGeometry, resolveScatterGeometry, seriesExtremes,
   splitSegments, stackValues, stepChartIndex, validateChartLegendLayout, validateChartSeries,
   type ChartBar, type ChartLegendLayout, type ChartBarLayout, type ChartCurve, type ChartOrientation, type ChartSeries, type ScatterDatum,
+  type ChartTone, usesChartBrandSeries,
 } from "@hjmds/design-contracts/components/chart";
 import { spacing, glyph } from "@hjmds/design-contracts/foundations";
 // Chart labels and values use the text emphasis scale, the same weight the Web `.hjm-chart__*` rules read.
@@ -47,12 +48,14 @@ type FocusProps = Readonly<{
   holdOnRelease?: boolean;
 }>;
 
-function useChartPalette() {
+/** `tone` and the series count decide whether the one series takes the brand ink (`usesChartBrandSeries`). */
+function useChartPalette(tone: ChartTone = chartRecipe.defaults.tone, seriesCount = 0) {
   const theme = useHjmNativeTheme();
   const resolved = theme.environment.theme;
+  const brand = usesChartBrandSeries(tone, seriesCount) ? resolveColorReference(chartRecipe.brandSeries, theme.palette) : null;
   return {
     theme,
-    seriesColor: (series: Readonly<{ color?: string | undefined }>, index: number) => series.color ?? resolveDatavizSeriesColor(resolved, index),
+    seriesColor: (series: Readonly<{ color?: string | undefined }>, index: number) => series.color ?? brand ?? resolveDatavizSeriesColor(resolved, index),
     grid: resolveColorReference(chartRecipe.chrome.gridLine, theme.palette),
     axis: resolveColorReference(chartRecipe.chrome.axisLine, theme.palette),
     label: resolveColorReference(chartRecipe.chrome.axisLabel, theme.palette),
@@ -244,10 +247,12 @@ export type LineChartProps = Readonly<{
   animateChanges?: boolean;
   /** Keep the chosen side in series color; mute the other side. */
   scrubEmphasis?: "before" | "after";
+  /** `brand`: a single series without its own `color` is drawn in the brand ink. Default `dataviz` (the palette). */
+  tone?: ChartTone;
 } & FocusProps>;
 
-export function LineChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height = chartRecipe.heights.regular, curve = "linear", missingConnection = "none", area, stacked = false, invert = false, domain, includeZero, referenceValue, extremes, summary, showLegend, showAxis = !!summary, valueAxis = false, ticks: tickOverride, cursorLabel, animateChanges = false, scrubEmphasis, ...focusProps }: LineChartProps) {
-  const palette = useChartPalette(), id = useId().replace(/[^a-zA-Z0-9]/g, ""), labelFontSize = useChartLabelFontSize();
+export function LineChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height = chartRecipe.heights.regular, curve = "linear", missingConnection = "none", area, stacked = false, invert = false, domain, includeZero, referenceValue, extremes, summary, showLegend, showAxis = !!summary, valueAxis = false, ticks: tickOverride, cursorLabel, animateChanges = false, scrubEmphasis, tone, ...focusProps }: LineChartProps) {
+  const palette = useChartPalette(tone, series.length), id = useId().replace(/[^a-zA-Z0-9]/g, ""), labelFontSize = useChartLabelFontSize();
   const [width, onLayout] = useWidth();
   const available = useMemo(() => observedIndices(series), [series]);
   const { focus, scrubbing, set, release } = useFocus({ ...focusProps, holdOnRelease: focusProps.holdOnRelease ?? !!summary }, available.at(-1) ?? null, categories);
@@ -359,10 +364,12 @@ export type BarChartProps = Readonly<{
   showAxis?: boolean;
   showValues?: boolean;
   animateChanges?: boolean;
+  /** `brand`: a single series without its own `color` is drawn in the brand ink. Default `dataviz` (the palette). */
+  tone?: ChartTone;
 } & FocusProps>;
 
-export function BarChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height, orientation = "vertical", layout = "grouped", domain, summary, showLegend, showAxis = !!summary, showValues = false, animateChanges = false, ...focusProps }: BarChartProps) {
-  const palette = useChartPalette(), labelFontSize = useChartLabelFontSize();
+export function BarChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height, orientation = "vertical", layout = "grouped", domain, summary, showLegend, showAxis = !!summary, showValues = false, animateChanges = false, tone, ...focusProps }: BarChartProps) {
+  const palette = useChartPalette(tone, series.length), labelFontSize = useChartLabelFontSize();
   const [width, onLayout] = useWidth();
   const vertical = orientation === "vertical";
   // Horizontal bars grow with the category count so labels never overlap (gifted-charts horizontal mode).
@@ -593,9 +600,11 @@ export type SparklineProps = Readonly<{
   missingConnection?: "none" | "bridge";
   /** Omit when the adjacent text already states the value; the sparkline is then decorative. */
   accessibilityLabel?: string;
+  /** `brand`: the line in the brand ink when no `color` is given. Default `dataviz` (the palette's first colour). */
+  tone?: ChartTone;
 }>;
-export function Sparkline({ values, color, invert = false, domain, width = chartRecipe.sparkline.width, height = chartRecipe.sparkline.height, accessibilityLabel, missingConnection = "bridge" }: SparklineProps) {
-  const palette = useChartPalette(), id = useId().replace(/[^a-zA-Z0-9]/g, "");
+export function Sparkline({ values, color, invert = false, domain, width = chartRecipe.sparkline.width, height = chartRecipe.sparkline.height, accessibilityLabel, missingConnection = "bridge", tone }: SparklineProps) {
+  const palette = useChartPalette(tone, 1), id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const stroke = color ?? palette.seriesColor({}, 0);
   const pad = chartRecipe.sparkline.padding;
   const g = resolveLineGeometry({ categories: values.map((_, i) => String(i)), series: [{ id: "s", label: "s", values }], width, height, insets: { top: pad, right: pad, bottom: pad, left: pad }, invert, domain });

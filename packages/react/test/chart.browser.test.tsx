@@ -264,3 +264,23 @@ it.each(["light", "dark"] as const)("keeps fixed summaries and external extrema 
     if (evidenceDir && colors[0] === '#be123c') await page.screenshot({ path: `${evidenceDir}/${theme}-${width}.png` });
   }
 });
+
+it("tone=\"brand\" paints a single series in the provider's brand ink and keeps several series on the palette", async () => {
+  // 2026-12-13 Utilverse QA: a one-series record chart drew the palette blue on a green product.
+  const branded = (node: React.ReactNode) => act(async () => root.render(
+    <HjmProvider reducedMotion systemTheme="light" brandPalette={{ light: { contentBrand: "#00754a" } }}>{node}</HjmProvider>,
+  ));
+  const lineStrokes = () => [...host.querySelectorAll<SVGPathElement>(".hjm-chart__line")].map(path => getComputedStyle(path).stroke);
+  await branded(<LineChart tone="brand" categories={months} series={ops} accessibilityLabel="월별 OPS" formatValue={format} missingLabel="기록 없음" />);
+  expect(new Set(lineStrokes())).toEqual(new Set(["rgb(0, 117, 74)"]));
+  await branded(<LineChart categories={months} series={ops} accessibilityLabel="월별 OPS" formatValue={format} missingLabel="기록 없음" />);
+  expect(new Set(lineStrokes())).toEqual(new Set(["rgb(37, 99, 235)"]));
+  await branded(<LineChart tone="brand" categories={months} series={[...ops, { id: "avg", label: "평균", values: [0.7, 0.75, 0.72, 0.8] }]} accessibilityLabel="월별 OPS" formatValue={format} missingLabel="기록 없음" />);
+  expect(new Set(lineStrokes())).toEqual(new Set(["rgb(37, 99, 235)", "rgb(219, 39, 119)"]));
+  await branded(<Sparkline tone="brand" values={[1, 3, 2]} />);
+  expect(new Set(lineStrokes())).toEqual(new Set(["rgb(0, 117, 74)"]));
+  await branded(<BarChart tone="brand" categories={months} series={ops} accessibilityLabel="월별 OPS" formatValue={format} missingLabel="기록 없음" />);
+  const barFills = [...host.querySelectorAll<SVGPathElement>("svg path")].map(path => getComputedStyle(path).fill).filter(fill => fill.startsWith("rgb"));
+  expect(barFills.length).toBeGreaterThan(0);
+  expect(new Set(barFills)).toEqual(new Set(["rgb(0, 117, 74)"]));
+});

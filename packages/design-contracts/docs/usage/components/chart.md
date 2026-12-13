@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.21.0
-- 검토일: 2026-12-08
+- 검토일: 2026-12-13
 - 근거: [Chart](../../chart.md), `src/chart.ts`(`chartRecipe`, `describeChart`, `resolveLineGeometry`), `src/dataviz.ts`(`resolveDatavizSeriesColor`, `datavizChromeTokens`)
 - 스토리북: `배포/컴포넌트/데이터 표시/차트`
 
@@ -92,6 +92,16 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 
 모든 차트 공통: 보이는 문구와 숫자 서식은 제품이 준다(HJM 안에서 번역·서식하지 않는다).
 `series[].values` 길이는 `categories` 길이와 같아야 하고 `null`은 빈 관측이다.
+
+#### 계열 색 톤(`tone`, LineChart·BarChart·Sparkline, 개발 소스 · 미게시)
+
+| prop | 값 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `tone` | `dataviz` · `brand` | `dataviz` | `brand`면 계열이 **하나뿐인** 차트의 그 계열을 테마 브랜드 글자색(`chartRecipe.brandSeries` = `content.brand`)으로 그린다. 계열이 둘 이상이면 `brand`여도 팔레트 그대로다. 계열의 `color`가 있으면 그것이 이긴다 |
+
+기록 하나의 추이(몸무게·지출·걸음 수)를 제품 화면에 그릴 때 `tone="brand"`를 준다. 포인트 색이 초록인 화면에 팔레트 첫 색(파랑)이
+홀로 그려져 겉돌았다(2026-12-13 Utilverse QA). 여러 계열을 비교하는 차트는 서로 구분돼야 하고, 하나만 브랜드색이면 그 계열이
+강조된 것으로 읽히므로 팔레트를 유지한다. 색 값을 직접 넣지 않고 테마가 정한다(제품이 `color`를 쓰지 않아도 된다).
 
 ### LineChart
 
@@ -221,6 +231,7 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 | `values`(`Sparkline`) | `readonly (number \| null)[]` | — (필수) | 빈 값은 0으로 바꾸지 않는다. 앞뒤 관측 사이만 옅은 점선으로 잇고, 홀로 남은 관측은 점으로 그린다 |
 | `missingConnection`(`Sparkline`) | `bridge` · `none` | `bridge` | 72×28에서 끊긴 선이 깨진 그림으로 읽혀(2026-11-06 검수) 기본으로 잇는다. `none`은 끊어 둔다 (개발 소스, 미게시) |
 | `color`(`Sparkline`) | `string` | 첫 dataviz 계열색 | — |
+| `tone`(`Sparkline`) | `dataviz` · `brand` | `dataviz` | `brand`면 `color`가 없을 때 브랜드 글자색 (개발 소스, 미게시) |
 | `invert`(`Sparkline`) | `boolean` | `false` | 작을수록 위 |
 | `domain`(`Sparkline`) | `readonly [number, number]` | 관측 범위 | 여러 행의 스파크라인을 같은 척도로 비교할 때 고정 |
 | `width`·`height`(`Sparkline`) | `number` | 72 · 28 | `chartRecipe.sparkline` |
@@ -256,7 +267,7 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 - 모든 차트에 `accessibilityLabel`을 준다. 값의 텍스트 대안은 `formatValue`·`missingLabel`로 `describeChart`가 만든다.
   숫자 서식·빈 값 문구는 i18n과 제품 formatter로 공급한다.
 - 빈 관측은 `null`로 넘긴다. 0으로 채우면 "기록 0"이 되고, 앞뒤 값을 이어 붙이면 없는 추세가 생긴다.
-- 계열 색은 제품 `color` 또는 dataviz 팔레트만 쓴다. `success`·`warning` 같은 상태색을 계열색으로 쓰지 않는다.
+- 계열 색은 제품 `color`, dataviz 팔레트, 또는 단일 계열의 `tone="brand"`만 쓴다. `success`·`warning` 같은 상태색을 계열색으로 쓰지 않는다.
 - 순위·평균자책점처럼 작을수록 좋은 값은 `invert`로 그린다(데이터를 음수로 바꾸지 않는다).
 - 막대·쌓기의 0 기준선을 `domain`으로 빼지 않는다. 막대 길이가 값의 크기다.
 - 자동 범위는 음수가 없는 데이터에서 0 아래로 내려가지 않고, 값이 모두 정수이면 눈금도 정수만 쓴다. 값이 모두 0이면 `[0, 1]`(눈금 0·1)이다. 2026-12-08 지출이 없는 주가 −1원…1원, 0.5원 간격으로 그려진 결함을 고쳤다.
