@@ -738,6 +738,14 @@
   font-size: var(--hjm-type-body-large-size);
   line-height: var(--hjm-type-body-large-line-height);
 }
+/* stepperVisibility="hidden" (numberFieldRecipe.stepperless): no buttons to centre between, so the value takes the
+   field frame's inset and the reading direction's start, as TextField. */
+.hjm-number-field[data-steppers="hidden"] .hjm-number-field__control { padding-inline: var(--hjm-space-md); }
+.hjm-number-field[data-steppers="hidden"] .hjm-number-field__input,
+.hjm-number-field[data-steppers="hidden"][data-size="large"] .hjm-number-field__input {
+  padding-inline: 0;
+  text-align: start;
+}
 .hjm-number-field__stepper {
   align-self: stretch;
   flex: 0 0 var(--hjm-control-min-touch-target);

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NumberField } from "../src/number-field.js";
 import { HjmProvider } from "../src/provider.js";
+import "../src/styles.css";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -191,5 +192,53 @@ describe("NumberField interaction", () => {
     expect(onValueChange).toHaveBeenCalledWith(5);
     expect(input.value).toBe("4");
     expect(input.getAttribute("aria-valuenow")).toBe("4");
+  });
+  it("groups thousands while typing, keeps the caret on the typed digit and commits the plain number", async () => {
+    const onValueChange = vi.fn();
+    await render(
+      <HjmProvider systemTheme="light">
+        <NumberField decrementLabel="감소" incrementLabel="증가" label="총 금액" max={100000000} min={0} grouping="thousands"
+          stepperVisibility="hidden" onValueChange={onValueChange} />
+      </HjmProvider>,
+    );
+    const input = container.querySelector<HTMLInputElement>('[role="spinbutton"]')!;
+    const field = container.querySelector<HTMLElement>(".hjm-number-field")!;
+    expect(field.dataset.steppers).toBe("hidden");
+    expect(container.querySelectorAll(".hjm-number-field__stepper")).toHaveLength(0);
+    expect(getComputedStyle(input).textAlign).toBe("start");
+    await act(async () => input.focus());
+    await type(input, "100000");
+    expect(input.value).toBe("100,000");
+    expect(input.selectionStart).toBe(7);
+    // Typing "5" after "1,0" (caret 3) gives "1,0500" → "10,500" with the caret after the 5.
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    await act(async () => {
+      setter?.call(input, "1,0500");
+      input.setSelectionRange(4, 4);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(input.value).toBe("10,500");
+    expect(input.selectionStart).toBe(4);
+    await type(input, "1,234,567.5");
+    expect(input.value).toBe("1,234,567.5");
+    await act(async () => input.blur());
+    expect(onValueChange).toHaveBeenLastCalledWith(1234568);
+    expect(input.value).toBe("1,234,568");
+    // Arrow keys still step without the buttons.
+    await act(async () => input.focus());
+    await act(async () => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true })); });
+    expect(onValueChange).toHaveBeenLastCalledWith(1234569);
+  });
+
+  it("keeps the plain draft and both steppers by default", async () => {
+    await render(
+      <HjmProvider systemTheme="light">
+        <NumberField decrementLabel="감소" incrementLabel="증가" label="금액" max={1000000} min={0} defaultValue={100000} />
+      </HjmProvider>,
+    );
+    const input = container.querySelector<HTMLInputElement>('[role="spinbutton"]')!;
+    expect(input.value).toBe("100000");
+    expect(container.querySelectorAll(".hjm-number-field__stepper")).toHaveLength(2);
+    expect(getComputedStyle(input).textAlign).toBe("center");
   });
 });

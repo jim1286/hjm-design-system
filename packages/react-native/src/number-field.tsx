@@ -4,12 +4,16 @@ import { resolveColorReference } from "@hjmds/design-contracts/color-references"
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
 import {
   commitNumberFieldInput,
+  editGroupedNumberFieldText,
+  groupNumberFieldDraft,
   numberFieldRecipe,
   parseNumberFieldInput,
   resolveNumberFieldDescriptor,
   resolveNumberFieldInputStepperState,
   stepNumberFieldInput,
+  type NumberFieldGrouping,
   type NumberFieldSize,
+  type NumberFieldStepperVisibility,
   type NumberFieldValue,
 } from "@hjmds/design-contracts/components/number-field";
 import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
@@ -79,6 +83,14 @@ export type NumberFieldProps = NativeNumberInputProps &
     /** Optional product formatting for assistive output, never the editable text. */
     getValueText?: (value: number) => string;
     inputMode?: "decimal" | "numeric" | "text";
+    /**
+     * `thousands`: the comma every three integer digits while typing ("100000" shows as "100,000"); the caret stays on
+     * the digit just typed and pasted "1,234" reads as 1234. `onValueChange` gets the same numbers as without it.
+     * Default `none` (as before).
+     */
+    grouping?: NumberFieldGrouping;
+    /** `hidden`: no −/+ buttons; the value starts at the field's inset like a TextField. Default `visible`. */
+    stepperVisibility?: NumberFieldStepperVisibility;
     /** Canonical layout-only placement for the complete field. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
   }>;
@@ -115,10 +127,13 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
       accessibilityHint,
       getValueText,
       inputMode,
+      grouping = numberFieldRecipe.defaults.grouping,
+      stepperVisibility = numberFieldRecipe.defaults.stepperVisibility,
       layoutStyle,
       onBlur,
       onFocus,
       onSubmitEditing,
+      onSelectionChange,
       ...inputProps
     },
     forwardedRef,
@@ -185,7 +200,23 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
     // (keyboardShouldPersistTaps, as in every HJM ScreenLayout and Sheet) pressing a button does not blur the field, so
     // a submit button gated or read on the value saw the value from before the typing (2026-12-08 Utilverse: 기록하기
     // stayed disabled after 12000 until the field lost focus). On Web the press blurs the field first.
-    const typeDraft = (text: string) => {
+    // Grouping is display only: `draft` stays the separator-free text the parser reads, and `shown` is what the input
+    // holds. A regrouped edit sets the caret once (`pendingCaret`) and lets go at the next selection event, so the
+    // person can still move it: a fixed `selection` prop would snap every caret move back (RN TextInput re-applies a
+    // `selection` that differs from the last native one). iOS keeps the caret's distance from the end on its own, but
+    // Android keeps its index, which put the caret before the digit just typed once a comma appeared to its left.
+    const grouped = grouping === "thousands";
+    const shown = grouped ? groupNumberFieldDraft(draft) : draft;
+    const shownRef = useRef(shown);
+    shownRef.current = shown;
+    const [pendingCaret, setPendingCaret] = useState<number | null>(null);
+    const typeDraft = (typed: string) => {
+      let text = typed;
+      if (grouped) {
+        const edit = editGroupedNumberFieldText(shownRef.current, typed);
+        text = edit.draft;
+        setPendingCaret(edit.text === typed ? null : edit.caret);
+      }
       setDraft(text);
       if (disabled || readOnly) return;
       const parsed = parseNumberFieldInput(text);
@@ -198,6 +229,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
       if (typeof parsed === "number" && typeof committed === "number" && ((parsed > max && max >= 0) || (parsed < min && min <= 0))) {
         typedValue.current = committed;
         setDraft(valueToInput(committed));
+        if (grouped) setPendingCaret(groupNumberFieldDraft(valueToInput(committed)).length);
         if (!Object.is(committed, currentValue)) setCurrentValue(committed);
         return;
       }
@@ -228,6 +260,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
     };
 
     const unavailable = disabled || readOnly;
+    const steppers = stepperVisibility === "visible";
     const visibleLabel = `${label}${required ? " *" : ""}`;
     const hint = accessibilityHint ?? error ?? description;
     useFieldErrorAnnouncement(error);
@@ -241,7 +274,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
     // value is the number itself, so fall back to the same string the field shows.
     const valueText = announcedValue === null
       ? undefined
-      : getValueText?.(announcedValue) ?? (parsedDraft === announcedValue ? draft.trim() : valueToInput(announcedValue));
+      : getValueText?.(announcedValue) ?? (parsedDraft === announcedValue ? shown.trim() : grouped ? groupNumberFieldDraft(valueToInput(announcedValue)) : valueToInput(announcedValue));
     const accessibilityValue = {
       min,
       max,
@@ -301,7 +334,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
             overflow: "hidden",
           }}
         >
-          <Pressable
+          {steppers ? <Pressable
             accessibilityLabel={decrementLabel}
             accessibilityRole="button"
             accessibilityState={{ disabled: unavailable || stepper.decrementDisabled }}
@@ -330,7 +363,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
             >
               −
             </NativeText>
-          </Pressable>
+          </Pressable> : null}
           <TextInput
             keyboardAppearance={environment.theme}
             {...fieldCaretProps(colors)}
@@ -346,9 +379,9 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
                   fontVariant: ["tabular-nums"],
                   lineHeight: tokens.typography[recipe.textVariant].lineHeight,
                   minHeight: recipe.minHeight,
-                  paddingHorizontal: recipe.paddingHorizontal,
+                  paddingHorizontal: steppers ? recipe.paddingHorizontal : numberFieldRecipe.stepperless.paddingHorizontal,
                   paddingVertical: 0,
-                  textAlign: "center",
+                  textAlign: steppers ? "center" : logicalTextAlign(environment.direction),
                   ...webEditorOutlineReset,
                 },
               ],
@@ -378,10 +411,15 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
               commitDraft();
               onSubmitEditing?.(event);
             }}
+            onSelectionChange={(event) => {
+              if (pendingCaret !== null) setPendingCaret(null);
+              onSelectionChange?.(event);
+            }}
+            {...(pendingCaret === null ? {} : { selection: { start: pendingCaret, end: pendingCaret } })}
             placeholderTextColor={colors.textWeak}
-            value={draft}
+            value={shown}
           />
-          <Pressable
+          {steppers ? <Pressable
             accessibilityLabel={incrementLabel}
             accessibilityRole="button"
             accessibilityState={{ disabled: unavailable || stepper.incrementDisabled }}
@@ -410,7 +448,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
             >
               +
             </NativeText>
-          </Pressable>
+          </Pressable> : null}
         </View>
         <FieldStateRing color={frameColor} state={frameState} restWidth={numberFieldRecipe.frame.borderWidth} radius={frameRadius} offset={0} />
         </View>

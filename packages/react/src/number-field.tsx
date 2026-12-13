@@ -2,18 +2,23 @@
 
 import {
   commitNumberFieldInput,
+  editGroupedNumberFieldText,
+  groupNumberFieldDraft,
   numberFieldRecipe,
   parseNumberFieldInput,
   resolveNumberFieldDescriptor,
   resolveNumberFieldInputStepperState,
   stepNumberFieldInput,
+  type NumberFieldGrouping,
   type NumberFieldSize,
+  type NumberFieldStepperVisibility,
   type NumberFieldValue,
 } from "@hjmds/design-contracts/components/number-field";
 import {
   forwardRef,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -73,6 +78,14 @@ export type NumberFieldProps = NativeNumberInputProps &
     incrementLabel: string;
     /** Optional product formatting for assistive output, never the editable text. */
     getValueText?: (value: number) => string;
+    /**
+     * `thousands`: the comma every three integer digits while typing ("100000" shows as "100,000"); the caret stays on
+     * the digit just typed and pasted "1,234" reads as 1234. `onValueChange` gets the same numbers as without it.
+     * Default `none` (as before).
+     */
+    grouping?: NumberFieldGrouping;
+    /** `hidden`: no −/+ buttons; the value starts at the field's inset like a TextField. Arrow keys still step. */
+    stepperVisibility?: NumberFieldStepperVisibility;
     className?: string;
     inputClassName?: string;
     /**
@@ -115,6 +128,8 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       decrementLabel,
       incrementLabel,
       getValueText,
+      grouping = numberFieldRecipe.defaults.grouping,
+      stepperVisibility = numberFieldRecipe.defaults.stepperVisibility,
       className,
       inputClassName,
       layoutStyle,
@@ -163,7 +178,24 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
 
     // Same rule as Native (2026-12-09 user decision): text past a bound that more typing only moves further from
     // settles on that bound at once; everything else waits for blur or Enter.
-    const typeDraft = (text: string) => {
+    // Grouping is display only (as Native): `draft` stays the separator-free text the parser reads. A regrouped edit
+    // puts the caret back on the digit just typed once React has written the new value (which moves it to the end).
+    const grouped = grouping === "thousands";
+    const shown = grouped ? groupNumberFieldDraft(draft) : draft;
+    const pendingCaret = useRef<number | null>(null);
+    useLayoutEffect(() => {
+      const caret = pendingCaret.current;
+      pendingCaret.current = null;
+      if (caret === null || document.activeElement !== inputRef.current) return;
+      inputRef.current?.setSelectionRange(caret, caret);
+    });
+    const typeDraft = (typed: string, caret: number | null, deletion: "backward" | "forward") => {
+      let text = typed;
+      if (grouped) {
+        const edit = editGroupedNumberFieldText(shown, typed, caret ?? undefined, deletion);
+        text = edit.draft;
+        pendingCaret.current = edit.caret;
+      }
       setDraft(text);
       if (disabled || readOnly) return;
       const parsed = parseNumberFieldInput(text);
@@ -171,6 +203,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       const next = commitNumberFieldInput(text, descriptor);
       if (typeof next !== "number") return;
       setDraft(valueToInput(next));
+      if (grouped) pendingCaret.current = groupNumberFieldDraft(valueToInput(next)).length;
       if (!Object.is(next, currentValue)) setCurrentValue(next);
     };
     const commitDraft = () => {
@@ -213,6 +246,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
     };
 
     const unavailable = disabled || readOnly;
+    const steppers = stepperVisibility === "visible";
     const hasInvalidState = Boolean(error) || isAriaInvalid(ariaInvalid);
     const state = disabled
       ? "disabled"
@@ -242,6 +276,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
           : layoutStyle}
         data-availability={disabled ? "disabled" : readOnly ? "readOnly" : "enabled"}
         data-size={size}
+        data-steppers={stepperVisibility}
         data-state={state}
         data-invalid={hasInvalidState || undefined}
         data-value={currentValue === null ? "empty" : "filled"}
@@ -251,7 +286,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
           {required ? <span aria-hidden="true"> *</span> : null}
         </label>
         <div className="hjm-field__control hjm-number-field__control">
-          <button
+          {steppers ? <button
             type="button"
             aria-controls={controlId}
             aria-label={decrementLabel}
@@ -263,7 +298,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
             tabIndex={-1}
           >
             <LucideGlyph node={Minus} />
-          </button>
+          </button> : null}
           <input
             {...inputProps}
             ref={composeRefs(inputRef, forwardedRef)}
@@ -275,7 +310,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
               "hjm-number-field__input",
               inputClassName,
             )}
-            value={draft}
+            value={shown}
             inputMode={inputMode ?? defaultInputMode(min, descriptor.step)}
             required={required}
             disabled={disabled}
@@ -287,12 +322,16 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
             aria-valuemax={max}
             {...(announcedValue === null ? {} : { "aria-valuenow": announcedValue })}
             {...(valueText === undefined ? {} : { "aria-valuetext": valueText })}
-            onChange={(event) => typeDraft(event.currentTarget.value)}
+            onChange={(event) => typeDraft(
+              event.currentTarget.value,
+              event.currentTarget.selectionStart,
+              (event.nativeEvent as InputEvent).inputType === "deleteContentForward" ? "forward" : "backward",
+            )}
             onFocus={handleFocus}
             onBlur={handleBlur}
             onKeyDown={handleKeyDown}
           />
-          <button
+          {steppers ? <button
             type="button"
             aria-controls={controlId}
             aria-label={incrementLabel}
@@ -304,7 +343,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
             tabIndex={-1}
           >
             <LucideGlyph node={Plus} />
-          </button>
+          </button> : null}
         </div>
         {description && !error ? (
           <div id={descriptionId} className="hjm-field__description">{description}</div>

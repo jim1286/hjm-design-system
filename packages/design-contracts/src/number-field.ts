@@ -141,6 +141,93 @@ export function commitNumberFieldInput(
   return snapToStep(parsed, config);
 }
 
+/**
+ * Digit grouping shown while editing (2026-12-13 Utilverse 더치페이 QA: "100000" could not be read at a glance as
+ * 100,000). `thousands` inserts the ASCII comma every three integer digits. It is the counterpart of the parser's
+ * ASCII "." decimal point, so the grammar stays locale-neutral: locale separators (de "1.000,5", fr thin spaces) remain
+ * out of scope, as the contract doc states. The comma is display only: the model value, `onValueChange` and the draft
+ * that `parseNumberFieldInput` reads never contain it.
+ */
+export type NumberFieldGrouping = "none" | "thousands";
+export type NumberFieldStepperVisibility = "visible" | "hidden";
+export const numberFieldGroupSeparator = ",";
+
+/** Removes grouping separators from text the field shows (or the person pasted), giving the draft the parser reads. */
+export function ungroupNumberFieldText(text: string): string {
+  return text.split(numberFieldGroupSeparator).join("");
+}
+
+/**
+ * Inserts the separator into the integer digits of a draft. Only a sign, digits and an optional decimal tail are
+ * grouped; exponent forms and incomplete or invalid text are shown as they are, so grouping never changes what blur
+ * will parse.
+ */
+export function groupNumberFieldDraft(draft: string): string {
+  const match = /^(\s*[+-]?)(\d+)(\.\d*)?(\s*)$/.exec(draft);
+  if (!match) return draft;
+  const [, sign = "", digits = "", fraction = "", trailing = ""] = match;
+  return `${sign}${digits.replace(/\B(?=(\d{3})+(?!\d))/g, numberFieldGroupSeparator)}${fraction}${trailing}`;
+}
+
+export type NumberFieldGroupedEdit = Readonly<{
+  /** The draft without separators: what parse/commit read. */
+  draft: string;
+  /** What the field shows. */
+  text: string;
+  /** Caret position in `text`. */
+  caret: number;
+}>;
+
+function caretAfterSignificant(text: string, count: number): number {
+  if (count <= 0) return 0;
+  let seen = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] !== numberFieldGroupSeparator) seen += 1;
+    if (seen === count) return index + 1;
+  }
+  return text.length;
+}
+
+/**
+ * Resolves one edit of a grouped field. `previousText` is what the field showed, `nextText` what the host reports
+ * after the keystroke or paste, `caret` the caret in `nextText` when the host knows it (Web `selectionStart`).
+ * Without it the caret is the end of the edited span: the longest common prefix, then the common suffix of the rest,
+ * which lands typing at the end on the end. The caret keeps its place among digits, so a separator appearing or moving
+ * to its left does not push it off the digit just typed. Removing only a separator (backspace right after a comma)
+ * removes the digit it separated, `deletion` saying on which side (forward Delete on Web; mobile keyboards only
+ * delete backward), instead of a keystroke that changes nothing.
+ */
+export function editGroupedNumberFieldText(
+  previousText: string,
+  nextText: string,
+  caret?: number,
+  deletion: "backward" | "forward" = "backward",
+): NumberFieldGroupedEdit {
+  let caretInNext = caret;
+  if (caretInNext === undefined) {
+    const shorter = Math.min(previousText.length, nextText.length);
+    let prefix = 0;
+    while (prefix < shorter && previousText[prefix] === nextText[prefix]) prefix += 1;
+    let suffix = 0;
+    while (suffix < shorter - prefix && previousText[previousText.length - 1 - suffix] === nextText[nextText.length - 1 - suffix]) suffix += 1;
+    caretInNext = nextText.length - suffix;
+  }
+  caretInNext = Math.max(0, Math.min(nextText.length, caretInNext));
+  let significant = ungroupNumberFieldText(nextText.slice(0, caretInNext)).length;
+  let draft = ungroupNumberFieldText(nextText);
+  const separatorOnlyRemoved = nextText.length === previousText.length - 1 && draft === ungroupNumberFieldText(previousText);
+  if (separatorOnlyRemoved) {
+    if (deletion === "backward" && significant > 0) {
+      draft = draft.slice(0, significant - 1) + draft.slice(significant);
+      significant -= 1;
+    } else if (deletion === "forward" && significant < draft.length) {
+      draft = draft.slice(0, significant) + draft.slice(significant + 1);
+    }
+  }
+  const text = groupNumberFieldDraft(draft);
+  return { draft, text, caret: caretAfterSignificant(text, significant) };
+}
+
 export type NumberFieldDescriptor = Readonly<{
   value: NumberFieldValue;
   min: number;
@@ -252,9 +339,15 @@ export const numberFieldRecipe = {
     "description",
     "error",
   ] as const,
-  defaults: { size: "medium" },
+  defaults: { size: "medium", grouping: "none", stepperVisibility: "visible" },
   frame: fieldFrameContract,
   support: formSupportContract,
+  /**
+   * `stepperVisibility="hidden"` (2026-12-13 Utilverse QA: an amount of 38,500원 is typed, never stepped by 1): without
+   * the steppers the value is no longer centred between two buttons, so it reads like a TextField — start-aligned
+   * with the field frame's inset. Arrow keys (Web) and the increment/decrement accessibility actions still step.
+   */
+  stepperless: { paddingHorizontal: fieldFrameContract.paddingHorizontal, textAlign: "start" },
   sizes: {
     // The value is centered between the steppers, so this inset only matters when the field is narrow; the field
     // frame's 16 consumed the whole value slot inside a 128px DurationField part (2026-10-17 review).
@@ -294,9 +387,10 @@ export const numberFieldRecipe = {
     "description",
     "error",
   ];
-  defaults: { size: NumberFieldSize };
+  defaults: { size: NumberFieldSize; grouping: NumberFieldGrouping; stepperVisibility: NumberFieldStepperVisibility };
   frame: typeof fieldFrameContract;
   support: typeof formSupportContract;
+  stepperless: { paddingHorizontal: number; textAlign: "start" };
   sizes: Record<
     NumberFieldSize,
     {

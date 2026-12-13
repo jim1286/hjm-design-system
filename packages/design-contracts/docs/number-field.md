@@ -23,7 +23,11 @@
   `min=0.05, step=0.1`의 유효한 순서는 `0.05, 0.15, 0.25…`이며 `0.15`를 `0.2`로
   반올림하지 않는다.
 - 표시 문자열(단위, 소수 자릿수, 통화 기호 등)은 만들지 않는다. 제품이 포맷한 문자열을
-  받는 Statistic과 같은 원칙이다.
+  받는 Statistic과 같은 원칙이다. 예외는 편집 중 천 단위 묶음 하나다(`grouping="thousands"`, 2026-12-13
+  Utilverse 더치페이 QA). `groupNumberFieldDraft`가 정수 숫자에만 ASCII `,`를 넣고 `ungroupNumberFieldText`가
+  지운다. renderer는 쉼표 없는 draft를 상태로 두고 화면에만 묶어 보이므로 parse·commit·`onValueChange`는 그대로다.
+  편집 한 번은 `editGroupedNumberFieldText`가 판정한다: 커서는 쉼표를 뺀 글자 수로 옮기고(Web은 `selectionStart`,
+  Native는 바뀐 구간의 공통 앞뒤로 추정), 쉼표만 지운 편집은 그 쉼표가 가르던 숫자를 지운다.
 - Web/RN renderer의 편집 중 문자열은 `parseNumberFieldInput`으로 같은 판정을 받는다.
   빈 문자열은 `null`, `-`/`1e` 같은 미완성 draft는 `undefined`이고, blur/submit에서만
   `commitNumberFieldInput`이 clamp와 step snap을 적용한다. 따라서 controlled 숫자 모델에
@@ -65,7 +69,7 @@ step만 공개한다.
 `beta` 승격은 로드맵의 gate(실제 화면 검증)를 통과한 뒤 리드가 진행한다.
 
 **명시적 범위 밖.** 기본 parser는 ASCII 부호·10진수·exponent만 받는 locale-neutral
-grammar다. 통화 기호, 단위 suffix, grouping separator, 아라비아/한 숫자 체계, locale별
+grammar다. 통화 기호, 단위 suffix, locale별 grouping separator(위의 ASCII 쉼표 묶음은 지원), 아라비아/한 숫자 체계, locale별
 decimal separator의 자동 parse/format은 지원한다고 주장하지 않는다. 그런 요구는 향후
 양방향 parse/format adapter 계약과 IME·locale fixture를 함께 추가한 뒤 확장한다.
 Composition 중 문자열은 draft에만 남지만, 비-ASCII 숫자 IME의 parsing·caret 보존을

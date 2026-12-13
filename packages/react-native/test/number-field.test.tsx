@@ -272,4 +272,81 @@ describe("Native NumberField", () => {
     expect(onValueChange).toHaveBeenCalledWith(5);
     expect(renderer.root.findByType(TextInput).props.value).toBe("4");
   });
+  it("groups thousands while typing, reports the same numbers and sets the caret once", () => {
+    // 2026-12-13 Utilverse 더치페이 QA: "100000" in 총 금액 could not be read at a glance.
+    const onValueChange = vi.fn();
+    function Amount() {
+      const [amount, setAmount] = useState<number | null>(null);
+      return <NumberField decrementLabel="감소" incrementLabel="증가" label="총 금액" max={100000000} min={0} value={amount} grouping="thousands"
+        stepperVisibility="hidden" onValueChange={(next) => { onValueChange(next); setAmount(next); }} />;
+    }
+    const renderer = render(<Amount />);
+    const input = () => renderer.root.findByType(TextInput);
+    const type = (text: string) => act(() => input().props.onChangeText(text));
+    type("1000");
+    expect(input().props.value).toBe("1,000");
+    expect(onValueChange).toHaveBeenLastCalledWith(1000);
+    // Android keeps the caret index when the value is rewritten; HJM sets it after the digit just typed (the end).
+    expect(input().props.selection).toEqual({ start: 5, end: 5 });
+    // The next native selection event releases it, so the person can move the caret.
+    act(() => input().props.onSelectionChange({ nativeEvent: { selection: { start: 5, end: 5 } } }));
+    expect(input().props.selection).toBeUndefined();
+    type("1,0000");
+    expect(input().props.value).toBe("10,000");
+    expect(onValueChange).toHaveBeenLastCalledWith(10000);
+    type("10,00000");
+    expect(input().props.value).toBe("1,000,000");
+    expect(onValueChange).toHaveBeenLastCalledWith(1000000);
+    // Pasting a grouped amount reads the digits.
+    type("38,500");
+    expect(onValueChange).toHaveBeenLastCalledWith(38500);
+    expect(input().props.value).toBe("38,500");
+    // Backspace right after a comma removes the digit before it.
+    type("38500");
+    expect(input().props.value).toBe("3,500");
+    expect(onValueChange).toHaveBeenLastCalledWith(3500);
+    // The spoken value is the grouped text; the controlled echo keeps the commas.
+    expect(input().props.accessibilityValue).toMatchObject({ now: 3500, text: "3,500" });
+    act(() => input().props.onBlur({}));
+    expect(input().props.value).toBe("3,500");
+    type("");
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    expect(input().props.value).toBe("");
+  });
+
+  it("groups decimals and negatives without touching the fraction, and clamps grouped text past max", () => {
+    const onValueChange = vi.fn();
+    const renderer = render(<NumberField decrementLabel="감소" incrementLabel="증가" label="잔액" max={1000000} min={-1000000} step={0.01}
+      grouping="thousands" onValueChange={onValueChange} />);
+    const input = () => renderer.root.findByType(TextInput);
+    act(() => input().props.onChangeText("-12345.678"));
+    expect(input().props.value).toBe("-12,345.678");
+    act(() => input().props.onBlur({}));
+    expect(onValueChange).toHaveBeenLastCalledWith(-12345.68);
+    expect(input().props.value).toBe("-12,345.68");
+    act(() => input().props.onChangeText("99999999"));
+    expect(onValueChange).toHaveBeenLastCalledWith(1000000);
+    expect(input().props.value).toBe("1,000,000");
+    expect(input().props.selection).toEqual({ start: 9, end: 9 });
+  });
+
+  it("keeps the previous field when grouping and stepper visibility are omitted", () => {
+    const renderer = render(<NumberField decrementLabel="감소" incrementLabel="증가" label="금액" max={1000000} min={0} defaultValue={100000} />);
+    const input = renderer.root.findByType(TextInput);
+    expect(input.props.value).toBe("100000");
+    expect(input.props.selection).toBeUndefined();
+    expect(renderer.root.findAllByType(Pressable)).toHaveLength(2);
+    expect(flattenStyle(input.props.style)).toMatchObject({ textAlign: "center", paddingHorizontal: 4 });
+  });
+
+  it("hides the steppers on request and keeps stepping through accessibility actions", () => {
+    const onValueChange = vi.fn();
+    const renderer = render(<NumberField decrementLabel="감소" incrementLabel="증가" label="금액" max={1000000} min={0} defaultValue={5}
+      stepperVisibility="hidden" onValueChange={onValueChange} />);
+    expect(renderer.root.findAllByType(Pressable)).toHaveLength(0);
+    const input = renderer.root.findByType(TextInput);
+    expect(flattenStyle(input.props.style)).toMatchObject({ textAlign: "left", paddingHorizontal: 16 });
+    act(() => input.props.onAccessibilityAction({ nativeEvent: { actionName: "increment" } }));
+    expect(onValueChange).toHaveBeenLastCalledWith(6);
+  });
 });

@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-07
+- 검토일: 2026-12-13
 - 근거: [NumberField](../../number-field.md), [DurationField](../../compound-controls.md#durationfield), `src/number-field.ts`(`numberFieldRecipe`)
 - 스토리북: `배포/컴포넌트/입력/숫자 입력`, `배포/컴포넌트/입력/소요 시간 입력`
 
@@ -93,6 +93,8 @@ const decreaseKey = { hours: "timer.decrease.hours", minutes: "timer.decrease.mi
 | `decrementLabel` · `incrementLabel` | 문자열 | 필수 | 증감 버튼의 접근성 이름 |
 | `getValueText` | `(value: number) => string` | — | 보조기기용 값 문구(단위·통화 등). 편집 문자열은 바꾸지 않는다 |
 | `inputMode` | `decimal` · `numeric` · `text` | 자동 | 생략하면 `min < 0`이면 `text`, 정수 step이면 `numeric`, 아니면 `decimal` |
+| `grouping` | `none` · `thousands` | `none` | `thousands`면 입력하는 동안에도 정수 부분에 세 자리마다 쉼표를 보인다(`100000` → `100,000`). 표시만 바뀌고 `onValueChange`는 같은 숫자다(미게시) |
+| `stepperVisibility` | `visible` · `hidden` | `visible` | `hidden`이면 −/+ 버튼을 그리지 않고 값이 TextField처럼 시작 쪽에 놓인다. ↑/↓ 키와 접근성 증감 행동은 남는다(미게시) |
 | `layoutStyle` | 배치 전용 style 객체 | — | 필드 전체 배치. Web `style`은 안쪽 input에 붙는다 |
 | `value`(DurationField) | 정수 초 | 필수 | 제어형만 |
 | `onValueChange`(DurationField) | `(seconds: number) => void` | 필수 | 단위 하나를 바꿔도 합친 초로 넘긴다(범위로 clamp) |
@@ -101,6 +103,20 @@ const decreaseKey = { hours: "timer.decrease.hours", minutes: "timer.decrease.mi
 | `max`(DurationField) | 정수 초 | 필수 | 1시간 미만이면 시 칸이 비활성 |
 
 타이핑은 blur에서 clamp·step snap으로 확정되고, 증감 버튼과 ↑/↓는 즉시 확정된다. Native는 그대로 확정될 값(범위 안·step 위·빈 칸)을 치는 즉시 넘기고 입력 중인 글자는 바꾸지 않는다(미게시, 2026-12-08). HJM 화면·시트는 탭해도 키보드를 유지(`keyboardShouldPersistTaps`)해서 버튼을 눌러도 칸이 blur되지 않고, 제출 버튼이 입력 전 값을 보았다(Utilverse 미니앱 "기록하기"가 12000을 친 뒤에도 꺼져 있었다). Web은 누르기 전에 blur가 먼저 일어난다.
+
+### 금액·큰 수(`grouping`·`stepperVisibility`)
+
+금액·걸음 수처럼 자릿수가 많고 한 단위씩 올릴 일이 없는 값은 `grouping="thousands"`와 `stepperVisibility="hidden"`을 함께 쓴다
+(2026-12-13 Utilverse 더치페이 QA: 총 금액 칸의 "100000"을 한눈에 못 읽었고 −/+는 1원씩만 움직였다). 인원·잔 수처럼 작은 수를
+한 칸씩 고르는 값은 기본값(버튼 보임·쉼표 없음)을 둔다. 쉼표는 ASCII `,`이고 소수점은 `.`이다(계약의 locale 중립 문법 그대로).
+붙여 넣은 `1,234,567`은 1234567로 읽고, 직접 친 쉼표는 무시한다. 커서는 방금 친 숫자 뒤에 남고, 쉼표 바로 뒤에서 지우면 그 앞 숫자가
+지워진다. 소수 부분·지수 표기·아직 덜 친 글자(`-`)에는 쉼표를 넣지 않는다. 화면 읽기는 쉼표가 든 글자(`100,000`)를 읽는다.
+
+```tsx
+<NumberField label={t("split.total")} min={0} max={100_000_000} value={total} onValueChange={setTotal}
+  grouping="thousands" stepperVisibility="hidden" placeholder="0"
+  decrementLabel={t("split.total.decrease")} incrementLabel={t("split.total.increase")} />
+```
 
 ## 배치
 
@@ -118,7 +134,7 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
 
 - 값 칸이 포커스되면 스테퍼를 포함한 틀 전체가 [Field 상태별 틀](field.md#상태별-틀)을 그린다. Native는 틀이 스테퍼를 잘라 내므로 상태 겹침을 틀의 형제로 두고, 틀 테두리는 1로 남는다. 2026-12-13 전에는 포커스 때 틀 테두리를 2로 키워 칸이 2pt 커졌다.
 - `decrementLabel`·`incrementLabel`은 필수이며 i18n 키로 넣는다. 화면에 보이지 않아도 접근성 이름이다.
-- 단위·통화·소수 자릿수 표시는 만들지 않는다. 보조기기용 문구가 필요하면 `getValueText`로 제품이 포맷한다.
+- 단위·통화·소수 자릿수 표시는 만들지 않는다(`원`은 라벨이나 옆 글자로 둔다). 천 단위 쉼표만 `grouping`으로 켠다. 보조기기용 문구가 필요하면 `getValueText`로 제품이 포맷한다.
 - 제어형과 비제어형을 렌더 사이에 바꾸지 않는다(`value`를 넣었다 뺐다 하면 던진다).
 - `min ≥ max`, `step ≤ 0`, 범위 밖 `value`는 던진다. DurationField도 범위 밖·정수 아닌 초를 던진다.
 - 색·높이를 덮지 않는다. 배치는 `layoutStyle`로 한다. Native `inputStyle`·`containerStyle`은 제거된 속성 — 높이·글꼴은 `size`, 배치는 `layoutStyle`.

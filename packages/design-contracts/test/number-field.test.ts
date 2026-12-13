@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   clampToRange,
   commitNumberFieldInput,
+  editGroupedNumberFieldText,
+  groupNumberFieldDraft,
   numberFieldBehavior,
   numberFieldRecipe,
   parseNumberFieldInput,
@@ -12,6 +14,7 @@ import {
   stepNumberFieldInput,
   stepNumericValue,
   stepNumberFieldValue,
+  ungroupNumberFieldText,
   validateNumberFieldDescriptor,
   validateNumericRangeConfig,
   type NumberFieldDescriptor,
@@ -181,5 +184,55 @@ describe("NumberField visual and behavior contract", () => {
       "held-repeat-is-not-part-of-the-contract",
     );
     expect(numberFieldBehavior.native.actions).not.toContain("repeat");
+  });
+});
+
+describe("NumberField thousands grouping (display only)", () => {
+  it("groups the integer digits of a draft and leaves the rest as typed", () => {
+    expect(groupNumberFieldDraft("100000")).toBe("100,000");
+    expect(groupNumberFieldDraft("1234567.891")).toBe("1,234,567.891");
+    expect(groupNumberFieldDraft("-1234")).toBe("-1,234");
+    expect(groupNumberFieldDraft("+1234.")).toBe("+1,234.");
+    expect(groupNumberFieldDraft("999")).toBe("999");
+    // Empty, incomplete, exponent and invalid drafts are shown as they are, so blur parses the same text.
+    for (const draft of ["", "-", ".5", "1e5", "1.2e+21", "12a"]) expect(groupNumberFieldDraft(draft)).toBe(draft);
+    expect(ungroupNumberFieldText("1,234,567.5")).toBe("1234567.5");
+    expect(parseNumberFieldInput(ungroupNumberFieldText(groupNumberFieldDraft("1234567.5")))).toBe(1234567.5);
+  });
+
+  it("keeps the caret on the digit just typed while commas appear and move", () => {
+    // Typing at the end: the host's caret is unknown (Native), the common prefix places it at the end.
+    expect(editGroupedNumberFieldText("100", "1000")).toEqual({ draft: "1000", text: "1,000", caret: 5 });
+    expect(editGroupedNumberFieldText("10,000", "10,0000")).toEqual({ draft: "100000", text: "100,000", caret: 7 });
+    // Typing in the middle (Web gives the caret): "1,0|00" + "5" stays right after the 5.
+    expect(editGroupedNumberFieldText("1,000", "1,0500", 4)).toEqual({ draft: "10500", text: "10,500", caret: 4 });
+    // Without a caret the edited span is inferred from the unchanged suffix.
+    expect(editGroupedNumberFieldText("1,000", "1,0500")).toEqual({ draft: "10500", text: "10,500", caret: 4 });
+    // Deleting a digit pulls the comma back.
+    expect(editGroupedNumberFieldText("1,000", "1,00")).toEqual({ draft: "100", text: "100", caret: 3 });
+  });
+
+  it("removes the separated digit when only a comma was deleted", () => {
+    // "1,|000" backspace removes the 1, not nothing.
+    expect(editGroupedNumberFieldText("1,000", "1000", 1)).toEqual({ draft: "000", text: "000", caret: 0 });
+    // Forward Delete on Web from "1|,000" removes the first 0.
+    expect(editGroupedNumberFieldText("1,000", "1000", 1, "forward")).toEqual({ draft: "100", text: "100", caret: 1 });
+  });
+
+  it("reads a pasted grouped amount, decimals and signs as the same number", () => {
+    expect(editGroupedNumberFieldText("", "1,234,567")).toEqual({ draft: "1234567", text: "1,234,567", caret: 9 });
+    expect(editGroupedNumberFieldText("", "38500.75")).toEqual({ draft: "38500.75", text: "38,500.75", caret: 9 });
+    expect(editGroupedNumberFieldText("", "-")).toEqual({ draft: "-", text: "-", caret: 1 });
+    expect(editGroupedNumberFieldText("-", "-1234")).toEqual({ draft: "-1234", text: "-1,234", caret: 6 });
+    // A typed comma is not significant: it changes nothing.
+    expect(editGroupedNumberFieldText("100", "100,")).toEqual({ draft: "100", text: "100", caret: 3 });
+    // Text the parser rejects stays as typed for blur to restore, as without grouping.
+    expect(editGroupedNumberFieldText("", "₩1,000")).toEqual({ draft: "₩1000", text: "₩1000", caret: 5 });
+    expect(commitNumberFieldInput(editGroupedNumberFieldText("", "1,234.5").draft, { min: 0, max: 10_000, step: 0.1 })).toBe(1234.5);
+  });
+
+  it("defaults to the previous look: no grouping, steppers visible", () => {
+    expect(numberFieldRecipe.defaults).toMatchObject({ grouping: "none", stepperVisibility: "visible" });
+    expect(numberFieldRecipe.stepperless.paddingHorizontal).toBe(numberFieldRecipe.frame.paddingHorizontal);
   });
 });
