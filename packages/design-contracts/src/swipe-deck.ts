@@ -19,6 +19,8 @@ export type SwipeDeckDirection = "left" | "right" | "up";
 export type SwipeDeckAxis = "x" | "y" | null;
 /** A direction's colour: its IconButton tone and its hint pill. No `success`: IconButton has no success tone. */
 export type SwipeDeckActionTone = "neutral" | "brand" | "danger";
+/** How the undo control is drawn: an icon-only ghost IconButton (default) or a ghost Button with the label. */
+export type SwipeDeckUndoPresentation = "icon" | "text";
 
 export const swipeDeckBehavior = {
   /** Past this distance the drag locks to one axis, so a diagonal drag never shows two hints. */
@@ -74,14 +76,19 @@ const actionTones = {
 } as const satisfies Record<SwipeDeckActionTone, { button: "primary" | "secondary" | "danger"; hint: { background: ColorReference; content: ColorReference; border: ColorReference } }>;
 
 export const swipeDeckRecipe = {
-  defaults: { cardAspectRatio: "portrait" as AspectRatioValue, tone: "neutral" as SwipeDeckActionTone },
+  defaults: { cardAspectRatio: "portrait" as AspectRatioValue, tone: "neutral" as SwipeDeckActionTone, undoPresentation: "icon" as SwipeDeckUndoPresentation },
   /** Cards drawn at once: the top, the one behind, and the one leaving. Others are not mounted. */
   mountedCards: 3,
   card: { radius: "lg", tone: "default", borderWidth: stroke.default },
   /** Space between the card area and the button row. */
   gap: spacing.md,
   /** Left action · (up action) · right action as large IconButtons; undo is a small ghost IconButton at the row start. */
-  buttons: { size: "large", gap: spacing.lg, undo: { size: "small", tone: "ghost" } },
+  /**
+   * `undo.text`: the undo as a small ghost Button with its label (2026-12-13 Utilverse QA: a lone undo glyph beside the
+   * large direction buttons in a quiz was not read as "back to the previous card"). Same size step and tone as the
+   * icon, so the row keeps its weight; the label is the product's.
+   */
+  buttons: { size: "large", gap: spacing.lg, undo: { size: "small", tone: "ghost", text: { size: "small", tone: "ghost" } } },
   /** The flat pill in the card's top corner opposite the drag: the direction's icon and label (Tag recipe size). */
   hint: {
     inset: spacing.md,
@@ -170,8 +177,12 @@ export function swipeDeckDirectionForKey(key: string): SwipeDeckDirection | null
   return null;
 }
 
-/** Keys unique and non-empty; every action labelled; undo given as a handler and label together. */
-export function validateSwipeDeck(input: Readonly<{ label: string; keys: readonly string[]; actionLabels: readonly string[]; undo: Readonly<{ handler: boolean; label: boolean }> }>): void {
+/**
+ * Keys unique and non-empty; every action labelled; undo given as a handler and label together. With the `icon`
+ * presentation (default) `label` means label and icon; with `text` the icon is not drawn, so passing one is refused
+ * rather than silently dropped (`icon`).
+ */
+export function validateSwipeDeck(input: Readonly<{ label: string; keys: readonly string[]; actionLabels: readonly string[]; undo: Readonly<{ handler: boolean; label: boolean; presentation?: SwipeDeckUndoPresentation; icon?: boolean }> }>): void {
   if (!input.label.trim()) throw new TypeError("SwipeDeck requires a label");
   const seen = new Set<string>();
   for (const key of input.keys) {
@@ -180,4 +191,7 @@ export function validateSwipeDeck(input: Readonly<{ label: string; keys: readonl
   }
   if (input.actionLabels.some((label) => !label.trim())) throw new TypeError("SwipeDeck actions require labels");
   if (input.undo.handler !== input.undo.label) throw new TypeError("SwipeDeck onUndo and undoLabel go together");
+  const presentation = input.undo.presentation ?? swipeDeckRecipe.defaults.undoPresentation;
+  if (presentation !== "icon" && presentation !== "text") throw new TypeError(`Unsupported SwipeDeck undoPresentation: ${String(presentation)}`);
+  if (presentation === "text" && input.undo.icon) throw new TypeError("SwipeDeck undoPresentation=\"text\" draws no undoIcon; omit it");
 }

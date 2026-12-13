@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -181,6 +183,45 @@ it("asks for undo as a handler, label and icon together", () => {
   const onUndo = vi.fn();
   render({ onUndo, undoLabel: "Undo", undoIcon: icon("undo"), canUndo: false });
   expect(button("Undo").props.accessibilityState).toMatchObject({ disabled: true });
+});
+
+it("draws undo as a labelled ghost Button with undoPresentation=\"text\" and refuses an icon there", () => {
+  // 2026-12-13 Utilverse quiz: the lone undo glyph beside the large direction buttons was not read as "previous card".
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const onUndo = vi.fn();
+  render({ onUndo, undoLabel: "되돌리기", undoPresentation: "text" });
+  const undo = button("되돌리기");
+  expect(JSON.stringify(tree!.toJSON())).toContain("되돌리기");
+  act(() => undo.props.onPress());
+  expect(onUndo).toHaveBeenCalledOnce();
+  rerender({ onUndo, undoLabel: "되돌리기", undoPresentation: "text", canUndo: false });
+  expect(button("되돌리기").props.accessibilityState).toMatchObject({ disabled: true });
+  expect(() => render({ onUndo, undoLabel: "되돌리기", undoPresentation: "text", undoIcon: icon("undo") })).toThrow(/undoIcon/);
+  // The default stays the icon-only button, with the label as its accessible name only.
+  render({ onUndo, undoLabel: "Undo", undoIcon: icon("undo") });
+  expect(button("Undo").findAll((node) => node.props.testID === "icon-undo")).not.toHaveLength(0);
+});
+
+it("hands Gesture Handler UI-thread worklets for every pan callback", () => {
+  // The mocks above cannot see this: the worklets Babel plugin workletizes gesture callbacks only in a chain that starts
+  // at `Gesture.Pan()`. Until 2026-12-13 the callbacks hung off a reassigned variable, stayed plain functions, and the
+  // drag ran on the JS thread. Run the real plugin over the source and require each callback to come out a worklet.
+  const plugin = createRequire(import.meta.url).resolve("react-native-worklets/plugin");
+  const fromPlugin = createRequire(plugin);
+  // @babel/core is the plugin's own dependency, not this package's, so it is typed here by the one call the test makes.
+  const babel = fromPlugin("@babel/core") as { transformSync(code: string, options: Record<string, unknown>): { code?: string | null } | null };
+  const filename = new URL("../src/swipe-deck.tsx", import.meta.url).pathname;
+  const code = babel.transformSync(readFileSync(filename, "utf8"), {
+    filename, babelrc: false, configFile: false,
+    presets: [[fromPlugin.resolve("@babel/preset-typescript"), { isTSX: true, allExtensions: true }]],
+    plugins: [plugin],
+  })!.code!;
+  for (const callback of ["onStart", "onUpdate", "onEnd"]) {
+    const at = code.indexOf(`.${callback}(`);
+    expect(at, callback).toBeGreaterThan(-1);
+    // A workletized callback is replaced by the plugin's worklet factory; a plain one stays an arrow function.
+    expect(code.slice(at, at + 200), callback).toMatch(new RegExp(`^\\.${callback}\\(function \\w*Factory\\(`));
+  }
 });
 
 // Design 2 §4 (2026-12-08): a rest commit (button, accessibility action) flies longer, promotes the card behind and

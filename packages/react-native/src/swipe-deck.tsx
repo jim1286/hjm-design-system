@@ -20,13 +20,14 @@ import {
   type SwipeDeckActionTone,
   type SwipeDeckAxis,
   type SwipeDeckDirection,
+  type SwipeDeckUndoPresentation,
 } from "@hjmds/design-contracts/components/swipe-deck";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
-import { IconButton } from "./actions.js";
+import { Button, IconButton } from "./actions.js";
 import { Surface, Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 
-export type { SwipeDeckActionTone, SwipeDeckDirection };
+export type { SwipeDeckActionTone, SwipeDeckDirection, SwipeDeckUndoPresentation };
 export type SwipeDeckAction = Readonly<{ label: string; icon: ReactNode; tone?: SwipeDeckActionTone }>;
 export type SwipeDeckCommitSource = "swipe" | "button" | "accessibility-action";
 
@@ -49,10 +50,19 @@ export type SwipeDeckProps<T> = Readonly<{
   onCommit: (key: string, direction: SwipeDeckDirection, source: SwipeDeckCommitSource) => void;
   /** Once each time a drag crosses the commit distance or comes back under it: the product's haptic. */
   onArmedChange?: (direction: SwipeDeckDirection | null) => void;
-  /** Undo: `onUndo`, `undoLabel` and `undoIcon` together or none. `canUndo={false}` disables the button. */
+  /**
+   * Undo: `onUndo` and `undoLabel` together or none; the default `icon` presentation also needs `undoIcon`.
+   * `canUndo={false}` disables it.
+   */
   onUndo?: () => void;
   undoLabel?: string;
   undoIcon?: ReactNode;
+  /**
+   * `text`: the undo as a small ghost Button showing `undoLabel`, for a deck whose undo glyph alone would not say what
+   * it does (2026-12-13 Utilverse quiz); it takes no `undoIcon` (refused at runtime). Default `icon`
+   * (`swipeDeckRecipe.defaults.undoPresentation`): the icon-only ghost IconButton.
+   */
+  undoPresentation?: SwipeDeckUndoPresentation;
   canUndo?: boolean;
   /** Shown in the card area once no card is left. */
   empty: ReactNode;
@@ -82,6 +92,7 @@ const announce = (text: string) => {
 
 export function SwipeDeck<T>({
   label, items, keyExtractor, renderCard, getCardLabel, actions, onCommit, onArmedChange, onUndo, undoLabel, undoIcon, canUndo = true,
+  undoPresentation = swipeDeckRecipe.defaults.undoPresentation,
   empty, cardAspectRatio = swipeDeckRecipe.defaults.cardAspectRatio, disabled = false, active = true, layoutStyle,
 }: SwipeDeckProps<T>) {
   const keys = items.map(keyExtractor);
@@ -89,7 +100,12 @@ export function SwipeDeck<T>({
     label,
     keys,
     actionLabels: [actions.left.label, actions.right.label, ...(actions.up ? [actions.up.label] : [])],
-    undo: { handler: onUndo !== undefined, label: undoLabel !== undefined && undoIcon !== undefined },
+    undo: {
+      handler: onUndo !== undefined,
+      label: undoLabel !== undefined && (undoPresentation === "text" || undoIcon !== undefined),
+      presentation: undoPresentation,
+      icon: undoIcon !== undefined,
+    },
   });
   const ratio = resolveAspectRatioDescriptor({ ratio: cardAspectRatio }).ratio;
   const { environment, palette } = useHjmNativeTheme();
@@ -202,12 +218,13 @@ export function SwipeDeck<T>({
   const height = size?.height ?? 0;
   const draggable = !reduced && !disabled && active && top !== undefined && width > 0;
   const settle = { ...swipeDeckBehavior.settle, overshootClamping: true };
-  let pan = Gesture.Pan().enabled(draggable).maxPointers(1);
-  // Without an up action the deck yields vertical drags to a scroll view around it.
-  pan = up
-    ? pan.minDistance(swipeDeckBehavior.axisLockPx)
-    : pan.activeOffsetX([-swipeDeckBehavior.activeOffsetPx, swipeDeckBehavior.activeOffsetPx]).failOffsetY([-swipeDeckBehavior.activeOffsetPx, swipeDeckBehavior.activeOffsetPx]);
-  pan = pan
+  // The callbacks are chained straight onto `Gesture.Pan()`: the worklets Babel plugin turns gesture callbacks into UI
+  // thread worklets only in a chain that starts at a `Gesture.*()` call. Until 2026-12-13 they were chained onto a
+  // reassigned `pan` variable, so they stayed plain JS functions and Gesture Handler ran the whole drag on the JS thread
+  // (its "None of the callbacks in the gesture are worklets" path), against this file's and the contract's design; found
+  // while chasing the Utilverse device report that the quiz deck did not follow the finger. The configuration follows
+  // the callbacks, as SwipeActions does.
+  const pan = Gesture.Pan()
     .onStart(() => {
       // A card caught while springing back continues from where it is. The y offset toward a direction without an
       // action is stored resisted; undo the resistance so the drag resumes under the finger.
@@ -249,7 +266,12 @@ export function SwipeDeck<T>({
         armedCode.value = 0;
         scheduleOnRN(setArmed, 0);
       }
-    });
+    })
+    .enabled(draggable)
+    .maxPointers(1);
+  // Without an up action the deck yields vertical drags to a scroll view around it.
+  if (up) pan.minDistance(swipeDeckBehavior.axisLockPx);
+  else pan.activeOffsetX([-swipeDeckBehavior.activeOffsetPx, swipeDeckBehavior.activeOffsetPx]).failOffsetY([-swipeDeckBehavior.activeOffsetPx, swipeDeckBehavior.activeOffsetPx]);
 
   const topStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.value }, { translateY: ty.value }, { rotate: `${swipeDeckTilt(tx.value, width)}deg` }, { scale: topScale.value }],
@@ -322,7 +344,10 @@ export function SwipeDeck<T>({
       </View>
       {/* Fixed left-to-right: the buttons stand where the matching swipe goes, which RTL does not mirror. */}
       <View style={{ flexDirection: "row", direction: "ltr", alignItems: "center", justifyContent: "center", gap: swipeDeckRecipe.buttons.gap }}>
-        {onUndo && undoLabel !== undefined && undoIcon !== undefined ? (
+        {onUndo && undoLabel !== undefined && undoPresentation === "text" ? (
+          <Button size={swipeDeckRecipe.buttons.undo.text.size} tone={swipeDeckRecipe.buttons.undo.text.tone}
+            disabled={!canUndo || disabled || !active} onPress={onUndo}>{undoLabel}</Button>
+        ) : onUndo && undoLabel !== undefined && undoIcon !== undefined ? (
           <IconButton label={undoLabel} size={swipeDeckRecipe.buttons.undo.size} tone={swipeDeckRecipe.buttons.undo.tone}
             disabled={!canUndo || disabled || !active} onPress={onUndo}>{undoIcon}</IconButton>
         ) : null}

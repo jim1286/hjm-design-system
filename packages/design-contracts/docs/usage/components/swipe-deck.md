@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Native
 - 적용: 미게시(2.8.2 이후)
-- 검토일: 2026-12-08
+- 검토일: 2026-12-13
 - 근거: `src/swipe-deck.ts`(`swipeDeckBehavior`·`swipeDeckRecipe`·판정 worklet 함수), Native `src/swipe-deck.tsx`
 - 스토리북: 없음
 
@@ -65,10 +65,20 @@ import { Heart, RotateCcw, X } from "lucide-react-native";
 | `actions` | `{ left; right; up? }` | 필수 | 방향마다 `label`·`icon`·`tone`(`neutral`·`brand`·`danger`, 기본 `neutral`) |
 | `onCommit` | `(key, direction, source)` | 필수 | `source`는 `"swipe"`·`"button"`·`"accessibility-action"`. 제품이 그 항목을 `items`에서 뺀다 |
 | `onArmedChange` | `(direction \| null)` | 없음 | 끄는 중 확정 거리를 넘거나 돌아올 때 한 번씩. 햅틱은 제품이 건다 |
-| `onUndo`·`undoLabel`·`undoIcon` | 함수·문자열·노드 | 없음 | 셋을 함께 주거나 모두 뺀다. `canUndo={false}`면 비활성 |
+| `onUndo`·`undoLabel`·`undoIcon` | 함수·문자열·노드 | 없음 | 셋을 함께 주거나 모두 뺀다(`undoPresentation="text"`면 `undoIcon` 없이 둘). `canUndo={false}`면 비활성 |
+| `undoPresentation` | `icon` · `text` | `icon` | `text`면 되돌리기를 `undoLabel` 글자의 작은 ghost Button(`swipeDeckRecipe.buttons.undo.text`)으로 그린다. 이때 `undoIcon`을 주면 오류다(개발 소스·미게시 2026-12-13) |
 | `empty` | ReactNode | 필수 | 카드가 없을 때 카드 자리 |
 | `cardAspectRatio` | `AspectRatioValue` | `"portrait"`(3:4) | 카드 자리 = 자리 폭 × 비율 |
 | `disabled`·`active` | boolean | `false`·`true` | `active={false}`면 끌 수 없고 날아가는 카드는 바로 내려앉는다 |
+
+### 되돌리기를 글자로(`undoPresentation="text"`)
+
+되돌리기 아이콘만으로 무엇을 하는지 읽히지 않는 덱에 쓴다. 2026-12-13 Utilverse 퀴즈에서 큰 방향 버튼 옆의 작은 되돌리기
+그림이 "앞 카드로"로 읽히지 않았다. 크기 단계(`small`)와 톤(`ghost`)은 아이콘과 같아 버튼 줄의 무게는 그대로다.
+
+```tsx
+<SwipeDeck ... onUndo={undo} undoLabel={t("quiz.undo")} undoPresentation="text" canUndo={history.length > 0} />
+```
 
 ## 배치
 
@@ -104,12 +114,13 @@ import { Heart, RotateCcw, X } from "lucide-react-native";
 | 항목 | Web | Native |
 | --- | --- | --- |
 | 지원 | 아직 없음(D4). 키 대응 `swipeDeckDirectionForKey`만 계약에 있다 | `@hjmds/react-native/swipe-deck` |
-| 판정 실행 위치 | — | 계약 함수가 `"worklet"`으로 UI 스레드에서 돈다 |
+| 판정 실행 위치 | — | 팬 콜백과 계약 함수가 `"worklet"`으로 UI 스레드에서 돈다. 콜백은 `Gesture.Pan()`에서 바로 이어 붙여야 worklets 플러그인이 변환한다(2026-12-13 전까지 변수에 다시 담아 붙여 JS 스레드에서 돌았다. `test/swipe-deck.test.tsx`가 실제 플러그인으로 막는다) |
 
 ## 함정
 
 - `up` 행동이 있는 덱을 세로 `ScrollView` 안에 두면 위로 끌기와 스크롤이 다툰다. 덱이 조상 스크롤을 찾아 경고하지는 않는다(공개 API로 알 수 없다).
 - 계약 dist의 `"worklet"` 지시문이 소비 앱의 Babel(worklets 플러그인)에서 처리되는지는 기기에서 아직 확인하지 않았다. 같은 방식의 선례는 `toast-liquid`의 `buildLiquidToastGeometry`다.
+- 감속 모션(`environment.reducedMotion`)이 켜져 있으면 끌기는 꺼지고 버튼만 남는다. 기기에서 카드가 손가락을 따라오지 않으면 먼저 그 기기의 동작 줄이기 설정과 provider 값을 확인한다.
 - `onCommit`에서 항목을 빼지 않으면 카드가 날아갔다 돌아온다(거절로 본다).
 
 ## 근거

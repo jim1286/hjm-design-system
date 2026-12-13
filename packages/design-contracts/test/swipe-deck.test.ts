@@ -9,6 +9,7 @@ import {
   swipeDeckFlyTarget,
   swipeDeckHint,
   swipeDeckNextScale,
+  swipeDeckRecipe,
   swipeDeckTilt,
   validateSwipeDeck,
 } from "../src/swipe-deck.js";
@@ -80,6 +81,15 @@ describe("SwipeDeck contract", () => {
     expect(() => validateSwipeDeck({ ...valid, keys: ["a", "a"] })).toThrow(TypeError);
     expect(() => validateSwipeDeck({ ...valid, actionLabels: ["Pass", ""] })).toThrow(TypeError);
     expect(() => validateSwipeDeck({ ...valid, undo: { handler: true, label: false } })).toThrow(TypeError);
+  });
+
+  it("keeps the icon undo by default and lets text undo go without an icon", () => {
+    const valid = { label: "Flyers", keys: ["a"], actionLabels: ["Pass", "Save"] };
+    expect(swipeDeckRecipe.defaults.undoPresentation).toBe("icon");
+    expect(swipeDeckRecipe.buttons.undo.text).toEqual({ size: "small", tone: "ghost" });
+    expect(() => validateSwipeDeck({ ...valid, undo: { handler: true, label: true, presentation: "text", icon: false } })).not.toThrow();
+    expect(() => validateSwipeDeck({ ...valid, undo: { handler: true, label: true, presentation: "text", icon: true } })).toThrow(/undoIcon/);
+    expect(() => validateSwipeDeck({ ...valid, undo: { handler: true, label: true, presentation: "chip" as never } })).toThrow(/undoPresentation/);
   });
 });
 
