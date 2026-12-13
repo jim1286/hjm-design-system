@@ -155,6 +155,19 @@ it("speaks a status change and each requested remaining mark once", () => {
   expect(announce).toHaveBeenLastCalledWith("Paused", { queue: true });
 });
 
+it("stays silent on status changes with announceStatus={false} but still speaks remaining marks", () => {
+  // 2026-12-13 Utilverse QA: a stopwatch's lap rows each queued "Paused" again after the main reading.
+  const announce = vi.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+  render({ announceStatus: false, statusLabels: undefined, announceRemainingAt: [60_000] });
+  advance(5_000);
+  expect(announce).toHaveBeenCalledExactlyOnceWith("60 s", { queue: true });
+  rerender({ announceStatus: false, statusLabels: undefined, snapshot: { status: "paused", elapsedMs: 10_000, startedAt: null } });
+  rerender({ announceStatus: false, statusLabels: undefined, snapshot: running(T0 + 10_000) });
+  expect(announce).toHaveBeenCalledTimes(1);
+  // A display that speaks its status still has to say what to speak.
+  expect(() => render({ statusLabels: undefined })).toThrow(/statusLabels/);
+});
+
 it("shows the phase name and one dot per phase", () => {
   render({ phase: { label: "Work", index: 1, count: 3, tone: "success" } });
   expect(shown()).toContain("\"Work\"");

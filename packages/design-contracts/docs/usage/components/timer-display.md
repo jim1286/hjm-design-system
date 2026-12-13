@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Native
 - 적용: 미게시(2.8.2 이후)
-- 검토일: 2026-12-08
+- 검토일: 2026-12-13
 - 근거: `src/timer.ts`(`timerRecipe`·스냅숏 순수 함수·`resolvePhasedTimer`), Native `src/timer.tsx`, 고리 `src/internal/progress-ring.tsx`
 - 스토리북: 없음
 
@@ -68,10 +68,22 @@ const [snapshot, setSnapshot] = useStored("egg", idleTimer); // 제품의 저장
 | `tone` | `TimerDisplayTone`(= Progress tone) | `"brand"` | 고리 색. `phase.tone`이 있으면 그것 |
 | `phase` | `{ label; index; count; tone? }` | 없음 | 숫자 위 한 줄(`caption`, muted)과 고리 아래 `count`개의 점(PageIndicator 점) |
 | `formatAccessibleValue` | `(ms) => string` | 필수 | 화면 읽기용 값 |
-| `statusLabels` | `{ running; paused; finished }` | 필수 | 상태가 바뀔 때 한 번 알린다 |
+| `statusLabels` | `{ running; paused; finished }` | 필수(`announceStatus={false}`면 생략 가능) | 상태가 바뀔 때 한 번 알린다 |
+| `announceStatus` | `boolean` | `true`(`timerRecipe.defaults.announceStatus`) | `false`면 상태 변화를 알리지 않는다. `announceRemainingAt`은 그대로 알린다(개발 소스·미게시 2026-12-13) |
 | `announceRemainingAt` | `readonly number[]` | `[]` | 카운트다운이 이 값(ms)을 지날 때 한 번 알린다 |
 | `active` | boolean | `true` | `false`(화면이 초점을 잃음)면 틱·고리 움직임·콜백이 없다. 앱이 백그라운드여도 같다 |
 | `onFinish` | `() => void` | 없음 | 카운트다운이 0에 닿으면 `startedAt`마다 한 번. 마운트·복귀 때 이미 지났으면 그때 한 번 |
+
+### 한 화면에 여러 개(`announceStatus`)
+
+스톱워치 본 시계 아래 랩 줄처럼 같은 스냅숏을 보는 표시가 여럿이면 상태가 바뀔 때마다 표시 수만큼 "일시정지"가 대기열에 쌓였다
+(2026-12-13 Utilverse QA). 상태를 대표하는 표시 하나만 기본값으로 두고 나머지에 `announceStatus={false}`를 준다.
+`false`인 표시는 `statusLabels`를 받지 않아도 된다. 각 표시의 `timer` 역할·이름·값은 그대로라 초점을 옮기면 값이 읽힌다.
+
+```tsx
+<TimerDisplay label={t("stopwatch.total")} snapshot={snapshot} formatAccessibleValue={speak} statusLabels={statusLabels} />
+{laps.map(lap => <TimerDisplay key={lap.id} label={lap.label} snapshot={lap.snapshot} size="medium" formatAccessibleValue={speak} announceStatus={false} />)}
+```
 
 ## 상태와 모습
 
@@ -100,7 +112,7 @@ const [snapshot, setSnapshot] = useStored("egg", idleTimer); // 제품의 저장
 - 틱: `seconds`는 다음 바뀌는 시각까지의 `setTimeout`을 매번 다시 건다(`setInterval` 밀림 없음). `centiseconds`는 animation frame에서 33ms 이상 지났을 때만 숫자 하나를 다시 그린다.
 - 고리: 남은 시간만큼의 선형 `Animated.timing` 하나(SVG 속성이라 JS driver). 멈춤·재개·길이 변경은 스냅숏이 주는 지금 값에서 이어 간다. 평면 한 색, 끝은 둥글게.
 - 동작 줄이기: 고리가 초마다 한 칸씩 움직인다.
-- 접근성: 루트 하나가 `timer` 역할·이름·값을 가진다. 값은 매 초 읽지 않는다. 상태 변화와 `announceRemainingAt`만 대기열로 알리고 앱이 비활성이면 알리지 않는다. 고리·점은 숨긴다.
+- 접근성: 루트 하나가 `timer` 역할·이름·값을 가진다. 값은 매 초 읽지 않는다. 상태 변화(`announceStatus`가 `true`일 때)와 `announceRemainingAt`만 대기열로 알리고 앱이 비활성이면 알리지 않는다. 고리·점은 숨긴다.
 
 ## 플랫폼 차이
 

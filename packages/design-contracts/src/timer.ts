@@ -22,7 +22,12 @@ export type TimerRounding = "floor" | "ceil";
 export const timerRecipe = {
   /** A countdown shorter than a second or of 100 hours and more is not a timer this display can show (h:mm:ss). */
   duration: { minMs: 1_000, maxMs: 100 * 60 * 60 * 1_000 },
-  defaults: { size: "large", tone: "brand" },
+  /**
+   * `announceStatus`: whether a status change is spoken. On by default; one screen with several displays (a
+   * stopwatch's lap rows, 2026-12-13 Utilverse QA) turns it off on all but the one that owns the status, or each
+   * display queues the same "paused" again.
+   */
+  defaults: { size: "large", tone: "brand", announceStatus: true },
   ring: {
     sizes: { medium: 160, large: 232 },
     strokeWidth: { medium: 8, large: 10 },

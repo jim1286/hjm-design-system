@@ -28,7 +28,26 @@ export type TimerDisplayTone = keyof typeof timerRecipe.ring.tones;
  * counted in ticks. No start/pause/lap buttons: the screen's footer owns its primary action. The product moves the
  * snapshot with the pure functions of `@hjmds/design-contracts/components/timer` (startTimer, pauseTimer, settleTimer…).
  */
-export type TimerDisplayProps = Readonly<{
+/**
+ * A display speaks its status changes unless `announceStatus={false}`; one that stays silent needs no `statusLabels`.
+ */
+type TimerStatusAnnouncement =
+  | Readonly<{
+    /** Speak a status change (default `true`). */
+    announceStatus?: true;
+    /** Spoken once when the status changes to each of these. Not drawn. */
+    statusLabels: Readonly<{ running: string; paused: string; finished: string }>;
+  }>
+  | Readonly<{
+    /**
+     * `false`: status changes are not spoken. For the other displays of a screen that already speaks the status
+     * through one display (a stopwatch's main reading over its lap rows), so the same status is not queued once per
+     * display. `announceRemainingAt` still speaks.
+     */
+    announceStatus: false;
+    statusLabels?: Readonly<{ running: string; paused: string; finished: string }>;
+  }>;
+export type TimerDisplayProps = TimerStatusAnnouncement & Readonly<{
   /** Accessible name ("Egg timer"). Not drawn. */
   label: string;
   snapshot: TimerSnapshot;
@@ -45,8 +64,6 @@ export type TimerDisplayProps = Readonly<{
   phase?: Readonly<{ label: string; index: number; count: number; tone?: TimerPhaseTone }>;
   /** Screen-reader value ("3 minutes 20 seconds left"); the product knows the language. */
   formatAccessibleValue: (ms: number) => string;
-  /** Spoken once when the status changes to each of these. Not drawn. */
-  statusLabels: Readonly<{ running: string; paused: string; finished: string }>;
   /** Countdown only: when the remaining time passes one of these (ms), the formatted value is spoken once. */
   announceRemainingAt?: readonly number[];
   /** `false` while the screen is out of focus: no ticks, no animation, no callbacks. The app in the background is the same. */
@@ -75,14 +92,17 @@ function clockText(ms: number, precision: TimerPrecision, rounding: TimerRoundin
 
 export function TimerDisplay({
   label, snapshot, durationMs, presentation: suppliedPresentation, size = timerRecipe.defaults.size, precision: suppliedPrecision,
-  tone = timerRecipe.defaults.tone, phase, formatAccessibleValue, statusLabels, announceRemainingAt = [], active = true, onFinish, layoutStyle,
+  tone = timerRecipe.defaults.tone, phase, formatAccessibleValue, statusLabels, announceStatus = timerRecipe.defaults.announceStatus, announceRemainingAt = [], active = true, onFinish, layoutStyle,
 }: TimerDisplayProps) {
   validateTimerSnapshot(snapshot);
   const countdown = durationMs !== undefined;
   if (countdown) validateTimerDuration(durationMs);
   const presentation = suppliedPresentation ?? (countdown ? "ring" : "digits");
   if (presentation === "ring" && !countdown) throw new TypeError("TimerDisplay presentation=\"ring\" needs durationMs: a stopwatch has no end to fill");
-  if (!label.trim() || !statusLabels.running.trim() || !statusLabels.paused.trim() || !statusLabels.finished.trim()) throw new TypeError("TimerDisplay requires a label and status labels");
+  if (!label.trim()) throw new TypeError("TimerDisplay requires a label");
+  // Status labels are checked whenever given; a display that speaks its status must have them.
+  if (announceStatus && !statusLabels) throw new TypeError("TimerDisplay requires statusLabels unless announceStatus is false");
+  if (statusLabels && (!statusLabels.running.trim() || !statusLabels.paused.trim() || !statusLabels.finished.trim())) throw new TypeError("TimerDisplay requires a label and status labels");
   if (phase && (!phase.label.trim() || !Number.isInteger(phase.count) || phase.count < 1 || !Number.isInteger(phase.index) || phase.index < 0 || phase.index >= phase.count)) {
     throw new RangeError("TimerDisplay phase needs a label and an index inside its count");
   }
@@ -130,8 +150,8 @@ export function TimerDisplay({
   useEffect(() => {
     if (previousStatus.current === snapshot.status) return;
     previousStatus.current = snapshot.status;
-    if (snapshot.status !== "idle" && AppState.currentState === "active") announce(statusLabels[snapshot.status]);
-  }, [snapshot.status, statusLabels]);
+    if (announceStatus && statusLabels && snapshot.status !== "idle" && AppState.currentState === "active") announce(statusLabels[snapshot.status]);
+  }, [snapshot.status, statusLabels, announceStatus]);
   const previousValue = useRef(value);
   useEffect(() => {
     const before = previousValue.current;
