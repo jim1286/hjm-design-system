@@ -1,6 +1,6 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Animated, Keyboard, Platform } from "react-native";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { Dialog, AlertDialog } from "../src/overlays.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { spacing } from "@hjmds/design-contracts/foundations";
@@ -32,11 +32,16 @@ it.each(["dialog", "alert"] as const)("keeps %s actions above the docked keyboar
 });
 
 it("uses current keyboard metrics on open and measured modal height after Android resize", () => {
+  // Opening blurs a TextInput under the dialog (OverlayPresenter, 2026-12-13); this keyboard belongs to something React
+  // Native cannot blur (a WebView field), so dismissing leaves it open and the open-time metrics read still matters.
+  const dismiss = vi.spyOn(Keyboard, "dismiss").mockImplementation(() => undefined);
   keyboard.__emit("keyboardDidShow", 200);
   act(() => { renderer = create(tree("dialog")); });
+  expect(dismiss).toHaveBeenCalled();
   expect(positioner().props.style.paddingBottom).toBe(200 + spacing.md);
   act(() => positioner().props.onLayout({ nativeEvent: { layout: { height: 400 } } }));
   expect(positioner().props.style.paddingBottom).toBe(spacing.md);
+  dismiss.mockRestore();
 });
 
 it("tracks iOS frame changes but leaves floating keyboards out of the centered viewport", () => {

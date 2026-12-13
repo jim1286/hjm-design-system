@@ -54,3 +54,18 @@ it("keeps hidden route identity accessible and balances unequal navigation contr
  expect(tree!.root.findAllByType(Text).some(node=>node.props.children==='2026.10.14')).toBe(false);
  act(()=>tree!.root.findByType(IconButton).props.onPress());expect(back).toHaveBeenCalledOnce();
 });
+it("keeps centred header controls in the one-line band when the title wraps",()=>{
+ // 2026-12-12 Utilverse device QA: a row centred on its tallest column dropped exit and actions to the middle of a
+ // two-line title. Each column centres in the one-line band instead, and the row grows only downward.
+ for(const titleVisibility of ['visible','hidden'] as const){
+  render(<ScreenLayout title="Route name" titleVisibility={titleVisibility} exit={{kind:"close",label:"Close",onPress:()=>{}}} actions={<Text>Action</Text>}><Text>Body</Text></ScreenLayout>);
+  const compact=titleVisibility==='hidden';
+  const rowHeight=compact?screenHeaderRecipe.compactMinHeight:screenHeaderRecipe.minHeight;
+  const band=rowHeight-(compact?screenHeaderRecipe.compactPaddingVertical:screenHeaderRecipe.paddingVertical)*2;
+  const row=tree!.root.findAllByType(View).find(node=>StyleSheet.flatten(node.props.style)?.minHeight===rowHeight)!;
+  expect(StyleSheet.flatten(row.props.style).alignItems).toBe('flex-start');
+  const columns=row.props.children.filter((child: unknown)=>child&&typeof child==='object').map((child: {props:{style:Parameters<typeof StyleSheet.flatten>[0]}})=>StyleSheet.flatten(child.props.style));
+  expect(columns).toHaveLength(3);
+  for(const column of columns)expect(column).toMatchObject({minHeight:band,justifyContent:'center'});
+ }
+});

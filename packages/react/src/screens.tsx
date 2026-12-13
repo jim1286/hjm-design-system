@@ -32,6 +32,15 @@ import { ListRow, type ListRowProps } from "./display.js";
 import { classNames, useDesignProfileDefaults } from "./internal.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
+/**
+ * Content embedded in a page rather than being the page, such as a running mini-app preview under a page header and
+ * above its composer (Utilverse draft page, 2026-12-07): screens and fields inside take no entry focus, so the embedded
+ * screen's first field does not take focus from the host page. The same boundary page footers already use; as Native.
+ */
+export function EntryFocusBoundary({ children }: Readonly<{ children: ReactNode }>) {
+  return <BottomEntryFocusBoundary>{children}</BottomEntryFocusBoundary>;
+}
+
 export type ScreenLayoutProps = Readonly<{
   title: string;
   /** The shared header owns badge placement; the product supplies its meaning and label. */
@@ -110,6 +119,9 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   // Same header band as Native (screenHeaderRecipe): a fixed 52 band (48 icon-only) so the title sits at the same
   // height with or without exit/actions buttons (2026-10-17: Web grew 58→76 when a 44 button was present).
   const compactHeader = header == null && headerAlignment === "center" && titleVisibility === "hidden" && !hasMark;
+  // The one-line band inside that header (44 in both sizes), as Native: each column centres in it, so a wrapped title
+  // grows downward while exit and actions keep their one-line place (2026-12-12 Utilverse device QA).
+  const headerBand = compactHeader ? screenHeaderRecipe.compactMinHeight - screenHeaderRecipe.compactPaddingVertical * 2 : screenHeaderRecipe.minHeight - screenHeaderRecipe.paddingVertical * 2;
   // Screens historically work with the stylesheet alone. Optional context keeps
   // that path while inheriting profiles from an enclosing Provider when present.
   const designProfile = useDesignProfileDefaults();
@@ -147,12 +159,12 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     : mark ? <div role="heading" aria-level={1} aria-label={title} style={{ display: "flex", justifyContent: justify === "center" ? "center" : "flex-start" }}>{mark}</div> : null;
   return <Element aria-labelledby={header || titleVisibility === "hidden" ? undefined : id} aria-label={header || titleVisibility === "hidden" ? title : undefined} data-content-inset={contentInset} data-presentation={presentation} className={classNames("hjm-screen", className)}
     style={{ backgroundColor: surface === "transparent" || designProfile?.material.canvas ? "transparent" : undefined, "--hjm-screen-width": `${profileLayout?.maxWidth ?? recipe.maxWidth}px`, "--hjm-screen-padding": `${contentInset === "none" ? 0 : recipe.padding}px`, "--hjm-screen-gap": `${profileLayout?.gap ?? recipe.sectionGap}px`, "--hjm-screen-item-gap": `${recipe.itemGap}px`, "--hjm-screen-state-gap": `${recipe.stateGap}px`, "--hjm-screen-header-min": `${recipe.headerMinWidth}px`, ...layoutStyle } as React.CSSProperties}><InitialFocusScope mode={initialFocus}>
-    {header ?? (showHeader ? headerAlignment === "center" ? <header className="hjm-screen__header" style={{ display: "grid", gridTemplateColumns: "1fr minmax(0, auto) 1fr", alignItems: "center", boxSizing: "border-box", minBlockSize: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, paddingBlock: compactHeader ? screenHeaderRecipe.compactPaddingVertical : screenHeaderRecipe.paddingVertical }}>
+    {header ?? (showHeader ? headerAlignment === "center" ? <header className="hjm-screen__header" style={{ display: "grid", gridTemplateColumns: "1fr minmax(0, auto) 1fr", alignItems: "start", boxSizing: "border-box", minBlockSize: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, paddingBlock: compactHeader ? screenHeaderRecipe.compactPaddingVertical : screenHeaderRecipe.paddingVertical }}>
       {/* Equal side columns sized by their controls and a title-size (18) heading, matching Native's measured
           centered header (2026-10-17: the fixed 1:2:1 split with a level3 heading wrapped short titles). */}
-      <div>{leading}</div><div className="hjm-screen__heading" style={{ textAlign: "center", minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "center", minBlockSize: headerBand }}>{leading}</div><div className="hjm-screen__heading" style={{ display: "flex", flexDirection: "column", justifyContent: "center", minBlockSize: headerBand, textAlign: "center", minWidth: 0 }}>
         {titleRow(screenHeaderRecipe.centeredTitleLevel, "center")}
-        </div><div style={{ justifySelf: "end", display: "flex", alignItems: "center", gap: topBarRecipe.gap }}>{actions}</div>
+        </div><div style={{ justifySelf: "end", display: "flex", alignItems: "center", minBlockSize: headerBand, gap: topBarRecipe.gap }}>{actions}</div>
     </header> : <header className="hjm-screen__header" style={profileLayout ? { flexDirection: profileLayout.headerAxis, alignItems: profileLayout.centered ? "center" : undefined, textAlign: profileLayout.centered ? "center" : undefined } : undefined}>
       {leading}<div className="hjm-screen__heading">{titleRow(screenHeaderRecipe.titleLevel, profileLayout?.centered ? "center" : "start")}
         </div><div style={{ display: "flex", alignItems: "center", gap: topBarRecipe.gap }}>{actions}</div>
@@ -332,7 +344,11 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
   return <div className="hjm-message-composer" data-send-presentation={sendPresentation} data-description-align={descriptionAlign} style={{"--hjm-message-composer-gap": `${screenPatternRecipe.itemGap}px`, "--hjm-attachment-size": `${screenPatternRecipe.attachmentSize}px`, "--hjm-attachment-remove-size": `${screenPatternRecipe.attachmentRemoveSize}px`, ...layoutStyle} as React.CSSProperties}>{context}{quickRow}{/* Replying wraps target, attachments and input in one card (2026-10-16 reference). */}{/* One stable wrapper whether or not replying, so the textarea is never remounted (focus stays). */}<div className="hjm-message-composer__reply-card" data-replying={target ? true : undefined}>{target ? <div className="hjm-message-composer__reply"><div className="hjm-message-composer__reply-text"><Text emphasis="strong">{target.author}</Text><Text variant="caption" tone="muted" className="hjm-message-composer__reply-excerpt">{target.excerpt}</Text></div><IconButton label={target.cancelLabel} tone="secondary" size="small" shape="circle" disabled={locked} onClick={target.onCancel}><LucideGlyph node={X} /></IconButton></div> : null}{composerBody}</div>{lengthFeedback && limit?.near ? <Progress shape="circular" label={lengthFeedback.label} value={Math.min(limit.used, limit.max)} max={limit.max} valueText={lengthFeedback.formatCount(limit.used, limit.max)}><Text variant="caption">{lengthFeedback.formatCount(limit.used, limit.max)}</Text></Progress> : null}</div>;
 }
 
-export type ChatMessageProps = ChatMessageDescriptor & Readonly<{ children: ReactNode; interactiveContent?: boolean; avatar?: ReactNode; avatarAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>;  reply?: ReactNode; actions?: ReactNode; replyAction?: Readonly<{label:string; onPress():void; disabled?:boolean; icon?:ReactNode}>; replyLink?: Readonly<{label:string; onPress():void}>; /** HJM-drawn quote ("Replying to X" + one-line excerpt) heading the bubble; preferred over a custom `reply` node. */ replyQuote?: Readonly<{ title: string; excerpt: string }>; /** Photos sent in the message. Products own the image source, viewer and upload; HJM owns the layout. */ media?: readonly Readonly<{ id: string; label: string; preview: ReactNode; aspectRatio?: number; onPress?(): void }>[]; reactions?: ReactionPickerProps & Readonly<{ closeLabel: string; menuAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>; menuActions?: readonly MessageMenuAction[]; reportAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean; icon?: ReactNode }>; summary?: ChatMessageReactionSummary }>;
+export type ChatMessageProps = ChatMessageDescriptor & Readonly<{ children: ReactNode; interactiveContent?: boolean; /**
+   * `none` draws the content without the bubble plate, as a photo-only message already is: for a message that is
+   * itself a card (a shared mini-app, a link preview). A card inside the grey received plate read as a grey block
+   * around a card (2026-12-09 Utilverse DM QA, the no-grey-fill rule). Default `bubble`.
+   */ contentSurface?: "bubble" | "none"; avatar?: ReactNode; avatarAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>;  reply?: ReactNode; actions?: ReactNode; replyAction?: Readonly<{label:string; onPress():void; disabled?:boolean; icon?:ReactNode}>; replyLink?: Readonly<{label:string; onPress():void}>; /** HJM-drawn quote ("Replying to X" + one-line excerpt) heading the bubble; preferred over a custom `reply` node. */ replyQuote?: Readonly<{ title: string; excerpt: string }>; /** Photos sent in the message. Products own the image source, viewer and upload; HJM owns the layout. */ media?: readonly Readonly<{ id: string; label: string; preview: ReactNode; aspectRatio?: number; onPress?(): void }>[]; reactions?: ReactionPickerProps & Readonly<{ closeLabel: string; menuAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>; menuActions?: readonly MessageMenuAction[]; reportAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean; icon?: ReactNode }>; summary?: ChatMessageReactionSummary }>;
   /** Canonical layout-only placement on the message row. The swipe offset still owns `transform`. */
   layoutStyle?: HjmCompositionStyleProp }> & Readonly<{
   /**
@@ -346,7 +362,7 @@ export type ChatMessageProps = ChatMessageDescriptor & Readonly<{ children: Reac
  * accessible name ("Reactions: heart 2. Open menu") come from the product; `items` in display order.
  */
 export type ChatMessageReactionSummary = ChatReactionSummary;
-export function ChatMessage({ direction, author, timestamp, timestampPresentation = "always", bubbleTail = true, groupPosition = "single", deliveryLabel, avatar, avatarAction, reply, replyQuote, media = [], mediaAlbum, actions, replyAction, replyLink, reactions, children, interactiveContent=false, layoutStyle }: ChatMessageProps) {
+export function ChatMessage({ direction, author, timestamp, timestampPresentation = "always", bubbleTail = true, groupPosition = "single", deliveryLabel, avatar, avatarAction, reply, replyQuote, media = [], mediaAlbum, actions, replyAction, replyLink, reactions, children, interactiveContent=false, contentSurface = "bubble", layoutStyle }: ChatMessageProps) {
   const theme = useOptionalHjmTheme();
   const display = resolveChatMessageGroupDisplay(groupPosition);
   // A run shows its time once, beside its last bubble; delivery state stays on every bubble.
@@ -382,9 +398,9 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
     // Reserve tip room only where it protrudes (own trailing edge, or leading edge without an avatar column).
     ...(bubbleTail ? (direction === "outgoing" ? { paddingInlineEnd: chatMessageRecipe.tailWidth } : avatar ? {} : { paddingInlineStart: chatMessageRecipe.tailWidth }) : {}), touchAction: revealTime || replyAction ? "pan-y" : undefined }} aria-label={author}>
     {revealTime ? <time style={{ position: "absolute", ...(direction === "outgoing" ? { right: 0, justifyContent: "flex-end" } : { left: 0 }), top: 0, bottom: 0, width: 80, display: "flex", alignItems: "center", opacity: offset !== 0 ? 1 : 0, pointerEvents: "none" }}><Text variant="caption" tone="muted">{timestamp}</Text></time> : null}
-    <div className="hjm-chat-message" style={{ transform: `translateX(${offset}px)`, transition: start.current || theme?.environment.reducedMotion ? "none" : "transform var(--hjm-motion-normal, 200ms) ease-out", "--hjm-message-max-width": screenPatternRecipe.messageMaxWidth, "--hjm-chat-avatar-size": `${avatarAction ? iconButtonRecipe.sizes.medium.diameter : chatMessageRecipe.avatarSize}px` } as React.CSSProperties} data-direction={direction} data-tail={(bubbleTail && display.showTail) || undefined}>
+    <div className="hjm-chat-message" style={{ transform: `translateX(${offset}px)`, transition: start.current || theme?.environment.reducedMotion ? "none" : "transform var(--hjm-motion-normal, 200ms) ease-out", "--hjm-message-max-width": screenPatternRecipe.messageMaxWidth, "--hjm-chat-avatar-size": `${avatarAction ? iconButtonRecipe.sizes.medium.diameter : chatMessageRecipe.avatarSize}px` } as React.CSSProperties} data-direction={direction} data-tail={(bubbleTail && contentSurface === "bubble" && display.showTail) || undefined} data-content-surface={contentSurface === "none" ? "none" : undefined}>
     {/* Later bubbles of a run keep the avatar column so their edges line up under the first bubble. */}
-    {avatar ? <div className="hjm-chat-message__avatar" aria-hidden={display.showAvatar ? undefined : true}>{display.showAvatar ? avatarAction ? <IdentityAction action={avatarAction}>{avatar}</IdentityAction> : avatar : null}</div> : null}
+    {avatar ? <div className="hjm-chat-message__avatar" aria-hidden={display.showAvatar ? undefined : true}>{display.showAvatar ? avatarAction ? <IdentityAction action={avatarAction} visibleSize={chatMessageRecipe.avatarSize}>{avatar}</IdentityAction> : avatar : null}</div> : null}
     <div className="hjm-chat-message__content">{author && display.showAuthor && direction !== "outgoing"?<Text variant="caption" tone="muted">{author}</Text>:null}
       {/* Time and delivery sit beside the bubble's bottom edge, on the side facing the open space. */}
       <div className="hjm-chat-message__body">
@@ -516,6 +532,12 @@ export type IconTileProps = Readonly<{
    * sizes itself to a `size="fill"` icon without the product re-computing the cell clamp.
    */
   icon: ReactNode | ((artwork: IconTileArtwork) => ReactNode); label: string; overlay?: ReactNode; labelLines?: 1 | 2; ghost?: boolean;
+  /**
+   * `reserved` (default): a two-line label keeps the launcher's two-line height (multilineLabelMinHeight) so tiles in a
+   * grid line up. `fit`: the label takes only the lines it uses, for a single row of tiles whose row already aligns
+   * them (2026-12-07 Utilverse "more" sheet, where the reserved empty line opened a gap above the next block).
+   */
+  labelHeight?: "reserved" | "fit";
   /** `none`: the icon is complete product artwork, so no frame fill or hairline is drawn. */
   frame?: IconTileFrame;
   /** Frame (and ghost outline) corner shape from the product's icon theme. */
@@ -536,7 +558,7 @@ export type IconTileProps = Readonly<{
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Shared launcher/profile tile; simple activation and gesture-only presentation reuse identical content. */
-export function IconTile({icon, label, overlay, labelLines = 1, ghost = false, frame = iconTileRecipe.defaults.frame, shape = iconTileRecipe.defaults.shape, size = iconTileRecipe.defaults.size, onActivate, activationLabel, disabled = false, locked = false, lockedLabel, accessory, accessoryPlacement = iconTileRecipe.defaults.accessoryPlacement, layoutStyle}: IconTileProps) {
+export function IconTile({icon, label, overlay, labelLines = 1, labelHeight = "reserved", ghost = false, frame = iconTileRecipe.defaults.frame, shape = iconTileRecipe.defaults.shape, size = iconTileRecipe.defaults.size, onActivate, activationLabel, disabled = false, locked = false, lockedLabel, accessory, accessoryPlacement = iconTileRecipe.defaults.accessoryPlacement, layoutStyle}: IconTileProps) {
   const r = iconTileRecipe;
   if (onActivate && !(activationLabel ?? label).trim()) throw new TypeError("Interactive IconTile requires a label");
   if (locked && (!onActivate || !lockedLabel?.trim())) throw new TypeError("A locked IconTile needs onActivate and a lockedLabel");
@@ -561,12 +583,12 @@ export function IconTile({icon, label, overlay, labelLines = 1, ghost = false, f
   }, [measureEdge, r.fillMinSize]);
   const edge = size === "fill" ? fillEdge : r.iconSize;
   const content = <span data-hjm-icon-tile="true" data-frame={frame} data-shape={shape} data-size={size} data-locked={locked || undefined} style={{position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: r.gap, minWidth: 0, width: "100%", overflow: "visible", ...(onActivate ? {} : layoutStyle)}}>
-    <span ref={frameRef} style={{position: "relative", display: "flex", alignItems: "center", justifyContent: "center", ...dimensions, boxSizing: "border-box", flexShrink: 0, borderRadius: `${Math.round(r.shapes[shape] * 100)}%`, background: framed ? "var(--hjm-color-surface-alt)" : undefined, color: "var(--hjm-color-text)", boxShadow: ghost || !framed ? undefined : "0 0 0 1px var(--hjm-color-border)", outline: ghost ? "1px dashed var(--hjm-color-text-muted)" : undefined, opacity: dim, fontSize: 32}}>{typeof icon === "function" ? icon({edge}) : icon}{overlay}</span>
+    <span ref={frameRef} style={{position: "relative", display: "flex", alignItems: "center", justifyContent: "center", ...dimensions, boxSizing: "border-box", flexShrink: 0, borderRadius: `${Math.round(r.shapes[shape] * 100)}%`, background: framed ? "var(--hjm-color-surface-accent)" : undefined, color: "var(--hjm-color-text)", boxShadow: ghost || !framed ? undefined : "0 0 0 1px var(--hjm-color-border)", outline: ghost ? "1px dashed var(--hjm-color-text-muted)" : undefined, opacity: dim, fontSize: 32}}>{typeof icon === "function" ? icon({edge}) : icon}{overlay}</span>
     {/* The accessory sits in a box laid over the frame (same size rules, centered) so dimming the frame never dims it. */}
     {accessory ? <span aria-hidden={onActivate ? true : undefined} style={{position: "absolute", insetBlockStart: 0, left: "50%", transform: "translateX(-50%)", ...dimensions, boxSizing: "border-box", pointerEvents: "none"}}>
       <span data-hjm-icon-tile-accessory={accessoryPlacement} style={{position: "absolute", display: "inline-flex", insetInlineEnd: -r.accessory.offset, ...(accessoryPlacement === "top-end" ? {insetBlockStart: -r.accessory.offset} : {insetBlockEnd: -r.accessory.offset})}}>{accessory}</span>
     </span> : null}
-    <Text variant="caption" style={{opacity: locked ? r.locked.opacity : undefined, display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: labelLines, width: "100%", maxWidth: labelLines === 2 ? r.multilineLabelMaxWidth : r.labelMaxWidth, minHeight: labelLines === 2 ? r.multilineLabelMinHeight : undefined, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "normal", overflowWrap: "anywhere", textAlign: "center", fontWeight: 500}}>{label}</Text>
+    <Text variant="caption" style={{opacity: locked ? r.locked.opacity : undefined, display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: labelLines, width: "100%", maxWidth: labelLines === 2 ? r.multilineLabelMaxWidth : r.labelMaxWidth, minHeight: labelLines === 2 && labelHeight === "reserved" ? r.multilineLabelMinHeight : undefined, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "normal", overflowWrap: "anywhere", textAlign: "center", fontWeight: 500}}>{label}</Text>
   </span>;
   if (!onActivate) return content;
   return <button type="button" className="hjm-icon-tile-action" aria-label={locked ? `${activationLabel ?? label}, ${lockedLabel}` : activationLabel ?? label} disabled={disabled}
@@ -594,7 +616,7 @@ export function TypingIndicator({ label, avatar, layoutStyle }: TypingIndicatorP
   return <div role="status" className="hjm-typing-indicator" data-reduced-motion={theme?.environment.reducedMotion || undefined}
     style={{ display: "flex", alignItems: "flex-start", gap: m.avatarGap, marginBlockStart: m.groupGap, paddingInlineStart: avatar ? 0 : m.tailWidth, ...layoutStyle, "--hjm-typing-dot": `${r.dotSize}px`, "--hjm-typing-cycle": `${r.cycleMs}ms`, "--hjm-typing-rest": r.restOpacity } as React.CSSProperties}>
     {avatar ? <span aria-hidden="true" style={{ display: "flex", justifyContent: "center", flex: `0 0 ${m.avatarSize}px`, inlineSize: m.avatarSize }}>{avatar}</span> : null}
-    <span aria-hidden="true" className="hjm-typing-indicator__bubble" style={{ display: "inline-flex", alignItems: "center", gap: r.dotGap, boxSizing: "border-box", minBlockSize: `calc(var(--hjm-type-body-line-height) + ${m.bubblePaddingBlock * 2}px)`, paddingBlock: m.bubblePaddingBlock, paddingInline: m.bubblePaddingInline, borderRadius: m.bubbleRadius, background: "var(--hjm-color-surface-alt)" }}>
+    <span aria-hidden="true" className="hjm-typing-indicator__bubble" style={{ display: "inline-flex", alignItems: "center", gap: r.dotGap, boxSizing: "border-box", minBlockSize: `calc(var(--hjm-type-body-line-height) + ${m.bubblePaddingBlock * 2}px)`, paddingBlock: m.bubblePaddingBlock, paddingInline: m.bubblePaddingInline, borderRadius: m.bubbleRadius, background: "var(--hjm-color-surface-accent)" }}>
       {[0, 1, 2].map(index => <span key={index} className="hjm-typing-indicator__dot" style={{ animationDelay: `${index * r.staggerMs}ms` }} />)}
     </span>
     <VisuallyHidden>{label}</VisuallyHidden>

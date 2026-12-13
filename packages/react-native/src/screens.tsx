@@ -2,7 +2,7 @@ import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 import { IdentityAction } from "./internal/identity-action.js";
 import { withAlpha } from "@hjmds/design-contracts/colors";
 import type { ComponentRef } from "react";
-import { iconTileRecipe, notificationRowRecipe as notificationRecipe, type IconTileArtwork, type IconTileFrame, type IconTileShape, type IconTileSize } from "@hjmds/design-contracts/screen-patterns";
+import { iconTileRecipe, resolveIconTileFillEdge, notificationRowRecipe as notificationRecipe, type IconTileArtwork, type IconTileFrame, type IconTileShape, type IconTileSize } from "@hjmds/design-contracts/screen-patterns";
 import { cornerAccessoryPlacements, iconButtonRecipe, topBarRecipe, type CornerAccessoryPlacement } from "@hjmds/design-contracts/recipes";
 import { resolveComposerLimit, type ComposerLengthFeedback } from "@hjmds/design-contracts/communication";
 import { Progress } from "./feedback.js";
@@ -13,20 +13,29 @@ import { validateMediaSetChoice } from "@hjmds/design-contracts/screen-patterns"
 export type { MediaAlbum, MediaAlbumPageStatusProps } from "./internal/media-album.js";
 // Loading/failed page rendered inside `mediaAlbum.renderPage` (2026-10-18); comment rows use the same component.
 export { MediaAlbumPageStatus } from "./internal/media-album.js";
+
+/**
+ * Content embedded in a page rather than being the page, such as a running mini-app preview under a page header and
+ * above its composer (Utilverse draft page, 2026-12-07): screens and fields inside take no entry focus, so the embedded
+ * screen's first field does not open the keyboard over the host page. The same boundary page footers already use.
+ */
+export function EntryFocusBoundary({ children }: Readonly<{ children: ReactNode }>) {
+  return <BottomEntryFocusBoundary>{children}</BottomEntryFocusBoundary>;
+}
 import type { ReactionPickerProps } from "./reaction-picker.js";
 import { Button, IconButton } from "./actions.js";
 import { TextArea } from "./inputs.js";
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, PanResponder, Platform, Pressable, RefreshControl, ScrollView, View, type AccessibilityActionEvent, type RefreshControlProps, type TextInput, type ScrollViewProps } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { Spinner } from "./internal/spinner.js";
-import { KeyboardAvoidanceContext, useInsideKeyboardAvoidance, useKeyboardOverlap, useScrollFocusedInputIntoView } from "./keyboard.js";
+import { KeyboardAvoidanceContext, NestedKeyboardOwnersContext, type NestedKeyboardOwners, useInsideKeyboardAvoidance, useKeyboardAvoidanceHost, useScrollFocusedInputIntoView } from "./keyboard.js";
 import X from "lucide-react-native/icons/x";
 import { FixedGlyph } from "./internal/fixed-glyph.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { ScreenExitButton, type ScreenExit } from "./internal/screen-exit.js";
-import { ScreenFooterContext, resolveScreenBottomPadding } from "./internal/screen-footer.js";
-import { ScreenBodyInsetContext } from "./internal/screen-body-inset.js";
+import { ScreenFooterContext, ScreenHeaderEdgeReporterContext, resolveScreenBottomPadding } from "./internal/screen-footer.js";
+import { HostInlineInsetContext, ScreenBodyInsetContext, ScreenBodyScrollContext } from "./internal/screen-body-inset.js";
 import { BottomNavigationInsetContext } from "./internal/bottom-navigation-inset.js";
 import { BottomEntryFocusBoundary, InitialFocusProvider, useInitialFocusScope } from "./internal/initial-focus.js";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
@@ -43,7 +52,12 @@ import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
 /** Internal: lets ChatScreen narrow only the timeline gutter without a public spacing escape hatch. */
-type ScreenLayoutPrivateProps = Readonly<{ hjmBodyInlinePadding?: number }>;
+/**
+ * `hjmExitSlot`: lay the compact header out as if an exit were there, without one. A flow whose later steps put "back"
+ * in the header (OnboardingScreen backPlacement="header") keeps the first step's heading at the same height
+ * (2026-12-09, Diairy onboarding: step 1 had no header row, so its title sat higher and jumped on the next step).
+ */
+type ScreenLayoutPrivateProps = Readonly<{ hjmBodyInlinePadding?: number; hjmExitSlot?: boolean }>;
 type ScreenRefreshState = Readonly<{ refreshing: boolean; onRefresh: () => void; productIndicator: boolean; progressViewOffset: number }>;
 const ScreenRefreshContext = createContext<ScreenRefreshState | null>(null);
 
@@ -167,7 +181,12 @@ export type ScreenLayoutProps = Readonly<{
   scrollProps?: Pick<ScrollViewProps, "refreshControl" | "keyboardDismissMode" | "showsVerticalScrollIndicator" | "showsHorizontalScrollIndicator" | "onScroll" | "onScrollBeginDrag" | "onScrollEndDrag" | "scrollEventThrottle" | "alwaysBounceVertical" | "automaticallyAdjustKeyboardInsets">;
 }>;
 
-export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility = "visible", headerAlignment = "center", header, headerPosition = "flow", scrollEdgeEffect, contentInset = "default", contentAlignment = "start", surface = "default", presentation: suppliedPresentation, exit, actions, notice, footer, state = { kind: "ready" }, stateAction, loadingIndicator, loadingPlaceholder, children, scroll = "screen", layoutStyle, testID, scrollRef, scrollProps, pullToDismiss = false, keyboardAvoidance = true, safeAreaBottom = 0, safeAreaTop = 0, initialFocus = initialFocusDefaults.screen, onRefresh, refreshing = false, refreshLabel, hjmBodyInlinePadding }: ScreenLayoutProps & ScreenLayoutPrivateProps) {
+/** Only the layout that avoids the keyboard hears a nested region's claim; one that defers to an outer avoider leaves the outer one's. */
+function NestedKeyboardOwnersHost({ avoiding, owners, children }: Readonly<{ avoiding: boolean; owners: NestedKeyboardOwners; children: ReactNode }>) {
+  return avoiding ? <NestedKeyboardOwnersContext.Provider value={owners}>{children}</NestedKeyboardOwnersContext.Provider> : <>{children}</>;
+}
+
+export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility = "visible", headerAlignment = "center", header, headerPosition = "flow", scrollEdgeEffect, contentInset = "default", contentAlignment = "start", surface = "default", presentation: suppliedPresentation, exit, actions, notice, footer, state = { kind: "ready" }, stateAction, loadingIndicator, loadingPlaceholder, children, scroll = "screen", layoutStyle, testID, scrollRef, scrollProps, pullToDismiss = false, keyboardAvoidance = true, safeAreaBottom = 0, safeAreaTop = 0, initialFocus = initialFocusDefaults.screen, onRefresh, refreshing = false, refreshLabel, hjmBodyInlinePadding, hjmExitSlot = false }: ScreenLayoutProps & ScreenLayoutPrivateProps) {
   if (exit) validateScreenExit(exit, false);
   if (!Number.isFinite(safeAreaTop) || safeAreaTop < 0) throw new RangeError("ScreenLayout safeAreaTop must be non-negative");
   if (!Number.isFinite(safeAreaBottom) || safeAreaBottom < 0) throw new RangeError("ScreenLayout safeAreaBottom must be non-negative");
@@ -180,26 +199,54 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   }
   const dismissal = useScreenPullDismiss(pullToDismiss && !exit?.disabled, exit?.onPress, testID, exit?.label);
   // A pull-dismiss sheet exposes its close action on the handle, without a second header row.
-  const leading = exit && !pullToDismiss ? <ScreenExitButton {...exit} /> : null;
+  const leading = exit && !pullToDismiss ? <ScreenExitButton {...exit} />
+    : hjmExitSlot ? <View accessible={false} style={{ width: iconButtonRecipe.sizes.small.diameter, height: iconButtonRecipe.sizes.small.diameter }} /> : null;
   const insideAvoidance = useInsideKeyboardAvoidance();
   const avoidKeyboard = keyboardAvoidance && !insideAvoidance;
   const rootRef = useRef<ComponentRef<typeof View>>(null);
-  const keyboardOverlap = useKeyboardOverlap(rootRef, avoidKeyboard);
+  const { overlap: keyboardOverlap, nestedOwners } = useKeyboardAvoidanceHost(rootRef, avoidKeyboard);
   const bodyScroll = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const focusScope = useInitialFocusScope({ mode: initialFocus });
   const trackScroll = useScrollFocusedInputIntoView(bodyScroll, avoidKeyboard);
+  // A product indicator makes the system control transparent, so it must also stand in for the pull itself: a refresh
+  // that starts at the pull threshold and settles before release (2026-12-09 Diairy nest, one quick request) otherwise
+  // never shows anything while the body is dragged down. iOS reports the overscroll as a negative offset; Android's
+  // SwipeRefreshLayout does not overscroll and keeps showing the indicator only while refreshing.
+  const [pulled, setPulled] = useState(false);
+  const trackPull = (y: number) => { const next = y < 0; if (next !== pulled) setPulled(next); };
   // ScrollView decorates object refs with scrollTo/scrollToEnd; mirror that instance into the host ref
   // after commit (child layout effects run before host effects) instead of passing a callback ref.
   useLayoutEffect(() => {
     if (typeof scrollRef === "function") scrollRef(bodyScroll.current);
     else if (scrollRef) (scrollRef as { current: ComponentRef<typeof ScrollView> | null }).current = bodyScroll.current;
   });
+  // A top ToastRegion around this screen starts its toasts below this screen's header and notice
+  // (ScreenHeaderEdgeReporterContext): the chrome height is where the body begins (or the overlay header's height), and
+  // the root's window position turns it into the edge the region compares with its own. No header reports 0, and the
+  // screen leaving reports 0 under the same key.
+  const reportHeaderEdge = useContext(ScreenHeaderEdgeReporterContext);
+  const [headerKey] = useState(() => ({}));
+  const chromeHeight = useRef(0);
+  const measureHeaderEdge = useCallback(() => {
+    if (!reportHeaderEdge) return;
+    const height = chromeHeight.current;
+    if (height <= 0) { reportHeaderEdge(headerKey, 0); return; }
+    rootRef.current?.measureInWindow?.((_x, y) => reportHeaderEdge(headerKey, y + height));
+  }, [headerKey, reportHeaderEdge]);
+  useEffect(() => {
+    if (!reportHeaderEdge) return undefined;
+    return () => reportHeaderEdge(headerKey, 0);
+  }, [headerKey, reportHeaderEdge]);
   const [overlayHeaderHeight, setOverlayHeaderHeight] = useState(0);
   const overlayHeader = headerPosition === "overlay" && header != null;
   const [bodyTop, setBodyTop] = useState(0);
   const refresh = useMemo<ScreenRefreshState | null>(() => onRefresh === undefined ? null : {
     refreshing, onRefresh, productIndicator: loadingIndicator != null, progressViewOffset: overlayHeader ? overlayHeaderHeight : 0,
   }, [loadingIndicator, onRefresh, overlayHeader, overlayHeaderHeight, refreshing]);
+  const onBodyLayout = (y: number) => {
+    if (refresh) setBodyTop(y);
+    if (!overlayHeader) { chromeHeight.current = y; measureHeaderEdge(); }
+  };
   const [leadingWidth, setLeadingWidth] = useState(0), [actionsWidth, setActionsWidth] = useState(0);
   const sideWidth = Math.max(leadingWidth, actionsWidth);
   const hasMark = titleLeading !== undefined && titleLeading !== null && titleLeading !== false;
@@ -210,13 +257,20 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   const profileLayout = presentation === undefined ? undefined : resolveDesignProfileScreen(presentation);
   const recipe = screenPatternRecipe;
   const padding = contentInset === "none" ? 0 : recipe.padding;
+  // Inside a Sheet the sheet's own inline padding is the gutter; this screen keeps only its vertical padding.
+  const hostInline = useContext(HostInlineInsetContext);
+  const inline = hostInline ? 0 : padding;
   // body-edge (review S5#9): list rows supply their own 16pt inset, so the body adds none; ChatScreen's narrower
   // timeline gutter only replaces the shared default gutter.
-  const bodyInline = contentInset === "default" ? hjmBodyInlinePadding ?? padding : 0;
+  const bodyInline = contentInset === "default" && !hostInline ? hjmBodyInlinePadding ?? padding : 0;
   // Icon-only route headers need no title breathing room: otherwise the 60pt
   // heading plus full body inset leaves category tabs detached from navigation.
   const compactHeader = header == null && showHeader && headerAlignment === "center" && titleVisibility === "hidden" && !hasMark;
   const headerVerticalPadding = compactHeader ? screenHeaderRecipe.compactPaddingVertical : screenHeaderRecipe.paddingVertical;
+  // The centred header's one-line band (44 in both sizes). Its columns centre their content in this band instead of
+  // in the row, so a title that wraps grows downward while exit and actions stay where a one-line header puts them
+  // (2026-12-12 Utilverse device QA: beside a two-line draft name the close and ticket pill sank to the block's middle).
+  const headerBand = (compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight) - headerVerticalPadding * 2;
   // body-bleed: a map or canvas body has no gutter on any side; header, notice and footer keep theirs.
   const bleed = contentInset === "body-bleed";
   // A notice can contain navigation tabs; keep its separation from body filters.
@@ -242,7 +296,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   const ready = contentAlignment === "center" ? <View style={{ marginVertical: "auto", flexShrink: 0, width: "100%" }}>{children}</View> : children;
   // body-edge/body-bleed hand the body gutter to product content (rows, a map); the shared state group has no inset
   // of its own, so it keeps the screen gutter instead of putting copy against the screen edge.
-  const stateInline = contentInset === "body-edge" || bleed ? padding : 0;
+  const stateInline = contentInset === "body-edge" || bleed ? inline : 0;
   const body = state.kind === "ready" ? <ScreenBodyInsetContext.Provider value={bodyInline}>{ready}</ScreenBodyInsetContext.Provider> : resolved.busy && loadingPlaceholder != null ? <ScreenBodyInsetContext.Provider value={bodyInline}><LoadingPlaceholder state={state} fill>{loadingPlaceholder}</LoadingPlaceholder></ScreenBodyInsetContext.Provider> : <View style={{ marginVertical: "auto", flexShrink: 0, alignItems: "center", gap: recipe.stateGap, paddingVertical: profileLayout?.gap ?? recipe.sectionGap, paddingHorizontal: stateInline }}>
     {/* Keep loading copy in Spinner's accessibility name rather than a visible
         second status, matching the shared spinner-only loading contract. */}
@@ -262,47 +316,47 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   const badge = titleBadge != null ? <View style={{ alignSelf: "center" }}>{titleBadge}</View> : null;
   const standaloneMark = (centered: boolean) => mark ? <View accessible accessibilityRole="header" accessibilityLabel={title} style={{ alignItems: centered ? "center" : "flex-start" }}>{mark}</View> : null;
   const Root = pullToDismiss ? Animated.View : View;
-  return <Root ref={rootRef} onAccessibilityEscape={pullToDismiss ? dismissal.close : undefined} testID={testID} accessibilityLabel={titleVisibility === "hidden" || header ? title : undefined} onTouchStart={focusScope.onTouchStart} style={[{ flex: 1, minHeight: 0, width: "100%", maxWidth: profileLayout?.maxWidth ?? recipe.maxWidth, alignSelf: "center", backgroundColor: surface === "transparent" || designProfile?.material.canvas ? "transparent" : colors.bg, ...(keyboardOverlap > 0 ? { paddingBottom: keyboardOverlap } : {}) }, layoutStyle, ...(pullToDismiss ? [{ transform: [{ translateY: dismissal.offset }] }] : [])]}>
-    <ScreenRefreshContext.Provider value={refresh}><KeyboardAvoidanceContext.Provider value={insideAvoidance || avoidKeyboard}><InitialFocusProvider scope={focusScope}>
+  return <Root ref={rootRef} onLayout={reportHeaderEdge ? measureHeaderEdge : undefined} onAccessibilityEscape={pullToDismiss ? dismissal.close : undefined} testID={testID} accessibilityLabel={titleVisibility === "hidden" || header ? title : undefined} onTouchStart={focusScope.onTouchStart} style={[{ flex: 1, minHeight: 0, width: "100%", maxWidth: profileLayout?.maxWidth ?? recipe.maxWidth, alignSelf: "center", backgroundColor: surface === "transparent" || designProfile?.material.canvas ? "transparent" : colors.bg, ...(keyboardOverlap > 0 ? { paddingBottom: keyboardOverlap } : {}) }, layoutStyle, ...(pullToDismiss ? [{ transform: [{ translateY: dismissal.offset }] }] : [])]}>
+    <ScreenRefreshContext.Provider value={refresh}><KeyboardAvoidanceContext.Provider value={insideAvoidance || avoidKeyboard}><NestedKeyboardOwnersHost avoiding={avoidKeyboard} owners={nestedOwners}><InitialFocusProvider scope={focusScope}>
     {dismissal.handle}
     {scrollEdgeEffect ? <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", top: 0, start: 0, end: 0, height: (overlayHeader ? overlayHeaderHeight : safeAreaTop) + recipe.padding, zIndex: 1 }}>{scrollEdgeEffect}</View> : null}
     {/* Not TopBar: this is the page heading (titleLarge, actions wrap under the title at
         large text), while TopBar is a fixed-height app bar with a single-line title and safe-area top.
         Importing it would also pull navigation.js (tabs/gooey indicator) into every screens graph.
         Hosts that want the app bar pass <TopBar> through `header`. */}
-    {overlayHeader ? <View pointerEvents="box-none" onLayout={event => setOverlayHeaderHeight(event.nativeEvent.layout.height)} style={{ position: "absolute", top: 0, start: 0, end: 0, zIndex: 2 }}>{header}</View> : header ?? (!showHeader ? null : headerAlignment === "center" ? <View style={{ minHeight: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, paddingHorizontal: padding, paddingVertical: headerVerticalPadding, flexDirection: "row", alignItems: "center", gap: recipe.itemGap }}>
+    {overlayHeader ? <View pointerEvents="box-none" onLayout={event => { const height = event.nativeEvent.layout.height; setOverlayHeaderHeight(height); chromeHeight.current = height; measureHeaderEdge(); }} style={{ position: "absolute", top: 0, start: 0, end: 0, zIndex: 2 }}>{header}</View> : header ?? (!showHeader ? null : headerAlignment === "center" ? <View style={{ minHeight: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, paddingHorizontal: inline, paddingVertical: headerVerticalPadding, flexDirection: "row", alignItems: "flex-start", gap: recipe.itemGap }}>
       {/* Minimum side widths keep intrinsic control rows measurable. A fixed width re-constrained
           the caption to its previous measurement and wrapped the settings version inside 44pt.
           Equal side columns center the title; in-flow controls also contribute their height so
           wrapping a title/badge cannot shrink controls and start another Yoga layout cycle. */}
-      <View style={{ minWidth: sideWidth, flexShrink: 0, alignItems: "flex-start" }}>
+      <View style={{ minWidth: sideWidth, minHeight: headerBand, flexShrink: 0, alignItems: "flex-start", justifyContent: "center" }}>
         <View onLayout={event => setLeadingWidth(event.nativeEvent.layout.width)} style={{ alignSelf: "flex-start", flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{leading}</View>
       </View>
-      <View style={{ flex: 1, minWidth: 0, alignItems: "center", gap: 4 }}>
+      <View style={{ flex: 1, minWidth: 0, minHeight: headerBand, alignItems: "center", justifyContent: "center", gap: 4 }}>
         {titleVisibility === "visible" ? <Stack axis="inline" gap="xs" align="center" justify="center" layoutStyle={{flexWrap: "wrap"}}>{markedTitle(<Heading level={screenHeaderRecipe.centeredTitleLevel} semanticLevel={1} align="center">{title}</Heading>)}{badge}</Stack> : standaloneMark(true)}
       </View>
-      <View style={{ minWidth: sideWidth, flexShrink: 0, alignItems: "flex-end" }}>
+      <View style={{ minWidth: sideWidth, minHeight: headerBand, flexShrink: 0, alignItems: "flex-end", justifyContent: "center" }}>
         <View onLayout={event => setActionsWidth(event.nativeEvent.layout.width)} style={{ alignSelf: "flex-end", flexShrink: 0, flexDirection: "row", alignItems: "center", gap: topBarRecipe.gap }}>{actions}</View>
       </View>
-    </View> : <View style={{ flexDirection: profileLayout?.headerAxis ?? "row", flexWrap: "wrap", alignItems: profileLayout ? (profileLayout.centered ? "center" : "flex-start") : "center", padding, gap: recipe.itemGap }}>
+    </View> : <View style={{ flexDirection: profileLayout?.headerAxis ?? "row", flexWrap: "wrap", alignItems: profileLayout ? (profileLayout.centered ? "center" : "flex-start") : "center", paddingVertical: padding, paddingHorizontal: inline, gap: recipe.itemGap }}>
       {/* Reserve a readable title column; wrapping moves actions below it at large text. */}
       {leading}<View style={{ flexGrow: 1, flexShrink: 1, ...(profileLayout?.headerAxis === "column" ? { width: "100%" as const } : { flexBasis: recipe.headerMinWidth * environment.textScale }) }}>
         {/* Same Heading level as Web (screenHeaderRecipe.titleLevel), with or without a design profile. */}
         {titleVisibility === "visible" ? <Stack axis="inline" gap="xs" align="center" justify={profileLayout?.centered ? "center" : "start"} wrap>{markedTitle(<Heading level={screenHeaderRecipe.titleLevel} semanticLevel={1} {...(profileLayout?.centered ? { align: "center" as const } : {})}>{title}</Heading>)}{badge}</Stack> : standaloneMark(!!profileLayout?.centered)}
       </View><Stack axis="inline" align="center" gap={topBarRecipe.gap}>{actions}</Stack>
     </View>)}
-    {notice ? <View style={{ paddingHorizontal: padding }}>{notice}</View> : null}
-    {scroll === "screen" || resolved.replacesContent ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={refresh ? event => setBodyTop(event.nativeEvent.layout.y) : undefined} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onScroll={event => { trackScroll(event); scrollProps?.onScroll?.(event); }}
+    {notice ? <View style={{ paddingHorizontal: inline }}>{notice}</View> : null}
+    {scroll === "screen" || resolved.replacesContent ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={refresh || reportHeaderEdge ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onScroll={event => { trackScroll(event); if (refresh?.productIndicator) trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }}
       alwaysBounceVertical={pullToDismiss || scrollProps?.alwaysBounceVertical}
       onScrollBeginDrag={event => { dismissal.onScrollBeginDrag(event); scrollProps?.onScrollBeginDrag?.(event); }}
       onScrollEndDrag={event => { dismissal.onScrollEndDrag(event); scrollProps?.onScrollEndDrag?.(event); }}
-      contentContainerStyle={{ flexGrow: 1, padding, paddingTop: bodyPaddingTop + (overlayHeader ? overlayHeaderHeight : header == null && !showHeader ? safeAreaTop : 0), paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }} accessibilityState={{ busy: resolved.busy }}>{body}</SheetScrollView>
-      : <View onLayout={refresh ? event => setBodyTop(event.nativeEvent.layout.y) : undefined} style={{ flex: 1, minHeight: 0, padding, paddingTop: bodyPaddingTop + (overlayHeader ? overlayHeaderHeight : header == null && !showHeader ? safeAreaTop : 0), paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }}>{body}</View>}
-    {refresh?.refreshing && refresh.productIndicator && state.kind === "ready" ? <View pointerEvents="none" accessible accessibilityRole="progressbar" accessibilityLabel={refreshLabel} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" testID="hjm-screen-refresh-indicator" style={{ position: "absolute", top: bodyTop + refresh.progressViewOffset + recipe.refresh.indicatorOffset, start: 0, end: 0, alignItems: "center", zIndex: 1 }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : null}
+      contentContainerStyle={{ flexGrow: 1, padding, paddingTop: bodyPaddingTop + (overlayHeader ? overlayHeaderHeight : header == null && !showHeader ? safeAreaTop : 0), paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }} accessibilityState={{ busy: resolved.busy }}><ScreenBodyScrollContext.Provider value="screen">{body}</ScreenBodyScrollContext.Provider></SheetScrollView>
+      : <View onLayout={refresh || reportHeaderEdge ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} style={{ flex: 1, minHeight: 0, padding, paddingTop: bodyPaddingTop + (overlayHeader ? overlayHeaderHeight : header == null && !showHeader ? safeAreaTop : 0), paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }}><ScreenBodyScrollContext.Provider value="content">{body}</ScreenBodyScrollContext.Provider></View>}
+    {refresh && refresh.productIndicator && (refresh.refreshing || pulled) && state.kind === "ready" ? <View pointerEvents="none" {...(refresh.refreshing ? { accessible: true, accessibilityRole: "progressbar" as const, accessibilityLabel: refreshLabel, accessibilityState: { busy: true }, accessibilityLiveRegion: "polite" as const } : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })} testID="hjm-screen-refresh-indicator" style={{ position: "absolute", top: bodyTop + refresh.progressViewOffset + recipe.refresh.indicatorOffset, start: 0, end: 0, alignItems: "center", zIndex: 1 }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : null}
     {/* The footer owns the bar (border, padding, surface) unless contentInset="none" hands every inset to the host;
         only then may BottomCTA render bare, otherwise it keeps its own bar (utilverse tool footers lost theirs, 2026-10-17). */}
-    {footer ? <View style={{ padding, paddingBottom: bottomPadding, borderTopWidth: contentInset === "none" ? 0 : 1, borderColor: colors.border }}><ScreenFooterContext.Provider value={contentInset === "none" ? null : { bottomPadding }}><BottomEntryFocusBoundary>{footer}</BottomEntryFocusBoundary></ScreenFooterContext.Provider></View> : null}
-    </InitialFocusProvider></KeyboardAvoidanceContext.Provider></ScreenRefreshContext.Provider>
+    {footer ? <View style={{ padding, paddingHorizontal: inline, paddingBottom: bottomPadding, borderTopWidth: contentInset === "none" ? 0 : 1, borderColor: colors.border }}><ScreenFooterContext.Provider value={contentInset === "none" ? null : { bottomPadding }}><BottomEntryFocusBoundary>{footer}</BottomEntryFocusBoundary></ScreenFooterContext.Provider></View> : null}
+    </InitialFocusProvider></NestedKeyboardOwnersHost></KeyboardAvoidanceContext.Provider></ScreenRefreshContext.Provider>
   </Root>;
 }
 
@@ -484,7 +538,11 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
   return <Stack gap="sm">{context}{quickRow}{/* Replying wraps target, attachments and input in one card (2026-10-16 reference). */}{/* One stable wrapper whether or not replying, so the input is never remounted (focus stays). */}<View style={[{ gap: tokens.spacing.sm }, target ? { backgroundColor: colors.surface, borderRadius: tokens.radius.xl, padding: tokens.spacing.sm } : null]}>{target ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: tokens.spacing.sm }}><View style={{ flex: 1, minWidth: 0, gap: 2 }}><Text emphasis="strong">{target.author}</Text><Text variant="caption" tone="muted" numberOfLines={1}>{target.excerpt}</Text></View><IconButton label={target.cancelLabel} tone="secondary" size="small" shape="circle" disabled={locked} onPress={target.onCancel}><LucideGlyph icon={X} size={glyph.sm} color={colors.text} /></IconButton></View> : null}{composerBody}</View>{lengthFeedback && limit?.near ? <Progress shape="circular" label={lengthFeedback.label} value={Math.min(limit.used, limit.max)} max={limit.max} valueText={lengthFeedback.formatCount(limit.used, limit.max)}><Text variant="caption">{lengthFeedback.formatCount(limit.used, limit.max)}</Text></Progress> : null}</Stack>;
 }
 
-export type ChatMessageProps = ChatMessageDescriptor & Readonly<{ children: ReactNode; interactiveContent?: boolean; avatar?: ReactNode; avatarAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>;  reply?: ReactNode; actions?: ReactNode; replyAction?: Readonly<{label:string; onPress():void; disabled?:boolean; icon?:ReactNode}>; replyLink?: Readonly<{label:string; onPress():void}>; /** HJM-drawn quote ("Replying to X" + one-line excerpt) heading the bubble; preferred over a custom `reply` node. */ replyQuote?: Readonly<{ title: string; excerpt: string }>; /** Photos sent in the message. Products own the image source, viewer and upload; HJM owns the layout. */ media?: readonly Readonly<{ id: string; label: string; preview: ReactNode; aspectRatio?: number; onPress?(): void }>[]; reactions?: ReactionPickerProps & Readonly<{ closeLabel: string; menuAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>; menuActions?: readonly MessageMenuAction[]; reportAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean; icon?: ReactNode }>; summary?: ChatMessageReactionSummary }> }> & Readonly<{
+export type ChatMessageProps = ChatMessageDescriptor & Readonly<{ children: ReactNode; interactiveContent?: boolean; /**
+   * `none` draws the content without the bubble plate, as a photo-only message already is: for a message that is
+   * itself a card (a shared mini-app, a link preview). A card inside the grey received plate read as a grey block
+   * around a card (2026-12-09 Utilverse DM QA, the no-grey-fill rule). Default `bubble`.
+   */ contentSurface?: "bubble" | "none"; avatar?: ReactNode; avatarAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>;  reply?: ReactNode; actions?: ReactNode; replyAction?: Readonly<{label:string; onPress():void; disabled?:boolean; icon?:ReactNode}>; replyLink?: Readonly<{label:string; onPress():void}>; /** HJM-drawn quote ("Replying to X" + one-line excerpt) heading the bubble; preferred over a custom `reply` node. */ replyQuote?: Readonly<{ title: string; excerpt: string }>; /** Photos sent in the message. Products own the image source, viewer and upload; HJM owns the layout. */ media?: readonly Readonly<{ id: string; label: string; preview: ReactNode; aspectRatio?: number; onPress?(): void }>[]; reactions?: ReactionPickerProps & Readonly<{ closeLabel: string; menuAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>; menuActions?: readonly MessageMenuAction[]; reportAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean; icon?: ReactNode }>; summary?: ChatMessageReactionSummary }> }> & Readonly<{
   /**
    * Paged alternative to `media` (2026-10-18, Utilverse): HJM mounts only the shown photo, so a product that authorizes
    * each image fetches one page at a time. Exclusive with `media` (validated at render): one message has one photo set.
@@ -496,7 +554,7 @@ export type ChatMessageProps = ChatMessageDescriptor & Readonly<{ children: Reac
  * accessible name ("Reactions: heart 2. Open menu") come from the product; `items` in display order.
  */
 export type ChatMessageReactionSummary = ChatReactionSummary;
-export function ChatMessage({ direction, author, timestamp, timestampPresentation = "always", bubbleTail = true, groupPosition = "single", deliveryLabel, avatar, avatarAction, reply, replyQuote, media = [], mediaAlbum, actions, replyAction, replyLink, reactions, children, interactiveContent=false }: ChatMessageProps) {
+export function ChatMessage({ direction, author, timestamp, timestampPresentation = "always", bubbleTail = true, groupPosition = "single", deliveryLabel, avatar, avatarAction, reply, replyQuote, media = [], mediaAlbum, actions, replyAction, replyLink, reactions, children, interactiveContent=false, contentSurface = "bubble" }: ChatMessageProps) {
   const { colors, tokens, environment } = useHjmNativeTheme();
   const display = resolveChatMessageGroupDisplay(groupPosition);
   const revealTime = timestampPresentation === "swipe" && !!timestamp;
@@ -540,9 +598,11 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
   const visibleTime = revealTime || !display.showTimestamp ? "" : timestamp;
   const meta = [visibleTime, deliveryLabel].filter(Boolean).join(" · ");
   // Incoming bubbles need the alternate surface: surface and the light chat canvas are both white.
-  const surface = outgoing ? colors.primary : colors.surfaceAlt;
+  // A received bubble takes the theme's light brand tone, not the neutral grey: the portfolio keeps grey fills off
+  // content (2026-12-09 user decision on Utilverse DMs). The typing indicator below uses the same surface.
+  const surface = outgoing ? colors.primary : colors.surfaceAccent;
   // Filled, borderless bubbles separate authors by surface and side (2026-10-16 timeline standard).
-  const showTail = bubbleTail && display.showTail && !((media.length > 0 || mediaAlbum !== undefined) && !reply && !replyQuote && (children === null || children === undefined || children === false || children === ""));
+  const showTail = bubbleTail && contentSurface === "bubble" && display.showTail && !((media.length > 0 || mediaAlbum !== undefined) && !reply && !replyQuote && (children === null || children === undefined || children === false || children === ""));
   // Tighten the first corner to join the overlapping rounded tip.
   const bubbleStyle = { backgroundColor: surface, borderRadius: chatMessageRecipe.bubbleRadius, ...(showTail ? (outgoing ? { borderTopEndRadius: chatMessageRecipe.tailCornerRadius } : { borderTopStartRadius: chatMessageRecipe.tailCornerRadius }) : {}), paddingHorizontal: chatMessageRecipe.bubblePaddingInline, paddingVertical: chatMessageRecipe.bubblePaddingBlock, gap: tokens.spacing.xs, flexShrink: 1 };
   // The reference keeps the tip on the top edge and curves its underside into the bubble; overlap joins the rounded corner.
@@ -561,13 +621,16 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
   </View> : null;
   // A photo-only message drops the bubble surface so the photo itself is the message.
   const photoOnly = (media.length > 0 || mediaAlbum !== undefined) && !reply && !replyQuote && (children === null || children === undefined || children === false || children === "");
+  const bare = photoOnly || contentSurface === "none";
   // Web bubbles accept plain text children; RN needs a Text host, so the public children contract matches.
   const body = typeof children === "string" || typeof children === "number" ? <Text>{children}</Text> : children;
   // The rounded quote box clips a straight rail; borderStartWidth with a radius tapers at both ends.
   const quoteColor = outgoing ? colors.onPrimary : colors.contentBrand;
-  const bubbleContent = <InheritedTextColorContext.Provider value={outgoing ? colors.onPrimary : undefined}>{tail}{quote ? <View style={{ overflow: "hidden", padding: chatMessageRecipe.quoteInset, paddingStart: chatMessageRecipe.quoteRailWidth + chatMessageRecipe.quoteInset, borderRadius: tokens.radius.sm, backgroundColor: withAlpha(quoteColor, chatMessageRecipe.quoteSurfaceOpacity) }}><View style={{ position: "absolute", top: 0, bottom: 0, start: 0, width: chatMessageRecipe.quoteRailWidth, backgroundColor: quoteColor }} />{replyLink ? <Pressable accessibilityRole="link" accessibilityLabel={replyLink.label} onPress={replyLink.onPress}>{quote}</Pressable> : quote}</View> : null}{mediaBlock}{photoOnly ? null : body}</InheritedTextColorContext.Provider>;
-  // Later bubbles of a run keep the avatar column so their edges line up under the first bubble.
-  const avatarSlot = !avatar ? null : display.showAvatar ? <View style={{ width: avatarAction ? iconButtonRecipe.sizes.medium.diameter : chatMessageRecipe.avatarSize, alignItems: "center" }}>{avatarAction ? <IdentityAction action={avatarAction}>{avatar}</IdentityAction> : avatar}</View> : <View accessible={false} style={{ width: avatarAction ? iconButtonRecipe.sizes.medium.diameter : chatMessageRecipe.avatarSize }} />;
+  const bubbleContent = <InheritedTextColorContext.Provider value={outgoing && !bare ? colors.onPrimary : undefined}>{tail}{quote ? <View style={{ overflow: "hidden", padding: chatMessageRecipe.quoteInset, paddingStart: chatMessageRecipe.quoteRailWidth + chatMessageRecipe.quoteInset, borderRadius: tokens.radius.sm, backgroundColor: withAlpha(quoteColor, chatMessageRecipe.quoteSurfaceOpacity) }}><View style={{ position: "absolute", top: 0, bottom: 0, start: 0, width: chatMessageRecipe.quoteRailWidth, backgroundColor: quoteColor }} />{replyLink ? <Pressable accessibilityRole="link" accessibilityLabel={replyLink.label} onPress={replyLink.onPress}>{quote}</Pressable> : quote}</View> : null}{mediaBlock}{photoOnly ? null : body}</InheritedTextColorContext.Provider>;
+  // Later bubbles of a run keep the avatar column so their edges line up under the first bubble. The column is the
+  // avatar's own size and its profile action reaches the 44 target by hitSlop: a 44 box made the run's first row taller
+  // than its bubble, so the run's gap after it grew from runGap to about 20 (IdentityAction `visibleSize`).
+  const avatarSlot = !avatar ? null : display.showAvatar ? <View style={{ width: chatMessageRecipe.avatarSize, alignItems: "center" }}>{avatarAction ? <IdentityAction action={avatarAction} visibleSize={chatMessageRecipe.avatarSize}>{avatar}</IdentityAction> : avatar}</View> : <View accessible={false} style={{ width: chatMessageRecipe.avatarSize }} />;
   return <View style={{ position: "relative", overflow: "hidden", marginTop: display.spacingBefore,
     // Reserve tip room only where it protrudes: the trailing edge of own messages, or the leading edge
     // when no avatar column hosts it. Symmetric 8pt padding narrowed every row (2026-10-16 review).
@@ -590,8 +653,8 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
           measures an auto-width column, so long bubbles pushed the time off screen. */}
       <View style={{ flexDirection: outgoing ? "row-reverse" : "row", alignItems: "flex-end", gap: chatMessageRecipe.metaGap, alignSelf: "stretch" }}>
       {reactionMenu ? <MessageReactions {...reactionMenu} menuRef={menu} align={outgoing ? "end" : "start"} interactiveContent={interactive} {...(timestamp ? { menuTitle: timestamp } : {})} {...(replyAction && !replyAction.disabled ? {replyAction} : {})}>
-        <View style={photoOnly ? { flexShrink: 1 } : bubbleStyle}>{bubbleContent}</View>
-      </MessageReactions> : <View style={photoOnly ? { flexShrink: 1 } : bubbleStyle} accessible={!interactive} {...(interactive ? {} : replyAccessibility)}>{bubbleContent}</View>}
+        <View style={bare ? { flexShrink: 1 } : bubbleStyle}>{bubbleContent}</View>
+      </MessageReactions> : <View style={bare ? { flexShrink: 1 } : bubbleStyle} accessible={!interactive} {...(interactive ? {} : replyAccessibility)}>{bubbleContent}</View>}
       {meta||actions||summaryButton?<Stack axis="inline" gap="xs" align="center" layoutStyle={{ flexShrink: 0 }}>{summaryButton}{meta?<Text variant="caption" tone="muted" {...(captionCarriesReply ? replyAccessibility : {})}>{meta}</Text>:null}{actions}</Stack>:null}
       </View>
     </View>
@@ -738,6 +801,12 @@ export type IconTileProps = Readonly<{
    * sizes itself to a `size="fill"` icon without the product re-computing the cell clamp.
    */
   icon: ReactNode | ((artwork: IconTileArtwork) => ReactNode); label: string; overlay?: ReactNode; labelLines?: 1 | 2; ghost?: boolean;
+  /**
+   * `reserved` (default): a two-line label keeps the launcher's two-line height (multilineLabelMinHeight) so tiles in a
+   * grid line up. `fit`: the label takes only the lines it uses, for a single row of tiles whose row already aligns
+   * them (2026-12-07 Utilverse "more" sheet, where the reserved empty line opened a gap above the next block).
+   */
+  labelHeight?: "reserved" | "fit";
   /** `none`: the icon is complete product artwork, so no frame fill or hairline is drawn. */
   frame?: IconTileFrame;
   /** Frame (and ghost outline) corner shape from the product's icon theme. */
@@ -758,31 +827,45 @@ export type IconTileProps = Readonly<{
   /** Corner mark (lock, clock, count) on the icon frame, overhanging by iconTileRecipe.accessory.offset. */
   accessory?: ReactNode;
   accessoryPlacement?: CornerAccessoryPlacement;
+  /**
+   * Mark on the icon frame's top-start corner, with the same overhang as `accessory` (unreleased, 2026-12-08 Utilverse
+   * HOME_FOLDERS_DESIGN H2: an edit-state remove disc next to the top-end update dot). On a static tile (no
+   * `onActivate`) it stays visible to assistive tech and can take touches; on an activating tile it is decorative.
+   */
+  startAccessory?: ReactNode;
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Shared launcher/profile tile; simple activation and gesture-only presentation reuse identical content. */
-export function IconTile({icon, label, overlay, labelLines = 1, ghost = false, frame = iconTileRecipe.defaults.frame, shape = iconTileRecipe.defaults.shape, size = iconTileRecipe.defaults.size, onActivate, activationLabel, activationHint, onLongPress, disabled = false, locked = false, lockedLabel, accessory, accessoryPlacement = iconTileRecipe.defaults.accessoryPlacement, layoutStyle}: IconTileProps) {
+export function IconTile({icon, label, overlay, labelLines = 1, labelHeight = "reserved", ghost = false, frame = iconTileRecipe.defaults.frame, shape = iconTileRecipe.defaults.shape, size = iconTileRecipe.defaults.size, onActivate, activationLabel, activationHint, onLongPress, disabled = false, locked = false, lockedLabel, accessory, accessoryPlacement = iconTileRecipe.defaults.accessoryPlacement, startAccessory, layoutStyle}: IconTileProps) {
   const r = iconTileRecipe;
   if (onActivate && !(activationLabel ?? label).trim()) throw new TypeError("Interactive IconTile requires a label");
   if (locked && (!onActivate || !lockedLabel?.trim())) throw new TypeError("A locked IconTile needs onActivate and a lockedLabel");
   if (!(cornerAccessoryPlacements as readonly string[]).includes(accessoryPlacement)) throw new TypeError(`Unsupported IconTile accessoryPlacement: ${accessoryPlacement}`);
   const dim = ghost ? r.ghostOpacity : locked ? r.locked.opacity : 1;
   if (onLongPress && !onActivate) throw new TypeError("IconTile onLongPress requires onActivate");
-  const {colors} = useHjmNativeTheme();
-  // A filling icon's edge is known only after layout; the radius follows the measured edge so the shape holds at every
-  // cell width (percentage border radii are not relied on across the supported RN versions).
+  const {colors, palette} = useHjmNativeTheme();
+  // A filling icon's edge is known only after the cell is measured; the radius follows that edge so the shape holds at
+  // every cell width (percentage border radii are not relied on across the supported RN versions).
   const [fillEdge, setFillEdge] = useState<number>(r.fillMinSize);
   const edge = size === "fill" ? fillEdge : r.iconSize;
   const framed = frame === "surface";
-  const dimensions = size === "fill" ? {width: "100%" as const, minWidth: r.fillMinSize, maxWidth: r.fillMaxSize, aspectRatio: 1} : {width: r.iconSize, height: r.iconSize};
-  const content = <View style={[{position: "relative", alignItems: "center", gap: r.gap, minWidth: 0, width: "100%", overflow: "visible"}, onActivate ? undefined : layoutStyle]}>
-    <View onLayout={size === "fill" ? event => setFillEdge(event.nativeEvent.layout.width) : undefined} style={{position: "relative", alignItems: "center", justifyContent: "center", ...dimensions, borderRadius: edge * r.shapes[shape], backgroundColor: framed ? colors.surfaceAlt : "transparent", borderWidth: framed || ghost ? 1 : 0, borderStyle: ghost ? "dashed" : "solid", opacity: dim, borderColor: colors.border}}>{typeof icon === "function" ? icon({edge}) : icon}{overlay}</View>
+  // A filling icon is an explicit square sized from the measured cell width. Percent width + maxWidth + aspectRatio let
+  // Yoga derive the height from the unclamped width (2026-12-07: a 68pt icon in an 84pt cell was 84pt tall), so every
+  // launcher row carried ~16pt of empty frame and fewer rows fit.
+  const dimensions = {width: edge, height: edge};
+  const content = <View onLayout={size === "fill" ? event => setFillEdge(resolveIconTileFillEdge(event.nativeEvent.layout.width)) : undefined} style={[{position: "relative", alignItems: "center", gap: r.gap, minWidth: 0, width: "100%", overflow: "visible"}, onActivate ? undefined : layoutStyle]}>
+    <View style={{position: "relative", alignItems: "center", justifyContent: "center", ...dimensions, borderRadius: edge * r.shapes[shape], backgroundColor: framed ? resolveColorReference(r.frameBackground, palette) : "transparent", borderWidth: framed || ghost ? 1 : 0, borderStyle: ghost ? "dashed" : "solid", opacity: dim, borderColor: colors.border}}>{typeof icon === "function" ? icon({edge}) : icon}{overlay}</View>
     {/* A box laid over the frame (centered, measured edge) holds the accessory so dimming the frame never dims it. */}
     {accessory ? <View pointerEvents="none" accessibilityElementsHidden={onActivate ? true : undefined} importantForAccessibility={onActivate ? "no-hide-descendants" : undefined}
       style={{position: "absolute", top: 0, left: "50%", marginLeft: -edge / 2, width: edge, height: edge}}>
       <View testID="hjm-icon-tile-accessory" style={[{position: "absolute", end: -r.accessory.offset}, accessoryPlacement === "top-end" ? {top: -r.accessory.offset} : {bottom: -r.accessory.offset}]}>{accessory}</View>
     </View> : null}
-    <Text variant="caption" numberOfLines={labelLines} style={{opacity: locked ? r.locked.opacity : undefined, width: "100%", minHeight: labelLines === 2 ? r.multilineLabelMinHeight : undefined, maxWidth: labelLines === 2 ? r.multilineLabelMaxWidth : r.labelMaxWidth, textAlign: "center", fontWeight: "500"}}>{label}</Text>
+    {/* Same overlay box for the start mark; `box-none` lets a static tile's mark take its own touches. */}
+    {startAccessory ? <View pointerEvents={onActivate ? "none" : "box-none"} accessibilityElementsHidden={onActivate ? true : undefined} importantForAccessibility={onActivate ? "no-hide-descendants" : undefined}
+      style={{position: "absolute", top: 0, left: "50%", marginLeft: -edge / 2, width: edge, height: edge}}>
+      <View testID="hjm-icon-tile-start-accessory" style={{position: "absolute", start: -r.accessory.offset, top: -r.accessory.offset}}>{startAccessory}</View>
+    </View> : null}
+    <Text variant="caption" numberOfLines={labelLines} style={{opacity: locked ? r.locked.opacity : undefined, width: "100%", minHeight: labelLines === 2 && labelHeight === "reserved" ? r.multilineLabelMinHeight : undefined, maxWidth: labelLines === 2 ? r.multilineLabelMaxWidth : r.labelMaxWidth, textAlign: "center", fontWeight: "500"}}>{label}</Text>
   </View>;
   if (!onActivate) return content;
   return <Pressable accessibilityRole="button" accessibilityLabel={locked ? `${activationLabel ?? label}, ${lockedLabel}` : activationLabel ?? label} accessibilityHint={activationHint} accessibilityState={{ disabled }} disabled={disabled}
@@ -822,7 +905,7 @@ export function TypingIndicator({ label, avatar, layoutStyle }: TypingIndicatorP
   useEffect(() => { if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibilityWithOptions(label, { queue: true }); }, [label]);
   return <View accessible accessibilityLabel={label} accessibilityLiveRegion="polite" style={[{ flexDirection: "row", alignItems: "flex-start", gap: m.avatarGap, marginTop: m.groupGap, paddingStart: avatar ? 0 : m.tailWidth }, layoutStyle]}>
     {avatar ? <View style={{ width: m.avatarSize, alignItems: "center" }}>{avatar}</View> : null}
-    <View style={{ flexDirection: "row", alignItems: "center", gap: r.dotGap, minHeight: tokens.typography.body.lineHeight + m.bubblePaddingBlock * 2, paddingVertical: m.bubblePaddingBlock, paddingHorizontal: m.bubblePaddingInline, borderRadius: m.bubbleRadius, backgroundColor: colors.surfaceAlt }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: r.dotGap, minHeight: tokens.typography.body.lineHeight + m.bubblePaddingBlock * 2, paddingVertical: m.bubblePaddingBlock, paddingHorizontal: m.bubblePaddingInline, borderRadius: m.bubbleRadius, backgroundColor: colors.surfaceAccent }}>
       {dots.map((opacity, index) => <Animated.View key={index} style={{ width: r.dotSize, height: r.dotSize, borderRadius: r.dotSize / 2, backgroundColor: colors.textMuted, opacity }} />)}
     </View>
   </View>;

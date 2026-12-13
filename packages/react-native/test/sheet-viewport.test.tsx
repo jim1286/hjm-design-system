@@ -107,6 +107,8 @@ describe("Sheet input viewport", () => {
   });
 
   it("reads an already open keyboard and ignores a floating keyboard", () => {
+    // A keyboard React Native cannot blur (a WebView field): opening dismisses a TextInput's keyboard, not this one.
+    vi.spyOn(Keyboard, "dismiss").mockImplementation(() => undefined);
     keyboard.__emit("keyboardDidShow", 200);
     render(tree({ keyboardAvoidance: true }));
     expect(positioner().props.style.paddingBottom).toBe(200);
