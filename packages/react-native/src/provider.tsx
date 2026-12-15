@@ -54,6 +54,8 @@ export type HjmNativeTheme = DesignSystemProviderValue &
     textScaling: NativeTextScaling;
     /** Which UI face renders text: the OS font, or the bundled Pretendard faces once the host has loaded them. */
     fonts: HjmNativeFonts;
+    /** The product's label for the iOS number pad's done key (HjmNativeProviderProps.keyboardDoneLabel); none: no key. */
+    keyboardDoneLabel?: string;
     tokens: Readonly<{
       spacing: typeof spacing;
       radius: HjmDesignProfile["tokens"]["radius"];
@@ -134,6 +136,14 @@ export type HjmNativeProviderProps = Readonly<{
   /** Register optional native effects once; nested providers inherit them.
    * No Expo/Skia peer enters the core graph. `{}` opts this subtree out. */
   surfaceEffects?: NativeSurfaceEffects;
+  /**
+   * The localized label of the done key HJM text inputs put above an iOS number pad (number-pad, decimal-pad,
+   * phone-pad), which has no return key: a number typed into a NumberField or a numeric TextField could only be left by
+   * tapping another field (2026-12-16 Utilverse QA). Pressing it ends editing like a return key: `onSubmitEditing`, then
+   * blur (NumberField commits there). Copy is the product's (brand-boundary §4), so without a label no key is drawn.
+   * Nested providers inherit it. Android number keyboards carry their own done key; Web is unaffected.
+   */
+  keyboardDoneLabel?: string;
 }> & (HjmNativeProviderEnvironmentProps | HjmNativeProviderValueProps);
 
 const HjmNativeThemeContext = createContext<HjmNativeTheme | null>(null);
@@ -232,9 +242,15 @@ export function HjmNativeProvider({
   safeAreaInsets: suppliedInsets,
   surfaceEffects: suppliedSurfaceEffects,
   fonts: suppliedFonts,
+  keyboardDoneLabel: suppliedKeyboardDoneLabel,
 }: HjmNativeProviderProps) {
   const parent = useContext(HjmNativeThemeContext);
   const fonts = suppliedFonts ?? parent?.fonts ?? "system";
+  // The label is the key's only content and accessible name; an empty one would draw a blank, unnamed button.
+  if (suppliedKeyboardDoneLabel !== undefined && suppliedKeyboardDoneLabel.trim() === "") {
+    throw new TypeError("HjmNativeProvider keyboardDoneLabel must not be empty");
+  }
+  const keyboardDoneLabel = suppliedKeyboardDoneLabel ?? parent?.keyboardDoneLabel;
   const designProfile = suppliedDesignProfile ?? parent?.designProfile;
   const surfaceEffects = suppliedSurfaceEffects ?? parent?.surfaceEffects;
   const observeTransparency = Boolean(surfaceEffects?.renderBackdrop) && (parent === null || surfaceEffects !== parent.surfaceEffects);
@@ -302,6 +318,7 @@ export function HjmNativeProvider({
         scale: resolved.environment.textScale,
       },
       fonts,
+      ...(keyboardDoneLabel === undefined ? {} : { keyboardDoneLabel }),
       // A profile that only selects controls inherits the neutral font stack. Keep the host's loaded
       // Pretendard there; a custom profile UI stack still wins (including separately registered assets).
       tokens: { spacing, radius, typography, shadow, ...resolved.designProfile?.tokens,
@@ -312,7 +329,7 @@ export function HjmNativeProvider({
         },
       },
     };
-  }, [brandPalette, designProfile, environment, parent, suppliedValue, systemReducedMotion, systemTextScale, systemTheme, surfaceEffects, reducedTransparency, fonts]);
+  }, [brandPalette, designProfile, environment, parent, suppliedValue, systemReducedMotion, systemTextScale, systemTheme, surfaceEffects, reducedTransparency, fonts, keyboardDoneLabel]);
 
   return (
     <HjmNativeThemeContext.Provider value={contextValue}>

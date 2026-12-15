@@ -36,7 +36,7 @@ import {
   resolveNativeTextScaleProps,
 } from "./internal/styles.js";
 import { useHjmNativeTheme } from "./provider.js";
-import { FieldStateRing, fieldCaretProps, useFieldErrorAnnouncement, webEditorOutlineReset } from "./internal/field-frame.js";
+import { FieldStateRing, fieldCaretProps, keyboardDoneProps, useFieldErrorAnnouncement, webEditorOutlineReset } from "./internal/field-frame.js";
 import { setInputVisibilityFrame } from "./internal/field-visibility.js";
 
 type NativeNumberInputProps = Omit<
@@ -139,7 +139,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
     forwardedRef,
   ) {
     assertNoRemovedStyleProps("NumberField", inputProps, ["inputStyle", "containerStyle"]);
-    const { colors, environment, palette, textScaling, tokens } = useHjmNativeTheme();
+    const { colors, environment, keyboardDoneLabel, palette, textScaling, tokens } = useHjmNativeTheme();
 
     const controlled = value !== undefined;
     const [currentValue, setCurrentValue] = useControllableState<NumberFieldValue>({
@@ -367,6 +367,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
           <TextInput
             keyboardAppearance={environment.theme}
             {...fieldCaretProps(colors)}
+            {...keyboardDoneProps(keyboardDoneLabel)}
             {...inputProps}
             {...actionProps}
             {...scaledText(

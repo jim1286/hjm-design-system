@@ -109,6 +109,19 @@ export function fieldCaretProps(colors: ThemeColors): Readonly<{ selectionColor:
 }
 
 /**
+ * The done key above an iOS number pad, labelled with the provider's `keyboardDoneLabel`. Those pads (number-pad,
+ * decimal-pad, phone-pad) have no return key, so a number field could only be left by tapping another field
+ * (2026-12-16 Utilverse QA). React Native's iOS TextInput already draws a one-button toolbar for exactly these keyboard
+ * types once `inputAccessoryViewButtonLabel` is set, and its button submits and then blurs like a return key; it skips
+ * the toolbar for every other keyboard and when the caller links its own `inputAccessoryViewID`. The deprecated
+ * `InputAccessoryView` component (warned on use since RN 0.88, slated for removal) is not needed for this. Spread before
+ * the caller's props so a product's own label still wins.
+ */
+export function keyboardDoneProps(label: string | undefined): Readonly<{ inputAccessoryViewButtonLabel?: string }> {
+  return Platform.OS === "ios" && label !== undefined ? { inputAccessoryViewButtonLabel: label } : {};
+}
+
+/**
  * react-native-web leaves the browser's own focus outline on the editor's `<input>`/`<textarea>`, a second rectangle
  * inside the frame that already shows focus (2026-12-13 Utilverse web host). The frame is the focus indicator.
  * `outlineStyle: "none"` is a CSS value React Native's style type does not list, hence the web-only spread.

@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-07
+- 검토일: 2026-12-16
 - 근거: [DesignSystemProvider](../../design-system-provider.md), [브랜드 경계](../../brand-boundary.md)(브랜드 규칙 단일 원본), [테마 주입](../../theming.md), [팔레트 결정](../../theme-palette.md)
 - 스토리북: `배포/컴포넌트/기반 기능/디자인 시스템 설정`
 
@@ -65,7 +65,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const insets = useSafeAreaInsets();
 
-<HjmNativeProvider theme="system" brandPalette={PRODUCT_BRAND_PALETTE} safeAreaInsets={insets}>
+<HjmNativeProvider theme="system" brandPalette={PRODUCT_BRAND_PALETTE} safeAreaInsets={insets}
+  keyboardDoneLabel={t("keyboard.done")}>
   <App />
 </HjmNativeProvider>
 ```
@@ -91,6 +92,7 @@ expect(checkBrandPaletteContrast(PRODUCT_BRAND_PALETTE)).toEqual({ light: [], da
 | `value` | `DesignSystemProviderValue`(`resolveDesignSystemProviderValue` 결과) | — | 테스트·스토리·임베딩용. 환경 prop·`brandPalette`·`designProfile`과 함께 쓸 수 없고(타입이 막는다), 주면 OS theme·모션 관찰과 상위 `brandPalette` 상속이 멈춘다 |
 | `surfaceEffects`(Native) | `{ renderBackdrop?, insetShadows? }` | 상위 host 또는 없음 | 1.15.0 실험 API. 실제 blur host·inset capability를 한 번 등록하며 `{}`로 하위 영역을 해제. [Surface 질감 계약](../../design-profile.md#surfacecard의-유리클레이-질감) |
 | `safeAreaInsets`(Native) | `{ top?, right?, bottom?, left? }`(pt) | `{}` | 보통 `useSafeAreaInsets()` 결과. 중첩 Provider는 가장 가까운 상위 값을 물려받는다 |
+| `keyboardDoneLabel`(Native) | 문자열(i18n, 빈 문자열이면 던짐) | 없음 | iOS 숫자 패드(number-pad·decimal-pad·phone-pad) 위 완료 키의 글자. 주면 HJM 입력(NumberField·TextField·OtpField 등)이 숫자 패드를 열 때 키보드 위에 이 버튼 하나가 붙고, 누르면 return 키처럼 `onSubmitEditing` 뒤 blur한다. 없으면 키를 그리지 않는다(문구는 제품 소유). 중첩 Provider는 물려받는다(개발 소스·미게시, 2026-12-16) |
 
 - 제품 상태를 바꾸는 이벤트 prop은 없다. Native의 선택형 `surfaceEffects.renderBackdrop`은 장식 host만 공급한다. 해석된 값은 Web `useHjmTheme()`, Native `useHjmNativeTheme()`로 읽는다.
 - `layoutStyle`을 받지 않는다(Web `HjmProvider`는 `layoutStyle` 제외 15개 중 하나). Web 루트 `div`의 표면 처리는 `host`로 정한다.
@@ -116,6 +118,7 @@ expect(checkBrandPaletteContrast(PRODUCT_BRAND_PALETTE)).toEqual({ light: [], da
 - 모든 브랜드 팔레트는 `checkBrandPaletteContrast` 결과가 빈 배열이어야 한다(MUST).
 - `.hjm-*` 클래스나 `--hjm-*` 변수를 제품 CSS로 재정의하지 않는다. semantic key로 표현되지 않으면 계약 공백으로 올린다.
 - 제3자 브랜드 색(소셜 로그인)은 테마가 아니다. [AuthProviderButton](auth-provider-button.md)이 소유한다.
+- Native 앱은 `keyboardDoneLabel`을 루트 Provider에 한 번 준다. 빼면 iOS 숫자 패드에 닫는 키가 없어서 숫자를 친 뒤 다른 칸을 눌러야만 키보드가 내려간다(2026-12-16 Utilverse QA). 컴포넌트마다 문구를 넘기는 prop은 없다.
 
 ## 플랫폼 차이
 
@@ -125,6 +128,7 @@ expect(checkBrandPaletteContrast(PRODUCT_BRAND_PALETTE)).toEqual({ light: [], da
 | `host`(`surface` 기본 · `contents`) | 있음. 문서 루트가 이미 표면을 칠하면 `contents` | 없음 |
 | `systemTheme` 고정(SSR·테스트) | 있음 | 없음(`useColorScheme`) |
 | `safeAreaInsets` | 없음 | 있음. Sheet·DatePicker·Select·Combobox가 기본 여백으로 쓴다 |
+| `keyboardDoneLabel` | 없음(브라우저 키보드가 닫는 길을 가진다) | 있음. iOS만 그린다. Android 숫자 키보드는 자체 완료 키가 있다 |
 | 요소 | `div.hjm-root`(CSS 변수·`dir`·`data-theme`) | 렌더 요소 없음(Context만) |
 | stylesheet | `@hjmds/react/styles.css` import 필요 | 해당 없음 |
 

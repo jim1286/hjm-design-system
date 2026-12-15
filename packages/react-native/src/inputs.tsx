@@ -10,6 +10,7 @@ import {
   FieldStateRing,
   NativeFieldFrame,
   fieldCaretProps,
+  keyboardDoneProps,
   useFieldErrorAnnouncement,
   webEditorOutlineReset,
 } from "./internal/field-frame.js";
@@ -499,6 +500,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
             // keyboard appearance too (2026-12-07 Utilverse dark zone review). A caller value still wins.
             keyboardAppearance={environment.theme}
             {...fieldCaretProps(colors)}
+            {...keyboardDoneProps(theme.keyboardDoneLabel)}
             {...props}
             {...(count.maxLength === undefined ? {} : { maxLength: count.maxLength })}
             {...inputTextScaleProps}
@@ -981,6 +983,7 @@ export const OtpField: ReturnType<typeof forwardRef<ComponentRef<typeof TextInpu
         >
           <TextInput
             keyboardAppearance={theme.environment.theme}
+            {...keyboardDoneProps(theme.keyboardDoneLabel)}
             {...props}
             ref={ref}
             accessibilityHint={error ?? supportText}

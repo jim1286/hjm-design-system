@@ -191,6 +191,7 @@ Native 스크롤 본문은 viewport 높이만큼 content를 채운다(미게시)
 - 입력 폼 Native Sheet는 `keyboardAvoidance`와 `scrollable`을 함께 켜고, 제품의 키보드 listener·maxHeight·
   중첩 ScrollView를 지운다. 본문이 FlatList 등 가상화 목록이면 `scrollable={false}`로 둔다.
 - 저장 버튼은 `footer`에 둔다. 저장 중에는 `busy`로 닫기를 막는다.
+- 입력 시트에는 키보드를 닫는 길이 있어야 한다. iOS 숫자 패드는 return 키가 없어 숫자를 친 뒤 키보드를 내릴 수 없었다(2026-12-16 Utilverse QA). 앱 루트 Provider에 `keyboardDoneLabel`을 주면 HJM 숫자 입력 위에 완료 키가 붙는다([DesignSystemProvider](design-system-provider.md)). 제품이 시트 안에 따로 "완료" 버튼이나 키보드 listener를 만들지 않는다.
 - 닫힌 뒤 다른 modal을 열거나 화면 이동은 `onDismissComplete`에서 한다. 두 modal을 동시에 띄우지 않는다.
 - 문구(`title`, `closeLabel`, 본문)는 i18n 키로 넣는다. 보이지 않는 `title`도 스크린 리더가 읽으므로 번역한다. `as unknown as string` 캐스트나
   `.hjm-sheet__header` CSS 덮어쓰기를 하지 않는다.
