@@ -52,6 +52,7 @@ import {
 import {
   Animated,
   Easing,
+  Keyboard,
   Modal,
   PanResponder,
   Platform,
@@ -1288,6 +1289,8 @@ export function Sheet({
   useEffect(() => { if (!visible) setEntered(false); else setLayered(true); }, [visible]);
   const focusScope = useInitialFocusScope({ mode: initialFocus, active: visible && entered, layer: useOverlayLayer(layered), enabled: placement !== "bottom" });
   const { viewportHeight, keyboardInset, dockedKeyboard, setLayerHeight } = useOverlayKeyboardViewport(nativeVisible, keyboardAvoidance);
+  const dockedKeyboardRef = useRef(dockedKeyboard);
+  dockedKeyboardRef.current = dockedKeyboard;
   const nativeVisibleRef = useRef(visible);
   nativeVisibleRef.current = nativeVisible;
   const nativeShownRef = useRef(false);
@@ -1526,6 +1529,18 @@ export function Sheet({
   // A touch that starts inside a nested scroller (SheetBodyScrollContext) belongs to that scroller's pull wiring;
   // the plain body responder must not also claim it, or a scrolled list and the sheet move together.
   const nestedTouch = useRef(false);
+  // A body touch that starts while the keyboard is docked to this sheet is the keyboard's: its downward drag puts the
+  // keyboard away instead of moving the sheet. 2026-12-16 Utilverse QA: dragging the body down to drop the number pad
+  // started closing the sheet, because the pull gate below opened as if no keyboard were there. Read once at touch start,
+  // so the same finger does not turn into a sheet drag once the keyboard has gone; the next touch moves the sheet as
+  // before. The handle and header row stay the sheet's own grip and move it with the keyboard up too.
+  const keyboardTouch = useRef(false);
+  const keyboardDismissed = useRef(false);
+  const dismissKeyboardForTouch = () => {
+    if (keyboardDismissed.current) return;
+    keyboardDismissed.current = true;
+    Keyboard.dismiss();
+  };
   const dragActivationY = useRef(0);
   const wantsDrag = (gesture: { dx: number; dy: number; numberActiveTouches?: number }) =>
     (gesture.numberActiveTouches ?? 1) === 1 && canSwipeRef.current && gesture.dy > sheetDragRecipe.activationDistance && Math.abs(gesture.dy) > Math.abs(gesture.dx);
@@ -1556,6 +1571,16 @@ export function Sheet({
         dragActivationY.current = gesture.dy;
         return true;
       } }),
+      // A plain (not scrollable) body: the same zone gesture, except that a keyboard touch only dismisses the keyboard.
+      body: PanResponder.create({ ...physics, onMoveShouldSetPanResponder: (_, gesture) => {
+        if (nestedTouch.current || !wantsDrag(gesture)) return false;
+        if (keyboardTouch.current) {
+          dismissKeyboardForTouch();
+          return false;
+        }
+        dragActivationY.current = gesture.dy;
+        return true;
+      } }),
       // Android only: capture phase so the sheet, not the ScrollView, takes the pull-down that starts at the top.
       scroll: PanResponder.create({
         ...physics,
@@ -1563,6 +1588,10 @@ export function Sheet({
           // Freeze ownership at touch start; reaching the top during the same scroll must not dismiss.
           if (gesture.dy < -sheetDragRecipe.activationDistance || (Math.abs(gesture.dx) > sheetDragRecipe.activationDistance && Math.abs(gesture.dx) >= Math.abs(gesture.dy))) bodyDragEligible.current = false;
           if (!scrollTouchAllowed.current || !bodyDragEligible.current || !wantsDrag(gesture)) return false;
+          if (keyboardTouch.current) {
+            dismissKeyboardForTouch();
+            return false;
+          }
           dragActivationY.current = gesture.dy;
           return true;
         },
@@ -1587,6 +1616,9 @@ export function Sheet({
     return { offsetY, gate, pull, pin: Animated.multiply(pull, -1) };
   });
   const pullOpen = useRef(false);
+  // iOS: a keyboard touch that started at the top, in place of the gate. Its first downward overscroll dismisses the
+  // keyboard; the content bounces back on its own and the sheet stays put.
+  const keyboardPull = useRef(false);
   const bodyUserDragging = useRef(false);
   const bodyViewportHeight = useRef(0);
   const setPullOpen = (next: boolean) => { pullOpen.current = next; bodyPull.gate.setValue(next ? 1 : 0); };
@@ -1613,6 +1645,10 @@ export function Sheet({
       const y = event.nativeEvent.contentOffset.y;
       bodyScrollY.current = y;
       focusedInputRevealRef.current.onScroll(event);
+      if (keyboardPull.current && bodyUserDragging.current && y < 0) {
+        keyboardPull.current = false;
+        dismissKeyboardForTouch();
+      }
       // The released pull has bounced back: later momentum bounces stay inside the content.
       if (pullOpen.current && (bodyUserDragging.current ? y > 0 : y >= 0)) setPullOpen(false);
     },
@@ -1625,10 +1661,15 @@ export function Sheet({
     onScrollBeginDrag: (event) => {
       bodyUserDragging.current = true;
       // Only a drag that starts at the top may move the sheet; one that scrolls up to it does not.
-      if (pullFromOverscroll) setPullOpen(scrollTouchAllowed.current && canSwipeRef.current && event.nativeEvent.contentOffset.y <= 0);
+      if (!pullFromOverscroll) return;
+      const fromTop = scrollTouchAllowed.current && canSwipeRef.current && event.nativeEvent.contentOffset.y <= 0;
+      setPullOpen(fromTop && !keyboardTouch.current);
+      keyboardPull.current = fromTop && keyboardTouch.current;
     },
     onScrollEndDrag: (event) => {
       bodyUserDragging.current = false;
+      if (keyboardPull.current && event.nativeEvent.contentOffset.y < 0) dismissKeyboardForTouch();
+      keyboardPull.current = false;
       if (!pullOpen.current) return;
       const pull = -event.nativeEvent.contentOffset.y;
       const downwardVelocity = -(event.nativeEvent.velocity?.y ?? 0);
@@ -1741,7 +1782,12 @@ export function Sheet({
             onAccessibilityEscape={() => requestClose("escape")}
             // Reset ownership for every new touch before a nested scroller marks its own.
             // Resetting only the body left a previous list touch blocking later handle/header drags.
-            onTouchStartCapture={() => { dragActivationY.current = 0; nestedTouch.current = false; }}
+            onTouchStartCapture={() => {
+              dragActivationY.current = 0;
+              nestedTouch.current = false;
+              keyboardTouch.current = dockedKeyboardRef.current;
+              keyboardDismissed.current = false;
+            }}
             onLayout={(event) => { sheetHeight.current = event.nativeEvent.layout.height; }}
             role="dialog"
             style={[
@@ -1896,7 +1942,7 @@ export function Sheet({
                 </Animated.View>
               </Animated.ScrollView>
               </View>
-            ) : <View {...(canSwipe ? dragResponder.panHandlers : {})} style={{ gap: sheetRecipe.body.gap, flexShrink: 1, ...bodyFill }}><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={nestedBodyScroll}><ScreenFooterContext.Provider value={null}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></ScreenFooterContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider></View>}
+            ) : <View {...(canSwipe ? dragResponders.body.panHandlers : {})} style={{ gap: sheetRecipe.body.gap, flexShrink: 1, ...bodyFill }}><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={nestedBodyScroll}><ScreenFooterContext.Provider value={null}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></ScreenFooterContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider></View>}
             {footer ? (
               <View
                 style={{

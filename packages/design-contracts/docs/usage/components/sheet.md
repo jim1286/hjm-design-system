@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-17
+- 검토일: 2026-12-16
 - 근거: [Sheet 입력 화면과 가용 영역](../../sheet.md), [optional adapters](../../optional-adapters.md)(Native 제스처 확장), `src/component-recipes.ts`(`sheetRecipe`), `src/sheet.ts`(`sheetBehaviorDefaults`)
 - 스토리북: `배포/컴포넌트/오버레이/시트`
 
@@ -191,6 +191,7 @@ Native 스크롤 본문은 viewport 높이만큼 content를 채운다(미게시)
 - 입력 폼 Native Sheet는 `keyboardAvoidance`와 `scrollable`을 함께 켜고, 제품의 키보드 listener·maxHeight·
   중첩 ScrollView를 지운다. 본문이 FlatList 등 가상화 목록이면 `scrollable={false}`로 둔다.
 - 저장 버튼은 `footer`에 둔다. 저장 중에는 `busy`로 닫기를 막는다.
+- 키보드가 시트에 붙어 있는 동안 본문을 아래로 끌면 시트가 아니라 키보드가 내려간다. 키보드가 내려간 뒤의 다음 끌기가 지금처럼 시트를 닫는다. 손잡이·머리 줄을 끌면 키보드가 있어도 시트가 움직인다(시트의 손잡이). 사용자는 키보드를 내리려고 끌었는데 시트가 닫히기 시작했다(2026-12-16 Utilverse QA). 제품이 본문에 따로 키보드 닫기 제스처를 붙이지 않는다(개발 소스·미게시).
 - 입력 시트에는 키보드를 닫는 길이 있어야 한다. iOS 숫자 패드는 return 키가 없어 숫자를 친 뒤 키보드를 내릴 수 없었다(2026-12-16 Utilverse QA). 앱 루트 Provider에 `keyboardDoneLabel`을 주면 HJM 숫자 입력 위에 완료 키가 붙는다([DesignSystemProvider](design-system-provider.md)). 제품이 시트 안에 따로 "완료" 버튼이나 키보드 listener를 만들지 않는다.
 - 닫힌 뒤 다른 modal을 열거나 화면 이동은 `onDismissComplete`에서 한다. 두 modal을 동시에 띄우지 않는다.
 - 문구(`title`, `closeLabel`, 본문)는 i18n 키로 넣는다. 보이지 않는 `title`도 스크린 리더가 읽으므로 번역한다. `as unknown as string` 캐스트나
@@ -241,6 +242,7 @@ Native 스크롤 본문은 viewport 높이만큼 content를 채운다(미게시)
 - 스크롤 영역을 시트 여백 끝까지: 2026-10-17 1.27.2 채택 점검. utilverse 테마·언어 시트(Native `scrollable`)에서 여백 20이 ScrollView 바깥에 있어 ListRow 선택 표면의 양옆이 잘렸다(3x 측정: 선택 테두리 옆 선 없음, 위 선 21–381pt). Web은 본문 스크롤 상자가 이미 여백을 안쪽에 두어 잘림 0(402·1280, LTR·RTL)이었고 Native를 같은 구조로 맞췄다(수정 후 옆 선 13pt·끝 13pt).
 - Sheet가 제목 정렬·키보드·top inset·maxHeight 보정 소유: 2026-09-23 소비 감사에서 제품마다 Sheet를 직접 조립하며 이 값을 따로 보정하고 있었다.
 - Native `keyboardAvoidance` 기본 true: 2026-10-16 키보드 전수 조사 — 입력 시트가 옵션을 빠뜨려 키보드에 가려졌다.
+- 붙은 키보드가 있을 때 본문 아래 끌기는 키보드를 내림(개발 소스, 미게시): 2026-12-16 Utilverse 더치페이 시트 기기 QA. 숫자 패드를 내리려고 본문을 아래로 끌자 시트가 닫히기 시작했다. iOS 본문의 당겨 닫기 문(맨 위에서 시작한 끌기의 overscroll을 시트가 따라감)과 Android·스크롤 없는 본문의 끌기 responder가 키보드 유무를 보지 않았다. 본문의 `keyboardDismissMode`(iOS `interactive`)는 손가락이 키보드 위까지 내려가야 키보드를 끌어서 본문 위쪽의 끌기에는 닿지 않았다. 터치 시작 때 키보드가 붙어 있으면 그 터치는 시트를 끌지 않고 `Keyboard.dismiss`만 부른다. 손잡이는 시트를 끄는 명시적 손잡이라 그대로 둔다.
 - 스크롤 본문이 포커스된 입력칸을 따라감(개발 소스, 미게시): 2026-12-13 Utilverse 맛집 기록 시트(`keyboardAvoidance` + `scrollable` + `footer`). 키보드가 떠 있는 채 아래쪽 여러 줄 메모 칸을 누르자 칸이 저장 버튼 밑에 남아 첫 줄만 보였다. 시트는 키보드만큼 올라가기만 했고, 안쪽 `ScreenLayout`은 키보드 처리를 시트에 맡겨(`KeyboardAvoidanceContext`) 칸을 보이게 하는 쪽은 아무도 맡지 않았다. 시트 본문이 초점 이동(React 트리를 따라 올라오는 focus), 본문 크기 변화(키보드로 줄어든 viewport, 늘어난 여러 줄 칸), 키보드 표시 때 칸 전체를 다시 잰다. 선택 peer `react-native-keyboard-controller` 설치 여부와 무관하다.
 - 디자인 프로필 상속(radius·floating shadow): 2026-10-07 테마 소비 경로 점검에서 고정 foundation/recipe 값이 남은 곳을 보완했다.
 - 하단 시트 드래그 닫기(필수): 2026-10-16 사용자 결정.

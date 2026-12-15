@@ -31,6 +31,11 @@ Native Sheet는 `keyboardAvoidance`와 `scrollable`을 제공한다. 둘 다 기
 - docked keyboard가 있으면 home indicator inset을 키보드 위에 중복 추가하지 않는다.
 - `scrollable` 본문은 포커스된 입력칸 전체를 본문 viewport(footer·키보드 위) 안으로 스크롤한다. 키보드 이벤트만이 아니라
   본문을 지나 올라온 focus, viewport 크기 변화, 내용 크기 변화(늘어나는 여러 줄 칸)에도 다시 잰다(2026-12-13, 미게시).
+- 키보드가 시트에 붙어 있을 때(docked) 시작한 본문 터치는 키보드의 것이다. 그 터치의 아래 끌기는 시트를 끌지 않고
+  키보드를 내린다(`Keyboard.dismiss`). iOS는 맨 위에서 시작한 끌기의 당겨 닫기 문을 열지 않고 첫 아래 overscroll에서,
+  Android와 스크롤 없는 본문은 시트가 끌기를 가져가던 바로 그 순간에 내린다. 판단은 터치 시작 때 한 번 하므로 키보드가
+  내려간 뒤에도 같은 손가락은 시트를 끌지 않고, 다음 터치부터 지금처럼 시트를 끈다. 손잡이·머리 줄은 시트의 손잡이라
+  키보드가 있어도 시트를 끈다(2026-12-16, 미게시).
 - Web은 기존 scroll body·viewport CSS·focus trap을 유지하며 헤더 정렬을 함께 고친다.
 - busy, close reason, Modal dismiss completion, focus return 계약은 유지한다.
 
@@ -50,6 +55,8 @@ Native Sheet는 `keyboardAvoidance`와 `scrollable`을 제공한다. 둘 다 기
 - `packages/react-native/test/sheet-viewport.test.tsx`: 키보드 사전 표시, frame 변경, resize,
   floating keyboard, listener 해제, footer/body 경계, safe area와 title 이름, element 제목의
   `accessibilityTitle` 쌍(타입·accessibilityLabel), close action/busy 차단, 200% 긴 제목·설명.
+- `packages/react-native/test/sheet-keyboard-pull.test.tsx`: 붙은 키보드가 있을 때 본문 아래 끌기(스크롤 없는 본문,
+  Android 스크롤 본문, iOS overscroll)가 키보드만 내리고 다음 터치가 시트를 닫는 것, 손잡이는 계속 시트를 끄는 것.
 - `packages/react-native/test/modal-lifecycle-fallback.test.tsx`: 종료/후속 surface/focus 회귀.
 - `packages/react/test/sheet-layout.browser.test.tsx`: 320px의 제목/닫기 기하와 100/200% 글자,
   긴 제목·설명 줄바꿈, Tab focus containment, Escape 종료와 trigger focus 복원.
