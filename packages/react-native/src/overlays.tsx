@@ -78,6 +78,7 @@ import { OverlayPresenter, useOverlayKeyboardViewport, useOverlaySafeAreaInsets 
 import { useRegionViewport } from "./internal/overlay-region-context.js";
 import X from "lucide-react-native/icons/x";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { SheetBodyScrollContext, SheetScrollOwnershipContext, type SheetBodyScroll } from "./internal/sheet-body-scroll.js";
 import { useFocusedInputReveal } from "./internal/focused-input-reveal.js";
@@ -1717,6 +1718,14 @@ export function Sheet({
   // footer sits at the bottom on both platforms; its content container does not, so scroll content keeps its height.
   const bodyFill = side || sizeRatio !== null ? { flexGrow: 1, minHeight: 0 } : {};
   const sheetBodyRoom = listRowScrollRoom(sheetRecipe.content.paddingHorizontal);
+  // The same room on the block axis, for what a field paints outside its frame: the focus halo (fieldRecipe.focusHalo,
+  // an outline that takes no layout space). The scroll viewport's top and bottom edges were flush with its content, so
+  // a field at the start or end of the body lost its halo to the clip, and the field the reveal scrolls to with the
+  // keyboard up is the last one more often than not: the scroll stops at the content's end, so the reveal's margin
+  // cannot apply and the focused field sat cut against the viewport's lower edge (2026-12-17 Utilverse QA, 룸메 정산 쓴 돈
+  // 적기 and 기분 일기 sheets). The viewport reaches that far into the gap above and below it (sheetRecipe.body.gap,
+  // the footer's padding) and pads its content the same, so nothing moves.
+  const sheetBodyBlockRoom = fieldRecipe.focusHalo.width;
   const contentBackground = resolveColorReference(
     surface === "elevated" ? sheetRecipe.content.elevatedBackground : sheetRecipe.content.background,
     palette,
@@ -1925,9 +1934,9 @@ export function Sheet({
                 // The sheet's inline padding used to sit outside this clipping viewport, so ListRows cut their surface
                 // bleed. The viewport now reaches the padding edge and carries the padding inside its content (Web's
                 // body scroll box does the same); content keeps its position (2026-10-17 1.27.2 adoption).
-                style={{ flexShrink: 1, minHeight: 0, ...bodyFill, ...sheetBodyRoom.viewport }}
+                style={{ flexShrink: 1, minHeight: 0, ...bodyFill, ...sheetBodyRoom.viewport, marginVertical: -sheetBodyBlockRoom }}
                 // Fill the scroll viewport so a CompositionLayout state can center in the sheet body.
-                contentContainerStyle={{ flexGrow: 1, gap: sheetRecipe.body.gap, ...sheetBodyRoom.content }}
+                contentContainerStyle={{ flexGrow: 1, gap: sheetRecipe.body.gap, ...sheetBodyRoom.content, paddingVertical: sheetBodyBlockRoom }}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
                 automaticallyAdjustKeyboardInsets={false}

@@ -3,6 +3,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Animated, Pressable, Text as NativeText, View } from "react-native";
 import { afterEach, describe, expect, it } from "vitest";
 import { iconButtonRecipe, resolveIconButtonEdgeOverhang, sheetRecipe } from "@hjmds/design-contracts/recipes";
+import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { HjmNativeProvider } from "../src/provider.js";
 import { ListRow } from "../src/data-display.js";
 import { NotificationBell } from "../src/notification-bell.js";
@@ -29,6 +30,12 @@ describe("scrollable Sheet keeps the ListRow bleed room", () => {
     const scroll = render(<Sheet open scrollable title="테마" closeLabel="닫기"><ListRow title="라이트" selected /></Sheet>).root.findByType(Animated.ScrollView);
     expect(flat(scroll.props.style).marginHorizontal).toBe(-sheetRecipe.content.paddingHorizontal);
     expect(flat(scroll.props.contentContainerStyle).paddingHorizontal).toBe(sheetRecipe.content.paddingHorizontal);
+  });
+  // 2026-12-17 Utilverse QA: the last field, scrolled to the content's end with the keyboard up, lost its focus halo.
+  it("reaches past its top and bottom edges by the focus halo with the same room inside", () => {
+    const scroll = render(<Sheet open scrollable title="메모" closeLabel="닫기"><ListRow title="메모" /></Sheet>).root.findByType(Animated.ScrollView);
+    expect(flat(scroll.props.style).marginVertical).toBe(-fieldRecipe.focusHalo.width);
+    expect(flat(scroll.props.contentContainerStyle).paddingVertical).toBe(fieldRecipe.focusHalo.width);
   });
 });
 
