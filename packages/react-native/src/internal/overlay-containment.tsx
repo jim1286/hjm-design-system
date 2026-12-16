@@ -22,6 +22,7 @@ import {
   Platform,
   View,
   useWindowDimensions,
+  type GestureResponderEvent,
   type KeyboardMetrics,
   type LayoutChangeEvent,
   type ModalProps,
@@ -145,9 +146,28 @@ export function OverlayPresenter(props: OverlayPresenterProps) {
   useLayoutEffect(() => {
     if (visible) Keyboard.dismiss();
   }, [visible]);
-  if (!containment) return <Modal {...props} />;
+  if (!containment) return <Modal {...props}><View style={layerBoundaryStyle} {...scrollResponderBoundary}>{props.children}</View></Modal>;
   return <ContainedOverlay {...props} containment={containment} />;
 }
+
+/**
+ * An overlay is its own touch layer: a scroll inside it never hands the touch to a scroller of the screen it covers.
+ * React Native negotiates the responder along the React tree, and a Modal or a teleported region keeps its content a
+ * React child of the screen that declared it, usually inside that screen's body ScrollView. On iOS the first scroll of a
+ * Sheet body asked that ScrollView, which took the responder (its `_isTouching` is set by the bubbled touch start), never
+ * saw a scroll of its own and, as a `keyboardShouldPersistTaps="handled"` scroller, blurred the focused field on release:
+ * pushing a Sheet body up to reach a lower field put the keyboard away (2026-12-16 Utilverse QA, 맛집 기록장).
+ * Stopping the scroll negotiation at the layer leaves the scrollers inside the overlay to settle it among themselves.
+ * `onScrollShouldSetResponder` is a responder prop React Native reads from any host view, but its View type omits it.
+ */
+const scrollResponderBoundary = {
+  onScrollShouldSetResponder: (event: GestureResponderEvent) => {
+    event.stopPropagation();
+    return false;
+  },
+};
+// The Modal's own container is `flex: 1`; this boundary fills it the same way, so the overlay lays out as before.
+const layerBoundaryStyle = { flex: 1 } as const;
 
 // Window-only Modal props (presentationStyle, supportedOrientations, statusBarTranslucent, transparent, ...) are
 // ignored here: a region does not own the window.
@@ -240,6 +260,7 @@ function ContainedOverlay({
         accessibilityElementsHidden={!topmost}
         importantForAccessibility={topmost ? "auto" : "no-hide-descendants"}
         style={{ bottom: 0, left: 0, opacity, position: "absolute", right: 0, top: 0 }}
+        {...scrollResponderBoundary}
       >
         <ContainingOverlayContext.Provider value={containing}>{children}</ContainingOverlayContext.Provider>
       </Animated.View>

@@ -115,6 +115,60 @@ describe("Sheet with a docked keyboard", () => {
     expect(dismiss).toHaveBeenCalledTimes(1);
   });
 
+  // 2026-12-16 Utilverse QA (맛집 기록장): pushing the body up to reach a lower field put the keyboard away. The Sheet's
+  // own wiring never did; a screen ScrollView the Sheet is a React child of took the scroll and blurred on release.
+  it("keeps the keyboard for an upward push on every body", () => {
+    const up = { dy: -30, dx: 0 };
+    render(false);
+    act(() => keyboard.__emit("keyboardDidShow", 260));
+    touch();
+    expect(bodyZone().props.onMoveShouldSetResponder({}, up)).toBe(false);
+    expect(dismiss).not.toHaveBeenCalled();
+    act(() => renderer?.unmount());
+    render(true);
+    dismiss.mockClear();
+    act(() => keyboard.__emit("keyboardDidShow", 260));
+    touch(scrollCapture());
+    expect(scrollCapture().props.onMoveShouldSetResponderCapture({}, up)).toBe(false);
+    expect(dismiss).not.toHaveBeenCalled();
+    act(() => renderer?.unmount());
+    render(true, "ios");
+    dismiss.mockClear();
+    act(() => keyboard.__emit("keyboardWillChangeFrame", 260));
+    touch(scroll());
+    act(() => scroll().props.onScrollBeginDrag(scrollEvent(0)));
+    act(() => scroll().props.onScroll(scrollEvent(80)));
+    act(() => scroll().props.onScrollEndDrag(scrollEvent(160, 2)));
+    expect(dismiss).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("does not let a screen scroller under the sheet take the body's scroll", () => {
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "ios" });
+    // Stands in for the screen's body ScrollView, which asks for every scroll under it while a finger is down.
+    const screenScroller = vi.fn(() => true);
+    act(() => {
+      renderer = create(<HjmNativeProvider reducedMotion>
+        {/* A responder prop React Native reads from any host view; its View type omits it. */}
+        <View {...{ onScrollShouldSetResponder: screenScroller }}>
+          <Sheet open title="맛집 적기" closeLabel="닫기" onOpenChange={onOpenChange} scrollable footer={<Text>저장</Text>}>
+            <Text>입력 본문</Text>
+          </Sheet>
+        </View>
+      </HjmNativeProvider>);
+    });
+    // React Native's bubble phase of onScrollShouldSetResponder: the scroller's ancestors, nearest first, until one
+    // claims the scroll or stops the propagation.
+    let stopped = false;
+    const event = { stopPropagation: () => { stopped = true; } };
+    for (let node = scroll().parent; node && !stopped; node = node.parent) {
+      const handler = node.props.onScrollShouldSetResponder as ((e: typeof event) => boolean) | undefined;
+      if (typeof handler === "function" && handler(event)) break;
+    }
+    expect(stopped).toBe(true);
+    expect(screenScroller).not.toHaveBeenCalled();
+  });
+
   it("dismisses on release when an iOS keyboard pull reports its overscroll only at the end", () => {
     render(true, "ios");
     act(() => keyboard.__emit("keyboardWillChangeFrame", 260));
