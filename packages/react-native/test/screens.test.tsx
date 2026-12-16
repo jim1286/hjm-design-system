@@ -37,6 +37,8 @@ describe("native screen composition", () => {
     expect(header).toBeDefined();
     expect(header.props.style.paddingVertical).toBe(2);
     expect(tree.root.findByType(ScrollView).props.contentContainerStyle).toMatchObject({ padding: 16, paddingTop: 4 });
+    // 2026-12-16: dragging the body puts the keyboard away unless the screen asks for another mode.
+    expect(tree.root.findByType(ScrollView).props.keyboardDismissMode).toBe("on-drag");
     act(() => tree.update(<HjmNativeProvider><ScreenLayout {...props} notice={<Text>타자 · 투수</Text>}><Text>타율 · 홈런</Text></ScreenLayout></HjmNativeProvider>));
     expect(tree.root.findByType(ScrollView).props.contentContainerStyle.paddingTop).toBe(16);
     act(() => tree.update(<HjmNativeProvider><ScreenLayout {...props} titleVisibility="visible"><Text>본문</Text></ScreenLayout></HjmNativeProvider>));

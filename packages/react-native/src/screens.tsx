@@ -316,6 +316,12 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   const badge = titleBadge != null ? <View style={{ alignSelf: "center" }}>{titleBadge}</View> : null;
   const standaloneMark = (centered: boolean) => mark ? <View accessible accessibilityRole="header" accessibilityLabel={title} style={{ alignItems: centered ? "center" : "flex-start" }}>{mark}</View> : null;
   const Root = pullToDismiss ? Animated.View : View;
+  // Dragging the body puts a soft keyboard away (2026-12-16 Utilverse 점심 룰렛: after 넣기 the field keeps focus to add
+  // the next one, and nothing but the return key closed the keyboard, which covered the list's end and the footer under
+  // the preview). RN's default `none` never dismisses on a drag; iOS `interactive` (Sheet's body) waits for the finger to
+  // reach the keyboard, so scrolling the list up still kept it. A tap on a non-interactive point of the body already
+  // dismisses (`keyboardShouldPersistTaps="handled"`), and a press on a body or footer control keeps the keyboard.
+  const keyboardDismissMode = scrollProps?.keyboardDismissMode ?? "on-drag";
   return <Root ref={rootRef} onLayout={reportHeaderEdge ? measureHeaderEdge : undefined} onAccessibilityEscape={pullToDismiss ? dismissal.close : undefined} testID={testID} accessibilityLabel={titleVisibility === "hidden" || header ? title : undefined} onTouchStart={focusScope.onTouchStart} style={[{ flex: 1, minHeight: 0, width: "100%", maxWidth: profileLayout?.maxWidth ?? recipe.maxWidth, alignSelf: "center", backgroundColor: surface === "transparent" || designProfile?.material.canvas ? "transparent" : colors.bg, ...(keyboardOverlap > 0 ? { paddingBottom: keyboardOverlap } : {}) }, layoutStyle, ...(pullToDismiss ? [{ transform: [{ translateY: dismissal.offset }] }] : [])]}>
     <ScreenRefreshContext.Provider value={refresh}><KeyboardAvoidanceContext.Provider value={insideAvoidance || avoidKeyboard}><NestedKeyboardOwnersHost avoiding={avoidKeyboard} owners={nestedOwners}><InitialFocusProvider scope={focusScope}>
     {dismissal.handle}
@@ -346,7 +352,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
       </View><Stack axis="inline" align="center" gap={topBarRecipe.gap}>{actions}</Stack>
     </View>)}
     {notice ? <View style={{ paddingHorizontal: inline }}>{notice}</View> : null}
-    {scroll === "screen" || resolved.replacesContent ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={refresh || reportHeaderEdge ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onScroll={event => { trackScroll(event); if (refresh?.productIndicator) trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }}
+    {scroll === "screen" || resolved.replacesContent ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={refresh || reportHeaderEdge ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode} scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onScroll={event => { trackScroll(event); if (refresh?.productIndicator) trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }}
       alwaysBounceVertical={pullToDismiss || scrollProps?.alwaysBounceVertical}
       onScrollBeginDrag={event => { dismissal.onScrollBeginDrag(event); scrollProps?.onScrollBeginDrag?.(event); }}
       onScrollEndDrag={event => { dismissal.onScrollEndDrag(event); scrollProps?.onScrollEndDrag?.(event); }}

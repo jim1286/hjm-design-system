@@ -97,7 +97,7 @@ import { ScreenLayout } from "@hjmds/react-native/screens";
 | `safeAreaBottom` (Native) | 0 이상의 유한수 | `0`(미게시) | 화면이 닿는 창 아래 가장자리의 safe area(`useSafeAreaInsets().bottom`, 탭바 위·이미 아래를 들인 host 안이면 0). 마지막 영역이 아래 여백을 한 번만 준다. footer는 `max(16, inset)`, footer 없이 `scroll="screen"` 본문이 끝나면 `16 + inset`이다(2026-11-26: 마지막 행이 홈 인디케이터 바로 위에 붙어 보였다, 개발 소스·미게시). 넘길 때는 host의 아래 SafeAreaView edge를 빼고, 둘을 같이 쓰지 않는다. 음수·무한대는 `RangeError` |
 | `layoutStyle` | `HjmCompositionStyleProp` | 없음 | 화면 루트 배치 전용(예: 분할 화면의 `flex`·`width`). ScreenLayout 위에 만든 화면은 모두 이 prop을 루트까지 넘긴다 |
 | `className` (Web) | `string` | 없음 | 식별·배치 보조. 색·여백을 덮지 않는다 |
-| `testID` · `scrollRef` · `scrollProps` (Native) | `string` · `Ref<ScrollView>` · `refreshControl`·`keyboardDismissMode`·스크롤 막대 표시·`onScroll`·`onScrollBeginDrag`·`onScrollEndDrag`·`scrollEventThrottle`·`alwaysBounceVertical`·`automaticallyAdjustKeyboardInsets` | 없음 | ScrollView가 있을 때(`scroll="screen"` 또는 상태 교체 중)만 `scrollRef`·`scrollProps`가 연결된다 |
+| `testID` · `scrollRef` · `scrollProps` (Native) | `string` · `Ref<ScrollView>` · `refreshControl`·`keyboardDismissMode`·스크롤 막대 표시·`onScroll`·`onScrollBeginDrag`·`onScrollEndDrag`·`scrollEventThrottle`·`alwaysBounceVertical`·`automaticallyAdjustKeyboardInsets` | 없음(`keyboardDismissMode`만 `"on-drag"`, 미게시) | ScrollView가 있을 때(`scroll="screen"` 또는 상태 교체 중)만 `scrollRef`·`scrollProps`가 연결된다. 본문을 끌면 키보드가 내려간다. 다른 방식이 필요한 화면만 `keyboardDismissMode`를 준다 |
 
 ## 배치
 
@@ -173,7 +173,7 @@ import { ScreenLayout } from "@hjmds/react-native/screens";
 | --- | --- | --- |
 | 루트 | `<main>`(`as="section"` 가능), 제목과 연결 | `View`, 제목 `accessibilityRole="header"` |
 | 상태 알림 | error는 `role="alert"`, 그 외 `status` | `accessibilityLiveRegion`(error assertive) |
-| 스크롤 | CSS(`data-scroll`) | `ScrollView`(`keyboardShouldPersistTaps="handled"`) |
+| 스크롤 | CSS(`data-scroll`) | `ScrollView`(`keyboardShouldPersistTaps="handled"`, `keyboardDismissMode="on-drag"`): 본문의 컨트롤이 아닌 곳을 누르거나 본문을 끌면 키보드가 내려가고, 본문·footer의 컨트롤은 키보드가 떠 있어도 한 번에 눌린다 |
 | 배치·식별 | `layoutStyle`, `className` | `layoutStyle`, `testID` |
 
 ## 함정
@@ -201,6 +201,7 @@ dashboard는 가로 헤더/1200 목록 폭, editorial은 세로 헤더/720 읽�
 - `contentInset="body-bleed"`: 2026-10-18 HJM 1.32.0 감사. 선택의창 지도 화면 세 곳(홈·경로 지도·지도에서 고르기)이 `body-edge`로 지도를 좌우 끝까지 그렸지만 본문 위아래 padding 16이 남아 헤더·footer와 지도 사이에 띠가 생겼다. `body-edge`의 뜻(전체 폭 목록 행의 좌우 여백)과 `none`의 뜻(host가 모든 여백)을 바꿀 수 없어 값을 추가했다.
 - Sheet 안 화면의 좌우 여백: 2026-12-08 Utilverse 기기 QA "좌우 여백 줄여". 번뚝 댓글 시트에서 시트 제목은 가장자리에서 24인데 댓글 아바타는 약 49에서 시작했다. 시트 여백 24와 CommentThreadScreen(ScreenLayout) 여백 16이 겹쳤다. `none`은 위아래와 footer 테두리까지 없애 목록과 입력창이 붙으므로 쓰지 않고, 시트 안에서는 좌우 여백만 시트가 한 번 갖게 했다.
 - 하단 탐색 여백의 단일 소유: 2026-10-18 HJM 1.32.0. BottomNavigation 사용 지침이 `scroll="content"` 화면에 목록 여백으로 다시 더하라고 안내했으나 ScreenLayout은 그 화면에도 이미 적용했다(두 번 쌓임). 지침을 ScreenLayout 단일 소유로 고쳤다.
+- 본문 끌기로 키보드 내림(Native `keyboardDismissMode="on-drag"` 기본, 개발 소스·미게시): 2026-12-16 Utilverse 점심 룰렛 미니앱. 후보를 넣은 뒤 이어 적도록 입력칸이 초점을 유지하는데, 목록을 끌어도 키보드가 내려가지 않아 목록 끝과 아래 패널이 가렸다. 본문 ScrollView가 RN 기본 `none`이었다. iOS `interactive`(Sheet 본문)는 손가락이 키보드에 닿아야 내려가 목록을 위로 미는 끌기로는 내려가지 않으므로 두 플랫폼 모두 `on-drag`다. 화면마다 `scrollProps`로 넘기던 것(SearchScreen 문서의 안내 등)을 화면 골격이 갖는다.
 - 오버레이 안의 화면 진입 포커스: 2026-10-18 번뚝 검색 오버레이. Web은 화면을 감싼 제품 `aria-modal`을 화면 위의 모달로 보고 진입 포커스를 막았고, HJM Sheet 안에 둔 ScreenLayout은 Sheet의 첫 컨트롤(닫기)에 포커스를 빼앗겼다. Native는 오버레이 표시 전에 칸을 포커스해 무시될 수 있었다. 감싸는 모달은 막지 않고 오버레이 안의 화면은 오버레이와 함께 진입하도록 고쳤다(1.31.0 patch).
 
 2026-10-18 사용자 결정: 빈 상태 문구는 화면·부분 영역 모두 `body`(14)로 표시한다. 오류·접근 제한의 제목은 기존 위계를 유지한다. 상단 보조 문구는 Spint 헤더 교체 중 커지고 강조된 문제를 계기로 표시를 제거했다. `state.description`과 본문의 안내는 유지한다.
