@@ -92,7 +92,7 @@ expect(checkBrandPaletteContrast(PRODUCT_BRAND_PALETTE)).toEqual({ light: [], da
 | `value` | `DesignSystemProviderValue`(`resolveDesignSystemProviderValue` 결과) | — | 테스트·스토리·임베딩용. 환경 prop·`brandPalette`·`designProfile`과 함께 쓸 수 없고(타입이 막는다), 주면 OS theme·모션 관찰과 상위 `brandPalette` 상속이 멈춘다 |
 | `surfaceEffects`(Native) | `{ renderBackdrop?, insetShadows? }` | 상위 host 또는 없음 | 1.15.0 실험 API. 실제 blur host·inset capability를 한 번 등록하며 `{}`로 하위 영역을 해제. [Surface 질감 계약](../../design-profile.md#surfacecard의-유리클레이-질감) |
 | `safeAreaInsets`(Native) | `{ top?, right?, bottom?, left? }`(pt) | `{}` | 보통 `useSafeAreaInsets()` 결과. 중첩 Provider는 가장 가까운 상위 값을 물려받는다 |
-| `keyboardDoneLabel`(Native) | 문자열(i18n, 빈 문자열이면 던짐) | 없음 | iOS 숫자 패드(number-pad·decimal-pad·phone-pad) 위 완료 키의 글자. 주면 HJM 입력(NumberField·TextField·OtpField 등)이 숫자 패드를 열 때 키보드 위에 이 버튼 하나가 붙고, 누르면 return 키처럼 `onSubmitEditing` 뒤 blur한다. 없으면 키를 그리지 않는다(문구는 제품 소유). 중첩 Provider는 물려받는다(개발 소스·미게시, 2026-12-16) |
+| `keyboardDoneLabel`(Native) | 문자열(i18n, 빈 문자열이면 던짐) | 없음 | iOS 숫자 패드(number-pad·decimal-pad·phone-pad) 위 완료 키의 글자. 주면 HJM 입력(NumberField·TextField·OtpField 등)이 숫자 패드를 열 때 키보드 위에 이 버튼 하나가 붙고, 그 칸의 return 키라 누르면 `onSubmitEditing`을 부르고, 기본 `submitBehavior`(`blurAndSubmit`)일 때 blur한다(`submit`이면 포커스가 남아 키보드가 내려가지 않는다). 없으면 키를 그리지 않는다(문구는 제품 소유). 중첩 Provider는 물려받는다(개발 소스·미게시, 2026-12-16) |
 
 - 제품 상태를 바꾸는 이벤트 prop은 없다. Native의 선택형 `surfaceEffects.renderBackdrop`은 장식 host만 공급한다. 해석된 값은 Web `useHjmTheme()`, Native `useHjmNativeTheme()`로 읽는다.
 - `layoutStyle`을 받지 않는다(Web `HjmProvider`는 `layoutStyle` 제외 15개 중 하나). Web 루트 `div`의 표면 처리는 `host`로 정한다.

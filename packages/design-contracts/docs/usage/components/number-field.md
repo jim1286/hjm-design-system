@@ -134,7 +134,7 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
 
 - 값 칸이 포커스되면 스테퍼를 포함한 틀 전체가 [Field 상태별 틀](field.md#상태별-틀)을 그린다. Native는 틀이 스테퍼를 잘라 내므로 상태 겹침을 틀의 형제로 두고, 틀 테두리는 1로 남는다. 2026-12-13 전에는 포커스 때 틀 테두리를 2로 키워 칸이 2pt 커졌다.
 - `decrementLabel`·`incrementLabel`은 필수이며 i18n 키로 넣는다. 화면에 보이지 않아도 접근성 이름이다.
-- Native는 루트 Provider의 `keyboardDoneLabel`이 있어야 iOS 숫자 패드(`inputMode` `numeric`·`decimal`) 위에 완료 키가 붙는다. 누르면 return 키처럼 `onSubmitEditing` 뒤 blur하고, blur가 값을 확정한다(clamp·step snap). 칸마다 넘기는 문구 prop은 없다([DesignSystemProvider](design-system-provider.md)). `min < 0`의 기본 `text` 키보드는 자체 return 키가 있다.
+- Native는 루트 Provider의 `keyboardDoneLabel`이 있어야 iOS 숫자 패드(`inputMode` `numeric`·`decimal`) 위에 완료 키가 붙는다. NumberField는 `submitBehavior`를 바꾸지 않으므로 누르면 return 키처럼 `onSubmitEditing` 뒤 blur하고, blur가 값을 확정한다(clamp·step snap). 칸마다 넘기는 문구 prop은 없다([DesignSystemProvider](design-system-provider.md)). `min < 0`의 기본 `text` 키보드는 자체 return 키가 있다.
 - 단위·통화·소수 자릿수 표시는 만들지 않는다(`원`은 라벨이나 옆 글자로 둔다). 천 단위 쉼표만 `grouping`으로 켠다. 보조기기용 문구가 필요하면 `getValueText`로 제품이 포맷한다.
 - 제어형과 비제어형을 렌더 사이에 바꾸지 않는다(`value`를 넣었다 뺐다 하면 던진다).
 - `min ≥ max`, `step ≤ 0`, 범위 밖 `value`는 던진다. DurationField도 범위 밖·정수 아닌 초를 던진다.

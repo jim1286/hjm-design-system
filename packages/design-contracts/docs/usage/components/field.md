@@ -148,7 +148,7 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
   `accessibilityLabel`이 없으면 `TypeError`를 던진다.
 - 정렬·높이는 `align`·`variant`·`shape` 축으로 바꾼다. Native `TextField`는 `style`을 받지 않고 배치는 `layoutStyle`로만 한다.
 - 커스텀 컨트롤에는 render-prop 값을 그대로 펼쳐 라벨 연결을 끊지 않는다. Web `Field`는 `controlId`가 필수다.
-- 숫자 키보드(`keyboardType` `number-pad`·`decimal-pad`·`phone-pad`·`numeric`, `inputMode` `numeric`·`decimal`·`tel`)를 여는 Native 입력은 iOS에서 return 키가 없다. 루트 Provider의 `keyboardDoneLabel`이 키보드 위 완료 키의 글자가 되며(TextField·TextArea·SearchField·PasswordField·OtpField 모두), 누르면 `onSubmitEditing` 뒤 blur한다. 칸이 자기 `inputAccessoryViewButtonLabel`이나 `inputAccessoryViewID`를 주면 그것이 이긴다([DesignSystemProvider](design-system-provider.md)).
+- 숫자 키보드(`keyboardType` `number-pad`·`decimal-pad`·`phone-pad`·`numeric`, `inputMode` `numeric`·`decimal`·`tel`)를 여는 Native 입력은 iOS에서 return 키가 없다. 루트 Provider의 `keyboardDoneLabel`이 키보드 위 완료 키의 글자가 되며(TextField·TextArea·SearchField·PasswordField·OtpField 모두), 이 키는 그 칸의 return 키다: 누르면 `onSubmitEditing`을 부르고, 기본 `submitBehavior`(`blurAndSubmit`)일 때만 blur해 키보드가 내려간다. 숫자 칸에 `submitBehavior="submit"`을 주면 완료 키를 눌러도 포커스가 남아 키보드가 내려가지 않으므로 주지 않는다(2026-12-16 Utilverse QA, 모임 회비 걷기의 금액 칸). 칸이 자기 `inputAccessoryViewButtonLabel`이나 `inputAccessoryViewID`를 주면 그것이 이긴다([DesignSystemProvider](design-system-provider.md)).
 - 비활성인 이유는 도움말(`description`)에 적는다. 도움말·오류는 흐려지지 않으므로 제품에서 따로 흐리게 하거나 색을 바꾸지 않는다.
 
 ### 글자 수 표시 (미게시)
