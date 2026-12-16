@@ -55,25 +55,37 @@ export const NestedKeyboardOwnersContext = createContext<NestedKeyboardOwners | 
  */
 export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeof View>, "measureInWindow"> | null>, enabled = true): { overlap: number; nestedOwners: NestedKeyboardOwners } {
   const [overlap, setOverlap] = useState(0);
+  // The overlap last set, read by the keyboard listeners without re-subscribing.
+  const current = useRef(0);
   const claims = useRef(new Set<object>());
   const nestedOwners = useMemo<NestedKeyboardOwners>(() => ({
     claim(key, focused) {
       if (focused) {
         claims.current.add(key);
         // Focus moved from a field of the host's into the region: the host's lift goes at once.
+        current.current = 0;
         setOverlap(0);
       } else claims.current.delete(key);
     },
   }), []);
   useEffect(() => {
-    if (!enabled) { setOverlap(0); return; }
+    if (!enabled) { current.current = 0; setOverlap(0); return; }
     // iOS reports the frame before the animation, Android only after it ends;
     // subscribing to both keeps one code path for the measured height.
     const showEvent = Platform.OS === "ios" ? "keyboardWillChangeFrame" : "keyboardDidShow";
     const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
     const apply = (next: number) => {
+      const value = Math.max(0, next);
+      // LayoutAnimation.configureNext animates the next commit of the whole app, not this host's: configured while
+      // the overlap stays the same (a keyboard of a nested region, a hide with nothing lifted), it animated whatever
+      // committed next. 2026-12-17 Utilverse QA: a sheet opened from a focused region field met the keyboard hide,
+      // and its own relayout ran as a 200ms layout animation past its native enter motion; React Native then put
+      // the panel back at its pre-enter offset (RCTViewComponentView updateLayoutMetrics re-applies the transform
+      // from the stale shadow props), leaving only the scrim. Only a real change of the lift animates.
+      if (value === current.current) return;
+      current.current = value;
       LayoutAnimation.configureNext({ duration: keyboardTransitionDuration, update: { type: LayoutAnimation.Types.easeInEaseOut } });
-      setOverlap(Math.max(0, next));
+      setOverlap(value);
     };
     const show = Keyboard.addListener(showEvent, (event) => {
       if (claims.current.size > 0) { apply(0); return; }

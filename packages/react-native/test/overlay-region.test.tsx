@@ -3,7 +3,7 @@
 // viewport. react-native-teleport is native; a fake portal stands in, so these tests prove the wiring, not the device.
 import { createElement, Fragment, type ReactNode } from "react";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
-import { BackHandler, Keyboard, Modal, StyleSheet, TextInput, View } from "react-native";
+import { BackHandler, Keyboard, LayoutAnimation, Modal, StyleSheet, TextInput, View } from "react-native";
 import { afterEach, expect, it, vi } from "vitest";
 import { AlertDialog, Dialog, Sheet } from "../src/overlays.js";
 import { Menu } from "../src/navigation.js";
@@ -336,8 +336,15 @@ it("a field in the region owns the keyboard: the ScreenLayout around the region 
   hide();
   // A field inside the region takes focus (focus bubbles, portals included): the page leaves the keyboard to the region.
   act(() => content().props.onFocusCapture());
+  // The page's overlap stays 0 through the region's keyboard: no layout animation is configured, as it would animate
+  // whatever commits next, a sheet the region opens included (2026-12-17 Utilverse QA).
+  const configureNext = vi.spyOn(LayoutAnimation, "configureNext");
   show();
   expect(lift()).toBeUndefined();
+  hide();
+  expect(configureNext).not.toHaveBeenCalled();
+  configureNext.mockRestore();
+  show();
   // Focus leaves the region (to the page's composer): the next keyboard frame lifts the page again.
   act(() => content().props.onBlurCapture());
   show();
