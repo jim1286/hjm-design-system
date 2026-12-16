@@ -8,6 +8,7 @@ vi.mock("react-native-svg", async (importOriginal) => {
 import { BarChart, LineChart, PieChart, RadarChart, Sparkline } from "../src/chart.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { chartRecipe, estimateChartLabelWidth } from "@hjmds/design-contracts/components/chart";
+import { spacing } from "@hjmds/design-contracts/foundations";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const categories = ["3월", "4월", "5월"];
@@ -254,6 +255,25 @@ it("keeps the longest horizontal bar's value label inside the chart", () => {
     layout(tree, 320);
     const label = tree.root.find(n => typeof n.type === "string" && n.props.children === "1시간 30분");
     expect(label.props.x + estimateChartLabelWidth("1시간 30분", label.props.fontSize)).toBeLessThanOrEqual(320);
+  } finally { act(() => tree.unmount()); }
+});
+
+it("sizes horizontal category labels to the widest name and shortens one past the cap", () => {
+  // 2026-12-16 Utilverse QA: a fixed 72px left room left a gap beside "수학" and cut longer names.
+  const name = "아주 긴 과목 이름이 들어간 분류";
+  const tree = render(<BarChart categories={["수학", name]} series={[{ id: "m", label: "분", values: [90, 45] }]} orientation="horizontal"
+    accessibilityLabel="과목별" formatValue={v => `${v}분`} missingLabel="—" />);
+  try {
+    layout(tree, 320);
+    const math = tree.root.find(n => typeof n.type === "string" && n.props.children === "수학");
+    // The short name ends categoryGap before the plot, and the plot starts right after the widest drawn label.
+    expect(math.props.x - estimateChartLabelWidth("수학", math.props.fontSize)).toBeGreaterThanOrEqual(0);
+    const cut = tree.root.find(n => typeof n.type === "string" && typeof n.props.children === "string" && n.props.children.endsWith("\u2026"));
+    expect(name.startsWith(cut.props.children.slice(0, -1))).toBe(true);
+    expect(cut.props.x - estimateChartLabelWidth(cut.props.children, cut.props.fontSize)).toBeGreaterThanOrEqual(0);
+    expect(cut.props.x + chartRecipe.bar.categoryGap).toBeLessThanOrEqual(spacing.xs + Math.floor(320 * chartRecipe.bar.categoryMaxRatio));
+    // The full name stays in the accessible description.
+    expect(JSON.stringify(tree.toJSON())).toContain(name);
   } finally { act(() => tree.unmount()); }
 });
 

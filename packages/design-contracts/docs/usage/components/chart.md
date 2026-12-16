@@ -177,7 +177,7 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 | --- | --- | --- | --- |
 | `categories`·`series`·`accessibilityLabel`·`formatValue`·`missingLabel` | LineChart와 같음 | — (필수) | — |
 | `height` | `number` | `chartRecipe.heights.regular` 180 | — |
-| `orientation` | `vertical` · `horizontal` | `vertical` | 범주 이름이 길면 `horizontal` |
+| `orientation` | `vertical` · `horizontal` | `vertical` | 범주 이름이 길면 `horizontal`. 가로 막대의 왼쪽 범주 글자 자리는 가장 긴 이름만큼 잡고 차트 폭의 `chartRecipe.bar.categoryMaxRatio`(1/3)에서 멈추며, 넘는 이름은 `…`로 줄인다(Native, 2026-12-16 Utilverse QA: 고정 72px이 "수학" 옆을 비우고 긴 이름을 잘랐다. 개발 소스·미게시, Web은 아직 72px) |
 | `layout` | `grouped` · `stacked` | `grouped` | 범위는 항상 0을 포함 |
 | `domain` | `readonly [number, number]` | 0을 포함한 관측 범위 | — |
 | `showAxis` | `boolean` | `false` | — |

@@ -6,7 +6,7 @@ import { resolveDatavizSeriesColor } from "@hjmds/design-contracts/dataviz";
 import {
   resolveChartSummary, resolveChartCategoryTicks, type ChartSummaryOptions,
   prepareChartLineMorph,
-  areaPath, chartRecipe, describeChart, isChartNumber, linePath, nearestChartIndex, nearestScatterPoint, observedIndices,
+  areaPath, chartRecipe, describeChart, fitChartLabel, isChartNumber, linePath, nearestChartIndex, nearestScatterPoint, observedIndices,
   resolveBarGeometry, resolveLineGeometry, resolvePieGeometry, resolvePieVisibility, type PieVisibilitySummary, resolveRadarGeometry, resolveScatterGeometry, seriesExtremes,
   splitSegments, stackValues, stepChartIndex, validateChartLegendLayout, validateChartSeries,
   type ChartBar, type ChartLegendLayout, type ChartBarLayout, type ChartCurve, type ChartOrientation, type ChartSeries, type ScatterDatum,
@@ -379,13 +379,15 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
   const summaryData = summary ? resolveChartSummary(categories, series, focus, summary) : null;
   const insets = vertical
     ? (showAxis ? chartRecipe.insets.axis : { ...chartRecipe.insets.plot, bottom: spacing.lg })
-    : { top: spacing.xs, right: spacing.sm, bottom: spacing.xs, left: 72 };
+    // Horizontal: the geometry sizes the category label gutter (categoryLabels) and the value label gutter on the right.
+    : { top: spacing.xs, right: spacing.sm, bottom: spacing.xs, left: spacing.xs };
   const valueAxis = showAxis && vertical;
   // Horizontal value labels past the bar ends: the geometry sizes the right gutter to the widest one (barEndGutter).
   const endLabels = showValues && !vertical;
   const g = useMemo(() => width > 0 ? resolveBarGeometry({ categories, series, width, height: resolvedHeight, insets, orientation, layout, domain,
     valueLabels: valueAxis ? { format: formatValue, fontSize: labelFontSize } : undefined,
     barValueLabels: endLabels ? { format: formatValue, fontSize: labelFontSize } : undefined,
+    categoryLabels: vertical ? undefined : { fontSize: labelFontSize },
   }) : null, [categories, series, width, resolvedHeight, insets, orientation, layout, domain, valueAxis, endLabels, formatValue, labelFontSize]);
   const categoryKeys = useMemo(() => {
     const occurrences = new Map<string, number>();
@@ -412,7 +414,7 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
       })}
       {categories.map((category, i) => vertical
         ? (categories.length <= 12 || i % Math.ceil(categories.length / 12) === 0) && <ChartLabel key={category + i} x={g.centers[i]!} y={resolvedHeight - 4} fill={focus === i ? palette.legend : palette.label} textAnchor="middle">{category}</ChartLabel>
-        : <ChartLabel key={category + i} x={g.plot.left - 8} y={g.centers[i]! + 4} fill={focus === i ? palette.legend : palette.label} textAnchor="end">{category}</ChartLabel>)}
+        : <ChartLabel key={category + i} x={g.plot.left - chartRecipe.bar.categoryGap} y={g.centers[i]! + 4} fill={focus === i ? palette.legend : palette.label} textAnchor="end">{fitChartLabel(category, labelFontSize, g.categoryLabelWidth)}</ChartLabel>)}
     </Svg>}
     {g && !summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && vertical && <CursorBubble x={g.centers[focus]!} width={width} text={`${categories[focus]} ${series.map(item => { const v = item.values[focus]; return isChartNumber(v) ? formatValue(v) : missingLabel; }).join(" · ")}`} surface={palette.surface} color={palette.legend} />}
   </View>;

@@ -155,6 +155,38 @@ function barEndGutter(categories: readonly string[], series: readonly ChartSerie
   return drawn.length === 0 ? 0 : Math.ceil(widest) + chartRecipe.bar.valueGap;
 }
 
+/**
+ * Left gutter for horizontal bars' category labels, which end `bar.categoryGap` before the plot. A fixed 72px left a
+ * band of empty room beside "수학" and cut longer names (2026-12-16 Utilverse QA), so the gutter follows the widest label,
+ * as `barEndGutter` does on the right. It stops at `bar.categoryMaxRatio` of the chart width so the bars keep the larger
+ * part of it; a label longer than the room left is shortened with `fitChartLabel`.
+ */
+function categoryGutter(categories: readonly string[], width: number, labels: ChartCategoryLabels): number {
+  if (categories.length === 0) return 0;
+  const widest = Math.max(0, ...categories.map(label => estimateChartLabelWidth(label, labels.fontSize)));
+  return Math.min(Math.ceil(widest) + chartRecipe.bar.categoryGap, Math.floor(width * chartRecipe.bar.categoryMaxRatio));
+}
+
+/**
+ * `label` as drawn in `maxWidth`: whole when the estimate fits, otherwise cut at a character and ended with an ellipsis.
+ * SVG text has no line clamp on Native, so a too-long category label would run under the plot. The full label stays in
+ * the chart's accessible description.
+ */
+export function fitChartLabel(label: string, fontSize: number, maxWidth: number): string {
+  if (estimateChartLabelWidth(label, fontSize) <= maxWidth) return label;
+  const ellipsis = "\u2026";
+  const room = maxWidth - estimateChartLabelWidth(ellipsis, fontSize);
+  const chars = Array.from(label);
+  let used = 0, kept = 0;
+  while (kept < chars.length) {
+    const next = estimateChartLabelWidth(chars[kept]!, fontSize);
+    if (used + next > room) break;
+    used += next;
+    kept += 1;
+  }
+  return chars.slice(0, kept).join("").trimEnd() + ellipsis;
+}
+
 export type ChartPlot = Readonly<{ index: number; seriesIndex: number; x: number; y: number; value: number }>;
 
 export const chartRecipe = {
@@ -173,8 +205,12 @@ export const chartRecipe = {
   axis: { labelGap: 6, labelAdvance: { narrow: 7 / 11, wide: 12 / 11 } },
   line: { strokeWidth: 2.4, contextStrokeWidth: 1.5, contextPointRadius: 3.5, dash: [5, 4] as const, lowSampleRadius: 3.5, lowSampleStrokeWidth: 1.5, pointRadius: 4.5, focusHaloRadius: 9, focusHaloOpacity: 0.25, missingDash: [1, 5] as const, missingOpacity: 0.55 },
   area: { topOpacity: 0.32, bottomOpacity: 0 },
-  /** `valueGap`: from a horizontal bar's end to its `showValues` label (the 4px both renderers drew). */
-  bar: { radius: radius.sm / 2, maxWidth: 28, bandPadding: 0.36, groupGap: 2, restOpacity: 0.4, valueGap: 4 },
+  /**
+   * `valueGap`: from a horizontal bar's end to its `showValues` label (the 4px both renderers drew). `categoryGap`: from
+   * a horizontal bar's category label to the plot (the 8px both renderers drew). `categoryMaxRatio`: the most of the
+   * chart width the category label gutter may take, so a long name is shortened instead of squeezing the bars.
+   */
+  bar: { radius: radius.sm / 2, maxWidth: 28, bandPadding: 0.36, groupGap: 2, restOpacity: 0.4, valueGap: 4, categoryGap: spacing.sm, categoryMaxRatio: 1 / 3 },
   pie: { donutRatio: 0.62, padAngle: 0.012, minLabelPercent: 4 },
   radar: { levels: 4, strokeWidth: 2, fillOpacity: 0.22, labelOffset: spacing.sm },
   scatter: { radius: 5, focusRadius: 8 },
@@ -447,7 +483,17 @@ export type BarGeometryInput = Readonly<{
    * each stack's total when stacked). The right gutter follows the widest one; `insets.right` is the margin outside it.
    */
   barValueLabels?: Omit<ChartValueLabels, "ticks"> | undefined;
+  /**
+   * Horizontal bars: the category labels drawn `chartRecipe.bar.categoryGap` before the plot. The left gutter follows
+   * the widest one up to `chartRecipe.bar.categoryMaxRatio` of `width`; `insets.left` is the margin outside it.
+   */
+  categoryLabels?: ChartCategoryLabels | undefined;
 } & ChartDomainOptions>;
+/** Category labels a horizontal bar geometry reserves its left gutter for. */
+export type ChartCategoryLabels = Readonly<{
+  /** The label font size the renderer draws, text scale included. */
+  fontSize: number;
+}>;
 export type BarGeometry = Readonly<{
   plot: Readonly<{ left: number; right: number; top: number; bottom: number }>;
   domain: readonly [number, number];
@@ -455,18 +501,22 @@ export type BarGeometry = Readonly<{
   bars: readonly ChartBar[];
   /** Category band centers along the category axis (x for vertical, y for horizontal). */
   centers: readonly number[];
+  /** Horizontal bars with `categoryLabels`: the width a category label may take; draw it through `fitChartLabel`. 0 otherwise. */
+  categoryLabelWidth: number;
   value(value: number): number;
 }>;
 
-export function resolveBarGeometry({ categories, series, width, height, insets = chartRecipe.insets.plot, orientation = "vertical", layout = "grouped", valueLabels, barValueLabels, ...domainOptions }: BarGeometryInput): BarGeometry {
+export function resolveBarGeometry({ categories, series, width, height, insets = chartRecipe.insets.plot, orientation = "vertical", layout = "grouped", valueLabels, barValueLabels, categoryLabels, ...domainOptions }: BarGeometryInput): BarGeometry {
   validateChartSeries(categories, series);
   const stacks = layout === "stacked" ? stackValues(series) : null;
   const values = stacks ? stacks.flatMap(row => row.flatMap(cell => cell ? [cell[0], cell[1]] : [])) : series.flatMap(item => item.values);
   const domain = resolveChartDomain(values, { includeZero: true, ...domainOptions });
   const ticks = niceTicks(domain[0], domain[1], 4, hasWholeValues(values));
   const vertical = orientation === "vertical";
-  // Value labels sit left of a vertical plot only; horizontal bars label categories there.
-  const gutter = vertical && valueLabels ? valueAxisGutter(ticks, valueLabels) : 0;
+  // Left of the plot: value labels for vertical bars, category labels for horizontal ones.
+  const gutter = vertical
+    ? (valueLabels ? valueAxisGutter(ticks, valueLabels) : 0)
+    : (categoryLabels ? categoryGutter(categories, width, categoryLabels) : 0);
   const endGutter = !vertical && barValueLabels ? barEndGutter(categories, series, layout, barValueLabels) : 0;
   const plot = { left: insets.left + gutter, right: width - insets.right - endGutter, top: insets.top, bottom: height - insets.bottom };
   const valueScale = vertical ? scaleLinear(domain, [plot.bottom, plot.top]) : scaleLinear(domain, [plot.left, plot.right]);
@@ -483,7 +533,8 @@ export function resolveBarGeometry({ categories, series, width, height, insets =
       ? { index: i, seriesIndex: s, value, x: offset, y: Math.min(a, b), width: each, height: Math.max(1, Math.abs(a - b)) }
       : { index: i, seriesIndex: s, value, x: Math.min(a, b), y: offset, width: Math.max(1, Math.abs(a - b)), height: each });
   }));
-  return { plot, domain, ticks, bars, centers: categories.map((_, i) => band.center(i)), value: valueScale };
+  const categoryLabelWidth = !vertical && categoryLabels ? Math.max(0, gutter - chartRecipe.bar.categoryGap) : 0;
+  return { plot, domain, ticks, bars, centers: categories.map((_, i) => band.center(i)), categoryLabelWidth, value: valueScale };
 }
 
 // ---------------------------------------------------------------------------------------------

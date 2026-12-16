@@ -3,7 +3,7 @@ import {
   areaPath, arcPath, describeChart, linePath, nearestChartIndex, nearestScatterPoint, niceTicks, observedIndices,
   resolveBarGeometry, resolveChartDomain, resolveLineGeometry, resolvePieGeometry, resolveRadarGeometry,
   resolveScatterGeometry, scaleLinear, seriesExtremes, splitSegments, stackValues, stepChartIndex, validateChartSeries,
-  resolveChartSummary, resolveChartCategoryTicks, chartRecipe, estimateChartLabelWidth,
+  resolveChartSummary, resolveChartCategoryTicks, chartRecipe, estimateChartLabelWidth, fitChartLabel,
 } from "../src/chart.js";
 
 const categories = ["3월", "4월", "5월", "6월"];
@@ -115,6 +115,27 @@ describe("scales and ticks", () => {
     expect(stacked.plot.right).toBe(g.plot.right);
     // Vertical bars label above each bar, not in a right gutter.
     expect(resolveBarGeometry({ ...input, orientation: "vertical", barValueLabels: { format: duration, fontSize } }).plot.right).toBe(width - margin);
+  });
+  // 2026-12-16 Utilverse QA: a fixed 72px left inset left empty room beside "수학" and cut longer category names.
+  it("sizes a horizontal bar chart's left gutter to the widest category label, up to its share of the width", () => {
+    const fontSize = 11, margin = 4, width = 320;
+    const input = { series: [{ id: "m", label: "분", values: [90, 45] }], width, height: 120, orientation: "horizontal" as const, insets: { top: 4, right: 8, bottom: 4, left: margin } };
+    const short = resolveBarGeometry({ ...input, categories: ["수학", "영어"], categoryLabels: { fontSize } });
+    expect(short.plot.left).toBe(margin + Math.ceil(estimateChartLabelWidth("수학", fontSize)) + chartRecipe.bar.categoryGap);
+    expect(short.plot.left).toBeLessThan(72);
+    expect(short.categoryLabelWidth).toBeGreaterThanOrEqual(estimateChartLabelWidth("수학", fontSize));
+    expect(fitChartLabel("수학", fontSize, short.categoryLabelWidth)).toBe("수학");
+    // A name past the cap: the gutter stops at categoryMaxRatio of the width and the label is shortened to fit it.
+    const name = "아주 긴 과목 이름이 들어간 분류";
+    const long = resolveBarGeometry({ ...input, categories: [name, "영어"], categoryLabels: { fontSize } });
+    expect(long.plot.left).toBe(margin + Math.floor(width * chartRecipe.bar.categoryMaxRatio));
+    const drawn = fitChartLabel(name, fontSize, long.categoryLabelWidth);
+    expect(drawn.endsWith("\u2026")).toBe(true);
+    expect(drawn.length).toBeLessThan(name.length);
+    expect(estimateChartLabelWidth(drawn, fontSize)).toBeLessThanOrEqual(long.categoryLabelWidth);
+    // Without categoryLabels the inset alone stands, and vertical bars keep their category labels below the plot.
+    expect(resolveBarGeometry({ ...input, categories: ["수학", "영어"] }).plot.left).toBe(margin);
+    expect(resolveBarGeometry({ ...input, categories: ["수학", "영어"], orientation: "vertical", categoryLabels: { fontSize } })).toMatchObject({ plot: { left: margin }, categoryLabelWidth: 0 });
   });
   it("inverts so the smallest value is on top", () => {
     const y = scaleLinear([1, 10], [100, 0], true);
