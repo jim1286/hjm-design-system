@@ -20,7 +20,14 @@ export type FocusedInputRevealHost = Readonly<{
   onScroll(event: NativeSyntheticEvent<NativeScrollEvent>): void;
   /** `focus` hosts: on a View around the scroller. Bubble phase, so the focused input is already current. */
   focusProps: Readonly<{ onFocus(): void }>;
-  /** `focus` hosts: the scroller's onLayout (its viewport changed: keyboard lift, footer) and onContentSizeChange. */
+  /**
+   * `focus` hosts: the viewport or the content changed (the keyboard lift, a field growing a line). Call it from a layout
+   * effect of the commit that changed them, as well as from the scroller's onLayout and onContentSizeChange: under the
+   * New Architecture the measures in a layout effect read that commit's layout synchronously, so the body scrolls in the
+   * same frame as the cut. The scroll is not animated: the viewport was cut at once, and an animated catch-up left the
+   * focused field hidden under the cut until it slid back (2026-12-17 Utilverse iOS 27 QA, 레시피 적기 sheet: about 0.6 s
+   * from the keyboard lift, the onLayout round trip plus UIKit's scroll animation).
+   */
   onViewportChange(): void;
 }>;
 
@@ -37,7 +44,7 @@ export function useFocusedInputReveal(
   // reveal: it scrolled its body by how far that outside field sat below it (2026-12-17 Utilverse draft page, the
   // preview's body jumped up when 바꾸고 싶은 점 under it took focus).
   const region = useContext(RegionKeyboardOwnershipContext);
-  const reveal = useCallback(() => {
+  const reveal = useCallback((animated: boolean) => {
     if (!enabled || (mode === "focus" && focusedInside.current === null)) return;
     if (mode === "keyboard" && region && !region.owns()) return;
     const focused = TextInput.State.currentlyFocusedInput?.();
@@ -49,22 +56,23 @@ export function useFocusedInputReveal(
       input.measureInWindow((_ix, inputTop, _iw, inputHeight) => {
         const hiddenBelow = inputTop + inputHeight - (scrollTop + scrollHeight - margin);
         const hiddenAbove = scrollTop + margin - inputTop;
-        if (hiddenBelow > 0) scroll.current?.scrollTo({ y: offset.current + hiddenBelow, animated: true });
-        else if (hiddenAbove > 0) scroll.current?.scrollTo({ y: Math.max(0, offset.current - hiddenAbove), animated: true });
+        if (hiddenBelow > 0) scroll.current?.scrollTo({ y: offset.current + hiddenBelow, animated });
+        else if (hiddenAbove > 0) scroll.current?.scrollTo({ y: Math.max(0, offset.current - hiddenAbove), animated });
       });
     });
   }, [enabled, margin, mode, region, scroll]);
   useEffect(() => {
     if (!enabled) return;
     // After the keyboard settles; a shrunken ScrollView does not reveal its input by itself (2026-10-16 keyboard audit).
-    const shown = Keyboard.addListener("keyboardDidShow", reveal);
+    const shown = Keyboard.addListener("keyboardDidShow", () => reveal(true));
     return () => shown.remove();
   }, [enabled, reveal]);
   return useMemo(() => ({
     onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => { offset.current = event.nativeEvent.contentOffset.y; },
     focusProps: {
-      onFocus: () => { focusedInside.current = TextInput.State.currentlyFocusedInput?.() ?? null; reveal(); },
+      // Focus moving to another field is a scroll the person follows, so it animates.
+      onFocus: () => { focusedInside.current = TextInput.State.currentlyFocusedInput?.() ?? null; reveal(true); },
     },
-    onViewportChange: reveal,
+    onViewportChange: () => reveal(false),
   }), [reveal]);
 }

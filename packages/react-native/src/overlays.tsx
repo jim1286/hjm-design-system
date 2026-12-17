@@ -42,6 +42,7 @@ import {
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -1645,6 +1646,11 @@ export function Sheet({
   const focusedInputReveal = useFocusedInputReveal(bodyScrollRef, { enabled: scrollable && keyboardAvoidance, mode: "focus" });
   const focusedInputRevealRef = useRef(focusedInputReveal);
   focusedInputRevealRef.current = focusedInputReveal;
+  // The keyboard lift cuts the body's viewport in this commit (keyboardInset → the panel's maxHeight); the body follows
+  // in the same commit's layout effect, not in the ScrollView's onLayout, which arrives a frame or more after the cut was
+  // drawn. 2026-12-17 Utilverse iOS 27 QA: a 레시피 적기 sheet that fit its fields showed its top with the tapped 순서
+  // field cut off for about 0.6 s before the body slid down to it.
+  useLayoutEffect(() => { focusedInputRevealRef.current.onViewportChange(); }, [keyboardInset, availableHeight, bottomInset]);
   const measureMoreBelowRef = useRef(measureMoreBelow);
   measureMoreBelowRef.current = measureMoreBelow;
   // One scroll wiring moves the sheet: the Sheet's own scrollable body, or, when the body is not scrollable, the one

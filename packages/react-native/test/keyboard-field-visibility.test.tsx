@@ -1,8 +1,8 @@
 import type { ComponentRef } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { useRef } from "react";
-import { Animated, Keyboard, TextInput, View, type ScrollView } from "react-native";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { Animated, Keyboard, Platform, TextInput, View, type ScrollView } from "react-native";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { HjmNativeProvider } from "../src/provider.js";
 import { useScrollFocusedInputIntoView } from "../src/keyboard.js";
 import { TextArea } from "../src/inputs.js";
@@ -66,6 +66,7 @@ describe("scrollable Sheet", () => {
   type Measure = (x: number, y: number, width: number, height: number) => void;
   function renderSheet(field: "textarea" | "number", props: { scrollable?: boolean } = {}) {
     const frame = { bottom: 500 };
+    const viewport = { bottom: 400 };
     const input = { measureInWindow: (read: Measure) => read(0, 320, 200, 40) };
     const scrollTo = vi.fn();
     Object.defineProperty(TextInput, "State", { configurable: true, value: { currentlyFocusedInput: () => input } });
@@ -76,13 +77,13 @@ describe("scrollable Sheet", () => {
       </Sheet>
     </HjmNativeProvider>, { createNodeMock: element => {
       if (element.type === "TextInput") return input;
-      if (element.type === "AnimatedScrollView") return { scrollTo, measureInWindow: (read: Measure) => read(0, 100, 200, 300) };
+      if (element.type === "AnimatedScrollView") return { scrollTo, measureInWindow: (read: Measure) => read(0, 100, 200, viewport.bottom - 100) };
       return { measureInWindow: (read: Measure) => (element.props as { collapsable?: boolean }).collapsable === false
         ? read(0, 300, 200, frame.bottom - 300) : read(0, 0, 200, 800) };
     } }); });
     const body = () => tree!.root.findAllByType(Animated.ScrollView)[0]!;
     const focusHost = () => tree!.root.findAll(node => node.type === View && typeof node.props.onFocus === "function")[0];
-    return { frame, scrollTo, body, focusHost };
+    return { frame, viewport, scrollTo, body, focusHost };
   }
 
   it("follows focus that moves inside it while the keyboard is already up, without a keyboard event", () => {
@@ -97,10 +98,28 @@ describe("scrollable Sheet", () => {
     act(() => body().props.onScroll({ nativeEvent: { contentOffset: { y: 116 } } }));
     frame.bottom = 420; // the field grew a line after the body scrolled by 116
     act(() => body().props.onContentSizeChange(200, 900));
-    expect(scrollTo).toHaveBeenLastCalledWith({ y: 152, animated: true });
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 152, animated: false });
     scrollTo.mockClear();
     act(() => body().props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 300 } } }));
     expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+  // 2026-12-17 Utilverse iOS 27 QA: a sheet that fit its fields cut its viewport for the keyboard, and the tapped last
+  // field stayed hidden until the ScrollView's onLayout came back and an animated scroll brought it in (about 0.6 s).
+  it("follows the keyboard's cut of its viewport in the commit that makes it, without animating", () => {
+    // iOS: the sheet meets the keyboard at keyboardWillChangeFrame, before keyboardDidShow's own reveal.
+    const platform = Platform as { OS: string };
+    const os = platform.OS;
+    platform.OS = "ios";
+    onTestFinished(() => { platform.OS = os; });
+    const { frame, viewport, scrollTo, focusHost } = renderSheet("textarea");
+    frame.bottom = 380; // the whole field shows above the footer before the keyboard
+    act(() => focusHost()!.props.onFocus());
+    expect(scrollTo).not.toHaveBeenCalled();
+    viewport.bottom = 300; // the lift leaves the body 200 tall
+    act(() => (Keyboard as typeof Keyboard & { __emit(event: string, height: number): void }).__emit("keyboardWillChangeFrame", 300));
+    // No onLayout was delivered: the sheet's layout effect for the lift moved the body. 380 - (300 - 16).
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 96, animated: false });
   });
   it("reveals the whole NumberField, support line included", () => {
     const { scrollTo, focusHost } = renderSheet("number");
