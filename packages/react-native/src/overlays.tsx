@@ -1251,7 +1251,7 @@ export function Sheet({
   titleVisibility = "hidden",
   ...modalProps
 }: SheetProps) {
-  const { environment, palette, tokens, designProfile } = useHjmNativeTheme();
+  const { colors, environment, palette, tokens, designProfile } = useHjmNativeTheme();
   // The profile floating role is shared with Web. Modal lifecycle, inset and
   // action state remain recipe-owned; changing decoration must not replace them.
   const surfaceShadow = designProfile?.tokens.shadow.floating ?? sheetRecipe.content.shadow;
@@ -1622,6 +1622,13 @@ export function Sheet({
   const keyboardPull = useRef(false);
   const bodyUserDragging = useRef(false);
   const bodyViewportHeight = useRef(0);
+  // Whether the scrollable body has content below its viewport. The fixed footer then draws ScreenLayout's footer
+  // line, so a field cut at the viewport's bottom edge reads as content that scrolls on, not as a field the footer
+  // covers (2026-12-17 Utilverse draft preview: a 레시피 적기 sheet in about 375pt showed its 재료 label above the save
+  // button and nothing under it, and QA read the fields as hidden behind the button).
+  const bodyContentHeight = useRef(0);
+  const [moreBelow, setMoreBelow] = useState(false);
+  const measureMoreBelow = () => setMoreBelow(bodyContentHeight.current - bodyScrollY.current - bodyViewportHeight.current > 1);
   const setPullOpen = (next: boolean) => { pullOpen.current = next; bodyPull.gate.setValue(next ? 1 : 0); };
   // UIKit's rubber band (offset = (1 - 1 / (x * 0.55 / d + 1)) * d), so the overscroll that matches the
   // handle's finger distance threshold closes the sheet at the same point.
@@ -1638,6 +1645,8 @@ export function Sheet({
   const focusedInputReveal = useFocusedInputReveal(bodyScrollRef, { enabled: scrollable && keyboardAvoidance, mode: "focus" });
   const focusedInputRevealRef = useRef(focusedInputReveal);
   focusedInputRevealRef.current = focusedInputReveal;
+  const measureMoreBelowRef = useRef(measureMoreBelow);
+  measureMoreBelowRef.current = measureMoreBelow;
   // One scroll wiring moves the sheet: the Sheet's own scrollable body, or, when the body is not scrollable, the one
   // nested scroller that adopts it through SheetBodyScrollContext (an embedded SearchScreen, 2026-10-30).
   const [onBodyScroll] = useState(() => Animated.event([{ nativeEvent: { contentOffset: { y: bodyPull.offsetY } } }], {
@@ -1645,6 +1654,7 @@ export function Sheet({
     listener: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = event.nativeEvent.contentOffset.y;
       bodyScrollY.current = y;
+      measureMoreBelowRef.current();
       focusedInputRevealRef.current.onScroll(event);
       if (keyboardPull.current && bodyUserDragging.current && y < 0) {
         keyboardPull.current = false;
@@ -1655,7 +1665,7 @@ export function Sheet({
     },
   }));
   const bodyScrollProps: SheetBodyScroll["scrollProps"] = {
-    onLayout: (event) => { bodyViewportHeight.current = event.nativeEvent.layout.height; },
+    onLayout: (event) => { bodyViewportHeight.current = event.nativeEvent.layout.height; measureMoreBelow(); },
     onScroll: onBodyScroll,
     scrollEventThrottle: 16,
     scrollEnabled: !bodyDragging,
@@ -1943,7 +1953,7 @@ export function Sheet({
                 {...bodyScrollProps}
                 // The viewport shrinks when the keyboard lifts the panel; the content grows with a multi-line field.
                 onLayout={(event) => { bodyScrollProps.onLayout?.(event); focusedInputReveal.onViewportChange(); }}
-                onContentSizeChange={focusedInputReveal.onViewportChange}
+                onContentSizeChange={(_width, height) => { bodyContentHeight.current = height; measureMoreBelow(); focusedInputReveal.onViewportChange(); }}
               >
                 <Animated.View style={{ flexGrow: 1, gap: sheetRecipe.body.gap, transform: [{ translateY: bodyPull.pin }] }}>
                 {/* The body already scrolls; a scroller nested in it must not adopt the sheet's pull a second time. */}
@@ -1958,6 +1968,11 @@ export function Sheet({
                   gap: sheetRecipe.footer.gap,
                   flexShrink: 0,
                   paddingTop: sheetRecipe.footer.paddingTop,
+                  // The line spans the sheet like the body's viewport; it is always 1 wide so showing it moves nothing.
+                  marginHorizontal: -sheetRecipe.content.paddingHorizontal,
+                  paddingHorizontal: sheetRecipe.content.paddingHorizontal,
+                  borderTopWidth: scrollable ? 1 : 0,
+                  borderColor: scrollable && moreBelow ? colors.border : "transparent",
                 }}
               >
                 {/* The Sheet owns the inset; composing BottomCTA must not inset the action a second time. */}
