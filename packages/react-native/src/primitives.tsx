@@ -226,7 +226,7 @@ export const Text: ReturnType<typeof forwardRef<ComponentRef<typeof NativeText>,
   },
   ref,
 ) {
-  const { colors, environment, textScaling, tokens, designProfile } = useHjmNativeTheme();
+  const { colors, environment, palette, textScaling, tokens, designProfile } = useHjmNativeTheme();
   const inheritedAlign = useInheritedTextAlign();
   const inheritedColor = useInheritedTextColor();
   const emphasis = suppliedEmphasis ?? textRecipe.defaults.emphasis;
@@ -238,6 +238,9 @@ export const Text: ReturnType<typeof forwardRef<ComponentRef<typeof NativeText>,
     subtle: colors.textSub,
     weak: colors.textWeak,
     danger: colors.danger,
+    success: palette.statusAccents.success,
+    info: palette.statusAccents.info,
+    warning: palette.statusAccents.warning,
     brand: colors.contentBrand,
     inverse: colors.onPrimary,
   };

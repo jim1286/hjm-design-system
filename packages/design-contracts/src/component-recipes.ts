@@ -78,6 +78,11 @@ export type TextTone =
   | "weak"
   | "brand"
   | "danger"
+  // Meaning-bearing tones (2026-12-17): a Utilverse mini-app asked for "번 돈을 초록색으로" and had no tone to answer
+  // with, so it fell back to brand. These read the feedback foregrounds; a product's own domain colour still goes in `color`.
+  | "success"
+  | "info"
+  | "warning"
   | "inverse";
 export type TextEmphasis = "regular" | "medium" | "strong";
 
@@ -92,6 +97,9 @@ export const textRecipe = {
     weak: semanticColors.content.decorative,
     brand: semanticColors.content.brand,
     danger: semanticColors.content.danger,
+    success: semanticColors.feedback.success.foreground,
+    info: semanticColors.feedback.info.foreground,
+    warning: semanticColors.feedback.warning.foreground,
     inverse: semanticColors.content.inverse,
   },
   // 2026-10-17 user decisions: the strongest inline emphasis matches the title weight. strong=700 made unread

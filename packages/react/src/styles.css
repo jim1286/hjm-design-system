@@ -71,6 +71,9 @@
 .hjm-text[data-tone="weak"] { color: var(--hjm-color-text-weak); }
 .hjm-text[data-tone="brand"] { color: var(--hjm-color-content-brand); }
 .hjm-text[data-tone="danger"] { color: var(--hjm-color-danger); }
+.hjm-text[data-tone="success"] { color: var(--hjm-accent-success); }
+.hjm-text[data-tone="info"] { color: var(--hjm-accent-info); }
+.hjm-text[data-tone="warning"] { color: var(--hjm-accent-warning); }
 .hjm-text[data-tone="inverse"] { color: var(--hjm-color-on-primary); }
 
 /* Long unbroken copy (URLs, e-mail, identifiers) must wrap inside layout
