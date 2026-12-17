@@ -55,3 +55,20 @@ it("leaves long press to the host when controlled and opens through open/onOpenC
   Platform.OS = previousOS;
   act(() => tree!.unmount());
 });
+
+// 2026-12-18 Utilverse QA round 15: the hold menu names what it is about, above the items and outside them.
+it("draws the title as a header above the items that runs nothing", () => {
+  const action = vi.fn();
+  let tree: ReactTestRenderer;
+  act(() => { tree = create(<HjmNativeProvider><ContextMenu accessibilityLabel="계산기 메뉴" title="계산기" onAction={action} open anchorY={240}
+    items={[{ id: "remove", label: "홈에서 빼기", tone: "danger" }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel="계산기 타일"><Text>계산기</Text></Pressable>
+  </ContextMenu></HjmNativeProvider>); });
+  const modal = tree!.root.findByType(Modal);
+  const header = modal.findAll(node => node.props.accessibilityRole === "header");
+  expect(header.length).toBeGreaterThan(0);
+  expect(header.some(node => typeof node.props.onPress === "function")).toBe(false);
+  expect([...new Set(modal.findAll(node => node.props.accessibilityRole === "menuitem").map(node => node.props.accessibilityLabel))]).toEqual(["홈에서 빼기"]);
+  expect(JSON.stringify(header[0]!.props.children)).toContain("계산기");
+  act(() => tree!.unmount());
+});

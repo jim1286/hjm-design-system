@@ -944,6 +944,7 @@ export const menuRecipe = {
   slots: [
     "trigger",
     "content",
+    "title",
     "viewport",
     "section",
     "sectionLabel",
@@ -980,6 +981,16 @@ export const menuRecipe = {
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
+  // ContextMenu's `title`: what the held thing is, above the items (2026-12-18 Utilverse QA round 15: a tile's hold menu
+  // listed 홈에서 빼기 with nothing saying which mini app it was about). One muted line, not an item: it is not focusable
+  // and runs nothing, like the iOS context menu's title.
+  title: {
+    color: semanticColors.content.secondary,
+    textVariant: "label",
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    maxLines: 1,
+  },
   leading: { color: semanticColors.content.secondary, glyph: "sm" },
   shortcut: { color: semanticColors.content.secondary, textVariant: "caption" },
   // The chosen item's check (selectionTreatmentContract.chosen): brand colour, `glyph.sm`, no fill or weight change.
@@ -1012,6 +1023,13 @@ export const menuRecipe = {
     textVariant: TextVariant;
     paddingHorizontal: number;
     paddingVertical: number;
+  };
+  title: {
+    color: ColorReference;
+    textVariant: TextVariant;
+    paddingHorizontal: number;
+    paddingVertical: number;
+    maxLines: 1;
   };
   leading: { color: ColorReference; glyph: GlyphSize };
   shortcut: { color: ColorReference; textVariant: TextVariant };

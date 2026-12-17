@@ -1,6 +1,7 @@
 import { cloneElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Modal, Platform, Pressable, View, useWindowDimensions, type AccessibilityActionEvent, type GestureResponderEvent } from "react-native";
 import { scrim } from "@hjmds/design-contracts/foundations";
+import { menuRecipe } from "@hjmds/design-contracts/recipes";
 import { screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
 import type { ContextMenuItemDescriptor } from "@hjmds/design-contracts/components/context-menu";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
@@ -20,6 +21,12 @@ export type ContextMenuProps = Readonly<{
   onAction(id: string): void;
   /** Localized name of the accessibility action that opens the menu. */
   accessibilityLabel: string;
+  /**
+   * The held thing's name, drawn as one muted line above the items (unreleased, 2026-12-18 Utilverse QA round 15: a
+   * tile's menu said 홈에서 빼기 without naming the mini app). Not an item: it runs nothing and a screen reader reads it
+   * as the menu's header. Omit when the host is the only thing on screen the menu can be about.
+   */
+  title?: string;
   disabled?: boolean;
   onOpenChange?: (open: boolean) => void;
   /**
@@ -38,7 +45,7 @@ export type ContextMenuProps = Readonly<{
  * same hold menu as chat). Reply/report-style rows match the chat hold menu; danger rows are last by product order.
  * Screen-reader users open it from the host's accessibility action instead of a long press.
  */
-export function ContextMenu({ children, items, onAction, accessibilityLabel, disabled = false, onOpenChange, open: controlledOpen, anchorY }: ContextMenuProps) {
+export function ContextMenu({ children, items, onAction, accessibilityLabel, title, disabled = false, onOpenChange, open: controlledOpen, anchorY }: ContextMenuProps) {
   if (!items.length || new Set(items.map(item => item.id)).size !== items.length || items.some(item => !item.id.trim() || !item.label.trim())) {
     throw new TypeError("ContextMenu needs unique, named items");
   }
@@ -58,7 +65,10 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, dis
   useEffect(() => { if (wasOpen.current && !open && Platform.OS !== "ios") runQueued(); wasOpen.current = open; });
   useEffect(() => { if (disabled) setAnchor(undefined); }, [disabled]);
   const rowHeight = 48;
-  const menuHeight = items.length * rowHeight + tokens.spacing.xs * 2;
+  const heading = title?.trim() ? title : null;
+  // The title's one line, so the menu still fits on screen when it opens near the bottom.
+  const titleHeight = heading ? tokens.typography[menuRecipe.title.textVariant].lineHeight + menuRecipe.title.paddingVertical * 2 : 0;
+  const menuHeight = titleHeight + items.length * rowHeight + tokens.spacing.xs * 2;
   const top = Math.max((insets.top ?? 0) + tokens.spacing.sm, Math.min((anchor ?? height / 2) + tokens.spacing.xs, height - (insets.bottom ?? 0) - tokens.spacing.sm - menuHeight));
   const host = children.props;
   const trigger = cloneElement(children, {
@@ -79,6 +89,9 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, dis
         <Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: scrim }} />
         <View accessibilityViewIsModal onAccessibilityEscape={close}
           style={{ position: "absolute", top, start: tokens.spacing.md, width: Math.min(width - tokens.spacing.md * 2, 280), backgroundColor: colors.bg, borderRadius: tokens.radius.xl, paddingVertical: tokens.spacing.xs, overflow: "hidden" }}>
+          {heading ? <View style={{ paddingHorizontal: menuRecipe.title.paddingHorizontal, paddingVertical: menuRecipe.title.paddingVertical }}>
+            <Text accessibilityRole="header" fontRole="ui" variant={menuRecipe.title.textVariant} tone="muted" numberOfLines={menuRecipe.title.maxLines}>{heading}</Text>
+          </View> : null}
           {items.map(item => <Pressable key={item.id} accessibilityRole="menuitem" accessibilityLabel={item.label} accessibilityState={{ disabled: item.disabled ?? false }} disabled={item.disabled ?? false}
             onPress={() => { queued.current = item.id; close(); }}
             style={({ pressed }) => ({ minHeight: rowHeight, flexDirection: "row", alignItems: "center", gap: tokens.spacing.sm, paddingHorizontal: tokens.spacing.md, opacity: item.disabled ? 0.5 : 1, backgroundColor: pressed ? colors.surface : "transparent" })}>

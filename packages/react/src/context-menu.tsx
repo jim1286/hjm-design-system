@@ -35,6 +35,11 @@ export type ContextMenuProps<Key extends string = string> = Readonly<{
   children: ReactNode;
   items: readonly ContextMenuItem<Key>[];
   accessibilityLabel: string;
+  /**
+   * The held thing's name, one muted line above the items (unreleased, parity with Native, 2026-12-18 Utilverse QA
+   * round 15). Not an item: arrow keys and typeahead skip it, and the menu's accessible name stays `accessibilityLabel`.
+   */
+  title?: string;
   onAction: (id: Key) => void;
   className?: string;
   /** Canonical layout-only placement on the in-flow host; the menu popup itself is anchored, not placed. */
@@ -47,6 +52,7 @@ export function ContextMenu<Key extends string = string>({
   children,
   items,
   accessibilityLabel,
+  title,
   onAction,
   className,
   layoutStyle,
@@ -210,6 +216,8 @@ export function ContextMenu<Key extends string = string>({
               minInlineSize: menuRecipe.minWidth,
             } as CSSProperties}
           >
+            {/* Presentational: the menu is already named by accessibilityLabel, so the line is not read twice. */}
+            {title?.trim() ? <div role="presentation" aria-hidden="true" className="hjm-context-menu__title">{title}</div> : null}
             {items.map((item) => {
               // A newly positioned menu can enter a stationary cursor; that
               // boundary event must not undo the user's keyboard selection.

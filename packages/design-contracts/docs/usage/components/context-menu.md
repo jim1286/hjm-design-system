@@ -92,6 +92,7 @@ import { Pressable } from "react-native";
 | Native `items` | `{ id: string, label: string, disabled?, tone?: "default" \| "danger", icon? }[]` | — (필수) | 비거나 id 중복·빈 라벨이면 `TypeError` |
 | `onAction` | Web `(id: Key) => void` · Native `(id: string) => void` | — (필수) | 고른 항목 id. 메뉴는 닫힌다 |
 | Web `accessibilityLabel` | `string` | — (필수) | 메뉴 이름 |
+| `title` (Web · Native canonical) | `string` | 없음 | 미게시(2026-12-18). 누른 대상의 이름을 항목 위에 흐린 한 줄(`menuRecipe.title`: `label` 글자, 좌우 `spacing.md` 16 · 위아래 `spacing.xs` 8, 넘치면 말줄임)로 보인다. 항목이 아니라 눌리지 않고 키보드 이동·타이핑 검색에서도 건너뛴다. Native는 화면 읽기 도구가 머리글로 읽고, Web은 메뉴 이름(`accessibilityLabel`)이 이미 있으니 장식으로 둔다. 여러 대상이 한 화면에 있어 메뉴만 보고 무엇에 대한 행동인지 알 수 없을 때(격자의 타일·폴더) 쓴다 |
 | Native `onOpenChange` | `(open: boolean) => void` | — | OS 메뉴가 열리고 닫힐 때 |
 | Native canonical `open` · `anchorY` | `boolean` · `number` | 없음(비제어) | 미게시(2026-12-08). `open`을 주면 제어형이다: 자식에 `onLongPress`를 붙이지 않고 `open`·`onOpenChange`로만 여닫는다. 접근성 동작("메뉴")은 그대로 자식에 붙어 `onOpenChange(true)`를 부른다. `anchorY`는 메뉴를 여는 창 기준 y(놓은 지점), 없으면 창 가운데. 제품 제스처 host가 "들었다가 뗄 때" 메뉴를 여는 경우(유틸버스 홈 폴더 설계 H1)에 쓰며, 가짜 이벤트로 `onLongPress`를 부르지 않는다 |
 | Web `layoutStyle` | 배치 전용 style | — | 영역 래퍼(흐름 안)에 붙는다. 떠 있는 메뉴는 배치하지 않는다 |
@@ -157,4 +158,5 @@ Native OS 어댑터는 기존 계약을 유지한다. 고정 대기 시간이 �
 ## 근거
 
 - 마우스 이동으로만 활성 항목 변경: 2026-10-07 Web 키보드 회귀에서 팝업이 정지한 커서 아래에 배치된 뒤 mouseenter가 활성 항목을 첫 항목으로 되돌리는 문제를 재현했다([검증 기록](../../../../../docs/qa/2026-10-07-command-records.md)).
+- `title`: 2026-12-18 유틸버스 QA 15회차에서 홈 타일을 길게 눌러 연 메뉴가 「홈에서 빼기」만 보여 어느 미니앱에 대한 행동인지 알 수 없다는 지적을 받았다. 메뉴 이름(`accessibilityLabel`)은 화면 읽기 도구에만 들려서 보이는 사람에게는 대상이 없었다. iOS 상황 메뉴의 제목처럼 항목이 아닌 한 줄로 더했다.
 - Web 항목 `icon`: 2026-10-17 화면 검토(S5)에서 같은 대화 목록 메뉴가 Native에서는 아이콘 24 칸과 함께, Web에서는 글자만으로 그려지는 차이를 확인해 Web ContextMenu에 같은 칸을 추가했다.
