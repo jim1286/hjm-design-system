@@ -250,6 +250,22 @@ it("keeps open order for sibling overlays", () => {
   expect(first!.props.pointerEvents).toBe("none");
 });
 
+it("tells the host when an overlay opens and when the last one closes", () => {
+  const onOpenChange = vi.fn();
+  const sheets = (first: boolean, second: boolean) => <>
+    <Sheet open={first} title="첫째" closeLabel="닫기" />
+    <Dialog open={second} title="둘째" closeLabel="닫기"><Text>본문</Text></Dialog>
+  </>;
+  render(sheets(false, false), { onOpenChange });
+  expect(onOpenChange).not.toHaveBeenCalled();
+  render(sheets(true, false), { onOpenChange });
+  render(sheets(true, true), { onOpenChange });
+  render(sheets(false, true), { onOpenChange });
+  expect(onOpenChange.mock.calls).toEqual([[true]]);
+  render(sheets(false, false), { onOpenChange });
+  expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+});
+
 it("leaves the content readable and pressable while nothing is open", () => {
   render(<Sheet open={false} title="시트" closeLabel="닫기" />);
   expect(content().props).toMatchObject({ accessibilityElementsHidden: false, importantForAccessibility: "auto" });

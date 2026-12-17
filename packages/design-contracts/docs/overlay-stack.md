@@ -69,6 +69,7 @@ import { OverlayRegion } from "@hjmds/react-native/overlay-region";
 | `children` | 본문. 이 아래 어디서 열어도 region 층에 뜬다 |
 | `safeAreaInsets` (필수) | region 각 변을 시스템 UI가 가리는 길이. 창 가장자리에 닿는 변만 창 inset을 넘긴다(상단 바 아래 region은 `top: 0`) |
 | `active` (기본 `true`) | region이 앞에 있는지. `false`면 Android 뒤로 가기를 받지 않는다 |
+| `onOpenChange` | 아무것도 열리지 않은 상태에서 오버레이가 처음 열릴 때 `true`, 마지막 것이 닫힐 때 `false`. region 옆에 자기 조작부를 둔 호스트가 비켜 주어 오버레이가 region 높이를 쓰게 한다(2026-12-18 유틸버스 초안 화면에서 미니앱 시트가 두세 줄 높이였다) |
 | `layoutStyle` | 배치 전용(기본 `flex: 1`) |
 
 - **언제:** 호스트가 자기 UI(상단 바 등) 아래 영역에 다른 주체의 화면을 그리고, 그 화면의 오버레이가 호스트 UI를 덮으면 안 될 때.

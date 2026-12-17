@@ -40,6 +40,13 @@ export type OverlayRegionProps = Readonly<{
   safeAreaInsets: Readonly<{ top: number; right: number; bottom: number; left: number }>;
   /** Whether the region is in front. A region that is not takes no Android back press. Default true. */
   active?: boolean;
+  /**
+   * Called when the region goes from nothing open to an overlay open, and back. A host whose own controls sit beside the
+   * region (a docked panel under a preview) can step aside so the overlay gets the region's height: Utilverse's draft
+   * screen left a mini-app's Sheet two or three lines (2026-12-18 QA round 15). Not called for the region's first
+   * state while nothing is open.
+   */
+  onOpenChange?: (open: boolean) => void;
   /** Placement only (default `flex: 1`). */
   layoutStyle?: HjmCompositionStyleProp;
 }>;
@@ -93,13 +100,21 @@ type LayerFrame = Readonly<{ y: number; width: number; height: number }>;
  * Grid and DescriptionList/StatisticGroup breakpoints, ToastRegion and FloatingActionButton read the region's measured
  * size instead of the window's. Which public exports present where is listed in `@hjmds/react-native/embeddability.json`.
  */
-export function OverlayRegion({ children, safeAreaInsets, active = true, layoutStyle }: OverlayRegionProps) {
+export function OverlayRegion({ children, safeAreaInsets, active = true, onOpenChange, layoutStyle }: OverlayRegionProps) {
   // The teleport host registry is process-wide by name, and two hosts sharing one name is undefined behaviour, so
   // every mounted region gets its own name.
   const hostName = `hjm-overlay-region${useId()}`;
   const [stack] = useState(createOverlayStack);
   const entries = useSyncExternalStore(stack.subscribe, stack.getSnapshot, stack.getSnapshot);
   const open = entries.length > 0;
+  const openChange = useRef(onOpenChange);
+  openChange.current = onOpenChange;
+  const reported = useRef(false);
+  useEffect(() => {
+    if (reported.current === open) return;
+    reported.current = open;
+    openChange.current?.(open);
+  }, [open]);
   const rootRef = useRef<ComponentRef<typeof View>>(null);
   const [layerFrame, setLayerFrame] = useState<LayerFrame | null>(null);
   // A field in the region owns the keyboard while it has focus: a keyboard-avoiding layout around the region stays put
