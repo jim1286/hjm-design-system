@@ -2874,6 +2874,8 @@ export const topBarRecipe = {
     hitSlop: 0,
     segmentMinWidth: control.minTouchTarget,
     paddingHorizontal: spacing.xxs,
+    // A tool with a visible label (a count) pads its own segment so the text does not meet the divider or the edge.
+    labeledSegment: { paddingHorizontal: spacing.sm, gap: spacing.xxs, typography: "label" as const },
     radius: "full" as const,
     background: semanticColors.surface.default,
     border: semanticColors.border.default,

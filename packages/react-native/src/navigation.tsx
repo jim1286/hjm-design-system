@@ -1564,10 +1564,22 @@ export function TopBarActionGroup(props: TopBarActionGroupProps) {
                 justifyContent: "center",
                 minWidth: recipe.segmentMinWidth,
                 opacity: disabled ? recipe.disabledOpacity : 1,
+                ...(action.label !== undefined ? { paddingHorizontal: recipe.labeledSegment.paddingHorizontal } : {}),
               })}
             >
-              <View accessibilityElementsHidden accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none">
+              <View
+                accessibilityElementsHidden
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+                pointerEvents="none"
+                style={{ alignItems: "center", flexDirection: "row", gap: recipe.labeledSegment.gap }}
+              >
                 {action.renderIcon({ color: content, size: glyph[recipe.glyph], strokeWidth: recipe.iconStrokeWidth, disabled })}
+                {action.label !== undefined ? (
+                  <Text variant={recipe.labeledSegment.typography} color={content} numeric="tabular" numberOfLines={1}>
+                    {action.label}
+                  </Text>
+                ) : null}
               </View>
             </Pressable>
           </Fragment>

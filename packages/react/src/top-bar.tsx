@@ -108,13 +108,17 @@ export const TopBarActionGroup = forwardRef<HTMLDivElement, TopBarActionGroupPro
       "--hjm-top-bar-action-group-segment": `${recipe.segmentMinWidth}px`,
       "--hjm-top-bar-action-group-padding": `${recipe.paddingHorizontal}px`,
       "--hjm-top-bar-action-group-divider-height": `${recipe.divider.height}px`,
+      "--hjm-top-bar-action-group-labeled-padding": `${recipe.labeledSegment.paddingHorizontal}px`,
+      "--hjm-top-bar-action-group-labeled-gap": `${recipe.labeledSegment.gap}px`,
       ...style, ...layoutStyle,
     } as CSSProperties}>
     {actions.map((action, index) => <Fragment key={action.id}>
       {index > 0 ? <span aria-hidden="true" className="hjm-top-bar-action-group__divider" /> : null}
       <button type="button" className="hjm-top-bar-action-group__action" aria-label={action.accessibilityLabel}
+        data-labeled={action.label !== undefined ? "" : undefined}
         disabled={action.disabled} onClick={action.onClick}>
         {action.renderIcon({ color: "currentColor", size: iconRecipe.sizes[recipe.glyph], strokeWidth: recipe.iconStrokeWidth, disabled: action.disabled === true })}
+        {action.label !== undefined ? <span aria-hidden="true" className="hjm-top-bar-action-group__label">{action.label}</span> : null}
       </button>
     </Fragment>)}
   </div>;

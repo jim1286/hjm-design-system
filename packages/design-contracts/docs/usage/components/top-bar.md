@@ -120,7 +120,8 @@ NavigationBar의 Native 프레임 모서리는 Provider의 `tokens.radius.xl`을
 | 알약 | 높이 `control.buttonHeight.small` 36, `radius.full`, 좌우 `spacing.xxs` 4, `surface.default` 면 + `border.default` hairline. 회색 채움이 아니라 canvas 면+테두리다(2026-09-29 canvas 토큰 결정) | `topBarRecipe.actionGroup` |
 | 칸 | 최소 폭 `control.minTouchTarget` 44, 터치 확장 0(2026-10-21 상단 도구 기준과 같음), 아이콘 `glyph.sm` 20 · 선 굵기 2 · `content.primary` | `actionGroup.segmentMinWidth`·`hitSlop`·`glyph`·`iconStrokeWidth` |
 | 구분선 | `border.default` 1×16, 보조기기에서 숨김 | `actionGroup.divider` |
-| 개수 | 2~3개, id 중복 금지, 칸마다 `accessibilityLabel` 필수(보이는 글자가 없음). 1개면 일반 IconButton, 4개 이상이면 Menu로 묶는다 | `validateTopBarActionGroup` |
+| 개수 | 2~3개, id 중복 금지, 칸마다 `accessibilityLabel` 필수. 1개면 일반 IconButton, 4개 이상이면 Menu로 묶는다 | `validateTopBarActionGroup` |
+| 보이는 값 | 선택 `label`: 아이콘 뒤의 짧은 값(잔액 "9,999" 등). 그 칸만 좌우 `spacing.sm` 8, 아이콘과 간격 `spacing.xxs` 4, `label` 글자·고정폭 숫자. 보조기기는 `accessibilityLabel`을 읽으므로 그 안에 값을 문장으로 넣는다. 2026-12-17 유틸버스: 뚝딱권 개수와 ✕를 실행 화면의 "··· │ ✕"처럼 한 알약으로 묶었다 | `actionGroup.labeledSegment` |
 
 ```tsx
 // Native

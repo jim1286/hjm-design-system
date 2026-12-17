@@ -91,6 +91,12 @@ export type TopBarActionGroupItemDescriptor = Readonly<{
   id: string;
   /** Product-localized name read by assistive tech, e.g. "더보기", "닫기". */
   accessibilityLabel: string;
+  /**
+   * A short value shown after the icon, such as a balance ("9,999"). 2026-12-17 유틸버스: the 뚝딱권 count and ✕ share
+   * one pill, as "··· | ✕" on the run screen, instead of a separate outlined button beside a lone close.
+   * The label is part of what the tool shows, so `accessibilityLabel` must still say it in words.
+   */
+  label?: string;
   disabled?: boolean;
 }>;
 export const topBarActionGroupLimits = { minItems: 2, maxItems: 3 } as const;
@@ -107,6 +113,9 @@ export function validateTopBarActionGroup(items: readonly TopBarActionGroupItemD
     ids.add(item.id);
     if (typeof item.accessibilityLabel !== "string" || !item.accessibilityLabel.trim()) {
       throw new TypeError("TopBarActionGroup action needs a localized accessibilityLabel");
+    }
+    if (item.label !== undefined && (typeof item.label !== "string" || !item.label.trim())) {
+      throw new TypeError("TopBarActionGroup action label must not be empty");
     }
     if (item.disabled !== undefined && typeof item.disabled !== "boolean") {
       throw new TypeError("TopBarActionGroup action disabled must be a boolean");
