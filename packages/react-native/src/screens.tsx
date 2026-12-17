@@ -35,7 +35,7 @@ import { FixedGlyph } from "./internal/fixed-glyph.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { ScreenExitButton, type ScreenExit } from "./internal/screen-exit.js";
 import { ScreenFooterContext, ScreenHeaderEdgeReporterContext, resolveScreenBottomPadding } from "./internal/screen-footer.js";
-import { HostInlineInsetContext, ScreenBodyInsetContext, ScreenBodyScrollContext } from "./internal/screen-body-inset.js";
+import { HostInlineInsetContext, ScreenBodyInsetContext, ScreenBodyScrollContext, ScreenBodyViewportContext, type ScreenBodyViewport } from "./internal/screen-body-inset.js";
 import { BottomNavigationInsetContext } from "./internal/bottom-navigation-inset.js";
 import { BottomEntryFocusBoundary, InitialFocusProvider, useInitialFocusScope } from "./internal/initial-focus.js";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
@@ -247,6 +247,8 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     if (refresh) setBodyTop(y);
     if (!overlayHeader) { chromeHeight.current = y; measureHeaderEdge(); }
   };
+  // The screen-scrolled body's viewport height, for what must fit on screen inside it (ScreenBodyViewportContext).
+  const [bodyViewportHeight, setBodyViewportHeight] = useState<number | null>(null);
   const [leadingWidth, setLeadingWidth] = useState(0), [actionsWidth, setActionsWidth] = useState(0);
   const sideWidth = Math.max(leadingWidth, actionsWidth);
   const hasMark = titleLeading !== undefined && titleLeading !== null && titleLeading !== false;
@@ -293,6 +295,8 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   const bodyEndPadding = scroll !== "screen" || keyboardOverlap > 0 || navigationInset > 0 ? bottomPadding : padding + safeAreaBottom;
   // A bleeding last body still clears the safe area and the bar, only without the gutter.
   const bodyPaddingBottom = footer ? (bleed ? 0 : padding) : bleed ? lastRegionBottom(0) : bodyEndPadding;
+  const visibleBottom = bodyViewportHeight === null ? null : bodyViewportHeight - bodyPaddingBottom;
+  const bodyViewport = useMemo<ScreenBodyViewport>(() => ({ visibleBottom, content: () => bodyScroll.current?.getInnerViewRef() ?? null }), [visibleBottom]);
   const ready = contentAlignment === "center" ? <View style={{ marginVertical: "auto", flexShrink: 0, width: "100%" }}>{children}</View> : children;
   // body-edge/body-bleed hand the body gutter to product content (rows, a map); the shared state group has no inset
   // of its own, so it keeps the screen gutter instead of putting copy against the screen edge.
@@ -352,11 +356,11 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
       </View><Stack axis="inline" align="center" gap={topBarRecipe.gap}>{actions}</Stack>
     </View>)}
     {notice ? <View style={{ paddingHorizontal: inline }}>{notice}</View> : null}
-    {scroll === "screen" || resolved.replacesContent ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={refresh || reportHeaderEdge ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode} scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onScroll={event => { trackScroll(event); if (refresh?.productIndicator) trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }}
+    {scroll === "screen" || resolved.replacesContent ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={event => { const { y, height } = event.nativeEvent.layout; setBodyViewportHeight(height); if (refresh || reportHeaderEdge) onBodyLayout(y); }} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode} scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onScroll={event => { trackScroll(event); if (refresh?.productIndicator) trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }}
       alwaysBounceVertical={pullToDismiss || scrollProps?.alwaysBounceVertical}
       onScrollBeginDrag={event => { dismissal.onScrollBeginDrag(event); scrollProps?.onScrollBeginDrag?.(event); }}
       onScrollEndDrag={event => { dismissal.onScrollEndDrag(event); scrollProps?.onScrollEndDrag?.(event); }}
-      contentContainerStyle={{ flexGrow: 1, padding, paddingTop: bodyPaddingTop + (overlayHeader ? overlayHeaderHeight : header == null && !showHeader ? safeAreaTop : 0), paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }} accessibilityState={{ busy: resolved.busy }}><ScreenBodyScrollContext.Provider value="screen">{body}</ScreenBodyScrollContext.Provider></SheetScrollView>
+      contentContainerStyle={{ flexGrow: 1, padding, paddingTop: bodyPaddingTop + (overlayHeader ? overlayHeaderHeight : header == null && !showHeader ? safeAreaTop : 0), paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }} accessibilityState={{ busy: resolved.busy }}><ScreenBodyScrollContext.Provider value="screen"><ScreenBodyViewportContext.Provider value={bodyViewport}>{body}</ScreenBodyViewportContext.Provider></ScreenBodyScrollContext.Provider></SheetScrollView>
       : <View onLayout={refresh || reportHeaderEdge ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} style={{ flex: 1, minHeight: 0, padding, paddingTop: bodyPaddingTop + (overlayHeader ? overlayHeaderHeight : header == null && !showHeader ? safeAreaTop : 0), paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }}><ScreenBodyScrollContext.Provider value="content">{body}</ScreenBodyScrollContext.Provider></View>}
     {refresh && refresh.productIndicator && (refresh.refreshing || pulled) && state.kind === "ready" ? <View pointerEvents="none" {...(refresh.refreshing ? { accessible: true, accessibilityRole: "progressbar" as const, accessibilityLabel: refreshLabel, accessibilityState: { busy: true }, accessibilityLiveRegion: "polite" as const } : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })} testID="hjm-screen-refresh-indicator" style={{ position: "absolute", top: bodyTop + refresh.progressViewOffset + recipe.refresh.indicatorOffset, start: 0, end: 0, alignItems: "center", zIndex: 1 }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : null}
     {/* The footer owns the bar (border, padding, surface) unless contentInset="none" hands every inset to the host;

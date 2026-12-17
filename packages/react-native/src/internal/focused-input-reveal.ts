@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, type ComponentRef, type RefObject } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, type ComponentRef, type RefObject } from "react";
 import { Keyboard, TextInput, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type View } from "react-native";
 import { inputVisibilityFrame } from "./field-visibility.js";
+import { RegionKeyboardOwnershipContext } from "./region-keyboard-ownership.js";
 
 /**
  * Keeps the focused input of one scroll host inside that host's visible viewport (the part above its fixed footer and
@@ -32,8 +33,13 @@ export function useFocusedInputReveal(
   // A `focus` host only moves for the input whose focus came through it; the keyboard event alone does not say whose
   // input it is. Comparing identities needs no blur bookkeeping, whichever order a focus switch reports blur and focus.
   const focusedInside = useRef<unknown>(null);
+  // A `keyboard` host inside an OverlayRegion whose keyboard belongs to a field outside it has nothing of its own to
+  // reveal: it scrolled its body by how far that outside field sat below it (2026-12-17 Utilverse draft page, the
+  // preview's body jumped up when 바꾸고 싶은 점 under it took focus).
+  const region = useContext(RegionKeyboardOwnershipContext);
   const reveal = useCallback(() => {
     if (!enabled || (mode === "focus" && focusedInside.current === null)) return;
+    if (mode === "keyboard" && region && !region.owns()) return;
     const focused = TextInput.State.currentlyFocusedInput?.();
     if (mode === "focus" && focused !== focusedInside.current) return;
     const input = focused ? inputVisibilityFrame(focused) : null;
@@ -47,7 +53,7 @@ export function useFocusedInputReveal(
         else if (hiddenAbove > 0) scroll.current?.scrollTo({ y: Math.max(0, offset.current - hiddenAbove), animated: true });
       });
     });
-  }, [enabled, margin, mode, scroll]);
+  }, [enabled, margin, mode, region, scroll]);
   useEffect(() => {
     if (!enabled) return;
     // After the keyboard settles; a shrunken ScrollView does not reveal its input by itself (2026-10-16 keyboard audit).

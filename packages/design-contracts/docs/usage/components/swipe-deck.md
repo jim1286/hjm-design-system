@@ -68,7 +68,7 @@ import { Heart, RotateCcw, X } from "lucide-react-native";
 | `onUndo`·`undoLabel`·`undoIcon` | 함수·문자열·노드 | 없음 | 셋을 함께 주거나 모두 뺀다(`undoPresentation="text"`면 `undoIcon` 없이 둘). `canUndo={false}`면 비활성 |
 | `undoPresentation` | `icon` · `text` | `icon` | `text`면 되돌리기를 `undoLabel` 글자의 작은 ghost Button(`swipeDeckRecipe.buttons.undo.text`)으로 그린다. 이때 `undoIcon`을 주면 오류다(개발 소스·미게시 2026-12-13) |
 | `empty` | ReactNode | 필수 | 카드가 없을 때 카드 자리 |
-| `cardAspectRatio` | `AspectRatioValue` | `"portrait"`(3:4) | 카드 자리 = 자리 폭 × 비율 |
+| `cardAspectRatio` | `AspectRatioValue` | `"portrait"`(3:4) | 카드 자리 = 자리 폭 × 비율(높이가 모자라면 같은 비율로 줄어든다, 배치 참고) |
 | `disabled`·`active` | boolean | `false`·`true` | `active={false}`면 끌 수 없고 날아가는 카드는 바로 내려앉는다 |
 
 ### 되돌리기를 글자로(`undoPresentation="text"`)
@@ -84,7 +84,7 @@ import { Heart, RotateCcw, X } from "lucide-react-native";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 자리 폭을 채운다. 카드 자리 높이는 폭 ÷ 비율. 첫 측정 전에는 카드를 그리지 않는다 | `swipe-deck.tsx` |
+| 크기 | 자리 폭을 채운다. 카드 자리 높이는 폭 ÷ 비율. 높이가 모자라면 비율을 지킨 채 줄어 가운데에 선다: 높이가 정해진 세로 배치에서는 받은 높이만큼, 화면 스크롤 `ScreenLayout` 본문에서는 덱이 보이는 영역 안에서 끝나게(카드 최소 `swipeDeckRecipe.card.minHeight` 160). 버튼 줄은 줄지 않는다. 첫 측정 전에는 카드를 그리지 않는다(2026-12-17 Utilverse 초안 미리보기: 본문 약 430pt에서 폭만큼 큰 정사각 카드가 버튼 줄을 탭 막대 아래로 밀었다) | `swipe-deck.tsx` |
 | 간격 | 카드 자리와 버튼 줄 사이 `spacing.md` 16, 버튼 사이 `spacing.lg` 24 | `swipeDeckRecipe` |
 | 순서·정렬 | 되돌리기(작은 ghost) · 왼쪽 · (위) · 오른쪽 행동(`IconButton size="large"`). 줄은 `direction: "ltr"` 고정 | 물리 방향 |
 | 고정·스크롤 | 본문과 함께. `up` 행동이 있으면 세로 스크롤 안에 두지 않는다 | 제스처 경합 |

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, AppState, View, type AccessibilityActionEvent, type LayoutChangeEvent } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
@@ -26,6 +26,7 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { Button, IconButton } from "./actions.js";
 import { Surface, Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { ScreenBodyScrollContext, ScreenBodyViewportContext } from "./internal/screen-body-inset.js";
 
 export type { SwipeDeckActionTone, SwipeDeckDirection, SwipeDeckUndoPresentation };
 export type SwipeDeckAction = Readonly<{ label: string; icon: ReactNode; tone?: SwipeDeckActionTone }>;
@@ -66,7 +67,12 @@ export type SwipeDeckProps<T> = Readonly<{
   canUndo?: boolean;
   /** Shown in the card area once no card is left. */
   empty: ReactNode;
-  /** Card area: slot width × this ratio (width ÷ height). Default `portrait` (3:4). */
+  /**
+   * Card area: this ratio (width ÷ height) at the slot's width, or smaller at the same ratio, centred, where the height
+   * is short: in a bounded column the deck shrinks with the space it gets, and in a screen-scrolled ScreenLayout body it
+   * ends inside the viewport (card at least `swipeDeckRecipe.card.minHeight`). The button row always keeps its size.
+   * Default `portrait` (3:4).
+   */
   cardAspectRatio?: AspectRatioValue;
   disabled?: boolean;
   /** `false` while the screen is out of focus: no drag, a flying card lands at once. */
@@ -114,6 +120,15 @@ export function SwipeDeck<T>({
   const [size, setSize] = useState<Size | null>(null);
   const [leaving, setLeaving] = useState<Leaving<T> | null>(null);
   const [armed, setArmedState] = useState<SwipeDeckDirection | null>(null);
+  // In a screen-scrolled body the deck must end inside its viewport: where it starts in the scroll content and how tall
+  // the button row is decide the card's room. Before both are known the card area is laid out but no card is drawn, as
+  // before the first measurement, so a card never shows at the width-only size and then shrinks.
+  const bodyScroll = useContext(ScreenBodyScrollContext);
+  const bodyViewport = useContext(ScreenBodyViewportContext);
+  const viewport = bodyScroll === "screen" ? bodyViewport : null;
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
+  const [deckTop, setDeckTop] = useState<number | null>(null);
+  const [buttonsHeight, setButtonsHeight] = useState<number | null>(null);
 
   // The leaving card is drawn by its own layer, so the deck hides its key until it lands; the next card is grabbable
   // at once.
@@ -282,6 +297,18 @@ export function SwipeDeck<T>({
     const next = { width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height };
     setSize((previous) => (previous && previous.width === next.width && previous.height === next.height ? previous : next));
   };
+  // Where the deck starts in the body's scroll content, read again when the viewport changes (a keyboard, a host that
+  // resized the body) and when the deck itself lays out.
+  const placeInBody = useCallback(() => {
+    const content = viewport?.content();
+    if (!content || !rootRef.current) return;
+    rootRef.current.measureLayout(content, (_x, y) => setDeckTop((previous) => (previous === y ? previous : y)));
+  }, [viewport]);
+  useEffect(placeInBody, [placeInBody]);
+  const cardRoom = viewport && viewport.visibleBottom !== null && deckTop !== null && buttonsHeight !== null
+    ? Math.max(swipeDeckRecipe.card.minHeight, viewport.visibleBottom - deckTop - swipeDeckRecipe.gap - buttonsHeight)
+    : null;
+  const placed = viewport === null || cardRoom !== null;
   const accessibilityActions = [
     { name: "swipe-left", label: actions.left.label },
     { name: "swipe-right", label: actions.right.label },
@@ -303,9 +330,12 @@ export function SwipeDeck<T>({
   const order: readonly SwipeDeckDirection[] = up ? ["left", "up", "right"] : ["left", "right"];
 
   return (
-    <View accessibilityLabel={label} style={[{ alignSelf: "stretch", gap: swipeDeckRecipe.gap }, layoutStyle]}>
-      <View onLayout={measure} style={{ width: "100%", aspectRatio: ratio }}>
-        {size ? (
+    // The root and the card area shrink in a bounded column; the area keeps its ratio as it does (Yoga sizes the cross
+    // axis from the ratio after flexing) and centres. A screen body's room caps it the same way (`maxHeight`).
+    <View ref={rootRef} onLayout={viewport ? placeInBody : undefined} accessibilityLabel={label}
+      style={[{ alignSelf: "stretch", flexShrink: 1, gap: swipeDeckRecipe.gap }, layoutStyle]}>
+      <View onLayout={measure} style={{ width: "100%", aspectRatio: ratio, flexShrink: 1, alignSelf: "center", ...(cardRoom === null ? {} : { maxHeight: cardRoom }) }}>
+        {size && placed ? (
           <>
             {/* The empty state takes the card area once the last card is committed, under the one still flying away. */}
             {top === undefined ? <View style={[fill, { alignItems: "center", justifyContent: "center" }]}>{empty}</View> : null}
@@ -343,7 +373,8 @@ export function SwipeDeck<T>({
         ) : null}
       </View>
       {/* Fixed left-to-right: the buttons stand where the matching swipe goes, which RTL does not mirror. */}
-      <View style={{ flexDirection: "row", direction: "ltr", alignItems: "center", justifyContent: "center", gap: swipeDeckRecipe.buttons.gap }}>
+      <View onLayout={viewport ? (event) => setButtonsHeight(event.nativeEvent.layout.height) : undefined}
+        style={{ flexDirection: "row", direction: "ltr", alignItems: "center", justifyContent: "center", gap: swipeDeckRecipe.buttons.gap }}>
         {onUndo && undoLabel !== undefined && undoPresentation === "text" ? (
           <Button size={swipeDeckRecipe.buttons.undo.text.size} tone={swipeDeckRecipe.buttons.undo.text.tone}
             disabled={!canUndo || disabled || !active} onPress={onUndo}>{undoLabel}</Button>

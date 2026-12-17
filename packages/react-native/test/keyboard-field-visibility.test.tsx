@@ -9,6 +9,7 @@ import { TextArea } from "../src/inputs.js";
 import { NumberField } from "../src/number-field.js";
 import { Sheet } from "../src/overlays.js";
 import { Text } from "../src/primitives.js";
+import { createRegionKeyboardOwnership, RegionKeyboardOwnershipContext } from "../src/internal/region-keyboard-ownership.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const originalState = Object.getOwnPropertyDescriptor(TextInput, "State");
@@ -19,7 +20,7 @@ afterEach(() => {
   else Reflect.deleteProperty(TextInput, "State");
 });
 
-function render(fieldBottom: number, shared = true) {
+function render(fieldBottom: number, shared = true, region: ReturnType<typeof createRegionKeyboardOwnership> | null = null) {
   const scrollTo = vi.fn();
   type Measure = (x: number, y: number, width: number, height: number) => void;
   const input = { measureInWindow: (read: Measure) => read(0, 320, 200, Math.min(100, fieldBottom - 340)) };
@@ -31,7 +32,7 @@ function render(fieldBottom: number, shared = true) {
   }
   Object.defineProperty(TextInput, "State", { configurable: true, value: { currentlyFocusedInput: () => input } });
   act(() => { tree = create(<HjmNativeProvider reducedMotion>
-    <Body />
+    <RegionKeyboardOwnershipContext.Provider value={region}><Body /></RegionKeyboardOwnershipContext.Provider>
   </HjmNativeProvider>, { createNodeMock: element => {
     if (element.type === "TextInput") return input;
     return { measureInWindow: (read: Measure) => (element.props as { collapsable?: boolean }).collapsable === false
@@ -49,6 +50,14 @@ it("leaves a fully visible shared field in place", () => {
 });
 it("still reveals a native input outside an HJM field", () => {
   expect(render(500, false)).toHaveBeenCalledWith({ y: 36, animated: true });
+});
+// 2026-12-17 Utilverse draft page: the preview's screen scrolled its body for the page's own field below the region.
+it("in an OverlayRegion, reveals only while the region owns the keyboard", () => {
+  const region = createRegionKeyboardOwnership();
+  expect(render(500, true, region)).not.toHaveBeenCalled();
+  act(() => tree?.unmount()); tree = undefined;
+  region.set(true);
+  expect(render(500, true, region)).toHaveBeenCalledWith({ y: 116, animated: true });
 });
 
 // A scrollable Sheet keeps its focused field above its footer and the keyboard (2026-12-13 Utilverse 맛집 sheet).

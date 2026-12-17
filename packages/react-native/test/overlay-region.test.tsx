@@ -352,3 +352,68 @@ it("a field in the region owns the keyboard: the ScreenLayout around the region 
   hide();
   delete textInput.State;
 });
+
+it("a keyboard raised outside the region is the page's: the region's own screens leave it to the page's lift", () => {
+  // 2026-12-17 Utilverse draft page: focus on the fix field under the preview lifted the page, and the mini-app's screen
+  // in the region also padded its body by the keyboard it measured against the region's frame from before that lift.
+  const keyboard = Keyboard as unknown as { __emit(event: string, height?: number): void };
+  const show = () => act(() => { keyboard.__emit("keyboardWillChangeFrame", 300); keyboard.__emit("keyboardDidShow", 300); });
+  const hide = () => act(() => { keyboard.__emit("keyboardWillHide"); keyboard.__emit("keyboardDidHide"); });
+  const textInput = TextInput as unknown as { State?: { currentlyFocusedInput(): null } };
+  textInput.State = { currentlyFocusedInput: () => null };
+  act(() => {
+    renderer = create(
+      <HjmNativeProvider reducedMotion theme="light">
+        <ScreenLayout testID="page" title="초안" scroll="content" footer={<Text>고치기</Text>}>
+          <OverlayRegion safeAreaInsets={regionInsets}>
+            <ScreenLayout testID="app" title="미니앱" scroll="content"><Text>본문</Text></ScreenLayout>
+          </OverlayRegion>
+        </ScreenLayout>
+      </HjmNativeProvider>,
+      { createNodeMock: nodeMock },
+    );
+  });
+  const lift = (testID: string) => (StyleSheet.flatten(renderer!.root.findAll((node) => typeof node.type === "string" && node.props.testID === testID)[0]!.props.style) as { paddingBottom?: number }).paddingBottom;
+  // A field of the page's own: only the page lifts (500 - 300).
+  show();
+  expect(lift("page")).toBe(200);
+  expect(lift("app")).toBeUndefined();
+  hide();
+  // A field of the region's: only the region's screen meets it.
+  act(() => content().props.onFocusCapture());
+  show();
+  expect(lift("page")).toBeUndefined();
+  expect(lift("app")).toBe(200);
+  hide();
+  act(() => content().props.onBlurCapture());
+  // The keyboard's event before the region field's focus (iOS posts it before a text view begins editing): the region's
+  // screen meets it once the region takes the keyboard.
+  show();
+  expect(lift("app")).toBeUndefined();
+  act(() => content().props.onFocusCapture());
+  expect(lift("app")).toBe(200);
+  hide();
+  expect(lift("app")).toBeUndefined();
+  delete textInput.State;
+});
+
+it("a region with no avoiding layout around it meets every keyboard in its screens, as the window does", () => {
+  const keyboard = Keyboard as unknown as { __emit(event: string, height?: number): void };
+  const textInput = TextInput as unknown as { State?: { currentlyFocusedInput(): null } };
+  textInput.State = { currentlyFocusedInput: () => null };
+  act(() => {
+    renderer = create(
+      <HjmNativeProvider reducedMotion theme="light">
+        <OverlayRegion safeAreaInsets={regionInsets}>
+          <ScreenLayout testID="app" title="미니앱" scroll="content"><Text>본문</Text></ScreenLayout>
+        </OverlayRegion>
+      </HjmNativeProvider>,
+      { createNodeMock: nodeMock },
+    );
+  });
+  act(() => { keyboard.__emit("keyboardWillChangeFrame", 300); keyboard.__emit("keyboardDidShow", 300); });
+  const app = renderer!.root.findAll((node) => typeof node.type === "string" && node.props.testID === "app")[0]!;
+  expect((StyleSheet.flatten(app.props.style) as { paddingBottom?: number }).paddingBottom).toBe(200);
+  act(() => { keyboard.__emit("keyboardWillHide"); keyboard.__emit("keyboardDidHide"); });
+  delete textInput.State;
+});

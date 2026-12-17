@@ -7,6 +7,7 @@ import { swipeDeckBehavior, swipeDeckRecipe } from "@hjmds/design-contracts/comp
 import { motion } from "@hjmds/design-contracts/foundations";
 import { HjmNativeProvider } from "../src/provider.js";
 import { SwipeDeck, type SwipeDeckProps } from "../src/swipe-deck.js";
+import { ScreenBodyScrollContext, ScreenBodyViewportContext } from "../src/internal/screen-body-inset.js";
 
 // Gesture Handler and Reanimated need the native runtime. The pan builder records its configuration and callbacks so
 // a test can play a drag through them; animations land when `landTimings` runs their completion callbacks. This proves
@@ -275,4 +276,49 @@ it("keeps reduced motion as a fade in place, with no pill and no promote", () =>
   act(() => button("Save").props.onPress());
   expect(leavingHint()).toHaveLength(0);
   expect(state.timed.map((entry) => entry.duration)).toEqual([swipeDeckBehavior.reducedMotionDuration]);
+});
+
+// 2026-12-17 Utilverse draft preview: in a body about 430pt tall a square card as wide as the body pushed the button row
+// under the tab bar. Yoga's flex shrink (bounded columns) is not run here; the screen-body room is.
+const cardArea = () => tree!.root.findAll((node) => node.type === View && typeof node.props.onLayout === "function"
+  && StyleSheet.flatten(node.props.style)?.aspectRatio !== undefined)[0]!;
+function renderInScreenBody(deckTop: number, visibleBottom = 430) {
+  const content = {};
+  act(() => {
+    tree = create(
+      <ScreenBodyScrollContext.Provider value="screen">
+        <ScreenBodyViewportContext.Provider value={{ visibleBottom, content: () => content as never }}>
+          {element({ cardAspectRatio: "square" })}
+        </ScreenBodyViewportContext.Provider>
+      </ScreenBodyScrollContext.Provider>,
+      // Host views place themselves in the body's scroll content at `deckTop` (the deck root is the one that asks).
+      { createNodeMock: () => ({ measureLayout: (relative: unknown, done: (x: number, y: number) => void) => { if (relative === content) done(0, deckTop); } }) },
+    );
+  });
+  const row = tree!.root.findAll((node) => node.type === View && typeof node.props.onLayout === "function"
+    && StyleSheet.flatten(node.props.style)?.flexDirection === "row")[0]!;
+  act(() => cardArea().props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 360 } } }));
+  // The card is not drawn until the deck knows its room.
+  expect(mounted()).toEqual([]);
+  act(() => row.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 56 } } }));
+}
+
+it("shrinks the card area at its ratio so the deck ends inside a screen body's viewport", () => {
+  renderInScreenBody(100);
+  expect(StyleSheet.flatten(cardArea().props.style)).toMatchObject({
+    aspectRatio: 1, flexShrink: 1, alignSelf: "center", maxHeight: 430 - 100 - swipeDeckRecipe.gap - 56,
+  });
+  expect(mounted()).toEqual(["b", "a"]);
+});
+
+it("keeps the card at its minimum height when the deck starts too low to end in the viewport", () => {
+  renderInScreenBody(400);
+  expect(StyleSheet.flatten(cardArea().props.style)?.maxHeight).toBe(swipeDeckRecipe.card.minHeight);
+});
+
+it("sizes the card area by its width and ratio alone outside a screen-scrolled body", () => {
+  render();
+  const style = StyleSheet.flatten(cardArea().props.style);
+  expect(style).toMatchObject({ width: "100%", aspectRatio: 3 / 4, flexShrink: 1 });
+  expect(style?.maxHeight).toBeUndefined();
 });

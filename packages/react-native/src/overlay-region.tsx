@@ -22,6 +22,7 @@ import { Portal as TeleportPortal, PortalHost, PortalProvider } from "react-nati
 
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { KeyboardAvoidanceContext, NestedKeyboardOwnersContext } from "./keyboard.js";
+import { createRegionKeyboardOwnership, RegionKeyboardOwnershipContext } from "./internal/region-keyboard-ownership.js";
 import {
   OverlayContainmentContext,
   type OverlayContainment,
@@ -106,6 +107,13 @@ export function OverlayRegion({ children, safeAreaInsets, active = true, layoutS
   const keyboardOwners = useContext(NestedKeyboardOwnersContext);
   const [claimKey] = useState(() => ({}));
   useEffect(() => () => keyboardOwners?.claim(claimKey, false), [claimKey, keyboardOwners]);
+  // The other side of that claim, for the layouts inside: with an avoiding layout around the region, a keyboard raised
+  // outside it is that layout's, and the region's screens leave it alone (RegionKeyboardOwnershipContext).
+  const [ownership] = useState(createRegionKeyboardOwnership);
+  const claimKeyboard = (focused: boolean) => {
+    ownership.set(focused);
+    keyboardOwners?.claim(claimKey, focused);
+  };
 
   // Keyboards report window coordinates; the layer (an absolute fill of this root) is compared with them. Its size is
   // also the viewport layout below reads instead of the window (useRegionViewport).
@@ -172,13 +180,15 @@ export function OverlayRegion({ children, safeAreaInsets, active = true, layoutS
           accessibilityElementsHidden={open}
           importantForAccessibility={open ? "no-hide-descendants" : "auto"}
           // Focus and blur bubble through the React tree, so a field in a portalled overlay reports here as well.
-          onFocusCapture={keyboardOwners ? () => keyboardOwners.claim(claimKey, true) : undefined}
-          onBlurCapture={keyboardOwners ? () => keyboardOwners.claim(claimKey, false) : undefined}
+          onFocusCapture={keyboardOwners ? () => claimKeyboard(true) : undefined}
+          onBlurCapture={keyboardOwners ? () => claimKeyboard(false) : undefined}
         >
           {/* The region is a viewport of its own, as at the window: its screens avoid the keyboard themselves instead of
               deferring to a layout around the region, and its fields do not report to that layout's other regions. */}
           <KeyboardAvoidanceContext.Provider value={false}><NestedKeyboardOwnersContext.Provider value={null}>
-            <OverlayContainmentContext.Provider value={containment}>{children}</OverlayContainmentContext.Provider>
+            <RegionKeyboardOwnershipContext.Provider value={keyboardOwners ? ownership : null}>
+              <OverlayContainmentContext.Provider value={containment}>{children}</OverlayContainmentContext.Provider>
+            </RegionKeyboardOwnershipContext.Provider>
           </NestedKeyboardOwnersContext.Provider></KeyboardAvoidanceContext.Provider>
         </View>
         {/* After the content, so it draws above it. teleport's host is box-none: empty, it lets touches through. */}

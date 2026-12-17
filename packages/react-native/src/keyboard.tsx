@@ -9,6 +9,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import {
   Keyboard,
   LayoutAnimation,
+  type KeyboardEvent,
   Platform,
   View,
   type ScrollView,
@@ -16,6 +17,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useFocusedInputReveal } from "./internal/focused-input-reveal.js";
+import { RegionKeyboardOwnershipContext } from "./internal/region-keyboard-ownership.js";
 
 export type KeyboardAvoidingProps = KeyboardAvoidanceDescriptor &
   Readonly<{
@@ -51,10 +53,13 @@ export const NestedKeyboardOwnersContext = createContext<NestedKeyboardOwners | 
 /**
  * Height of the keyboard overlapping `host`'s bottom edge. Padding only the real overlap keeps hosts above
  * a tab bar or toolbar from showing an empty band (2026-10-16). A keyboard claimed by a nested OverlayRegion
- * (NestedKeyboardOwnersContext, which the caller provides with `nestedOwners`) overlaps nothing of the host's own.
+ * (NestedKeyboardOwnersContext, which the caller provides with `nestedOwners`) overlaps nothing of the host's own; inside
+ * such a region, a keyboard the region does not own (RegionKeyboardOwnershipContext) overlaps nothing of the host's either.
  */
 export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeof View>, "measureInWindow"> | null>, enabled = true): { overlap: number; nestedOwners: NestedKeyboardOwners } {
   const [overlap, setOverlap] = useState(0);
+  // Inside an OverlayRegion that sits in an avoiding layout, only the region's own keyboard is this host's to meet.
+  const region = useContext(RegionKeyboardOwnershipContext);
   // The overlap last set, read by the keyboard listeners without re-subscribing.
   const current = useRef(0);
   const claims = useRef(new Set<object>());
@@ -87,16 +92,23 @@ export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeo
       LayoutAnimation.configureNext({ duration: keyboardTransitionDuration, update: { type: LayoutAnimation.Types.easeInEaseOut } });
       setOverlap(value);
     };
-    const show = Keyboard.addListener(showEvent, (event) => {
-      if (claims.current.size > 0) { apply(0); return; }
-      const keyboardHeight = event.endCoordinates?.height ?? 0;
-      const keyboardTop = event.endCoordinates?.screenY;
+    // The keyboard on screen, kept until it hides: a region field whose focus arrives after the keyboard event (iOS
+    // posts it before a text view's begin-editing) is met when the region takes the keyboard.
+    let shown: KeyboardEvent | null = null;
+    const meet = () => {
+      if (!shown || claims.current.size > 0 || (region && !region.owns())) { apply(0); return; }
+      const keyboardHeight = shown.endCoordinates?.height ?? 0;
+      const keyboardTop = shown.endCoordinates?.screenY;
       if (keyboardTop === undefined || !host.current) { apply(keyboardHeight); return; }
       host.current.measureInWindow((_x, y, _width, viewHeight) => apply(Math.min(keyboardHeight, y + viewHeight - keyboardTop)));
-    });
-    const hide = Keyboard.addListener(hideEvent, () => apply(0));
-    return () => { show.remove(); hide.remove(); };
-  }, [enabled, host]);
+    };
+    const show = Keyboard.addListener(showEvent, (event) => { shown = event; meet(); });
+    const hide = Keyboard.addListener(hideEvent, () => { shown = null; apply(0); });
+    // Only the region taking the keyboard re-measures. Releasing it is followed by the next field's keyboard event or
+    // the hide, so focus moving between two region fields does not drop the lift for a moment.
+    const unsubscribe = region?.subscribe(() => { if (region.owns() && shown) meet(); });
+    return () => { show.remove(); hide.remove(); unsubscribe?.(); };
+  }, [enabled, host, region]);
   return { overlap, nestedOwners };
 }
 

@@ -79,7 +79,12 @@ export const swipeDeckRecipe = {
   defaults: { cardAspectRatio: "portrait" as AspectRatioValue, tone: "neutral" as SwipeDeckActionTone, undoPresentation: "icon" as SwipeDeckUndoPresentation },
   /** Cards drawn at once: the top, the one behind, and the one leaving. Others are not mounted. */
   mountedCards: 3,
-  card: { radius: "lg", tone: "default", borderWidth: stroke.default },
+  /**
+   * `minHeight`: the least a card shrinks to so that the deck ends inside a screen-scrolled body's viewport (a deck that
+   * starts lower than that keeps this height and the body scrolls to it). Room for a direction pill in each top corner
+   * (`hint`) above a line of the card's own content.
+   */
+  card: { radius: "lg", tone: "default", borderWidth: stroke.default, minHeight: 160 },
   /** Space between the card area and the button row. */
   gap: spacing.md,
   /** Left action · (up action) · right action as large IconButtons; undo is a small ghost IconButton at the row start. */
