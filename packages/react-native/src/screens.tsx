@@ -825,6 +825,14 @@ export type IconTileProps = Readonly<{
   shape?: IconTileShape;
   /** `fill`: the icon spans the grid cell between iconTileRecipe.fillMinSize and fillMaxSize. */
   size?: IconTileSize;
+  /**
+   * Native, `size="fill"` only: the width the tile's box is laid out at, when the product placing the grid already
+   * knows it. The icon then has its edge on the first frame instead of fillMinSize until the box is measured; a launcher
+   * whose rows are cut from its first measured tile drew every row short and then jumped (2026-12-18 Utilverse home on
+   * every cold start). The measured width still rules once it arrives. Web needs no such value: CSS sizes the frame and
+   * the edge is read before paint.
+   */
+  fillWidth?: number;
   /** Activation is HJM-owned; omit for product drag gesture hosts. */
   onActivate?: () => void;
   activationLabel?: string;
@@ -848,7 +856,7 @@ export type IconTileProps = Readonly<{
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Shared launcher/profile tile; simple activation and gesture-only presentation reuse identical content. */
-export function IconTile({icon, label, overlay, labelLines = 1, labelHeight = "reserved", ghost = false, frame = iconTileRecipe.defaults.frame, shape = iconTileRecipe.defaults.shape, size = iconTileRecipe.defaults.size, onActivate, activationLabel, activationHint, onLongPress, disabled = false, locked = false, lockedLabel, accessory, accessoryPlacement = iconTileRecipe.defaults.accessoryPlacement, startAccessory, layoutStyle}: IconTileProps) {
+export function IconTile({icon, label, overlay, labelLines = 1, labelHeight = "reserved", ghost = false, frame = iconTileRecipe.defaults.frame, shape = iconTileRecipe.defaults.shape, size = iconTileRecipe.defaults.size, fillWidth, onActivate, activationLabel, activationHint, onLongPress, disabled = false, locked = false, lockedLabel, accessory, accessoryPlacement = iconTileRecipe.defaults.accessoryPlacement, startAccessory, layoutStyle}: IconTileProps) {
   const r = iconTileRecipe;
   if (onActivate && !(activationLabel ?? label).trim()) throw new TypeError("Interactive IconTile requires a label");
   if (locked && (!onActivate || !lockedLabel?.trim())) throw new TypeError("A locked IconTile needs onActivate and a lockedLabel");
@@ -856,9 +864,10 @@ export function IconTile({icon, label, overlay, labelLines = 1, labelHeight = "r
   const dim = ghost ? r.ghostOpacity : locked ? r.locked.opacity : 1;
   if (onLongPress && !onActivate) throw new TypeError("IconTile onLongPress requires onActivate");
   const {colors, palette} = useHjmNativeTheme();
-  // A filling icon's edge is known only after the cell is measured; the radius follows that edge so the shape holds at
-  // every cell width (percentage border radii are not relied on across the supported RN versions).
-  const [fillEdge, setFillEdge] = useState<number>(r.fillMinSize);
+  // A filling icon's edge comes from its box width: the product's `fillWidth` from the first frame, otherwise only once
+  // the box is measured. The radius follows that edge so the shape holds at every cell width (percentage border radii
+  // are not relied on across the supported RN versions).
+  const [fillEdge, setFillEdge] = useState<number>(() => fillWidth === undefined ? r.fillMinSize : resolveIconTileFillEdge(fillWidth));
   const edge = size === "fill" ? fillEdge : r.iconSize;
   const framed = frame === "surface";
   // A filling icon is an explicit square sized from the measured cell width. Percent width + maxWidth + aspectRatio let

@@ -48,3 +48,16 @@ it("places a start accessory on the top-start corner, pressable and readable on 
   expect(decorative.props.pointerEvents).toBe("none");
   expect(decorative.props.accessibilityElementsHidden).toBe(true);
 });
+
+// 2026-12-18 Utilverse home: a launcher cut its rows from the first tile it measured, drawn at fillMinSize.
+it("draws a filling icon at the edge of the product's fillWidth from the first render", () => {
+  const edges: number[] = [];
+  mount(<IconTile label="도구" size="fill" fillWidth={60} icon={({ edge }) => { edges.push(edge); return <Text>A</Text>; }} />);
+  expect(edges[0]).toBe(60);
+  edges.length = 0;
+  mount(<IconTile label="도구" size="fill" fillWidth={90} icon={({ edge }) => { edges.push(edge); return <Text>A</Text>; }} />);
+  expect(edges[0]).toBe(iconTileRecipe.fillMaxSize);
+  edges.length = 0;
+  mount(<IconTile label="도구" size="fill" icon={({ edge }) => { edges.push(edge); return <Text>A</Text>; }} />);
+  expect(edges[0]).toBe(iconTileRecipe.fillMinSize);
+});
