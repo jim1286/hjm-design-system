@@ -66,6 +66,18 @@ const portals = () => renderer!.root.findAllByType("Portal" as never) as ReactTe
 const layers = () => portals().map((portal) => portal.children[0] as ReactTestInstance);
 const content = () => renderer!.root.findAll((node) => typeof node.type === "string" && node.props.importantForAccessibility !== undefined
   && node.props.collapsable === false)[0]!;
+/**
+ * A field of the region taking focus as on device: React Native records it (TextInput.State, which the region reads to
+ * know its field still has focus) before the focus event bubbles to the region. `null` blurs it the same way.
+ */
+let focusedField: object | null = null;
+const regionField = {};
+const focusRegionField = (field: object | null) => act(() => {
+  const previous = focusedField;
+  focusedField = field;
+  if (field) content().props.onFocus({ target: field });
+  else if (previous) content().props.onBlur({ target: previous });
+});
 const regionRoot = () => renderer!.root.findAll((node) => (node.type as unknown) === "View"
   && (StyleSheet.flatten(node.props.style) as { overflow?: string } | undefined)?.overflow === "hidden")[0]!;
 
@@ -329,8 +341,9 @@ it("a field in the region owns the keyboard: the ScreenLayout around the region 
   const show = () => act(() => { keyboard.__emit("keyboardWillChangeFrame", 300); keyboard.__emit("keyboardDidShow", 300); });
   const hide = () => act(() => { keyboard.__emit("keyboardWillHide"); keyboard.__emit("keyboardDidHide"); });
   // The page's scroll-into-view asks React Native for the focused input on keyboardDidShow; none here.
-  const textInput = TextInput as unknown as { State?: { currentlyFocusedInput(): null } };
-  textInput.State = { currentlyFocusedInput: () => null };
+  const textInput = TextInput as unknown as { State?: { currentlyFocusedInput(): object | null } };
+  focusedField = null;
+  textInput.State = { currentlyFocusedInput: () => focusedField };
   let insideAvoidance: boolean | undefined;
   function Probe() { insideAvoidance = useInsideKeyboardAvoidance(); return null; }
   act(() => {
@@ -351,7 +364,7 @@ it("a field in the region owns the keyboard: the ScreenLayout around the region 
   expect(lift()).toBe(200);
   hide();
   // A field inside the region takes focus (focus bubbles, portals included): the page leaves the keyboard to the region.
-  act(() => content().props.onFocusCapture());
+  focusRegionField(regionField);
   // The page's overlap stays 0 through the region's keyboard: no layout animation is configured, as it would animate
   // whatever commits next, a sheet the region opens included (2026-12-17 Utilverse QA).
   const configureNext = vi.spyOn(LayoutAnimation, "configureNext");
@@ -362,7 +375,17 @@ it("a field in the region owns the keyboard: the ScreenLayout around the region 
   configureNext.mockRestore();
   show();
   // Focus leaves the region (to the page's composer): the next keyboard frame lifts the page again.
-  act(() => content().props.onBlurCapture());
+  focusRegionField(null);
+  show();
+  expect(lift()).toBe(200);
+  hide();
+  // A region field removed while focused (a sheet closed on its save): React Native drops it from its record and no
+  // blur event comes. The page's own field then raises a keyboard the page meets (2026-12-18 Utilverse QA round 19 다1).
+  focusRegionField(regionField);
+  show();
+  expect(lift()).toBeUndefined();
+  hide();
+  act(() => { focusedField = null; });
   show();
   expect(lift()).toBe(200);
   hide();
@@ -375,8 +398,9 @@ it("a keyboard raised outside the region is the page's: the region's own screens
   const keyboard = Keyboard as unknown as { __emit(event: string, height?: number): void };
   const show = () => act(() => { keyboard.__emit("keyboardWillChangeFrame", 300); keyboard.__emit("keyboardDidShow", 300); });
   const hide = () => act(() => { keyboard.__emit("keyboardWillHide"); keyboard.__emit("keyboardDidHide"); });
-  const textInput = TextInput as unknown as { State?: { currentlyFocusedInput(): null } };
-  textInput.State = { currentlyFocusedInput: () => null };
+  const textInput = TextInput as unknown as { State?: { currentlyFocusedInput(): object | null } };
+  focusedField = null;
+  textInput.State = { currentlyFocusedInput: () => focusedField };
   act(() => {
     renderer = create(
       <HjmNativeProvider reducedMotion theme="light">
@@ -396,27 +420,41 @@ it("a keyboard raised outside the region is the page's: the region's own screens
   expect(lift("app")).toBeUndefined();
   hide();
   // A field of the region's: only the region's screen meets it.
-  act(() => content().props.onFocusCapture());
+  focusRegionField(regionField);
   show();
   expect(lift("page")).toBeUndefined();
   expect(lift("app")).toBe(200);
   hide();
-  act(() => content().props.onBlurCapture());
+  focusRegionField(null);
   // The keyboard's event before the region field's focus (iOS posts it before a text view begins editing): the region's
   // screen meets it once the region takes the keyboard.
   show();
   expect(lift("app")).toBeUndefined();
-  act(() => content().props.onFocusCapture());
+  focusRegionField(regionField);
   expect(lift("app")).toBe(200);
   hide();
   expect(lift("app")).toBeUndefined();
+  // The region field removed while focused (no blur event): the page's own keyboard is the page's alone, and the next
+  // region field still takes the keyboard when it is focused after the keyboard's event.
+  act(() => { focusedField = null; });
+  show();
+  expect(lift("page")).toBe(200);
+  expect(lift("app")).toBeUndefined();
+  hide();
+  const nextField = {};
+  show();
+  focusRegionField(nextField);
+  expect(lift("page")).toBeUndefined();
+  expect(lift("app")).toBe(200);
+  hide();
   delete textInput.State;
 });
 
 it("a region with no avoiding layout around it meets every keyboard in its screens, as the window does", () => {
   const keyboard = Keyboard as unknown as { __emit(event: string, height?: number): void };
-  const textInput = TextInput as unknown as { State?: { currentlyFocusedInput(): null } };
-  textInput.State = { currentlyFocusedInput: () => null };
+  const textInput = TextInput as unknown as { State?: { currentlyFocusedInput(): object | null } };
+  focusedField = null;
+  textInput.State = { currentlyFocusedInput: () => focusedField };
   act(() => {
     renderer = create(
       <HjmNativeProvider reducedMotion theme="light">
@@ -439,8 +477,9 @@ it("a screen whose frame moves under a shown keyboard meets it again against the
   // (frame shrunk to end at the keyboard's top), met no overlap, and kept its footer under the keyboard once the page
   // dropped that lift. The screen's layout change is what tells it the frame moved.
   const keyboard = Keyboard as unknown as { __emit(event: string, height?: number): void };
-  const textInput = TextInput as unknown as { State?: { currentlyFocusedInput(): null } };
-  textInput.State = { currentlyFocusedInput: () => null };
+  const textInput = TextInput as unknown as { State?: { currentlyFocusedInput(): object | null } };
+  focusedField = null;
+  textInput.State = { currentlyFocusedInput: () => focusedField };
   let frameHeight = 250;
   const movingNode = () => ({ measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => callback(0, 50, 800, frameHeight) });
   act(() => {

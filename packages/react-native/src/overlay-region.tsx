@@ -17,7 +17,7 @@ import {
   type ComponentRef,
   type ReactNode,
 } from "react";
-import { BackHandler, StyleSheet, View } from "react-native";
+import { BackHandler, StyleSheet, TextInput, View } from "react-native";
 import { Portal as TeleportPortal, PortalHost, PortalProvider } from "react-native-teleport";
 
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -122,12 +122,20 @@ export function OverlayRegion({ children, safeAreaInsets, active = true, onOpenC
   const keyboardOwners = useContext(NestedKeyboardOwnersContext);
   const [claimKey] = useState(() => ({}));
   useEffect(() => () => keyboardOwners?.claim(claimKey, false), [claimKey, keyboardOwners]);
+  // The field that took focus, and whether it still has it by React Native's own record. A focused field that unmounts
+  // (a sheet closing on its save) is blurred by React Native from the unmount, and the native blur event then has no
+  // component to reach, so onBlur never comes; the claim holds only while that record names the field. 2026-12-18
+  // Utilverse QA round 19 다1: after a preview sheet was saved with its number field focused, the draft page's 고치기
+  // field stayed under the keyboard and the preview's own footer rose over it instead.
+  const focusedField = useRef<unknown>(null);
+  const [holds] = useState(() => () => focusedField.current !== null && TextInput.State.currentlyFocusedInput() === focusedField.current);
   // The other side of that claim, for the layouts inside: with an avoiding layout around the region, a keyboard raised
   // outside it is that layout's, and the region's screens leave it alone (RegionKeyboardOwnershipContext).
-  const [ownership] = useState(createRegionKeyboardOwnership);
-  const claimKeyboard = (focused: boolean) => {
-    ownership.set(focused);
-    keyboardOwners?.claim(claimKey, focused);
+  const [ownership] = useState(() => createRegionKeyboardOwnership(holds));
+  const claimKeyboard = (field: unknown) => {
+    focusedField.current = field;
+    ownership.set(field !== null);
+    keyboardOwners?.claim(claimKey, field !== null, holds);
   };
 
   // Keyboards report window coordinates; the layer (an absolute fill of this root) is compared with them. Its size is
@@ -194,9 +202,11 @@ export function OverlayRegion({ children, safeAreaInsets, active = true, onOpenC
           // explicitly so both platforms read only the overlay.
           accessibilityElementsHidden={open}
           importantForAccessibility={open ? "no-hide-descendants" : "auto"}
-          // Focus and blur bubble through the React tree, so a field in a portalled overlay reports here as well.
-          onFocusCapture={keyboardOwners ? () => claimKeyboard(true) : undefined}
-          onBlurCapture={keyboardOwners ? () => claimKeyboard(false) : undefined}
+          // Focus and blur bubble through the React tree, so a field in a portalled overlay reports here as well. In the
+          // bubble phase, after the field's own handler has recorded the focus with React Native (TextInput.State),
+          // which `holds` reads; in the capture phase that record still named the field focused before.
+          onFocus={keyboardOwners ? (event: { target: unknown }) => claimKeyboard(event.target) : undefined}
+          onBlur={keyboardOwners ? () => claimKeyboard(null) : undefined}
         >
           {/* The region is a viewport of its own, as at the window: its screens avoid the keyboard themselves instead of
               deferring to a layout around the region, and its fields do not report to that layout's other regions. */}

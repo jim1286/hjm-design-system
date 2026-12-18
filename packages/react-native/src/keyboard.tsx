@@ -45,9 +45,10 @@ export const KeyboardAvoidanceContext = createContext(false);
  * is; lifting its footer as well squeezed the region between the header and a footer floating on the keyboard, and a
  * sheet open in it lost its lower fields and its button (2026-12-08 Utilverse 초안 preview, a 거래 입력 sheet).
  * The region claims the keyboard while one of its fields has focus (focus events bubble through the React tree,
- * portals included) and releases it on blur.
+ * portals included) and releases it on blur. `holds` says whether the claiming field still has focus: a field removed
+ * while focused sends no blur (below), so a claim is read through it rather than kept until a release that never comes.
  */
-export type NestedKeyboardOwners = Readonly<{ claim(key: object, focused: boolean): void }>;
+export type NestedKeyboardOwners = Readonly<{ claim(key: object, focused: boolean, holds?: () => boolean): void }>;
 export const NestedKeyboardOwnersContext = createContext<NestedKeyboardOwners | null>(null);
 
 /**
@@ -64,13 +65,13 @@ export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeo
   const region = useContext(RegionKeyboardOwnershipContext);
   // The overlap last set, read by the keyboard listeners without re-subscribing.
   const current = useRef(0);
-  const claims = useRef(new Set<object>());
+  const claims = useRef(new Map<object, () => boolean>());
   // Measures the shown keyboard against the host's current frame; set by the listeners below.
   const remeasure = useRef<() => void>(() => {});
   const nestedOwners = useMemo<NestedKeyboardOwners>(() => ({
-    claim(key, focused) {
+    claim(key, focused, holds = () => true) {
       if (focused) {
-        claims.current.add(key);
+        claims.current.set(key, holds);
         // Focus moved from a field of the host's into the region: the host's lift goes at once.
         current.current = 0;
         setOverlap(0);
@@ -99,8 +100,16 @@ export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeo
     // The keyboard on screen, kept until it hides: a region field whose focus arrives after the keyboard event (iOS
     // posts it before a text view's begin-editing) is met when the region takes the keyboard.
     let shown: KeyboardEvent | null = null;
+    // A region whose focused field was removed (a sheet closed on its save with the field still focused) gets no blur:
+    // React Native blurs the field from its unmount, and the native blur event finds no component to deliver to. The
+    // claim stayed, so a field of the host's own met no keyboard of its own: the draft page's 고치기 field stayed under
+    // the keyboard after a sheet in the preview was saved (2026-12-18 Utilverse QA round 19 다1). Read at each meeting.
+    const claimed = () => {
+      for (const [key, holds] of claims.current) if (!holds()) claims.current.delete(key);
+      return claims.current.size > 0;
+    };
     const meet = () => {
-      if (!shown || claims.current.size > 0 || (region && !region.owns())) { apply(0); return; }
+      if (!shown || claimed() || (region && !region.owns())) { apply(0); return; }
       const keyboardHeight = shown.endCoordinates?.height ?? 0;
       const keyboardTop = shown.endCoordinates?.screenY;
       if (keyboardTop === undefined || !host.current) { apply(keyboardHeight); return; }

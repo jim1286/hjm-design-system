@@ -53,7 +53,8 @@ it("still reveals a native input outside an HJM field", () => {
 });
 // 2026-12-17 Utilverse draft page: the preview's screen scrolled its body for the page's own field below the region.
 it("in an OverlayRegion, reveals only while the region owns the keyboard", () => {
-  const region = createRegionKeyboardOwnership();
+  // The region's field keeps its focus throughout (the claim holds).
+  const region = createRegionKeyboardOwnership(() => true);
   expect(render(500, true, region)).not.toHaveBeenCalled();
   act(() => tree?.unmount()); tree = undefined;
   region.set(true);
