@@ -433,3 +433,36 @@ it("a region with no avoiding layout around it meets every keyboard in its scree
   act(() => { keyboard.__emit("keyboardWillHide"); keyboard.__emit("keyboardDidHide"); });
   delete textInput.State;
 });
+
+it("a screen whose frame moves under a shown keyboard meets it again against the new frame", () => {
+  // 2026-12-18 Utilverse QA round 17: the region's screen measured while the page around it still held its own lift
+  // (frame shrunk to end at the keyboard's top), met no overlap, and kept its footer under the keyboard once the page
+  // dropped that lift. The screen's layout change is what tells it the frame moved.
+  const keyboard = Keyboard as unknown as { __emit(event: string, height?: number): void };
+  const textInput = TextInput as unknown as { State?: { currentlyFocusedInput(): null } };
+  textInput.State = { currentlyFocusedInput: () => null };
+  let frameHeight = 250;
+  const movingNode = () => ({ measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => callback(0, 50, 800, frameHeight) });
+  act(() => {
+    renderer = create(
+      <HjmNativeProvider reducedMotion theme="light">
+        <ScreenLayout testID="app" title="미니앱" scroll="content"><Text>본문</Text></ScreenLayout>
+      </HjmNativeProvider>,
+      { createNodeMock: movingNode },
+    );
+  });
+  const app = () => renderer!.root.findAll((node) => typeof node.type === "string" && node.props.testID === "app")[0]!;
+  const lift = () => (StyleSheet.flatten(app().props.style) as { paddingBottom?: number }).paddingBottom;
+  act(() => { keyboard.__emit("keyboardWillChangeFrame", 300); keyboard.__emit("keyboardDidShow", 300); });
+  // 50 + 250 ends at the keyboard's top (600 - 300): nothing to meet yet.
+  expect(lift()).toBeUndefined();
+  frameHeight = 450;
+  act(() => app().props.onLayout(layoutEvent()));
+  expect(lift()).toBe(200);
+  act(() => { keyboard.__emit("keyboardWillHide"); keyboard.__emit("keyboardDidHide"); });
+  expect(lift()).toBeUndefined();
+  // Without a shown keyboard a layout change measures nothing.
+  act(() => app().props.onLayout(layoutEvent()));
+  expect(lift()).toBeUndefined();
+  delete textInput.State;
+});
