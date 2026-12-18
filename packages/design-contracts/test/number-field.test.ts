@@ -171,6 +171,40 @@ describe("NumberField descriptor", () => {
   });
 });
 
+describe("NumberField stepperStep (2026-12-18)", () => {
+  const amount = { min: 0, max: 1_000_000, step: 1, stepperStep: 1000 } as const;
+
+  it("adds the stepper amount to a typed value instead of snapping it to the stepper grid", () => {
+    expect(stepNumberFieldInput("38500", { ...amount, value: null }, "increment")).toBe(39_500);
+    expect(stepNumberFieldInput("38500", { ...amount, value: null }, "decrement")).toBe(37_500);
+    expect(stepNumberFieldValue({ ...amount, value: 38_500 }, "increment")).toBe(39_500);
+    // Typed values still snap to step, not to stepperStep.
+    expect(commitNumberFieldInput("38500", amount)).toBe(38_500);
+  });
+
+  it("clamps at the range and steps from empty to the boundary as before", () => {
+    expect(stepNumberFieldValue({ ...amount, value: 999_500 }, "increment")).toBe(1_000_000);
+    expect(stepNumberFieldValue({ ...amount, value: 300 }, "decrement")).toBe(0);
+    expect(stepNumberFieldValue({ ...amount, value: null }, "increment")).toBe(0);
+  });
+
+  it("keeps a decimal grid exact", () => {
+    expect(stepNumberFieldValue({ min: 0, max: 10, step: 0.1, stepperStep: 0.5, value: 1.3 }, "increment")).toBe(1.8);
+  });
+
+  it("rejects an amount off the step grid, below step or beyond the range", () => {
+    expect(() => validateNumberFieldDescriptor({ value: null, min: 0, max: 100, step: 2, stepperStep: 3 })).toThrow(RangeError);
+    expect(() => validateNumberFieldDescriptor({ value: null, min: 0, max: 100, step: 2, stepperStep: 1 })).toThrow(RangeError);
+    expect(() => validateNumberFieldDescriptor({ value: null, min: 0, max: 100, stepperStep: 0 })).toThrow(RangeError);
+    expect(() => validateNumberFieldDescriptor({ value: null, min: 0, max: 100, stepperStep: 200 })).toThrow(RangeError);
+    expect(() => validateNumberFieldDescriptor({ value: null, min: 0, max: 10, step: 0.1, stepperStep: 0.3 })).not.toThrow();
+  });
+
+  it("without stepperStep steps to the next step boundary, as before", () => {
+    expect(stepNumberFieldInput("1.5", { value: null, min: 0, max: 10 }, "increment")).toBe(2);
+  });
+});
+
 describe("NumberField visual and behavior contract", () => {
   it("gives both stepper buttons a 44-unit target and disables by opacity only alongside a state change", () => {
     expect(numberFieldRecipe.stepper.minTarget).toBe(44);

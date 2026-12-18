@@ -16,6 +16,7 @@ import {
   type ListRowDensity,
   type ListRowLeadingShape,
   type ListRowTrailingAccessory,
+  type ListRowTextSize,
 } from "@hjmds/design-contracts/recipes";
 import { THEMES } from "@hjmds/design-contracts/colors";
 import { glyph } from "@hjmds/design-contracts/foundations";
@@ -422,6 +423,8 @@ export type ListRowProps = Omit<HTMLAttributes<HTMLElement>, "title" | "onClick"
     /** Supply a framework Link without replacing the shared row layout. */
     renderLink?: (props: React.ComponentPropsWithRef<"a">) => ReactNode;
     density?: ListRowDensity;
+    /** `large`: title and description one type step up (listRowRecipe.textSizes, as Native). Default `regular`. */
+    textSize?: ListRowTextSize;
     /** Semantic emphasis for destructive destinations; selection stays independent. */
     tone?: keyof typeof listRowRecipe.tones;
     /** Frame the ListRow paints around `leading`; the recipe owns its size. */
@@ -464,6 +467,7 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
     trailingAction,
     renderLink,
     density: densityProp,
+    textSize = listRowRecipe.defaults.textSize,
     tone = listRowRecipe.defaults.tone,
     leadingShape = "square",
     leadingSize = leadingShape === "circle" ? "large" : "default",
@@ -509,6 +513,7 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
         aria-label={loadingLabel}
         className={classNames("hjm-list-row", "hjm-list-row--loading", className)}
         data-density={density}
+        data-text-size={textSize}
         data-leading={leading ? "" : undefined}
         data-lines={description ? "two" : "one"}
         data-state="loading"
@@ -555,6 +560,7 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
       // (listRecipe.separators.indented.leadingInsetStart) only when this row has one.
       "data-leading": leading ? "" : undefined,
       "data-tone": tone,
+      "data-text-size": textSize,
       "data-completed": completed ? "" : undefined,
       // One- and two-line rows have different minimum heights in the recipe;
       // the web renderer used a single hardcoded value until now.

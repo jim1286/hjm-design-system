@@ -34,6 +34,18 @@ function flattenStyle(style: unknown): Record<string, unknown> {
 }
 
 describe("Native NumberField", () => {
+  it("moves by stepperStep from a typed value without snapping it to that amount (2026-12-18)", () => {
+    const onValueChange = vi.fn();
+    const renderer = render(
+      <NumberField decrementLabel="금액 줄이기" incrementLabel="금액 늘리기" label="금액" max={1_000_000} min={0}
+        stepperStep={1000} defaultValue={38_500} onValueChange={onValueChange} />,
+    );
+    act(() => byLabel(renderer, "금액 늘리기").props.onPress());
+    expect(onValueChange).toHaveBeenLastCalledWith(39_500);
+    act(() => renderer.root.findByType(TextInput).props.onAccessibilityAction({ nativeEvent: { actionName: "decrement" } }));
+    expect(onValueChange).toHaveBeenLastCalledWith(38_500);
+  });
+
   it("is public from the root, inputs family, and dedicated implementation", () => {
     expect(root.NumberField).toBe(NumberField);
     expect(inputs.NumberField).toBe(NumberField);

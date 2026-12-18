@@ -739,10 +739,12 @@ export type ListRowLeadingShape = "square" | "circle";
  * Utilverse UiGlyph "next" ×24, Spint ×3), each with its own size, color and RTL handling.
  */
 export type ListRowTrailingAccessory = "none" | "disclosure";
+/** `large`: every text slot one type step up (listRowRecipe.textSizes). */
+export type ListRowTextSize = "regular" | "large";
 
 export const listRowRecipe = {
   slots: ["root", "leading", "content", "title", "description", "trailing", "accessory"] as const,
-  defaults: { density: "comfortable", selected: false, tone: "default", trailingAccessory: "none" },
+  defaults: { density: "comfortable", selected: false, tone: "default", trailingAccessory: "none", textSize: "regular" },
   // Destructive destinations keep semantic emphasis without renderer-specific title styles.
   // `brand` marks an in-list command such as Telegram's "Add Members" above a member list (2026-10-23 chat room).
   tones: { default: { titleColor: semanticColors.content.body }, danger: { titleColor: semanticColors.content.danger }, brand: { titleColor: semanticColors.content.brand } },
@@ -810,6 +812,16 @@ export const listRowRecipe = {
   },
   title: { color: semanticColors.content.body, textVariant: "bodyLarge", fontWeight: typography.title.fontWeight },
   description: { color: semanticColors.content.secondary, textVariant: "body" },
+  /**
+   * `textSize`: the type step of each text slot. `regular` is the `title` / `description` / `trailing` variants above;
+   * `large` moves each one step up the type scale (2026-12-18 Utilverse QA round 18: a "목록 글씨 크게" 고치기 could
+   * raise every Text on the screen except the rows, whose sizes only the recipe set). Row heights are minimums, so a
+   * larger line grows the row instead of clipping it.
+   */
+  textSizes: {
+    regular: { title: "bodyLarge", description: "body", trailing: "caption" },
+    large: { title: "title", description: "bodyLarge", trailing: "body" },
+  },
   trailing: {
     textColor: semanticColors.content.secondary,
     iconColor: semanticColors.content.decorative,
@@ -855,7 +867,7 @@ export const listRowRecipe = {
   },
 } as const satisfies {
   slots: readonly string[];
-  defaults: { density: ListRowDensity; selected: boolean; tone: "default" | "danger"; trailingAccessory: ListRowTrailingAccessory };
+  defaults: { density: ListRowDensity; selected: boolean; tone: "default" | "danger"; trailingAccessory: ListRowTrailingAccessory; textSize: ListRowTextSize };
   tones: Record<"default" | "danger" | "brand", { titleColor: ColorReference }>;
   density: Record<ListRowDensity, {
     oneLineMinHeight: number;
@@ -874,6 +886,7 @@ export const listRowRecipe = {
   };
   title: unknown;
   description: unknown;
+  textSizes: Record<ListRowTextSize, Record<"title" | "description" | "trailing", TextVariant>>;
   trailing: unknown;
   accessories: Record<Exclude<ListRowTrailingAccessory, "none">, {
     icon: "chevronEnd";

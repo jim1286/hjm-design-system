@@ -81,6 +81,7 @@ import {
   type ListRowDensity,
   type ListRowLeadingShape,
   type ListRowTrailingAccessory,
+  type ListRowTextSize,
   type StatisticDensity,
   type StatisticPresentation,
 } from "@hjmds/design-contracts/recipes";
@@ -660,6 +661,8 @@ export type ListRowProps = Omit<
     accessibilityHint?: string;
     disabled?: boolean;
     density?: ListRowDensity;
+    /** `large`: title, description and trailing text one type step up (listRowRecipe.textSizes). Default `regular`. */
+    textSize?: ListRowTextSize;
     /** Semantic emphasis for destructive destinations; selection stays independent. */
     tone?: keyof typeof listRowRecipe.tones;
     /** Reserve the real row geometry without exposing its commands or content. */
@@ -714,6 +717,7 @@ export function ListRow({
   accessibilityHint,
   disabled = false,
   density: suppliedDensity,
+  textSize = listRowRecipe.defaults.textSize,
   loading = false,
   loadingLabel,
   loadingLeading,
@@ -761,6 +765,7 @@ export function ListRow({
   // return to keep hook order; a row that is not loading runs no animation.
   const loadingOpacity = useSkeletonOpacity(loading);
   const metrics = listRowRecipe.density[density];
+  const textVariants = listRowRecipe.textSizes[textSize];
   validateListRowTrailingAccessory(trailingAccessory);
   validateListRowCompletion(selectedProp, completed);
   const accessory = trailingAccessory === "none" ? null : listRowRecipe.accessories[trailingAccessory];
@@ -827,10 +832,10 @@ export function ListRow({
         ? <View onLayout={measureLeading} style={[leadingFrameStyle, { borderRadius: 0, overflow: "visible" }, leadingStyle]}>{loadingLeading}</View>
         : <View onLayout={measureLeading} style={[placeholder, leadingFrameStyle, leadingStyle]} /> : null}
       <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-        {line(listRowRecipe.title.textVariant, `${listRowRecipe.loading.titleWidthPercent}%`)}
-        {description ? line(listRowRecipe.description.textVariant, `${listRowRecipe.loading.descriptionWidthPercent}%`) : null}
+        {line(textVariants.title, `${listRowRecipe.loading.titleWidthPercent}%`)}
+        {description ? line(textVariants.description, `${listRowRecipe.loading.descriptionWidthPercent}%`) : null}
       </View>
-      {trailing || trailingText ? line(listRowRecipe.trailing.textVariant, listRowRecipe.loading.trailingWidth) : null}
+      {trailing || trailingText ? line(textVariants.trailing, listRowRecipe.loading.trailingWidth) : null}
       {/* Keep the check's and the accessory's boxes so the text column does not shift when the real row arrives. */}
       {selectionMark ? <ChosenMark markTestID="hjm-list-row-selection" selected={false} followsTrailing={Boolean(trailing || trailingText)} rowGap={listRowRecipe.gap} /> : null}
       {accessory ? <View testID="hjm-list-row-accessory" style={{ width: glyph[accessory.glyph], height: glyph[accessory.glyph],
@@ -874,7 +879,7 @@ export function ListRow({
                 ...(completed ? { textDecorationLine: listRowRecipe.completed.titleDecoration } : {}),
               },
             ]}
-            variant={listRowRecipe.title.textVariant}
+            variant={textVariants.title}
             {...(titleLines === undefined ? {} : { numberOfLines: titleLines })}
           >
             {title}
@@ -893,7 +898,7 @@ export function ListRow({
             style={[
               { color: resolveColorReference(listRowRecipe.description.color, theme.palette) },
             ]}
-            variant={listRowRecipe.description.textVariant}
+            variant={textVariants.description}
             {...(descriptionLines === undefined ? {} : { numberOfLines: descriptionLines })}
           >
             {description}
@@ -917,7 +922,7 @@ export function ListRow({
           {trailingText ? (
             <Text
               style={{ color: resolveColorReference(listRowRecipe.trailing.textColor, theme.palette) }}
-              variant={listRowRecipe.trailing.textVariant}
+              variant={textVariants.trailing}
             >
               {trailingText}
             </Text>

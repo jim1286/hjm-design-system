@@ -87,3 +87,12 @@ it("applies a FilterSheet draft only from its primary action and drops it on clo
   press("미니앱 2개 보기");
   expect(apply).toHaveBeenCalledExactlyOnceWith({ remix: true });
 });
+
+it("draws every text slot one step larger with textSize large and keeps the recipe sizes by default (2026-12-18)", async () => {
+  const { listRowRecipe } = await import("@hjmds/design-contracts/recipes");
+  const variantOf = (value: string) => tree!.root.findAll(node => node.type === Text && [node.props.children].flat().includes(value))[0]!.props.variant;
+  render(<ListRow title="이름" description="소개" trailingText="3개" textSize="large" />);
+  expect([variantOf("이름"), variantOf("소개"), variantOf("3개")]).toEqual([listRowRecipe.textSizes.large.title, listRowRecipe.textSizes.large.description, listRowRecipe.textSizes.large.trailing]);
+  render(<ListRow title="이름" description="소개" trailingText="3개" />);
+  expect([variantOf("이름"), variantOf("소개"), variantOf("3개")]).toEqual(["bodyLarge", "body", "caption"]);
+});

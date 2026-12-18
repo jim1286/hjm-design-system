@@ -397,6 +397,7 @@ export {
   type BadgeCategoryColor,
   type ResolvedBadgeCategoryColor,
   type ListRowTrailingAccessory,
+  type ListRowTextSize,
   type DividerLineStyle,
   type BadgeSize,
   type BadgeTone,

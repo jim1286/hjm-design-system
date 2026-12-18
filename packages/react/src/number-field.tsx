@@ -63,6 +63,8 @@ export type NumberFieldProps = NativeNumberInputProps &
     min: number;
     max: number;
     step?: number;
+    /** One −/+ press (and arrow key / accessibility step) moves by this; typed values still snap to `step`. Default `step`. */
+    stepperStep?: number;
     value?: NumberFieldValue;
     defaultValue?: NumberFieldValue;
     onValueChange?: (value: NumberFieldValue) => void;
@@ -116,6 +118,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       min,
       max,
       step,
+      stepperStep,
       value,
       defaultValue = null,
       onValueChange,
@@ -163,6 +166,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       min,
       max,
       ...(step === undefined ? {} : { step }),
+      ...(stepperStep === undefined ? {} : { stepperStep }),
     });
     const [draft, setDraft] = useState(() => valueToInput(currentValue));
     const [focused, setFocused] = useState(false);

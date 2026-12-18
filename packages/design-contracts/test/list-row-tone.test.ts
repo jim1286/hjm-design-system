@@ -15,3 +15,13 @@ it("draws a done checklist title in the tertiary ink struck through and refuses 
   expect(() => validateListRowCompletion(false, undefined)).not.toThrow();
   expect(() => validateListRowCompletion(true, false)).toThrow(/not both/);
 });
+
+it("draws textSize large one type step above the regular row text (2026-12-18)", async () => {
+  const { typography } = await import("../src/foundations.js");
+  const { regular, large } = listRowRecipe.textSizes;
+  expect(listRowRecipe.defaults.textSize).toBe("regular");
+  expect(regular).toEqual({ title: listRowRecipe.title.textVariant, description: listRowRecipe.description.textVariant, trailing: listRowRecipe.trailing.textVariant });
+  for (const slot of ["title", "description", "trailing"] as const) {
+    expect(typography[large[slot]].fontSize).toBeGreaterThan(typography[regular[slot]].fontSize);
+  }
+});

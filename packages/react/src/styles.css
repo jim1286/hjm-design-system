@@ -1216,6 +1216,9 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-list-row[data-completed] .hjm-list-row__title { color: var(--hjm-color-text-sub); text-decoration-line: line-through; }
 .hjm-list-row__description, .hjm-list-row__trailing { color: var(--hjm-color-text-muted); overflow-wrap: anywhere; }
 .hjm-list-row__description { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); }
+/* listRowRecipe.textSizes.large (2026-12-18): title and description one type step up. */
+.hjm-list-row[data-text-size="large"] .hjm-list-row__title { font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); }
+.hjm-list-row[data-text-size="large"] .hjm-list-row__description { font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
 
 .hjm-section { display: grid; gap: var(--hjm-space-xs); min-inline-size: 0; overflow-wrap: anywhere; }
 .hjm-section__header { display: flex; align-items: center; justify-content: space-between; gap: var(--hjm-space-sm); min-inline-size: 0; }

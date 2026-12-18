@@ -256,13 +256,37 @@ export type NumberFieldDescriptor = Readonly<{
   min: number;
   max: number;
   step?: number;
+  /**
+   * How far one −/+ press, accessibility increment/decrement or arrow key moves the value; typed values still snap to
+   * `step`. Omitted: the stepper moves by `step` (unchanged). 2026-12-18 Utilverse HOME_WIDGETS_DESIGN §9-8: one `step`
+   * set both the typed grid and the stepper amount, so a 1,000원 stepper turned a typed 38,500 into 39,000.
+   */
+  stepperStep?: number;
 }>;
 
+// `stepperStep` stays optional here: its absence is what keeps the old next-boundary stepping (stepNumberFieldFrom).
 export type ResolvedNumberFieldDescriptor = Omit<NumberFieldDescriptor, "step"> &
   Readonly<{ step: number }>;
 
+/**
+ * `stepperStep` must land on the `step` grid (a whole multiple of `step`, compared at the grid's decimal precision) and
+ * fit in the range; otherwise a press would leave the grid typed values snap to.
+ */
+function validateStepperStep(stepperStep: number, config: NumericRangeConfig): void {
+  assertFiniteNumber(stepperStep, "stepperStep");
+  const step = config.step ?? numericRangeDefaults.step;
+  if (stepperStep <= 0) throw new RangeError("stepperStep must be greater than 0");
+  if (stepperStep > config.max - config.min) throw new RangeError("stepperStep must not exceed the min–max span");
+  const multiple = Math.round(stepperStep / step);
+  const decimals = Math.max(decimalPrecision(step), decimalPrecision(stepperStep));
+  if (multiple < 1 || Math.abs(multiple * step - stepperStep) > 10 ** -(decimals + 1)) {
+    throw new RangeError("stepperStep must be a whole multiple of step");
+  }
+}
+
 export function validateNumberFieldDescriptor(descriptor: NumberFieldDescriptor): void {
   validateNumericRangeConfig(descriptor);
+  if (descriptor.stepperStep !== undefined) validateStepperStep(descriptor.stepperStep, descriptor);
   if (descriptor.value !== null) {
     assertFiniteNumber(descriptor.value, "value");
     if (descriptor.value < descriptor.min || descriptor.value > descriptor.max) {
@@ -323,7 +347,17 @@ export function stepNumberFieldValue(
   if (descriptor.value === null) {
     return direction === "increment" ? descriptor.min : descriptor.max;
   }
-  return stepNumericValue(descriptor.value, descriptor, direction);
+  return stepNumberFieldFrom(descriptor.value, descriptor, direction);
+}
+
+/**
+ * Without `stepperStep` a press moves to the next `step` boundary (as before). With it the press adds the amount and
+ * snaps the sum to `step`: 38,500 + 1,000 is 39,500, not 40,000 — not changing what was typed is why the prop exists.
+ */
+function stepNumberFieldFrom(value: number, descriptor: NumberFieldDescriptor, direction: "increment" | "decrement"): number {
+  if (descriptor.stepperStep === undefined) return stepNumericValue(value, descriptor, direction);
+  const delta = direction === "increment" ? descriptor.stepperStep : -descriptor.stepperStep;
+  return snapToStep(value + delta, descriptor);
 }
 
 /**
@@ -342,7 +376,7 @@ export function stepNumberFieldInput(
   if (parsed === null) {
     return stepNumberFieldValue({ ...descriptor, value: null }, direction);
   }
-  return stepNumericValue(parsed, descriptor, direction);
+  return stepNumberFieldFrom(parsed, descriptor, direction);
 }
 
 export type NumberFieldSize = "medium" | "large";

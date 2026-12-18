@@ -95,6 +95,7 @@ const decreaseKey = { hours: "timer.decrease.hours", minutes: "timer.decrease.mi
 | `inputMode` | `decimal` · `numeric` · `text` | 자동 | 생략하면 `min < 0`이면 `text`, 정수 step이면 `numeric`, 아니면 `decimal` |
 | `grouping` | `none` · `thousands` | `none` | `thousands`면 입력하는 동안에도 정수 부분에 세 자리마다 쉼표를 보인다(`100000` → `100,000`). 표시만 바뀌고 `onValueChange`는 같은 숫자다(미게시) |
 | `stepperVisibility` | `visible` · `hidden` | `visible` | `hidden`이면 −/+ 버튼을 그리지 않고 값이 TextField처럼 시작 쪽에 놓인다. ↑/↓ 키와 접근성 증감 행동은 남는다(미게시) |
+| `stepperStep` | `step`의 배수인 양수, `max − min` 이하 | `step` | −/+ 버튼·접근성 증감·↑/↓ 키가 한 번에 움직이는 양. 직접 적은 값은 계속 `step`에 맞춰진다. 지금 값에 더한 뒤 `step`에 맞추므로 38,500에서 +1,000은 39,500이다(1,000의 배수로 끌어가지 않는다). 어기면 `RangeError`(2026-12-18 유틸버스 HOME_WIDGETS_DESIGN §9-8: `step` 하나가 적은 값의 격자와 버튼 증감을 함께 정해, 1,000원씩 올리는 버튼이 적은 38,500을 39,000으로 바꿨다. 미게시) |
 | `layoutStyle` | 배치 전용 style 객체 | — | 필드 전체 배치. Web `style`은 안쪽 input에 붙는다 |
 | `value`(DurationField) | 정수 초 | 필수 | 제어형만 |
 | `onValueChange`(DurationField) | `(seconds: number) => void` | 필수 | 단위 하나를 바꿔도 합친 초로 넘긴다(범위로 clamp) |

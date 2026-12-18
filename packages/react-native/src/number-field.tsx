@@ -67,6 +67,8 @@ export type NumberFieldProps = NativeNumberInputProps &
     min: number;
     max: number;
     step?: number;
+    /** One −/+ press (and arrow key / accessibility step) moves by this; typed values still snap to `step`. Default `step`. */
+    stepperStep?: number;
     value?: NumberFieldValue;
     defaultValue?: NumberFieldValue;
     onValueChange?: (value: NumberFieldValue) => void;
@@ -114,6 +116,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
       min,
       max,
       step,
+      stepperStep,
       value,
       defaultValue = null,
       onValueChange,
@@ -154,6 +157,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
       min,
       max,
       ...(step === undefined ? {} : { step }),
+      ...(stepperStep === undefined ? {} : { stepperStep }),
     });
     const recipe = numberFieldRecipe.sizes[size];
     const [draft, setDraft] = useState(() => valueToInput(currentValue));
