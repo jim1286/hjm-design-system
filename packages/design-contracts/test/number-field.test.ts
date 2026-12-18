@@ -18,6 +18,7 @@ import {
   validateNumberFieldDescriptor,
   validateNumericRangeConfig,
   type NumberFieldDescriptor,
+  trimNumberFieldLeadingZeros,
 } from "../src/number-field.js";
 
 const base: NumberFieldDescriptor = { value: 50, min: 0, max: 100, step: 1 };
@@ -210,6 +211,18 @@ describe("NumberField thousands grouping (display only)", () => {
     expect(editGroupedNumberFieldText("1,000", "1,0500")).toEqual({ draft: "10500", text: "10,500", caret: 4 });
     // Deleting a digit pulls the comma back.
     expect(editGroupedNumberFieldText("1,000", "1,00")).toEqual({ draft: "100", text: "100", caret: 3 });
+  });
+
+  it("drops leading zeros left of the caret while typing and keeps the zeros right of it", () => {
+    expect(trimNumberFieldLeadingZeros("052")).toBe("52");
+    expect(trimNumberFieldLeadingZeros("-07")).toBe("-7");
+    expect(trimNumberFieldLeadingZeros("00")).toBe("0");
+    expect(trimNumberFieldLeadingZeros("0.5")).toBe("0.5");
+    expect(trimNumberFieldLeadingZeros("0")).toBe("0");
+    // "1|000" lost its 1: the zeros wait for the next digit.
+    expect(trimNumberFieldLeadingZeros("000", 0)).toBe("000");
+    // A grouped field types "5" after a 0 value: "05" shows as "5" with the caret after it.
+    expect(editGroupedNumberFieldText("0", "05")).toEqual({ draft: "5", text: "5", caret: 1 });
   });
 
   it("removes the separated digit when only a comma was deleted", () => {

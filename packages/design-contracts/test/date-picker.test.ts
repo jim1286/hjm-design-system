@@ -163,6 +163,15 @@ describe("DatePicker month paging", () => {
       .toMatchObject({ monthLabel: "2027년 2월" });
   });
 
+  // 2026-12-18 Utilverse QA round 17: a 5-week and a 6-week month moved the sheet's month arrows.
+  it("pads every page to six week rows so the picker keeps one height", () => {
+    for (const month of ["2026-12", "2027-01", "2026-02", "2027-05"]) {
+      const page = resolveDatePickerMonthPage({ grid: monthGrid }, { monthLabel: label, month, hasMonthActions: false });
+      expect(page.grid.cells).toHaveLength(42);
+      expect(page.grid.cells.filter((cell) => cell.date !== undefined).length).toBeGreaterThanOrEqual(28);
+    }
+  });
+
   it("rejects a self-paging picker that cannot name its months, has no month, or is also given month actions", () => {
     expect(() => resolveDatePickerMonthPage({ grid: monthGrid }, { monthLabel: "2027년 2월", month: "2027-02", hasMonthActions: false }))
       .toThrow(/monthLabel as a function/);

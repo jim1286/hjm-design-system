@@ -39,6 +39,21 @@ describe("Native NumberField", () => {
     expect(inputs.NumberField).toBe(NumberField);
   });
 
+  // 2026-12-18 Utilverse QA round 17: a tap before a centred "20" made "201", and a digit beside 0 showed "052".
+  it("selects the value on focus and drops leading zeros as they are typed", () => {
+    const onValueChange = vi.fn();
+    const renderer = render(
+      <NumberField decrementLabel="분 줄이기" incrementLabel="분 늘리기" label="분" max={59} min={0} defaultValue={0} onValueChange={onValueChange} />,
+    );
+    const input = renderer.root.findByType(TextInput);
+    expect(input.props.selectTextOnFocus).toBe(true);
+    act(() => input.props.onChangeText("05"));
+    expect(renderer.root.findByType(TextInput).props.value).toBe("5");
+    expect(onValueChange).toHaveBeenLastCalledWith(5);
+    act(() => renderer.root.findByType(TextInput).props.onChangeText("52"));
+    expect(renderer.root.findByType(TextInput).props.value).toBe("52");
+  });
+
   it("steps from empty, disables at boundaries, and exposes named 44pt actions", () => {
     const onValueChange = vi.fn();
     const renderer = render(

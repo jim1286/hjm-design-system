@@ -206,7 +206,20 @@ export function resolveDatePickerMonthPage<Content>(
     ? options.monthLabel(requireVisibleMonth(options.month))
     : options.monthLabel;
   assertNonEmpty(monthLabel, "monthLabel");
-  return { grid, monthLabel };
+  return { grid: fillDatePickerWeeks(grid), monthLabel };
+}
+
+/** Week rows of a picker page: the most any month spans. */
+export const datePickerPageWeeks = 6;
+
+/**
+ * Pads a page to `datePickerPageWeeks` rows with blank fillers, as iOS's inline date picker keeps six rows. The picker's
+ * sheet is as tall as its page, so a 5-week month and a 6-week one moved the sheet's top, and the month arrows with it,
+ * under a finger paging months (2026-12-18 Utilverse QA round 17: 12월 → 1월 moved ‹ › 44pt). A longer page is kept.
+ */
+function fillDatePickerWeeks<Content>(grid: CalendarGridDescriptor<Content>): CalendarGridDescriptor<Content> {
+  const missing = datePickerPageWeeks * 7 - grid.cells.length;
+  return missing > 0 ? { ...grid, cells: [...grid.cells, ...Array.from({ length: missing }, () => ({}))] } : grid;
 }
 
 /** Optional names for the two paging buttons of a picker that pages itself ("이전 달"/"다음 달" from the product's copy). */

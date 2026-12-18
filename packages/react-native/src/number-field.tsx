@@ -10,7 +10,9 @@ import {
   parseNumberFieldInput,
   resolveNumberFieldDescriptor,
   resolveNumberFieldInputStepperState,
+  inferNumberFieldEditCaret,
   stepNumberFieldInput,
+  trimNumberFieldLeadingZeros,
   type NumberFieldGrouping,
   type NumberFieldSize,
   type NumberFieldStepperVisibility,
@@ -216,6 +218,10 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
         const edit = editGroupedNumberFieldText(shownRef.current, typed);
         text = edit.draft;
         setPendingCaret(edit.text === typed ? null : edit.caret);
+      } else {
+        // Leading zeros go at once (the grouped edit does the same): iOS keeps the caret's distance from the end and
+        // Android clamps it, so either way it stays after the digit just typed.
+        text = trimNumberFieldLeadingZeros(typed, inferNumberFieldEditCaret(shownRef.current, typed));
       }
       setDraft(text);
       if (disabled || readOnly) return;
@@ -366,6 +372,10 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
           </Pressable> : null}
           <TextInput
             keyboardAppearance={environment.theme}
+            // Focus selects the value, as iOS number fields do: a tap put the caret where it landed, usually before a
+            // centred "20", so typing 1 made "120" or "201" instead of replacing it (2026-12-18 Utilverse QA round 17).
+            // Before inputProps, so a caller can still turn it off.
+            selectTextOnFocus
             {...fieldCaretProps(colors)}
             {...keyboardDoneProps(keyboardDoneLabel)}
             {...inputProps}

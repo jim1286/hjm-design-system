@@ -152,6 +152,33 @@ export type NumberFieldGrouping = "none" | "thousands";
 export type NumberFieldStepperVisibility = "visible" | "hidden";
 export const numberFieldGroupSeparator = ",";
 
+/**
+ * Drops zeros in front of the first significant integer digit that sit left of the caret ("052|" → "52", "-07|" → "-7",
+ * "00|" → "0"), keeping the one zero before a point ("0.5"). Zeros right of the caret stay: deleting the 1 of "1|000"
+ * leaves "000" for the next digit typed there. Blur already read "052" as 52, but the field showed "052" until then, so
+ * a digit typed beside a 0 placeholder read as 520 (2026-12-18 Utilverse QA round 17, 분 칸). `caret` defaults to the end.
+ */
+export function trimNumberFieldLeadingZeros(draft: string, caret: number = draft.length): string {
+  const match = /^(\s*[+-]?)(0+)(?=\d)/.exec(draft);
+  if (!match) return draft;
+  const [, sign = "", zeros = ""] = match;
+  const removed = Math.min(zeros.length, Math.max(0, caret - sign.length));
+  return removed === 0 ? draft : sign + draft.slice(sign.length + removed);
+}
+
+/**
+ * Where the caret is after an edit the host reported without it (React Native's onChangeText): the end of the edited
+ * span, from the longest common prefix and then the common suffix of the rest, so typing at the end lands at the end.
+ */
+export function inferNumberFieldEditCaret(previousText: string, nextText: string): number {
+  const shorter = Math.min(previousText.length, nextText.length);
+  let prefix = 0;
+  while (prefix < shorter && previousText[prefix] === nextText[prefix]) prefix += 1;
+  let suffix = 0;
+  while (suffix < shorter - prefix && previousText[previousText.length - 1 - suffix] === nextText[nextText.length - 1 - suffix]) suffix += 1;
+  return nextText.length - suffix;
+}
+
 /** Removes grouping separators from text the field shows (or the person pasted), giving the draft the parser reads. */
 export function ungroupNumberFieldText(text: string): string {
   return text.split(numberFieldGroupSeparator).join("");
@@ -203,15 +230,7 @@ export function editGroupedNumberFieldText(
   caret?: number,
   deletion: "backward" | "forward" = "backward",
 ): NumberFieldGroupedEdit {
-  let caretInNext = caret;
-  if (caretInNext === undefined) {
-    const shorter = Math.min(previousText.length, nextText.length);
-    let prefix = 0;
-    while (prefix < shorter && previousText[prefix] === nextText[prefix]) prefix += 1;
-    let suffix = 0;
-    while (suffix < shorter - prefix && previousText[previousText.length - 1 - suffix] === nextText[nextText.length - 1 - suffix]) suffix += 1;
-    caretInNext = nextText.length - suffix;
-  }
+  let caretInNext = caret ?? inferNumberFieldEditCaret(previousText, nextText);
   caretInNext = Math.max(0, Math.min(nextText.length, caretInNext));
   let significant = ungroupNumberFieldText(nextText.slice(0, caretInNext)).length;
   let draft = ungroupNumberFieldText(nextText);
@@ -224,6 +243,10 @@ export function editGroupedNumberFieldText(
       draft = draft.slice(0, significant) + draft.slice(significant + 1);
     }
   }
+  // Leading zeros go here too, so the caret stays on the digit just typed when one disappears to its left.
+  const trimmed = trimNumberFieldLeadingZeros(draft, significant);
+  significant = Math.max(0, significant - (draft.length - trimmed.length));
+  draft = trimmed;
   const text = groupNumberFieldDraft(draft);
   return { draft, text, caret: caretAfterSignificant(text, significant) };
 }
