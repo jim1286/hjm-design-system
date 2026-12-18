@@ -338,16 +338,20 @@ export function resolveNumberFieldInputStepperState(
   });
 }
 
-/** Stepping from empty lands on the boundary you are moving toward. */
+/**
+ * Stepping from empty treats the field as 0 (an HTML number input's stepUp/stepDown rule), then clamps into the range:
+ * + on an empty 0–100 field is 1, and a field whose range excludes 0 starts at its nearest end. Landing on `min`/`max`
+ * instead (the old rule, after React Aria) sent a score field with min −100,000 to −100,000 on its first + and spent
+ * the first press of every min-0 field on 0 (2026-12-19 Utilverse QA round 27).
+ */
+const EMPTY_STEP_ORIGIN = 0;
+
 export function stepNumberFieldValue(
   descriptor: NumberFieldDescriptor,
   direction: "increment" | "decrement",
 ): number {
   validateNumberFieldDescriptor(descriptor);
-  if (descriptor.value === null) {
-    return direction === "increment" ? descriptor.min : descriptor.max;
-  }
-  return stepNumberFieldFrom(descriptor.value, descriptor, direction);
+  return stepNumberFieldFrom(descriptor.value ?? EMPTY_STEP_ORIGIN, descriptor, direction);
 }
 
 /**

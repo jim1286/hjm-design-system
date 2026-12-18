@@ -159,9 +159,18 @@ describe("NumberField descriptor", () => {
     });
   });
 
-  it("steps from empty toward the boundary in the pressed direction", () => {
-    expect(stepNumberFieldValue({ ...base, value: null }, "increment")).toBe(0);
-    expect(stepNumberFieldValue({ ...base, value: null }, "decrement")).toBe(100);
+  it("steps from empty as if it were 0, then clamps into the range", () => {
+    expect(stepNumberFieldValue({ ...base, value: null }, "increment")).toBe(1);
+    expect(stepNumberFieldValue({ ...base, value: null }, "decrement")).toBe(0);
+    // 2026-12-19 Utilverse QA round 27: a score field (min -100,000) jumped to -100,000 on its first +.
+    const score = { min: -100_000, max: 100_000, step: 1, value: null } as const;
+    expect(stepNumberFieldValue(score, "increment")).toBe(1);
+    expect(stepNumberFieldValue(score, "decrement")).toBe(-1);
+    expect(stepNumberFieldInput("", score, "increment")).toBe(1);
+    // 0 outside the range: the first press lands on the nearest end.
+    expect(stepNumberFieldValue({ min: 20, max: 200, step: 0.1, value: null }, "increment")).toBe(20);
+    expect(stepNumberFieldValue({ min: 20, max: 200, step: 0.1, value: null }, "decrement")).toBe(20);
+    expect(stepNumberFieldValue({ min: -50, max: -5, step: 1, value: null }, "increment")).toBe(-5);
   });
 
   it("steps and clamps at the boundary instead of overshooting", () => {
@@ -182,10 +191,12 @@ describe("NumberField stepperStep (2026-12-18)", () => {
     expect(commitNumberFieldInput("38500", amount)).toBe(38_500);
   });
 
-  it("clamps at the range and steps from empty to the boundary as before", () => {
+  it("clamps at the range and steps from empty as if it were 0", () => {
     expect(stepNumberFieldValue({ ...amount, value: 999_500 }, "increment")).toBe(1_000_000);
     expect(stepNumberFieldValue({ ...amount, value: 300 }, "decrement")).toBe(0);
-    expect(stepNumberFieldValue({ ...amount, value: null }, "increment")).toBe(0);
+    expect(stepNumberFieldValue({ ...amount, value: null }, "increment")).toBe(1000);
+    // r26 QA: 남은 양 (min 0, stepperStep 0.5) took three presses to reach 1kg because the first one landed on min.
+    expect(stepNumberFieldValue({ min: 0, max: 100, step: 0.1, stepperStep: 0.5, value: null }, "increment")).toBe(0.5);
   });
 
   it("keeps a decimal grid exact", () => {

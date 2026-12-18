@@ -105,6 +105,8 @@ const decreaseKey = { hours: "timer.decrease.hours", minutes: "timer.decrease.mi
 
 타이핑은 blur에서 clamp·step snap으로 확정되고, 증감 버튼과 ↑/↓는 즉시 확정된다. Native는 그대로 확정될 값(범위 안·step 위·빈 칸)을 치는 즉시 넘기고 입력 중인 글자는 바꾸지 않는다(미게시, 2026-12-08). HJM 화면·시트는 탭해도 키보드를 유지(`keyboardShouldPersistTaps`)해서 버튼을 눌러도 칸이 blur되지 않고, 제출 버튼이 입력 전 값을 보았다(Utilverse 미니앱 "기록하기"가 12000을 친 뒤에도 꺼져 있었다). Web은 누르기 전에 blur가 먼저 일어난다.
 
+빈 칸에서 증감은 빈 칸을 0으로 보고 한 번 움직인 뒤 범위에 맞춘다: 0–100 칸의 첫 +는 1, −는 0, 20–200 칸은 20(미게시, 2026-12-19 Utilverse QA 27회차 — 예전에는 +가 `min`, −가 `max`로 가서 min −100,000 점수 칸의 첫 +가 −100,000이 됐다). 그래서 빈 칸의 `placeholder`는 0이 범위 안이면 `"0"`이 맞다.
+
 ### 금액·큰 수(`grouping`·`stepperVisibility`)
 
 금액·걸음 수처럼 자릿수가 많고 한 단위씩 올릴 일이 없는 값은 `grouping="thousands"`와 `stepperVisibility="hidden"`을 함께 쓴다

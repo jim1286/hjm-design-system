@@ -17,8 +17,10 @@
 - stepper 방향 disabled는 `resolveNumberFieldStepperState`가 계산한다: 현재 값이 `min`이면
   decrement, `max`이면 increment가 disabled. `value === null`일 때는 아직 경계에
   닿지 않았으므로 두 방향 모두 disabled가 아니다.
-- `stepNumberFieldValue`는 empty에서 누르면 increment는 `min`, decrement는 `max`로
-  이동한다 — 어느 방향으로 처음 눌러도 그 방향이 향하는 경계에 착지한다.
+- `stepNumberFieldValue`는 empty를 0으로 보고 한 step(또는 `stepperStep`) 움직인 뒤 범위에 clamp한다(HTML
+  number input의 stepUp/stepDown 규칙). 0–100 칸의 첫 +는 1, 범위에 0이 없으면(20–200) 가까운 끝(20)에 착지한다.
+  예전 규칙(React Aria처럼 increment는 `min`, decrement는 `max`)은 min −100,000인 점수 칸의 첫 +를 −100,000으로
+  보냈고, min 0인 칸은 첫 누름이 0에 머물러 한 번을 버렸다(2026-12-19 Utilverse QA 27회차).
 - step grid의 소수 정밀도는 `step`만이 아니라 기준점 `min`까지 함께 사용한다. 예를 들어
   `min=0.05, step=0.1`의 유효한 순서는 `0.05, 0.15, 0.25…`이며 `0.15`를 `0.2`로
   반올림하지 않는다.
