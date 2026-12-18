@@ -3672,6 +3672,8 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 /* contentInset="body-bleed": the same gutters stay on header, notice and footer; a map or canvas body has none on any
    side. As the last region it still clears the fixed BottomNavigation, without the gutter (Native twin). */
 .hjm-screen[data-content-inset="body-bleed"] > .hjm-screen__body { --hjm-screen-body-inline: 0px; padding-block: 0; }
+/* The bleeding body has no top gutter, so the notice keeps the gap below it (Native twin; 2026-12-18 Utilverse preview). */
+.hjm-screen[data-content-inset="body-bleed"] > .hjm-screen__notice { padding-block-end: var(--hjm-screen-padding); }
 .hjm-screen[data-content-inset="body-bleed"] > .hjm-screen__body:last-child { padding-block-end: var(--hjm-bottom-navigation-inset, 0px); }
 /* Both hand the body gutter to product content; the shared state group has no inset of its own, so it keeps the gutter. */
 .hjm-screen[data-content-inset="body-edge"] > .hjm-screen__body > .hjm-screen__state,

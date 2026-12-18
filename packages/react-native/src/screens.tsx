@@ -355,7 +355,9 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
         {titleVisibility === "visible" ? <Stack axis="inline" gap="xs" align="center" justify={profileLayout?.centered ? "center" : "start"} wrap>{markedTitle(<Heading level={screenHeaderRecipe.titleLevel} semanticLevel={1} {...(profileLayout?.centered ? { align: "center" as const } : {})}>{title}</Heading>)}{badge}</Stack> : standaloneMark(!!profileLayout?.centered)}
       </View><Stack axis="inline" align="center" gap={topBarRecipe.gap}>{actions}</Stack>
     </View>)}
-    {notice ? <View style={{ paddingHorizontal: inline }}>{notice}</View> : null}
+    {/* A bleeding body has no top gutter, so the notice keeps its own below it instead of touching the map or canvas
+        (2026-12-18 Utilverse draft preview: the entry notice sat flush on the running mini-app). */}
+    {notice ? <View style={{ paddingHorizontal: inline, paddingBottom: bleed ? padding : 0 }}>{notice}</View> : null}
     {scroll === "screen" || resolved.replacesContent ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={event => { const { y, height } = event.nativeEvent.layout; setBodyViewportHeight(height); if (refresh || reportHeaderEdge) onBodyLayout(y); }} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode} scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onScroll={event => { trackScroll(event); if (refresh?.productIndicator) trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }}
       alwaysBounceVertical={pullToDismiss || scrollProps?.alwaysBounceVertical}
       onScrollBeginDrag={event => { dismissal.onScrollBeginDrag(event); scrollProps?.onScrollBeginDrag?.(event); }}
