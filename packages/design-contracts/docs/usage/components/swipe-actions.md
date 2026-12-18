@@ -115,6 +115,7 @@ import { SwipeActions } from "@hjmds/react/swipe-actions";
 | 크기 | 행 높이·여백은 `children`(보통 [ListRow](list-row.md))이 정한다. 타일은 행 높이를 채우고, 폭은 글자 + `spacing.md` 16 × 2, 최소 76(`control.minTouchTarget` 44 + 32). 합이 행 폭의 60%(`maxPanelRatio`)를 넘으면 모두 같은 비율로 줄고 글자는 한 줄 말줄임 | `swipeActionsRecipe.tile`, `resolveSwipeActionsTileWidths` |
 | 간격 | 타일 사이 간격 없음, 모서리 없음(행 뒤에서 드러나는 면이다) | `swipeActionsRecipe` |
 | 순서·정렬 | 행(`children`) → 행 끝 더보기(`IconButton` ghost medium 44, Lucide `Ellipsis`, 세로 가운데). 타일은 행 뒤 끝 가장자리에 `actions` 순서로, 위험 행동이 맨 끝. RTL은 왼쪽에서 드러나고 더보기도 왼쪽 끝 | `react-native/src/swipe-actions.tsx` |
+| 열린 행(Native) | 행 전체가 밀려 나가지 않고 **행 끝 가장자리만** 안으로 들어온다. 행의 시작(제목 등)은 제자리에 남고, `children`은 닫힌 때의 폭을 유지한 채 끝부분이 타일 밑으로 가려진다(줄바꿈·높이 변화 없음). 2026-12-18 유틸버스 QA 19회차: 행 전체를 패널 폭(행의 60%까지)만큼 밀어 열린 행에 끝 값과 더보기만 남아 어느 기록인지 읽을 수 없었다 | `react-native/src/swipe-actions.tsx` `rowStyle` |
 | 색 | 평면. 기본 타일 `surface.brand`(브랜드 옅은 톤)/`content.primary`, 위험 타일 `dangerFill`/`onDanger`. 누르면 `interaction.pressed` 층이 바로 켜지고 `motion.fast`로 사라진다 | `swipeActionsRecipe.tones`·`pressed` |
 | 행 바탕 | `rowSurface`: `canvas` → `bg`, `default` → `surface`, `sunken` → `surfaceAlt` | `swipeActionsRecipe.rowSurfaces` |
 | 고정·스크롤 | 목록과 함께 스크롤된다. 가로 끌기는 12pt를 넘어야 시작하고 세로 12pt를 먼저 넘으면 목록 스크롤에 양보한다. 시트 안에서는 끌기가 시작되면 시트 당겨 닫기를 막는다 | `swipeActionsBehavior.activeOffsetPx`, `SheetScrollOwnershipContext` |
