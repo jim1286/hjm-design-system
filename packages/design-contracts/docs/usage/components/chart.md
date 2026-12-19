@@ -4,8 +4,8 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.21.0
-- 검토일: 2026-12-13
-- 근거: [Chart](../../chart.md), `src/chart.ts`(`chartRecipe`, `describeChart`, `resolveLineGeometry`), `src/dataviz.ts`(`resolveDatavizSeriesColor`, `datavizChromeTokens`)
+- 검토일: 2026-12-19
+- 근거: [Chart](../../chart.md), `src/chart.ts`(`chartRecipe`, `describeChart`, `resolveLineGeometry`, `resolveChartCategoryTicks`), `src/dataviz.ts`(`resolveDatavizSeriesColor`, `datavizChromeTokens`)
 - 스토리북: `배포/컴포넌트/데이터 표시/차트`
 
 ## 언제 쓰나
@@ -145,12 +145,12 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 | `includeZero` | `boolean` | `false` | 선 범위에 0을 포함 |
 | `referenceValue` | `number` · `"first"` | — | 점선 가로 기준선(`"first"`는 첫 관측값) |
 | `extremes` | `{ high: string; low: string }` | — | 포커스가 없을 때 첫 계열 최고·최저 표시와 라벨 |
-| `showAxis` | `boolean` | `false` | 왼쪽 y 눈금 + plot 아래 첫·끝 범주 |
+| `showAxis` | `boolean` | `false` | 왼쪽 y 눈금 + plot 아래 범주 라벨(폭에 맞춰 고름, 아래 「범주 축 라벨」) |
 | `focusIndex` | `number \| null` | — | 제어 포커스 |
 | `defaultFocusIndex` | `number \| null` | 마지막 관측 index | 비제어 시작 포커스 |
 | `onFocusChange` | `(index: number \| null, detail: { scrubbing: boolean }) => void` | — | 스크럽 중 `scrubbing: true`, 손을 떼면 `false` |
 | `showFocusLabel` | `boolean` | `false` | LineChart·BarChart에서 누름을 놓은 뒤에도 선택한 점의 말풍선 유지 (2026-10-29 기록 차트 요청) |
-| `cursorLabel` | `(index: number) => string` | `categories[index]` | 스크럽 중 커서 위 말풍선 |
+| `cursorLabel` | `(index: number) => string` | `categories[index]` | 스크럽 중 커서 위 말풍선 문구. BarChart에도 같은 prop이 있다 |
 | `showLegend` | `boolean` | 계열이 둘 이상이고 `summary`가 없으면 `true` | plot 위 한 줄 범례(이름·색). `summary`가 있으면 요약이 범례를 그린다. 제품이 `ChartLegend`를 따로 그리면 `false` (개발 소스, 미게시) |
 
 #### 강조 선과 표본 적은 점 (개발 소스 · 미게시)
@@ -183,7 +183,23 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 | `showAxis` | `boolean` | `false` | — |
 | `showValues` | `boolean` | `false` | 막대 끝 값 글자. 가로 막대는 가장 긴 값 글자만큼 오른쪽 자리를 둔다(2026-12-14, 고정 48px이 "1시간 30분"을 잘랐다) |
 | `focusIndex`·`defaultFocusIndex`·`onFocusChange` | LineChart와 같음 | — | 누름·끌기로 범주 선택, 나머지 막대 불투명도 `chartRecipe.bar.restOpacity` 0.4 |
+| `showFocusLabel`·`holdOnRelease` | LineChart와 같음 | `false` | 손을 뗀 뒤에도 고른 막대의 말풍선 유지 |
+| `cursorLabel` | `(index: number) => string` | 범주 + 값(Native `"3월 12 · 4"`, Web은 slider 값 문구와 같음) | 누른 세로 막대 위 말풍선 문구. LineChart의 `cursorLabel`과 같은 시그니처다. 날짜 전체·단위처럼 제품 문구가 필요하면 준다(2026-12-19 Utilverse 「추세」). 가로 막대는 말풍선이 없다. 개발 소스·미게시 |
 | `showLegend` | `boolean` | 계열이 둘 이상이고 `summary`가 없으면 `true` | LineChart와 같음. 쌓은 막대가 범례 없이 그려져 색의 뜻을 읽을 수 없던 문제(2026-11-06 검수)로 기본값을 켰다 (개발 소스, 미게시) |
+
+### 범주 축 라벨
+
+`LineChart`(`showAxis`)와 세로 `BarChart`(항상)는 plot 아래 범주 라벨을 같은 계약 함수 `resolveChartCategoryTicks(categories, width, fontSize)`로 고른다.
+
+- 간격 단위는 가장 긴 라벨 폭(그리는 글자 크기 × `chartRecipe.axis.labelAdvance`, 한글 등 넓은 글자는 전각) + `spacing.sm` 12다. 모두 들어가면 모두 보이고, 넘치면 첫·끝을 포함해 고르게 줄인다. 보이는 **이웃한 두 라벨 사이도 항상 이 간격 이상**이다.
+- `width`는 첫 범주 라벨 위치에서 끝 범주 라벨 위치까지의 거리다. 선은 plot 폭, 세로 막대는 첫·끝 막대 중심 사이 폭이다. 막대 라벨은 막대 중심에 가운데 정렬, 선의 첫·끝 라벨은 plot 양끝에 맞춘다.
+- `fontSize`는 렌더러가 실제로 그리는 라벨 크기(프로필 글자 크기 × 글자 배율)다. 생략하면 계약 caption 11이다.
+- 가로 막대는 줄이지 않는다. 높이를 주지 않으면 범주마다 36씩 늘어나 모든 이름이 한 줄씩 나온다.
+- 숨은 범주도 누르면 말풍선(`cursorLabel`)과 텍스트 대안에서 읽힌다.
+
+2026-12-19 Utilverse 「추세」 화면에서 막대 26·28개가 약 300pt에 라벨 9~10개를 겹쳐 그렸다. 막대는 폭을 보지 않는
+`n/12`개마다 하나 규칙을 썼고, 공통 함수도 평균 간격으로 개수를 정해 정수 위치로 반올림하면 이웃 둘이 한 칸 가까워질 수
+있었다(12개월 250pt에서 "9월"·"10월"이 맞닿음). 두 원인을 함께 고쳐 이제 막대·선 모두 이웃 간격을 보장한다.
 
 ### PieChart
 
@@ -245,9 +261,9 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 | --- | --- | --- |
 | 크기 | 선·막대·산점도는 부모 폭을 채우고 높이는 `chartRecipe.heights`(`compact` 128 · `regular` 180 · `tall` 240)에서 고른다. 파이 180, 레이더 240 정사각. Sparkline 72 × 28 | `src/chart.ts` `chartRecipe.heights`·`sparkline` |
 | 간격 | plot 안쪽 여백: 축 없음 위 `spacing.lg` 20 · 나머지 `spacing.xs` 8, 축 있음 위 `spacing.md` 16 · 아래 `spacing.lg` 20 · 왼쪽 `spacing.xs` 8 + y 눈금 칸. y 눈금 칸은 `formatValue`로 만든 가장 긴 눈금 글자 폭(라벨 글자 크기 × `chartRecipe.axis.labelAdvance`, 한글 등 넓은 글자는 전각) + `chartRecipe.axis.labelGap` 6이다. 2026-12-08 고정 36px 칸이 "4,000원"을 "000원"으로 잘라 글자에서 계산하도록 바꿨다(LineChart·BarChart 세로·ScatterChart 공통). 차트와 위 제목·현재 값, 아래 범례 사이는 부모 [Stack](stack.md)의 gap으로 준다 | `chartRecipe.insets`·`chartRecipe.axis` |
-| 순서·정렬 | 위에서 제목([Section](section.md)·[Heading](heading.md)) → 현재 값 텍스트(제품, `onFocusChange`로 갱신) → 차트 → 범례. y 눈금은 왼쪽, 첫·끝 범주는 plot 아래 양끝 | [계약 스크럽 절](../../chart.md#스크럽linechart) |
+| 순서·정렬 | 위에서 제목([Section](section.md)·[Heading](heading.md)) → 현재 값 텍스트(제품, `onFocusChange`로 갱신) → 차트 → 범례. y 눈금은 왼쪽, 범주 라벨은 plot 아래([범주 축 라벨](#범주-축-라벨)) | [계약 스크럽 절](../../chart.md#스크럽linechart) |
 | 고정·스크롤 | 차트는 스크롤하지 않는다. 가로로 끌면 스크럽, 세로로 끌면 페이지 스크롤이다. 가로 스크롤 컨테이너·[Carousel](carousel.md) 안에 `LineChart`를 두지 않는다(제스처 충돌) | 계약 스크럽 3단계 |
-| 좁은 폭·큰 글자 | 높이는 `height`로 고정되고 가로만 줄어든다. 축 글자는 caption 변형(`chartRecipe.chrome.labelVariant`)이다. 범주가 많아도 축에는 첫·끝 범주만 나오므로 범주 이름 길이에 배치가 흔들리지 않는다. 범주 이름이 긴 막대는 `orientation="horizontal"` | `datavizChromeTokens` |
+| 좁은 폭·큰 글자 | 높이는 `height`로 고정되고 가로만 줄어든다. 축 글자는 caption 변형(`chartRecipe.chrome.labelVariant`)이다. 범주가 많으면 축 라벨은 폭에 들어가는 만큼만 고르게 나오고 높이는 그대로다([범주 축 라벨](#범주-축-라벨)). 범주 이름이 긴 막대는 `orientation="horizontal"` | `datavizChromeTokens` |
 
 ```text
 ┌ Section 제목 ───────────────────────────────┐

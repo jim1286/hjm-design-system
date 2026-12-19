@@ -5,6 +5,7 @@ import {
   resolveScatterGeometry, scaleLinear, seriesExtremes, splitSegments, stackValues, stepChartIndex, validateChartSeries,
   resolveChartSummary, resolveChartCategoryTicks, chartRecipe, estimateChartLabelWidth, fitChartLabel,
 } from "../src/chart.js";
+import { spacing } from "../src/foundations.js";
 
 const categories = ["3월", "4월", "5월", "6월"];
 const week = ["월", "화", "수", "목", "금", "토", "일"];
@@ -27,13 +28,33 @@ it("resolves summary values and extrema from the named primary series, not paint
 it("shows every category that fits the measured width and thins only what does not", () => {
   const months = Array.from({ length: 8 }, (_, i) => `${i + 3}월`);
   expect(resolveChartCategoryTicks(months, 276)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
-  // A narrow plot keeps ordered, evenly spread labels with both ends.
-  expect(resolveChartCategoryTicks(months, 120)).toEqual([0, 2, 5, 7]);
+  // A narrow plot keeps ordered, evenly spread labels with both ends, each pair at least a label step apart
+  // (2026-12-19: [0, 2, 5, 7] put 3월 and 5월 34px apart under a 38px step).
+  expect(resolveChartCategoryTicks(months, 120)).toEqual([0, 4, 7]);
   expect(resolveChartCategoryTicks(["2025", "2026"], 80)).toEqual([0, 1]);
   expect(resolveChartCategoryTicks(["2026"], 276)).toEqual([0]);
   expect(resolveChartCategoryTicks([], 276)).toEqual([]);
   expect(resolveChartCategoryTicks(months, 0)).toEqual([]);
   expect(resolveChartCategoryTicks(["아주 긴 첫 번째 기간", "아주 긴 마지막 기간"], 100)).toEqual([0]);
+  // One bar has no span between its first and last band centers and still gets its label.
+  expect(resolveChartCategoryTicks(["2026"], 0)).toEqual([0]);
+});
+
+// 2026-12-19 Utilverse trend screen: 26 and 28 daily bars at about 300pt. Spreading the average count over whole
+// positions put some neighbours one position closer than the step and the labels ran into each other.
+it("keeps every pair of shown category labels at least one label step apart", () => {
+  const caption = 11, gap = spacing.sm;
+  const days = (count: number) => Array.from({ length: count }, (_, i) => `12/${i + 1}`);
+  const months = Array.from({ length: 12 }, (_, i) => `${i + 1}월`);
+  for (const [labels, width, fontSize] of [[days(26), 290, caption], [days(28), 290, caption], [months, 250, caption], [days(28), 290, caption * 1.3]] as const) {
+    const ticks = resolveChartCategoryTicks(labels, width, fontSize);
+    const step = Math.max(...labels.map(label => estimateChartLabelWidth(label, fontSize))) + gap;
+    expect(ticks[0]).toBe(0);
+    expect(ticks.at(-1)).toBe(labels.length - 1);
+    for (let i = 1; i < ticks.length; i += 1) expect((ticks[i]! - ticks[i - 1]!) * width / (labels.length - 1)).toBeGreaterThanOrEqual(step);
+  }
+  // A larger drawn label thins further instead of overlapping.
+  expect(resolveChartCategoryTicks(days(28), 290, caption * 1.3).length).toBeLessThan(resolveChartCategoryTicks(days(28), 290).length);
 });
 
 describe("chart validation", () => {

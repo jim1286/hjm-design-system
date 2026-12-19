@@ -490,7 +490,7 @@ export function LineChart({
                   textAnchor={p.x < width * 0.2 ? "start" : p.x > width * 0.8 ? "end" : "middle"}>{`${label} ${formatValue(p.value)}`}</text>
               );
             }) : null}
-          {showAxis && resolveChartCategoryTicks(categories, g.plot.right - g.plot.left).map(index => <text key={index} className="hjm-chart__label" x={g.xs[index]} y={height - 4} textAnchor={index === 0 ? "start" : index === categories.length - 1 ? "end" : "middle"}>{categories[index]}</text>)}
+          {showAxis && resolveChartCategoryTicks(categories, g.plot.right - g.plot.left, labelFontSize).map(index => <text key={index} className="hjm-chart__label" x={g.xs[index]} y={height - 4} textAnchor={index === 0 ? "start" : index === categories.length - 1 ? "end" : "middle"}>{categories[index]}</text>)}
         </svg>
         {!summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && g.xs[focus] !== undefined ? <CursorBubble x={g.xs[focus]!} width={width} text={cursorLabel?.(focus) ?? categories[focus]!} /> : null}
       </div>
@@ -516,6 +516,11 @@ export type BarChartProps = CartesianCommon & FocusProps & Readonly<{
   layout?: ChartBarLayout;
   /** Value label at each bar end (the stack total for stacked bars). */
   showValues?: boolean;
+  /**
+   * Bubble text above the pressed vertical bar, as LineChart's `cursorLabel`. Defaults to the category and its values
+   * (the slider's value text); a product that needs its own wording (a full date, a unit) gives it here (2026-12-19 Utilverse trend).
+   */
+  cursorLabel?: (index: number) => string;
   animateChanges?: boolean;
   /** `brand`: a single series without its own `color` is drawn in the brand ink. Default `dataviz` (the palette). */
   tone?: ChartTone;
@@ -535,7 +540,7 @@ function barPath(bar: ChartBar, vertical: boolean, negative: boolean, round: boo
 
 export function BarChart({
   categories, series, accessibilityLabel, formatValue, missingLabel, height, width: fallbackWidth = 320, orientation = "vertical",
-  layout = "grouped", domain, summary, showLegend, showAxis = !!summary, showValues = false, animateChanges = false, tone, className, layoutStyle, ...focusProps
+  layout = "grouped", domain, summary, showLegend, showAxis = !!summary, showValues = false, cursorLabel, animateChanges = false, tone, className, layoutStyle, ...focusProps
 }: BarChartProps) {
   validateChartSeries(categories, series);
   const colorOf = useSeriesColor(tone, series.length), id = useSvgId(), descriptionId = `${id}-description`;
@@ -633,14 +638,14 @@ export function BarChart({
                 dominantBaseline={vertical ? undefined : "middle"} textAnchor={vertical ? "middle" : "start"}>{formatValue(total)}</text>
             );
           }) : null}
-          {categories.map((category, i) => vertical
-            ? (categories.length <= 12 || i % Math.ceil(categories.length / 12) === 0)
-              ? <text key={`c${i}`} className="hjm-chart__label" data-focused={focus === i || undefined} x={g.centers[i]} y={resolvedHeight - 4} textAnchor="middle">{category}</text>
-              : null
-            : <text key={`c${i}`} className="hjm-chart__label" data-focused={focus === i || undefined} x={g.plot.left - 8} y={g.centers[i]} dominantBaseline="middle" textAnchor="end">{category}</text>)}
+          {/* Vertical bars label the categories the band-center span fits, as LineChart does (a fixed one-in-n/12 rule put
+              9–10 labels into 300px for 26–28 bars, 2026-12-19). Horizontal bars keep every name: their rows grow with the count. */}
+          {vertical
+            ? resolveChartCategoryTicks(categories, g.centers.at(-1)! - g.centers[0]!, labelFontSize).map(i => <text key={`c${i}`} className="hjm-chart__label" data-focused={focus === i || undefined} x={g.centers[i]} y={resolvedHeight - 4} textAnchor="middle">{categories[i]}</text>)
+            : categories.map((category, i) => <text key={`c${i}`} className="hjm-chart__label" data-focused={focus === i || undefined} x={g.plot.left - 8} y={g.centers[i]} dominantBaseline="middle" textAnchor="end">{category}</text>)}
         </svg>
         {!summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && vertical && g.centers[focus] !== undefined
-          ? <CursorBubble x={g.centers[focus]!} width={width} text={valueText(categories, series, focus, formatValue, missingLabel)} />
+          ? <CursorBubble x={g.centers[focus]!} width={width} text={cursorLabel?.(focus) ?? valueText(categories, series, focus, formatValue, missingLabel)} />
           : null}
       </div>
       <p id={descriptionId} className="hjm-visually-hidden">{describeChart(categories, series, formatValue, missingLabel)}</p>

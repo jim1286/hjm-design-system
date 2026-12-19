@@ -277,6 +277,55 @@ it("sizes horizontal category labels to the widest name and shortens one past th
   } finally { act(() => tree.unmount()); }
 });
 
+// 2026-12-19 Utilverse trend screen: 26 and 28 daily bars at about 300pt drew 9–10 category labels into each other,
+// because vertical bars thinned by a fixed one-in-n/12 rule instead of the width the labels need.
+it.each([26, 28])("labels only the %s vertical bar categories the width fits, grouped and stacked", count => {
+  const days = Array.from({ length: count }, (_, i) => `12/${i + 1}`);
+  const values = days.map((_, i) => (i % 5) + 1);
+  const categoryLabels = (tree: ReactTestRenderer) => tree.root.findAll(n => typeof n.type === "string" && n.props.textAnchor === "middle" && n.props.y === chartRecipe.heights.regular - 4)
+    .map(n => ({ text: String(n.props.children), x: n.props.x as number, fontSize: n.props.fontSize as number }));
+  for (const props of [{ series: [{ id: "n", label: "횟수", values }] }, { layout: "stacked" as const, showLegend: false, series: [{ id: "a", label: "A", values }, { id: "b", label: "B", values }] }]) {
+    const tree = render(<BarChart categories={days} showAxis accessibilityLabel="일별" formatValue={String} missingLabel="—" {...props} />);
+    try {
+      layout(tree, 300);
+      const labels = categoryLabels(tree);
+      expect(labels[0]!.text).toBe("12/1");
+      expect(labels.at(-1)!.text).toBe(`12/${count}`);
+      expect(labels.length).toBeLessThan(9);
+      for (let i = 1; i < labels.length; i += 1) {
+        const a = labels[i - 1]!, b = labels[i]!;
+        expect(b.x - a.x).toBeGreaterThanOrEqual((estimateChartLabelWidth(a.text, a.fontSize) + estimateChartLabelWidth(b.text, b.fontSize)) / 2 + spacing.sm);
+      }
+    } finally { act(() => tree.unmount()); }
+  }
+  // Horizontal bars keep one row, and one label, per category.
+  const horizontal = render(<BarChart categories={days} orientation="horizontal" series={[{ id: "n", label: "횟수", values }]} accessibilityLabel="일별" formatValue={String} missingLabel="—" />);
+  try {
+    layout(horizontal, 300);
+    expect(horizontal.root.findAll(n => typeof n.type === "string" && n.props.textAnchor === "end" && days.includes(n.props.children))).toHaveLength(count);
+  } finally { act(() => horizontal.unmount()); }
+});
+
+it("BarChart cursorLabel words the bubble over the pressed bar, as LineChart's does", () => {
+  const days = ["12/1", "12/2", "12/3"];
+  const bubbleTexts = (tree: ReactTestRenderer) => [...new Set(tree.root.findAll(n => n.props.pointerEvents === "none" && n.props.style?.position === "absolute")
+    .flatMap(n => n.findAll(child => typeof child.type === "string" && typeof child.props.children === "string").map(child => child.props.children as string)))];
+  const indices: number[] = [];
+  const tree = render(<BarChart categories={days} series={[{ id: "n", label: "횟수", values: [1, 2, 3] }]} showFocusLabel holdOnRelease
+    cursorLabel={index => { indices.push(index); return `12월 ${index + 1}일 · ${index + 1}회`; }} accessibilityLabel="일별" formatValue={String} missingLabel="—" />);
+  const plain = render(<BarChart categories={days} series={[{ id: "n", label: "횟수", values: [1, 2, 3] }]} showFocusLabel holdOnRelease accessibilityLabel="일별" formatValue={String} missingLabel="—" />);
+  try {
+    for (const chart of [tree, plain]) {
+      layout(chart, 300);
+      act(() => adjustable(chart).props.onResponderGrant({ nativeEvent: { locationX: 10, locationY: 50 } }));
+      act(() => adjustable(chart).props.onResponderRelease({ nativeEvent: {} }));
+    }
+    expect(bubbleTexts(tree)).toEqual(["12월 1일 · 1회"]);
+    expect(indices).toContain(0);
+    expect(bubbleTexts(plain)).toEqual(["12/1 1"]);
+  } finally { act(() => { tree.unmount(); plain.unmount(); }); }
+});
+
 it("tone=\"brand\" draws a single series in the brand ink and leaves several series on the palette", () => {
   // 2026-12-13 Utilverse QA: a one-series record chart drew the palette blue on a green product.
   const brandPalette = { light: { contentBrand: "#00754a" } };

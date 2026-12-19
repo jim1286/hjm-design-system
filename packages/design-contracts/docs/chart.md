@@ -15,7 +15,7 @@
 문제를 해결하기 위해 `LineChart`·`BarChart`의 `summary` 옵션을 추가했다. HJM이 선택 상태·고정 값·비교 범례·축·주석의
 배치를 소유하고 제품은 계열·주 계열 id·문구·단위·색을 준다. plot 전용 소비자는 기존 API를 유지한다.
 `resolveChartSummary`는 주 계열과 그 수치·최고/최저를 그림 순서와 독립해 계산하며 없는 값을 0으로 바꾸지 않는다.
-`resolveChartCategoryTicks`는 측정한 plot 폭에 맞춰 중간 범주 눈금을 선택한다. 상세는 [사용법](usage/components/chart.md#고정-요약-모드-개발-소스--미게시)을 따른다.
+`resolveChartCategoryTicks`는 측정한 plot 폭에 맞춰 중간 범주 눈금을 선택한다. `LineChart`와 세로 `BarChart`가 같은 함수를 쓴다(막대는 첫·끝 막대 중심 사이 폭, 2026-12-19). 상세는 [사용법](usage/components/chart.md#범주-축-라벨)을 따른다.
 
 ## 결정 번복 — 2026-10-14
 
@@ -142,6 +142,7 @@
    (`seriesExtremes`)에 제품 문구 라벨을 붙인다.
 
 `BarChart`는 누름·끌기로 범주를 고르고, 포커스가 있으면 나머지 막대를 `chartRecipe.bar.restOpacity` 0.4로 낮춘다.
+세로 막대의 말풍선은 `cursorLabel(index)`(LineChart와 같은 시그니처, 기본은 범주 + 값)이다.
 `PieChart`는 조각 선택(`selectedId`/`onSelect`), `ScatterChart`는 가장 가까운 점(32px 안, `nearestScatterPoint`) 포커스를 쓴다.
 
 ## HJM 기본값 (`chartRecipe`)

@@ -89,6 +89,37 @@ it.each([1, 1.3])("fits formatted value labels inside the bar chart (textScale %
   expect(labels().map(label => label.textContent)).toEqual(["0원", "1원"]);
 });
 
+// 2026-12-19 Utilverse trend screen: 26 and 28 daily bars at about 300px drew 9–10 category labels into each other,
+// because vertical bars thinned by a fixed one-in-n/12 rule instead of the width the labels need.
+it.each([26, 28])("labels only the %s vertical bar categories whose glyph boxes fit apart", async count => {
+  const days = Array.from({ length: count }, (_, i) => `12/${i + 1}`);
+  const values = days.map((_, i) => (i % 5) + 1);
+  const categoryLabels = () => [...host.querySelectorAll<SVGTextElement>('.hjm-chart__label[text-anchor="middle"]')].filter(label => days.includes(label.textContent ?? ""));
+  host.style.width = "300px";
+  for (const props of [{ series: [{ id: "n", label: "횟수", values }] }, { layout: "stacked" as const, showLegend: false, series: [{ id: "a", label: "A", values }, { id: "b", label: "B", values }] }]) {
+    await render(<BarChart categories={days} showAxis accessibilityLabel="일별" formatValue={String} missingLabel="—" {...props} />);
+    const labels = categoryLabels();
+    expect(labels[0]!.textContent).toBe("12/1");
+    expect(labels.at(-1)!.textContent).toBe(`12/${count}`);
+    expect(labels.length).toBeLessThan(9);
+    for (let i = 1; i < labels.length; i += 1) expect(labels[i]!.getBBox().x).toBeGreaterThan(labels[i - 1]!.getBBox().x + labels[i - 1]!.getBBox().width);
+  }
+  // Horizontal bars keep one row, and one label, per category.
+  await render(<BarChart categories={days} orientation="horizontal" series={[{ id: "n", label: "횟수", values }]} accessibilityLabel="일별" formatValue={String} missingLabel="—" />);
+  expect([...host.querySelectorAll('.hjm-chart__label[text-anchor="end"]')].filter(label => days.includes(label.textContent ?? ""))).toHaveLength(count);
+});
+
+it("words the pressed bar's bubble with cursorLabel, as LineChart does", async () => {
+  const days = ["12/1", "12/2", "12/3"];
+  const bars = (extra: object) => <BarChart categories={days} series={[{ id: "n", label: "횟수", values: [1, 2, 3] }]} showFocusLabel accessibilityLabel="일별" formatValue={String} missingLabel="—" {...extra} />;
+  await render(bars({ cursorLabel: (index: number) => `12월 ${index + 1}일 · ${index + 1}회` }));
+  await press("ArrowRight");
+  expect(host.querySelector(".hjm-chart__bubble")!.textContent).toBe("12월 1일 · 1회");
+  // Without it the bubble on the same bar keeps the category and its value.
+  await render(bars({}));
+  expect(host.querySelector(".hjm-chart__bubble")!.textContent).toBe("12/1 1");
+});
+
 it("stacks bars and labels the stack total", async () => {
   const series = [{ id: "a", label: "단타", values: [3, 4, 5, 6] }, { id: "b", label: "홈런", values: [1, 2, 3, 4] }];
   await render(<BarChart categories={months} series={series} layout="stacked" orientation="horizontal" accessibilityLabel="안타" formatValue={String} missingLabel="-" showValues />);

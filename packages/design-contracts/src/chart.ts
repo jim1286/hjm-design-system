@@ -102,16 +102,27 @@ export function resolveChartSummary(categories: readonly string[], series: reado
  * As many readable category labels as the measured plot width fits, without shrinking typography. A fixed cap of four
  * and a 48px minimum step hid months that fit (2026-11-06 user request: show every month of a season), so the step is
  * the widest label plus a gap and every category shows when they all fit; longer or denser labels still thin out.
+ *
+ * `width` is the distance from the first category's label position to the last one's: the plot width for LineChart
+ * (points on the plot edges), the span between the first and last band centers for vertical BarChart. `fontSize` is the
+ * label size the renderer draws (profile typography and text scale included); it defaults to the contract caption size.
+ *
+ * Shown labels sit on whole category positions, so two neighbours can be fewer positions apart than the average spread.
+ * Counting labels from the average let 26 daily bars put two labels one position apart and overlap (2026-12-19 Utilverse
+ * trend screen), so the count comes from the smallest whole stride whose width clears `step`.
  */
-export function resolveChartCategoryTicks(categories: readonly string[], width: number): readonly number[] {
-  if (!categories.length || width <= 0) return [];
+export function resolveChartCategoryTicks(categories: readonly string[], width: number, fontSize: number = typography[chartRecipe.chrome.labelVariant].fontSize): readonly number[] {
+  if (!categories.length) return [];
   if (categories.length === 1) return [0];
-  const estimatedWidth = (label: string) => estimateChartLabelWidth(label, typography[chartRecipe.chrome.labelVariant].fontSize);
+  if (width <= 0) return [];
+  const estimatedWidth = (label: string) => estimateChartLabelWidth(label, fontSize);
   const gap = spacing.sm;
   if (estimatedWidth(categories[0]!) + estimatedWidth(categories.at(-1)!) + gap > width) return [0];
   const step = Math.max(...categories.map(label => estimatedWidth(label) + gap));
-  const count = Math.min(categories.length, Math.max(2, Math.floor(width / step) + 1));
-  return Array.from({ length: count }, (_, index) => Math.round(index * (categories.length - 1) / (count - 1)));
+  const intervals = categories.length - 1;
+  const stride = Math.max(1, Math.ceil(step * intervals / width));
+  const count = Math.max(2, Math.floor(intervals / stride) + 1);
+  return Array.from({ length: count }, (_, index) => Math.round(index * intervals / (count - 1)));
 }
 
 /**

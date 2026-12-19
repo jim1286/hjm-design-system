@@ -328,7 +328,7 @@ export function LineChart({ categories, series, accessibilityLabel, formatValue,
         const above = index === (invert ? marks.min : marks.max);
         return p ? <ChartLabel key={label} x={Math.min(g.plot.right - 4, Math.max(g.plot.left + 4, p.x))} y={Math.max(10, Math.min(height - 2, p.y + (above ? -10 : 16)))} fontWeight={textRecipe.emphasis.medium} fill={palette.label} textAnchor={p.x < width * 0.2 ? "start" : p.x > width * 0.8 ? "end" : "middle"}>{`${label} ${formatValue(p.value)}`}</ChartLabel> : null;
       })}
-      {showAxis && resolveChartCategoryTicks(categories, g.plot.right - g.plot.left).map(index => <ChartLabel key={index} x={g.xs[index]!} y={height - 4} fill={palette.label} textAnchor={index === 0 ? "start" : index === categories.length - 1 ? "end" : "middle"}>{categories[index]}</ChartLabel>)}
+      {showAxis && resolveChartCategoryTicks(categories, g.plot.right - g.plot.left, labelFontSize).map(index => <ChartLabel key={index} x={g.xs[index]!} y={height - 4} fill={palette.label} textAnchor={index === 0 ? "start" : index === categories.length - 1 ? "end" : "middle"}>{categories[index]}</ChartLabel>)}
     </Svg>}
     {g && !summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && <CursorBubble x={g.xs[focus]!} width={width} text={cursorLabel?.(focus) ?? categories[focus]!} surface={palette.surface} color={palette.legend} />}
   </View>;
@@ -363,12 +363,17 @@ export type BarChartProps = Readonly<{
   domain?: readonly [number, number];
   showAxis?: boolean;
   showValues?: boolean;
+  /**
+   * Bubble text above the pressed vertical bar, as LineChart's `cursorLabel`. Defaults to the category and its values
+   * joined by " · "; a product that needs its own wording (a full date, a unit) gives it here (2026-12-19 Utilverse trend).
+   */
+  cursorLabel?: (index: number) => string;
   animateChanges?: boolean;
   /** `brand`: a single series without its own `color` is drawn in the brand ink. Default `dataviz` (the palette). */
   tone?: ChartTone;
 } & FocusProps>;
 
-export function BarChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height, orientation = "vertical", layout = "grouped", domain, summary, showLegend, showAxis = !!summary, showValues = false, animateChanges = false, tone, ...focusProps }: BarChartProps) {
+export function BarChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height, orientation = "vertical", layout = "grouped", domain, summary, showLegend, showAxis = !!summary, showValues = false, cursorLabel, animateChanges = false, tone, ...focusProps }: BarChartProps) {
   const palette = useChartPalette(tone, series.length), labelFontSize = useChartLabelFontSize();
   const [width, onLayout] = useWidth();
   const vertical = orientation === "vertical";
@@ -412,11 +417,13 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
         const end = g.value(Math.max(0, ...stackValues(series).map(row => row[i]?.[1] ?? 0)));
         return <ChartLabel key={`total${i}`} x={vertical ? g.centers[i]! : end + chartRecipe.bar.valueGap} y={vertical ? end - 4 : g.centers[i]! + 4} fontWeight={textRecipe.emphasis.medium} fill={palette.legend} textAnchor={vertical ? "middle" : "start"}>{formatValue(total)}</ChartLabel>;
       })}
-      {categories.map((category, i) => vertical
-        ? (categories.length <= 12 || i % Math.ceil(categories.length / 12) === 0) && <ChartLabel key={category + i} x={g.centers[i]!} y={resolvedHeight - 4} fill={focus === i ? palette.legend : palette.label} textAnchor="middle">{category}</ChartLabel>
-        : <ChartLabel key={category + i} x={g.plot.left - chartRecipe.bar.categoryGap} y={g.centers[i]! + 4} fill={focus === i ? palette.legend : palette.label} textAnchor="end">{fitChartLabel(category, labelFontSize, g.categoryLabelWidth)}</ChartLabel>)}
+      {/* Vertical bars label the categories the band-center span fits, as LineChart does (a fixed one-in-n/12 rule put
+          9–10 labels into 300pt for 26–28 bars, 2026-12-19). Horizontal bars keep every name: their rows grow with the count. */}
+      {vertical
+        ? resolveChartCategoryTicks(categories, g.centers.at(-1)! - g.centers[0]!, labelFontSize).map(i => <ChartLabel key={categoryKeys[i]} x={g.centers[i]!} y={resolvedHeight - 4} fill={focus === i ? palette.legend : palette.label} textAnchor="middle">{categories[i]}</ChartLabel>)
+        : categories.map((category, i) => <ChartLabel key={categoryKeys[i]} x={g.plot.left - chartRecipe.bar.categoryGap} y={g.centers[i]! + 4} fill={focus === i ? palette.legend : palette.label} textAnchor="end">{fitChartLabel(category, labelFontSize, g.categoryLabelWidth)}</ChartLabel>)}
     </Svg>}
-    {g && !summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && vertical && <CursorBubble x={g.centers[focus]!} width={width} text={`${categories[focus]} ${series.map(item => { const v = item.values[focus]; return isChartNumber(v) ? formatValue(v) : missingLabel; }).join(" · ")}`} surface={palette.surface} color={palette.legend} />}
+    {g && !summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && vertical && <CursorBubble x={g.centers[focus]!} width={width} text={cursorLabel?.(focus) ?? `${categories[focus]} ${series.map(item => { const v = item.values[focus]; return isChartNumber(v) ? formatValue(v) : missingLabel; }).join(" · ")}`} surface={palette.surface} color={palette.legend} />}
   </View>;
   if (summaryData) return <View style={{ gap: chartRecipe.summary.gap }}>
     <FixedChartSummary compact={summary?.compact} data={summaryData} colorOf={palette.seriesColor} format={formatValue} missingLabel={missingLabel} />
