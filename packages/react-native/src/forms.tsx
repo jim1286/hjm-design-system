@@ -428,20 +428,6 @@ export function Select<
   const { colors, environment, tokens } = theme;
   const requestedControlled = selectedKey;
   const requestedDefault = defaultSelectedKey ?? null;
-  const requestedValue = requestedControlled === undefined ? requestedDefault : requestedControlled;
-  const validatedInitialSelection = useRef(false);
-  if (
-    (requestedControlled !== undefined || !validatedInitialSelection.current) &&
-    requestedValue !== null &&
-    requestedValue !== undefined &&
-    !collectionItems.some((option) => option.id === requestedValue) &&
-    selectedItem?.id !== requestedValue &&
-    asyncState.status === "idle"
-  ) {
-    throw new RangeError("Select selection must match an option");
-  }
-  // Defaults only seed the initial selection; later item removals reconcile live state.
-  validatedInitialSelection.current = true;
   const [selected, setSelected] = useControllableState<Value | null>({
     ...(requestedControlled === undefined ? {} : { value: requestedControlled }),
     defaultValue: requestedDefault,
@@ -449,15 +435,29 @@ export function Select<
       onSelectionChange?.(next);
     },
   });
+  // A key the items no longer hold is drawn as no selection and reported through onSelectionChange, controlled or not,
+  // as Web's Select does. It threw a RangeError until 2026-12-19: Utilverse QA round 30 (a book club rota, v1463) picked a member
+  // from a list that left out those already in the order, saved, and the screen drew once more on the new record before
+  // it went back; the picked member left the items with the controlled key still on it, and the whole screen died.
   const reconciledSelected = reconcileSelectSelection(source, selected, {
     disallowEmptySelection,
     asyncState,
     ...(selectedItem === undefined ? {} : { selectedItem }),
   });
+  const reconciliationRequest = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (requestedControlled === undefined && reconciledSelected !== selected) {
-      setSelected(reconciledSelected);
+    if (reconciledSelected === selected) {
+      reconciliationRequest.current = undefined;
+      return;
     }
+    // Once per stale key: a parent that keeps passing it is not told again on every render.
+    const token = `${String(selected)}->${String(reconciledSelected)}`;
+    if (reconciliationRequest.current === token) return;
+    reconciliationRequest.current = token;
+    if (requestedControlled !== undefined && process.env.NODE_ENV !== "production") {
+      console.warn(`Select: selectedKey ${String(selected)} is not among the items; drawn as ${reconciledSelected === null ? "no selection" : String(reconciledSelected)}`);
+    }
+    setSelected(reconciledSelected);
   }, [reconciledSelected, requestedControlled, selected, setSelected]);
   const resolvedSelectedItem = resolveSelectSelectedItem(
     source,

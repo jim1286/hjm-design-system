@@ -154,7 +154,7 @@ Web popover                         Native sheet
 - Web 트리거(`Select`·`NativeSelect`)는 키보드 포커스(`:focus-visible`)일 때만 [Field 상태별 틀](field.md#상태별-틀)을 그린다(NativeSelect는 그전까지 포커스 표시가 없었다). 목록이 열린 상태(`data-state="focused"`)는 2026-12-13부터 틀을 칠하지 않는다. Native 트리거는 누름 대상이라 포커스 모양을 더하지 않는다.
 - 모든 문구(`placeholder`, Web `emptySelectionLabel`, Native `dismissLabel`)는 i18n 키로 넣는다. 비면 `TypeError`.
 - 항목이 0개인데 `asyncState`가 `idle`이면 오류를 던진다. 로딩·빈 결과는 `asyncState`로 알린다.
-  controlled 키가 목록에 없으면(그리고 `selectedItem`도 아니면) Native는 `RangeError`다.
+  선택 키(controlled·uncontrolled)가 목록에 없으면(그리고 `selectedItem`도 아니면) Web·Native 모두 던지지 않고 선택 없음으로 그리며(`disallowEmptySelection`이면 첫 활성 항목) 그 값을 `onSelectionChange`로 한 번 알린다(`reconcileSelectSelection`). Native는 controlled 키일 때 개발 모드에서 경고를 남긴다. 2026-12-19까지 Native는 controlled 키에 `RangeError`를 던졌다: 유틸버스 30회차 QA(독서 모임)에서 고른 회원을 저장하자 그 기록이 "이미 고른 사람 빼기" 목록에서 그 회원을 빼고, 화면이 떠나기 전 한 번 더 그려지며 화면 전체가 죽었다. 데이터가 바뀌는 한 프레임의 어긋남으로 화면이 죽는 피해가 계약 위반 신호의 이득보다 커서 Web의 규칙에 맞췄다.
 - 옛 Native `options`·`value`·`onValueChange`는 1.11에서 제거됐다. `items`/`selectedKey`/`onSelectionChange`를 쓴다.
 - Native 선택 후 화면 이동·다른 modal 열기는 `onSelectionAfterDismiss`에서 한다. sheet가 닫히기 전에
   다음 modal을 띄우지 않는다.

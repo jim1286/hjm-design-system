@@ -427,3 +427,25 @@ it("dismisses Select from its named sheet handle without committing a choice", (
   expect(onSelectionChange).not.toHaveBeenCalled();
   act(() => tree.unmount());
 });
+
+// Utilverse QA round 30 (독서 모임 v1463): a saved pick left the items (a list without those already chosen) while the
+// parent still passed its key, and the RangeError took the whole screen down. It is drawn as no selection and reported.
+it("draws a controlled key the items dropped as no selection and reports null once", () => {
+  const onSelectionChange = vi.fn();
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  const people = [{ id: "a", label: "김영희", textValue: "김영희" }, { id: "b", label: "박순자", textValue: "박순자" }];
+  const picker = (items: typeof people) => (
+    <Select label="발제자" placeholder="발제할 회원을 골라 주세요" dismissLabel="닫기" items={items} selectedKey="a" onSelectionChange={onSelectionChange} />
+  );
+  const tree = render(picker(people));
+  expect(tree.root.findAll((node) => node.children.includes("김영희")).length).toBeGreaterThan(0);
+  expect(() => act(() => tree.update(<HjmNativeProvider reducedMotion theme="light">{picker([people[1]!])}</HjmNativeProvider>))).not.toThrow();
+  expect(onSelectionChange).toHaveBeenCalledTimes(1);
+  expect(onSelectionChange).toHaveBeenCalledWith(null);
+  expect(tree.root.findAll((node) => node.children.includes("발제할 회원을 골라 주세요")).length).toBeGreaterThan(0);
+  act(() => tree.update(<HjmNativeProvider reducedMotion theme="light">{picker([people[1]!])}</HjmNativeProvider>));
+  expect(onSelectionChange).toHaveBeenCalledTimes(1);
+  expect(warn).toHaveBeenCalledTimes(1);
+  warn.mockRestore();
+  act(() => tree.unmount());
+});
