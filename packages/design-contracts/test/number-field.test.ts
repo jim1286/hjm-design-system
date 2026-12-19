@@ -10,6 +10,7 @@ import {
   resolveNumberFieldDescriptor,
   resolveNumberFieldInputStepperState,
   resolveNumberFieldStepperState,
+  resolveNumberFieldTypedValue,
   snapToStep,
   stepNumberFieldInput,
   stepNumericValue,
@@ -122,6 +123,19 @@ describe("NumberField descriptor", () => {
     expect(commitNumberFieldInput("4.26", range)).toBe(4.5);
     expect(commitNumberFieldInput("999", range)).toBe(10);
     expect(commitNumberFieldInput("draft", range)).toBeUndefined();
+  });
+
+  it("reports while typing the value blur would commit, keeping off-grid text (2026-12-19 QA round 29 B)", () => {
+    const weight = { value: 62.4, min: 0, max: 300, step: 0.1 } as const;
+    expect(resolveNumberFieldTypedValue("62.47", weight)).toEqual({ value: 62.5, settle: false });
+    expect(resolveNumberFieldTypedValue("62.4", weight)).toEqual({ value: 62.4, settle: false });
+    expect(resolveNumberFieldTypedValue("", weight)).toEqual({ value: null, settle: false });
+    expect(resolveNumberFieldTypedValue("62.", weight)).toEqual({ value: 62, settle: false });
+    expect(resolveNumberFieldTypedValue("-", weight)).toBeUndefined();
+    expect(resolveNumberFieldTypedValue("999", weight)).toEqual({ value: 300, settle: true });
+    // Below a positive min, more digits can still reach the range: nothing until blur.
+    expect(resolveNumberFieldTypedValue("5", { value: 50, min: 20, max: 200 })).toBeUndefined();
+    expect(resolveNumberFieldTypedValue("-5", { value: 0, min: -1, max: 10 })).toEqual({ value: -1, settle: true });
   });
 
   it("keeps value and range validation independent, and allows an unset value", () => {

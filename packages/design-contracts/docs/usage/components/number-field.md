@@ -86,7 +86,7 @@ const decreaseKey = { hours: "timer.decrease.hours", minutes: "timer.decrease.mi
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `value` · `defaultValue` | `number \| null` | `null` | `null`은 아직 입력하지 않은 상태 |
-| `onValueChange` | `(value: number \| null) => void` | — | blur 확정·증감 때 호출. 지운 채 확정하면 `null`. Native는 이미 유효한 값(범위 안·step 위, 또는 빈 칸)을 치는 즉시도 호출한다(미게시) |
+| `onValueChange` | `(value: number \| null) => void` | — | blur 확정·증감 때 호출. 지운 채 확정하면 `null`. Native는 치는 즉시도 blur가 확정할 값으로 호출한다(격자 밖 글자는 가까운 격자 값, 미게시) |
 | `min` · `max` | 숫자 | 필수 | |
 | `step` | 양수 | 1 | |
 | `size` | `medium` · `large` | `medium` | |
@@ -103,7 +103,7 @@ const decreaseKey = { hours: "timer.decrease.hours", minutes: "timer.decrease.mi
 | `min`(DurationField) | 정수 초 | 0 | |
 | `max`(DurationField) | 정수 초 | 필수 | 1시간 미만이면 시 칸이 비활성 |
 
-타이핑은 blur에서 clamp·step snap으로 확정되고, 증감 버튼과 ↑/↓는 즉시 확정된다. Native는 그대로 확정될 값(범위 안·step 위·빈 칸)을 치는 즉시 넘기고 입력 중인 글자는 바꾸지 않는다(미게시, 2026-12-08). HJM 화면·시트는 탭해도 키보드를 유지(`keyboardShouldPersistTaps`)해서 버튼을 눌러도 칸이 blur되지 않고, 제출 버튼이 입력 전 값을 보았다(Utilverse 미니앱 "기록하기"가 12000을 친 뒤에도 꺼져 있었다). Web은 누르기 전에 blur가 먼저 일어난다.
+타이핑은 blur에서 clamp·step snap으로 확정되고, 증감 버튼과 ↑/↓는 즉시 확정된다. Native는 blur가 확정할 값을 치는 즉시 넘기고 입력 중인 글자는 바꾸지 않는다(미게시, 2026-12-08·2026-12-19). step 0.1 칸에 `62.47`을 치면 글자는 `62.47` 그대로이고 `onValueChange`는 62.5(blur 때와 같은 가장 가까운 격자 값)를 받으며, blur하면 글자도 `62.5`가 된다. 자릿수는 막지 않는다. HJM 화면·시트는 탭해도 키보드를 유지(`keyboardShouldPersistTaps`)해서 버튼을 눌러도 칸이 blur되지 않고, 제출 버튼이 입력 전 값을 보았다(Utilverse 미니앱 "기록하기"가 12000을 친 뒤에도 꺼져 있었고, 29회차 QA에서는 격자에 마지막으로 맞았던 62.4가 저장됐다). 그래서 저장은 칸의 글자가 아니라 `onValueChange`로 받은 값을 쓴다. 다시 치면 범위로 돌아올 수 있는 min 아래 글자(min 20 칸의 `5`)만 blur까지 기다린다. Web은 누르기 전에 blur가 먼저 일어난다.
 
 빈 칸에서 증감은 빈 칸을 0으로 보고 한 번 움직인 뒤 범위에 맞춘다: 0–100 칸의 첫 +는 1, −는 0, 20–200 칸은 20(미게시, 2026-12-19 Utilverse QA 27회차 — 예전에는 +가 `min`, −가 `max`로 가서 min −100,000 점수 칸의 첫 +가 −100,000이 됐다). 그래서 빈 칸의 `placeholder`는 0이 범위 안이면 `"0"`이 맞다.
 

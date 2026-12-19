@@ -31,9 +31,16 @@
   편집 한 번은 `editGroupedNumberFieldText`가 판정한다: 커서는 쉼표를 뺀 글자 수로 옮기고(Web은 `selectionStart`,
   Native는 바뀐 구간의 공통 앞뒤로 추정), 쉼표만 지운 편집은 그 쉼표가 가르던 숫자를 지운다.
 - Web/RN renderer의 편집 중 문자열은 `parseNumberFieldInput`으로 같은 판정을 받는다.
-  빈 문자열은 `null`, `-`/`1e` 같은 미완성 draft는 `undefined`이고, blur/submit에서만
-  `commitNumberFieldInput`이 clamp와 step snap을 적용한다. 따라서 controlled 숫자 모델에
-  미완성 문자열을 밀어 넣지 않으면서도 사용자의 단일 행 편집을 중간에 방해하지 않는다.
+  빈 문자열은 `null`, `-`/`1e` 같은 미완성 draft는 `undefined`이고, 글자를 clamp·step snap한 값으로 바꾸는
+  것은 blur/submit의 `commitNumberFieldInput`뿐이다. 따라서 controlled 숫자 모델에 미완성 문자열을 밀어 넣지 않으면서도
+  사용자의 단일 행 편집을 중간에 방해하지 않는다.
+- 치는 동안 알릴 값은 `resolveNumberFieldTypedValue`가 정한다: blur가 확정할 값과 같다. 격자 밖 글자(step 0.1 칸의
+  `62.47`)는 글자를 그대로 두고 가장 가까운 격자 값(62.5)을 바로 알리고, 다시 치면 더 멀어지기만 하는 경계 밖 글자(음이
+  아닌 max 위, 양이 아닌 min 아래)는 그 경계로 글자까지 맞춘다(`settle`). 미완성 글자와, 더 치면 범위에 들어올 수 있는
+  min 아래(음수 max 위) 글자는 blur까지 알리지 않는다. Native는 키보드를 연 채 다른 버튼을 눌러도 blur가 오지 않아
+  (HJM ScreenLayout·Sheet의 `keyboardShouldPersistTaps`) 저장이 이 값을 읽는다 — 마지막으로 격자에 맞았던 값만 알리던
+  때는 62.47을 적고 시트의 저장을 누르면 62.4가 저장됐다(2026-12-19 Utilverse QA 29회차 B). Web은 누르기 전에 blur가 먼저
+  일어나므로 `settle`만 바로 쓰고 나머지는 blur 확정으로 받는다.
 - 증감 action은 `stepNumberFieldInput`으로 draft를 직접 판정한다. off-grid draft에서 먼저
   nearest snap을 한 뒤 다시 한 step을 더하지 않고, 요청 방향의 바로 다음 유효 경계로
   이동한다(`4.26`, step `0.5`의 increment는 `4.5`, decrement는 `4.0`).

@@ -8,6 +8,7 @@ import {
   parseNumberFieldInput,
   resolveNumberFieldDescriptor,
   resolveNumberFieldInputStepperState,
+  resolveNumberFieldTypedValue,
   stepNumberFieldInput,
   type NumberFieldGrouping,
   type NumberFieldSize,
@@ -180,8 +181,8 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       setDraft(valueToInput(controlled ? currentValue : next));
     };
 
-    // Same rule as Native (2026-12-09 user decision): text past a bound that more typing only moves further from
-    // settles on that bound at once; everything else waits for blur or Enter.
+    // Same settling rule as Native (2026-12-09 user decision, resolveNumberFieldTypedValue): text past a bound that more
+    // typing only moves further from settles on that bound at once; everything else waits for blur or Enter.
     // Grouping is display only (as Native): `draft` stays the separator-free text the parser reads. A regrouped edit
     // puts the caret back on the digit just typed once React has written the new value (which moves it to the end).
     const grouped = grouping === "thousands";
@@ -202,13 +203,13 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       }
       setDraft(text);
       if (disabled || readOnly) return;
-      const parsed = parseNumberFieldInput(text);
-      if (typeof parsed !== "number" || !((parsed > max && max >= 0) || (parsed < min && min <= 0))) return;
-      const next = commitNumberFieldInput(text, descriptor);
-      if (typeof next !== "number") return;
-      setDraft(valueToInput(next));
-      if (grouped) pendingCaret.current = groupNumberFieldDraft(valueToInput(next)).length;
-      if (!Object.is(next, currentValue)) setCurrentValue(next);
+      // Only the settling part of the shared typed-value rule: a press blurs a Web field before it lands, so the other
+      // typed values (off-grid ones snapped) reach the owner from the blur commit, which applies the same snap.
+      const reported = resolveNumberFieldTypedValue(text, descriptor);
+      if (reported === undefined || !reported.settle) return;
+      setDraft(valueToInput(reported.value));
+      if (grouped) pendingCaret.current = groupNumberFieldDraft(valueToInput(reported.value)).length;
+      if (!Object.is(reported.value, currentValue)) setCurrentValue(reported.value);
     };
     const commitDraft = () => {
       if (disabled || readOnly) return;

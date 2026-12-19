@@ -10,6 +10,7 @@ import {
   parseNumberFieldInput,
   resolveNumberFieldDescriptor,
   resolveNumberFieldInputStepperState,
+  resolveNumberFieldTypedValue,
   inferNumberFieldEditCaret,
   stepNumberFieldInput,
   trimNumberFieldLeadingZeros,
@@ -201,11 +202,12 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
       typedValue.current = undefined;
       setDraft(valueToInput(currentValue));
     });
-    // Typed text that is already a valid value (in range, on the step grid, or empty) is reported as it is typed; text
-    // that blur would clamp or snap waits for blur. Inside a form whose taps keep the keyboard
+    // Typed text reports the value blur would commit as it is typed, keeping the text (off-grid 62.47 at step 0.1
+    // reports 62.5 and still shows 62.47 until blur). Inside a form whose taps keep the keyboard
     // (keyboardShouldPersistTaps, as in every HJM ScreenLayout and Sheet) pressing a button does not blur the field, so
     // a submit button gated or read on the value saw the value from before the typing (2026-12-08 Utilverse: 기록하기
-    // stayed disabled after 12000 until the field lost focus). On Web the press blurs the field first.
+    // stayed disabled after 12000 until the field lost focus; 2026-12-19 round 29: 62.47 saved as the last on-grid 62.4).
+    // On Web the press blurs the field first.
     // Grouping is display only: `draft` stays the separator-free text the parser reads, and `shown` is what the input
     // holds. A regrouped edit sets the caret once (`pendingCaret`) and lets go at the next selection event, so the
     // person can still move it: a fixed `selection` prop would snap every caret move back (RN TextInput re-applies a
@@ -229,23 +231,16 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
       }
       setDraft(text);
       if (disabled || readOnly) return;
-      const parsed = parseNumberFieldInput(text);
-      if (parsed === undefined) return;
-      const committed = commitNumberFieldInput(text, descriptor);
-      // Past a bound that more typing can only move further from (above a non-negative max, below a non-positive min),
-      // the field settles on that bound at once, text included. Waiting for blur let a sheet's save, pressed with the
-      // keyboard up, store the value from before the typing (999999999990 saved as 0, 2026-12-09 Utilverse QA; user
-      // decision: clamp at once). Text below min (or above a negative max) can still reach the range, so it waits.
-      if (typeof parsed === "number" && typeof committed === "number" && ((parsed > max && max >= 0) || (parsed < min && min <= 0))) {
-        typedValue.current = committed;
-        setDraft(valueToInput(committed));
-        if (grouped) setPendingCaret(groupNumberFieldDraft(valueToInput(committed)).length);
-        if (!Object.is(committed, currentValue)) setCurrentValue(committed);
-        return;
+      // The value blur would commit, reported now (resolveNumberFieldTypedValue): off-grid text keeps its draft and
+      // reports its nearest grid value; text past a bound that more typing only moves from settles on that bound.
+      const reported = resolveNumberFieldTypedValue(text, descriptor);
+      if (reported === undefined) return;
+      typedValue.current = reported.value;
+      if (reported.settle) {
+        setDraft(valueToInput(reported.value));
+        if (grouped) setPendingCaret(groupNumberFieldDraft(valueToInput(reported.value)).length);
       }
-      if (!Object.is(committed, parsed)) return;
-      typedValue.current = parsed;
-      if (!Object.is(parsed, currentValue)) setCurrentValue(parsed);
+      if (!Object.is(reported.value, currentValue)) setCurrentValue(reported.value);
     };
 
     const restoreOrDisplay = (next: NumberFieldValue) => {

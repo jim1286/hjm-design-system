@@ -123,6 +123,9 @@ describe("Native NumberField", () => {
 
     input = renderer.root.findByType(TextInput);
     act(() => input.props.onChangeText("0.3574"));
+    // The digits stay as typed; the value already is the one blur settles on.
+    expect(renderer.root.findByType(TextInput).props.value).toBe("0.3574");
+    expect(onValueChange).toHaveBeenLastCalledWith(0.357);
     act(() => renderer.root.findByType(TextInput).props.onBlur({}));
     expect(renderer.root.findByType(TextInput).props.value).toBe("0.357");
     expect(onValueChange).toHaveBeenLastCalledWith(0.357);
@@ -146,13 +149,16 @@ describe("Native NumberField", () => {
     type("12.");
     expect(onValueChange).toHaveBeenLastCalledWith(12);
     expect(renderer.root.findByType(TextInput).props.value).toBe("12.");
-    // Text blur would snap waits for blur; emptying the field reports null at once.
-    const calls = onValueChange.mock.calls.length;
+    // Off-grid text reports the value blur would snap it to, at once, and keeps the typed text until blur: a save
+    // pressed with the keyboard up stored the last on-grid 62.4 for 62.47 (2026-12-19 Utilverse QA round 29 B).
     type("12.3");
-    expect(onValueChange).toHaveBeenCalledTimes(calls);
-    act(() => renderer.root.findByType(TextInput).props.onBlur({}));
     expect(onValueChange).toHaveBeenLastCalledWith(12.5);
+    expect(renderer.root.findByType(TextInput).props.value).toBe("12.3");
+    const calls = onValueChange.mock.calls.length;
+    act(() => renderer.root.findByType(TextInput).props.onBlur({}));
+    expect(onValueChange).toHaveBeenCalledTimes(calls);
     expect(renderer.root.findByType(TextInput).props.value).toBe("12.5");
+    // Emptying the field reports null at once.
     type("");
     expect(onValueChange).toHaveBeenLastCalledWith(null);
   });
@@ -169,6 +175,19 @@ describe("Native NumberField", () => {
     act(() => renderer.root.findByType(TextInput).props.onChangeText("999999999990"));
     expect(onValueChange).toHaveBeenLastCalledWith(30);
     expect(renderer.root.findByType(TextInput).props.value).toBe("30");
+  });
+
+  it("hands a save pressed with the keyboard up the grid value of off-grid digits (2026-12-19 QA round 29 B)", () => {
+    let saved: number | null = 62.4;
+    function Weight() {
+      const [kg, setKg] = useState<number | null>(62.4);
+      return <NumberField decrementLabel="감소" incrementLabel="증가" label="몸무게" max={300} min={0} step={0.1} value={kg}
+        onValueChange={(next) => { saved = next; setKg(next); }} />;
+    }
+    const renderer = render(<Weight />);
+    act(() => renderer.root.findByType(TextInput).props.onChangeText("62.47"));
+    expect(saved).toBe(62.5);
+    expect(renderer.root.findByType(TextInput).props.value).toBe("62.47");
   });
 
   it("shows the value its owner kept when the owner clamps a typed value back to the one it already had", () => {

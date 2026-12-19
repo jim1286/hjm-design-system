@@ -141,6 +141,39 @@ export function commitNumberFieldInput(
   return snapToStep(parsed, config);
 }
 
+export type NumberFieldTypedValue = Readonly<{
+  /** The value to report now: what blur would commit for this text. */
+  value: NumberFieldValue;
+  /** `true`: the field also shows `value` in place of the typed text (past a bound that more typing only moves from). */
+  settle: boolean;
+}>;
+
+/**
+ * What one keystroke reports, before any blur. React Native gives no blur when another button is pressed with the
+ * keyboard up (every HJM ScreenLayout and Sheet keeps taps, keyboardShouldPersistTaps), so a save reads the value from
+ * this, never from blur. It is the value blur would commit: text off the `step` grid reports its nearest grid value
+ * while the text stays as typed (62.47 at step 0.1 reports 62.5; reporting the last on-grid value saved 62.4, 2026-12-19
+ * Utilverse QA round 29 B). Text past a bound that more typing can only move further from (above a non-negative max,
+ * below a non-positive min) settles on that bound, text included (999999999990 saved as 0, 2026-12-09 QA; user
+ * decision). Incomplete text, and text below min (or above a negative max) that more digits can still bring into the
+ * range, report nothing (`undefined`) until blur.
+ */
+export function resolveNumberFieldTypedValue(
+  input: string,
+  descriptor: NumberFieldDescriptor,
+): NumberFieldTypedValue | undefined {
+  validateNumberFieldDescriptor(descriptor);
+  const parsed = parseNumberFieldInput(input);
+  if (parsed === undefined) return undefined;
+  if (parsed === null) return { value: null, settle: false };
+  const value = snapToStep(parsed, descriptor);
+  if ((parsed > descriptor.max && descriptor.max >= 0) || (parsed < descriptor.min && descriptor.min <= 0)) {
+    return { value, settle: true };
+  }
+  if (parsed < descriptor.min || parsed > descriptor.max) return undefined;
+  return { value, settle: false };
+}
+
 /**
  * Digit grouping shown while editing (2026-12-13 Utilverse 더치페이 QA: "100000" could not be read at a glance as
  * 100,000). `thousands` inserts the ASCII comma every three integer digits. It is the counterpart of the parser's
