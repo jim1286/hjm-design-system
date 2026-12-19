@@ -169,6 +169,33 @@ describe("Sheet with a docked keyboard", () => {
     expect(screenScroller).not.toHaveBeenCalled();
   });
 
+  it("keeps the body's touches from the screen scroller under the sheet", () => {
+    // React Native 0.88's responder negotiation asks every ancestor without checking stopPropagation, so the screen's
+    // ScrollView answers a scroll with its `_isTouching`, which its onTouchStart sets. The touch must not reach it.
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "ios" });
+    const screenTouch = vi.fn();
+    act(() => {
+      renderer = create(<HjmNativeProvider reducedMotion>
+        <View onTouchStart={screenTouch} onTouchMove={screenTouch} onTouchEnd={screenTouch} onTouchCancel={screenTouch}>
+          <Sheet open title="혈압 적기" closeLabel="닫기" onOpenChange={onOpenChange} scrollable footer={<Text>저장</Text>}>
+            <Text>입력 본문</Text>
+          </Sheet>
+        </View>
+      </HjmNativeProvider>);
+    });
+    // EventTarget bubbling: the target's ancestors, nearest first, until one stops the propagation.
+    for (const name of ["onTouchStart", "onTouchMove", "onTouchEnd", "onTouchCancel"] as const) {
+      let stopped = false;
+      const event = { stopPropagation: () => { stopped = true; } };
+      for (let node = scroll().parent; node && !stopped; node = node.parent) {
+        const handler = node.props[name] as ((e: typeof event) => void) | undefined;
+        if (typeof handler === "function") handler(event);
+      }
+      expect(stopped).toBe(true);
+    }
+    expect(screenTouch).not.toHaveBeenCalled();
+  });
+
   it("dismisses on release when an iOS keyboard pull reports its overscroll only at the end", () => {
     render(true, "ios");
     act(() => keyboard.__emit("keyboardWillChangeFrame", 260));

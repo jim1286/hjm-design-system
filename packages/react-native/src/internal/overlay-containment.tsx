@@ -159,12 +159,27 @@ export function OverlayPresenter(props: OverlayPresenterProps) {
  * pushing a Sheet body up to reach a lower field put the keyboard away (2026-12-16 Utilverse QA, 맛집 기록장).
  * Stopping the scroll negotiation at the layer leaves the scrollers inside the overlay to settle it among themselves.
  * `onScrollShouldSetResponder` is a responder prop React Native reads from any host view, but its View type omits it.
+ *
+ * That stop holds only in the legacy responder plugin. React Native 0.88 dispatches through EventTarget by default
+ * (`enableNativeEventTargetEventDispatching`), and its `negotiateResponder` asks every ancestor in turn without checking
+ * `stopPropagation` (ReactNativeResponder.js lists it as a TODO). The screen's ScrollView was asked again, answered with
+ * its `_isTouching`, took the scroll and blurred on release: the same keyboard drop returned (2026-12-19 Utilverse QA
+ * round 33, 혈압 기록장 sheet on iOS 27, traced to that ScrollView's onScrollShouldSetResponder → grant → release).
+ * So the layer also keeps its touches to itself: the touch events stop here, and an outer scroller never marks itself
+ * touched by a finger that is in the overlay. EventTarget dispatch honours `stopPropagation` for these, and the
+ * responder negotiation, which runs before them, is unaffected. Nothing above an overlay listens to its touches on
+ * purpose: a screen's entry-focus scope ignores touches while an overlay is above it (initial-focus.tsx).
  */
+const stopAtLayer = (event: GestureResponderEvent) => event.stopPropagation();
 const scrollResponderBoundary = {
   onScrollShouldSetResponder: (event: GestureResponderEvent) => {
     event.stopPropagation();
     return false;
   },
+  onTouchStart: stopAtLayer,
+  onTouchMove: stopAtLayer,
+  onTouchEnd: stopAtLayer,
+  onTouchCancel: stopAtLayer,
 };
 // The Modal's own container is `flex: 1`; this boundary fills it the same way, so the overlay lays out as before.
 const layerBoundaryStyle = { flex: 1 } as const;
