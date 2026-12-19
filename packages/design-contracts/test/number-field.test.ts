@@ -63,6 +63,39 @@ describe("numeric range judgment (shared with Slider)", () => {
     expect(snapToStep(1000, { min: 0, max: 100, step: 5 })).toBe(100);
   });
 
+  it("rounds a value halfway between grid values away from zero, counted in exact decimals", () => {
+    // 6.85 / 0.1 is 68.49999… in floats; the grid snapped a typed 6.85 to 6.8 (2026-12-19 Utilverse QA round 31).
+    const tenths = { min: 0, max: 100, step: 0.1 } as const;
+    expect(snapToStep(6.85, tenths)).toBe(6.9);
+    expect(snapToStep(2.35, tenths)).toBe(2.4);
+    expect(snapToStep(0.15, tenths)).toBe(0.2);
+    expect(snapToStep(62.47, tenths)).toBe(62.5);
+    expect(snapToStep(6.849, tenths)).toBe(6.8);
+    expect(snapToStep(1.005, { min: 0, max: 10, step: 0.01 })).toBe(1.01);
+    expect(snapToStep(1.0049, { min: 0, max: 10, step: 0.01 })).toBe(1);
+
+    const signed = { min: -10, max: 10, step: 0.1 } as const;
+    expect(snapToStep(-6.85, signed)).toBe(-6.9);
+    expect(snapToStep(-2.35, signed)).toBe(-2.4);
+    expect(snapToStep(-6.84, signed)).toBe(-6.8);
+
+    const twentieths = { min: 0, max: 10, step: 0.05 } as const;
+    expect(snapToStep(0.125, twentieths)).toBe(0.15);
+    expect(snapToStep(1.025, twentieths)).toBe(1.05);
+    expect(snapToStep(1.07, twentieths)).toBe(1.05);
+
+    const quarters = { min: 0, max: 10, step: 0.25 } as const;
+    expect(snapToStep(0.125, quarters)).toBe(0.25);
+    expect(snapToStep(6.85, quarters)).toBe(6.75);
+    expect(snapToStep(-0.375, { min: -10, max: 10, step: 0.25 })).toBe(-0.5);
+
+    expect(commitNumberFieldInput("6.85", tenths)).toBe(6.9);
+    expect(resolveNumberFieldTypedValue("6.85", { ...tenths, value: null })).toEqual({ value: 6.9, settle: false });
+    expect(resolveNumberFieldTypedValue("62.47", { ...tenths, value: null })).toEqual({ value: 62.5, settle: false });
+    expect(stepNumericValue(6.8, tenths, "increment")).toBe(6.9);
+    expect(stepNumericValue(0.3, tenths, "decrement")).toBe(0.2);
+  });
+
   it("preserves a fractional min as the origin of the step grid", () => {
     const fractionalOrigin = { min: 0.05, max: 1.05, step: 0.1 } as const;
 

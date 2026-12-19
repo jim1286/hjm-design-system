@@ -55,19 +55,20 @@ function decimalPrecision(value: number): number {
 }
 
 /**
- * A step grid is anchored at `min`, so its exact decimal precision comes from
- * both the origin and the increment. Looking only at `step` turns the valid
- * sequence 0.05, 0.15, 0.25… into 0.1, 0.2, 0.3… after the first operation.
+ * `value` × 10^`places` as an exact integer, read from the shortest decimal that round-trips (`String(value)`, which is
+ * what the person typed: "6.85"). `places` must be at least `decimalPrecision(value)`. BigInt keeps values whose
+ * scaled digits pass 2^53 exact.
  */
-function roundToStepGridPrecision(value: number, min: number, step: number): number {
-  const decimals = Math.max(decimalPrecision(min), decimalPrecision(step));
-  if (decimals === 0) return Math.round(value);
-  const shift = (number: number, places: number): number => {
-    const [coefficient = "0", exponentText] = number.toString().toLowerCase().split("e");
-    const exponent = exponentText === undefined ? 0 : Number(exponentText);
-    return Number(`${coefficient}e${exponent + places}`);
-  };
-  return shift(Math.round(shift(value, decimals)), -decimals);
+function scaledDecimal(value: number, places: number): bigint {
+  const [coefficient = "0", exponentText] = value.toString().toLowerCase().split("e");
+  const exponent = exponentText === undefined ? 0 : Number(exponentText);
+  const negative = coefficient.startsWith("-");
+  const unsigned = negative ? coefficient.slice(1) : coefficient;
+  const dotIndex = unsigned.indexOf(".");
+  const digits = dotIndex === -1 ? unsigned : unsigned.slice(0, dotIndex) + unsigned.slice(dotIndex + 1);
+  const fractionDigits = dotIndex === -1 ? 0 : unsigned.length - dotIndex - 1;
+  const magnitude = BigInt(digits) * BigInt(10) ** BigInt(places + exponent - fractionDigits);
+  return negative ? -magnitude : magnitude;
 }
 
 export function clampToRange(value: number, config: NumericRangeConfig): number {
@@ -76,13 +77,27 @@ export function clampToRange(value: number, config: NumericRangeConfig): number 
   return Math.min(config.max, Math.max(config.min, value));
 }
 
-/** Snaps to the nearest step from `min`, then clamps into [min, max]. */
+/**
+ * Snaps to the nearest step from `min`, then clamps into [min, max]. The grid is counted in exact decimal integers at
+ * the finest precision of value, min and step: dividing the floats rounded 6.85 / 0.1 = 68.49999… down, saving a typed
+ * 6.85 as 6.8 while 2.35 / 0.1 = 23.500…04 went up to 2.4 (2026-12-19 Utilverse QA round 31). A value exactly halfway between two
+ * grid values goes to the one farther from zero, as written rounding does (6.85 → 6.9, −6.85 → −6.9).
+ */
 export function snapToStep(value: number, config: NumericRangeConfig): number {
   validateNumericRangeConfig(config);
   assertFiniteNumber(value, "value");
   const step = config.step ?? numericRangeDefaults.step;
-  const steps = Math.round((value - config.min) / step);
-  const snapped = roundToStepGridPrecision(config.min + steps * step, config.min, step);
+  const places = Math.max(decimalPrecision(config.min), decimalPrecision(step), decimalPrecision(value));
+  const scaledValue = scaledDecimal(value, places);
+  const scaledMin = scaledDecimal(config.min, places);
+  const scaledStep = scaledDecimal(step, places);
+  const offset = scaledValue - scaledMin;
+  let below = offset / scaledStep;
+  if (offset % scaledStep < BigInt(0)) below -= BigInt(1);
+  const twiceRemainder = BigInt(2) * (offset - below * scaledStep);
+  const steps =
+    twiceRemainder > scaledStep || (twiceRemainder === scaledStep && scaledValue >= BigInt(0)) ? below + BigInt(1) : below;
+  const snapped = Number(`${scaledMin + steps * scaledStep}e-${places}`);
   return clampToRange(snapped, config);
 }
 
