@@ -571,14 +571,18 @@ export function BarChart({
   const available = useMemo(() => observedIndices(series), [series]);
   const { focus, scrubbing, set } = useFocus(focusProps, summary ? available.at(-1) ?? null : null, categories);
   const summaryData = summary ? resolveChartSummary(categories, series, focus, summary) : null;
-  const insets: ChartInsets = vertical
-    ? (showAxis ? chartRecipe.insets.axis : { ...chartRecipe.insets.plot, bottom: spacing.lg })
-    : { top: spacing.xs, right: spacing.sm, bottom: spacing.xs, left: 72 };
+  // The persistent bubble over a pressed vertical bar takes the top row, reserved as LineChart's is (same rule as Native).
+  const bubbleRow = vertical && !summary && focusProps.showFocusLabel ? spacing.xxxl : 0;
+  const insets: ChartInsets = useMemo(() => vertical
+    ? (showAxis ? { ...chartRecipe.insets.axis, top: chartRecipe.insets.axis.top + bubbleRow } : { ...chartRecipe.insets.plot, top: chartRecipe.insets.plot.top + bubbleRow, bottom: spacing.lg })
+    : { top: spacing.xs, right: spacing.sm, bottom: spacing.xs, left: 72 }, [vertical, showAxis, bubbleRow]);
   // Horizontal value labels past the bar ends: the geometry sizes the right gutter to the widest one (barEndGutter).
   const endLabels = showValues && !vertical;
   const g = useMemo(() => resolveBarGeometry({ categories, series, width, height: resolvedHeight, insets, orientation, layout, ...(domain ? { domain } : {}),
     ...(valueAxis ? { valueLabels: { format: formatValue, fontSize: labelFontSize } } : {}),
-    ...(endLabels ? { barValueLabels: { format: formatValue, fontSize: labelFontSize } } : {}) }),
+    ...(endLabels ? { barValueLabels: { format: formatValue, fontSize: labelFontSize } } : {}),
+    // Room for the end labels to sit centred on their bars (Native also sizes the horizontal name gutter with it).
+    ...(vertical ? { categoryLabels: { fontSize: labelFontSize } } : {}) }),
     [categories, series, width, resolvedHeight, insets, orientation, layout, domain, valueAxis, endLabels, formatValue, labelFontSize]);
   const categoryKeys = useMemo(() => {
     const occurrences = new Map<string, number>();
@@ -658,11 +662,11 @@ export function BarChart({
                 dominantBaseline={vertical ? undefined : "middle"} textAnchor={vertical ? "middle" : "start"}>{formatValue(total)}</text>
             );
           }) : null}
-          {/* Vertical bars label the categories that fit, placed inside the plot as LineChart's are (resolveChartCategoryLabels:
-              a fixed one-in-n/12 rule overlapped 26–28 bars and a centred end label ran past the edge, 2026-12-19).
+          {/* Vertical bars label the categories that fit (resolveChartCategoryLabels: a fixed one-in-n/12 rule overlapped
+              26–28 bars, 2026-12-19), each centred on its bar within the whole width the geometry left for the ends.
               Horizontal bars keep every name: their rows grow with the count. */}
           {vertical
-            ? resolveChartCategoryLabels(categories, g.centers, [g.plot.left, g.plot.right], labelFontSize).map(({ index: i, x }) => <text key={`c${i}`} className="hjm-chart__label" data-focused={focus === i || undefined} x={x} y={resolvedHeight - 4} textAnchor="middle">{categories[i]}</text>)
+            ? resolveChartCategoryLabels(categories, g.centers, [0, width], labelFontSize).map(({ index: i, x }) => <text key={`c${i}`} className="hjm-chart__label" data-focused={focus === i || undefined} x={x} y={resolvedHeight - 4} textAnchor="middle">{categories[i]}</text>)
             : categories.map((category, i) => <text key={`c${i}`} className="hjm-chart__label" data-focused={focus === i || undefined} x={g.plot.left - 8} y={g.centers[i]} dominantBaseline="middle" textAnchor="end">{category}</text>)}
         </svg>
         {!summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && vertical && g.centers[focus] !== undefined

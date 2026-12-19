@@ -59,24 +59,28 @@ it("keeps every pair of shown category labels at least one label step apart", ()
 
 // 2026-12-19 Utilverse trend screen (402pt iPhone): with 26 and 28 daily bars the last label "12. 19." was centred on a
 // band half a step inside the plot and its end was cut; without a value axis the first label left the chart on the left.
-it("places every category label inside the plot and keeps the drawn boxes apart, pulled-in ends included", () => {
+// Pulling the end labels inside the plot then put "12/19" over the 12/18 bar (QA round 30): the geometry now narrows the
+// plot so every drawn label sits centred on its own bar inside the chart.
+it("centres every vertical bar's category label on its bar inside the chart and keeps the drawn boxes apart", () => {
   const caption = 11;
-  const dates = (count: number) => Array.from({ length: count }, (_, i) => { const day = new Date(2026, 10, 22 + i - (count - 28)); return `${day.getMonth() + 1}. ${day.getDate()}.`; });
+  const dates = (count: number) => Array.from({ length: count }, (_, i) => { const day = new Date(2026, 10, 22 + i - (count - 28)); return `${day.getMonth() + 1}/${day.getDate()}`; });
   const box = (label: { index: number; x: number }, labels: readonly string[], fontSize: number) => {
     const half = estimateChartLabelWidth(labels[label.index]!, fontSize) / 2;
     return [label.x - half, label.x + half] as const;
   };
   for (const [count, width, showAxis, fontSize] of [[28, 330, true, caption], [26, 330, true, caption], [28, 330, false, caption], [28, 330, true, caption * 1.3], [7, 330, true, caption]] as const) {
     const days = dates(count);
+    const insets = showAxis ? chartRecipe.insets.axis : chartRecipe.insets.plot;
     const g = resolveBarGeometry({ categories: days, series: [{ id: "n", label: "N", values: days.map((_, i) => i % 6) }], width, height: 180,
-      insets: showAxis ? chartRecipe.insets.axis : chartRecipe.insets.plot, ...(showAxis ? { valueLabels: { format: String, fontSize } } : {}) });
-    const labels = resolveChartCategoryLabels(days, g.centers, [g.plot.left, g.plot.right], fontSize);
+      insets, ...(showAxis ? { valueLabels: { format: String, fontSize } } : {}), categoryLabels: { fontSize } });
+    const labels = resolveChartCategoryLabels(days, g.centers, [0, width], fontSize);
     expect(labels[0]!.index).toBe(0);
     expect(labels.at(-1)!.index).toBe(count - 1);
     for (const label of labels) {
+      expect(label.x).toBeCloseTo(g.centers[label.index]!, 6);
       const [left, right] = box(label, days, fontSize);
-      expect(left).toBeGreaterThanOrEqual(g.plot.left - 1e-9);
-      expect(right).toBeLessThanOrEqual(g.plot.right + 1e-9);
+      expect(left).toBeGreaterThanOrEqual(-1e-6);
+      expect(right).toBeLessThanOrEqual(width + 1e-6);
     }
     // Neighbours keep the published rhythm (widest label + spacing.sm between categories) and their drawn boxes never touch.
     const step = Math.max(...days.map(day => estimateChartLabelWidth(day, fontSize))) + spacing.sm;
@@ -84,14 +88,10 @@ it("places every category label inside the plot and keeps the drawn boxes apart,
       expect(g.centers[labels[i]!.index]! - g.centers[labels[i - 1]!.index]!).toBeGreaterThanOrEqual(step - 0.01);
       expect(box(labels[i]!, days, fontSize)[0] - box(labels[i - 1]!, days, fontSize)[1]).toBeGreaterThanOrEqual(spacing.xxs - 0.01);
     }
-    // An end label is pulled in only as far as the edge needs; one that fits stays centred on its bar.
-    const last = labels.at(-1)!, half = estimateChartLabelWidth(days.at(-1)!, fontSize) / 2;
-    expect(last.x).toBe(Math.min(g.centers.at(-1)!, g.plot.right - half));
+    // The plot gives up only the room the end labels lack: seven wide bands keep the insets.
+    if (count === 7) expect(g.plot.right).toBe(width - insets.right);
+    else expect(g.plot.right).toBeLessThan(width - insets.right);
   }
-  // Seven bars with room for all: every label stays centred on its bar.
-  const week = dates(7);
-  const g = resolveBarGeometry({ categories: week, series: [{ id: "n", label: "N", values: [1, 2, 3, 4, 5, 6, 7] }], width: 500, height: 180, insets: chartRecipe.insets.axis, valueLabels: { format: String, fontSize: caption } });
-  expect(resolveChartCategoryLabels(week, g.centers, [g.plot.left, g.plot.right])).toEqual(week.map((_, index) => ({ index, x: g.centers[index] })));
 });
 
 it("puts LineChart's end labels on the plot edges, as its start/end anchoring did", () => {

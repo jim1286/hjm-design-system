@@ -15,7 +15,7 @@
 문제를 해결하기 위해 `LineChart`·`BarChart`의 `summary` 옵션을 추가했다. HJM이 선택 상태·고정 값·비교 범례·축·주석의
 배치를 소유하고 제품은 계열·주 계열 id·문구·단위·색을 준다. plot 전용 소비자는 기존 API를 유지한다.
 `resolveChartSummary`는 주 계열과 그 수치·최고/최저를 그림 순서와 독립해 계산하며 없는 값을 0으로 바꾸지 않는다.
-`resolveChartCategoryLabels`는 측정한 plot에 들어가는 범주 라벨을 고르고 각 라벨의 그릴 위치까지 정한다. `LineChart`와 세로 `BarChart`가 같은 함수를 쓰며, 끝 라벨은 plot 안으로 당겨진다(2026-12-19 막대 끝 라벨 잘림). 옛 `resolveChartCategoryTicks`는 2.8 게시 API라 남기되 deprecated다. 상세는 [사용법](usage/components/chart.md#범주-축-라벨)을 따른다.
+`resolveChartCategoryLabels`는 측정한 plot에 들어가는 범주 라벨을 고르고 각 라벨의 그릴 위치까지 정한다. `LineChart`와 세로 `BarChart`가 같은 함수를 쓴다. 선의 끝 라벨은 plot 안으로 당겨지고(2026-12-19 막대 끝 라벨 잘림), 세로 막대는 `resolveBarGeometry`가 `categoryLabels`로 plot 양끝을 줄여 끝 라벨도 자기 막대 가운데에 선다(같은 날 QA 30회차: 당겨진 "12/19"가 12/18 막대 밑에 섰다). 옛 `resolveChartCategoryTicks`는 2.8 게시 API라 남기되 deprecated다. 상세는 [사용법](usage/components/chart.md#범주-축-라벨)을 따른다.
 
 ## 결정 번복 — 2026-10-14
 
@@ -146,7 +146,7 @@
 모든 값에 1px 하한을 둬서 0마다 색 선이 생겼다(빈 날의 바닥, 위에 0인 계열이 얹힌 쌓은 막대의 꼭대기). 0 막대도 `bars`에는
 남아 포커스·`showValues` 값 글자·값 변화 모션의 출발점이 된다. 0과 빈 관측(`null`)은 그림이 아니라 말풍선·텍스트 대안·값 글자
 (`formatValue(0)` 대 `missingLabel`)로 구분된다.
-세로 막대의 말풍선은 `cursorLabel(index)`(LineChart와 같은 시그니처, 기본은 범주 + 값)이다.
+세로 막대의 말풍선은 `cursorLabel(index)`(LineChart와 같은 시그니처, 기본은 범주 + 값)이다. `showFocusLabel`이면 꺾은선처럼 plot 위에 말풍선 줄(`spacing.xxxl`)을 두고, Native 말풍선은 글자 폭만큼 넓다(고정 88pt 상자가 "12월 13일 · 열기 54"를 잘랐고 맨 위 가로선과 가장 높은 막대를 덮었다, 2026-12-19).
 `PieChart`는 조각 선택(`selectedId`/`onSelect`), `ScatterChart`는 가장 가까운 점(32px 안, `nearestScatterPoint`) 포커스를 쓴다.
 
 ## HJM 기본값 (`chartRecipe`)

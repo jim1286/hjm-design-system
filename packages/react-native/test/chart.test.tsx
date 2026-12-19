@@ -293,6 +293,12 @@ it.each([26, 28])("labels only the %s vertical bar categories the width fits, gr
       expect(labels.at(-1)!.text).toBe(`12/${count}`);
       expect(labels.length).toBeLessThan(9);
       const box = (label: typeof labels[number]) => [label.x - estimateChartLabelWidth(label.text, label.fontSize) / 2, label.x + estimateChartLabelWidth(label.text, label.fontSize) / 2] as const;
+      // Each label stands centred on its own bar: a pulled-in "12/19" stood over the 12/18 bar (QA round 30).
+      const centers = [...new Map(tree.root.findAll(n => typeof n.type === "string" && typeof n.props.x === "number" && typeof n.props.width === "number" && n.props.rx !== undefined)
+        .map(n => [n.props.x as number, (n.props.x as number) + (n.props.width as number) / 2])).values()].sort((a, b) => a - b);
+      expect(centers).toHaveLength(count);
+      expect(labels.at(-1)!.x).toBeCloseTo(centers.at(-1)!, 6);
+      expect(labels[0]!.x).toBeCloseTo(centers[0]!, 6);
       // Both end labels stay inside the chart (the last one was cut at the right edge), and no two drawn labels touch.
       expect(box(labels[0]!)[0]).toBeGreaterThanOrEqual(0);
       expect(box(labels.at(-1)!)[1]).toBeLessThanOrEqual(300);
@@ -325,6 +331,29 @@ it("BarChart cursorLabel words the bubble over the pressed bar, as LineChart's d
     expect(indices).toContain(0);
     expect(bubbleTexts(plain)).toEqual(["12/1 1"]);
   } finally { act(() => { tree.unmount(); plain.unmount(); }); }
+});
+
+// 2026-12-19 Utilverse trend screen (QA round 30): the bubble sat in a fixed 88pt box over the plot, so a date with a
+// metric name ended in "…" and the bubble covered the top grid line and the tallest bar.
+it("BarChart's bubble takes its text's width in a row reserved above the bars", () => {
+  const days = ["12/1", "12/2", "12/3"];
+  const text = "12월 3일 · 처음 써 본 사람 54";
+  const tree = render(<BarChart categories={days} series={[{ id: "n", label: "횟수", values: [1, 2, 3] }]} showFocusLabel focusIndex={2}
+    cursorLabel={() => text} accessibilityLabel="일별" formatValue={String} missingLabel="—" />);
+  try {
+    layout(tree, 300);
+    const bubbles = () => tree.root.findAll(n => typeof n.type === "string" && n.props.pointerEvents === "none" && n.props.style?.position === "absolute");
+    // Before its width is known only the unseen copy is laid out, at the left edge with the whole width free.
+    expect(bubbles()).toHaveLength(1);
+    expect(bubbles()[0]!.props.style).toMatchObject({ left: 0, opacity: 0, maxWidth: 300 });
+    act(() => bubbles()[0]!.props.onLayout({ nativeEvent: { layout: { width: 180.4, height: 24 } } }));
+    const shown = bubbles().find(n => n.props.style.opacity === undefined)!;
+    // As wide as its text, and kept inside the chart over the last bar.
+    expect(shown.props.style).toMatchObject({ width: 181, left: 300 - 181 });
+    expect(shown.findAll(n => n.props.children === text).length).toBeGreaterThan(0);
+    const tops = tree.root.findAll(n => typeof n.type === "string" && typeof n.props.y === "number" && typeof n.props.height === "number" && n.props.rx !== undefined).map(n => n.props.y as number);
+    expect(Math.min(...tops)).toBeGreaterThanOrEqual(spacing.xxxl);
+  } finally { act(() => tree.unmount()); }
 });
 
 // 2026-12-19 Utilverse trend screen: a 1px floor drew every zero as a coloured line — along the baseline of an empty day

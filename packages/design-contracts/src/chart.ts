@@ -134,13 +134,14 @@ export type ChartCategoryLabel = Readonly<{ index: number; x: number }>;
 
 /**
  * The category labels drawn under a Cartesian plot, and where. `positions` is each category's x (LineChart points, or
- * vertical BarChart band centres); `bounds` is the horizontal room the labels may use — both renderers pass the plot's
- * left and right edges, so labels never pass the grid lines. `fontSize` is the label size the renderer draws.
+ * vertical BarChart band centres); `bounds` is the horizontal room the labels may use. LineChart passes the plot's
+ * left and right edges; vertical BarChart passes the chart's whole width, its geometry having narrowed the plot so the
+ * end labels fit there centred (`resolveBarGeometry` `categoryLabels`). `fontSize` is the label size the renderer draws.
  *
  * Each label is centred on its category unless that would cross a bound; then it is pulled in just far enough to touch
- * it. This is what LineChart's start/end anchoring did for its edge points, made general: BarChart's end bands sit half
- * a band inside the plot, so a centred "12. 19." ran past the chart's right edge and was cut (2026-12-19 Utilverse trend
- * screen, 26 and 28 daily bars).
+ * it. This is LineChart's start/end anchoring, made general: its end points sit on the plot edges, so its end labels
+ * start and end at their points. Bars must not rely on the pull: with 28 narrow bands a pulled-in "12/19" stood over the
+ * 12/18 bar (2026-12-19 Utilverse trend screen, QA round 30), so their geometry leaves the room instead.
  *
  * Which labels show: the smallest whole stride (both ends included) whose neighbours pass two checks. Their categories
  * keep the rhythm `resolveChartCategoryTicks` has used since 2026-11-06 — at least the widest label plus `spacing.sm`
@@ -229,6 +230,29 @@ function categoryGutter(categories: readonly string[], width: number, labels: Ch
   if (categories.length === 0) return 0;
   const widest = Math.max(0, ...categories.map(label => estimateChartLabelWidth(label, labels.fontSize)));
   return Math.min(Math.ceil(widest) + chartRecipe.bar.categoryGap, Math.floor(width * chartRecipe.bar.categoryMaxRatio));
+}
+
+/**
+ * The plot's left and right edges for vertical bars whose first and last category labels must sit centred on their bars
+ * within the chart's whole width `[0, width]`. A reader takes a label for the bar right above it. When the end bands sat
+ * half a narrow step inside the plot, the end labels were pulled inward past a whole bar: with 28 daily bars on an
+ * iPhone "12/19" stood over the 12/18 bar, so its bubble ("12월 18일") read as a day off (2026-12-19 Utilverse trend
+ * screen, QA round 30). The plot only gives up the room the end labels lack; seven wide bands give up nothing.
+ *
+ * The band centres are `left + step / 2` and `right - step / 2` with `step = (right - left) / n`, so each end depends on
+ * the other; a few alternate passes settle both (each only moves its edge inward, by less each time).
+ */
+function centredEndLabelPlot(categories: readonly string[], left: number, right: number, width: number, labels: ChartCategoryLabels): readonly [number, number] {
+  const n = categories.length;
+  if (n === 0 || right <= left) return [left, right];
+  const half = (label: string) => estimateChartLabelWidth(label, labels.fontSize) / 2;
+  const first = half(categories[0]!), last = half(categories.at(-1)!);
+  const a = 1 / (2 * n);
+  for (let pass = 0; pass < 4; pass += 1) {
+    if (left * (1 - a) + a * right < first) left = (first - a * right) / (1 - a);
+    if (right * (1 - a) + a * left > width - last) right = (width - last - a * left) / (1 - a);
+  }
+  return right > left ? [left, right] : [left, left];
 }
 
 /**
@@ -550,6 +574,8 @@ export type BarGeometryInput = Readonly<{
   /**
    * Horizontal bars: the category labels drawn `chartRecipe.bar.categoryGap` before the plot. The left gutter follows
    * the widest one up to `chartRecipe.bar.categoryMaxRatio` of `width`; `insets.left` is the margin outside it.
+   * Vertical bars: the labels drawn under the bars. The plot narrows just enough that the first and last can be centred
+   * on their bars inside `[0, width]`; draw them with `resolveChartCategoryLabels(…, [0, width], …)`.
    */
   categoryLabels?: ChartCategoryLabels | undefined;
 } & ChartDomainOptions>;
@@ -582,7 +608,10 @@ export function resolveBarGeometry({ categories, series, width, height, insets =
     ? (valueLabels ? valueAxisGutter(ticks, valueLabels) : 0)
     : (categoryLabels ? categoryGutter(categories, width, categoryLabels) : 0);
   const endGutter = !vertical && barValueLabels ? barEndGutter(categories, series, layout, barValueLabels) : 0;
-  const plot = { left: insets.left + gutter, right: width - insets.right - endGutter, top: insets.top, bottom: height - insets.bottom };
+  const [left, right] = vertical && categoryLabels
+    ? centredEndLabelPlot(categories, insets.left + gutter, width - insets.right - endGutter, width, categoryLabels)
+    : [insets.left + gutter, width - insets.right - endGutter];
+  const plot = { left, right, top: insets.top, bottom: height - insets.bottom };
   const valueScale = vertical ? scaleLinear(domain, [plot.bottom, plot.top]) : scaleLinear(domain, [plot.left, plot.right]);
   const band = scaleBand(categories.length, vertical ? [plot.left, plot.right] : [plot.top, plot.bottom]);
   const thickness = Math.min(chartRecipe.bar.maxWidth * (layout === "grouped" ? series.length : 1), band.bandwidth);
