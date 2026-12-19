@@ -292,10 +292,11 @@ it.each([26, 28])("labels only the %s vertical bar categories the width fits, gr
       expect(labels[0]!.text).toBe("12/1");
       expect(labels.at(-1)!.text).toBe(`12/${count}`);
       expect(labels.length).toBeLessThan(9);
-      for (let i = 1; i < labels.length; i += 1) {
-        const a = labels[i - 1]!, b = labels[i]!;
-        expect(b.x - a.x).toBeGreaterThanOrEqual((estimateChartLabelWidth(a.text, a.fontSize) + estimateChartLabelWidth(b.text, b.fontSize)) / 2 + spacing.sm);
-      }
+      const box = (label: typeof labels[number]) => [label.x - estimateChartLabelWidth(label.text, label.fontSize) / 2, label.x + estimateChartLabelWidth(label.text, label.fontSize) / 2] as const;
+      // Both end labels stay inside the chart (the last one was cut at the right edge), and no two drawn labels touch.
+      expect(box(labels[0]!)[0]).toBeGreaterThanOrEqual(0);
+      expect(box(labels.at(-1)!)[1]).toBeLessThanOrEqual(300);
+      for (let i = 1; i < labels.length; i += 1) expect(box(labels[i]!)[0] - box(labels[i - 1]!)[1]).toBeGreaterThanOrEqual(spacing.xxs - 0.01);
     } finally { act(() => tree.unmount()); }
   }
   // Horizontal bars keep one row, and one label, per category.
@@ -324,6 +325,59 @@ it("BarChart cursorLabel words the bubble over the pressed bar, as LineChart's d
     expect(indices).toContain(0);
     expect(bubbleTexts(plain)).toEqual(["12/1 1"]);
   } finally { act(() => { tree.unmount(); plain.unmount(); }); }
+});
+
+// 2026-12-19 Utilverse trend screen: a 1px floor drew every zero as a coloured line — along the baseline of an empty day
+// and on top of a stack under its zero series.
+it("BarChart paints no length for zero values, stacked or grouped", () => {
+  const days = ["12/13", "12/14", "12/15"];
+  const series3 = [{ id: "a", label: "A", values: [2, 0, 0] }, { id: "b", label: "B", values: [0, 0, 1] }];
+  for (const layoutName of ["stacked", "grouped"] as const) {
+    const tree = render(<BarChart categories={days} series={series3} layout={layoutName} showLegend={false} accessibilityLabel="일별" formatValue={String} missingLabel="—" />);
+    try {
+      layout(tree, 300);
+      const bars = tree.root.findAll(n => typeof n.type === "string" && n.props.rx !== undefined && n.props.height !== undefined && n.props.fill);
+      // Every observed value keeps its bar (focus, motion), but only the two non-zero ones have length.
+      expect(bars).toHaveLength(6);
+      expect(bars.filter(bar => bar.props.height > 0)).toHaveLength(2);
+      // The empty day is still a focusable category.
+      act(() => adjustable(tree).props.onAccessibilityAction({ nativeEvent: { actionName: "increment" } }));
+      act(() => adjustable(tree).props.onAccessibilityAction({ nativeEvent: { actionName: "increment" } }));
+      expect(adjustable(tree).props.accessibilityValue.text).toBe("12/14 0, 0");
+    } finally { act(() => tree.unmount()); }
+  }
+});
+
+// 2026-12-19 Utilverse trend screen: a bar picked in 7일 came back in 4주 after 13주 and 26주, which had no such day,
+// because the selection stayed stored while its label was missing.
+it.each([LineChart, BarChart])("follows an uncontrolled selection's label through data changes and ends it when the label is gone (%s)", Chart => {
+  const changes: (number | null)[] = [];
+  const week = ["12/13", "12/14", "12/15", "12/16"];
+  const chart = (labels: readonly string[], values: readonly number[]) => <HjmNativeProvider><Chart categories={labels} series={[{ id: "n", label: "열기", values }]} showFocusLabel holdOnRelease
+    accessibilityLabel="추세" formatValue={String} missingLabel="—" onFocusChange={index => changes.push(index)} /></HjmNativeProvider>;
+  const tree = render(<Chart categories={week} series={[{ id: "n", label: "열기", values: [1, 2, 3, 4] }]} showFocusLabel holdOnRelease
+    accessibilityLabel="추세" formatValue={String} missingLabel="—" onFocusChange={index => changes.push(index)} />);
+  const value = () => adjustable(tree).props.accessibilityValue.text;
+  // Without a selection LineChart shows its latest observation and BarChart none.
+  const unselected = (latest: string) => Chart === LineChart ? latest : "";
+  try {
+    layout(tree, 300);
+    // Step to the second day: LineChart starts on its latest point, BarChart on none.
+    for (let step = 0; step < 2; step += 1) act(() => adjustable(tree).props.onAccessibilityAction({ nativeEvent: { actionName: Chart === LineChart ? "decrement" : "increment" } }));
+    expect(value()).toBe("12/14 2");
+    // Re-ordered and extended data: the selection follows its category, not its old position.
+    act(() => tree.update(chart(["12/12", ...week].reverse(), [4, 3, 2, 1, 0])));
+    expect(value()).toBe("12/14 2");
+    // A period without that day ends the selection and reports it.
+    changes.length = 0;
+    act(() => tree.update(chart(["11/22", "11/29", "12/6"], [10, 20, 30])));
+    expect(value()).toBe(unselected("12/6 30"));
+    expect(changes).toEqual([null]);
+    // A later period with the day again does not bring it back.
+    act(() => tree.update(chart(week, [1, 2, 3, 4])));
+    expect(value()).toBe(unselected("12/16 4"));
+    expect(changes).toEqual([null]);
+  } finally { act(() => tree.unmount()); }
 });
 
 it("tone=\"brand\" draws a single series in the brand ink and leaves several series on the palette", () => {

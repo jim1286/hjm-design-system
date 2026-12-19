@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -15,7 +16,7 @@ import {
 import type { ColorReference } from "@hjmds/design-contracts/color-references";
 import { resolveDatavizSeriesColor } from "@hjmds/design-contracts/dataviz";
 import {
-  resolveChartSummary, resolveChartCategoryTicks, type ChartSummaryOptions,
+  resolveChartSummary, resolveChartCategoryLabels, type ChartSummaryOptions,
   prepareChartLineMorph,
   areaPath,
   chartRecipe,
@@ -152,20 +153,38 @@ type FocusProps = Readonly<{
   holdOnRelease?: boolean;
 }>;
 
-/** Controlled/uncontrolled focus plus a transient scrub index (same model as the Native renderer). */
+/**
+ * Controlled/uncontrolled focus plus a transient scrub index (same model as the Native renderer).
+ *
+ * An uncontrolled selection is a category, not a position: when the data changes it follows its label (and which of
+ * equal labels) to the label's new index, so a re-ordered or extended bar morph keeps the reader's bar (Lucian 095).
+ * When the label is gone the selection ends for good and `onFocusChange(null)` reports it, as a release does. It used
+ * to stay stored while hidden, so a day picked in 7일 came back two periods later in 4주 after 13주 and 26주 had no such
+ * day (2026-12-19 Utilverse trend screen). A product whose periods reuse a label for something else (the day "12. 13."
+ * and the week "12. 13.") knows that, not the chart: it controls `focusIndex`.
+ */
 function useFocus({ focusIndex, defaultFocusIndex = null, onFocusChange, holdOnRelease = false }: FocusProps, fallback: number | null, categories?: readonly string[]) {
   const categoryKey = (index: number | null) => index === null || categories?.[index] === undefined ? null : JSON.stringify([categories[index], categories.slice(0, index).filter(value => value === categories[index]).length]);
-  const selectedKey = useRef<string | null>(categoryKey(defaultFocusIndex));
-  const [own, setOwn] = useState<number | null>(defaultFocusIndex);
+  const [own, setOwn] = useState<Readonly<{ index: number | null; key: string | null }>>(() => ({ index: defaultFocusIndex, key: categoryKey(defaultFocusIndex) }));
   const [scrub, setScrub] = useState<number | null>(null);
   const last = useRef<number | null>(null);
-  const mapped = categories && selectedKey.current !== null ? categories.findIndex((_, index) => categoryKey(index) === selectedKey.current) : own;
+  const released = useRef(false);
+  const mapped = categories && own.key !== null ? categories.findIndex((_, index) => categoryKey(index) === own.key) : own.index;
+  if (mapped === -1) {
+    // React's update-during-render pattern: the selection whose label is gone is dropped before anything is drawn.
+    if (focusIndex === undefined) released.current = true;
+    setOwn({ index: null, key: null });
+  }
   const ownSelection = mapped === -1 ? null : mapped;
   const settled = focusIndex !== undefined ? (categories && (focusIndex === null || categories[focusIndex] === undefined) ? null : focusIndex) : ownSelection;
   const focus = scrub ?? settled ?? fallback;
+  useEffect(() => {
+    if (!released.current) return;
+    released.current = false;
+    onFocusChange?.(null, { scrubbing: false });
+  }, [categories]);
   const set = useCallback((index: number | null, scrubbing: boolean) => {
-    if (scrubbing) { setScrub(index); last.current = index; }
-    else { setScrub(null); if (focusIndex === undefined) { selectedKey.current = categoryKey(index); setOwn(index); } }
+    if (scrubbing) { setScrub(index); last.current = index; } else { setScrub(null); if (focusIndex === undefined) setOwn({ index, key: categoryKey(index) }); }
     onFocusChange?.(index, { scrubbing });
   }, [focusIndex, onFocusChange, categories]);
   const release = useCallback(() => set(holdOnRelease ? last.current : null, false), [set, holdOnRelease]);
@@ -490,7 +509,7 @@ export function LineChart({
                   textAnchor={p.x < width * 0.2 ? "start" : p.x > width * 0.8 ? "end" : "middle"}>{`${label} ${formatValue(p.value)}`}</text>
               );
             }) : null}
-          {showAxis && resolveChartCategoryTicks(categories, g.plot.right - g.plot.left, labelFontSize).map(index => <text key={index} className="hjm-chart__label" x={g.xs[index]} y={height - 4} textAnchor={index === 0 ? "start" : index === categories.length - 1 ? "end" : "middle"}>{categories[index]}</text>)}
+          {showAxis && resolveChartCategoryLabels(categories, g.xs, [g.plot.left, g.plot.right], labelFontSize).map(({ index, x }) => <text key={index} className="hjm-chart__label" x={x} y={height - 4} textAnchor="middle">{categories[index]}</text>)}
         </svg>
         {!summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && g.xs[focus] !== undefined ? <CursorBubble x={g.xs[focus]!} width={width} text={cursorLabel?.(focus) ?? categories[focus]!} /> : null}
       </div>
@@ -565,13 +584,14 @@ export function BarChart({
     const occurrences = new Map<string, number>();
     return categories.map(label => { const occurrence = occurrences.get(label) ?? 0; occurrences.set(label, occurrence + 1); return JSON.stringify([label, occurrence]); });
   }, [categories]);
-  // Only the outermost segment of each stack (per sign) gets rounded corners.
+  // Only the outermost drawn segment of each stack (per sign) gets rounded corners. A zero has no length (not drawn), so
+  // it is skipped: a zero series on top took the rounding and left the visible top segment square.
   const outer = useMemo(() => {
     if (layout !== "stacked") return null;
     const stacks = stackValues(series), result = new Set<string>();
     categories.forEach((_, i) => {
       let positive = -1, negative = -1;
-      series.forEach((item, s) => { const v = item.values[i]; if (!isChartNumber(v) || !stacks[s]![i]) return; if (v >= 0) positive = s; else negative = s; });
+      series.forEach((item, s) => { const v = item.values[i]; if (!isChartNumber(v) || !stacks[s]![i]) return; if (v > 0) positive = s; else if (v < 0) negative = s; });
       if (positive >= 0) result.add(`${positive}-${i}`);
       if (negative >= 0) result.add(`${negative}-${i}`);
     });
@@ -638,10 +658,11 @@ export function BarChart({
                 dominantBaseline={vertical ? undefined : "middle"} textAnchor={vertical ? "middle" : "start"}>{formatValue(total)}</text>
             );
           }) : null}
-          {/* Vertical bars label the categories the band-center span fits, as LineChart does (a fixed one-in-n/12 rule put
-              9–10 labels into 300px for 26–28 bars, 2026-12-19). Horizontal bars keep every name: their rows grow with the count. */}
+          {/* Vertical bars label the categories that fit, placed inside the plot as LineChart's are (resolveChartCategoryLabels:
+              a fixed one-in-n/12 rule overlapped 26–28 bars and a centred end label ran past the edge, 2026-12-19).
+              Horizontal bars keep every name: their rows grow with the count. */}
           {vertical
-            ? resolveChartCategoryTicks(categories, g.centers.at(-1)! - g.centers[0]!, labelFontSize).map(i => <text key={`c${i}`} className="hjm-chart__label" data-focused={focus === i || undefined} x={g.centers[i]} y={resolvedHeight - 4} textAnchor="middle">{categories[i]}</text>)
+            ? resolveChartCategoryLabels(categories, g.centers, [g.plot.left, g.plot.right], labelFontSize).map(({ index: i, x }) => <text key={`c${i}`} className="hjm-chart__label" data-focused={focus === i || undefined} x={x} y={resolvedHeight - 4} textAnchor="middle">{categories[i]}</text>)
             : categories.map((category, i) => <text key={`c${i}`} className="hjm-chart__label" data-focused={focus === i || undefined} x={g.plot.left - 8} y={g.centers[i]} dominantBaseline="middle" textAnchor="end">{category}</text>)}
         </svg>
         {!summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && vertical && g.centers[focus] !== undefined

@@ -120,6 +120,64 @@ it("words the pressed bar's bubble with cursorLabel, as LineChart does", async (
   expect(host.querySelector(".hjm-chart__bubble")!.textContent).toBe("12/1 1");
 });
 
+// 2026-12-19 Utilverse trend screen (402pt iPhone): the last of 26–28 daily labels, centred on a band half a step inside
+// the plot, was cut at the right edge ("12. 19." → "12. 19"); without a value axis the first one left on the left.
+it.each([26, 28])("keeps both end category labels of %s vertical bars inside the chart, with and without an axis", async count => {
+  const days = Array.from({ length: count }, (_, i) => { const day = new Date(2026, 11, 19 - (count - 1 - i)); return `${day.getMonth() + 1}. ${day.getDate()}.`; });
+  const values = days.map((_, i) => (i % 7) * 8);
+  host.style.width = "332px";
+  for (const showAxis of [true, false]) {
+    await render(<BarChart categories={days} series={[{ id: "n", label: "열기", values }]} showAxis={showAxis} accessibilityLabel="일별" formatValue={String} missingLabel="—" />);
+    const svg = host.querySelector("svg")!;
+    const labels = [...host.querySelectorAll<SVGTextElement>(".hjm-chart__label")].filter(label => days.includes(label.textContent ?? ""));
+    expect(labels[0]!.textContent).toBe(days[0]);
+    expect(labels.at(-1)!.textContent).toBe(days.at(-1));
+    for (const label of labels) {
+      expect(label.getBBox().x).toBeGreaterThanOrEqual(0);
+      expect(label.getBBox().x + label.getBBox().width).toBeLessThanOrEqual(Number(svg.getAttribute("width")));
+    }
+    for (let i = 1; i < labels.length; i += 1) expect(labels[i]!.getBBox().x).toBeGreaterThan(labels[i - 1]!.getBBox().x + labels[i - 1]!.getBBox().width);
+  }
+});
+
+// 2026-12-19 Utilverse trend screen: every zero drew a 1px coloured line — along the baseline of an empty day and on
+// top of a stack under its zero series — and a zero series on top took the stack's rounded end.
+it("draws no area for zero values and rounds the stack's top drawn segment", async () => {
+  const days = ["12/13", "12/14", "12/15"];
+  const series = [{ id: "a", label: "A", values: [2, 0, 1] }, { id: "b", label: "B", values: [0, 0, 0] }];
+  for (const layout of ["stacked", "grouped"] as const) {
+    await render(<BarChart categories={days} series={series} layout={layout} showLegend={false} accessibilityLabel="일별" formatValue={String} missingLabel="—" />);
+    const bars = [...host.querySelectorAll<SVGPathElement>(".hjm-chart__bar")];
+    // Every observed value keeps its path (focus, motion); only the non-zero ones enclose any area.
+    expect(bars).toHaveLength(6);
+    expect(bars.filter(bar => bar.getBBox().height > 0)).toHaveLength(2);
+    // The stack's visible segment carries the rounded value end (a quadratic curve), not the zero series above it.
+    for (const bar of bars) expect(bar.getAttribute("d")!.includes("Q")).toBe(bar.getBBox().height > 0);
+  }
+});
+
+// 2026-12-19 Utilverse trend screen: a bar picked in 7일 came back in 4주 after 13주 and 26주, which had no such day,
+// because the selection stayed stored while its label was missing.
+it("follows an uncontrolled bar selection's label and ends it for good when the label is gone", async () => {
+  const onFocusChange = vi.fn();
+  const week = ["12/13", "12/14", "12/15"];
+  const bars = (labels: readonly string[], values: readonly number[]) => render(<BarChart categories={labels} series={[{ id: "n", label: "열기", values }]} showFocusLabel
+    accessibilityLabel="추세" formatValue={String} missingLabel="—" onFocusChange={onFocusChange} />);
+  await bars(week, [1, 2, 3]);
+  await press("ArrowRight");
+  expect(host.querySelector(".hjm-chart__bubble")!.textContent).toBe("12/13 1");
+  await bars(["12/12", ...week].reverse(), [3, 2, 1, 0]);
+  expect(host.querySelector(".hjm-chart__bubble")!.textContent).toBe("12/13 1");
+  onFocusChange.mockClear();
+  await bars(["11/22", "11/29", "12/6"], [10, 20, 30]);
+  expect(host.querySelector(".hjm-chart__bubble")).toBeNull();
+  expect(slider().getAttribute("aria-valuetext")).toBe("추세");
+  expect(onFocusChange.mock.calls).toEqual([[null, { scrubbing: false }]]);
+  await bars(week, [1, 2, 3]);
+  expect(host.querySelector(".hjm-chart__bubble")).toBeNull();
+  expect(onFocusChange).toHaveBeenCalledTimes(1);
+});
+
 it("stacks bars and labels the stack total", async () => {
   const series = [{ id: "a", label: "단타", values: [3, 4, 5, 6] }, { id: "b", label: "홈런", values: [1, 2, 3, 4] }];
   await render(<BarChart categories={months} series={series} layout="stacked" orientation="horizontal" accessibilityLabel="안타" formatValue={String} missingLabel="-" showValues />);

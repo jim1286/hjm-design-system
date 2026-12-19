@@ -5,7 +5,7 @@
 - 지원: Web · Native
 - 적용: 1.21.0
 - 검토일: 2026-12-19
-- 근거: [Chart](../../chart.md), `src/chart.ts`(`chartRecipe`, `describeChart`, `resolveLineGeometry`, `resolveChartCategoryTicks`), `src/dataviz.ts`(`resolveDatavizSeriesColor`, `datavizChromeTokens`)
+- 근거: [Chart](../../chart.md), `src/chart.ts`(`chartRecipe`, `describeChart`, `resolveLineGeometry`, `resolveChartCategoryLabels`), `src/dataviz.ts`(`resolveDatavizSeriesColor`, `datavizChromeTokens`)
 - 스토리북: `배포/컴포넌트/데이터 표시/차트`
 
 ## 언제 쓰나
@@ -178,7 +178,7 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 | `categories`·`series`·`accessibilityLabel`·`formatValue`·`missingLabel` | LineChart와 같음 | — (필수) | — |
 | `height` | `number` | `chartRecipe.heights.regular` 180 | — |
 | `orientation` | `vertical` · `horizontal` | `vertical` | 범주 이름이 길면 `horizontal`. 가로 막대의 왼쪽 범주 글자 자리는 가장 긴 이름만큼 잡고 차트 폭의 `chartRecipe.bar.categoryMaxRatio`(1/3)에서 멈추며, 넘는 이름은 `…`로 줄인다(Native, 2026-12-16 Utilverse QA: 고정 72px이 "수학" 옆을 비우고 긴 이름을 잘랐다. 개발 소스·미게시, Web은 아직 72px) |
-| `layout` | `grouped` · `stacked` | `grouped` | 범위는 항상 0을 포함 |
+| `layout` | `grouped` · `stacked` | `grouped` | 범위는 항상 0을 포함. 두 배치 모두 값이 0인 막대·조각은 그리지 않는다(길이 0). 0이 아닌 값은 최소 1px. 2026-12-19 Utilverse 「추세」에서 모든 값의 1px 하한이 빈 날의 바닥과 쌓은 막대 꼭대기(0인 계열)에 색 선을 그렸다. 0과 `null`은 말풍선·텍스트 대안·`showValues` 글자로 구분한다. 개발 소스·미게시 |
 | `domain` | `readonly [number, number]` | 0을 포함한 관측 범위 | — |
 | `showAxis` | `boolean` | `false` | — |
 | `showValues` | `boolean` | `false` | 막대 끝 값 글자. 가로 막대는 가장 긴 값 글자만큼 오른쪽 자리를 둔다(2026-12-14, 고정 48px이 "1시간 30분"을 잘랐다) |
@@ -189,17 +189,21 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 
 ### 범주 축 라벨
 
-`LineChart`(`showAxis`)와 세로 `BarChart`(항상)는 plot 아래 범주 라벨을 같은 계약 함수 `resolveChartCategoryTicks(categories, width, fontSize)`로 고른다.
+`LineChart`(`showAxis`)와 세로 `BarChart`(항상)는 plot 아래 범주 라벨을 같은 계약 함수 `resolveChartCategoryLabels(categories, positions, bounds, fontSize)`로 고르고 놓는다. 반환값은 `{ index, x }[]`이며 렌더러는 `x`에 가운데 정렬로 그린다.
 
-- 간격 단위는 가장 긴 라벨 폭(그리는 글자 크기 × `chartRecipe.axis.labelAdvance`, 한글 등 넓은 글자는 전각) + `spacing.sm` 12다. 모두 들어가면 모두 보이고, 넘치면 첫·끝을 포함해 고르게 줄인다. 보이는 **이웃한 두 라벨 사이도 항상 이 간격 이상**이다.
-- `width`는 첫 범주 라벨 위치에서 끝 범주 라벨 위치까지의 거리다. 선은 plot 폭, 세로 막대는 첫·끝 막대 중심 사이 폭이다. 막대 라벨은 막대 중심에 가운데 정렬, 선의 첫·끝 라벨은 plot 양끝에 맞춘다.
+- `positions`는 범주마다의 x(선은 점 위치, 세로 막대는 막대 중심)다. `bounds`는 라벨이 쓸 수 있는 가로 범위로, 두 렌더러 모두 plot 양끝(`plot.left`·`plot.right`)을 준다. 라벨은 격자선 밖으로 나가지 않는다.
+- 라벨은 자기 범주 가운데에 놓되 끝을 넘으면 넘지 않을 만큼만 안으로 당긴다. 선의 첫·끝 점은 plot 양끝에 있어 예전의 시작·끝 정렬과 같은 자리다. 막대의 끝 막대 중심은 plot 끝에서 반 칸 안쪽이라, 가운데 정렬만 하던 끝 라벨 "12. 19."가 오른쪽 끝에서 "12. 19"로 잘렸다(2026-12-19 Utilverse 「추세」, 막대 26·28개, 402pt). 값 축이 없으면 첫 라벨이 왼쪽 밖으로 나갔다.
+- 보일 라벨: 양 끝을 포함해 가장 작은 정수 간격으로 고르게 고르되, 이웃 둘이 (1) 범주 위치로 가장 긴 라벨 폭(그리는 글자 크기 × `chartRecipe.axis.labelAdvance`, 한글 등 넓은 글자는 전각) + `spacing.sm` 12 이상 떨어지고 (2) 당겨진 뒤 그린 글자 상자 사이가 `spacing.xxs` 4 이상이어야 한다. (1)은 2026-11-06부터의 리듬 그대로다. (2)가 없으면 안으로 당긴 끝 라벨이 이웃에 닿았다(약 49px 폭 "11. 22."가 반 칸 넘게 당겨짐). (2)를 12로 두지 않은 것은 이 검사가 닿지 않게 하는 것만 맡기 때문이다. 12로 두면 300px plot의 시즌 8개월이 4개로 줄어든다(당겨진 "10월"과 "9월" 사이 7px, 2026-11-06 모든 월 표시 요청). 끝 라벨 둘도 통과하지 못하면 첫 라벨만 남는다.
+- 그래서 좁은 폭에서 예전보다 라벨이 줄 수 있다. 8개월 선 차트는 plot 300px부터 모두, 276px에서는 넷이다(예전 함수는 276px에서 여덟을 골랐지만 끝 라벨이 이웃과 4px 안으로 붙었다).
 - `fontSize`는 렌더러가 실제로 그리는 라벨 크기(프로필 글자 크기 × 글자 배율)다. 생략하면 계약 caption 11이다.
 - 가로 막대는 줄이지 않는다. 높이를 주지 않으면 범주마다 36씩 늘어나 모든 이름이 한 줄씩 나온다.
 - 숨은 범주도 누르면 말풍선(`cursorLabel`)과 텍스트 대안에서 읽힌다.
+- `resolveChartCategoryTicks(categories, width, fontSize)`는 2.8에 게시된 API라 그대로 두지만 deprecated다. 라벨 중심 간격만 보고 끝 라벨의 위치는 호출자에게 맡겨서 위 두 결함의 원인이 됐다.
 
-2026-12-19 Utilverse 「추세」 화면에서 막대 26·28개가 약 300pt에 라벨 9~10개를 겹쳐 그렸다. 막대는 폭을 보지 않는
+2026-12-19 Utilverse 「추세」에서 막대 26·28개가 약 300pt에 라벨 9~10개를 겹쳐 그렸다. 막대는 폭을 보지 않는
 `n/12`개마다 하나 규칙을 썼고, 공통 함수도 평균 간격으로 개수를 정해 정수 위치로 반올림하면 이웃 둘이 한 칸 가까워질 수
 있었다(12개월 250pt에서 "9월"·"10월"이 맞닿음). 두 원인을 함께 고쳐 이제 막대·선 모두 이웃 간격을 보장한다.
+같은 날 끝 라벨 잘림을 고치며 라벨의 위치까지 계약 함수가 정하게 했다(위).
 
 ### PieChart
 
@@ -330,6 +334,17 @@ Native centerContent에는 Text 등 Native 노드를 쓴다. 모두 제외하거
 고주기 스트림에서는 기본값 false를 유지한다. 큰 자료(선 구간 양쪽 합계 1,024점 초과,
 막대 200개 초과)·reduced motion은 즉시 교체한다. 제어 포커스는 제품이 범주 변경 후
 새 index로 맞추고, 비제어 포커스는 같은 범주 레이블을 따라간다.
+
+비제어 선택(누른 막대·점)은 위치가 아니라 범주다. 데이터가 바뀌면 같은 레이블(같은 문자열이 여럿이면 몇 번째인지까지)의
+새 위치로 옮겨 가고, 그 레이블이 없어지면 그때 영구히 해제되며 `onFocusChange(null, { scrubbing: false })`가 불린다.
+나중에 같은 레이블이 다시 나와도 되살아나지 않는다. 해제 뒤 `LineChart`는 기본(마지막 관측)으로, `BarChart`는 포커스 없음으로 돌아간다.
+2026-12-19 Utilverse 「추세」에서 7일에 누른 날의 말풍선이 그날이 없는 13주·26주를 지나 4주에서 다시 나왔다. 구현이 없는
+레이블의 선택을 숨기기만 하고 저장해 둔 것이 원인이었고, 계약(「삭제되면 해제」)대로 고쳤다.
+
+데이터가 바뀔 때마다 무조건 푸는 규칙은 택하지 않았다. 재정렬·기간 이동에서 같은 index는 다른 범주를 가리키고, 고른 범주를
+계속 보여 주는 것이 막대 정체성(계열 id + 범주 레이블) 규칙과 맞기 때문이다. 같은 문자열이 기간마다 다른 것을 뜻하면
+(일 "12. 13."과 주 "12. 13.") 그 사실은 제품만 알므로, 그런 제품은 `focusIndex`·`onFocusChange`로 포커스를 제어하고
+기간을 바꿀 때 `null`로 둔다(개발 소스·미게시).
 
 ```tsx
 // Web: API가 돌려준 기간별 실제 데이터다.

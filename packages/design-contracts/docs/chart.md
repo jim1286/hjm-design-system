@@ -15,7 +15,7 @@
 문제를 해결하기 위해 `LineChart`·`BarChart`의 `summary` 옵션을 추가했다. HJM이 선택 상태·고정 값·비교 범례·축·주석의
 배치를 소유하고 제품은 계열·주 계열 id·문구·단위·색을 준다. plot 전용 소비자는 기존 API를 유지한다.
 `resolveChartSummary`는 주 계열과 그 수치·최고/최저를 그림 순서와 독립해 계산하며 없는 값을 0으로 바꾸지 않는다.
-`resolveChartCategoryTicks`는 측정한 plot 폭에 맞춰 중간 범주 눈금을 선택한다. `LineChart`와 세로 `BarChart`가 같은 함수를 쓴다(막대는 첫·끝 막대 중심 사이 폭, 2026-12-19). 상세는 [사용법](usage/components/chart.md#범주-축-라벨)을 따른다.
+`resolveChartCategoryLabels`는 측정한 plot에 들어가는 범주 라벨을 고르고 각 라벨의 그릴 위치까지 정한다. `LineChart`와 세로 `BarChart`가 같은 함수를 쓰며, 끝 라벨은 plot 안으로 당겨진다(2026-12-19 막대 끝 라벨 잘림). 옛 `resolveChartCategoryTicks`는 2.8 게시 API라 남기되 deprecated다. 상세는 [사용법](usage/components/chart.md#범주-축-라벨)을 따른다.
 
 ## 결정 번복 — 2026-10-14
 
@@ -142,6 +142,10 @@
    (`seriesExtremes`)에 제품 문구 라벨을 붙인다.
 
 `BarChart`는 누름·끌기로 범주를 고르고, 포커스가 있으면 나머지 막대를 `chartRecipe.bar.restOpacity` 0.4로 낮춘다.
+값이 0인 막대는 길이가 0이라 그려지지 않는다(쌓기·묶음 모두). 0이 아닌 값은 아주 작아도 최소 1px을 둔다. 2026-12-19까지는
+모든 값에 1px 하한을 둬서 0마다 색 선이 생겼다(빈 날의 바닥, 위에 0인 계열이 얹힌 쌓은 막대의 꼭대기). 0 막대도 `bars`에는
+남아 포커스·`showValues` 값 글자·값 변화 모션의 출발점이 된다. 0과 빈 관측(`null`)은 그림이 아니라 말풍선·텍스트 대안·값 글자
+(`formatValue(0)` 대 `missingLabel`)로 구분된다.
 세로 막대의 말풍선은 `cursorLabel(index)`(LineChart와 같은 시그니처, 기본은 범주 + 값)이다.
 `PieChart`는 조각 선택(`selectedId`/`onSelect`), `ScatterChart`는 가장 가까운 점(32px 안, `nearestScatterPoint`) 포커스를 쓴다.
 
@@ -204,7 +208,13 @@ Lucian 095·096의 도형 전환을 별도 차트로 복제하지 않고 기존 
 축·텍스트 대안·값 표시는 최신 입력을 즉시 사용한다. 전환 중간 경로는 관측값이 아니다.
 Web은 SVG attribute, Native는 SVG `setNativeProps`를 갱신하며 프레임마다 React state를 만들지 않는다.
 같은 계열 id와 범주 문자열(+동일 문자열의 발생 순서)이 막대의 정체성이다. 비제어 선택도
-같은 범주를 따라가며 삭제되면 해제한다. 제어 선택은 소유자가 새 index로 갱신한다.
+같은 범주를 따라가며 삭제되면 해제한다. 해제는 영구이며 `onFocusChange(null, { scrubbing: false })`로 알린다.
+2026-12-19까지 구현은 범주가 없는 동안 선택을 숨기기만 하고 저장해 두어, 같은 범주가 다시 나오면 살아났다
+(Utilverse 「추세」에서 7일에 고른 날이 그날이 없는 13주·26주를 지나 4주에서 다시 말풍선으로 나왔다).
+데이터가 바뀔 때마다 푸는 대신 범주를 따라가는 이 규칙을 유지한 근거: 위치(index)는 재정렬·기간 이동에서 다른 범주를
+가리키고(Lucian 095의 재정렬 막대), 같은 범주를 계속 보여 주는 것은 정체성 규칙과 일치한다. 같은 문자열이 기간마다
+다른 것을 뜻하면(일 "12. 13."과 주 "12. 13.") 그 사실은 제품만 알므로 제품이 `focusIndex`를 제어한다.
+제어 선택은 소유자가 새 index로 갱신한다.
 
 기간의 점 개수가 다를 때 `prepareChartLineMorph`는 양쪽의 정규화된 꼭짓점 위치를 합친다.
 `linear` 선은 양 끝의 관측 꼭짓점을 모두 보존한다. `monotone`·`step`도 같은 합친 점에서

@@ -3,7 +3,7 @@ import {
   areaPath, arcPath, describeChart, linePath, nearestChartIndex, nearestScatterPoint, niceTicks, observedIndices,
   resolveBarGeometry, resolveChartDomain, resolveLineGeometry, resolvePieGeometry, resolveRadarGeometry,
   resolveScatterGeometry, scaleLinear, seriesExtremes, splitSegments, stackValues, stepChartIndex, validateChartSeries,
-  resolveChartSummary, resolveChartCategoryTicks, chartRecipe, estimateChartLabelWidth, fitChartLabel,
+  resolveChartSummary, resolveChartCategoryTicks, resolveChartCategoryLabels, chartRecipe, estimateChartLabelWidth, fitChartLabel,
 } from "../src/chart.js";
 import { spacing } from "../src/foundations.js";
 
@@ -55,6 +55,84 @@ it("keeps every pair of shown category labels at least one label step apart", ()
   }
   // A larger drawn label thins further instead of overlapping.
   expect(resolveChartCategoryTicks(days(28), 290, caption * 1.3).length).toBeLessThan(resolveChartCategoryTicks(days(28), 290).length);
+});
+
+// 2026-12-19 Utilverse trend screen (402pt iPhone): with 26 and 28 daily bars the last label "12. 19." was centred on a
+// band half a step inside the plot and its end was cut; without a value axis the first label left the chart on the left.
+it("places every category label inside the plot and keeps the drawn boxes apart, pulled-in ends included", () => {
+  const caption = 11;
+  const dates = (count: number) => Array.from({ length: count }, (_, i) => { const day = new Date(2026, 10, 22 + i - (count - 28)); return `${day.getMonth() + 1}. ${day.getDate()}.`; });
+  const box = (label: { index: number; x: number }, labels: readonly string[], fontSize: number) => {
+    const half = estimateChartLabelWidth(labels[label.index]!, fontSize) / 2;
+    return [label.x - half, label.x + half] as const;
+  };
+  for (const [count, width, showAxis, fontSize] of [[28, 330, true, caption], [26, 330, true, caption], [28, 330, false, caption], [28, 330, true, caption * 1.3], [7, 330, true, caption]] as const) {
+    const days = dates(count);
+    const g = resolveBarGeometry({ categories: days, series: [{ id: "n", label: "N", values: days.map((_, i) => i % 6) }], width, height: 180,
+      insets: showAxis ? chartRecipe.insets.axis : chartRecipe.insets.plot, ...(showAxis ? { valueLabels: { format: String, fontSize } } : {}) });
+    const labels = resolveChartCategoryLabels(days, g.centers, [g.plot.left, g.plot.right], fontSize);
+    expect(labels[0]!.index).toBe(0);
+    expect(labels.at(-1)!.index).toBe(count - 1);
+    for (const label of labels) {
+      const [left, right] = box(label, days, fontSize);
+      expect(left).toBeGreaterThanOrEqual(g.plot.left - 1e-9);
+      expect(right).toBeLessThanOrEqual(g.plot.right + 1e-9);
+    }
+    // Neighbours keep the published rhythm (widest label + spacing.sm between categories) and their drawn boxes never touch.
+    const step = Math.max(...days.map(day => estimateChartLabelWidth(day, fontSize))) + spacing.sm;
+    for (let i = 1; i < labels.length; i += 1) {
+      expect(g.centers[labels[i]!.index]! - g.centers[labels[i - 1]!.index]!).toBeGreaterThanOrEqual(step - 0.01);
+      expect(box(labels[i]!, days, fontSize)[0] - box(labels[i - 1]!, days, fontSize)[1]).toBeGreaterThanOrEqual(spacing.xxs - 0.01);
+    }
+    // An end label is pulled in only as far as the edge needs; one that fits stays centred on its bar.
+    const last = labels.at(-1)!, half = estimateChartLabelWidth(days.at(-1)!, fontSize) / 2;
+    expect(last.x).toBe(Math.min(g.centers.at(-1)!, g.plot.right - half));
+  }
+  // Seven bars with room for all: every label stays centred on its bar.
+  const week = dates(7);
+  const g = resolveBarGeometry({ categories: week, series: [{ id: "n", label: "N", values: [1, 2, 3, 4, 5, 6, 7] }], width: 500, height: 180, insets: chartRecipe.insets.axis, valueLabels: { format: String, fontSize: caption } });
+  expect(resolveChartCategoryLabels(week, g.centers, [g.plot.left, g.plot.right])).toEqual(week.map((_, index) => ({ index, x: g.centers[index] })));
+});
+
+it("puts LineChart's end labels on the plot edges, as its start/end anchoring did", () => {
+  const months = Array.from({ length: 8 }, (_, i) => `${i + 3}월`);
+  const plot = [40, 340] as const, positions = months.map((_, i) => plot[0] + i * (plot[1] - plot[0]) / 7);
+  const labels = resolveChartCategoryLabels(months, positions, plot);
+  expect(labels.map(label => label.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  expect(labels[0]!.x - estimateChartLabelWidth("3월", 11) / 2).toBe(plot[0]);
+  expect(labels.at(-1)!.x + estimateChartLabelWidth("10월", 11) / 2).toBe(plot[1]);
+  expect(labels[3]!.x).toBe(positions[3]);
+  // Tight widths drop labels instead of letting a pulled-in end label crowd its neighbour; two that cannot keep the
+  // gap leave the first alone, and no room or no categories draws none.
+  const tight = resolveChartCategoryLabels(months, months.map((_, i) => i * 270 / 7), [0, 270]);
+  expect(tight.map(label => label.index)).toEqual([0, 2, 5, 7]);
+  expect(resolveChartCategoryLabels(["아주 긴 첫 번째 기간", "아주 긴 마지막 기간"], [0, 100], [0, 100]).map(label => label.index)).toEqual([0]);
+  expect(resolveChartCategoryLabels(["2026"], [150], [0, 300])).toEqual([{ index: 0, x: 150 }]);
+  expect(resolveChartCategoryLabels([], [], [0, 300])).toEqual([]);
+  expect(resolveChartCategoryLabels(months, positions, [0, 0])).toEqual([]);
+  expect(() => resolveChartCategoryLabels(months, [0], plot)).toThrow(RangeError);
+});
+
+// 2026-12-19 Utilverse trend screen: a 1px floor on every bar drew a coloured line for each zero — along the baseline of
+// an empty day and on top of a stack under its zero series.
+it("gives zero values no bar length, in stacks and groups, and keeps a tiny non-zero value visible", () => {
+  const days = ["12. 13.", "12. 14.", "12. 15."];
+  const series = [{ id: "a", label: "A", values: [2, 0, 0] }, { id: "b", label: "B", values: [0, 0, 1] }, { id: "c", label: "C", values: [0, 0, 0.001] }];
+  for (const layout of ["stacked", "grouped"] as const) {
+    for (const orientation of ["vertical", "horizontal"] as const) {
+      const g = resolveBarGeometry({ categories: days, series, width: 300, height: 180, layout, orientation });
+      const length = (bar: { width: number; height: number }) => orientation === "vertical" ? bar.height : bar.width;
+      // Every observed value keeps its entry (focus, value labels, motion), but only non-zero ones have length.
+      expect(g.bars).toHaveLength(9);
+      for (const bar of g.bars) {
+        if (bar.value === 0) expect(length(bar)).toBe(0);
+        else expect(length(bar)).toBeGreaterThanOrEqual(1);
+      }
+    }
+  }
+  // A zero bar sits on the baseline, where it grows from when its value changes.
+  const g = resolveBarGeometry({ categories: days, series, width: 300, height: 180, layout: "stacked" });
+  expect(g.bars.find(bar => bar.index === 1 && bar.seriesIndex === 0)).toMatchObject({ y: g.value(0), height: 0 });
 });
 
 describe("chart validation", () => {

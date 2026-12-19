@@ -110,6 +110,10 @@ export function resolveChartSummary(categories: readonly string[], series: reado
  * Shown labels sit on whole category positions, so two neighbours can be fewer positions apart than the average spread.
  * Counting labels from the average let 26 daily bars put two labels one position apart and overlap (2026-12-19 Utilverse
  * trend screen), so the count comes from the smallest whole stride whose width clears `step`.
+ *
+ * @deprecated Use `resolveChartCategoryLabels`, which also places each label. This function spaces label centres only and
+ * leaves the end labels' placement to the caller, so an end label drawn centred on a bar ran past the chart's edge and an
+ * end label pulled inside could crowd its neighbour (2026-12-19 Utilverse trend screen). Kept because 2.8 published it.
  */
 export function resolveChartCategoryTicks(categories: readonly string[], width: number, fontSize: number = typography[chartRecipe.chrome.labelVariant].fontSize): readonly number[] {
   if (!categories.length) return [];
@@ -123,6 +127,55 @@ export function resolveChartCategoryTicks(categories: readonly string[], width: 
   const stride = Math.max(1, Math.ceil(step * intervals / width));
   const count = Math.max(2, Math.floor(intervals / stride) + 1);
   return Array.from({ length: count }, (_, index) => Math.round(index * intervals / (count - 1)));
+}
+
+/** A category label to draw: its category index and the x of its centre (draw it with a middle anchor). */
+export type ChartCategoryLabel = Readonly<{ index: number; x: number }>;
+
+/**
+ * The category labels drawn under a Cartesian plot, and where. `positions` is each category's x (LineChart points, or
+ * vertical BarChart band centres); `bounds` is the horizontal room the labels may use — both renderers pass the plot's
+ * left and right edges, so labels never pass the grid lines. `fontSize` is the label size the renderer draws.
+ *
+ * Each label is centred on its category unless that would cross a bound; then it is pulled in just far enough to touch
+ * it. This is what LineChart's start/end anchoring did for its edge points, made general: BarChart's end bands sit half
+ * a band inside the plot, so a centred "12. 19." ran past the chart's right edge and was cut (2026-12-19 Utilverse trend
+ * screen, 26 and 28 daily bars).
+ *
+ * Which labels show: the smallest whole stride (both ends included) whose neighbours pass two checks. Their categories
+ * keep the rhythm `resolveChartCategoryTicks` has used since 2026-11-06 — at least the widest label plus `spacing.sm`
+ * apart — and their drawn boxes, after an end is pulled in, keep `spacing.xxs` apart. Spacing positions alone ignored
+ * the pull: a pulled-in "11. 22." (about 49px wide) could reach into its neighbour. The box check is only that the
+ * labels never touch, not a second rhythm: requiring 12px there would drop a season's eight months to four on a 300px
+ * plot where the pulled-in "10월" sits 7px from "9월" (the 2026-11-06 request to show every month). When even the two
+ * end labels cannot pass, only the first shows.
+ */
+export function resolveChartCategoryLabels(categories: readonly string[], positions: readonly number[], bounds: readonly [number, number], fontSize: number = typography[chartRecipe.chrome.labelVariant].fontSize): readonly ChartCategoryLabel[] {
+  if (positions.length !== categories.length) throw new RangeError(`Chart category labels have ${positions.length} positions for ${categories.length} categories`);
+  const [start, end] = bounds;
+  if (!categories.length || !(end > start)) return [];
+  const widths = categories.map(label => estimateChartLabelWidth(label, fontSize));
+  const room = end - start;
+  const place = (index: number) => widths[index]! >= room ? start + room / 2 : Math.min(end - widths[index]! / 2, Math.max(start + widths[index]! / 2, positions[index]!));
+  const label = (index: number): ChartCategoryLabel => ({ index, x: place(index) });
+  const step = Math.max(...widths) + spacing.sm;
+  // A hundredth of a pixel absorbs float error in positions that sit exactly a step or a gap apart.
+  const clear = (ticks: readonly number[]) => ticks.every((index, k) => {
+    if (k === 0) return true;
+    const before = ticks[k - 1]!;
+    return positions[index]! - positions[before]! + 0.01 >= step
+      && place(index) - widths[index]! / 2 - (place(before) + widths[before]! / 2) + 0.01 >= spacing.xxs;
+  });
+  const intervals = categories.length - 1;
+  let tried = 0;
+  for (let stride = 1; stride <= intervals; stride += 1) {
+    const count = Math.floor(intervals / stride) + 1;
+    if (count === tried) continue;
+    tried = count;
+    const ticks = Array.from({ length: count }, (_, i) => Math.round(i * intervals / (count - 1)));
+    if (clear(ticks)) return ticks.map(label);
+  }
+  return [label(0)];
 }
 
 /**
@@ -535,14 +588,19 @@ export function resolveBarGeometry({ categories, series, width, height, insets =
   const thickness = Math.min(chartRecipe.bar.maxWidth * (layout === "grouped" ? series.length : 1), band.bandwidth);
   const each = layout === "grouped" ? Math.max(1, (thickness - chartRecipe.bar.groupGap * (series.length - 1)) / series.length) : thickness;
   const bars: ChartBar[] = [];
+  // A bar's length is its value. A non-zero value keeps at least 1px so a tiny one stays visible, but a zero has no
+  // length: the old 1px floor for every value drew a coloured line for each zero, on the baseline of an empty day and
+  // on top of a stack under its zero series (2026-12-19 Utilverse trend screen). The zero bar stays in `bars` with no
+  // length, so it is still focused, labelled by `showValues` and grows from the baseline when its value changes.
+  const length = (value: number, a: number, b: number) => value === 0 ? 0 : Math.max(1, Math.abs(a - b));
   series.forEach((item, s) => item.values.forEach((value, i) => {
     if (!isChartNumber(value)) return;
     const [from, to] = stacks ? stacks[s]![i]! : [0, value];
     const a = valueScale(from), b = valueScale(to);
     const offset = band.center(i) - thickness / 2 + (layout === "grouped" ? s * (each + chartRecipe.bar.groupGap) : 0);
     bars.push(vertical
-      ? { index: i, seriesIndex: s, value, x: offset, y: Math.min(a, b), width: each, height: Math.max(1, Math.abs(a - b)) }
-      : { index: i, seriesIndex: s, value, x: Math.min(a, b), y: offset, width: Math.max(1, Math.abs(a - b)), height: each });
+      ? { index: i, seriesIndex: s, value, x: offset, y: Math.min(a, b), width: each, height: length(value, a, b) }
+      : { index: i, seriesIndex: s, value, x: Math.min(a, b), y: offset, width: length(value, a, b), height: each });
   }));
   const categoryLabelWidth = !vertical && categoryLabels ? Math.max(0, gutter - chartRecipe.bar.categoryGap) : 0;
   return { plot, domain, ticks, bars, centers: categories.map((_, i) => band.center(i)), categoryLabelWidth, value: valueScale };
