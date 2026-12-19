@@ -168,53 +168,62 @@ function AxisLabels({ ticks, y, plotLeft, color, format }: { ticks: readonly num
   return <>{ticks.map(tick => <ChartLabel key={tick} x={plotLeft - chartRecipe.axis.labelGap} y={y(tick) + 4} fill={color} textAnchor="end">{format(tick)}</ChartLabel>)}</>;
 }
 
-// Paths/rectangles update their host attributes directly; values, axes and accessibility
-// always come from the latest real data. No per-frame React reconciliation.
-function MotionLinePath({ points, lower, floor, curve, animate, ...rest }: React.ComponentProps<typeof Path> & { points: readonly { x: number; y: number }[]; lower?: readonly { x: number; y: number }[] | undefined; floor?: number | undefined; curve: ChartCurve; animate: boolean }) {
+/**
+ * The shape a chart draws while its data changes: `target` at once, or the frames of a 220 ms move from the shape on screen
+ * to `target` (`prepare` gives the in-between shape for t in 0..1, or null for no move). Values, axes and accessibility
+ * always come from the latest data; only the drawn shape is in between.
+ *
+ * Each frame is a React render. Until 2026-12-19 the frames went to the host with `setNativeProps`, which on Fabric
+ * keeps two copies of a prop: React's node and the native one. Any React update of the shape for another prop during a
+ * move (its opacity, its y when only the domain changed) copied the in-between native value into React's node, and a
+ * later commit that did not touch the shape put that frozen value back on screen. Utilverse 추세 (QA rounds 31·32):
+ * after a period change the bars stood where the previous period had them, or 94% of the way, until a bar was pressed.
+ * React props are now the only writer; the frame cost stays bounded by the 200-bar and 1,024-point limits below.
+ */
+function useChartMotion<T>(target: T, signature: string, animate: boolean, prepare: (from: T, to: T) => ((t: number) => T) | null): T {
   const reducedMotion = useHjmNativeTheme().environment.reducedMotion;
-  const node = useRef<Readonly<{ setNativeProps(props: Readonly<Record<string, unknown>>): void }> | null>(null);
-  const previous = useRef<{ points: readonly { x: number; y: number }[]; lower?: readonly { x: number; y: number }[] | undefined; floor?: number | undefined } | null>(null);
-  const path = (p: readonly { x: number; y: number }[], base?: number, edge?: readonly { x: number; y: number }[]) => base === undefined ? linePath(p, curve) : areaPath(p, base, curve, edge);
-  const signature = JSON.stringify([points, lower, floor, curve]);
+  const [frame, setFrame] = useState<Readonly<{ signature: string; value: T }> | null>(null);
+  // A frame of an earlier move is never drawn over newer data: until this commit's effect starts the next move, the new
+  // shape is drawn as it is.
+  const shown = frame !== null && frame.signature === signature ? frame.value : target;
+  const drawn = useRef<T | null>(null);
+  // Before the effect below records this commit: the move starts from what the previous commit drew, a frame included.
   useLayoutEffect(() => {
-    const before = previous.current;
-    const target = { points, lower, floor };
-    previous.current = target;
-    // A bounded morph avoids multiplying frame work for dense historical datasets.
-    const morph = animate && !reducedMotion && AppState.currentState === "active" && before && points.length + before.points.length <= 1024 ? prepareChartLineMorph(before.points, points) : null;
-    if (!morph) { node.current?.setNativeProps({ d: path(points, floor, lower) }); return; }
-    const lowerMorph = before?.lower && lower ? prepareChartLineMorph(before.lower, lower) : null;
-    let frame = 0, start: number | undefined;
-    const paint = (t: number) => {
-      const current = t === 1 ? target : { points: morph(t), lower: lowerMorph?.(t) ?? lower, floor: floor === undefined ? undefined : (before?.floor ?? floor) + (floor - (before?.floor ?? floor)) * t };
-      previous.current = current;
-      const d = path(current.points, current.floor, current.lower); node.current?.setNativeProps({ d });
-    };
-    const tick = (now: number) => { start ??= now; const t = Math.min(1, (now - start) / 220); paint(1 - (1 - t) ** 3); if (t < 1) frame = requestAnimationFrame(tick); };
-    paint(0); frame = requestAnimationFrame(tick);
-    const subscription = AppState.addEventListener("change", state => { if (state !== "active") { cancelAnimationFrame(frame); paint(1); } });
-    return () => { cancelAnimationFrame(frame); subscription.remove(); };
+    const before = drawn.current;
+    const move = animate && !reducedMotion && before !== null && AppState.currentState === "active" ? prepare(before, target) : null;
+    if (!move) { setFrame(null); return; }
+    let id = 0, start: number | undefined;
+    const paint = (t: number) => setFrame(t >= 1 ? null : { signature, value: move(t) });
+    const tick = (now: number) => { start ??= now; const t = Math.min(1, (now - start) / 220); paint(1 - (1 - t) ** 3); if (t < 1) id = requestAnimationFrame(tick); };
+    // A layout effect's update is drawn in the same frame, so the new data never shows before its move starts.
+    paint(0); id = requestAnimationFrame(tick);
+    // Frames stop in the background: settle on the new shape instead of resuming a stale move.
+    const subscription = AppState.addEventListener("change", state => { if (state !== "active") { cancelAnimationFrame(id); paint(1); } });
+    return () => { cancelAnimationFrame(id); subscription.remove(); };
   }, [signature, animate, reducedMotion]);
-  return <Path {...rest} ref={node as React.Ref<React.ComponentRef<typeof Path>>} d={path(points, floor, lower)} />;
+  useLayoutEffect(() => { drawn.current = shown; });
+  return shown;
+}
+
+type LineShape = Readonly<{ points: readonly { x: number; y: number }[]; lower?: readonly { x: number; y: number }[] | undefined; floor?: number | undefined }>;
+function MotionLinePath({ points, lower, floor, curve, animate, ...rest }: React.ComponentProps<typeof Path> & { points: readonly { x: number; y: number }[]; lower?: readonly { x: number; y: number }[] | undefined; floor?: number | undefined; curve: ChartCurve; animate: boolean }) {
+  const shape = useChartMotion<LineShape>({ points, lower, floor }, JSON.stringify([points, lower, floor, curve]), animate, (before, target) => {
+    // A bounded morph avoids multiplying frame work for dense historical datasets.
+    if (target.points.length + before.points.length > 1024) return null;
+    const morph = prepareChartLineMorph(before.points, target.points);
+    if (!morph) return null;
+    const lowerMorph = before.lower && target.lower ? prepareChartLineMorph(before.lower, target.lower) : null;
+    const from = before.floor ?? target.floor;
+    return t => ({ points: morph(t), lower: lowerMorph?.(t) ?? target.lower, floor: target.floor === undefined ? undefined : from! + (target.floor - from!) * t });
+  });
+  const d = shape.floor === undefined ? linePath(shape.points, curve) : areaPath(shape.points, shape.floor, curve, shape.lower);
+  return <Path {...rest} d={d} />;
 }
 function MotionBar({ bar, animate, ...rest }: React.ComponentProps<typeof Rect> & { bar: ChartBar; animate: boolean; vertical?: boolean; rounded?: boolean }) {
-  const reducedMotion = useHjmNativeTheme().environment.reducedMotion;
-  const node = useRef<Readonly<{ setNativeProps(props: Readonly<Record<string, unknown>>): void }> | null>(null), previous = useRef<ChartBar | null>(null);
-  const signature = JSON.stringify(bar);
-  useLayoutEffect(() => {
-    const before = previous.current; previous.current = bar;
-    if (!animate || reducedMotion || !before || AppState.currentState !== "active") { node.current?.setNativeProps({ x: bar.x, y: bar.y, width: bar.width, height: bar.height }); return; }
-    let frame = 0, start: number | undefined;
-    const paint = (t: number) => {
-      const value = { ...bar, x: before.x + (bar.x - before.x) * t, y: before.y + (bar.y - before.y) * t, width: before.width + (bar.width - before.width) * t, height: before.height + (bar.height - before.height) * t };
-      previous.current = value; node.current?.setNativeProps({ x: value.x, y: value.y, width: value.width, height: value.height });
-    };
-    const tick = (now: number) => { start ??= now; const t = Math.min(1, (now - start) / 220); paint(1 - (1 - t) ** 3); if (t < 1) frame = requestAnimationFrame(tick); };
-    paint(0); frame = requestAnimationFrame(tick);
-    const subscription = AppState.addEventListener("change", state => { if (state !== "active") { cancelAnimationFrame(frame); paint(1); } });
-    return () => { cancelAnimationFrame(frame); subscription.remove(); };
-  }, [signature, animate, reducedMotion]);
-  return <Rect {...rest} ref={node as React.Ref<React.ComponentRef<typeof Rect>>} x={bar.x} y={bar.y} width={bar.width} height={bar.height} />;
+  const box = useChartMotion({ x: bar.x, y: bar.y, width: bar.width, height: bar.height }, `${bar.x},${bar.y},${bar.width},${bar.height}`, animate, (before, target) =>
+    before.x === target.x && before.y === target.y && before.width === target.width && before.height === target.height ? null
+      : t => ({ x: before.x + (target.x - before.x) * t, y: before.y + (target.y - before.y) * t, width: before.width + (target.width - before.width) * t, height: before.height + (target.height - before.height) * t }));
+  return <Rect {...rest} x={box.x} y={box.y} width={box.width} height={box.height} />;
 }
 
 type SummaryData = ReturnType<typeof resolveChartSummary>;
