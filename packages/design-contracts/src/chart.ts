@@ -150,6 +150,12 @@ export type ChartCategoryLabel = Readonly<{ index: number; x: number }>;
  * labels never touch, not a second rhythm: requiring 12px there would drop a season's eight months to four on a 300px
  * plot where the pulled-in "10월" sits 7px from "9월" (the 2026-11-06 request to show every month). When even the two
  * end labels cannot pass, only the first shows.
+ *
+ * Equal gaps come first: a stride that divides the span shows every label the same number of categories apart. Spreading
+ * a count over a span it does not divide alternated the gaps, 28 days reading 11/22, 11/27, 12/3, 12/8, 12/14, 12/19
+ * (5, 6, 5, 6, 5 days; 2026-12-19 Utilverse 「추세」 QA round 31), as if a day were missing. Only when no dividing stride
+ * leaves more than the two ends (a span of 7 has no divisor but 1 and 7) is the spread count used, since four uneven
+ * months say more than two.
  */
 export function resolveChartCategoryLabels(categories: readonly string[], positions: readonly number[], bounds: readonly [number, number], fontSize: number = typography[chartRecipe.chrome.labelVariant].fontSize): readonly ChartCategoryLabel[] {
   if (positions.length !== categories.length) throw new RangeError(`Chart category labels have ${positions.length} positions for ${categories.length} categories`);
@@ -168,6 +174,11 @@ export function resolveChartCategoryLabels(categories: readonly string[], positi
       && place(index) - widths[index]! / 2 - (place(before) + widths[before]! / 2) + 0.01 >= spacing.xxs;
   });
   const intervals = categories.length - 1;
+  for (let stride = 1; stride < intervals; stride += 1) {
+    if (intervals % stride !== 0) continue;
+    const ticks = Array.from({ length: intervals / stride + 1 }, (_, i) => i * stride);
+    if (clear(ticks)) return ticks.map(label);
+  }
   let tried = 0;
   for (let stride = 1; stride <= intervals; stride += 1) {
     const count = Math.floor(intervals / stride) + 1;

@@ -94,6 +94,21 @@ it("centres every vertical bar's category label on its bar inside the chart and 
   }
 });
 
+// 2026-12-19 Utilverse 「추세」 QA round 31: 28 days showed 11/22, 11/27, 12/3, 12/8, 12/14, 12/19, gaps of 5 and 6 days
+// in turn. A stride that divides the span keeps every gap the same.
+it("prefers labels the same number of categories apart", () => {
+  const positions = (count: number, width: number) => Array.from({ length: count }, (_, i) => 20 + i * width / (count - 1));
+  const days = (count: number) => Array.from({ length: count }, (_, i) => `12/${i + 1}`);
+  for (const [count, width] of [[28, 290], [26, 290], [13, 290], [7, 290], [28, 200]] as const) {
+    const indices = resolveChartCategoryLabels(days(count), positions(count, width), [0, width + 40]).map(label => label.index);
+    expect(indices[0]).toBe(0);
+    expect(indices.at(-1)).toBe(count - 1);
+    const gaps = indices.slice(1).map((index, k) => index - indices[k]!);
+    expect(new Set(gaps).size).toBe(1);
+  }
+  expect(resolveChartCategoryLabels(days(28), positions(28, 290), [0, 330]).map(label => label.index)).toEqual([0, 9, 18, 27]);
+});
+
 it("puts LineChart's end labels on the plot edges, as its start/end anchoring did", () => {
   const months = Array.from({ length: 8 }, (_, i) => `${i + 3}월`);
   const plot = [40, 340] as const, positions = months.map((_, i) => plot[0] + i * (plot[1] - plot[0]) / 7);
