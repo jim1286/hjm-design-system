@@ -54,10 +54,35 @@ export function useFocusedInputReveal(
     if (!input || !view || typeof input.measureInWindow !== "function") return;
     view.measureInWindow((_sx, scrollTop, _sw, scrollHeight) => {
       input.measureInWindow((_ix, inputTop, _iw, inputHeight) => {
-        const hiddenBelow = inputTop + inputHeight - (scrollTop + scrollHeight - margin);
+        const viewportBottom = scrollTop + scrollHeight - margin;
+        const hiddenBelow = inputTop + inputHeight - viewportBottom;
         const hiddenAbove = scrollTop + margin - inputTop;
-        if (hiddenBelow > 0) scroll.current?.scrollTo({ y: offset.current + hiddenBelow, animated });
-        else if (hiddenAbove > 0) scroll.current?.scrollTo({ y: Math.max(0, offset.current - hiddenAbove), animated });
+        const scrollDown = (by: number) => scroll.current?.scrollTo({ y: offset.current + by, animated });
+        if (hiddenAbove > 0) {
+          scroll.current?.scrollTo({ y: Math.max(0, offset.current - hiddenAbove), animated });
+          return;
+        }
+        // A Sheet also keeps the field after the focused one in view, taken as one more field of the focused one's size,
+        // as far as there is room above the focused field and content below it. With the keyboard up a sheet's body is a
+        // strip between its title and its lifted footer, and the minimal reveal left the next control cut off at the
+        // body's edge just above the footer while its label showed: a tap where it was pressed the footer's 저장하기
+        // (Utilverse QA rounds 35–37: a 「돈 받음」 toggle, a subject chip row and a 「낼 날」 date field). Only a `focus`
+        // host knows the input is its own; a `keyboard` host also hears a sheet's keyboard over it, and moving more than
+        // the minimum there would scroll the page behind the sheet. A strip with no room for a second field (a 375×667
+        // phone under the number pad) still shows the next field cut off: that is the screen's size, not the reveal.
+        const inner = mode === "focus" ? scroll.current?.getInnerViewRef() ?? null : null;
+        if (!inner) {
+          if (hiddenBelow > 0) scrollDown(hiddenBelow);
+          return;
+        }
+        const ahead = inputTop + 2 * inputHeight - viewportBottom;
+        if (ahead <= 0) return;
+        inner.measureInWindow((_cx, contentTop, _cw, contentHeight) => {
+          const roomAbove = inputTop - (scrollTop + margin);
+          const contentBelow = contentTop + contentHeight - (scrollTop + scrollHeight);
+          const by = Math.max(hiddenBelow, Math.min(ahead, roomAbove, contentBelow));
+          if (by > 0) scrollDown(by);
+        });
       });
     });
   }, [enabled, margin, mode, region, scroll]);

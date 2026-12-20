@@ -20,11 +20,13 @@ afterEach(() => {
   else Reflect.deleteProperty(TextInput, "State");
 });
 
-function render(fieldBottom: number, shared = true, region: ReturnType<typeof createRegionKeyboardOwnership> | null = null) {
+function render(fieldBottom: number, shared = true, region: ReturnType<typeof createRegionKeyboardOwnership> | null = null, contentBottom?: number) {
   const scrollTo = vi.fn();
   type Measure = (x: number, y: number, width: number, height: number) => void;
   const input = { measureInWindow: (read: Measure) => read(0, 320, 200, Math.min(100, fieldBottom - 340)) };
-  const viewport = { scrollTo, measureInWindow: (read: Measure) => read(0, 100, 200, 300) };
+  // The body's content, for the field after the focused one; none measured unless a test gives it.
+  const inner = contentBottom === undefined ? null : { measureInWindow: (read: Measure) => read(0, 100, 200, contentBottom - 100) };
+  const viewport = { scrollTo, getInnerViewRef: () => inner, measureInWindow: (read: Measure) => read(0, 100, 200, 300) };
   function Body() {
     const scroll = useRef(viewport as unknown as ComponentRef<typeof ScrollView>);
     useScrollFocusedInputIntoView(scroll);
@@ -48,6 +50,10 @@ it("scrolls the whole shared field, including the support line, above the footer
 it("leaves a fully visible shared field in place", () => {
   expect(render(380)).not.toHaveBeenCalled();
 });
+// Utilverse QA round 37 가3: a keyboard host may be hearing a sheet's keyboard, so it moves only for its field.
+it("moves a keyboard host no further than its field, however the content goes on", () => {
+  expect(render(380, true, null, 900)).not.toHaveBeenCalled();
+});
 it("still reveals a native input outside an HJM field", () => {
   expect(render(500, false)).toHaveBeenCalledWith({ y: 36, animated: true });
 });
@@ -65,9 +71,11 @@ it("in an OverlayRegion, reveals only while the region owns the keyboard", () =>
 // The viewport is the body ScrollView (window y 100–400, so 384 with the margin); the field frame starts at 300.
 describe("scrollable Sheet", () => {
   type Measure = (x: number, y: number, width: number, height: number) => void;
-  function renderSheet(field: "textarea" | "number", props: { scrollable?: boolean } = {}) {
+  function renderSheet(field: "textarea" | "number", props: { scrollable?: boolean; content?: { bottom: number } } = {}) {
     const frame = { bottom: 500 };
     const viewport = { bottom: 400 };
+    // The body's content, for the field after the focused one; none measured unless a test gives it.
+    const inner = props.content ? { measureInWindow: (read: Measure) => read(0, 100, 200, props.content!.bottom - 100) } : null;
     const input = { measureInWindow: (read: Measure) => read(0, 320, 200, 40) };
     const scrollTo = vi.fn();
     Object.defineProperty(TextInput, "State", { configurable: true, value: { currentlyFocusedInput: () => input } });
@@ -78,7 +86,7 @@ describe("scrollable Sheet", () => {
       </Sheet>
     </HjmNativeProvider>, { createNodeMock: element => {
       if (element.type === "TextInput") return input;
-      if (element.type === "AnimatedScrollView") return { scrollTo, measureInWindow: (read: Measure) => read(0, 100, 200, viewport.bottom - 100) };
+      if (element.type === "AnimatedScrollView") return { scrollTo, getInnerViewRef: () => inner, measureInWindow: (read: Measure) => read(0, 100, 200, viewport.bottom - 100) };
       return { measureInWindow: (read: Measure) => (element.props as { collapsable?: boolean }).collapsable === false
         ? read(0, 300, 200, frame.bottom - 300) : read(0, 0, 200, 800) };
     } }); });
@@ -121,6 +129,27 @@ describe("scrollable Sheet", () => {
     // No onLayout was delivered: the sheet's layout effect for the lift moved the body. 380 - (300 - 16).
     expect(scrollTo).toHaveBeenCalledTimes(1);
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 96, animated: false });
+  });
+  // Utilverse QA round 37 가3 (D, 학원비 추가): under a number field's keypad the 「낼 날」 field after it stood at the
+  // footer's edge, its label showing, and a tap on it pressed 저장하기.
+  it("keeps the field after the focused one in view, as far as the content and the focused field's top allow", () => {
+    const { frame, viewport, scrollTo, focusHost } = renderSheet("number", { content: { bottom: 900 } });
+    frame.bottom = 380; // the field (300–380) shows whole above 384
+    act(() => focusHost()!.props.onFocus());
+    // One more field of its size ends at 460: 460 - 384, under the 184 of room above it (300 - 116).
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 76, animated: true });
+    scrollTo.mockClear();
+    viewport.bottom = 250; // the keyboard leaves a strip: the room above the field (184) is all it may go
+    act(() => (Keyboard as typeof Keyboard & { __emit(event: string, height: number): void }).__emit("keyboardDidShow", 300));
+    // The sheet meets the keyboard's cut in its own commit, unanimated (see above).
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 184 }));
+  });
+  it("goes no further than its content for the field after the focused one", () => {
+    const { frame, scrollTo, focusHost } = renderSheet("number", { content: { bottom: 420 } });
+    frame.bottom = 380;
+    act(() => focusHost()!.props.onFocus());
+    // Content ends 20 below the viewport (420 - 400).
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 20, animated: true });
   });
   it("reveals the whole NumberField, support line included", () => {
     const { scrollTo, focusHost } = renderSheet("number");
