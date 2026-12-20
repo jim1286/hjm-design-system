@@ -230,6 +230,29 @@ describe("NumberField interaction", () => {
     expect(onValueChange).toHaveBeenLastCalledWith(1234569);
   });
 
+  it("signals text below min as not a value until it reaches the range or blur corrects it (2026-12-20 QA round 35 B)", async () => {
+    const onValueChange = vi.fn();
+    const onDraftValidityChange = vi.fn();
+    await render(
+      <HjmProvider systemTheme="light">
+        <NumberField decrementLabel="감소" incrementLabel="증가" label="인원" max={50} min={10} defaultValue={10}
+          onValueChange={onValueChange} onDraftValidityChange={onDraftValidityChange} />
+      </HjmProvider>,
+    );
+    const input = container.querySelector<HTMLInputElement>('[role="spinbutton"]')!;
+    await act(async () => input.focus());
+    await type(input, "1");
+    expect(input.value).toBe("1");
+    expect(onDraftValidityChange.mock.calls).toEqual([[false]]);
+    await type(input, "15");
+    expect(onDraftValidityChange.mock.calls).toEqual([[false], [true]]);
+    await type(input, "0");
+    await act(async () => input.blur());
+    expect(input.value).toBe("10");
+    expect(onDraftValidityChange.mock.calls).toEqual([[false], [true], [false], [true]]);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
   it("keeps the plain draft and both steppers by default", async () => {
     await render(
       <HjmProvider systemTheme="light">

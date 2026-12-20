@@ -171,7 +171,8 @@ export type NumberFieldTypedValue = Readonly<{
  * Utilverse QA round 29 B). Text past a bound that more typing can only move further from (above a non-negative max,
  * below a non-positive min) settles on that bound, text included (999999999990 saved as 0, 2026-12-09 QA; user
  * decision). Incomplete text, and text below min (or above a negative max) that more digits can still bring into the
- * range, report nothing (`undefined`) until blur.
+ * range, report nothing (`undefined`) until blur. The owner then still holds the value from before that text, so
+ * renderers tell it with `onDraftValidityChange(false)` (min 1 showing "0" saved 1, 2026-12-20 Utilverse QA round 35 B).
  */
 export function resolveNumberFieldTypedValue(
   input: string,
@@ -526,6 +527,7 @@ export const numberFieldRecipe = {
  */
 export const numberFieldBehavior = {
   controlled: ["value", "defaultValue", "onValueChange"],
+  events: ["onDraftValidityChange"],
   stateAxes: {
     availability: ["enabled", "disabled", "readOnly"],
     value: ["empty", "filled"],
@@ -547,6 +549,7 @@ export const numberFieldBehavior = {
     "empty-disables-neither-stepper-direction",
     "keyboard-arrow-up-down-step-like-the-stepper-buttons",
     "invalid-is-a-numberfield-only-axis-independent-of-range",
+    "text-that-reports-no-value-is-signalled-to-the-owner",
     "held-repeat-is-not-part-of-the-contract",
   ],
 } as const satisfies BehaviorContract;

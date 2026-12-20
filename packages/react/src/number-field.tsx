@@ -69,6 +69,12 @@ export type NumberFieldProps = NativeNumberInputProps &
     value?: NumberFieldValue;
     defaultValue?: NumberFieldValue;
     onValueChange?: (value: NumberFieldValue) => void;
+    /**
+     * `false` while the text in the field is not a value blur keeps (below `min` awaiting more digits, or incomplete
+     * like `-`): blur will correct it to the range or restore the last value. `true` again once the text holds a value
+     * or blur corrects it. Called on changes only; the field starts valid. Same meaning as Native.
+     */
+    onDraftValidityChange?: (valid: boolean) => void;
     description?: ReactNode;
     error?: ReactNode;
     required?: boolean;
@@ -123,6 +129,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       value,
       defaultValue = null,
       onValueChange,
+      onDraftValidityChange,
       description,
       error,
       required = false,
@@ -176,6 +183,18 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
     useEffect(() => {
       setDraft(valueToInput(currentValue));
     }, [currentValue]);
+    // Same signal as Native (resolveNumberFieldTypedValue undefined: text below min awaiting more digits, or incomplete).
+    // A press blurs a Web field first, so blur has corrected such text before a click lands; a form shared with Native
+    // reads the same signal to refuse a save and say why with `error` (2026-12-20 Utilverse QA round 35 B).
+    const draftValid = resolveNumberFieldTypedValue(draft, descriptor) !== undefined;
+    const draftValidityListener = useRef(onDraftValidityChange);
+    draftValidityListener.current = onDraftValidityChange;
+    const reportedDraftValidity = useRef(true);
+    useEffect(() => {
+      if (reportedDraftValidity.current === draftValid) return;
+      reportedDraftValidity.current = draftValid;
+      draftValidityListener.current?.(draftValid);
+    }, [draftValid]);
 
     const restoreOrDisplay = (next: NumberFieldValue) => {
       setDraft(valueToInput(controlled ? currentValue : next));

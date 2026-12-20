@@ -190,6 +190,48 @@ describe("Native NumberField", () => {
     expect(renderer.root.findByType(TextInput).props.value).toBe("62.47");
   });
 
+  it("tells its owner while the shown text is not the value it holds, without settling it (2026-12-20 QA round 35 B)", () => {
+    // min 1 showing "0" with the keyboard up: the save read the earlier 1 and stored it under the shown 0.
+    const validity: boolean[] = [];
+    let saved: number | null = 1;
+    function Quantity() {
+      const [count, setCount] = useState<number | null>(1);
+      return <NumberField decrementLabel="감소" incrementLabel="증가" label="수량" max={99} min={1} value={count}
+        onValueChange={(next) => { saved = next; setCount(next); }} onDraftValidityChange={(valid) => validity.push(valid)} />;
+    }
+    const renderer = render(<Quantity />);
+    const type = (text: string) => act(() => renderer.root.findByType(TextInput).props.onChangeText(text));
+    type("0");
+    expect(renderer.root.findByType(TextInput).props.value).toBe("0");
+    expect(saved).toBe(1);
+    expect(validity).toEqual([false]);
+    // Typing on toward the range neither settles the text nor reports twice; reaching it reports the value and validity.
+    type("5");
+    expect(saved).toBe(5);
+    expect(validity).toEqual([false, true]);
+    // Blur corrects text it could not report, and the field is valid again.
+    type("0");
+    act(() => renderer.root.findByType(TextInput).props.onBlur({}));
+    expect(renderer.root.findByType(TextInput).props.value).toBe("1");
+    expect(saved).toBe(1);
+    expect(validity).toEqual([false, true, false, true]);
+  });
+
+  it("keeps min-10 text typed digit by digit as typed and reports the value only once it is in range", () => {
+    const onValueChange = vi.fn();
+    const onDraftValidityChange = vi.fn();
+    const renderer = render(
+      <NumberField decrementLabel="감소" incrementLabel="증가" label="인원" max={50} min={10} defaultValue={10}
+        onValueChange={onValueChange} onDraftValidityChange={onDraftValidityChange} />,
+    );
+    act(() => renderer.root.findByType(TextInput).props.onChangeText("1"));
+    expect(renderer.root.findByType(TextInput).props.value).toBe("1");
+    expect(onValueChange).not.toHaveBeenCalled();
+    act(() => renderer.root.findByType(TextInput).props.onChangeText("15"));
+    expect(onValueChange).toHaveBeenLastCalledWith(15);
+    expect(onDraftValidityChange.mock.calls).toEqual([[false], [true]]);
+  });
+
   it("shows the value its owner kept when the owner clamps a typed value back to the one it already had", () => {
     // DurationField at its 3시간 cap: 59 typed into 초 is reported, the total clamps back to 3:00:00, so 초 stays 0 and
     // the controlled value never changes (2026-12-10 Utilverse QA showed "59" until blur).

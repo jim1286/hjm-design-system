@@ -44,6 +44,12 @@
   (HJM ScreenLayout·Sheet의 `keyboardShouldPersistTaps`) 저장이 이 값을 읽는다 — 마지막으로 격자에 맞았던 값만 알리던
   때는 62.47을 적고 시트의 저장을 누르면 62.4가 저장됐다(2026-12-19 Utilverse QA 29회차 B). Web은 누르기 전에 blur가 먼저
   일어나므로 `settle`만 바로 쓰고 나머지는 blur 확정으로 받는다.
+- 알리지 않는 글자(`resolveNumberFieldTypedValue`가 `undefined`)가 칸에 있는 동안 소유자의 값은 그 글자 이전의 값이다.
+  renderer는 이 상태를 draft에서 파생해 `onDraftValidityChange(valid)`로 바뀔 때만 알린다(처음은 `true`). min 1 칸에 `0`을
+  적고 키보드를 연 채 시트의 저장을 누르면 이전 값 1이 0 아래에 조용히 저장됐다(2026-12-20 Utilverse QA 35회차 B). 칸이
+  그 글자를 값으로 알릴 수도(범위 밖), 경계로 맞출 수도(더 치면 범위에 들어온다 — min 10 칸에 `15`를 치는 중의 `1`)
+  없으므로, 저장 시점에 그 사실을 아는 소유자가 저장을 거절하고 제품 문구로 `error`를 띄운다. 치는 동안 HJM이 오류를
+  스스로 띄우지 않는 것은 한 글자마다 깜빡이지 않게 하려는 것이다. 기본 동작은 그대로이고 prop을 넘기지 않으면 예전과 같다.
 - 증감 action은 `stepNumberFieldInput`으로 draft를 직접 판정한다. off-grid draft에서 먼저
   nearest snap을 한 뒤 다시 한 step을 더하지 않고, 요청 방향의 바로 다음 유효 경계로
   이동한다(`4.26`, step `0.5`의 increment는 `4.5`, decrement는 `4.0`).

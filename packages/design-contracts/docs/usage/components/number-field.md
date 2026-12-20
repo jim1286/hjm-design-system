@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-12-16
+- 검토일: 2026-12-20
 - 근거: [NumberField](../../number-field.md), [DurationField](../../compound-controls.md#durationfield), `src/number-field.ts`(`numberFieldRecipe`)
 - 스토리북: `배포/컴포넌트/입력/숫자 입력`, `배포/컴포넌트/입력/소요 시간 입력`
 
@@ -87,6 +87,7 @@ const decreaseKey = { hours: "timer.decrease.hours", minutes: "timer.decrease.mi
 | --- | --- | --- | --- |
 | `value` · `defaultValue` | `number \| null` | `null` | `null`은 아직 입력하지 않은 상태 |
 | `onValueChange` | `(value: number \| null) => void` | — | blur 확정·증감 때 호출. 지운 채 확정하면 `null`. Native는 치는 즉시도 blur가 확정할 값으로 호출한다(격자 밖 글자는 가까운 격자 값, 미게시) |
+| `onDraftValidityChange` | `(valid: boolean) => void` | — | 칸의 글자가 값이 아닐 때 `false`, 다시 값이 되거나 blur가 고치면 `true`. 바뀔 때만 부르고 처음은 `true`로 본다. 아래 [키보드를 연 채 저장하는 폼](#키보드를-연-채-저장하는-폼)(미게시, 2026-12-20) |
 | `min` · `max` | 숫자 | 필수 | |
 | `step` | 양수 | 1 | |
 | `size` | `medium` · `large` | `medium` | |
@@ -103,7 +104,31 @@ const decreaseKey = { hours: "timer.decrease.hours", minutes: "timer.decrease.mi
 | `min`(DurationField) | 정수 초 | 0 | |
 | `max`(DurationField) | 정수 초 | 필수 | 1시간 미만이면 시 칸이 비활성 |
 
-타이핑은 blur에서 clamp·step snap으로 확정되고, 증감 버튼과 ↑/↓는 즉시 확정된다. Native는 blur가 확정할 값을 치는 즉시 넘기고 입력 중인 글자는 바꾸지 않는다(미게시, 2026-12-08·2026-12-19). step 0.1 칸에 `62.47`을 치면 글자는 `62.47` 그대로이고 `onValueChange`는 62.5(blur 때와 같은 가장 가까운 격자 값)를 받으며, blur하면 글자도 `62.5`가 된다. 자릿수는 막지 않는다. HJM 화면·시트는 탭해도 키보드를 유지(`keyboardShouldPersistTaps`)해서 버튼을 눌러도 칸이 blur되지 않고, 제출 버튼이 입력 전 값을 보았다(Utilverse 미니앱 "기록하기"가 12000을 친 뒤에도 꺼져 있었고, 29회차 QA에서는 격자에 마지막으로 맞았던 62.4가 저장됐다). 그래서 저장은 칸의 글자가 아니라 `onValueChange`로 받은 값을 쓴다. 다시 치면 범위로 돌아올 수 있는 min 아래 글자(min 20 칸의 `5`)만 blur까지 기다린다. Web은 누르기 전에 blur가 먼저 일어난다.
+타이핑은 blur에서 clamp·step snap으로 확정되고, 증감 버튼과 ↑/↓는 즉시 확정된다. Native는 blur가 확정할 값을 치는 즉시 넘기고 입력 중인 글자는 바꾸지 않는다(미게시, 2026-12-08·2026-12-19). step 0.1 칸에 `62.47`을 치면 글자는 `62.47` 그대로이고 `onValueChange`는 62.5(blur 때와 같은 가장 가까운 격자 값)를 받으며, blur하면 글자도 `62.5`가 된다. 자릿수는 막지 않는다. HJM 화면·시트는 탭해도 키보드를 유지(`keyboardShouldPersistTaps`)해서 버튼을 눌러도 칸이 blur되지 않고, 제출 버튼이 입력 전 값을 보았다(Utilverse 미니앱 "기록하기"가 12000을 친 뒤에도 꺼져 있었고, 29회차 QA에서는 격자에 마지막으로 맞았던 62.4가 저장됐다). 그래서 저장은 칸의 글자가 아니라 `onValueChange`로 받은 값을 쓴다. 다시 치면 범위로 돌아올 수 있는 min 아래 글자(min 20 칸의 `5`, min 1 칸의 `0`)와 덜 친 글자(`-`)는 값으로 알리지 않고 blur까지 기다린다 — 한 글자마다 값이 바뀌거나 글자가 범위 끝으로 튀지 않게 하려는 것이다. 그동안 소유자가 가진 값은 그 글자 이전의 값이므로 칸은 `onDraftValidityChange(false)`로 알린다. Web은 누르기 전에 blur가 먼저 일어난다.
+
+### 키보드를 연 채 저장하는 폼
+
+Utilverse QA 35회차 B(2026-12-20): 수량 칸(min 1)에 `0`을 적고 키보드를 연 채 시트의 저장을 누르자 칸에는 0이 보이는데 이전 값 1이 저장됐고 아무 안내도 없었다. 칸은 그 글자를 알릴 수도(범위 밖), 범위 끝으로 맞출 수도(더 치면 범위에 들어올 수 있다) 없으므로, 저장 버튼이 있는 폼은 `onDraftValidityChange`를 받아 저장 때 확인한다.
+
+- 저장을 누를 때 칸이 `false`면 저장하지 않고, 칸의 `error`에 범위 문구를 넣는다. 문구는 제품 i18n이 만든다(HJM은 문구를 갖지 않는다). 표시는 Field와 같은 오류 줄·빨간 틀이고 Native는 화면 읽기에 알린다.
+- 치는 동안 `false`가 됐다고 바로 `error`를 켜지 않는다. min 10 칸에 `15`를 치는 중의 `1`에서 오류가 깜빡인다. 저장 버튼을 `false` 동안 꺼 두는 것도 이유를 말하지 않으므로 쓰지 않는다.
+- `true`가 오면(범위 안까지 쳤거나 blur가 고쳤다) 띄운 `error`를 지운다.
+
+```tsx
+const [countPending, setCountPending] = useState(false);
+const [showCountRange, setShowCountRange] = useState(false);
+
+<NumberField label={t("gear.count")} min={1} max={99} value={count} onValueChange={setCount}
+  onDraftValidityChange={(valid) => { setCountPending(!valid); if (valid) setShowCountRange(false); }}
+  error={showCountRange ? t("gear.count.range", { min: 1, max: 99 }) : undefined}
+  decrementLabel={t("gear.count.decrease")} incrementLabel={t("gear.count.increase")} />
+
+<Button tone="primary" onPress={() => { if (countPending) { setShowCountRange(true); return; } save({ count }); }}>
+  {t("common.save")}
+</Button>
+```
+
+기본 동작은 바뀌지 않았다. 이 prop을 넘기지 않는 소비 앱은 예전과 같고, Native에서 키보드를 연 채 저장하는 폼은 이 prop을 이어야 같은 결함이 사라진다. Web은 저장 클릭 전에 blur가 글자를 범위로 고치고(`0` → `1`, 이때 `true`) 저장되는 값과 칸의 글자가 같아진다. 그래서 Web에서는 위 확인이 오류를 띄우지 않고, 교정된 값이 사용자가 볼 틈 없이 저장될 수 있다. Web blur의 범위 교정을 바꿀지는 이 변경 밖이다(미결).
 
 빈 칸에서 증감은 빈 칸을 0으로 보고 한 번 움직인 뒤 범위에 맞춘다: 0–100 칸의 첫 +는 1, −는 0, 20–200 칸은 20(미게시, 2026-12-19 Utilverse QA 27회차 — 예전에는 +가 `min`, −가 `max`로 가서 min −100,000 점수 칸의 첫 +가 −100,000이 됐다). 그래서 빈 칸의 `placeholder`는 0이 범위 안이면 `"0"`이 맞다.
 

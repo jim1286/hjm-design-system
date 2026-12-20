@@ -73,6 +73,12 @@ export type NumberFieldProps = NativeNumberInputProps &
     value?: NumberFieldValue;
     defaultValue?: NumberFieldValue;
     onValueChange?: (value: NumberFieldValue) => void;
+    /**
+     * `false` while the text in the field is not a value it reports (below `min` awaiting more digits, or incomplete
+     * like `-`): `onValueChange`'s last value is then not what the field shows, so a save must not read it. `true` again
+     * once the text reports a value or blur corrects it. Called on changes only; the field starts valid.
+     */
+    onDraftValidityChange?: (valid: boolean) => void;
     description?: string;
     error?: string;
     required?: boolean;
@@ -121,6 +127,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
       value,
       defaultValue = null,
       onValueChange,
+      onDraftValidityChange,
       description,
       error,
       required = false,
@@ -202,6 +209,20 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
       typedValue.current = undefined;
       setDraft(valueToInput(currentValue));
     });
+    // Text that reports no value (min 1 holding "0", min 10 while "1" is typed toward "15") leaves the owner with the
+    // value from before it, and a save pressed with the keyboard up stored that value under the shown text (2026-12-20
+    // Utilverse QA round 35 B: 0 shown, 1 saved). The field cannot report the text (it is outside the range) nor settle
+    // it (more digits may still bring it in), so it tells the owner the text is not a value yet. Derived from the draft,
+    // so typing, blur's correction and an outside value change all move it the same way.
+    const draftValid = resolveNumberFieldTypedValue(draft, descriptor) !== undefined;
+    const draftValidityListener = useRef(onDraftValidityChange);
+    draftValidityListener.current = onDraftValidityChange;
+    const reportedDraftValidity = useRef(true);
+    useEffect(() => {
+      if (reportedDraftValidity.current === draftValid) return;
+      reportedDraftValidity.current = draftValid;
+      draftValidityListener.current?.(draftValid);
+    }, [draftValid]);
     // Typed text reports the value blur would commit as it is typed, keeping the text (off-grid 62.47 at step 0.1
     // reports 62.5 and still shows 62.47 until blur). Inside a form whose taps keep the keyboard
     // (keyboardShouldPersistTaps, as in every HJM ScreenLayout and Sheet) pressing a button does not blur the field, so
