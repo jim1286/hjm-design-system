@@ -26,7 +26,7 @@ import type { ReactionPickerProps } from "./reaction-picker.js";
 import { Button, IconButton } from "./actions.js";
 import { TextArea } from "./inputs.js";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, PanResponder, Platform, Pressable, RefreshControl, ScrollView, View, type AccessibilityActionEvent, type RefreshControlProps, type TextInput, type ScrollViewProps } from "react-native";
+import { AccessibilityInfo, Animated, Keyboard, PanResponder, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, type AccessibilityActionEvent, type RefreshControlProps, type ScrollViewProps } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { Spinner } from "./internal/spinner.js";
 import { KeyboardAvoidanceContext, NestedKeyboardOwnersContext, type NestedKeyboardOwners, useInsideKeyboardAvoidance, useKeyboardAvoidanceHost, useScrollFocusedInputIntoView } from "./keyboard.js";
@@ -326,6 +326,11 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   // reach the keyboard, so scrolling the list up still kept it. A tap on a non-interactive point of the body already
   // dismisses (`keyboardShouldPersistTaps="handled"`), and a press on a body or footer control keeps the keyboard.
   const keyboardDismissMode = scrollProps?.keyboardDismissMode ?? "on-drag";
+  // The same tap on a `scroll="content"` body, which has no ScrollView of the screen's to dismiss it: the body takes a
+  // touch only when nothing inside it did (a control, the host's own list, which keeps its own keyboardShouldPersistTaps,
+  // claim it first) and only while a field holds the keyboard, and ends the typing on release. Until 2026-12-20 a body
+  // with no scrolling (a Utilverse 3D draft under its 고치기 field) kept the keyboard whatever was tapped (QA round 35·36).
+  const endsTypingOnTap = () => Keyboard.isVisible() && TextInput.State.currentlyFocusedInput() != null;
   return <Root ref={rootRef} onLayout={() => { keyboardHostLayout(); measureHeaderEdge(); }} onAccessibilityEscape={pullToDismiss ? dismissal.close : undefined} testID={testID} accessibilityLabel={titleVisibility === "hidden" || header ? title : undefined} onTouchStart={focusScope.onTouchStart} style={[{ flex: 1, minHeight: 0, width: "100%", maxWidth: profileLayout?.maxWidth ?? recipe.maxWidth, alignSelf: "center", backgroundColor: surface === "transparent" || designProfile?.material.canvas ? "transparent" : colors.bg, ...(keyboardOverlap > 0 ? { paddingBottom: keyboardOverlap } : {}) }, layoutStyle, ...(pullToDismiss ? [{ transform: [{ translateY: dismissal.offset }] }] : [])]}>
     <ScreenRefreshContext.Provider value={refresh}><KeyboardAvoidanceContext.Provider value={insideAvoidance || avoidKeyboard}><NestedKeyboardOwnersHost avoiding={avoidKeyboard} owners={nestedOwners}><InitialFocusProvider scope={focusScope}>
     {dismissal.handle}
@@ -363,7 +368,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
       onScrollBeginDrag={event => { dismissal.onScrollBeginDrag(event); scrollProps?.onScrollBeginDrag?.(event); }}
       onScrollEndDrag={event => { dismissal.onScrollEndDrag(event); scrollProps?.onScrollEndDrag?.(event); }}
       contentContainerStyle={{ flexGrow: 1, padding, paddingTop: bodyPaddingTop + (overlayHeader ? overlayHeaderHeight : header == null && !showHeader ? safeAreaTop : 0), paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }} accessibilityState={{ busy: resolved.busy }}><ScreenBodyScrollContext.Provider value="screen"><ScreenBodyViewportContext.Provider value={bodyViewport}>{body}</ScreenBodyViewportContext.Provider></ScreenBodyScrollContext.Provider></SheetScrollView>
-      : <View onLayout={refresh || reportHeaderEdge ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} style={{ flex: 1, minHeight: 0, padding, paddingTop: bodyPaddingTop + (overlayHeader ? overlayHeaderHeight : header == null && !showHeader ? safeAreaTop : 0), paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }}><ScreenBodyScrollContext.Provider value="content">{body}</ScreenBodyScrollContext.Provider></View>}
+      : <View onLayout={refresh || reportHeaderEdge ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} onStartShouldSetResponder={endsTypingOnTap} onResponderRelease={() => Keyboard.dismiss()} style={{ flex: 1, minHeight: 0, padding, paddingTop: bodyPaddingTop + (overlayHeader ? overlayHeaderHeight : header == null && !showHeader ? safeAreaTop : 0), paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }}><ScreenBodyScrollContext.Provider value="content">{body}</ScreenBodyScrollContext.Provider></View>}
     {refresh && refresh.productIndicator && (refresh.refreshing || pulled) && state.kind === "ready" ? <View pointerEvents="none" {...(refresh.refreshing ? { accessible: true, accessibilityRole: "progressbar" as const, accessibilityLabel: refreshLabel, accessibilityState: { busy: true }, accessibilityLiveRegion: "polite" as const } : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })} testID="hjm-screen-refresh-indicator" style={{ position: "absolute", top: bodyTop + refresh.progressViewOffset + recipe.refresh.indicatorOffset, start: 0, end: 0, alignItems: "center", zIndex: 1 }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : null}
     {/* The footer owns the bar (border, padding, surface) unless contentInset="none" hands every inset to the host;
         only then may BottomCTA render bare, otherwise it keeps its own bar (utilverse tool footers lost theirs, 2026-10-17). */}

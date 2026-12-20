@@ -173,7 +173,7 @@ import { ScreenLayout } from "@hjmds/react-native/screens";
 | --- | --- | --- |
 | 루트 | `<main>`(`as="section"` 가능), 제목과 연결 | `View`, 제목 `accessibilityRole="header"` |
 | 상태 알림 | error는 `role="alert"`, 그 외 `status` | `accessibilityLiveRegion`(error assertive) |
-| 스크롤 | CSS(`data-scroll`) | `ScrollView`(`keyboardShouldPersistTaps="handled"`, `keyboardDismissMode="on-drag"`): 본문의 컨트롤이 아닌 곳을 누르거나 본문을 끌면 키보드가 내려가고, 본문·footer의 컨트롤은 키보드가 떠 있어도 한 번에 눌린다 |
+| 스크롤 | CSS(`data-scroll`) | `ScrollView`(`keyboardShouldPersistTaps="handled"`, `keyboardDismissMode="on-drag"`): 본문의 컨트롤이 아닌 곳을 누르거나 본문을 끌면 키보드가 내려가고, 본문·footer의 컨트롤은 키보드가 떠 있어도 한 번에 눌린다. `scroll="content"` 본문은 화면의 ScrollView가 없으므로 본문 View가 같은 탭을 받는다: 안의 컨트롤·host 목록이 누름을 가져가지 않았고 입력칸이 키보드를 쥐고 있을 때만 그 탭을 받아 손을 떼면 키보드를 내린다(개발 소스·미게시) |
 | 배치·식별 | `layoutStyle`, `className` | `layoutStyle`, `testID` |
 
 ## 함정
@@ -201,6 +201,7 @@ dashboard는 가로 헤더/1200 목록 폭, editorial은 세로 헤더/720 읽�
 - `contentInset="body-bleed"`: 2026-10-18 HJM 1.32.0 감사. 선택의창 지도 화면 세 곳(홈·경로 지도·지도에서 고르기)이 `body-edge`로 지도를 좌우 끝까지 그렸지만 본문 위아래 padding 16이 남아 헤더·footer와 지도 사이에 띠가 생겼다. `body-edge`의 뜻(전체 폭 목록 행의 좌우 여백)과 `none`의 뜻(host가 모든 여백)을 바꿀 수 없어 값을 추가했다.
 - Sheet 안 화면의 좌우 여백: 2026-12-08 Utilverse 기기 QA "좌우 여백 줄여". 번뚝 댓글 시트에서 시트 제목은 가장자리에서 24인데 댓글 아바타는 약 49에서 시작했다. 시트 여백 24와 CommentThreadScreen(ScreenLayout) 여백 16이 겹쳤다. `none`은 위아래와 footer 테두리까지 없애 목록과 입력창이 붙으므로 쓰지 않고, 시트 안에서는 좌우 여백만 시트가 한 번 갖게 했다.
 - 하단 탐색 여백의 단일 소유: 2026-10-18 HJM 1.32.0. BottomNavigation 사용 지침이 `scroll="content"` 화면에 목록 여백으로 다시 더하라고 안내했으나 ScreenLayout은 그 화면에도 이미 적용했다(두 번 쌓임). 지침을 ScreenLayout 단일 소유로 고쳤다.
+- `scroll="content"` 본문 탭으로 키보드 내림(Native, 개발 소스·미게시): 2026-12-20 Utilverse QA 35·36회차. 스크롤 없는 3D 미니앱 초안 아래 고치기 입력줄에 쓰다가 미리보기를 눌러도 키보드가 내려가지 않았다. `scroll="screen"`은 본문 ScrollView의 `keyboardShouldPersistTaps="handled"`가 이 탭을 처리하지만 `content` 본문은 그냥 View였다. 본문 View는 응답자 협상에서 아무 자식도 누름을 가져가지 않았을 때만, 그리고 키보드가 떠 있고 입력칸이 초점을 가질 때만 누름을 받는다. 그래서 컨트롤의 첫 누름과 host 목록의 자체 키보드 처리, 키보드가 없을 때의 스크롤·제스처는 그대로다.
 - 본문 끌기로 키보드 내림(Native `keyboardDismissMode="on-drag"` 기본, 개발 소스·미게시): 2026-12-16 Utilverse 점심 룰렛 미니앱. 후보를 넣은 뒤 이어 적도록 입력칸이 초점을 유지하는데, 목록을 끌어도 키보드가 내려가지 않아 목록 끝과 아래 패널이 가렸다. 본문 ScrollView가 RN 기본 `none`이었다. iOS `interactive`(Sheet 본문)는 손가락이 키보드에 닿아야 내려가 목록을 위로 미는 끌기로는 내려가지 않으므로 두 플랫폼 모두 `on-drag`다. 화면마다 `scrollProps`로 넘기던 것(SearchScreen 문서의 안내 등)을 화면 골격이 갖는다.
 - 오버레이 안의 화면 진입 포커스: 2026-10-18 번뚝 검색 오버레이. Web은 화면을 감싼 제품 `aria-modal`을 화면 위의 모달로 보고 진입 포커스를 막았고, HJM Sheet 안에 둔 ScreenLayout은 Sheet의 첫 컨트롤(닫기)에 포커스를 빼앗겼다. Native는 오버레이 표시 전에 칸을 포커스해 무시될 수 있었다. 감싸는 모달은 막지 않고 오버레이 안의 화면은 오버레이와 함께 진입하도록 고쳤다(1.31.0 patch).
 

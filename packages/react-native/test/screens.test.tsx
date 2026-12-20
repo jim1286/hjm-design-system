@@ -1,7 +1,7 @@
 import { Animated, View } from "react-native";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { describe, expect, it, vi } from "vitest";
-import { ScrollView } from "react-native";
+import { Keyboard, ScrollView, TextInput } from "react-native";
 import { ConversationRow } from "../src/conversation-row.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { ConversationListScreen, NotificationRow, CompositionLayout, ChatScreen, MessageComposer, NotificationInboxScreen, NotificationItem, ScreenLayout, SettingsScreen } from "../src/screens.js";
@@ -388,4 +388,32 @@ it("omits supporting copy from the native top bar", () => {
   expect(JSON.stringify(tree.toJSON())).toContain("들판");
   expect(JSON.stringify(tree.toJSON())).not.toContain("상단 보조 문구");
   act(() => tree.unmount());
+});
+
+describe("native scroll=\"content\" body and the keyboard", () => {
+  // 2026-12-20 Utilverse QA round 35·36: a body with no ScrollView of the screen's (a 3D draft under its 고치기 field)
+  // kept the keyboard whatever was tapped, where a scroll="screen" body ends typing on a tap that no control takes.
+  it("ends typing on a tap no control took, and only while a field holds the keyboard", () => {
+    const tree = render(<ScreenLayout title="주사위" scroll="content"><Text>장면</Text></ScreenLayout>);
+    const body = tree.root.findAllByType(View).find(node => node.props.onStartShouldSetResponder !== undefined)!;
+    expect(body).toBeDefined();
+    const keyboard = Keyboard as unknown as { __emit(event: string, height?: number): void };
+    const dismiss = vi.spyOn(Keyboard, "dismiss");
+    const field = {};
+    Object.defineProperty(TextInput, "State", { configurable: true, value: { currentlyFocusedInput: () => null } });
+    try {
+      expect(body.props.onStartShouldSetResponder()).toBe(false);
+      act(() => keyboard.__emit("keyboardDidShow", 300));
+      expect(body.props.onStartShouldSetResponder()).toBe(false);
+      Object.defineProperty(TextInput, "State", { configurable: true, value: { currentlyFocusedInput: () => field } });
+      expect(body.props.onStartShouldSetResponder()).toBe(true);
+      body.props.onResponderRelease();
+      expect(dismiss).toHaveBeenCalledTimes(1);
+    } finally {
+      Reflect.deleteProperty(TextInput, "State");
+      dismiss.mockRestore();
+      act(() => keyboard.__emit("keyboardDidHide"));
+      act(() => tree.unmount());
+    }
+  });
 });
