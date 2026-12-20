@@ -663,8 +663,14 @@ export type ListRowProps = Omit<
     density?: ListRowDensity;
     /** `large`: title, description and trailing text one type step up (listRowRecipe.textSizes). Default `regular`. */
     textSize?: ListRowTextSize;
-    /** Semantic emphasis for destructive destinations; selection stays independent. */
+    /** Title colour: `danger` for destructive destinations, or a meaning colour (Text's tones); selection stays independent. */
     tone?: keyof typeof listRowRecipe.tones;
+    /**
+     * Colour of the `description` / `trailingText` value, apart from the title (listRowRecipe.valueTones, Text's tone names).
+     * Omit for the recipe ink. The text stays in place, so the spoken name still reads it.
+     */
+    descriptionTone?: keyof typeof listRowRecipe.valueTones;
+    trailingTextTone?: keyof typeof listRowRecipe.valueTones;
     /** Reserve the real row geometry without exposing its commands or content. */
     loading?: boolean;
     /** Localized status name; omit on duplicate placeholder rows. */
@@ -700,6 +706,8 @@ export function ListRow({
   title,
   tone = listRowRecipe.defaults.tone,
   description,
+  descriptionTone,
+  trailingTextTone,
   titleLines,
   descriptionLines,
   leading: leadingProp,
@@ -896,7 +904,7 @@ export function ListRow({
         {description ? (
           <Text
             style={[
-              { color: resolveColorReference(listRowRecipe.description.color, theme.palette) },
+              { color: resolveColorReference(descriptionTone ? listRowRecipe.valueTones[descriptionTone] : listRowRecipe.description.color, theme.palette) },
             ]}
             variant={textVariants.description}
             {...(descriptionLines === undefined ? {} : { numberOfLines: descriptionLines })}
@@ -921,7 +929,7 @@ export function ListRow({
         >
           {trailingText ? (
             <Text
-              style={{ color: resolveColorReference(listRowRecipe.trailing.textColor, theme.palette) }}
+              style={{ color: resolveColorReference(trailingTextTone ? listRowRecipe.valueTones[trailingTextTone] : listRowRecipe.trailing.textColor, theme.palette) }}
               variant={textVariants.trailing}
             >
               {trailingText}

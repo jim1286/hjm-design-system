@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Pressable } from "react-native";
+import { Pressable, Text as NativeText } from "react-native";
 import { afterEach, expect, it } from "vitest";
 import { ListRow } from "../src/data-display.js";
 import Check from "lucide-react-native/icons/check";
@@ -116,4 +116,30 @@ it("draws a done checklist row struck through in the tertiary ink and reports it
   // Full opacity: half opacity means disabled, and a done item is still pressable.
   expect(flat(rows[0]!.props.style({ pressed: false })).opacity).toBe(1);
   expect(() => act(() => { tree!.update(<HjmNativeProvider><ListRow title="x" selected completed onPress={() => {}} /></HjmNativeProvider>); })).toThrow(/not both/);
+});
+
+it("colours the value text with Text's tone of the same name and keeps it in place and in the spoken name (2026-12-20)", () => {
+  // Utilverse QA round 35: only the title took a tone, so a mini-app moved the amount into a `trailing` node to colour
+  // it and the amount vanished (trailingText wins). The value stays in description / trailingText and only its ink moves.
+  const tones = ["danger", "warning", "success", "info", "brand"] as const;
+  let palette!: ReturnType<typeof useHjmNativeTheme>["colors"];
+  function Probe() { palette = useHjmNativeTheme().colors; return null; }
+  act(() => { tree = create(<HjmNativeProvider><Probe />
+    {tones.map(tone => <Text key={tone} tone={tone}>{`probe-${tone}`}</Text>)}
+    <ListRow title="기본" description="설명" trailingText="값" onPress={() => {}} />
+    <ListRow title="미납" description="5월" descriptionTone="info" trailingText="300,000원" trailingTextTone="danger" onPress={() => {}} />
+    {tones.map(tone => <ListRow key={tone} title={`제목-${tone}`} tone={tone} description={`설명-${tone}`} descriptionTone={tone}
+      trailingText={`값-${tone}`} trailingTextTone={tone} onPress={() => {}} />)}
+  </HjmNativeProvider>); });
+  // The drawn (host) colour, so a Text probe and the row slots are compared as rendered.
+  const ink = (text: string) => flat(tree!.root.findAll(node => node.type === NativeText && [node.props.children].flat().includes(text))[0]!.props.style).color;
+  for (const tone of tones) {
+    const expected = ink(`probe-${tone}`);
+    expect(expected).toBeTypeOf("string");
+    expect([ink(`제목-${tone}`), ink(`설명-${tone}`), ink(`값-${tone}`)]).toEqual([expected, expected, expected]);
+  }
+  // Omitted: the recipe inks as before (body title, muted description and trailing text).
+  expect([ink("기본"), ink("설명"), ink("값")]).toEqual([palette.textBody, palette.textMuted, palette.textMuted]);
+  const rows = tree!.root.findAllByType(Pressable);
+  expect(rows[1]!.props.accessibilityLabel).toBe("미납, 5월, 300,000원");
 });

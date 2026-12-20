@@ -747,7 +747,31 @@ export const listRowRecipe = {
   defaults: { density: "comfortable", selected: false, tone: "default", trailingAccessory: "none", textSize: "regular" },
   // Destructive destinations keep semantic emphasis without renderer-specific title styles.
   // `brand` marks an in-list command such as Telegram's "Add Members" above a member list (2026-10-23 chat room).
-  tones: { default: { titleColor: semanticColors.content.body }, danger: { titleColor: semanticColors.content.danger }, brand: { titleColor: semanticColors.content.brand } },
+  // warning·success·info (2026-12-20 Utilverse QA round 35): a mini-app asked for an orange / green / purple row and the
+  // title had no tone to answer with. They read Text's tones of the same name, so a row and a Text in one colour match.
+  tones: {
+    default: { titleColor: semanticColors.content.body },
+    danger: { titleColor: textRecipe.tones.danger },
+    brand: { titleColor: textRecipe.tones.brand },
+    warning: { titleColor: textRecipe.tones.warning },
+    success: { titleColor: textRecipe.tones.success },
+    info: { titleColor: textRecipe.tones.info },
+  },
+  /**
+   * `descriptionTone` / `trailingTextTone`: the colour of the value text, apart from the title (2026-12-20 Utilverse QA
+   * round 35). Only the title took a tone, so a mini-app asked to "show unpaid amounts in blue" moved the amount out of
+   * `trailingText` into a `trailing` node to colour it, and with both given `trailingText` wins: the amount vanished
+   * from the row and from its spoken name. Same names and colours as Text's tones; omitted, the slot keeps its recipe ink
+   * (`description.color`, `trailing.textColor`). The text itself carries the meaning (an amount, "미납"), so the colour
+   * is never the only evidence.
+   */
+  valueTones: {
+    danger: textRecipe.tones.danger,
+    warning: textRecipe.tones.warning,
+    success: textRecipe.tones.success,
+    info: textRecipe.tones.info,
+    brand: textRecipe.tones.brand,
+  },
   density: {
     compact: {
       oneLineMinHeight: control.minTouchTarget,
@@ -868,7 +892,8 @@ export const listRowRecipe = {
 } as const satisfies {
   slots: readonly string[];
   defaults: { density: ListRowDensity; selected: boolean; tone: "default" | "danger"; trailingAccessory: ListRowTrailingAccessory; textSize: ListRowTextSize };
-  tones: Record<"default" | "danger" | "brand", { titleColor: ColorReference }>;
+  tones: Record<"default" | "danger" | "brand" | "warning" | "success" | "info", { titleColor: ColorReference }>;
+  valueTones: Record<"danger" | "warning" | "success" | "info" | "brand", ColorReference>;
   density: Record<ListRowDensity, {
     oneLineMinHeight: number;
     twoLineMinHeight: number;

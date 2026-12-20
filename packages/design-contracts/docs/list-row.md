@@ -30,3 +30,14 @@
 - `selected`를 준 행(`true`·`false`)은 선택 가능한 묶음의 행이라 `false`여도 체크 상자를 미리 둔다. 선택이 바뀌어도 trailing 위치·제목 줄바꿈·행 높이가 그대로다. 생략한 행은 상자가 없다.
 - 체크는 장식이다(Web `aria-hidden`, Native 보조기기에서 숨김). 선택 상태는 행의 `aria-pressed`·`aria-current`·`accessibilityState.selected`가 전하고, 체크가 색 외의 근거다.
 - Native 행의 투명 1pt 테두리는 선택 테두리 자리였으므로 없앴다. 여백은 recipe 값 그대로라 글자·높이는 이전과 같다.
+
+## value tones (2026-12-20, 개발 소스·미게시)
+
+`descriptionTone`·`trailingTextTone`은 제목과 따로 값 글자(`description`, Native `trailingText` / Web `trailing` 칸이 물려받는 글자)의 색을 정한다.
+값은 `danger`·`warning`·`success`·`info`·`brand`이고 `listRowRecipe.valueTones`가 Text `tone`의 같은 이름 색(`textRecipe.tones`)을 가리킨다.
+제목 `tone`에도 같은 근거로 `warning`·`success`·`info`를 더했다. 생략하면 이전 색 그대로다.
+
+- 계기: 2026-12-20 유틸버스 QA 35회차. 제목만 색을 받아서 "안 낸 학생은 금액을 파랗게" 같은 요청에 미니앱이 금액을 `trailingText`에서 `trailing` 노드로 옮겨 칠했다. Native는 둘을 함께 주면 `trailingText`만 그리고 접근성 이름에도 `trailing` 글자를 넣지 않으므로 금액이 사라졌다.
+- 값 글자가 제자리에 남으므로 배치·접근성 이름은 바뀌지 않는다. 값 글자 자체가 조건을 말하므로 색만으로 뜻을 전하지 않는다.
+- `trailing`+`trailingText` 동시 사용의 동작(`trailingText`만 그림)은 바꾸지 않았다. 오류로 바꾸면 이미 저장된 미니앱이 실행 중 멈춘다.
+- 값 일부만 칠하는 글자 조각(runs)은 두지 않았다. 한 줄에 값이 여럿이면 그 줄 전체가 칠해진다.

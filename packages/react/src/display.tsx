@@ -425,8 +425,15 @@ export type ListRowProps = Omit<HTMLAttributes<HTMLElement>, "title" | "onClick"
     density?: ListRowDensity;
     /** `large`: title and description one type step up (listRowRecipe.textSizes, as Native). Default `regular`. */
     textSize?: ListRowTextSize;
-    /** Semantic emphasis for destructive destinations; selection stays independent. */
+    /** Title colour: `danger` for destructive destinations, or a meaning colour (Text's tones); selection stays independent. */
     tone?: keyof typeof listRowRecipe.tones;
+    /**
+     * Colour of the `description` / trailing value text, apart from the title (listRowRecipe.valueTones, Text's tone
+     * names; Native twin). Web has no `trailingText`: the value goes in `trailing` and `trailingTextTone` colours the
+     * text that slot inherits, as Native colours `trailingText`. Omit for the recipe ink.
+     */
+    descriptionTone?: keyof typeof listRowRecipe.valueTones;
+    trailingTextTone?: keyof typeof listRowRecipe.valueTones;
     /** Frame the ListRow paints around `leading`; the recipe owns its size. */
     leadingShape?: ListRowLeadingShape;
     /** Large member portraits use the shared 48px frame; icons retain the default frame. */
@@ -469,6 +476,8 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
     density: densityProp,
     textSize = listRowRecipe.defaults.textSize,
     tone = listRowRecipe.defaults.tone,
+    descriptionTone,
+    trailingTextTone,
     leadingShape = "square",
     leadingSize = leadingShape === "circle" ? "large" : "default",
     selected,
@@ -576,10 +585,10 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
     <span className="hjm-list-row__content">
       <span className="hjm-list-row__title" style={lineClamp(titleLines)}>{title}</span>
       {description ? (
-        <span className="hjm-list-row__description" style={lineClamp(descriptionLines)}>{description}</span>
+        <span className="hjm-list-row__description" data-tone={descriptionTone} style={lineClamp(descriptionLines)}>{description}</span>
       ) : null}
     </span>,
-    trailing ? <span className="hjm-list-row__trailing">{trailing}</span> : null,
+    trailing ? <span className="hjm-list-row__trailing" data-tone={trailingTextTone}>{trailing}</span> : null,
     // The check is decorative: the row's aria-pressed / aria-current already carries the selected state.
     selectionMark ? <ChosenMark selected={selected === true} className="hjm-list-row__selection" /> : null,
     accessory

@@ -25,3 +25,17 @@ it("draws textSize large one type step above the regular row text (2026-12-18)",
     expect(typography[large[slot]].fontSize).toBeGreaterThan(typography[regular[slot]].fontSize);
   }
 });
+
+it("reads Text's tones of the same name for the meaning title tones and the value tones (2026-12-20)", async () => {
+  const { textRecipe } = await import("../src/component-recipes.js");
+  for (const tone of ["danger", "brand", "warning", "success", "info"] as const) {
+    expect(listRowRecipe.tones[tone].titleColor).toEqual(textRecipe.tones[tone]);
+  }
+  expect(Object.keys(listRowRecipe.valueTones).sort()).toEqual(["brand", "danger", "info", "success", "warning"]);
+  for (const tone of Object.keys(listRowRecipe.valueTones) as (keyof typeof listRowRecipe.valueTones)[]) {
+    expect(listRowRecipe.valueTones[tone]).toEqual(textRecipe.tones[tone]);
+  }
+  // Omitted value tones keep the slot inks.
+  expect(listRowRecipe.description.color).toEqual(semanticColors.content.secondary);
+  expect(listRowRecipe.trailing.textColor).toEqual(semanticColors.content.secondary);
+});

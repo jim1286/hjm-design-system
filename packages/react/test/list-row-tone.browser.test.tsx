@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { ListRow } from "../src/display.js";
+import { Text } from "../src/layout.js";
 import { HjmProvider } from "../src/provider.js";
 import "../src/styles.css";
 
@@ -55,5 +56,33 @@ it("draws a done checklist row struck through in the subtle ink, reports it as p
     expect(open!.getAttribute("aria-pressed")).toBe("false");
     expect(plain!.hasAttribute("aria-pressed")).toBe(false);
     expect(getComputedStyle(done!).opacity).toBe("1");
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});
+
+it("colours the description and trailing value with Text's tone of the same name and keeps other rows unchanged (2026-12-20)", async () => {
+  // Utilverse QA round 35: only the title took a tone. descriptionTone / trailingTextTone colour the value in place.
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
+  const tones = ["danger", "warning", "success", "info", "brand"] as const;
+  try {
+    await act(async () => root.render(<HjmProvider>
+      {tones.map(tone => <Text key={tone} tone={tone} data-probe={tone}>probe</Text>)}
+      <ListRow title="기본" description="설명" trailing="값" data-row="plain" />
+      {tones.map(tone => <ListRow key={tone} title="제목" tone={tone} description="설명" descriptionTone={tone}
+        trailing="300,000원" trailingTextTone={tone} data-row={tone} />)}
+    </HjmProvider>));
+    const color = (selector: string) => getComputedStyle(host.querySelector<HTMLElement>(selector)!).color;
+    const plain = '[data-row="plain"]';
+    for (const tone of tones) {
+      const expected = color(`[data-probe="${tone}"]`);
+      const row = `[data-row="${tone}"]`;
+      expect([color(`${row} .hjm-list-row__title`), color(`${row} .hjm-list-row__description`), color(`${row} .hjm-list-row__trailing`)])
+        .toEqual([expected, expected, expected]);
+      expect(expected).not.toBe(color(`${plain} .hjm-list-row__description`));
+    }
+    // Omitted: muted value inks, body title, as before.
+    expect(color(`${plain} .hjm-list-row__description`)).toBe(color(`${plain} .hjm-list-row__trailing`));
+    expect(host.querySelector(`${plain} .hjm-list-row__description`)!.hasAttribute("data-tone")).toBe(false);
+    expect(host.querySelector('[data-row="info"]')!.textContent).toContain("300,000원");
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
