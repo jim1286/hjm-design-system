@@ -3018,7 +3018,9 @@
       "subpath": "./drawing-pad",
       "name": "DrawingPad",
       "presentation": "none",
-      "optionalPeers": [],
+      "optionalPeers": [
+        "react-native-gesture-handler"
+      ],
       "takesAddress": false,
       "handsOutRef": false,
       "evidence": {
@@ -3031,7 +3033,9 @@
       "subpath": "./drawing-pad",
       "name": "DrawingView",
       "presentation": "none",
-      "optionalPeers": [],
+      "optionalPeers": [
+        "react-native-gesture-handler"
+      ],
       "takesAddress": false,
       "handsOutRef": false,
       "evidence": {
@@ -5595,7 +5599,9 @@
       "subpath": "./swipe-area",
       "name": "SwipeArea",
       "presentation": "none",
-      "optionalPeers": [],
+      "optionalPeers": [
+        "react-native-gesture-handler"
+      ],
       "takesAddress": false,
       "handsOutRef": false,
       "evidence": {
