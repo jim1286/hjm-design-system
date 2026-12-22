@@ -85,6 +85,8 @@ function useFocus({ focusIndex, defaultFocusIndex = null, onFocusChange, holdOnR
   const [own, setOwn] = useState<Readonly<{ index: number | null; key: string | null }>>(() => ({ index: defaultFocusIndex, key: categoryKey(defaultFocusIndex) }));
   const [scrub, setScrub] = useState<number | null>(null);
   const last = useRef<number | null>(null);
+  /** The settled index the current scrub started from, so a scrub the page scroll takes over leaves no trace. */
+  const origin = useRef<Readonly<{ index: number | null }> | null>(null);
   const released = useRef(false);
   const mapped = categories && own.key !== null ? categories.findIndex((_, index) => categoryKey(index) === own.key) : own.index;
   if (mapped === -1) {
@@ -101,31 +103,56 @@ function useFocus({ focusIndex, defaultFocusIndex = null, onFocusChange, holdOnR
     onFocusChange?.(null, { scrubbing: false });
   }, [categories]);
   const set = useCallback((index: number | null, scrubbing: boolean) => {
-    if (scrubbing) { setScrub(index); last.current = index; } else { setScrub(null); if (focusIndex === undefined) setOwn({ index, key: categoryKey(index) }); }
+    if (scrubbing) { origin.current ??= { index: settled }; setScrub(index); last.current = index; } else { origin.current = null; setScrub(null); if (focusIndex === undefined) setOwn({ index, key: categoryKey(index) }); }
     onFocusChange?.(index, { scrubbing });
-  }, [focusIndex, onFocusChange, categories]);
+  }, [focusIndex, onFocusChange, categories, settled]);
   const release = useCallback(() => set(holdOnRelease ? last.current : null, false), [set, holdOnRelease]);
-  return { focus, scrubbing: scrub !== null, set, release };
+  const cancel = useCallback(() => { if (origin.current) set(origin.current.index, false); }, [set]);
+  return { focus, scrubbing: scrub !== null, set, release, cancel };
 }
 
+/** A finger still for this long, or moved sideways by the slop, means the chart and not the page. */
+const SCRUB_HOLD_MS = 150;
+const SCRUB_SLOP = 6;
+
 /**
- * Horizontal press-and-drag scrubbing. Vertical drags are released to the parent ScrollView so a
+ * Tap, press-and-hold or horizontal drag. Vertical drags are released to the parent ScrollView so a
  * chart inside a scrolling screen never traps the page.
+ *
+ * Touch-down alone picks nothing: it used to, and the scroll that followed committed it, so flicking past a bar chart
+ * left one bar selected and the others dimmed (2026-12-22 Yajalal team rank recording). A scroll now leaves the chart as
+ * it was, and a tap picks on release.
  */
-function useScrub(pick: (x: number, y: number) => number | null, onScrub: (index: number | null) => void, onEnd: () => void) {
+function useScrub(pick: (x: number, y: number) => number | null, onScrub: (index: number | null) => void, onEnd: () => void, onCancel: () => void) {
   const pickRef = useRef(pick); pickRef.current = pick;
   const scrubRef = useRef(onScrub); scrubRef.current = onScrub;
   const endRef = useRef(onEnd); endRef.current = onEnd;
+  const cancelRef = useRef(onCancel); cancelRef.current = onCancel;
+  const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(hold.current), []);
   return useMemo(() => {
-    const at = (event: GestureResponderEvent) => scrubRef.current(pickRef.current(event.nativeEvent.locationX, event.nativeEvent.locationY));
+    let active = false;
+    /** Moved past the slop, so a release is no tap, even for a vertical drag no ScrollView took over. */
+    let moved = false;
+    let point = { x: 0, y: 0 };
+    const read = (event: GestureResponderEvent) => { point = { x: event.nativeEvent.locationX, y: event.nativeEvent.locationY }; };
+    const scrub = () => { clearTimeout(hold.current); active = true; scrubRef.current(pickRef.current(point.x, point.y)); };
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > Math.abs(g.dy),
       onPanResponderTerminationRequest: (_, g) => Math.abs(g.dy) > Math.abs(g.dx),
-      onPanResponderGrant: at,
-      onPanResponderMove: at,
-      onPanResponderRelease: () => endRef.current(),
-      onPanResponderTerminate: () => endRef.current(),
+      onPanResponderGrant: event => { active = moved = false; read(event); clearTimeout(hold.current); hold.current = setTimeout(scrub, SCRUB_HOLD_MS); },
+      onPanResponderMove: (event, g) => {
+        read(event);
+        if (active || (Math.abs(g.dx) > SCRUB_SLOP && Math.abs(g.dx) > Math.abs(g.dy))) scrub();
+        else if (Math.abs(g.dy) > SCRUB_SLOP) { moved = true; clearTimeout(hold.current); }
+      },
+      onPanResponderRelease: () => {
+        clearTimeout(hold.current);
+        if (!active && !moved) scrub();
+        if (active) endRef.current();
+      },
+      onPanResponderTerminate: () => { clearTimeout(hold.current); if (active) cancelRef.current(); },
     }).panHandlers;
   }, []);
 }
@@ -292,7 +319,7 @@ export function LineChart({ categories, series, accessibilityLabel, formatValue,
   const palette = useChartPalette(tone, series.length), id = useId().replace(/[^a-zA-Z0-9]/g, ""), labelFontSize = useChartLabelFontSize();
   const [width, onLayout] = useWidth();
   const available = useMemo(() => observedIndices(series), [series]);
-  const { focus, scrubbing, set, release } = useFocus({ ...focusProps, holdOnRelease: focusProps.holdOnRelease ?? !!summary }, available.at(-1) ?? null, categories);
+  const { focus, scrubbing, set, release, cancel } = useFocus({ ...focusProps, holdOnRelease: focusProps.holdOnRelease ?? !!summary }, available.at(-1) ?? null, categories);
   // The persistent cursor bubble occupies the top row. Reserve it in the geometry,
   // plus room below the low point, so neither extreme label is covered or clipped.
   const insets = useMemo(() => {
@@ -307,7 +334,7 @@ export function LineChart({ categories, series, accessibilityLabel, formatValue,
   const g = useMemo(() => width > 0 ? resolveLineGeometry({ categories, series, width, height, insets, invert, stacked, domain, includeZero,
     valueLabels: labelled ? { format: formatValue, fontSize: labelFontSize, ticks: tickOverride } : undefined,
   }) : null, [categories, series, width, height, insets, invert, stacked, domain, includeZero, labelled, formatValue, labelFontSize, tickOverride]);
-  const handlers = useScrub(x => g ? nearestChartIndex(g.xs, x, available) : null, index => set(index, true), release);
+  const handlers = useScrub(x => g ? nearestChartIndex(g.xs, x, available) : null, index => set(index, true), release, cancel);
   const showArea = area ?? series.length === 1;
   const reference = referenceValue === "first" ? series[0]?.values.find(isChartNumber) : referenceValue;
   const summaryData = summary ? resolveChartSummary(categories, series, focus, summary) : null;
@@ -417,7 +444,7 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
   // Horizontal bars grow with the category count so labels never overlap (gifted-charts horizontal mode).
   const resolvedHeight = height ?? (vertical ? chartRecipe.heights.regular : Math.max(chartRecipe.heights.compact, categories.length * 36 + spacing.lg));
   const available = useMemo(() => observedIndices(series), [series]);
-  const { focus, scrubbing, set } = useFocus(focusProps, summary ? available.at(-1) ?? null : null, categories);
+  const { focus, scrubbing, set, release, cancel } = useFocus({ ...focusProps, holdOnRelease: true }, summary ? available.at(-1) ?? null : null, categories);
   const summaryData = summary ? resolveChartSummary(categories, series, focus, summary) : null;
   // The persistent bubble over a pressed vertical bar takes the top row, reserved as LineChart's is: drawn over the plot
   // it covered the top grid line and the tallest bar (2026-12-19 Utilverse trend screen, QA round 30).
@@ -439,7 +466,7 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
     const occurrences = new Map<string, number>();
     return categories.map(label => { const occurrence = occurrences.get(label) ?? 0; occurrences.set(label, occurrence + 1); return JSON.stringify([label, occurrence]); });
   }, [categories]);
-  const handlers = useScrub((x, y) => g ? nearestChartIndex(g.centers, vertical ? x : y, available) : null, index => set(index, true), () => set(focus, false));
+  const handlers = useScrub((x, y) => g ? nearestChartIndex(g.centers, vertical ? x : y, available) : null, index => set(index, true), release, cancel);
   const plot = <View accessible accessibilityRole="adjustable" accessibilityLabel={accessibilityLabel} accessibilityHint={describeChart(categories, series, formatValue, missingLabel)}
     accessibilityValue={{ text: focus === null ? "" : `${categories[focus]} ${series.map(item => { const v = item.values[focus]; return isChartNumber(v) ? formatValue(v) : missingLabel; }).join(", ")}` }}
     accessibilityActions={[{ name: "increment" }, { name: "decrement" }]} onAccessibilityAction={event => set(stepChartIndex(available, focus, event.nativeEvent.actionName === "increment" ? 1 : -1), false)}
@@ -618,7 +645,9 @@ export function ScatterChart({ points, accessibilityLabel, xLabel, yLabel, forma
   const choose = (id: string | null) => { if (focusId === undefined) setOwn(id); onFocusChange?.(id); };
   const g = useMemo(() => width > 0 ? resolveScatterGeometry({ points, width, height, yLabels: { format: formatY, fontSize: labelFontSize } }) : null, [points, width, height, formatY, labelFontSize]);
   const ordered = useMemo(() => [...points].sort((a, b) => a.x - b.x || a.y - b.y), [points]);
-  const handlers = useScrub((x, y) => { const index = g ? nearestScatterPoint(g.points, x, y) : null; return index; }, index => { if (index !== null) choose(points[index]!.id); }, () => undefined);
+  const origin = useRef<Readonly<{ id: string | null }> | null>(null);
+  const handlers = useScrub((x, y) => { const index = g ? nearestScatterPoint(g.points, x, y) : null; return index; }, index => { if (index !== null) { origin.current ??= { id: focused }; choose(points[index]!.id); } },
+    () => { origin.current = null; }, () => { if (origin.current) choose(origin.current.id); origin.current = null; });
   const focusPoint = g?.points.find(p => p.id === focused);
   return <View style={{ gap: spacing.sm }}>
     <View accessible accessibilityRole="adjustable" accessibilityLabel={accessibilityLabel}

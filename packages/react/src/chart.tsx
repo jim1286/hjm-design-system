@@ -168,6 +168,8 @@ function useFocus({ focusIndex, defaultFocusIndex = null, onFocusChange, holdOnR
   const [own, setOwn] = useState<Readonly<{ index: number | null; key: string | null }>>(() => ({ index: defaultFocusIndex, key: categoryKey(defaultFocusIndex) }));
   const [scrub, setScrub] = useState<number | null>(null);
   const last = useRef<number | null>(null);
+  /** The settled index the current scrub started from, so a scrub the page scroll takes over leaves no trace. */
+  const origin = useRef<Readonly<{ index: number | null }> | null>(null);
   const released = useRef(false);
   const mapped = categories && own.key !== null ? categories.findIndex((_, index) => categoryKey(index) === own.key) : own.index;
   if (mapped === -1) {
@@ -184,15 +186,16 @@ function useFocus({ focusIndex, defaultFocusIndex = null, onFocusChange, holdOnR
     onFocusChange?.(null, { scrubbing: false });
   }, [categories]);
   const set = useCallback((index: number | null, scrubbing: boolean) => {
-    if (scrubbing) { setScrub(index); last.current = index; } else { setScrub(null); if (focusIndex === undefined) setOwn({ index, key: categoryKey(index) }); }
+    if (scrubbing) { origin.current ??= { index: settled }; setScrub(index); last.current = index; } else { origin.current = null; setScrub(null); if (focusIndex === undefined) setOwn({ index, key: categoryKey(index) }); }
     onFocusChange?.(index, { scrubbing });
-  }, [focusIndex, onFocusChange, categories]);
+  }, [focusIndex, onFocusChange, categories, settled]);
   const release = useCallback(() => set(holdOnRelease ? last.current : null, false), [set, holdOnRelease]);
-  return { focus, scrubbing: scrub !== null, set, release };
+  const cancel = useCallback(() => { if (origin.current) set(origin.current.index, false); }, [set]);
+  return { focus, scrubbing: scrub !== null, set, release, cancel };
 }
 
 /** Press-and-drag; the pointer is captured so a drag that leaves the plot keeps scrubbing. */
-function useScrub(pick: (x: number, y: number) => number | null, onScrub: (index: number | null) => void, onEnd: () => void) {
+function useScrub(pick: (x: number, y: number) => number | null, onScrub: (index: number | null) => void, onEnd: () => void, onCancel: () => void) {
   const active = useRef<number | null>(null);
   const at = (event: PointerEvent<HTMLElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -214,10 +217,11 @@ function useScrub(pick: (x: number, y: number) => number | null, onScrub: (index
       active.current = null;
       onEnd();
     },
+    // The browser cancels the pointer when a touch turns into a page scroll: that is not a selection (2026-12-22).
     onPointerCancel(event: PointerEvent<HTMLElement>) {
       if (active.current !== event.pointerId) return;
       active.current = null;
-      onEnd();
+      onCancel();
     },
   };
 }
@@ -381,7 +385,7 @@ export function LineChart({
   const [measure, width] = useMeasuredWidth(fallbackWidth);
   const labelFontSize = useChartLabelFontSize(), labelled = showAxis || valueAxis;
   const available = useMemo(() => observedIndices(series), [series]);
-  const { focus, scrubbing, set, release } = useFocus({ ...focusProps, holdOnRelease: focusProps.holdOnRelease ?? !!summary }, available.at(-1) ?? null, categories);
+  const { focus, scrubbing, set, release, cancel } = useFocus({ ...focusProps, holdOnRelease: focusProps.holdOnRelease ?? !!summary }, available.at(-1) ?? null, categories);
   // The persistent cursor bubble occupies the top row. Reserve it in the geometry,
   // plus room below the low point, so neither extreme label is covered or clipped.
   const insets = useMemo(() => {
@@ -398,7 +402,7 @@ export function LineChart({
     ...(labelled ? { valueLabels: { format: formatValue, fontSize: labelFontSize, ticks: tickOverride } } : {}),
   }), [categories, series, width, height, insets, invert, stacked, domain, includeZero, labelled, formatValue, labelFontSize, tickOverride]);
   // Release returns to the default (latest) focus unless holdOnRelease keeps the scrubbed point.
-  const handlers = useScrub((x) => nearestChartIndex(g.xs, x, available), (index) => set(index, true), release);
+  const handlers = useScrub((x) => nearestChartIndex(g.xs, x, available), (index) => set(index, true), release, cancel);
   const showArea = area ?? series.length === 1;
   const reference = referenceValue === "first" ? series[0]?.values.find(isChartNumber) : referenceValue;
   const summaryData = summary ? resolveChartSummary(categories, series, focus, summary) : null;
@@ -569,7 +573,7 @@ export function BarChart({
   // Horizontal bars grow with the category count so labels never overlap (same rule as Native).
   const resolvedHeight = height ?? (vertical ? chartRecipe.heights.regular : Math.max(chartRecipe.heights.compact, categories.length * 36 + spacing.lg));
   const available = useMemo(() => observedIndices(series), [series]);
-  const { focus, scrubbing, set } = useFocus(focusProps, summary ? available.at(-1) ?? null : null, categories);
+  const { focus, scrubbing, set, cancel } = useFocus(focusProps, summary ? available.at(-1) ?? null : null, categories);
   const summaryData = summary ? resolveChartSummary(categories, series, focus, summary) : null;
   // The persistent bubble over a pressed vertical bar takes the top row, reserved as LineChart's is (same rule as Native).
   const bubbleRow = vertical && !summary && focusProps.showFocusLabel ? spacing.xxxl : 0;
@@ -601,7 +605,7 @@ export function BarChart({
     });
     return result;
   }, [categories, series, layout]);
-  const handlers = useScrub((x, y) => nearestChartIndex(g.centers, vertical ? x : y, available), (index) => set(index, true), () => set(focus, false));
+  const handlers = useScrub((x, y) => nearestChartIndex(g.centers, vertical ? x : y, available), (index) => set(index, true), () => set(focus, false), cancel);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape" && focus !== null) { event.preventDefault(); set(null, false); return; }
     const next = vertical
@@ -928,7 +932,9 @@ export function ScatterChart({
   const g = useMemo(() => resolveScatterGeometry({ points, width, height, yLabels: { format: formatY, fontSize: labelFontSize } }), [points, width, height, formatY, labelFontSize]);
   // Keyboard order follows the x axis so arrows read left to right.
   const ordered = useMemo(() => [...points].sort((a, b) => a.x - b.x || a.y - b.y), [points]);
-  const handlers = useScrub((x, y) => nearestScatterPoint(g.points, x, y), (index) => { if (index !== null) choose(points[index]!.id); }, () => undefined);
+  const origin = useRef<Readonly<{ id: string | null }> | null>(null);
+  const handlers = useScrub((x, y) => nearestScatterPoint(g.points, x, y), (index) => { if (index !== null) { origin.current ??= { id: focused }; choose(points[index]!.id); } },
+    () => { origin.current = null; }, () => { if (origin.current) choose(origin.current.id); origin.current = null; });
   const focusPoint = g.points.find((p) => p.id === focused);
   const sx = scaleLinear(g.xDomain, [g.plot.left, g.plot.right]), sy = scaleLinear(g.yDomain, [g.plot.bottom, g.plot.top]);
   const describe = (p: ScatterDatum) => `${p.label}, ${xLabel} ${formatX(p.x)}, ${yLabel} ${formatY(p.y)}`;

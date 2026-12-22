@@ -25,6 +25,7 @@ const layout = (tree: ReactTestRenderer, width = 300) => act(() => adjustable(tr
 
 it("LineChart exposes a text alternative, steps over gaps and scrubs", () => {
   const changes: [number | null, boolean][] = [];
+  vi.useFakeTimers();
   const tree = render(<LineChart categories={categories} series={series} accessibilityLabel="월별 OPS" formatValue={fmt} missingLabel="기록 없음" onFocusChange={(i, d) => changes.push([i, d.scrubbing])} />);
   try {
     layout(tree);
@@ -34,10 +35,31 @@ it("LineChart exposes a text alternative, steps over gaps and scrubs", () => {
     act(() => chart.props.onAccessibilityAction({ nativeEvent: { actionName: "decrement" } }));
     expect(adjustable(tree).props.accessibilityValue.text).toBe("3월 0.800");
     act(() => adjustable(tree).props.onResponderGrant({ nativeEvent: { locationX: 290, locationY: 50 } }));
+    act(() => { vi.advanceTimersByTime(200); });
     expect(changes.at(-1)).toEqual([2, true]);
     act(() => adjustable(tree).props.onResponderRelease({ nativeEvent: {} }));
     expect(changes.at(-1)).toEqual([null, false]);
-  } finally { act(() => tree.unmount()); }
+  } finally { act(() => tree.unmount()); vi.useRealTimers(); }
+});
+
+// 2026-12-22 Yajalal team rank recording: flicking the page past a bar chart selected the bar under the finger.
+it.each([LineChart, BarChart])("a page scroll that starts on the chart leaves its selection alone (%s)", Chart => {
+  const changes: [number | null, boolean][] = [];
+  vi.useFakeTimers();
+  const tree = render(<Chart categories={categories} series={[{ id: "hr", label: "홈런", values: [3, 4, 5] }]} accessibilityLabel="월별 홈런" formatValue={v => String(v)} missingLabel="—" defaultFocusIndex={1} onFocusChange={(i, d) => changes.push([i, d.scrubbing])} />);
+  const touch = (name: string, x: number, dy = 0) => act(() => { adjustable(tree).props[name]({ nativeEvent: { locationX: x, locationY: 50 } }, { dx: 0, dy }); });
+  try {
+    layout(tree);
+    const before = adjustable(tree).props.accessibilityValue.text;
+    touch("onResponderGrant", 10); touch("onResponderMove", 10, -12); act(() => { vi.advanceTimersByTime(500); }); touch("onResponderTerminate", 10, -40);
+    expect(changes).toEqual([]);
+    // Held long enough to scrub, then scrolled away: back to where it started.
+    touch("onResponderGrant", 10); act(() => { vi.advanceTimersByTime(200); });
+    expect(changes).toEqual([[0, true]]);
+    touch("onResponderTerminate", 10, -40);
+    expect(changes.at(-1)).toEqual([1, false]);
+    expect(adjustable(tree).props.accessibilityValue.text).toBe(before);
+  } finally { act(() => tree.unmount()); vi.useRealTimers(); }
 });
 
 it("BarChart draws one bar per observed value and keeps a tapped focus", () => {

@@ -63,6 +63,18 @@ it("scrubs with a pointer and returns to the latest point on release", async () 
   expect(getComputedStyle(plot).touchAction).toBe("pan-y");
 });
 
+// 2026-12-22: a touch that turns into a page scroll reaches the chart as pointercancel, not as a pick.
+it("a touch the page scroll cancels keeps the bar chart's selection", async () => {
+  await render(<BarChart accessibilityLabel="홈런" categories={["3월", "4월", "5월"]} series={[{ id: "hr", label: "홈런", values: [3, 4, 5] }]} formatValue={v => String(v)} missingLabel="—" defaultFocusIndex={1} />);
+  const plot = host.querySelector<HTMLElement>('[role="slider"]')!;
+  const rect = plot.getBoundingClientRect();
+  const before = plot.getAttribute("aria-valuetext");
+  await act(async () => { plot.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, button: 0, clientX: rect.left + 2, clientY: rect.top + 40, bubbles: true })); });
+  expect(plot.getAttribute("aria-valuetext")).not.toBe(before);
+  await act(async () => { plot.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1, button: 0, bubbles: true })); });
+  expect(plot.getAttribute("aria-valuetext")).toBe(before);
+});
+
 it("dims unfocused bars and starts without a focus", async () => {
   const series = [{ id: "hr", label: "홈런", values: [2, 6, null, 7] }];
   await render(<BarChart categories={months} series={series} accessibilityLabel="월별 홈런" formatValue={String} missingLabel="기록 없음" showValues />);
