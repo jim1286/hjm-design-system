@@ -22,3 +22,14 @@ it("reserves the state region height in place and leaves ready content alone", (
   act(() => tree!.update(<HjmNativeProvider><CompositionLayout state={{ kind: "loading", title: "불러오는 중" }} /></HjmNativeProvider>));
   expect(byTestId("hjm-composition-state-region")).toHaveLength(0);
 });
+
+it("grows into the height left when the state fills, without stretching ready content", () => {
+  const view = (ready: boolean) => <HjmNativeProvider><CompositionLayout stateHeight="fill"
+    state={ready ? { kind: "ready" } : { kind: "empty", title: "결과 없음" }}><Text>목록</Text></CompositionLayout></HjmNativeProvider>;
+  const growing = () => tree!.root.findAll(node => typeof node.type === "string" && flat(node.props.style).flexGrow === 1);
+  act(() => { tree = create(view(false)); });
+  expect(flat(byTestId("hjm-composition-state-region")[0]!.props.style)).toMatchObject({ flexGrow: 1, flexShrink: 0, minHeight: 160 });
+  expect(growing()).toHaveLength(2);
+  act(() => tree!.update(view(true)));
+  expect(growing()).toHaveLength(0);
+});

@@ -25,7 +25,8 @@ it("keeps comment overflow beside the heart with separate keyboard actions at na
   expect(heart.parentElement).toBe(overflow.parentElement);
   expect([...heart.parentElement!.children]).toEqual([heart,overflow]);
   const h=heart.getBoundingClientRect(),m=overflow.getBoundingClientRect(),bounds=host.getBoundingClientRect();
-  expect(Math.abs(h.y-m.y)).toBeLessThan(1);expect(h.width).toBeGreaterThanOrEqual(44);expect(m.width).toBeGreaterThanOrEqual(44);
+  // The heart is the recipe's 36 tool since 1c4f4ea6 while a product action keeps its own size, so they share a centre line.
+  expect(Math.abs(h.y+h.height/2-m.y-m.height/2)).toBeLessThan(1);expect(h.width).toBe(36);expect(m.width).toBeGreaterThanOrEqual(44);
   expect(m.left).toBeGreaterThanOrEqual(bounds.left);expect(m.right).toBeLessThanOrEqual(bounds.right+1);
   if(direction==="ltr")expect(m.x).toBeGreaterThan(h.x);else expect(m.x).toBeLessThan(h.x);
   await act(async()=>heart.focus());await userEvent.keyboard("{Enter}");expect(like).toHaveBeenLastCalledWith("one");

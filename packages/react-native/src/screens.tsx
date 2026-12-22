@@ -745,7 +745,8 @@ export type CompositionLayoutProps = Readonly<{
   stateAction?: ReactNode;
   /**
    * Room the loading/empty/error/restricted replacement keeps in place so it centers without a parent height
-   * (`screenPatternRecipe.compositionState`: compact 96 · regular 160 · large 220; `fit` = its own height).
+   * (`screenPatternRecipe.compositionState`: compact 96 · regular 160 · large 220; `fit` = its own height). `fill` grows into the height the column parent has left
+   * (a ScreenLayout body, or a Stack in it with `layoutStyle={{ flexGrow: 1 }}`).
    * Ready content is not affected.
    */
   stateHeight?: CompositionStateHeight;
@@ -799,11 +800,12 @@ export function CompositionLayout({title, titleSize = "default", headingLevel = 
       </Stack>}{actions}
     </Stack> : null}
     {notice}
-    {state.kind === "ready" ? children : resolved.busy && loadingPlaceholder != null ? <LoadingPlaceholder state={state}>{loadingPlaceholder}</LoadingPlaceholder> : stateMinHeight === null ? stateGroup : <View testID="hjm-composition-state-region" style={{flex: 1, minHeight: stateMinHeight}}>{stateGroup}</View>}
+    {state.kind === "ready" ? children : resolved.busy && loadingPlaceholder != null ? <LoadingPlaceholder state={state}>{loadingPlaceholder}</LoadingPlaceholder> : stateMinHeight === null ? stateGroup : <View testID="hjm-composition-state-region" style={{...(stateHeight === "fill" ? {flexGrow: 1, flexShrink: 0} : {flex: 1}), minHeight: stateMinHeight}}>{stateGroup}</View>}
   </>;
   // Supporting art spans the heading and body, so a long title cannot push it into a separate row.
   // Diairy postcard cards (2026-10-20) exposed the misuse of header actions for this passive content.
-  return <Stack gap="md" {...(layoutStyle === undefined ? {} : {layoutStyle})}>
+  const fills = stateGroup !== null && stateHeight === "fill";
+  return <Stack gap="md" {...(layoutStyle === undefined && !fills ? {} : {layoutStyle: {...(fills ? {flexGrow: 1} : {}), ...layoutStyle}})}>
     {aside ? <Stack axis="inline" gap="md" align="start">
       <Stack gap="md" layoutStyle={{flex: 1, minWidth: 0}}>{content}</Stack>
       <Stack layoutStyle={{flexShrink: 0, maxWidth: "40%"}}>{aside}</Stack>

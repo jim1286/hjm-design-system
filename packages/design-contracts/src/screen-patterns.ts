@@ -274,9 +274,11 @@ export const screenPatternRecipe = {
    * `<View style={{ minHeight: N }}>` + `layoutStyle={{ flex: 1 }}` with 36–220. The steps follow those values:
    * `compact` 96 (rails, inline save errors, share-card rows: 68–96), `regular` 160 (a list/table section's body:
    * 120–180), `large` 220 (a field or chart panel). `fit` keeps the state's own height (an inline loading line).
+   * `fill` takes the height its column parent has left and centers there, never below `regular`: a state that replaces a
+   * whole list under a search row sat centred in a 220 floor with the rest of the screen empty (2026-12-23 Diairy).
    * Ready content is never stretched by this floor.
    */
-  compositionState: { minHeight: { fit: null, compact: 96, regular: 160, large: 220 } },
+  compositionState: { minHeight: { fit: null, compact: 96, regular: 160, large: 220, fill: 160 } },
   /**
    * Pull to refresh (Native ScreenLayout `onRefresh`). Without a product `loadingIndicator` the system control spins in
    * the shared brand spinner tone on the surface plate. With one, the system control stays for the gesture but is

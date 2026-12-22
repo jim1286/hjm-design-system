@@ -39,6 +39,6 @@ it("adopts a plain Sheet body's pull wiring for its results scroller, and not a 
   expect(tree.root.findAll(node=>typeof node.props.onTouchStart==='function'&&node.props.style?.flex===1).length).toBeGreaterThan(0);
   act(()=>tree.update(view(true)));
   // Only the Sheet's own body carries the wiring; the nested results scroller is a plain ScrollView again.
-  expect(tree.root.findAllByType(ScrollView).every(node=>node.props.onScrollBeginDrag===undefined)).toBe(true);
+  expect(tree.root.findAllByType(ScrollView).every(node=>node.props.onScroll===undefined&&node.props.scrollEventThrottle===undefined)).toBe(true);
  }finally{act(()=>tree.unmount());}
 });
