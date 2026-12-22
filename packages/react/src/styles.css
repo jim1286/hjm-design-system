@@ -3744,6 +3744,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-screen__body:focus-visible:not([data-focus-landing]) { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: calc(-1 * var(--hjm-focus-width)); }
 .hjm-screen__body[data-scroll="content"] { display: flex; flex-direction: column; overflow: hidden; }
 .hjm-screen__body[data-content-alignment="center"] { display: flex; flex-direction: column; }
+/* CompositionLayout stateHeight="fill" grows into the height left under its siblings, which a block body does not hand out. */
+.hjm-screen__body:has([data-hjm-state-height="fill"]) { display: flex; flex-direction: column; }
 .hjm-screen__centered-content { margin-block: auto; flex-shrink: 0; inline-size: 100%; }
 .hjm-screen__body[data-replacement="true"] { display: flex; flex-direction: column; }
 .hjm-screen__state { margin-block: auto; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: var(--hjm-screen-state-gap, var(--hjm-space-md)); padding-block: var(--hjm-screen-gap); text-align: center; }
@@ -3777,8 +3779,6 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-message-composer__row > .hjm-field { flex: 1; min-inline-size: 0; }
 /* 2026-10-20: numeric composer hints belong at the end; errors keep the field default. */
 .hjm-message-composer[data-description-align="end"] > .hjm-message-composer__reply-card > .hjm-message-composer__row > .hjm-field > .hjm-field__description { text-align: end; }
-/* CompositionLayout stateHeight="fill" grows into the height left under its siblings, which a block body does not hand out. */
-.hjm-screen__body:has([data-hjm-state-height="fill"]) { display: flex; flex-direction: column; }
 .hjm-message-composer__row > .hjm-button { flex-shrink: 0; }
 /* 2026-10-16 timeline standard (measured KakaoTalk iOS chat room, chatMessageRecipe): filled borderless
    bubbles, one avatar/author/tip per run, time beside the run's last bubble. */
