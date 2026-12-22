@@ -43,7 +43,12 @@ it("locks onboarding navigation during completion or skip and unlocks after fail
   const move = vi.fn(), skip = vi.fn(), complete = vi.fn();
   for (const saving of ["complete", "skip", "none"] as const) {
     await act(async () => root.render(<HjmProvider><OnboardingScreen steps={[{id:"one",title:"One",description:"",content:null},{id:"two",title:"Two",description:"",content:"Chosen topics"}]} index={1} onIndexChange={move} nextLabel="Next" backLabel="Back" complete={{label:"Finish",onAction:complete,pending:saving==="complete"}} skip={{label:"Skip",onAction:skip,pending:saving==="skip"}} progressLabel={()=>"2 / 2"}/></HjmProvider>));
-    expect([...host.querySelectorAll("button")].every(button => button.disabled)).toBe(saving !== "none");
+    const buttons = [...host.querySelectorAll("button")];
+    expect(buttons.map(button => button.textContent)).toEqual(["Skip", "Finish", "Back"]);
+    // The saving action itself stays focusable and reads as busy (button.md `loading`); the others are disabled outright.
+    const busy = saving === "none" ? null : saving === "complete" ? "Finish" : "Skip";
+    expect(buttons.map(button => [button.disabled, button.getAttribute("aria-disabled"), button.getAttribute("aria-busy")])).toEqual(
+      buttons.map(button => busy === null ? [false, null, null] : button.textContent === busy ? [false, "true", "true"] : [true, "true", null]));
     if (saving !== "none") await act(async () => { host.querySelectorAll("button").forEach(button => button.click()); });
   }
   expect(move).not.toHaveBeenCalled(); expect(skip).not.toHaveBeenCalled(); expect(complete).not.toHaveBeenCalled();
@@ -76,5 +81,5 @@ it("resets the onboarding body scroll when the controlled step changes", async (
   body.scrollTop = 160;
   await act(async()=>root.render(renderStep(1)));
   expect(body.scrollTop).toBe(0);
-  expect(host.textContent).toContain("Second guide");
+  expect(body.textContent).toBe("Second guideStory");
 });

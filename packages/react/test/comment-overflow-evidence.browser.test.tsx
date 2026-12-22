@@ -17,7 +17,8 @@ it.each([{theme:'light' as const,scale:1 as const},{theme:'dark' as const,scale:
  try{
   await act(async()=>root.render(<HjmProvider theme={theme} textScale={scale}><InstagramCommentsPreview/></HjmProvider>));
   const heart=host.querySelector<HTMLButtonElement>('button[aria-label^="seoyeon 댓글 좋아요"]')!;
-  const h=heart.getBoundingClientRect();expect(h.width).toBeGreaterThanOrEqual(44);expect(h.height).toBeGreaterThanOrEqual(44);expect(h.right).toBeLessThanOrEqual(320);
+  // The small IconButton draws 36 and its ::after carries the 44 target.
+  const h=heart.getBoundingClientRect(),reach=getComputedStyle(heart,'::after');expect(parseFloat(reach.width)).toBeGreaterThanOrEqual(44);expect(parseFloat(reach.height)).toBeGreaterThanOrEqual(44);expect(h.right).toBeLessThanOrEqual(320);
   if(out)await page.screenshot({path:`${out}/${theme}-${scale}-ready.png`});
   await act(async()=>heart.click());
   await expect.element(page.getByText('25',{exact:true})).toBeVisible();

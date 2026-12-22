@@ -244,7 +244,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--hjm-space-xs);
-  border: 1px solid transparent;
+  --hjm-button-frame: 1px;
+  border: var(--hjm-button-frame) solid transparent;
   cursor: pointer;
 }
 .hjm-button {
@@ -262,10 +263,13 @@
   font-size: var(--hjm-type-label-size);
   line-height: var(--hjm-type-label-line-height);
 }
-.hjm-button[data-size="small"]::after {
+/* Slop counts from the drawn edge. An absolute box is placed inside the frame, so the frame is added back: without it the
+   36 control reached 42, not its 44 target (2026-12-23). */
+.hjm-button[data-size="small"]::after,
+.hjm-icon-button[data-size="small"]::after {
   content: "";
   position: absolute;
-  inset: calc(-1 * var(--hjm-button-hit-slop, var(--hjm-space-xxs)));
+  inset: calc(-1 * (var(--hjm-button-hit-slop, var(--hjm-space-xxs)) + var(--hjm-button-frame)));
 }
 /* Shape and label alignment are recipe axes; a product must not override
    border-radius or justify-content on the control itself. */
@@ -311,7 +315,7 @@
 .hjm-button[data-tone="primary"] { --hjm-button-face-fill: var(--hjm-color-primary); }
 .hjm-button[data-tone="secondary"] { --hjm-button-face-fill: var(--hjm-color-bg); --hjm-button-face-border: var(--hjm-color-border-control); }
 .hjm-button[data-tone="danger"] { --hjm-button-face-fill: var(--hjm-color-danger-fill); }
-.hjm-button[data-raised="true"] { padding: 0 0 var(--hjm-button-depth); border: 0; gap: 0; flex-direction: column; background: color-mix(in srgb, var(--hjm-button-side), #000 var(--hjm-button-side-shade)); }
+.hjm-button[data-raised="true"] { --hjm-button-frame: 0px; padding: 0 0 var(--hjm-button-depth); border: 0; gap: 0; flex-direction: column; background: color-mix(in srgb, var(--hjm-button-side), #000 var(--hjm-button-side-shade)); }
 .hjm-button__face { position: relative; display: flex; box-sizing: border-box; inline-size: 100%; min-block-size: inherit; flex: 1; align-items: center; justify-content: inherit; gap: var(--hjm-space-xs); padding: var(--hjm-space-xs) var(--hjm-button-face-padding); border: 1px solid var(--hjm-button-face-border, transparent); border-radius: inherit; background: var(--hjm-button-face-fill); transition: transform var(--hjm-button-settle) ease-out; }
 .hjm-button[data-raised="true"]:active:not(:disabled):not([aria-disabled="true"]) { opacity: 1; }
 .hjm-button[data-raised="true"]:active:not(:disabled):not([aria-disabled="true"]) > .hjm-button__face { transform: translateY(var(--hjm-button-depth)); }
@@ -346,7 +350,6 @@
 /* Padding is the slot inset less the 1px frame, so the content box is the recipe's 20 glyph slot. The base 8 left 18 and
    the flex box shrank every small glyph to it (2026-12-23). */
 .hjm-icon-button[data-size="small"] { inline-size: var(--hjm-control-button-small); block-size: var(--hjm-control-button-small); min-inline-size: 0; min-block-size: 0; padding: calc(var(--hjm-icon-button-edge-small, var(--hjm-space-xs)) - 1px); }
-.hjm-icon-button[data-size="small"]::after { content: ""; position: absolute; inset: calc(-1 * var(--hjm-button-hit-slop, var(--hjm-space-xxs))); }
 .hjm-icon-button[data-size="large"] { inline-size: var(--hjm-control-button-large); block-size: var(--hjm-control-button-large); }
 /* Edge alignment (iconButtonRecipe.edge / resolveButtonEdgeOverhang, 2026-10-17 measured audit): a ghost control on a
    container edge keeps its hit area but overhangs that edge, so its glyph slot or label sits on the inset like text.
@@ -396,6 +399,8 @@
 .hjm-field {
   font-family: var(--hjm-font-family-ui, inherit); display: grid; gap: var(--hjm-space-xs); min-inline-size: 0; }
 .hjm-field__label { color: var(--hjm-color-text-body); font-weight: var(--hjm-text-emphasis-medium); }
+/* One rule for the family: at the body size an unbroken word in a label left a narrow column (2026-12-23). */
+:is(.hjm-field__label, .hjm-tags-input__label, .hjm-date-picker__label, .hjm-time-picker__label, .hjm-file-picker__label) { overflow-wrap: anywhere; }
 .hjm-field__control {
   --hjm-field-resolved-border-width: var(--hjm-field-border-width);
   display: flex;

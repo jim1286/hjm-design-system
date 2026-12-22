@@ -9,6 +9,7 @@ import { BottomCTA } from "../src/bottom-cta.js";
 import { ScreenLayout } from "../src/screens.js";
 import { bottomCtaRecipe } from "@hjmds/design-contracts/recipes";
 import { screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
+import { control, spacing, stroke } from "@hjmds/design-contracts/foundations";
 import { List } from "../src/advanced-display.js";
 import { ListRow } from "../src/display.js";
 import { Switch } from "../src/selection.js";
@@ -42,10 +43,12 @@ describe("screen chrome layout", () => {
     const left = a.getBoundingClientRect(), right = b.getBoundingClientRect();
     expect(left.width).toBe(36); expect(left.height).toBe(36);
     expect(right.left - left.right).toBe(4);
-    expect(getComputedStyle(a, "::after").inset).toBe("0px");
-    expect(getComputedStyle(body, "::after").inset).toBe("-4px");
-    expect(getComputedStyle(icon, "::after").inset).toBe("-4px");
-    expect(getComputedStyle(tight, "::after").inset).toBe("0px");
+    // Measured, not the inset itself: the slop starts at the drawn edge, outside the 1px frame.
+    const slop = (target: HTMLElement) => (["width", "height"] as const).map(side => (parseFloat(getComputedStyle(target, "::after")[side]) - target.getBoundingClientRect()[side]) / 2);
+    expect(slop(a)).toEqual([0, 0]);
+    for (const target of [body, icon]) for (const side of slop(target)) expect(side).toBeCloseTo(4, 1);
+    for (const side of slop(tight)) expect(side).toBeCloseTo(0, 1);
+    expect(parseFloat(getComputedStyle(icon, "::after").height)).toBe(control.minTouchTarget);
     // Exercise actual pointer dispatch beyond the visible frame, rather than matching CSS source text.
     for (const button of [body, icon]) {
       const frame = button.getBoundingClientRect();
@@ -89,14 +92,16 @@ describe("screen chrome layout", () => {
     await act(async () => title.click());
     expect(titleAction).toHaveBeenCalledOnce();
   });
-  it.each(["ltr", "rtl"] as const)("aligns indented-list titles and keeps compact switches named in %s", async (direction) => {
+  // Bare rows sit on the screen gutter; the default list is a bordered card (2026-12-09 decision), so its rows start
+  // one card border and padding further in, on both sides.
+  it.each([["ltr", "plain"], ["rtl", "plain"], ["ltr", "filled"], ["rtl", "filled"]] as const)("aligns indented-list titles and keeps compact switches named in %s, %s", async (direction, appearance) => {
     await page.viewport(320, 844);
     const change = vi.fn();
     // Rows bleed their surface into the host inset (listRowRecipe.surfaceBleed), so they are rendered in a real screen
     // body: the titles sit on the 16 gutter and the switches end on it (2026-10-17 alignment decision).
     await act(async () => root.render(<HjmProvider direction={direction} textScale={1}>
       <ScreenLayout title="알림 설정">
-        <List label="받을 알림" separator="indented">
+        <List label="받을 알림" separator="indented" {...(appearance === "plain" ? { appearance } : {})}>
           <ListRow title="내 활동" trailing={<Switch label="내 활동 알림" labelVisibility="hidden" onCheckedChange={change} />} />
           <ListRow title="주간 모아보기" trailing={<Switch label="주간 모아보기 알림" labelVisibility="hidden" />} />
         </List>
@@ -106,7 +111,7 @@ describe("screen chrome layout", () => {
     expect(titles[0]!.left).toBe(titles[1]!.left);
     expect(titles[0]!.right).toBe(titles[1]!.right);
     const width = document.documentElement.clientWidth;
-    const gutter = screenPatternRecipe.padding;
+    const gutter = screenPatternRecipe.padding + (appearance === "filled" ? stroke.default + spacing.md : 0);
     const track = host.querySelector(".hjm-switch__track")!.getBoundingClientRect();
     if (direction === "ltr") { expect(titles[0]!.left).toBe(gutter); expect(width - track.right).toBe(gutter); }
     else { expect(width - titles[0]!.right).toBe(gutter); expect(track.left).toBe(gutter); }
