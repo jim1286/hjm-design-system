@@ -61,6 +61,11 @@ describe("cross-platform core normalization", () => {
     expect(cardRecipe.slots).toEqual([
       "root",
       "media",
+      "backgroundMedia",
+      "backgroundInteraction",
+      "mediaBadges",
+      "badges",
+      "mediaAction",
       "body",
       "header",
       "leading",
@@ -70,13 +75,15 @@ describe("cross-platform core normalization", () => {
       "actions",
     ]);
     expect(cardRecipe.defaults).toEqual({
-      tone: "default",
+      tone: "raised",
       selected: false,
       bordered: true,
       headingLevel: 3,
+      badgesAlign: "start",
+      badgesPlacement: "body",
       padding: "md",
     });
-    expect(cardRecipe.selectedTone).toBe("accent");
+    expect(cardRecipe.selectedTone).toBe("selected");
   });
 
   it("resolves Tag recipe colors for Native without a second tone table", () => {
@@ -85,7 +92,7 @@ describe("cross-platform core normalization", () => {
       statusAccents: ACCENTS.light,
       statusAccentFills: accentFill,
     };
-    expect(resolveTagPresentation("success", palette)).toEqual({
+    expect(resolveTagPresentation("success", palette, "default")).toEqual({
       background: "rgba(6, 95, 70, 0.1)",
       content: ACCENTS.light.success,
       border: "rgba(6, 95, 70, 0.3)",

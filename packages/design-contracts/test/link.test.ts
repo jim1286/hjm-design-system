@@ -240,6 +240,7 @@ describe("Link visual and behavior contracts", () => {
   it("tracks Link as a stable paired renderer", () => {
     expect(componentCatalog.find((entry) => entry.name === "Link")).toEqual({
       name: "Link",
+      label: "링크",
       category: "action",
       platform: "adaptive",
       status: "stable",

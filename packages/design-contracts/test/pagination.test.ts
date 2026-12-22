@@ -325,7 +325,7 @@ describe("Pagination catalog and crosswalk", () => {
       category: "navigation",
       platform: "shared",
       status: "stable",
-      surfaceStatus: { web: "stable", native: "beta" },
+      surfaceStatus: { web: "stable", native: "stable" },
     });
   });
 

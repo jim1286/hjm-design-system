@@ -166,6 +166,7 @@ describe("Tooltip visual and behavior contracts", () => {
   it("promotes the Web-only catalog after required renderer proofs pass", () => {
     expect(componentCatalog.find((entry) => entry.name === "Tooltip")).toEqual({
       name: "Tooltip",
+      label: "툴팁",
       category: "overlay",
       platform: "web",
       status: "stable",
