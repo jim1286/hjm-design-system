@@ -120,17 +120,20 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   const total = (of: typeof roomyWidth) => pinned.reduce((sum, column) => sum + of(column, true), 0) + scrolling.reduce((sum, column) => sum + of(column, false), 0);
   const roomy = total(roomyWidth), tight = width > 0 && roomy > width ? total(tightWidth) : roomy;
   const kept = roomy > width && tight < roomy && tight <= width ? (width - tight) / (roomy - tight) : 1;
-  const naturalWidth = (column: DataTableColumnDescriptor<ColumnKey>, pinnedColumn: boolean) => {
+  // Once per column and render: a tight width reads every row, so working it out in each cell drew a 360-row table in 9 s (2026-12-23).
+  const naturalWidths = new Map<ColumnKey, number>();
+  for (const [group, pinnedColumn] of [[pinned, true], [scrolling, false]] as const) for (const column of group) {
     const wide = roomyWidth(column, pinnedColumn);
-    if (kept === 1) return wide;
+    if (kept === 1) { naturalWidths.set(column.id, wide); continue; }
     const least = tightWidth(column, pinnedColumn);
-    return least + (wide - least) * kept;
-  };
-  const pinnedWidth = pinned.reduce((sum, column) => sum + naturalWidth(column, true), 0);
+    naturalWidths.set(column.id, least + (wide - least) * kept);
+  }
+  const naturalWidth = (column: DataTableColumnDescriptor<ColumnKey>) => naturalWidths.get(column.id)!;
+  const pinnedWidth = pinned.reduce((sum, column) => sum + naturalWidth(column), 0);
   // Short tables stretch scrolling columns to fill the card; wide ones keep their widths and scroll.
-  const natural = scrolling.reduce((sum, column) => sum + naturalWidth(column, false), 0);
+  const natural = scrolling.reduce((sum, column) => sum + naturalWidth(column), 0);
   const stretch = fill && width > 0 && natural > 0 && natural < width - pinnedWidth ? (width - pinnedWidth) / natural : 1;
-  const widthOf = (column: DataTableColumnDescriptor<ColumnKey>, pinnedColumn: boolean) => naturalWidth(column, pinnedColumn) * (pinnedColumn ? 1 : stretch);
+  const widthOf = (column: DataTableColumnDescriptor<ColumnKey>, pinnedColumn: boolean) => naturalWidth(column) * (pinnedColumn ? 1 : stretch);
   const overflow = width > 0 && pinnedWidth + natural > width + 1;
 
   function header(column: DataTableColumnDescriptor<ColumnKey>, pinnedColumn: boolean) {
