@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, type StyleProp, type ViewStyle } fro
 import { act, create } from "react-test-renderer";
 import { beforeEach, expect, it, vi } from "vitest";
 import { HjmNativeProvider } from "../src/provider.js";
+import { IconButton } from "../src/actions.js";
 import { Menu } from "../src/navigation.js";
 
 /** Native proves accessibility semantics and the Pressable host action, not physical-keyboard bindings. */
@@ -120,5 +121,22 @@ it("omits the heading line box for an empty title and retains the accessible men
   const menu = renderer!.root.findAll((node) => node.props.accessibilityRole === "menu").find((node) => typeof node.type === "string")!;
   expect(menu.props.accessibilityLabel).toBe("문서 메뉴");
   expect(menu.findAll((node) => node.props.variant === "title")).toHaveLength(0);
+  act(() => renderer!.unmount());
+});
+
+it("opens from the menu's own button even when the trigger draws a pressable", async () => {
+  const onOpenChange = vi.fn();
+  let renderer: ReturnType<typeof create>;
+  await act(async () => {
+    renderer = create(<HjmNativeProvider><Menu triggerLabel="더보기" dismissLabel="닫기" trigger={<IconButton label="더보기">⋯</IconButton>}
+      items={[{ id: "edit", label: "편집" }]} onOpenChange={onOpenChange} /></HjmNativeProvider>);
+  });
+  // The drawn button sits under a View that lets touches through to the menu's Pressable.
+  const inner = renderer!.root.findByType(IconButton);
+  let host = inner.parent;
+  while (host && host.props.pointerEvents === undefined && host.type !== Pressable) host = host.parent;
+  expect(host!.props.pointerEvents).toBe("none");
+  await act(async () => renderer!.root.findAllByType(Pressable)[0]!.props.onPress());
+  expect(onOpenChange).toHaveBeenCalledWith(true, "trigger");
   act(() => renderer!.unmount());
 });

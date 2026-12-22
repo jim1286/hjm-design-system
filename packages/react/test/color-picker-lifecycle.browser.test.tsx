@@ -26,3 +26,9 @@ it("does not commit a draft when disabling the focused color field causes blur",
  const change = vi.fn(); await render(change); await draft('#aabbcc'); await render(change,true);
  await act(async () => host.querySelector<HTMLButtonElement>('button')!.focus()); expect(change).not.toHaveBeenCalled();
 });
+it("tells the owner while the HEX text is not a color", async () => {
+  const validity = vi.fn(); const change = vi.fn();
+  await act(async () => root.render(<HjmProvider><ColorPicker label="Color" labels={labels} value="#123456" onValueChange={change} onDraftValidityChange={validity} /></HjmProvider>));
+  await draft('#12'); expect(validity).toHaveBeenLastCalledWith(false);
+  await draft('#aabbcc'); expect(validity).toHaveBeenLastCalledWith(true); expect(change).not.toHaveBeenCalled();
+});

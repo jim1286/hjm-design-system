@@ -14,6 +14,12 @@ export type ColorPickerLabels = Readonly<{
 }>;
 export type ColorPickerProps = Readonly<{
   label: string; labels: ColorPickerLabels; value: string; onValueChange: (value: string) => void;
+  /**
+   * `false` while the HEX text is not a colour (incomplete or mistyped): `onValueChange`'s last value is then not what
+   * the field shows, so a save must not read it. `true` again once it is. Called on changes only; the field starts
+   * valid. Same contract as NumberField.
+   */
+  onDraftValidityChange?: (valid: boolean) => void;
   alpha?: boolean; disabled?: boolean; presets?: readonly string[];
   /** Accessible name of a preset swatch. Defaults to its HEX code; products pass a localized colour name when they have one. */
   getPresetLabel?: (color: string) => string;
@@ -27,7 +33,7 @@ const hueGradient = `linear-gradient(to right, ${pickerHueStops.map(stop => `${s
  * Controlled sRGB HEX value edited as HSV: a saturation/brightness area, a hue bar, an optional opacity bar, HEX text
  * and preset swatches. Invalid text stays local until corrected or escaped.
  */
-export function ColorPicker({ label, labels, value, onValueChange, alpha = false, disabled = false, presets = [], getPresetLabel, layoutStyle }: ColorPickerProps) {
+export function ColorPicker({ label, labels, value, onValueChange, onDraftValidityChange, alpha = false, disabled = false, presets = [], getPresetLabel, layoutStyle }: ColorPickerProps) {
   const color = normalizePickerColor(value, alpha);
   const palette = [...new Set(presets.map(preset => normalizePickerColor(preset, alpha)))];
   if (![label, labels.hex, labels.hue, labels.saturation, labels.brightness, labels.opacity, labels.invalid].every(text => text.trim())) throw new TypeError("ColorPicker labels must not be empty");
@@ -45,17 +51,31 @@ export function ColorPicker({ label, labels, value, onValueChange, alpha = false
   // Enter consumes this edit; its following blur must not resend a deferred controlled request.
   const draftChanged = useRef(false);
   useEffect(() => { setDraft(color); setInvalid(false); draftChanged.current = false; }, [color]);
+  function parse(text: string): string | undefined {
+    try {
+      // A typed 3/6-digit HEX names only the hue. Keep the current opacity instead of resetting it to 100%;
+      // an 8-digit HEX still sets alpha explicitly (2026-09-30 review).
+      const digits = text.trim().replace(/^#/, "").length;
+      return alpha && (digits === 3 || digits === 6) ? normalizePickerColor(text, false) + suffix : normalizePickerColor(text, alpha);
+    } catch { return undefined; }
+  }
+  // A press blurs the field first on Web, so a code still commits on Enter or blur and Escape can undo it; Native
+  // reports a complete code as it is typed because a save button there leaves the field focused.
+  const draftValid = parse(draft) !== undefined;
+  const draftValidityListener = useRef(onDraftValidityChange);
+  draftValidityListener.current = onDraftValidityChange;
+  const reportedDraftValidity = useRef(true);
+  useEffect(() => {
+    if (reportedDraftValidity.current === draftValid) return;
+    reportedDraftValidity.current = draftValid;
+    draftValidityListener.current?.(draftValid);
+  }, [draftValid]);
   function emit(next: string) { if (disabled) return; draftChanged.current = false; setDraft(next); setInvalid(false); if (next !== color) onValueChange(next); }
   function emitHsv(next: PickerHsv) { if (disabled) return; setHsv(next); hsvRef.current = next; emit(pickerHexFromHsv(next) + suffix); }
   function commit() {
     if (disabled) return;
-    let next: string;
-    try {
-      // A typed 3/6-digit HEX names only the hue. Keep the current opacity instead of resetting it to 100%;
-      // an 8-digit HEX still sets alpha explicitly (2026-09-30 review).
-      const digits = draft.trim().replace(/^#/, "").length;
-      next = alpha && (digits === 3 || digits === 6) ? normalizePickerColor(draft, false) + suffix : normalizePickerColor(draft, alpha);
-    } catch { setInvalid(true); return; }
+    const next = parse(draft);
+    if (next === undefined) { setInvalid(true); return; }
     emit(next);
   }
   // The area is one pointer surface; keyboard and assistive technology use the two channel sliders inside it.

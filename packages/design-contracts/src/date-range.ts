@@ -126,6 +126,27 @@ export function resolveDateRangeSelection(
 export type DateRangeCellState = "start" | "end" | "between" | "none";
 
 /**
+ * 요약의 시작일·종료일 칸을 눌러 바꿀 쪽을 정한 뒤 날짜를 눌렀을 때의 다음 값. 사용자가 쪽을 말했으므로 추측이 없다 —
+ * 다른 쪽은 그대로 둔다(2026-12-22 유틸버스 QA: 하루짜리의 종료일 칸을 누르고 날짜를 골랐더니 시작일이 바뀌었다).
+ * 순서가 뒤집히거나 최대 길이를 넘으면 두 끝을 지어내지 않고 누른 날에서 새로 시작한다.
+ */
+export function resolveDateRangeEdgeSelection(
+  current: DateRangeValue,
+  edge: "start" | "end",
+  date: string,
+  limit: DateRangeLimit | null = null,
+): DateRangeValue {
+  if (current.start === null || current.end === null) {
+    return edge === "start" ? resolveDateRangeSelection(emptyDateRange, date, limit) : resolveDateRangeSelection(current, date, limit);
+  }
+  assertIsoCalendarDate(date, "selected date");
+  validateDateRange(current, limit);
+  const next = edge === "start" ? { start: date, end: current.end } : { start: current.start, end: date };
+  return next.start <= next.end && isDateWithinRangeLimit({ start: next.start, end: null }, next.end, limit)
+    ? next : { start: date, end: null };
+}
+
+/**
  * 한 칸이 구간 안에서 어떤 자리인지. 미리보기(`hoveredDate`)는 아직 확정되지 않은 끝을
  * 가리키므로 같은 함수가 처리한다 — renderer가 두 벌의 칠하기 규칙을 만들지 않게 한다.
  */

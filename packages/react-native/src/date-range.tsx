@@ -7,6 +7,7 @@ import {
   resolveDateRangeActiveEdge,
   resolveDateRangeCellPaint,
   resolveDateRangeCellState,
+  resolveDateRangeEdgeSelection,
   resolveDateRangeExpandedAfterSelection,
   resolveDateRangePreset,
   type DateRangePresetLength,
@@ -19,7 +20,7 @@ import type {
   ComposeCalendarAccessibleName,
 } from "@hjmds/design-contracts/components/calendar";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { glyph } from "@hjmds/design-contracts/foundations";
 import { ChevronGlyph } from "./internal/lucide-glyph.js";
@@ -66,7 +67,10 @@ export type DateRangePickerProps<Content = unknown> = Readonly<{
   /** Inclusive calendar span; one year by default, null removes the limit. */
   maxRange?: DateRangeLimit | null;
   renderCellContent?: (date: string) => ReactNode;
-  /** Start/end fields above the grid; the edge the next tap sets is marked (replaces a hint sentence). */
+  /**
+   * Start/end fields above the grid; the edge the next tap sets is marked (replaces a hint sentence). Pressing a field
+   * chooses the edge the next date replaces, except with `collapsible`, where the whole summary is the toggle.
+   */
   summary?: DateRangeSummary;
   /** Shortcut chips between the summary and the grid; each ends on `descriptor.grid.todayDate`. */
   presets?: readonly DateRangePresetOption[];
@@ -105,13 +109,16 @@ export function DateRangePicker<Content = unknown>({
     ...(collapsible?.onExpandedChange === undefined ? {} : { onChange: collapsible.onExpandedChange }),
   });
   const open = collapsible === undefined || expanded;
+  // The field the user pressed; it holds for one date.
+  const [chosenEdge, setChosenEdge] = useState<"start" | "end" | null>(null);
   const select = (next: DateRangeValue, source: "date" | "preset") => {
+    setChosenEdge(null);
     setValue(next);
     if (collapsible && !resolveDateRangeExpandedAfterSelection(next, source)) setExpanded(false);
   };
   const { palette, tokens } = useHjmNativeTheme();
   const color = (reference: Parameters<typeof resolveColorReference>[0]) => resolveColorReference(reference, palette);
-  const activeEdge = resolveDateRangeActiveEdge(value);
+  const activeEdge = (value.start === null ? null : chosenEdge) ?? resolveDateRangeActiveEdge(value);
   const field = (edge: "start" | "end") => {
     const date = value[edge];
     const label = edge === "start" ? summary!.startLabel : summary!.endLabel;
@@ -121,15 +128,18 @@ export function DateRangePicker<Content = unknown>({
     const borderWidth = active ? recipe.field.activeBorderWidth : recipe.field.borderWidth;
     // The active outline is thicker; the padding gives back the difference so the text does not move when it changes sides.
     const grown = borderWidth - recipe.field.borderWidth;
+    // With `collapsible` the summary row is one button already, so a field inside it stays a plain box.
+    const Field = collapsible ? View : Pressable;
     return (
-      <View key={edge} accessible={!collapsible} {...(collapsible ? {} : { accessibilityLabel: `${label}, ${text}` })}
+      <Field key={edge} {...(collapsible ? { accessible: false } : { accessibilityRole: "button" as const, accessibilityLabel: `${label}, ${text}`,
+        accessibilityState: { selected: active }, onPress: () => setChosenEdge(value.start === null ? null : edge) })}
         style={{ flex: 1, minWidth: 0, gap: recipe.field.gap, paddingVertical: recipe.field.paddingVertical - grown,
           paddingHorizontal: recipe.field.paddingHorizontal - grown, borderRadius: tokens.radius[recipe.field.radius],
           borderWidth, borderColor: color(active ? recipe.field.activeBorder : recipe.field.border) }}>
         <Text accessible={false} variant={recipe.label.textVariant} style={{ color: color(recipe.label.color) }}>{label}</Text>
         <Text accessible={false} variant={recipe.value.textVariant} numberOfLines={1}
           style={{ color: color(date === null ? recipe.value.placeholderColor : recipe.value.color), fontVariant: ["tabular-nums"] }}>{text}</Text>
-      </View>
+      </Field>
     );
   };
   return (
@@ -175,7 +185,7 @@ export function DateRangePicker<Content = unknown>({
             // Calendar keeps single selection; the two edges and the band are painted through the internal
             // paint context, and each day's name carries the range position for assistive tech.
             selectedDate: value.end ?? value.start,
-            onSelectionChange: (date) => { if (date !== null) select(resolveDateRangeSelection(value, date, maxRange), "date"); },
+            onSelectionChange: (date) => { if (date !== null) select(chosenEdge === null ? resolveDateRangeSelection(value, date, maxRange) : resolveDateRangeEdgeSelection(value, chosenEdge, date, maxRange), "date"); },
           } as CalendarDescriptor<Content>}
           composeAccessibleName={(info) => {
             const state = resolveDateRangeCellState(value, info.date, null);

@@ -1900,6 +1900,8 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-date-range__summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hjm-space-xs); }
 .hjm-date-range__field { display: grid; gap: var(--hjm-space-xxs); min-inline-size: 0; padding: var(--hjm-space-xs) var(--hjm-space-sm); border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-md); }
 /* The active outline is 2px; the padding gives back the extra 1px so the text stays put (dateRangeRecipe.summary.field). */
+button.hjm-date-range__field { background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: var(--hjm-focus-offset); }
 .hjm-date-range__field[data-active] { padding: calc(var(--hjm-space-xs) - 1px) calc(var(--hjm-space-sm) - 1px); border-width: 2px; border-color: var(--hjm-color-primary); }
 .hjm-date-range__field-label { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
 .hjm-date-range__field-value { overflow: hidden; color: var(--hjm-color-text); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }

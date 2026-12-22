@@ -11,6 +11,7 @@ import {
   resolveDateRangeCellPaint,
   resolveDateRangePreset,
   resolveDateRangeCellState,
+  resolveDateRangeEdgeSelection,
   resolveDateRangeSelection,
   validateDateRange,
 } from "../src/date-range.js";
@@ -106,4 +107,13 @@ describe("DateRange", () => {
     expect(resolveDateRangePreset("2026-10-28", { all: true })).toEqual(emptyDateRange);
     expect(resolveDateRangePreset("2026-10-28", { days: 1 })).toEqual({ start: "2026-10-28", end: "2026-10-28" });
   });
+});
+
+it("replaces the named edge and starts over when the order or the limit breaks", () => {
+  const current = { start: "2026-01-08", end: "2026-01-10" };
+  expect(resolveDateRangeEdgeSelection(current, "end", "2026-01-12")).toEqual({ start: "2026-01-08", end: "2026-01-12" });
+  expect(resolveDateRangeEdgeSelection(current, "start", "2026-01-02")).toEqual({ start: "2026-01-02", end: "2026-01-10" });
+  expect(resolveDateRangeEdgeSelection(current, "end", "2026-01-05")).toEqual({ start: "2026-01-05", end: null });
+  expect(resolveDateRangeEdgeSelection(current, "end", "2026-02-20", { days: 7 })).toEqual({ start: "2026-02-20", end: null });
+  expect(resolveDateRangeEdgeSelection({ start: "2026-01-08", end: null }, "start", "2026-01-20")).toEqual({ start: "2026-01-20", end: null });
 });

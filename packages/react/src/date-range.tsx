@@ -10,6 +10,7 @@ import {
   resolveDateRangeActiveEdge,
   resolveDateRangeCellPaint,
   resolveDateRangeCellState,
+  resolveDateRangeEdgeSelection,
   resolveDateRangeExpandedAfterSelection,
   resolveDateRangePreset,
   type DateRangePresetLength,
@@ -65,7 +66,10 @@ export type DateRangePickerProps<Content = unknown> = Readonly<{
   /** Inclusive calendar span; one year by default, null removes the limit. */
   maxRange?: DateRangeLimit | null;
   renderCellContent?: (date: string) => ReactNode;
-  /** Start/end fields above the grid; the edge the next tap sets is marked (replaces a hint sentence). */
+  /**
+   * Start/end fields above the grid; the edge the next tap sets is marked (replaces a hint sentence). Pressing a field
+   * chooses the edge the next date replaces, except with `collapsible`, where the whole summary is the toggle.
+   */
   summary?: DateRangeSummary;
   /** Shortcut chips between the summary and the grid; each ends on `descriptor.grid.todayDate`. */
   presets?: readonly DateRangePresetOption[];
@@ -109,7 +113,10 @@ export function DateRangePicker<Content = unknown>({
     ...(collapsible?.onExpandedChange === undefined ? {} : { onChange: collapsible.onExpandedChange }),
   });
   const open = collapsible === undefined || expanded;
+  // The field the user pressed; it holds for one date.
+  const [chosenEdge, setChosenEdge] = useState<"start" | "end" | null>(null);
   const select = (next: DateRangeValue, source: "date" | "preset") => {
+    setChosenEdge(null);
     setValue(next);
     if (collapsible && !resolveDateRangeExpandedAfterSelection(next, source)) setExpanded(false);
   };
@@ -118,17 +125,18 @@ export function DateRangePicker<Content = unknown>({
   const [pointer, setPointer] = useState<string | null>(null);
   const hovered = pointer !== null && isDateWithinRangeLimit(value, pointer, maxRange) ? pointer : null;
 
-  const activeEdge = resolveDateRangeActiveEdge(value);
-  // A button may only hold phrasing content, so the fields become spans when the summary is the toggle.
-  const Field = collapsible ? "span" : "div";
+  const activeEdge = (value.start === null ? null : chosenEdge) ?? resolveDateRangeActiveEdge(value);
   const field = (edge: "start" | "end") => {
     const date = value[edge];
-    return (
-      <Field key={edge} className="hjm-date-range__field" data-active={activeEdge === edge || undefined} data-empty={date === null || undefined}>
+    const active = activeEdge === edge;
+    const content = <>
         <span className="hjm-date-range__field-label">{edge === "start" ? summary!.startLabel : summary!.endLabel}</span>
         <span className="hjm-date-range__field-value">{date === null ? summary!.placeholder : summary!.formatDate(date)}</span>
-      </Field>
-    );
+    </>;
+    const box = { className: "hjm-date-range__field", "data-active": active || undefined, "data-empty": date === null || undefined };
+    // The toggle is a button already, and a button may only hold phrasing content.
+    return collapsible ? <span key={edge} {...box}>{content}</span>
+      : <button key={edge} type="button" {...box} aria-pressed={active} onClick={() => setChosenEdge(value.start === null ? null : edge)}>{content}</button>;
   };
 
   return (
@@ -176,7 +184,7 @@ export function DateRangePicker<Content = unknown>({
             // Calendar keeps single selection; the two edges and the band are painted through the internal
             // paint context, and each day's name carries the range position for assistive tech.
             selectedDate: value.end ?? value.start,
-            onSelectionChange: (date) => { if (date !== null) select(resolveDateRangeSelection(value, date, maxRange), "date"); },
+            onSelectionChange: (date) => { if (date !== null) select(chosenEdge === null ? resolveDateRangeSelection(value, date, maxRange) : resolveDateRangeEdgeSelection(value, chosenEdge, date, maxRange), "date"); },
           } as CalendarDescriptor<Content>}
           composeAccessibleName={(info) => {
             const state = resolveDateRangeCellState(value, info.date, hovered);

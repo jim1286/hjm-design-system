@@ -2019,6 +2019,7 @@ export type MenuProps<
     renderTrailing?: (item: CollectionItemDescriptor<Value>) => ReactNode;
     /** Localized accessible name and visible label for dismissing the menu. */
     dismissLabel: string;
+    /** What the menu button looks like; the menu owns the press, even over a pressable such as IconButton. */
     trigger?: ReactNode;
     renderTrigger?: (props: MenuTriggerRenderProps) => ReactElement;
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
@@ -2311,7 +2312,9 @@ export function Menu<
               },
             ]}
           >
-            {trigger ?? <Text tone="brand" variant="label">{triggerLabel}</Text>}
+            {/* An IconButton here (the documented row menu) is a Pressable of its own and took the touch, so the menu
+                never opened (2026-12-22 Utilverse QA round 38). The trigger draws; this Pressable is the button. */}
+            {trigger === undefined ? <Text tone="brand" variant="label">{triggerLabel}</Text> : <View pointerEvents="none">{trigger}</View>}
           </Pressable>
         )}
       </View>

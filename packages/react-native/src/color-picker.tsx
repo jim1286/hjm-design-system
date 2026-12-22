@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Pattern, Rect, Stop } from 'react-native-svg';
 import {
@@ -10,6 +10,7 @@ import { TextField } from './inputs.js';
 import { Slider, type SliderPrivateProps } from './slider.js';
 import { Text } from './primitives.js';
 import { useHjmNativeTheme } from './provider.js';
+import { SheetScrollOwnershipContext } from './internal/sheet-body-scroll.js';
 import type { HjmCompositionStyleProp } from './composition-style.js';
 
 export type ColorPickerLabels = Readonly<{
@@ -19,6 +20,12 @@ export type ColorPickerLabels = Readonly<{
 }>;
 export type ColorPickerProps = Readonly<{
   label: string; labels: ColorPickerLabels; value: string; onValueChange(value: string): void;
+  /**
+   * `false` while the HEX text is not a colour (incomplete or mistyped): `onValueChange`'s last value is then not what
+   * the field shows, so a save must not read it. `true` again once it is. Called on changes only; the field starts
+   * valid. Same contract as NumberField.
+   */
+  onDraftValidityChange?(valid: boolean): void;
   alpha?: boolean; disabled?: boolean; presets?: readonly string[];
   /** Accessible name of a preset swatch. Defaults to its HEX code; products pass a localized colour name when they have one. */
   getPresetLabel?(color: string): string;
@@ -43,7 +50,7 @@ function Checker({ id }: { id: string }) {
  * and preset swatches (2026-10-25 redesign; the first Native candidate used RGB channel sliders). Requires
  * `react-native-svg` for the gradients, like Chart.
  */
-export function ColorPicker({ label, labels, value, onValueChange, alpha = false, disabled = false, presets = [], getPresetLabel, layoutStyle }: ColorPickerProps) {
+export function ColorPicker({ label, labels, value, onValueChange, onDraftValidityChange, alpha = false, disabled = false, presets = [], getPresetLabel, layoutStyle }: ColorPickerProps) {
   const color = normalizePickerColor(value, alpha);
   const palette = [...new Set(presets.map(preset => normalizePickerColor(preset, alpha)))];
   if (![label, labels.hex, labels.hue, labels.saturation, labels.brightness, labels.opacity, labels.invalid].every(text => text.trim())) throw new TypeError('ColorPicker labels must not be empty');
@@ -60,11 +67,32 @@ export function ColorPicker({ label, labels, value, onValueChange, alpha = false
   const [draft, setDraft] = useState(color);
   const [invalid, setInvalid] = useState(false);
   const changed = useRef(false);
-  useEffect(() => { setDraft(color); setInvalid(false); changed.current = false; }, [color]);
+  // The colour the typed text last reported. When it comes back as `value` the text stays as typed until blur.
+  const typed = useRef<string | null>(null);
+  useEffect(() => {
+    if (typed.current === color) return;
+    typed.current = null; setDraft(color); setInvalid(false); changed.current = false;
+  }, [color]);
+  // A typed 3/6-digit HEX names only the hue, so it keeps the current opacity.
+  const parse = (text: string): string | undefined => {
+    try {
+      const digits = text.trim().replace(/^#/, '').length;
+      return alpha && (digits === 3 || digits === 6) ? normalizePickerColor(text, false) + suffix : normalizePickerColor(text, alpha);
+    } catch { return undefined; }
+  };
+  const draftValid = parse(draft) !== undefined;
+  const draftValidityListener = useRef(onDraftValidityChange);
+  draftValidityListener.current = onDraftValidityChange;
+  const reportedDraftValidity = useRef(true);
+  useEffect(() => {
+    if (reportedDraftValidity.current === draftValid) return;
+    reportedDraftValidity.current = draftValid;
+    draftValidityListener.current?.(draftValid);
+  }, [draftValid]);
   const emitRef = useRef<(next: string) => void>(() => undefined);
   const emit = (next: string) => {
     if (disabled) return;
-    changed.current = false; setDraft(next); setInvalid(false);
+    changed.current = false; typed.current = null; setDraft(next); setInvalid(false);
     if (next !== color) onValueChange(next);
   };
   emitRef.current = emit;
@@ -73,12 +101,22 @@ export function ColorPicker({ label, labels, value, onValueChange, alpha = false
   emitHsvRef.current = emitHsv;
   const commit = () => {
     if (disabled || !changed.current) return;
-    try {
-      const digits = draft.trim().replace(/^#/, '').length;
-      emit(alpha && (digits === 3 || digits === 6) ? normalizePickerColor(draft, false) + suffix : normalizePickerColor(draft, alpha));
-    } catch { setInvalid(true); }
+    const next = parse(draft);
+    if (next === undefined) setInvalid(true); else emit(next);
+  };
+  // Pressing a Sheet's save button does not blur the field (keyboardShouldPersistTaps), so a code committed only on
+  // blur was dropped and the earlier colour saved (2026-12-22 Utilverse QA round 38). A complete code reports at once.
+  const type = (text: string) => {
+    if (disabled) return;
+    changed.current = true; setDraft(text); setInvalid(false);
+    const next = parse(text);
+    if (next === undefined || next === color) return;
+    typed.current = next; onValueChange(next);
   };
 
+  // A Sheet decides at touch start whether its body may be pulled; refusing termination later cannot stop that pull,
+  // so a downward drag here closed the sheet (2026-12-22 Utilverse QA round 38).
+  const sheet = useContext(SheetScrollOwnershipContext);
   const area = useRef({ width: 0, height: 0 });
   const [areaSize, setAreaSize] = useState({ width: 0, height: 0 });
   const disabledRef = useRef(disabled);
@@ -113,7 +151,7 @@ export function ColorPicker({ label, labels, value, onValueChange, alpha = false
   return <View style={[{ gap: spacing.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, opacity: disabled ? 0.5 : 1 }, layoutStyle]}>
     <Text variant="label">{label}</Text>
     {/* Colour space geometry is not reading order: saturation grows rightward in RTL too, as in every colour tool. */}
-    <View {...responder.panHandlers}
+    <View {...responder.panHandlers} onTouchStartCapture={() => sheet?.keepScroll()}
       accessible accessibilityRole="adjustable"
       accessibilityLabel={`${labels.brightness}, ${labels.saturation}`}
       accessibilityValue={{ text: `${labels.brightness} ${Math.round(hsv.brightness)}%, ${labels.saturation} ${Math.round(hsv.saturation)}%` }}
@@ -164,7 +202,7 @@ export function ColorPicker({ label, labels, value, onValueChange, alpha = false
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <TextField label={labels.hex} value={draft} disabled={disabled} autoCapitalize="none" autoCorrect={false}
-          onValueChange={next => { changed.current = true; setDraft(next); setInvalid(false); }} onBlur={commit} onSubmitEditing={commit}
+          onValueChange={type} onBlur={commit} onSubmitEditing={commit}
           {...(invalid ? { error: labels.invalid } : {})} />
       </View>
       {alpha ? <View style={{ minHeight: colorPickerRecipe.minTargetSize, justifyContent: 'center' }}><Text variant="caption" tone="muted">{`${opacity}%`}</Text></View> : null}

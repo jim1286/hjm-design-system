@@ -176,7 +176,7 @@ Native popover와 항목 모서리는 Provider token에서 recipe 역할을 해�
 
 | 항목 | Web | Native |
 | --- | --- | --- |
-| 트리거 | `trigger`(element 필수), `label`은 메뉴 이름 | `triggerLabel` 필수, `trigger`/`renderTrigger` 선택 |
+| 트리거 | `trigger`(element 필수), `label`은 메뉴 이름 | `triggerLabel` 필수, `trigger`/`renderTrigger` 선택. `trigger`는 모양만 그리고 누름은 메뉴가 받으므로 `IconButton`을 그대로 넣어도 된다. 생략하면 `triggerLabel`이 글자로 보이니 줄마다 있는 메뉴에는 아이콘을 넣는다 |
 | 닫기 버튼 이름 | 앵커형은 없음, 그룹/하단형은 `dismissLabel` 필수 | `dismissLabel` 필수 (앵커형은 바깥 닫기의 접근성 이름) |
 | 선택 | `selectionMode="single"\|"multiple"` + `value`/`onValueChange` | `selection={{ mode, selectedKey(s), onSelectionChange }}` |
 | 선택 후 실행 | 없음 | `onSelectionAfterDismiss` |

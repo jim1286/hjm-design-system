@@ -1,10 +1,12 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { useState } from 'react';
 import { Pressable } from 'react-native';
 import { expect, it, vi } from 'vitest';
 vi.mock('react-native-svg', async (importOriginal) => { const { View } = await import('react-native'); return { ...(await importOriginal<Record<string, unknown>>()), default: View, Defs: View, LinearGradient: View, Pattern: View, Rect: View, Stop: View }; });
 import { ColorPicker, ColorSwatchPicker } from '../src/color-picker.js';
 import { TextField } from '../src/inputs.js';
 import { Slider } from '../src/slider.js';
+import { SheetScrollOwnershipContext } from '../src/internal/sheet-body-scroll.js';
 import { HjmNativeProvider } from '../src/provider.js';
 import { colorPickerRecipe } from '@hjmds/design-contracts/components/color-picker';
 const labels = { hex: 'HEX', hue: '색조', saturation: '채도', brightness: '밝기', opacity: '불투명도', invalid: '유효한 색을 입력하세요', presets: '추천 색' };
@@ -68,5 +70,29 @@ it('selects one swatch with radio semantics and reports nothing for the current 
   act(() => radios[1]!.props.onPress());
   act(() => radios[0]!.props.onPress());
   expect(change).toHaveBeenCalledExactlyOnceWith('#333d4b');
+  act(() => tree.unmount());
+});
+it('reports a complete typed HEX without blur, keeps the text, and tells the owner when it is not a colour', () => {
+  const change = vi.fn(); const validity = vi.fn(); let tree!: ReactTestRenderer;
+  function Example() {
+    const [value, setValue] = useState('#0090ff');
+    return <ColorPicker label="색상" labels={labels} value={value} onDraftValidityChange={validity} onValueChange={next => { change(next); setValue(next); }} />;
+  }
+  act(() => { tree = create(<HjmNativeProvider><Example /></HjmNativeProvider>); });
+  const field = () => tree.root.findByType(TextField).props;
+  act(() => field().onValueChange('2288'));
+  expect(validity).toHaveBeenLastCalledWith(false); expect(change).not.toHaveBeenCalled();
+  act(() => field().onValueChange('228833'));
+  expect(change).toHaveBeenLastCalledWith('#228833'); expect(validity).toHaveBeenLastCalledWith(true);
+  expect(field().value).toBe('228833');
+  act(() => field().onBlur());
+  expect(field().value).toBe('#228833'); expect(change).toHaveBeenCalledTimes(1);
+  act(() => tree.unmount());
+});
+it('keeps a Sheet from pulling while the area is touched', () => {
+  const keepScroll = vi.fn(); let tree!: ReactTestRenderer;
+  act(() => { tree = create(<HjmNativeProvider><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><ColorPicker label="색상" labels={labels} value="#123456" onValueChange={() => undefined} /></SheetScrollOwnershipContext.Provider></HjmNativeProvider>); });
+  act(() => area(tree).props.onTouchStartCapture());
+  expect(keepScroll).toHaveBeenCalledOnce();
   act(() => tree.unmount());
 });

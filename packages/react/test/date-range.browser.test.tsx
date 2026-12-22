@@ -124,3 +124,20 @@ it("folds a collapsible picker behind its summary once the range completes", asy
   expect(document.querySelector("[role='grid']")).toBeNull();
   expect(toggle().textContent).toContain("날짜 선택");
 });
+
+it("replaces only the edge whose summary field was pressed", async () => {
+  function WithSummary() {
+    const [value, setValue] = useState<DateRangeValue>({ start: "2026-09-08", end: "2026-09-08" });
+    return <HjmProvider reducedMotion><DateRangePicker descriptor={{ grid, monthLabel: "2026년 9월" }} composeAccessibleName={({ date }) => date}
+      value={value} onValueChange={setValue} rangeLabels={{ start: "시작일", end: "종료일", between: "기간 안" }}
+      summary={{ startLabel: "시작하는 날", endLabel: "끝나는 날", placeholder: "고르기", formatDate: (date) => date }} />
+      <p role="status">{value.start ?? "-"} ~ {value.end ?? "-"}</p></HjmProvider>;
+  }
+  await act(async () => root.render(<WithSummary />));
+  const end = document.querySelectorAll<HTMLButtonElement>("button.hjm-date-range__field")[1]!;
+  await act(async () => end.click());
+  expect(end.getAttribute("aria-pressed")).toBe("true");
+  await act(async () => day("2026-09-10").click());
+  expect(status()).toBe("2026-09-08 ~ 2026-09-10");
+  expect(end.getAttribute("aria-pressed")).toBe("false");
+});
