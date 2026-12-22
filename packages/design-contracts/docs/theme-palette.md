@@ -65,8 +65,14 @@ contracts·tree-select까지 연쇄로 초과).
 
 ## 입력과 선택 항목은 흰 내부와 상태 테두리로 구분한다 (2026-09-29)
 
+**입력 안쪽 면은 2026-12-09부터 `bg`가 아니라 `surface`다.** 이 절은 처음에 입력 틀도 `bg`로 정했지만, 제품이 `bg`에 색조를 넣으면
+그 색이 입력창 안까지 번졌다. 사용자 지시 "입력창 안쪽은 흰색이 기본이다"(다크는 그 테마의 기본 표면색)에 따라 화면 배경과 무관한
+`surface`를 쓴다. TextField·SearchField·TextArea는 그때 바꿨고, 공통 틀(`fieldFrameContract.background`)을 쓰는 Select·Combobox·
+NumberField·DatePicker·TimePicker·TagsInput·OtpField와 ColorPicker HEX는 `bg`에 남아 있다가 2026-12-23에 맞췄다.
+아래의 `bg` 규칙은 선택 항목에만 적용한다. 흰 내부와 상태 테두리로 구분한다는 결정은 그대로다.
+
 전수 기기 확인 중 사용자가 회색·푸른색 입력/선택 배경을 제거하고, "푸른 테두리는 쓰는데 input 안은 흰색"으로 요청했다.
-입력 프레임, 검색·OTP·숫자·날짜 입력, 선택 카드·Chip·SegmentedControl·ToggleGroup은 라이트의 `bg`(`#ffffff`)를 사용한다.
+선택 카드·Chip·SegmentedControl·ToggleGroup은 라이트의 `bg`(`#ffffff`)를 사용한다.
 다크에는 같은 역할의 `bg`를 사용해 밝은 사각형이 따로 뜨지 않도록 한다. 포커스/선택 테두리와 체크 표시는 기존 브랜드색을 유지한다.
 휴지 상태 입력 테두리는 글자색 `textMuted` 대신 전용 `borderControl`을 사용한다.
 
@@ -186,6 +192,12 @@ Web core SSR 15건, 브라우저 대상 동작 1건, Native 모션 3건 모두 �
 레이아웃 점검(S-19)에서 다크의 카드 테두리와 구분선이 내용보다 먼저 보였다. `border`는 영역을 나누는 공유 hairline이고
 더 강해야 하는 컨트롤 외곽은 `borderControl`이 맡는데, 다크 `border`만 컨트롤 기준(3:1)에 맞춰져 있었다.
 `#6a788a`를 같은 중성 계열의 `#3a434f`로 바꿨다.
+
+다크 `border`의 3:1은 2026-09-09(6079dab6, [0.9.1 이전 기록](migration-0.9.1.md))에 일부러 올린 값이다. 그때 값 `#1e293b`는
+`surfaceAlt`와 같은 색이라 거의 보이지 않았고 보조 버튼 외곽도 `border`를 썼다. 보조 버튼은 같은 변경에서 `textSub`로 옮겼고,
+다음 날 eaf11fb2가 `borderControl`을 분리해 `border`가 컨트롤 기준을 만족할 이유가 없어졌다.
+그때의 `#64748b`는 2026-09-14(70d0786b)에 중성 계열을 옮기며 `#6a788a`가 됐다. 새 값은 예전 값보다 진해 그때의
+문제로 돌아가지 않는다. 현재 면 위에서 `#1e293b`는 `bg` 1.29:1·`surface` 1.18:1·`surfaceAlt` 1.08:1이고, `#3a434f`는 1.89:1·1.73:1·1.58:1이다.
 
 | 쌍 | 이전 | 현재 | 라이트 |
 | --- | --- | --- | --- |
