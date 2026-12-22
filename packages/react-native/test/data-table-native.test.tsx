@@ -135,3 +135,25 @@ it("paints the selected row with the shared current fill and steps only its name
     expect(rowFill("구자욱")).toBe("transparent");
   } finally { act(() => tree.unmount()); }
 });
+
+it.each([
+  ["gives back the default room so the last column fits", undefined, 24, 370],
+  ["keeps the room and scrolls when the text itself does not fit", undefined, 90, 96 + 4 * (90 + 16)],
+  ["leaves declared widths alone", 72, 24, 384],
+])("a five-column table on a 370 card %s", (_name, declared, textWidth, expected) => {
+  let tree!: ReactTestRenderer;
+  const names = ["이름", "국어", "영어", "수학", "총점"];
+  act(() => { tree = create(<HjmNativeProvider><DataTable labels={{ table: "성적표", sortColumn: header => header }} rows={[{ id: "a" }]} renderCell={(_row, column) => `${column}값`}
+    columns={names.map((header, index) => ({ id: header, header, ...(index === 0 ? { pinned: "start" as const, ...(declared ? { width: 96 } : {}) } : declared ? { width: declared } : {}) }))} /></HjmNativeProvider>); });
+  try {
+    act(() => tree.root.findAllByType(View).find(n => n.props.accessibilityLabel === "성적표")!.props.onLayout({ nativeEvent: { layout: { width: 370 } } }));
+    const measured = (text: string) => tree.root.findAll(n => typeof n.props.onLayout === "function" && n.props.children === text)[0]!;
+    act(() => { for (const name of names) for (const text of [name, `${name}값`]) measured(text).props.onLayout({ nativeEvent: { layout: { width: name === "이름" ? 24 : textWidth } } }); });
+    const widths = names.map(name => {
+      let box = tree.root.findAll(n => typeof n.type === "string" && n.props.children === `${name}값` && n.props.onLayout === undefined)[0]!;
+      while (typeof box.props.style?.width !== "number") box = box.parent!;
+      return box.props.style.width as number;
+    });
+    expect(widths.reduce((sum, one) => sum + one, 0)).toBeCloseTo(expected, 3);
+  } finally { act(() => tree.unmount()); }
+});

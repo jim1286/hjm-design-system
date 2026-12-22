@@ -105,10 +105,27 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   const measure = (key: string, measured: number) => setTextWidths(previous => previous[key] === measured ? previous : { ...previous, [key]: measured });
   // A sortable header reserves the Lucide sort arrow and its gap, so sorting never changes the column width.
   const sortMarkWidth = spacing.xxs + glyph.xs;
-  const naturalWidth = (column: DataTableColumnDescriptor<ColumnKey>, pinnedColumn: boolean) => Math.max(
-    column.width ?? (pinnedColumn ? PINNED_WIDTH : DEFAULT_WIDTH),
-    Math.ceil(Math.max((textWidths[`${column.id}:header`] ?? 0) + (column.sortable ? sortMarkWidth : 0), textWidths[`${column.id}:body`] ?? 0)) + pad.paddingHorizontal,
-  );
+  const textNeed = (column: DataTableColumnDescriptor<ColumnKey>) =>
+    Math.ceil(Math.max((textWidths[`${column.id}:header`] ?? 0) + (column.sortable ? sortMarkWidth : 0), textWidths[`${column.id}:body`] ?? 0)) + pad.paddingHorizontal;
+  const roomyWidth = (column: DataTableColumnDescriptor<ColumnKey>, pinnedColumn: boolean) => Math.max(column.width ?? (pinnedColumn ? PINNED_WIDTH : DEFAULT_WIDTH), textNeed(column));
+  // The default widths are room, not a need: 96 + 72 × 4 = 384 cut the last column of a five-column score table on a
+  // 370 card although every text fitted (2026-12-22 Utilverse 성적표). Columns without a declared width give that room
+  // back down to their measured text when the whole table then fits; a table that still would not fit keeps it and scrolls.
+  const tightWidth = (column: DataTableColumnDescriptor<ColumnKey>, pinnedColumn: boolean) => {
+    const measured = textWidths[`${column.id}:header`] !== undefined && textWidths[`${column.id}:body`] !== undefined;
+    // A cell the product draws as an element has no measured text.
+    const textOnly = [...rows.map(row => renderCell(row.id, column.id)), summaryRow?.(column.id)].every(value => value === undefined || value === null || typeof value === "string" || typeof value === "number");
+    return column.width === undefined && measured && textOnly ? textNeed(column) : roomyWidth(column, pinnedColumn);
+  };
+  const total = (of: typeof roomyWidth) => pinned.reduce((sum, column) => sum + of(column, true), 0) + scrolling.reduce((sum, column) => sum + of(column, false), 0);
+  const roomy = total(roomyWidth), tight = width > 0 && roomy > width ? total(tightWidth) : roomy;
+  const kept = roomy > width && tight < roomy && tight <= width ? (width - tight) / (roomy - tight) : 1;
+  const naturalWidth = (column: DataTableColumnDescriptor<ColumnKey>, pinnedColumn: boolean) => {
+    const wide = roomyWidth(column, pinnedColumn);
+    if (kept === 1) return wide;
+    const least = tightWidth(column, pinnedColumn);
+    return least + (wide - least) * kept;
+  };
   const pinnedWidth = pinned.reduce((sum, column) => sum + naturalWidth(column, true), 0);
   // Short tables stretch scrolling columns to fill the card; wide ones keep their widths and scroll.
   const natural = scrolling.reduce((sum, column) => sum + naturalWidth(column, false), 0);
