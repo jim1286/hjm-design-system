@@ -2473,7 +2473,9 @@ function StatisticGrid<Id extends string = string>({
         {
           direction: environment.direction,
           flexDirection: "row",
-          flexWrap: "wrap",
+          // A bar is one row by definition. Until onLayout answers, cells are sized from the viewport, which is wider than
+          // any card holding them; wrapping there dropped the last cell to a second line for a frame (2026-12-22 오늘야구 홈).
+          flexWrap: arrangement === "bar" ? "nowrap" : "wrap",
           gap,
         },
         layoutStyle,
@@ -2494,7 +2496,7 @@ function StatisticGrid<Id extends string = string>({
           {...(density === undefined ? {} : { density })}
           {...(presentation === undefined ? {} : { presentation })}
           {...(renderTrendMark === undefined ? {} : { renderTrendMark })}
-          layoutStyle={{ width: index >= finalRowStart ? finalRowItemWidth : itemWidth }}
+          layoutStyle={{ width: index >= finalRowStart ? finalRowItemWidth : itemWidth, ...(arrangement === "bar" ? { flexShrink: 1, minWidth: 0 } : {}) }}
         />
       ); })}
     </View>

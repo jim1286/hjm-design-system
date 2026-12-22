@@ -55,3 +55,15 @@ it("keeps the trend mark on the trend label's line so a long label wraps beside 
   expect(flatten(label.props.style).flexShrink).toBe(1);
   act(() => tree.unmount());
 });
+
+it("stays one row before it has measured itself", () => {
+  // 2026-12-22 오늘야구 home: cells sized from the viewport wrapped inside a padded card until onLayout answered.
+  let tree!: ReactTestRenderer;
+  act(() => { tree = create(<HjmNativeProvider><StatisticGroup label="Team" arrangement="bar"
+    descriptor={{ items: [{ id: "a", label: "A", value: "1" }, { id: "b", label: "B", value: "2" }] }} /></HjmNativeProvider>); });
+  const list = tree.root.findAll(node => node.type === View && node.props.accessibilityRole === "list")[0]!;
+  expect(flatten(list.props.style).flexWrap).toBe("nowrap");
+  const cells = tree.root.findAll(node => node.type === View && node.props.accessible === true);
+  expect(cells.map(node => flatten(node.props.style).flexShrink)).toEqual([1, 1]);
+  act(() => tree.unmount());
+});
