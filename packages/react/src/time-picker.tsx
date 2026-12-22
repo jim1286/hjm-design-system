@@ -17,11 +17,14 @@ export function TimePicker(props: TimePickerProps) {
   const locked = !!(disabled || readOnly);
   const firstRef = useRef<HTMLButtonElement>(null);
   const [moving, setMoving] = useState({ hour: false, minute: false });
-  const emitted = useRef<{ value: string | null } | null>(null);
+  // Every value sent and not yet echoed: a fast wheel sends several before the first echo returns, and remembering only
+  // the last one took the earlier echoes for outside changes (2026-12-22 Unairplane wheel QA).
+  const emitted = useRef<(string | null)[]>([]);
   useEffect(() => {
     // Preserve an incomplete inline draft when the parent echoes its null validity value.
-    if (presentation === "inline" && emitted.current?.value === value) { emitted.current = null; return; }
-    emitted.current = null; setDraft(timePickerDraft(value));
+    const echo = emitted.current.indexOf(value);
+    if (presentation === "inline" && echo >= 0) { emitted.current.splice(0, echo + 1); return; }
+    emitted.current = []; setDraft(timePickerDraft(value));
   }, [value, open, presentation]);
   useEffect(() => { if (locked) setOpen(false); }, [locked]);
   const resolved = resolveTimePickerValue(draft, props);
@@ -29,7 +32,7 @@ export function TimePicker(props: TimePickerProps) {
     if (locked) return;
     const updated = { ...draft, [part]: next }; setDraft(updated);
     const result = resolveTimePickerValue(updated, props);
-    if (presentation === "inline") { emitted.current = { value: result }; onValueChange(result); }
+    if (presentation === "inline") { emitted.current.push(result); onValueChange(result); }
   }
   const panel = <div style={{ "--hjm-time-row": `${timePickerRecipe.rowHeight}px`, "--hjm-time-height": `${timePickerRecipe.rowHeight * timePickerRecipe.visibleRows}px`, "--hjm-time-summary": `${timePickerRecipe.readoutSize}px`, "--hjm-time-summary-line-height": `${timePickerRecipe.readoutLineHeight}px`, maxWidth: timePickerRecipe.panelWidth } as CSSProperties} className="hjm-time-picker__panel" role="group" aria-label={labels.label}>
     <div className="hjm-time-picker__readout" aria-live="polite" aria-atomic="true">{draft.hour ?? "--"}<span>:</span>{draft.minute ?? "--"}</div>
@@ -55,7 +58,7 @@ function TimeColumn({ part, draft, options, locked, firstRef, onSelect, onMoving
   const wheel = options.selectionStyle === "wheel";
   const listRef = useRef<HTMLDivElement>(null);
   const interacting = useRef(false);
-  const emitted = useRef<string | null>(null);
+  const emitted = useRef<string[]>([]);
   const items = timePickerItems(part, draft, options);
   const active = items.find(item => item.value === draft[part] && !item.disabled)?.value ?? items.find(item => !item.disabled)?.value;
   const index = items.findIndex(item => item.value === draft[part]);
@@ -66,7 +69,9 @@ function TimeColumn({ part, draft, options, locked, firstRef, onSelect, onMoving
     const list = listRef.current;
     if (!list) return;
     // Our own scroll edits must not interrupt momentum when a controlled parent echoes the draft.
-    if (wheel && emitted.current === draft[part] && draft[part] !== null) { emitted.current = null; return; }
+    const echo = draft[part] === null ? -1 : emitted.current.indexOf(draft[part]);
+    if (wheel && echo >= 0) { emitted.current.splice(0, echo + 1); return; }
+    emitted.current = [];
     interacting.current = false;
     onMoving(false);
     list.scrollTop = wheel ? Math.max(0, index) * rowHeight : Math.max(0, (index - 2) * rowHeight);
@@ -75,7 +80,7 @@ function TimeColumn({ part, draft, options, locked, firstRef, onSelect, onMoving
   function emit(index: number) {
     const item = items[index];
     if (!item || item.disabled || locked || (wheel && item.value === draft[part])) return;
-    emitted.current = wheel ? item.value : null;
+    if (wheel) emitted.current.push(item.value);
     onSelect(item.value);
   }
   function choose(index: number) {

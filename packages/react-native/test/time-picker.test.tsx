@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { afterEach, expect, it, vi } from "vitest";
 import { TimePicker, type TimePickerProps } from "../src/time-picker.js";
@@ -95,4 +95,24 @@ it("wheel keeps native momentum active through draft echoes and settles before c
   expect(confirm.props.disabled).toBe(false);
   act(() => confirm.props.onPress());
   expect(changed).toHaveBeenLastCalledWith("23:30");
+});
+
+it("a fast wheel keeps following when the next value is sent before the last echo is handled", () => {
+  const changed = vi.fn();
+  const minutes = () => tree!.root.findAllByType(ScrollView)[1]!;
+  const at = (minute: number) => ({ nativeEvent: { contentOffset: { y: minute * 44 } } });
+  function Consumer() {
+    const [value, setValue] = useState<string | null>("14:30");
+    // Layout effects run after the commit and before the picker's own effects, the gap a fast native scroll lands in.
+    useLayoutEffect(() => { if (value === "14:31") minutes().props.onScroll(at(32)); }, [value]);
+    return <TimePicker presentation="inline" selectionStyle="wheel" value={value} labels={labels} onValueChange={next => { changed(next); setValue(next); }} />;
+  }
+  act(() => { tree = create(<HjmNativeProvider><Consumer /></HjmNativeProvider>, { createNodeMock: createHostNodeMock }); });
+  act(() => minutes().props.onScrollBeginDrag());
+  act(() => minutes().props.onScroll(at(31)));
+  expect(option("32 Minute").props.accessibilityState.checked).toBe(true);
+  act(() => minutes().props.onScroll(at(37)));
+  act(() => minutes().props.onMomentumScrollEnd(at(37)));
+  expect(changed).toHaveBeenLastCalledWith("14:37");
+  expect(option("37 Minute").props.accessibilityState.checked).toBe(true);
 });
