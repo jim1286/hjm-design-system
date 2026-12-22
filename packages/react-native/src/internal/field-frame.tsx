@@ -167,6 +167,16 @@ export function useFieldControlFrame({
 }
 
 /**
+ * How far a trailing action's target passes the frame's inset. Its glyph sits in the middle of a 36–44 target, so a
+ * target placed inside the inset drew the glyph up to 28 from the frame and one flush with the frame drew it at 12, on
+ * fields stacked in one form (2026-12-23 iOS captures). Negative as `marginEnd`, it puts the glyph's end on the inset,
+ * where the text begins on the other side, and the target keeps its size.
+ */
+export function fieldActionOverhang(target: number, glyphSize: number): number {
+  return Math.max(0, (target - glyphSize) / 2);
+}
+
+/**
  * Caret and selection in the focus colour (fieldRecipe.caret). Spread before the caller's props so a product value
  * still wins. Android paints `selectionColor` as an opaque highlight over the text, so it gets the translucent value
  * and its caret and handles the opaque one; iOS tints caret, handles and highlight from `selectionColor`.

@@ -125,7 +125,7 @@ function defaultInputMode(min: number, step: number): "decimal" | "numeric" | "t
  * One −/+ button. A press steps once; holding steps again and again, faster each time, until the finger lifts, the
  * value reaches its end or the field locks. Only the fill answers a press: a moving box under a repeated tap is noise.
  */
-function Stepper({ icon, label, disabled, width, onStep }: Readonly<{ icon: LucideIcon; label: string; disabled: boolean; width: number; onStep: () => void }>) {
+function Stepper({ icon, label, disabled, width, edge, onStep }: Readonly<{ icon: LucideIcon; label: string; disabled: boolean; width: number; edge: "start" | "end"; onStep: () => void }>) {
   const { palette, tokens } = useHjmNativeTheme();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const repeated = useRef(false);
@@ -163,7 +163,10 @@ function Stepper({ icon, label, disabled, width, onStep }: Readonly<{ icon: Luci
       style={({ pressed }) => [
         minimumTargetStyle,
         {
-          alignItems: "center",
+          // The fill reaches the frame, and the glyph keeps the frame's inset like the text of the field above it.
+          ...(edge === "start"
+            ? { alignItems: "flex-start" as const, paddingStart: numberFieldRecipe.stepperless.paddingHorizontal }
+            : { alignItems: "flex-end" as const, paddingEnd: numberFieldRecipe.stepperless.paddingHorizontal }),
           alignSelf: "stretch",
           backgroundColor: pressed ? resolveColorReference(numberFieldRecipe.stepper.pressedBackground, palette) : "transparent",
           borderRadius: tokens.radius[numberFieldRecipe.frame.radius] - numberFieldRecipe.frame.borderWidth,
@@ -399,7 +402,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
           {visibleLabel}
         </NativeText>
         <View style={{ ...frame.style, opacity: disabled ? numberFieldRecipe.states.disabledOpacity : 1 }}>
-          {steppers ? <Stepper icon={Minus} label={decrementLabel} disabled={unavailable || stepper.decrementDisabled}
+          {steppers ? <Stepper edge="start" icon={Minus} label={decrementLabel} disabled={unavailable || stepper.decrementDisabled}
             width={recipe.stepperDiameter} onStep={() => stepValue("decrement")} /> : null}
           <TextInput
             keyboardAppearance={environment.theme}
@@ -461,7 +464,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
             placeholderTextColor={colors.textWeak}
             value={shown}
           />
-          {steppers ? <Stepper icon={Plus} label={incrementLabel} disabled={unavailable || stepper.incrementDisabled}
+          {steppers ? <Stepper edge="end" icon={Plus} label={incrementLabel} disabled={unavailable || stepper.incrementDisabled}
             width={recipe.stepperDiameter} onStep={() => stepValue("increment")} /> : null}
           {frame.ring}
         </View>

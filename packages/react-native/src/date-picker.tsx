@@ -19,7 +19,9 @@ import {
   type DatePickerSize,
 } from "@hjmds/design-contracts/components/date-picker";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
-import { control, glyph, opacity as opacityToken, spacing } from "@hjmds/design-contracts/foundations";
+import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
+import { visibleControlHeight } from "@hjmds/design-contracts/components/design-system-provider";
+import { glyph, opacity as opacityToken, spacing } from "@hjmds/design-contracts/foundations";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, findNodeHandle, Pressable, View } from "react-native";
 
@@ -27,7 +29,7 @@ import { IconButton } from "./actions.js";
 import { Calendar } from "./calendar.js";
 import CalendarIcon from "lucide-react-native/icons/calendar";
 import X from "lucide-react-native/icons/x";
-import { FieldLabel, FieldMessage, useFieldControlFrame } from "./internal/field-frame.js";
+import { fieldActionOverhang, FieldLabel, FieldMessage, useFieldControlFrame } from "./internal/field-frame.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { Sheet, type SheetProps } from "./overlays.js";
 import { Text } from "./primitives.js";
@@ -154,6 +156,9 @@ export function DatePicker<Content>({
   const label = descriptor.label ?? descriptor.accessibilityLabel;
   const triggerText = resolveDatePickerTriggerText(descriptor);
   const frame = useFieldControlFrame({ invalid: Boolean(descriptor.invalid || error), minHeight: datePickerRecipe.sizes[size].minHeight, paddingHorizontal: datePickerRecipe.sizes[size].paddingHorizontal });
+  const clearTarget = visibleControlHeight(iconButtonRecipe.sizes.medium.diameter, environment.minimumVisualTarget);
+  /** From the inside of the frame's border to the clear button. */
+  const clearEnd = datePickerRecipe.sizes[size].paddingHorizontal - fieldActionOverhang(clearTarget, glyph.sm);
   // Trigger height and inset use the shared datePickerRecipe instead of the old
   // divergent Web/Native dimensions (2026-10-06 alignment).
   return (
@@ -171,7 +176,7 @@ export function DatePicker<Content>({
           ref={returnFocusRef}
           style={({ pressed }) => ({ ...frame.style, flex: 1, gap: spacing.xs, opacity: pressed ? opacityToken.pressed : 1,
             // The clear button sits inside the frame, as Web, so picking a date never changes the frame's width.
-            ...(selectedDate === null ? {} : { paddingEnd: control.minTouchTarget }) })}
+            ...(selectedDate === null ? {} : { paddingEnd: clearEnd + clearTarget }) })}
         >
           <LucideGlyph icon={CalendarIcon} size={glyph[datePickerRecipe.sizes[size].glyph]} color={colors.textMuted} />
           <Text
@@ -179,7 +184,7 @@ export function DatePicker<Content>({
           {frame.ring}
         </Pressable>
         {selectedDate === null ? null : (
-          <View pointerEvents="box-none" style={{ bottom: 0, end: 0, justifyContent: "center", position: "absolute", top: 0 }}>
+          <View pointerEvents="box-none" style={{ bottom: 0, end: fieldRecipe.borderWidth + clearEnd, justifyContent: "center", position: "absolute", top: 0 }}>
           <IconButton label={clearLabel} tone="ghost" disabled={descriptor.disabled === true || descriptor.readOnly === true} onPress={() => commit(null, "clear")}>
             <LucideGlyph icon={X} size={glyph.sm} color={colors.textMuted} />
           </IconButton>

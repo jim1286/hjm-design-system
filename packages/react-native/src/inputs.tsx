@@ -17,6 +17,7 @@ import {
   singleLineEditorLineHeight,
   useFieldControlFrame,
   webEditorOutlineReset,
+  fieldActionOverhang,
 } from "./internal/field-frame.js";
 import type { FieldPrivateProps } from "./internal/field-private.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
@@ -659,6 +660,7 @@ export const SearchField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
         alignItems: "center",
         height: searchSizing.clearDiameter,
         justifyContent: "center",
+        marginEnd: -fieldActionOverhang(searchSizing.clearDiameter, iconProps.size),
         width: searchSizing.clearDiameter,
       }}
     >
@@ -681,6 +683,7 @@ export const SearchField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
         alignItems: "center",
         height: searchSizing.clearDiameter,
         justifyContent: "center",
+        marginEnd: -fieldActionOverhang(searchSizing.clearDiameter, iconProps.size),
         width: searchSizing.clearDiameter,
       }}
     >
@@ -832,6 +835,7 @@ export const PasswordField: ReturnType<typeof forwardRef<ComponentRef<typeof Tex
             alignItems: "center",
             height: metrics.toggleDiameter,
             justifyContent: "center",
+            marginEnd: -fieldActionOverhang(metrics.toggleDiameter, appearance.size),
             opacity: pressed ? opacityToken.pressed : 1,
             width: metrics.toggleDiameter,
           })}

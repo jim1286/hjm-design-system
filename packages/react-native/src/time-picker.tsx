@@ -1,16 +1,18 @@
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 import type { ComponentRef } from "react";
 import { useEffect, useRef, useState } from "react";
+import Clock from "lucide-react-native/icons/clock";
 import { Pressable, ScrollView, View, type NativeSyntheticEvent, type NativeScrollEvent } from "react-native";
 import { timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, moveTimePickerWheelIndex, validateTimePicker, timePickerRecipe, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
-import { opacity as opacityToken } from "@hjmds/design-contracts/foundations";
+import { datePickerRecipe } from "@hjmds/design-contracts/components/date-picker";
+import { glyph, opacity as opacityToken, spacing } from "@hjmds/design-contracts/foundations";
 import { FieldLabel, FieldMessage, useFieldControlFrame } from "./internal/field-frame.js";
 import { Button } from "./actions.js";
 import { Sheet, type SheetProps } from "./overlays.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
-import { resolveCurrentRowStyle } from "./internal/selection-treatment.js";
+import { LucideGlyph } from "./internal/lucide-glyph.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
 export type TimePickerProps = TimePickerOptions & Readonly<{ layoutStyle?: HjmCompositionStyleProp; safeAreaInsets?: SheetProps["safeAreaInsets"] }>;
@@ -55,8 +57,10 @@ export function TimePicker(props: TimePickerProps) {
     {presentation === "inline" ? <View style={dimmed}>{panel}</View> : <>
       <FieldLabel {...(disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {})}>{labels.label}</FieldLabel>
       <Pressable ref={triggerRef} accessibilityRole="button" accessibilityLabel={`${labels.label}, ${value ?? labels.placeholder}`} accessibilityState={{ disabled: locked, expanded: open }} disabled={locked} onPress={() => setOpen(true)}
-        style={({ pressed }) => ({ ...frame.style, opacity: disabled ? fieldRecipe.disabledOpacity : pressed ? opacityToken.pressed : 1 })}>
-        <Text fontRole="ui" style={{ color: value === null ? colors.textMuted : colors.textBody, fontVariant: ["tabular-nums"] }}>{value ?? labels.placeholder}</Text>
+        style={({ pressed }) => ({ ...frame.style, gap: spacing.xs, opacity: disabled ? fieldRecipe.disabledOpacity : pressed ? opacityToken.pressed : 1 })}>
+        {/* Same place, size and ink as DatePicker's calendar: without it the closed field read as one to type in. */}
+        <LucideGlyph icon={Clock} size={glyph[datePickerRecipe.sizes.medium.glyph]} color={colors.textMuted} />
+        <Text fontRole="ui" style={{ flex: 1, minWidth: 0, color: value === null ? colors.textMuted : colors.textBody, fontVariant: ["tabular-nums"] }}>{value ?? labels.placeholder}</Text>
         {frame.ring}
       </Pressable>
       <Sheet open={open} onOpenChange={setOpen} title={labels.label} closeLabel={labels.cancel} showClose scrollable returnFocusRef={triggerRef} footer={confirm} {...(safeAreaInsets ? { safeAreaInsets } : {})}>{panel}</Sheet>
@@ -68,7 +72,7 @@ export function TimePicker(props: TimePickerProps) {
 function TimeColumn({ part, label, draft, options, locked, onSelect, onMoving }: {
   part: TimePickerPart; label: string; draft: ReturnType<typeof timePickerDraft>; options: TimePickerOptions; locked: boolean; onSelect(value: string): void; onMoving(moving: boolean): void;
 }) {
-  const { colors, tokens, environment, palette } = useHjmNativeTheme();
+  const { colors, tokens, environment } = useHjmNativeTheme();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const interacting = useRef(false);
   const emitted = useRef<string[]>([]);
@@ -146,11 +150,10 @@ function TimeColumn({ part, label, draft, options, locked, onSelect, onMoving }:
       } : {})}>
       {items.map((item, itemIndex) => <Pressable key={item.value} accessibilityRole="radio" accessibilityLabel={`${item.value} ${label}`} accessibilityState={{ checked: draft[part] === item.value, disabled: locked || item.disabled }} disabled={locked || item.disabled}
         onPress={() => { if (!locked && !item.disabled) choose(itemIndex); }}
-        // A wheel cell is its value, so the chosen cell keeps its own picture (no trailing check); only its fill colour
-        // comes from the shared `current` treatment (selectionTreatmentContract, 2026-12-08), the same value as before.
-        // The wheel's centre frame already marks the chosen row, so the wheel adds no fill under it (2026-12-10 Unairplane
-        // 이륙 시각 시트: the grey plate inside the frame read as a grey selection band, against the no-grey-fill rule).
-        style={({ pressed }) => ({ height: rowHeight, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius[timePickerRecipe.radius], ...resolveCurrentRowStyle(palette, !wheel && draft[part] === item.value), opacity: locked || item.disabled ? 0.4 : pressed ? opacityToken.pressed : 1 })}>
+        // One mark for the chosen time in both styles: an outline and the heavier value, no fill and no trailing check.
+        // The wheel's centre frame is that outline, so its cells draw none (2026-12-10 Unairplane 이륙 시각 시트: a grey
+        // plate read as a grey selection band; the list kept one until 2026-12-23).
+        style={({ pressed }) => ({ height: rowHeight, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius[timePickerRecipe.radius], borderWidth: timePickerRecipe.selectionStroke, borderColor: !wheel && draft[part] === item.value ? colors.borderControl : "transparent", opacity: locked || item.disabled ? 0.4 : pressed ? opacityToken.pressed : 1 })}>
         <Text fontRole="ui" style={{ color: draft[part] === item.value ? colors.text : colors.textBody, fontWeight: draft[part] === item.value ? "500" : "400", fontVariant: ["tabular-nums"] }}>{item.value}</Text>
       </Pressable>)}
     </SheetScrollView>

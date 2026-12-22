@@ -127,6 +127,7 @@ Web                                   Native
 - 선택 값은 목록에 있는 항목이어야 한다. Web은 없는 값이나 `disabled` 항목이면 `RangeError`, Native는
   목록에 없는 `selectedKey`에 `selectedItem` 스냅샷이 없으면 `RangeError`다.
 - Native 시트는 화면의 입력을 가리므로 같은 검색어를 고치는 입력을 시트 맨 위에 둔다. 입력을 눌러 열면 초점이 시트 입력으로 옮겨 가고, 글자를 쳐서 열리면 한글 조합이 끊기지 않게 초점을 옮기지 않는다(2026-12-23).
+- Native는 빈 칸 끝에 Select와 같은 아래 화살표를 둔다. 누르면 시트가 열리고, 글자가 있으면 그 자리에 지우기 버튼이 온다(2026-12-23).
 - Native는 `items`·`sections`·`source` 중 정확히 하나만 준다.
 - 입력을 고치면 확정 값이 지워진다(Web은 `""`, Native는 결과 sheet에서 다시 골라야 확정). 확정 값을 서버로
   보낼 때는 입력어가 아니라 `value`/`selectedKey`를 쓴다.

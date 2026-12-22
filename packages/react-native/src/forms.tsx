@@ -1,7 +1,7 @@
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 import type { ComponentRef } from "react";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
-import { FieldLabel, FieldMessage, NativeFieldFrame, fieldCaretProps, FieldInvalidContext, singleLineEditorLineHeight, useFieldControlFrame, webEditorOutlineReset } from "./internal/field-frame.js";
+import { fieldActionOverhang, FieldLabel, FieldMessage, NativeFieldFrame, fieldCaretProps, FieldInvalidContext, singleLineEditorLineHeight, useFieldControlFrame, webEditorOutlineReset } from "./internal/field-frame.js";
 import { focusAccessibleHost } from "./internal/accessible-focus.js";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import {
@@ -1176,7 +1176,7 @@ export function Combobox<
       disabled={disabled || busy || viewStatus === "loading"}
       onPress={clear}
       hitSlop={{ top: fieldRecipe.borderWidth, bottom: fieldRecipe.borderWidth }}
-      style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center", minHeight: sizeContract.minHeight - 2 * fieldRecipe.borderWidth }]}
+      style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center", minHeight: sizeContract.minHeight - 2 * fieldRecipe.borderWidth, marginEnd: -fieldActionOverhang(minimumTargetStyle.minWidth, glyph.sm) }]}
     >
       <LucideGlyph icon={X} size={glyph.sm} color={theme.colors.textMuted} />
     </Pressable>
@@ -1216,8 +1216,6 @@ export function Combobox<
         style={{
           ...frame.style,
           opacity: disabled ? fieldRecipe.disabledOpacity : 1,
-          // The clear action's own 44pt target reaches the frame's end; without it the text keeps the inset.
-          ...(query.length > 0 && !readOnly ? { paddingEnd: 0 } : {}),
         }}
       >
         {leading ? (
@@ -1260,7 +1258,15 @@ export function Combobox<
           placeholderTextColor={colors.textWeak}
           value={query}
         />
-        {clearAction}
+        {clearAction ?? (
+          // An empty field looked like one to type in, though touching it opens the sheet; the arrow says so, as on Select
+          // and Web. The editor beside it already carries the name and the action.
+          <Pressable accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+            disabled={disabled || readOnly || busy} onPress={() => requestOpen(true, "trigger")}
+            style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center", marginEnd: -fieldActionOverhang(minimumTargetStyle.minWidth, glyph.sm) }]}>
+            <ChevronGlyph direction="down" size={glyph.sm} color={theme.colors.textMuted} />
+          </Pressable>
+        )}
         {frame.ring}
       </View>
       <FieldMessage {...(error === undefined ? {} : { error })} {...(description === undefined ? {} : { supportText: description })} />
@@ -1274,7 +1280,7 @@ export function Combobox<
         onDismissComplete={modalDismiss.onDismiss}
         onShow={focusOpenedSheet}
       >
-          <View style={{ ...sheetFrame.style, flexShrink: 0, marginBottom: spacing.xs, ...(query.length > 0 ? { paddingEnd: 0 } : {}) }}>
+          <View style={{ ...sheetFrame.style, flexShrink: 0, marginBottom: spacing.xs }}>
             <TextInput
               keyboardAppearance={theme.environment.theme}
               {...fieldCaretProps(colors)}
