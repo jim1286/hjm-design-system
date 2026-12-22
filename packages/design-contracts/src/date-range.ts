@@ -222,7 +222,9 @@ export const dateRangeRecipe = {
       paddingHorizontal: spacing.sm,
       radius: "md" as const,
       gap: spacing.xxs,
-      background: semanticColors.surface.sunken,
+      // 회색 면 대신 가는 테두리로 두 칸을 나눈다(2026-12-08 사용자 지시: 회색 채움을 배경으로 쓰지 않는다).
+      border: semanticColors.border.default,
+      borderWidth: stroke.default,
       activeBorder: semanticColors.action.brand.background,
       activeBorderWidth: stroke.strong,
     },

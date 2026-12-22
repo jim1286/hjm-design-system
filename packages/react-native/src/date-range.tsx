@@ -117,12 +117,15 @@ export function DateRangePicker<Content = unknown>({
     const label = edge === "start" ? summary!.startLabel : summary!.endLabel;
     const text = date === null ? summary!.placeholder : summary!.formatDate(date);
     const recipe = dateRangeRecipe.summary;
+    const active = activeEdge === edge;
+    const borderWidth = active ? recipe.field.activeBorderWidth : recipe.field.borderWidth;
+    // The active outline is thicker; the padding gives back the difference so the text does not move when it changes sides.
+    const grown = borderWidth - recipe.field.borderWidth;
     return (
       <View key={edge} accessible={!collapsible} {...(collapsible ? {} : { accessibilityLabel: `${label}, ${text}` })}
-        style={{ flex: 1, minWidth: 0, gap: recipe.field.gap, paddingVertical: recipe.field.paddingVertical,
-          paddingHorizontal: recipe.field.paddingHorizontal, borderRadius: tokens.radius[recipe.field.radius],
-          backgroundColor: color(recipe.field.background), borderWidth: recipe.field.activeBorderWidth,
-          borderColor: activeEdge === edge ? color(recipe.field.activeBorder) : "transparent" }}>
+        style={{ flex: 1, minWidth: 0, gap: recipe.field.gap, paddingVertical: recipe.field.paddingVertical - grown,
+          paddingHorizontal: recipe.field.paddingHorizontal - grown, borderRadius: tokens.radius[recipe.field.radius],
+          borderWidth, borderColor: color(active ? recipe.field.activeBorder : recipe.field.border) }}>
         <Text accessible={false} variant={recipe.label.textVariant} style={{ color: color(recipe.label.color) }}>{label}</Text>
         <Text accessible={false} variant={recipe.value.textVariant} numberOfLines={1}
           style={{ color: color(date === null ? recipe.value.placeholderColor : recipe.value.color), fontVariant: ["tabular-nums"] }}>{text}</Text>
