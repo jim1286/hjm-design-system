@@ -198,6 +198,18 @@ it("stacks bars and labels the stack total", async () => {
   expect(slider().getAttribute("aria-orientation")).toBe("vertical");
 });
 
+it("horizontal bars give the names the room they need and keep them inside the chart", async () => {
+  const plotStart = async (names: readonly string[]) => {
+    await render(<BarChart categories={names} orientation="horizontal" series={[{ id: "n", label: "점수", values: [80, 90] }]} accessibilityLabel="과목" formatValue={String} missingLabel="—" />);
+    const left = host.querySelector("svg")!.getBoundingClientRect().left;
+    for (const label of host.querySelectorAll(".hjm-chart__label")) expect(label.getBoundingClientRect().left).toBeGreaterThanOrEqual(left);
+    return host.querySelector(".hjm-chart__bar")!.getBoundingClientRect().left - left;
+  };
+  expect(await plotStart(["수학", "국어"])).toBeLessThan(60);
+  await plotStart(["아주 길어서 줄여야 하는 과목 이름", "국어"]);
+  expect(host.querySelector(".hjm-chart__label")!.textContent).toMatch(/…$/);
+});
+
 it("selects pie slices from legend buttons and from the slice itself", async () => {
   const onSelect = vi.fn();
   const data = [{ id: "ff", label: "직구", value: 60 }, { id: "sl", label: "슬라이더", value: 40 }, { id: "x", label: "기타", value: null }];

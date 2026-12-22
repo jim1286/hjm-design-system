@@ -122,3 +122,15 @@ it("leaves controlled pagination unchanged until the owner accepts and reports t
   await act(async () => previous.click());
   expect(change).toHaveBeenCalledOnce();
 });
+
+it("drops sibling pages instead of wrapping Next onto a second row, and brings them back with room", async () => {
+  const view = (width: number, currentPage = 4) => <HjmProvider><div style={{ width }}><Pagination label="Pages" descriptor={{ currentPage, totalPages: 16 }} labels={labels} composeAccessibleName={composeAccessibleName} onPageChange={() => {}} /></div></HjmProvider>;
+  const pages = () => [...host.querySelectorAll(".hjm-pagination li")].map((item) => item.textContent).filter(Boolean);
+  const rows = () => new Set([...host.querySelectorAll<HTMLElement>(".hjm-pagination li")].map((item) => item.offsetTop)).size;
+  await act(async () => root.render(view(340)));
+  expect([pages(), rows()]).toEqual([["1", "4", "16"], 1]);
+  await act(async () => { root.render(view(700)); });
+  await vi.waitFor(() => expect(pages()).toEqual(["1", "2", "3", "4", "5", "16"]));
+  await act(async () => root.render(view(340, 1)));
+  await vi.waitFor(() => expect([pages(), rows()]).toEqual([["1", "2", "16"], 1]));
+});

@@ -1,4 +1,5 @@
 ---
+"@hjmds/react": patch
 "@hjmds/react-native": patch
 ---
 

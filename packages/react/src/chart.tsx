@@ -23,6 +23,7 @@ import {
   validateChartLegendLayout,
   type ChartLegendLayout,
   describeChart,
+  fitChartLabel,
   isChartNumber,
   linePath,
   nearestChartIndex,
@@ -579,14 +580,16 @@ export function BarChart({
   const bubbleRow = vertical && !summary && focusProps.showFocusLabel ? spacing.xxxl : 0;
   const insets: ChartInsets = useMemo(() => vertical
     ? (showAxis ? { ...chartRecipe.insets.axis, top: chartRecipe.insets.axis.top + bubbleRow } : { ...chartRecipe.insets.plot, top: chartRecipe.insets.plot.top + bubbleRow, bottom: spacing.lg })
-    : { top: spacing.xs, right: spacing.sm, bottom: spacing.xs, left: 72 }, [vertical, showAxis, bubbleRow]);
+    // Horizontal: the geometry sizes the category name gutter (categoryLabels), as Native. A fixed 72px left empty room
+    // beside short names, and longer ones ran out of the chart's start edge.
+    : { top: spacing.xs, right: spacing.sm, bottom: spacing.xs, left: spacing.xs }, [vertical, showAxis, bubbleRow]);
   // Horizontal value labels past the bar ends: the geometry sizes the right gutter to the widest one (barEndGutter).
   const endLabels = showValues && !vertical;
   const g = useMemo(() => resolveBarGeometry({ categories, series, width, height: resolvedHeight, insets, orientation, layout, ...(domain ? { domain } : {}),
     ...(valueAxis ? { valueLabels: { format: formatValue, fontSize: labelFontSize } } : {}),
     ...(endLabels ? { barValueLabels: { format: formatValue, fontSize: labelFontSize } } : {}),
-    // Room for the end labels to sit centred on their bars (Native also sizes the horizontal name gutter with it).
-    ...(vertical ? { categoryLabels: { fontSize: labelFontSize } } : {}) }),
+    // Vertical: room for the end labels to sit centred on their bars; horizontal: the start gutter for the names.
+    categoryLabels: { fontSize: labelFontSize } }),
     [categories, series, width, resolvedHeight, insets, orientation, layout, domain, valueAxis, endLabels, formatValue, labelFontSize]);
   const categoryKeys = useMemo(() => {
     const occurrences = new Map<string, number>();
@@ -671,7 +674,7 @@ export function BarChart({
               Horizontal bars keep every name: their rows grow with the count. */}
           {vertical
             ? resolveChartCategoryLabels(categories, g.centers, [0, width], labelFontSize).map(({ index: i, x }) => <text key={`c${i}`} className="hjm-chart__label" data-focused={focus === i || undefined} x={x} y={resolvedHeight - 4} textAnchor="middle">{categories[i]}</text>)
-            : categories.map((category, i) => <text key={`c${i}`} className="hjm-chart__label" data-focused={focus === i || undefined} x={g.plot.left - 8} y={g.centers[i]} dominantBaseline="middle" textAnchor="end">{category}</text>)}
+            : categories.map((category, i) => <text key={`c${i}`} className="hjm-chart__label" data-focused={focus === i || undefined} x={g.plot.left - chartRecipe.bar.categoryGap} y={g.centers[i]} dominantBaseline="middle" textAnchor="end">{fitChartLabel(category, labelFontSize, g.categoryLabelWidth)}</text>)}
         </svg>
         {!summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && vertical && g.centers[focus] !== undefined
           ? <CursorBubble x={g.centers[focus]!} width={width} text={cursorLabel?.(focus) ?? valueText(categories, series, focus, formatValue, missingLabel)} />

@@ -177,7 +177,7 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 | --- | --- | --- | --- |
 | `categories`·`series`·`accessibilityLabel`·`formatValue`·`missingLabel` | LineChart와 같음 | — (필수) | — |
 | `height` | `number` | `chartRecipe.heights.regular` 180 | — |
-| `orientation` | `vertical` · `horizontal` | `vertical` | 범주 이름이 길면 `horizontal`. 가로 막대의 왼쪽 범주 글자 자리는 가장 긴 이름만큼 잡고 차트 폭의 `chartRecipe.bar.categoryMaxRatio`(1/3)에서 멈추며, 넘는 이름은 `…`로 줄인다(Native, 2026-12-16 Utilverse QA: 고정 72px이 "수학" 옆을 비우고 긴 이름을 잘랐다. 개발 소스·미게시, Web은 아직 72px) |
+| `orientation` | `vertical` · `horizontal` | `vertical` | 범주 이름이 길면 `horizontal`. 가로 막대의 왼쪽 범주 글자 자리는 가장 긴 이름만큼 잡고 차트 폭의 `chartRecipe.bar.categoryMaxRatio`(1/3)에서 멈추며, 넘는 이름은 `…`로 줄인다(2026-12-16 Utilverse QA: 고정 72px이 "수학" 옆을 비우고 긴 이름을 잘랐다. 두 렌더러 공통, 개발 소스·미게시) |
 | `layout` | `grouped` · `stacked` | `grouped` | 범위는 항상 0을 포함. 두 배치 모두 값이 0인 막대·조각은 그리지 않는다(길이 0). 0이 아닌 값은 최소 1px. 2026-12-19 Utilverse 「추세」에서 모든 값의 1px 하한이 빈 날의 바닥과 쌓은 막대 꼭대기(0인 계열)에 색 선을 그렸다. 0과 `null`은 말풍선·텍스트 대안·`showValues` 글자로 구분한다. 개발 소스·미게시 |
 | `domain` | `readonly [number, number]` | 0을 포함한 관측 범위 | — |
 | `showAxis` | `boolean` | `false` | — |

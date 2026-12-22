@@ -111,7 +111,7 @@ Native는 같은 props를 받는다. 조회 중에는 `disabled`로 이전·번�
 | 순서·정렬 | `[‹ 이전] [1] … [4] [5] [6] … [20] [다음 ›]`. 이전·다음은 아이콘 버튼(문구는 접근성 이름), RTL에서 화살표 반전. 정렬은 놓는 레이아웃이 정한다(관리자 테이블은 끝, 검색 결과는 가운데가 흔하다) | `src/pagination.tsx`, `.hjm-pagination__previous`·`__next` |
 | 고정·스크롤 | 목록·테이블 **바로 아래** 한 번. 페이지를 바꾸면 목록 시작으로 스크롤·포커스를 옮기는 것은 제품이 한다 | — |
 | 전체 수를 모를 때 | `[‹ 이전] 3페이지 [다음 ›]`. 현재 페이지 표시는 높이 44(`paginationRecipe.pageLabel.minHeight`), 좌우 여백 8, `content.body` | `paginationRecipe.pageLabel`, `.hjm-pagination__page-label` |
-| 좁은 폭·큰 글자 | 폭이 모자라면 줄바꿈된다(`flex-wrap`). 좁은 폭에서는 `siblingCount`·`boundaryCount`를 0~1로 줄여 한 줄을 유지한다 | `.hjm-pagination__list` |
+| 좁은 폭·큰 글자 | 폭이 모자라면 두 렌더러가 현재 페이지 옆의 이웃 페이지(`siblingCount`)부터 줄여 한 줄을 유지한다. 이웃을 모두 줄여도 넘치면 줄바꿈된다(`flex-wrap`). 개발 소스·미게시 | `.hjm-pagination__list` |
 
 ## 꼭 지킬 것
 
