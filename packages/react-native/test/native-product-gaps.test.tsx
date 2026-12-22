@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { radius, spacing, typography } from "@hjmds/design-contracts/foundations";
+import { overlayMotion, radius, spacing, typography } from "@hjmds/design-contracts/foundations";
 import {
   badgeRecipe,
   bottomCtaRecipe,
@@ -34,6 +34,7 @@ import {
   useToastRegion,
   type ToastRegionController,
 } from "../src/index.js";
+import { pressableStyle } from "./pressable-surface.js";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean })
   .IS_REACT_ACT_ENVIRONMENT = true;
@@ -150,8 +151,8 @@ describe("Native product renderer gaps", () => {
     expect(byLabel(renderer, "도움말")).toBeTruthy();
     expect(renderer.root.findAllByType(NativeText).some((node) => node.props.children === "저장 중"))
       .toBe(false);
-    expect(flattenStyle(primary?.props.style({ pressed: false })).minHeight)
-      .toBe(52);
+    expect(pressableStyle(primary!).minHeight)
+      .toBe(56);
     expect(bottomCtaRecipe.minHeight).toBeGreaterThanOrEqual(64);
   });
 
@@ -480,7 +481,8 @@ describe("Native product renderer gaps", () => {
         id: "reduced",
       });
     });
-    expect(timing).not.toHaveBeenCalled();
+    // Reduced motion keeps a short fade and drops the travel.
+    for (const [, configuration] of timing.mock.calls) expect(configuration.duration).toBeLessThanOrEqual(overlayMotion.reduced.duration);
     const viewport = renderer.root.findAllByType(View).find((node) => {
       const style = flattenStyle(node.props.style);
       return node.props.pointerEvents === "box-none" && style.position === "absolute";

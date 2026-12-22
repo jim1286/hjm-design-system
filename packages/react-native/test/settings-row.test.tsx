@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Pressable, Switch as NativeSwitch, ScrollView } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { afterEach, expect, it, vi } from "vitest";
 import { HjmNativeProvider } from "../src/provider.js";
 import { Switch } from "../src/inputs.js";
@@ -18,8 +18,8 @@ it("uses one entire row as the switch target, preserving its description and tou
   const row = renderer.root.findByType(Pressable);
   expect(row.props).toMatchObject({ testID: "settings", accessibilityRole: "switch", accessibilityLabel: "댓글 알림", accessibilityHint: "댓글이 도착하면 알려드려요" });
   expect(Object.assign({}, ...row.props.style({ pressed: false }))).toMatchObject({ flexDirection: "row", alignItems: "center" });
-  const native = renderer.root.findByType(NativeSwitch);
-  expect(native.props).toMatchObject({ accessible: false, pointerEvents: "none" });
+  const track = row.findAllByType(View).find(node => node.props["aria-hidden"])!;
+  expect(track.props).toMatchObject({ accessible: false, pointerEvents: "none" });
   act(() => row.props.onPress());
   expect(change).toHaveBeenCalledExactlyOnceWith(true);
 });

@@ -43,7 +43,7 @@ Native 화면(ScrollView, 위아래 spacing.lg 20) > Container gutter compact 16
 │ 설명 (muted)                           │  제목–설명 spacing.xxs 4
 │            ↕ spacing.xs 8              │  머리–내용(sectionRecipe.gap)
 │ 시                                     │
-│ [ 시 선택                        ▾ ]   │  필드 높이 44
+│ [ 시 선택                        ▾ ]   │  필드 높이 48
 │            ↕ spacing.md 16             │
 │ 분                                     │
 │ [ 분 선택                        ▾ ]   │
@@ -64,7 +64,7 @@ Native 화면(ScrollView, 위아래 spacing.lg 20) > Container gutter compact 16
 | --- | --- | --- | --- |
 | 바깥 틀 | Web: HJM ScreenLayout의 본문. Native: `ScrollView` > `Container` | Web 스토리도 Container gutter="compact" 안에 Section을 둔다. Native는 `ScrollView` 안 [Container](../components/container.md)에 둔다. Select는 키보드 대신 목록 표면(Web popover, Native modal sheet)을 열어 키보드 처리는 없다. 안전 영역은 화면 골격(내비게이션 헤더·탭 바)이 맡는다 | Native ScrollView 위아래 `spacing.lg` 20, 양 Story의 Container gutter는 `compact` 16이며 폭에 따라 자동 변경되지 않음 |
 | 머리 | Section 제목·설명 | 흐름 맨 위, 스크롤과 함께 | 제목–설명 `spacing.xxs` 4, 머리–내용 `spacing.xs` 8 |
-| 입력 | Select 시 → 분 | 머리 아래, 시가 먼저 | 필드 `control.fieldHeight` 44, 사이 `spacing.md` 16 |
+| 입력 | Select 시 → 분 | 머리 아래, 시가 먼저 | 필드 `control.fieldHeight` 48, 사이 `spacing.md` 16 |
 | 상태 | 상태 문구 | 입력 바로 아래 | 위 `spacing.md` 16 |
 | 행동 | Button primary → ghost | 상태 아래, 세로로 쌓음. Stack 기본 `align="stretch"`라 꽉 찬 폭 | 높이 `control.buttonHeight.medium` 44, 사이 `spacing.md` 16 |
 | 결과 | Notice success / danger | 행동 아래 | 위 `spacing.md` 16 |

@@ -1,7 +1,7 @@
 import type { ComponentRef } from "react";
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, View, findNodeHandle, useWindowDimensions } from "react-native";
-import { control, glyph, scrim } from "@hjmds/design-contracts/foundations";
+import { control, glyph, resolveScrim } from "@hjmds/design-contracts/foundations";
 import { chatMessageRecipe, holdMenuRecipe, screenPatternRecipe, type ChatReactionSummaryItem } from "@hjmds/design-contracts/screen-patterns";
 import { resolveIconButtonPresentation, type MenuItemTone } from "@hjmds/design-contracts/recipes";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "../provider.js";
@@ -106,7 +106,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
     <Modal visible={open} transparent statusBarTranslucent animationType={environment.reducedMotion ? "none" : "fade"}
       onRequestClose={close} onDismiss={() => { restore(); runQueuedAction(); }} onShow={focusPicker}>
       <View style={{ flex: 1 }}>
-        <Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: scrim }} />
+        <Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) }} />
         <View pointerEvents="box-none" accessibilityViewIsModal onAccessibilityEscape={close} style={{ position: "absolute", top, left: holdMenuRecipe.inset, right: holdMenuRecipe.inset, maxHeight: Math.max(0,height-top-(insets.bottom??0)-tokens.spacing.sm) }}>
           {/* A full album can exceed the menu reservation. Scroll its content while keeping Close
               pinned inside the safe area; the device audit found Close clipped below the screen. */}

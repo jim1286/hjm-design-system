@@ -26,8 +26,8 @@ it("does not expose mention selection for a readOnly input",()=> {
 it("does not commit hidden combobox options while async results are loading",()=> {
  const changed=vi.fn();
  const ui=(loading:boolean)=><Combobox label="City" items={[{id:"s",label:"Seoul",textValue:"Seoul"}]} defaultOpen onSelectionChange={changed} asyncState={loading?{status:"loading",message:"Loading"}:{status:"idle"}} emptyMessage="Empty" loadingMessage="Loading" clearLabel="Clear" dismissLabel="Close" />;
- render(ui(false)); act(()=>renderer!.root.findByType(TextInput).props.onKeyPress({nativeEvent:{key:"ArrowDown"}}));
- render(ui(true)); act(()=>renderer!.root.findByType(TextInput).props.onKeyPress({nativeEvent:{key:"Enter"}}));
+ render(ui(false)); act(()=>renderer!.root.findAllByType(TextInput)[0]!.props.onKeyPress({nativeEvent:{key:"ArrowDown"}}));
+ render(ui(true)); act(()=>renderer!.root.findAllByType(TextInput)[0]!.props.onKeyPress({nativeEvent:{key:"Enter"}}));
  expect(changed).not.toHaveBeenCalled();
 });
 it("locks the native picker before rerender and ignores completion after unmount",async()=> {

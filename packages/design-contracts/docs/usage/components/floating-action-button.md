@@ -74,7 +74,7 @@ const [clearance, setClearance] = useState(0);
 
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `size` | `medium` · `large` | `large` | 높이 44 / 52. 펼침·접힘 모두 같은 크기 티어를 사용한다(개발 소스, 미게시) |
+| `size` | `medium` · `large` | `large` | 높이 44 / 56. 펼침·접힘 모두 같은 크기 티어를 사용한다(개발 소스, 미게시) |
 | `descriptor.layoutMode` | `expanded` · `collapsed` | `expanded` | 직접 고르지 말고 `useFloatingActionButtonScroll` 결과를 넘긴다 |
 | `descriptor.label` | 문구(필수) | — | `collapsed`에서도 접근성 이름은 항상 전체 `label`이다 |
 | `descriptor.icon` | `{ name }` | — | `name`만 받는다(`size`·`tone`·접근성 이름은 넣을 수 없다). 아이콘은 항상 장식이다 |
@@ -89,7 +89,7 @@ const [clearance, setClearance] = useState(0);
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 높이·지름 기본 52(IconButton `large`), `medium`은 44. `expanded`는 알약(아이콘 + 라벨, 라벨 좌우 여백 기본 `spacing.lg` 20, `medium`은 Button의 해당 티어), `collapsed`는 선택한 티어의 지름 44 / 52 원이다. 최대 폭은 화면 폭 − 32(여백 양쪽)다 | `floating-action-button.ts` `floatingActionButtonRecipe`, `styles.css` `.hjm-fab` |
+| 크기 | 높이·지름 기본 56(IconButton `large`), `medium`은 44. `expanded`는 알약(아이콘 + 라벨, 라벨 좌우 여백 기본 `spacing.lg` 20, `medium`은 Button의 해당 티어), `collapsed`는 선택한 티어의 지름 44 / 56 원이다. 최대 폭은 화면 폭 − 32(여백 양쪽)다 | `floating-action-button.ts` `floatingActionButtonRecipe`, `styles.css` `.hjm-fab` |
 | 간격 | 가장자리 여백 `spacing.md`(16). 하단 거리는 16 + 하단 안전 영역이다(Web은 `safeAreaBottomInset`과 `env(safe-area-inset-bottom)` 중 큰 값, Native는 `safeAreaBottomInset`). 스크롤 콘텐츠 하단에 `onContentClearanceChange` 값을 padding으로 둔다. 기본값은 52 + 16×2 + 하단 inset(= 84 + inset), `medium`은 76 + inset이다 | `floating-action-button.ts` `resolveFloatingActionButtonContentClearance`, `styles.css` `.hjm-fab`, `react-native/src/floating-action-button.tsx` |
 | 순서·정렬 | 위치는 스크롤 영역의 **논리적 끝 쪽 하단 모서리**로 고정이다(RTL은 왼쪽) | `styles.css` `.hjm-fab`, `react-native/src/floating-action-button.tsx` |
 | 고정·스크롤 | Web은 `position: fixed`(z-index `layer.sticky` 100)로 창에 붙는다. Native는 positioned 부모(`flex: 1` View) 안에서 `absolute`다. [BottomNavigation](bottom-navigation.md)·도구막대 위에 띄울 때는 그 높이를 `safeAreaBottomInset`에 더한다(Native는 제품이 더한다) | `styles.css` `.hjm-fab`, `react-native/src/floating-action-button.tsx` |
@@ -104,13 +104,13 @@ const [clearance, setClearance] = useState(0);
 │ 마지막 항목                  │
 │ ← padding-bottom = clearance│
 │                ┌──────────┐ │
-│                │ + 새 기록 │ │ ← FAB expanded(52, primary pill)
+│                │ + 새 기록 │ │ ← FAB expanded(56, primary pill)
 │                └──────────┘ │    끝 여백 16
 │                          16 │
 ├────────────────────────────┤
 │ 안전 영역                    │
 └────────────────────────────┘
-스크롤해 내려가면 (+) 지름 52 원으로 접힌다.
+스크롤해 내려가면 (+) 지름 56 원으로 접힌다.
 ```
 
 ## 꼭 지킬 것

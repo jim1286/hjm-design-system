@@ -147,8 +147,9 @@ it("Sheet, DatePicker, Select and Combobox apply the provider's bottom inset by 
       { createNodeMock: () => ({}) },
     );
   });
-  const group = hosts((node) => node.props.accessibilityRole === "radiogroup")[0]!;
-  expect(flat(group.props.style).paddingBottom).toBeGreaterThanOrEqual(34);
+  // The sheet's own content padding carries the inset; the option group inside adds none of its own.
+  expect(hosts((node) => node.props.accessibilityRole === "radiogroup")).toHaveLength(1);
+  expect(padded().some((value) => value >= 34)).toBe(true);
   renderer = undefined;
 });
 

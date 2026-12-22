@@ -21,7 +21,7 @@ export function ChatRoomPreview({initialMode="details",failSave=false,readOnly=f
  const search={label:"이름 검색",clearLabel:"검색 지우기",busyLabel:"검색 중"},selection={count:(count:number)=>`${count}`,remove:(member:ChatRoomMember)=>`${member.name} 선택 해제`};
  const pick=(id:string,selected:boolean)=>setCandidates(items=>items.map(item=>item.id===id?{...item,selected}:item));
  // ScreenLayout inside each room composition owns header, gutter, scrolling and keyboard avoidance.
- if(memberProfile)return <MemberProfilePreview name={memberProfile.name} avatar={<Avatar name={memberProfile.name} size="xlarge" decorative/>} onBack={()=>setMemberProfile(null)}/>;
+ if(memberProfile)return <MemberProfilePreview name={memberProfile.name} avatar={<Avatar name={memberProfile.name} size="large" decorative/>} onBack={()=>setMemberProfile(null)}/>;
  return <View key={mode} style={{flex:1}}>
  {mode==="details"?<><ChatRoomDetails {...(onClose?{back:{label:"대화 목록",onPress:onClose}}:{})} profile={profile} photoLabel="채팅방 사진" memberCountLabel={`${members.length}명 참여 중`} errorLabel="작업을 완료하지 못했어요."
  {...(!readOnly?{edit:{label:"정보 편집",onPress:()=>{setDraft(profile);setMode("edit");}}}:{})}

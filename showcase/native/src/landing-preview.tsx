@@ -1,7 +1,7 @@
 import type { ComponentRef } from "react";
 import { PatternStatus } from "./pattern-status";
 import { useRef, useState } from "react";
-import { Container, Stack, Surface, Text } from "@hjmds/react-native/primitives";
+import { Container, Grid, Stack, Surface, Text } from "@hjmds/react-native/primitives";
 import { Heading } from "@hjmds/react-native/heading";
 import { Button } from "@hjmds/react-native/actions";
 import { TextField } from "@hjmds/react-native/inputs";
@@ -27,10 +27,10 @@ export function LandingPreview(){
   catch{setError(true);input.current?.focus();}
  };
  // Hero 24 → sections 20 → features 18: the display sizes (40/32) were removed on 2026-10-17 ("글자 너무 커").
- return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingVertical:spacing.lg}}><Container><Stack gap="xl"><EffectSurface descriptor={{layers:["mesh","grain"],seed:"landing",active:false}}><Surface padding="xl"><Stack gap="lg"><Text tone="muted">{copy.eyebrow}</Text><Heading level="level3" semanticLevel={1}>{copy.title}</Heading><Text>{copy.intro}</Text><Button ref={topTrigger} onPress={()=>start(topTrigger.current)}>{copy.cta}</Button></Stack></Surface></EffectSurface>
- <Surface padding="lg"><Stack gap="md"><Heading level="level4" semanticLevel={2}>{copy.preview}</Heading>{saved?<PatternStatus announceOnMount>{copy.saved}</PatternStatus>:null}<List label={copy.preview}>{notes.map(note=><ListRow key={note.id} title={note.text}/>)}</List></Stack></Surface>
- <Heading level="level4" semanticLevel={2}>{copy.featureTitle}</Heading>{copy.features.map(feature=><Surface key={feature.title} padding="lg"><Stack gap="sm"><Heading level="level5" semanticLevel={3}>{feature.title}</Heading><Text>{feature.body}</Text></Stack></Surface>)}
- <Heading level="level4" semanticLevel={2}>{copy.faqTitle}</Heading>{copy.faqs.map(item=><Collapsible key={item.id} trigger={item.question}><Text>{item.answer}</Text></Collapsible>)}
+ return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingVertical:spacing.lg}}><Container><Stack gap="xxl"><EffectSurface descriptor={{layers:["mesh","grain"],seed:"landing",active:false}}><Surface padding="xl"><Stack gap="lg"><Text tone="muted">{copy.eyebrow}</Text><Heading level="level3" semanticLevel={1}>{copy.title}</Heading><Text>{copy.intro}</Text><Button ref={topTrigger} onPress={()=>start(topTrigger.current)}>{copy.cta}</Button></Stack></Surface></EffectSurface>
+ <Stack gap="md"><Heading level="level4" semanticLevel={2}>{copy.preview}</Heading>{saved?<PatternStatus announceOnMount>{copy.saved}</PatternStatus>:null}<List label={copy.preview}>{notes.map(note=><ListRow key={note.id} title={note.text}/>)}</List></Stack>
+ <Stack gap="lg"><Heading level="level4" semanticLevel={2}>{copy.featureTitle}</Heading><Grid columns={{compact:1,medium:3}} gap={{compact:"lg"}}>{copy.features.map(feature=><Stack key={feature.title} gap="xs"><Heading level="level5" semanticLevel={3}>{feature.title}</Heading><Text>{feature.body}</Text></Stack>)}</Grid></Stack>
+ <Stack gap="sm"><Heading level="level4" semanticLevel={2}>{copy.faqTitle}</Heading>{copy.faqs.map(item=><Collapsible key={item.id} trigger={item.question}><Text>{item.answer}</Text></Collapsible>)}</Stack>
  <Button ref={bottomTrigger} tone="secondary" onPress={()=>start(bottomTrigger.current)}>{copy.cta}</Button><Text tone="muted">{copy.scope}</Text>
  {/* The sheet owns keyboard clearance so the editor and submit action remain reachable. */}
  <Sheet keyboardAvoidance scrollable title={copy.sheetTitle} closeLabel={copy.close} open={open} onOpenChange={changeOpen} returnFocusRef={returnFocus} footer={<Button fullWidth onPress={submit}>{copy.submit}</Button>}><Stack gap="lg"><TextField ref={input} autoFocus returnKeyType="done" onSubmitEditing={submit} label={copy.field} value={draft} onValueChange={value=>{setDraft(value);setError(false);}} {...(error?{error:copy.error}:{})}/></Stack></Sheet>

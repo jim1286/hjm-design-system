@@ -45,7 +45,7 @@
 │ ╭───────────────────────────────────────╮ │     │ ╭─────────────────────────────╮ 8 (●) │
 │ │ [홈] [공간]   (●)   [스토어] [전력]   │ │     │ │ [●홈 ] [달력] [통계] [기록] │   ↑   │
 │ ╰──────── center gap 68 ────────────────╯ │     │ ╰───── radius full ───────────╯ 주 행동│
-│              ↑ 주 행동 IconButton 52      │     │  선택 항목만 아이콘+이름(가로)         │
+│              ↑ 주 행동 IconButton 56      │     │  선택 항목만 아이콘+이름(가로)         │
 ├──── 안전 영역 + spacing.xs 8 ─────────────┤     ├──── 안전 영역 + spacing.xs 8 ─────────┤
 └────────────────────────────────────────────┘     └───────────────────────────────────────┘
   radius xl 24, 최대 폭 384                          최대 폭 480
@@ -57,8 +57,8 @@
 | 막대 | BottomNavigation | Web `position: fixed` 하단, Native는 제품 navigator가 하단에 둔다 | outer 위 `spacing.xs` 8, 좌우 `spacing.md` 16(floating·capsule), `bar`는 0 |
 | 표면 | floating / capsule | 막대 가운데 | floating 최대 폭 384·radius `xl` 24, capsule 최대 폭 480·radius `full` |
 | 항목 | 목적지 | 표면 안 균등 분배 | `compact` 최소 52×52·padding `spacing.xxs` 4, `regular` 56×64·padding `spacing.xs` 8 |
-| 중앙 빈칸 | `center-gap` | 목적지 가운데 | `control.buttonHeight.large` 52 + `spacing.md` 16 = 68 |
-| 주 행동 | IconButton | center-gap이면 정중앙, capsule이면 목록 뒤 끝 쪽 | `large` 지름 52, capsule 목록과 `spacing.xs` 8 |
+| 중앙 빈칸 | `center-gap` | 목적지 가운데 | `control.barHeight` 52 + `spacing.md` 16 = 68 |
+| 주 행동 | IconButton | center-gap이면 정중앙, capsule이면 목록 뒤 끝 쪽 | `large` 지름 56, capsule 목록과 `spacing.xs` 8 |
 | 하단 안전 영역 | — | 막대 아래 | Web `env(safe-area-inset-bottom)` + `spacing.xs` 8, Native `safeAreaBottom` |
 | 스크롤 본문 | 제품 화면 | 막대 위 | Web은 하단 여백을 막대 높이만큼 제품이 둔다. Native는 막대가 flex 형제라 겹치지 않는다 |
 

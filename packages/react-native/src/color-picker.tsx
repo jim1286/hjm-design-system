@@ -1,5 +1,5 @@
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
+import { PanResponder, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Pattern, Rect, Stop } from 'react-native-svg';
 import {
   colorPickerRecipe, normalizePickerColor, pickerHexFromHsv, pickerHsv, pickerHueColor, pickerHueStops, pickerOpacity, withPickerOpacity,
@@ -10,6 +10,7 @@ import { TextField } from './inputs.js';
 import { Slider, type SliderPrivateProps } from './slider.js';
 import { FieldMessage } from './internal/field-frame.js';
 import { Text } from './primitives.js';
+import { PressableSurface } from './internal/pressable-surface.js';
 import { useHjmNativeTheme } from './provider.js';
 import { SheetScrollOwnershipContext } from './internal/sheet-body-scroll.js';
 import type { HjmCompositionStyleProp } from './composition-style.js';
@@ -240,14 +241,14 @@ export function ColorSwatchPicker({ label, colors: swatchColors, value, onValueC
   const { swatch } = colorPickerRecipe;
   const items = swatches.map(color => {
     const checked = color === selected;
-    return <Pressable key={color} accessibilityRole="radio" accessibilityLabel={getColorLabel?.(color) ?? color} accessibilityState={{ checked, disabled }}
+    return <PressableSurface press="icon" key={color} accessibilityRole="radio" accessibilityLabel={getColorLabel?.(color) ?? color} accessibilityState={{ checked, disabled }}
       disabled={disabled} onPress={() => { if (!checked) onValueChange(color); }}
       style={{ width: swatch.target, height: swatch.target, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ width: swatch.diameter + (swatch.ringGap + swatch.ringWidth) * 2, height: swatch.diameter + (swatch.ringGap + swatch.ringWidth) * 2,
         borderRadius: swatch.target, borderWidth: swatch.ringWidth, borderColor: checked ? colors.textBody : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ width: swatch.diameter, height: swatch.diameter, borderRadius: swatch.diameter / 2, backgroundColor: color, borderWidth: 1, borderColor: 'rgba(0,0,0,0.15)' }} />
       </View>
-    </Pressable>;
+    </PressableSurface>;
   });
   return <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[{ gap: spacing.xs, opacity: disabled ? 0.5 : 1 }, layoutStyle]}>
     {labelVisibility === 'visible' ? <Text variant="label" accessibilityElementsHidden importantForAccessibility="no">{label}</Text> : null}

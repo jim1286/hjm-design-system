@@ -1,3 +1,4 @@
+import { opacity as opacityToken } from "@hjmds/design-contracts/foundations";
 import {
   authProviderButtonRecipe,
   resolveAuthProviderSurface,
@@ -7,11 +8,11 @@ import {
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   View,
 } from "react-native";
 import { Text } from "./primitives.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
+import { PressableSurface } from "./internal/pressable-surface.js";
 import { useHjmNativeTheme } from "./provider.js";
 
 export type AuthProviderButtonProps = Readonly<{
@@ -37,14 +38,15 @@ export function AuthProviderButton({ descriptor, logo, onPress, layoutStyle }: A
   const busy = descriptor.busy === true;
   const disabled = descriptor.disabled === true || busy;
   return (
-    <Pressable
+    <PressableSurface
+      press="wide"
+      layoutStyle={layoutStyle}
       accessibilityRole="button"
       accessibilityLabel={descriptor.label}
       accessibilityState={{ busy, disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[
-        {
+      style={({ pressed }) => ({
           position: "relative",
           alignItems: "center",
           backgroundColor: surface.background,
@@ -55,11 +57,9 @@ export function AuthProviderButton({ descriptor, logo, onPress, layoutStyle }: A
           gap: authProviderButtonRecipe.gap,
           justifyContent: "center",
           minHeight: Math.max(size.minHeight, authProviderButtonRecipe.minTouchTarget),
-          opacity: disabled && !busy ? 0.5 : 1,
+          opacity: disabled && !busy ? opacityToken.disabled : pressed ? opacityToken.pressed : 1,
           paddingHorizontal: authProviderButtonRecipe.paddingHorizontal,
-        },
-        layoutStyle,
-      ]}
+      })}
     >
       <View
         style={{
@@ -78,6 +78,6 @@ export function AuthProviderButton({ descriptor, logo, onPress, layoutStyle }: A
         {descriptor.label}
       </Text>
       {busy ? <View pointerEvents="none" style={{ alignItems: "center", bottom: 0, justifyContent: "center", left: 0, position: "absolute", right: 0, top: 0 }}><ActivityIndicator color={surface.content} /></View> : null}
-    </Pressable>
+    </PressableSurface>
   );
 }

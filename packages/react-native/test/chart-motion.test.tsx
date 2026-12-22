@@ -7,6 +7,7 @@ vi.mock("react-native-svg", async (importOriginal) => {
 });
 import { BarChart, LineChart } from "../src/chart.js";
 import { HjmNativeProvider } from "../src/provider.js";
+import { barBox, isBarPath } from "./chart-bars.js";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let tree: ReactTestRenderer;
 afterEach(() => { act(() => tree?.unmount()); vi.unstubAllGlobals(); });
@@ -16,8 +17,8 @@ const chart = () => tree.root.findByType(View);
 const layout = () => act(() => tree.root.find(node => node.props.accessibilityRole === "adjustable" && node.props.onLayout).props.onLayout({ nativeEvent: { layout: { width: 320 } } }));
 // Frames are React renders (useChartMotion): what a frame draws is read from the host props.
 const lines = () => tree.root.findAll(node => typeof node.type === "string" && typeof node.props.d === "string" && node.props.fill === "none").map(node => node.props.d as string);
-const bars = () => tree.root.findAll(node => typeof node.type === "string" && node.props.rx !== undefined && node.props.width !== undefined)
-  .map(node => ({ x: node.props.x as number, width: node.props.width as number, height: node.props.height as number, opacity: node.props.opacity as number }));
+const bars = () => tree.root.findAll(node => typeof node.type === "string" && isBarPath(node.props))
+  .map(node => ({ ...barBox(node.props.d as string), opacity: node.props.opacity as number }));
 function frameClock() {
   let next = 0, now = 0; const frames = new Map<number, ((time: number) => void)>();
   vi.stubGlobal("requestAnimationFrame", (callback: ((time: number) => void)) => { frames.set(++next, callback); return next; });

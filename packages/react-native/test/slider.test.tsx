@@ -80,7 +80,7 @@ describe("Native Slider", () => {
 
     const thumb = renderer.root.findAllByType(View).find((view) => {
       const style = flattenStyle(view.props.style);
-      return style.width === 20 && style.height === 20 && style.borderWidth === 2;
+      return style.width === 20 && style.height === 20 && style.shadowOpacity !== undefined;
     });
     expect(flattenStyle(thumb?.props.style)).toMatchObject({ left: 60, opacity: 1 });
   });

@@ -90,14 +90,14 @@ import { SegmentedControl } from "@hjmds/react-native/inputs";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 바깥 높이(트랙 테두리·안쪽 여백 포함) `height`는 같은 크기의 Button·IconButton·Chip과 같다: `medium` 44 · `small` 36. 항목 최소 높이는 그보다 트랙 안쪽 여백 4와 테두리 1을 위아래로 뺀 `medium` 34 · `small` 26이고, 위아래로만 넓힌 터치 영역(`hitSlop` 5 · 9, Web `::after`)으로 44를 채운다. 작은 트랙은 바깥으로 4 더 넓어지되 레이아웃 높이는 늘지 않는다. 큰 글자에서 세로로 쌓이면 항목마다 44. 항목 좌우 여백 `medium` `spacing.md` 16 · `small` `spacing.sm` 12. 2026-10-17 사용자 요청("높이 맞춰")으로 같은 줄의 칩과 높이를 맞췄다(이전에는 항목 높이 기준이라 트랙이 46·54였다) | `segmentedControlRecipe.sizes`, `.hjm-segmented__scroller`, `.hjm-segmented__item` |
-| 간격 | 트랙 안쪽 여백 `container.padding` 2(2026-12-09 선택 표시 주변 여백 축소), 항목 간격 `gap` `spacing.xxs` 4. 트랙 모서리 `radius.lg` 16(테두리 1). 선택 항목 모서리 `radius.md` 12, 선택 테두리 2(`stroke.strong`). 아래 내용과 `layout.contentGap` 16 | `segmentedControlRecipe.container`·`item`, `.hjm-segmented__items` |
+| 크기 | 바깥 높이(트랙 테두리·안쪽 여백 포함) `height`는 같은 크기의 Button·IconButton·Chip과 같다: `medium` 44 · `small` 36. 항목 최소 높이는 그보다 트랙 안쪽 여백 2와 테두리 1을 위아래로 뺀 `medium` 38 · `small` 30이고, 위아래로만 넓힌 터치 영역(`hitSlop` 3 · 7, Web `::after`)으로 44를 채운다. 작은 트랙은 바깥으로 4 더 넓어지되 레이아웃 높이는 늘지 않는다. 큰 글자에서 세로로 쌓이면 항목마다 44. 항목 좌우 여백 `medium` `spacing.md` 16 · `small` `spacing.sm` 12. 2026-10-17 사용자 요청("높이 맞춰")으로 같은 줄의 칩과 높이를 맞췄다(이전에는 항목 높이 기준이라 트랙이 46·54였다) | `segmentedControlRecipe.sizes`, `.hjm-segmented__scroller`, `.hjm-segmented__item` |
+| 간격 | 트랙 안쪽 여백 `container.padding` 2(2026-12-09 선택 표시 주변 여백 축소), 항목 간격 `gap` `spacing.xxs` 4. 트랙 모서리 `radius.lg` 16(테두리 1). 선택 항목 모서리 `radius.md` 12, 선택 테두리 없음(`item.selectedBorderWidth`). 아래 내용과 `layout.contentGap` 16 | `segmentedControlRecipe.container`·`item`, `.hjm-segmented__items` |
 | 순서·정렬 | 항목은 같은 폭으로 나뉘고(Native `flex: 1`, Web `flex: 1 1 0`) 트랙은 부모 폭을 채운다. 전환할 내용 바로 위, 화면 좌우 여백(`layout.pagePadding`) 안 | Native `SegmentedControl`, `.hjm-segmented__item` |
 | 고정·스크롤 | 고정되지 않는다. Web 항목은 글자보다 좁아지지 않아(`min-inline-size: max-content`) 넘치면 트랙이 가로 스크롤된다. Native는 스크롤하지 않는다 | `.hjm-segmented__items`(overflow-x) |
 | 좁은 폭·큰 글자 | `connected`는 항목을 세로로 쌓는다. Native는 글자 크기 160% 이상, Web은 provider `data-large-text` 또는 폭 11em 이하. `pills`는 쌓지 않고 가로 줄을 유지한다: 블록 안에서는 줄바꿈, 가로 스크롤 줄(SearchScreen `filtersOverflow="scroll"`, 제품 레일) 안에서는 한 줄 | `segmentedControlRecipe.adaptive`·`pills.largeTextLayout`, `largeTextThreshold` 1.6, `.hjm-segmented` @media |
 
 ```text
-┌───────────────────────────────┐  트랙: radius.lg 16, padding 4 (Native)
+┌───────────────────────────────┐  트랙: radius.lg 16, padding 2
 │ ┌─────────┐                   │
 │ │  주간   │    월간     연간   │  44 (medium), 같은 폭
 │ └─────────┘                   │  선택 = 브랜드 배경 채움 + 반전 글자
@@ -112,7 +112,7 @@ import { SegmentedControl } from "@hjmds/react-native/inputs";
 - 활성 항목이 하나도 없거나 `value`가 비거나 중복이면 렌더 중 오류를 던진다. Native는 controlled
   `value`가 비활성 항목이어도 `RangeError`다.
 - 옛 Native `options` prop은 제거됐다. 넘기면 `TypeError`다([이관표](../../migration-native-legacy-removal.md)).
-- 연결형과 `pills` 모두 기본 선택 배경은 `primary`, 글자·아이콘은 `onPrimary`다. `selectionTone="neutral"`이면 `selection.background`(`surfaceSelected`)와 `selection.content`(`text`)를 쓴다. 연결형의 선택 테두리(ring)는 추가 구분 수단으로 유지한다. 제품에서 선택 배경을 직접 덮지 않는다. 배치는 `layoutStyle`로 하고, Native `style`은
+- 연결형과 `pills` 모두 기본 선택 배경은 `primary`, 글자·아이콘은 `onPrimary`다. `selectionTone="neutral"`이면 `selection.background`(`surfaceSelected`)와 `selection.content`(`text`)를 쓴다. 선택 테두리(ring)는 그리지 않는다. 제품에서 선택 배경을 직접 덮지 않는다. 배치는 `layoutStyle`로 하고, Native `style`은
   제거된 속성이다.
 
 ## 플랫폼 차이
@@ -159,7 +159,7 @@ Native는 `@hjmds/react-native/inputs`에서 같은 prop을 사용한다. `prese
 ### 선택 배경 이동
 
 2026-10-07 Animated Background 비교에서 시각적 선택만 있는 외부 예제를 그대로 교체하면 radio/checked 의미를 잃는 것을 확인했다.
-`selectionMotion="slide"`는 기존 선택 엔진·키보드·접근성 이름·입력 위치를 유지하고 배경만 측정 위치로 이동한다.
+선택 배경 이동(`slide`)은 기본값이며 `selectionMotion="none"`으로 끈다. 기존 선택 엔진·키보드·접근성 이름·입력 위치를 유지하고 배경만 측정 위치로 이동한다.
 Web은 항목과 바깥 선택 영역의 크기를 함께 관찰한다. 2026-10-07 RTL pills에서 항목 너비는
 그대로인 채 부모 폭만 바뀌면 선택 배경이 이전 위치에 남는 오류를 수정했다. 크기 변경에는
 이동 모션을 재생하지 않고 새 위치에 맞춘다.
@@ -198,7 +198,7 @@ Spint 스팟 필터가 제품 ScrollView와 고정 추가 행을 재조립하던
 같은 날 시각 비교 후 사용자가 강조안을 기본으로 선택했다. Web·Native 모두 별도 prop 없이 `selectionTone="brand"`를 사용해 `primary` 배경과 `onPrimary` 글자·아이콘을 그린다.
 중립색은 `selectionTone="neutral"` 옵션이며 light `#f0f1f3`, dark `#30343b` 및 브랜드 팔레트의 `surfaceSelected` 재정의를 따른다.
 `presentation="text"`는 캡슐 없는 탐색 표현을 선택할 때 명시하며 기존 글자·짧은 표시를 유지한다.
-선택 값은 배경·굵기·연결형 테두리로, 키보드 포커스는 별도 focus-visible 외곽선으로 구분한다.
+선택 값은 배경·굵기로, 키보드 포커스는 별도 focus-visible 외곽선으로 구분한다.
 단일 선택과 짧은 라벨은 [Fluent](https://fluent2.microsoft.design/components/ios/core/segmentedcontrol/usage),
 선택 면의 구분은 [Material의 단일 선택 예시](https://developer.android.com/develop/ui/compose/components/segmented-button)를 참고한다.
 강조 기본값은 선택된 항목을 즉시 구분하려는 사용자 결정이며, 외부 지침이 특정 색상값을 요구한다는 뜻은 아니다.

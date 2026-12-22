@@ -1,9 +1,10 @@
 import type { ComponentRef } from "react";
 import { createRef } from "react";
-import { THEMES } from "@hjmds/design-contracts/colors";
+import { THEMES, withAlpha } from "@hjmds/design-contracts/colors";
+import { quietBorder } from "@hjmds/design-contracts";
 import { resolveDesignSystemProviderValue } from "@hjmds/design-contracts/components/design-system-provider";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { ActivityIndicator, Pressable, Text as NativeText, View } from "react-native";
+import { ActivityIndicator, Animated, Pressable, Text as NativeText, View } from "react-native";
 import { describe, expect, it, vi } from "vitest";
 import {
   Button,
@@ -17,6 +18,7 @@ import {
   Text,
   useHjmNativeTheme,
 } from "../src/index.js";
+import { pressableStyle } from "./pressable-surface.js";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -62,18 +64,18 @@ describe("Native core normalization", () => {
     });
     const actions = renderer!.root.findAllByType(Pressable);
     for (const action of [actions[0]!, actions[1]!]) {
-      const style = flattenStyle(action.props.style({ pressed: false }));
+      const style = pressableStyle(action);
       expect(style).toMatchObject({
-        backgroundColor: THEMES[theme].bg,
-        // `borderControl`, not `textSub` — that is what the neutral action
+        // A plate of the surface colour with a half-strength outline (2026-12-23). `borderControl`, not `textSub` — that is what the neutral action
         // recipe resolves. The two used to hold the same hex in both themes, so
         // this assertion passed on a coincidence until dark's neutrals moved
         // (2026-09-14, docs/theme-palette.md).
-        borderColor: THEMES[theme].borderControl,
+        backgroundColor: THEMES[theme].surface,
+        borderColor: withAlpha(THEMES[theme].borderControl, quietBorder.opacity),
         borderWidth: 1,
       });
     }
-    const ghost = flattenStyle(actions[2]!.props.style({ pressed: false }));
+    const ghost = pressableStyle(actions[2]!);
     expect(ghost.borderColor).toBe("transparent");
     expect(ghost.backgroundColor).toBe("transparent");
     act(() => renderer!.unmount());
@@ -259,9 +261,10 @@ describe("Native core normalization", () => {
     expect(onLongPress).not.toHaveBeenCalled();
     expect(renderer.root.findByType(ActivityIndicator)).toBeDefined();
     expect(button.props.accessibilityLabel).toBe("저장");
-    const label = renderer.root.findByType(NativeText);
-    expect(flattenStyle(label.props.style).opacity).toBe(0);
-    const indicatorFrame = renderer.root.findAllByType(View).find((node) => flattenStyle(node.props.style).position === "absolute");
+    // The label keeps its box and is faded by the layer around it, so the frame keeps its width.
+    const [labelLayer, indicatorFrame] = button.findAllByType(Animated.View).filter((node) => typeof (flattenStyle(node.props.style).opacity as { current?: number } | undefined)?.current === "number");
+    expect(labelLayer!.findByType(NativeText)).toBeDefined();
+    expect((flattenStyle(labelLayer!.props.style).opacity as unknown as { current: number }).current).toBe(0);
     expect(flattenStyle(indicatorFrame?.props.style).justifyContent).toBe("center");
   });
 
@@ -337,9 +340,9 @@ describe("Native core normalization", () => {
     const button = renderer.root.findByType(Pressable);
     expect(button.props.disabled).toBe(false);
     expect(button.props.accessibilityLabel).toBe("새로고침");
-    expect(button.props.accessibilityState).toEqual({ disabled: false, busy: true });
+    expect(button.props.accessibilityState).toEqual({ disabled: true, busy: true });
     expect(button.props.hitSlop).toBe(4);
-    expect(flattenStyle(button.props.style({ pressed: false }))).toMatchObject({
+    expect(pressableStyle(button)).toMatchObject({
       backgroundColor: "transparent",
       borderColor: "transparent",
       borderRadius: 999,

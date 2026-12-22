@@ -329,7 +329,7 @@ describe("Native collection surfaces", () => {
         sheetTitle="비교 선수"
       />,
     );
-    expect(localized.root.findByType(TextInput).props.accessibilityHint)
+    expect(localized.root.findAllByType(TextInput)[0]!.props.accessibilityHint)
       .toBe("두 번 탭하여 선수 찾기를 열어요");
     // Collection sheets keep their title in the accessibility tree, following the shared no-visible-title policy.
     expect(localized.root.findAll((node) => node.props.accessibilityLabel === "비교 선수" && node.props.accessibilityRole === "header").length).toBeGreaterThan(0);
@@ -421,7 +421,9 @@ it("dismisses Select from its named sheet handle without committing a choice", (
     items={[{ id: "mapo", label: "마포구", textValue: "마포구" }]} onOpenChange={onOpenChange} onSelectionChange={onSelectionChange} />);
   const close = tree.root.findAllByType(Pressable).find(node => node.props.accessibilityLabel === "지역 선택 닫기" && typeof node.props.style !== "function" && node.props.style?.alignSelf === "center")!;
   expect(close).toBeDefined();
-  expect(close.props.style).toMatchObject({ minWidth: 44, minHeight: 44 });
+  // The drawn strip is short; hitSlop reaches the 44 target.
+  expect(close.props.style.minWidth).toBeGreaterThanOrEqual(44);
+  expect(close.props.style.height + (close.props.hitSlop.top + close.props.hitSlop.bottom)).toBeGreaterThanOrEqual(44);
   act(() => close.props.onPress());
   expect(onOpenChange).toHaveBeenCalledWith(false, "programmatic");
   expect(onSelectionChange).not.toHaveBeenCalled();

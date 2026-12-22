@@ -5,6 +5,7 @@ import { HjmNativeProvider } from "../src/provider.js";
 import { CommentThreadRow, type CommentThreadItem } from "../src/screen-flows.js";
 import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
 import { commentThreadRecipe } from "@hjmds/design-contracts/screen-patterns";
+import { pressableStyle } from "./pressable-surface.js";
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -63,5 +64,6 @@ it("draws the avatar profile action at the avatar's size with a 44 target", () =
   const press = tree!.root.findAll(node => node.props.accessibilityLabel === "서연 프로필 열기" && node.props.hitSlop !== undefined && typeof node.props.style !== "function")[0]!;
   const size = commentThreadRecipe.avatarSize;
   expect(press.props.hitSlop).toBe((iconButtonRecipe.sizes.medium.diameter - size) / 2);
-  expect([press.props.style].flat(Infinity).reduce((all, style) => ({ ...all, ...style }), {})).toMatchObject({ width: size, height: size });
+  // A minimum since 2026-12-23, so a wider mark (rank beside a photo) is not cut.
+  expect(pressableStyle(press)).toMatchObject({ minWidth: size, minHeight: size });
 });

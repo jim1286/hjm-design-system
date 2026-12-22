@@ -71,7 +71,7 @@ import { Stack, Text } from "@hjmds/react-native/primitives";
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | — | — |
-| 간격 | 형제 사이 간격만 정한다. 화면 섹션 사이 `xl` 24(`layout.sectionGap`), 섹션 안 내용 사이 `md` 16(`layout.contentGap`, 기본), 관련 묶음(라벨과 값, 나란한 버튼) `sm` 12·`xs` 8. 이 밖의 숫자를 새로 만들지 않는다. 바깥 여백은 부모(화면 여백 `layout.pagePadding` compact 16 · regular 20 · spacious 24)가 정한다 | `stackRecipe`, `foundations.ts` `layout` |
+| 간격 | 형제 사이 간격만 정한다. 화면 섹션 사이 `xxl` 32(`layout.sectionGap`), 섹션 안 내용 사이 `md` 16(`layout.contentGap`, 기본), 관련 묶음(라벨과 값, 나란한 버튼) `sm` 12·`xs` 8. 이 밖의 숫자를 새로 만들지 않는다. 바깥 여백은 부모(화면 여백 `layout.pagePadding` compact 16 · regular 20 · spacious 24)가 정한다 | `stackRecipe`, `foundations.ts` `layout` |
 | 순서·정렬 | 가로로 버튼을 나열할 때 주 행동 순서는 [Button](button.md#배치)을 따른다 | — |
 | 고정·스크롤 | — | — |
 | 좁은 폭·큰 글자 | 가로(`axis="inline"`)로 버튼·칩을 나열해 좁은 폭에서 넘치면 `wrap`을 켠다 | `stackRecipe.defaults.wrap` |

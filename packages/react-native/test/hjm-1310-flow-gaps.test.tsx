@@ -1,3 +1,4 @@
+import { pressableStyle } from "./pressable-surface.js";
 // HJM 1.31 gaps from the 2026-10-18 app audit: auth header, editor step-back, pressable steps, profile edit placement,
 // operator review and the chrome-less moderation form. Same behaviour as the Web suite of the same name.
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
@@ -77,7 +78,7 @@ it("makes only steps before the cursor named buttons", () => {
   const buttons = tree.root.findAllByType(Pressable);
   expect(buttons.map(button => [button.props.accessibilityRole, button.props.accessibilityLabel, button.props.accessibilityHint]))
     .toEqual([["button", "3단계 중 1단계 색", "완료"]]);
-  expect(buttons[0]!.props.style.minHeight).toBe(44);
+  expect(pressableStyle(buttons[0]!).minHeight).toBe(44);
   act(() => buttons[0]!.props.onPress());
   expect(press).toHaveBeenCalledExactlyOnceWith("color");
   // Without a handler every step stays static.

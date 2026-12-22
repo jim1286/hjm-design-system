@@ -1,6 +1,6 @@
 import { createElement, type ReactNode } from "react";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
-import { BackHandler, Platform, Switch as NativeSwitch } from "react-native";
+import { BackHandler, Platform, Pressable, View } from "react-native";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { CarouselMotion } from "../src/carousel-motion.js";
@@ -107,12 +107,14 @@ it("ImageViewer: caption and controls sit inside the page gutter", async () => {
   expect(flat(at!.props.style).paddingRight).toBe(flat(at!.props.style).paddingLeft);
 });
 
-it("Switch: on iOS the track restates centre alignment over RN's alignSelf flex-start", async () => {
+it("Switch: the drawn track leaves its cross-axis place to the row on iOS", async () => {
   const os = Platform.OS;
   (Platform as { OS: string }).OS = "ios";
   try {
     await render(<Switch label="Notifications" defaultChecked />);
-    expect(flat(tree!.root.findByType(NativeSwitch).props.style).alignSelf).toBe("center");
+    const row = tree!.root.findByType(Pressable);
+    expect(flat(typeof row.props.style === "function" ? row.props.style({ pressed: false }) : row.props.style).alignItems).toBe("center");
+    expect(flat(row.findAllByType(View).find((n) => n.props["aria-hidden"])!.props.style).alignSelf).toBeUndefined();
   } finally {
     (Platform as { OS: string }).OS = os;
   }

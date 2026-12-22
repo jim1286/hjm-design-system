@@ -2,18 +2,18 @@
 
 - 단계: 컴포넌트
 - 상태: 배포
-- 지원: Native
+- 지원: Web · Native
 - 적용: 미게시(2.8.2 이후)
-- 검토일: 2026-12-08
-- 근거: `src/content-transition.ts`(`contentTransitionMotion.icon`), Native `src/content-transition.tsx`. 독립 계약 문서 없음(supplemental)
-- 스토리북: 없음
+- 검토일: 2026-12-23
+- 근거: `src/content-transition.ts`(`contentTransitionMotion.icon`), Native `src/content-transition.tsx`, Web `src/icon-transition.tsx`. 독립 계약 문서 없음(supplemental)
+- 스토리북: `배포/컴포넌트/글자와 아이콘/아이콘 전환`
 
 ## 언제 쓰나
 
 버튼 안의 아이콘이 **상태에 따라 바뀔 때**(복사 → 체크, 재생 ↔ 멈춤, 저장 전 ↔ 후) 바뀐 순간을 짧게 보여 준다.
 배치는 움직이지 않는다. 되돌아가는 시점(체크 → 복사)은 제품이 `stateKey`로 정한다.
 
-베타(개발 소스·미게시) API다. Web renderer는 아직 없다(D4).
+베타 API다. Web은 2026-12-23에 더했다.
 
 ## 쓰지 않을 때
 
@@ -27,12 +27,20 @@
 
 | 이름 | 역할 | Web | Native |
 | --- | --- | --- | --- |
-| `IconTransition` | 글리프 교체 전환. 베타 | 없음 | `@hjmds/react-native/content-transition` |
-| `IconTransitionProps` | 타입 | 없음 | 같은 경로 |
+| `IconTransition` | 글리프 교체 전환. 베타 | `@hjmds/react/icon-transition`(`/content-transition`에서도 나간다) | `@hjmds/react-native/content-transition` |
+| `IconTransitionProps` | 타입 | 같은 경로 | 같은 경로 |
 
 ## 최소 사용 예
 
-Web: 없음.
+```tsx
+// Web
+import { Check, Copy } from "lucide-react";
+import { IconButton } from "@hjmds/react/actions";
+import { IconTransition } from "@hjmds/react/icon-transition";
+<IconButton label={copied ? t("copied") : t("copy")} onClick={copy}>
+  <IconTransition stateKey={copied ? "copied" : "copy"}>{copied ? <Check /> : <Copy />}</IconTransition>
+</IconButton>
+```
 
 ```tsx
 // Native
@@ -72,7 +80,7 @@ import { Check, Copy } from "lucide-react-native";
 
 | 항목 | Web | Native |
 | --- | --- | --- |
-| 지원 | 아직 없음(D4). 흐림 2px을 같이 줄 계획 | `@hjmds/react-native/content-transition` |
+| 구현 | CSS 애니메이션만. framer-motion을 끌어오지 않는다. 흐림은 넣지 않는다 | RN `Animated` |
 
 ## 근거
 

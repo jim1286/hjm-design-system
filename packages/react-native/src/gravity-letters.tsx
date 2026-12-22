@@ -43,5 +43,5 @@ export function GravityLetters({ glyphs, active = false, replayKey = 0, level }:
   return <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row", flexWrap: "wrap", paddingTop: 36 }}>{units.map((unit, index) => <Animated.View key={index} style={{ transform: [
     { translateY: values[index]!.interpolate({ inputRange: [...gravityLetterMotion.input], outputRange: [...gravityLetterMotion.y] }) },
     { rotate: values[index]!.interpolate({ inputRange: [0, 0.55, 1], outputRange: [`${unit.rotation}deg`, "0deg", "0deg"] }) },
-  ] }}>{metrics ? <Text fontRole="display" style={{ color: resolveColorReference(headingRecipe.color, theme.palette), fontSize: metrics.fontSize, fontWeight: metrics.fontWeight, lineHeight: metrics.lineHeight }}>{unit.glyph}</Text> : <Text variant="heading">{unit.glyph}</Text>}</Animated.View>)}</View>;
+  ] }}>{metrics ? <Text fontRole="display" style={{ color: resolveColorReference(headingRecipe.color, theme.palette), fontSize: metrics.fontSize, fontWeight: metrics.fontWeight, lineHeight: metrics.lineHeight, letterSpacing: metrics.letterSpacing }}>{unit.glyph}</Text> : <Text variant="heading">{unit.glyph}</Text>}</Animated.View>)}</View>;
 }

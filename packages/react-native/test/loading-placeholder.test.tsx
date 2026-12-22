@@ -1,6 +1,6 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, expect, it } from "vitest";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { ChatScreen, CompositionLayout, ScreenLayout } from "../src/screens.js";
 import { HjmNativeProvider } from "../src/provider.js";
 
@@ -28,10 +28,10 @@ it("stretches a screen's placeholder to the body height, and leaves a compositio
   const screen = render(<ScreenLayout title="피드" scroll="content" state={loading} loadingPlaceholder={<View testID="shape" style={{ flex: 1 }} />}><Text>본문</Text></ScreenLayout>);
   const stretched = wrappers(screen);
   expect(stretched.length).toBeGreaterThanOrEqual(2);
-  for (const node of stretched) expect(node.props.style).toEqual({ flexGrow: 1 });
+  for (const node of stretched) expect(StyleSheet.flatten(node.props.style)).toMatchObject({ flexGrow: 1 });
   act(() => tree!.unmount()); tree = undefined;
   const composition = render(<CompositionLayout title="공격" state={loading} loadingPlaceholder={<View testID="shape" />}><Text>본문</Text></CompositionLayout>);
-  for (const node of wrappers(composition)) expect(node.props.style).toBeUndefined();
+  for (const node of wrappers(composition)) expect(StyleSheet.flatten(node.props.style)?.flexGrow).toBeUndefined();
 });
 
 it("keeps a chat's composer in place but inert while its placeholder loads, and hides it under a spinner", () => {

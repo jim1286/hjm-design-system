@@ -1,5 +1,16 @@
-import { fontWeight, shadow, spacing, stroke } from "./foundations.js";
+import { fixedColor } from "./color-references.js";
+import { control, fontWeight, shadow, spacing, stroke } from "./foundations.js";
 import { semanticColors } from "./semantic-colors.js";
+
+/**
+ * The white thumb of Switch and Slider (2026-12-23): no outline, one light shadow, the same in both themes. The 3:1
+ * needed to find the control comes from the track beside it, not from a line around the thumb.
+ */
+export const thumbContract = {
+  background: fixedColor("#ffffff"),
+  borderWidth: 0,
+  shadow: { color: "#000000", opacity: 0.2, radius: 3, offsetY: 1, elevation: 2 },
+} as const;
 
 /** Internal visual fragments keep future recipes from inventing new chrome. */
 export const focusIndicatorContract = {
@@ -17,7 +28,7 @@ export const fieldFrameContract = {
   invalidBorder: semanticColors.border.danger,
   radius: "md" as const,
   borderWidth: stroke.default,
-  minHeight: 44,
+  minHeight: control.fieldHeight,
   paddingHorizontal: spacing.md,
 } as const;
 
@@ -35,8 +46,11 @@ export const formSupportContract = {
 export const floatingSurfaceContract = {
   background: semanticColors.canvas,
   border: semanticColors.border.default,
-  borderWidth: stroke.default,
-  radius: "md" as const,
+  // One shadow and no line (2026-12-23); drawing both gave every popup two outlines. `darkBorderWidth` is the line where
+  // no shadow shows: a dark theme or a profile without shadows (`resolveSurfaceEdge`).
+  borderWidth: 0,
+  darkBorderWidth: stroke.default,
+  radius: "lg" as const,
   shadow: shadow.floating,
   padding: spacing.xs,
 } as const;

@@ -6,13 +6,13 @@ import { resolveDatavizSeriesColor } from "@hjmds/design-contracts/dataviz";
 import {
   resolveChartSummary, resolveChartCategoryLabels, type ChartSummaryOptions,
   prepareChartLineMorph,
-  areaPath, chartRecipe, describeChart, fitChartLabel, isChartNumber, linePath, nearestChartIndex, nearestScatterPoint, observedIndices,
+  areaPath, chartBarPath, chartRecipe, describeChart, fitChartLabel, isChartNumber, linePath, nearestChartIndex, nearestScatterPoint, observedIndices,
   resolveBarGeometry, resolveLineGeometry, resolvePieGeometry, resolvePieVisibility, type PieVisibilitySummary, resolveRadarGeometry, resolveScatterGeometry, seriesExtremes,
   splitSegments, stackValues, stepChartIndex, validateChartLegendLayout, validateChartSeries,
   type ChartBar, type ChartLegendLayout, type ChartBarLayout, type ChartCurve, type ChartOrientation, type ChartSeries, type ScatterDatum,
   type ChartTone, usesChartBrandSeries,
 } from "@hjmds/design-contracts/components/chart";
-import { control, spacing, glyph } from "@hjmds/design-contracts/foundations";
+import { control, spacing, glyph, stroke } from "@hjmds/design-contracts/foundations";
 // Chart labels and values use the text emphasis scale, the same weight the Web `.hjm-chart__*` rules read.
 import { textRecipe } from "@hjmds/design-contracts/recipes";
 import { Text, useHjmTextFace } from "./primitives.js";
@@ -246,11 +246,11 @@ function MotionLinePath({ points, lower, floor, curve, animate, ...rest }: React
   const d = shape.floor === undefined ? linePath(shape.points, curve) : areaPath(shape.points, shape.floor, curve, shape.lower);
   return <Path {...rest} d={d} />;
 }
-function MotionBar({ bar, animate, ...rest }: React.ComponentProps<typeof Rect> & { bar: ChartBar; animate: boolean; vertical?: boolean; rounded?: boolean }) {
+function MotionBar({ bar, animate, vertical, layout, ...rest }: { bar: ChartBar; animate: boolean; vertical: boolean; layout: ChartBarLayout; fill: string; opacity: number }) {
   const box = useChartMotion({ x: bar.x, y: bar.y, width: bar.width, height: bar.height }, `${bar.x},${bar.y},${bar.width},${bar.height}`, animate, (before, target) =>
     before.x === target.x && before.y === target.y && before.width === target.width && before.height === target.height ? null
       : t => ({ x: before.x + (target.x - before.x) * t, y: before.y + (target.y - before.y) * t, width: before.width + (target.width - before.width) * t, height: before.height + (target.height - before.height) * t }));
-  return <Rect {...rest} x={box.x} y={box.y} width={box.width} height={box.height} />;
+  return <Path {...rest} d={chartBarPath(box, { radius: chartRecipe.bar.radius, vertical, layout, outerEnd: bar.outerEnd, negative: bar.value < 0 })} />;
 }
 
 type SummaryData = ReturnType<typeof resolveChartSummary>;
@@ -472,11 +472,12 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
     accessibilityActions={[{ name: "increment" }, { name: "decrement" }]} onAccessibilityAction={event => set(stepChartIndex(available, focus, event.nativeEvent.actionName === "increment" ? 1 : -1), false)}
     onLayout={onLayout} style={{ height: resolvedHeight }} {...handlers}>
     {g && <Svg width={width} height={resolvedHeight} {...decorativeSvgAccessibility}>
-      {g.ticks.map(tick => vertical
+      {/* Horizontal bars have no tick labels, so beside printed values the lines say nothing and run through the figures. */}
+      {!endLabels && g.ticks.map(tick => vertical
         ? <Line key={tick} x1={g.plot.left} x2={g.plot.right} y1={g.value(tick)} y2={g.value(tick)} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} />
         : <Line key={tick} y1={g.plot.top} y2={g.plot.bottom} x1={g.value(tick)} x2={g.value(tick)} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} />)}
       {valueAxis && <AxisLabels ticks={g.ticks} y={g.value} plotLeft={g.plot.left} color={palette.label} format={formatValue} />}
-      {g.bars.map(bar => <MotionBar key={`${series[bar.seriesIndex]!.id}-${categoryKeys[bar.index]}`} bar={bar} animate={animateChanges && g.bars.length <= 200} rx={chartRecipe.bar.radius} fill={palette.seriesColor(series[bar.seriesIndex]!, bar.seriesIndex)} opacity={focus === null || focus === bar.index ? 1 : chartRecipe.bar.restOpacity} />)}
+      {g.bars.map(bar => <MotionBar key={`${series[bar.seriesIndex]!.id}-${categoryKeys[bar.index]}`} bar={bar} animate={animateChanges && g.bars.length <= 200} vertical={vertical} layout={layout} fill={palette.seriesColor(series[bar.seriesIndex]!, bar.seriesIndex)} opacity={focus === null || focus === bar.index ? 1 : chartRecipe.bar.restOpacity} />)}
       {showValues && layout === "grouped" && g.bars.map(bar => <ChartLabel key={`v${bar.seriesIndex}-${bar.index}`} x={vertical ? bar.x + bar.width / 2 : bar.x + bar.width + chartRecipe.bar.valueGap} y={vertical ? bar.y - 4 : bar.y + bar.height / 2 + 4} fontWeight={textRecipe.emphasis.medium} fill={palette.legend} textAnchor={vertical ? "middle" : "start"}>{formatValue(bar.value)}</ChartLabel>)}
       {/* Stack totals, as on Web: showValues on a stacked bar labels each stack's total at its end (Native drew none). */}
       {showValues && layout === "stacked" && categories.map((_, i) => {
@@ -505,7 +506,14 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
 // Legend, Pie, Radar, Scatter, Sparkline
 // ---------------------------------------------------------------------------------------------
 
-export type ChartLegendItem = Readonly<{ id: string; label: string; color: string; value?: string }>;
+export type ChartLegendItem = Readonly<{
+  id: string;
+  label: string;
+  color: string;
+  value?: string;
+  /** Hairline inside the swatch, for a colour that can match the ground (a white team colour). None by default. */
+  outlineColor?: string;
+}>;
 export type ChartLegendProps = Readonly<{
   items: readonly ChartLegendItem[];
   exclusion?: Readonly<{ excludedIds: readonly string[]; onToggle: (id: string) => void; label: (item: ChartLegendItem, included: boolean) => string }>;
@@ -526,7 +534,7 @@ export function ChartLegend({ items, selectedId, onSelect, exclusion, layout = "
     // Inline entries size to their content and wrap as a whole; stacked rows take the width and end-align the value.
     // An entry that selects is a press target, so it keeps the full touch height in both layouts, as on Web.
     const content = <View style={{ flexDirection: "row", alignItems: "center", gap: legend.itemGap, ...(onSelect ? { minHeight: control.minTouchTarget } : inline ? {} : { minHeight: legend.layouts.stack.rowMinHeight }), opacity: selectedId && selectedId !== item.id ? legend.dimmedOpacity : 1 }}>
-      <View style={{ width: legend.swatch.size, height: legend.swatch.size, borderRadius: legend.swatch.radius, backgroundColor: item.color }} />
+      <View style={{ width: legend.swatch.size, height: legend.swatch.size, borderRadius: legend.swatch.radius, backgroundColor: item.color, ...(item.outlineColor === undefined ? {} : { borderWidth: stroke.subtle, borderColor: item.outlineColor }) }} />
       {/* Inline: shrink beside the swatch so a long label wraps inside the row; at its natural width the label plus the
           swatch overran the legend (2026-10-23 flex audit). */}
       <Text variant="body" {...(inline ? { layoutStyle: { flexShrink: 1 } } : { layoutStyle: { flex: 1 }, numberOfLines: 1 })}>{item.label}</Text>

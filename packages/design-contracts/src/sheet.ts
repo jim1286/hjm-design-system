@@ -66,7 +66,19 @@ export const sheetDragRecipe = {
   dismissDistanceRatio: 0.25,
   /** px per millisecond: a quick flick closes before the distance threshold. */
   dismissVelocity: 0.5,
+  /** Pulling past the open height: each point moves less than the last, at most `max` (`resolveSheetOverdrag`). */
+  overdrag: { max: 24, resistance: 0.55 },
+  /** The scrim fades with the dragged distance, and a release continues at the finger's speed on this spring. */
+  scrimFollowsDrag: true,
+  releaseSpring: "sheet",
 } as const;
+
+/** Visible travel for a pull of `distance` past the open edge: starts at `resistance` of the finger, tends to `max`. */
+export function resolveSheetOverdrag(distance: number): number {
+  const { max, resistance } = sheetDragRecipe.overdrag;
+  const pull = Math.max(0, distance) * resistance;
+  return (max * pull) / (max + pull);
+}
 
 /**
  * A persistent map panel folds to its handle instead of dismissing. Preserve the

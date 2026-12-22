@@ -624,6 +624,15 @@
         "role": "companion-or-alternative"
       },
       {
+        "name": "CompletionScreen",
+        "source": "packages/react/src/completion-screen.tsx",
+        "entries": [
+          "./completion-screen"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "CompositionLayout",
         "source": "packages/react/src/screens.tsx",
         "entries": [
@@ -1051,6 +1060,16 @@
         "role": "canonical"
       },
       {
+        "name": "IconTransition",
+        "source": "packages/react/src/icon-transition.tsx",
+        "entries": [
+          "./content-transition",
+          "./icon-transition"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "IdentityLink",
         "source": "packages/react/src/identity-link.tsx",
         "entries": [
@@ -1152,6 +1171,15 @@
         "role": "supplemental"
       },
       {
+        "name": "JourneyProgress",
+        "source": "packages/react/src/journey-progress.tsx",
+        "entries": [
+          "./journey-progress"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "Layout",
         "source": "packages/react/src/layout.tsx",
         "entries": [
@@ -1207,6 +1235,25 @@
         ],
         "canonicalComponent": "ListDetailScreen",
         "role": "canonical"
+      },
+      {
+        "name": "ListMotion",
+        "source": "packages/react/src/list-motion.tsx",
+        "entries": [
+          "./list-motion"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
+        "name": "ListMotionRow",
+        "source": "packages/react/src/list-motion.tsx",
+        "entries": [
+          "./list-motion"
+        ],
+        "canonicalComponent": null,
+        "partOf": "ListMotion",
+        "role": "supplemental"
       },
       {
         "name": "ListRow",
@@ -1617,6 +1664,15 @@
         "role": "supplemental"
       },
       {
+        "name": "ProportionBar",
+        "source": "packages/react/src/proportion-bar.tsx",
+        "entries": [
+          "./proportion-bar"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "QRCode",
         "source": "packages/react/src/qr-code.tsx",
         "entries": [
@@ -1690,6 +1746,15 @@
         ],
         "canonicalComponent": "Button",
         "role": "optional-extension"
+      },
+      {
+        "name": "RefreshingContent",
+        "source": "packages/react/src/refreshing-content.tsx",
+        "entries": [
+          "./refreshing-content"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
       },
       {
         "name": "RepeatableFieldGroup",
@@ -1849,6 +1914,15 @@
         ],
         "canonicalComponent": "Sheet",
         "role": "canonical"
+      },
+      {
+        "name": "SheetSteps",
+        "source": "packages/react/src/sheet-steps.tsx",
+        "entries": [
+          "./sheet-steps"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
       },
       {
         "name": "ShortcutRail",
@@ -2591,7 +2665,7 @@
       },
       {
         "name": "BottomCTA",
-        "source": "packages/react-native/src/actions.tsx",
+        "source": "packages/react-native/src/bottom-cta.tsx",
         "entries": [
           ".",
           "./actions",
@@ -2949,6 +3023,15 @@
         ],
         "canonicalComponent": "DataTable",
         "role": "companion-or-alternative"
+      },
+      {
+        "name": "CompletionScreen",
+        "source": "packages/react-native/src/completion-screen.tsx",
+        "entries": [
+          "./completion-screen"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
       },
       {
         "name": "CompositionLayout",
@@ -3551,6 +3634,15 @@
         "role": "supplemental"
       },
       {
+        "name": "JourneyProgress",
+        "source": "packages/react-native/src/journey-progress.tsx",
+        "entries": [
+          "./journey-progress"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "KeyboardAvoidanceContext",
         "source": "packages/react-native/src/keyboard.tsx",
         "entries": [
@@ -3653,6 +3745,25 @@
         ],
         "canonicalComponent": "ListDetailScreen",
         "role": "canonical"
+      },
+      {
+        "name": "ListMotion",
+        "source": "packages/react-native/src/list-motion.tsx",
+        "entries": [
+          "./list-motion"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
+        "name": "ListMotionRow",
+        "source": "packages/react-native/src/list-motion.tsx",
+        "entries": [
+          "./list-motion"
+        ],
+        "canonicalComponent": null,
+        "partOf": "ListMotion",
+        "role": "supplemental"
       },
       {
         "name": "ListRow",
@@ -4042,6 +4153,15 @@
         "role": "supplemental"
       },
       {
+        "name": "ProportionBar",
+        "source": "packages/react-native/src/proportion-bar.tsx",
+        "entries": [
+          "./proportion-bar"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "QRCode",
         "source": "packages/react-native/src/qr-code.tsx",
         "entries": [
@@ -4115,6 +4235,15 @@
         ],
         "canonicalComponent": "Button",
         "role": "optional-extension"
+      },
+      {
+        "name": "RefreshingContent",
+        "source": "packages/react-native/src/refreshing-content.tsx",
+        "entries": [
+          "./refreshing-content"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
       },
       {
         "name": "RepeatableFieldGroup",
@@ -4338,6 +4467,15 @@
         ],
         "canonicalComponent": "Sheet",
         "role": "companion-or-alternative"
+      },
+      {
+        "name": "SheetSteps",
+        "source": "packages/react-native/src/sheet-steps.tsx",
+        "entries": [
+          "./sheet-steps"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
       },
       {
         "name": "ShortcutRail",

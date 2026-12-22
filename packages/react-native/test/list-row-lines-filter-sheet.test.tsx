@@ -2,10 +2,12 @@ import { useState } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Modal, Pressable, Text as NativeText, View } from "react-native";
 import { afterEach, expect, it, vi } from "vitest";
+import { __setWindowDimensions } from "./react-native.mock.js";
 import { ListRow } from "../src/data-display.js";
 import { ContextMenu } from "../src/context-menu.js";
 import { Button } from "../src/actions.js";
 import { FilterSheet } from "../src/screen-flows.js";
+import { Sheet } from "../src/overlays.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { Text } from "../src/primitives.js";
 
@@ -72,6 +74,7 @@ const press = (label: string) => act(() => buttons().find(node => node.props.chi
 
 it("applies a FilterSheet draft only from its primary action and drops it on close", () => {
   const apply = vi.fn();
+  __setWindowDimensions({ width: 390, height: 844, scale: 3, fontScale: 1 });
   render(<Host apply={apply} />);
   press("필터");
   press("리믹스한 미니앱");
@@ -83,9 +86,15 @@ it("applies a FilterSheet draft only from its primary action and drops it on clo
   for (const modal of tree!.root.findAll(node => typeof node.type !== "string" && typeof node.props.onDismiss === "function")) act(() => modal.props.onDismiss());
   press("필터");
   expect(buttons().map(node => node.props.children)).toContain("미니앱 5개 보기");
+  // As tall as its conditions, with the two actions in one row of equal cells.
+  expect(tree!.root.findByType(Sheet).props.size).toBe("auto");
+  const [reset, submit] = ["조건 지우기", "미니앱 5개 보기"].map(label => buttons().find(node => node.props.children === label)!);
+  expect(reset!.props.fullWidth && submit!.props.fullWidth).toBe(true);
+  expect([reset!, submit!].map(node => (node.parent!.type as unknown) === View ? node.parent!.props.style : node.parent!.parent!.props.style)).toEqual([{ flex: 1 }, { flex: 1 }]);
   press("리믹스한 미니앱");
   press("미니앱 2개 보기");
   expect(apply).toHaveBeenCalledExactlyOnceWith({ remix: true });
+  __setWindowDimensions({ width: 800, height: 600, scale: 2, fontScale: 1 });
 });
 
 it("draws every text slot one step larger with textSize large and keeps the recipe sizes by default (2026-12-18)", async () => {
@@ -94,5 +103,5 @@ it("draws every text slot one step larger with textSize large and keeps the reci
   render(<ListRow title="이름" description="소개" trailingText="3개" textSize="large" />);
   expect([variantOf("이름"), variantOf("소개"), variantOf("3개")]).toEqual([listRowRecipe.textSizes.large.title, listRowRecipe.textSizes.large.description, listRowRecipe.textSizes.large.trailing]);
   render(<ListRow title="이름" description="소개" trailingText="3개" />);
-  expect([variantOf("이름"), variantOf("소개"), variantOf("3개")]).toEqual(["bodyLarge", "body", "caption"]);
+  expect([variantOf("이름"), variantOf("소개"), variantOf("3개")]).toEqual(["bodyLarge", "body", "body"]);
 });

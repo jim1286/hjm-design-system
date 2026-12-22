@@ -47,7 +47,7 @@
 │ │ 제목 Heading level3                  │ │
 │ │          ↕ spacing.md 16             │ │
 │ │ 라벨                                 │ │
-│ │ [ 입력                             ] │ │ TextField, 높이 44
+│ │ [ 입력                             ] │ │ TextField, 높이 48
 │ │          ↕ spacing.md 16             │ │
 │ │ [        저장 (primary)            ] │ │ ← 주 행동, 높이 44
 │ │          ↕ spacing.xs 8 (행동 묶음)  │ │
@@ -65,7 +65,7 @@
 | --- | --- | --- | --- |
 | 바깥 틀 | Web 문서 스크롤 > `Container size="reading"`. Native `ScrollView`(`keyboardShouldPersistTaps="handled"`) > `Container size="reading"` | 이 구성을 감싸는 제품 화면. 상단 안전 영역은 내비게이션 헤더(또는 [TopBar](../components/top-bar.md))가 맡는다 | 좌우 `Container gutter`: 폭 600 미만 `compact` 16, 이상 `regular` 20([화면 여백](../tokens/layout.md)). Native 위아래는 `contentContainerStyle` `paddingVertical: spacing.lg` 20 |
 | 제목 | `Heading level="level3"` | Stack 맨 위, 스크롤 | 아래 `spacing.md` 16 |
-| 입력 | `TextField` | 제목 아래, 스크롤 | 높이 `control.fieldHeight` 44 |
+| 입력 | `TextField` | 제목 아래, 스크롤 | 높이 `control.fieldHeight` 48 |
 | 주 행동 | `Button` 저장(primary) | 입력 바로 아래, 스크롤 | `medium` 44(`control.buttonHeight`), 입력과 `spacing.md` 16. 재시도와 함께 `Stack gap="xs"` 행동 묶음에 둔다. Stack 기본 `align="stretch"`로 꽉 찬 폭이 되므로 `fullWidth`·`layoutStyle`은 필요 없다 |
 | 재시도 | `Button tone="secondary"` 다시 저장 | 주 행동 아래, error일 때만 | `medium` 44, 주 행동과 `spacing.xs` 8(`actionGroupRecipe`). 라벨은 무엇을 다시 하는지 적는다(스토리 "실패한 내용 다시 저장"). 일반 "다시 시도"만 쓰지 않는다 |
 | 상태 | `Text` | 행동 아래 | `spacing.md` 16 |

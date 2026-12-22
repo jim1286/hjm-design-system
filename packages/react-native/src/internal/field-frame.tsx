@@ -1,8 +1,9 @@
 import type { ComponentRef } from "react";
 import { withAlpha, type ThemeColors } from "@hjmds/design-contracts/colors";
-import { fieldRecipe, type FieldFrameState } from "@hjmds/design-contracts/recipes/base";
-import { useEffect, type ReactNode, type RefObject } from "react";
-import { AccessibilityInfo, Platform, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { easing, motion, radius as radiusTokens } from "@hjmds/design-contracts/foundations";
+import { fieldRecipe, resolveFieldFrameState, type FieldFrameState } from "@hjmds/design-contracts/recipes/base";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { AccessibilityInfo, Animated, Easing, Platform, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { webOnly } from "./web-a11y.js";
 import { Text } from "../primitives.js";
 import { useHjmNativeTheme } from "../provider.js";
@@ -64,6 +65,7 @@ export function NativeFieldFrame({ label, required = false, error, description, 
  * frame with `offset` = minus the frame's border width (an absolute child is placed from the padding edge), or as a
  * sibling over a frame that clips its children with `offset` 0. The halo is an `outline`: it follows the radius, takes
  * no space and is not clipped by the frame, though a scroll container flush against the field still clips it.
+ * It fades over the resting border, which never changes colour, so focus arrives as one movement (2026-12-23).
  */
 export function FieldStateRing({ color, state, restWidth, radius, offset }: Readonly<{
   /** The resolved `state.border` colour (six-digit hex from the palette). */
@@ -73,9 +75,25 @@ export function FieldStateRing({ color, state, restWidth, radius, offset }: Read
   radius: number;
   offset: number;
 }>) {
-  if (state.borderWidth <= restWidth && state.halo === null) return null;
+  const active = state.borderWidth > restWidth || state.halo !== null;
+  const [opacity] = useState(() => new Animated.Value(active ? 1 : 0));
+  const [present, setPresent] = useState(active);
+  const wasActive = useRef(active);
+  // The ring that is fading out keeps the colour and width it had.
+  const drawn = useRef({ color, state });
+  if (active) drawn.current = { color, state };
+  useEffect(() => {
+    if (wasActive.current === active) return;
+    wasActive.current = active;
+    if (active) setPresent(true);
+    Animated.timing(opacity, { toValue: active ? 1 : 0, duration: motion.fast, easing: Easing.bezier(...easing.standard), useNativeDriver: true })
+      .start(({ finished }) => { if (finished && !active) setPresent(false); });
+  }, [active, opacity]);
+  useEffect(() => () => opacity.stopAnimation(), [opacity]);
+  if (!active && !present) return null;
+  const ring = drawn.current;
   return (
-    <View
+    <Animated.View
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
@@ -87,15 +105,65 @@ export function FieldStateRing({ color, state, restWidth, radius, offset }: Read
         right: offset,
         bottom: offset,
         left: offset,
-        borderColor: color,
+        borderColor: ring.color,
         borderRadius: radius,
-        borderWidth: Math.max(state.borderWidth, restWidth),
-        ...(state.halo
-          ? { outlineColor: withAlpha(color, state.halo.opacity), outlineOffset: 0, outlineStyle: "solid", outlineWidth: state.halo.width }
+        borderWidth: Math.max(ring.state.borderWidth, restWidth),
+        opacity,
+        ...(ring.state.halo
+          ? { outlineColor: withAlpha(ring.color, ring.state.halo.opacity), outlineOffset: 0, outlineStyle: "solid", outlineWidth: ring.state.halo.width }
           : {}),
       }}
     />
   );
+}
+
+/**
+ * Line height of a one-line editor. iOS puts the glyphs at the bottom of a taller line instead of its middle, so the
+ * text sat below the icons beside it (2026-12-23 captures); the frame already owns the height, so iOS leaves it out.
+ */
+export function singleLineEditorLineHeight(lineHeight: number): TextStyle {
+  return Platform.OS === "ios" ? {} : { lineHeight };
+}
+
+/** `Field` with an `error` marks the HJM control it wraps, so message and border never disagree. */
+export const FieldInvalidContext = createContext(false);
+
+type FieldControlFrameInput = Readonly<{
+  /** A text editor inside holds focus. Touch triggers (Select, DatePicker, TimePicker) leave it out. */
+  focused?: boolean;
+  invalid?: boolean;
+  minHeight?: number;
+  /** Radius role; `md` like every one-line field. */
+  radius?: keyof typeof radiusTokens;
+  background?: string;
+  paddingHorizontal?: number;
+}>;
+
+/**
+ * The one box every field-like control draws: a single resting outline around the theme's base surface, the shared
+ * height and inset, and the state ring. Nothing inside it adds a divider or a second border (2026-12-23). Put `ring`
+ * last inside the element that takes `style`; that element must not clip.
+ */
+export function useFieldControlFrame({
+  focused = false, invalid = false, minHeight = fieldRecipe.minHeight, radius = "md", background, paddingHorizontal = fieldRecipe.paddingHorizontal,
+}: FieldControlFrameInput = {}): Readonly<{ style: ViewStyle; ring: ReactNode }> {
+  const { colors, environment, tokens } = useHjmNativeTheme();
+  const fieldInvalid = useContext(FieldInvalidContext);
+  const state = resolveFieldFrameState({ focused, invalid: invalid || fieldInvalid });
+  return {
+    style: {
+      alignItems: "center",
+      backgroundColor: background ?? colors[fieldRecipe.variants.surface.background],
+      borderColor: colors[fieldRecipe.states.idle.border],
+      borderRadius: tokens.radius[radius],
+      borderWidth: fieldRecipe.borderWidth,
+      direction: environment.direction,
+      flexDirection: "row",
+      minHeight,
+      paddingHorizontal,
+    },
+    ring: <FieldStateRing color={colors[state.border]} state={state} restWidth={fieldRecipe.borderWidth} radius={tokens.radius[radius]} offset={-fieldRecipe.borderWidth} />,
+  };
 }
 
 /**

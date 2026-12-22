@@ -5,7 +5,7 @@ import {
   fieldFrameContract,
   floatingSurfaceContract,
 } from "./component-contracts.js";
-import { backdrop, motionPreset, spacing } from "./foundations.js";
+import { backdrop, overlayMotion, spacing } from "./foundations.js";
 import { semanticColors } from "./semantic-colors.js";
 
 /**
@@ -213,6 +213,7 @@ export const commandPaletteRecipe = {
     background: floatingSurfaceContract.background,
     border: floatingSurfaceContract.border,
     borderWidth: floatingSurfaceContract.borderWidth,
+    darkBorderWidth: floatingSurfaceContract.darkBorderWidth,
     radius: "lg" as const,
     shadow: floatingSurfaceContract.shadow,
     maxWidth: 560,
@@ -235,7 +236,7 @@ export const commandPaletteRecipe = {
     textVariant: "body" as const,
     paddingVertical: spacing.xl,
   },
-  transition: { enter: motionPreset.enter, exit: motionPreset.exit },
+  transition: { enter: overlayMotion.dialog.enter, exit: overlayMotion.dialog.exit },
 } as const;
 
 export const commandPaletteBehaviorScenarios = [

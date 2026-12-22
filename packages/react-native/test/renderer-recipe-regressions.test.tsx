@@ -1,5 +1,6 @@
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { resolveDesignSystemProviderValue } from "@hjmds/design-contracts/components/design-system-provider";
+import { pressableStyle } from "./pressable-surface.js";
 import {
   imageRecipe,
   nativeResizeModes,
@@ -24,10 +25,12 @@ import {
 import { isValidElement, type ComponentProps, type ReactNode } from "react";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import {
+  Animated,
   Image as NativeImage,
   StyleSheet,
   View,
   type GestureResponderEvent,
+  Pressable,
 } from "react-native";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -505,18 +508,21 @@ describe("minimumVisualTarget control geometry", () => {
 
 describe("Recipe axes that replace product style overrides", () => {
   const pressableStyleOf = (node: ReactTestInstance): Record<string, unknown> =>
-    flattenStyle((node.props.style as (state: { pressed: boolean }) => unknown)({ pressed: false }));
+    pressableStyle(node);
 
   it("owns pill geometry and leading label alignment on Button", () => {
+    // The label row, not the face, places the content: the spinner and the check share the face with it.
+    const justify = (tree: ReactTestRenderer, label: string) => byLabel(tree, label).findAllByType(Animated.View)
+      .map((node) => flattenStyle(node.props.style)).find((style) => typeof (style.opacity as { current?: number } | undefined)?.current === "number")!.justifyContent;
     const pill = pressableStyleOf(byLabel(render(<Button shape="pill">Pill</Button>), "Pill"));
     expect(pill.borderRadius).toBe(radius.full);
     const leading = render(<Button align="leading">Row</Button>);
-    expect(pressableStyleOf(byLabel(leading, "Row")).justifyContent).toBe("flex-start");
+    expect(justify(leading, "Row")).toBe("flex-start");
     expect(copy(leading, "Row").props.align).toBe("auto");
     // Defaults stay the action geometry.
     const base = render(<Button>Base</Button>);
     expect(pressableStyleOf(byLabel(base, "Base")).borderRadius).toBe(radius.md);
-    expect(pressableStyleOf(byLabel(base, "Base")).justifyContent).toBe("center");
+    expect(justify(base, "Base")).toBe("center");
   });
 
   // 2026-10-07: exclude the historical maximum-font (2x) row from execution.
@@ -532,7 +538,10 @@ describe("Recipe axes that replace product style overrides", () => {
       // A row child without shrinking can overflow rather than wrap, even with no height cap.
       expect(flattenStyle(text.props.style)).toMatchObject({ flexShrink: 1, minWidth: 0 });
       expect(text.props.numberOfLines).toBe(textScale === 2 ? undefined : buttonRecipe.label.maxLines);
-      expect(flattenStyle(text.props.style).opacity).toBe(loading ? 0 : undefined);
+      // The label fades with its layer and keeps its own box, so pending never changes the footprint.
+      expect(flattenStyle(text.props.style).opacity).toBeUndefined();
+      const layer = byLabel(rendered, label).findAllByType(Animated.View).find((node) => typeof (flattenStyle(node.props.style).opacity as { current?: number } | undefined)?.current === "number");
+      expect((flattenStyle(layer!.props.style).opacity as unknown as { current: number }).current).toBe(loading ? 0 : 1);
     }
   });
 
@@ -775,13 +784,12 @@ describe("Native canonical recipe bindings", () => {
         trailing={<View testID="row-trailing" />}
       />,
     );
-    const row = byLabel(renderer, "선택된 행, 상세 설명");
+    const again = () => renderer.root.findAllByType(Pressable).find((node) => node.props.accessibilityLabel === "선택된 행, 상세 설명")!;
+    const row = again();
     const metrics = listRowRecipe.density.compact;
     expect(row.props.accessibilityState).toEqual({ disabled: false, expanded: true, selected: true });
-    const idle = flattenStyle(row.props.style({ pressed: false }));
+    const idle = pressableStyle(row);
     expect(idle).toMatchObject({
-      // Selection is the trailing check, not a fill or a box (2026-12-08).
-      backgroundColor: "transparent",
       gap: listRowRecipe.gap,
       minHeight: metrics.twoLineMinHeight,
       // Content on the container edge, surface bleeding by paddingHorizontal (2026-10-17); no border any more.
@@ -789,8 +797,12 @@ describe("Native canonical recipe bindings", () => {
       paddingHorizontal: metrics.paddingHorizontal,
       paddingVertical: metrics.paddingVertical,
     });
+    // Selection is the trailing check, not a fill or a box (2026-12-08).
+    expect(idle.backgroundColor ?? "transparent").toBe("transparent");
     expect(idle.borderWidth).toBeUndefined();
-    expect(flattenStyle(row.props.style({ pressed: true }))).toMatchObject({
+    act(() => row.props.onPressIn({}));
+    // The pressed tint is an inset shape inside the row, not the row itself.
+    expect(flattenStyle(again().findAll((node) => node.type === View && node.props.testID === "hjm-list-row-pressed")[0]!.props.style)).toMatchObject({
       backgroundColor: resolveColorReference(
         listRowRecipe.states.pressedBackground,
         lightValue.palette,

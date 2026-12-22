@@ -32,7 +32,7 @@ const states = {
 export type ScreenPreviewOptions = { stateKind?: keyof typeof states; tools?: boolean };
 const glyphs = { bell: Bell, back: ChevronLeft, next: ChevronRight, language: Globe2, help: HelpCircle, shield: ShieldCheck, sound: Volume2, spark: Sparkles, more: MoreHorizontal, check: CheckCheck, chat: MessageCircle, heart: Heart, palette: Palette, settings: Settings2 };
 function Glyph({ name }: { name: keyof typeof glyphs }) { const GlyphIcon = glyphs[name]; const { colors } = useHjmNativeTheme(); return <GlyphIcon size={20} color={colors.textMuted} strokeWidth={1.8} />; }
-function Person({ name, size = "small" }: { name: string; size?: "small" | "xlarge" }) { return <Avatar name={name} size={size} decorative />; }
+function Person({ name, size = "small" }: { name: string; size?: "small" | "large" }) { return <Avatar name={name} size={size} decorative />; }
 type ReplyTarget = {id:string; author:string; text:string};
 type DemoMessage = ReplyTarget & {direction:"incoming"|"outgoing"; timestamp:string; replyTo?:ReplyTarget; photos?:number};
 const initialMessages: DemoMessage[] = [
@@ -140,7 +140,7 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }
   const notificationState = state.kind === "ready" && visibleEntries.length === 0 ? states.empty : state;
   const groups = [{ title: "오늘", items: visibleEntries.filter(entry => entry.id !== 4) }, { title: "이번 주", items: visibleEntries.filter(entry => entry.id === 4) }].filter(group => group.items.length > 0);
   let screen;
-  if (memberProfile) screen = <MemberProfilePreview backLabel={kind==="chat"?"대화로 돌아가기":"알림으로 돌아가기"} name={memberProfile} avatar={<Person name={memberProfile} size="xlarge"/>} onBack={()=>setMemberProfile(null)}/>;
+  if (memberProfile) screen = <MemberProfilePreview backLabel={kind==="chat"?"대화로 돌아가기":"알림으로 돌아가기"} name={memberProfile} avatar={<Person name={memberProfile} size="large"/>} onBack={()=>setMemberProfile(null)}/>;
   else if (kind === "settings") screen = <SettingsPagePreview exit={back} state={state} stateAction={retry} />;
   else if (kind === "notifications") screen = <NotificationInboxScreen title="알림" exit={back} state={notificationState} stateAction={retry} notice={readError ? notice : null}
     filters={<Stack axis="inline" gap="xs" wrap accessibilityRole="radiogroup" accessibilityLabel="알림 필터">{["전체","답글","읽지 않음"].map(value=><Chip key={value} label={value} selectionMode="single" selected={notificationTab===value} onPress={()=>setNotificationTab(value)} />)}</Stack>}

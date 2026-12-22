@@ -85,6 +85,8 @@ import {
   searchFieldRecipe,
   selectBehaviorDefaults,
   selectRecipe,
+  resolveButtonColors,
+  resolveScrimOpacity,
   scrim,
   semanticColors,
   segmentedControlRecipe,
@@ -338,11 +340,11 @@ describe("color and accessibility contracts", () => {
         statusAccents: ACCENTS[themeName],
         statusAccentFills: accentFill,
       };
-      expect(contrast(theme[button.border], theme[button.background])).toBeGreaterThanOrEqual(3);
-      expect(contrast(
-        resolveColorReference(iconButton.border, palette),
-        resolveColorReference(iconButton.background, palette),
-      )).toBeGreaterThanOrEqual(3);
+      // The outline is quiet on purpose (2026-12-23): the label identifies the button, so it is the label that is held
+      // to a contrast minimum, and the line only has to stay the control outline at half strength on both buttons.
+      expect(contrast(theme[button.content], theme[button.background])).toBeGreaterThanOrEqual(4.5);
+      expect({ key: button.border, alpha: button.borderAlpha }).toEqual({ key: "borderControl", alpha: 0.5 });
+      expect(resolveColorReference(iconButton.border, palette)).toBe(resolveButtonColors("secondary", theme, themeName).border);
     }
   });
 
@@ -492,7 +494,9 @@ describe("foundation and recipe contracts", () => {
       "secondary",
       "outline",
       "ghost",
+      "weak",
       "danger",
+      "dangerWeak",
       "dangerSecondary",
       "link",
     ]);
@@ -523,7 +527,10 @@ describe("foundation and recipe contracts", () => {
   it("uses one strong modal scrim contract", () => {
     const alpha = Number(/rgba\([^)]*,\s*([\d.]+)\)$/.exec(scrim)?.[1]);
     expect(alpha).toBe(overlay.scrim);
-    expect(alpha).toBeGreaterThanOrEqual(0.5);
+    // A light page separates at 0.4; a dark one needs more before the overlay stands apart.
+    expect(overlay.scrimDark).toBeGreaterThan(overlay.scrim);
+    expect(resolveScrimOpacity("light")).toBe(overlay.scrim);
+    expect(resolveScrimOpacity("dark")).toBe(overlay.scrimDark);
     expect(overlay.veil).toBeLessThan(overlay.scrim);
   });
 });
@@ -1324,7 +1331,8 @@ describe("expanded cross-platform component contracts", () => {
     // 정책이 시각 recipe로 새어드는 것이다.
     expect(sheetRecipe.defaults).toEqual({ placement: "bottom", size: "auto" });
     expect(sheetRecipe.defaults).not.toHaveProperty("dismissible");
-    expect(sheetRecipe.content.borderWidth).toBe(stroke.default);
+    expect(sheetRecipe.content.borderWidth).toBe(0);
+    expect(sheetRecipe.content.darkBorderWidth).toBe(stroke.default);
     expect(sheetRecipe.content.shadow).toBe(floatingSurfaceContract.shadow);
     expect(sheetRecipe.web.maxWidth).toBeGreaterThan(0);
     expect(sheetRecipe.safeArea).toEqual({
@@ -1341,7 +1349,7 @@ describe("expanded cross-platform component contracts", () => {
       expect(region.gap).toBeGreaterThan(0);
     }
     expect(sheetRecipe.transition.enter.reducedMotion).toBe("opacity");
-    expect(sheetRecipe.transition.exit.reducedMotion).toBe("instant");
+    expect(sheetRecipe.transition.exit.reducedMotion).toBe("opacity");
   });
 
   it("settles every persistent native Sheet cycle once", () => {
@@ -1527,15 +1535,17 @@ describe("expanded cross-platform component contracts", () => {
         segmentedControlRecipe.item.idleContent,
         palette,
       );
-      const selectedBorder = resolveColorReference(
-        segmentedControlRecipe.item.selectedBorder,
+      const thumb = resolveColorReference(
+        segmentedControlRecipe.item.selectedBackground,
         palette,
       );
       const focusRing = resolveColorReference(semanticColors.border.focus, palette);
 
       expect(contrast(idleLabel, container)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(selectedBorder, container)).toBeGreaterThanOrEqual(3);
-      expect(segmentedControlRecipe.item.selectedBorderWidth).toBeGreaterThanOrEqual(2);
+      // The thumb's own fill carries the selection, so no ring is drawn around it.
+      expect(contrast(thumb, container)).toBeGreaterThanOrEqual(3);
+      expect(contrast(resolveColorReference(segmentedControlRecipe.item.selectedContent, palette), thumb)).toBeGreaterThanOrEqual(4.5);
+      expect(segmentedControlRecipe.item.selectedBorderWidth).toBe(0);
       for (const surface of ["bg", "surface", "surfaceAlt"] as const) {
         expect(contrast(focusRing, theme[surface])).toBeGreaterThanOrEqual(3);
       }
@@ -1566,18 +1576,23 @@ describe("expanded cross-platform component contracts", () => {
       // focus indicator is — see chipRecipe's own comment for why it moved
       // off `content.secondary`.
       for (const reference of [
-        chipRecipe.states.selected.border,
         selectionControlRecipe.states.idleBorder,
         selectionControlRecipe.states.checkedBorder,
-        selectionControlRecipe.states.selectedBorder,
         selectionControlRecipe.states.invalidBorder,
         selectionControlRecipe.states.focus.color,
-        sheetRecipe.handle.color,
+        // The sheet handle is left out: it only hints, and dragging, the scrim, Escape and back all close without it.
         tabsRecipe.colors.indicator,
       ]) {
         const color = resolveColorReference(reference, palette);
         for (const background of backgrounds) {
           expect(contrast(color, background)).toBeGreaterThanOrEqual(3);
+        }
+      }
+      // The neutral selection outline is the control outline, whose promise is 3:1 on the page and card grounds
+      // (paletteContrastRules). The check inside carries the selection wherever else a product places it.
+      for (const reference of [chipRecipe.states.selected.border, selectionControlRecipe.states.selectedBorder]) {
+        for (const background of [theme.bg, theme.surface]) {
+          expect(contrast(resolveColorReference(reference, palette), background)).toBeGreaterThanOrEqual(3);
         }
       }
 
@@ -1591,12 +1606,15 @@ describe("expanded cross-platform component contracts", () => {
         ),
       ).toBeGreaterThanOrEqual(3);
       for (const state of Object.values(fieldRecipe.states)) {
-        for (const background of backgrounds) {
+        // A resting frame is the control outline: 3:1 on page and card. Focus and error hold on every ground.
+        for (const background of state.border === "borderControl" ? [theme.bg, theme.surface] : backgrounds) {
           expect(contrast(theme[state.border], background)).toBeGreaterThanOrEqual(3);
         }
       }
+      for (const background of [theme.bg, theme.surface]) {
+        expect(contrast(resolveColorReference(searchFieldRecipe.colors.border, palette), background)).toBeGreaterThanOrEqual(3);
+      }
       for (const reference of [
-        searchFieldRecipe.colors.border,
         searchFieldRecipe.colors.focus,
         searchFieldRecipe.colors.invalid,
       ]) {
@@ -1810,7 +1828,7 @@ describe("expanded cross-platform component contracts", () => {
     expect(selectRecipe.transition.web.exit.duration).toBeLessThanOrEqual(
       selectRecipe.transition.web.enter.duration,
     );
-    expect(selectRecipe.transition.native).toEqual(sheetRecipe.transition);
+    expect(selectRecipe.transition.native).toEqual({ enter: sheetRecipe.transition.enter, exit: sheetRecipe.transition.exit });
 
     for (const themeName of ["light", "dark"] as const) {
       const palette = {
@@ -1925,7 +1943,7 @@ describe("expanded foundation scales", () => {
       expect(recipe.transition.enter).toHaveProperty("reducedMotion");
       expect(recipe.transition.exit).toHaveProperty("reducedMotion");
     }
-    for (const transition of Object.values(toastRecipe.transition)) {
+    for (const transition of [toastRecipe.transition.web, toastRecipe.transition.native]) {
       expect(transition.enter).toHaveProperty("reducedMotion");
       expect(transition.exit).toHaveProperty("reducedMotion");
     }

@@ -53,7 +53,7 @@ describe("native screen composition", () => {
     const tree = render(<ScreenLayout title="메시지" contentInset="body-edge" notice={<Text>검색</Text>} footer={<Text>하단</Text>}><Text>행</Text></ScreenLayout>);
     expect(tree.root.findByType(ScrollView).props.contentContainerStyle).toMatchObject({ padding: 16, paddingTop: 16, paddingHorizontal: 0 });
     expect(tree.root.findAllByType(View).some(node => node.props.style?.paddingHorizontal === 16 && node.props.style?.padding === undefined)).toBe(true);
-    expect(tree.root.findAllByType(View).some(node => node.props.style?.padding === 16 && node.props.style?.borderTopWidth === 1)).toBe(true);
+    expect(tree.root.findAllByType(View).some(node => node.props.style?.padding === 16 && node.props.style?.paddingHorizontal === 16)).toBe(true);
     act(() => tree.update(<HjmNativeProvider><ScreenLayout title="메시지" contentInset="body-edge" scroll="content"><Text>행</Text></ScreenLayout></HjmNativeProvider>));
     expect(tree.root.findAllByType(View).some(node => node.props.style?.flex === 1 && node.props.style?.padding === 16 && node.props.style?.paddingHorizontal === 0)).toBe(true);
     // ChatScreen's narrower timeline gutter replaces only the shared default gutter.

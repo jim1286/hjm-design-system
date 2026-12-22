@@ -77,7 +77,7 @@ import { AlertDialog } from "@hjmds/react-native/overlays";
 | --- | --- | --- | --- |
 | `request` | `{ mode, tone?, title, description, confirmLabel, cancelLabel?, onConfirm?, fallbackErrorMessage?, resolveErrorMessage? }`(`AlertDialogRequest`) | 필수 | `mode`에 따라 허용 key가 갈린다(아래) |
 | `request.mode` | `alert` · `confirm` | — | alert는 확인 버튼 하나, confirm은 취소 + 확인(`cancelLabel` 필수) |
-| `surface` | `canvas` · `elevated` | `canvas` | 개발 소스·미게시(2026-12-07, Web·Native). Dialog `surface`와 같다. `elevated`는 테마 `surface` 채움, 테두리 없음(`alertDialogRecipe.content.elevatedBackground`) |
+| `surface` | `canvas` · `elevated` | `canvas` | 개발 소스·미게시(2026-12-07, Web·Native). Dialog `surface`와 같다. `elevated`는 테마 `surface` 채움(`alertDialogRecipe.content.elevatedBackground`) |
 | `request.tone` | `attention` · `info` · `success` · `danger` | `attention` | `danger`는 `confirm` 모드에서만 허용된다(타입으로 막힌다) |
 | `request.onConfirm` | `() => void \| Promise<void>` | — | confirm 모드만. 주면 `fallbackErrorMessage: string`도 필수, 선택 `resolveErrorMessage: (error: unknown) => string` |
 | `open` · `defaultOpen` | `boolean` | 비제어 `false` | 제어가 기본 |
@@ -105,7 +105,7 @@ import { AlertDialog } from "@hjmds/react-native/overlays";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | Web `size` `medium` `min(36rem, 100%)` · `small` 28rem · `large` 48rem, 최대 높이 `100dvh − 32`. Native는 폭 100%, 최대 폭은 `small` 320 · `medium` 420 · `large` 640이며 기본은 `small`이다. Web 아이콘 원 44(`control.minTouchTarget`), Native는 아이콘이 없다. Native 행동 버튼 최소 폭 96 | `.hjm-alert-dialog`, `alertDialogRecipe`·`dialogRecipe.sizes`, `react-native/src/overlays.tsx` |
+| 크기 | 모서리 `radius.xl`, 테두리는 어두운 테마에서만(`alertDialogRecipe.content`). Web `size` `medium` `min(36rem, 100%)` · `small` 28rem · `large` 48rem, 최대 높이 `100dvh − 32`. Native는 폭 100%, 최대 폭은 `small` 320 · `medium` 420 · `large` 640이며 기본은 `small`이다. Web 아이콘 원 44(`control.minTouchTarget`), Native는 아이콘이 없다. Native 행동 버튼 최소 폭 96 | `.hjm-alert-dialog`, `alertDialogRecipe`·`dialogRecipe.sizes`, `react-native/src/overlays.tsx` |
 | 간격 | 화면 가장자리와 최소 `spacing.md` 16. 안쪽 여백은 Native `small` `spacing.lg` 20, `medium`·`large` `spacing.xl` 24이다. 요소 사이 Web `spacing.sm` 12 · Native `dialogRecipe.content.gap` `spacing.md` 16. 행동 사이 `spacing.xs` 8, 세로로 쌓이면 `spacing.xs` 8. 버튼 안쪽 여백은 Button `medium`을 따른다 | `.hjm-overlay`, `.hjm-alert-dialog__actions`, `alertDialogRecipe.actions` |
 | 순서·정렬 | 화면 가운데. 위→아래 [아이콘(Web)] → 제목 → 설명 → 오류 문구 → 행동. 행동은 끝 정렬 한 줄 [취소][확인]. 버튼 수는 `mode`가 정한다(alert 1 · confirm 2) | `.hjm-overlay`, `alertDialogRecipe.slots` |
 | 고정·스크롤 | 배경막(`backdrop.modal`)이 화면 전체를 덮고 하단 고정 바보다 위에 쌓인다(Web z-index `layer.modal` 900). 내용이 길면 대화상자 안에서 스크롤한다 | `.hjm-overlay`, `.hjm-alert-dialog` |

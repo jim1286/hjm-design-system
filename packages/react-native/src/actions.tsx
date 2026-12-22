@@ -8,8 +8,6 @@ import {
 import type { SemanticIconName } from "@hjmds/design-contracts/components/icon";
 import { glyph, opacity as opacityToken, spacing, type ElevationStep } from "@hjmds/design-contracts/foundations";
 import {
-  bottomCtaRecipe,
-  actionGroupRecipe,
   linkRecipe,
   type LinkSize,
   type LinkTone,
@@ -29,7 +27,7 @@ import {
   type ButtonSize as ContractButtonSize,
   type ButtonTone as ContractButtonTone,
 } from "@hjmds/design-contracts/recipes/base";
-import { forwardRef, useContext, type ReactElement, type ReactNode, type Ref } from "react";
+import { forwardRef, type ReactElement, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -38,16 +36,18 @@ import {
   type PressableProps,
 } from "react-native";
 import { RecipeButton } from "./internal/recipe-button.js";
+import { PressableSurface, resolvePressTarget, usePressableSurface, type PressMotion } from "./internal/pressable-surface.js";
+import { SwapLayer } from "./internal/swap-layer.js";
 import { iconButtonEdgeMargins } from "./internal/icon-button-edge.js";
-import { ScreenFooterContext } from "./internal/screen-footer.js";
 
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { assertNoRemovedStyleProps, warnOnce } from "./internal/diagnostics.js";
 import { GlyphAppearanceProvider, IconInkProvider } from "./internal/glyph-appearance.js";
-import { minimumTargetStyle, resolveNativeElevationStyle, resolveNativeShadowElevation } from "./internal/styles.js";
+import { minimumTargetStyle, resolveNativeElevationStyle } from "./internal/styles.js";
 import { Icon, Text, type NativeIconRenderProps } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 
+export type { PressMotion };
 export type ButtonTone = ContractButtonTone;
 export type ButtonSize = ContractButtonSize;
 export type ButtonShape = ContractButtonShape;
@@ -92,6 +92,8 @@ export type ButtonProps = Omit<
      */
     edge?: ButtonEdge;
     fullWidth?: boolean;
+    /** `none` keeps the pressed opacity and drops the shrink, for a button tapped in quick succession. */
+    pressMotion?: PressMotion;
     hitSlop?: PressableProps["hitSlop"];
     accessibilityState?: PressableProps["accessibilityState"];
     /** Canonical layout-only placement. Controlled visual and state keys are excluded. */
@@ -145,6 +147,8 @@ export type IconButtonProps = Omit<
     elevation?: ElevationStep;
     /** Keep the busy control discoverable by default; opt in only for legacy disabled semantics. */
     disableWhileLoading?: boolean;
+    /** `none` keeps the pressed opacity and drops the shrink, for a button tapped in quick succession. */
+    pressMotion?: PressMotion;
     hitSlop?: PressableProps["hitSlop"];
     accessibilityState?: PressableProps["accessibilityState"];
     renderLoadingIndicator?: (props: Readonly<{ color: string; size: "small" }>) => ReactNode;
@@ -164,6 +168,7 @@ export const IconButton: ReturnType<typeof forwardRef<ComponentRef<typeof Native
   edge,
   elevation = iconButtonRecipe.elevation.default,
   disableWhileLoading = false,
+  pressMotion,
   hitSlop,
   layoutStyle,
   renderLoadingIndicator,
@@ -187,31 +192,33 @@ export const IconButton: ReturnType<typeof forwardRef<ComponentRef<typeof Native
   const lift = resolveNativeElevationStyle(elevation, theme.tokens.shadow, theme.designProfile !== undefined);
   const unavailable = disabled || (loading && disableWhileLoading);
   return (
-    <Pressable
+    <PressableSurface
       {...props}
+      press={resolvePressTarget(pressMotion, "icon")}
+      feedback={!loading}
       ref={ref}
       accessibilityLabel={resolvedLabel}
       accessibilityRole="button"
       accessibilityState={{
         ...accessibilityState,
         ...(selected === undefined ? {} : { selected }),
-        disabled: unavailable,
+        disabled: disabled || loading,
         busy: loading,
       }}
       disabled={unavailable}
       hitSlop={hitSlop ?? frame.hitSlop}
       onPress={loading ? () => undefined : onPress}
       onLongPress={loading ? () => undefined : onLongPress}
-      style={({ pressed }) => [frame.style(disabled ? "disabled" : loading ? "idle" : pressed ? "pressed" : "idle"), lift, layoutStyle]}
+      style={({ pressed }) => [frame.style(disabled ? "disabled" : loading ? "idle" : pressed ? "pressed" : "idle"), lift]}
+      layoutStyle={layoutStyle}
     >
-      {loading ? (
-        renderLoadingIndicator?.({ color: frame.content, size: "small" }) ?? (
-          <ActivityIndicator color={frame.content} size="small" />
-        )
-      ) : (
+      <SwapLayer shown={!loading}>
         <IconButtonGlyph size={frame.glyphSize} color={frame.content}>{resolvedIcon}</IconButtonGlyph>
-      )}
-    </Pressable>
+      </SwapLayer>
+      <SwapLayer shown={loading} unmountHidden style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" }}>
+        {renderLoadingIndicator?.({ color: frame.content, size: "small" }) ?? <ActivityIndicator color={frame.content} size="small" />}
+      </SwapLayer>
+    </PressableSurface>
   );
 });
 
@@ -359,13 +366,19 @@ export function IconButtonLink({
   }
   if (!renderLink && !onNavigate) throw new TypeError("IconButtonLink requires renderLink or onNavigate");
   const frame = iconButtonFrame(theme, { tone, size, shape, edge, selected: current });
+  const surface = usePressableSurface({
+    press: "icon",
+    style: ({ pressed }) => frame.style(disabled ? "disabled" : pressed ? "pressed" : "idle"),
+    layoutStyle,
+    children: <IconButtonGlyph size={frame.glyphSize} color={frame.content}>{children}</IconButtonGlyph>,
+  }, { ...props, disabled });
   const controlProps: IconButtonLinkRenderProps = {
     ...props,
+    ...surface,
     accessible: true,
     accessibilityLabel: label,
     accessibilityRole: "link",
     accessibilityState: { selected: current, disabled },
-    children: <IconButtonGlyph size={frame.glyphSize} color={frame.content}>{children}</IconButtonGlyph>,
     destination,
     disabled,
     hitSlop: hitSlop ?? frame.hitSlop,
@@ -373,7 +386,6 @@ export function IconButtonLink({
       if (!disabled) void onNavigate?.(destination);
     },
     role: "link",
-    style: ({ pressed }) => [frame.style(disabled ? "disabled" : pressed ? "pressed" : "idle"), layoutStyle],
   };
   if (renderLink) return renderLink(controlProps);
   const { destination: _destination, ...pressableProps } = controlProps;
@@ -495,149 +507,4 @@ export function Link({
   );
 }
 
-export type BottomCTAAction = Readonly<{
-  label: string;
-  onPress: NonNullable<PressableProps["onPress"]>;
-  accessibilityLabel?: string;
-  accessibilityHint?: string;
-  disabled?: boolean;
-  loading?: boolean;
-  loadingLabel?: ReactNode;
-  size?: ButtonSize;
-  tone?: ButtonTone;
-  /** Decorative Button adornments; label remains the action name. */
-  leading?: ReactNode;
-  trailing?: ReactNode;
-  /**
-   * Ref to this action's button. Native overlays return focus only to an explicit target
-   * (`ImmersiveOverlay`/`Dialog` `returnFocusRef`), so the action that opens one must expose its button
-   * (2026-10-18 Utilverse display board: focus did not come back after closing the board).
-   */
-  buttonRef?: Ref<ComponentRef<typeof NativeView>>;
-}>;
-
-export type BottomCTAProps = Readonly<{
-  primaryAction: BottomCTAAction;
-  /** A second HJM action descriptor or an arbitrary product-owned action node. */
-  secondaryAction?: BottomCTAAction | ReactNode;
-  description?: string;
-  accessibilityLabel?: string;
-  safeAreaBottom?: number;
-  /** Canonical layout-only placement. Controlled visual keys are excluded. */
-  layoutStyle?: HjmCompositionStyleProp;
-  testID?: string;
-}>;
-
-function BottomCTAButton({
-  action,
-  fallbackTone,
-}: Readonly<{ action: BottomCTAAction; fallbackTone: ButtonTone }>) {
-  return (
-    <Button
-      ref={action.buttonRef}
-      {...(action.accessibilityLabel === undefined ? {} : { accessibilityLabel: action.accessibilityLabel })}
-      {...(action.accessibilityHint === undefined ? {} : { accessibilityHint: action.accessibilityHint })}
-      {...(action.disabled === undefined ? {} : { disabled: action.disabled })}
-      {...(action.loading === undefined ? {} : { loading: action.loading })}
-      {...(action.loadingLabel === undefined ? {} : { loadingLabel: action.loadingLabel })}
-      leading={action.leading}
-      trailing={action.trailing}
-      fullWidth
-      onPress={action.onPress}
-      {...(action.size === undefined ? {} : { size: action.size })}
-      tone={action.tone ?? fallbackTone}
-    >
-      {action.label}
-    </Button>
-  );
-}
-
-function isBottomCTAAction(value: BottomCTAAction | ReactNode): value is BottomCTAAction {
-  return typeof value === "object"
-    && value !== null
-    && "label" in value
-    && typeof value.label === "string"
-    && "onPress" in value
-    && typeof value.onPress === "function";
-}
-
-/** Native sticky-action content; products own its screen-edge positioning. */
-export function BottomCTA({
-  primaryAction,
-  secondaryAction,
-  description,
-  accessibilityLabel,
-  safeAreaBottom = 0,
-  layoutStyle,
-  testID,
-  ...removedProps
-}: BottomCTAProps) {
-  assertNoRemovedStyleProps("BottomCTA", removedProps, ["style"]);
-  if (!Number.isFinite(safeAreaBottom) || safeAreaBottom < 0) {
-    throw new RangeError("BottomCTA safeAreaBottom must be non-negative");
-  }
-  const { colors, environment, designProfile } = useHjmNativeTheme();
-  const screenFooter = useContext(ScreenFooterContext);
-  // Footer elevation separates the content above it (bottomCtaRecipe rationale).
-  // Reuse profile strength but retain the upward direction; a flat profile must
-  // also disable Android elevation rather than only its iOS shadow properties.
-  const surfaceShadow = designProfile
-    ? { ...designProfile.tokens.shadow.floating, offsetY: -Math.abs(designProfile.tokens.shadow.floating.offsetY) }
-    : bottomCtaRecipe.shadow;
-  const stackActions = environment.textScale >= 1.6;
-  const renderedSecondary = secondaryAction === undefined || secondaryAction === null
-    ? null
-    : isBottomCTAAction(secondaryAction)
-      ? <BottomCTAButton action={secondaryAction} fallbackTone="secondary" />
-      : secondaryAction;
-  return (
-    <View
-      accessibilityLabel={accessibilityLabel}
-      accessibilityRole="toolbar"
-      testID={testID}
-      style={[
-        // Inside ScreenLayout's footer the footer owns border, padding, surface and the bottom inset; an explicit
-        // safeAreaBottom adds only what the footer padding does not already cover, so the gap is max(footer, inset)
-        // rather than their sum (2026-10-17 user report: too much space below buttons; Web data-placement="screen-footer").
-        screenFooter ? { gap: bottomCtaRecipe.gap, paddingBottom: Math.max(0, safeAreaBottom - screenFooter.bottomPadding) } : {
-          backgroundColor: colors.bg,
-          borderColor: colors.border,
-          borderTopWidth: bottomCtaRecipe.borderWidth,
-          ...resolveNativeShadowElevation(surfaceShadow, designProfile !== undefined, bottomCtaRecipe.shadow.elevation),
-          gap: bottomCtaRecipe.gap,
-          minHeight: bottomCtaRecipe.minHeight + safeAreaBottom,
-          paddingBottom: Math.max(safeAreaBottom, bottomCtaRecipe.paddingBottom),
-          paddingHorizontal: bottomCtaRecipe.paddingHorizontal,
-          paddingTop: bottomCtaRecipe.paddingTop,
-          shadowColor: surfaceShadow.color,
-          shadowOffset: { width: 0, height: surfaceShadow.offsetY },
-          shadowOpacity: surfaceShadow.opacity,
-          shadowRadius: surfaceShadow.radius,
-        },
-        layoutStyle,
-      ]}
-    >
-      {/* bottomCtaRecipe.contentMaxWidth: copy and actions stop at the reading width on tablets, as on Web. */}
-      {description ? <View style={{ alignSelf: "center", maxWidth: bottomCtaRecipe.contentMaxWidth, width: "100%" }}><Text tone="muted" variant="caption">{description}</Text></View> : null}
-      <View
-        style={{
-          alignSelf: "center",
-          direction: environment.direction,
-          flexDirection: stackActions ? "column-reverse" : "row",
-          gap: actionGroupRecipe.inlineGap,
-          maxWidth: bottomCtaRecipe.contentMaxWidth,
-          width: "100%",
-        }}
-      >
-        {renderedSecondary !== null ? (
-          <View style={{ flex: stackActions ? undefined : 1 }}>
-            {renderedSecondary}
-          </View>
-        ) : null}
-        <View style={{ flex: stackActions ? undefined : 1 }}>
-          <BottomCTAButton action={primaryAction} fallbackTone="primary" />
-        </View>
-      </View>
-    </View>
-  );
-}
+export { BottomCTA, type BottomCTAAction, type BottomCTAProps } from "./bottom-cta.js";

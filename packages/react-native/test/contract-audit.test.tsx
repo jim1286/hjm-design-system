@@ -17,7 +17,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Switch as NativeSwitch,
   TextInput,
   View,
 } from "react-native";
@@ -51,6 +50,7 @@ import {
   useToastRegion,
   type ToastRegionController,
 } from "../src/index.js";
+import { pressableStyle } from "./pressable-surface.js";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -101,6 +101,10 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
+
+/** The drawn Switch track inside its decorative, untouchable wrapper. */
+const switchTrack = (tree: ReactTestRenderer) =>
+  tree.root.findAllByType(View).find((node) => node.props["aria-hidden"] === true)!.findAllByType(View)[1]!;
 
 describe("selection contract alignment", () => {
   it("uses the first enabled tab and exposes activation, layout, and panel policies", () => {
@@ -379,13 +383,9 @@ describe("Native input and navigation intent", () => {
       ]));
 
     act(() => input.props.onFocus({}));
-    const focusedControl = renderer.root.findAllByType(View).find((node) => {
-      const style = flattenStyle(node.props.style);
-      return style.borderWidth === fieldRecipe.borderWidth && style.minHeight === singleLineHeight;
-    })!;
-    expect(flattenStyle(focusedControl.props.style).borderColor).toBe(
-      lightProviderValue.palette.theme[fieldRecipe.states.focused.border],
-    );
+    // The frame keeps its resting outline; the state ring fades in over it with the state colour (2026-12-23).
+    const ringColor = flattenStyle(renderer.root.findAllByProps({ testID: "hjm-field-state-ring" })[0]!.props.style).borderColor;
+    expect(ringColor).toBe(lightProviderValue.palette.theme[fieldRecipe.states.focused.border]);
 
     const textArea = render(
       <TextArea error="필수 입력입니다" label="설명" shape="large" variant="inset" />,
@@ -395,7 +395,7 @@ describe("Native input and navigation intent", () => {
     )!;
     expect(flattenStyle(areaControl.props.style)).toMatchObject({
       backgroundColor: lightProviderValue.palette.theme[fieldRecipe.variants.inset.background],
-      borderColor: lightProviderValue.palette.theme[fieldRecipe.states.invalid.border],
+      borderColor: lightProviderValue.palette.theme[fieldRecipe.states.idle.border],
       borderRadius: radius[fieldRecipe.shapes.large],
       // The frame keeps its resting border; the invalid width is the state ring's, so the editor does not move.
       borderWidth: fieldRecipe.borderWidth,
@@ -603,8 +603,8 @@ describe("Native input and navigation intent", () => {
       direction: "rtl",
       flexDirection: "row",
     });
-    const visual = renderer.root.findByType(NativeSwitch);
-    expect(visual.props).toMatchObject({ accessible: false, pointerEvents: "none" });
+    const visual = switchTrack(renderer);
+    expect(renderer.root.findAllByType(View).find((node) => node.props["aria-hidden"] === true)!.props).toMatchObject({ accessible: false, pointerEvents: "none" });
     expect(flattenStyle(visual.props.style)).toMatchObject({ height: 26, width: 44 });
     expect(renderer.root.findAllByType(Text).some(
       (node) => node.props.children === "새 소식을 알려드려요",
@@ -618,19 +618,20 @@ describe("Native input and navigation intent", () => {
     expect(flattenStyle(defaultRow.props.style({ pressed: false }))).toMatchObject({
       minHeight: 44,
     });
-    expect(flattenStyle(defaultRenderer.root.findByType(NativeSwitch).props.style)).toMatchObject({
-      height: 32,
-      width: 52,
+    expect(flattenStyle(switchTrack(defaultRenderer).props.style)).toMatchObject({
+      height: 28,
+      width: 48,
     });
   });
 
-  it("lets the iOS Switch keep its intrinsic size so the row centres the real track", () => {
+  it("draws the recipe track on iOS too, centred in the row", () => {
     Object.defineProperty(Platform, "OS", { configurable: true, value: "ios" });
     try {
       const renderer = render(<Switch label="내 활동 알림" description="댓글 도착" />);
-      // No forced box (intrinsic size), only the cross-axis alignment: RN's iOS Switch
-      // composes alignSelf "flex-start" that pinned the track to the row top (2026-09-30 audit).
-      expect(renderer.root.findByType(NativeSwitch).props.style).toEqual({ alignSelf: "center" });
+      // UISwitch ignored the recipe's size and pinned itself to the row top (2026-09-30 audit); the drawn track does neither.
+      const track = flattenStyle(switchTrack(renderer).props.style);
+      expect(track).toMatchObject({ height: 28, width: 48 });
+      expect(track.alignSelf).toBeUndefined();
       expect(flattenStyle(renderer.root.findByType(Pressable).props.style({ pressed: false })))
         .toMatchObject({ alignItems: "center" });
     } finally {
@@ -777,7 +778,7 @@ describe("identity and new first-party slices", () => {
     expect(renderer.root.findAllByType(View)
       .filter((node) => node.props.accessibilityRole === "toolbar").length).toBeGreaterThanOrEqual(2);
     expect(byLabel(renderer, "필터").props.accessibilityRole).toBe("button");
-    expect(flattenStyle(byLabel(renderer, "필터").props.style({ pressed: false })))
+    expect(pressableStyle(byLabel(renderer, "필터")))
       .toMatchObject({ direction: "rtl", flexDirection: "row" });
     expect(byLabel(renderer, "알림 100개 이상").children).toBeTruthy();
     expect(renderer.root.findAllByType(View).some((node) =>
@@ -785,8 +786,8 @@ describe("identity and new first-party slices", () => {
     )).toBe(true);
     expect(renderer.root.find((node) => node.props.accessibilityRole === "list")).toBeTruthy();
     expect(byLabel(renderer, "주문, 12, 전주 대비 2 증가").props.accessible).toBe(true);
-    expect(flattenStyle(byLabel(renderer, "계속").props.style({ pressed: false })))
-      .toMatchObject({ minHeight: 44, minWidth: 44 });
+    expect(pressableStyle(byLabel(renderer, "계속")))
+      .toMatchObject({ minHeight: 56, minWidth: 44 });
     const layoutStyles = renderer.root.findAllByType(View)
       .map((node) => flattenStyle(node.props.style));
     expect(layoutStyles).toEqual(expect.arrayContaining([

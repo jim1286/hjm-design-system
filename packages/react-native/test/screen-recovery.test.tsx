@@ -22,7 +22,7 @@ it("draws BottomCTA bare inside ScreenLayout footer", () => {
 // The bottom inset is max(footer padding 16, safe area), never 16 + inset (2026-10-17 "버튼 아래 여백이 많아").
 it("pads footers with max(16, safeAreaBottom) and a scrolled body end with 16 + safeAreaBottom", () => {
   const flat=(node:{props:{style?:unknown}})=>Object.assign({},...[node.props.style].flat(3).filter(Boolean));
-  const footerOf=(tree:ReactTestRenderer)=>tree.root.findAllByType(View).find(node=>node.props.children?.props?.value!==undefined&&flat(node).borderTopWidth!==undefined)!;
+  const footerOf=(tree:ReactTestRenderer)=>tree.root.findAllByProps({testID:"hjm-screen-footer-fade"})[0]!.parent!;
   const ctaOf=(tree:ReactTestRenderer)=>flat(tree.root.findAllByType(View).find(node=>node.props.testID==="footer-cta")!);
   // No home indicator: 16 under the button, same as the footer's top padding.
   let tree=render(<ScreenLayout title="설정" footer={<BottomCTA testID="footer-cta" primaryAction={{label:"저장",onPress:vi.fn()}}/>}>본문</ScreenLayout>);
@@ -46,7 +46,8 @@ it("pads footers with max(16, safeAreaBottom) and a scrolled body end with 16 + 
 it("keeps BottomCTA's own bar when contentInset is none", () => {
   const tree=render(<ScreenLayout title="도구" contentInset="none" footer={<BottomCTA testID="footer-cta" primaryAction={{label:"저장",onPress:vi.fn()}}/>}>본문</ScreenLayout>);
   const style=Object.assign({},...[tree.root.findAllByType(View).find(node=>node.props.testID==="footer-cta")!.props.style].flat(3).filter(Boolean));
-  expect(style.borderTopWidth).toBeGreaterThan(0);
+  expect(style.paddingHorizontal).toBe(bottomCtaRecipe.paddingHorizontal);
+  expect(tree.root.findAllByProps({testID:"hjm-bottom-cta-fade"}).length).toBeGreaterThan(0);
   expect(style.backgroundColor).toBeDefined();
   act(()=>tree.unmount());
 });
@@ -91,7 +92,7 @@ it("uses the shared centered state for empty saved items without replacing an ex
 it("forwards safeAreaBottom through onboarding, both list-detail panes and the search footer", async () => {
   const { SearchScreen } = await import("../src/screen-flows.js");
   const flat=(node:{props:{style?:unknown}})=>Object.assign({},...[node.props.style].flat(3).filter(Boolean));
-  const footerPad=(tree:ReactTestRenderer)=>flat(tree.root.findAllByType(View).find(node=>node.props.children?.props?.value!==undefined&&flat(node).borderTopWidth!==undefined)!).paddingBottom;
+  const footerPad=(tree:ReactTestRenderer)=>flat(tree.root.findAllByProps({testID:"hjm-screen-footer-fade"})[0]!.parent!).paddingBottom;
   let tree=render(<OnboardingScreen safeAreaBottom={34} steps={[{id:"a",title:"하나",description:"설명",content:null}]} index={0} onIndexChange={vi.fn()} nextLabel="다음" backLabel="이전" complete={{label:"시작",onAction:vi.fn()}} progressLabel={(i,n)=>`${i}/${n}`}/>);
   expect(footerPad(tree)).toBe(34); act(()=>tree.unmount());
   tree=render(<ListDetailScreen title="목록" safeAreaBottom={34} scroll="content" list={<View testID="list"/>} back={{label:"뒤로",onAction:vi.fn()}} detail={{title:"상세",content:<View testID="detail"/>}}/>);

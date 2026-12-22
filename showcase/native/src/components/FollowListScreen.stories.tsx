@@ -29,8 +29,8 @@ function Preview({ empty = false, fail = false }: { empty?: boolean; fail?: bool
     </Stack>}
     notice={messagePeer ? <Text>대화 열기: {people.find(person => person.id === messagePeer)?.username}</Text> : undefined}
     people={empty ? [] : visible.map(person => ({ ...person,
-      ...(!person.following ? { followLabel: "맞팔로우하기" } : { message: { label: "메시지 보내기", onPress: () => setMessagePeer(person.id) } }),
-      action: tab === "followers" ? <IconButton label={`${person.username}: 팔로워에서 삭제`} size="small" onPress={() => setPeople(current => current.filter(item => item.id !== person.id))}><Icon descriptor={{ name: "close", decorative: true }} renderGlyph={renderSemanticGlyph} /></IconButton> : <Menu triggerLabel={`${person.username}: 관계 관리`} dismissLabel="닫기" presentation="bottom" items={[{id:"unfollow",label:"팔로우 취소",tone:"danger"}]} onActionAfterDismiss={() => setPeople(current => current.map(item => item.id === person.id ? {...item, following:false} : item))} renderTrigger={props => <IconButton label={`${person.username}: 관계 관리`} size="small" {...props}><Icon descriptor={{ name: "moreVertical", decorative: true }} renderGlyph={renderSemanticGlyph} /></IconButton>} />,
+      ...(!person.following ? { followLabel: "맞팔로우" } : { message: { label: "메시지", onPress: () => setMessagePeer(person.id) } }),
+      action: <Menu triggerLabel={`${person.username}: 관계 관리`} dismissLabel="닫기" presentation="bottom" items={[tab === "followers" ? { id: "remove", label: "팔로워에서 삭제", tone: "danger" } : { id: "unfollow", label: "팔로우 취소", tone: "danger" }]} onActionAfterDismiss={() => setPeople(current => tab === "followers" ? current.filter(item => item.id !== person.id) : current.map(item => item.id === person.id ? { ...item, following: false } : item))} renderTrigger={props => <IconButton label={`${person.username}: 관계 관리`} size="small" {...props}><Icon descriptor={{ name: "moreVertical", decorative: true }} renderGlyph={renderSemanticGlyph} /></IconButton>} />,
     }))} onOpenProfile={setProfile}
     exit={{ kind: "back", label: "뒤로", onPress: () => setProfile(null) }}
     onFollowChange={async (id, following) => {

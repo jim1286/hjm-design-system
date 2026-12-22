@@ -40,7 +40,7 @@ it("draws the leading round frame in capsule paint and puts an inline primary ac
   const frame = tree.root.findByProps({ testID: "hjm-bottom-navigation-leading-action" });
   const style = StyleSheet.flatten(frame.props.style);
   const density = bottomNavigationRecipe.density.regular;
-  const diameter = density.itemMinHeight + 4 * 2 + bottomNavigationRecipe.presentations.capsule.borderWidth * 2;
+  const diameter = density.itemMinHeight + 4 * 2 + bottomNavigationRecipe.presentations.capsule.darkBorderWidth * 2; // dark theme: the shadow does not read, so the frame has its line
   expect(style).toMatchObject({ width: diameter, height: diameter, borderRadius: 999 });
   // Same paint as the capsule list beside it, so dark mode and profiles cannot make the two drift apart.
   const list = tree.root.find((node) => node.props.accessibilityRole === "tablist");

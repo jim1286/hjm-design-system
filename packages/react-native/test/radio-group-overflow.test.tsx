@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { RadioGroup } from '../src/inputs.js';
 import { Text } from '../src/primitives.js';
 import { HjmNativeProvider } from '../src/provider.js';
+import { pressableStyle } from "./pressable-surface.js";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let tree: ReactTestRenderer | undefined;
 afterEach(() => { if (tree) act(() => tree!.unmount()); tree = undefined; });
@@ -39,7 +40,7 @@ it('pairs a brand-selected card and its preview text while leaving idle cards wh
   </HjmNativeProvider>;
   act(() => { tree = create(render('27')); });
   const cards = () => tree!.root.findAllByType(Pressable).filter(node => node.props.accessibilityRole === 'radio');
-  const style = (index: number) => StyleSheet.flatten(cards()[index]!.props.style({ pressed: false }));
+  const style = (index: number) => pressableStyle(cards()[index]!);
   expect(style(0).backgroundColor).toBe('#006BA6');
   expect(style(2).backgroundColor.toLowerCase()).toBe('#ffffff');
   expect(StyleSheet.flatten(cards()[0]!.findByType(NativeText).props.style).color).toBe('#FFFFFF');
@@ -54,7 +55,7 @@ it('keeps the selected canvas white with a brand border for outline emphasis', (
     <RadioGroup accessibilityLabel="날짜" items={items} value="27" selectionTone="brand-outline" indicator="none" />
   </HjmNativeProvider>); });
   const cards = tree!.root.findAllByType(Pressable).filter(node => node.props.accessibilityRole === 'radio');
-  const style = StyleSheet.flatten(cards[0]!.props.style({ pressed: false }));
+  const style = pressableStyle(cards[0]!);
   expect(style.backgroundColor.toLowerCase()).toBe('#ffffff');
   expect(style.borderColor).toBe('#006BA6');
   expect(StyleSheet.flatten(cards[0]!.findByType(NativeText).props.style).color).not.toBe('#FFFFFF');

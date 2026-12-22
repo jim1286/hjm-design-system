@@ -2,7 +2,7 @@
 // docs/qa/2026-10-06-hjm-1.13-adoption.md). Each case failed on 1.13.0 and the product shipped a workaround.
 import { useState, type ReactNode } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Keyboard, Pressable, ScrollView, View } from "react-native";
+import { Animated, Keyboard, Pressable, ScrollView, View } from "react-native";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { containerRecipe } from "@hjmds/design-contracts/components/container";
 import { HjmNativeProvider } from "../src/provider.js";
@@ -68,11 +68,11 @@ describe("fixed-size Sheet body", () => {
     expect(style.flexGrow).toBe(1);
     expect(style.minHeight).toBe(0);
   });
-  it("grows the scroll body the same way without making its content fill", () => {
+  it("grows the scroll body the same way, and its content at least fills it so a centred state can sit in the middle", () => {
     const root = render(sheet("medium", true));
-    const scroll = root.root.findByType(ScrollView);
+    const scroll = root.root.findByType(Animated.ScrollView);
     expect(StyleSheet.flatten(scroll.props.style).flexGrow).toBe(1);
-    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).flexGrow).toBeUndefined();
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).flexGrow).toBe(1);
   });
   it("keeps an auto sheet content-sized", () => {
     const style = StyleSheet.flatten(body(render(sheet("auto"))).props.style as never) as Record<string, unknown>;

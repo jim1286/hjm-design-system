@@ -46,8 +46,9 @@ import {
 import {
   backdrop,
   shadow,
-  easing,
   glyph,
+  overlayMotion,
+  resolveScrimOpacity,
   radius,
   spacing,
 } from "@hjmds/design-contracts/foundations";
@@ -93,7 +94,6 @@ import {
   ActivityIndicator,
   Animated,
   AppState,
-  Easing,
   Keyboard,
   Platform,
   Pressable,
@@ -136,7 +136,11 @@ import { resolveNativeMenuPosition } from "./internal/menu-position.js";
 import { HjmNativeProvider, useHjmNativeTheme } from "./provider.js";
 import { OverlayPresenter, useOverlaySafeAreaInsets } from "./internal/overlay-containment.js";
 import X from "lucide-react-native/icons/x";
+import { PressableSurface } from "./internal/pressable-surface.js";
+import { useSelectionIndicator } from "./internal/selection-indicator.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { resolveOverlayEdgeWidth, usePresentedPopup } from "./internal/overlay-motion.js";
+import { SurfaceFrameContext } from "./internal/surface-frame.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
 import { IconInkProvider } from "./internal/glyph-appearance.js";
 import { resolveActiveRowStyle } from "./internal/selection-treatment.js";
@@ -181,6 +185,8 @@ type TabsBaseProps<Value extends string> = Readonly<{
   mountPolicy?: TabsMountPolicy;
   panelMode?: TabsPanelMode;
   appearance?: TabsAppearance;
+  /** How the mark reaches the chosen tab. Default `slide`; `none` places it at once. */
+  selectionMotion?: "slide" | "none";
   /** Fractional pager position; selection commits through onValueChange. Horizontal only. */
   swipePosition?: TabSwipePosition;
   orientation?: TabsOrientation;
@@ -295,6 +301,7 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
     mountPolicy = tabsBehaviorDefaults.mountPolicy,
     panelMode = tabsBehaviorDefaults.panelMode,
     appearance: suppliedAppearance,
+    selectionMotion,
     swipePosition,
     orientation = tabsBehaviorDefaults.orientation,
     direction: directionProp,
@@ -351,19 +358,35 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
   const [focusValue, setFocusValue] = useState(selected);
   const [visited, setVisited] = useState<ReadonlySet<Value>>(() => new Set([selected]));
   const tabRefs = useRef(new Map<Value, ComponentRef<typeof View>>());
-  const appearance = resolveTabsAppearance(suppliedAppearance, theme.designProfile?.interactions.selectionMotion, orientation);
-  const movingIndicator = appearance !== "standard" || (orientation === "horizontal" && swipePosition !== undefined);
-  const [indicatorRects, setIndicatorRects] = useState<Record<string, GooeyIndicatorRect>>({});
+  const markMotion = selectionMotion ?? theme.designProfile?.interactions.selectionMotion ?? tabsRecipe.defaults.selectionMotion;
+  const appearance = resolveTabsAppearance(suppliedAppearance, markMotion, orientation);
+  const swiped = orientation === "horizontal" && swipePosition !== undefined;
+  // Vertical tabs resolve to the canonical line (`standard`), which slides along the list's edge like the horizontal one.
+  const slides = !swiped && (orientation === "vertical" ? markMotion === "slide" && suppliedAppearance !== "standard" : appearance === "slide");
+  const line = tabsRecipe.indicatorHeight;
+  const slidingMark = useSelectionIndicator({
+    selected,
+    motion: slides ? "slide" : "none",
+    // The line straddles the list divider; the filled pill is the tab's own box.
+    resolveRect: rect => filled ? rect
+      : orientation === "horizontal" ? { x: rect.x, y: rect.y + rect.height - line / 2, width: rect.width, height: line }
+        : { x: direction === "rtl" ? rect.x - line / 2 : rect.x + rect.width - line / 2, y: rect.y, width: line, height: rect.height },
+  });
+  const indicatorRects = slidingMark.rects;
   const tabScroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [tabViewport, setTabViewport] = useState(0);
   const [tabContentWidth, setTabContentWidth] = useState(0);
   const destination = indicatorRects[selected];
+  const scrolledTo = useRef<Value | null>(null);
   useLayoutEffect(() => {
     if (orientation !== "horizontal" || !scrollable || fitted || !destination || !tabViewport) return;
     // Physical RTL offset keeps selected labels visible at 200% scale (iOS showcase).
     const x = Math.max(0, Math.min(destination.x + destination.width / 2 - tabViewport / 2, tabContentWidth - tabViewport));
-    tabScroll.current?.scrollTo({ x, animated: false });
-  }, [selected, destination, tabViewport, tabContentWidth, direction, orientation, scrollable, fitted]);
+    // Only a new choice travels; the first placement and relayouts are already in view.
+    const travels = scrolledTo.current !== null && scrolledTo.current !== selected && !environment.reducedMotion;
+    scrolledTo.current = selected;
+    tabScroll.current?.scrollTo({ x, animated: travels });
+  }, [selected, destination, tabViewport, tabContentWidth, direction, orientation, scrollable, fitted, environment.reducedMotion]);
   const previousIndicator = useRef<{ value: Value; rect: GooeyIndicatorRect } | null>(null);
   const progress = useRef(new Animated.Value(1)).current;
   const swipeX = useRef(new Animated.Value(0)).current;
@@ -381,7 +404,7 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
     const interrupted = interruptedIndicator.current;
     interruptedIndicator.current = null;
     progress.stopAnimation(); progress.setValue(1);
-    if (swipePosition || appearance === "standard" || !destination) {
+    if (swipePosition || appearance !== "gooey" || !destination) {
       previousIndicator.current = null; recipeRef.current = null; setIndicatorRecipe(null); return;
     }
     const previous = previousIndicator.current;
@@ -393,11 +416,7 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
     if (!animate) return;
     progress.setValue(0);
     // Width morphing must use the JS driver; transforms alone would distort the pill corners.
-    // Plain sliding translates the shared standard curve; explicit gooey keeps
-    // its established native timing so existing consumers do not change feel.
-    const animation = Animated.timing(progress, { toValue: 1, duration: recipe.duration, useNativeDriver: false,
-      ...(appearance === "slide" ? { easing: Easing.bezier(...easing.standard) } : {}),
-    });
+    const animation = Animated.timing(progress, { toValue: 1, duration: recipe.duration, useNativeDriver: false });
     animation.start();
     const stop = () => { animation.stop(); progress.setValue(1); };
     const subscription = AppState.addEventListener("change", state => { if (state !== "active") stop(); });
@@ -456,6 +475,7 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
     const target = getTabNavigationTarget(descriptors, from, intent, loop);
     if (target !== undefined) focusTab(target);
   };
+  const markDrawn = slidingMark.measured || indicatorRecipe !== null || swiped;
   // Panel flexGrow preserves intrinsic height in auto-sized stacks; flex:1 collapsed it to zero.
   const hasPanels = renderPanels &&
     (children !== undefined || tabItems.some((item) => item.panel !== undefined));
@@ -511,7 +531,13 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
           },
         ]}
       >
-        {movingIndicator && (indicatorRecipe || swipePosition) ? <Animated.View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
+        {slidingMark.measured ? <Animated.View testID="hjm-tabs-mark" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
+          ...slidingMark.style,
+          ...(filled && mark.background
+            ? { borderRadius: theme.tokens.radius[mark.radius], backgroundColor: resolveColorReference(mark.background, theme.palette) }
+            : { backgroundColor: resolveColorReference(tabsRecipe.colors.indicator, theme.palette) }),
+        }} /> : null}
+        {indicatorRecipe || swiped ? <Animated.View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
           // The filled pill spans the tab height and moves behind the labels (rendered before the tabs).
           ...(filled && mark.background
             ? { position: "absolute", top: 0, bottom: 0, borderRadius: theme.tokens.radius[mark.radius], backgroundColor: resolveColorReference(mark.background, theme.palette) }
@@ -521,14 +547,14 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
         }} /> : null}
         {tabItems.map((item) => {
           const active = selected === item.id;
+          // Ink on a pill waits for the pill; ink over a line changes with the choice.
+          const painted = filled ? slidingMark.isPainted(item.id) : active;
           return (
-            <Pressable
+            <PressableSurface
               key={item.id}
-              onLayout={orientation === "horizontal" ? event => {
-                const { x, width } = event.nativeEvent.layout;
-                if (width <= 0) return;
-                setIndicatorRects(current => current[item.id]?.x === x && current[item.id]?.width === width ? current : { ...current, [item.id]: { x, width } });
-              } : undefined}
+              press="control"
+              scrollAware={scrollable && !fitted}
+              onLayout={slidingMark.onItemLayout(item.id)}
               nativeID={id ? getTabId(id, item.id) : undefined}
               role={Platform.OS === "ios" ? "button" : "tab"}
               ref={(node) => {
@@ -586,7 +612,7 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
                   alignItems: "center",
                   backgroundColor: pressed
                     ? resolveColorReference(tabsRecipe.states.pressedBackground, theme.palette)
-                    : filled && active && mark.background && !(movingIndicator && (indicatorRecipe || swipePosition))
+                    : filled && active && mark.background && !markDrawn
                       ? resolveColorReference(mark.background, theme.palette)
                       : "transparent",
                   ...(filled && mark.radius ? { borderRadius: theme.tokens.radius[mark.radius] } : {}),
@@ -612,7 +638,7 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
                     selected: active,
                     disabled: item.disabled === true,
                     color: resolveColorReference(
-                      active ? mark.selectedContent : tabsRecipe.colors.idle,
+                      painted ? mark.selectedContent : tabsRecipe.colors.idle,
                       theme.palette,
                     ),
                     size: glyph[tabsRecipe.icon.glyph],
@@ -624,7 +650,7 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
                 align="center"
                 style={{
                   color: resolveColorReference(
-                    active ? mark.selectedContent : tabsRecipe.colors.idle,
+                    painted ? mark.selectedContent : tabsRecipe.colors.idle,
                     theme.palette,
                   ),
                   fontWeight: active
@@ -647,7 +673,7 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
                   <Text align="center" tone="brand" variant="caption">{item.badge}</Text>
                 </View>
               ) : null}
-              {active && !filled && (!movingIndicator || (!indicatorRecipe && !swipePosition)) ? (
+              {active && !filled && !markDrawn ? (
                 <View
                   accessibilityElementsHidden
                   accessible={false}
@@ -674,7 +700,7 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
                   }}
                 />
               ) : null}
-            </Pressable>
+            </PressableSurface>
           );
         })}
       </ScrollView>
@@ -858,13 +884,26 @@ export function BottomNavigation<
     ? theme.tokens.radius[shapeRecipe.radius]
     : presentationRecipe.radius ? theme.tokens.radius[presentationRecipe.radius] : 0;
   const surfacePadding = shapeRecipe?.surfacePadding ?? 0;
+  // A floating frame stands on its shadow; it takes a line in a dark theme, or where the profile has no shadow.
+  const frameWidth = "darkBorderWidth" in presentationRecipe
+    ? resolveOverlayEdgeWidth(presentationRecipe, theme.environment.theme, surfaceShadow !== null && surfaceShadow.opacity > 0)
+    : presentationRecipe.borderWidth;
+  // The tile or capsule behind the current destination travels to the next one, as in Tabs.
+  const listBorder = capsule ? frameWidth : 0;
+  const markFill = tile ? tileRecipe.selectedBackground : capsule ? bottomNavigationRecipe.selectionCapsule.background : null;
+  const travellingMark = useSelectionIndicator({
+    selected: resolved.selectedKey == null ? null : String(resolved.selectedKey),
+    motion: markFill ? theme.designProfile?.interactions.selectionMotion ?? tabsRecipe.defaults.selectionMotion : "none",
+    // Items report from the list's outer edge; an absolute mark starts inside its border.
+    resolveRect: rect => ({ ...rect, x: rect.x - listBorder, y: rect.y - listBorder }),
+  });
   // Edge items follow the frame's inner curve: the frame radius minus its border and inner padding.
-  const edgeItemRadius = Math.max(0, surfaceRadius - presentationRecipe.borderWidth - surfacePadding);
+  const edgeItemRadius = Math.max(0, surfaceRadius - frameWidth - surfacePadding);
   const lift = presentation.iconEmphasis === "lift"
     ? bottomNavigationRecipe.icon.liftEmphasis
     : null;
   const middleIndex = resolved.items.length / 2 - 1;
-  const leadingDiameter = density.itemMinHeight + spacing.xxs * 2 + presentationRecipe.borderWidth * 2;
+  const leadingDiameter = density.itemMinHeight + spacing.xxs * 2 + frameWidth * 2;
   const idleColor = resolveColorReference(
     bottomNavigationRecipe.colors.idle,
     theme.palette,
@@ -956,9 +995,9 @@ export function BottomNavigation<
             // RN's per-edge zero overrides borderWidth and erased floating's all-edge frame.
             // Capsule's own list paints its border; bar/floating keep the recipe top edge here.
             borderTopWidth:
-              capsule ? 0 : presentationRecipe.borderWidth,
+              capsule ? 0 : frameWidth,
             borderWidth:
-              presentation.presentation === "floating" ? presentationRecipe.borderWidth : 0,
+              presentation.presentation === "floating" ? frameWidth : 0,
             // Per-edge width after borderWidth: only the lower edge thickens into the plank side.
             ...(raised ? { borderBottomWidth: raisedRecipe.depth } : {}),
             ...(surfaceShadow ? resolveNativeShadowElevation(surfaceShadow, theme.designProfile !== undefined, 8) : { elevation: 0 }),
@@ -982,7 +1021,7 @@ export function BottomNavigation<
               backgroundColor: surfaceBackground,
               borderColor: surfaceBorder,
               borderRadius: theme.tokens.radius[bottomNavigationRecipe.leadingAction.radius],
-              borderWidth: presentationRecipe.borderWidth,
+              borderWidth: frameWidth,
               flexShrink: 0,
               // Same height as the capsule list: destination min height + its xxs inner padding + its hairline.
               height: leadingDiameter,
@@ -1015,13 +1054,21 @@ export function BottomNavigation<
               gap: tile ? tileRecipe.gap : 0,
               backgroundColor: capsule ? surfaceBackground : undefined,
               borderRadius: capsule ? radius.full : undefined,
-              borderWidth: capsule ? presentationRecipe.borderWidth : 0,
+              borderWidth: capsule ? frameWidth : 0,
               borderColor: surfaceBorder,
             },
           ]}
         >
+          {travellingMark.measured && markFill ? <Animated.View testID="hjm-bottom-navigation-mark" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
+            ...travellingMark.style,
+            backgroundColor: resolveColorReference(markFill, theme.palette),
+            borderRadius: tile ? theme.tokens.radius[tileRecipe.radius] : radius.full,
+            ...(raised ? { borderBottomWidth: raisedRecipe.selectedDepth, borderBottomColor: selectedDepthColor } : {}),
+          }} /> : null}
           {resolved.items.map((item, index) => {
             const selected = item.id === resolved.selectedKey;
+            // Ink over a filled mark changes when the mark arrives.
+            const inked = markFill ? travellingMark.isPainted(String(item.id)) : selected;
             const focused = focusedKey === item.id;
             const sourceBadge = descriptor.items[index]?.badge;
             return (
@@ -1034,8 +1081,10 @@ export function BottomNavigation<
                   {inlinePrimaryAction}
                 </View>
               ) : null}
-              <Pressable
+              <PressableSurface
                 key={item.id}
+                press="control"
+                onLayout={travellingMark.onItemLayout(String(item.id))}
                 // React Native maps `tab` to UIAccessibilityTraitNone on iOS
                 // (RCTViewManager.m), so `accessibilityRole` alone leaves the
                 // item with no trait: VoiceOver reads the name and never says
@@ -1083,15 +1132,14 @@ export function BottomNavigation<
                   minimumTargetStyle,
                   {
                     alignItems: "center",
-                    backgroundColor: tile && selected
-                      ? resolveColorReference(tileRecipe.selectedBackground, theme.palette)
-                      : pressed ? pressedBackground : capsule && selected ? resolveColorReference(bottomNavigationRecipe.selectionCapsule.background, theme.palette) : "transparent",
+                    backgroundColor: pressed && !(tile && selected) ? pressedBackground
+                      : selected && markFill && !travellingMark.measured ? resolveColorReference(markFill, theme.palette) : "transparent",
                     borderRadius: tile ? theme.tokens.radius[tileRecipe.radius] : capsule ? radius.full : theme.tokens.radius.lg,
                     // Every raised tile reserves the edge so selection never shifts icon/label rows.
                     // The translucent edge composites over the brand fill, darkening it.
                     ...(raised ? {
                       borderBottomWidth: raisedRecipe.selectedDepth,
-                      borderBottomColor: selected ? selectedDepthColor : "transparent",
+                      borderBottomColor: selected && !travellingMark.measured ? selectedDepthColor : "transparent",
                     } : {}),
                     // Floating edge items touch the frame. Their pressed fill must follow its
                     // inner curve; the smaller generic radius painted over the border in Spint.
@@ -1177,7 +1225,7 @@ export function BottomNavigation<
                   {(() => {
                     const ink = item.prominent
                       ? resolveColorReference(prominentRecipe.content, theme.palette)
-                      : selected ? selectedIconColor : idleColor;
+                      : inked ? selectedIconColor : idleColor;
                     const icon = renderIcon({
                       item,
                       name: item.icon.name,
@@ -1270,7 +1318,7 @@ export function BottomNavigation<
                     bottomNavigationRecipe.largeText.maxFontSizeMultiplier
                   }
                   style={{
-                    color: selected ? selectedLabelColor : idleColor,
+                    color: inked ? selectedLabelColor : idleColor,
                     flexShrink: 1,
                     fontWeight: selected
                       ? bottomNavigationRecipe.label.selectedFontWeight
@@ -1281,7 +1329,7 @@ export function BottomNavigation<
                 >
                   {item.label}
                 </Text></HjmNativeProvider>}
-              </Pressable>
+              </PressableSurface>
               </Fragment>
             );
           })}
@@ -1737,7 +1785,7 @@ export function TopBar({
     if (customTitleContent !== undefined) return <View accessible={false} style={commonStyle}>{customTitleContent}</View>;
     if (onTitlePress) {
       return (
-        <Pressable
+        <PressableSurface press="control"
           accessible
           accessibilityHint={titleAccessibilityHint}
           accessibilityLabel={titleAccessibilityLabel ?? resolvedTitle}
@@ -1749,7 +1797,7 @@ export function TopBar({
           ]}
         >
           {titleContent}
-        </Pressable>
+        </PressableSurface>
       );
     }
     return (
@@ -2123,7 +2171,14 @@ export function Menu<
   }
   const triggerRef = useRef<ComponentRef<typeof View>>(null);
   const itemRefs = useRef(new Map<Value, ComponentRef<typeof View>>());
-  const modalDismiss = useMenuAfterDismiss(visible);
+  const [anchor, setAnchor] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
+  // The menu stays presented for its short exit; the dismissal (and the action waiting for it) follows that exit.
+  const { presented, popup } = usePresentedPopup(overlayMotion.menu, visible, theme.environment.reducedMotion, presentation !== "anchored" || anchor !== null);
+  const modalDismiss = useMenuAfterDismiss(presented);
+  const dismissQueue = useRef(modalDismiss);
+  dismissQueue.current = modalDismiss;
+  // Reopened while closing: the selection that was closing it must not run under the open menu.
+  useLayoutEffect(() => { if (visible) dismissQueue.current.queue(null); }, [visible]);
   const densityContract = menuRecipe.density[density];
   const presentationRecipe = menuRecipe.presentations[presentation];
   // A region's insets inside an OverlayRegion, the window's otherwise: the menu root is the overlay layer.
@@ -2131,27 +2186,29 @@ export function Menu<
   const window = useWindowDimensions();
   const rootRef = useRef<ComponentRef<typeof View>>(null);
   const [rootBounds, setRootBounds] = useState({ x: 0, y: 0, width: window.width, height: window.height });
-  const [anchor, setAnchor] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const [menuHeight, setMenuHeight] = useState(0);
   const [headingHeight, setHeadingHeight] = useState(0);
   const measureAnchor = useCallback(() => {
-    if (!visible || presentation !== "anchored") return;
+    if (!presented || presentation !== "anchored") return;
     rootRef.current?.measureInWindow((rootX, rootY, width, height) => {
       triggerRef.current?.measureInWindow((x, y, triggerWidth, triggerHeight) => {
         setRootBounds({ x: rootX, y: rootY, width, height });
         setAnchor({ x: x - rootX, y: y - rootY, width: triggerWidth, height: triggerHeight });
       });
     });
-  }, [visible, presentation]);
+  }, [presented, presentation]);
   useEffect(() => {
-    if (!visible) { setAnchor(null); setMenuHeight(0); return; }
+    if (!presented) { setAnchor(null); setMenuHeight(0); return; }
     measureAnchor();
-  }, [measureAnchor, visible, window.width, window.height]);
+  }, [measureAnchor, presented, window.width, window.height]);
   const anchorPosition = anchor ? resolveNativeMenuPosition(anchor, {
     width: rootBounds.width, height: rootBounds.height,
     top: Math.max(0, (insets.top ?? 0) - rootBounds.y), bottom: (insets.bottom ?? 0),
     left: (insets.left ?? 0), right: (insets.right ?? 0),
   }, menuHeight, environment.direction, presentationRecipe.maxWidth) : null;
+  const menuShadow = theme.designProfile?.tokens.shadow.floating ?? shadow.floating;
+  // The action list whose footer button is a card of its own paints no plate here, so it has no edge either.
+  const edgeWidth = presentation === "bottom" ? 0 : resolveOverlayEdgeWidth(menuRecipe.surface, environment.theme, menuShadow.opacity > 0);
   const requestOpen = useCallback((next: boolean, reason: MenuOpenChangeReason) => {
     if (next === visible) return;
     if (open === undefined) setUncontrolledOpen(next);
@@ -2336,26 +2393,30 @@ export function Menu<
           focusFirstItem();
         }}
         transparent
-        visible={visible}
+        visible={presented}
       >
-        <View ref={rootRef} collapsable={false} onLayout={measureAnchor}
+        <SurfaceFrameContext.Provider value={null}>
+        <View ref={rootRef} collapsable={false} onLayout={measureAnchor} pointerEvents={visible ? "auto" : "none"}
           style={{ flex: 1, justifyContent: presentation === "bottom" ? "flex-end" : "center",
             paddingTop: (insets.top ?? 0) + spacing.md, paddingBottom: (insets.bottom ?? 0) + spacing.md,
             paddingLeft: (insets.left ?? 0) + spacing.md, paddingRight: (insets.right ?? 0) + spacing.md }}>
-          <Pressable
-            accessibilityLabel={dismissLabel}
-            accessibilityRole="button"
-            onPress={() => close("outside")}
-            style={{
-              backgroundColor: backdrop.modal.color, opacity: presentation === "anchored" ? backdrop.modal.opacity / 2 : backdrop.modal.opacity,
-              bottom: 0,
-              left: 0,
-              position: "absolute",
-              right: 0,
-              top: 0,
-            }}
-          />
-          <View
+          <Animated.View style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, opacity: popup.progress }}>
+            <Pressable
+              accessibilityLabel={dismissLabel}
+              accessibilityRole="button"
+              onPress={() => close("outside")}
+              style={{
+                backgroundColor: backdrop.modal.color,
+                opacity: resolveScrimOpacity(environment.theme) / (presentation === "anchored" ? 2 : 1),
+                bottom: 0,
+                left: 0,
+                position: "absolute",
+                right: 0,
+                top: 0,
+              }}
+            />
+          </Animated.View>
+          <Animated.View
             accessibilityLabel={title.trim() || triggerLabel}
             accessibilityRole="menu"
             accessibilityViewIsModal
@@ -2363,15 +2424,20 @@ export function Menu<
             style={{
               alignSelf: "center",
               backgroundColor: presentation === "bottom" && dismissPlacement === "footer" ? "transparent" : colors.bg,
-              borderRadius: theme.tokens.radius.lg,
+              borderRadius: theme.tokens.radius[menuRecipe.surface.radius],
+              ...(edgeWidth ? { borderWidth: edgeWidth, borderColor: resolveColorReference(menuRecipe.surface.border, theme.palette) } : {}),
               gap: presentationRecipe.gap,
+              opacity: presentation === "anchored" && !anchorPosition ? 0 : popup.progress,
+              transform: [{ scale: popup.scale }],
+              // Out of the control that opened it; the other presentations have no such point and grow from the middle.
+              ...(anchor && anchorPosition ? { transformOrigin: [anchor.x + anchor.width / 2 - anchorPosition.left, anchorPosition.placement === "bottom" ? "0%" : "100%", 0] } : {}),
               maxHeight: "75%",
               maxWidth: presentationRecipe.maxWidth,
               padding: dismissPlacement === "header" && presentation !== "anchored" ? spacing.sm : presentationRecipe.padding,
               width: "100%",
-              ...(presentation === "bottom" ? {} : resolveNativeShadowElevation(theme.designProfile?.tokens.shadow.floating ?? shadow.floating, theme.designProfile !== undefined, 8)),
+              ...(presentation === "bottom" ? {} : resolveNativeShadowElevation(menuShadow, theme.designProfile !== undefined, 8)),
               ...(presentation === "anchored" ? {
-                position: "absolute", opacity: anchorPosition ? 1 : 0,
+                position: "absolute",
                 ...(anchorPosition ? { left: anchorPosition.left, top: anchorPosition.top, width: anchorPosition.width,
                   maxHeight: anchorPosition.maxHeight } : {}),
               } : {}),
@@ -2410,8 +2476,9 @@ export function Menu<
               {asyncState.status === "loadingMore" ? <Spinner label={asyncState.message} /> : null}
             </ScrollView>
             {presentation !== "anchored" && dismissPlacement === "footer" ? <Button onPress={() => close("programmatic")} tone="secondary">{dismissLabel}</Button> : null}
-          </View>
+          </Animated.View>
         </View>
+        </SurfaceFrameContext.Provider>
       </OverlayPresenter>
     </View>
   );

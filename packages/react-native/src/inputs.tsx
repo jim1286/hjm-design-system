@@ -5,6 +5,8 @@ import { setInputVisibilityFrame } from "./internal/field-visibility.js";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
 import { InheritedTextColorContext } from "./internal/text-colors.js";
 import { SelectionMark } from "./internal/selection-mark.js";
+import { useSelectionIndicator, type SelectionRect } from "./internal/selection-indicator.js";
+import { PressableSurface, resolvePressTarget, type PressMotion } from "./internal/pressable-surface.js";
 import {
   FieldMessage,
   FieldStateRing,
@@ -12,6 +14,8 @@ import {
   fieldCaretProps,
   keyboardDoneProps,
   useFieldErrorAnnouncement,
+  singleLineEditorLineHeight,
+  useFieldControlFrame,
   webEditorOutlineReset,
 } from "./internal/field-frame.js";
 import type { FieldPrivateProps } from "./internal/field-private.js";
@@ -19,10 +23,10 @@ import { resolveColorReference } from "@hjmds/design-contracts/color-references"
 import {
   control,
   glyph,
+  opacity as opacityToken,
   spacing,
+  spring,
   typography,
-  easing as easingCurve,
-  motion as motionTiming,
 } from "@hjmds/design-contracts/foundations";
 import {
   fieldRecipe,
@@ -37,6 +41,7 @@ import {
   segmentedControlRecipe,
   selectionControlRecipe,
   selectionGroupRecipe,
+  resolveSwitchThumbColor,
   switchRecipe,
   type ChipSize,
   type SearchFieldSize,
@@ -107,12 +112,9 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   Animated,
-  AppState,
-  Easing,
   Platform,
   Pressable,
   ScrollView,
-  Switch as NativeSwitch,
   Text as NativeText,
   TextInput,
   View,
@@ -123,12 +125,13 @@ import {
 } from "react-native";
 
 import { mixedCheckboxState, useControllableState } from "./internal/state.js";
-import { isWebRenderer, webChoiceProps, webOnly } from "./internal/web-a11y.js";
+import { webChoiceProps, webOnly } from "./internal/web-a11y.js";
 import {
   logicalTextAlign,
   minimumTargetStyle,
   resolveNativeFontStyle,
   resolveNativeTextScaleProps,
+  resolveNativeThumbStyle,
 } from "./internal/styles.js";
 import { Grid, Text } from "./primitives.js";
 import type { GridDescriptor } from "@hjmds/design-contracts/grid";
@@ -377,27 +380,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
     const searchSizing = searchFieldRecipe.sizes[searchSize];
     const resolvedMaxVisibleLines =
       maxVisibleLines ?? fieldRecipe.multilineMaxVisibleLines;
-    // The frame keeps its resting border in every state; FieldStateRing draws the heavier state stroke inward and the
-    // focus halo outside, so neither focus nor validity resizes the frame or moves the text (resolveFieldFrameState).
-    const borderWidth = search ? searchFieldRecipe.borderWidth : fieldRecipe.borderWidth;
-    const frameState = resolveFieldFrameState({ focused: focused && !disabled, invalid: Boolean(error) || invalidState });
-    const borderColor = search
-      ? resolveColorReference(
-          error || invalidState
-            ? searchFieldRecipe.colors.invalid
-            : focused
-            ? searchFieldRecipe.colors.focus
-            : searchFieldRecipe.colors.border,
-          theme.palette,
-        )
-      : colors[frameState.border];
-    const backgroundColor =
-      search && variant === fieldRecipe.defaults.variant
-        ? resolveColorReference(
-            searchFieldRecipe.colors.background,
-            theme.palette,
-          )
-        : colors[fieldRecipe.variants[variant].background];
+    const borderWidth = fieldRecipe.borderWidth;
     const placeholderColor = search
       ? resolveColorReference(
           searchFieldRecipe.colors.placeholder,
@@ -441,12 +424,14 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
               fieldRecipe.paddingVertical * 2,
           )
       : Math.max(search ? searchSizing.minHeight : recipeMinHeight ?? fieldRecipe.minHeight, singleLineMinHeight);
-    const controlRadius =
-      theme.tokens.radius[
-        search
-          ? searchFieldRecipe.shapes[resolvedShape]
-          : fieldRecipe.shapes[resolvedShape]
-      ];
+    const frame = useFieldControlFrame({
+      focused: focused && !disabled,
+      invalid: Boolean(error) || invalidState,
+      minHeight,
+      radius: search ? searchFieldRecipe.shapes[resolvedShape] : fieldRecipe.shapes[resolvedShape],
+      background: colors[fieldRecipe.variants[variant].background],
+      paddingHorizontal: search ? searchSizing.paddingHorizontal : fieldRecipe.paddingHorizontal,
+    });
     const inputTextScaleProps = resolveNativeTextScaleProps(
       textScaling,
       [
@@ -462,7 +447,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
           fontSize: textStyle.fontSize,
           // A product face ships one weight; a synthesized bold would distort the handwriting.
           ...(contentFontFamily ? {} : { fontWeight: textStyle.fontWeight }),
-          lineHeight: textStyle.lineHeight,
+          ...(multiline ? { lineHeight: textStyle.lineHeight } : singleLineEditorLineHeight(textStyle.lineHeight)),
           minHeight: minHeight - borderWidth * 2,
           // Explicit line bounds opt into content-driven composer sizing, without changing ordinary editors.
           ...(multiline && minVisibleLines !== undefined ? { height: Math.max(minHeight - borderWidth * 2, Math.min(currentValue ? contentHeight : 0, textStyle.lineHeight * (resolvedMaxVisibleLines ?? 1000) + fieldRecipe.paddingVertical * 2)) } : {}),
@@ -554,19 +539,10 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
       >
         <View
           style={{
+            ...frame.style,
             opacity: disabled ? resolvedDisabledOpacity : 1,
             alignItems: multiline ? "stretch" : "center",
-            backgroundColor,
-            borderColor,
-            borderRadius: controlRadius,
-            borderWidth,
-            direction: environment.direction,
-            flexDirection: "row",
             gap: search ? searchSizing.gap : 0,
-            minHeight,
-            paddingHorizontal: search
-              ? searchSizing.paddingHorizontal
-              : fieldRecipe.paddingHorizontal,
           }}
         >
           {leading ? (
@@ -595,7 +571,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
             {editor}
           </View> : editor}
           {trailing}
-          <FieldStateRing color={borderColor} state={frameState} restWidth={borderWidth} radius={controlRadius} offset={-borderWidth} />
+          {frame.ring}
         </View>
         {count.state ? <CharacterCountRow state={count.state} /> : null}
       </NativeFieldFrame>
@@ -856,7 +832,7 @@ export const PasswordField: ReturnType<typeof forwardRef<ComponentRef<typeof Tex
             alignItems: "center",
             height: metrics.toggleDiameter,
             justifyContent: "center",
-            opacity: pressed ? 0.72 : 1,
+            opacity: pressed ? opacityToken.pressed : 1,
             width: metrics.toggleDiameter,
           })}
         >
@@ -940,7 +916,7 @@ export const OtpField: ReturnType<typeof forwardRef<ComponentRef<typeof TextInpu
   const metrics = otpFieldRecipe.sizes[size];
   const activeIndex = Math.min(value.length, length - 1);
   const slotHeight = Math.max(
-    metrics.slotSize,
+    metrics.slotHeight,
     theme.tokens.typography[metrics.textVariant].lineHeight * theme.environment.textScale + spacing.xs * 2,
   );
   const baseBorder = resolveColorReference(otpFieldRecipe.slot.border, theme.palette);
@@ -1225,7 +1201,11 @@ function ChoiceRow({
     invalid ? invalidLabel : undefined,
   ].filter(Boolean).join(". ") || undefined;
   const target = (
-    <Pressable
+    <PressableSurface
+      // A row keeps its size (its neighbours share an edge) and a target beside an action shares one plate with it.
+      press={action ? "none" : chips ? "control" : presentation === "card" ? "surface" : "none"}
+      scrollAware={!chips}
+      {...(action ? {} : { layoutStyle })}
       accessibilityHint={resolvedHint}
       accessibilityLabel={label}
       accessibilityRole={kind}
@@ -1261,18 +1241,18 @@ function ChoiceRow({
           opacity: disabled
             ? selectionControlRecipe.states.disabledOpacity
             : pressed && !readOnly
-              ? 0.86
+              ? opacityToken.pressed
               : 1,
           paddingHorizontal: chips ? chipMetrics.paddingHorizontal : plate.useSizePadding ? metrics.paddingHorizontal : 0,
           paddingVertical: chips ? chipMetrics.paddingVertical : plate.useSizePadding ? metrics.paddingVertical : 0,
         },
-        action ? { flex: 1, minWidth: 0, backgroundColor: "transparent", borderWidth: 0, borderRadius: 0, opacity: pressed && !readOnly && !disabled ? 0.86 : 1 } : layoutStyle,
+        action ? { flex: 1, minWidth: 0, backgroundColor: "transparent", borderWidth: 0, borderRadius: 0, opacity: pressed && !readOnly && !disabled ? opacityToken.pressed : 1 } : null,
       ]}
     >
       {chips && indicator === "default" && renderIndicator ? (
         <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{renderIndicator(appearance)}</View>
       ) : !chips && indicator === "default" ? (
-        <SelectionMark kind={kind} checked={checked} size={size} invalid={invalid ?? false}>
+        <SelectionMark kind={kind} checked={checked} size={size} invalid={invalid ?? false} onBrand={brandSelected}>
           {renderIndicator?.(appearance)}
         </SelectionMark>
       ) : null}
@@ -1320,7 +1300,7 @@ function ChoiceRow({
         ) : null}
       </View>
       </InheritedTextColorContext.Provider>
-    </Pressable>
+    </PressableSurface>
   );
   if (!action) return target;
   // The selection target owns its accessible label; the action is a separate sibling
@@ -1963,6 +1943,39 @@ type SwitchCanonicalStateProps = Readonly<{
 
 export type SwitchProps = SwitchBaseProps & SwitchCanonicalStateProps;
 
+/**
+ * The track and thumb of Switch, drawn here on every platform (2026-12-23). The platform switches could not show the
+ * recipe: iOS UISwitch keeps its own size and Android's its own thumb travel, and neither gives an off track with 3:1
+ * against the page.
+ */
+function SwitchTrack({ on, disabled, size }: Readonly<{ on: boolean; disabled: boolean; size: SwitchSize }>) {
+  const { environment, palette } = useHjmNativeTheme();
+  const { colors, thumbShadow, thumbSpring } = switchRecipe;
+  const { width, height, thumb, inset } = switchRecipe.sizes[size];
+  const [progress] = useState(() => new Animated.Value(on ? 1 : 0));
+  const drawn = useRef(on);
+  useEffect(() => {
+    if (environment.reducedMotion) { drawn.current = on; progress.stopAnimation(); progress.setValue(on ? 1 : 0); return; }
+    // The first render already stands at its value.
+    if (drawn.current === on) return;
+    drawn.current = on;
+    Animated.spring(progress, { toValue: on ? 1 : 0, ...spring[thumbSpring], useNativeDriver: true }).start();
+  }, [environment.reducedMotion, on, progress, thumbSpring]);
+  useEffect(() => () => progress.stopAnimation(), [progress]);
+  const travel = (width - thumb - 2 * inset) * (environment.direction === "rtl" ? -1 : 1);
+  return (
+    <View style={{ direction: environment.direction, width, height, borderRadius: height / 2, overflow: "hidden", padding: inset, backgroundColor: resolveColorReference(disabled ? colors.trackOffDisabled : colors.trackOff, palette) }}>
+      <Animated.View style={{ position: "absolute", inset: 0, borderRadius: height / 2, opacity: progress, backgroundColor: resolveColorReference(disabled ? colors.trackOnDisabled : colors.trackOn, palette) }} />
+      <Animated.View style={{
+        ...resolveNativeThumbStyle(thumbShadow),
+        width: thumb, height: thumb, borderRadius: thumb / 2,
+        backgroundColor: disabled ? resolveColorReference(colors.thumbDisabled, palette) : resolveSwitchThumbColor(on, palette),
+        transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, travel] }) }],
+      }} />
+    </View>
+  );
+}
+
 export function Switch({
   label,
   labelVisibility = "visible",
@@ -1985,29 +1998,10 @@ export function Switch({
     throw new TypeError("Switch no longer accepts value/defaultValue/onValueChange; use checked/defaultChecked/onCheckedChange");
   }
 
-  const { colors, environment, ...nativeTheme } = useHjmNativeTheme();
-  const dimensions = switchRecipe.sizes[size];
+  const { environment } = useHjmNativeTheme();
   const stacked = presentation === "row" && labelVisibility === "visible"
     && environment.textScale >= switchRecipe.stackedTextScale;
-  // The platform Switch takes fills only — it has no border hook — so the recipe's
-  // `*Border` slots stay web-only. The fills themselves are read from the recipe
-  // rather than re-picked here; hardcoding them is how `trackOn` drifted from the
-  // contract in the first place.
   const twoLine = Boolean(description) && labelVisibility === "visible";
-  const switchColors = switchRecipe.colors;
-  const palette = nativeTheme.palette;
-  const trackOff = resolveColorReference(
-    disabled ? switchColors.trackOffDisabled : switchColors.trackOff,
-    palette,
-  );
-  const trackOn = resolveColorReference(
-    disabled ? switchColors.trackOnDisabled : switchColors.trackOn,
-    palette,
-  );
-  const thumb = resolveColorReference(
-    disabled ? switchColors.thumbDisabled : switchColors.thumbOff,
-    palette,
-  );
   const [enabled, setEnabled] = useControllableState({
     ...(checked === undefined ? {} : { value: checked }),
     defaultValue: (defaultChecked ?? false),
@@ -2059,42 +2053,9 @@ export function Switch({
           <Text tone="muted" variant="caption">{description}</Text>
         ) : null}
       </View> : null}
-      {/* iOS UISwitch has a fixed intrinsic size (about 66pt wide on iOS 26) that
-          ignores a smaller box: forcing the recipe box drew the control from the box's
-          top-start corner, so it overflowed up and to the end and sat above the row's
-          centre in two-line rows (reported 2026-09-27, iPhone 17 Pro). On iOS we let the
-          native size drive layout so `alignItems: center` centres the real track.
-          Rejected: an oversized centring wrapper — it has to guess the per-OS UISwitch
-          size, which is exactly the number that changed. Android honours the box.
-          RN's iOS Switch composes `alignSelf: "flex-start"` under the caller's style,
-          which overrode this row's `alignItems: center` and pinned the track to the
-          row top, 8-10pt above the label centre (2026-09-30 audit, iOS 27). Restate
-          the row's cross-axis alignment explicitly. */}
-      {/* RN Web's Switch always creates a focusable input, even with accessible=false.
-          The row owns activation, so web draws the recipe's decorative track instead. */}
-      {isWebRenderer ? <View {...props} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none"
-        style={{ width: dimensions.width, height: dimensions.height, flexDirection: "row", alignItems: "center",
-          justifyContent: enabled ? "flex-end" : "flex-start", direction: environment.direction,
-          borderRadius: dimensions.height / 2, borderWidth: 1, padding: dimensions.inset - 1,
-          borderColor: resolveColorReference(disabled ? enabled ? switchColors.trackOnBorderDisabled : switchColors.trackOffBorderDisabled : enabled ? switchColors.trackOnBorder : switchColors.trackOffBorder, palette),
-          backgroundColor: enabled ? trackOn : trackOff }}>
-        <View style={{ width: dimensions.thumb, height: dimensions.thumb, borderRadius: dimensions.thumb / 2,
-          borderWidth: enabled && !disabled ? 0 : 1,
-          borderColor: resolveColorReference(disabled ? switchColors.thumbDisabledBorder : switchColors.thumbOffBorder, palette),
-          backgroundColor: resolveColorReference(disabled ? switchColors.thumbDisabled : enabled ? switchColors.thumbOn : switchColors.thumbOff, palette) }} />
-      </View> : <NativeSwitch
-        {...props}
-        accessible={false}
-        disabled={disabled}
-        ios_backgroundColor={trackOff}
-        pointerEvents="none"
-        style={Platform.OS === "ios"
-          ? { alignSelf: stacked ? "flex-start" : "center" }
-          : { height: dimensions.height, width: dimensions.width }}
-        thumbColor={thumb}
-        trackColor={{ false: trackOff, true: trackOn }}
-        value={enabled}
-      />}
+      <View {...props} aria-hidden accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
+        <SwitchTrack on={enabled} disabled={disabled} size={size} />
+      </View>
     </Pressable>
   );
 }
@@ -2118,28 +2079,6 @@ export type SegmentedControlLeadingRenderProps = Readonly<{
 
 type SegmentedControlCollectionProps<Value extends string> = Readonly<{ items: readonly SegmentedControlItem<Value>[] }>;
 
-type SelectionHighlightRect = Readonly<{ x: number; y: number; width: number; height: number }>;
-function NativeSelectionHighlight({ rect, selection, reducedMotion, pills, disabled, brand }: Readonly<{ brand: boolean; rect: SelectionHighlightRect; selection: string; reducedMotion: boolean; pills: boolean; disabled: boolean }>) {
-  const theme = useHjmNativeTheme();
-  const positions = useRef({ x: new Animated.Value(rect.x), y: new Animated.Value(rect.y), width: new Animated.Value(rect.width), height: new Animated.Value(rect.height) }).current;
-  const previousSelection = useRef(selection);
-  useEffect(() => {
-    const keys = ["x", "y", "width", "height"] as const;
-    const settle = () => { for (const key of keys) { positions[key].stopAnimation(); positions[key].setValue(rect[key]); } };
-    const changed = previousSelection.current !== selection; previousSelection.current = selection;
-    if (!changed || reducedMotion || AppState.currentState !== "active") { settle(); return; }
-    // Width/height must follow measured text and wrapping, so use the layout
-    // driver instead of scaling labels or assuming equal-width index positions.
-    // `easing.standard`, the same curve as the Tabs indicator and Web's highlight. It was CSS ease-out (0,0,0.58,1),
-    // a curve outside the easing tokens (2026-12-08 HJM extension design §3-2-5); RN's implicit ease-in-out would drift.
-    const animations = keys.map(key => Animated.timing(positions[key], { toValue: rect[key], duration: motionTiming.normal, easing: Easing.bezier(...easingCurve.standard), useNativeDriver: false }));
-    animations.forEach(animation => animation.start());
-    const sub = AppState.addEventListener("change", state => { if (state !== "active") settle(); });
-    return () => { animations.forEach(animation => animation.stop()); sub.remove(); };
-  }, [rect.x, rect.y, rect.width, rect.height, selection, reducedMotion, positions]);
-  return <Animated.View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", left: positions.x, top: positions.y, width: positions.width, height: positions.height, borderRadius: pills ? segmentedControlRecipe.pills.radius : theme.tokens.radius[segmentedControlRecipe.item.radius], backgroundColor: resolveColorReference(brand ? segmentedControlRecipe.selectedBrand.background : pills ? segmentedControlRecipe.pills.selectedBackground : segmentedControlRecipe.item.selectedBackground, theme.palette), borderColor: resolveColorReference(segmentedControlRecipe.item.selectedBorder, theme.palette), borderWidth: pills ? 0 : segmentedControlRecipe.item.selectedBorderWidth, opacity: disabled ? segmentedControlRecipe.item.disabledOpacity : 1 }} />;
-}
-
 export type SegmentedControlProps<Value extends string = string> =
   SegmentedControlCollectionProps<Value> & Readonly<{
     label: string;
@@ -2155,7 +2094,7 @@ export type SegmentedControlProps<Value extends string = string> =
     /** Opaque primary/onPrimary selection, independent of presentation geometry. */
     selectionTone?: "neutral" | "brand";
     textEmphasis?: "regular" | "strong";
-    /** Move only decorative selection artwork, never labels or hit targets. */
+    /** `slide` (default) moves one selection mark between the options, never labels or hit targets; `none` swaps it in place. */
     selectionMotion?: "none" | "slide";
     disabled?: boolean;
     /** Pills wrap by default; a rail keeps one row while actions remain outside the selection group. */
@@ -2165,6 +2104,12 @@ export type SegmentedControlProps<Value extends string = string> =
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
   }>;
+
+/** A pill's visible plate inside its 44pt touch box. */
+function resolvePillRect(item: SelectionRect): SelectionRect {
+  const { inset } = segmentedControlRecipe.pills;
+  return { ...item, y: item.y + inset, height: item.height - 2 * inset };
+}
 
 export function SegmentedControl<Value extends string = string>(props: SegmentedControlProps<Value>) {
   const {
@@ -2236,11 +2181,9 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
   useEffect(() => {
     if (!controlled && !storedValueValid) setSelected(collectionFallback);
   }, [collectionFallback, controlled, setSelected, storedValueValid]);
-  const [itemRects, setItemRects] = useState<Record<string, SelectionHighlightRect>>({});
-  const selectedRect = selected === null ? undefined : itemRects[selected];
-  const selectionMotion = textOnly ? "none" : suppliedSelectionMotion ?? theme.designProfile?.interactions.selectionMotion ?? "none";
-  const movingHighlight = selectionMotion === "slide" && selectedRect !== undefined;
-  const highlightRect = selectedRect && pills ? { ...selectedRect, y: selectedRect.y + segmentedControlRecipe.pills.inset, height: selectedRect.height - 2 * segmentedControlRecipe.pills.inset } : selectedRect;
+  const selectionMotion = textOnly ? "none" : suppliedSelectionMotion ?? theme.designProfile?.interactions.selectionMotion ?? segmentedControlRecipe.defaults.selectionMotion;
+  const indicator = useSelectionIndicator({ selected, motion: selectionMotion, ...(pills ? { resolveRect: resolvePillRect } : {}) });
+  const selectedRect = selected === null ? undefined : indicator.rects[selected];
   // Connected rows follow Web .hjm-segmented__items: items never shrink below their label (min-inline-size:
   // max-content), spare width is shared, and an over-wide row scrolls instead of breaking labels mid-word
   // (2026-10-17 review N6). Labels are not truncated; the horizontal scroll content leaves them unconstrained.
@@ -2248,7 +2191,7 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
   const [trackWidth, setTrackWidth] = useState(0);
   const railRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const railOffset = useRef(0);
-  const reveal = (rect: SelectionHighlightRect | undefined) => {
+  const reveal = (rect: SelectionRect | undefined) => {
     if (!scrollRow || !rect || trackWidth <= 0) return;
     const offset = railOffset.current;
     const next = resolveScrollRevealOffset(offset, trackWidth, rect.x, rect.width);
@@ -2276,14 +2219,41 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
           padding: pills || textOnly ? 0 : segmentedControlRecipe.container.padding,
   } as const;
   const connectedRing = textOnly || pills ? 0 : segmentedControlRecipe.item.selectedBorderWidth;
+  // `pills.selected*` are the neutral selection roles for both shapes; `item.selected*` are the brand thumb's.
+  const selectedBackground = resolveColorReference(
+    selectionTone === "brand" ? segmentedControlRecipe.selectedBrand.background : segmentedControlRecipe.pills.selectedBackground,
+    theme.palette,
+  );
+  const pillPlate = (filled: boolean) => ({
+    position: "absolute", borderRadius: segmentedControlRecipe.pills.radius, borderWidth: segmentedControlRecipe.pills.borderWidth,
+    backgroundColor: filled ? selectedBackground : resolveColorReference(segmentedControlRecipe.pills.background, theme.palette),
+    borderColor: filled ? selectedBackground : resolveColorReference(segmentedControlRecipe.pills.border, theme.palette),
+  } as const);
+  // The sliding mark passes over the other pills' plates and under every label, so once measured the plates are drawn
+  // below the mark instead of inside their options.
+  const plateBelow = (id: string) => pills && indicator.measured && indicator.rects[id] !== undefined;
   const content = (<>
-      {movingHighlight && highlightRect && selected !== null ? <NativeSelectionHighlight rect={highlightRect} selection={selected} reducedMotion={environment.reducedMotion} pills={pills} disabled={disabled} brand={selectionTone === "brand"} /> : null}
+      {resolvedItems.map((item) => {
+        if (!plateBelow(item.value)) return null;
+        const { x, y, width, height } = resolvePillRect(indicator.rects[item.value]!);
+        return <View key={`plate-${item.value}`} pointerEvents="none" accessible={false} style={{ ...pillPlate(false), left: x, top: y, width, height, opacity: disabled || item.disabled === true ? segmentedControlRecipe.item.disabledOpacity : 1 }} />;
+      })}
+      {indicator.measured ? (
+        <Animated.View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
+          ...indicator.style,
+          backgroundColor: selectedBackground,
+          borderColor: resolveColorReference(segmentedControlRecipe.item.selectedBorder, theme.palette),
+          borderRadius: pills ? segmentedControlRecipe.pills.radius : theme.tokens.radius[segmentedControlRecipe.item.radius],
+          borderWidth: connectedRing,
+          opacity: disabled ? segmentedControlRecipe.item.disabledOpacity : 1,
+        }} />
+      ) : null}
       {resolvedItems.map((item) => {
         const isSelected = item.value === selected;
         const optionDisabled = disabled || item.disabled === true;
         const contentColor = resolveColorReference(
-          isSelected
-            ? (selectionTone === "brand" && !textOnly ? segmentedControlRecipe.selectedBrand.content : pills ? segmentedControlRecipe.pills.selectedContent : segmentedControlRecipe.item.selectedContent)
+          indicator.isPainted(item.value)
+            ? (selectionTone === "brand" && !textOnly ? segmentedControlRecipe.selectedBrand.content : segmentedControlRecipe.pills.selectedContent)
             : segmentedControlRecipe.item.idleContent,
           theme.palette,
         );
@@ -2296,15 +2266,8 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
         return (
           <Pressable
             key={item.value}
-            onFocus={() => reveal(itemRects[item.value])}
-            onLayout={selectionMotion === "slide" || scrollRow ? event => {
-              const { x, y, width, height } = event.nativeEvent.layout;
-              if (width <= 0 || height <= 0) return;
-              setItemRects(previous => {
-                const old = previous[item.value];
-                return old && old.x === x && old.y === y && old.width === width && old.height === height ? previous : { ...previous, [item.value]: { x, y, width, height } };
-              });
-            } : undefined}
+            onFocus={() => reveal(indicator.rects[item.value])}
+            onLayout={selectionMotion === "slide" || scrollRow ? indicator.onItemLayout(item.value) : undefined}
             accessibilityLabel={item.accessibilityLabel ?? item.label}
             accessibilityRole="radio"
             accessibilityState={{ checked: isSelected, disabled: optionDisabled }}
@@ -2319,13 +2282,8 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
             style={({ pressed }) => [
               {
                 alignItems: "center",
-                backgroundColor: !textOnly && !movingHighlight && !pills && isSelected
-                  ? resolveColorReference(
-                      selectionTone === "brand" ? segmentedControlRecipe.selectedBrand.background : segmentedControlRecipe.item.selectedBackground,
-                      theme.palette,
-                    )
-                  : "transparent",
-                borderColor: isSelected && !movingHighlight
+                backgroundColor: !textOnly && !pills && isSelected && !indicator.measured ? selectedBackground : "transparent",
+                borderColor: isSelected && !indicator.measured
                   ? resolveColorReference(
                       segmentedControlRecipe.item.selectedBorder,
                       theme.palette,
@@ -2355,7 +2313,7 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
               },
             ]}
           >
-            {pills ? <View pointerEvents="none" accessible={false} style={{position:"absolute",left:0,right:0,top:segmentedControlRecipe.pills.inset,bottom:segmentedControlRecipe.pills.inset,borderRadius:segmentedControlRecipe.pills.radius,backgroundColor:isSelected?(movingHighlight?"transparent":resolveColorReference(selectionTone === "brand" ? segmentedControlRecipe.selectedBrand.background : segmentedControlRecipe.pills.selectedBackground,theme.palette)):resolveColorReference(segmentedControlRecipe.pills.background,theme.palette),borderWidth:segmentedControlRecipe.pills.borderWidth,borderColor:resolveColorReference(isSelected?(selectionTone === "brand" ? segmentedControlRecipe.selectedBrand.background : segmentedControlRecipe.pills.selectedBackground):segmentedControlRecipe.pills.border,theme.palette)}}/> : null}
+            {pills && !plateBelow(item.value) ? <View pointerEvents="none" accessible={false} style={{ ...pillPlate(isSelected), left: 0, right: 0, top: segmentedControlRecipe.pills.inset, bottom: segmentedControlRecipe.pills.inset }} /> : null}
             {leading ? (
               <View
                 accessibilityElementsHidden
@@ -2421,6 +2379,8 @@ type ChipBaseProps = Readonly<{
   trailing?: ReactNode;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  /** `none` keeps the pressed opacity and drops the shrink. */
+  pressMotion?: PressMotion;
   /** Canonical layout-only placement. Controlled visual and state keys are excluded. */
   layoutStyle?: HjmCompositionStyleProp;
   leadingStyle?: HjmCompositionStyleProp;
@@ -2471,6 +2431,7 @@ export const Chip: ReturnType<typeof forwardRef<ComponentRef<typeof View>, ChipP
   selectionTone = "neutral",
   selected,
   onPress,
+  pressMotion,
 }, ref) {
   const theme = useHjmNativeTheme();
 
@@ -2485,8 +2446,10 @@ export const Chip: ReturnType<typeof forwardRef<ComponentRef<typeof View>, ChipP
   );
   const role = selectionMode === "single" ? "radio" : selectionMode === "multiple" ? "checkbox" : "button";
   return (
-    <Pressable
+    <PressableSurface
       ref={ref}
+      press={resolvePressTarget(pressMotion, "control")}
+      layoutStyle={layoutStyle}
       accessibilityHint={accessibilityHint}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole={role}
@@ -2541,7 +2504,6 @@ export const Chip: ReturnType<typeof forwardRef<ComponentRef<typeof View>, ChipP
           paddingHorizontal: metrics.paddingHorizontal,
           paddingVertical: metrics.paddingVertical,
         },
-        layoutStyle,
       ]}
     >
       {leading ? <View accessible={false} style={leadingStyle}>{leading}</View> : null}
@@ -2578,6 +2540,6 @@ export const Chip: ReturnType<typeof forwardRef<ComponentRef<typeof View>, ChipP
         {label}
       </Text>
       {trailing ? <View accessible={false} style={trailingStyle}>{trailing}</View> : null}
-    </Pressable>
+    </PressableSurface>
   );
 });

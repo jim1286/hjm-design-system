@@ -288,7 +288,7 @@ const TimerDigits = memo(function TimerDigits({ snapshot, durationMs, precision,
         minimumFontScale={0.5}
         variant={large ? "heading" : timerRecipe.digits.medium.variant}
         // `large` is the screen's one value: heroNumeric, the 2026-12-07 exception above the type scale (as Statistic hero).
-        style={large ? { fontSize: timerRecipe.digits.large.fontSize, lineHeight: timerRecipe.digits.large.lineHeight, fontWeight: timerRecipe.digits.large.fontWeight } : undefined}
+        style={large ? { fontSize: timerRecipe.digits.large.fontSize, lineHeight: timerRecipe.digits.large.lineHeight, fontWeight: timerRecipe.digits.large.fontWeight, letterSpacing: timerRecipe.digits.large.letterSpacing } : undefined}
       >
         {text.whole}
         {text.hundredths ? <Text numeric="tabular" tone="muted" variant={timerRecipe.digits.centiseconds[size]}>{text.hundredths}</Text> : null}

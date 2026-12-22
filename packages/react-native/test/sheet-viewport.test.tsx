@@ -71,7 +71,8 @@ describe("Sheet input viewport", () => {
   it("reserves the notch outside the sheet and preserves its accessible string title", () => {
     render(tree());
     expect(positioner().props.style.paddingTop).toBe(40);
-    expect(style().paddingTop).toBe(sheetRecipe.content.paddingTop);
+    // The handle strip is the room above the content.
+    expect(style().paddingTop).toBe(sheetRecipe.handle.contentGap);
     expect(dialog().props.accessibilityLabel).toBe("설정");
     // A default bottom sheet has no description and no ×, so no header row is drawn (2026-10-17).
     expect(renderer!.root.findAllByType(View).find((view) =>
@@ -344,7 +345,7 @@ describe('side Sheet downward reading-panel dismissal', () => {
     render(tree({ placement: 'end', swipeDirection: 'down', showClose: false, onOpenChange }));
     expect(style().width).toBe('88%');
     const handle = renderer!.root.findAllByType(Pressable).find(node => node.props.accessibilityLabel === '닫기' && StyleSheet.flatten(node.props.style)?.alignSelf === 'center')!;
-    expect(StyleSheet.flatten(handle.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect((StyleSheet.flatten(handle.props.style).height as number) + handle.props.hitSlop.top + handle.props.hitSlop.bottom).toBeGreaterThanOrEqual(44);
     expect(StyleSheet.flatten(handle.props.style).minWidth).toBeGreaterThanOrEqual(44);
     const zone = renderer!.root.findAllByType(View).find(view => typeof view.props.onMoveShouldSetResponder === 'function')!;
     expect(zone).toBeDefined();
@@ -406,15 +407,18 @@ describe("Sheet swipe continuity", () => {
     expect(currentOwner).toHaveBeenCalledWith(false, { reason: "swipe" });
   });
 
+  const moving = (props: Partial<Omit<SheetProps, "title">>) => <HjmNativeProvider reducedMotion={false}><Sheet open title="설정" closeLabel="닫기" {...props}><Text>본문</Text></Sheet></HjmNativeProvider>;
   it("returns short or cancelled drags without closing and still allows a quick downward flick", () => {
     const onOpenChange = vi.fn();
-    const spring = vi.spyOn(Animated, "spring");
-    render(tree({ onOpenChange }));
+    render(moving({ onOpenChange }));
     act(() => dialog().props.onLayout({ nativeEvent: { layout: { height: 600 } } }));
-    act(() => zone().props.onResponderRelease({}, { dy: 20, vy: 0.1 }));
-    expect(spring).toHaveBeenCalledTimes(1);
-    act(() => zone().props.onResponderTerminate());
-    expect(spring).toHaveBeenCalledTimes(2);
+    const spring = vi.spyOn(Animated, "spring");
+    for (const [index, finish] of [() => zone().props.onResponderRelease({}, { dy: 20, vy: 0.1 }), () => zone().props.onResponderTerminate()].entries()) {
+      act(() => zone().props.onResponderMove({}, { dy: 20, dx: 0 }));
+      act(finish);
+      expect(spring).toHaveBeenCalledTimes(index + 1);
+      expect(spring.mock.calls[index]![1]).toMatchObject({ toValue: 0 });
+    }
     expect(onOpenChange).not.toHaveBeenCalled();
     act(() => zone().props.onResponderRelease({}, { dy: 40, vy: 0.8 }));
     expect(onOpenChange).toHaveBeenCalledWith(false, { reason: "swipe" });

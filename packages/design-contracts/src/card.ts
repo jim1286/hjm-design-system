@@ -1,4 +1,4 @@
-import { control, glyph, spacing } from "./foundations.js";
+import { control, glyph, spacing, type PressScale } from "./foundations.js";
 import {
   buttonRecipe,
   type SurfacePadding,
@@ -29,9 +29,9 @@ export const cardRecipe = {
     "actions",
   ] as const,
   defaults: {
-    // Today Baseball's schedule cards establish the shared raised card treatment.
-    // Keep plain Surface defaults independent so layout containers stay flat.
-    tone: "raised",
+    // One light line, no shadow (2026-12-23): a card lies on the page, and only things that float cast a shadow.
+    // `raised` stays for a card that does float. It was the default, so every list of cards drew a line and a shadow.
+    tone: "default",
     selected: false,
     bordered: true,
     headingLevel: 3,
@@ -42,7 +42,7 @@ export const cardRecipe = {
   selectedTone: "selected",
   // BurnTok's compact 3-column picker (2026-10-10) needs the whole card to activate.
   // Reuse control state opacity instead of a product Pressable with a second visual contract.
-  interaction: { disabledOpacity: buttonRecipe.opacity.disabled, pressedOpacity: buttonRecipe.opacity.pressed },
+  interaction: { disabledOpacity: buttonRecipe.opacity.disabled, pressedOpacity: buttonRecipe.opacity.pressed, pressScale: "surface" },
   // A playable cover is one target beside independent creator/comment actions (BurnTok screen migration).
   mediaAction: { inset: spacing.sm, diameter: control.minTouchTarget, iconSize: glyph.sm },
   // Decorative artwork needs fixed contrast independent of brand onPrimary (which can be dark).
@@ -104,7 +104,7 @@ export const cardRecipe = {
     padding: SurfacePadding;
   };
   selectedTone: SurfaceTone;
-  interaction: { disabledOpacity: number; pressedOpacity: number };
+  interaction: { disabledOpacity: number; pressedOpacity: number; pressScale: PressScale };
   mediaAction: { inset: number; diameter: number; iconSize: number };
   backgroundMedia: { scrim: string; foreground: string };
   cornerBadge: { inset: number; rotation: number };

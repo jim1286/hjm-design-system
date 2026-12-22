@@ -23,7 +23,7 @@ Native dp(pt)로 같다. 화면 지침의 영역 구조는 이 값을 전제로 
 | `layout.pagePadding.regular` | 20 (`spacing.lg`) | — (Container `gutter="regular"`, 기본) | `layout.pagePadding.regular` | 일반 화면 좌우 여백, AuthScreen regular |
 | `layout.pagePadding.spacious` | 24 (`spacing.xl`) | — (Container `gutter="spacious"`) | `layout.pagePadding.spacious` | 여유 있는 넓은 화면 |
 | — | 0 | — (Container `gutter="none"`) | — | 지도·갤러리처럼 가장자리까지 채우는 영역 |
-| `layout.sectionGap` | 24 (`spacing.xl`) | `--hjm-space-xl` | `layout.sectionGap` | 화면 안 구획 사이(Stack `gap="xl"`) |
+| `layout.sectionGap` | 32 (`spacing.xxl`, 미게시: 이전 24) | `--hjm-space-xxl` | `layout.sectionGap` | 화면 안 구획 사이(Stack `gap="xxl"`) |
 | `layout.contentGap` | 16 (`spacing.md`) | `--hjm-space-md` | `layout.contentGap` | 한 구획 안 요소 사이(Stack `gap="md"`) |
 
 ### 최대 폭
@@ -57,7 +57,7 @@ Native dp(pt)로 같다. 화면 지침의 영역 구조는 이 값을 전제로 
 
 ## 쓰는 법
 
-화면 본문은 Container로 감싸 최대 폭과 좌우 여백을 한 번에 정한다. 구획은 Stack `gap="xl"`(`layout.sectionGap`)로 띄운다.
+화면 본문은 Container로 감싸 최대 폭과 좌우 여백을 한 번에 정한다. 구획은 Stack `gap="xxl"`(`layout.sectionGap`)로 띄운다.
 
 ```text
 폭 < 600 (compact)                  폭 ≥ 960 (expanded) — Container size="content"

@@ -4,7 +4,7 @@ import { floatingSurfaceContract, focusIndicatorContract } from "./component-con
 import {
   backdrop,
   control,
-  motionPreset,
+  overlayMotion,
   shadow,
   spacing,
   typography,
@@ -110,6 +110,7 @@ export const sidePanelRecipe = {
     background: semanticColors.canvas,
     border: semanticColors.border.default,
     borderWidth: floatingSurfaceContract.borderWidth,
+    darkBorderWidth: floatingSurfaceContract.darkBorderWidth,
     /** Flush to the viewport edge it docks to — unlike Sheet's floating `xl` radius. */
     radius: null,
     shadow: shadow.overlay,
@@ -134,7 +135,7 @@ export const sidePanelRecipe = {
     gap: spacing.sm,
     paddingTop: spacing.sm,
   },
-  transition: { enter: motionPreset.enter, exit: motionPreset.exit },
+  transition: { spring: overlayMotion.sheet.spring, enter: overlayMotion.sheet.enter, exit: overlayMotion.sheet.exit },
   states: { focus: focusIndicatorContract },
 } as const satisfies {
   slots: readonly ["backdrop", "positioner", "content", "header", "title", "body", "footer", "close"];
@@ -145,6 +146,7 @@ export const sidePanelRecipe = {
     background: ColorReference;
     border: ColorReference;
     borderWidth: number;
+    darkBorderWidth: number;
     radius: null;
     shadow: typeof shadow.overlay;
     paddingHorizontal: number;
@@ -155,7 +157,7 @@ export const sidePanelRecipe = {
   title: { color: ColorReference; textVariant: TextVariant; fontWeight: FontWeightValue };
   body: { color: ColorReference; textVariant: TextVariant; gap: number };
   footer: { color: ColorReference; textVariant: TextVariant; gap: number; paddingTop: number };
-  transition: { enter: typeof motionPreset.enter; exit: typeof motionPreset.exit };
+  transition: { spring: typeof overlayMotion.sheet.spring; enter: typeof overlayMotion.sheet.enter; exit: typeof overlayMotion.sheet.exit };
   states: { focus: typeof focusIndicatorContract };
 };
 

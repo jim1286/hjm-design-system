@@ -10,6 +10,7 @@ import {
   stroke,
   validateElevationStep,
   type GlyphSize,
+  control,
 } from "./foundations.js";
 import { semanticColors } from "./semantic-colors.js";
 import { counterBadgeRecipe, type CounterBadgeSize, type CounterBadgeVariant } from "./counter-badge-recipe.js";
@@ -35,7 +36,8 @@ export const iconButtonRecipe = {
       border: null,
     },
     secondary: {
-      background: semanticColors.action.neutral.background,
+      // Same fill as Button `secondary`: the two sit side by side, and `bg` differs from `surface` in dark themes.
+      background: semanticColors.surface.default,
       content: semanticColors.action.neutral.content,
       border: semanticColors.action.neutral.border,
     },
@@ -61,7 +63,7 @@ export const iconButtonRecipe = {
   sizes: {
     small: { diameter: 36, hitSlop: 4, glyph: "sm" },
     medium: { diameter: 44, hitSlop: 0, glyph: "md" },
-    large: { diameter: 52, hitSlop: 0, glyph: "lg" },
+    large: { diameter: control.buttonHeight.large, hitSlop: 0, glyph: "lg" },
   },
   shapes: { rounded: "md", circle: "full" },
   /**

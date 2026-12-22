@@ -16,15 +16,16 @@ const rowInset = listRowRecipe.density.comfortable.paddingHorizontal;
 export function LiveListPreview() {
  const { items, paused, setPaused, message, add, remove, reverse, edit } = useLiveList();
  // The Storybook canvas does not scroll; growing rows need an explicit input-aware host.
- return <KeyboardAvoiding style={{ flex: 1 }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.md }}><Stack gap="lg"><Text>메모를 입력한 뒤 기록을 추가하거나 순서를 바꿔 보세요. 기존 입력은 그대로 남아요.</Text>
-  <Stack axis="inline" gap="xs" wrap><Button onPress={() => add(1)}>기록 추가</Button><Button tone="secondary" onPress={() => add(3)}>3개 함께 추가</Button>
-   <Button tone="secondary" disabled={items.length < 2} onPress={reverse}>순서 뒤집기</Button><Button tone="secondary" disabled={items.length === 0} onPress={remove}>첫 기록 삭제</Button></Stack>
-  <PreviewTools><PreviewToolButton selected={paused} onPress={() => setPaused(value => !value)}>움직임 멈추기</PreviewToolButton></PreviewTools>
+ return <KeyboardAvoiding style={{ flex: 1 }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.md }}><Stack gap="lg"><Text>기록을 더해도 쓰던 메모는 그대로 남아요.</Text>
+  <Button layoutStyle={{ alignSelf: 'flex-start' }} onPress={() => add(1)}>기록 추가</Button>
+  <PreviewTools><PreviewToolButton onPress={() => add(3)}>3개 함께 추가</PreviewToolButton>
+   <PreviewToolButton disabled={items.length < 2} onPress={reverse}>순서 뒤집기</PreviewToolButton><PreviewToolButton disabled={items.length === 0} onPress={remove}>첫 기록 삭제</PreviewToolButton>
+   <PreviewToolButton selected={paused} onPress={() => setPaused(value => !value)}>움직임 멈추기</PreviewToolButton></PreviewTools>
   <PatternStatus>{message}</PatternStatus>
   <ContentTransition stateKey="live-list" animateHeight motion={paused ? 'none' : 'system'}>
    {items.length ? <List label="편집 중인 기록" separator="full">{items.map(item =>
     <ContentTransition key={item.id} stateKey={item.id} enterOnMount={item.arrived} preset="rise" motion={paused ? 'none' : 'system'}>
-     <ListRow title={item.title} description="내용은 이 기록에 저장돼요."/>
+     <ListRow title={item.title}/>
      {/* The memo starts on the row's text edge: ListRow pads its content by the density inset, a bare field does not. */}
      <TextField label={`${item.title} 메모`} value={item.note} onValueChange={value => edit(item.id, value)} layoutStyle={{ marginHorizontal: rowInset }}/>
     </ContentTransition>)}</List> : <EmptyState title="기록이 없어요" description="새 기록을 추가해 보세요."/>}

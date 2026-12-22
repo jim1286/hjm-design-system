@@ -162,13 +162,13 @@ it("outlines a selected brand or category cell with its content ink and a neutra
   expect(flat(rings[2]!).borderColor).toBe(THEMES.light.contentBrand);
 });
 
-it("leaves a quiet board place unpainted and paints a quiet key in the brand's pale surface", () => {
+it("leaves a quiet board place unpainted and gives a quiet key the digit key's surface with a hairline", () => {
   const cells: CellGridCell[] = board.map((cell) => ({ ...cell, tone: "quiet" }));
   const boardRoot = render({ cells });
   expect(flat(cellsOf(boardRoot)[0]!).backgroundColor).toBeUndefined();
   const keys = Array.from({ length: 12 }, (_, index) => ({ id: `k${index}`, accessibilityLabel: String(index), text: String(index), tone: "quiet" as const }));
   const keypad = render({ variant: "keypad", columns: 3, cells: keys }, { width: 300, height: 0 });
-  expect(flat(cellsOf(keypad)[0]!).backgroundColor).toBe(THEMES.light.surfaceAccent);
+  expect(flat(cellsOf(keypad)[0]!)).toMatchObject({ backgroundColor: THEMES.light.surface, borderWidth: cellGridRecipe.border.width, borderColor: THEMES.light.border });
 });
 
 it("does not redraw a cell rebuilt with the same readOnly value", () => {

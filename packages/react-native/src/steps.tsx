@@ -7,6 +7,7 @@ import { opacity as controlOpacity, glyph } from "@hjmds/design-contracts/founda
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Pressable, View, type ViewStyle } from "react-native";
+import { PressableSurface } from "./internal/pressable-surface.js";
 import Check from "lucide-react-native/icons/check";
 import X from "lucide-react-native/icons/x";
 import { Text } from "./primitives.js";
@@ -94,7 +95,7 @@ export function Steps<Id extends string>({ descriptor, statusLabels, composeAcce
       const cursor = step.id === descriptor.currentStepId;
       const selected = step.status === "current" || step.status === "error";
       if (collapsed) return <View accessible accessibilityLabel={step.accessibleName} accessibilityHint={step.statusLabel} key={step.id}
-        style={{ flex: 1, height: stepsRecipe.segmentHeight, borderRadius: tokens.radius.full, backgroundColor: step.status === "error" ? colors.danger : step.status === "pending" ? colors.border : colors.text }} />;
+        style={{ flex: 1, height: stepsRecipe.segmentHeight, borderRadius: tokens.radius.full, backgroundColor: step.status === "error" ? colors.danger : color(step.status === "pending" ? stepsRecipe.connector.tone.unreached : stepsRecipe.connector.tone.reached) }} />;
       const cell: ViewStyle = vertical ? { paddingBottom: terminal ? 0 : tokens.spacing.md } : { flexGrow: terminal ? 0 : 1, flexBasis: terminal ? "auto" : 0, flexShrink: 1, minWidth: size, ...(terminal ? { maxWidth: `${100 / steps.length}%` } : {}) };
       const segment = (reached: boolean) => <View style={{ flex: 1, height: stepsRecipe.connector.height, backgroundColor: color(reached ? stepsRecipe.connector.tone.reached : stepsRecipe.connector.tone.unreached) }} />;
       const copy = <View style={{ flexShrink: 1, ...(vertical ? { flex: 1 } : {}), gap: tokens.spacing.xxs }}>
@@ -115,7 +116,7 @@ export function Steps<Id extends string>({ descriptor, statusLabels, composeAcce
         onPress={() => onStepPress(step.id)} style={({ pressed }) => [rowStyle, { opacity: pressed ? controlOpacity.pressed : 1 }]}>{content}</Pressable>
         : <View accessible accessibilityLabel={step.accessibleName} accessibilityHint={step.statusLabel} style={rowStyle}>{content}</View>;
       return <View key={step.id} style={cell}>
-        {vertical && !terminal ? <View pointerEvents="none" style={{ position: "absolute", start: size / 2, top: size, bottom: 0, width: 1, backgroundColor: colors.border }} /> : null}
+        {vertical && !terminal ? <View pointerEvents="none" style={{ position: "absolute", start: size / 2, top: size, bottom: 0, width: stepsRecipe.connector.height, backgroundColor: color(step.status === "complete" ? stepsRecipe.connector.tone.reached : stepsRecipe.connector.tone.unreached) }} /> : null}
         {hasTrailing ? <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.spacing.sm }}>{header}<View style={{ flexShrink: 0 }}>{trailing}</View></View> : header}
         {presentation === "vertical" && cursor && renderStepContent ? <View style={{ marginStart: size + tokens.spacing.md, paddingVertical: tokens.spacing.sm }}>{renderStepContent(step.id)}</View> : null}
       </View>;
@@ -124,13 +125,13 @@ export function Steps<Id extends string>({ descriptor, statusLabels, composeAcce
   return <View style={[{ direction: environment.direction }, layoutStyle]}>
     {compact ? <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: tokens.spacing.sm, marginBottom: tokens.spacing.xs }}>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flex: 1 }}><Text variant="label">{current.position} / {current.total} · {current.label}</Text>{showStatus ? <Text variant="caption" tone="muted">{current.statusLabel}</Text> : null}</View>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={overviewLabel} onPress={() => setExpanded(value => !value)}
+      <PressableSurface press="control" accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={overviewLabel} onPress={() => setExpanded(value => !value)}
         style={({ pressed }) => ({ minHeight: stepsRecipe.press.minTouchTarget, justifyContent: "center", opacity: pressed ? controlOpacity.pressed : 1 })}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.spacing.xxs }}>
           <Text variant="label" tone="muted">{overviewLabel}</Text>
           <ChevronGlyph direction={expanded ? "up" : "down"} size={glyph.xs} color={colors.textMuted} />
         </View>
-      </Pressable>
+      </PressableSurface>
     </View> : null}{rail}
   </View>;
 }

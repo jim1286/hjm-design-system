@@ -91,8 +91,8 @@ Native 입력 프레임의 `md` 모서리는 Provider의 `tokens.radius.md`를 �
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 입력 틀 최소 높이 44(필드 틀과 같음), 모서리 `radius.md` 12. 입력 칸 최소 Web `8ch`, Native 80. 태그 칩 높이 28, 삭제 버튼 터치 영역 44(`control.minTouchTarget`)이며 칩 둘레의 빈틈까지만 넓힌다. 태그 글자와 옆 칩은 덮지 않는다(`remove.outset`). 후보 행 최소 높이 44(두 플랫폼, Native는 1.13.0 변경. 1.12.1 Native는 28) | `tagsInputRecipe`, `.hjm-tags-input__frame`·`__remove::after`·`__suggestion` |
-| 면·포커스 | 틀과 태그 안쪽은 `surface`, 태그는 테두리로 구분한다. 입력 칸에 포커스가 오면 틀에 다른 입력과 같은 포커스 테두리·후광을 그린다 | `tagsInputRecipe.frame`·`tag`, `resolveFieldFrameState` |
+| 크기 | 입력 틀 최소 높이 48(필드 틀과 같음), 모서리 `radius.md` 12. 입력 칸 최소 Web `8ch`, Native 80. 태그 칩 높이 28, 삭제 버튼 터치 영역 44(`control.minTouchTarget`)이며 칩 둘레의 빈틈까지만 넓힌다. 태그 글자와 옆 칩은 덮지 않는다(`remove.outset`). 후보 행 최소 높이 44(두 플랫폼, Native는 1.13.0 변경. 1.12.1 Native는 28) | `tagsInputRecipe`, `.hjm-tags-input__frame`·`__remove::after`·`__suggestion` |
+| 면·포커스 | 틀 안쪽은 `surface`, 태그는 테두리 없는 옅은 브랜드 면(`tagsInputRecipe.tag.background`)이다. 입력 칸에 포커스가 오면 틀에 다른 입력과 같은 포커스 테두리·후광을 그린다 | `tagsInputRecipe.frame`·`tag`, `resolveFieldFrameState` |
 | 틀 여백 | 좌우 `spacing.md` 16([Field](field.md)와 같음), 위아래는 태그가 없을 때와 한 줄일 때 틀 높이가 44로 같게 정한 값 | `tagsInputRecipe.frame` |
 | 간격 | 라벨과 틀 사이 `spacing.xs` 8(두 플랫폼. 2026-12-23까지 Web은 4). 틀 안 태그·입력 칸 사이 `spacing.xs` 8. 이웃 필드와의 간격은 폼이 정한다 | `.hjm-tags-input`, `react-native/src/tags-input.tsx` |
 | 순서·정렬 | 라벨 → 입력 틀 → 후보 목록 → 설명. 폼 안에서 다른 [Field](field.md)와 같은 세로 줄에 두고 폭을 꽉 채운다 | `react/src/tags-input.tsx`, `react-native/src/tags-input.tsx` |

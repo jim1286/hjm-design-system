@@ -3,7 +3,10 @@ import { Toast } from "@hjmds/react-native/feedback";
 import { Stack } from "@hjmds/react-native/primitives";
 import type { ToastDescriptor } from "@hjmds/design-contracts/components/toast";
 import { Bell, Check, Info, OctagonAlert, TriangleAlert } from "lucide-react-native";
+import { useState } from "react";
+import { toastExample } from "../../shared/component-examples";
 import { toastLayoutExamples as examples } from "../../shared/toast-layout";
+import { PreviewToolButton, PreviewTools } from "./preview-tools";
 
 // Same cards as the Web layout comparison (shared descriptors). Toast is Native stable, so the
 // badge/title/close/action placement is compared on both renderers (2026-10-17 review).
@@ -11,8 +14,13 @@ import { toastLayoutExamples as examples } from "../../shared/toast-layout";
 // Native leaves tone glyphs to the product; these are the same marks Web draws in its badge.
 const toneGlyphs = { neutral: Bell, success: Check, info: Info, warning: TriangleAlert, danger: OctagonAlert } as const;
 function ToastLayoutPreview({ descriptors }: { descriptors: readonly ToastDescriptor[] }) {
-  return <Stack gap="sm">{descriptors.map(descriptor => <Toast key={descriptor.id} descriptor={descriptor}
-    renderToneIcon={({ color, size, tone }) => { const Glyph = toneGlyphs[tone]; return <Glyph accessible={false} color={color} size={size} />; }} />)}</Stack>;
+  const [round, setRound] = useState(0);
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
+  // Closing a card or using its action dismisses it, so the page keeps a way to bring the comparison back.
+  return <Stack gap="sm">{descriptors.map(descriptor => <Toast key={`${round}-${descriptor.id}`} descriptor={descriptor}
+    onDismiss={() => setDismissed(current => new Set(current).add(descriptor.id))}
+    renderToneIcon={({ color, size, tone }) => { const Glyph = toneGlyphs[tone]; return <Glyph accessible={false} color={color} size={size} />; }} />)}
+    {dismissed.size ? <PreviewTools><PreviewToolButton onPress={() => { setDismissed(new Set()); setRound(value => value + 1); }}>{toastExample.showAgain}</PreviewToolButton></PreviewTools> : null}</Stack>;
 }
 const meta = { title: "배포/구성/비교와 검증/토스트 배치 비교", component: ToastLayoutPreview, args: { descriptors: [examples.compact] } } satisfies Meta<typeof ToastLayoutPreview>;
 export default meta;

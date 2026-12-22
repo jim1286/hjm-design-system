@@ -56,9 +56,8 @@ it("ScreenLayout inside a Sheet adds no inline gutter of its own", () => {
   render(sheet(<ScreenLayout title="Comments" titleVisibility="hidden" footer={<View testID="composer" />}><View /></ScreenLayout>));
   const body = tree!.root.findAll(node => node.props.contentContainerStyle?.paddingTop !== undefined)[0]!;
   expect(body.props.contentContainerStyle).toMatchObject({ paddingHorizontal: 0, paddingTop: screenPatternRecipe.padding });
-  let bar: ReactTestInstance | null = tree!.root.findByProps({ testID: "composer" });
-  while (bar && bar.props.style?.borderTopWidth === undefined) bar = bar.parent;
-  expect(bar!.props.style).toMatchObject({ paddingHorizontal: 0, padding: screenPatternRecipe.padding });
+  const bar = tree!.root.findAllByProps({ testID: "hjm-screen-footer-fade" })[0]!.parent!;
+  expect(bar.props.style).toMatchObject({ paddingHorizontal: 0, padding: screenPatternRecipe.padding });
 });
 
 it("a scrollable Sheet keeps a gesture that started mid-list even after reaching the top", () => {

@@ -2459,6 +2459,19 @@
       }
     },
     {
+      "subpath": "./completion-screen",
+      "name": "CompletionScreen",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./composition-style",
       "name": "hjmCompositionStyleKeys",
       "presentation": "none",
@@ -3908,6 +3921,19 @@
       }
     },
     {
+      "subpath": "./journey-progress",
+      "name": "JourneyProgress",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./keyboard",
       "name": "KeyboardAvoidanceContext",
       "presentation": "none",
@@ -4048,6 +4074,32 @@
       "optionalPeers": [
         "react-native-keyboard-controller"
       ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./list-motion",
+      "name": "ListMotion",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./list-motion",
+      "name": "ListMotionRow",
+      "presentation": "none",
+      "optionalPeers": [],
       "takesAddress": false,
       "handsOutRef": false,
       "evidence": {
@@ -4626,6 +4678,19 @@
       }
     },
     {
+      "subpath": "./proportion-bar",
+      "name": "ProportionBar",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./provider",
       "name": "HjmNativeProvider",
       "presentation": "none",
@@ -4721,6 +4786,19 @@
     {
       "subpath": "./reaction-picker",
       "name": "ReactionPicker",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./refreshing-content",
+      "name": "RefreshingContent",
       "presentation": "none",
       "optionalPeers": [],
       "takesAddress": false,
@@ -5421,6 +5499,19 @@
         "react-native-reanimated",
         "react-native-worklets"
       ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./sheet-steps",
+      "name": "SheetSteps",
+      "presentation": "none",
+      "optionalPeers": [],
       "takesAddress": false,
       "handsOutRef": false,
       "evidence": {

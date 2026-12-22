@@ -18,6 +18,10 @@ export function calendarExampleGrid(month: string): CalendarGridDescriptor<strin
 export function calendarExampleName(info: { date: string; isToday: boolean; disabled: boolean; content?: string }) {
   return `${info.date}${info.isToday ? ", 오늘" : ""}${info.disabled ? ", 선택 불가" : ""}${info.content ? `, ${info.content}` : ""}`;
 }
+/** Days with a record carry the dot; the grid already knows which. */
+export function calendarExampleMarked(grid: CalendarGridDescriptor<string>, date: string): boolean {
+  return grid.cells.some((cell) => cell.date === date && Boolean(cell.content));
+}
 export function calendarExampleOverflowDate(date: string, intent: string): string {
   const offset = intent === "next-week" ? 7 : intent === "previous-week" ? -7 : intent === "previous-day" || intent === "first-of-week" ? -1 : 1;
   const day = new Date(`${date}T00:00:00Z`); day.setUTCDate(day.getUTCDate() + offset);

@@ -13,6 +13,7 @@ import {
   resolveToastDescriptor,
   resolveToastDuration,
   toastBehaviorDefaults,
+  resolveToastMaterial,
   toastRecipe,
   validateToastDescriptor,
   type ToastDescriptor,
@@ -594,7 +595,11 @@ describe("Toast visual and behavior identity", () => {
 
   it("keeps light and dark notification copy readable on the new material", () => {
     for (const themeName of ["light", "dark"] as const) {
-      const material = toastRecipe.material[themeName];
+      const material = resolveToastMaterial(themeName, {
+        theme: THEMES[themeName],
+        statusAccents: ACCENTS[themeName],
+        statusAccentFills: accentFill,
+      });
       for (const color of [material.foreground, material.secondary, material.close]) {
         expect(contrast(color, material.background)).toBeGreaterThanOrEqual(4.5);
       }
@@ -619,17 +624,11 @@ describe("Toast visual and behavior identity", () => {
       ]) {
         expect(contrast(resolveColorReference(reference, palette), background)).toBeGreaterThanOrEqual(4.5);
       }
-      expect(
-        contrast(resolveColorReference(toastRecipe.surface.border, palette), background),
-      ).toBeGreaterThanOrEqual(3);
       for (const tone of Object.values(toastRecipe.tones)) {
         expect(
           contrast(resolveColorReference(tone.accent, palette), background),
         ).toBeGreaterThanOrEqual(3);
       }
-      // 1.10.0 pill action: its label must stay readable on the tinted fill.
-      const actionFill = resolveColorReference(toastRecipe.action.background, palette);
-      expect(contrast(resolveColorReference(toastRecipe.action.color, palette), actionFill)).toBeGreaterThanOrEqual(4.5);
     }
   });
 
@@ -646,9 +645,13 @@ describe("Toast visual and behavior identity", () => {
       web: "fixed-viewport",
       native: "safe-area-overlay",
     });
+    // The action is a text button on the panel itself, which the readable-copy check above covers.
+    expect(toastRecipe.action.background).toBeNull();
+    // A panel floats on its shadow; the line is for themes where that shadow does not show.
+    expect(toastRecipe.surface).toMatchObject({ borderWidth: 0, darkBorderWidth: 1 });
     expect(toastRecipe.action.minHeight).toBeGreaterThanOrEqual(control.minTouchTarget);
     expect(toastRecipe.close.diameter).toBeGreaterThanOrEqual(control.minTouchTarget);
-    for (const platform of Object.values(toastRecipe.transition)) {
+    for (const platform of [toastRecipe.transition.web, toastRecipe.transition.native]) {
       expect(["instant", "opacity"]).toContain(platform.enter.reducedMotion);
       expect(["instant", "opacity"]).toContain(platform.exit.reducedMotion);
     }

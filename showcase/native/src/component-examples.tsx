@@ -14,6 +14,7 @@ import { Carousel } from "@hjmds/react-native/carousel";
 import { Top } from "@hjmds/react-native/top";
 import { useRef, useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, TextInput, View, Text as RNText } from "react-native";
+import { Heart } from "lucide-react-native";
 // 2026-10-17 screen compositions registered.
 import { ChatDateSeparator, ChatMessage, ChatScreen, CompositionLayout, IconTile, MediaAlbumPageStatus, MessageComposer, NotificationInboxScreen, NotificationItem, NotificationRow, ScreenLayout, SettingsScreen, TypingIndicator } from "@hjmds/react-native/screens";
 import { CommentThreadRow, CommentThreadScreen, EditorScreen, ListDetailScreen, MediaSelectionCell, MediaSelectionScreen, type MediaSelectionItem, ModerationScreen, OnboardingScreen, PermissionScreen, PhotoSourceSheet, ProfileScreen, ProfileSummary, SearchScreen } from "@hjmds/react-native/screen-flows";
@@ -169,6 +170,7 @@ import {
   progressExample,
   skeletonExample,
   spinnerExample,
+  toastExample,
   bottomInfoExample,
   designSystemProviderExample,
 } from "../../shared/component-examples";
@@ -178,7 +180,6 @@ import { dateRangeRecipe, type DateRangeValue } from "@hjmds/design-contracts/co
 const noop = () => undefined;
 
 // Shared calendar fixture keeps weekday placement identical to Web (the hand-written grid matched only February 2027).
-const previewCalendarGrid = calendarExampleGrid(datePickerExample.month);
 
 function StoryFrame({ children }: { children: ReactNode }) {
   return (
@@ -207,12 +208,12 @@ function ToastTrigger() {
     <Button
       onPress={() => toast.publish({
         id: `toast-${Date.now()}`,
-        description: "Saved with the canonical Toast renderer.",
+        tone: "success", description: toastExample.saved.title,
         durationMs: null,
-        closeLabel: "Dismiss notification",
+        closeLabel: toastExample.saved.closeLabel,
       })}
     >
-      Publish toast
+      {toastExample.showSaved}
     </Button>
   );
 }
@@ -360,8 +361,8 @@ return (<StoryFrame><Stack gap="md">
 }
 
 function FieldExample({ variant }: { variant: PreviewVariant }) {
-return (<StoryFrame><Field disabled={variant === "disabled"} error={variant === "error" ? fieldExample.error : ""} label={fieldExample.label} description={fieldExample.description}>
-        {(controlProps) => <TextInput {...controlProps} defaultValue={fieldExample.value} style={styles.customInput} />}
+return (<StoryFrame><Field disabled={variant === "disabled"} {...(variant === "error" ? { error: fieldExample.error } : {})} label={fieldExample.label} description={fieldExample.description}>
+        {() => <TextField accessibilityLabel={fieldExample.label} defaultValue={fieldExample.value} disabled={variant === "disabled"} />}
       </Field></StoryFrame>);
 }
 
@@ -446,7 +447,7 @@ return (<StoryFrame><DatePicker
         clearLabel={datePickerExample.clearLabel}
         closeLabel={datePickerExample.closeLabel}
         composeAccessibleName={datePickerExample.accessibleName}
-        descriptor={{ grid: previewCalendarGrid, displayValue: visitDate, placeholder: datePickerExample.placeholder, label: datePickerExample.label, selectedDate: visitDate, onSelectionChange: setVisitDate, defaultOpen: false }}
+        descriptor={{ grid: calendarExampleGrid, defaultFocusedMonth: datePickerExample.month, displayValue: visitDate, placeholder: datePickerExample.placeholder, label: datePickerExample.label, selectedDate: visitDate, onSelectionChange: setVisitDate, defaultOpen: false }}
         monthLabel={datePickerExample.monthLabel}
       /></StoryFrame>);
 }
@@ -699,7 +700,7 @@ return (<StoryFrame><List label={listExample.label}>{listExample.items.map(item 
 }
 
 function StatisticExample({ variant }: { variant: PreviewVariant }) {
-return (<StoryFrame><Statistic descriptor={statisticExample} /></StoryFrame>);
+return (<StoryFrame><Statistic density="hero" descriptor={statisticExample} /></StoryFrame>);
 }
 
 function UploadItemExample({ variant }: { variant: PreviewVariant }) {
@@ -840,7 +841,7 @@ const screenAction = (label: string) => ({ label, onAction: screenNoop });
 const screenDiscard = { mode: "confirm" as const, title: "초안을 버릴까요?", description: "입력이 사라집니다", confirmLabel: "버리기", cancelLabel: "계속 작성", fallbackErrorMessage: "실패" };
 const screenUploadLabels = { pending: "대기 중", uploading: "업로드 중", success: "완료", cancel: "취소", retry: "다시 시도" };
 const screenPhotoLabels = { title: "사진 가져오기", library: "앨범에서 선택", camera: "카메라로 촬영", cancel: "취소" };
-const screenComments = [{ id: "c1", parentId: null, author: "서연", body: "첫 댓글이에요", timeLabel: "방금", likeCountLabel: "좋아요 3개", likeIcon: <RNText>♡</RNText>, likeLabel: "좋아요" }];
+const screenComments = [{ id: "c1", parentId: null, author: "서연", body: "첫 댓글이에요", timeLabel: "방금", likeCountLabel: "3", likeIcon: <Heart size={16} />, likeLabel: "좋아요" }];
 // Stand-in product artwork for the header mark and the brand loader (2026-10-18 titleLeading / loadingIndicator).
 function ScreenLayoutExample({ variant: _variant }: { variant: PreviewVariant }) {
   const { colors } = useHjmNativeTheme();
@@ -858,7 +859,12 @@ function SettingsScreenExample({ variant: _variant }: { variant: PreviewVariant 
   return (<StoryFrame><SettingsScreen title="설정" sections={[{ id: "account", title: "계정", children: <RNText>이메일</RNText> }]} /></StoryFrame>);
 }
 function SearchScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><SearchScreen title="검색" queryLabel="검색어" queryClearLabel="지우기" query="" onQueryChange={screenNoop} onSearch={screenNoop}><RNText>결과</RNText></SearchScreen></StoryFrame>);
+  // The screen owns its scroll and side padding, so it is shown edge to edge without the example frame.
+  const [query, setQuery] = useState("");
+  const places = ["강변 길", "뒷산 둘레길", "호수 공원"].filter((name) => name.includes(query.trim()));
+  return (<SearchScreen title="산책길 검색" queryLabel="산책길 이름" queryClearLabel="검색어 지우기" query={query} onQueryChange={setQuery} onSearch={screenNoop}>
+    {places.length ? <List label="산책길">{places.map((name) => <ListRow key={name} title={name} />)}</List> : <Text tone="muted">찾는 산책길이 없어요.</Text>}
+  </SearchScreen>);
 }
 function EditorScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
   return (<StoryFrame><EditorScreen title="작성" dirty={false} submit={screenAction("저장")} cancel={screenAction("닫기")} discard={screenDiscard}><RNText>본문</RNText></EditorScreen></StoryFrame>);
@@ -1066,7 +1072,6 @@ const examples = {
 };
 export function NativeComponentPreview({ componentId, variant = "default" }: { componentId: keyof typeof examples; variant?: PreviewVariant }) { const Example = examples[componentId]; return <Example variant={variant} />; }
 const styles = StyleSheet.create({
-  customInput: { borderColor: "#667085", borderRadius: 12, borderWidth: 1, minHeight: 44, paddingHorizontal: 16 },
   frame: { gap: 16, paddingBottom: 48 },
 });
 

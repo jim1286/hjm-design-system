@@ -9,6 +9,7 @@ import { ReactionPicker } from "../src/reaction-picker.js";
 import { ToggleGroup } from "../src/toggle-group.js";
 import { Combobox } from "../src/forms.js";
 import Check from "lucide-react-native/icons/check";
+import { pressableStyle } from "./pressable-surface.js";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const destinations = { accessibilityLabel: "Capsule", selectedKey: "home", items: [
@@ -28,7 +29,7 @@ it.each(["light", "dark"] as const)("resolves the neutral role in tabs, navigati
     <ReactionPicker label="Strip" layout="strip" options={[{ id: "like", label: "Like strip", emoji: "👍" }]} value="like" onValueChange={() => {}} />
     <ToggleGroup descriptor={{ accessibilityLabel: "Format", items: [{ id: "bold", label: "Bold" }] }} pressedIds={new Set(["bold"])} />
   </HjmNativeProvider>;
-  const style = (node: ReturnType<typeof tree.root.findByType>) => StyleSheet.flatten(typeof node.props.style === "function" ? node.props.style({ pressed: false }) : node.props.style);
+  const style = (node: ReturnType<typeof tree.root.findByType>) => pressableStyle(node);
   try {
     for (const override of [undefined, theme === "light" ? "#f8f8fa" : "#24282f"]) {
       act(() => { if (tree) tree.update(render(override)); else tree = create(render(override)); });
@@ -62,7 +63,7 @@ it("does not paint an uncommitted native combobox candidate as a selection", () 
     act(() => { tree = create(<HjmNativeProvider><Combobox label="City" defaultOpen defaultSelectedKey="seoul" defaultInputValue=""
       items={[{ id: "seoul", label: "Seoul", textValue: "Seoul" }, { id: "busan", label: "Busan", textValue: "Busan" }]}
       emptyMessage="Empty" loadingMessage="Loading" clearLabel="Clear" dismissLabel="Close" /></HjmNativeProvider>); });
-    const input = tree.root.findByType(TextInput);
+    const input = tree.root.findAllByType(TextInput)[0]!;
     act(() => input.props.onKeyPress({ nativeEvent: { key: "ArrowDown" } }));
     act(() => input.props.onKeyPress({ nativeEvent: { key: "ArrowDown" } }));
     const choices = tree.root.findAllByType(Pressable).filter(node => node.props.accessibilityRole === "radio");

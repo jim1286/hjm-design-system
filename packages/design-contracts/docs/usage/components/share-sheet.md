@@ -90,9 +90,9 @@ import { ShareSheet } from "@hjmds/react-native/share-sheet";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 받는 사람이 있으면 Sheet `size="large"`(Native는 본문 스크롤), 없으면 `auto`. 원형 행동 IconButton `large`(지름 52) `secondary`, 보내기 Button `large` `primary` 가득 폭 | `shareSheetRecipe.size`·`actionButton`·`sendButton` |
-| 간격 | 본문 영역 사이 `spacing.md` 16, footer의 보내기–행동 줄 `spacing.xs` 8, 두 원형 행동 사이 `spacing.xxxl` 40, 버튼–글자 `spacing.xs` 8 | `shareSheetRecipe.bodyGap`·`footerGap`·`actionGap`·`actionCaptionGap` |
-| 순서·정렬 | 본문: 제품 `notice` → 보내기 오류 → 복사·공유 안내 → 검색 → 목록(또는 불러오는 중·오류·빈 상태). footer: 보내기 버튼(고른 사람이 있을 때만) → 가운데 정렬 [링크 복사][공유하기], 각 버튼 아래 caption 글자 | 두 렌더러 |
+| 크기 | Sheet는 내용 높이(`auto`)이고 사람이 많으면 상한에서 본문이 스크롤된다. 받는 사람 얼굴은 바탕판 없는 원 56(`recipient.avatarSize`), 고르면 가장자리에 브랜드 체크. 원형 행동 IconButton `large` `secondary`, 보내기 Button `large` `primary` 가득 폭 | `shareSheetRecipe.size`·`actionButton`·`sendButton` |
+| 간격 | 본문 영역 사이 `spacing.md` 16, 두 원형 행동 사이 `spacing.xxxl` 40, 버튼–글자 `spacing.xs` 8 | `shareSheetRecipe.bodyGap`·`actionGap`·`actionCaptionGap` |
+| 순서·정렬 | 본문: 제품 `notice` → 보내기 오류 → 복사·공유 안내 → 검색 → 목록(또는 불러오는 중·오류·빈 상태) → 가운데 정렬 [링크 복사][공유하기], 각 버튼 아래 caption 글자. footer: 보내기 버튼(고른 사람이 있을 때만) | `shareSheetRecipe.actionsPlacement`, 두 렌더러 |
 | 고정·스크롤 | footer는 Sheet가 고정하고 본문만 스크롤한다. 받는 사람은 ImageChoiceGroup 타일(이름 2줄) | Sheet footer, `shareSheetRecipe.picker` |
 | 좁은 폭·큰 글자 | 타일은 폭에 맞춰 줄바꿈하고 크기는 유지한다. 두 원형 행동은 한 줄 가운데에 둔다 | ImageChoiceGroup |
 
@@ -106,10 +106,10 @@ import { ShareSheet } from "@hjmds/react-native/share-sheet";
 │ [얼굴][얼굴][얼굴][얼굴]      │
 │ 서연  민준  지우  하린        │
 │ 보냄                          │ ← 보낸 사람: 체크·잠금·설명 줄
-├──────────────────────────────┤ ← footer(고정)
-│ [      2명에게 보내기      ] │ ← 고른 사람이 있을 때만
 │       (🔗)        (↗)        │
 │     링크 복사    공유하기     │
+├──────────────────────────────┤ ← footer(고정), 고른 사람이 있을 때만
+│ [      2명에게 보내기      ] │
 └──────────────────────────────┘ ← 안전 영역
 ```
 

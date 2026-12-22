@@ -43,7 +43,7 @@
 │ ┄┄┄ 하단 여백 = clearance ┄┄┄┄┄┄┄┄┄┄┄┄┄ │ ← 84 + 하단 inset
 │                    ╭──────────────╮      │
 │                    │ ＋ 새 기록   │      │ ← FAB(주 행동), 끝 쪽 하단
-│                    ╰──────────────╯      │   스크롤 내리면 (＋) 원 52
+│                    ╰──────────────╯      │   스크롤 내리면 (＋) 원 56
 │                          margin 16 →     │
 └──────── 하단 안전 영역 + margin 16 ──────┘
 
@@ -63,7 +63,7 @@ Dialog (열림)
 | 바깥 틀 | Web: 높이 `100dvh`·`overflow-y: auto` 스크롤 요소(FAB hook의 대상). Native: `flex: 1`·`position: "relative"` View > `ScrollView`(`onScroll`, `scrollEventThrottle={16}`) | 화면 전체. 위 안전 영역은 TopBar(`safeAreaTop`, 내비게이션 헤더가 있으면 헤더), 아래는 FAB와 clearance | 스크롤 콘텐츠 아래 padding = `onContentClearanceChange` 값(첫 값 52 + 16×2 + 하단 inset = 84 + inset). 위아래 다른 여백은 두지 않는다(TopBar가 맨 위). 목록 좌우는 `Container gutter`: 폭 600 미만 `compact` 16 · 이상 `regular` 20([화면 여백](../tokens/layout.md)) |
 | 제목 | TopBar | 스토리는 스크롤 콘텐츠 맨 위(함께 스크롤). 고정하려면 스크롤 영역 밖에 둔다. Container 밖(가장자리까지) | 최소 높이 52 + 위쪽 안전 영역, 좌우 `spacing.md` 16(TopBar 소유) |
 | 목록 | Container > List > ListRow | 스크롤 영역, TopBar 아래 | ListRow 좌우 `spacing.xs` 8은 행 안 여백이고 화면 여백은 Container gutter다 |
-| 생성 버튼 | FloatingActionButton | 스크롤 영역 뒤 sibling, 논리적 끝 쪽 하단(RTL은 왼쪽) | 지름 `large` 52, 여백 `spacing.md` 16, 펼침 라벨 좌우 `spacing.lg` 20 |
+| 생성 버튼 | FloatingActionButton | 스크롤 영역 뒤 sibling, 논리적 끝 쪽 하단(RTL은 왼쪽) | 지름 `large` 56, 여백 `spacing.md` 16, 펼침 라벨 좌우 `spacing.lg` 20 |
 | 작성 | Dialog `medium` | 화면 가운데 오버레이 | 최대 폭 420. Web padding `spacing.lg` 20, Native `medium` 안쪽 `spacing.xl` 24 |
 | 저장 실패 | Notice `tone="danger"` | 대화상자 본문 맨 위(Web), 목록 위(Native, 아래 흐름 5) | 본문 영역 사이 `spacing.md` 16 |
 
@@ -80,7 +80,7 @@ Dialog (열림)
 
 | 상태 | 모습 | 포커스·알림 |
 | --- | --- | --- |
-| 기본 | 목록 + 펼친 FAB(아이콘 + "새 기록" 알약). 스크롤하면 접힌 원 52 | 접근성 이름은 접힘·펼침 모두 전체 `label` |
+| 기본 | 목록 + 펼친 FAB(아이콘 + "새 기록" 알약). 스크롤하면 접힌 원 56 | 접근성 이름은 접힘·펼침 모두 전체 `label` |
 | 진행 중 | 저장 중. Dialog `busy`(닫기 막음), Web "기록 추가" `loading`, Native 내장 행동 버튼 `loading` | 포커스는 대화상자 안에 유지 |
 | 실패 | 대화상자 열림 유지, 입력 유지, 본문 맨 위 `Notice tone="danger"` `t("notes.compose.failed")` | Web `danger` Notice는 `role="alert"`. Native는 `announcement="assertive"`를 줘야 알린다. 포커스 이동 없음 |
 | 입력 비어 있음 | "기록 추가" `disabled` | — |

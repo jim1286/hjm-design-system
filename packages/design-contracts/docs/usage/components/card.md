@@ -74,19 +74,18 @@ import { Button } from "@hjmds/react-native/actions";
 
 ## 축과 기본값
 
-2026-10-18 사용자 요청으로 오늘야구 경기일정의 입체 카드 표현을 공통 기본값으로 채택했다.
-Web·Native 모두 기존 `raised` Surface의 테두리·그림자를 재사용하며, 그림자는 바깥 프레임에,
-콘텐츠의 둥근 모서리 클리핑은 안쪽에 유지한다. 배경 영역인 `Surface`의 기본값은 바꾸지 않는다.
-기존 평면 표현이 필요한 소비자는 `tone="default"`를 명시한다. 이 변경의 npm 게시와 앱 버전 갱신은 별도다.
+`tone`을 생략한 카드는 가는 테두리만 있는 평면 카드다(2026-12-23 전면 개편, 미게시. 2026-10-18부터는 `raised`였다).
+떠 있어야 하는 카드만 `tone="raised"`를 명시한다. `raised`는 그림자로만 구분하고, 그림자가 보이지 않는 어두운 테마에서는
+선을 그린다. 그림자는 바깥 프레임에, 콘텐츠의 둥근 모서리 클리핑은 안쪽에 유지한다.
 
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `tone` | `default` · `raised` · `accent` · `sunken` · `subtle` · `selected` · `filled`(Surface tone) | `raised` | 테두리와 공통 raised shadow로 입체감 표시. 평면 카드는 `tone="default"` 지정. `filled`는 회색 바탕 위 테두리 없는 흰 카드([Surface `filled`](surface.md#filled-회색-바탕-위-흰-카드-미게시-2026-12-07-사용자-승인), 미게시 2026-12-07) |
+| `tone` | `default` · `raised` · `accent` · `sunken` · `subtle` · `selected` · `filled`(Surface tone) | `default` | 가는 테두리의 평면 카드. 떠 있는 카드만 `raised`(그림자)를 지정. `filled`는 회색 바탕 위 테두리 없는 흰 카드([Surface `filled`](surface.md#filled-회색-바탕-위-흰-카드-미게시-2026-12-07-사용자-승인), 미게시 2026-12-07) |
 | `badgesPlacement` | `body` · `corner` | `body` | 개발 소스·미게시. `corner`는 짧은 비상호작용 배지를 카드 우상단 8px에 12도 기울여 겹친다. 본문 높이를 늘리지 않는다. 다에리 NEW 배지 유무로 카드 높이가 달라진 문제를 해결하며 기존 `mediaBadges`의 배경 그림 전용 분류와 구분한다 |
 | `badgesAlign` | `start` · `center` | `start` | 미게시. 들판 대표 카드처럼 그림 아래의 배지 묶음을 가운데 배치할 때 `center` 사용. 줄바꿈된 행에도 적용 |
 | `bordered` | `boolean` | `true`(`filled`는 `false`) | Surface 기본 `false`와 다르다. `filled` tone은 생략하면 테두리를 그리지 않는다 |
 | `padding` | spacing 이름 | `md`(16) | — |
-| `radius` | radius 이름 | tone이 정함: `lg`(foundation 16), `filled`는 `xl` 24 | 선택한 designProfile의 같은 radius 역할로 frame과 media clip을 함께 변경 |
+| `radius` | radius 이름 | tone이 정함: `filled`를 포함해 `lg`(foundation 16) | 선택한 designProfile의 같은 radius 역할로 frame과 media clip을 함께 변경 |
 | `selected` | `boolean` | `false` | `true`면 tone이 `selected`로 바뀐다(`cardRecipe.selectedTone`) |
 | `headingLevel`(Web만) | `2` · `3` · `4` | `3` | 제목이 `h3`로 렌더되므로 문서 위계에 맞춰 고른다 |
 | `title` · `description` · `leading` · `media` · `badges` · `actions` · `children` | `ReactNode` | — | 슬롯. 순서는 HJM이 고정한다 |
@@ -208,7 +207,7 @@ subtree라 질감을 바꾸거나 host가 실패해도 본문/초안은 유지�
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 부모 폭을 채우고 높이는 내용이 정한다. 모서리 `radius.lg` 16, 테두리 기본 있음. `media` 자식은 폭 100%(비율은 [AspectRatio](aspect-ratio.md)로) | `cardRecipe.defaults`, `.hjm-card__media > *` |
+| 크기 | 부모 폭을 채우고 높이는 내용이 정한다. 모서리 `radius.lg` 16, 테두리는 tone이 정한다. `media` 자식은 폭 100%(비율은 [AspectRatio](aspect-ratio.md)로) | `cardRecipe.defaults`, `.hjm-card__media > *` |
 | 간격 | 본문 안쪽 `spacing.md` 16, 본문 요소 사이 `spacing.xs` 8, leading↔제목 `spacing.sm` 12. 행동 영역은 좌우·아래 `spacing.md` 16, 버튼 사이 `spacing.xs` 8. 카드 목록 사이 간격은 부모 [Stack](stack.md)·[Grid](grid.md)이 정한다 | `cardRecipe.body`·`header`·`actions`, `.hjm-card*` |
 | 순서·정렬 | 위→아래 `media` → [`leading` + `title`/`description`] → `children` → `actions` 고정. leading은 시작 쪽 위 정렬. 행동은 시작 쪽부터 한 줄로 놓인다 | `cardRecipe.slots`, `.hjm-card__header`·`__actions` |
 | 고정·스크롤 | 고정 영역이 없다. 카드 안에서 스크롤 영역을 만들지 않는다(넘치면 `overflow: hidden`으로 잘린다) | `.hjm-card { overflow: hidden }` |
@@ -262,7 +261,7 @@ QuoteCard는 새 표면 엔진이 아니라 Card의 인용 의미와 본문/출�
 
 ### 배치와 props
 
-위→아래: 장식 인용 표시 → 본문(children) → 출처(attribution). Card의 기본 raised 표면·테두리·모서리·본문 여백을 재사용한다.
+위→아래: 장식 인용 표시 → 본문(children) → 출처(attribution). Card의 기본 표면·테두리·모서리·본문 여백을 재사용한다.
 본문과 출처 사이는 `spacing.xs` 8이다. 출처는 caption/muted이며 제품이 이름·버전·시각·locale을 포맷한다.
 Web은 실제 blockquote와 footer를 사용한다. Native는 같은 순서를 유지하고, 본문에 넣은 원문 펼침 버튼을 별도 대상으로 남긴다.
 장식 표시는 읽기 트리에서 제외한다. 왼쪽 인용 선은 그리지 않는다.

@@ -119,6 +119,8 @@ import {
   Form,
   UploadItem,
 } from "../src/index.js";
+import { DrawingEditor } from "../src/drawing-editor.js";
+import { drawingEditorLabels } from "../../../showcase/shared/drawing-editor.js";
 
 
 export type DefaultRenderCase = Readonly<{
@@ -154,6 +156,11 @@ const screenPhotoLabels = { title: "사진 가져오기", library: "앨범에서
 const screenComments = [{ id: "c1", parentId: null, author: "서연", body: "첫 댓글이에요", timeLabel: "방금", likeCountLabel: "좋아요 3개", likeIcon: <RNText>♡</RNText>, likeLabel: "좋아요" }];
 
 export const defaultRenderCases = [
+  {
+    componentId: "drawing-editor",
+    renderLongCopy: (copy) => <DrawingEditor labels={{ ...drawingEditorLabels, title: copy }} onSave={async () => undefined} onCancel={() => undefined} />,
+    render: () => <DrawingEditor labels={drawingEditorLabels} onSave={async () => undefined} onCancel={() => undefined} />,
+  },
   // ColorPicker's declared environment proofs must render its actual public API,
   // including the SVG gradient host, rather than refer to a missing fixture.
   {

@@ -11,7 +11,7 @@ import type { ContentTransitionPreset } from "./content-transition.js";
  * See docs/design-profile.md for the staged renderer integration and coverage limits. */
 export type HjmDesignPreset = "neutral" | "retro" | "paper" | "forest" | "minimal" | "editorial" | "brutalist" | "glass" | "aurora" | "terminal" | "clay";
 type RadiusTokens = Readonly<Record<keyof typeof radius, number>>;
-type TypeToken = Readonly<{ fontSize: number; lineHeight: number; fontWeight: FontWeightValue }>;
+type TypeToken = Readonly<{ fontSize: number; lineHeight: number; fontWeight: FontWeightValue; letterSpacing?: number }>;
 type TypographyTokens = Readonly<Record<keyof typeof typography, TypeToken>>;
 type HeadingTokens = Readonly<Record<keyof typeof heading, TypeToken>>;
 type ShadowToken = Readonly<{ color: string; opacity: number; radius: number; offsetY: number }>;
@@ -72,7 +72,7 @@ const neutral: HjmDesignProfile = {
   id: "neutral", palette: THEMES,
   tokens: { radius, fontFamily, typography, heading, shadow },
   material: { canvas: null, card: null, surface: null },
-  interactions: { contentTransition: "fade", selectionMotion: "none" },
+  interactions: { contentTransition: "fade", selectionMotion: "slide" },
   compositions: { collection: "rows", toolbar: "inline" },
   screens: { overview: "dashboard" },
 };
@@ -93,7 +93,7 @@ const presetInputs: Readonly<Record<Exclude<HjmDesignPreset, "neutral">, HjmDesi
     },
     tokens: { radius: { sm: 2, md: 4, lg: 6, xl: 8 } },
     material: { canvas: { layers: ["noise"], intensity: 0.08, active: false, seed: "retro" } },
-    interactions: { contentTransition: "slide", selectionMotion: "none" },
+    interactions: { contentTransition: "slide", selectionMotion: "slide" },
     compositions: { collection: "grid", toolbar: "inline" },
     screens: { overview: "dashboard" },
   },
@@ -107,7 +107,7 @@ const presetInputs: Readonly<Record<Exclude<HjmDesignPreset, "neutral">, HjmDesi
     // A-02's ruled-paper finding is distinct from grain. A static low-opacity
     // tile adds that voice without rotating controls or aligning content baselines.
     material: { canvas: { layers: ["grain", "ruled"], ruledSpacing: 24, intensity: 0.06, active: false, seed: "paper" } },
-    interactions: { contentTransition: "fade", selectionMotion: "none" },
+    interactions: { contentTransition: "fade", selectionMotion: "slide" },
     compositions: { collection: "rows", toolbar: "collapsible" },
     screens: { overview: "editorial" },
   },
@@ -135,7 +135,7 @@ const presetInputs: Readonly<Record<Exclude<HjmDesignPreset, "neutral">, HjmDesi
     },
     tokens: { radius: { sm: 4, md: 8, lg: 12, xl: 16 }, shadow: { raised: { opacity: 0 }, floating: { opacity: 0 } },
       typography: { body: { lineHeight: 26 } } },
-    interactions: { contentTransition: "fade", selectionMotion: "none" },
+    interactions: { contentTransition: "fade", selectionMotion: "slide" },
     compositions: { collection: "cards", toolbar: "inline" }, screens: { overview: "dashboard" },
   },
   // editorial: serif display and reading roles over a warm ink-on-paper palette with a deep wine accent, airy body
@@ -149,7 +149,7 @@ const presetInputs: Readonly<Record<Exclude<HjmDesignPreset, "neutral">, HjmDesi
     },
     tokens: { radius: { sm: 0, md: 2, lg: 2, xl: 4 }, fontFamily: { display: serifStack, reading: serifStack }, shadow: { raised: { opacity: 0 } },
       typography: { body: { lineHeight: 26 } } },
-    interactions: { contentTransition: "rise", selectionMotion: "none" },
+    interactions: { contentTransition: "rise", selectionMotion: "slide" },
     compositions: { collection: "rows", toolbar: "collapsible" }, screens: { overview: "editorial" },
   },
   brutalist: {
@@ -169,8 +169,8 @@ const presetInputs: Readonly<Record<Exclude<HjmDesignPreset, "neutral">, HjmDesi
   glass: {
     id: "glass",
     palette: { // Stronger ink tiers keep glass visibly translucent under the existing
-    // contrast rules; the neutral weak/subtle tiers required an opaque fill.
-    light: { primary: "#435e91", contentBrand: "#354c78", surfaceAccent: "#e4ecf7", textSub: "#5b6879", textWeak: "#748292" }, dark: { primary: "#5673a3", contentBrand: "#c1d8ff", surfaceAccent: "#233654" } },
+    // contrast rules; the neutral weak/subtle/control-outline tiers required an opaque fill.
+    light: { primary: "#435e91", contentBrand: "#354c78", surfaceAccent: "#e4ecf7", textSub: "#5b6879", textWeak: "#748292", borderControl: "#6b7684" }, dark: { primary: "#5673a3", contentBrand: "#c1d8ff", surfaceAccent: "#233654", borderControl: "#929faf" } },
     tokens: { radius: { sm: 12, md: 18, lg: 26, xl: 36 }, shadow: { floating: { radius: 24, opacity: 0.12, offsetY: 8 } } },
     material: { canvas: { layers: ["mesh"], intensity: 0.16, active: false, seed: "glass" }, card: { layers: ["glow"], intensity: 0.06, active: false, seed: "glass-card" }, surface: { blurStrength: 0.75, fillOpacity: 0.88, insetShadows: [] } },
     interactions: { contentTransition: "fade", selectionMotion: "slide" },
@@ -310,6 +310,7 @@ function merge(base: HjmDesignProfile, input: HjmDesignProfileInput): HjmDesignP
   // "큰 글자 정책은 없애"). Before, up to 96 was allowed and presets drew 30–56px headings.
   for (const value of [...Object.values(type), ...Object.values(headings)]) {
     if (!Number.isFinite(value.fontSize) || value.fontSize < 11 || value.fontSize > typography.heading.fontSize || !Number.isFinite(value.lineHeight) || value.lineHeight < value.fontSize || value.lineHeight > 144) throw new RangeError("Invalid design profile typography");
+    if (value.letterSpacing !== undefined && (!Number.isFinite(value.letterSpacing) || Math.abs(value.letterSpacing) > 2)) throw new RangeError("Invalid design profile letter spacing");
     choose(value.fontWeight, ["400", "500", "600", "700", "800"], "fontWeight");
   }
   for (const families of Object.values(profile.tokens.fontFamily)) {

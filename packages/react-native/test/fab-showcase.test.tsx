@@ -42,9 +42,9 @@ it("connects scroll direction and measured clearance without replacing the FAB",
   const fab = tree.root.findByType(FloatingActionButton), opener = button("새 기록");
   const scroll = tree.root.findByType(ScrollView);
   expect(scroll.props.scrollEventThrottle).toBe(16);
-  act(() => opener.props.onLayout({ nativeEvent: { layout: { height: 52 } } }));
+  act(() => opener.props.onLayout({ nativeEvent: { layout: { height: 56 } } }));
   // The list Container inside ScreenLayout reserves the measured FAB clearance.
-  expect(tree.root.findByType(Container).props.layoutStyle.marginBottom).toBe(84);
+  expect(tree.root.findByType(Container).props.layoutStyle.marginBottom).toBe(88);
   act(() => scroll.props.onScroll({ nativeEvent: { contentOffset: { y: 60 } } }));
   expect(fab.props.descriptor.layoutMode).toBe("collapsed"); expect(button("새 기록")).toBe(opener);
   act(() => scroll.props.onScroll({ nativeEvent: { contentOffset: { y: 40 } } }));

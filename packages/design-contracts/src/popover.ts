@@ -1,6 +1,6 @@
 import { isObject, rejectUnknownKeys } from "./internal/object-validation.js";
 import { floatingSurfaceContract } from "./component-contracts.js";
-import { motionPreset, spacing } from "./foundations.js";
+import { overlayMotion, spacing } from "./foundations.js";
 
 /**
  * Popover is the third corner of a triangle with Tooltip and Menu — all three
@@ -238,7 +238,7 @@ export const popoverRecipe = {
   collisionPadding: spacing.xs,
   minWidth: 240,
   maxWidth: 360,
-  transition: { enter: motionPreset.enter, exit: motionPreset.exit },
+  transition: { enter: overlayMotion.menu.enter, exit: overlayMotion.menu.exit },
 } as const satisfies {
   slots: readonly string[];
   surface: typeof floatingSurfaceContract;
@@ -247,7 +247,7 @@ export const popoverRecipe = {
   collisionPadding: number;
   minWidth: number;
   maxWidth: number;
-  transition: { enter: typeof motionPreset.enter; exit: typeof motionPreset.exit };
+  transition: { enter: typeof overlayMotion.menu.enter; exit: typeof overlayMotion.menu.exit };
 };
 
 /**

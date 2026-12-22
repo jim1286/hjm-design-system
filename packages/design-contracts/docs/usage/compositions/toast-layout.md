@@ -28,7 +28,7 @@ Toast 카드 한 장의 내부 배치(톤 배지·제목·설명·닫기·실행
 | --- | --- | --- |
 | `ToastProvider` + `useToast` | 앱 루트에 하나. viewport·큐·타이머 | [Toast](../components/toast.md) |
 | `Toast` | controlled 카드 한 장(스토리가 직접 그림) | [Toast](../components/toast.md) |
-| descriptor `action` | 끝 정렬 알약 버튼 하나 | [Toast](../components/toast.md) |
+| descriptor `action` | 문구 아래 글자 버튼 하나 | [Toast](../components/toast.md) |
 
 ## 배치
 
@@ -41,7 +41,7 @@ Toast 카드 한 장의 내부 배치(톤 배지·제목·설명·닫기·실행
 │ ┌ Toast ───────────────────────────┐ │ ← 좌우 max(spacing.md 16, 안전 영역)
 │ │ (●) 연결을 확인해 주세요     [×] │ │    배지 32 · 제목 굵게 · 닫기 44×44
 │ │     Your changes remain …        │ │    설명(보조 색)
-│ │                  [ 다시 시도 ]   │ │ ← 실행 버튼: 둘째 줄, 끝 정렬, 높이 44
+│ │     다시 시도                    │ │ ← 실행 글자 버튼: 문구 아래 시작 쪽, 높이 44
 │ └──────────────────────────────────┘ │
 │   ↕ max(spacing.md 16, 하단 안전 영역) + bottomOffset
 └──────────────────────────────────────┘
@@ -51,11 +51,11 @@ Toast 카드 한 장의 내부 배치(톤 배지·제목·설명·닫기·실행
 | --- | --- | --- | --- |
 | 바깥 틀 | `ToastProvider` viewport(앱 루트 하나) | 화면 콘텐츠·스크롤 위에 `position: fixed`로 떠 있다. 콘텐츠 스크롤과 무관하고 콘텐츠 여백을 바꾸지 않는다. 안전 영역은 viewport가 `env(safe-area-inset-*)`로 직접 피한다. 하단 고정 바는 `bottomOffset`으로 피한다. 모바일 Web 화면 키보드는 따로 피하지 않는다 | 가장자리 `max(spacing.md 16, safe-area)`, `layer.toast` 1000, viewport는 포인터를 통과시킨다(`pointer-events: none`, 카드만 받음) |
 | viewport | `ToastProvider` | 화면 고정(`position: fixed`), 기본 하단 가운데. `top`·`top-start`·`top-end`·`bottom-start`·`bottom-end` 선택 | 가장자리 `max(spacing.md 16, safe-area)`, 최대 폭 `min(420, 100vw - 32)`, 카드 사이 `spacing.sm` 12. 하단이면 새 카드가 아래부터 쌓인다 |
-| 카드 | `Toast` | viewport 안. 단독 controlled 사용에서도 카드가 최대 폭 `min(420, 100%)`(Native `toastRecipe.surface.maxWidth` 420)을 지킨다 | 최소 높이 3.5rem, padding 위아래 `spacing.sm` 12·좌우 `spacing.md` 16(`toastRecipe.surface.padding`, 2026-10-17 대칭화), 열 간격 `spacing.sm` 12, radius `lg` 16 |
+| 카드 | `Toast` | viewport 안. 단독 controlled 사용에서도 카드가 최대 폭 `min(420, 100%)`(Native `toastRecipe.surface.maxWidth` 420)을 지킨다 | 최소 높이 3.5rem, padding 위아래 `spacing.sm` 12·좌우 `spacing.md` 16(`toastRecipe.surface.padding`, 2026-10-17 대칭화), 열 간격 `spacing.sm` 12, 모서리 `toastRecipe.material.radius` 24 |
 | 배지 | tone 아이콘 | 첫 줄 시작. 배지 32 상자가 첫 줄 기준(`toastRecipe.anchor`) | 지름 `toastRecipe.icon.badgeDiameter` 32 |
 | 문구 | 제목 + 설명 | 첫 줄(제목, 없으면 설명)을 배지 가운데에 맞추고 나머지 줄은 아래로 자람, 남은 폭 전부 | 제목–설명 `spacing.xxs` 4, `word-break: keep-all`, 잘림 없음 |
 | 닫기 | IconButton | 첫 줄 끝, 글리프 가운데를 첫 줄에 맞춤 | `control.minTouchTarget` 44 × 44, 위아래 −6·끝 −15로 여백에 겹쳐 글리프 끝이 카드 끝에서 16(`close.blockOverhang`·`inlineOverhang`) |
-| 실행 | 알약 버튼 | 둘째 줄, 문구 열부터 끝까지, 끝 정렬 | 최소 높이 44, 좌우 `spacing.md` 16, 줄 간격 `spacing.xs` 8 |
+| 실행 | 브랜드색 글자 버튼 | 문구 아래, 문구 열의 시작 쪽 | 최소 높이 44, 좌우 여백·면 없음(`toastRecipe.action`) |
 
 - 하단에 고정 바(BottomNavigation·BottomCTA)가 있으면 `bottomOffset`으로 그 높이만큼 띄운다.
 - 한 번에 보이는 카드는 `maxVisible` 1(기본)이다. 상태별 비교 스토리의 다섯 장 겹침은 비교용이며 실제 화면 모습이 아니다.
@@ -74,7 +74,7 @@ Toast 카드 한 장의 내부 배치(톤 배지·제목·설명·닫기·실행
 | neutral | 회색 배지 + 알림 아이콘 | 낭독은 `priority`가 정하고 tone과 무관 |
 | success·info·warning | 각 feedback 배지 색 + 아이콘 | 같음 |
 | danger | danger 배지 + 경고 아이콘, 흔히 "다시 시도" 실행 | 같음 |
-| 실행 버튼 있음 | 둘째 줄 알약 버튼, `durationMs` 기본은 수동 닫기까지 유지 | 포커스가 카드에 있으면 타이머 정지 |
+| 실행 버튼 있음 | 문구 아래 글자 버튼, `durationMs` 기본은 수동 닫기까지 유지 | 포커스가 카드에 있으면 타이머 정지 |
 | 큰 글자·긴 문구 | 문구가 여러 줄로 늘고 카드가 길어진다. 버튼 라벨도 줄바꿈 | — |
 | 닫히는 중 | 투명해지며 `spacing.xs` 8만큼 내려감. 모션 감소면 이동 없음 | — |
 

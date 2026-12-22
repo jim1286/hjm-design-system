@@ -1,3 +1,4 @@
+import { pressableStyle } from "./pressable-surface.js";
 import { type ReactNode } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Pressable, TextInput, Text as NativeText, View } from "react-native";
@@ -57,7 +58,7 @@ it("retains consent, tags and edited drafts while inherited form corners follow 
       const date = tree.root.findByType(DatePicker).findAllByType(Pressable).find(node => node.props.accessibilityState?.expanded !== undefined)!;
       expect(flatten(date.props.style).borderRadius).toBe(corners.md);
       const mentionList = tree.root.findByType(Mentions).findAllByType(View).find(node => node.props.accessibilityRole === "list")!;
-      expect(flatten(mentionList.props.style).borderRadius).toBe(corners.md);
+      expect(flatten(mentionList.props.style).borderRadius).toBe(corners.lg); // floatingSurfaceContract, 2026-12-23
     }
   } finally { if (tree) act(() => tree.unmount()); }
 });
@@ -100,10 +101,10 @@ it("preserves menu selection and load actions while a product profile reaches na
     for (const profile of [custom, hjmDesignPresets.retro, undefined]) {
       act(() => { if (tree) tree.update(ui(profile)); else tree = create(ui(profile)); });
       const corners = profile?.tokens.radius ?? radius;
-      expect(tree.root.findByType(Menu).findAllByType(View).some(node => flatten(node.props.style).borderRadius === corners.lg)).toBe(true);
+      expect(tree.root.findByType(Menu).findAll(node => typeof node.type === "string").some(node => flatten(node.props.style).borderRadius === corners.lg)).toBe(true);
       expect(tree.root.findByType(Menu).findAllByType(Pressable).find(node => node.props.accessibilityLabel === "기록")!.props.accessibilityState.checked).toBe(true);
       expect(tree.root.findByType(BottomNavigation).findAllByType(View).some(node => flatten(node.props.style).borderRadius === corners.xl)).toBe(true);
-      expect(tree.root.findByType(LoadMore).findAllByType(Pressable).some(node => flatten(node.props.style).borderRadius === corners.md)).toBe(true);
+      expect(tree.root.findByType(LoadMore).findAllByType(Pressable).some(node => pressableStyle(node).borderRadius === corners.md)).toBe(true);
     }
   } finally { if (tree) act(() => tree.unmount()); }
 });

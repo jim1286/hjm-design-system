@@ -18,11 +18,12 @@
 | 토큰 | 값 | Web CSS 변수 | Native 경로 | 용도 |
 | --- | --- | --- | --- | --- |
 | `radius.sm` | 8 | `--hjm-radius-sm` | `radius.sm` · `theme.tokens.radius.sm` | Tooltip, Skeleton 글자 줄 |
-| `radius.md` | 12 | `--hjm-radius-md` | `radius.md` · `theme.tokens.radius.md` | Button `shape="rounded"`(기본), 필드 `shape="medium"`, Notice, Skeleton 블록, Avatar `shape="rounded"`, 목록 팝업 |
-| `radius.lg` | 16 | `--hjm-radius-lg` | `radius.lg` · `theme.tokens.radius.lg` | Surface·Card 기본, Dialog, Toast, SegmentedControl, 필드 `shape="large"` |
-| `radius.xl` | 24 | `--hjm-radius-xl` | `radius.xl` · `theme.tokens.radius.xl` | Sheet 위쪽 모서리 |
+| `radius.md` | 12 | `--hjm-radius-md` | `radius.md` · `theme.tokens.radius.md` | Button `shape="rounded"` `medium`(기본), 필드 `shape="medium"`, Notice, Skeleton 블록, Avatar `shape="rounded"`, 목록 팝업 |
+| `radius.lg` | 16 | `--hjm-radius-lg` | `radius.lg` · `theme.tokens.radius.lg` | Surface·Card·묶음 목록, Toast, SegmentedControl, 메뉴·선택 목록 같은 떠 있는 면, 필드 `shape="large"` |
+| `radius.xl` | 24 | `--hjm-radius-xl` | `radius.xl` · `theme.tokens.radius.xl` | Sheet 위쪽 모서리, Dialog(미게시: 이전 `lg`) |
 | `radius.full` | 999 | `--hjm-radius-full` | `radius.full` · `theme.tokens.radius.full` | 원·캡슐: Button `shape="pill"`, Badge, Chip, SearchField, Avatar `shape="circle"`, BottomNavigation 캡슐 |
 
+- Button `rounded`의 반경은 크기를 따른다: `small` 10 · `medium` 12 · `large` 16(미게시, `resolveButtonRadius`, Web `--hjm-button-radius-<크기>`). 프로필이 radius를 바꾸면 같은 비율로 따라간다.
 - 안쪽 요소는 바깥과 **동심**으로 고른다: 안쪽 반경 = 바깥 반경 − 안쪽 여백. 토큰으로는 `resolveInnerRadius(outer, padding)`가 그 값 이하의 가장 큰 radius 토큰을 준다. 예: `lg`(16) 틀·여백 `xs`(8) → `sm`(8), `xl`(24)·여백 `sm`(12) → `md`(12). 여백이 바깥 반경 이상이면 동심이 성립하지 않으므로 가장 작은 `sm`, 캡슐(`full`) 안의 요소는 `full`.
 - 이 규칙은 새 recipe부터 쓴다(CellGrid의 틀과 칸). 기존 recipe 값은 모양을 바꾸지 않으려고 그대로 둔다.
 - Native 경로의 `radius`는 `@hjmds/design-contracts/foundations` import다.

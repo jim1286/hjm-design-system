@@ -1,9 +1,9 @@
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 import type { ComponentRef } from "react";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
-import { FieldLabel, FieldMessage, FieldStateRing, NativeFieldFrame, fieldCaretProps, webEditorOutlineReset } from "./internal/field-frame.js";
+import { FieldLabel, FieldMessage, NativeFieldFrame, fieldCaretProps, FieldInvalidContext, singleLineEditorLineHeight, useFieldControlFrame, webEditorOutlineReset } from "./internal/field-frame.js";
 import { focusAccessibleHost } from "./internal/accessible-focus.js";
-import { fieldRecipe, resolveFieldFrameState } from "@hjmds/design-contracts/recipes/base";
+import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import {
   formRecipe,
   type FormSubmitStatus,
@@ -30,6 +30,7 @@ import {
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import {
   glyph,
+  opacity as opacityToken,
   spacing,
 } from "@hjmds/design-contracts/foundations";
 import {
@@ -146,7 +147,9 @@ export function Field({
       {...(disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {})}
       {...(error === undefined ? {} : { error })}
       {...(description === undefined ? {} : { description })}>
-      {typeof children === "function" ? children(controlProps) : children}
+      <FieldInvalidContext.Provider value={Boolean(error)}>
+        {typeof children === "function" ? children(controlProps) : children}
+      </FieldInvalidContext.Provider>
     </NativeFieldFrame>
   );
 }
@@ -425,7 +428,7 @@ export function Select<
   }
   const accessibleName = resolveControlAccessibleName(label, accessibilityLabel, "Select");
   const theme = useHjmNativeTheme();
-  const { colors, environment, tokens } = theme;
+  const { environment, tokens } = theme;
   const requestedControlled = selectedKey;
   const requestedDefault = defaultSelectedKey ?? null;
   const [selected, setSelected] = useControllableState<Value | null>({
@@ -542,6 +545,7 @@ export function Select<
       focusInitialOption();
     });
   };
+  const triggerFrame = useFieldControlFrame({ invalid: Boolean(error), minHeight: sizeContract.minHeight, paddingHorizontal: sizeContract.paddingHorizontal });
   const leadingColor = resolveColorReference(selectRecipe.leading.color, theme.palette);
   const triggerLeading = renderLeading?.(resolvedSelectedItem, {
     placement: "trigger",
@@ -673,19 +677,9 @@ export function Select<
         style={({ pressed }) => [
           minimumTargetStyle,
           {
-            alignItems: "center",
-            backgroundColor: resolveColorReference(selectRecipe.frame.background, theme.palette),
-            // Same frame border source as TextField and Web .hjm-field__control (it drew the lighter divider color).
-            borderColor: colors[error ? fieldRecipe.states.invalid.border : fieldRecipe.states.idle.border],
-            borderRadius: tokens.radius.md,
-            borderWidth: error ? fieldRecipe.states.invalid.borderWidth : fieldRecipe.borderWidth,
-            direction: environment.direction,
-            flexDirection: "row",
+            ...triggerFrame.style,
             gap: selectRecipe.value.gap,
-            minHeight: sizeContract.minHeight,
-            opacity: disabled ? selectRecipe.states.disabledOpacity : pressed && !busy ? 0.86 : 1,
-            paddingHorizontal: sizeContract.paddingHorizontal,
-            position: "relative",
+            opacity: disabled ? selectRecipe.states.disabledOpacity : pressed && !busy ? opacityToken.pressed : 1,
           },
         ]}
       >
@@ -702,6 +696,7 @@ export function Select<
         </Text>
         <View accessible={false} style={{ opacity: busy ? 0 : 1 }}><ChevronGlyph direction="down" size={glyph.sm} color={theme.colors.textMuted} /></View>
         {busy ? <View pointerEvents="none" style={{ alignItems: "center", bottom: 0, justifyContent: "center", left: 0, position: "absolute", right: 0, top: 0 }}><ActivityIndicator size={glyph[selectRecipe.busyIndicator.glyph]} /></View> : null}
+        {triggerFrame.ring}
       </Pressable>
       <FieldMessage {...(error === undefined ? {} : { error })} {...(description === undefined ? {} : { supportText: description })} />
 
@@ -943,10 +938,14 @@ export function Combobox<
   const visible = open ?? uncontrolledOpen;
   const requestOpen = useCallback((next: boolean, reason: SelectOpenChangeReason) => {
     if (next === visible) return;
+    openedByRef.current = next ? reason : null;
     if (open === undefined) setUncontrolledOpen(next);
     onOpenChange?.(next, reason);
   }, [onOpenChange, open, visible]);
   const [activeIndex, setActiveIndex] = useState(-1);
+  // The results sheet covers the field, so the sheet carries the same query editor and typing goes on there.
+  const sheetInputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const openedByRef = useRef<SelectOpenChangeReason | null>(null);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const refocusGuardRef = useRef(false);
   const refocusGuardTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -978,18 +977,33 @@ export function Combobox<
     flex: 1,
     fontSize: inputTypography.fontSize,
     fontWeight: inputTypography.fontWeight,
-    lineHeight: inputTypography.lineHeight,
+    ...singleLineEditorLineHeight(inputTypography.lineHeight),
     // The frame owns the height; the editor fills what its border leaves (a full minHeight here made the frame 46).
     minHeight: sizeContract.minHeight - 2 * fieldRecipe.borderWidth,
     textAlign: logicalTextAlign(environment.direction),
     ...webEditorOutlineReset,
   });
-  // The query input is a text editor, so it takes the field focus treatment (resolveFieldFrameState); Select and
+  // The query input is a text editor, so it takes the field focus treatment (useFieldControlFrame); Select and
   // DatePicker triggers on Native are touch targets and show none.
   const [inputFocused, setInputFocused] = useState(false);
-  const frameState = resolveFieldFrameState({ focused: inputFocused && !disabled, invalid: Boolean(error) });
+  const [sheetInputFocused, setSheetInputFocused] = useState(false);
+  const sheetFrame = useFieldControlFrame({ focused: sheetInputFocused, minHeight: sizeContract.minHeight, paddingHorizontal: sizeContract.paddingHorizontal });
+  const frame = useFieldControlFrame({ focused: inputFocused && !disabled, invalid: Boolean(error), minHeight: sizeContract.minHeight, paddingHorizontal: sizeContract.paddingHorizontal });
   const close = useCallback((reason: SelectOpenChangeReason, after?: PendingDismissAction) => {
+    // Closing ends the edit. iOS hands first responder back to the field when the modal dismisses, which reopened the
+    // keyboard over the committed value (2026-09-30 audit) and, through onFocus, the sheet itself. Blur now and again
+    // once the modal is gone; the field keeps accessibility focus, only the IME goes away, and the guard swallows focus
+    // events until the dismissal has settled. Typing resumes on tap.
+    refocusGuardRef.current = true;
+    sheetInputRef.current?.blur?.();
+    inputRef.current?.blur?.();
     modalDismiss.queue(async () => {
+      inputRef.current?.blur?.();
+      if (refocusGuardTimer.current !== null) clearTimeout(refocusGuardTimer.current);
+      refocusGuardTimer.current = setTimeout(() => {
+        refocusGuardRef.current = false;
+        refocusGuardTimer.current = null;
+      }, comboboxRefocusGuardMs);
       focusAccessibleHost(inputRef.current);
       onDismiss?.(reason);
       await after?.();
@@ -1032,30 +1046,18 @@ export function Combobox<
     setCommittedKey(item.id);
     setQuery(item.label);
     onCommit?.(item.id, "selection");
-    // A choice ends the edit. iOS hands first responder back to the input when the
-    // modal dismisses, so the keyboard reopened over the committed value
-    // (2026-09-30 audit). Blur now and again once the modal is gone; the input
-    // keeps accessibility focus, only the IME goes away. Typing resumes on tap.
-    // iOS also fires onFocus for that restore, which reopened the results sheet, so
-    // the guard below swallows focus events until the dismissal has settled.
-    refocusGuardRef.current = true;
-    inputRef.current?.blur?.();
-    close("selection", async () => {
-      inputRef.current?.blur?.();
-      if (refocusGuardTimer.current !== null) clearTimeout(refocusGuardTimer.current);
-      refocusGuardTimer.current = setTimeout(() => {
-        refocusGuardRef.current = false;
-        refocusGuardTimer.current = null;
-      }, comboboxRefocusGuardMs);
-      await onCommitAfterDismiss?.(item.id, "selection");
-    });
+    close("selection", () => onCommitAfterDismiss?.(item.id, "selection"));
   };
   const clear = () => {
     setCommittedKey(null);
     setQuery("");
     onCommit?.(null, "clear");
   };
-  const focusInitialOption = () => {
+  const focusOpenedSheet = () => {
+    if (openedByRef.current === "trigger") { sheetInputRef.current?.focus?.(); return; }
+    // Typing opened it: moving focus now would break a Hangul syllable being composed, so the editor stays where it is
+    // and the sheet's copy shows the same text.
+    if (openedByRef.current === "keyboard") return;
     const initial =
       (committedKey === null ? undefined : optionRefs.current.get(committedKey)) ??
       optionRefs.current.get(filteredItems.find((item) => !item.disabled)?.id as Key);
@@ -1147,6 +1149,38 @@ export function Combobox<
       </Pressable>
     );
   };
+  const handleKeyPress = (event: { nativeEvent: { key: string } }) => {
+    if (disabled || readOnly || busy) return;
+    const key = event.nativeEvent.key;
+    if (key === "Escape") {
+      dismiss("escape");
+    } else if (key === "ArrowDown") {
+      if (!visible) requestOpen(true, "keyboard");
+      moveActive(1);
+    } else if (key === "ArrowUp") {
+      if (!visible) requestOpen(true, "keyboard");
+      moveActive(-1);
+    } else if (key === "Home") {
+      setActiveIndex(firstEnabledIndex());
+    } else if (key === "End") {
+      setActiveIndex(lastEnabledIndex());
+    } else if (key === "Enter" && visible && activeIndex >= 0) {
+      const active = filteredItems[activeIndex];
+      if (active) commit(active);
+    }
+  };
+  const clearAction = query.length > 0 && !readOnly ? (
+    <Pressable
+      accessibilityLabel={clearLabel}
+      accessibilityRole="button"
+      disabled={disabled || busy || viewStatus === "loading"}
+      onPress={clear}
+      hitSlop={{ top: fieldRecipe.borderWidth, bottom: fieldRecipe.borderWidth }}
+      style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center", minHeight: sizeContract.minHeight - 2 * fieldRecipe.borderWidth }]}
+    >
+      <LucideGlyph icon={X} size={glyph.sm} color={theme.colors.textMuted} />
+    </Pressable>
+  ) : null;
   let optionIndex = -1;
   const collection = source.sections ? source.sections.map((section) => {
     const visibleItems = section.items.filter((item) => filteredIds.has(item.id));
@@ -1180,17 +1214,10 @@ export function Combobox<
       {label ? <FieldLabel required={required} {...(disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {})}>{label}</FieldLabel> : null}
       <View
         style={{
-          alignItems: "center",
-          backgroundColor: resolveColorReference(comboboxRecipe.frame.background, theme.palette),
-          borderColor: colors[frameState.border],
-          borderRadius: tokens.radius.md,
-          // The state stroke is FieldStateRing's; the frame keeps its resting border so the input never moves.
-          borderWidth: fieldRecipe.borderWidth,
-          direction: environment.direction,
-          flexDirection: "row",
-          minHeight: sizeContract.minHeight,
+          ...frame.style,
           opacity: disabled ? fieldRecipe.disabledOpacity : 1,
-          paddingStart: sizeContract.paddingHorizontal,
+          // The clear action's own 44pt target reaches the frame's end; without it the text keeps the inset.
+          ...(query.length > 0 && !readOnly ? { paddingEnd: 0 } : {}),
         }}
       >
         {leading ? (
@@ -1228,44 +1255,13 @@ export function Combobox<
             if (openOnFocus && !disabled && !readOnly && !busy) requestOpen(true, "trigger");
           }}
           onBlur={() => setInputFocused(false)}
-          onKeyPress={(event) => {
-            if (disabled || readOnly || busy) return;
-            const key = event.nativeEvent.key;
-            if (key === "Escape") {
-              dismiss("escape");
-            } else if (key === "ArrowDown") {
-              if (!visible) requestOpen(true, "keyboard");
-              moveActive(1);
-            } else if (key === "ArrowUp") {
-              if (!visible) requestOpen(true, "keyboard");
-              moveActive(-1);
-            } else if (key === "Home") {
-              setActiveIndex(firstEnabledIndex());
-            } else if (key === "End") {
-              setActiveIndex(lastEnabledIndex());
-            } else if (key === "Enter" && visible && activeIndex >= 0) {
-              const active = filteredItems[activeIndex];
-              if (active) commit(active);
-            }
-          }}
+          onKeyPress={handleKeyPress}
           placeholder={placeholder}
           placeholderTextColor={colors.textWeak}
           value={query}
         />
-        {query.length > 0 && !readOnly ? (
-          <Pressable
-            accessibilityLabel={clearLabel}
-            accessibilityRole="button"
-            disabled={disabled || busy || viewStatus === "loading"}
-            onPress={clear}
-            hitSlop={{ top: fieldRecipe.borderWidth, bottom: fieldRecipe.borderWidth }}
-            style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center", minHeight: sizeContract.minHeight - 2 * fieldRecipe.borderWidth }]}
-          >
-            <LucideGlyph icon={X} size={glyph.sm} color={theme.colors.textMuted} />
-          </Pressable>
-        ) : null}
-        <FieldStateRing color={colors[frameState.border]} state={frameState} restWidth={fieldRecipe.borderWidth}
-          radius={tokens.radius.md} offset={-fieldRecipe.borderWidth} />
+        {clearAction}
+        {frame.ring}
       </View>
       <FieldMessage {...(error === undefined ? {} : { error })} {...(description === undefined ? {} : { supportText: description })} />
 
@@ -1276,8 +1272,28 @@ export function Combobox<
         closeLabel={dismissLabel}
         onOpenChange={(next, detail) => { if (!next) dismiss(collectionDismissReason(detail.reason)); }}
         onDismissComplete={modalDismiss.onDismiss}
-        onShow={focusInitialOption}
+        onShow={focusOpenedSheet}
       >
+          <View style={{ ...sheetFrame.style, flexShrink: 0, marginBottom: spacing.xs, ...(query.length > 0 ? { paddingEnd: 0 } : {}) }}>
+            <TextInput
+              keyboardAppearance={theme.environment.theme}
+              {...fieldCaretProps(colors)}
+              {...inputTextScaleProps}
+              ref={sheetInputRef}
+              accessibilityLabel={accessibleName}
+              accessibilityRole="search"
+              editable={!disabled && !readOnly && !busy}
+              onChangeText={(next) => { setQuery(next); setActiveIndex(-1); }}
+              onFocus={() => setSheetInputFocused(true)}
+              onBlur={() => setSheetInputFocused(false)}
+              onKeyPress={handleKeyPress}
+              placeholder={placeholder}
+              placeholderTextColor={colors.textWeak}
+              value={query}
+            />
+            {clearAction}
+            {sheetFrame.ring}
+          </View>
           <View accessibilityLabel={resultsAccessibilityLabel ?? accessibleName} accessibilityRole="radiogroup" style={{ flexShrink: 1 }}>
             {viewStatus === "loading" || viewStatus === "prompt" || viewStatus === "error" || viewStatus === "empty" ? (
               <View accessibilityLabel={viewStatus === "loading" ? stateMessage : undefined} accessibilityRole={viewStatus === "loading" ? "progressbar" : undefined} style={{ alignItems: "center", gap: spacing.sm, justifyContent: "center", minHeight: comboboxRecipe.stateMessage.minHeight }}>

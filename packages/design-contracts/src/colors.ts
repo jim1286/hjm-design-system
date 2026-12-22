@@ -50,8 +50,9 @@ const light = {
   surfaceAccent: "#c9e2ff",
   surfaceSelected: "#f0f1f3",
   border: "#e5e8eb",
-  // Keeps the value the secondary control outline already resolved to.
-  borderControl: "#6b7684",
+  // The lightest step that still reaches 3:1 on white (3.04). It was #6b7684 (4.62), and controls outlined that
+  // strongly covered the screen with lines (2026-12-23).
+  borderControl: "#8b95a1",
   text: "#191f28",
   textBody: "#333d4b",
   textMuted: "#4e5968",
@@ -76,7 +77,7 @@ const dark = {
   surfaceAccent: "#224159",
   surfaceSelected: "#30343b",
   border: "#3a434f",
-  borderControl: "#929faf",
+  borderControl: "#6b7684",
   text: "#f3f5f7",
   textBody: "#e1e5ea",
   textMuted: "#cad0d8",
@@ -104,13 +105,14 @@ export const ACCENTS: Readonly<
   Record<ResolvedTheme, Readonly<Record<AccentTone, string>>>
 > = {
   light: {
-    info: "#6d28d9",
+    // The default blue's own family; a violet info competed with it (2026-12-23).
+    info: "#075985",
     success: "#065f46",
     warning: "#92400e",
     attention: "#9a3412",
   },
   dark: {
-    info: "#a78bfa",
+    info: "#51bff6",
     success: "#34d399",
     warning: "#fbbf24",
     attention: "#fb923c",
@@ -119,7 +121,7 @@ export const ACCENTS: Readonly<
 
 /** Solid emphasis fills always pair with `onAccentFill`. */
 export const accentFill: Readonly<Record<AccentTone, string>> = {
-  info: "#6d28d9",
+  info: "#075985",
   success: "#065f46",
   warning: "#92400e",
   attention: "#9a3412",
@@ -147,6 +149,15 @@ export const brandGradient = {
 } as const;
 
 export const onBrandGradient = "#ffffff";
+
+/** `hex` at `alpha` laid over an opaque `ground`, as one opaque colour. */
+export function compositeColor(hex: string, alpha: number, ground: string): string {
+  withAlpha(hex, alpha);
+  withAlpha(ground, 1);
+  const channel = (value: string, offset: number) => Number.parseInt(value.slice(offset, offset + 2), 16);
+  return `#${[1, 3, 5].map((offset) =>
+    Math.round(channel(hex, offset) * alpha + channel(ground, offset) * (1 - alpha)).toString(16).padStart(2, "0")).join("")}`;
+}
 
 /** Add an alpha channel without coupling callers to a CSS or React Native helper. */
 export function withAlpha(hex: string, alpha: number): string {

@@ -96,6 +96,7 @@ import { Calendar } from "@hjmds/react-native/calendar";
 | `composeAccessibleName` | `(info: { date: string; isToday: boolean; isSelected: boolean; disabled: boolean; content?: Content }) => string` | 필수 | 날짜 칸의 접근성 이름 |
 | `renderCellContent` | `(cell: ResolvedCalendarDateCell<Content>) => ReactNode` | — | `cell`은 셀 descriptor에 `date`·`row`·`column`·`isToday`·`isSelected`·`selectable`·`accessibleName`이 더해진 값. 결과는 접근성에서 숨는다 |
 | Web `onNavigateBeyondGrid` | `(detail: { date: string; intent: "next-day" \| "previous-day" \| "next-week" \| "previous-week" \| "first-of-week" \| "last-of-week"; overflow: "before" \| "after" }, focusDate: (date: string) => void) => void` | — | 방향키가 격자 밖으로 나갈 때. 제품이 다음 달 grid를 넘긴 뒤 `focusDate`를 부른다 |
+| `isMarked`(Native, 미게시) | `(date: string) => boolean` | — | 기록이 있는 날에 숫자 바로 아래 점을 그린다(`calendarRecipe.day.marker`). 점은 칸 안에 놓여 행 높이가 변하지 않고 선택한 날에는 채운 원 위의 글자색을 쓴다. 점은 접근성에서 숨으므로 뜻은 `composeAccessibleName`에 넣는다. `renderCellContent`로 점을 직접 그리지 않는다 |
 | `size` | `compact` · `medium` · `large` | `medium` | — |
 | `ref` | `{ focusDate(date: string): void }` | — | 날짜에 초점을 요청한다 |
 | Web `autoFocus` | `boolean` | `false` | — |

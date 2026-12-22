@@ -70,6 +70,8 @@ export const Animated = {
   Value: AnimatedValue,
   View: host("AnimatedView"),
   ScrollView: host("AnimatedScrollView"),
+  add: (a: unknown, b: unknown) => ({ __animatedAdd: [a, b], interpolate: (configuration: unknown) => ({ __animatedAdd: [a, b], configuration }) }),
+  divide: (a: unknown, b: unknown) => ({ __animatedDivide: [a, b], interpolate: (configuration: unknown) => ({ __animatedDivide: [a, b], configuration }) }),
   multiply: (a: unknown, b: unknown) => ({ __animatedMultiply: [a, b] }),
   // Native-driven mapping is not observable here; tests drive the JS listener the renderer attaches.
   event: (_mapping: unknown, configuration?: Readonly<{ listener?: (event: unknown) => void }>) =>

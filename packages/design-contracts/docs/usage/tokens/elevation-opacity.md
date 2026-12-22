@@ -43,7 +43,7 @@ Web 변수는 `0 <offsetY>px <radius>px rgb(0 0 0 / <opacity>%)` box-shadow 문�
 | `stateLayer.focus` | 0.08 | — | `stateLayer.focus` | 포커스 덧칠 세기 |
 | `stateLayer.pressed` | 0.1 | — | `stateLayer.pressed` | 누름 덧칠 세기 |
 | `stateLayer.selected` | 0.1 | — | `stateLayer.selected` | 선택 덧칠 세기 |
-| `overlay.scrim` · `backdrop.modal` | `#000000` 0.6 | `--hjm-backdrop-modal` | `backdrop.modal` · `scrim`(`rgba(0, 0, 0, 0.6)`) | Dialog·Sheet·Tour 뒤 배경막 |
+| `overlay.scrim` · `scrimDark` | `#000000` 밝은 테마 0.4 · 어두운 테마 0.6 | `--hjm-backdrop-modal`(테마별) | `resolveScrim(theme)` | Dialog·Sheet·Tour 뒤 배경막(미게시: 이전에는 두 테마 0.6). `backdrop.modal`·`scrim` 상수는 밝은 테마 값이므로 Native는 함수로 읽는다 |
 | `overlay.veil` · `backdrop.veil` | `#000000` 0.25 | — | `backdrop.veil` | 화면을 가볍게 덮는 막 |
 
 Native 경로의 이름은 `@hjmds/design-contracts/foundations` import다.
@@ -83,6 +83,7 @@ const s = shadow.floating;
 
 - 새 그림자(`0 2px 6px rgba(0,0,0,.2)`)를 만들지 않는다. 세 단계 중 고른다.
 - 그림자를 겹쳐 층을 표현하지 않는다. 한 면에는 하나만 쓴다.
+- 뜬 면에 그림자와 테두리를 함께 쓰지 않는다(미게시). 테두리는 그림자가 보이지 않는 어두운 테마나 그림자를 끈 프로필에서만 대신 그린다(`resolveSurfaceEdge`, Web `--hjm-overlay-edge`·`--hjm-surface-raised-edge`).
 - 비활성을 투명도만으로 알리지 않는다. 컴포넌트 `disabled` prop을 써서 보조기기에도 알린다.
 - 배경막 색·세기를 제품이 바꾸지 않는다. 모달은 HJM Dialog·Sheet가 배경막을 그린다.
 

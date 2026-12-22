@@ -1,3 +1,4 @@
+import { opacity as opacityToken } from "@hjmds/design-contracts/foundations";
 import {
   filePickerRecipe,
   resolveFilePickerDescriptor,
@@ -90,7 +91,7 @@ export function FilePicker({
         accessibilityState={{ busy, disabled: unavailable }}
         disabled={unavailable}
         onPress={() => void pick()}
-        style={({ pressed }) => ({ alignItems: "center", alignSelf: "flex-start", borderColor: error ? colors.danger : colors.border, borderRadius: corner, borderWidth: 1, justifyContent: "center", minHeight: filePickerRecipe.trigger.minHeight, opacity: unavailable ? filePickerRecipe.states.disabledOpacity : pressed ? 0.72 : 1, paddingHorizontal: filePickerRecipe.trigger.paddingHorizontal })}
+        style={({ pressed }) => ({ alignItems: "center", alignSelf: "flex-start", borderColor: error ? colors.danger : colors.border, borderRadius: corner, borderWidth: 1, justifyContent: "center", minHeight: filePickerRecipe.trigger.minHeight, opacity: unavailable ? filePickerRecipe.states.disabledOpacity : pressed ? opacityToken.pressed : 1, paddingHorizontal: filePickerRecipe.trigger.paddingHorizontal })}
       >
         <Text emphasis="strong" style={{ color: colors.contentBrand }} variant="label">{buttonLabel}</Text>
       </Pressable>

@@ -1,4 +1,6 @@
+import { barBox, barCorners, isBarPath } from "./chart-bars.js";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { resolveDatavizSeriesColor } from "@hjmds/design-contracts/dataviz";
 import { contrastRatio } from "@hjmds/design-contracts/palette-contrast";
 import { expect, it, vi } from "vitest";
 vi.mock("react-native-svg", async (importOriginal) => {
@@ -66,7 +68,7 @@ it("BarChart draws one bar per observed value and keeps a tapped focus", () => {
   const tree = render(<BarChart categories={categories} series={[{ id: "hr", label: "홈런", values: [3, null, 5] }]} accessibilityLabel="월별 홈런" formatValue={v => String(v)} missingLabel="—" />);
   try {
     layout(tree);
-    expect(tree.root.findAll(n => typeof n.type === "string" && n.props.rx !== undefined && n.props.height !== undefined && n.props.fill)).toHaveLength(2);
+    expect(tree.root.findAll(n => typeof n.type === "string" && isBarPath(n.props))).toHaveLength(2);
     act(() => adjustable(tree).props.onResponderGrant({ nativeEvent: { locationX: 10, locationY: 50 } }));
     act(() => adjustable(tree).props.onResponderRelease({ nativeEvent: {} }));
     expect(adjustable(tree).props.accessibilityValue.text).toBe("3월 3");
@@ -316,8 +318,8 @@ it.each([26, 28])("labels only the %s vertical bar categories the width fits, gr
       expect(labels.length).toBeLessThan(9);
       const box = (label: typeof labels[number]) => [label.x - estimateChartLabelWidth(label.text, label.fontSize) / 2, label.x + estimateChartLabelWidth(label.text, label.fontSize) / 2] as const;
       // Each label stands centred on its own bar: a pulled-in "12/19" stood over the 12/18 bar (QA round 30).
-      const centers = [...new Map(tree.root.findAll(n => typeof n.type === "string" && typeof n.props.x === "number" && typeof n.props.width === "number" && n.props.rx !== undefined)
-        .map(n => [n.props.x as number, (n.props.x as number) + (n.props.width as number) / 2])).values()].sort((a, b) => a - b);
+      const centers = [...new Map(tree.root.findAll(n => typeof n.type === "string" && isBarPath(n.props))
+        .map(n => barBox(n.props.d as string)).map(box => [box.x, box.x + box.width / 2])).values()].sort((a, b) => a - b);
       expect(centers).toHaveLength(count);
       expect(labels.at(-1)!.x).toBeCloseTo(centers.at(-1)!, 6);
       expect(labels[0]!.x).toBeCloseTo(centers[0]!, 6);
@@ -373,7 +375,7 @@ it("BarChart's bubble takes its text's width in a row reserved above the bars", 
     // As wide as its text, and kept inside the chart over the last bar.
     expect(shown.props.style).toMatchObject({ width: 181, left: 300 - 181 });
     expect(shown.findAll(n => n.props.children === text).length).toBeGreaterThan(0);
-    const tops = tree.root.findAll(n => typeof n.type === "string" && typeof n.props.y === "number" && typeof n.props.height === "number" && n.props.rx !== undefined).map(n => n.props.y as number);
+    const tops = tree.root.findAll(n => typeof n.type === "string" && isBarPath(n.props)).map(n => barBox(n.props.d as string).y);
     expect(Math.min(...tops)).toBeGreaterThanOrEqual(spacing.xxxl);
   } finally { act(() => tree.unmount()); }
 });
@@ -387,10 +389,10 @@ it("BarChart paints no length for zero values, stacked or grouped", () => {
     const tree = render(<BarChart categories={days} series={series3} layout={layoutName} showLegend={false} accessibilityLabel="일별" formatValue={String} missingLabel="—" />);
     try {
       layout(tree, 300);
-      const bars = tree.root.findAll(n => typeof n.type === "string" && n.props.rx !== undefined && n.props.height !== undefined && n.props.fill);
+      const bars = tree.root.findAll(n => typeof n.type === "string" && isBarPath(n.props));
       // Every observed value keeps its bar (focus, motion), but only the two non-zero ones have length.
       expect(bars).toHaveLength(6);
-      expect(bars.filter(bar => bar.props.height > 0)).toHaveLength(2);
+      expect(bars.filter(bar => barBox(bar.props.d as string).height > 0)).toHaveLength(2);
       // The empty day is still a focusable category.
       act(() => adjustable(tree).props.onAccessibilityAction({ nativeEvent: { actionName: "increment" } }));
       act(() => adjustable(tree).props.onAccessibilityAction({ nativeEvent: { actionName: "increment" } }));
@@ -439,6 +441,7 @@ it("tone=\"brand\" draws a single series in the brand ink and leaves several ser
     act(() => { tree = create(<HjmNativeProvider theme="light" brandPalette={brandPalette}>{node}</HjmNativeProvider>); });
     return tree;
   };
+  const [first, second] = [0, 1].map(index => resolveDatavizSeriesColor("light", index)) as [string, string];
   const strokes = (tree: ReactTestRenderer) => new Set(tree.root.findAll(n => typeof n.type === "string" && typeof n.props.stroke === "string" && n.props.strokeWidth === chartRecipe.line.strokeWidth).map(n => n.props.stroke as string));
   const fills = (tree: ReactTestRenderer) => new Set(tree.root.findAll(n => typeof n.type === "string" && typeof n.props.fill === "string" && n.props.fill.startsWith("#")).map(n => n.props.fill as string));
   const one = renderBranded(<LineChart tone="brand" categories={categories} series={series} accessibilityLabel="월별" formatValue={fmt} missingLabel="없음" />);
@@ -451,12 +454,29 @@ it("tone=\"brand\" draws a single series in the brand ink and leaves several ser
   try {
     for (const tree of [one, plain, two, own, bars]) layout(tree);
     expect([...strokes(one)]).toEqual(["#00754a"]);
-    expect([...strokes(plain)]).toEqual(["#2563eb"]);
-    expect([...strokes(two)].sort()).toEqual(["#2563eb", "#db2777"]);
+    expect([...strokes(plain)]).toEqual([first]);
+    expect([...strokes(two)].sort()).toEqual([first, second].sort());
     expect([...strokes(own)]).toEqual(["#123456"]);
     expect(fills(bars).has("#00754a")).toBe(true);
     const sparkStroke = (tree: ReactTestRenderer) => tree.root.findAll(n => typeof n.type === "string" && n.props.strokeWidth === chartRecipe.sparkline.strokeWidth && n.props.stroke !== undefined).map(n => n.props.stroke);
     expect(new Set(sparkStroke(spark))).toEqual(new Set(["#00754a"]));
-    expect(new Set(sparkStroke(sparkPlain))).toEqual(new Set(["#2563eb"]));
+    expect(new Set(sparkStroke(sparkPlain))).toEqual(new Set([first]));
   } finally { for (const tree of [one, plain, two, own, bars, spark, sparkPlain]) act(() => tree.unmount()); }
+});
+
+// 2026-12-23: every segment had four round corners, so a stack read as loose blocks, and a horizontal bar's value was
+// crossed by the grid line behind it.
+it("BarChart rounds only the outer end of a stack and draws no grid line under horizontal values", () => {
+  const two = [{ id: "a", label: "A", values: [2, 3] }, { id: "b", label: "B", values: [1, 2] }];
+  const draw = (props: object) => render(<BarChart categories={["1", "2"]} series={two} showLegend={false} accessibilityLabel="기록" formatValue={String} missingLabel="—" {...props} />);
+  const corners = (tree: ReactTestRenderer) => tree.root.findAll(n => typeof n.type === "string" && isBarPath(n.props)).map(n => barCorners(n.props.d as string));
+  const gridLines = (tree: ReactTestRenderer) => tree.root.findAll(n => typeof n.type === "string" && n.props.x1 !== undefined).length;
+  const stacked = draw({ layout: "stacked" }), grouped = draw({}), values = draw({ orientation: "horizontal", showValues: true }), plain = draw({ orientation: "horizontal" });
+  try {
+    for (const tree of [stacked, grouped, values, plain]) layout(tree);
+    expect(corners(stacked)).toEqual([0, 0, 2, 2]);
+    expect(corners(grouped)).toEqual([4, 4, 4, 4]);
+    expect(gridLines(values)).toBe(0);
+    expect(gridLines(plain)).toBeGreaterThan(0);
+  } finally { for (const tree of [stacked, grouped, values, plain]) act(() => tree.unmount()); }
 });

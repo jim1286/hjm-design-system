@@ -4,7 +4,7 @@ import { ProgressBarFill, ProgressRingFill, ProgressSegmentFills } from "./inter
 import { ProgressRing } from "./internal/progress-ring.js";
 import { useSkeletonOpacity } from "./internal/skeleton-pulse.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
-import { easing, glyph, spacing } from "@hjmds/design-contracts/foundations";
+import { easing, glyph, overlayMotion, spacing, spring } from "@hjmds/design-contracts/foundations";
 import {
   resolveControlAccessibleName,
 } from "@hjmds/design-contracts/behaviors";
@@ -13,6 +13,7 @@ import {
   noticeRecipe,
   progressRecipe,
   resolveProgressSegments,
+  resolveToastMaterial,
   skeletonRecipe,
   textRecipe,
   toastRecipe,
@@ -68,6 +69,7 @@ import {
   Easing,
   Keyboard,
   type KeyboardEvent,
+  PanResponder,
   Platform,
   Pressable,
   View,
@@ -76,6 +78,9 @@ import {
   type ViewStyle,
 } from "react-native";
 
+import { PressableSurface } from "./internal/pressable-surface.js";
+import { resolveSheetOverdrag, sheetDragRecipe } from "@hjmds/design-contracts/components/sheet";
+import { resolveOverlayEdgeWidth } from "./internal/overlay-motion.js";
 import type { ToastPresentationAdapter } from "./internal/toast-presentation.js";
 import { buttonRecipe, type ButtonShape } from "@hjmds/design-contracts/recipes/base";
 export type { ToastPresentationAdapter } from "./internal/toast-presentation.js";
@@ -119,6 +124,16 @@ export type NoticeProps = Omit<ViewProps, "children" | "style"> & Readonly<{
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 
+// Without the front bar the glyph is what carries the tone beside colour, so a Notice draws one by itself; `icon={null}`
+// leaves it out.
+const noticeToneGlyphs = {
+  info: Info,
+  success: Check,
+  warning: TriangleAlert,
+  attention: Bell,
+  danger: OctagonAlert,
+} as const satisfies Record<NoticeTone, LucideIcon>;
+
 export function Notice({
   title,
   description,
@@ -135,6 +150,7 @@ export function Notice({
   const theme = useHjmNativeTheme();
   const toneContract = noticeRecipe.tones[tone];
   const foreground = resolveColorReference(toneContract.foreground, theme.palette);
+  const panel = appearance === "panel";
   const announcementText = [title, description].filter(Boolean).join(". ");
 
   useEffect(() => {
@@ -144,16 +160,13 @@ export function Notice({
     });
   }, [announcement, announcementText]);
 
-  const resolvedIcon = icon ?? renderIcon?.({
-    tone,
-    color: foreground,
-    size: glyph[noticeRecipe.iconSize],
-  });
+  const iconProps = { tone, color: foreground, size: glyph[noticeRecipe.iconSize] } as const;
+  const resolvedIcon = icon !== undefined ? icon : renderIcon ? renderIcon(iconProps)
+    : panel ? <LucideGlyph icon={noticeToneGlyphs[tone]} size={iconProps.size} color={foreground} /> : null;
   // The icon box spans the title's rendered first line (token × text scale) so the glyph centers on it at any text
   // scale, like Web's 1lh anchor (2026-10-17 measured audit).
   const titleLineHeight = theme.tokens.typography[noticeRecipe.title.textVariant].lineHeight * theme.textScaling.scale;
   const radius = theme.tokens.radius[noticeRecipe.radius];
-  const panel = appearance === "panel";
   return (
     <View
       {...props}
@@ -177,9 +190,6 @@ export function Notice({
       {panel ? <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
         style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius,
           backgroundColor: resolveColorReference(toneContract.background, theme.palette) }} /> : null}
-      {panel ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-        style={{ alignSelf: "stretch", width: noticeRecipe.accentBar.width, backgroundColor: foreground,
-          borderRadius: theme.tokens.radius[noticeRecipe.accentBar.radius] }} /> : null}
       {/* The action sits at the end of the copy row, like Web; it wraps under the copy only when the copy column
           would drop below the recipe share (2026-10-25: a stacked lone retry button read as a second block). */}
       <View style={{ alignItems: "center", flexDirection: "row", flexGrow: 1, flexShrink: 1, flexWrap: "wrap", gap: noticeRecipe.gap, minWidth: 0 }}>
@@ -187,7 +197,7 @@ export function Notice({
             content-width status Notice to an empty pill (2026-10-23 BurnTok welcome). */}
         <View style={{ alignItems: "flex-start", flexBasis: action ? `${noticeRecipe.contentMinWidthPercent}%` : "auto",
           flexDirection: "row", flexGrow: 1, flexShrink: 1, gap: noticeRecipe.gap, minWidth: 0 }}>
-          {resolvedIcon === undefined ? null : (
+          {resolvedIcon === undefined || resolvedIcon === null ? null : (
             <View
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
@@ -887,27 +897,61 @@ function ToastSurface({
   // preserve the liquid recipe for existing consumers without a profile.
   const surfaceRadius = managedMotion ? theme.designProfile?.tokens.radius[toastRecipe.surface.radius] ?? liquidToastRecipe.radius : toastRecipe.material.radius;
   const [motionProgress] = useState(
-    () => new Animated.Value(theme.environment.reducedMotion ? 1 : 0),
+    () => new Animated.Value(0),
   );
   const exitCompleteRef = useRef(onExitComplete);
   exitCompleteRef.current = onExitComplete;
   const tone = toastRecipe.tones[resolved.tone];
-  const material = toastRecipe.material[theme.environment.theme];
+  const material = resolveToastMaterial(theme.environment.theme, theme.palette);
   const accent = material.foreground;
+  const actionBackground = toastRecipe.action.background === null ? "transparent" : resolveColorReference(toastRecipe.action.background, theme.palette);
   // Core Native has no backdrop host: keep the same neutral paint opaque and readable.
   const background = material.background;
   const border = material.border;
   const pauseFocus = () => onPause("focus");
   const resumeFocus = () => onResume("focus");
   const blockEdge = toastRecipe.placements[placement].blockEdge;
-  const entryOffset = blockEdge === "top" ? -12 : 12;
+  const edgeDirection = blockEdge === "top" ? -1 : 1;
+  const entryOffset = edgeDirection * toastRecipe.transition.distance;
+  const [drag] = useState(() => new Animated.Value(0));
+  const height = useRef<number>(toastRecipe.surface.minHeight);
+  const swipe = useRef({ enabled: false, edgeDirection, onDismiss, onPause, onResume });
+  // The optional presentation has a swipe of its own.
+  swipe.current = { enabled: !managedMotion && !suspended && snapshot.phase === "visible", edgeDirection, onDismiss, onPause, onResume };
+  const [swipePan] = useState(() => {
+    const settle = (velocity: number) => {
+      swipe.current.onResume("pointer");
+      Animated.spring(drag, { toValue: 0, velocity: velocity * 1000, ...spring.settle, useNativeDriver: true }).start();
+    };
+    return PanResponder.create({
+      // Capture: the press card and the buttons under the finger must let go once it moves.
+      onMoveShouldSetPanResponderCapture: (_, gesture) => swipe.current.enabled && (gesture.numberActiveTouches ?? 1) === 1
+        && Math.abs(gesture.dy) > sheetDragRecipe.activationDistance && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+      onPanResponderGrant: () => { drag.stopAnimation(); swipe.current.onPause("pointer"); },
+      onPanResponderMove: (_, gesture) => {
+        const { edgeDirection: edge } = swipe.current;
+        const travel = gesture.dy * edge;
+        drag.setValue(edge * (travel >= 0 ? travel : -resolveSheetOverdrag(-travel)));
+      },
+      onPanResponderRelease: (_, gesture) => {
+        const { edgeDirection: edge, enabled } = swipe.current;
+        const travel = gesture.dy * edge;
+        if (enabled && travel > 0 && (travel > height.current * sheetDragRecipe.dismissDistanceRatio || gesture.vy * edge > sheetDragRecipe.dismissVelocity)) {
+          swipe.current.onDismiss("swipe");
+        } else settle(gesture.vy);
+      },
+      onPanResponderTerminate: () => settle(0),
+      onPanResponderTerminationRequest: () => false,
+    });
+  });
 
   useEffect(() => {
     if (managedMotion || snapshot.phase === "queued" || snapshot.phase === "closed") return;
     const phase = snapshot.phase === "closing" ? "exit" : "enter";
     const transition = toastRecipe.transition.native[phase];
     const target = phase === "exit" ? 0 : 1;
-    const duration = theme.environment.reducedMotion || suspended ? 0 : transition.duration;
+    // Reduced motion keeps a short fade: the text must not appear from nothing under the reader's finger.
+    const duration = suspended ? 0 : theme.environment.reducedMotion ? Math.min(transition.duration, overlayMotion.reduced.duration) : transition.duration;
     motionProgress.stopAnimation();
     if (duration === 0) {
       motionProgress.setValue(target);
@@ -964,6 +1008,8 @@ function ToastSurface({
 
   return (
     <Animated.View
+      {...(managedMotion ? {} : swipePan.panHandlers)}
+      onLayout={event => { height.current = event.nativeEvent.layout.height; }}
       accessible={false}
       onTouchCancel={() => onResume("pointer")}
       onTouchEnd={() => onResume("pointer")}
@@ -975,7 +1021,7 @@ function ToastSurface({
           backgroundColor: managedMotion ? "transparent" : background,
           borderColor: border,
           borderRadius: surfaceRadius,
-          borderWidth: managedMotion ? 0 : toastRecipe.surface.borderWidth,
+          borderWidth: managedMotion ? 0 : resolveOverlayEdgeWidth(toastRecipe.surface, theme.environment.theme, surfaceShadow.opacity > 0),
           gap: toastRecipe.surface.gap,
           maxWidth: toastRecipe.surface.maxWidth,
           minHeight: managedMotion ? liquidToastRecipe.minHeight : toastRecipe.surface.minHeight,
@@ -988,7 +1034,7 @@ function ToastSurface({
           shadowOffset: { width: 0, height: surfaceShadow.offsetY },
           shadowOpacity: managedMotion ? 0 : surfaceShadow.opacity,
           shadowRadius: surfaceShadow.radius,
-          transform: [{ translateY }],
+          transform: managedMotion ? [] : [{ translateY }, { translateY: drag }],
           width: "100%",
         },
         style,
@@ -1097,7 +1143,7 @@ function ToastSurface({
           </View>
           {resolved.action && !row ? (
             // 1.10.0 tinted pill; 1.20 panel: under the copy at the start edge (toastRecipe.action.align).
-            <Pressable
+            <PressableSurface press="control"
               accessibilityLabel={resolved.action.accessibilityLabel}
               accessibilityRole="button"
               onBlur={resumeFocus}
@@ -1106,7 +1152,7 @@ function ToastSurface({
               style={({ pressed }) => ({
                 alignItems: "center",
                 alignSelf: toastActionAlign[toastRecipe.action.align],
-                backgroundColor: resolveColorReference(toastRecipe.action.background, theme.palette),
+                backgroundColor: actionBackground,
                 borderRadius: theme.tokens.radius[toastRecipe.action.radius],
                 justifyContent: "center",
                 marginTop: spacing.xs,
@@ -1125,13 +1171,13 @@ function ToastSurface({
               >
                 {resolved.action.label}
               </Text>
-            </Pressable>
+            </PressableSurface>
           ) : null}
         </View>
         {resolved.action && row ? (
           // Row anatomy: a brand text button on the copy row. The 44 target overhangs the 32 anchor like the close
           // button, so it centres on the first line without making the one-line toast taller.
-          <Pressable
+          <PressableSurface press="control"
             accessibilityLabel={resolved.action.accessibilityLabel}
             accessibilityRole="button"
             onBlur={resumeFocus}
@@ -1159,7 +1205,7 @@ function ToastSurface({
             >
               {resolved.action.label}
             </Text>
-          </Pressable>
+          </PressableSurface>
         ) : null}
         {showsClose ? closeControl : null}
       </View>

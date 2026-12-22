@@ -8,16 +8,17 @@ import {
   type TagsInputSuggestion,
 } from "@hjmds/design-contracts/components/tags-input";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
-import { control, spacing, stroke, glyph } from "@hjmds/design-contracts/foundations";
-import { fieldRecipe, resolveFieldFrameState } from "@hjmds/design-contracts/recipes/base";
+import { control, spacing, glyph } from "@hjmds/design-contracts/foundations";
+import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Text } from "./primitives.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
+import { resolveActiveRowStyle } from "./internal/selection-treatment.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { resolveNativeFontStyle, resolveNativeTextScaleProps } from "./internal/styles.js";
 import X from "lucide-react-native/icons/x";
-import { FieldLabel, FieldMessage, FieldStateRing, fieldCaretProps } from "./internal/field-frame.js";
+import { FieldLabel, FieldMessage, fieldCaretProps, useFieldControlFrame } from "./internal/field-frame.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 
 export type TagsInputProps = Readonly<{
@@ -66,7 +67,7 @@ export function TagsInput({
   const tags = controlledTags ?? internal;
   const [draft, setDraft] = useState("");
   const [focused, setFocused] = useState(false);
-  const frameState = resolveFieldFrameState({ focused: focused && !disabled, invalid: false });
+  const frame = useFieldControlFrame({ focused: focused && !disabled, minHeight: tagsInputRecipe.frame.minHeight, paddingHorizontal: tagsInputRecipe.frame.paddingHorizontal });
   const surface = resolveColorReference(tagsInputRecipe.tag.background, palette);
   const content = resolveColorReference(tagsInputRecipe.tag.color, palette);
   const inputText = resolveNativeTextScaleProps(textScaling, [
@@ -96,17 +97,10 @@ export function TagsInput({
       <FieldLabel {...(disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {})}>{label}</FieldLabel>
       <View
         style={{
-          backgroundColor: resolveColorReference(tagsInputRecipe.frame.background, palette),
-          minHeight: tagsInputRecipe.frame.minHeight,
-          flexDirection: "row",
+          ...frame.style,
           flexWrap: "wrap",
-          alignItems: "center",
           gap: tagsInputRecipe.frame.gap,
-          paddingHorizontal: tagsInputRecipe.frame.paddingHorizontal,
           paddingVertical: tagsInputRecipe.frame.paddingVertical,
-          borderWidth: stroke.default,
-          borderColor: colors[frameState.border],
-          borderRadius: tokens.radius.md,
           opacity: disabled ? fieldRecipe.disabledOpacity : 1,
         }}
       >
@@ -171,7 +165,7 @@ export function TagsInput({
           {...fieldCaretProps(colors)}
           {...inputText}
         />
-        <FieldStateRing color={colors[frameState.border]} state={frameState} restWidth={stroke.default} radius={tokens.radius.md} offset={-stroke.default} />
+        {frame.ring}
       </View>
       {suggestions !== undefined && suggestions.length > 0 && draft.trim().length > 0 ? (
         <View accessibilityLabel={suggestionsLabel} style={{ gap: spacing.xxs }}>
@@ -182,7 +176,7 @@ export function TagsInput({
               accessibilityState={{ disabled: item.disabled === true }}
               disabled={item.disabled === true || disabled}
               onPress={() => commit(item.value ?? item.label)}
-              style={{ minHeight: control.minTouchTarget, justifyContent: "center", paddingHorizontal: spacing.xs }}
+              style={({ pressed }) => ({ minHeight: control.minTouchTarget, justifyContent: "center", paddingHorizontal: spacing.xs, borderRadius: tokens.radius.sm, ...resolveActiveRowStyle(palette, pressed) })}
             >
               <Text
               fontRole="ui" style={{ color: content }}>{item.label}</Text>

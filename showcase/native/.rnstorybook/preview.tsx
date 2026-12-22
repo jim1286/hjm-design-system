@@ -33,6 +33,8 @@ const preview: Preview = {
   // (가나다); Native 10.4.4 sorts its on-device index with the same storybook preview-api storySort as Web.
   // The 컴포넌트/개요 entries exist only on Web; listing them here keeps one literal for both platforms.
   parameters: {
+    // The floating full-screen button covered composers and floating actions at the bottom end (2026-12-23 iOS capture).
+    hideFullScreenButton: true,
     options: {
       storySort: {
         method: "alphabetical",

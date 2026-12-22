@@ -1,3 +1,4 @@
+import { pressableStyle } from "./pressable-surface.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { resolveDesignSystemProviderValue } from "@hjmds/design-contracts/components/design-system-provider";
 import { glyph, radius } from "@hjmds/design-contracts/foundations";
@@ -433,7 +434,7 @@ describe("Native LoadMore collection binding", () => {
       (node) => typeof node.type === "string"
         && node.props.accessibilityLabel === labels.loadMore,
     );
-    expect(flattenStyle(readyTrigger.props.style)).toMatchObject({
+    expect(pressableStyle(readyTrigger)).toMatchObject({
       borderRadius: radius[loadMoreRecipe.trigger.radius],
       minHeight: loadMoreRecipe.trigger.minHeight,
       paddingHorizontal: loadMoreRecipe.trigger.paddingHorizontal,

@@ -62,7 +62,7 @@ import { Switch } from "@hjmds/react-native/inputs";
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `presentation` | `inline` · `row` | `row`(Web·Native, 미게시) | 이름·설명이 앞, 트랙이 끝. `inline`은 툴바처럼 좁은 자리에서만 명시한다 |
-| `size` | `small`(44×26) · `medium`(52×32) | `medium` | — |
+| `size` | `small`(44×26) · `medium`(48×28) | `medium` | — |
 | `checked`/`defaultChecked` | `boolean` | `defaultChecked` `false` | `checked`를 생략하면 비제어로 동작한다 |
 | `onCheckedChange` | `(checked: boolean) => void` | — | 다음 상태를 받는다 |
 | `labelVisibility` | `visible` · `hidden` | `visible` | `hidden`은 글자만 화면에서 숨기고 접근성 이름은 남긴다 |
@@ -77,7 +77,7 @@ import { Switch } from "@hjmds/react-native/inputs";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 트랙 `small` 44×26(thumb 22) · `medium` 52×32(thumb 28), 안쪽 여백 2. iOS Native는 `UISwitch` 고유 크기. 루트 최소 높이 44(`control.minTouchTarget`). 행 높이는 설명이 없으면 44. 설명이 보이는 행은 위아래 안쪽 여백 8(`rowPaddingVertical`, ListRow comfortable과 같다)에 최소 56(`rowTwoLineMinHeight` = 이름 20 + 4 + 설명 16 + 8×2). Web·Native 같다. `labelVisibility="hidden"`이면 설명이 있어도 44 | `switchRecipe.sizes`·`rowMinHeight`·`rowPaddingVertical`·`rowTwoLineMinHeight`, `styles.css` `.hjm-switch[data-two-line]`, `react-native/src/inputs.tsx` |
+| 크기 | 트랙 `small` 44×26(thumb 22) · `medium` 48×28(thumb 24), 안쪽 여백 2. iOS·Android도 같은 크기로 그린다. 루트 최소 높이 44(`control.minTouchTarget`). 행 높이는 설명이 없으면 44. 설명이 보이는 행은 위아래 안쪽 여백 8(`rowPaddingVertical`)에 최소 56(`rowTwoLineMinHeight` = 이름 20 + 4 + 설명 16 + 8×2). Web·Native 같다. `labelVisibility="hidden"`이면 설명이 있어도 44 | `switchRecipe.sizes`·`rowMinHeight`·`rowPaddingVertical`·`rowTwoLineMinHeight`, `styles.css` `.hjm-switch[data-two-line]`, `react-native/src/inputs.tsx` |
 | 간격 | 이름과 트랙 사이 `spacing.sm` 12, 이름과 설명 사이 `spacing.xxs` 4. 여러 개를 쌓을 때는 [List](list.md)(`separator`로 구분선 선택)에 넣고 Switch 사이에 Stack gap 같은 여백을 더하지 않는다. 행 간격은 행의 최소 높이·안쪽 여백이 맡는다(설명 있는 행 간격 56) | `styles.css` `.hjm-switch`·`.hjm-switch__copy`, `react-native/src/inputs.tsx` |
 | 순서·정렬 | 설정 목록에서는 `presentation="row"`로 행 전체 폭을 쓰고 이름·설명이 앞(왼쪽), 트랙이 끝(오른쪽) | `styles.css` `.hjm-switch[data-presentation="row"]` |
 | 고정·스크롤 | — | — |
@@ -105,23 +105,22 @@ presentation="row"                    큰 글자(≥1.6)
 
 | 항목 | Web | Native |
 | --- | --- | --- |
-| 요소 | `<button role="switch">` | `Pressable`(role `switch`) 안의 RN `Switch` |
+| 요소 | `<button role="switch">` | `Pressable`(role `switch`) 안에 recipe로 그린 장식 트랙 |
 | `label`·`description` 타입 | `ReactNode` | `string` |
 | 이름 재지정 | `aria-label`/`aria-labelledby` | `accessibilityLabel`/`accessibilityHint` |
-| 꺼짐 상태 hairline | 그림(track·thumb 모두 1px inset) | 그리지 않음(RN `Switch`에 테두리 hook이 없음, `*Border` 슬롯은 Web 전용) |
-| iOS 크기 | 해당 없음 | `UISwitch` 고유 크기를 따른다(Android는 recipe 크기) |
+| 손잡이 이동 | CSS 전환 | `spring.move`. 첫 렌더와 동작 줄이기에서는 바로 제자리에 놓인다 |
 
-Native renderer를 브라우저 개발 미리보기에서 실행하면 행 `Pressable`이 단일 switch와
-`aria-checked`·Space 키 동작을 소유하고, 트랙·thumb은 recipe로 그린 장식 View다.
-RN Web의 `Switch`는 `accessible={false}`여도 별도 focusable input을 만들기 때문에
-2026-10-19 확인된 이중 제어와 선택 상태 불일치를 없앴다. iOS·Android의 RN Switch 경로는 유지한다.
+Native는 모든 환경에서 행 `Pressable`이 단일 switch와 접근성 상태를 소유하고, 트랙·thumb은 recipe로 그린
+장식 View다. 2026-12-23 전에는 iOS·Android가 RN `Switch`를 썼는데 `UISwitch`는 recipe 크기를 따르지 않아
+플랫폼마다 크기가 달랐다. RN Web의 `Switch`는 `accessible={false}`여도 별도 focusable input을 만들어
+이중 제어가 생기므로(2026-10-19) 브라우저 미리보기도 같은 장식 트랙을 쓴다.
 
 ## 함정
 
 - Native는 옛 `value`/`defaultValue`/`onValueChange`를 받으면 실행 중 `TypeError`를 던진다.
   `checked`/`defaultChecked`/`onCheckedChange`를 쓴다.
-- Native 꺼짐 상태에는 테두리가 없으므로, 어두운 카드 위에서 track이 배경과 섞이는지 실제 기기 다크 모드로 확인한다.
-  (Web은 이 hairline이 빠져 보이지 않던 일이 있었고 현재 stylesheet가 그린다.)
+- 트랙과 손잡이에는 두 플랫폼 모두 테두리가 없다(`switchRecipe.borderWidth` 0, 2026-12-23). 꺼진 트랙의 색이
+  바닥과 3:1로 구분되므로, 제품 팔레트에서 `borderControl`을 옅게 바꾸면 꺼진 Switch가 배경에 묻힌다.
 - Web은 `type="button"`이 기본이라 폼 안에서도 submit을 일으키지 않는다.
 
 **설정 행의 글자 역할**

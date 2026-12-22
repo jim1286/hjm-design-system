@@ -1,5 +1,5 @@
 import type { BehaviorContract } from "./behaviors.js";
-import { motionPreset, spacing } from "./foundations.js";
+import { overlayMotion, spacing } from "./foundations.js";
 
 /**
  * 접었다 펴는 **한 덩어리**. Accordion과 다른 것은 개수가 아니라 **관계**다.
@@ -29,8 +29,8 @@ export function validateCollapsibleOpenState(state: CollapsibleOpenState): void 
 export const collapsibleRecipe = {
   slots: ["root", "trigger", "content"] as const,
   gap: spacing.xs,
-  /** 열고 닫는 것은 같은 자리의 작은 변화라 `enter`/`exit` tier를 쓴다. */
-  transition: { enter: motionPreset.enter, exit: motionPreset.exit },
+  /** 높이와 화살표가 함께 움직인다. 움직임 줄이기에서는 높이를 바로 바꾼다. */
+  transition: { enter: overlayMotion.disclosure.enter, exit: overlayMotion.disclosure.exit },
 } as const;
 
 export const collapsibleBehavior = {

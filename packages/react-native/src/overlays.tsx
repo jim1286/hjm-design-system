@@ -25,13 +25,14 @@ import {
   createSheetLifecycle,
   resolveSheetCloseButton,
   resolveSheetDismissPolicy,
+  resolveSheetOverdrag,
   sheetDragRecipe,
   type SheetDismissPolicy,
   type SheetDismissReason,
   type SheetOpenChangeDetails,
 } from "@hjmds/design-contracts/components/sheet";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
-import { backdrop, control, easing, glyph, spacing } from "@hjmds/design-contracts/foundations";
+import { backdrop, control, glyph, overlayMotion, resolveScrimOpacity, spacing, spring } from "@hjmds/design-contracts/foundations";
 import {
   actionGroupRecipe,
   alertDialogRecipe,
@@ -43,6 +44,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -52,7 +54,6 @@ import {
 } from "react";
 import {
   Animated,
-  Easing,
   Keyboard,
   Modal,
   PanResponder,
@@ -86,6 +87,10 @@ import { useFocusedInputReveal } from "./internal/focused-input-reveal.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import { resolveNativeShadowElevation } from "./internal/styles.js";
+import { motionCurve, releaseEasing, resolveOverlayEdgeWidth, usePopupMotion } from "./internal/overlay-motion.js";
+import { SurfaceFrameContext } from "./internal/surface-frame.js";
+import { ScrollEdgeFade } from "./internal/scroll-edge-fade.js";
+import { SheetFooterActions } from "./internal/sheet-footer-actions.js";
 
 // A close glyph is icon artwork, not body copy: Lucide's X at a fixed size stays inside IconButton's frame.
 function CloseGlyph() {
@@ -188,16 +193,19 @@ function focusNativeTarget(target: RefObject<ComponentRef<typeof View> | null> |
   focusAccessibleHost(target?.current);
 }
 
-function Scrim(): ReactNode {
+/** `opacity` when the layer around it does not fade as a whole (Sheet). */
+function Scrim({ opacity }: Readonly<{ opacity?: ReturnType<typeof Animated.multiply> }>): ReactNode {
+  const { environment } = useHjmNativeTheme();
+  const strength = resolveScrimOpacity(environment.theme);
   return (
-    <View
+    <Animated.View
       accessible={false}
       importantForAccessibility="no-hide-descendants"
       style={{
         backgroundColor: backdrop.modal.color,
         bottom: 0,
         left: 0,
-        opacity: backdrop.modal.opacity,
+        opacity: opacity ? Animated.multiply(opacity, strength) : strength,
         position: "absolute",
         right: 0,
         top: 0,
@@ -407,7 +415,8 @@ export function Dialog({
     token: number;
     awaitNativeDismiss: boolean;
   } | null>(null);
-  const [motionProgress] = useState(() => new Animated.Value(0));
+  const popup = usePopupMotion(overlayMotion.dialog, environment.reducedMotion);
+  const motionProgress = popup.progress;
   const reducedMotionRef = useRef(environment.reducedMotion);
   reducedMotionRef.current = environment.reducedMotion;
   const exitFallbackTask = useRef<NativeModalTeardownTask | null>(null);
@@ -426,30 +435,25 @@ export function Dialog({
     const run = ++measurementRun.current;
     if (measurementDeadline.current) clearTimeout(measurementDeadline.current);
     let measured = false;
-    motionProgress.stopAnimation();
     const play = (destination?: TransitionRect) => {
       if (measured || run !== measurementRun.current || !visibleRef.current) return;
       measured = true;
       if (measurementDeadline.current) clearTimeout(measurementDeadline.current);
       measurementDeadline.current = null;
-      setOriginTransform(resolveOriginTransition(originRef.current, destination, reducedMotionRef.current));
-      Animated.timing(motionProgress, {
-        toValue: 1,
-        duration: dialogRecipe.transition.enter.duration,
-        easing: Easing.bezier(...easing[dialogRecipe.transition.enter.easing]),
-        useNativeDriver: true,
-      }).start();
+      const transform = resolveOriginTransition(originRef.current, destination, reducedMotionRef.current);
+      setOriginTransform(transform);
+      popup.enter({ scales: transform === null });
     };
     // Measure the actual modal window, never infer its center from the app window:
     // safe areas and keyboards change the destination independently of the trigger.
     if (originRef.current && !reducedMotionRef.current && originContentRef.current?.measureInWindow) {
       // Optional geometry must not leave an invisible modal if a host drops the callback.
       // Limit that wait to the existing enter interval; late results cannot restart it.
-      measurementDeadline.current = setTimeout(() => play(), dialogRecipe.transition.enter.duration);
+      measurementDeadline.current = setTimeout(() => play(), overlayMotion.dialog.enter.duration);
       try { originContentRef.current.measureInWindow((x, y, width, height) => play({ x, y, width, height })); }
       catch { play(); }
     } else play();
-  }, [motionProgress]);
+  }, [popup]);
   const completeExit = useCallback(
     (token: number) => {
       if (pendingExitRef.current?.token !== token) return;
@@ -457,7 +461,7 @@ export function Dialog({
       pendingExitRef.current = null;
       if (visibleRef.current && reopenAfterExitRef.current) {
         reopenAfterExitRef.current = false;
-        motionProgress.setValue(0);
+        popup.reset();
         const keptNativeHost = nativeVisibleRef.current;
         nativeVisibleRef.current = true;
         setNativeVisible(true);
@@ -466,21 +470,15 @@ export function Dialog({
       }
       if (!visibleRef.current) { setLayered(false); focusNativeTarget(returnFocusRef); }
     },
-    [cancelExitFallback, motionProgress, returnFocusRef, startEnter],
+    [cancelExitFallback, popup, returnFocusRef, startEnter],
   );
   const startExit = useCallback(
     (token: number) => {
       measurementRun.current += 1;
       if (measurementDeadline.current) clearTimeout(measurementDeadline.current);
       measurementDeadline.current = null;
-      motionProgress.stopAnimation();
-      Animated.timing(motionProgress, {
-        toValue: 0,
-        duration: reducedMotionRef.current ? 0 : dialogRecipe.transition.exit.duration,
-        easing: Easing.bezier(...easing[dialogRecipe.transition.exit.easing]),
-        useNativeDriver: true,
-      }).start(({ finished }) => {
-        if (!finished || pendingExitRef.current?.token !== token) return;
+      popup.exit(() => {
+        if (pendingExitRef.current?.token !== token) return;
         if (visibleRef.current && reopenAfterExitRef.current) {
           completeExit(token);
           return;
@@ -493,7 +491,7 @@ export function Dialog({
         setNativeVisible(false);
       });
     },
-    [completeExit, motionProgress],
+    [completeExit, popup],
   );
 
   useEffect(() => {
@@ -501,7 +499,7 @@ export function Dialog({
       if (pendingExitRef.current) {
         reopenAfterExitRef.current = true;
       } else {
-        motionProgress.setValue(0);
+        popup.reset();
         nativeVisibleRef.current = true;
         setNativeVisible(true);
       }
@@ -512,7 +510,7 @@ export function Dialog({
       startExit(token);
     }
     previousVisible.current = visible;
-  }, [motionProgress, startExit, visible]);
+  }, [popup, startExit, visible]);
 
   useEffect(() => {
     cancelExitFallback();
@@ -533,8 +531,7 @@ export function Dialog({
     measurementRun.current += 1;
     if (measurementDeadline.current) clearTimeout(measurementDeadline.current);
     cancelExitFallback();
-    motionProgress.stopAnimation();
-  }, [cancelExitFallback, motionProgress]);
+  }, [cancelExitFallback]);
 
   const requestClose = (reason: DialogOpenChangeReason) => {
     if (dismissible && !busy && !actionRun.current) changeOpen(false, { reason });
@@ -563,12 +560,12 @@ export function Dialog({
   const sizeRecipe = dialogRecipe.sizes[size];
   const contentBackground = resolveColorReference(surface === "elevated" ? dialogRecipe.content.elevatedBackground : dialogRecipe.content.background, palette);
   const contentBorder = resolveColorReference(dialogRecipe.content.border, palette);
-  const contentBorderWidth = surface === "elevated" ? 0 : dialogRecipe.content.borderWidth;
+  const contentBorderWidth = resolveOverlayEdgeWidth(dialogRecipe.content, environment.theme, surfaceShadow.opacity > 0, surface === "elevated");
   const stackActions = environment.textScale >= 1.6 || viewportWidth < 480;
 
   // Overlay content is not in the screen body: a bleeding rail inside must not reach for the screen gutter.
   return (
-    <ScreenBodyInsetContext.Provider value={0}><ScreenBodyScrollContext.Provider value={null}><BottomNavigationInsetContext.Provider value={0}><ScreenHeaderEdgeReporterContext.Provider value={null}><RaisedSurfaceContext.Provider value={surface === "elevated"}><InitialFocusProvider scope={focusScope}>
+    <ScreenBodyInsetContext.Provider value={0}><ScreenBodyScrollContext.Provider value={null}><BottomNavigationInsetContext.Provider value={0}><ScreenHeaderEdgeReporterContext.Provider value={null}><RaisedSurfaceContext.Provider value={surface === "elevated"}><SurfaceFrameContext.Provider value={null}><InitialFocusProvider scope={focusScope}>
     <OverlayPresenter
       {...modalProps}
       animationType="none"
@@ -648,7 +645,7 @@ export function Dialog({
                 { translateY: motionProgress.interpolate({ inputRange: [0, 1], outputRange: [originTransform.translateY, 0] }) },
                 { scaleX: motionProgress.interpolate({ inputRange: [0, 1], outputRange: [originTransform.scaleX, 1] }) },
                 { scaleY: motionProgress.interpolate({ inputRange: [0, 1], outputRange: [originTransform.scaleY, 1] }) },
-              ] } : undefined,
+              ] } : { transform: [{ scale: popup.scale }] },
               contentStyle,
             ]}
           >
@@ -666,7 +663,7 @@ export function Dialog({
                 }}
               >
                 <View style={{ flex: 1 }}>
-                  <Text accessibilityRole="header" tone="primary" variant="title">{title}</Text>
+                  <Text accessibilityRole="header" tone="primary" variant={dialogRecipe.title.textVariant} style={{ fontWeight: dialogRecipe.title.fontWeight }}>{title}</Text>
                 </View>
                 {dismissible ? (
                   <IconButton
@@ -705,7 +702,7 @@ export function Dialog({
         >{overlayLayer}</Animated.View> : null}
       </ModalInteractionBoundary>
     </OverlayPresenter>
-    </InitialFocusProvider></RaisedSurfaceContext.Provider></ScreenHeaderEdgeReporterContext.Provider></BottomNavigationInsetContext.Provider></ScreenBodyScrollContext.Provider></ScreenBodyInsetContext.Provider>
+    </InitialFocusProvider></SurfaceFrameContext.Provider></RaisedSurfaceContext.Provider></ScreenHeaderEdgeReporterContext.Provider></BottomNavigationInsetContext.Provider></ScreenBodyScrollContext.Provider></ScreenBodyInsetContext.Provider>
   );
 }
 
@@ -784,9 +781,7 @@ export function AlertDialog({
   nativeVisibleRef.current = nativeVisible;
   const nativeShownRef = useRef(false);
   const reopenAfterExitRef = useRef(false);
-  const [motionProgress] = useState(() => new Animated.Value(0));
-  const reducedMotionRef = useRef(environment.reducedMotion);
-  reducedMotionRef.current = environment.reducedMotion;
+  const popup = usePopupMotion(overlayMotion.dialog, environment.reducedMotion);
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const pendingExitSessions = useRef<
@@ -819,15 +814,7 @@ export function AlertDialog({
     [],
   );
 
-  const startEnter = useCallback(() => {
-    motionProgress.stopAnimation();
-    Animated.timing(motionProgress, {
-      toValue: 1,
-      duration: alertDialogRecipe.transition.enter.duration,
-      easing: Easing.bezier(...easing[alertDialogRecipe.transition.enter.easing]),
-      useNativeDriver: true,
-    }).start();
-  }, [motionProgress]);
+  const startEnter = popup.enter;
 
   const completeExit = useCallback(
     (target: AlertDialogSession) => {
@@ -845,7 +832,7 @@ export function AlertDialog({
         reopenAfterExitRef.current = false;
         const nextSession = createAlertDialogSession(requestRef.current);
         setSession(nextSession);
-        motionProgress.setValue(0);
+        popup.reset();
         const keptNativeHost = nativeVisibleRef.current;
         nativeVisibleRef.current = true;
         setNativeVisible(true);
@@ -854,22 +841,13 @@ export function AlertDialog({
       }
       if (!visibleRef.current) { setLayered(false); focusNativeTarget(returnFocusRef); }
     },
-    [cancelExitFallback, motionProgress, returnFocusRef, startEnter],
+    [cancelExitFallback, popup, returnFocusRef, startEnter],
   );
 
   const startExit = useCallback(
     (target: AlertDialogSession) => {
-      motionProgress.stopAnimation();
-      Animated.timing(motionProgress, {
-        toValue: 0,
-        duration: reducedMotionRef.current
-          ? 0
-          : alertDialogRecipe.transition.exit.duration,
-        easing: Easing.bezier(...easing[alertDialogRecipe.transition.exit.easing]),
-        useNativeDriver: true,
-      }).start(({ finished }) => {
+      popup.exit(() => {
         if (
-          !finished ||
           !pendingExitSessions.current.some(
             (candidate) => candidate.session === target,
           )
@@ -892,7 +870,7 @@ export function AlertDialog({
         setNativeVisible(false);
       });
     },
-    [completeExit, motionProgress],
+    [completeExit, popup],
   );
 
   useEffect(() => {
@@ -901,7 +879,7 @@ export function AlertDialog({
         reopenAfterExitRef.current = true;
       } else {
         setSession(createAlertDialogSession(requestRef.current));
-        motionProgress.setValue(0);
+        popup.reset();
         nativeVisibleRef.current = true;
         setNativeVisible(true);
       }
@@ -914,7 +892,7 @@ export function AlertDialog({
       startExit(session);
     }
     previousVisible.current = visible;
-  }, [ensurePendingExit, motionProgress, session, startExit, visible]);
+  }, [ensurePendingExit, popup, session, startExit, visible]);
 
   useEffect(() => {
     cancelExitFallback();
@@ -945,14 +923,13 @@ export function AlertDialog({
   useEffect(() => () => {
     if (rearmTimer.current !== null) clearTimeout(rearmTimer.current);
     cancelExitFallback();
-    motionProgress.stopAnimation();
     const pending = pendingExitSessions.current.map((entry) => entry.session);
     pendingExitSessions.current = [];
     for (const target of new Set([...pending, sessionRef.current])) {
       suppressedResults.current.add(target);
       target.interrupt();
     }
-  }, [cancelExitFallback, motionProgress]);
+  }, [cancelExitFallback]);
 
   const requestClose = (
     target: AlertDialogSession,
@@ -1007,7 +984,7 @@ export function AlertDialog({
     alertDialogRecipe.content.border,
     palette,
   );
-  const contentBorderWidth = surface === "elevated" ? 0 : alertDialogRecipe.content.borderWidth;
+  const contentBorderWidth = resolveOverlayEdgeWidth(alertDialogRecipe.content, environment.theme, surfaceShadow.opacity > 0, surface === "elevated");
   const errorColor = resolveColorReference(alertDialogRecipe.error.color, palette);
 
   // The shared Button owns height, padding, spinner, profile shape and raised face, as in Web's AlertDialog and Dialog's
@@ -1029,7 +1006,7 @@ export function AlertDialog({
 
   // Overlay content is not in the screen body: a bleeding rail inside must not reach for the screen gutter.
   return (
-    <ScreenBodyInsetContext.Provider value={0}><ScreenBodyScrollContext.Provider value={null}><BottomNavigationInsetContext.Provider value={0}><ScreenHeaderEdgeReporterContext.Provider value={null}><RaisedSurfaceContext.Provider value={surface === "elevated"}><InitialFocusProvider scope={focusScope}>
+    <ScreenBodyInsetContext.Provider value={0}><ScreenBodyScrollContext.Provider value={null}><BottomNavigationInsetContext.Provider value={0}><ScreenHeaderEdgeReporterContext.Provider value={null}><RaisedSurfaceContext.Provider value={surface === "elevated"}><SurfaceFrameContext.Provider value={null}><InitialFocusProvider scope={focusScope}>
     <OverlayPresenter
       {...modalProps}
       animationType="none"
@@ -1050,7 +1027,7 @@ export function AlertDialog({
           style={{
             flex: 1,
             justifyContent: "center",
-            opacity: motionProgress,
+            opacity: popup.progress,
             ...viewportPadding,
             paddingBottom: keyboardViewport.dockedKeyboard
               ? spacing.md + keyboardViewport.keyboardInset
@@ -1058,7 +1035,7 @@ export function AlertDialog({
           }}
         >
           <Scrim />
-          <View
+          <Animated.View
             accessibilityLabel={`${request.title}, ${request.description}`}
             accessibilityState={{ busy }}
             accessibilityViewIsModal
@@ -1085,12 +1062,13 @@ export function AlertDialog({
                 shadowOpacity: surfaceShadow.opacity,
                 shadowRadius: surfaceShadow.radius,
                 width: "100%",
+                transform: [{ scale: popup.scale }],
               },
               contentStyle,
             ]}
           >
             <DialogScrollBody gap={spacing.xs}>
-              <Text accessibilityRole="header" tone="primary" variant="title">{request.title}</Text>
+              <Text accessibilityRole="header" tone="primary" variant={alertDialogRecipe.title.textVariant} style={{ fontWeight: alertDialogRecipe.title.fontWeight }}>{request.title}</Text>
               <Text tone="muted">{request.description}</Text>
               {error ? (
                 <Text
@@ -1128,17 +1106,18 @@ export function AlertDialog({
               ) : null}
               {stackActions ? null : confirmAction}
             </View>
-          </View>
+          </Animated.View>
         </Animated.View>
       </ModalInteractionBoundary>
     </OverlayPresenter>
-    </InitialFocusProvider></RaisedSurfaceContext.Provider></ScreenHeaderEdgeReporterContext.Provider></BottomNavigationInsetContext.Provider></ScreenBodyScrollContext.Provider></ScreenBodyInsetContext.Provider>
+    </InitialFocusProvider></SurfaceFrameContext.Provider></RaisedSurfaceContext.Provider></ScreenHeaderEdgeReporterContext.Provider></BottomNavigationInsetContext.Provider></ScreenBodyScrollContext.Provider></ScreenBodyInsetContext.Provider>
   );
 }
 
 export type SheetPlacement = "bottom" | "start" | "end";
 export type SheetSize = keyof typeof sheetRecipe.sizes;
 
+export type SheetMinSize = keyof typeof sheetRecipe.minSizes;
 export type SheetProps = NativeModalProps &
   ReasonedOpenProps<SheetOpenChangeDetails["reason"]> &
   OverlayTitleProps &
@@ -1153,6 +1132,11 @@ export type SheetProps = NativeModalProps &
      * recipe-owned dimension into product code.
      */
     size?: SheetSize;
+    /**
+     * Least height of an `auto` bottom sheet, for a body whose height changes while it is open (search results), so the
+     * sheet does not jump. Without it the sheet is exactly as tall as its content.
+     */
+    minSize?: SheetMinSize;
     busy?: boolean;
     dismissPolicy?: Partial<SheetDismissPolicy>;
     /** Downward handle dismissal. Bottom sheets enable it by default; side reading panels opt in. */
@@ -1197,6 +1181,7 @@ export function Sheet({
   footer,
   placement = "bottom",
   size = sheetRecipe.defaults.size,
+  minSize,
   busy = false,
   dismissPolicy,
   swipeDirection,
@@ -1215,7 +1200,7 @@ export function Sheet({
   titleVisibility = "hidden",
   ...modalProps
 }: SheetProps) {
-  const { colors, environment, palette, tokens, designProfile } = useHjmNativeTheme();
+  const { environment, palette, tokens, designProfile } = useHjmNativeTheme();
   // The profile floating role is shared with Web. Modal lifecycle, inset and
   // action state remain recipe-owned; changing decoration must not replace them.
   const surfaceShadow = designProfile?.tokens.shadow.floating ?? sheetRecipe.content.shadow;
@@ -1262,8 +1247,23 @@ export function Sheet({
   const reopenAfterDismissRef = useRef(false);
   const dismissingCycle = useRef<number | null>(null);
   const [motionProgress] = useState(() => new Animated.Value(0));
+  // What the panel travels to leave the screen: its own height (a side panel's width), the window's until measured, so
+  // a short sheet does not spend its entrance below the screen. The drag fades the scrim over the panel's height.
+  const [panelTravel] = useState(() => new Animated.Value(placement === "bottom" ? windowHeight : windowWidth));
+  const [panelHeight] = useState(() => new Animated.Value(windowHeight));
+  const travel = useRef(placement === "bottom" ? windowHeight : windowWidth);
+  /** Downward speed (pt/ms) at the release that asked to close; the exit starts from it. */
+  const releaseVelocity = useRef(0);
   const reducedMotionRef = useRef(environment.reducedMotion);
   reducedMotionRef.current = environment.reducedMotion;
+  const [dragOffset] = useState(() => new Animated.Value(0));
+  // Whether the finger left the panel away from its place, so a settled sheet starts no animation.
+  const displaced = useRef(false);
+  const resetDrag = useCallback(() => {
+    displaced.current = false;
+    dragOffset.stopAnimation();
+    dragOffset.setValue(0);
+  }, [dragOffset]);
   const pendingDismissReason = useRef<SheetDismissReason | null>(null);
   const pendingDismissals = useRef<
     Array<{
@@ -1297,23 +1297,23 @@ export function Sheet({
 
   const startEnter = useCallback(() => {
     motionProgress.stopAnimation();
-    Animated.timing(motionProgress, {
-      toValue: 1,
-      duration: sheetRecipe.transition.enter.duration,
-      easing: Easing.bezier(...easing[sheetRecipe.transition.enter.easing]),
-      useNativeDriver: true,
-    }).start();
+    if (reducedMotionRef.current) {
+      Animated.timing(motionProgress, { toValue: 1, duration: overlayMotion.reduced.duration, useNativeDriver: true }).start();
+      return;
+    }
+    Animated.spring(motionProgress, { toValue: 1, ...spring[overlayMotion.sheet.spring], useNativeDriver: true }).start();
   }, [motionProgress]);
 
   const startExit = useCallback(
     (cycle: number) => {
       motionProgress.stopAnimation();
+      const { duration, easing: curve } = overlayMotion.sheet.exit;
+      const velocity = releaseVelocity.current;
+      releaseVelocity.current = 0;
       Animated.timing(motionProgress, {
         toValue: 0,
-        duration: reducedMotionRef.current
-          ? 0
-          : sheetRecipe.transition.exit.duration,
-        easing: Easing.bezier(...easing[sheetRecipe.transition.exit.easing]),
+        duration: reducedMotionRef.current ? 0 : duration,
+        easing: velocity > 0 ? releaseEasing((velocity * duration) / travel.current) : motionCurve(curve),
         useNativeDriver: true,
       }).start(({ finished }) => {
         if (
@@ -1358,6 +1358,7 @@ export function Sheet({
         reopenAfterDismissRef.current = false;
         lifecycle.current.open();
         motionProgress.setValue(0);
+        resetDrag();
         nativeVisibleRef.current = true;
         setNativeVisible(true);
         return;
@@ -1368,7 +1369,7 @@ export function Sheet({
         focusNativeTarget(returnFocusRef);
       }
     },
-    [cancelDismissFallback, motionProgress, onDismissComplete, returnFocusRef],
+    [cancelDismissFallback, motionProgress, onDismissComplete, resetDrag, returnFocusRef],
   );
 
   useEffect(() => {
@@ -1389,6 +1390,7 @@ export function Sheet({
       } else {
         lifecycle.current.open();
         motionProgress.setValue(0);
+        resetDrag();
         nativeVisibleRef.current = true;
         setNativeVisible(true);
       }
@@ -1408,7 +1410,7 @@ export function Sheet({
       pendingDismissReason.current = null;
     }
     previousVisible.current = visible;
-  }, [motionProgress, startEnter, startExit, visible]);
+  }, [motionProgress, resetDrag, startEnter, startExit, visible]);
 
   useEffect(() => {
     cancelDismissFallback();
@@ -1452,6 +1454,7 @@ export function Sheet({
         // The owner kept the sheet open (an unsaved-input question, 2026-12-07 Utilverse leave guard). A drag that
         // asked to close was released where the finger left it, and the reset effect only runs when `visible`
         // changes, so the sheet must spring back here or it stays half dragged down.
+        releaseVelocity.current = 0;
         settleDrag();
       }, 0);
     }
@@ -1463,17 +1466,12 @@ export function Sheet({
         ? environment.direction === "rtl" ? "right" : "left"
         : environment.direction === "rtl" ? "left" : "right";
   const side = physicalPlacement !== "bottom";
-  const translationDistance = side ? windowWidth : windowHeight;
-  const hiddenTranslation = physicalPlacement === "left"
-    ? -translationDistance
-    : translationDistance;
-  const enterTranslate = motionProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [hiddenTranslation, 0],
-  });
+  const enterTranslate = useMemo(() => Animated.multiply(
+    motionProgress.interpolate({ inputRange: [0, 1], outputRange: [physicalPlacement === "left" ? -1 : 1, 0] }),
+    panelTravel,
+  ), [motionProgress, panelTravel, physicalPlacement]);
   // Drag-to-dismiss (2026-10-16 user decision; the body joined 2026-10-27): the sheet follows the finger downward;
   // release past the distance or velocity threshold closes with reason "swipe", otherwise it springs back.
-  const [dragOffset] = useState(() => new Animated.Value(0));
   const sheetHeight = useRef(0);
   const showHandle = (!side || swipeDirection === "down") && policy.dismissible && policy.swipeDismiss;
   const closeBlocked = busy && !policy.dismissWhileBusy;
@@ -1482,7 +1480,22 @@ export function Sheet({
   requestCloseRef.current = requestClose;
   const canSwipeRef = useRef(canSwipe);
   canSwipeRef.current = canSwipe;
-  const settleDrag = useCallback(() => Animated.spring(dragOffset, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start(), [dragOffset]);
+  const settleDrag = useCallback((velocity = 0) => {
+    if (!displaced.current) return;
+    displaced.current = false;
+    if (reducedMotionRef.current) { resetDrag(); return; }
+    // Clamped: a bottom sheet that swung past its place would lift off the screen's edge.
+    Animated.spring(dragOffset, { toValue: 0, velocity: velocity * 1000, ...spring[sheetDragRecipe.releaseSpring], overshootClamping: true, useNativeDriver: true }).start();
+  }, [dragOffset, resetDrag]);
+  // Upwards a bottom sheet only gives a little (sheetDragRecipe.overdrag), so the handle never feels stuck. A side panel
+  // already fills the height and has nothing to show under it.
+  const stretchesUp = useRef(!side);
+  stretchesUp.current = !side;
+  const followFinger = (distance: number) => {
+    const offset = distance >= 0 ? distance : stretchesUp.current ? -resolveSheetOverdrag(-distance) : 0;
+    displaced.current = offset !== 0;
+    dragOffset.setValue(offset);
+  };
   // The scrollable body only hands a downward drag to the sheet when it is already at the top; otherwise the
   // same finger movement scrolls the content back up (2026-10-27 user decision).
   const bodyScrollY = useRef(0);
@@ -1507,8 +1520,9 @@ export function Sheet({
     Keyboard.dismiss();
   };
   const dragActivationY = useRef(0);
-  const wantsDrag = (gesture: { dx: number; dy: number; numberActiveTouches?: number }) =>
-    (gesture.numberActiveTouches ?? 1) === 1 && canSwipeRef.current && gesture.dy > sheetDragRecipe.activationDistance && Math.abs(gesture.dy) > Math.abs(gesture.dx);
+  const wantsDrag = (gesture: { dx: number; dy: number; numberActiveTouches?: number }, bothWays = false) =>
+    (gesture.numberActiveTouches ?? 1) === 1 && canSwipeRef.current
+    && (bothWays && stretchesUp.current ? Math.abs(gesture.dy) : gesture.dy) > sheetDragRecipe.activationDistance && Math.abs(gesture.dy) > Math.abs(gesture.dx);
   // PanResponder owns accumulated distance/velocity. Recreating it on keyboard,
   // layout or owner updates replaces that state while the finger is still down.
   // One gesture physics for every zone: the handle/header, a plain body, and a scrollable body at its top.
@@ -1516,14 +1530,21 @@ export function Sheet({
   const [dragResponders] = useState(() => {
     const physics = {
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => { dragOffset.stopAnimation(); dragOffset.setValue(dragActivationY.current); },
-      onPanResponderMove: (_: unknown, gesture: { dy: number }) => { if (canSwipeRef.current) dragOffset.setValue(Math.max(0, dragActivationY.current + gesture.dy)); },
+      onPanResponderGrant: () => {
+        // A panel caught while it settles continues from where it is.
+        const activation = dragActivationY.current;
+        dragOffset.stopAnimation(value => { if (value > 0) dragActivationY.current = activation + value; });
+        followFinger(dragActivationY.current);
+      },
+      onPanResponderMove: (_: unknown, gesture: { dy: number }) => { if (canSwipeRef.current) followFinger(dragActivationY.current + gesture.dy); },
       onPanResponderRelease: (_: unknown, gesture: { dy: number; vy: number }) => {
         const distance = dragActivationY.current + gesture.dy;
         dragActivationY.current = 0;
         setBodyDragging(false);
-        if (canSwipeRef.current && (distance > sheetHeight.current * sheetDragRecipe.dismissDistanceRatio || gesture.vy > sheetDragRecipe.dismissVelocity)) requestCloseRef.current("swipe");
-        else settleDrag();
+        if (canSwipeRef.current && (distance > sheetHeight.current * sheetDragRecipe.dismissDistanceRatio || gesture.vy > sheetDragRecipe.dismissVelocity)) {
+          releaseVelocity.current = Math.max(0, gesture.vy);
+          requestCloseRef.current("swipe");
+        } else settleDrag(gesture.vy);
       },
       onPanResponderTerminate: () => { dragActivationY.current = 0; setBodyDragging(false); settleDrag(); },
     };
@@ -1531,7 +1552,7 @@ export function Sheet({
       // Bubble phase: a pressable row or field keeps a tap, and yields once the finger clearly moves down.
       // A nested native scroller still wins its own gesture, as before.
       zone: PanResponder.create({ ...physics, onMoveShouldSetPanResponder: (_, gesture) => {
-        if (nestedTouch.current || !wantsDrag(gesture)) return false;
+        if (nestedTouch.current || !wantsDrag(gesture, true)) return false;
         // RN resets dy on responder grant. Preserve the activating move, including fast single-move flicks.
         dragActivationY.current = gesture.dy;
         return true;
@@ -1586,8 +1607,8 @@ export function Sheet({
   const keyboardPull = useRef(false);
   const bodyUserDragging = useRef(false);
   const bodyViewportHeight = useRef(0);
-  // Whether the scrollable body has content below its viewport. The fixed footer then draws ScreenLayout's footer
-  // line, so a field cut at the viewport's bottom edge reads as content that scrolls on, not as a field the footer
+  // Whether the scrollable body has content below its viewport. The fixed footer then fades it as
+  // ScreenLayout's does, so a field cut at the viewport's bottom edge reads as content that scrolls on, not as a field the footer
   // covers (2026-12-17 Utilverse draft preview: a 레시피 적기 sheet in about 375pt showed its 재료 label above the save
   // button and nothing under it, and QA read the fields as hidden behind the button).
   const bodyContentHeight = useRef(0);
@@ -1657,6 +1678,7 @@ export function Sheet({
       if (pull > overscrollForFinger(sheetHeight.current * sheetDragRecipe.dismissDistanceRatio) || downwardVelocity > sheetDragRecipe.dismissVelocity) {
         // The gate stays open through the exit: the content stays pinned while UIKit bounces it back,
         // and the shrinking pull is far slower than the exit motion, so the sheet keeps moving down.
+        releaseVelocity.current = Math.max(0, downwardVelocity);
         requestCloseRef.current("swipe");
       }
     },
@@ -1680,22 +1702,28 @@ export function Sheet({
     wrapperProps: { ...bodyScrollWrapper, onTouchStart: startBodyTouch },
   };
   useEffect(() => {
-    if (visible || !canSwipe) { dragOffset.stopAnimation(); dragOffset.setValue(0); }
-  }, [visible, canSwipe, dragOffset]);
+    // Reopened during its exit, or busy under the finger: back to its place from where it is. A fresh opening has
+    // already been reset.
+    if (visible || !canSwipe) settleDrag();
+  }, [visible, canSwipe, settleDrag]);
   useEffect(() => {
     if (visible) return;
     bodyScrollY.current = 0;
     pullOpen.current = false;
     bodyPull.gate.setValue(0);
   }, [visible, bodyPull]);
-  const translate = enterTranslate;
+  const [dragged] = useState(() => Animated.add(dragOffset, bodyPull.pull));
+  const [scrimOpacity] = useState(() => Animated.multiply(
+    motionProgress,
+    Animated.divide(dragged, panelHeight).interpolate({ inputRange: [0, 1], outputRange: [1, 0], extrapolate: "clamp" }),
+  ));
   // A fixed-height sheet (side, or a `size` step) gives the body the height left after header and footer,
   // as Web `.hjm-sheet__body { flex: 1 1 auto }` does, so a `flex: 1` child (a SearchScreen, a list) fills it.
   // The content-sized body collapsed such a child to 0pt and only the search field painted (utilverse chat
   // tool picker, 1.13.0 adoption 2026-10-06; the product patched it with a window-height flexBasis).
   // `auto` stays content-sized: growing there has no free space to take. The ScrollView body grows too, so the
   // footer sits at the bottom on both platforms; its content container does not, so scroll content keeps its height.
-  const bodyFill = side || sizeRatio !== null ? { flexGrow: 1, minHeight: 0 } : {};
+  const bodyFill = side || sizeRatio !== null || minSize !== undefined ? { flexGrow: 1, minHeight: 0 } : {};
   const sheetBodyRoom = listRowScrollRoom(sheetRecipe.content.paddingHorizontal);
   // The same room on the block axis, for what a field paints outside its frame: the focus halo (fieldRecipe.focusHalo,
   // an outline that takes no layout space). The scroll viewport's top and bottom edges were flush with its content, so
@@ -1709,15 +1737,20 @@ export function Sheet({
     surface === "elevated" ? sheetRecipe.content.elevatedBackground : sheetRecipe.content.background,
     palette,
   );
+  const contentBorderWidth = resolveOverlayEdgeWidth(sheetRecipe.content, environment.theme, surfaceShadow.opacity > 0, surface === "elevated");
   const contentBorder = resolveColorReference(
     sheetRecipe.content.border,
     palette,
   );
 
+  // The handle takes only the height it needs to be seen; its touch area reaches the 44 minimum past both edges.
+  const handleArea = { alignSelf: "center", minWidth: control.minTouchTarget, height: sheetRecipe.handle.areaHeight, alignItems: "center", justifyContent: "center" } as const;
+  const handleReach = Math.max(0, (control.minTouchTarget - sheetRecipe.handle.areaHeight) / 2);
+
   // Overlay content is not in the screen body: a bleeding rail inside must not reach for the screen gutter.
   // The sheet pads its content inline itself, so a ScreenLayout inside adds no second gutter (HostInlineInsetContext).
   return (
-    <ScreenBodyInsetContext.Provider value={0}><ScreenBodyScrollContext.Provider value={null}><BottomNavigationInsetContext.Provider value={0}><ScreenHeaderEdgeReporterContext.Provider value={null}><RaisedSurfaceContext.Provider value={surface === "elevated"}><InitialFocusProvider scope={focusScope}><HostInlineInsetContext.Provider value>
+    <ScreenBodyInsetContext.Provider value={0}><ScreenBodyScrollContext.Provider value={null}><BottomNavigationInsetContext.Provider value={0}><ScreenHeaderEdgeReporterContext.Provider value={null}><RaisedSurfaceContext.Provider value={surface === "elevated"}><SurfaceFrameContext.Provider value={null}><InitialFocusProvider scope={focusScope}><HostInlineInsetContext.Provider value>
     <OverlayPresenter
       {...modalProps}
       animationType="none"
@@ -1744,12 +1777,11 @@ export function Sheet({
             alignItems: physicalPlacement === "right" ? "flex-end" : "flex-start",
             flex: 1,
             justifyContent: physicalPlacement === "bottom" ? "flex-end" : "flex-start",
-            opacity: motionProgress,
             paddingTop: insets.top,
             paddingBottom: keyboardInset,
           }}
         >
-          <Scrim />
+          <Scrim opacity={scrimOpacity} />
           {policy.dismissible && policy.outsideDismiss ? (
             // Backdrop press closes every sheet by default (2026-10-17 user decision) through the same
             // requestClose path as the handle, so busy and dismissPolicy guards apply. Named by closeLabel.
@@ -1776,7 +1808,13 @@ export function Sheet({
               keyboardTouch.current = dockedKeyboardRef.current;
               keyboardDismissed.current = false;
             }}
-            onLayout={(event) => { sheetHeight.current = event.nativeEvent.layout.height; }}
+            onLayout={(event) => {
+              const { width, height } = event.nativeEvent.layout;
+              sheetHeight.current = height;
+              if (height > 0) panelHeight.setValue(height);
+              const distance = side ? width : height;
+              if (distance > 0) { travel.current = distance; panelTravel.setValue(distance); }
+            }}
             role="dialog"
             style={[
               {
@@ -1787,10 +1825,10 @@ export function Sheet({
                   physicalPlacement === "bottom" ? 0 : tokens.radius[sheetRecipe.content.radius],
                 borderBottomRightRadius:
                   physicalPlacement === "bottom" ? 0 : tokens.radius[sheetRecipe.content.radius],
-                borderWidth: sheetRecipe.content.borderWidth,
+                borderWidth: contentBorderWidth,
                 // A bottom sheet continues into the screen/keyboard edge; closing its outline there
                 // leaves a clipped-looking horizontal rule (Utilverse calendar report, 2026-10-23).
-                borderBottomWidth: physicalPlacement === "bottom" ? 0 : sheetRecipe.content.borderWidth,
+                borderBottomWidth: physicalPlacement === "bottom" ? 0 : contentBorderWidth,
                 ...resolveNativeShadowElevation(surfaceShadow, designProfile !== undefined, 8),
                 gap: sheetRecipe.body.gap,
                 // A fixed size ratio drives the height; `auto` lets the content decide
@@ -1800,6 +1838,7 @@ export function Sheet({
                   : sizeRatio === null
                     ? undefined
                     : Math.min(viewportHeight * sizeRatio, availableHeight),
+                minHeight: side || sizeRatio !== null || minSize === undefined ? undefined : Math.min(viewportHeight * sheetRecipe.minSizes[minSize], availableHeight),
                 maxWidth: side ? 420 : undefined,
                 // maxHeightRatio caps only `auto`. A fixed size is already bounded by availableHeight
                 // (viewport − top inset − keyboard); capping it too stopped `full` at 90% (2026-10-06 follow-up).
@@ -1811,7 +1850,8 @@ export function Sheet({
                 paddingRight: sheetRecipe.content.paddingHorizontal + insets.right,
                 // The top safe area limits the viewport, rather than adding a second
                 // notch-sized gap inside a sheet anchored to the bottom.
-                paddingTop: sheetRecipe.content.paddingTop,
+                // The handle's own area is the space above the content.
+                paddingTop: showHandle && sheetRecipe.handle.visibleByDefault ? sheetRecipe.handle.contentGap : sheetRecipe.content.paddingTop,
                 shadowColor: surfaceShadow.color,
                 shadowOffset: {
                   width: 0,
@@ -1819,12 +1859,12 @@ export function Sheet({
                 },
                 shadowOpacity: surfaceShadow.opacity,
                 shadowRadius: surfaceShadow.radius,
-                transform: environment.reducedMotion
-                  ? undefined
-                  : side
-                    ? [{ translateX: translate }, { translateY: dragOffset }]
-                    // Two translateY entries compose: the enter/exit motion plus the live drag offset.
-                    : [{ translateY: translate }, { translateY: dragOffset }, { translateY: bodyPull.pull }],
+                // Reduced motion fades in place; the panel still follows the finger that drags it.
+                ...(environment.reducedMotion ? { opacity: motionProgress } : {}),
+                transform: [
+                  ...(environment.reducedMotion ? [] : [side ? { translateX: enterTranslate } : { translateY: enterTranslate }]),
+                  { translateY: dragged },
+                ],
                 width: side ? "88%" : "100%",
               },
               contentStyle,
@@ -1833,6 +1873,9 @@ export function Sheet({
             {/* 2026-10-17 user decision: sheets show no visible title line. The title remains the dialog's
                 accessible name (accessibilityLabel above) and this off-layout header is the screen reader's first
                 stop, as Web's visually hidden h2. Absolute, so it adds no height or gap. */}
+            {/* What shows under a panel stretched upwards. */}
+            {canSwipe && !side ? <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+              style={{ position: "absolute", top: "100%", left: 0, right: 0, height: sheetDragRecipe.overdrag.max, backgroundColor: contentBackground }} /> : null}
             {titleVisibility === "hidden" ? (
               <View accessible accessibilityRole="header" accessibilityLabel={accessibleTitle}
                 style={{ position: "absolute", top: 0, start: 0, width: 1, height: 1, overflow: "hidden" }} />
@@ -1842,12 +1885,12 @@ export function Sheet({
               // An explicit × owns the close command; its handle remains a drag affordance.
               closeVisible ? (
                 <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-                  style={{ alignSelf: "center", minWidth: control.minTouchTarget, minHeight: control.minTouchTarget, alignItems: "center", justifyContent: "center", paddingVertical: spacing.xs }}>
+                  style={handleArea}>
                   <View style={{ width: sheetRecipe.handle.width, height: sheetRecipe.handle.height, borderRadius: tokens.radius[sheetRecipe.handle.radius], backgroundColor: resolveColorReference(sheetRecipe.handle.color, palette) }} />
                 </View>
               ) : (
-                <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} accessibilityState={{ disabled: closeBlocked }} disabled={closeBlocked} onPress={() => requestClose("close-action")} hitSlop={spacing.sm}
-                  style={{ alignSelf: "center", minWidth: control.minTouchTarget, minHeight: control.minTouchTarget, alignItems: "center", justifyContent: "center", paddingVertical: spacing.xs }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} accessibilityState={{ disabled: closeBlocked }} disabled={closeBlocked} onPress={() => requestClose("close-action")} hitSlop={{ top: handleReach, bottom: handleReach, left: spacing.sm, right: spacing.sm }}
+                  style={handleArea}>
                   <View style={{ width: sheetRecipe.handle.width, height: sheetRecipe.handle.height, borderRadius: tokens.radius[sheetRecipe.handle.radius], backgroundColor: resolveColorReference(sheetRecipe.handle.color, palette) }} />
                 </Pressable>
               )
@@ -1937,22 +1980,21 @@ export function Sheet({
                   gap: sheetRecipe.footer.gap,
                   flexShrink: 0,
                   paddingTop: sheetRecipe.footer.paddingTop,
-                  // The line spans the sheet like the body's viewport; it is always 1 wide so showing it moves nothing.
-                  marginHorizontal: -sheetRecipe.content.paddingHorizontal,
-                  paddingHorizontal: sheetRecipe.content.paddingHorizontal,
-                  borderTopWidth: scrollable ? 1 : 0,
-                  borderColor: scrollable && moreBelow ? colors.border : "transparent",
                 }}
               >
+                {/* Content cut at the viewport's edge dissolves into the sheet, so it reads as content that scrolls on. */}
+                {scrollable ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: -sheetRecipe.content.paddingHorizontal, right: -sheetRecipe.content.paddingHorizontal }}>
+                  <ScrollEdgeFade testID="hjm-sheet-footer-fade" visible={moreBelow} color={contentBackground} gap={sheetRecipe.body.gap - sheetBodyBlockRoom} />
+                </View> : null}
                 {/* The Sheet owns the inset; composing BottomCTA must not inset the action a second time. */}
-                <ScreenFooterContext.Provider value={{ bottomPadding: sheetRecipe.content.paddingBottom + bottomInset }}>{footer}</ScreenFooterContext.Provider>
+                <ScreenFooterContext.Provider value={{ bottomPadding: sheetRecipe.content.paddingBottom + bottomInset }}><SheetFooterActions narrow={windowWidth < sheetRecipe.footer.fillBelow}>{footer}</SheetFooterActions></ScreenFooterContext.Provider>
               </View>
             ) : null}
           </Animated.View>
         </Animated.View>
       </ModalInteractionBoundary>
     </OverlayPresenter>
-    </HostInlineInsetContext.Provider></InitialFocusProvider></RaisedSurfaceContext.Provider></ScreenHeaderEdgeReporterContext.Provider></BottomNavigationInsetContext.Provider></ScreenBodyScrollContext.Provider></ScreenBodyInsetContext.Provider>
+    </HostInlineInsetContext.Provider></InitialFocusProvider></SurfaceFrameContext.Provider></RaisedSurfaceContext.Provider></ScreenHeaderEdgeReporterContext.Provider></BottomNavigationInsetContext.Provider></ScreenBodyScrollContext.Provider></ScreenBodyInsetContext.Provider>
   );
 }
 

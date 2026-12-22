@@ -1,3 +1,6 @@
+import { resolveScrimOpacity } from "@hjmds/design-contracts/foundations";
+import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { sheetRecipe } from "@hjmds/design-contracts/recipes";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { resolveNativeFontStyle, resolveNativeTextScaleProps } from "./internal/styles.js";
 import { forwardRef, useCallback, useEffect, useRef, type ComponentProps, type ElementRef, type ReactNode } from "react";
@@ -6,6 +9,9 @@ import { BottomSheetModal, BottomSheetModalProvider, BottomSheetScrollView, Bott
 import { ReduceMotion } from "react-native-reanimated";
 import { Button } from "./actions.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme, type HjmNativeSafeAreaInsets } from "./provider.js";
+
+const handleRecipe = sheetRecipe.handle;
+const areaHeight = handleRecipe.areaHeight;
 
 type GestureSheetInputProps = ComponentProps<typeof BottomSheetTextInput>;
 /**
@@ -111,14 +117,15 @@ export function GestureSheet({ open, onOpenChange, title, closeLabel, children,
   // accessible route between snap points' end states.
   const backdrop = useCallback((props: BottomSheetBackdropProps) => <BottomSheetBackdrop {...props}
     accessible={!busy} accessibilityLabel={closeLabel} accessibilityHint="" accessibilityRole="button"
-    appearsOnIndex={0} disappearsOnIndex={-1} pressBehavior={busy ? "none" : "close"} />, [busy, closeLabel]);
+    opacity={resolveScrimOpacity(theme.environment.theme)} appearsOnIndex={0} disappearsOnIndex={-1} pressBehavior={busy ? "none" : "close"} />, [busy, closeLabel, theme.environment.theme]);
   const handle = useCallback((props: BottomSheetHandleProps) => <BottomSheetHandle {...props} accessible={false}
-    indicatorStyle={{ backgroundColor: theme.colors.text }} />, [theme.colors.text]);
+    style={{ paddingTop: (areaHeight - handleRecipe.height) / 2, paddingBottom: (areaHeight - handleRecipe.height) / 2 }}
+    indicatorStyle={{ width: handleRecipe.width, height: handleRecipe.height, backgroundColor: resolveColorReference(handleRecipe.color, theme.palette) }} />, [theme.palette]);
   // The library background is itself an accessible "Bottom Sheet" adjustable element
   // (hardcoded, no prop), so it is replaced with a plain surface.
   const background = useCallback(({ style, pointerEvents }: BottomSheetBackgroundProps) => <View accessible={false}
-    pointerEvents={pointerEvents} style={[{ borderTopLeftRadius: theme.tokens.radius.lg, borderTopRightRadius: theme.tokens.radius.lg }, style]} />,
-  [theme.tokens.radius.lg]);
+    pointerEvents={pointerEvents} style={[{ borderTopLeftRadius: theme.tokens.radius[sheetRecipe.content.radius], borderTopRightRadius: theme.tokens.radius[sheetRecipe.content.radius] }, style]} />,
+  [theme.tokens.radius]);
   // Fixed points keep public index semantics stable; dynamic sizing inserts another point.
   // accessible={false}: the container defaulted to one "Bottom Sheet" element that
   // swallowed the title, input and close button; the localized title replaces the

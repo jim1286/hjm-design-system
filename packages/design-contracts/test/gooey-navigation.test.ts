@@ -8,7 +8,9 @@ it("bridges measured edges in either direction without overshooting", () => {
 });
 
 it("selects plain motion from the profile while respecting explicit and vertical choices", () => {
-  expect(resolveTabsAppearance(undefined)).toBe("standard");
+  // The mark slides unless a profile or product says otherwise (2026-12-23).
+  expect(resolveTabsAppearance(undefined)).toBe("slide");
+  expect(resolveTabsAppearance(undefined, "none")).toBe("standard");
   expect(resolveTabsAppearance(undefined, "slide")).toBe("slide");
   expect(resolveTabsAppearance("standard", "slide")).toBe("standard");
   expect(resolveTabsAppearance("gooey", "slide")).toBe("gooey");

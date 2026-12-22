@@ -88,8 +88,8 @@ describe("CellGrid contract", () => {
 });
 
 describe("CellGrid tones and content (design 2 §1)", () => {
-  it("gives quiet its own roles per variant: a brand-tinted function key, an unpainted board place", () => {
-    expect(resolveCellGridTone("keypad", "quiet", false)).toEqual({ background: semanticColors.surface.brand, content: semanticColors.content.primary, border: null });
+  it("gives quiet its own roles per variant: a lightly outlined function key, an unpainted board place", () => {
+    expect(resolveCellGridTone("keypad", "quiet", false)).toEqual({ background: semanticColors.surface.default, content: semanticColors.content.primary, border: semanticColors.border.default });
     expect(resolveCellGridTone("board", "quiet", true)).toEqual({ background: null, content: semanticColors.content.secondary, border: null });
     expect(resolveCellGridTone("board", "quiet", false).background).toBeNull();
   });

@@ -111,7 +111,7 @@ const renderKey = useCallback<NonNullable<CellGridProps["renderCell"]>>(
 | tone | 판(`board`) | 키패드(`keypad`) | 쓰는 곳 |
 | --- | --- | --- | --- |
 | `neutral` | 틀 안 `surface`, 틀 밖 `surfaceAlt` 판 + 본문 글자 | secondary 버튼 색 역할(흰 바탕 + 테두리) | 빈칸·숫자 키 |
-| `quiet` | 칠하지 않음(틀의 가라앉은 면이 비친다) + `content.secondary` | `surface.brand`(브랜드 옅은 톤) + `content.primary`, 테두리 없음(2026-12-09 회색 면 금지 규칙으로 `surface.sunken`에서 바꿈) | 판에 뚫린 자리 / 지우기·부호·% 같은 기능 키 |
+| `quiet` | 칠하지 않음(틀의 가라앉은 면이 비친다) + `content.secondary` | 숫자 키와 같은 `surface.default` + `content.primary`, 더 옅은 `border.default` 선(2026-12-23. 옅은 브랜드 면은 고른 키처럼 보였다) | 판에 뚫린 자리 / 지우기·부호·% 같은 기능 키 |
 | `muted` | `surface.sunken` + `content.tertiary` | 같음 | 꺼진 칸·자물쇠 |
 | `brand` | `action.brand` 채움 | 같음 | 주 키 하나(`=`) |
 | `success`·`warning`·`danger` | 상태 색 | 같음 | 정답·경고·오답처럼 뜻이 있는 칸 |
@@ -131,7 +131,7 @@ const renderKey = useCallback<NonNullable<CellGridProps["renderCell"]>>(
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 칸 폭 = `floor((자리 폭 − 틀 여백 × 2 − 간격 × (열 − 1)) / 열)`. 판 칸은 32 이상(44 미만 허용, D11), 키패드 키는 폭 44(`control.minTouchTarget`)·높이 52(`control.buttonHeight.large`) 이상. 모자라면 RangeError | `resolveCellGridLayout`, `cellGridRecipe.variants` |
+| 크기 | 칸 폭 = `floor((자리 폭 − 틀 여백 × 2 − 간격 × (열 − 1)) / 열)`. 판 칸은 32 이상(44 미만 허용, D11), 키패드 키는 폭 44(`control.minTouchTarget`)·높이 56(`control.buttonHeight.large`) 이상. 모자라면 RangeError | `resolveCellGridLayout`, `cellGridRecipe.variants` |
 | 간격 | 칸 사이 = 틀 안쪽 여백 = `gap`(판 `spacing.xxs` 4, 키패드 `spacing.xs` 8). 틀 반경 `radius.lg`, 칸 반경은 동심 규칙(`resolveInnerRadius("lg", gap)`; 틀 없는 판 `sm`, 키패드 `md`) | `cellGridRecipe.frame`, `resolveInnerRadius` |
 | 순서·정렬 | 행 우선. 판은 RTL에서도 좌표를 뒤집지 않는다(`direction: "ltr"`), 키패드는 읽는 방향을 따른다. 내림으로 남은 폭은 양옆에 나눠 가운데 놓는다 | `cell-grid.tsx` |
 | 고정·스크롤 | 본문과 함께 스크롤된다. `layoutStyle={{ flex: 1 }}`로 높이가 묶이면 폭·높이 중 작은 쪽에 맞춰 줄어 가운데 놓인다 | 첫 측정의 높이로 판정 |

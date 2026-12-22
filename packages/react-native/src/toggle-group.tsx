@@ -1,3 +1,4 @@
+import { opacity as opacityToken } from "@hjmds/design-contracts/foundations";
 import {
   reconcileToggleGroupSelection,
   toggleGroupRecipe,
@@ -8,9 +9,10 @@ import {
 } from "@hjmds/design-contracts/components/toggle-group";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { Text } from "./primitives.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
+import { PressableSurface } from "./internal/pressable-surface.js";
 import { useHjmNativeTheme } from "./provider.js";
 
 export type ToggleGroupProps<Id extends string = string> = Readonly<{
@@ -60,7 +62,8 @@ export function ToggleGroup<Id extends string = string>({
         const on = pressed.has(item.id);
         const tone = on ? toggleGroupRecipe.pressed : toggleGroupRecipe.idle;
         return (
-          <Pressable
+          <PressableSurface
+            press="control"
             key={item.id}
             accessibilityRole="button"
             // Native announces a toggle through `selected`, the counterpart of
@@ -68,7 +71,7 @@ export function ToggleGroup<Id extends string = string>({
             accessibilityState={{ disabled: item.disabled === true, selected: on }}
             disabled={item.disabled === true}
             onPress={() => commit(toggleGroupSelection(descriptor, pressed, item.id))}
-            style={{
+            style={({ pressed: held }) => ({
               alignItems: "center",
               backgroundColor: resolveColorReference(tone.background, theme.palette),
               borderColor: resolveColorReference(tone.border, theme.palette),
@@ -78,9 +81,9 @@ export function ToggleGroup<Id extends string = string>({
               borderWidth: 1,
               justifyContent: "center",
               minHeight: metrics.minHeight,
-              opacity: item.disabled === true ? 0.5 : 1,
+              opacity: item.disabled === true ? opacityToken.disabled : held ? opacityToken.pressed : 1,
               paddingHorizontal: metrics.paddingHorizontal,
-            }}
+            })}
           >
             <Text
               fontRole="ui"
@@ -89,7 +92,7 @@ export function ToggleGroup<Id extends string = string>({
             >
               {item.label}
             </Text>
-          </Pressable>
+          </PressableSurface>
         );
       })}
     </View>

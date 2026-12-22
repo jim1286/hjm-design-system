@@ -81,6 +81,6 @@ it("defaults Native heat to the dataviz red–blue pair, not the violet status a
     getCell={(row) => ({ label: row, heat: { side: row === "lg" ? "high" : "low", strength: 3 } })} />);
   try {
     const fills = hosts(tree, props => (props.style as { opacity?: number } | undefined)?.opacity === 0.42).map(n => (n.props.style as { backgroundColor?: string }).backgroundColor);
-    expect(fills).toEqual(expect.arrayContaining(["#dc2626", "#2563eb"]));
+    expect(fills).toEqual(expect.arrayContaining(["#dc2626", "#0369a1"]));
   } finally { act(() => tree.unmount()); }
 });

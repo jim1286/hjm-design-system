@@ -439,6 +439,12 @@ export type NumberFieldSize = "medium" | "large";
  * (`formSupportContract`) verbatim — a second field frame would drift from
  * Field the first time either one's border or height changes.
  */
+/** Milliseconds before the next repeat of a held stepper; `repeat` counts the repeats already made. */
+export function resolveNumberFieldHoldInterval(repeat: number): number {
+  const { interval, fastestInterval, acceleration } = numberFieldRecipe.stepper.hold;
+  return Math.max(fastestInterval, interval - Math.max(0, repeat) * acceleration);
+}
+
 export const numberFieldRecipe = {
   slots: [
     "root",
@@ -482,7 +488,12 @@ export const numberFieldRecipe = {
     color: semanticColors.content.secondary,
     minTarget: control.minTouchTarget,
     /** The frame is `surface`, so a press needs its own fill to be seen at all. */
-    pressedBackground: semanticColors.surface.sunken,
+    pressedBackground: semanticColors.interaction.pressed,
+    /**
+     * Holding a stepper repeats it: after `delay` one step every `interval`, `acceleration` ms sooner each time down to
+     * `fastestInterval` (`resolveNumberFieldHoldInterval`).
+     */
+    hold: { delay: 400, interval: 100, fastestInterval: 50, acceleration: 10 },
   },
   states: {
     focus: focusIndicatorContract,
@@ -513,7 +524,7 @@ export const numberFieldRecipe = {
     }
   >;
   value: { color: ColorReference; numericVariant: "tabular" };
-  stepper: { color: ColorReference; minTarget: number; pressedBackground: ColorReference };
+  stepper: { color: ColorReference; minTarget: number; pressedBackground: ColorReference; hold: { delay: number; interval: number; fastestInterval: number; acceleration: number }; };
   states: {
     focus: typeof focusIndicatorContract;
     invalidBorder: ColorReference;
@@ -552,6 +563,6 @@ export const numberFieldBehavior = {
     "keyboard-arrow-up-down-step-like-the-stepper-buttons",
     "invalid-is-a-numberfield-only-axis-independent-of-range",
     "text-that-reports-no-value-is-signalled-to-the-owner",
-    "held-repeat-is-not-part-of-the-contract",
+    "holding-a-stepper-repeats-the-same-step-and-stops-on-release-or-at-the-bound",
   ],
 } as const satisfies BehaviorContract;

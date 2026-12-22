@@ -111,21 +111,22 @@ export const cellGridRecipe = {
         unframed: {
           background: themeColor(buttonRecipe.tones.secondary.background),
           content: themeColor(buttonRecipe.tones.secondary.content),
-          border: themeColor(buttonRecipe.tones.secondary.border),
+          border: themeColor(buttonRecipe.tones.secondary.border, buttonRecipe.tones.secondary.borderAlpha),
         },
         framed: {
           background: themeColor(buttonRecipe.tones.secondary.background),
           content: themeColor(buttonRecipe.tones.secondary.content),
-          border: themeColor(buttonRecipe.tones.secondary.border),
+          border: themeColor(buttonRecipe.tones.secondary.border, buttonRecipe.tones.secondary.borderAlpha),
         },
       },
       /**
        * A function key (clear, delete, sign) set apart from the outlined digit keys. Body-colour text so it does not
        * read as switched off (`muted` does); not the ghost button's bare key, which leaves a hole in the key rows.
-       * The brand's pale surface, not the neutral sunken grey: grey plates as backgrounds are out (2026-12-08 owner
-       * rule, the Utilverse calculator's C · ⌫ · % · +/− keys, 2026-12-09 QA). A selected key keeps its brand stroke.
+       * The digit key's own surface with the lighter card hairline (2026-12-23). The pale brand plate before it, chosen
+       * because grey plates are out (2026-12-08 owner rule), read as a selected key beside white ones in the iOS captures.
+       * A selected key keeps its brand stroke.
        */
-      quiet: { background: semanticColors.surface.brand, content: semanticColors.content.primary, border: null },
+      quiet: { background: semanticColors.surface.default, content: semanticColors.content.primary, border: semanticColors.border.default },
     },
   },
   tones: sharedTones,

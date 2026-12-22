@@ -61,9 +61,9 @@ it("inherits headings independently and lets explicit visual levels override typ
   } });
   expect(hjmDesignPresets.neutral.tokens.heading).toEqual(heading);
   // Deprecated level1/2 follow the typography heading alias like level3; explicit heading values win.
-  expect(custom.tokens.heading.level1).toEqual({ fontSize: 22, lineHeight: 34, fontWeight: "500" });
-  expect(custom.tokens.heading.level2).toEqual({ fontSize: 22, lineHeight: 30, fontWeight: "500" });
-  expect(custom.tokens.heading.level3).toEqual({ fontSize: 23, lineHeight: 30, fontWeight: "500" });
+  expect(custom.tokens.heading.level1).toEqual({ fontSize: 22, lineHeight: 34, fontWeight: "500", letterSpacing: -0.2 });
+  expect(custom.tokens.heading.level2).toEqual({ fontSize: 22, lineHeight: 30, fontWeight: "500", letterSpacing: -0.2 });
+  expect(custom.tokens.heading.level3).toEqual({ fontSize: 23, lineHeight: 30, fontWeight: "500", letterSpacing: -0.2 });
   expect(custom.tokens.heading.level5.fontWeight).toBe("600");
   expect(defineHjmDesignProfile({ extends: "editorial" }).tokens.heading).toEqual(hjmDesignPresets.editorial.tokens.heading);
   expect(Object.isFrozen(custom.tokens.heading.level1)).toBe(true);
@@ -75,7 +75,7 @@ it("caps every preset and custom type step at typography.heading (2026-10-17 dis
   }
   expect(hjmDesignPresets.editorial.tokens.heading.level1.fontSize).toBe(24);
   // Brutalist keeps only its heavy heading weight; sizes follow the shared scale.
-  expect(hjmDesignPresets.brutalist.tokens.heading.level1).toEqual({ fontSize: 24, lineHeight: 32, fontWeight: "800" });
+  expect(hjmDesignPresets.brutalist.tokens.heading.level1).toEqual({ fontSize: 24, lineHeight: 32, fontWeight: "800", letterSpacing: -0.2 });
   expect(hjmDesignPresets.brutalist.tokens.heading.level4.fontWeight).toBe("500");
   expect(() => defineHjmDesignProfile({ tokens: { heading: { level1: { fontSize: 25, lineHeight: 32 } } } })).toThrow(/typography/);
   expect(() => defineHjmDesignProfile({ tokens: { typography: { heading: { fontSize: 30, lineHeight: 40 } } } })).toThrow(/typography/);

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import type { FormProps, SelectProps, ComboboxProps } from "../src/forms.js";
@@ -19,11 +20,18 @@ function sourceFiles(directory: string): readonly string[] {
   });
 }
 
+/** The source without its comments, which quote the screens and reports a rule came from. */
+function code(path: string): string {
+  const file = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, false, path.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  return ts.createPrinter({ removeComments: true }).printFile(file);
+}
+
 describe("renderer localization ownership", () => {
   it("does not embed Korean product or accessibility copy in renderer source", () => {
     const sourceRoot = join(dirname(fileURLToPath(import.meta.url)), "../src");
-    const source = sourceFiles(sourceRoot).map((path) => readFileSync(path, "utf8")).join("\n");
-    expect(source).not.toMatch(/[\u3131-\uD79D]/u);
+    // The printer escapes non-ASCII text in some literals, so both spellings count.
+    const korean = sourceFiles(sourceRoot).filter((path) => /[\u3131-\uD79D]|\\u(?:3[1-9A-D]|[A-C][0-9A-F]|D[0-7])[0-9A-F]{2}/iu.test(code(path)));
+    expect(korean).toEqual([]);
   });
 
   it("keeps every user-visible fallback owned by the consumer type", () => {

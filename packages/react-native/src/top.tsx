@@ -69,6 +69,7 @@ export function Top({ descriptor, trailing, layoutStyle }: TopProps) {
             fontSize: title.fontSize,
             fontWeight: title.fontWeight,
             lineHeight: title.lineHeight,
+            letterSpacing: title.letterSpacing,
           }}
         >
           {resolvedTitle.text}

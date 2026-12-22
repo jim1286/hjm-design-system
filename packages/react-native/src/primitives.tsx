@@ -59,6 +59,7 @@ import {
   type TextTone as ContractTextTone,
 } from "@hjmds/design-contracts/recipes";
 import { FilledSlotContext } from "./internal/filled-slot.js";
+import { drawsSurfaceEdge, shadowSeparates, SurfaceFrameContext } from "./internal/surface-frame.js";
 import { RaisedSurfaceContext } from "./internal/raised-surface.js";
 import {
   Children,
@@ -362,9 +363,19 @@ export function Surface({
   const fillsSlot = useContext(FilledSlotContext);
   const groundEdge = "edgeOnMatchingGround" in contract
     && cardEdge(resolveThemeColor(colors, contract.background), raised ? colors.surface : colors.bg, borderColor) !== null;
-  const shouldDrawBorder = bordered ?? (surfaceDefaults.bordered || contract.borderAlways || groundEdge);
   // Raised cards use the low elevation token; floating is reserved for floating controls and overlays.
   const step = elevation ?? (contract.elevated ? "raised" : "none");
+  const shadowVisible = shadowSeparates(step === "none" ? null : tokens.shadow[step], environment.theme);
+  const shouldDrawBorder = drawsSurfaceEdge({
+    bordered,
+    edge: surfaceDefaults.bordered || contract.borderAlways || contract.elevated || groundEdge,
+    meaningful: contract.border !== surfaceRecipe.default.border,
+    shadowVisible,
+  });
+  // A card inside this one keeps its own edge only when it is asked for; a `filled` List does not (SurfaceFrameContext).
+  const outerFrame = useContext(SurfaceFrameContext);
+  const framed = shouldDrawBorder || shadowVisible || resolveThemeColor(colors, contract.background) !== (raised ? colors.surface : colors.bg);
+  const innerFrame = framed ? surfaceGeometry.paddings[padding] : outerFrame;
   const elevatedStyle = resolveNativeElevationStyle(step, tokens.shadow, designProfile !== undefined);
   return (
     <View
@@ -397,7 +408,7 @@ export function Surface({
         </SurfaceBackdropBoundary>
       </View> : null}
       {/* Stable keyed content remains a sibling of optional decoration. */}
-      <Fragment key="content">{fillsSlot ? <FilledSlotContext.Provider value={false}>{children}</FilledSlotContext.Provider> : children}</Fragment>
+      <Fragment key="content"><SurfaceFrameContext.Provider value={innerFrame}>{fillsSlot ? <FilledSlotContext.Provider value={false}>{children}</FilledSlotContext.Provider> : children}</SurfaceFrameContext.Provider></Fragment>
     </View>
   );
 }

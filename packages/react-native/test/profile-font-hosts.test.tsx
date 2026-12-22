@@ -45,7 +45,8 @@ it("keeps each editor and its draft while inherited UI fonts reach raw hosts acr
     for (const profile of [custom, ...Object.values(hjmDesignPresets), undefined]) {
       act(() => tree.update(ui(profile)));
       const expectedUI = profile === custom ? "ProductUI" : profile === hjmDesignPresets.terminal ? mono() : undefined;
-      const currentEditors = tree.root.findAllByType(TextInput);
+      // Typing into the Combobox opened its sheet, which carries a second editor of the same query.
+      const currentEditors = tree.root.findAllByType(TextInput).filter(input => input.props.accessibilityLabel !== "자동완성" || input.props.accessibilityRole === "combobox");
       currentEditors.forEach((input, index) => {
         expect(input).toBe(editors[index]);
         expect(input.props.value).toBe(input.props.accessibilityLabel === "숫자" ? "3." : "입력 중인 초안");

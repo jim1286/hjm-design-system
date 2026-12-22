@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-12-08
+- 검토일: 2026-12-23
 - 근거: `src/foundations.ts`(`motion`·`easing`·`motionPreset`·`spring`·`stagger`), `packages/react/src/theme.ts`, `packages/react/src/provider.tsx`, `packages/react-native/src/provider.tsx`
 - 스토리북: `배포/토큰/표면과 움직임/모션`
 
@@ -37,8 +37,13 @@
 | `easing.enter` | `cubic-bezier(0, 0, 0, 1)` | — | `easing.enter` | 들어옴(감속) |
 | `easing.exit` | `cubic-bezier(0.3, 0, 1, 1)` | — | `easing.exit` | 나감(가속) |
 | `easing.emphasized` | `cubic-bezier(0.2, 0, 0, 1)` | — | `easing.emphasized` | 강조 전환 |
-| `spring.responsive` | stiffness 760 · damping 52 · mass 1 | — | `spring.responsive` | 손을 따라가는 빠른 스프링(Native) |
-| `spring.expressive` | stiffness 520 · damping 38 · mass 1 | — | `spring.expressive` | 튀는 느낌의 스프링(Native) |
+| `spring.press` · `release` | stiffness·damping·mass 900·60·1 · 600·46·1 | `--hjm-motion-spring-<이름>`(곡선) · `-duration` | `spring.<이름>` | 눌림과 놓음(미게시) |
+| `spring.move` | stiffness 420 · damping 40 · mass 1 | `--hjm-motion-spring-move` · `-duration` | `spring.move` | 선택 표시·스위치 손잡이 이동(미게시) |
+| `spring.settle` · `sheet` | 300·33·1 · 380·38·1 | `--hjm-motion-spring-<이름>` · `-duration` | `spring.<이름>` | 제자리로 붙기 · 시트 열기와 놓은 뒤(미게시) |
+| `pressScale` | icon 0.94 · control 0.97 · wide 0.985 · surface 0.98 | `--hjm-press-scale-<이름>` | `resolvePressScale(size, motion, reducedMotion)` | 누를 때 줄어드는 비율. 넓은 요소일수록 덜 줄어든다(미게시) |
+| `overlayMotion` · `progressMotion` · `skeletonMotion` | — | — | 같은 이름 | 오버레이 열고 닫기, 버튼 진행 표시, 스켈레톤이 나타나고 사라지는 시간(미게시). 레시피는 이 값을 가리킨다 |
+| `spring.responsive` | stiffness 760 · damping 52 · mass 1 | — | `spring.responsive` | 손을 따라가는 빠른 스프링 |
+| `spring.expressive` | stiffness 520 · damping 38 · mass 1 | — | `spring.expressive` | 튀는 느낌의 스프링 |
 | `stagger` | step 40ms · maxSteps 6 · distance 8(`spacing.xs`) | — | `stagger` | 구획 순차 진입([EnterStagger](../components/content-transition.md)). 지연은 6번째 자식에서 멈춘다 |
 
 Web의 `--hjm-motion-*`는 동작 줄이기가 켜지면 `0ms`가 된다. Native 경로의 이름은 `@hjmds/design-contracts/foundations` import다.
@@ -86,6 +91,9 @@ Web에서 JS로 직접 움직일 때는 `useHjmTheme().environment.reducedMotion
 
 ## 스프링 기본값
 
+- Web에서 스프링은 `linear()` 곡선이다. `resolveSpringCurve(config)`가 `sampleSpring`으로 곡선과 길이를 계산하고
+  Provider가 CSS 변수로 준다. 곡선 숫자를 손으로 적지 않는다. 끌던 속도를 이어받아야 하면 `sampleSpring`에 `velocity`를 준다.
+
 - 손을 놓은 뒤의 복귀·붙기는 `spring.responsive`(감쇠비 약 0.94, 사실상 튀지 않음)에 `overshootClamping`을 준다.
 - `spring.expressive`(감쇠비 약 0.83, 살짝 넘침)는 위 표의 "드물게"에서만 쓴다.
 - 새 컴포넌트는 스프링 값을 직접 적지 않고 토큰을 쓴다. 시트 패널의 자체 값(`sheetPanelBehavior.spring`)은 토큰과 다르지만 넘침을 막고 있어 규칙을 어기지 않는다. 느낌이 바뀌므로 맞추지 않고 불일치로 둔다.
@@ -103,7 +111,7 @@ Web에서 JS로 직접 움직일 때는 `useHjmTheme().environment.reducedMotion
 | --- | --- | --- |
 | 동작 줄이기 | `prefers-reduced-motion`을 Provider가 읽어 `--hjm-motion-*`를 `0ms`로, 루트에 `data-motion="reduced"` | `AccessibilityInfo`를 Provider가 읽어 `environment.reducedMotion`. 첫 프레임은 줄이기로 가정 |
 | 곡선 | `cubic-bezier(...)` | `Easing.bezier(...)` |
-| 스프링 | 쓰지 않음 | `spring.*` |
+| 스프링 | `--hjm-motion-spring-*`(`linear()`), 끌기 뒤에는 `sampleSpring` | `spring.*` |
 
 프로필 선택 이동(기본 프로필 1.15.0부터 제공):
 

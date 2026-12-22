@@ -68,7 +68,7 @@ import { AuthProviderButton } from "@hjmds/react-native/provider-button";
 
 ## 크기(미게시 개발 소스, 2026-12-22)
 
-`descriptor.size`는 `medium`(기본, 높이 44, `body` 400)과 `large`(높이 52, `bodyLarge` 600)다. `large`는 화면 아래에
+`descriptor.size`는 `medium`(기본, 높이 44, `body` 400)과 `large`(높이 56, `bodyLarge` 600)다. `large`는 화면 아래에
 고정한 행동(`AuthScreenLayout arrangement="question"`)에 쓴다. 색과 로고 크기는 같다.
 
 ## 배치

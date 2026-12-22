@@ -27,7 +27,6 @@ export const steaTimelineName = ({ position, total, label }: { position: number;
 
 export const orderCopy = {
   title: "주문 처리 단계",
-  description: "다음 단계는 서버가 확정한 뒤에만 완료로 바뀌어요.",
   // 커서는 "서버 확정을 기다리는 단계"다. 그래야 실패 표시가 거절된 단계에 붙는다.
   // 마지막 단계까지 확정되면 Steps의 currentStepStatus "complete"(2026-10-02 추가)로 전체 완료를 표시한다.
   steps: [
@@ -211,7 +210,6 @@ export function otpErrorMessage(state: OtpState): string | undefined {
 
 export const scheduleCopy = {
   title: "이번 주 일정",
-  description: "날짜를 고르면 같은 카드 안에서 일정이 바뀌어요.",
   dayLabel: "날짜 선택",
   listLabel: (day: string) => `${day} 일정`,
   empty: "이 날은 예정된 일정이 없어요.",
@@ -244,8 +242,8 @@ export const scheduleDayLabel = (day: string) => scheduleDays.find(entry => entr
 
 export const statCopy = {
   title: "판매 요약",
-  description: "올라간 숫자가 늘 좋은 것은 아니에요. 방향과 의미를 따로 표시해요.",
   periodLabel: "비교 기간",
+  detailLabel: "주문과 반품",
   // 기간을 바꾸면 목표도 같은 기간으로 읽혀야 한다. 고정 "월 목표"는 주간 비교와 섞였다(2026-10-02 화면 확인).
   goalLabel: (period: "week" | "month") => (period === "week" ? "이번 주 목표 달성률" : "이번 달 목표 달성률"),
 } as const;
@@ -258,19 +256,19 @@ export const statPeriods: readonly Readonly<{ value: StatPeriod; label: string }
 
 // 원본 Sales Stat Card는 색 하나로 증감을 전했다. HJM Statistic은 trend.label을 필수로 받아
 // 색이 없어도 비교 기준과 방향을 읽을 수 있다. 반품처럼 증가가 나쁜 지표는 tone으로 구분한다.
-export const statsByPeriod: Readonly<Record<StatPeriod, Readonly<{ items: readonly StatisticDescriptor[]; goal: number }>>> = {
+export const statsByPeriod: Readonly<Record<StatPeriod, Readonly<{ lead: StatisticDescriptor; items: readonly StatisticDescriptor[]; goal: number }>>> = {
   week: {
     goal: 76,
+    lead: { id: "revenue", label: "매출", value: "3,950,000", suffix: "원", trend: { direction: "up", tone: "success", label: "지난주보다 20% 늘었어요" } },
     items: [
-      { id: "revenue", label: "매출", value: "3,950,000", suffix: "원", trend: { direction: "up", tone: "success", label: "지난주보다 20% 늘었어요" } },
       { id: "orders", label: "주문", value: "128", suffix: "건", trend: { direction: "flat", tone: "neutral", label: "지난주와 같아요" } },
       { id: "returns", label: "반품", value: "9", suffix: "건", trend: { direction: "up", tone: "danger", label: "지난주보다 3건 늘었어요" } },
     ],
   },
   month: {
     goal: 41,
+    lead: { id: "revenue", label: "매출", value: "15,200,000", suffix: "원", trend: { direction: "down", tone: "warning", label: "지난달보다 8% 줄었어요" } },
     items: [
-      { id: "revenue", label: "매출", value: "15,200,000", suffix: "원", trend: { direction: "down", tone: "warning", label: "지난달보다 8% 줄었어요" } },
       { id: "orders", label: "주문", value: "512", suffix: "건", trend: { direction: "up", tone: "success", label: "지난달보다 34건 늘었어요" } },
       { id: "returns", label: "반품", value: "21", suffix: "건", trend: { direction: "down", tone: "success", label: "지난달보다 6건 줄었어요" } },
     ],

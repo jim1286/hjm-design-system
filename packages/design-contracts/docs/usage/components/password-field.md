@@ -107,7 +107,7 @@ Native `large`는 프로필의 `typography.bodyLarge`를 읽고 그 줄 높이�
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 높이 `medium` 44(`fieldFrameContract.minHeight`) · `large` 52(`control.buttonHeight.large`). 토글 44×44 원형(`control.minTouchTarget`) | `passwordFieldRecipe.sizes`, `.hjm-password-field__toggle` |
+| 크기 | 높이 `medium` 48(`fieldFrameContract.minHeight`) · `large` 56(`control.buttonHeight.large`). 토글 44×44 원형(`control.minTouchTarget`) | `passwordFieldRecipe.sizes`, `.hjm-password-field__toggle` |
 | 간격 | 라벨·입력·설명·오류 사이 `spacing.xs` 8. 입력 좌우 `medium` 16(`spacing.md`) · `large` 20(`spacing.lg`) | `formSupportContract.gap`, `passwordFieldRecipe.sizes` |
 | 순서·정렬 | 아이디(이메일) Field 바로 아래. 가입·변경은 새 비밀번호 → 확인. 토글은 입력 칸 **끝**(RTL에서는 시작) 안쪽 | `.hjm-password-field__toggle` |
 | 고정·스크롤 | 폼 흐름 안. 제출은 이 칸 아래, 같은 폼의 행동이다(Web [Form](form.md) `actions`, Native는 Form 내장 버튼 또는 `Stack` + `Button`). 로그인·심사자 폼은 AuthScreenLayout `main` 카드 안에 두고 하단에 고정하지 않는다. 그 안에서는 바깥 `ScrollView`·`Container`·`KeyboardAvoidingView`로 다시 감싸지 않는다(키보드 inset·드래그 내리기·탭 유지는 레이아웃이 가진다, LS-10) | LS-07, LS-10, `authScreenRecipe` |

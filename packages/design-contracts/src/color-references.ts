@@ -26,7 +26,18 @@ export type AccentFillReference = Readonly<{
   alpha?: number;
 }>;
 
+/**
+ * A colour that must not follow the palette: the thumb of a Switch or Slider is white in both themes, because it reads
+ * as an object lying on the track and a product's dark canvas would turn it into a hole (2026-12-23).
+ */
+export type FixedColorReference = Readonly<{
+  source: "fixed";
+  key: `#${string}`;
+  alpha?: number;
+}>;
+
 export type ColorReference =
+  | FixedColorReference
   | ThemeColorReference
   | AccentColorReference
   | AccentFillReference;
@@ -72,13 +83,20 @@ export function solidAccentColor<K extends AccentTone>(
   return { source: "accentFill", key, alpha };
 }
 
+export function fixedColor(key: `#${string}`, alpha?: number): FixedColorReference {
+  if (alpha === undefined) return { source: "fixed", key };
+  assertAlpha(alpha);
+  return { source: "fixed", key, alpha };
+}
+
 /** Resolve a recipe color without coupling the recipe to CSS or React Native. */
 export function resolveColorReference(
   reference: ColorReference,
   palette: ColorReferencePalette,
 ): string {
-  const value =
-    reference.source === "theme"
+  const value = reference.source === "fixed"
+    ? reference.key
+    : reference.source === "theme"
       ? palette.theme[reference.key]
       : reference.source === "accent"
         ? palette.statusAccents[reference.key]

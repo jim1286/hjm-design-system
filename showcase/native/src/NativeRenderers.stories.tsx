@@ -58,6 +58,7 @@ import {
   SegmentedControl,
   Switch,
   TextArea,
+  TextField,
 } from "@hjmds/react-native/inputs";
 import { Slider } from "@hjmds/react-native/slider";
 import { Steps } from "@hjmds/react-native/steps";
@@ -242,7 +243,7 @@ function InputsPreview() {
         }}
       />
       <Field label="Custom field" description="The frame also supports custom controls.">
-        {(controlProps) => <TextInput {...controlProps} defaultValue="Custom value" style={styles.customInput} />}
+        {() => <TextField accessibilityLabel="Custom field" defaultValue="Custom value" />}
       </Field>
       <SearchField
         busyLabel="Searching"
@@ -668,7 +669,6 @@ export const Dark: Story = { ...Default, name: "어두운 테마", globals: { th
 export const LargeText: Story = { ...Default, name: "큰 글자", globals: { textScale: "2" } };
 
 const styles = StyleSheet.create({
-  customInput: { borderColor: "#667085", borderRadius: 12, borderWidth: 1, minHeight: 44, paddingHorizontal: 16 },
   frame: { paddingVertical: spacing.md },
   layout: { minHeight: 144 },
   mediaFrameContent: { alignItems: "center", flex: 1, justifyContent: "center" },

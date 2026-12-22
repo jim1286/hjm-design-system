@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-12-08
+- 검토일: 2026-12-23
 - 근거: [VirtualList](../../virtual-list.md), 계산 `resolveVirtualWindow`(`src/virtual-list.ts`)
 - 스토리북: `배포/컴포넌트/데이터 표시/가상 목록`
 
@@ -86,9 +86,12 @@ list.current?.scrollToOffset({ offset: 0 });
 | `label` | 문자열 | — | 필수 |
 | `empty` | `ReactNode` | — | 선택. `items`가 비었을 때 |
 | `overscan` | 0 이상 정수 | 3 | 선택 |
+| `onRefresh`(Native) | 함수 | — | 당겨서 새로고침. `refreshLabel`이 함께 필요하다 |
+| `refreshing`(Native) | boolean | `false` | 사용자가 당겨 시작한 새로고침 동안만 `true` |
+| `refreshLabel`(Native) | 문자열 | — | `onRefresh`가 있으면 필수. 새로고침 조작의 접근성 이름 |
 | `layoutStyle`(Web) | `HjmCompositionStyleProp` | — | 목록 창 바깥 배치. Native에는 없다 |
 
-두 renderer의 Props는 Web의 `layoutStyle` 하나만 다르다. `style`·`className`은 없다.
+두 renderer의 Props는 Web의 `layoutStyle`과 Native의 새로고침 세 개만 다르다. `style`·`className`은 없다.
 
 ## 자리 채움(`height` 생략)
 
@@ -112,6 +115,18 @@ list.current?.scrollToOffset({ offset: 0 });
 시트 안의 `VirtualList`는 스크롤 컴포넌트로 `SheetScrollView`를 스스로 쓴다. 스크롤되지 않는 시트 본문에서는 목록의 스크롤 위치가
 당겨 닫기에 이어지고(목록 중간에서 아래로 당기면 목록이 스크롤된다), 스크롤되는 시트 본문 안에서는 목록이 자기 제스처를 지킨다.
 제품이 `renderScrollComponent`로 잇지 않는다(2026-11-06 시트 스크롤 감사의 후속 연결을 HJM이 가진다).
+
+## 당겨서 새로고침(Native)
+
+이름은 `ScreenLayout`과 같고 색도 같은 값(`screenPatternRecipe.refresh`)이다. 목록이 스크롤을 가진 화면에서 목록에 준다.
+
+| 놓인 곳 | 동작 |
+| --- | --- |
+| `ScreenLayout scroll="content"` 본문(화면에 `onRefresh` 없음), 다른 묶인 자리 | 목록이 당김을 받는다 |
+| `ScreenLayout scroll="screen"` 안의 고정 높이 목록 | `TypeError`. 화면의 `onRefresh`를 쓴다 |
+| `Sheet` 안 | `TypeError`. 아래로 당기면 시트가 닫힌다 |
+
+화면과 목록에 `onRefresh`를 함께 주지 않는다. 화면 footer가 목록 끝에서 흐려지는 처리는 자리를 채운 목록이 스스로 화면에 알린다.
 
 ## 배치
 

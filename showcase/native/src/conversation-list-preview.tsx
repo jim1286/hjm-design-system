@@ -31,7 +31,7 @@ export function ConversationListPreview({ tools = false }: { tools?: boolean }) 
   // Host height stands in for the product route.
   // ConversationRow owns its 16pt inline inset, so the body uses while header and search keep
   // the screen gutter: rows start 16 from the edge like Instagram DM instead of 32 (review S5#9).
-  if(member)return <MemberProfilePreview name={member.name} avatar={<Avatar name={member.name} size="xlarge" decorative source={{uri:member.photo}}/>} onBack={()=>setMember(null)}/>;
+  if(member)return <MemberProfilePreview name={member.name} avatar={<Avatar name={member.name} size="large" decorative source={{uri:member.photo}}/>} onBack={()=>setMember(null)}/>;
   if(creating)return <ChatRoomPreview initialMode="create" onClose={()=>setCreating(false)}/>;
   return <Stack gap="sm" layoutStyle={{ flex: 1 }}>
     {tools ? <PreviewTools><PatternStatus tone="muted">{status}</PatternStatus></PreviewTools> : null}

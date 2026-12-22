@@ -75,7 +75,7 @@ import { Text } from "@hjmds/react-native/primitives";
 | --- | --- | --- | --- |
 | `label` | 현지화 문자열(필수) | — | 목록의 접근성 이름. 비면 `TypeError` |
 | `separator` | `indented` · `full` · `content` · `none` | `indented` | `indented`는 위 행의 글자 열에서 시작(leading이 있으면 52, 없으면 0) |
-| `appearance` | `plain` · `grouped` · `filled` | `filled` | 기본값은 2026-12-09 사용자 결정으로 `plain`에서 `filled`로 바뀌었다(미게시. 유틸버스 랭킹 검토: 화면 위에 그대로 놓인 행이 흩어진 설정 줄처럼 읽혔다). 이미 카드·시트 안에 있거나 맨 행이 필요한 목록은 `plain`을 적는다. `grouped`는 바탕(`bg`)과 `lg` 모서리로 한 덩어리. `filled`는 테마 `surface` 색과 `xl` 모서리의 흰 카드로, 회색 바탕 위에 행을 담는다(Surface `tone="filled"`의 목록판, 미게시 2026-12-07). 두 카드 모두 자른다. 안쪽 여백은 `grouped` 좌우 8(행 bleed), `filled` 좌우 16·위아래 8이라 행 글자가 `filled` Surface `padding="md"` 본문과 같은 선에 선다(`listRecipe.appearances`). |
+| `appearance` | `plain` · `grouped` · `filled` | `filled` | 기본값은 2026-12-09 사용자 결정으로 `plain`에서 `filled`로 바뀌었다(미게시. 유틸버스 랭킹 검토: 화면 위에 그대로 놓인 행이 흩어진 설정 줄처럼 읽혔다). Card·Surface 안에서는 `filled`가 저절로 `plain`이 된다(`listRecipe.nestedAppearance`, 미게시 2026-12-23). 맨 행이 필요한 목록은 `plain`을 적는다. `grouped`는 바탕(`bg`)과 `lg` 모서리로 한 덩어리. `filled`는 테마 `surface` 색과 `lg` 모서리의 흰 카드로, 회색 바탕 위에 행을 담는다(Surface `tone="filled"`의 목록판, 미게시 2026-12-07). 두 카드 모두 자른다. 안쪽 여백은 `grouped` 좌우 8(행 bleed), `filled` 좌우 16·위아래 8이라 행 글자가 `filled` Surface `padding="md"` 본문과 같은 선에 선다(`listRecipe.appearances`). |
 | `layoutStyle` | 배치 key만 | — | 목록 루트 배치. Native `style`은 제거된 속성 — `layoutStyle`, 모양은 `appearance`·`separator` |
 | TaskList `items` | `readonly TaskItem[]` — `{ id, label, completed, description?, disabled? }` | — | `id`·`label`이 비거나 `id`가 중복되거나 `completed`가 boolean이 아니면 `TypeError` |
 | TaskList `onCompletedChange` | `(id: string, completed: boolean) => void` | — | 필수. 체크 하나마다 한 번. 목록 순서·저장은 제품이 정한다 |
@@ -92,7 +92,7 @@ import { Text } from "@hjmds/react-native/primitives";
 
 ## 배치
 
-Native `grouped`·`filled` 프레임은 `listRecipe.appearances`의 색 역할과 Provider의 `tokens.radius`(`lg`·`xl`)를 읽는다.
+Native `grouped`·`filled` 프레임은 `listRecipe.appearances`의 색 역할과 Provider의 `tokens.radius`(`lg`)를 읽는다.
 `filled`는 `bg`와 `surface`가 다른 테마(회색 묶음 바탕, dark)에서만 카드로 보인다. 같은 테마에서는 `grouped`를 쓴다
 ([Surface `filled`](surface.md#filled-회색-바탕-위-흰-카드-미게시-2026-12-07-사용자-승인)). `filled` 목록을 다시 Surface로 감싸지 않는다. plain 목록과 separator 의미는 변하지 않는다.
 카드 안에서 고른 행은 [ListRow `selected`](list-row.md#축과-기본값)의 끝 체크로 보인다. 행 배경·테두리를 칠하지 않으므로 둥근 카드 안에 각진 상자가 생기지 않는다(2026-12-08 사용자 결정).

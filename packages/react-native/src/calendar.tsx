@@ -3,6 +3,7 @@ import { resolveColorReference } from "@hjmds/design-contracts/color-references"
 import { isWebRenderer, webOnly } from "./internal/web-a11y.js";
 import { useContext, useImperativeHandle, useRef, useEffect, useState, type ReactNode, type Ref } from "react";
 import { AccessibilityInfo, Pressable, ScrollView, View, findNodeHandle } from "react-native";
+import { PressableSurface } from "./internal/pressable-surface.js";
 import {
   calendarRecipe as recipe, assertIsoCalendarMonth, validateCalendarDescriptor, resolveCalendarGridDescriptor,
   resolveCalendarVisibleRows, calendarFoldStep, type CalendarDescriptor, type CalendarFold, type CalendarSize, type ComposeCalendarAccessibleName, type ResolvedCalendarDateCell,
@@ -26,6 +27,11 @@ export type CalendarProps<Content = unknown> = Readonly<{
   previousMonth?: CalendarMonthAction;
   nextMonth?: CalendarMonthAction;
   renderCellContent?: (cell: ResolvedCalendarDateCell<Content>) => ReactNode;
+  /**
+   * Days that hold a record: a dot right under the number, inside the day's own box, so marked and unmarked weeks keep one
+   * height. It is decoration; `composeAccessibleName` says what the day holds.
+   */
+  isMarked?: (date: string) => boolean;
   size?: CalendarSize;
   /** Shows one week with a handle that unfolds the month in place (see `CalendarFold`). */
   fold?: CalendarFold;
@@ -42,7 +48,7 @@ export type CalendarProps<Content = unknown> = Readonly<{
 
 // UI control labels keep the ui font even when their metric variant is body; content still uses reading.
 export function Calendar<Content>({ descriptor, composeAccessibleName, previousMonth, nextMonth,
-  renderCellContent, size = "medium", fold, monthLabelVisibility = "visible", ref, layoutStyle }: CalendarProps<Content>) {
+  renderCellContent, isMarked, size = "medium", fold, monthLabelVisibility = "visible", ref, layoutStyle }: CalendarProps<Content>) {
   validateCalendarDescriptor(descriptor);
   for (const action of [previousMonth, nextMonth]) {
     if (!action) continue;
@@ -74,18 +80,22 @@ export function Calendar<Content>({ descriptor, composeAccessibleName, previousM
   }, [gridKey, request]);
   const diameter = recipe.sizes[size].cellDiameter;
   const indicatorDiameter = recipe.sizes[size].indicatorDiameter;
+  const marker = recipe.day.marker;
+  // The number is centred in the day circle; the dot hangs from its line box.
+  const markerTop = (indicatorDiameter + tokens.typography[recipe.sizes[size].textVariant].lineHeight * environment.textScale) / 2 + marker.gap;
+  const markerInside = markerTop + marker.diameter <= indicatorDiameter;
   // Yoga distributes remaining space after minimum widths: omitting the minimum on
   // fillers collapses them and shifts partial weeks away from the weekday columns.
   const columnStyle = { flex: 1, minWidth: diameter };
   const nav = (action: CalendarMonthAction | undefined, reason: "previous" | "next") => action
-    ? <Pressable accessibilityRole="button" accessibilityLabel={action.label} disabled={!descriptor.onFocusedMonthChange}
+    ? <PressableSurface press="control" accessibilityRole="button" accessibilityLabel={action.label} disabled={!descriptor.onFocusedMonthChange}
         accessibilityState={{ disabled: !descriptor.onFocusedMonthChange }}
         onPress={() => descriptor.onFocusedMonthChange?.(action.month, reason)}
         style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center" }]}>
         {/* recipe navIcon chevrons, not the ‹ › text that rendered about 8pt (2026-10-25 range redesign). */}
         <ChevronGlyph direction={reason === "previous" ? "start" : "end"} size={glyph[recipe.sizes[size].glyph]}
           color={resolveColorReference(recipe.header.navButton.color, palette)} />
-      </Pressable> : <View accessible={false} style={minimumTargetStyle} />;
+      </PressableSurface> : <View accessible={false} style={minimumTargetStyle} />;
   return <View style={[{ maxWidth: recipe.maxWidth, width: "100%" }, layoutStyle, { gap: recipe.header.gap, direction: environment.direction }]}>
     {monthLabelVisibility === "visible" || previousMonth || nextMonth ? <View style={{ flexDirection: "row", alignItems: "center", gap: recipe.header.gap }}>
       {nav(previousMonth, "previous")}
@@ -127,7 +137,9 @@ export function Calendar<Content>({ descriptor, composeAccessibleName, previousM
               <View accessible={false} style={{ width: indicatorDiameter, minHeight: indicatorDiameter, alignItems: "center", justifyContent: "center", borderRadius: indicatorDiameter / 2, borderWidth: recipe.day.today.borderWidth, borderColor: cell.isToday && !filled ? resolveColorReference(recipe.day.today.border, palette) : "transparent", backgroundColor: filled ? colors.primary : "transparent" }}>
               <Text
               fontRole="ui" accessible={false} variant={recipe.sizes[size].textVariant} align="center"
-                style={{ color: filled ? colors.onPrimary : colors.textBody, fontVariant: ["tabular-nums"] }}>{Number(cell.date.slice(-2))}</Text></View>
+                style={{ color: filled ? colors.onPrimary : colors.textBody, fontVariant: ["tabular-nums"] }}>{Number(cell.date.slice(-2))}</Text>
+              {isMarked?.(cell.date) ? <View testID="hjm-calendar-marker" pointerEvents="none" style={{ position: "absolute", top: markerTop - recipe.day.today.borderWidth, alignSelf: "center", width: marker.diameter, height: marker.diameter, borderRadius: marker.diameter / 2,
+                backgroundColor: resolveColorReference(filled && markerInside ? marker.selectedColor : marker.color, palette) }} /> : null}</View>
               {renderCellContent ? <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ minHeight: tokens.typography.label.lineHeight * environment.textScale }}>{renderCellContent(cell)}</View> : null}
             </Pressable>;
             })())}
@@ -163,11 +175,11 @@ export function CalendarFoldHeader({ monthLabel, expanded, selectedDate, focused
     const next = calendarFoldStep({ expanded, selectedDate, focusedMonth }, direction);
     if ("selectedDate" in next) onSelectedDateChange(next.selectedDate); else onFocusedMonthChange(next.focusedMonth);
   };
-  const arrow = (direction: -1 | 1) => <Pressable accessibilityRole="button"
+  const arrow = (direction: -1 | 1) => <PressableSurface press="control" accessibilityRole="button"
     accessibilityLabel={expanded ? direction < 0 ? labels.previousMonth : labels.nextMonth : direction < 0 ? labels.previousWeek : labels.nextWeek}
     onPress={() => step(direction)} style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center" }]}>
     <ChevronGlyph direction={direction < 0 ? "start" : "end"} size={glyph[recipe.sizes.medium.glyph]} color={resolveColorReference(recipe.header.navButton.color, palette)} />
-  </Pressable>;
+  </PressableSurface>;
   return <View style={[{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: recipe.header.gap, direction: environment.direction }, layoutStyle]}>
     {arrow(-1)}
     <Text accessibilityRole="header" accessibilityLiveRegion="polite" variant={recipe.header.monthLabel.textVariant} emphasis="strong" align="center">{monthLabel}</Text>

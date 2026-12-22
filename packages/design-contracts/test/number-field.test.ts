@@ -267,14 +267,14 @@ describe("NumberField visual and behavior contract", () => {
   it("gives both stepper buttons a 44-unit target and disables by opacity only alongside a state change", () => {
     expect(numberFieldRecipe.stepper.minTarget).toBe(44);
     expect(numberFieldRecipe.sizes.medium.stepperDiameter).toBeGreaterThanOrEqual(44);
-    expect(numberFieldRecipe.frame.minHeight).toBe(44);
+    expect(numberFieldRecipe.frame.minHeight).toBe(48);
   });
 
-  it("exposes validation as a NumberField-only axis and never models held-repeat", () => {
+  it("exposes validation as a NumberField-only axis and repeats a held stepper as the same step", () => {
     expect(numberFieldBehavior.stateAxes.validation).toEqual(["valid", "invalid"]);
     expect(numberFieldBehavior.stateAxes.value).toEqual(["empty", "filled"]);
     expect(numberFieldBehavior.scenarios).toContain(
-      "held-repeat-is-not-part-of-the-contract",
+      "holding-a-stepper-repeats-the-same-step-and-stops-on-release-or-at-the-bound",
     );
     expect(numberFieldBehavior.native.actions).not.toContain("repeat");
   });

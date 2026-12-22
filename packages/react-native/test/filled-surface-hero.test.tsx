@@ -15,10 +15,10 @@ const flat = (value: unknown): Record<string, unknown> =>
 let tree: ReactTestRenderer | undefined;
 afterEach(() => { act(() => tree?.unmount()); tree = undefined; });
 
-it("paints a filled Surface with the surface role, the xl radius and no border on a darker canvas", () => {
+it("paints a filled Surface with the surface role, the card radius and no border on a darker canvas", () => {
   act(() => { tree = create(<HjmNativeProvider theme="dark"><Surface tone="filled" testID="card"><Text>본문</Text></Surface><Surface testID="plain" /></HjmNativeProvider>); });
   const card = flat(tree!.root.findByProps({ testID: "card" }).findByType(View).props.style);
-  expect(card).toMatchObject({ backgroundColor: THEMES.dark.surface, borderColor: "transparent", borderRadius: radius.xl, overflow: "hidden" });
+  expect(card).toMatchObject({ backgroundColor: THEMES.dark.surface, borderColor: "transparent", borderRadius: radius.lg, overflow: "hidden" });
   // The other tones keep their canvas fill and lg corner.
   const plain = flat(tree!.root.findByProps({ testID: "plain" }).findByType(View).props.style);
   expect(plain).toMatchObject({ backgroundColor: THEMES.dark.bg, borderRadius: radius.lg });
@@ -42,10 +42,10 @@ it("lets an explicit radius and bordered override the filled tone", () => {
   expect(card).toMatchObject({ borderRadius: radius.md, borderColor: THEMES.dark.border });
 });
 
-it("keeps a filled Card borderless at the xl corner while other Card tones keep their border", () => {
+it("keeps a filled Card borderless at the card corner while other Card tones keep their border", () => {
   act(() => { tree = create(<HjmNativeProvider theme="dark"><Card tone="filled" title="묶음" testID="filled" /><Card title="기본" testID="raised" /></HjmNativeProvider>); });
   const style = (id: string) => flat(tree!.root.findByProps({ testID: id }).findByType(View).props.style);
-  expect(style("filled")).toMatchObject({ backgroundColor: THEMES.dark.surface, borderColor: "transparent", borderRadius: radius.xl });
+  expect(style("filled")).toMatchObject({ backgroundColor: THEMES.dark.surface, borderColor: "transparent", borderRadius: radius.lg });
   expect(style("raised")).toMatchObject({ borderColor: THEMES.dark.border, borderRadius: radius.lg });
 });
 
@@ -53,7 +53,7 @@ it("paints a filled List on the surface card", () => {
   act(() => { tree = create(<HjmNativeProvider theme="dark"><List label="목록" appearance="filled"><ListRow title="하나" /></List></HjmNativeProvider>); });
   const list = tree!.root.find(node => node.type === View && node.props.accessibilityRole === "list");
   // Row text sits md 16 inside the card, as a filled Surface's padding="md" content does.
-  expect(flat(list.props.style)).toMatchObject({ backgroundColor: THEMES.dark.surface, borderRadius: radius.xl, overflow: "hidden", paddingHorizontal: spacing.md, paddingVertical: spacing.xs });
+  expect(flat(list.props.style)).toMatchObject({ backgroundColor: THEMES.dark.surface, borderRadius: radius.lg, overflow: "hidden", paddingHorizontal: spacing.md, paddingVertical: spacing.xs });
 });
 
 it("draws one hero result number at heroNumeric with tabular figures and a heading unit", () => {

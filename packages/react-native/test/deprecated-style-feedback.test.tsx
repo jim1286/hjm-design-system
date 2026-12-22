@@ -174,7 +174,7 @@ describe("Native feedback removed visual style props", () => {
 
   it.each(["small", "medium", "large"] as const)("AlertDialog %s uses recipe sizing with layout-only placement", size => {
     const root = render(<AlertDialog size={size} contentStyle={{ marginTop: 3 }} open request={request} />);
-    const frame = root.root.findAllByType(View).find(node => node.props.role === "alertdialog")!;
+    const frame = root.root.findAll(node => typeof node.type === "string" && node.props.role === "alertdialog")[0]!;
     expect(flattenStyle(frame.props.style)).toMatchObject({ marginTop: 3, maxWidth: alertDialogRecipe.sizes[size].maxWidth, padding: alertDialogRecipe.sizes[size].padding });
   });
 

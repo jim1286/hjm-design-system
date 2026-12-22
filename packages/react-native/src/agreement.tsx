@@ -10,7 +10,7 @@ import {
 } from "@hjmds/design-contracts/components/agreement";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { selectionControlRecipe } from "@hjmds/design-contracts/recipes";
-import { spacing } from "@hjmds/design-contracts/foundations";
+import { opacity as opacityToken, spacing } from "@hjmds/design-contracts/foundations";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { mixedCheckboxState } from "./internal/state.js";
@@ -102,9 +102,9 @@ export function Agreement<Id extends string = string>({
         accessibilityState={{ ...mixedCheckboxState(state.all), disabled: descriptor.disabled === true }}
         disabled={descriptor.disabled === true}
         onPress={() => commit(toggleAgreementAll(descriptor, checked))}
-        style={{
+        style={({ pressed }) => ({
           alignItems: "center",
-          opacity: descriptor.disabled ? agreementRecipe.states.disabledOpacity : 1,
+          opacity: descriptor.disabled ? agreementRecipe.states.disabledOpacity : pressed ? opacityToken.pressed : 1,
           backgroundColor: resolveColorReference(agreementRecipe.all.background, theme.palette),
           borderRadius: theme.tokens.radius.md,
           flexDirection: "row",
@@ -112,7 +112,7 @@ export function Agreement<Id extends string = string>({
           minHeight: agreementRecipe.all.minHeight,
           paddingHorizontal: agreementRecipe.all.paddingHorizontal,
           paddingVertical: agreementRecipe.all.paddingVertical,
-        }}
+        })}
       >
         {mark(state.all)}
         <Text
@@ -128,7 +128,7 @@ export function Agreement<Id extends string = string>({
               accessibilityState={{ checked: checked.has(item.id), disabled: descriptor.disabled === true || item.disabled === true }}
               disabled={descriptor.disabled === true || item.disabled === true}
               onPress={() => { if (!item.disabled) commit(toggleAgreementItem(descriptor, checked, item.id)); }}
-              style={{
+              style={({ pressed }) => ({
                 alignItems: "center",
                 flexBasis: agreementRecipe.itemLayout.labelBasis,
                 flexGrow: 1,
@@ -136,11 +136,11 @@ export function Agreement<Id extends string = string>({
                 // Yoga can shrink a percentage flex basis before wrapping; protect the label
                 // so a long detail action moves below instead of squeezing consent text.
                 minWidth: agreementRecipe.itemLayout.labelBasis,
-                opacity: descriptor.disabled || item.disabled ? agreementRecipe.states.disabledOpacity : 1,
+                opacity: descriptor.disabled || item.disabled ? agreementRecipe.states.disabledOpacity : pressed ? opacityToken.pressed : 1,
                 flexDirection: "row",
                 gap: agreementRecipe.item.gap,
                 minHeight: agreementRecipe.item.minHeight,
-              }}
+              })}
             >
               {mark(checked.has(item.id))}
               <Text
@@ -157,7 +157,7 @@ export function Agreement<Id extends string = string>({
               <Pressable
                 accessibilityRole="button"
                 onPress={() => onDetail?.(item.id)}
-                style={{ justifyContent: "center", maxWidth: "100%", minHeight: agreementRecipe.detail.minHeight, paddingHorizontal: spacing.xs }}
+                style={({ pressed }) => ({ justifyContent: "center", maxWidth: "100%", minHeight: agreementRecipe.detail.minHeight, opacity: pressed ? opacityToken.pressed : 1, paddingHorizontal: spacing.xs })}
               >
                 <Text
                   style={{ color: resolveColorReference(agreementRecipe.detail.color, theme.palette), textDecorationLine: "underline" }}

@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Platform, Share } from "react-native";
+import { Platform, Share, View } from "react-native";
 import type { SheetOpenChangeDetails } from "@hjmds/design-contracts/components/sheet";
-import { glyph } from "@hjmds/design-contracts/foundations";
-import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
+import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { imageChoiceRecipe, resolveImageChoiceColumns, resolveImageChoiceOuterSize, resolveImageChoiceToggle } from "@hjmds/design-contracts/components/image-choice";
+import { glyph, opacity, spacing } from "@hjmds/design-contracts/foundations";
+import { avatarRecipe, iconButtonRecipe } from "@hjmds/design-contracts/recipes";
 import {
-  filterShareSheetRecipients, resolveShareSheetPickerValue, resolveShareSheetSendOutcome, shareSheetRecipe, validateShareSheet, validateShareSheetRecipients,
+  filterShareSheetRecipients, resolveShareSheetSendOutcome, shareSheetRecipe, validateShareSheet, validateShareSheetRecipients,
   type ShareSheetLabels, type ShareSheetRecipientDescriptor, type ShareSheetRecipientLabels, type ShareSheetRecipientStatus, type ShareSheetSendResult,
   type ShareSheetShareContent, type ShareSheetSystemShareOutcome,
 } from "@hjmds/design-contracts/share-sheet";
 import { Button, IconButton } from "./actions.js";
 import { EmptyState, Notice } from "./feedback.js";
-import { ImageChoiceGroup } from "./image-choice.js";
+import { AvatarSlotContext } from "./internal/avatar-slot.js";
+import { PressableSurface } from "./internal/pressable-surface.js";
 import { SearchField } from "./inputs.js";
+import Check from "lucide-react-native/icons/check";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { Spinner } from "./internal/spinner.js";
@@ -93,8 +97,52 @@ async function shareWithReactNative(content: ShareSheetShareContent, dialogTitle
 }
 
 /**
+ * People to send to: a round face with the name under it, wrapped into even columns. The choice is a check on the face
+ * and the accessible checkbox state; nothing is filled behind it.
+ */
+function RecipientGrid({ label, items, chosen, sent, sentLabel, disabled, onToggle }: Readonly<{
+  label: string; items: readonly ShareSheetRecipient[]; chosen: ReadonlySet<string>; sent: ReadonlySet<string>; sentLabel: string; disabled: boolean; onToggle: (id: string) => void;
+}>) {
+  const { palette } = useHjmNativeTheme();
+  const [width, setWidth] = useState(0);
+  const { recipient, picker } = shareSheetRecipe;
+  const { check } = recipient;
+  const frame = avatarRecipe.frames.outlined;
+  const tileWidth = resolveImageChoiceOuterSize();
+  const columns = width > 0 ? resolveImageChoiceColumns(width) : 0;
+  const markSize = check.diameter + check.ring.width * 2;
+  return <View accessibilityLabel={label} accessibilityRole="list" onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ gap: spacing.md }}>
+    {Array.from({ length: columns ? Math.ceil(items.length / columns) : 0 }, (_, row) => items.slice(row * columns, (row + 1) * columns)).map(people =>
+      <View key={people[0]!.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: imageChoiceRecipe.gap }}>
+        {people.map(person => {
+          const locked = sent.has(person.id), selected = locked || chosen.has(person.id), off = disabled || locked || person.disabled === true;
+          const description = locked ? sentLabel : person.description;
+          return <PressableSurface key={person.id} press="surface" scrollAware accessibilityRole="checkbox" accessibilityLabel={person.label} accessibilityHint={description}
+            accessibilityState={{ checked: selected, disabled: off }} disabled={off} onPress={() => onToggle(person.id)}
+            style={{ width: tileWidth, alignItems: "center", gap: imageChoiceRecipe.itemLabelGap, opacity: off && !locked ? opacity.disabled : 1 }}>
+            <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: recipient.avatarSize, height: recipient.avatarSize }}>
+              <View style={{ width: recipient.avatarSize, height: recipient.avatarSize, borderRadius: recipient.avatarSize / 2, borderWidth: frame.borderWidth, borderColor: resolveColorReference(frame.border, palette), overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
+                <AvatarSlotContext.Provider value={recipient.avatarSize}>{person.image}</AvatarSlotContext.Provider>
+              </View>
+              {selected ? <View testID="hjm-share-recipient-check" style={{ position: "absolute", end: -check.ring.width, bottom: -check.ring.width, width: markSize, height: markSize, borderRadius: markSize / 2, borderWidth: check.ring.width, borderColor: resolveColorReference(check.ring.color, palette),
+                backgroundColor: resolveColorReference(check.background, palette), alignItems: "center", justifyContent: "center" }}>
+                <LucideGlyph icon={Check} size={glyph[check.glyph]} color={resolveColorReference(check.content, palette)} strokeWidth={3} />
+              </View> : null}
+            </View>
+            {picker.showItemLabels ? <Text variant={imageChoiceRecipe.itemLabelVariant} align="center" numberOfLines={picker.itemLabelLines} accessible={false} importantForAccessibility="no">{person.label}</Text> : null}
+            {description === undefined ? null : <Text variant={imageChoiceRecipe.itemDescriptionVariant} tone={imageChoiceRecipe.itemDescriptionTone} align="center" numberOfLines={imageChoiceRecipe.itemDescriptionLines} accessible={false} importantForAccessibility="no">{description}</Text>}
+          </PressableSurface>;
+        })}
+        {/* Empty slots keep a short last row on the same columns. */}
+        {Array.from({ length: columns - people.length }, (_, index) => <View key={`empty-${index}`} accessible={false} style={{ width: tileWidth }} />)}
+      </View>)}
+  </View>;
+}
+
+/**
  * One Sheet for sharing a link (2026-10-26, generalized from BurnTok's share sheets): optional in-app recipients with a
- * batch send, then copy link and the OS share sheet as two round actions in the footer.
+ * batch send, with copy link and the OS share sheet as two round actions right under them. The footer holds only the send
+ * button, and only while someone is chosen.
  */
 export function ShareSheet({
   open, onOpenChange, title, labels, link, shareTitle, shareText, copyLink, systemShare, onLinkCopied, onSystemShare, icons, recipients, notice,
@@ -111,6 +159,7 @@ export function ShareSheet({
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const [localQuery, setLocalQuery] = useState("");
+  const [restingHeight, setRestingHeight] = useState(0);
   // Refs close the gap before React re-renders the busy state, so a double tap cannot start a second request.
   const externalInFlight = useRef(false);
   const batchInFlight = useRef(false);
@@ -199,35 +248,34 @@ export function ShareSheet({
     {copyLink ? actionButton("copy", labels.copyLink, icons.copyLink) : null}
     {share ? actionButton("share", labels.systemShare, icons.systemShare) : null}
   </Stack> : null;
-  const footer = pending.length > 0 || actions ? <Stack gap={shareSheetRecipe.footerGap}>
-    {recipients && pending.length > 0 ? <Button tone={shareSheetRecipe.sendButton.tone} size={shareSheetRecipe.sendButton.size} loading={sending}
-      onPress={() => void sendSelected()}>{recipients.labels.send(pending.length)}</Button> : null}
-    {actions}
-  </Stack> : undefined;
+  const footer = recipients && pending.length > 0 ? <Button tone={shareSheetRecipe.sendButton.tone} size={shareSheetRecipe.sendButton.size} loading={sending}
+      onPress={() => void sendSelected()}>{recipients.labels.send(pending.length)}</Button> : undefined;
+  const searching = query.trim() !== "";
 
   return <Sheet open={open} onOpenChange={onOpenChange} title={title} closeLabel={labels.close} busy={sending}
     size={recipients ? shareSheetRecipe.size.recipients : shareSheetRecipe.size.externalOnly} scrollable footer={footer}>
     <Stack gap={shareSheetRecipe.bodyGap}>
       {notice}
       {sendError ? <Notice tone="danger" announcement="assertive" title={sendError} /> : null}
-      {feedback === "copied" ? <Notice tone="success" appearance="status" announcement="polite" title={labels.linkCopied} /> : null}
-      {feedback === "failed" ? <Notice tone="danger" announcement="assertive" title={labels.actionFailed} /> : null}
       {recipients ? <>
         <SearchField accessibilityLabel={recipients.labels.search} placeholder={recipients.labels.search} clearLabel={recipients.labels.clearSearch}
           busyLabel={recipients.labels.loading} busy={recipients.search?.searching === true} value={query}
           onValueChange={remoteSearch ? recipients.search!.onQueryChange! : setLocalQuery} />
+        {/* A search only narrows the list, so the sheet keeps the height the full list gave it. */}
+        <View testID="hjm-share-recipients" onLayout={event => { if (!searching) setRestingHeight(event.nativeEvent.layout.height); }} style={searching ? { minHeight: restingHeight } : undefined}>
         {status === "error" ? <Notice tone="danger" announcement="polite" title={recipients.labels.loadFailed} {...(recipients.onRetry ? { action:
           <IconButton label={recipients.labels.retry} tone="secondary" size="small" loading={recipients.retrying === true} onPress={recipients.onRetry}>
             <LucideGlyph icon={RefreshCw} size={glyph[iconButtonRecipe.sizes.small.glyph]} color={colors.text} />
           </IconButton> } : {})} />
-          : status === "loading" ? <Spinner label={recipients.labels.loading} />
+            : status === "loading" ? <Spinner label={recipients.labels.loading} />
           : visible.length === 0 ? <EmptyState density="compact" title={query.trim() ? recipients.labels.noResults : recipients.labels.empty} />
-          : <ImageChoiceGroup label={recipients.labels.group} selectionMode="multiple" showItemLabels={shareSheetRecipe.picker.showItemLabels}
-            itemLabelLines={shareSheetRecipe.picker.itemLabelLines} disabled={sending}
-            value={resolveShareSheetPickerValue(selected, sent, visible.map(item => item.id))}
-            onValueChange={next => setSelected(next.filter(id => !sent.has(id)))}
-            items={visible.map(item => sent.has(item.id) ? { ...item, description: recipients.labels.sent, disabled: true } : item)} />}
+            : <RecipientGrid label={recipients.labels.group} items={visible} chosen={new Set(pending)} sent={sent} sentLabel={recipients.labels.sent} disabled={sending}
+              onToggle={id => setSelected(previous => resolveImageChoiceToggle("multiple", previous, id))} />}
+        </View>
       </> : null}
+      {actions}
+      {feedback === "copied" ? <Notice tone="success" appearance="status" announcement="polite" title={labels.linkCopied} /> : null}
+      {feedback === "failed" ? <Notice tone="danger" announcement="assertive" title={labels.actionFailed} /> : null}
     </Stack>
   </Sheet>;
 }

@@ -1,5 +1,6 @@
 import type { ComponentRef } from "react";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
+import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import {
   getSliderStepTarget,
   resolveSliderDescriptor,
@@ -25,7 +26,7 @@ import {
 
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useControllableState } from "./internal/state.js";
-import { logicalTextAlign, resolveNativeFontStyle, resolveNativeTextScaleProps } from "./internal/styles.js";
+import { logicalTextAlign, resolveNativeFontStyle, resolveNativeTextScaleProps, resolveNativeThumbStyle } from "./internal/styles.js";
 import { useHjmNativeTheme } from "./provider.js";
 
 type NativeSliderViewProps = Omit<
@@ -98,7 +99,7 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
   forwardedRef,
 ) {
   assertNoRemovedStyleProps("Slider", viewProps, ["containerStyle", "controlStyle"]);
-  const { colors, environment, textScaling, tokens } = useHjmNativeTheme();
+  const { colors, environment, palette, textScaling, tokens } = useHjmNativeTheme();
   // Painted colour tracks define a physical colour axis independently of the
   // surrounding labels' reading order; gestures and thumb geometry share it.
   const trackDirection = hjmColorTrack?.direction ?? environment.direction;
@@ -382,10 +383,8 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
             <View
               pointerEvents="none"
               style={{
-                backgroundColor: colors.surfaceAlt,
-                borderColor: colors.textMuted,
+                backgroundColor: resolveColorReference(sliderRecipe.colors.trackUnfilled, palette),
                 borderRadius: tokens.radius.full,
-                borderWidth: 1,
                 height: recipe.trackHeight,
                 left: thumbDiameter / 2,
                 position: "absolute",
@@ -395,7 +394,7 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
             <View
               pointerEvents="none"
               style={{
-                backgroundColor: colors.contentBrand,
+                backgroundColor: resolveColorReference(sliderRecipe.colors.trackFilled, palette),
                 borderRadius: tokens.radius.full,
                 height: recipe.trackHeight,
                 ...(environment.direction === "rtl"
@@ -423,10 +422,9 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
             <View
               pointerEvents="none"
               style={{
-                backgroundColor: colors.bg,
-                borderColor: colors.contentBrand,
+                ...resolveNativeThumbStyle(sliderRecipe.thumbShadow),
+                backgroundColor: resolveColorReference(sliderRecipe.colors.thumb, palette),
                 borderRadius: tokens.radius.full,
-                borderWidth: 2,
                 height: thumbDiameter,
                 left: thumbLeft,
                 opacity: dragging ? sliderRecipe.states.draggedOpacity : 1,

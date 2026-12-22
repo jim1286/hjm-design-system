@@ -127,7 +127,7 @@ Native trigger 모서리는 `datePickerRecipe.frame.radius` 역할을 Provider�
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 트리거 높이: `medium` 44 · `large` 52(`datePickerRecipe.sizes`, 두 플랫폼), 좌우 여백 16 · 20. 2026-10-06까지 렌더 값이 Web 44·56, Native 48·56이었다(1.13.0 변경). 지우기 버튼 44×44. Web 팝오버 폭 `min(22.5rem, 100vw − 2rem)`(최대 360). 날짜 셀 44, 7열 | `datePickerRecipe.sizes`, `packages/react/src/styles.css` `.hjm-date-picker*`, `packages/react-native/src/date-picker.tsx`, `src/calendar.ts` |
+| 크기 | 트리거 높이: `medium` 48 · `large` 56(`datePickerRecipe.sizes`, 두 플랫폼), 좌우 여백 16 · 20. 2026-10-06까지 렌더 값이 Web 44·56, Native 48·56이었다(1.13.0 변경). 지우기 버튼 44×44. Web 팝오버 폭 `min(22.5rem, 100vw − 2rem)`(최대 360). 날짜 셀 44, 7열 | `datePickerRecipe.sizes`, `packages/react/src/styles.css` `.hjm-date-picker*`, `packages/react-native/src/date-picker.tsx`, `src/calendar.ts` |
 | 간격 | 라벨·트리거·설명·오류 사이 `spacing.xs` 8(두 플랫폼. 2026-12-23까지 Native는 6). 트리거 가로 여백 `medium` `spacing.md` 16, `large` `spacing.lg` 20. 팝오버는 트리거 아래 `spacing.xs` 8, 안쪽 여백 `spacing.sm` 12 | 같은 파일 |
 | 순서·정렬 | 폼 안에서 다른 필드와 같은 폭으로 세로로 쌓는다. 위에서 라벨 → 트리거 → 설명 → 오류. 지우기 버튼(값이 있을 때)은 두 플랫폼 모두 트리거 안 끝에 놓이고 트리거가 그만큼 끝 여백을 비운다(Web 3rem, Native 44). 날짜를 골라도 트리거 폭은 그대로다(2026-12-23까지 Native는 바깥에 붙어 폭이 줄었다). Web 팝오버는 시작 쪽 정렬 | `packages/react/src/styles.css`, `packages/react-native/src/date-picker.tsx` |
 | 고정·스크롤 | Web 팝오버는 필드에 붙어 층 800에 뜬다. Native 달력은 화면 아래에서 올라오는 [Sheet](sheet.md)이며 하단 안전 영역은 Provider `safeAreaInsets`를 쓴다 | 같은 파일 |
@@ -174,4 +174,4 @@ Web                                  Native
   갈 수 없었다. 여러 달을 오가야 하면 달 함수 `grid`를 쓴다.
 - 정적 격자에 `previousMonth`/`nextMonth`를 넘겨도 `descriptor.onFocusedMonthChange`가 없으면 두 renderer 모두 이동 버튼이 비활성이다.
 - 정적 격자에서 `previousMonth`/`nextMonth`를 빼면 이동 버튼 자체가 없다.
-- 1.12.1 이하를 쓰는 화면은 트리거 높이가 recipe(`medium` 44 · `large` 52)와 달랐다(Web 44·56, Native 48·56). 다음 릴리스로 올리면 Native `medium`은 4, `large`는 두 플랫폼 모두 4 낮아지므로 그 높이로 맞춘 고정 높이 계산을 다시 본다.
+- 1.12.1 이하를 쓰는 화면은 트리거 높이가 Web 44·56, Native 48·56이었고 그 뒤 게시본은 두 플랫폼 모두 44·52다. 현재 소스(미게시)는 48·56이므로 그 높이로 맞춘 고정 높이 계산을 다시 본다.

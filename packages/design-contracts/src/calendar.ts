@@ -460,6 +460,12 @@ export const calendarRecipe = {
     // Space between the date circle and product content (dots, results). Native drew content flush against a
     // selected circle while Web already used this gap (2026-11-04 오늘야구 games screen).
     contentGap: spacing.xxs,
+    /**
+     * Dot of a marked day (`isMarked`), `gap` under the number's line and drawn over the date circle, so it belongs to
+     * the number and the row keeps its height. Inside a selected circle it takes `selectedColor`; where the circle is
+     * too small to hold it (compact) it sits below and keeps `color`.
+     */
+    marker: { diameter: 4, gap: spacing.xxs, color: semanticColors.action.brand.background, selectedColor: semanticColors.action.brand.content },
     label: { color: semanticColors.content.body, numericVariant: "tabular" },
     outsideFocusedMonthOpacity: opacity.muted,
     disabledOpacity: opacity.disabled,
@@ -493,6 +499,7 @@ export const calendarRecipe = {
   day: {
     radius: "full";
     contentGap: number;
+    marker: { diameter: number; gap: number; color: ColorReference; selectedColor: ColorReference };
     label: { color: ColorReference; numericVariant: "tabular" };
     outsideFocusedMonthOpacity: number;
     disabledOpacity: number;

@@ -49,8 +49,8 @@ export const foundationGroups = {
  spacing: {title:"간격", description:"요소 사이의 여백과 내부 여백입니다. Web은 CSS px, 앱은 화면 밀도와 독립적인 논리 단위로 같은 숫자를 씁니다.", keys:["spacing"]},
  size: {title:"크기", description:"아이콘·아바타와 조작 요소의 크기입니다. 모든 버튼의 너비를 뜻하지 않습니다.", keys:["glyph","control"]},
  radius: {title:"둥글기", description:"모서리 반경입니다. full은 원형·캡슐 모양에 사용합니다.", keys:["radius"]},
- motion: {title:"모션", description:"전환의 지속 시간과 가속 곡선입니다. 동작 줄이기 설정에서는 프리셋의 대체 동작을 따릅니다.", keys:["motion","easing","motionPreset","spring"]},
- typography: {title:"타이포그래피", description:"글자 단계·제목 단계·굵기·서체를 실제 글자로 보여 줍니다.", keys:["typography","heading","fontWeight","fontFamily","pretendardNativeFaces","letterSpacing","numeric","largeTextThreshold"]},
+ motion: {title:"모션", description:"전환의 지속 시간과 가속 곡선입니다. 동작 줄이기 설정에서는 프리셋의 대체 동작을 따릅니다.", keys:["motion","easing","motionPreset","spring","pressScale","pressFeedback","overlayMotion","progressMotion","skeletonMotion","stagger"]},
+ typography: {title:"타이포그래피", description:"글자 단계·제목 단계·굵기·서체를 실제 글자로 보여 줍니다.", keys:["typography","heading","heroNumeric","fontWeight","fontFamily","pretendardNativeFaces","letterSpacing","numeric","largeTextThreshold"]},
  layout: {title:"화면 여백과 너비", description:"화면 가장자리 여백, 구역 간격, 행 높이, 최대 너비와 화면 너비 구간입니다.", keys:["layout","breakpoint"]},
  stroke: {title:"테두리", description:"테두리와 초점 표시에 쓰는 선 두께입니다.", keys:["stroke"]},
  effects: {title:"그림자와 투명도", description:"떠 있는 표면의 그림자와 상태·가림막 투명도입니다. 표면의 높이 단계(elevationSteps)와 앱에서 그림자 토큰이 없을 때 쓰는 Android elevation 값(nativeElevationFallback)도 여기에 둡니다.", keys:["shadow","elevationSteps","nativeElevationFallback","opacity","stateLayer","overlay","backdrop","scrim"]},
@@ -65,6 +65,8 @@ type SectionSpec = Readonly<{
  /** "entries" keeps each direct child object (typography step, shadow, preset) as one item. */
  itemize?: "flat" | "entries";
  format?: (value: unknown) => string;
+ /** Leaves out children another section already documents. */
+ include?: (path: string) => boolean;
  specimen: (path: string, value: unknown, all: readonly Entry[], tokens: Tokens) => TokenSpecimen;
 }>;
 
@@ -81,12 +83,18 @@ const sectionSpecs: Readonly<Record<string, SectionSpec>> = {
  control: {title:"조작 요소 크기", description:"높이 값은 막대 높이로, 터치 영역은 정사각형으로 보여 줍니다.", columns:wide, specimen:(path, value) =>
   /Height/.test(path) ? {kind:"height", height:num(value)} : /HitSlop/.test(path) ? {kind:"bar", length:num(value)} : {kind:"square", size:num(value)}},
  radius: {title:"모서리 반경", columns:small, specimen:(_, value) => ({kind:"radius", radius:num(value)})},
- motion: {title:"지속 시간", columns:wide, format:value => `${num(value)}ms`, specimen:(_, value, all) => ({kind:"ratio", fraction:num(value) / maxOf(all)})},
+ motion: {title:"지속 시간", columns:wide, include:path => !path.startsWith("spring."), format:value => `${num(value)}ms`, specimen:(_, value, all) => ({kind:"ratio", fraction:num(value) / maxOf(all)})},
  easing: {title:"가속 곡선", columns:wide, format:value => `cubic-bezier(${(value as readonly number[]).join(", ")})`, specimen:none},
  motionPreset: {title:"전환 프리셋", description:"막대 길이는 가장 긴 지속 시간에 대한 비율입니다.", columns:wide, itemize:"entries",
   format:value => { const preset = record(value); return `${num(preset.duration)}ms · ${String(preset.easing)} · 동작 줄이기 ${reducedMotionLabels[String(preset.reducedMotion)] ?? String(preset.reducedMotion)}`; },
   specimen:(_, value, all) => ({kind:"ratio", fraction:num(record(value).duration) / maxOf(all, item => num(record(item).duration))})},
  spring: {title:"스프링", columns:wide, itemize:"entries", format:value => { const spring = record(value); return `강성 ${num(spring.stiffness)} · 감쇠 ${num(spring.damping)} · 질량 ${num(spring.mass)}`; }, specimen:none},
+ pressScale: {title:"눌림 크기", description:"누르는 동안 줄어드는 배율입니다. 넓은 면일수록 적게 줄어듭니다.", columns:small, specimen:none},
+ pressFeedback: {title:"눌림 반응", description:"스크롤을 시작하는 손짓과 구분하려고 잠시 기다리는 시간과 거리입니다.", columns:wide, specimen:none},
+ overlayMotion: {title:"겹쳐 뜨는 면의 움직임", columns:wide, specimen:none},
+ progressMotion: {title:"진행 표시 전환", columns:wide, specimen:none},
+ skeletonMotion: {title:"불러오기 자리표시", description:"금방 끝나는 요청에서는 나타나지 않고, 한 번 나타나면 잠깐은 머무릅니다.", columns:wide, specimen:none},
+ stagger: {title:"차례로 나타나기", columns:wide, specimen:none},
  fontFamily: {title:"서체 계열", columns:wide, itemize:"entries", format:value => (value as readonly string[]).join(", "), specimen:path => ({kind:"text", fontRole:path === "code" ? "code" : "ui"})},
  fontWeight: {title:"글자 굵기", columns:small, specimen:(_, value) => ({kind:"text", fontWeight:String(value)})},
  pretendardNativeFaces: {title:"앱 번들 서체 이름", description:"앱은 굵기마다 따로 등록한 Pretendard 서체를 씁니다. 키는 글자 굵기입니다.", columns:small, specimen:path => ({kind:"text", fontWeight:path})},
@@ -94,6 +102,7 @@ const sectionSpecs: Readonly<Record<string, SectionSpec>> = {
  numeric: {title:"숫자 표기", columns:wide, specimen:(_, value) => ({kind:"text", numeric:String(value)})},
  typography: {title:"글자 단계", description:"글자 크기 / 줄 높이 · 굵기", columns:wide, itemize:"entries", format:formatType, specimen:path => ({kind:"textVariant", variant:path})},
  heading: {title:"제목 단계", description:"Heading의 시각 단계입니다. 문서 구조 단계와는 따로 정합니다.", columns:wide, itemize:"entries", format:formatType, specimen:path => ({kind:"heading", level:path})},
+ heroNumeric: {title:"핵심 숫자", description:"한 화면에서 가장 중요한 숫자 하나에만 씁니다.", columns:wide, specimen:none},
  largeTextThreshold: {title:"큰 글자 전환 배율", description:"글자 배율이 이 값 이상이면 컴포넌트가 큰 글자 배치로 바뀝니다.", columns:wide, specimen:none},
  layout: {title:"화면 여백과 행 높이", columns:wide, specimen:(path, value, all) =>
   /MaxWidth$/.test(path) ? {kind:"ratio", fraction:num(value) / maxOf(all.filter(([name]) => /MaxWidth$/.test(name)))}
@@ -133,7 +142,7 @@ export function foundationPage(tokens: Tokens, group: FoundationGroup): TokenPag
  return {title, description, sections: keys.map(key => {
   const spec = sectionSpecs[key];
   if (!spec) throw new Error(`No token section for ${key}`);
-  const all = entriesOf(tokens[key], spec.itemize ?? "flat");
+  const all = entriesOf(tokens[key], spec.itemize ?? "flat").filter(([path]) => spec.include?.(path) ?? true);
   return {title: spec.title, ...(spec.description ? {description: spec.description} : {}), columns: spec.columns, items: all.map(([path, value]) => ({
    name: path ? `${key}.${path}` : key,
    value: (spec.format ?? formatValue)(value),

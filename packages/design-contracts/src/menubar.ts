@@ -84,7 +84,7 @@ export const menubarRecipe = {
     paddingHorizontal: spacing.sm,
     radius: radius.sm,
     color: semanticColors.content.body,
-    openBackground: semanticColors.canvas,
+    openBackground: semanticColors.interaction.pressed,
   },
   item: collectionItemContract,
   states: { focus: focusIndicatorContract },

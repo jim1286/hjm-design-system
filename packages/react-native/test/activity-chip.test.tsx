@@ -5,6 +5,7 @@ import { activityChipRecipe, toastRecipe } from "@hjmds/design-contracts";
 import { ActivityChip } from "../src/activity-chip.js";
 import { Toast } from "../src/feedback.js";
 import { HjmNativeProvider } from "../src/provider.js";
+import { pressableStyle } from "./pressable-surface.js";
 
 let renderer: ReactTestRenderer | undefined;
 beforeEach(() => {
@@ -31,7 +32,7 @@ describe("Native ActivityChip", () => {
     expect(chip.props.accessibilityRole).toBe("button");
     expect(chip.props.accessibilityLabel).toBe("똑쟁이가 앱을 다듬는 중, 자세히 보기");
     expect(chip.props.accessibilityState).toMatchObject({ expanded: true });
-    const style = flatten(chip.props.style);
+    const style = pressableStyle(chip);
     expect(style).toMatchObject({ minHeight: activityChipRecipe.root.minHeight, maxWidth: activityChipRecipe.root.maxWidth, paddingStart: activityChipRecipe.root.paddingStart });
     const media = renderer!.root.findAllByType(View).find(node => node.props.importantForAccessibility === "no-hide-descendants")!;
     expect(flatten(media.props.style)).toMatchObject({ width: activityChipRecipe.media.size, height: activityChipRecipe.media.size });
@@ -43,7 +44,7 @@ describe("Native ActivityChip", () => {
     await act(async () => {
       renderer = create(<HjmNativeProvider><ActivityChip label="완료" emphasis="emphasis" onPress={() => {}} /></HjmNativeProvider>);
     });
-    const resting = flatten(renderer!.root.findByType(Pressable).props.style);
+    const resting = pressableStyle(renderer!.root.findByType(Pressable));
     expect(resting.paddingStart).toBe(activityChipRecipe.root.paddingEnd);
     expect(resting.backgroundColor).not.toBe("transparent");
     expect(renderer!.root.findByType(Pressable).props.accessibilityState).toMatchObject({ expanded: false });

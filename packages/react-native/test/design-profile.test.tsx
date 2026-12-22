@@ -1,3 +1,4 @@
+import { pressableStyle } from "./pressable-surface.js";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, Platform, Animated, Pressable, TextInput, Text as NativeText, View } from "react-native";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
@@ -53,7 +54,7 @@ it("retains native collection and tool drafts across every profile and closed/in
     act(() => tree.update(render("paper")));
     act(() => tree.root.findByType(Collapsible).props.onOpenChange(false));
     expect(tree.root.findByProps({ accessibilityLabel: "도구 초안" }).props.value).toBe("tool draft");
-    expect(tree.root.findAllByType(View).some(node => node.props.importantForAccessibility === "no-hide-descendants" && node.props.style?.display === "none")).toBe(true);
+    expect(tree.root.findAll(node => node.props.importantForAccessibility === "no-hide-descendants" && [node.props.style].flat().some(style => style?.display === "none")).length > 0).toBe(true);
     act(() => tree.update(render("minimal")));
     expect(mounts).toBe(2);
     expect(tree.root.findByType(Collapsible).props.presentation).toBe("inline");
@@ -156,7 +157,7 @@ it("themes open native overlays while keeping their draft subtree and modal sema
         const corners = profile?.tokens.radius ?? foundationRadius;
         const shadow = profile?.tokens.shadow.floating ?? floatingShadow;
         expect(host.props.accessibilityViewIsModal).toBe(true);
-        expect(style.borderRadius).toBe(corners[kind === "sheet" ? "xl" : "lg"]);
+        expect(style.borderRadius).toBe(corners.xl);
         expect(style.shadowColor).toBe(shadow.color); expect(style.shadowRadius).toBe(shadow.radius);
         expect(style.shadowOpacity).toBe(shadow.opacity); expect(style.shadowOffset).toEqual({ width: 0, height: shadow.offsetY });
         expect(style.elevation).toBe(profile ? shadow.opacity === 0 ? 0 : Math.max(shadow.radius, Math.abs(shadow.offsetY)) : 8);
@@ -166,7 +167,7 @@ it("themes open native overlays while keeping their draft subtree and modal sema
           expect(tree.root.findByType(TextInput).props.value).toBe("kept draft"); expect(mounts).toBe(1);
         } else {
           const confirm = tree.root.findAllByType(Pressable).find(node => node.props.accessibilityLabel === "저장")!;
-          expect(flatten(confirm.props.style).borderRadius).toBe(corners.md);
+          expect(pressableStyle(confirm).borderRadius).toBe(corners.md);
         }
       }
     } finally { if (tree) act(() => tree.unmount()); }

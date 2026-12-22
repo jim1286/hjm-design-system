@@ -309,7 +309,8 @@ export const chartRecipe = {
    * a horizontal bar's category label to the plot (the 8px both renderers drew). `categoryMaxRatio`: the most of the
    * chart width the category label gutter may take, so a long name is shortened instead of squeezing the bars.
    */
-  bar: { radius: radius.sm / 2, maxWidth: 28, bandPadding: 0.36, groupGap: 2, restOpacity: 0.4, valueGap: 4, categoryGap: spacing.sm, categoryMaxRatio: 1 / 3 },
+  // `stackGap`: the split between the pieces of one stack, taken from the inner piece so the stack keeps its length.
+  bar: { stackGap: 1, radius: radius.sm / 2, maxWidth: 28, bandPadding: 0.36, groupGap: 2, restOpacity: 0.4, valueGap: 4, categoryGap: spacing.sm, categoryMaxRatio: 1 / 3 },
   pie: { donutRatio: 0.62, padAngle: 0.012, minLabelPercent: 4 },
   radar: { levels: 4, strokeWidth: 2, fillOpacity: 0.22, labelOffset: spacing.sm },
   scatter: { radius: 5, focusRadius: 8 },
@@ -566,7 +567,11 @@ export function stackValues(series: readonly ChartSeries[]): (readonly [number, 
 // Cartesian: bars
 // ---------------------------------------------------------------------------------------------
 
-export type ChartBar = Readonly<{ index: number; seriesIndex: number; value: number; x: number; y: number; width: number; height: number }>;
+export type ChartBar = Readonly<{
+  index: number; seriesIndex: number; value: number; x: number; y: number; width: number; height: number;
+  /** Stacked: only the piece that ends its stack, per direction from zero. Grouped bars always end themselves. */
+  outerEnd: boolean;
+}>;
 export type BarGeometryInput = Readonly<{
   categories: readonly string[];
   series: readonly ChartSeries[];
@@ -633,17 +638,50 @@ export function resolveBarGeometry({ categories, series, width, height, insets =
   // on top of a stack under its zero series (2026-12-19 Utilverse trend screen). The zero bar stays in `bars` with no
   // length, so it is still focused, labelled by `showValues` and grows from the baseline when its value changes.
   const length = (value: number, a: number, b: number) => value === 0 ? 0 : Math.max(1, Math.abs(a - b));
+  // Zero pieces draw nothing, so they never end a stack.
+  const endsStack = (value: number, s: number, i: number) => value !== 0 && !series.slice(s + 1).some(({ values }) => {
+    const next = values[i];
+    return isChartNumber(next) && next !== 0 && next > 0 === value > 0;
+  });
   series.forEach((item, s) => item.values.forEach((value, i) => {
     if (!isChartNumber(value)) return;
     const [from, to] = stacks ? stacks[s]![i]! : [0, value];
     const a = valueScale(from), b = valueScale(to);
     const offset = band.center(i) - thickness / 2 + (layout === "grouped" ? s * (each + chartRecipe.bar.groupGap) : 0);
+    const outerEnd = !stacks || endsStack(value, s, i);
+    const full = length(value, a, b);
+    const drawn = outerEnd || value === 0 ? full : Math.max(1, full - chartRecipe.bar.stackGap);
+    // The gap comes off the end away from zero; that end is the box's start for a rising vertical or a negative horizontal bar.
+    const start = Math.min(a, b) + (vertical === value > 0 ? full - drawn : 0);
     bars.push(vertical
-      ? { index: i, seriesIndex: s, value, x: offset, y: Math.min(a, b), width: each, height: length(value, a, b) }
-      : { index: i, seriesIndex: s, value, x: Math.min(a, b), y: offset, width: length(value, a, b), height: each });
+      ? { index: i, seriesIndex: s, value, x: offset, y: start, width: each, height: drawn, outerEnd }
+      : { index: i, seriesIndex: s, value, x: start, y: offset, width: drawn, height: each, outerEnd });
   }));
   const categoryLabelWidth = !vertical && categoryLabels ? Math.max(0, gutter - chartRecipe.bar.categoryGap) : 0;
   return { plot, domain, ticks, bars, centers: categories.map((_, i) => band.center(i)), categoryLabelWidth, value: valueScale };
+}
+
+/**
+ * SVG path of one bar. A grouped bar rounds all four corners; a stack is one bar, so only the piece at its outer end is
+ * rounded, on the two corners away from zero. The radius never passes half of either side.
+ */
+export function chartBarPath(
+  { x, y, width, height }: Readonly<{ x: number; y: number; width: number; height: number }>,
+  { radius: requested, vertical, layout, outerEnd, negative }: Readonly<{ radius: number; vertical: boolean; layout: ChartBarLayout; outerEnd: boolean; negative: boolean }>,
+): string {
+  const r = Math.max(0, Math.min(requested, width / 2, height / 2));
+  const all = layout === "grouped";
+  const end = !all && outerEnd;
+  const topEnd = vertical ? !negative : null;
+  const rightEnd = vertical ? null : !negative;
+  const topLeft = all || (end && (topEnd === true || rightEnd === false)) ? r : 0;
+  const topRight = all || (end && (topEnd === true || rightEnd === true)) ? r : 0;
+  const bottomRight = all || (end && (topEnd === false || rightEnd === true)) ? r : 0;
+  const bottomLeft = all || (end && (topEnd === false || rightEnd === false)) ? r : 0;
+  const corner = (size: number, toX: number, toY: number) => size > 0 ? `A${size} ${size} 0 0 1 ${toX} ${toY}` : "";
+  return `M${x + topLeft} ${y}H${x + width - topRight}${corner(topRight, x + width, y + topRight)}`
+    + `V${y + height - bottomRight}${corner(bottomRight, x + width - bottomRight, y + height)}`
+    + `H${x + bottomLeft}${corner(bottomLeft, x, y + height - bottomLeft)}V${y + topLeft}${corner(topLeft, x + topLeft, y)}Z`;
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -62,11 +62,11 @@ import { Surface } from "@hjmds/react-native/primitives";
 
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `tone` | `default` · `raised` · `sunken` · `accent` · `subtle` · `selected` · `filled` | `default` | `raised`는 그림자, `accent`는 primary 색 테두리. `selected`는 `surfaceSelected` 배경. `filled`는 테마 `surface` 색으로 채운 묶음 카드이고, 바탕이 같은 색일 때만 가는 테두리를 그린다(아래 절, 미게시 2026-12-07·12-09). 나머지는 테마 `bg` 바탕에 테두리·그림자로 위계를 나타낸다 |
+| `tone` | `default` · `raised` · `sunken` · `accent` · `subtle` · `selected` · `filled` | `default` | `raised`는 그림자(어두운 테마에서만 테두리), `accent`는 primary 색 테두리. `selected`는 `surfaceSelected` 배경. `filled`는 테마 `surface` 색으로 채운 묶음 카드이고, 바탕이 같은 색일 때만 가는 테두리를 그린다(아래 절, 미게시 2026-12-07·12-09). 나머지는 테마 `bg` 바탕에 테두리·그림자로 위계를 나타낸다 |
 | `padding` | `none` 또는 spacing 토큰(`xxs`~`xxxl`) | `none` | — |
-| `radius` | `sm` · `md` · `lg` · `xl` · `full` | tone이 정함: `filled` → `xl`(24), 나머지 `lg`(16) | `surfaceRecipe[tone].radius`. 직접 주면 그 값 |
+| `radius` | `sm` · `md` · `lg` · `xl` · `full` | `lg`(16) | `surfaceRecipe[tone].radius`. 직접 주면 그 값 |
 | `elevation` | `none` · `raised` · `floating` · `overlay` | tone이 정함(`raised` tone → `raised`, 나머지 `none`) | 그림자 토큰 단계([그림자와 투명도](../tokens/elevation-opacity.md)). `none`은 raised tone의 그림자도 뺀다. 그림자가 있는 면은 내용을 자르지 않는다(Native `overflow: visible`). 떠 있는 안내·받침에 쓰고 className `shadow-*`나 감싸는 View로 그림자를 주지 않는다(미게시, 2026-10-23) |
-| `bordered` | `boolean` | 생략 시 테두리 그림(`filled`는 바탕이 같은 색일 때만) | `filled`를 뺀 tone은 `borderAlways`라 `bordered={false}`로만 끈다. `filled`는 `bordered`로 강제로 켜거나 끈다 |
+| `bordered` | `boolean` | 생략 시 테두리 그림(`filled`는 바탕이 같은 색일 때만) | `filled`·`raised`를 뺀 tone은 `borderAlways`라 `bordered={false}`로만 끈다. `filled`는 `bordered`로 강제로 켜거나 끈다 |
 | 자식 자르기 | — | `raised` 외 자름 | `raised`를 뺀 tone은 둥근 모서리 밖으로 넘친 자식을 자른다. `raised`는 그림자가 잘리지 않게 자르지 않는다 |
 | `as`(Web) | `div` · `section` · `article` | `div` | — |
 | `layoutStyle` | `HjmCompositionStyleProp` | — | Surface 자신의 바깥 여백·폭·flex·`alignSelf`. Web·Native 모두 |
@@ -82,8 +82,8 @@ subtree라 질감을 바꾸거나 host가 실패해도 본문/초안은 유지�
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 폭은 부모를 따르고 높이는 내용이 정한다. 기본 radius `lg` 16, 테두리 1(`border` 색) | `styles.css` `.hjm-surface`, `surfaceRecipe` |
-| 간격 | 기본 `padding`이 `none`이므로 안쪽 여백을 꼭 준다. 카드 안 내용은 `md` 16, 촘촘한 묶음은 `sm` 12. 여러 Surface를 세로로 쌓을 때는 [Stack](stack.md)으로 `md` 16(같은 묶음) 또는 `xl` 24(섹션 사이) | `surfaceDefaults`, `foundations.ts` `layout` |
+| 크기 | 폭은 부모를 따르고 높이는 내용이 정한다. 기본 radius `lg` 16, 테두리 1(`border` 색, `raised`는 그림자) | `styles.css` `.hjm-surface`, `surfaceRecipe` |
+| 간격 | 기본 `padding`이 `none`이므로 안쪽 여백을 꼭 준다. 카드 안 내용은 `md` 16, 촘촘한 묶음은 `sm` 12. 여러 Surface를 세로로 쌓을 때는 [Stack](stack.md)으로 `md` 16(같은 묶음) 또는 `xxl` 32(섹션 사이, `layout.sectionGap`) | `surfaceDefaults`, `foundations.ts` `layout` |
 | 순서·정렬 | 화면 여백 안에 놓는 카드·묶음 상자다. Surface 안에 Surface를 다시 겹치지 않고 안쪽 구분은 [Divider](divider.md)나 간격으로 한다 | — |
 | 고정·스크롤 | — | — |
 | 좁은 폭·큰 글자 | 긴 글자는 줄바꿈된다(`overflow-wrap: anywhere`) | `styles.css` `.hjm-surface` |
@@ -128,7 +128,7 @@ API였던 `Notice tone="info"`와 `IconTile frame="surface"`는 2026-12-08 포�
 | --- | --- |
 | 바탕 | 테마 `surface` 역할(`surfaceRecipe.filled.background`) |
 | 테두리 | 바탕이 카드와 같은 색일 때만 `border` 가는 선(`edgeOnMatchingGround`, `cardEdge`): 흰 캔버스(HJM 기본 light), `surface="elevated"` 시트·대화상자 안. 바탕이 다르면(회색 묶음 바탕, dark) 없음. `bordered`가 주어지면 그 값이 이긴다 |
-| 모서리 | `xl` 24(`surfaceRecipe.filled.radius`). `radius`를 주면 그 값 |
+| 모서리 | `lg` 16(`surfaceRecipe.filled.radius`). `radius`를 주면 그 값 |
 | 그림자·자르기 | 그림자 없음, 둥근 모서리 밖 자식은 자른다 |
 | 목록 | 행을 같은 카드에 담을 때는 Surface로 감싸지 말고 [List](list.md) `appearance="filled"`를 쓴다 |
 

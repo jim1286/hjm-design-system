@@ -142,7 +142,7 @@ function collectComponentUnits(map) {
   for (const [pkg, entries] of Object.entries(map.packages)) {
     const surface = pkg === "@hjmds/react-native" ? "native" : "web";
     for (const entry of entries) {
-      const key = entry.canonicalComponent ?? entry.name;
+      const key = entry.canonicalComponent ?? entry.partOf ?? entry.name;
       const unit = units.get(key) ?? { web: new Set(), native: new Set() };
       unit[surface].add(entry.name);
       units.set(key, unit);

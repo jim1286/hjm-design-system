@@ -4,7 +4,7 @@
 
 ## @hjmds/react
 
-고유 공개 컴포넌트 및 provider 이름 251개. 재노출된 이름은 한 번만 센다.
+고유 공개 컴포넌트 및 provider 이름 259개. 재노출된 이름은 한 번만 센다.
 
 | 공개 API | 계약 | 역할 | import 경로 |
 | --- | --- | --- | --- |
@@ -73,6 +73,7 @@
 | CommentThreadRow | CommentThreadRow | canonical | ./screen-flows |
 | CommentThreadScreen | CommentThreadScreen | canonical | ./screen-flows |
 | ComparisonTable | DataTable | companion-or-alternative | ./data-table |
+| CompletionScreen | 별도 보조 기능 | supplemental | ./completion-screen |
 | CompositionLayout | CompositionLayout | canonical | ./screens |
 | Container | Container | canonical | root, ./layout |
 | ContentTransition | 별도 보조 기능 | supplemental | ./content-transition |
@@ -118,6 +119,7 @@
 | IconButton | IconButton | canonical | root, ./actions |
 | IconButtonLink | IconButton | companion-or-alternative | root, ./actions |
 | IconTile | IconTile | canonical | ./screens |
+| IconTransition | 별도 보조 기능 | supplemental | ./content-transition, ./icon-transition |
 | IdentityLink | 별도 보조 기능 | supplemental | ./identity-link |
 | Image | Image | canonical | root, ./display |
 | ImageChoiceGroup | ImageChoiceGroup | canonical | ./image-choice |
@@ -129,12 +131,15 @@
 | InlineConfirm | Button | optional-extension | ./inline-confirm |
 | InlineEdit | 별도 보조 기능 | supplemental | ./collection-editing |
 | ItemSummary | 별도 보조 기능 | supplemental | ./item-summary |
+| JourneyProgress | 별도 보조 기능 | supplemental | ./journey-progress |
 | Layout | Layout | canonical | root, ./layout |
 | LineChart | Chart | companion-or-alternative | ./chart |
 | LineScore | DataTable | companion-or-alternative | ./data-table |
 | Link | Link | canonical | root, ./actions |
 | List | List | canonical | root, ./display |
 | ListDetailScreen | ListDetailScreen | canonical | ./screen-flows |
+| ListMotion | 별도 보조 기능 | supplemental | ./list-motion |
+| ListMotionRow | 별도 보조 기능 | supplemental | ./list-motion |
 | ListRow | ListRow | canonical | root, ./display |
 | ListSeparator | List | companion-or-alternative | root, ./display |
 | LoadMore | LoadMore | canonical | root, ./navigation |
@@ -178,6 +183,7 @@
 | ProfileSummary | ProfileSummary | canonical | ./screen-flows |
 | Progress | Progress | canonical | root, ./feedback |
 | ProgressiveBlur | 별도 보조 기능 | supplemental | ./progressive-blur |
+| ProportionBar | 별도 보조 기능 | supplemental | ./proportion-bar |
 | QRCode | QRCode | canonical | ./qr-code |
 | QuickActions | 별도 보조 기능 | supplemental | ./quick-actions |
 | QuoteCard | Card | companion-or-alternative | root, ./display |
@@ -186,6 +192,7 @@
 | RadioGroup | RadioGroup | canonical | root, ./selection |
 | Rating | 별도 보조 기능 | supplemental | ./rating |
 | ReactionPicker | Button | optional-extension | ./reaction-picker |
+| RefreshingContent | 별도 보조 기능 | supplemental | ./refreshing-content |
 | RepeatableFieldGroup | 별도 보조 기능 | supplemental | ./collection-editing |
 | ReplyComposer | 별도 보조 기능 | supplemental | ./communication |
 | ReplyMessage | 별도 보조 기능 | supplemental | ./communication |
@@ -203,6 +210,7 @@
 | SettingsScreen | SettingsScreen | canonical | ./screens |
 | ShareSheet | 별도 보조 기능 | supplemental | ./share-sheet |
 | Sheet | Sheet | canonical | root, ./overlays |
+| SheetSteps | 별도 보조 기능 | supplemental | ./sheet-steps |
 | ShortcutRail | Chip | companion-or-alternative | ./shortcut-rail |
 | ShortcutRecorder | 별도 보조 기능 | supplemental | ./authoring-tools |
 | Sidebar | Sidebar | canonical | root, ./sidebar |
@@ -262,7 +270,7 @@
 
 ## @hjmds/react-native
 
-고유 공개 컴포넌트 및 provider 이름 255개. 재노출된 이름은 한 번만 센다.
+고유 공개 컴포넌트 및 provider 이름 262개. 재노출된 이름은 한 번만 센다.
 
 | 공개 API | 계약 | 역할 | import 경로 |
 | --- | --- | --- | --- |
@@ -324,6 +332,7 @@
 | CommentThreadRow | CommentThreadRow | canonical | ./screen-flows |
 | CommentThreadScreen | CommentThreadScreen | canonical | ./screen-flows |
 | ComparisonTable | DataTable | companion-or-alternative | ./data-table |
+| CompletionScreen | 별도 보조 기능 | supplemental | ./completion-screen |
 | CompositionLayout | CompositionLayout | canonical | ./screens |
 | Container | Container | canonical | root, ./primitives |
 | ContentTransition | 별도 보조 기능 | supplemental | ./content-transition |
@@ -388,6 +397,7 @@
 | InlineConfirm | Button | optional-extension | ./inline-confirm |
 | InlineEdit | 별도 보조 기능 | supplemental | ./collection-editing |
 | ItemSummary | 별도 보조 기능 | supplemental | ./item-summary |
+| JourneyProgress | 별도 보조 기능 | supplemental | ./journey-progress |
 | KeyboardAvoidanceContext | 별도 보조 기능 | supplemental | ./keyboard |
 | KeyboardAvoiding | 별도 보조 기능 | supplemental | root, ./keyboard |
 | KeyboardDock | 별도 보조 기능 | supplemental | ./keyboard-controller |
@@ -399,6 +409,8 @@
 | Link | Link | canonical | root, ./actions, ./bottom-cta |
 | List | List | canonical | root, ./data-display |
 | ListDetailScreen | ListDetailScreen | canonical | ./screen-flows |
+| ListMotion | 별도 보조 기능 | supplemental | ./list-motion |
+| ListMotionRow | 별도 보조 기능 | supplemental | ./list-motion |
 | ListRow | ListRow | canonical | root, ./data-display |
 | ListSeparator | List | companion-or-alternative | root, ./data-display |
 | LoadMore | LoadMore | canonical | root, ./navigation, ./top-bar |
@@ -440,6 +452,7 @@
 | ProfileSummary | ProfileSummary | canonical | ./screen-flows |
 | Progress | Progress | canonical | root, ./feedback |
 | ProgressiveBlur | 별도 보조 기능 | supplemental | ./progressive-blur |
+| ProportionBar | 별도 보조 기능 | supplemental | ./proportion-bar |
 | QRCode | QRCode | canonical | ./qr-code |
 | QuickActions | 별도 보조 기능 | supplemental | ./quick-actions |
 | QuoteCard | Card | companion-or-alternative | root, ./data-display |
@@ -448,6 +461,7 @@
 | RadioGroup | RadioGroup | canonical | root, ./inputs |
 | Rating | 별도 보조 기능 | supplemental | ./rating |
 | ReactionPicker | Button | optional-extension | ./reaction-picker |
+| RefreshingContent | 별도 보조 기능 | supplemental | ./refreshing-content |
 | RepeatableFieldGroup | 별도 보조 기능 | supplemental | ./collection-editing |
 | ReplyComposer | 별도 보조 기능 | supplemental | ./communication |
 | ReplyMessage | 별도 보조 기능 | supplemental | ./communication |
@@ -472,6 +486,7 @@
 | Sheet | Sheet | canonical | root, ./overlays |
 | SheetPanel | Sheet | optional-extension | ./sheet-panel |
 | SheetScrollView | Sheet | companion-or-alternative | root, ./overlays |
+| SheetSteps | 별도 보조 기능 | supplemental | ./sheet-steps |
 | ShortcutRail | Chip | companion-or-alternative | ./shortcut-rail |
 | Skeleton | Skeleton | canonical | root, ./feedback |
 | Slider | Slider | canonical | root, ./inputs, ./slider |

@@ -75,8 +75,10 @@ describe("number pad done key", () => {
     const editor = () => editors()[0]!;
     act(() => editor().props.onFocus({}));
     act(() => editor().props.onChangeText("123"));
-    // Off the step grid: typing alone does not report it, the end of editing snaps and reports it.
-    expect(committed).toBeNull();
+    // Off the step grid: typing reports the nearest grid value and leaves the text (resolveNumberFieldTypedValue,
+    // 2026-12-19); the end of editing settles the text on it.
+    expect(committed).toBe(120);
+    expect(editor().props.value).toBe("123");
     // The key submits, then ends editing: React Native calls onSubmitEditing and then onBlur.
     act(() => editor().props.onSubmitEditing({}));
     act(() => editor().props.onBlur({}));

@@ -28,6 +28,7 @@ import { validateMediaSetChoice } from "@hjmds/design-contracts/screen-patterns"
 export type { MediaAlbum } from "./internal/media-album.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { AccessibilityInfo, Keyboard, Pressable, ScrollView, View, type TextInputProps } from "react-native";
+import { PressableSurface } from "./internal/pressable-surface.js";
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 import { containerRecipe, type ContainerGutter } from "@hjmds/design-contracts/components/container";
 import { ListRow } from "./data-display.js";
@@ -396,13 +397,13 @@ export function FilterSheet<F>(sheet: FilterSheetProps<F>) {
   const draft = session ? session.draft : sheet.value;
   const setDraft = (next: F) => setSession(current => current ? { draft: next } : current);
   const count = sheet.count(draft);
-  // Native sheet footers stack full-width buttons with the primary action first (sheet.md).
-  const footer = <Stack gap="xs">
-    <Button fullWidth disabled={count === 0} onPress={() => { sheet.onApply(draft); sheet.onOpenChange(false); }}>{sheet.labels.apply(count)}</Button>
-    <Button fullWidth tone="secondary" disabled={sheet.isDefault(draft)} onPress={() => setDraft(sheet.reset(draft))}>{sheet.labels.reset}</Button>
-  </Stack>;
+  // Two plain Buttons: the Sheet lays them out as equal cells, the primary one last as on Web.
+  const footer = <>
+    <Button tone="secondary" disabled={sheet.isDefault(draft)} onPress={() => setDraft(sheet.reset(draft))}>{sheet.labels.reset}</Button>
+    <Button disabled={count === 0} onPress={() => { sheet.onApply(draft); sheet.onOpenChange(false); }}>{sheet.labels.apply(count)}</Button>
+  </>;
   return <Sheet open={sheet.open} onOpenChange={open => sheet.onOpenChange(open)} title={sheet.title} closeLabel={sheet.labels.close}
-    size={sheet.size ?? "large"} scrollable footer={footer}>
+    size={sheet.size ?? "auto"} scrollable footer={footer}>
     {sheet.renderContent(draft, setDraft)}
   </Sheet>;
 }
@@ -636,6 +637,7 @@ export function CommentThreadRow({ item, onLike, onReply, replyLabel, layoutStyl
  const anchorVariant=item.bodyText!==undefined?commentThreadRecipe.actionAnchor.inlineTextVariant:commentThreadRecipe.actionAnchor.authorTextVariant;
  const anchorOffset=(theme.tokens.typography[anchorVariant].lineHeight*theme.textScaling.scale-visibleTarget)/2;
  const edgeOverhang=menuItems.length||item.actions==null&&item.likeAction===undefined?resolveIconButtonEdgeOverhang("ghost",commentThreadRecipe.actionButtonSize,visibleTarget):0;
+ const likeLast=!menuItems.length&&item.actions==null,likeLastOverhang=likeLast?edgeOverhang:0;
  // The like count sits under the heart so the text column carries only identity, body and reply.
  // The avatar column is the avatar's size (the profile action's 44 target is hitSlop), so the avatar starts on the row
  // inset and the text column starts at avatarSize + avatarGap, where replyIndent puts a branch (2026-12-08: a 44 column
@@ -644,12 +646,14 @@ export function CommentThreadRow({ item, onLike, onReply, replyLabel, layoutStyl
  {/* A definite media width resolves percentage-sized children; the parent cap preserves narrow comment columns (Spint photo adoption). */}
  {/* Only identity and body are the hold target, so the reply action keeps its own button semantics. */}
  {(()=>{const identity=<>{item.bodyText!==undefined?(item.authorBadge?<Stack axis="inline" gap="xxs" align="center" layoutStyle={{flexWrap:"wrap"}}>{authorName(<Text emphasis="strong">{item.author}</Text>)}{item.authorBadge}<Text>{item.bodyText}</Text></Stack>:<Text>{authorName(<Text emphasis="strong">{item.author}</Text>)}{" "}{item.bodyText}</Text>):(item.author||item.authorBadge||(item.timeLabel&&!timeInActions))?<Stack axis="inline" gap="xxs" align="center" layoutStyle={{flexWrap:"wrap"}}>{item.author?authorName(<Text variant="caption" emphasis="strong">{item.author}</Text>):null}{item.authorBadge}{item.timeLabel&&!timeInActions?<Text variant="caption" tone="muted">{item.timeLabel}</Text>:null}</Stack>:null}
- {item.body}{item.media?<View style={{width:commentThreadRecipe.mediaMaxWidth,maxWidth:"100%",borderRadius:commentThreadRecipe.mediaRadius,overflow:"hidden",marginTop:commentThreadRecipe.avatarGap/2,alignSelf:"flex-start"}}>{item.media}</View>:null}</>;return item.reactions?<MessageReactions previewSurface {...item.reactions} {...((item.canReply??item.parentId===null)&&!item.replyDisabled ? {replyAction:{label:replyLabel,onPress:()=>onReply(item.id),...(item.reactions.replyIcon===undefined?{}:{icon:item.reactions.replyIcon})}} : {})}><View style={{gap:commentThreadRecipe.lineGap}}>{identity}</View></MessageReactions>:identity;})()}
+ {typeof item.body==="string"||typeof item.body==="number"?<Text>{item.body}</Text>:item.body}{item.media?<View style={{width:commentThreadRecipe.mediaMaxWidth,maxWidth:"100%",borderRadius:commentThreadRecipe.mediaRadius,overflow:"hidden",marginTop:commentThreadRecipe.avatarGap/2,alignSelf:"flex-start"}}>{item.media}</View>:null}</>;return item.reactions?<MessageReactions previewSurface {...item.reactions} {...((item.canReply??item.parentId===null)&&!item.replyDisabled ? {replyAction:{label:replyLabel,onPress:()=>onReply(item.id),...(item.reactions.replyIcon===undefined?{}:{icon:item.reactions.replyIcon})}} : {})}><View style={{gap:commentThreadRecipe.lineGap}}>{identity}</View></MessageReactions>:identity;})()}
  {item.mediaAlbum?<View style={{marginTop:commentThreadRecipe.avatarGap/2,alignSelf:"flex-start"}}><MediaAlbumView album={item.mediaAlbum} index={albumIndex} onIndexChange={setAlbumIndex} width={commentThreadRecipe.mediaMaxWidth} radius={commentThreadRecipe.mediaRadius}/></View>:null}
  {(timeInActions&&item.timeLabel)||(item.canReply??item.parentId===null)||item.reactionSummary||item.textActions?.length?<Stack axis="inline" gap="sm" align="center" layoutStyle={{flexWrap:"wrap"}}>{timeInActions&&item.timeLabel?<Text variant="caption" tone="muted">{item.timeLabel}</Text>:null}{item.reactionSummary}{(item.canReply??item.parentId===null)?<CommentTextAction label={replyLabel} disabled={item.replyDisabled??false} onPress={()=>onReply(item.id)}/>:null}{item.textActions?.map(action=><CommentTextAction key={action.id} label={action.label} disabled={action.disabled??false} onPress={action.onPress}/>)}</Stack>:null}
  {/* The text column already spaces lines by lineGap; the panel adds the rest of panelGap. */}
  {item.panel!=null?<View style={{marginTop:commentThreadRecipe.panelGap-commentThreadRecipe.lineGap}}>{item.panel}</View>:null}</View>
- <View style={{flexShrink:0,marginTop:anchorOffset,...(edgeOverhang?{marginEnd:-edgeOverhang}:{})}}><Stack axis="inline" gap={0} align="center" layoutStyle={{flexShrink:0}}>{item.likeAction!==undefined?item.likeAction:<IconButton label={item.likeLabel} tone="ghost" size={commentThreadRecipe.actionButtonSize} onPress={()=>onLike(item.id)}>{item.likeIcon}</IconButton>}{item.actions}{commentMenu&&menuItems.length?<CommentMenuButton item={item} menu={commentMenu} items={menuItems}/>:null}</Stack>{item.likeCountLabel?<View style={{width:commentThreadRecipe.likeColumnWidth,marginTop:-commentThreadRecipe.likeCountRise}}><Text variant="caption" tone="muted" align="center">{item.likeCountLabel}</Text></View>:null}</View></Stack>;
+ <View style={{flexShrink:0,marginTop:anchorOffset,...(edgeOverhang?{marginEnd:-edgeOverhang}:{})}}><Stack axis="inline" gap={0} align="center" layoutStyle={{flexShrink:0}}>{item.likeAction!==undefined?item.likeAction:<IconButton label={item.likeLabel} tone="ghost" size={commentThreadRecipe.actionButtonSize} onPress={()=>onLike(item.id)}>{item.likeIcon}</IconButton>}{item.actions}{commentMenu&&menuItems.length?<CommentMenuButton item={item} menu={commentMenu} items={menuItems}/>:null}</Stack>{/* One line, never cut: a short count is centred under the heart; a longer one grows away from the row's end when the
+   heart is last (the column overhangs that end), and under the menu otherwise. */}
+ {item.likeCountLabel?<View style={{minWidth:commentThreadRecipe.likeColumnWidth-likeLastOverhang*2,marginEnd:likeLastOverhang,alignSelf:likeLast?"flex-end":"flex-start",alignItems:"center",marginTop:-commentThreadRecipe.likeCountRise}}><Text variant="caption" tone="muted" numberOfLines={1}>{item.likeCountLabel}</Text></View>:null}</View></Stack>;
 }
 
 /** Controlled thread: server ordering, permission checks and receipt-based draft clearing belong to the product. */
@@ -743,9 +747,9 @@ export function ProfileSummary({ name, headingLevel = 2, avatar, badge, nameActi
       <Stack key={index} axis="inline" gap="md" align="stretch" layoutStyle={{ width: "100%" }}>{row.map((stat, cell) => stat ?
       // Cells start at the top: a label that wraps to two lines must not lower its value below its neighbours (2026-10-28).
       <Stack key={stat.id} gap="xxs" align="center" justify="start" layoutStyle={{ flex: 1, minWidth: 0 }}>
-        {stat.onPress ? <Pressable accessibilityRole="button" accessibilityLabel={`${stat.value} ${stat.label}`} accessibilityState={{ disabled: stat.disabled ?? false }} disabled={stat.disabled ?? false} onPress={stat.onPress}
+        {stat.onPress ? <PressableSurface press="control" accessibilityRole="button" accessibilityLabel={`${stat.value} ${stat.label}`} accessibilityState={{ disabled: stat.disabled ?? false }} disabled={stat.disabled ?? false} onPress={stat.onPress}
           // No Button padding: a pressable cell keeps the plain cell's text width and value position (2026-12-23).
-          style={({ pressed }) => ({ alignItems: "center", gap: spacing.xxs, minHeight: control.minTouchTarget, opacity: stat.disabled ? opacity.disabled : pressed ? opacity.pressed : 1, width: "100%" })}><ProfileStatCopy stat={stat} /></Pressable>
+          style={({ pressed }) => ({ alignItems: "center", gap: spacing.xxs, minHeight: control.minTouchTarget, opacity: stat.disabled ? opacity.disabled : pressed ? opacity.pressed : 1, width: "100%" })}><ProfileStatCopy stat={stat} /></PressableSurface>
           : <ProfileStatCopy stat={stat} />}
       </Stack> : <View key={`empty-${cell}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flex: 1, minWidth: 0 }} />)}</Stack>)}</Stack> : null}
     {editButton || actions ? actionsLayout === "equal" ? (

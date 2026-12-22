@@ -26,7 +26,8 @@ it("keeps adaptive input through rapid state changes and interrupted native moti
 });
 
 it("retains toolbar draft and exclusive choice when tools close and reopen", async () => {
-  await act(async () => { tree = create(<HjmNativeProvider><ContextToolbarPreview /></HjmNativeProvider>); });
+  await act(async () => { // Reduced motion closes at once: the panel otherwise stays mounted for its exit, which the stubbed timing never ends.
+    tree = create(<HjmNativeProvider reducedMotion><ContextToolbarPreview /></HjmNativeProvider>); });
   type("작성 중인 초안"); const original = memo();
   const trigger = () => tree.root.findByType(Collapsible).findAllByType(Pressable)[0]!;
   act(() => trigger().props.onPress()); select("인용");

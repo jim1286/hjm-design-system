@@ -1,3 +1,4 @@
+import { pressableStyle } from "./pressable-surface.js";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { AccessibilityInfo, Pressable, StyleSheet } from "react-native";
 import { afterEach, expect, it, vi } from "vitest";
@@ -105,7 +106,7 @@ it("paints the filled indicator as a brand-tinted pill without the underline or 
     );
   });
   const tabs = renderer.root.findAllByType(Pressable);
-  const style = (node: (typeof tabs)[number]) => node.props.style({ pressed: false }).flat().reduce((all: object, part: object) => ({ ...all, ...part }), {});
+  const style = pressableStyle;
   expect(style(tabs[1]!).backgroundColor).toEqual(expect.any(String));
   expect(style(tabs[1]!).backgroundColor).not.toBe("transparent");
   expect(style(tabs[1]!).borderRadius).toBeGreaterThan(100);

@@ -63,7 +63,7 @@ it("marks a selected row with a decorative brand check, keeps the box while unse
   expect(command.props.accessibilityState).toMatchObject({ selected: true });
   expect(command.props.accessibilityLabel).toBe("언어, 한국어");
   const selectedStyle = flat(command.props.style({ pressed: false }));
-  expect(selectedStyle.backgroundColor).toBe("transparent");
+  expect(selectedStyle.backgroundColor ?? "transparent").toBe("transparent");
   expect(selectedStyle.borderWidth).toBeUndefined();
 
   // Unselected but selectable: the same box without the glyph, so choosing the row never reflows it.
@@ -72,7 +72,7 @@ it("marks a selected row with a decorative brand check, keeps the box while unse
   expect(flat(empty!.props.style)).toMatchObject({ width: 20, height: 20 });
   expect(empty!.findAllByType(Check)).toHaveLength(0);
   expect(flat(tree!.root.findByType(Pressable).props.style({ pressed: false }))).toEqual(
-    expect.objectContaining({ backgroundColor: "transparent", paddingHorizontal: selectedStyle.paddingHorizontal, minHeight: selectedStyle.minHeight }));
+    expect.objectContaining({ paddingHorizontal: selectedStyle.paddingHorizontal, minHeight: selectedStyle.minHeight }));
 
   // Not a selectable row: no box at all, and the chevron keeps its trailing-value gap.
   act(() => tree!.update(view()));

@@ -79,7 +79,7 @@ Native는 Text의 역할을 해당 stack에, 입력/조작 host는 제품 프로
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 폭은 부모를 따른다. 긴 읽기 글은 부모 폭을 `layout.readingMaxWidth` 720 이하로 둔다 | `foundations.ts`(`layout`) |
-| 간격 | 바깥 여백이 없다(Web `margin: 0`). 문단 사이·라벨과 값 사이 간격은 부모 [Stack](stack.md)의 `gap`이나 `layoutStyle`로 준다. 본문 문단 묶음은 보통 `spacing.xs` 8~`spacing.sm` 12, 섹션 사이는 `layout.sectionGap`(`spacing.xl` 24) | `.hjm-text`, `foundations.ts`(`layout`, `spacing`) |
+| 간격 | 바깥 여백이 없다(Web `margin: 0`). 문단 사이·라벨과 값 사이 간격은 부모 [Stack](stack.md)의 `gap`이나 `layoutStyle`로 준다. 본문 문단 묶음은 보통 `spacing.xs` 8~`spacing.sm` 12, 섹션 사이는 `layout.sectionGap`(`spacing.xxl` 32) | `.hjm-text`, `foundations.ts`(`layout`, `spacing`) |
 | 순서·정렬 | Web은 부모가 정하고, Native는 `align`(생략 시 쓰기 방향의 시작 쪽)으로 정한다 | `react-native/src/primitives.tsx` |
 | 고정·스크롤 | — | — |
 | 좁은 폭·큰 글자 | 줄이 늘어나 높이가 자란다. 자르려면 Native `numberOfLines`를 쓰고, 핵심 문구는 자르지 않는다 | `.hjm-text`(`overflow-wrap: anywhere`) |
@@ -90,7 +90,7 @@ Native는 Text의 역할을 해당 stack에, 입력/조작 host는 제품 프로
 - 배치(여백·폭·flex)는 `layoutStyle`로만 한다. 색·크기·굵기는 `style`/`className`으로 덮지 않는다.
   (Native Text의 `style`은 layout primitive라 deprecated 경고 대상에서 빠져 있을 뿐 권장 경로가 아니다.)
 - 색으로 의미를 바꿀 때는 `tone`을 쓴다(오류 문구 `danger`, 어두운 배경 위 `inverse`). 번 돈·완료처럼 좋은 값은 `success`(초록),
-  안내는 `info`(보라), 주의가 필요한 값은 `warning`(호박색)이며 색은 상태 색 토큰(`feedback.*.foreground`)과 같다.
+  안내는 `info`(하늘빛 파랑), 주의가 필요한 값은 `warning`(호박색)이며 색은 상태 색 토큰(`feedback.*.foreground`)과 같다.
   색만으로 뜻을 전하지 않도록 글·아이콘을 함께 둔다. 2026-12-17 추가(유틸버스 미니앱이 "초록 글씨" 요청에 쓸 톤이 없었다). HJM tone에 없는 제품 도메인 색
   (팀 색, 등락 빨강/파랑)만 `color`로 넘긴다. 이때 배경 대비 확인은 제품 몫이다. `style.color`로 덮지 않는다.
 - `GravityLetters`는 장식이며 접근성 트리에서 숨는다. 읽을 수 있는 같은 문구를 함께 두되 화면에 두 번 보이지 않게 한다: Web은 같은 Heading 안의 `VisuallyHidden`, Native는 `accessibilityRole="header"`·`accessibilityLabel`을 가진 감싸는 View.

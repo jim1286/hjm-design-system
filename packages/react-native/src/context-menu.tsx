@@ -1,11 +1,14 @@
 import { cloneElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { Modal, Platform, Pressable, View, useWindowDimensions, type AccessibilityActionEvent, type GestureResponderEvent } from "react-native";
-import { scrim } from "@hjmds/design-contracts/foundations";
+import { Animated, Modal, Platform, Pressable, View, useWindowDimensions, type AccessibilityActionEvent, type GestureResponderEvent } from "react-native";
+import { overlayMotion, resolveScrim } from "@hjmds/design-contracts/foundations";
+import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { menuRecipe } from "@hjmds/design-contracts/recipes";
 import { screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
 import type { ContextMenuItemDescriptor } from "@hjmds/design-contracts/components/context-menu";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import { Text } from "./primitives.js";
+import { resolveOverlayEdgeWidth, usePresentedPopup } from "./internal/overlay-motion.js";
+import { SurfaceFrameContext } from "./internal/surface-frame.js";
 
 export type NativeCanonicalContextMenuItem = Pick<ContextMenuItemDescriptor, "id" | "label" | "disabled" | "tone"> & Readonly<{ icon?: ReactNode }>;
 type HostProps = Readonly<{
@@ -49,7 +52,7 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   if (!items.length || new Set(items.map(item => item.id)).size !== items.length || items.some(item => !item.id.trim() || !item.label.trim())) {
     throw new TypeError("ContextMenu needs unique, named items");
   }
-  const { colors, tokens, environment } = useHjmNativeTheme();
+  const { colors, palette, tokens, environment } = useHjmNativeTheme();
   const insets = useHjmNativeSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const controlled = controlledOpen !== undefined;
@@ -57,19 +60,27 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   const anchor = controlled ? (controlledOpen ? anchorY ?? height / 2 : undefined) : ownAnchor;
   const queued = useRef<string | null>(null);
   const open = anchor !== undefined && !disabled;
+  // Its place outlives the anchor, which the owner clears the moment it closes.
+  const place = useRef(height / 2);
+  if (anchor !== undefined) place.current = anchor;
+  const { presented, popup } = usePresentedPopup(overlayMotion.menu, open, environment.reducedMotion);
   const show = (y: number) => { if (!controlled) setAnchor(y); onOpenChange?.(true); };
   const close = () => { if (!controlled) setAnchor(undefined); onOpenChange?.(false); };
   // iOS must dismiss this modal before the product opens another sheet; Android has no onDismiss.
   const runQueued = () => { const id = queued.current; queued.current = null; if (id) onAction(id); };
   const wasOpen = useRef(false);
-  useEffect(() => { if (wasOpen.current && !open && Platform.OS !== "ios") runQueued(); wasOpen.current = open; });
+  useEffect(() => { if (wasOpen.current && !presented && Platform.OS !== "ios") runQueued(); wasOpen.current = presented; });
+  // Reopened while closing: the row that was closing it must not run under the open menu.
+  useEffect(() => { if (open) queued.current = null; }, [open]);
   useEffect(() => { if (disabled) setAnchor(undefined); }, [disabled]);
   const rowHeight = 48;
   const heading = title?.trim() ? title : null;
   // The title's one line, so the menu still fits on screen when it opens near the bottom.
   const titleHeight = heading ? tokens.typography[menuRecipe.title.textVariant].lineHeight + menuRecipe.title.paddingVertical * 2 : 0;
   const menuHeight = titleHeight + items.length * rowHeight + tokens.spacing.xs * 2;
-  const top = Math.max((insets.top ?? 0) + tokens.spacing.sm, Math.min((anchor ?? height / 2) + tokens.spacing.xs, height - (insets.bottom ?? 0) - tokens.spacing.sm - menuHeight));
+  const top = Math.max((insets.top ?? 0) + tokens.spacing.sm, Math.min(place.current + tokens.spacing.xs, height - (insets.bottom ?? 0) - tokens.spacing.sm - menuHeight));
+  const menuWidth = Math.min(width - tokens.spacing.md * 2, 280);
+  const edgeWidth = resolveOverlayEdgeWidth(menuRecipe.surface, environment.theme, tokens.shadow.floating.opacity > 0);
   const host = children.props;
   const trigger = cloneElement(children, {
     ...(controlled ? {} : {
@@ -84,11 +95,15 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   });
   return <>
     {trigger}
-    <Modal visible={open} transparent statusBarTranslucent animationType={environment.reducedMotion ? "none" : "fade"} onRequestClose={close} onDismiss={runQueued}>
-      <View style={{ flex: 1 }}>
-        <Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: scrim }} />
-        <View accessibilityViewIsModal onAccessibilityEscape={close}
-          style={{ position: "absolute", top, start: tokens.spacing.md, width: Math.min(width - tokens.spacing.md * 2, 280), backgroundColor: colors.bg, borderRadius: tokens.radius.xl, paddingVertical: tokens.spacing.xs, overflow: "hidden" }}>
+    <Modal visible={presented} transparent statusBarTranslucent animationType="none" onRequestClose={close} onDismiss={runQueued}>
+      <SurfaceFrameContext.Provider value={null}><View style={{ flex: 1 }} pointerEvents={open ? "auto" : "none"}>
+        <Animated.View style={{ position: "absolute", inset: 0, opacity: popup.progress }}><Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) }} /></Animated.View>
+        <Animated.View accessibilityViewIsModal onAccessibilityEscape={close}
+          style={{ position: "absolute", top, start: tokens.spacing.md, width: menuWidth,
+            opacity: popup.progress, transform: [{ scale: popup.scale }],
+            // Out of the held row: the edge it starts from, at the height of the finger.
+            transformOrigin: [environment.direction === "rtl" ? menuWidth : 0, Math.max(0, Math.min(place.current - top, menuHeight)), 0],
+            ...(edgeWidth ? { borderWidth: edgeWidth, borderColor: resolveColorReference(menuRecipe.surface.border, palette) } : {}), backgroundColor: colors.bg, borderRadius: tokens.radius.xl, paddingVertical: tokens.spacing.xs, overflow: "hidden" }}>
           {heading ? <View style={{ paddingHorizontal: menuRecipe.title.paddingHorizontal, paddingVertical: menuRecipe.title.paddingVertical }}>
             <Text accessibilityRole="header" fontRole="ui" variant={menuRecipe.title.textVariant} tone="muted" numberOfLines={menuRecipe.title.maxLines}>{heading}</Text>
           </View> : null}
@@ -98,8 +113,8 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
             {item.icon ? <View style={{ width: 24, alignItems: "center" }}>{item.icon}</View> : null}
             <Text tone={item.tone === "danger" ? "danger" : "body"}>{item.label}</Text>
           </Pressable>)}
-        </View>
-      </View>
+        </Animated.View>
+      </View></SurfaceFrameContext.Provider>
     </Modal>
   </>;
 }

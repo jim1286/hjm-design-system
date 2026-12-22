@@ -1,6 +1,10 @@
+import { AvatarSlotContext } from "./internal/avatar-slot.js";
 import { IdentityAction } from "./internal/identity-action.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
 import { FilledSlotContext } from "./internal/filled-slot.js";
+import { PressableSurface, resolvePressTarget, type PressMotion } from "./internal/pressable-surface.js";
+import { SurfaceFrameContext } from "./internal/surface-frame.js";
+import { DisclosureMark, DisclosurePanel } from "./internal/disclosure.js";
 import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 import { resolveCurrentLabelStyle, resolveCurrentRowStyle } from "./internal/selection-treatment.js";
 import { resolveDensityDefault } from "@hjmds/design-contracts/components/design-system-provider";
@@ -9,7 +13,7 @@ import { resolveAvatarInitials, type AvatarFallbackContext } from "@hjmds/design
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { GlyphAppearanceProvider, IconInkProvider } from "./internal/glyph-appearance.js";
 import { notificationRowRecipe } from "@hjmds/design-contracts/screen-patterns";
-import { control, fontWeight, glyph, opacity as opacityScale, radius, spacing } from "@hjmds/design-contracts/foundations";
+import { control, fontWeight, glyph, overlayMotion, opacity as opacityScale, radius, spacing, type TextVariant } from "@hjmds/design-contracts/foundations";
 import {
   resolveDescriptionListColumnCount,
   resolveDescriptionListDescriptor,
@@ -103,7 +107,6 @@ import {
 import {
   Animated,
   Image as NativeImage,
-  LayoutAnimation,
   Pressable,
   StyleSheet,
   View,
@@ -113,6 +116,7 @@ import {
   type LayoutChangeEvent,
   type PressableProps,
   type StyleProp,
+  type TextStyle,
   type ViewProps,
   type ViewStyle,
 } from "react-native";
@@ -122,8 +126,6 @@ import { useSkeletonOpacity } from "./internal/skeleton-pulse.js";
 import { useRegionViewport } from "./internal/overlay-region-context.js";
 import { minimumTargetStyle } from "./internal/styles.js";
 import { webDisclosureProps, webOnly } from "./internal/web-a11y.js";
-import Plus from "lucide-react-native/icons/plus";
-import Minus from "lucide-react-native/icons/minus";
 import TrendingUp from "lucide-react-native/icons/trending-up";
 import TrendingDown from "lucide-react-native/icons/trending-down";
 import Equal from "lucide-react-native/icons/equal";
@@ -357,6 +359,8 @@ export type CardProps = Omit<SurfaceProps, "children" | "padding"> &
      */
     onActivate?: () => void;
     disabled?: boolean;
+    /** Press response of a whole-card target. `none` keeps the fade and drops the shrink. */
+    pressMotion?: PressMotion;
     padding?: SurfacePadding;
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
@@ -381,6 +385,7 @@ export function Card({
   selected = cardRecipe.defaults.selected,
   onActivate,
   disabled = false,
+  pressMotion,
   accessibilityLabel,
   accessibilityHint,
   tone = cardRecipe.defaults.tone,
@@ -390,13 +395,7 @@ export function Card({
   radius: radiusProp,
   ...props
 }: CardProps) {
-  // The grouped `filled` tone (2026-12-07) keeps its own frame: the xl corner, and a border only where its ground is
-  // its own colour, which Surface decides (surfaceRecipe.filled `edgeOnMatchingGround`, 2026-12-09) unless the caller
-  // asks. Every other tone draws its border, so `cardRecipe.defaults.bordered` still applies to them.
   const surfaceTone = selected ? cardRecipe.selectedTone : tone;
-  const toneContract = surfaceRecipe[surfaceTone];
-  const bordered = borderedProp
-    ?? ("edgeOnMatchingGround" in toneContract ? undefined : toneContract.borderAlways && cardRecipe.defaults.bordered);
   const cornerRadius = radiusProp ?? surfaceRecipe[surfaceTone].radius;
   const { environment, tokens, colors } = useHjmNativeTheme();
   if (onActivate && !accessibilityLabel?.trim()) {
@@ -443,7 +442,8 @@ export function Card({
   const frame = (
     <Surface
       {...props}
-      {...(bordered === undefined ? {} : { bordered })}
+      // Omitted, Surface decides between its line and its shadow (drawsSurfaceEdge).
+      {...(borderedProp === undefined ? {} : { bordered: borderedProp })}
       padding="none"
       radius={cornerRadius}
       {...(onActivate ? {} : { accessibilityLabel, accessibilityHint })}
@@ -512,7 +512,8 @@ export function Card({
               </View>
             </View>
           ) : null}
-          {children === undefined ? null : <View style={{ flexGrow: 1 }}>{children}</View>}
+          {/* The body, not the Surface, holds the padding a List inside aligns to. */}
+          {children === undefined ? null : <SurfaceFrameContext.Provider value={bodyPadding}><View style={{ flexGrow: 1 }}>{children}</View></SurfaceFrameContext.Provider>}
         </View>
         </CardActivationRegion>
         {leadingAction && leading !== undefined ? <View
@@ -549,9 +550,9 @@ export function Card({
   if (!onActivate || split) return frame;
   // Keep Surface's material/clip inside one native action host. App-owned wrappers
   // previously had to reinvent disabled/selected naming and press feedback.
-  return <Pressable {...activationA11y}
-    disabled={disabled} onPress={activate}
-    style={({ pressed }) => [minimumTargetStyle, { opacity: feedbackOpacity(pressed) }, fillsSlot ? { flexGrow: 1 } : null, layoutStyle]}>{frame}</Pressable>;
+  return <PressableSurface {...activationA11y} press={resolvePressTarget(pressMotion, "surface")} scrollAware
+    disabled={disabled} onPress={activate} layoutStyle={layoutStyle}
+    style={({ pressed }) => [minimumTargetStyle, { opacity: feedbackOpacity(pressed) }, fillsSlot ? { flexGrow: 1 } : null]}>{frame}</PressableSurface>;
 }
 
 /** Media and body as the card's own target when actions sit beside it; otherwise a transparent passthrough. */
@@ -564,8 +565,9 @@ function CardActivationRegion({ split, activation, disabled, onPress, feedbackOp
   children: ReactNode;
 }>) {
   if (!split) return <>{children}</>;
-  return <Pressable {...activation} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [minimumTargetStyle, { flexGrow: 1, opacity: feedbackOpacity(pressed) }]}>{children}</Pressable>;
+  // Part of a card: shrinking it alone would pull it off the card's edge and away from the actions beside it.
+  return <PressableSurface press="none" scrollAware {...activation} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => [minimumTargetStyle, { flexGrow: 1, opacity: feedbackOpacity(pressed) }]}>{children}</PressableSurface>;
 }
 
 export type QuoteCardProps = Omit<ViewProps, "children" | "style"> & Readonly<{
@@ -953,7 +955,8 @@ export function ListRow({
         >
           {trailingText ? (
             <Text
-              style={{ color: resolveColorReference(trailingTextTone ? listRowRecipe.valueTones[trailingTextTone] : listRowRecipe.trailing.textColor, theme.palette) }}
+              numeric="tabular"
+              style={{ fontWeight: listRowRecipe.trailing.fontWeight, color: resolveColorReference(trailingTextTone ? listRowRecipe.valueTones[trailingTextTone] : listRowRecipe.trailing.textColor, theme.palette) }}
               variant={textVariants.trailing}
             >
               {trailingText}
@@ -986,13 +989,10 @@ export function ListRow({
       ) : null}
     </>
   );
-  const contentStyleFor = (pressed: boolean): StyleProp<ViewStyle> => [
+  const rowStyle: StyleProp<ViewStyle> = [
     minimumTargetStyle,
     {
       alignItems: "center",
-      backgroundColor: pressed
-        ? resolveColorReference(listRowRecipe.states.pressedBackground, theme.palette)
-        : "transparent",
       direction: visualState.direction,
       flex: separateActions ? 1 : undefined,
       flexDirection: "row",
@@ -1008,8 +1008,11 @@ export function ListRow({
     separateActions ? undefined : layoutStyle,
   ];
   const main = interactive ? (
-    <Pressable
+    // A row never changes size, only its fill: neighbours share an edge, so a shrinking row would open gaps.
+    <PressableSurface
       {...props}
+      press="none"
+      scrollAware
       accessibilityHint={accessibilityHint}
       accessibilityLabel={composedLabel}
       accessibilityRole="button"
@@ -1021,17 +1024,27 @@ export function ListRow({
       }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => contentStyleFor(pressed)}
+      style={rowStyle}
     >
-      {rowContent}
-    </Pressable>
+      {({ pressed }) => <>
+        {/* Inset from the row's bled edges with its own corner, so it reads as this row and not as a grey band. */}
+        {pressed ? <View testID="hjm-list-row-pressed" pointerEvents="none" style={{
+          position: "absolute", top: 0, bottom: 0,
+          start: separateActions && leadingAction ? 0 : listRowRecipe.states.pressedInset,
+          end: separateActions && trailingAction ? 0 : listRowRecipe.states.pressedInset,
+          borderRadius: theme.tokens.radius[listRowRecipe.states.pressedRadius],
+          backgroundColor: resolveColorReference(listRowRecipe.states.pressedBackground, theme.palette),
+        }} /> : null}
+        {rowContent}
+      </>}
+    </PressableSurface>
   ) : (
     <View
       {...(props as Omit<ViewProps, "children" | "style">)}
       accessibilityHint={accessibilityHint}
       accessibilityLabel={accessibilityLabel}
       accessible={accessibilityLabel === undefined ? undefined : true}
-      style={contentStyleFor(false)}
+      style={rowStyle}
     >
       {rowContent}
     </View>
@@ -1131,7 +1144,8 @@ export function Avatar({
   accessibilityLabel,
   layoutStyle,
 }: AvatarProps) {
-  const size = resolveAvatarSize(sizeProp);
+  const slot = useContext(AvatarSlotContext);
+  const size = slot ?? resolveAvatarSize(sizeProp);
   validateAvatarPresentation({ shape, frame, accessoryPlacement });
   const { palette, tokens } = useHjmNativeTheme();
   // Same colors and initials step as Web (avatarRecipe); Native previously used brand 12pt initials.
@@ -1156,7 +1170,7 @@ export function Avatar({
   const mediaAccessibility = decorative
     ? { accessible: false as const }
     : { accessible: true as const, accessibilityLabel, accessibilityRole: "image" as const };
-  const frameRecipe = avatarRecipe.frames[frame];
+  const frameRecipe = avatarRecipe.frames[slot === null ? frame : "none"];
   const imageSize = imageFit === "contain" ? (size - frameRecipe.borderWidth * 2) * avatarRecipe.containedImageRatio : size;
   // Rounded follows the nearest design profile like Asset; circle keeps its geometry.
   const cornerRadius = shape === "rounded" ? tokens.radius.md : radius.full;
@@ -1204,7 +1218,7 @@ export function Avatar({
       ) : null}
     </View>
   );
-  return action ? <IdentityAction action={action} {...(layoutStyle?{layoutStyle}:{})}>{avatarNode}</IdentityAction> : avatarNode;
+  return action ? <IdentityAction action={action} visibleSize={size} {...(layoutStyle?{layoutStyle}:{})}>{avatarNode}</IdentityAction> : avatarNode;
 }
 
 export type DividerProps = Readonly<{
@@ -1337,7 +1351,9 @@ export function Accordion<Value extends string = string>({
               },
             ]}
           >
-            <Pressable
+            <PressableSurface
+              press="none"
+              scrollAware
               accessibilityHint={item.accessibilityHint}
               accessibilityLabel={item.accessibilityLabel ?? item.title}
               accessibilityRole="button"
@@ -1345,12 +1361,6 @@ export function Accordion<Value extends string = string>({
               {...webOnly(webDisclosureProps(isExpanded, item.disabled === true))}
               disabled={item.disabled}
               onPress={() => {
-                if (!theme.environment.reducedMotion) {
-                  LayoutAnimation.configureNext({
-                    duration: accordionRecipe.transition.duration,
-                    update: { type: LayoutAnimation.Types.easeInEaseOut },
-                  });
-                }
                 if (isExpanded) {
                   setExpanded(expanded.filter((value) => value !== item.value));
                 } else {
@@ -1407,12 +1417,13 @@ export function Accordion<Value extends string = string>({
                     size: glyph[accordionRecipe.indicator.glyph],
                   })
                 ) : (
-                  <LucideGlyph icon={isExpanded ? Minus : Plus} size={glyph[accordionRecipe.indicator.glyph]} color={indicatorColor} />
+                  <DisclosureMark open={isExpanded} transition={overlayMotion.disclosure} size={glyph[accordionRecipe.indicator.glyph]} color={indicatorColor} />
                 )}
               </View>
-            </Pressable>
-            {isExpanded ? (
-              <View
+            </PressableSurface>
+            <DisclosurePanel
+                open={isExpanded}
+                transition={overlayMotion.disclosure}
                 accessibilityLabel={item.contentAccessibilityLabel}
                 style={[
                   {
@@ -1423,8 +1434,7 @@ export function Accordion<Value extends string = string>({
                 ]}
               >
                 {item.content}
-              </View>
-            ) : null}
+            </DisclosurePanel>
           </View>
         );
       })}
@@ -1951,7 +1961,8 @@ export function List({
   if (!(appearance in listRecipe.appearances)) throw new TypeError(`Unsupported List appearance: ${String(appearance)}`);
   const card = listRecipe.appearances[appearance];
   if (!label.trim()) throw new TypeError("List label must not be empty");
-  const edge = card
+  const frame = useContext(SurfaceFrameContext);
+  const edge = card && frame === null
     ? cardEdge(colors[raised ? card.raisedBackground : card.background], raised ? colors.surface : colors.bg, card.edge === null ? null : colors[card.edge])
     : null;
   return (
@@ -1964,7 +1975,13 @@ export function List({
           direction: environment.direction,
           // A grouped or filled list clips to its rounded card, so it keeps at least the row surface bleed as inline
           // padding (listRecipe.appearances); a plain list lets rows bleed into the host's inset (2026-10-17).
-          ...(card
+          // Inside a card the list has no frame of its own; only a host without padding still needs its insets.
+          ...(card && frame !== null
+            ? {
+                paddingHorizontal: Math.max(0, card.paddingInline - frame),
+                paddingVertical: frame === 0 ? card.paddingBlock : 0,
+              }
+            : card
             ? {
                 // A card of its ground's colour (a raised overlay's `surface`, or a canvas equal to `surface`) draws the
                 // hairline edge instead of a grey fill (listRecipe.appearances rationale, cardEdge).
@@ -2060,6 +2077,8 @@ export type StatisticProps<Id extends string = string> = Readonly<{
   /** Product-owned series/category color shared by value and leading. */
   valueColor?: string;
   renderTrendMark?: (props: StatisticTrendMarkRenderProps) => ReactNode;
+  /** Draws the value itself (e.g. digit by digit) from the text style it would have had; the announcement stays here. */
+  renderValue?: (value: string, text: Readonly<{ variant: TextVariant; style: TextStyle }>) => ReactNode;
   /** Canonical layout-only placement. Controlled visual keys are excluded. */
   layoutStyle?: HjmCompositionStyleProp;
 }>;
@@ -2079,6 +2098,7 @@ function renderStatistic<Id extends string = string>({
   leading,
   valueColor,
   renderTrendMark,
+  renderValue,
   layoutStyle,
 }: StatisticProps<Id>, bar = false, barDivider = false) {
   const resolved = resolveStatisticDescriptor(descriptor);
@@ -2105,6 +2125,14 @@ function renderStatistic<Id extends string = string>({
   const trendColor = resolved.trend
     ? resolveColorReference(statisticRecipe.trend.tones[resolved.trend.tone], theme.palette)
     : undefined;
+  const valueStyle: TextStyle = {
+    color: valueColor ?? resolveColorReference(statisticRecipe.value.color, theme.palette),
+    flexShrink: 1,
+    fontVariant: ["tabular-nums"],
+    fontWeight: statisticRecipe.value.fontWeight,
+    // Hero only: the result number draws above the type scale (heroNumeric, 2026-12-07 exception).
+    ...densityContract.valueSize,
+  };
   const labelNode = (
       <Text
         accessible={false}
@@ -2173,25 +2201,16 @@ function renderStatistic<Id extends string = string>({
             {resolved.prefix}
           </Text>
         ) : null}
-        <Text
+        {renderValue ? renderValue(resolved.value, { variant: densityContract.valueVariant, style: valueStyle }) : <Text
           accessible={false}
           {...(densityContract.fitValue
             ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: densityContract.fitValue.minimumFontScale }
             : {})}
-          style={[
-            {
-              color: valueColor ?? resolveColorReference(statisticRecipe.value.color, theme.palette),
-              flexShrink: 1,
-              fontVariant: ["tabular-nums"],
-              fontWeight: statisticRecipe.value.fontWeight,
-              // Hero only: the result number draws above the type scale (heroNumeric, 2026-12-07 exception).
-              ...densityContract.valueSize,
-            },
-          ]}
+          style={valueStyle}
           variant={densityContract.valueVariant}
         >
           {resolved.value}
-        </Text>
+        </Text>}
         {resolved.suffix ? (
           <Text
             accessible={false}
@@ -2423,7 +2442,7 @@ function InlineStatisticLine<Id extends string = string>({
         );
         const itemStyle = actionable ? { justifyContent: "center" as const, minHeight: control.minTouchTarget } : null;
         return action ? (
-          <Pressable
+          <PressableSurface press="control"
             key={item.id}
             accessibilityLabel={announcement}
             accessibilityRole="button"
@@ -2433,7 +2452,7 @@ function InlineStatisticLine<Id extends string = string>({
             style={({ pressed }) => [itemStyle, { opacity: action.disabled ? opacityScale.disabled : pressed ? inline.pressedOpacity : 1 }]}
           >
             {content}
-          </Pressable>
+          </PressableSurface>
         ) : (
           <View key={item.id} accessible accessibilityLabel={announcement} style={itemStyle}>
             {content}

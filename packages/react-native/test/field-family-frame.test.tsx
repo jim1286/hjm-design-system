@@ -1,5 +1,5 @@
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, TextInput } from "react-native";
 import { afterEach, expect, it } from "vitest";
 import type { ReactElement } from "react";
 import { Combobox, Select } from "../src/forms.js";
@@ -41,17 +41,17 @@ it.each([
   ["SearchField", <SearchField key="s" label="찾기" clearLabel="지우기" busyLabel="찾는 중" />],
   ["NumberField", <NumberField key="n" label="수" min={0} max={9} {...steppers} />],
   ["Combobox", <Combobox key="c" label="구" items={[{ id: "a", label: "가", textValue: "가" }]} clearLabel="지우기" dismissLabel="닫기" emptyMessage="없음" loadingMessage="찾는 중" />],
-] as [string, ReactElement][])("%s keeps a 44 frame around its editor", (_name, node) => {
+] as [string, ReactElement][])("%s keeps a 48 frame around its editor", (_name, node) => {
   const root = render(node);
   const editor = flat(root.findByType(TextInput));
-  expect(flat(frames(root)[0]!).minHeight).toBe(44);
-  expect(editor.minHeight).toBe(42);
+  expect(flat(frames(root)[0]!).minHeight).toBe(48);
+  expect(editor.minHeight).toBe(46);
   const padding = Number(editor.paddingVertical ?? 0) * 2;
-  expect(Number(editor.lineHeight) + padding).toBeLessThanOrEqual(42);
+  expect(Number(editor.lineHeight) + padding).toBeLessThanOrEqual(46);
 });
 
 it("marks the active OTP slot and a focused TagsInput with the field focus ring", () => {
-  const rings = (root: ReactTestInstance) => root.findAllByType(View).filter(node => node.props.testID === "hjm-field-state-ring");
+  const rings = (root: ReactTestInstance) => root.findAllByProps({ testID: "hjm-field-state-ring" }).filter(node => typeof node.type === "string");
   const otp = render(<OtpField label="코드" length={4} />);
   expect(rings(otp)).toHaveLength(0);
   act(() => otp.findByType(TextInput).props.onFocus({}));

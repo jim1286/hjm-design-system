@@ -100,11 +100,14 @@ export const otpFieldRecipe = {
   sizes: {
     medium: {
       slotSize: control.minTouchTarget,
+      slotHeight: fieldFrameContract.minHeight,
       gap: spacing.xs,
       textVariant: "title",
     },
     large: {
-      slotSize: control.buttonHeight.large,
+      // Width stays 52: six slots at the 56 height would not fit a phone.
+      slotSize: 52,
+      slotHeight: control.buttonHeight.large,
       gap: spacing.sm,
       textVariant: "titleLarge",
     },
@@ -129,7 +132,7 @@ export const otpFieldRecipe = {
   support: typeof formSupportContract;
   sizes: Record<
     OtpFieldSize,
-    { slotSize: number; gap: number; textVariant: TextVariant }
+    { slotSize: number; slotHeight: number; gap: number; textVariant: TextVariant }
   >;
   slot: {
     background: ColorReference;

@@ -32,11 +32,12 @@ function dragPastThreshold(onOpenChange: (open: boolean) => void) {
 
 it("springs a refused drag-to-close back once the owner keeps the sheet open", () => {
   vi.useFakeTimers();
-  const spring = vi.spyOn(Animated, "spring");
+  const back = vi.spyOn(Animated.Value.prototype, "setValue");
   const refuse = vi.fn();
   dragPastThreshold(refuse);
   expect(refuse).toHaveBeenCalledWith(false, { reason: "swipe" });
-  expect(spring).not.toHaveBeenCalled(); // still asking: the owner has until the next task to close it
+  back.mockClear(); // still asking: the owner has until the next task to close it
   act(() => { vi.runOnlyPendingTimers(); });
-  expect(spring).toHaveBeenCalledWith(expect.any(Animated.Value), expect.objectContaining({ toValue: 0 }));
+  // Reduced motion returns at once; the sheet is back at its place either way.
+  expect(back).toHaveBeenCalledWith(0);
 });

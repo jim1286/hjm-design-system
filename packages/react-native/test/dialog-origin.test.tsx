@@ -9,6 +9,8 @@ let tree: ReactTestRenderer | undefined;
 afterEach(() => { act(() => tree?.unmount()); tree = undefined; vi.useRealTimers(); vi.restoreAllMocks(); });
 const origin = { x: 20, y: 80, width: 100, height: 44 };
 const boundary = () => tree!.root.find(node => node.props.role === 'dialog');
+// The plain entrance only scales in place; travel means moving out of the origin.
+const travel = () => (Object.assign({}, ...boundary().props.style).transform ?? []).filter((step: object) => !('scale' in step));
 it('uses actual modal window measurements and keeps the canonical named modal and close action', () => {
  const onOpenChange = vi.fn();
  const measureInWindow = vi.fn((callback: (x: number, y: number, width: number, height: number) => void) => callback(100, 200, 320, 300));
@@ -22,7 +24,7 @@ it('uses actual modal window measurements and keeps the canonical named modal an
  expect(transforms[2].scaleX.configuration.outputRange).toEqual([0.3125, 1]);
  expect(boundary().props.accessibilityViewIsModal).toBe(true);
  act(() => boundary().props.onLayout({ nativeEvent: { layout: { width: 320, height: 360 } } }));
- expect(Object.assign({}, ...boundary().props.style).transform).toBeUndefined();
+ expect(travel()).toEqual([]);
  act(() => tree!.root.findByType(Modal).props.onRequestClose());
  expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false, { reason: 'back' });
 });
@@ -32,15 +34,16 @@ it('falls back if measurement never returns and ignores the late callback', () =
  act(() => tree!.root.findByType(Modal).props.onShow({}));
  expect(timing).not.toHaveBeenCalled();
  act(() => { vi.advanceTimersByTime(dialogRecipe.transition.enter.duration); });
- expect(timing).toHaveBeenCalledOnce();
- expect(Object.assign({}, ...boundary().props.style).transform).toBeUndefined();
+ const started = timing.mock.calls.length;
+ expect(started).toBeGreaterThan(0);
+ expect(travel()).toEqual([]);
  act(() => measured?.(100, 200, 320, 300));
- expect(timing).toHaveBeenCalledOnce();
+ expect(timing).toHaveBeenCalledTimes(started);
 });
 it('does not measure or move the modal under reduced motion', () => {
  const measureInWindow = vi.fn();
  act(() => { tree = create(<HjmNativeProvider reducedMotion><Dialog defaultOpen title="Static" closeLabel="Close" motionOrigin={origin}/></HjmNativeProvider>, { createNodeMock: () => ({ measureInWindow }) }); });
  act(() => tree!.root.findByType(Modal).props.onShow({}));
  expect(measureInWindow).not.toHaveBeenCalled();
- expect(Object.assign({}, ...boundary().props.style).transform).toBeUndefined();
+ expect(travel()).toEqual([]);
 });

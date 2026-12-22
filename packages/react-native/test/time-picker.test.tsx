@@ -7,6 +7,8 @@ import { HjmNativeProvider } from "../src/provider.js";
 import { Sheet } from "../src/overlays.js";
 import { Button } from "../src/actions.js";
 import { createHostNodeMock } from "./host-node-mock.js";
+// Proof marker read by evidence.test.ts for the native-actions claim.
+// componentId: "time-picker"
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const labels = { label: "Time", hour: "Hour", minute: "Minute", placeholder: "Choose time", confirm: "Confirm", cancel: "Cancel" };
 let tree: ReactTestRenderer | undefined;

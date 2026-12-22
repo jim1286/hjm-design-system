@@ -1,4 +1,6 @@
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
+import { ContentBelowContext, ContentBelowReporterContext, ScrollEdgeFade, useContentBelowTracker } from "./internal/scroll-edge-fade.js";
+import { SurfaceFrameContext } from "./internal/surface-frame.js";
 import { IdentityAction } from "./internal/identity-action.js";
 import { withAlpha } from "@hjmds/design-contracts/colors";
 import type { ComponentRef } from "react";
@@ -27,10 +29,12 @@ import { Button, IconButton } from "./actions.js";
 import { TextArea } from "./inputs.js";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Keyboard, PanResponder, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, type AccessibilityActionEvent, type RefreshControlProps, type ScrollViewProps } from "react-native";
+import { PressableSurface } from "./internal/pressable-surface.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { Spinner } from "./internal/spinner.js";
 import { KeyboardAvoidanceContext, NestedKeyboardOwnersContext, type NestedKeyboardOwners, useInsideKeyboardAvoidance, useKeyboardAvoidanceHost, useScrollFocusedInputIntoView } from "./keyboard.js";
 import X from "lucide-react-native/icons/x";
+import { useLoadingPlaceholder } from "./internal/loading-placeholder.js";
 import { FixedGlyph } from "./internal/fixed-glyph.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { ScreenExitButton, type ScreenExit } from "./internal/screen-exit.js";
@@ -41,7 +45,7 @@ import { BottomNavigationInsetContext } from "./internal/bottom-navigation-inset
 import { BottomEntryFocusBoundary, InitialFocusProvider, useInitialFocusScope } from "./internal/initial-focus.js";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { useScreenPullDismiss } from "./internal/screen-dismiss.js";
-import { isReplySwipe, timestampRevealOffset, canSubmitMessage, validateMessageAttachments, type MessageAttachmentDescriptor, resolveScreenContentState, resolveCompositionStateMinHeight, type CompositionStateHeight, screenPatternRecipe, chatMessageRecipe, composerQuickInsertRecipe, resolveChatMessageGroupDisplay, resolveChatMediaColumns, resolveChatReactionSummary, type ChatReactionSummary, typingIndicatorRecipe, chatDateSeparatorRecipe, screenHeaderRecipe, validateScreenExit, resolveScreenHostInsets, screenHostDefaults, type ScreenHostEdge, type ScreenHostSurface, type ChatMessageDescriptor, type MessageComposerDescriptor, type ScreenContentState, type ScreenContentInset, initialFocusDefaults, type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
+import { commentThreadRecipe, isReplySwipe, timestampRevealOffset, canSubmitMessage, validateMessageAttachments, type MessageAttachmentDescriptor, resolveScreenContentState, resolveCompositionStateMinHeight, type CompositionStateHeight, screenPatternRecipe, chatMessageRecipe, composerQuickInsertRecipe, resolveChatMessageGroupDisplay, resolveChatMediaColumns, resolveChatReactionSummary, type ChatReactionSummary, typingIndicatorRecipe, chatDateSeparatorRecipe, screenHeaderRecipe, validateScreenExit, resolveScreenHostInsets, screenHostDefaults, type ScreenHostEdge, type ScreenHostSurface, type ChatMessageDescriptor, type MessageComposerDescriptor, type ScreenContentState, type ScreenContentInset, initialFocusDefaults, type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
 import { glyph, motion } from "@hjmds/design-contracts/foundations";
 import { InheritedTextColorContext } from "./internal/text-colors.js";
 import { Stack, Text } from "./primitives.js";
@@ -313,6 +317,10 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     actionsRef.current?.measure?.((_x, _y, width) => setActionsWidth(width));
   }, [centeredHeader, hasLeading, hasActions]);
   const resolved = resolveScreenContentState(state);
+  const screenScrolls = scroll === "screen" || resolved.replacesContent;
+  // What the footer's fade answers to: the layout's own scroller, or the one inside a `scroll="content"` body.
+  const [contentBelow, setContentBelow] = useState(false);
+  const belowTracker = useContentBelowTracker(setContentBelow);
   const { colors, environment, designProfile } = useHjmNativeTheme();
   const presentation = suppliedPresentation ?? designProfile?.screens.overview;
   const profileLayout = presentation === undefined ? undefined : resolveDesignProfileScreen(presentation);
@@ -360,7 +368,8 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   // body-edge/body-bleed hand the body gutter to product content (rows, a map); the shared state group has no inset
   // of its own, so it keeps the screen gutter instead of putting copy against the screen edge.
   const stateInline = contentInset === "body-edge" || bleed ? inline : 0;
-  const body = state.kind === "ready" ? <ScreenBodyInsetContext.Provider value={bodyInline}>{ready}</ScreenBodyInsetContext.Provider> : resolved.busy && loadingPlaceholder != null ? <ScreenBodyInsetContext.Provider value={bodyInline}><LoadingPlaceholder state={state} fill>{loadingPlaceholder}</LoadingPlaceholder></ScreenBodyInsetContext.Provider> : <View style={{ marginVertical: "auto", flexShrink: 0, alignItems: "center", gap: recipe.stateGap, paddingVertical: profileLayout?.gap ?? recipe.sectionGap, paddingHorizontal: stateInline }}>
+  const placeholder = useLoadingPlaceholder({ loading: resolved.busy && loadingPlaceholder != null, ready: state.kind === "ready", label: loadingLabel(state), fill: true, children: loadingPlaceholder });
+  const body = placeholder.held || state.kind === "ready" ? <ScreenBodyInsetContext.Provider value={bodyInline}>{placeholder.held ?? ready}</ScreenBodyInsetContext.Provider> : <View style={{ marginVertical: "auto", flexShrink: 0, alignItems: "center", gap: recipe.stateGap, paddingVertical: profileLayout?.gap ?? recipe.sectionGap, paddingHorizontal: stateInline }}>
     {/* Keep loading copy in Spinner's accessibility name rather than a visible
         second status, matching the shared spinner-only loading contract. */}
     {resolved.busy ? (loadingIndicator ? <View accessible accessibilityRole="progressbar" accessibilityLabel={[state.title, state.description].filter(Boolean).join(". ")} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={{ alignItems: "center" }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : <Spinner label={[state.title, state.description].filter(Boolean).join(". ")} />) : <ScreenStateCopy state={state} layoutStyle={{ alignItems: "center", gap: recipe.itemGap }} />}{stateAction}
@@ -419,16 +428,20 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     {/* A bleeding body has no top gutter, so the notice keeps its own below it instead of touching the map or canvas
         (2026-12-18 Utilverse draft preview: the entry notice sat flush on the running mini-app). */}
     {notice ? <View style={{ paddingTop: topInset, paddingHorizontal: inline, paddingBottom: bleed ? padding : 0 }}>{notice}</View> : null}
-    {scroll === "screen" || resolved.replacesContent ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={event => { const { y, height } = event.nativeEvent.layout; setBodyViewportHeight(height); if (refresh || reportHeaderEdge) onBodyLayout(y); }} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode} scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onScroll={event => { trackScroll(event); if (refresh?.productIndicator) trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }}
+    <SurfaceFrameContext.Provider value={null}><ContentBelowReporterContext.Provider value={screenScrolls ? null : setContentBelow}>
+    {screenScrolls ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={event => { const { y, height } = event.nativeEvent.layout; setBodyViewportHeight(height); belowTracker.onViewport(height); if (refresh || reportHeaderEdge) onBodyLayout(y); }} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode} scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onContentSizeChange={(_width, height) => { belowTracker.onContent(height); }} onScroll={event => { trackScroll(event); belowTracker.onOffset(event.nativeEvent.contentOffset.y); if (refresh?.productIndicator) trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }}
       alwaysBounceVertical={pullToDismiss || scrollProps?.alwaysBounceVertical}
       onScrollBeginDrag={event => { dismissal.onScrollBeginDrag(event); scrollProps?.onScrollBeginDrag?.(event); }}
       onScrollEndDrag={event => { dismissal.onScrollEndDrag(event); scrollProps?.onScrollEndDrag?.(event); }}
-      contentContainerStyle={{ flexGrow: 1, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }} accessibilityState={{ busy: resolved.busy }}><ScreenBodyScrollContext.Provider value="screen"><ScreenBodyViewportContext.Provider value={bodyViewport}>{body}</ScreenBodyViewportContext.Provider></ScreenBodyScrollContext.Provider></SheetScrollView>
-      : <View onLayout={refresh || reportHeaderEdge ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} onStartShouldSetResponder={endsTypingOnTap} onResponderRelease={() => Keyboard.dismiss()} style={{ flex: 1, minHeight: 0, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }}><ScreenBodyScrollContext.Provider value="content">{body}</ScreenBodyScrollContext.Provider></View>}
+      contentContainerStyle={{ flexGrow: 1, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }} accessibilityState={{ busy: resolved.busy }}><ScreenBodyScrollContext.Provider value="screen"><ScreenBodyViewportContext.Provider value={bodyViewport}>{body}{placeholder.leaving}</ScreenBodyViewportContext.Provider></ScreenBodyScrollContext.Provider></SheetScrollView>
+      : <View onLayout={refresh || reportHeaderEdge ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} onStartShouldSetResponder={endsTypingOnTap} onResponderRelease={() => Keyboard.dismiss()} style={{ flex: 1, minHeight: 0, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }}><ScreenBodyScrollContext.Provider value="content">{body}{placeholder.leaving}</ScreenBodyScrollContext.Provider></View>}
+    </ContentBelowReporterContext.Provider></SurfaceFrameContext.Provider>
     {refresh && refresh.productIndicator && (refresh.refreshing || pulled) && state.kind === "ready" ? <View pointerEvents="none" {...(refresh.refreshing ? { accessible: true, accessibilityRole: "progressbar" as const, accessibilityLabel: refreshLabel, accessibilityState: { busy: true }, accessibilityLiveRegion: "polite" as const } : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })} testID="hjm-screen-refresh-indicator" style={{ position: "absolute", top: bodyTop + refresh.progressViewOffset + recipe.refresh.indicatorOffset, start: 0, end: 0, alignItems: "center", zIndex: 1 }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : null}
-    {/* The footer owns the bar (border, padding, surface) unless contentInset="none" hands every inset to the host;
+    {/* The footer owns the bar (fade, padding, surface) unless contentInset="none" hands every inset to the host;
         only then may BottomCTA render bare, otherwise it keeps its own bar (utilverse tool footers lost theirs, 2026-10-17). */}
-    {footer ? <View style={{ padding, paddingHorizontal: inline, paddingBottom: bottomPadding, borderTopWidth: contentInset === "none" ? 0 : 1, borderColor: colors.border }}><ScreenFooterContext.Provider value={contentInset === "none" ? null : { bottomPadding }}><BottomEntryFocusBoundary>{footer}</BottomEntryFocusBoundary></ScreenFooterContext.Provider></View> : null}
+    {footer ? <View style={{ padding, paddingHorizontal: inline, paddingBottom: bottomPadding }}>
+      {contentInset === "none" ? null : <ScrollEdgeFade testID="hjm-screen-footer-fade" visible={contentBelow} color={colors.bg} gap={screenScrolls ? 0 : bodyPaddingBottom} />}
+      <ContentBelowContext.Provider value={contentBelow}><ScreenFooterContext.Provider value={contentInset === "none" ? null : { bottomPadding }}><BottomEntryFocusBoundary>{footer}</BottomEntryFocusBoundary></ScreenFooterContext.Provider></ContentBelowContext.Provider></View> : null}
     </InitialFocusProvider></NestedKeyboardOwnersHost></KeyboardAvoidanceContext.Provider></ScreenRefreshContext.Provider>
   </Root>;
 }
@@ -591,7 +604,7 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
       {attachments.map(item => <View key={item.id} style={{ width: screenPatternRecipe.attachmentSize, height: screenPatternRecipe.attachmentSize }}>{/* Mask only the photo so the remove control is not clipped by rounded corners. */}<View style={{ width: "100%", height: "100%", overflow: "hidden", borderRadius: tokens.radius.md }}>{item.preview}</View>
         <View style={{ position: "absolute", top: 0, right: 0 }}><IconButton label={item.removeLabel} tone="ghost" size="small" disabled={locked || (item.disabled ?? false)} onPress={() => { if (!locked && !item.disabled) onRemoveAttachment?.(item.id); }}><View style={{ backgroundColor: colors.bg, borderRadius: tokens.radius.full, width: screenPatternRecipe.attachmentRemoveSize, height: screenPatternRecipe.attachmentRemoveSize, alignItems: "center", justifyContent: "center" }}><LucideGlyph icon={X} size={glyph.xs} color={colors.text} /></View></IconButton></View>
       </View>)}{attach}</ScrollView> : null}
-    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: screenPatternRecipe.itemGap }}>{leading ? <View style={{ alignSelf: "center", flexShrink: 0 }}>{leading}</View> : null}{/* One-row start like Web; public minVisibleLines keeps the editor floor (field-private.ts). */}<TextArea {...compactField} ref={inputRef} maxLength={maxLength} leadingAction={leadingAction} shape="large" accessibilityLabel={label} placeholder={placeholder} {...(description === undefined ? {} : {description})} {...(error === undefined ? {} : {error})} invalid={invalid} onBlur={onBlur} value={value} disabled={locked}
+    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: screenPatternRecipe.itemGap }}>{leading ? <View style={{ alignSelf: "center", flexShrink: 0, marginEnd: commentThreadRecipe.avatarGap - screenPatternRecipe.itemGap /* the field starts on the comments' text column */ }}>{leading}</View> : null}{/* One-row start like Web; public minVisibleLines keeps the editor floor (field-private.ts). */}<TextArea {...compactField} ref={inputRef} maxLength={maxLength} leadingAction={leadingAction} shape="large" accessibilityLabel={label} placeholder={placeholder} {...(description === undefined ? {} : {description})} {...(error === undefined ? {} : {error})} invalid={invalid} onBlur={onBlur} value={value} disabled={locked}
       submitBehavior={submitMode === "send" ? "submit" : "newline"} onSubmitEditing={() => { if (submitMode === "send" && canSend) onSend(value); }}
       layoutStyle={{ flex: 1 }} onValueChange={onValueChange} minVisibleLines={screenPatternRecipe.composerMinLines} maxVisibleLines={screenPatternRecipe.composerMaxLines}
       {...(sendIcon ? { trailing: <View style={{ alignSelf: "center", marginStart: tokens.spacing.sm, marginEnd: sendPresentation === "circle" ? tokens.spacing.xs - tokens.spacing.md : 0 }}>
@@ -794,24 +807,13 @@ function ScreenStateCopy({ state, layoutStyle }: Readonly<{ state: Exclude<Scree
   </View>;
 }
 
-/** One busy announcement around a decorative placeholder, shared by ScreenLayout and CompositionLayout. */
-/**
- * `fill`: the placeholder takes the whole body height, as ScreenLayout's ready body does. A screen body that fills it
- * (a swipe deck, a paged launcher, `flex: 1`) could not draw its shape at that size while both wrappers kept their
- * content height inside the state scroll (2026-12-12 Utilverse feed card and home launcher skeletons).
- * CompositionLayout leaves it off: its region keeps its content height, so a footer after it does not move.
- */
-function LoadingPlaceholder({ state, fill = false, children }: Readonly<{ state: ScreenContentState; fill?: boolean; children: ReactNode }>) {
-  const label = "title" in state ? [state.title, "description" in state ? state.description : undefined].filter(Boolean).join(". ") : undefined;
-  const stretch = fill ? { flexGrow: 1 } : undefined;
-  return <View accessible accessibilityRole="progressbar" {...(label ? { accessibilityLabel: label } : {})} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={stretch}>
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={stretch}>{children}</View>
-  </View>;
-}
+/** Busy name of a loading region, from the state's own copy. */
+const loadingLabel = (state: ScreenContentState) => "title" in state ? [state.title, "description" in state ? state.description : undefined].filter(Boolean).join(". ") : undefined;
 
 export function CompositionLayout({title, titleSize = "default", headingLevel = 3, description, badge, leading, actions, notice, children, footer, aside, footerAside, state = {kind: "ready"}, stateAction, stateHeight = "fit", loadingIndicator, loadingPlaceholder, layoutStyle}: CompositionLayoutProps) {
   const resolved = resolveScreenContentState(state);
   const stateMinHeight = resolveCompositionStateMinHeight(stateHeight);
+  const placeholder = useLoadingPlaceholder({ loading: resolved.busy && loadingPlaceholder != null, ready: state.kind === "ready", label: loadingLabel(state), children: loadingPlaceholder });
   // The floor sits on a host around the state group: layoutStyle is placement-only and excludes sizes.
   const stateGroup = state.kind === "ready" ? null : <Stack gap="sm" align="center" justify="center" layoutStyle={{flex: 1}}>
       {resolved.busy ? (loadingIndicator ? <View accessible accessibilityRole="progressbar" accessibilityLabel={[state.title, state.description].filter(Boolean).join(". ")} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: screenPatternRecipe.itemGap }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : <Spinner label={[state.title, state.description].filter(Boolean).join(". ")} />) : <ScreenStateCopy state={state} />}
@@ -836,7 +838,8 @@ export function CompositionLayout({title, titleSize = "default", headingLevel = 
       {actions ? <View style={{marginStart: "auto", maxWidth: "100%"}}>{actions}</View> : null}
     </Stack> : null}
     {notice}
-    {state.kind === "ready" ? children : resolved.busy && loadingPlaceholder != null ? <LoadingPlaceholder state={state}>{loadingPlaceholder}</LoadingPlaceholder> : stateMinHeight === null ? stateGroup : <View testID="hjm-composition-state-region" style={{...(stateHeight === "fill" ? {flexGrow: 1, flexShrink: 0} : {flex: 1}), minHeight: stateMinHeight}}>{stateGroup}</View>}
+    {placeholder.held ?? (state.kind === "ready" ? children : stateMinHeight === null ? stateGroup : <View testID="hjm-composition-state-region" style={{...(stateHeight === "fill" ? {flexGrow: 1, flexShrink: 0} : {flex: 1}), minHeight: stateMinHeight}}>{stateGroup}</View>)}
+    {placeholder.leaving}
   </>;
   // Supporting art spans the heading and body, so a long title cannot push it into a separate row.
   // Diairy postcard cards (2026-10-20) exposed the misuse of header actions for this passive content.
@@ -975,10 +978,10 @@ export function IconTile({icon, label, overlay, labelLines = 1, labelHeight = "r
     <Text variant="caption" numberOfLines={labelLines} style={{opacity: locked ? r.locked.opacity : undefined, width: "100%", minHeight: labelLines === 2 && labelHeight === "reserved" ? r.multilineLabelMinHeight : undefined, maxWidth: labelLines === 2 ? r.multilineLabelMaxWidth : r.labelMaxWidth, textAlign: "center", fontWeight: "500"}}>{label}</Text>
   </View>;
   if (!onActivate) return content;
-  return <Pressable accessibilityRole="button" accessibilityLabel={locked ? `${activationLabel ?? label}, ${lockedLabel}` : activationLabel ?? label} accessibilityHint={activationHint} accessibilityState={{ disabled }} disabled={disabled}
+  return <PressableSurface press="surface" accessibilityRole="button" accessibilityLabel={locked ? `${activationLabel ?? label}, ${lockedLabel}` : activationLabel ?? label} accessibilityHint={activationHint} accessibilityState={{ disabled }} disabled={disabled}
     onPress={() => { if (!disabled) onActivate(); }}
     onLongPress={onLongPress ? () => { if (!disabled) onLongPress(); } : undefined}
-    style={({ pressed }) => [{ minWidth: r.activation.minimumTarget, minHeight: r.activation.minimumTarget, width: "100%", opacity: disabled ? r.activation.disabledOpacity : pressed ? r.activation.pressedOpacity : 1 }, layoutStyle]}>{content}</Pressable>;
+    style={({ pressed }) => [{ minWidth: r.activation.minimumTarget, minHeight: r.activation.minimumTarget, width: "100%", opacity: disabled ? r.activation.disabledOpacity : pressed ? r.activation.pressedOpacity : 1 }]} layoutStyle={layoutStyle}>{content}</PressableSurface>;
 }
 
 export type TypingIndicatorProps = Readonly<{

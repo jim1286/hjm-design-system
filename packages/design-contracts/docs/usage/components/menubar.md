@@ -69,7 +69,7 @@ Native 예는 없다(renderer 없음).
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 막대 높이 최소 44(`control.minTouchTarget`). 라벨 높이 44 이상, radius `radius.sm` 8. 패널 폭 `13.75rem`~`min(24rem, 90vw)`. 항목 높이 44 이상 | `menubarRecipe`, `.hjm-menubar*` |
-| 간격 | 막대 좌우 `spacing.xs` 8, 라벨 사이 `spacing.xxs` 4, 라벨 좌우 `spacing.sm` 12. 패널 안쪽 4, radius `radius.md` 12. 항목 위아래 8 · 좌우 12, 단축키와 12 | `menubarRecipe`, `.hjm-menubar__panel`·`__item` |
+| 간격 | 막대 좌우 `spacing.xs` 8, 라벨 사이 `spacing.xxs` 4, 라벨 좌우 `spacing.sm` 12. 패널은 [Menu](menu.md)와 같은 표면(안쪽 8, `radius.lg` 16). 항목 위아래 8 · 좌우 12, 단축키와 12 | `menubarRecipe`, `.hjm-menubar__panel`·`__item` |
 | 순서·정렬 | 메뉴는 데스크톱 관례(파일 → 편집 → 보기 → … → 도움말). 패널은 해당 라벨 바로 아래 시작 쪽에 붙는다. 단축키 문구는 항목 끝(`space-between`) | `.hjm-menubar__panel` |
 | 고정·스크롤 | 화면 맨 위(앱 제목·TopBar 아래나 같은 줄 시작 쪽). sticky 여부는 놓는 레이아웃이 정한다. 패널은 Menu와 같은 portal·fixed 배치(`layer.dropdown` 400)로 공간이 부족하면 뒤집고 화면 안으로 민다. 모달 안에서는 소유 모달 + 1이다 | `useAnchoredPopup`, `.hjm-menubar__panel` |
 | 좁은 폭·큰 글자 | 폭이 모자라면 라벨이 다음 줄로 감긴다(`flex-wrap`). 모바일 폭은 대상이 아니다 | `.hjm-menubar` |

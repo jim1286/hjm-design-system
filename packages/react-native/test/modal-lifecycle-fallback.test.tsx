@@ -1,4 +1,5 @@
 import type { ComponentRef } from "react";
+import { overlayMotion } from "@hjmds/design-contracts/foundations";
 import { type AlertDialogRequest } from "@hjmds/design-contracts/components/alert-dialog";
 import {
   alertDialogRecipe,
@@ -69,7 +70,7 @@ describe("cross-platform native Modal completion", () => {
       const renderer = render(overlay);
       act(() => renderer.root.findByType(Modal).props.onShow({}));
       expect(timing.mock.calls.at(-1)?.[1]).toMatchObject({
-        duration: enterDuration,
+        duration: Math.min(enterDuration, overlayMotion.reduced.duration),
         toValue: 1,
       });
       act(() => renderer.update(tree(closedOverlay)));

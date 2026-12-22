@@ -44,7 +44,7 @@ describe("ScreenLayout contentInset=\"body-bleed\"", () => {
     const body = view.root.findByProps({ testID: "map" }).parent!;
     expect(body.props.style).toMatchObject({ paddingTop: 0, paddingBottom: 0, paddingHorizontal: 0 });
     expect(regions(view).find(node => node.props.style.paddingHorizontal === gutter && node.findAllByProps({ children: "notice" }).length)).toBeDefined();
-    const footer = view.root.findAllByType(View).find(node => node.props.style?.borderTopWidth === 1)!;
+    const footer = view.root.findAllByProps({ testID: "hjm-screen-footer-fade" })[0]!.parent!;
     expect(footer.props.style).toMatchObject({ padding: gutter, paddingBottom: 34 });
   });
   it("clears the safe area and an overlay bar without the gutter when the body is the last region", () => {

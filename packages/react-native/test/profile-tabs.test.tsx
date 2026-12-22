@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Animated, Pressable, TextInput } from "react-native";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import { spring } from "@hjmds/design-contracts/foundations";
 import { hjmDesignPresets, type HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
 import { HjmNativeProvider } from "../src/provider.js";
 import { Tabs, type TabsAppearance } from "../src/navigation.js";
 import { TextField } from "../src/inputs.js";
 import { Text } from "../src/primitives.js";
-import { startedAnimatedTimings } from "./react-native.mock.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 function Draft() {
@@ -22,38 +22,43 @@ it("inherits profiles while keeping editor state, explicit overrides and vertica
     <Tabs label="Sections" items={items} mountPolicy="visited" {...(appearance ? { appearance } : {})} orientation={vertical ? "vertical" : "horizontal"} />
   </HjmNativeProvider>;
   const buttons = () => tree.root.findAllByType(Pressable).filter(node => node.props.accessibilityLabel !== undefined && node.props.onLayout);
+  const marks = () => tree.root.findAll(node => typeof node.type === "string" && node.props.testID === "hjm-tabs-mark");
   try {
     act(() => { tree = create(render()); });
-    act(() => buttons().forEach((button, i) => button.props.onLayout({ nativeEvent: { layout: { x: i * 100, width: 100 } } })));
+    act(() => buttons().forEach((button, i) => button.props.onLayout({ nativeEvent: { layout: { x: i * 100, y: 0, width: 100, height: 44 } } })));
     const editor = tree.root.findByType(TextInput); act(() => editor.props.onChangeText("kept draft"));
     act(() => buttons()[1]!.props.onPress());
     for (const profile of Object.values(hjmDesignPresets)) {
       act(() => tree.update(render(profile)));
-      expect(tree.root.findAllByType(Animated.View)).toHaveLength(profile.interactions.selectionMotion === "slide" ? 1 : 0);
+      expect(marks()).toHaveLength(profile.interactions.selectionMotion === "slide" ? 1 : 0);
       expect(tree.root.findByType(TextInput)).toBe(editor); expect(editor.props.value).toBe("kept draft");
       expect(buttons()[1]!.props.accessibilityState.selected).toBe(true);
     }
-    act(() => tree.update(render(hjmDesignPresets.forest, "standard"))); expect(tree.root.findAllByType(Animated.View)).toHaveLength(0);
-    act(() => tree.update(render(hjmDesignPresets.paper, "gooey"))); expect(tree.root.findByType(Animated.View).props.style.height).toBe(6);
-    act(() => tree.update(render(hjmDesignPresets.forest, "slide", true))); expect(tree.root.findAllByType(Animated.View)).toHaveLength(0);
-    act(() => tree.update(render())); expect(tree.root.findAllByType(Animated.View)).toHaveLength(0); expect(editor.props.value).toBe("kept draft");
+    act(() => tree.update(render(hjmDesignPresets.forest, "standard"))); expect(marks()).toHaveLength(0);
+    act(() => tree.update(render(hjmDesignPresets.paper, "gooey"))); expect(tree.root.findAllByType(Animated.View).some(node => node.props.style.height === 6)).toBe(true); expect(marks()).toHaveLength(0);
+    act(() => tree.update(render(hjmDesignPresets.forest, "slide", true))); expect(marks()[0]!.props.style.width.current).toBe(2); // vertical: the line slides along the edge
+    act(() => tree.update(render())); expect(marks()).toHaveLength(1); expect(editor.props.value).toBe("kept draft");
   } finally { act(() => tree.unmount()); }
 });
 
-it("continues from a visible intermediate frame and settles reduced motion without changing selection", () => {
+it("slides the mark with the shared spring and places it at once under reduced motion or selectionMotion none", () => {
   let tree!: ReactTestRenderer;
-  const render = (reduced = false) => <HjmNativeProvider designProfile={hjmDesignPresets.forest} reducedMotion={reduced}><Tabs label="Sections" items={items} /></HjmNativeProvider>;
+  const render = (props: { reduced?: boolean; motion?: "none" } = {}) => <HjmNativeProvider reducedMotion={props.reduced ?? false}><Tabs label="Sections" items={items} {...(props.motion ? { selectionMotion: props.motion } : {})} /></HjmNativeProvider>;
   const buttons = () => tree.root.findAllByType(Pressable).filter(node => node.props.onLayout);
+  const marks = () => tree.root.findAll(node => typeof node.type === "string" && node.props.testID === "hjm-tabs-mark");
+  const springs = vi.spyOn(Animated, "spring");
+  const travelled = () => springs.mock.calls.filter(([value]) => value === marks()[0]!.props.style.left).map(([, configuration]) => configuration);
   try {
     act(() => { tree = create(render()); });
-    act(() => buttons().forEach((button, i) => button.props.onLayout({ nativeEvent: { layout: { x: i * 100, width: 100 } } })));
-    startedAnimatedTimings.length = 0; act(() => buttons()[1]!.props.onPress()); expect(startedAnimatedTimings).toEqual([{ duration: 200 }]);
-    const progress = tree.root.findByType(Animated.View).props.style.left.__animatedValue;
-    act(() => progress.setValue(0.5)); act(() => buttons()[2]!.props.onPress());
-    expect(tree.root.findByType(Animated.View).props.style.left.configuration.outputRange).toEqual([50, 200]);
-    expect(buttons()[2]!.props.accessibilityState.selected).toBe(true);
-    act(() => tree.update(render(true))); startedAnimatedTimings.length = 0; act(() => buttons()[0]!.props.onPress());
-    expect(startedAnimatedTimings).toHaveLength(0); expect(buttons()[0]!.props.accessibilityState.selected).toBe(true);
-    expect(tree.root.findByType(Animated.View).props.accessible).toBe(false);
-  } finally { act(() => tree.unmount()); }
+    act(() => buttons().forEach((button, i) => button.props.onLayout({ nativeEvent: { layout: { x: i * 100, y: 0, width: 100, height: 44 } } })));
+    expect(travelled()).toHaveLength(0);
+    act(() => buttons()[1]!.props.onPress());
+    expect(travelled()).toEqual([expect.objectContaining({ toValue: 100, stiffness: spring.move.stiffness })]);
+    expect(buttons()[1]!.props.accessibilityState.selected).toBe(true);
+    act(() => tree.update(render({ reduced: true }))); springs.mockClear();
+    act(() => buttons()[2]!.props.onPress());
+    expect(travelled()).toHaveLength(0); expect(marks()[0]!.props.style.left.current).toBe(200);
+    expect(marks()[0]!.props.accessible).toBe(false);
+    act(() => tree.update(render({ motion: "none" }))); expect(marks()).toHaveLength(0);
+  } finally { act(() => tree.unmount()); springs.mockRestore(); }
 });

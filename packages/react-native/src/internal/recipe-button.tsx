@@ -1,5 +1,4 @@
 import type { ComponentRef } from "react";
-import type { ThemeColors } from "@hjmds/design-contracts/colors";
 import {
   isLargeTextScale,
   visibleControlHeight,
@@ -7,25 +6,32 @@ import {
 import { control, glyph, spacing } from "@hjmds/design-contracts/foundations";
 import {
   buttonRecipe,
+  resolveButtonColors,
   resolveButtonDepth,
   resolveButtonEdgeOverhang,
   resolveButtonLabelLines,
+  resolveButtonRadius,
 } from "@hjmds/design-contracts/recipes/base";
 import { Children, forwardRef, useEffect, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Animated,
-  Pressable,
   View,
   type View as NativeView,
+  type LayoutChangeEvent,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from "react-native";
 
+import Check from "lucide-react-native/icons/check";
+
 import { Text } from "../primitives.js";
 import { GlyphAppearanceProvider, IconInkProvider } from "./glyph-appearance.js";
 import { useHjmNativeTheme } from "../provider.js";
+import { LucideGlyph } from "./lucide-glyph.js";
+import { PressableSurface, resolvePressTarget } from "./pressable-surface.js";
+import { SwapLayer } from "./swap-layer.js";
 
 import type { ButtonProps } from "../actions.js";
 // Only HJM recipe compositions may override painting; package exports hide this module from products.
@@ -67,6 +73,7 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
       edge,
       fullWidth = false,
       hitSlop,
+      pressMotion,
       layoutStyle,
       style,
       labelStyle,
@@ -106,22 +113,17 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
       throw new TypeError("Button completion requires a nonempty label, a boolean confirmed value and text-only children");
     }
     const completed = completion?.confirmed === true && !loading;
-    const currentContent = completed ? completion.label : content;
-    const announcedContent = loading && loadingLabel !== undefined ? loadingLabel : currentContent;
+    const announcedContent = loading && loadingLabel !== undefined ? loadingLabel : completed ? completion.label : content;
     if (content === undefined || content === null || content === false) {
       throw new TypeError("Button requires children");
     }
     const toneContract = buttonRecipe.tones[tone];
     const edgeOverhang = edge === undefined ? 0 : resolveButtonEdgeOverhang(tone, size);
     const sizeContract = buttonRecipe.sizes[size];
-    const selectedContract =
-      // Danger tones keep their danger content when selected: the colour is the warning, not a resting state.
-      selected === true && tone !== "primary" && tone !== "danger" && tone !== "dangerSecondary" ? buttonRecipe.states.selected : null;
-    const resolveColor = (key: keyof ThemeColors | null): string =>
-      key === null ? "transparent" : colors[key];
-    const contentColor = resolveColor(
-      selectedContract?.content ?? toneContract.content,
-    );
+    const paint = resolveButtonColors(tone, colors, environment.theme, selected === true);
+    const contentColor = paint.content;
+    const radius = resolveButtonRadius(shape, size, tokens.radius);
+    const paddingHorizontal = toneContract.paddingHorizontal ?? sizeContract.paddingHorizontal;
     const visibleHeight = visibleControlHeight(
       sizeContract.height,
       environment.minimumVisualTarget,
@@ -140,65 +142,74 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
         return current[label] === height ? current : { ...current, [label]: height };
       });
     };
+    const row = { alignItems: "center", flexDirection: "row", gap: spacing.xs, justifyContent: buttonRecipe.aligns[align] } as const;
+    const label = (text: ReactNode, extra?: TextStyle, onLayout?: (event: LayoutChangeEvent) => void) => (
+      <Text
+        fontRole="ui"
+        align={align === "leading" ? "auto" : "center"}
+        emphasis="medium"
+        variant={sizeContract.textVariant}
+        // Wrap up to the recipe's cap instead of the single line RN gives by
+        // default; the cap lifts under large text (buttonRecipe.label).
+        {...(labelLines === null ? {} : { numberOfLines: labelLines })}
+        {...(onLayout === undefined ? {} : { onLayout })}
+        style={[{ color: contentColor, flexShrink: 1, minWidth: 0 }, labelStyle, extra]}
+      >
+        {text}
+      </Text>
+    );
+    const check = <LucideGlyph icon={Check} size={glyph[sizeContract.glyph]} color={contentColor} strokeWidth={2.5} />;
     // A bare glyph in leading/trailing or as the content takes the label's colour and the size's glyph edge
-    // (useGlyphAppearance); a glyph given its own colour or size keeps it.
+    // (useGlyphAppearance); a glyph given its own colour or size keeps it. The idle row always stays in the layout, so
+    // the button never changes width while the spinner or the result covers it.
     const slots = <GlyphAppearanceProvider color={contentColor} size={glyph[sizeContract.glyph]}><IconInkProvider color={contentColor}>
-        {loading && leading != null ? <View style={{ opacity: 0 }}>{leading}</View> : leading}
-        {completion ? <View style={{ flexShrink: 1, minWidth: 0, height: slotHeight }}>
-          <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 0, opacity: 0 }}>
-            <Text fontRole="ui" emphasis="medium" variant={sizeContract.textVariant} {...(labelLines === null ? {} : { numberOfLines: labelLines })} onLayout={event => measureLabel("idle", event.nativeEvent.layout.height)} style={[{ color: contentColor, flexShrink: 0, minWidth: 0 }, labelStyle]}>{content}</Text>
-            <Text fontRole="ui" emphasis="medium" variant={sizeContract.textVariant} {...(labelLines === null ? {} : { numberOfLines: labelLines })} onLayout={event => measureLabel("complete", event.nativeEvent.layout.height)} style={[{ color: contentColor, flexShrink: 0, minWidth: 0 }, labelStyle]}>{completion.label}</Text>
-          </View>
-          <View pointerEvents="none" style={{ position: "absolute", inset: 0, justifyContent: "center", opacity: loading ? 0 : 1 }}>
-            <Text fontRole="ui" align={align === "leading" ? "auto" : "center"} emphasis="medium" variant={sizeContract.textVariant} {...(labelLines === null ? {} : { numberOfLines: labelLines })} style={[{ color: contentColor, minWidth: 0 }, labelStyle]}>{currentContent}</Text>
-          </View>
-        </View> : textContent ? (
-          <Text
-              fontRole="ui"
-            align={align === "leading" ? "auto" : "center"}
-            emphasis="medium"
-            // Wrap up to the recipe's cap instead of the single line RN gives by
-            // default; the cap lifts under large text (buttonRecipe.label).
-            {...(labelLines === null ? {} : { numberOfLines: labelLines })}
-            style={[{ color: contentColor, flexShrink: 1, minWidth: 0 }, labelStyle, loading ? { opacity: 0 } : null]}
-            variant={sizeContract.textVariant}
-          >
-            {content}
-          </Text>
-        ) : (
-          loading ? <View importantForAccessibility="no-hide-descendants" style={{ opacity: 0 }}>{content}</View> : content
-        )}
-        {loading && trailing != null ? <View style={{ opacity: 0 }}>{trailing}</View> : trailing}
-        {loading ? <View pointerEvents="none" style={{ alignItems: "center", bottom: 0, justifyContent: "center", left: 0, position: "absolute", right: 0, top: 0 }}>
+        <SwapLayer shown={!loading && !completed} style={[row, { flexGrow: 1, flexShrink: 1, minWidth: 0 }]}>
+          {leading}
+          {completion ? <View style={{ flexShrink: 1, minWidth: 0, height: slotHeight }}>
+            <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 0, opacity: 0 }}>
+              {label(content, { flexShrink: 0 }, event => measureLabel("idle", event.nativeEvent.layout.height))}
+              <View style={[row, { flexShrink: 0 }]}>
+                {check}
+                {label(completion.label, undefined, event => measureLabel("complete", event.nativeEvent.layout.height))}
+              </View>
+            </View>
+            <View pointerEvents="none" style={{ position: "absolute", inset: 0, justifyContent: "center" }}>{label(content, { flexShrink: 0 })}</View>
+          </View> : textContent ? label(content) : content}
+          {trailing}
+        </SwapLayer>
+        {completion ? <SwapLayer shown={completed} unmountHidden style={[row, { position: "absolute", inset: 0, paddingHorizontal }]}>
+          {check}
+          {label(completion.label)}
+        </SwapLayer> : null}
+        <SwapLayer shown={loading} unmountHidden style={{ alignItems: "center", bottom: 0, justifyContent: "center", left: 0, position: "absolute", right: 0, top: 0 }}>
           {renderLoadingIndicator?.({ color: contentColor, size: "small" }) ?? <ActivityIndicator color={contentColor} size="small" />}
-        </View> : null}
+        </SwapLayer>
     </IconInkProvider></GlyphAppearanceProvider>;
-    const faceStyle = (): ViewStyle => ({
-            alignItems: "center",
-            backgroundColor: resolveColor(
-              toneContract.background,
-            ),
-            borderColor: resolveColor(
-              toneContract.border,
-            ),
-            borderRadius: tokens.radius[buttonRecipe.shapes[shape]],
-            borderWidth: buttonRecipe.frameBorderWidth,
-            direction: environment.direction,
-            flexDirection: "row",
-            gap: spacing.xs,
-            // Wrapped labels need their intrinsic height, especially when large text
-            // lifts the line cap. Fixed recipe height clipped the independent 2x fixture.
-            ...(growWithContent || textContent ? {} : { height: visibleHeight }),
-            justifyContent: buttonRecipe.aligns[align],
-            minHeight: visibleHeight,
-            minWidth: control.minTouchTarget,
-            opacity: 1,
-            paddingHorizontal:
-              toneContract.paddingHorizontal ?? sizeContract.paddingHorizontal,
-          });
+    const faceStyle: ViewStyle = {
+      alignItems: "center",
+      backgroundColor: paint.background ?? "transparent",
+      borderColor: paint.border ?? "transparent",
+      borderRadius: radius,
+      borderWidth: buttonRecipe.frameBorderWidth,
+      direction: environment.direction,
+      flexDirection: "row",
+      // Wrapped labels need their intrinsic height, especially when large text
+      // lifts the line cap. Fixed recipe height clipped the independent 2x fixture.
+      ...(growWithContent || textContent ? {} : { height: visibleHeight }),
+      minHeight: visibleHeight,
+      minWidth: control.minTouchTarget,
+      paddingHorizontal,
+    };
+    // Stretch alone fills a column's cross axis, but becomes height in Card's row of actions.
+    // fullWidth is explicitly the parent width in every host (button usage contract).
+    const widthStyle = fullWidth ? { width: "100%" as const, alignSelf: "stretch" as const } : {};
     return (
-      <Pressable
+      <PressableSurface
         {...props}
+        // A raised button already answers by sinking.
+        press={depth > 0 ? "none" : resolvePressTarget(pressMotion, fullWidth ? buttonRecipe.press.fullWidthScale : buttonRecipe.press.scale)}
+        feedback={!loading}
+        layoutStyle={layoutStyle}
         ref={ref}
         accessibilityLabel={
           accessibilityLabel ??
@@ -221,51 +232,24 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
         onPress={loading ? () => undefined : onPress}
         onLongPress={loading ? () => undefined : onLongPress}
         style={({ pressed }) => depth > 0 ? [
-          { paddingBottom: depth, backgroundColor: sideColor, borderRadius: tokens.radius[buttonRecipe.shapes[shape]], opacity: inactive ? buttonRecipe.opacity.disabled : 1,
-            ...(fullWidth ? { width: "100%" as const, alignSelf: "stretch" as const } : {}) }, style, layoutStyle,
+          { paddingBottom: depth, backgroundColor: sideColor, borderRadius: radius, opacity: inactive ? buttonRecipe.opacity.disabled : 1, ...widthStyle }, style,
         ] : [
+          faceStyle,
           {
-            alignItems: "center",
-            backgroundColor: resolveColor(
-              toneContract.background,
-            ),
-            borderColor: resolveColor(
-              toneContract.border,
-            ),
-            borderRadius: tokens.radius[buttonRecipe.shapes[shape]],
-            borderWidth: buttonRecipe.frameBorderWidth,
-            direction: environment.direction,
-            flexDirection: "row",
-            gap: spacing.xs,
-            // Wrapped labels need their intrinsic height, especially when large text
-            // lifts the line cap. Fixed recipe height clipped the independent 2x fixture.
-            ...(growWithContent || textContent ? {} : { height: visibleHeight }),
-            justifyContent: buttonRecipe.aligns[align],
-            minHeight: visibleHeight,
-            minWidth: control.minTouchTarget,
-            opacity: inactive
-              ? buttonRecipe.opacity.disabled
-              : pressed
-              ? buttonRecipe.opacity.pressed
-              : 1,
-            paddingHorizontal:
-              toneContract.paddingHorizontal ?? sizeContract.paddingHorizontal,
+            opacity: inactive ? buttonRecipe.opacity.disabled : pressed ? buttonRecipe.opacity.pressed : 1,
             // Edge alignment (resolveButtonEdgeOverhang): a frameless button overhangs by its padding and transparent frame.
             ...(edgeOverhang > 0 && edge !== "end" ? { marginStart: -edgeOverhang } : {}),
             ...(edgeOverhang > 0 && edge !== "start" ? { marginEnd: -edgeOverhang } : {}),
-            // Stretch alone fills a column's cross axis, but becomes height in Card's row of actions.
-            // fullWidth is explicitly the parent width in every host (button usage contract).
-            ...(fullWidth ? { width: "100%" as const, alignSelf: "stretch" as const } : {}),
+            ...widthStyle,
           },
           style,
-          layoutStyle,
         ]}
       >
         {depth > 0 ? <>
-          <View pointerEvents="none" style={{ position: "absolute", inset: 0, borderRadius: tokens.radius[buttonRecipe.shapes[shape]], backgroundColor: "#000000", opacity: buttonRecipe.raised.sideShade }} />
-          <Animated.View style={[faceStyle(), { transform: [{ translateY: pressOffset }] }]}>{slots}</Animated.View>
+          <View pointerEvents="none" style={{ position: "absolute", inset: 0, borderRadius: radius, backgroundColor: "#000000", opacity: buttonRecipe.raised.sideShade }} />
+          <Animated.View style={[faceStyle, { transform: [{ translateY: pressOffset }] }]}>{slots}</Animated.View>
         </> : slots}
-      </Pressable>
+      </PressableSurface>
     );
   },
 );

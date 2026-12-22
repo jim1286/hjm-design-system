@@ -76,7 +76,7 @@ describe("Native FloatingActionButton", () => {
     const move = (y: number) => act(() => scroll.props.onScroll({ nativeEvent: { contentOffset: { y } } }));
     move(3); expect(renderer.root.findAllByType(Text).length).toBeGreaterThan(0);
     move(12); expect(renderer.root.findAllByType(Text)).toHaveLength(0); expect(renderer.root.findByType(Button)).toBe(button);
-    expect(button.props.accessibilityLabel).toBe("새 기록"); expect(StyleSheet.flatten(button.props.style).width).toBe(52);
+    expect(button.props.accessibilityLabel).toBe("새 기록"); expect(StyleSheet.flatten(button.props.style).width).toBe(56);
     move(12); expect(renderer.root.findAllByType(Text)).toHaveLength(0); move(0); expect(renderer.root.findAllByType(Text).length).toBeGreaterThan(0);
   });
 });

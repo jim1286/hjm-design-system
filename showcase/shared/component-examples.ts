@@ -4,9 +4,9 @@
 // Renderers keep only platform adapters (onClick/onPress, glyph rendering, landmarks).
 
 export const textExample = {
-  title: "명확한 제목",
-  body: "조용한 본문 위계",
-  caption: "보조 정보는 한 단계 낮게 표시합니다.",
+  title: "오늘의 산책",
+  body: "골목길을 따라 40분 걸었어요.",
+  caption: "보조 정보는 한 단계 작게 보여요.",
 } as const;
 
 export const iconExample = {
@@ -20,13 +20,13 @@ export const iconExample = {
 } as const;
 
 export const surfaceExample = {
-  title: "배경 영역 제목",
-  body: "제품이 색·간격·모서리를 임의로 덮지 않는 의미 기반 컨테이너입니다.",
+  title: "이번 주 산책",
+  body: "네 번 걸었고, 목요일에 가장 오래 걸었어요.",
 } as const;
 
 export const stackExample = ["첫 번째 항목", "두 번째 항목", "세 번째 항목"] as const;
 
-export const containerExample = "읽기 폭과 좌우 여백을 웹·앱에서 같은 계약으로 유지합니다.";
+export const containerExample = "글이 너무 길게 늘어지지 않도록 읽기 좋은 폭 안에 담아요.";
 
 export const aspectRatioExample = "16:9 미디어 영역";
 
@@ -37,14 +37,14 @@ export const gridExample = [
 ] as const;
 
 export const layoutExample = {
-  header: "제품 헤더",
-  body: "하나의 본문 영역 안에 놓이는 제품 내용입니다.",
+  header: "산책 기록",
+  body: "강변을 따라 걷다가 새로 생긴 책방을 발견했어요.",
   skipLink: "본문으로 건너뛰기",
 } as const;
 
 export const sectionExample = {
   title: "앱 정보",
-  description: "현재 앱의 핵심 기능을 간결하게 설명합니다.",
+  description: "식사 전후의 배고픔을 남기는 기록장이에요.",
   body: "배고픔을 기록하고 흐름을 확인하세요.",
 } as const;
 
@@ -52,9 +52,9 @@ export const dividerExample = { above: "위쪽 내용", below: "아래쪽 내용
 
 export const topExample = {
   eyebrow: "2026년 9월",
-  titles: { large: "화면의 첫 제목입니다", medium: "시트 안의 첫 제목입니다" },
-  description: "TopBar와 달리 본문이라 스크롤과 함께 올라가고, 큰 글자에서도 잘리지 않아요.",
-  body: "본문이 여기서 이어집니다.",
+  titles: { large: "이번 달에는 열두 번 걸었어요", medium: "이번 달에는 열두 번 걸었어요" },
+  description: "지난달보다 세 번 더 많아요.",
+  body: "가장 자주 걸은 길은 강변 산책로예요.",
   sizeLabel: "제목 크기",
   sizes: [
     { value: "large", label: "큰 제목" },
@@ -75,6 +75,18 @@ export const buttonExample = {
   primary: { label: "저장", result: "저장을 눌렀어요" },
   secondary: { label: "취소", result: "취소를 눌렀어요" },
   disabled: "저장할 수 없음",
+  tones: [
+    { tone: "primary", label: "기록 저장" },
+    { tone: "weak", label: "사진 더하기" },
+    { tone: "secondary", label: "미리 보기" },
+    { tone: "ghost", label: "나중에" },
+  ],
+  dangers: [
+    { tone: "danger", label: "기록 삭제" },
+    { tone: "dangerWeak", label: "공유 끊기" },
+  ],
+  press: { button: "저장", icon: "좋아요", wide: "계속하기", still: "움직이지 않는 버튼", card: { title: "강변 산책", description: "40분 · 3.2km" } },
+  completion: { label: "기록 저장", done: "저장했어요", again: "다시 해 보기" },
 } as const;
 
 export const iconButtonExample = [
@@ -133,7 +145,7 @@ export const imageChoiceExample = {
 
 export const fieldExample = {
   label: "이름",
-  description: "필수 정보는 입력 아래에서 설명합니다.",
+  description: "다른 사람에게 보이는 이름이에요.",
   value: "홍길동",
   error: "이름을 다시 확인해 주세요.",
 } as const;
@@ -143,13 +155,13 @@ export const searchFieldExample = {
   clearLabel: "검색어 지우기",
   busyLabel: "검색 중",
   value: "야구",
-  description: "검색어 지우기 버튼도 키보드로 사용할 수 있습니다.",
+  description: "이름이나 팀으로 찾을 수 있어요.",
 } as const;
 
 export const textAreaExample = {
   label: "설명",
-  value: "여러 줄 입력 예시",
-  description: "긴 설명도 레이아웃 안에서 줄바꿈됩니다.",
+  value: "비가 그친 뒤에 걸었더니 공기가 맑았어요.",
+  description: "나중에 다시 읽을 수 있게 편하게 적어 주세요.",
 } as const;
 
 export const passwordFieldExample = {
@@ -157,18 +169,18 @@ export const passwordFieldExample = {
   revealLabel: "비밀번호 보기",
   concealLabel: "비밀번호 숨기기",
   value: "hjm-password",
-  description: "표시 전환은 값과 독립적으로 동작합니다.",
+  description: "영문과 숫자를 섞어 8자 이상 적어 주세요.",
 } as const;
 
 export const otpFieldExample = {
   label: "인증번호",
   length: 6,
   value: "128",
-  description: "여섯 자리를 한 번에 입력하거나 붙여넣을 수 있습니다.",
+  description: "문자로 받은 여섯 자리를 적어 주세요.",
 } as const;
 
 export const otpPreviewExample = {
-  intro: "한 번에 붙여넣어도, 한 글자씩 입력해도 같은 인증번호입니다.",
+  intro: "문자로 받은 번호를 그대로 붙여 넣어도 돼요.",
   cardLabel: "인증번호 · 카드형",
   underlineLabel: "인증번호 · 밑줄형",
   length: 6,
@@ -211,7 +223,7 @@ export const datePickerExample = {
   clearLabel: "날짜 지우기",
   closeLabel: "달력 닫기",
   month: "2027-02",
-  monthLabel: "2027년 2월",
+  monthLabel: (month: string) => `${month.slice(0, 4)}년 ${Number(month.slice(5))}월`,
   accessibleName: ({ date, isToday, isSelected }: { date: string; isToday: boolean; isSelected: boolean }) =>
     `${date}${isToday ? ", 오늘" : ""}${isSelected ? ", 선택됨" : ""}`,
 } as const;
@@ -224,7 +236,7 @@ export const filePickerExample = {
   result: "파일을 선택했어요",
 } as const;
 
-export const checkboxExample = { label: "동의합니다", description: "선택 상태와 설명이 함께 노출됩니다.", checked: true } as const;
+export const checkboxExample = { label: "새 소식 받기", description: "한 달에 한 번 메일로 보내 드려요.", checked: true } as const;
 
 export const radioExample = { label: "기본 배송지", description: "하나만 고를 수 있어요.", checked: true } as const;
 
@@ -409,8 +421,8 @@ export const previewResetLabel = "예시 다시 시작";
 export const tabsExample = {
   label: "선수 정보",
   items: [
-    { id: "first", label: "첫 번째", panel: "첫 번째 패널 내용" },
-    { id: "second", label: "두 번째", panel: "두 번째 패널 내용" },
+    { id: "first", label: "기록", panel: "올 시즌 타율 0.312, 홈런 14개" },
+    { id: "second", label: "소개", panel: "2019년에 입단한 내야수예요." },
   ],
 } as const;
 
@@ -465,8 +477,8 @@ export const sheetExample = {
   trigger: "필터 열기",
   title: "필터",
   closeLabel: "필터 닫기",
-  description: "화면 크기와 방향에 맞춰 배치되는 보조 작업 영역입니다.",
-  body: "조건을 선택한 뒤 적용하세요.",
+  description: "고른 조건에 맞는 기록만 보여요.",
+  body: "사진이 있는 기록만 보기",
   apply: "적용",
 } as const;
 
@@ -545,7 +557,7 @@ export const collapsibleExample = { trigger: "배송 정보 더 보기", body: "
 
 export const assetExample = {
   title: "이미지·영상 표시",
-  description: "아이콘·사진·움직이는 그림·영상을 같은 액자 규칙으로 맞춰요.",
+  description: "아이콘과 사진, 영상을 같은 크기로 나란히 놓아요.",
   groupLabel: "오늘 도착한 편지들",
   group: [
     { id: "icon", kind: "icon", glyph: "◇" },
@@ -584,7 +596,7 @@ export const voiceNoteTools = { loading: "불러오는 중 상태", error: "오�
 export const resultExample = {
   status: "success",
   title: "저장했어요",
-  description: "변경 사항이 모든 기기에 반영되었습니다.",
+  description: "다른 기기에서도 바로 볼 수 있어요.",
   action: "확인",
   actionResult: "확인했어요",
 } as const;
@@ -608,8 +620,8 @@ export const skeletonExample = {
 export const spinnerExample = { label: "불러오는 중" } as const;
 
 export const bottomInfoExample = {
-  title: "행동 아래의 조건",
-  description: "상태를 알리는 Notice와 다른 자리입니다.",
+  title: "가입하기",
+  description: "첫 달은 무료로 쓸 수 있어요.",
   action: "가입하고 시작하기",
   consent: ["가입하면 이용약관과 개인정보 처리방침에 동의하는 것으로 봅니다."],
   conditions: ["결제 수수료는 결제 시점에 확정됩니다.", "환불은 결제일로부터 7일 이내에 가능합니다."],

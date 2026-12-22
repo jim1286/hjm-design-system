@@ -75,7 +75,7 @@ Native 예는 없다(renderer 없음).
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 폭 기본 360(`popoverRecipe.maxWidth`), 화면이 좁으면 최소 240(`minWidth`)까지 줄어든다. radius `radius.md` 12 | `popoverRecipe`, `src/popover.tsx` |
+| 크기 | 폭 기본 360(`popoverRecipe.maxWidth`), 화면이 좁으면 최소 240(`minWidth`)까지 줄어든다. radius `radius.lg` 16, 테두리는 어두운 테마에서만(`popoverRecipe.surface`) | `popoverRecipe`, `src/popover.tsx` |
 | 간격 | 트리거와 8(`sideOffset` = `spacing.xs`), 화면 가장자리 8(`collisionPadding` = `spacing.xs`). 안쪽 `spacing.sm` 12. 제목·닫기 사이 8, 설명 위 8 · 아래 16, 본문 위 8 | `popoverRecipe`, `.hjm-popover*` |
 | 순서·정렬 | 기본 `placement="bottom"` `align="start"`. 안쪽은 제목과 닫기(`ghost`)가 한 줄 양 끝 → 설명 → 본문. 본문 행동은 끝 정렬, 보조 → 주([Button](button.md)) | `popoverDescriptorDefaults`, `.hjm-popover__header` |
 | 고정·스크롤 | 트리거에 붙는 portal(`layer.dropdown` 400; 모달 내부는 소유 모달 + 1). 공간이 모자라면 반대쪽으로 뒤집고 그래도 안 되면 다른 축으로 옮긴다(`fallbackAxis`). 넘치는 내용은 표면 안 스크롤 | `src/popover.tsx`, `useAnchoredPopup` |

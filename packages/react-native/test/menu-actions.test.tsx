@@ -48,7 +48,7 @@ it("measures the Modal origin separately and positions the popup above a row nea
   await act(async () => renderer!.root.findByType(ScrollView).props.onContentSizeChange(264, 120));
   const menu = renderer!.root.findAll(node => typeof node.type === "string" && node.props.accessibilityRole === "menu")[0]!;
   const style = StyleSheet.flatten(menu.props.style);
-  expect(style.opacity).toBe(1);
+  expect((style.opacity as unknown as { current: number }).current).toBe(1);
   expect(style.top + 136).toBeLessThan(506);
   expect(style.left + style.width).toBeLessThanOrEqual(312);
   expect(renderer!.root.findAllByType(Pressable).filter(node => node.props.accessibilityLabel === "닫기")).toHaveLength(1); // backdrop only

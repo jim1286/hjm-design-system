@@ -1,11 +1,16 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Button } from "@hjmds/react-native/actions";
 import { ScreenLayout } from "@hjmds/react-native/screens";
 import { ProfileSummary } from "@hjmds/react-native/screen-flows";
 import { Text } from "@hjmds/react-native/primitives";
+import { memberProfileCopy as copy } from "../../shared/member-profile";
 
+// The avatar is the summary's own portrait size (Avatar "large"); a larger one is cut by its frame and loses its border.
 // Story navigation uses the selected member identity; consumers supply their actual member route.
-export function MemberProfilePreview({ name, avatar, onBack, backLabel = "뒤로" }: { name: string; avatar: ReactNode; onBack(): void; backLabel?: string }) {
+export function MemberProfilePreview({ name, avatar, onBack, backLabel = copy.back }: { name: string; avatar: ReactNode; onBack(): void; backLabel?: string }) {
+  const [following, setFollowing] = useState(false);
   return <ScreenLayout title={name} titleVisibility="hidden" exit={{kind:"back",label:backLabel,onPress:onBack}}>
-    <ProfileSummary headingLevel={1} name={name} avatar={avatar}><Text>산책하며 일상을 나누고 있어요.</Text></ProfileSummary>
+    <ProfileSummary headingLevel={1} name={name} avatar={avatar} stats={copy.stats} actionsLayout="equal"
+      actions={<Button size="small" tone={following ? "secondary" : "primary"} onPress={() => setFollowing(value => !value)}>{following ? copy.following : copy.follow}</Button>}><Text>{copy.bio}</Text></ProfileSummary>
   </ScreenLayout>;
 }

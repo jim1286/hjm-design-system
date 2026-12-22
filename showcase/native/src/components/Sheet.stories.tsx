@@ -5,11 +5,13 @@ import { Sheet } from "@hjmds/react-native/overlays";
 import { Button } from "@hjmds/react-native/actions";
 import { Text } from "@hjmds/react-native/primitives";
 import type { Meta, StoryObj } from "@storybook/react-native";
+import { SheetActionsPreview } from "../component-context-previews";
 import { NativeComponentPreview } from "../component-examples";
 const meta = { title: "배포/컴포넌트/오버레이/시트", component: NativeComponentPreview, args: { componentId: "sheet", variant: "default" }, parameters: { hjm: { componentIds: ["sheet"] }, controls: { exclude: ["componentId", "variant"] } } } satisfies Meta<typeof NativeComponentPreview>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본",};
+export const Actions: Story = { name: "버튼 하나와 둘", render: () => <SheetActionsPreview /> };
 export const ReadingPanel: Story = { name: "아래로 닫는 옆 읽기 패널 · 미게시", render: () => <ReadingPanelExample /> };
 export const LongScrollable: Story = { name: "긴 본문 스크롤 · 미게시", render: () => <LongScrollableExample /> };
 export const PersistentPanel: Story = { name: "지도와 함께 쓰는 하단 패널 · 미게시", render: () => <View style={{ height: 420, justifyContent: "flex-end" }}>

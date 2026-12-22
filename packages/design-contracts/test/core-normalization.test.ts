@@ -52,8 +52,9 @@ describe("cross-platform core normalization", () => {
       borderAlways: true,
     });
     expect(surfaceRecipe.subtle.borderAlways).toBe(true);
-    // 2026-12-07: the filled tone is the only borderless fill, a grouped card at the large radius.
-    expect(surfaceRecipe.filled).toMatchObject({ background: "surface", borderAlways: false, radius: "xl", elevated: false });
+    // The filled tone is a borderless fill at the shared card corner; a raised one is lifted by its shadow alone.
+    expect(surfaceRecipe.raised).toMatchObject({ elevated: true, borderAlways: false });
+    expect(surfaceRecipe.filled).toMatchObject({ background: "surface", borderAlways: false, radius: "lg", elevated: false });
     expect(surfaceRecipe[surfaceDefaults.tone].radius).toBe(surfaceDefaults.radius);
   });
 
@@ -75,7 +76,7 @@ describe("cross-platform core normalization", () => {
       "actions",
     ]);
     expect(cardRecipe.defaults).toEqual({
-      tone: "raised",
+      tone: "default",
       selected: false,
       bordered: true,
       headingLevel: 3,
@@ -126,8 +127,8 @@ describe("cross-platform core normalization", () => {
     expect(resolveIconButtonPresentation("secondary", palette)).toEqual({
       background: THEMES.light.bg,
       content: THEMES.light.text,
-      // The recipe reads border.control; this equalled textSub only while both shared #6b7684.
-      border: THEMES.light.borderControl,
+      // The quiet outline: border.control at half strength (2026-12-23).
+      border: resolveColorReference(semanticColors.border.controlSubtle, palette),
     });
   });
 });

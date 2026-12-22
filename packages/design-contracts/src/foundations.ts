@@ -132,20 +132,21 @@ export const numeric = {
 export type NumericVariant = keyof typeof numeric;
 
 export const typography = {
-  caption: { fontSize: 11, lineHeight: 16, fontWeight: fontWeight.regular },
+  caption: { fontSize: 11, lineHeight: 16, fontWeight: fontWeight.regular, letterSpacing: letterSpacing.normal },
   // Label (form labels, section subtitles) stays 500 between body 400 and the titles: at 600 it competed
   // with titles, and Text rendered it 400 outside a profile, too weak against body (2026-10-17 user decision).
-  label: { fontSize: 12, lineHeight: 18, fontWeight: fontWeight.medium },
-  body: { fontSize: 14, lineHeight: 20, fontWeight: fontWeight.regular },
-  bodyLarge: { fontSize: 16, lineHeight: 24, fontWeight: fontWeight.regular },
+  label: { fontSize: 12, lineHeight: 18, fontWeight: fontWeight.medium, letterSpacing: letterSpacing.normal },
+  body: { fontSize: 14, lineHeight: 20, fontWeight: fontWeight.regular, letterSpacing: letterSpacing.normal },
+  bodyLarge: { fontSize: 16, lineHeight: 24, fontWeight: fontWeight.regular, letterSpacing: letterSpacing.normal },
+  // The -0.2 tracking token existed without a user; larger steps read loose without it (2026-12-23).
   // Title steps are medium (2026-10-17 user review: 800, then 700, then 600 still read too heavy —
   // "굵기 좀더 줄여").
-  title: { fontSize: 18, lineHeight: 26, fontWeight: fontWeight.medium },
-  titleLarge: { fontSize: 20, lineHeight: 28, fontWeight: fontWeight.medium },
+  title: { fontSize: 18, lineHeight: 26, fontWeight: fontWeight.medium, letterSpacing: letterSpacing.tight },
+  titleLarge: { fontSize: 20, lineHeight: 28, fontWeight: fontWeight.medium, letterSpacing: letterSpacing.tight },
   // `heading` is the largest text HJM draws. 2026-10-17 user decision ("글자 너무 커", "큰 글자 정책은 없애"):
   // the 40/32 display tier looked far too big on the service-intro screen and was removed; design profiles
   // reject any type step above this size (design-profile.ts `merge`).
-  heading: { fontSize: 24, lineHeight: 32, fontWeight: fontWeight.medium },
+  heading: { fontSize: 24, lineHeight: 32, fontWeight: fontWeight.medium, letterSpacing: letterSpacing.tight },
 } as const;
 
 /**
@@ -156,7 +157,7 @@ export const typography = {
  * (2026-12-08 HJM extension design §1-1: a timer screen's one value) draw it, which keeps it to one labelled numeric
  * value (StatisticGroup rejects the hero density).
  */
-export const heroNumeric = { fontSize: 44, lineHeight: 52, fontWeight: fontWeight.semibold } as const;
+export const heroNumeric = { fontSize: 44, lineHeight: 52, fontWeight: fontWeight.semibold, letterSpacing: letterSpacing.tight } as const;
 
 export type TextVariant = keyof typeof typography;
 
@@ -204,11 +205,116 @@ export const glyph = {
 
 export type GlyphSize = keyof typeof glyph;
 
+/**
+ * Damped springs (mass 1) for position and size; colour and opacity keep the timed curves. Native drivers take these
+ * numbers directly, Web reads the `linear()` curve `resolveSpringCurve` samples from the same numbers, so both
+ * platforms move alike (2026-12-23 redesign).
+ *
+ * - `press` / `release`: a control shrinking under the finger and coming back.
+ * - `move`: a selection mark sliding to its new place.
+ * - `settle`: a dragged object coming to rest.
+ * - `sheet`: a sheet or another large surface entering.
+ */
+export const spring = {
+  responsive: { stiffness: 760, damping: 52, mass: 1 },
+  expressive: { stiffness: 520, damping: 38, mass: 1 },
+  press: { stiffness: 900, damping: 60, mass: 1 },
+  release: { stiffness: 600, damping: 46, mass: 1 },
+  move: { stiffness: 420, damping: 40, mass: 1 },
+  settle: { stiffness: 300, damping: 33, mass: 1 },
+  sheet: { stiffness: 380, damping: 38, mass: 1 },
+} as const;
+
+export type SpringName = keyof typeof spring;
+export type SpringConfig = Readonly<{ stiffness: number; damping: number; mass: number }>;
+
 export const motion = {
   fast: 120,
   normal: 200,
   slow: 320,
+  /** Same object as the `spring` export: spring intent sits beside the durations. Skip it when iterating durations. */
+  spring,
 } as const;
+
+export type MotionDuration = Exclude<keyof typeof motion, "spring">;
+
+/** Remaining distance (share of the whole) at which a spring counts as arrived: under 1px on an 800px sheet. */
+const springRestDistance = 0.001;
+
+/**
+ * Where a spring stands `timeMs` after leaving `from` with `velocity` (units per ms, positive toward larger values).
+ * The one place spring motion is computed: a released drag continues at the finger's speed with it, and
+ * `resolveSpringCurve` samples it for CSS.
+ */
+export function sampleSpring(
+  config: SpringConfig,
+  { from, to, velocity = 0 }: Readonly<{ from: number; to: number; velocity?: number }>,
+  timeMs: number,
+): number {
+  const { stiffness, damping, mass } = config;
+  if (![stiffness, damping, mass].every((value) => Number.isFinite(value) && value > 0)) {
+    throw new RangeError("Spring stiffness, damping and mass must be positive");
+  }
+  if (![from, to, velocity].every(Number.isFinite)) throw new RangeError("Spring positions and velocity must be finite");
+  if (!Number.isFinite(timeMs) || timeMs < 0) throw new RangeError("Spring time must not be negative");
+  const seconds = timeMs / 1000;
+  const offset = from - to;
+  const speed = velocity * 1000;
+  const frequency = Math.sqrt(stiffness / mass);
+  const ratio = damping / (2 * Math.sqrt(stiffness * mass));
+  const decay = ratio * frequency;
+  // The three regimes of a damped oscillator. Near 1 the other two divide by almost zero, so it counts as critical.
+  if (Math.abs(ratio - 1) < 1e-6) return to + (offset + (speed + frequency * offset) * seconds) * Math.exp(-frequency * seconds);
+  if (ratio < 1) {
+    const damped = frequency * Math.sqrt(1 - ratio * ratio);
+    return to + Math.exp(-decay * seconds)
+      * (offset * Math.cos(damped * seconds) + ((speed + decay * offset) / damped) * Math.sin(damped * seconds));
+  }
+  const spread = frequency * Math.sqrt(ratio * ratio - 1);
+  const slow = -decay + spread;
+  const fast = -decay - spread;
+  const slowShare = (speed - fast * offset) / (slow - fast);
+  return to + slowShare * Math.exp(slow * seconds) + (offset - slowShare) * Math.exp(fast * seconds);
+}
+
+/** Milliseconds until a spring released at rest stays within 0.1% of its target; the length of its `linear()` curve. */
+export function springSettleDuration(config: SpringConfig): number {
+  const remaining = (timeMs: number) => Math.abs(sampleSpring(config, { from: 1, to: 0 }, timeMs));
+  remaining(0);
+  // Twelve time constants of the slowest part bound the search; past them the spring cannot leave the rest distance.
+  const frequency = Math.sqrt(config.stiffness / config.mass);
+  const ratio = config.damping / (2 * Math.sqrt(config.stiffness * config.mass));
+  const slowestDecay = ratio > 1 ? frequency * (ratio - Math.sqrt(ratio * ratio - 1)) : frequency * ratio;
+  let duration = Math.ceil((1000 * 12) / slowestDecay);
+  while (duration > 1 && remaining(duration - 1) < springRestDistance) duration -= 1;
+  return duration;
+}
+
+/** The spring as a timed CSS curve. Every Web spring value is made here. */
+export function resolveSpringCurve(config: SpringConfig, samples = 24): Readonly<{ duration: number; easing: string }> {
+  if (!Number.isInteger(samples) || samples < 2) throw new RangeError("Spring curve needs at least two samples");
+  const duration = springSettleDuration(config);
+  const stops = Array.from({ length: samples + 1 }, (_, index) =>
+    index === 0 ? 0 : index === samples ? 1 : Number(sampleSpring(config, { from: 0, to: 1 }, (duration * index) / samples).toFixed(4)));
+  return { duration, easing: `linear(${stops.join(", ")})` };
+}
+
+/**
+ * How far a pressed control's painted face shrinks. Larger surfaces move the same few points with a smaller share.
+ * Rows never scale (only their fill changes), so neighbouring rows keep their shared edge.
+ */
+export const pressScale = {
+  icon: 0.94,
+  control: 0.97,
+  /** A control that fills its row. */
+  wide: 0.985,
+  /** Cards and tiles. */
+  surface: 0.98,
+} as const;
+
+export type PressScale = keyof typeof pressScale;
+/** `none`: colour only, for keypads, cell boards, steppers and anything tapped in quick succession. */
+export type PressMotion = "scale" | "none";
 
 /**
  * Curves are stored as normalized cubic-bezier tuples so CSS and native
@@ -255,11 +361,42 @@ export const motionPreset = {
   }
 >;
 
-/** Native renderers may use these values directly; web renderers use easing. */
-export const spring = {
-  responsive: { stiffness: 760, damping: 52, mass: 1 },
-  expressive: { stiffness: 520, damping: 38, mass: 1 },
+type TimedTransition = Readonly<{ duration: number; easing: keyof typeof easing; reducedMotion: ReducedMotionBehavior }>;
+const dialogScale = 0.96;
+const popupScale = 0.97;
+const popupEnter = { duration: motion.fast, easing: "enter", reducedMotion: "opacity" } as const satisfies TimedTransition;
+const popupExit = { duration: 80, easing: "exit", reducedMotion: "opacity" } as const satisfies TimedTransition;
+
+/**
+ * How each kind of overlay arrives and leaves (2026-12-23). Recipes point here, so a number is written once.
+ * `scaleFrom` grows to 1 while fading in; every exit only fades, except the sheet, which slides back down. Under
+ * reduced motion nothing scales or moves and the fade is at most `reduced.duration`.
+ */
+export const overlayMotion = {
+  dialog: {
+    scale: dialogScale,
+    enter: { ...motionPreset.enter, scaleFrom: dialogScale },
+    exit: { ...motionPreset.exit, reducedMotion: "opacity" },
+  },
+  /** Menu, Popover, Select and Combobox lists: grows out of the control that opened it. */
+  menu: { scale: popupScale, enter: { ...popupEnter, scaleFrom: popupScale }, exit: popupExit },
+  tooltip: { scale: popupScale, enter: { ...popupEnter, scaleFrom: popupScale }, exit: popupExit },
+  /** Enters on the `sheet` spring; `enter` is its timed stand-in for a driver without springs. */
+  sheet: { spring: "sheet", enter: motionPreset.enter, exit: { duration: 160, easing: "exit", reducedMotion: "opacity" } },
+  toast: { distance: spacing.sm, enter: motionPreset.enter, exit: { ...motionPreset.exit, reducedMotion: "opacity" } },
+  /** Collapsible and Accordion: height and chevron together. */
+  disclosure: {
+    enter: { duration: motion.normal, easing: "standard", reducedMotion: "instant" },
+    exit: { duration: motion.fast, easing: "standard", reducedMotion: "instant" },
+  },
+  reduced: { duration: motion.fast },
 } as const;
+
+/** Swapping what a control shows (label → spinner → check): the old fades out, the new fades in over `distance`. */
+export const progressMotion = { exit: 80, enter: motion.fast, distance: spacing.xxs } as const;
+
+/** First load only: content that arrives before `showDelay` shows no placeholder; one that did show stays `minVisible`. */
+export const skeletonMotion = { showDelay: 200, minVisible: 300, crossfade: motion.fast } as const;
 
 /**
  * Sequential entrance (EnterStagger): each direct child fades in and rises `distance` over `motion.normal` with the
@@ -268,6 +405,30 @@ export const spring = {
  * in order. Once per mount only (motion.md frequency rule).
  */
 export const stagger = { step: 40, maxSteps: 6, distance: spacing.xs } as const;
+
+/**
+ * One press for every pressable surface. `pressIn`/`pressOut` name the springs; `opacity` is kept in every motion
+ * setting, so with reduced motion (no scale) the press still shows. Inside a scroller a card or row shows its press
+ * `scrollDelay` ms late and drops it once the finger moves `cancelDistance`, or every scroll would flash.
+ */
+export const pressFeedback = {
+  defaultMotion: "scale",
+  pressIn: "press",
+  pressOut: "release",
+  scrollDelay: 70,
+  cancelDistance: spacing.xs,
+} as const satisfies {
+  defaultMotion: PressMotion;
+  pressIn: SpringName;
+  pressOut: SpringName;
+  scrollDelay: number;
+  cancelDistance: number;
+};
+
+/** The pressed scale of a face, 1 when it must not change size. */
+export function resolvePressScale(size: PressScale, motionMode: PressMotion = pressFeedback.defaultMotion, reducedMotion = false): number {
+  return motionMode === "none" || reducedMotion ? 1 : pressScale[size];
+}
 
 /** Reusable state strengths. Components still decide which states are valid. */
 export const opacity = {
@@ -297,14 +458,16 @@ export const control = {
   buttonHeight: {
     small: 36,
     medium: 44,
-    large: 52,
+    large: 56,
   },
+  /** Navigation chrome (top bar, bottom bar slots). Split from `buttonHeight.large` when that grew to 56 (2026-12-23). */
+  barHeight: 52,
   buttonHitSlop: {
     small: 4,
     medium: 0,
     large: 0,
   },
-  fieldHeight: 44,
+  fieldHeight: 48,
   chipHeight: {
     small: 36,
     medium: 44,
@@ -326,7 +489,8 @@ export const layout = {
     regular: spacing.lg,
     spacious: spacing.xl,
   },
-  sectionGap: spacing.xl,
+  // 2026-12-23: 24 was only 1.5× the gap inside a section, so sections did not read as separate groups.
+  sectionGap: spacing.xxl,
   contentGap: spacing.md,
   rowHeight: {
     singleLine: 56,
@@ -356,7 +520,9 @@ export const layer = {
 } as const;
 
 export const overlay = {
-  scrim: 0.6,
+  scrim: 0.4,
+  /** A dark page needs a stronger scrim before the overlay above it separates. */
+  scrimDark: 0.6,
   veil: 0.25,
 } as const;
 
@@ -370,6 +536,15 @@ export const backdrop = {
   modal: { color: "#000000", opacity: overlay.scrim },
   veil: { color: "#000000", opacity: overlay.veil },
 } as const satisfies Record<"modal" | "veil", BackdropReference>;
+
+/** The modal scrim strength for a theme. `backdrop.modal.opacity` and `scrim` are the light values. */
+export function resolveScrimOpacity(theme: "light" | "dark"): number {
+  return theme === "dark" ? overlay.scrimDark : overlay.scrim;
+}
+
+export function resolveScrim(theme: "light" | "dark"): string {
+  return `rgba(0, 0, 0, ${resolveScrimOpacity(theme)})`;
+}
 
 export const scrim = `rgba(0, 0, 0, ${overlay.scrim})`;
 

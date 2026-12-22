@@ -49,7 +49,7 @@ it.each(["single", "multiline", "number"] as const)("%s focus draws the heavier 
   const restingInput = flatten(input().props.style);
   act(() => input().props.onFocus({}));
   const brand = THEMES.light[fieldRecipe.states.focused.border];
-  expect(flatten(control().props.style)).toMatchObject({ borderWidth: resting.borderWidth, minHeight: resting.minHeight, borderColor: brand });
+  expect(flatten(control().props.style)).toMatchObject({ borderWidth: resting.borderWidth, minHeight: resting.minHeight, borderColor: resting.borderColor });
   expect(flatten(input().props.style)).toMatchObject({ minHeight: restingInput.minHeight, paddingVertical: restingInput.paddingVertical });
   expect(flatten(ring()!.props.style)).toMatchObject({
     position: "absolute",

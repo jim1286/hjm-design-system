@@ -1,7 +1,9 @@
+import { pressableStyle } from "./pressable-surface.js";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Animated, Pressable, Text as NativeText, View } from "react-native";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { glyph, toastRecipe, typography } from "@hjmds/design-contracts";
+import { glyph, resolveToastMaterial, toastRecipe, typography } from "@hjmds/design-contracts";
+import { resolveDesignSystemProviderValue } from "@hjmds/design-contracts/components/design-system-provider";
 import Bell from "lucide-react-native/icons/bell";
 import OctagonAlert from "lucide-react-native/icons/octagon-alert";
 import { Toast, ToastRegion, useToastRegion, type ToastRegionController } from "../src/feedback.js";
@@ -71,7 +73,7 @@ describe("Native toast tone mark", () => {
     act(() => { controller!.publish({ id: "failed", description: "저장하지 못했어요", closeLabel: "닫기", tone: "danger", action: { label: "다시 시도", onAction: () => {} } }); });
     const mark = renderer!.root.findAllByType(OctagonAlert);
     expect(mark).toHaveLength(1);
-    expect(mark[0]!.props).toMatchObject({ color: toastRecipe.material.light.foreground, size: glyph[toastRecipe.icon.glyph] });
+    expect(mark[0]!.props).toMatchObject({ color: resolveToastMaterial("light", resolveDesignSystemProviderValue({ theme: "light" }, { systemTheme: "light" }).palette).foreground, size: glyph[toastRecipe.icon.glyph] });
     expect(renderer!.root.findAllByType(Bell)).toHaveLength(0);
     act(() => { controller!.publish({ id: "failed", title: "저장 실패", description: "다시 시도해 주세요", closeLabel: "닫기", tone: "danger" }); });
     expect(renderer!.root.findAllByType(OctagonAlert)).toHaveLength(0);
@@ -104,11 +106,12 @@ describe("Native toast row layout", () => {
     const undo = await renderRow({ id: "b", description: "할 일을 지웠어요", closeLabel: "닫기", durationMs: 6000, action: { label: "되돌리기", onAction: () => {} } });
     expect(undo.bell).toBe(0);
     expect(undo.close).toBeDefined();
-    const action = flatten(undo.action!.props.style);
+    const action = pressableStyle(undo.action!);
     expect(action.backgroundColor).toBeUndefined();
     expect(action).toMatchObject({ minHeight: toastRecipe.action.minHeight, marginVertical: -toastRecipe.close.blockOverhang });
     // Action and close are siblings in the one copy row, not a second line under the copy.
-    const row = undo.action!.parent!;
+    let row = undo.action!.parent!;
+    while (row.type !== View) row = row.parent!;
     expect(flatten(row.props.style).flexDirection).toBe("row");
     expect(row.findAllByType(Pressable)).toContain(undo.close);
   });
@@ -125,6 +128,6 @@ describe("Native toast row layout", () => {
     });
     const buttons = renderer!.root.findAllByType(Pressable);
     expect(buttons.find(node => node.props.accessibilityLabel === "닫기")).toBeDefined();
-    expect(flatten(buttons.find(node => node.props.accessibilityLabel === "되돌리기")!.props.style).backgroundColor).toBeDefined();
+    expect(pressableStyle(buttons.find(node => node.props.accessibilityLabel === "되돌리기")!).backgroundColor).toBeDefined();
   });
 });

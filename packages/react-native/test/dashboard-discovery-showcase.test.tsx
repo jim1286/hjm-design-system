@@ -25,8 +25,8 @@ it("updates dashboard totals and day view with period and recovers the empty mon
  render("dashboard"); const stats = () => tree.root.findAllByType(AnimatedStatistic).map(node => node.props.value);
  expect(stats()).toEqual([7,6,125]); act(() => tree.root.findByType(SegmentedControl).props.onValueChange("week")); expect(stats()).toEqual([4,3,80]);
  expect(tree.root.findByType(ActivityHeatmap).props.descriptor.days).toHaveLength(7);
- press("날짜 목록으로 보기"); expect(tree.root.findByType(ActivityHeatmap).props.view).toBe("list");
- act(() => tree.root.findByType(SegmentedControl).props.onValueChange("empty")); expect(stats()).toEqual([0,0,0]); expect(text()).toContain("아직 기록이 없는 달이에요");
+ press("목록으로 보기"); expect(tree.root.findByType(ActivityHeatmap).props.view).toBe("list");
+ act(() => tree.root.findByType(SegmentedControl).props.onValueChange("empty")); /* The empty month shows its way back instead of three zeros (2026-12-23). */ expect(stats()).toEqual([]); expect(text()).toContain("아직 기록이 없는 달이에요");
  press("9월 보기"); expect(stats()).toEqual([7,6,125]); expect(tree.root.findByType(ActivityHeatmap).props.view).toBe("list");
 });
 it("combines filters, resets empty results and shares saving between detail and cards", () => {

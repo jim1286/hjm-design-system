@@ -120,7 +120,7 @@ export function resolveAuthProviderSurface(
 export const authProviderButtonRecipe = {
   slots: ["root", "logo", "label", "spinner"] as const,
   minHeight: buttonRecipe.sizes.medium.height,
-  /** large는 굵은 제목(question) 아래에 놓이므로 라벨도 semibold다. 400은 52 높이의 브랜드색 위에서 얇게 떠 보였다. */
+  /** large는 굵은 제목(question) 아래에 놓이므로 라벨도 semibold다. 400은 큰 버튼의 브랜드색 위에서 얇게 떠 보였다. */
   sizes: {
     medium: { minHeight: buttonRecipe.sizes.medium.height, textVariant: "body", fontWeight: fontWeight.regular },
     large: { minHeight: buttonRecipe.sizes.large.height, textVariant: "bodyLarge", fontWeight: fontWeight.semibold },

@@ -7,7 +7,7 @@ export type GooeyIndicatorRect = Readonly<{ x: number; width: number }>;
  * Plain profile sliding is not an implicit request for elastic gooey stretching. */
 export function resolveTabsAppearance(
   appearance: TabsAppearance | undefined,
-  selectionMotion: "none" | "slide" = "none",
+  selectionMotion: "none" | "slide" = "slide",
   orientation: "horizontal" | "vertical" = "horizontal",
 ): TabsAppearance {
   if (appearance !== undefined && !["standard", "slide", "gooey"].includes(appearance)) throw new TypeError("Unsupported tabs appearance");
@@ -19,9 +19,9 @@ export function resolveTabIndicator(from: GooeyIndicatorRect, to: GooeyIndicator
   if (appearance === "gooey") return resolveGooeyIndicator(from, to);
   if (appearance !== "slide") throw new TypeError("Unsupported moving tab indicator");
   validateRects(from, to);
-  // Ordinary selection feedback uses the shared normal duration; retain the
-  // existing 320ms elastic recipe for explicit gooey consumers.
-  return { duration: motion.normal, input: [0, 1], x: [from.x, to.x], width: [from.width, to.width] } as const;
+  // Ordinary selection feedback rides the shared `move` spring (2026-12-23); `duration` stands in for a driver
+  // without springs. Explicit gooey consumers keep the 320ms elastic recipe.
+  return { duration: motion.normal, spring: "move", input: [0, 1], x: [from.x, to.x], width: [from.width, to.width] } as const;
 }
 
 /** Capture the current JS-driver frame before cancellation so rapid input starts

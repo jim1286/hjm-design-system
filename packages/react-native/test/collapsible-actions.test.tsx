@@ -32,6 +32,7 @@ it("exposes expanded accessibility state and toggles content through the native 
   });
 
   const trigger = () => renderer.root.findByType(Pressable);
+  const turn = () => renderer.root.findByType(ChevronGlyph).parent!.props.style.transform[0].rotate.__animatedValue.current;
   expect(trigger().props.accessibilityRole).toBe("button");
   expect(trigger().props.accessibilityState).toEqual({ expanded: false, disabled: false });
   // The open/closed mark is a Lucide chevron (no text glyph), hidden from assistive technology.
@@ -41,7 +42,8 @@ it("exposes expanded accessibility state and toggles content through the native 
   // The renderer test invokes the native Pressable host action; it makes no claim about physical keyboard input.
   act(() => trigger().props.onPress());
   expect(trigger().props.accessibilityState.expanded).toBe(true);
-  expect(renderer.root.findAllByType(ChevronGlyph).map((node) => node.props.direction)).toEqual(["down"]);
+  // The same chevron turns to point down (2026-12-23), so it stays one mark.
+  expect(turn()).toBe(1);
   expect(renderer.root.findAllByType(Text).map((node) => node.props.children)).toEqual([
     "배송 안내",
     "영업일 기준 이틀 안에 도착합니다.",

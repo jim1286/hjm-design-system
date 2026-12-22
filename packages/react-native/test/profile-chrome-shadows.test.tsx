@@ -2,14 +2,14 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Pressable, View } from "react-native";
 import { expect, it, vi } from "vitest";
 import { defineHjmDesignProfile, hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
-import { bottomCtaRecipe, bottomNavigationRecipe } from "@hjmds/design-contracts/recipes";
+import { bottomNavigationRecipe } from "@hjmds/design-contracts/recipes";
 import { HjmNativeProvider } from "../src/provider.js";
 import { BottomCTA } from "../src/actions.js";
 import { BottomNavigation } from "../src/navigation.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const flatten = (style: unknown): Record<string, unknown> => Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : style && typeof style === "object" ? { ...style } : {};
-it("uses profile floating strength for navigation and upward footer shadows while retaining route/action ownership", () => {
+it("uses profile floating strength for navigation and none under the footer while retaining route/action ownership", () => {
   const custom = defineHjmDesignProfile({ extends: "paper", tokens: { shadow: { floating: { color: "#123456", opacity: 0.21, radius: 19, offsetY: 7 } } } });
   const onPress = vi.fn(), onActivate = vi.fn(); let tree!: ReactTestRenderer;
   const descriptor = { accessibilityLabel: "메뉴", selectedKey: "home", items: [{ id: "home", label: "홈", icon: { name: "home" } }, { id: "saved", label: "보관함", icon: { name: "saved" } }] };
@@ -23,9 +23,9 @@ it("uses profile floating strength for navigation and upward footer shadows whil
         act(() => { if (tree) tree.update(content); else tree = create(content); });
         const footer = tree.root.findByType(BottomCTA).findAllByType(View)[0]!;
         const footerStyle = flatten(footer.props.style);
-        const footerToken = profile?.tokens.shadow.floating ?? bottomCtaRecipe.shadow;
-        expect(footerStyle).toMatchObject({ shadowColor: footerToken.color, shadowRadius: footerToken.radius, shadowOpacity: footerToken.opacity, shadowOffset: { width: 0, height: profile ? -Math.abs(footerToken.offsetY) : footerToken.offsetY }, paddingBottom: 24 });
-        expect(footerStyle.elevation).toBe(profile ? footerToken.opacity === 0 ? 0 : Math.max(footerToken.radius, Math.abs(footerToken.offsetY)) : bottomCtaRecipe.shadow.elevation);
+        // The bar separates by a fade, never by a shadow or a line, whatever the profile's shadow is (2026-12-23).
+        expect(footerStyle.paddingBottom).toBe(24);
+        for (const key of ["shadowOpacity", "elevation", "borderTopWidth"]) expect(footerStyle[key]).toBeUndefined();
         const navigation = tree.root.findByType(BottomNavigation);
         const surface = navigation.findAllByType(View)[1]!;
         const surfaceStyle = flatten(surface.props.style);

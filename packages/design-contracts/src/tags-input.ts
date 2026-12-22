@@ -123,13 +123,15 @@ export function clearsTagsInputDraft(result: TagsInputCommitResult): boolean {
   return result.accepted || result.reason === "duplicate";
 }
 
+const tagBorderWidth = 0;
+
 export const tagsInputRecipe = {
   slots: ["root", "frame", "tag", "remove", "input"] as const,
   defaults: { commitKeys: tagsInputBehaviorDefaults.commitKeys },
   frame: {
     minHeight: fieldFrameContract.minHeight,
     paddingHorizontal: fieldFrameContract.paddingHorizontal,
-    /** 태그가 없을 때와 한 줄일 때 틀 높이가 같게(44) 하는 값이다. */
+    /** 태그가 없을 때와 한 줄일 때 틀 높이가 같게 하는 값이다. */
     paddingVertical: (fieldFrameContract.minHeight - tagMinHeight) / 2 - stroke.default,
     gap: spacing.xs,
     border: fieldFrameContract.border,
@@ -139,10 +141,11 @@ export const tagsInputRecipe = {
     minHeight: tagMinHeight,
     paddingHorizontal: spacing.xs,
     gap: spacing.xxs,
-    background: fieldFrameContract.background,
+    // 틀 안에 테두리를 또 그리지 않는다(2026-12-23). 구분은 옅은 브랜드 면이 맡는다.
+    background: semanticColors.surface.brand,
     color: semanticColors.content.body,
     border: semanticColors.border.control,
-    borderWidth: stroke.default,
+    borderWidth: tagBorderWidth,
   },
   /**
    * 삭제 버튼은 칩의 끝을 채우고, 타깃은 이웃과의 빈틈까지만 넓힌다. 사방으로 같은 값을 넓히면 태그
@@ -152,11 +155,11 @@ export const tagsInputRecipe = {
     minTouchTarget: control.minTouchTarget,
     paddingStart: spacing.xs,
     paddingEnd: spacing.sm,
-    /** 칩 테두리 안쪽에서 잰, 타깃이 버튼 밖으로 나가는 길이. */
+    /** 칩 안쪽(테두리가 있으면 그 안)에서 잰, 타깃이 버튼 밖으로 나가는 길이. */
     outset: {
-      block: (control.minTouchTarget - tagMinHeight) / 2 + stroke.default,
+      block: (control.minTouchTarget - tagMinHeight) / 2 + tagBorderWidth,
       start: spacing.xxs,
-      end: spacing.xs + stroke.default,
+      end: spacing.xs + tagBorderWidth,
     },
     color: semanticColors.content.secondary,
   },

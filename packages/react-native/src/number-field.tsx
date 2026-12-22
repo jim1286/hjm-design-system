@@ -1,6 +1,6 @@
-import { resolveFieldFrameState } from "@hjmds/design-contracts/recipes/base";
 import type { ComponentRef } from "react";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { glyph } from "@hjmds/design-contracts/foundations";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
 import {
   commitNumberFieldInput,
@@ -12,6 +12,7 @@ import {
   resolveNumberFieldInputStepperState,
   resolveNumberFieldTypedValue,
   inferNumberFieldEditCaret,
+  resolveNumberFieldHoldInterval,
   stepNumberFieldInput,
   trimNumberFieldLeadingZeros,
   type NumberFieldGrouping,
@@ -30,6 +31,10 @@ import {
   type TextStyle,
 } from "react-native";
 
+import type { LucideIcon } from "lucide-react-native";
+import Minus from "lucide-react-native/icons/minus";
+import Plus from "lucide-react-native/icons/plus";
+
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useControllableState } from "./internal/state.js";
 import {
@@ -39,7 +44,8 @@ import {
   resolveNativeTextScaleProps,
 } from "./internal/styles.js";
 import { useHjmNativeTheme } from "./provider.js";
-import { FieldMessage, FieldStateRing, fieldCaretProps, keyboardDoneProps, webEditorOutlineReset } from "./internal/field-frame.js";
+import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { FieldMessage, fieldCaretProps, keyboardDoneProps, singleLineEditorLineHeight, useFieldControlFrame, webEditorOutlineReset } from "./internal/field-frame.js";
 import { setInputVisibilityFrame } from "./internal/field-visibility.js";
 
 type NativeNumberInputProps = Omit<
@@ -115,6 +121,63 @@ function defaultInputMode(min: number, step: number): "decimal" | "numeric" | "t
   return Number.isInteger(step) ? "numeric" : "decimal";
 }
 
+/**
+ * One −/+ button. A press steps once; holding steps again and again, faster each time, until the finger lifts, the
+ * value reaches its end or the field locks. Only the fill answers a press: a moving box under a repeated tap is noise.
+ */
+function Stepper({ icon, label, disabled, width, onStep }: Readonly<{ icon: LucideIcon; label: string; disabled: boolean; width: number; onStep: () => void }>) {
+  const { palette, tokens } = useHjmNativeTheme();
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const repeated = useRef(false);
+  // Each repeat steps from the value the previous one rendered.
+  const step = useRef(onStep);
+  step.current = onStep;
+  const stop = () => { if (timer.current !== null) clearTimeout(timer.current); timer.current = null; };
+  const repeat = (count: number) => {
+    repeated.current = true;
+    timer.current = setTimeout(() => repeat(count + 1), resolveNumberFieldHoldInterval(count));
+    step.current();
+  };
+  // Reaching the end disables the button under the finger, and then no release arrives.
+  useEffect(() => { if (disabled) { stop(); repeated.current = false; } }, [disabled]);
+  useEffect(() => stop, []);
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPressIn={() => {
+        stop();
+        repeated.current = false;
+        timer.current = setTimeout(() => repeat(0), numberFieldRecipe.stepper.hold.delay);
+      }}
+      onPressOut={() => {
+        stop();
+        // A hold that ends off the button gets no onPress to clear this, and an assistive activation has no press-in.
+        setTimeout(() => { repeated.current = false; }, 0);
+      }}
+      // The release that ends a hold is not another step.
+      onPress={() => { if (!repeated.current) onStep(); }}
+      hitSlop={{ top: numberFieldRecipe.frame.borderWidth, bottom: numberFieldRecipe.frame.borderWidth }}
+      style={({ pressed }) => [
+        minimumTargetStyle,
+        {
+          alignItems: "center",
+          alignSelf: "stretch",
+          backgroundColor: pressed ? resolveColorReference(numberFieldRecipe.stepper.pressedBackground, palette) : "transparent",
+          borderRadius: tokens.radius[numberFieldRecipe.frame.radius] - numberFieldRecipe.frame.borderWidth,
+          justifyContent: "center",
+          opacity: disabled ? numberFieldRecipe.states.disabledOpacity : 1,
+          width,
+        },
+      ]}
+    >
+      <LucideGlyph icon={icon} size={glyph.sm} color={resolveColorReference(numberFieldRecipe.stepper.color, palette)} />
+    </Pressable>
+  );
+}
+
 /** Expo-independent exact numeric input sharing the Web range/step resolver. */
 export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextInput>, NumberFieldProps>> = forwardRef<ComponentRef<typeof TextInput>, NumberFieldProps>(
   function NumberField(
@@ -152,7 +215,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
     forwardedRef,
   ) {
     assertNoRemovedStyleProps("NumberField", inputProps, ["inputStyle", "containerStyle"]);
-    const { colors, environment, keyboardDoneLabel, palette, textScaling, tokens } = useHjmNativeTheme();
+    const { colors, environment, keyboardDoneLabel, textScaling, tokens } = useHjmNativeTheme();
 
     const controlled = value !== undefined;
     const [currentValue, setCurrentValue] = useControllableState<NumberFieldValue>({
@@ -171,15 +234,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
     const [draft, setDraft] = useState(() => valueToInput(currentValue));
     const [focused, setFocused] = useState(false);
     const stepper = resolveNumberFieldInputStepperState(draft, descriptor);
-    const editing = focused && !disabled;
-    const frameState = resolveFieldFrameState({ focused: editing, invalid: Boolean(error) });
-    // numberFieldRecipe.frame (fieldFrameContract) names the same roles as fieldRecipe.states.
-    const frameColor = resolveColorReference(error
-      ? numberFieldRecipe.frame.invalidBorder
-      : editing
-        ? numberFieldRecipe.frame.focusBorder
-        : numberFieldRecipe.frame.border, palette);
-    const frameRadius = tokens.radius[numberFieldRecipe.frame.radius];
+    const frame = useFieldControlFrame({ focused: focused && !disabled, invalid: Boolean(error), minHeight: recipe.minHeight, paddingHorizontal: 0 });
     // A keyboard host reveals the whole field (label, frame, support or error line), as for TextField: revealing the
     // editor alone left the error under a sheet's footer. The editor maps to this frame (setInputVisibilityFrame).
     const fieldFrameRef = useRef<ComponentRef<typeof View>>(null);
@@ -343,57 +398,9 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
         >
           {visibleLabel}
         </NativeText>
-        {/* The frame clips its steppers, so the state stroke and focus halo (FieldStateRing) sit over it as a sibling and
-            the frame keeps its resting border: growing that border on focus grew the field 2pt and moved the value
-            (2026-12-13). The wrapper carries the disabled fade so the ring dims with the frame. */}
-        <View style={{ opacity: disabled ? numberFieldRecipe.states.disabledOpacity : 1 }}>
-        <View
-          style={{
-            alignItems: "center",
-            backgroundColor: resolveColorReference(numberFieldRecipe.frame.background, palette),
-            // The recipe's field frame (control border), as TextField and Web; idle drew the lighter divider color
-            // (2026-10-17 review).
-            borderColor: frameColor,
-            borderRadius: frameRadius,
-            borderWidth: numberFieldRecipe.frame.borderWidth,
-            direction: environment.direction,
-            flexDirection: "row",
-            minHeight: recipe.minHeight,
-            overflow: "hidden",
-          }}
-        >
-          {steppers ? <Pressable
-            accessibilityLabel={decrementLabel}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: unavailable || stepper.decrementDisabled }}
-            disabled={unavailable || stepper.decrementDisabled}
-            onPress={() => stepValue("decrement")}
-            hitSlop={{ top: numberFieldRecipe.frame.borderWidth, bottom: numberFieldRecipe.frame.borderWidth }}
-            style={({ pressed }) => [
-              minimumTargetStyle,
-              {
-                alignItems: "center",
-                alignSelf: "stretch",
-                backgroundColor: pressed ? resolveColorReference(numberFieldRecipe.stepper.pressedBackground, palette) : "transparent",
-                borderEndColor: colors.border,
-                borderEndWidth: 1,
-                justifyContent: "center",
-                minHeight: innerMinHeight,
-                opacity: unavailable || stepper.decrementDisabled ? 0.5 : 1,
-                width: recipe.stepperDiameter,
-              },
-            ]}
-          >
-            <NativeText
-              {...scaledText([
-                tokens.typography.title,
-                { color: colors.textMuted, textAlign: "center" },
-              ])}
-              accessible={false}
-            >
-              −
-            </NativeText>
-          </Pressable> : null}
+        <View style={{ ...frame.style, opacity: disabled ? numberFieldRecipe.states.disabledOpacity : 1 }}>
+          {steppers ? <Stepper icon={Minus} label={decrementLabel} disabled={unavailable || stepper.decrementDisabled}
+            width={recipe.stepperDiameter} onStep={() => stepValue("decrement")} /> : null}
           <TextInput
             keyboardAppearance={environment.theme}
             // Focus selects the value, as iOS number fields do: a tap put the caret where it landed, usually before a
@@ -412,7 +419,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
                   fontSize: tokens.typography[recipe.textVariant].fontSize,
                   fontWeight: tokens.typography[recipe.textVariant].fontWeight,
                   fontVariant: ["tabular-nums"],
-                  lineHeight: tokens.typography[recipe.textVariant].lineHeight,
+                  ...singleLineEditorLineHeight(tokens.typography[recipe.textVariant].lineHeight),
                   minHeight: innerMinHeight,
                   paddingHorizontal: steppers ? recipe.paddingHorizontal : numberFieldRecipe.stepperless.paddingHorizontal,
                   paddingVertical: 0,
@@ -454,40 +461,9 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
             placeholderTextColor={colors.textWeak}
             value={shown}
           />
-          {steppers ? <Pressable
-            accessibilityLabel={incrementLabel}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: unavailable || stepper.incrementDisabled }}
-            disabled={unavailable || stepper.incrementDisabled}
-            onPress={() => stepValue("increment")}
-            hitSlop={{ top: numberFieldRecipe.frame.borderWidth, bottom: numberFieldRecipe.frame.borderWidth }}
-            style={({ pressed }) => [
-              minimumTargetStyle,
-              {
-                alignItems: "center",
-                alignSelf: "stretch",
-                backgroundColor: pressed ? resolveColorReference(numberFieldRecipe.stepper.pressedBackground, palette) : "transparent",
-                borderStartColor: colors.border,
-                borderStartWidth: 1,
-                justifyContent: "center",
-                minHeight: innerMinHeight,
-                opacity: unavailable || stepper.incrementDisabled ? 0.5 : 1,
-                width: recipe.stepperDiameter,
-              },
-            ]}
-          >
-            <NativeText
-              {...scaledText([
-                tokens.typography.title,
-                { color: colors.textMuted, textAlign: "center" },
-              ])}
-              accessible={false}
-            >
-              +
-            </NativeText>
-          </Pressable> : null}
-        </View>
-        <FieldStateRing color={frameColor} state={frameState} restWidth={numberFieldRecipe.frame.borderWidth} radius={frameRadius} offset={0} />
+          {steppers ? <Stepper icon={Plus} label={incrementLabel} disabled={unavailable || stepper.incrementDisabled}
+            width={recipe.stepperDiameter} onStep={() => stepValue("increment")} /> : null}
+          {frame.ring}
         </View>
         <FieldMessage {...(error === undefined ? {} : { error })} {...(description === undefined ? {} : { supportText: description })} />
       </View>

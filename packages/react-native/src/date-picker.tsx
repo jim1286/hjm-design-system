@@ -19,8 +19,7 @@ import {
   type DatePickerSize,
 } from "@hjmds/design-contracts/components/date-picker";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
-import { resolveColorReference } from "@hjmds/design-contracts/color-references";
-import { control, glyph } from "@hjmds/design-contracts/foundations";
+import { control, glyph, opacity as opacityToken, spacing } from "@hjmds/design-contracts/foundations";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, findNodeHandle, Pressable, View } from "react-native";
 
@@ -28,7 +27,7 @@ import { IconButton } from "./actions.js";
 import { Calendar } from "./calendar.js";
 import CalendarIcon from "lucide-react-native/icons/calendar";
 import X from "lucide-react-native/icons/x";
-import { FieldLabel, FieldMessage } from "./internal/field-frame.js";
+import { FieldLabel, FieldMessage, useFieldControlFrame } from "./internal/field-frame.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { Sheet, type SheetProps } from "./overlays.js";
 import { Text } from "./primitives.js";
@@ -84,7 +83,7 @@ export function DatePicker<Content>({
 }: DatePickerProps<Content>) {
 
   validateDatePickerDescriptor(descriptor);
-  const { colors, environment, palette, tokens } = useHjmNativeTheme();
+  const { colors, environment } = useHjmNativeTheme();
   const controlledOpen = descriptor.open !== undefined;
   const [internalOpen, setInternalOpen] = useState(descriptor.defaultOpen ?? false);
   const open = controlledOpen ? descriptor.open === true : internalOpen;
@@ -154,6 +153,7 @@ export function DatePicker<Content>({
     : page.grid;
   const label = descriptor.label ?? descriptor.accessibilityLabel;
   const triggerText = resolveDatePickerTriggerText(descriptor);
+  const frame = useFieldControlFrame({ invalid: Boolean(descriptor.invalid || error), minHeight: datePickerRecipe.sizes[size].minHeight, paddingHorizontal: datePickerRecipe.sizes[size].paddingHorizontal });
   // Trigger height and inset use the shared datePickerRecipe instead of the old
   // divergent Web/Native dimensions (2026-10-06 alignment).
   return (
@@ -169,13 +169,14 @@ export function DatePicker<Content>({
           disabled={descriptor.disabled || descriptor.readOnly}
           onPress={() => !descriptor.readOnly && requestOpen(!open, "trigger")}
           ref={returnFocusRef}
-          style={({ pressed }) => ({ alignItems: "center", backgroundColor: resolveColorReference(datePickerRecipe.frame.background, palette), borderColor: descriptor.invalid || error ? colors.danger : colors.borderControl, borderRadius: tokens.radius[datePickerRecipe.frame.radius], borderWidth: datePickerRecipe.frame.borderWidth, flex: 1, flexDirection: "row", gap: 8, minHeight: datePickerRecipe.sizes[size].minHeight, opacity: pressed ? 0.72 : 1, paddingHorizontal: datePickerRecipe.sizes[size].paddingHorizontal,
+          style={({ pressed }) => ({ ...frame.style, flex: 1, gap: spacing.xs, opacity: pressed ? opacityToken.pressed : 1,
             // The clear button sits inside the frame, as Web, so picking a date never changes the frame's width.
             ...(selectedDate === null ? {} : { paddingEnd: control.minTouchTarget }) })}
         >
           <LucideGlyph icon={CalendarIcon} size={glyph[datePickerRecipe.sizes[size].glyph]} color={colors.textMuted} />
           <Text
               fontRole="ui" variant={datePickerRecipe.sizes[size].textVariant} style={{ flex: 1, minWidth: 0, color: descriptor.displayValue === null ? colors.textMuted : colors.textBody }}>{triggerText}</Text>
+          {frame.ring}
         </Pressable>
         {selectedDate === null ? null : (
           <View pointerEvents="box-none" style={{ bottom: 0, end: 0, justifyContent: "center", position: "absolute", top: 0 }}>

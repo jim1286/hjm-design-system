@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { act, create, type ReactTestRendererJSON } from "react-test-renderer";
 import { resolveDesignSystemProviderValue } from "@hjmds/design-contracts/components/design-system-provider";
+import { overlayMotion } from "@hjmds/design-contracts/foundations";
 import { bottomNavigationRecipe } from "@hjmds/design-contracts/recipes";
 import { describe, expect, it , vi } from "vitest";
 // Chart paints with react-native-svg; the test host renders its primitives as plain views (chart.test.tsx does the same).
@@ -122,6 +123,7 @@ const physicalPairs = [
  * direction rather than by swapping left/right. Each needs a reason.
  */
 const positionMirroredByComputation: Readonly<Record<string, string>> = {
+  "drawing-editor": "The canvas layers start at left 0 but are as wide as the square stage, so there is nothing to mirror; a drawing keeps its own coordinates.",
   slider: "The thumb uses left with a direction-mirrored fraction (visualFraction); the test renderer has no layout width to observe it.",
 };
 
@@ -201,7 +203,9 @@ const checks: Readonly<Record<Exclude<ReactNativeRendererEvidenceScenario, "defa
   "reduced-motion"(item, environment) {
     startedAnimatedTimings.length = 0;
     render(environment, item.render());
-    const moving = startedAnimatedTimings.filter(({ duration }) => duration > 0);
+    // Overlays keep one short fade (overlayMotion.reduced); travel, scale and height may not run.
+    const allowed = item.componentId === "toast" ? overlayMotion.reduced.duration : 0;
+    const moving = startedAnimatedTimings.filter(({ duration }) => duration > allowed);
     expect(moving.map(({ duration }) => duration), "animations started with reduced motion").toEqual([]);
   },
   accessibility(item, environment) {

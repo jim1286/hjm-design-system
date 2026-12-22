@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
-import { FlatList, Pressable, View } from "react-native";
+import { FlatList, View } from "react-native";
 import {
   imageChoiceRecipe, resolveImageChoiceCaptionLines, resolveImageChoiceColumns, resolveImageChoiceOuterSize, resolveImageChoiceTileHeight,
   resolveImageChoiceToggle, validateImageChoiceItemLabelLines, validateImageChoiceItems, type ImageChoiceItemDescriptor, type ImageChoiceItemLabelLines,
 } from "@hjmds/design-contracts/components/image-choice";
 import { resolveVirtualWindow, virtualListRecipe } from "@hjmds/design-contracts/components/virtual-list";
-import { glyph } from "@hjmds/design-contracts/foundations";
+import { opacity as opacityToken, glyph } from "@hjmds/design-contracts/foundations";
+import { PressableSurface } from "./internal/pressable-surface.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { Text } from "./primitives.js";
 import Check from "lucide-react-native/icons/check";
@@ -71,8 +72,8 @@ export function ImageChoiceGroup(props: ImageChoiceGroupProps) {
     const off = disabled || (item.disabled ?? false);
     // The ring lives on an inner frame so an item label can sit below it inside the same Pressable: Android does
     // not deliver touches to children drawn outside their parent's bounds, so the name must not overflow the tile.
-    return <Pressable key={item.id} accessibilityRole={role} accessibilityLabel={item.label} accessibilityHint={item.description} accessibilityState={{ checked: selected, disabled: off }} disabled={off} onPress={() => choose(item.id)}
-      style={({ pressed }) => ({ width: outer, minHeight: tileHeight, gap: recipe.itemLabelGap, opacity: off ? 0.5 : pressed ? 0.8 : 1 })}>
+    return <PressableSurface press="surface" scrollAware key={item.id} accessibilityRole={role} accessibilityLabel={item.label} accessibilityHint={item.description} accessibilityState={{ checked: selected, disabled: off }} disabled={off} onPress={() => choose(item.id)}
+      style={({ pressed }) => ({ width: outer, minHeight: tileHeight, gap: recipe.itemLabelGap, opacity: off ? opacityToken.disabled : pressed ? opacityToken.pressed : 1 })}>
       <View style={{ width: outer, height: outer, padding: recipe.ringOffset, borderWidth: recipe.ringWidth, borderColor: selected ? colors.contentBrand : "transparent", borderRadius: recipe.radius + recipe.ringOffset + recipe.ringWidth }}>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", borderRadius: recipe.radius, overflow: "hidden", backgroundColor: colors.surface }}>{item.image}</View>
         {selected ? <View pointerEvents="none" style={{ position: "absolute", top: 0, end: 0, width: recipe.checkSize, height: recipe.checkSize, borderRadius: recipe.checkSize / 2, backgroundColor: colors.contentBrand, alignItems: "center", justifyContent: "center" }}>
@@ -83,7 +84,7 @@ export function ImageChoiceGroup(props: ImageChoiceGroupProps) {
           share one height. The label is the accessible name and the description the hint, so neither is read twice. */}
       {showItemLabels ? <Text variant={recipe.itemLabelVariant} align="center" numberOfLines={itemLabelLines} accessible={false} importantForAccessibility="no">{item.label}</Text> : null}
       {item.description === undefined ? null : <Text variant={recipe.itemDescriptionVariant} tone={recipe.itemDescriptionTone} align="center" numberOfLines={recipe.itemDescriptionLines} accessible={false} importantForAccessibility="no">{item.description}</Text>}
-    </Pressable>;
+    </PressableSurface>;
   };
   // Preserve empty columns so a short list fills the same slots as a full row (Diairy, 2026-10-27).
   const columns = width > 0 ? resolveImageChoiceColumns(width) : 0;

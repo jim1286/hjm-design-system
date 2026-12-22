@@ -68,6 +68,7 @@ const insets = useSafeAreaInsets();
 | `secondaryAction` | 같은 action 객체 또는 제품이 만든 `ReactNode` | tone `secondary` | 객체면 HJM Button으로 그린다. Web은 문자열 `label`이 있는 action 객체로 판단하며 callback 없는 submit/reset도 지원한다 |
 | `description` | `string` | — | 행동 위 caption 한 줄 |
 | `accessibilityLabel` | `string` | — | 바 전체(Web `role="group"`, Native `toolbar`)의 이름 |
+| `contentBelow` | `boolean` | ScreenLayout 안은 자동, Native 독립 배치는 `true` | 미게시. 내용이 바 아래로 이어지면 위 가장자리가 바탕색으로 옅어진다. 화면이 끝까지 보이면 `false` |
 | `safeAreaBottom` | 0 이상의 유한수 | `0` | 음수·무한대는 `RangeError` |
 | Web `position` | `flow` · `sticky` | `flow` | fixed는 제공하지 않는다 |
 | `layoutStyle` | margin·width·flex·`alignSelf` | — | 배치 전용. Native `style`은 제거된 속성 — layoutStyle 또는 tone/토큰 |
@@ -94,11 +95,11 @@ onClick에서 requestSubmit을 흉내 내거나 빈 콜백을 넣을 필요가 �
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 화면 폭을 꽉 채우는 하단 바. 최소 높이 64(Native는 64 + `safeAreaBottom`). 행동 버튼은 칸을 꽉 채우고 높이는 Button `size`를 따른다(기본 medium 44) | `bottomCtaRecipe.minHeight`, `.hjm-bottom-cta__actions .hjm-button`, `react-native/src/actions.tsx` |
-| 간격 | 좌우 `spacing.md` 16으로 ScreenLayout 본문 경계와 일치(2026-10-20 비행중 화면 리뷰에서 독립 하단 바만 4pt 더 들어간 문제 수정·미게시), 위 `spacing.sm` 12, 아래 `spacing.sm` 12와 하단 inset 중 큰 값(Web은 `env(safe-area-inset-bottom)`·`safeAreaBottom`도 비교). 설명↔행동 `spacing.sm` 12, 행동 사이 `spacing.xs` 8. 위 경계는 `border.default` 1px(`stroke.default`), Native는 위로 드리우는 그림자(opacity 0.08, radius 8) | `bottomCtaRecipe`, `.hjm-bottom-cta` |
+| 크기 | 화면 폭을 꽉 채우는 하단 바. 최소 높이 64(Native는 64 + `safeAreaBottom`). 행동 버튼은 칸을 꽉 채우고 높이는 Button `size`를 따른다(기본 `bottomCtaRecipe.button.size` `large`) | `bottomCtaRecipe.minHeight`, `.hjm-bottom-cta__actions .hjm-button`, `react-native/src/actions.tsx` |
+| 간격 | 좌우 `spacing.md` 16으로 ScreenLayout 본문 경계와 일치(2026-10-20 비행중 화면 리뷰에서 독립 하단 바만 4pt 더 들어간 문제 수정·미게시), 위 `spacing.sm` 12, 아래 `spacing.sm` 12와 하단 inset 중 큰 값(Web은 `env(safe-area-inset-bottom)`·`safeAreaBottom`도 비교). 설명↔행동 `spacing.sm` 12, 행동 사이 `spacing.xs` 8. 위 경계선과 그림자는 없다. 아래로 이어지는 내용이 있을 때만 바 위에서 내용이 바탕색으로 옅어진다(`fade.height`) | `bottomCtaRecipe`, `.hjm-bottom-cta` |
 | 순서·정렬 | 위→아래 [설명 한 줄(caption, muted)] → 행동 줄. 행동 줄은 [보조][주] 순서로 같은 폭을 나눈다. 주 행동은 하나다 | `react/src/bottom-cta.tsx`, `react-native/src/actions.tsx` |
 | 고정·스크롤 | 본문 스크롤 영역 아래에 붙는다. Web은 `flow`(문서 흐름 끝) 또는 `sticky`(아래 0에 붙음, z-index `layer.sticky` 100). Native는 제품 화면 레이아웃이 스크롤 영역 밖 아래에 둔다. 키보드가 열리는 폼은 `KeyboardAvoiding` 또는 `KeyboardDock`으로 감싼다 | `.hjm-bottom-cta[data-position="sticky"]`, `react-native/src/keyboard-controller.tsx` |
-| `ScreenLayout` `footer` 안 | footer가 위 경계·`screenPatternRecipe.padding` 16·바탕·safe area를 맡으므로 BottomCTA는 바(경계·여백·바탕·그림자·최소 높이)를 그리지 않고 설명과 행동 줄만 그린다. 버튼 아래 여백은 `max(footer 아래 여백, safeAreaBottom)`이다 — 직접 넘긴 `safeAreaBottom`은 footer가 이미 준 여백을 넘는 만큼만 더한다(16 + 34가 아니라 34). Native는 화면 inset을 ScreenLayout `safeAreaBottom`으로 넘기는 것이 기본이다. 2026-10-17 화면 리뷰: footer 안의 BottomCTA가 경계를 두 겹 긋고 버튼을 한 번 더 들였으며 Native는 footer 안에 그림자 있는 흰 상자를 하나 더 그렸다 | 내부 `ScreenFooterContext`, Web `.hjm-bottom-cta[data-placement="screen-footer"]`, Native `BottomCTA` |
+| `ScreenLayout` `footer` 안 | footer가 위쪽 옅어짐·`screenPatternRecipe.padding` 16·바탕·safe area를 맡으므로 BottomCTA는 바(옅어짐·여백·바탕·최소 높이)를 그리지 않고 설명과 행동 줄만 그린다. 버튼 아래 여백은 `max(footer 아래 여백, safeAreaBottom)`이다 — 직접 넘긴 `safeAreaBottom`은 footer가 이미 준 여백을 넘는 만큼만 더한다(16 + 34가 아니라 34). Native는 화면 inset을 ScreenLayout `safeAreaBottom`으로 넘기는 것이 기본이다. 2026-10-17 화면 리뷰: footer 안의 BottomCTA가 경계를 두 겹 긋고 버튼을 한 번 더 들였으며 Native는 footer 안에 그림자 있는 흰 상자를 하나 더 그렸다 | 내부 `ScreenFooterContext`, Web `.hjm-bottom-cta[data-placement="screen-footer"]`, Native `BottomCTA` |
 | `Sheet` `footer` 안 | 시트가 본문과 같은 좌우 여백·바탕·safe area를 소유한다. BottomCTA는 별도 여백·경계·그림자 없이 행동 줄을 footer 폭에 채운다. 직접 넘긴 `safeAreaBottom`은 시트가 확보한 아래 여백을 넘는 만큼만 더한다. 2026-10-20 선택의창 장소 편집의 입력칸/저장 버튼 폭 차이를 수정했다(미게시). 시트 본문에 둔 BottomCTA는 독립형 바다 | 내부 `ScreenFooterContext`, Web/Native `Sheet` |
 | 좁은 폭·큰 글자 | Web은 행동 칸 기준 폭 132(`control.minTouchTarget` × 3)보다 좁으면 줄바꿈한다. 큰 글자에서는 세로로 쌓고 주 행동이 위에 온다 | `.hjm-bottom-cta__actions > div`, `.hjm-bottom-cta[data-large-text="true"]` |
 
@@ -106,7 +107,7 @@ onClick에서 requestSubmit을 흉내 내거나 빈 콜백을 넣을 필요가 �
 ┌──────────────────────────────┐
 │ 스크롤 본문                   │
 │ …                            │
-├──────────────────────────────┤ ← border 1px (Native 그림자)
+│ ░ 내용이 바탕색으로 옅어짐 ░  │ ← 이어지는 내용이 있을 때만(선 없음)
 │ 설명 한 줄(caption)           │
 │ [  보조  ]   [    주 행동   ] │ ← 같은 폭, 사이 spacing.sm 12
 │ ░░ 하단 안전 영역 ░░          │ ← max(spacing.sm, inset)

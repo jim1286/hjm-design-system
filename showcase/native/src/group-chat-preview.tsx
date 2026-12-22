@@ -47,7 +47,7 @@ export function GroupChatPreview() {
     setDraft(""); setReplyTarget(null); setTyping(false);
   };
   const summaryOf = (id: string) => { const value = reactions[id]; return value ? { summary: { label: `반응 ${emoji[value]} 1개. 반응 메뉴 열기`, items: [{ id: value, emoji: emoji[value]!, count: 1 }] } } : {}; };
-  if (memberId) { const member = members[memberId]!; return <MemberProfilePreview backLabel="대화로 돌아가기" name={member.name} avatar={<Avatar name={member.name} size="xlarge" decorative source={member.photo}/>} onBack={()=>setMemberId(null)}/>; }
+  if (memberId) { const member = members[memberId]!; return <MemberProfilePreview backLabel="대화로 돌아가기" name={member.name} avatar={<Avatar name={member.name} size="large" decorative source={member.photo}/>} onBack={()=>setMemberId(null)}/>; }
   return <KeyboardAvoiding style={{ flex: 1 }}>
     <ChatScreen title="산책 모임" titleBadge={<Text tone="muted">4</Text>} exit={{ kind: "back", label: "뒤로", onPress: () => setStatus("목록으로 돌아가요.") }}
       avatar={<Avatar name="산책 모임" size={32} decorative source={members.seoyeon!.photo} />}

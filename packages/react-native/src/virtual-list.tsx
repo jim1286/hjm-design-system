@@ -1,10 +1,14 @@
 import { useContext, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
-import { FlatList, View } from "react-native";
+import { FlatList, RefreshControl, View, type LayoutChangeEvent, type RefreshControlProps, type ScrollEvent } from "react-native";
+import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
 import { resolveVirtualListRowHeight, resolveVirtualWindow, validateListKeys, type VirtualListHandle, type VirtualListRowHeight } from "@hjmds/design-contracts/components/virtual-list";
 import { listRowRecipe } from "@hjmds/design-contracts/recipes";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { ScreenBodyInsetContext, ScreenBodyScrollContext } from "./internal/screen-body-inset.js";
+import { ContentBelowReporterContext, useContentBelowTracker } from "./internal/scroll-edge-fade.js";
 import { SheetScrollOwnershipContext } from "./internal/sheet-body-scroll.js";
+import { useHjmNativeTheme } from "./provider.js";
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 
 export type { VirtualListHandle, VirtualListRowHeight } from "@hjmds/design-contracts/components/virtual-list";
@@ -21,10 +25,18 @@ export type VirtualListProps<T> = {
   overscan?: number;
   /** Scroll handle: offset, row index, end (FlatList's own methods). */
   scrollRef?: Ref<VirtualListHandle>;
+  /**
+   * Pull to refresh, with ScreenLayout's names. For a list that owns its scrolling; a ScreenLayout that already has
+   * `onRefresh` keeps the gesture, and in a Sheet the pull closes the sheet. Requires `refreshLabel`.
+   */
+  onRefresh?: () => void;
+  /** True only for a refresh the user pulled; a background refetch must not move the list. */
+  refreshing?: boolean;
+  refreshLabel?: string;
 };
 
 /** FlatList owns recycling and native assistive scrolling; rowHeight must fit the host's current text scale. */
-export function VirtualList<T>({ items, keyExtractor, renderItem, rowHeight: rowHeightProp, height, label, empty, overscan = 3, scrollRef }: VirtualListProps<T>) {
+export function VirtualList<T>({ items, keyExtractor, renderItem, rowHeight: rowHeightProp, height, label, empty, overscan = 3, scrollRef, onRefresh, refreshing = false, refreshLabel }: VirtualListProps<T>) {
   const rowHeight = resolveVirtualListRowHeight(rowHeightProp);
   const bodyScroll = useContext(ScreenBodyScrollContext);
   const bodyInset = useContext(ScreenBodyInsetContext);
@@ -37,10 +49,19 @@ export function VirtualList<T>({ items, keyExtractor, renderItem, rowHeight: row
     scrollToEnd: options => list.current?.scrollToEnd(options),
   }), []);
   const fill = height === undefined;
+  // Only the list that fills the screen body says whether content continues under the footer; a fixed-height one or a
+  // sheet's list is not what the footer covers.
+  const reportBelow = useContext(ContentBelowReporterContext);
+  const reports = fill && !inSheet && reportBelow !== null;
+  const below = useContentBelowTracker(reports ? reportBelow : null);
   // A screen-scrolled body wraps its children in an unbounded ScrollView: a filling list there gets no height and
   // would neither bound nor virtualise (2026-12-08 HJM extension design 2 §3). A fixed-height list stays allowed.
   if (fill && bodyScroll === "screen") throw new TypeError("VirtualList needs ScreenLayout scroll=\"content\"");
   if (fill && measured === 0) throw new TypeError("VirtualList without height needs a bounded slot");
+  if (onRefresh && !refreshLabel?.trim()) throw new TypeError("VirtualList onRefresh requires a localized refreshLabel");
+  // Both would answer the same downward pull.
+  if (onRefresh && inSheet) throw new TypeError("VirtualList onRefresh conflicts with a Sheet's pull to dismiss");
+  if (onRefresh && bodyScroll === "screen") throw new TypeError("VirtualList onRefresh needs ScreenLayout scroll=\"content\"; a scrolling screen refreshes through its own onRefresh");
   validateListKeys(items.map(keyExtractor), label);
   const viewport = fill ? measured : height;
   // The first screenful is sized from the slot's first layout, so the fill list mounts after that layout.
@@ -57,9 +78,18 @@ export function VirtualList<T>({ items, keyExtractor, renderItem, rowHeight: row
     // Empty guidance occupies the viewport, not a zero-height first row.
     contentContainerStyle={[room.content, items.length === 0 ? { flexGrow: 1, justifyContent: "center", alignItems: "center" } : undefined]}
     initialNumToRender={Math.ceil(viewport / rowHeight) + overscan} ListEmptyComponent={<View>{empty}</View>}
-    {...(fill ? { onLayout: (event: { nativeEvent: { layout: { height: number } } }) => setMeasured(event.nativeEvent.layout.height) } : {})}
+    {...(fill ? { onLayout: (event: LayoutChangeEvent) => { const { height: next } = event.nativeEvent.layout; setMeasured(next); below.onViewport(next); } } : {})}
+    {...(reports ? { onContentSizeChange: (_width: number, next: number) => below.onContent(next), onScroll: (event: ScrollEvent) => below.onOffset(event.nativeEvent.contentOffset.y), scrollEventThrottle: 16 } : {})}
+    {...(onRefresh ? { refreshControl: <ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} accessibilityLabel={refreshLabel} /> } : {})}
     // Inside a Sheet the list is the sheet's scroller: SheetScrollView lends its offset to pull-to-dismiss (or keeps
     // the gesture in a scrollable sheet), the wiring products used to add by hand (2026-11-06 sheet scroll audit).
     {...(inSheet ? { renderScrollComponent: props => <SheetScrollView {...props} /> } : {})}
     renderItem={({ item, index }) => <View style={{ height: rowHeight }}>{renderItem(item, index)}</View>} />;
+}
+
+// The scroll view clones this element with `style` (and itself as `children` on Android); pass them on.
+function ListRefreshControl(props: RefreshControlProps) {
+  const { palette } = useHjmNativeTheme();
+  const tint = resolveColorReference(screenPatternRecipe.refresh.tint, palette);
+  return <RefreshControl {...props} tintColor={tint} colors={[tint]} progressBackgroundColor={resolveColorReference(screenPatternRecipe.refresh.background, palette)} />;
 }

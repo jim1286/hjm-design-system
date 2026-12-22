@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Pressable, View, type GestureResponderEvent } from "react-native";
+import { View, type GestureResponderEvent } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import {
   activityChipRecipe,
@@ -7,6 +7,7 @@ import {
   type ActivityChipEmphasis,
 } from "@hjmds/design-contracts/activity-chip";
 import { Text } from "./primitives.js";
+import { PressableSurface } from "./internal/pressable-surface.js";
 import { useHjmNativeTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
@@ -57,7 +58,9 @@ export function ActivityChip({
   const { root } = activityChipRecipe;
   const colors = activityChipRecipe.emphasis[resolved.emphasis];
   return (
-    <Pressable
+    <PressableSurface
+      press="control"
+      layoutStyle={layoutStyle}
       accessibilityHint={accessibilityHint}
       accessibilityLabel={resolved.accessibilityLabel}
       accessibilityRole="button"
@@ -65,8 +68,7 @@ export function ActivityChip({
       disabled={disabled}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [
-        {
+      style={({ pressed }) => ({
           alignItems: "center",
           alignSelf: "flex-start",
           backgroundColor: resolveColorReference(colors.background, theme.palette),
@@ -82,9 +84,7 @@ export function ActivityChip({
           opacity: pressed ? root.pressedOpacity : 1,
           paddingEnd: root.paddingEnd,
           paddingStart: media === undefined || media === null ? root.paddingEnd : root.paddingStart,
-        },
-        layoutStyle,
-      ]}
+      })}
     >
       {media === undefined || media === null ? null : (
         <View
@@ -115,6 +115,6 @@ export function ActivityChip({
       >
         {resolved.label}
       </Text>
-    </Pressable>
+    </PressableSurface>
   );
 }

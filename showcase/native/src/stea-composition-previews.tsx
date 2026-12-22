@@ -8,10 +8,10 @@ import { Check } from "lucide-react-native";
 import { spacing } from "@hjmds/design-contracts/foundations";
 import { Button } from "@hjmds/react-native/actions";
 import { ContentTransition } from "@hjmds/react-native/content-transition";
-import { Card, List, ListRow, Statistic, Timeline } from "@hjmds/react-native/data-display";
+import { Card, List, ListRow, Statistic, StatisticGroup, Timeline } from "@hjmds/react-native/data-display";
 import { Notice, Progress, Result } from "@hjmds/react-native/feedback";
 import { OtpField, SegmentedControl } from "@hjmds/react-native/inputs";
-import { Stack, Text } from "@hjmds/react-native/primitives";
+import { Section, Stack, Text } from "@hjmds/react-native/primitives";
 import { Steps } from "@hjmds/react-native/steps";
 import { StatusText } from "@hjmds/react-native/status-text";
 import { PreviewToolButton, PreviewTools } from "./preview-tools";
@@ -30,7 +30,7 @@ export function OrderProgressRetry() {
     return () => clearTimeout(timer);
   }, [state.phase]);
   const done = isOrderDone(state);
-  return <ScrollView contentContainerStyle={{ paddingVertical: spacing.lg }} keyboardShouldPersistTaps="handled"><Container><Stack gap="lg"><Card title={orderCopy.title} description={orderCopy.description}>
+  return <ScrollView contentContainerStyle={{ paddingVertical: spacing.lg }} keyboardShouldPersistTaps="handled"><Container><Stack gap="lg"><Card title={orderCopy.title}>
     <Stack gap="lg">
       <Steps descriptor={orderStepsDescriptor(state)} statusLabels={orderCopy.statusLabels} composeAccessibleName={steaStepName} />
       {/* iOS는 accessibilityLiveRegion을 무시하므로 빈 문구로 자리를 잡아 둘 이유가 없다. 빈 Text가 큰 틈을 남겼다(2026-10-02 시뮬레이터 확인). */}
@@ -105,7 +105,7 @@ export function OtpVerifyRecover() {
 export function ScheduleDayList() {
   const [day, setDay] = useState(scheduleDays[0]!.value);
   const items = scheduleForDay(day);
-  return <ScrollView contentContainerStyle={{ paddingVertical: spacing.lg }} keyboardShouldPersistTaps="handled"><Container><Card title={scheduleCopy.title} description={scheduleCopy.description}>
+  return <ScrollView contentContainerStyle={{ paddingVertical: spacing.lg }} keyboardShouldPersistTaps="handled"><Container><Section title={scheduleCopy.title}>
     <Stack gap="md">
       <SegmentedControl label={scheduleCopy.dayLabel} value={day} onValueChange={setDay}
         items={scheduleDays.map(entry => ({ value: entry.value, label: entry.label }))} />
@@ -117,16 +117,17 @@ export function ScheduleDayList() {
           : <Stack gap="xs"><Text emphasis="strong">{scheduleCopy.empty}</Text><Text tone="muted">{scheduleCopy.emptyHint}</Text></Stack>}
       </ContentTransition>
     </Stack>
-  </Card></Container></ScrollView>;
+  </Section></Container></ScrollView>;
 }
 
 export function StatChangeSummary() {
   const [period, setPeriod] = useState<StatPeriod>("week");
   const data = statsByPeriod[period];
-  return <ScrollView contentContainerStyle={{ paddingVertical: spacing.lg }} keyboardShouldPersistTaps="handled"><Container><Card title={statCopy.title} description={statCopy.description}>
+  return <ScrollView contentContainerStyle={{ paddingVertical: spacing.lg }} keyboardShouldPersistTaps="handled"><Container><Card title={statCopy.title}>
     <Stack gap="lg">
       <SegmentedControl label={statCopy.periodLabel} value={period} onValueChange={value => setPeriod(value as StatPeriod)} items={statPeriods} />
-      <Stack gap="md">{data.items.map(item => <Statistic key={item.id} descriptor={item} />)}</Stack>
+      <Statistic density="hero" descriptor={data.lead} />
+      <StatisticGroup label={statCopy.detailLabel} arrangement="bar" descriptor={{ columns: 2, items: data.items }} />
       <Progress label={statCopy.goalLabel(period)} value={data.goal} valueText={`${data.goal}%`} />
     </Stack>
   </Card></Container></ScrollView>;

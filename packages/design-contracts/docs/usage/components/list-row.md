@@ -63,7 +63,7 @@ import { Avatar, ListRow } from "@hjmds/react-native/data-display";
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `density` | `compact` · `comfortable` · `relaxed` · `spacious` | `comfortable` | 최소 높이는 설명 유무(한 줄·두 줄)와 함께 정해진다 |
-| `textSize` | `regular` · `large` | `regular` | `large`면 제목·설명·trailing 글자가 한 단계씩 크다(`bodyLarge`→`title`, `body`→`bodyLarge`, `caption`→`body`, `listRowRecipe.textSizes`). 최소 높이는 그대로라 행이 글자만큼 자란다. 2026-12-18 유틸버스 QA 18회차: "목록 글씨 크게"가 화면의 다른 글자는 키우고 행 글자만 못 키웠다(미게시) |
+| `textSize` | `regular` · `large` | `regular` | `large`면 제목·설명·trailing 글자가 한 단계씩 크다(`bodyLarge`→`title`, `body`→`bodyLarge`, `listRowRecipe.textSizes`). 최소 높이는 그대로라 행이 글자만큼 자란다. 2026-12-18 유틸버스 QA 18회차: "목록 글씨 크게"가 화면의 다른 글자는 키우고 행 글자만 못 키웠다(미게시) |
 | `leadingShape` | `square` · `circle` | `square` | leading 프레임 크기는 recipe가 그린다 |
 | `leadingIcon` | `{ render({ color, size, strokeWidth }), color?, presentation?: "plate" \| "glyph" }` | — | 개발 소스·미게시(2026-12-07, Web·Native). HJM이 그리는 행 표시. `plate`(기본)는 설정 화면 표시: 30 정사각 판(모서리 30×0.22, 연속 곡선)에 제품 `color` 한 가지 평면색, 흰 glyph 18·굵기 2(`listRowRecipe.leadingIcon.plate`). `color`가 없으면 옅은 브랜드 색조 판(`surface.brand`)에 본문색 glyph(2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지 않는다"로 중성 `surfaceAlt`에서 바꿨다). `glyph`는 판 없이 `glyph.sm` 20 glyph, 색은 `color` 또는 본문색, `tone="danger"` 행은 위험 색. glyph는 Lucide만 쓰고 `render`가 받은 값을 그대로 넘긴다. `leading`과 함께 주면 `TypeError`. 그러데이션·그림자 판은 없다(2026-12-07 사용자 방향) |
 | `tone` | `default` · `danger` · `brand` · `warning` · `success` · `info` | `default` | 제목 글자색. 탈퇴 같은 파괴적 목적지 제목은 `danger`로 강조한다. `warning`·`success`·`info`는 개발 소스·미게시(2026-12-20)이며 [Text](text.md) `tone`의 같은 이름과 같은 색이다(`listRowRecipe.tones`). 선택·잠금·밀도와 독립적이고 `completed`가 우선한다 |
@@ -141,7 +141,7 @@ Native 원형 leading의 `full`은 Provider token에서 읽지만 고정 원형 
 | density | 한 줄 | 두 줄 | 위아래 여백 |
 | --- | --- | --- | --- |
 | `compact` | 44 | 60 | `spacing.xxs` 4 |
-| `comfortable` | 56(`layout.rowHeight.singleLine`) | 68 | `spacing.xs` 8 |
+| `comfortable` | 56(`layout.rowHeight.singleLine`) | 68 | `spacing.sm` 12 |
 | `relaxed` | 64 | 76 | `spacing.sm` 12 |
 | `spacious` | 72 | 84 | `spacing.md` 16 |
 

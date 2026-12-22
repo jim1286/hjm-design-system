@@ -291,6 +291,7 @@ export {
   type OverlayAction,
   type OverlayTitleProps,
   type SheetPlacement,
+  type SheetMinSize,
   type SheetSize,
   type SheetProps,
 } from "./overlays.js";

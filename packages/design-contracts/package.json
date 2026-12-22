@@ -888,6 +888,48 @@
       "react-native": "./dist/drawing-editor.js",
       "import": "./dist/drawing-editor.js",
       "default": "./dist/drawing-editor.js"
+    },
+    "./components/proportion-bar": {
+      "types": "./dist/proportion-bar.d.ts",
+      "react-native": "./dist/proportion-bar.js",
+      "import": "./dist/proportion-bar.js",
+      "default": "./dist/proportion-bar.js"
+    },
+    "./components/journey-progress": {
+      "types": "./dist/journey-progress.d.ts",
+      "react-native": "./dist/journey-progress.js",
+      "import": "./dist/journey-progress.js",
+      "default": "./dist/journey-progress.js"
+    },
+    "./components/refreshing-content": {
+      "types": "./dist/refreshing-content.d.ts",
+      "react-native": "./dist/refreshing-content.js",
+      "import": "./dist/refreshing-content.js",
+      "default": "./dist/refreshing-content.js"
+    },
+    "./components/sheet-steps": {
+      "types": "./dist/sheet-steps.d.ts",
+      "react-native": "./dist/sheet-steps.js",
+      "import": "./dist/sheet-steps.js",
+      "default": "./dist/sheet-steps.js"
+    },
+    "./components/completion-screen": {
+      "types": "./dist/completion-screen.d.ts",
+      "react-native": "./dist/completion-screen.js",
+      "import": "./dist/completion-screen.js",
+      "default": "./dist/completion-screen.js"
+    },
+    "./components/list-motion": {
+      "types": "./dist/list-motion.d.ts",
+      "react-native": "./dist/list-motion.js",
+      "import": "./dist/list-motion.js",
+      "default": "./dist/list-motion.js"
+    },
+    "./numeric-transition": {
+      "types": "./dist/numeric-transition.d.ts",
+      "react-native": "./dist/numeric-transition.js",
+      "import": "./dist/numeric-transition.js",
+      "default": "./dist/numeric-transition.js"
     }
   },
   "files": [

@@ -14,7 +14,7 @@
 가입·주문 처리 단계가 여기에 속한다. 순서가 있는 설계 설명은 `navigationMode: "free"`로 자유롭게 탐색할 수 있다. 기본은 표시 전용이고, `onStepPress`를 주면 **이미 지난 단계만** 눌러 그 단계로
 돌아갈 수 있다(1.31.0, 단계형 작성).
 
-기본 `focus`는 현재 번호만 중립색 원으로 채우고 완료 체크·예정 번호의 무게를 낮춘다.
+기본 `focus`는 현재 번호만 브랜드색 원으로 채우고 완료 체크·예정 번호의 무게를 낮춘다.
 본문 공간이 필요하면 `compact`, 현재 단계 본문을 같은 목록 안에서 펼치려면 `vertical`을 선택한다.
 
 ## 쓰지 않을 때
@@ -104,7 +104,7 @@ linear는 지난 단계만 돌아가고 free는 설명 읽기에서 모든 단�
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | Web은 연결선이 있는 앞 단계가 남은 폭을 균등하게 나누고 마지막 단계는 내용 폭(전체 폭/단계 수 이내)만 사용한다. 첫·마지막 표지는 양끝에 맞춘다. Native도 마지막 칸은 내용 폭만 사용한다. 숫자 원(indicator) 32(`glyph.xl`), 제품 그림은 44(`glyph.xxl`), 연결선 1(`stroke.default`), 오류 원 테두리 2(`stroke.strong`), 현재 원은 중립 채움과 바깥 링. compact 막대 높이 4(`spacing.xxs`). 누를 수 있는 단계는 칸 전체가 버튼이고 최소 높이 44(`stepsRecipe.press.minTouchTarget`) | `stepsRecipe`, `styles.css` `.hjm-steps*`, `react-native/src/steps.tsx` |
+| 크기 | Web은 연결선이 있는 앞 단계가 남은 폭을 균등하게 나누고 마지막 단계는 내용 폭(전체 폭/단계 수 이내)만 사용한다. 첫·마지막 표지는 양끝에 맞춘다. Native도 마지막 칸은 내용 폭만 사용한다. 숫자 원(indicator) 32(`glyph.xl`), 제품 그림은 44(`glyph.xxl`), 연결선 1(`stroke.default`), 오류 원 테두리 2(`stroke.strong`), 현재 원은 브랜드 채움. compact 막대 높이 4(`spacing.xxs`). 누를 수 있는 단계는 칸 전체가 버튼이고 최소 높이 44(`stepsRecipe.press.minTouchTarget`) | `stepsRecipe`, `styles.css` `.hjm-steps*`, `react-native/src/steps.tsx` |
 | 간격 | 좌우 안쪽 여백 `spacing.md` 16(`stepsRecipe.paddingInline`), 가로 원과 글자 사이 `spacing.xs` 8(`stepsRecipe.gap`), 세로 표지 옆 본문 간격·단계 간격 `spacing.md` 16 | `stepsRecipe.gap` |
 | 순서·정렬 | 흐름 화면의 맨 위(머리 아래, 본문 위)에 배치. focus는 가로 레일, compact는 요약과 펼침 버튼, vertical은 현재 본문을 표지 아래에 배치한다. 화면 아래 행동 버튼과 떨어뜨리고, 같은 수준 화면 사이 이동(탭)으로 쓰지 않는다 | — |
 | 고정·스크롤 | — | — |
@@ -144,6 +144,6 @@ linear는 지난 단계만 돌아가고 free는 설명 읽기에서 모든 단�
 
 
 2026-10-23 사용자 시안 선택: 포커스 레일을 기본으로, 컴팩트 챕터·펼쳐지는 단계를 옵션으로 요청했다.
-원·연결선·완료와 현재의 시각 무게가 비슷하던 문제를 공통 recipe에서 고친다. 현재는 `content.primary` 채움과 `canvas` 글자,
-완료·도달선은 중립색, 오류는 danger다. 숫자만 32로 줄이고 Spint 꽃 그림의 44 공간과 터치 최소값은 보존한다.
-앞선 44 숫자·초록 완료·브랜드 현재 테두리 기본 표현을 대체하는 미게시 개발 변경이다.
+원·연결선·완료와 현재의 시각 무게가 비슷하던 문제를 공통 recipe에서 고친다. 현재는 브랜드 채움(`stepsRecipe.indicator`)과 그 위 글자,
+완료 표지는 중립 테두리, 도달선은 브랜드색, 오류는 danger다(현재·도달선은 2026-12-23에 중립색에서 바꿈, 미게시). 숫자만 32로 줄이고 Spint 꽃 그림의 44 공간과 터치 최소값은 보존한다.
+앞선 44 숫자·초록 완료·현재 테두리 기본 표현을 대체하는 미게시 개발 변경이다.

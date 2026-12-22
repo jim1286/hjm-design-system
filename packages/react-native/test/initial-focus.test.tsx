@@ -75,7 +75,7 @@ it("waits under an open HJM dialog and focuses once it closes, ignoring taps ins
   expect(focused).toEqual([]);
   // The tap on "agree" happens inside the dialog; it must not end the screen's entry window.
   const inside = touchables().find(node => modal.findAll(child => child === node).length > 0)!;
-  act(() => inside.props.onTouchStart()); act(() => { vi.runAllTimers(); });
+  act(() => inside.props.onTouchStart({ stopPropagation() {} })); act(() => { vi.runAllTimers(); });
   update(ui(false));
   expect(focused).toEqual(["별명"]);
 });

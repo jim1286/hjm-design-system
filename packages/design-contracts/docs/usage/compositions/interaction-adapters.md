@@ -37,11 +37,11 @@ Native(전체 화면 host)                    Web(문서 흐름)
 │ ░ 상단 안전 영역(insets.top) ░      │  │ Section 즐겨찾기 순서        │
 ├─────────────────────────────────────┤  │  ⠿ 숲길    [앞][뒤]          │
 │ ScrollView  위아래 spacing.md 16    │  │  ⠿ 바닷가  [앞][뒤]          │
-│ └ Container gutter 16/20            │  │ ↕ sectionGap 24               │
+│ └ Container gutter 16/20            │  │ ↕ sectionGap 32               │
 │   Section 즐겨찾기 순서             │  │ Section 목록 작업             │
 │    ⠿ 숲길      [앞][뒤]  행 높이 ≥44│  │  ListRow  [보관][삭제]       │ ← 버튼 상시 노출
 │    ⠿ 바닷가    [앞][뒤]             │  │  결과 문구(status)           │
-│   ↕ sectionGap 24                   │  │ Section 내용 전환             │
+│   ↕ sectionGap 32                   │  │ Section 내용 전환             │
 │   Section 목록 작업                 │  │  [다음 상태] / 전환되는 제목 │
 │   ┌ ListRow ← 스와이프 ──[보관][삭제]┐│  │ Section 카드 탐색             │
 │   └ [작업 보기] 상시 버튼 ─────────┘│  │  [ 카드 ] [이전][다음]       │

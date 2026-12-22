@@ -75,8 +75,14 @@ const supplemental = new Set([
   // flickers a text), SwipeArea (a board moved by swiping; CellGrid presses cells, SwipeDeck sorts cards), DrawingPad and
   // DrawingView (a pad inside a form that keeps its strokes as a string; DrawingEditor is a full screen exporting a photo).
   "SpinWheel", "SwipeArea", "DrawingPad", "DrawingView",
+  // 2026-12-23 redesign, Beta, own subpaths: ProportionBar (one total split into parts; Progress is one value, BarChart has
+  // axes), JourneyProgress (a traveller on a line, guessed or observed), RefreshingContent, and the compositions SheetSteps,
+  // CompletionScreen and ListMotion/ListMotionRow (SortableCollection owns dragging).
+  "ProportionBar", "JourneyProgress", "RefreshingContent", "SheetSteps", "CompletionScreen", "ListMotion", "ListMotionRow",
 ]);
 const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z])([A-Z][a-z])/g, "$1-$2").toLowerCase();
+// A part of a supplemental component, documented in that component's own guide.
+const supplementalParts = { ListMotionRow: "ListMotion" };
 const files = ["react", "react-native"].flatMap(pkg => {
   const sourceRoot = path.join(root, "packages", pkg, "src");
   return fs.readdirSync(sourceRoot, { recursive: true }).filter(file => /\.tsx?$/.test(file)).map(file => path.join(sourceRoot, file));
@@ -128,7 +134,7 @@ for (const pkg of ["react", "react-native"]) {
     const family = provider ? "DesignSystemProvider" : canonical.has(row.name) ? row.name : companions[row.name] ?? extensions[row.name] ?? null;
     if (family && !canonical.has(family)) throw new Error(`Unknown canonical family: ${row.name} -> ${family}`);
     if (!family && !supplemental.has(row.name)) throw new Error(`Unclassified public component: ${row.name}`);
-    return { ...row, entries: row.entries.sort(), canonicalComponent: family,
+    return { ...row, entries: row.entries.sort(), canonicalComponent: family, ...(supplementalParts[row.name] ? { partOf: supplementalParts[row.name] } : {}),
       role: provider || canonical.has(row.name) ? "canonical" : companions[row.name] ? "companion-or-alternative" : extensions[row.name] ? "optional-extension" : "supplemental" };
   });
   generatedEntries[pkg] = Object.fromEntries(packages[manifest.name].map(row => [row.name, row.entries.filter(entry => entry !== ".").sort(compare(row.name))]));

@@ -7,6 +7,7 @@ import { defineHjmDesignProfile, hjmDesignPresets, type HjmDesignProfile } from 
 import { TextField } from "../src/inputs.js";
 import { AuthProviderButton } from "../src/provider-button.js";
 import { HjmNativeProvider } from "../src/provider.js";
+import { pressableStyle } from "./pressable-surface.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 it("preserves mounted actions while hiding them from touch and accessibility and restores them after cancellation", () => {
@@ -51,7 +52,7 @@ it("inherits product login-card corners without replacing drafts or pending acti
     act(() => { tree = create(screen(undefined, "light", false)); });
     const input = tree.root.findByType(TextInput); const button = tree.root.findByType(Pressable);
     act(() => input.props.onChangeText("보존할 초안"));
-    const providerShape = flattenStyle(button.props.style);
+    const providerShape = pressableStyle(button);
     for (const theme of ["light", "dark"] as const) for (const profile of [...Object.values(hjmDesignPresets), product, undefined]) {
       for (const pending of [false, true]) {
         act(() => tree.update(screen(profile, theme, pending)));
@@ -62,7 +63,7 @@ it("inherits product login-card corners without replacing drafts or pending acti
         })!;
         expect(flattenStyle(card.props.style).borderRadius).toBe(profile?.tokens.radius.lg ?? authScreenRecipe.mainCard.radius);
         // Google owns its light/dark branding; the surrounding product profile must not replace it.
-        expect(flattenStyle(button.props.style)).toMatchObject({ backgroundColor: theme === "dark" ? "#131314" : "#FFFFFF", borderRadius: providerShape.borderRadius });
+        expect(pressableStyle(button)).toMatchObject({ backgroundColor: theme === "dark" ? "#131314" : "#FFFFFF", borderRadius: providerShape.borderRadius });
         expect(tree.root.findAllByType(ActivityIndicator)).toHaveLength(pending ? 1 : 0);
         if (pending) expect(tree.root.findAllByType(View).some(node => node.props.pointerEvents === "none" && node.props.accessibilityElementsHidden === true)).toBe(true);
       }
@@ -149,7 +150,7 @@ it("question arrangement: bold start-aligned title, actions outside the scroll, 
     expect(scroll.findAllByType(Pressable)).toHaveLength(0);
     expect(scroll.findAllByProps({ testID: "body" }).length).toBeGreaterThan(0);
     const button = tree.root.findByType(Pressable);
-    expect(flattenStyle(button.props.style).minHeight).toBe(52);
+    expect(pressableStyle(button).minHeight).toBe(56);
     expect(tree.root.findAllByType(View).some(node => flattenStyle(node.props.style).paddingBottom === 34)).toBe(true);
     act(() => tree.update(screen(true)));
     expect(tree.root.findByType(Pressable)).toBe(button);

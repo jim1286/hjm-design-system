@@ -1,0 +1,108 @@
+import { journeyProgressRecipe, resolveJourneyProgress, validateJourneyWaypoints, type JourneyEnd, type JourneyMarkerSize, type JourneyProgressDescriptor } from "@hjmds/design-contracts/components/journey-progress";
+import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Animated, AppState, View } from "react-native";
+import type { HjmCompositionStyleProp } from "./composition-style.js";
+import { motionCurve } from "./internal/overlay-motion.js";
+import { Text } from "./primitives.js";
+import { useHjmNativeTheme } from "./provider.js";
+
+export type { JourneyCertainty, JourneyEnd, JourneyMarkerSize } from "@hjmds/design-contracts/components/journey-progress";
+export type JourneyProgressProps = JourneyProgressDescriptor & Readonly<{
+  /** Decorative traveller (an animal, a plane), centred on the position. */
+  marker: ReactNode;
+  markerSize?: JourneyMarkerSize;
+  /** Visible position under the marker ("60%", "about 60%"); omitted, the position is only spoken. */
+  valueLabel?: string;
+  start?: JourneyEnd;
+  end?: JourneyEnd;
+  /** Dots at both ends of the line. */
+  showEndpoints?: boolean;
+  /** Decorative stops on the line; `content` replaces the dot. Their meaning belongs in `label` or `valueText`. */
+  waypoints?: readonly Readonly<{ id: string; progress: number; content?: ReactNode }>[];
+  layoutStyle?: HjmCompositionStyleProp;
+}>;
+
+/** Something travelling from one place to another. A guessed position is dashed, spoken as one and never "arrived". */
+export function JourneyProgress({ label, progress, certainty, valueText, stopped = false, marker, markerSize = journeyProgressRecipe.defaults.markerSize, valueLabel, start, end, showEndpoints = true, waypoints = [], layoutStyle }: JourneyProgressProps) {
+  const recipe = journeyProgressRecipe;
+  const theme = useHjmNativeTheme();
+  const journey = resolveJourneyProgress({ label, progress, certainty, ...(valueText === undefined ? {} : { valueText }) });
+  validateJourneyWaypoints(waypoints);
+  const [width, setWidth] = useState(0);
+  const box = recipe.marker[markerSize];
+  const track = Math.max(0, width - box);
+  const rtl = theme.environment.direction === "rtl";
+  const position = useRef(new Animated.Value(journey.position)).current;
+  const reduced = theme.environment.reducedMotion;
+  const placed = useRef(journey.position);
+  useEffect(() => {
+    if (placed.current === journey.position && !reduced) return;
+    placed.current = journey.position;
+    if (reduced || AppState.currentState !== "active") { position.setValue(journey.position); return; }
+    const move = Animated.timing(position, { toValue: journey.position, duration: recipe.move.duration, easing: motionCurve(recipe.move.easing), useNativeDriver: true });
+    move.start();
+    return () => move.stop();
+  }, [journey.position, position, reduced]);
+  const color = (reference: Parameters<typeof resolveColorReference>[0]) => resolveColorReference(reference, theme.palette);
+  const ink = color(stopped ? recipe.line.stopped : recipe.line.travelled);
+  const rest = color(recipe.line.rest);
+  const along = (from: number, to: number) => position.interpolate({ inputRange: [0, 1], outputRange: rtl ? [-from, -to] : [from, to] });
+  const lineTop = (box - recipe.line.width) / 2;
+  const dot = (at: number, size: number, filled: boolean) => ({ position: "absolute" as const, top: (box - size) / 2, start: box / 2 + track * at - size / 2, width: size, height: size, borderRadius: size / 2,
+    borderWidth: recipe.endpoint.border, borderColor: filled ? ink : rest, backgroundColor: filled ? ink : color(recipe.endpoint.ground) });
+  return (
+    <View style={[{ gap: recipe.gap, direction: theme.environment.direction }, layoutStyle]}>
+      <View accessible accessibilityRole="progressbar" accessibilityLabel={label}
+        accessibilityValue={journey.valueNow === null ? { text: journey.valueText } : { min: 0, max: 100, now: journey.valueNow, text: journey.valueText }}
+        onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ height: box }}>
+        {width > 0 ? <>
+          <View style={{ position: "absolute", top: lineTop, start: box / 2, width: track, height: recipe.line.width, backgroundColor: rest }} />
+          {journey.line === "none" ? null : (
+            // The travelled part slides out from under a clip, so its dashes keep their length and only a transform moves.
+            <View testID="hjm-journey-travelled" style={{ position: "absolute", top: lineTop, start: box / 2, width: track, height: recipe.line.width, overflow: "hidden" }}>
+              <Animated.View style={{ width: track, height: recipe.line.width, flexDirection: "row", gap: recipe.dash.gap, transform: [{ translateX: along(-track, 0) }], ...(journey.line === "solid" ? { backgroundColor: ink } : {}) }}>
+                {journey.line === "dashed"
+                  ? Array.from({ length: Math.ceil(track / (recipe.dash.length + recipe.dash.gap)) }, (_, index) => <View key={index} style={{ width: recipe.dash.length, flexShrink: 0, backgroundColor: ink }} />)
+                  : null}
+              </Animated.View>
+            </View>
+          )}
+          {showEndpoints ? <View style={dot(0, recipe.endpoint.size, progress !== null)} /> : null}
+          {showEndpoints ? <View testID="hjm-journey-destination" style={dot(1, recipe.endpoint.size, journey.arrived)} /> : null}
+          {waypoints.map((waypoint) => waypoint.content === undefined
+            ? <View key={waypoint.id} style={dot(waypoint.progress, recipe.waypoint.size, progress !== null && waypoint.progress <= journey.position)} />
+            : <View key={waypoint.id} style={{ position: "absolute", top: 0, start: track * waypoint.progress, width: box, height: box, alignItems: "center", justifyContent: "center" }}>{waypoint.content}</View>)}
+          <Animated.View testID="hjm-journey-marker" style={{ position: "absolute", top: 0, start: 0, width: box, height: box, alignItems: "center", justifyContent: "center", transform: [{ translateX: along(0, track) }] }}>{marker}</Animated.View>
+        </> : null}
+      </View>
+      {valueLabel === undefined ? null : (
+        // Spacers share the free width by the position, so the text follows the marker and never leaves either edge.
+        <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row" }}>
+          <View style={{ flexGrow: journey.position, flexBasis: 0 }} />
+          <Text variant={recipe.value.textVariant} color={color(recipe.value.color)} numeric="tabular" layoutStyle={{ flexShrink: 1 }}>{valueLabel}</Text>
+          <View style={{ flexGrow: 1 - journey.position, flexBasis: 0 }} />
+        </View>
+      )}
+      {start || end ? (
+        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: recipe.ends.gap }}>
+          <End place={start} align="flex-start" />
+          <End place={end} align="flex-end" />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function End({ place, align }: Readonly<{ place: JourneyEnd | undefined; align: "flex-start" | "flex-end" }>) {
+  const { palette, environment } = useHjmNativeTheme();
+  const recipe = journeyProgressRecipe.ends;
+  // RN has no logical textAlign, so the side is resolved here.
+  const textAlign = (align === "flex-start") === (environment.direction !== "rtl") ? "left" : "right";
+  return (
+    <View style={{ flex: 1, minWidth: 0, alignItems: align }}>
+      {place ? <Text variant={recipe.textVariant} color={resolveColorReference(recipe.label, palette)} align={textAlign}>{place.label}</Text> : null}
+      {place?.caption ? <Text variant={recipe.captionVariant} color={resolveColorReference(recipe.caption, palette)} align={textAlign}>{place.caption}</Text> : null}
+    </View>
+  );
+}

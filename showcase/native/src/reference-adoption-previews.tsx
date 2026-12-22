@@ -29,7 +29,7 @@ export function RatingPreview() {
 }
 export function ImageComparisonPreview() {
   const [value, setValue] = useState(50);
-  return <Stack gap="md"><Text variant="heading" emphasis="medium">같은 장면, 다른 색감</Text><ImageComparison decrementLabel="보정 전 비율 줄이기" incrementLabel="보정 전 비율 늘리기" label="보정 전 이미지 비율" before={beforeImage} after={afterImage} value={value} onValueChange={setValue} getValueText={n=>`${n}%`} /><Stack axis="inline" gap="xs" wrap><Button tone="secondary" onPress={()=>setValue(100)}>보정 전 전체 보기</Button><Button tone="secondary" onPress={()=>setValue(0)}>보정 후 전체 보기</Button></Stack></Stack>;
+  return <Stack gap="md"><Text variant="heading" emphasis="medium">같은 장면, 다른 색감</Text><ImageComparison decrementLabel="보정 전 비율 줄이기" incrementLabel="보정 전 비율 늘리기" label="보정 전 이미지 비율" before={beforeImage} after={afterImage} value={value} onValueChange={setValue} getValueText={n=>`${n}%`} /><Stack axis="inline" gap="xs" justify="between"><Button size="small" tone="ghost" onPress={()=>setValue(100)}>보정 전만 보기</Button><Button size="small" tone="ghost" onPress={()=>setValue(0)}>보정 후만 보기</Button></Stack></Stack>;
 }
 export function AdaptiveContentPreview() {
   const [panel, setPanel] = useState("summary");
@@ -96,9 +96,9 @@ export function ProductBentoPreview() {
   return <KeyboardAvoiding style={{ flex: 1 }}><ScreenLayout title="기록을 더 선명하게" titleVisibility="hidden">
     <Stack gap="lg">
     <Stack gap="md"><Text tone="brand" variant="label">장면 기록</Text><Heading level="level3" semanticLevel={1}>기록을 더 선명하게</Heading><Text>사진의 변화와 그날의 생각을 한곳에 모아 보세요.</Text></Stack>
-    <Stack gap="md"><Surface padding="lg"><ImageComparisonPreview /></Surface><Stack gap="md"><Surface padding="lg"><Stack gap="sm"><Heading level="level5" semanticLevel={2}>한 줄로 시작</Heading><Text>짧은 제목을 적고, 필요한 만큼 이야기를 더하세요.</Text></Stack></Surface><Surface padding="lg"><Stack gap="sm"><Heading level="level5" semanticLevel={2}>내가 고른 장면</Heading><Text>다시 보고 싶은 순간을 직접 선택해요.</Text></Stack></Surface></Stack></Stack>
+    <Stack gap="md"><ImageComparisonPreview /><Stack gap="md"><Stack gap="xs"><Heading level="level5" semanticLevel={2}>한 줄로 시작</Heading><Text>짧은 제목을 적고, 필요한 만큼 이야기를 더하세요.</Text></Stack><Stack gap="xs"><Heading level="level5" semanticLevel={2}>내가 고른 장면</Heading><Text>다시 보고 싶은 순간을 직접 선택해요.</Text></Stack></Stack></Stack>
     {started ? <TextField label="첫 기록 제목" value={draft} onValueChange={setDraft} autoFocus /> : null}
-    {details ? <Surface padding="md"><Text>사진을 비교하고 제목을 적으면 이 화면의 미리보기에 추가돼요. 다른 사람에게 전송되지는 않아요.</Text></Surface> : null}
+    {details ? <Text>사진을 비교하고 제목을 적으면 이 화면의 미리보기에 추가돼요. 다른 사람에게 전송되지는 않아요.</Text> : null}
     {/* Demo tools stay above the CTA so the CTA remains the surface's closing action (2026-10-16 review). */}
     {started ? <PreviewTools><PreviewToolButton selected={failureArmed} disabled={busy} onPress={toggleFailure}>다음 저장 실패시키기</PreviewToolButton></PreviewTools> : null}
     <BottomCTA description={started ? "입력한 제목으로 미리보기를 만들어요." : "먼저 사진을 비교하거나 첫 기록을 작성해 보세요."}

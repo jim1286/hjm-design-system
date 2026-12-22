@@ -77,7 +77,7 @@ import { Statistic } from "@hjmds/react-native/data-display";
 | `presentation` | `plain` · `surface` | `plain` | `surface`는 테두리 상자 |
 | `columns`(`StatisticGroup`) | 1~4 | 3 | 폭이 좁거나 글자가 크면 renderer가 1열까지 줄인다 |
 | `value`(`AnimatedStatistic`) | 유한한 숫자 | — (필수) | `locale` 필수, `format`(`Intl.NumberFormatOptions`) |
-| `animated`(`AnimatedStatistic`) | `boolean` | `true` | — |
+| `animated`(`AnimatedStatistic`) | `boolean` | `true` | 시계·실시간 시세처럼 저절로 매초 바뀌는 값은 `false` |
 | `contextLabel` | `string` | — | 접근성 이름 앞에 붙는 맥락. `StatisticGroup`은 group `label`을 넘긴다 |
 | `composeAccessibilityLabel` | `(input: { contextLabel?, descriptor, valueText }) => string` | 기본 어순 | `descriptor`는 trend tone 기본값이 채워진 descriptor, `valueText`는 prefix·value·suffix를 이은 문자열 |
 | `renderTrendMark` | `(props: { name: "trendUp" \| "trendDown" \| "trendFlat", color, size }) => ReactNode` | 내장 표시 | 추세 아이콘을 제품 아이콘으로 바꾼다. `color`는 Web `"currentColor"`, Native trend tone 색 |
@@ -169,7 +169,7 @@ Native 프레임의 모서리는 `statisticRecipe.presentations`의 역할을 Pr
 | 값 렌더 교체 | `renderValue`(접근성 값은 descriptor 유지) | 없음 |
 | 그룹 폭 | CSS grid, 좁은 화면에서 1열 | `availableWidth` 또는 측정 폭(첫 페인트 전에 잰다. 호스트가 답하기 전에는 창 폭, `OverlayRegion` 안에서는 region 폭), 최소 항목 폭 120×글자 배율로 열 수 감소 |
 | 슬롯 스타일 prop | 없음(`className`, 배치는 `layoutStyle`) | `style`·`*Style`, 그룹 `itemStyle`(모두 제거된 속성, 배치는 `layoutStyle`) |
-| `AnimatedStatistic` 모션 | 숫자 자리 단위 NumberFlow | 지표 전체 `rise` 전환 |
+| `AnimatedStatistic` 모션 | 숫자 자리 단위 NumberFlow | 바뀐 자릿수만 12 이동하며 200ms 교체(`digitTransitionRecipe`). 10자를 넘거나 라틴 숫자가 아니거나 지수·RTL이면 바로 바뀐다 |
 | `renderTrendMark` color | `"currentColor"` | trend tone을 푼 색 문자열 |
 
 ## 함정

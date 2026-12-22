@@ -18,7 +18,7 @@
 | 컴포넌트 | 역할 | 지침 |
 | --- | --- | --- |
 | Avatar | 방·참여자 사진 | [Avatar](../components/avatar.md) |
-| TextField | 이름·소개 초안 | [TextField](../components/text-field.md) |
+| TextField | 이름·소개 초안 | [TextField](../components/field.md) |
 | Menu | 멤버별 허용 행동 | [Menu](../components/menu.md) |
 | AlertDialog | 나가기·삭제·권한 변경 확인 | [AlertDialog](../components/alert-dialog.md) |
 

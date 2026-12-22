@@ -1,6 +1,6 @@
 import type { ColorReference } from "./color-references.js";
 import type { BehaviorContract } from "./behaviors.js";
-import { focusIndicatorContract } from "./component-contracts.js";
+import { focusIndicatorContract, thumbContract } from "./component-contracts.js";
 import { control, opacity, spacing, type TextVariant } from "./foundations.js";
 import {
   assertFiniteNumber,
@@ -158,10 +158,11 @@ export const sliderRecipe = {
   },
   colors: {
     trackFilled: semanticColors.content.brand,
-    trackUnfilled: semanticColors.surface.sunken,
-    trackUnfilledBorder: semanticColors.content.secondary,
-    thumb: semanticColors.canvas,
-    thumbBorder: semanticColors.border.focus,
+    // One solid layer (2026-12-23). The track was a near-page fill inside a text-strength outline, two lines for one rail.
+    trackUnfilled: semanticColors.border.control,
+    trackUnfilledBorder: semanticColors.border.control,
+    thumb: thumbContract.background,
+    thumbBorder: thumbContract.background,
     label: semanticColors.content.body,
     valueLabel: semanticColors.content.secondary,
   },
@@ -170,6 +171,9 @@ export const sliderRecipe = {
     disabledOpacity: opacity.disabled,
     draggedOpacity: opacity.dragged,
   },
+  /** Track and thumb outlines: none, the thumb is lifted by `thumbShadow`. */
+  borderWidth: thumbContract.borderWidth,
+  thumbShadow: thumbContract.shadow,
   radius: "full",
   /**
    * Header row [label ……… value] and its distance to the track. Added 2026-10-06: Web drew a 16px
@@ -203,6 +207,8 @@ export const sliderRecipe = {
     disabledOpacity: number;
     draggedOpacity: number;
   };
+  borderWidth: number;
+  thumbShadow: typeof thumbContract.shadow;
   header: { gap: number; trackGap: number };
   radius: "full";
 };
