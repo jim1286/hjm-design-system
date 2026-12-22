@@ -162,8 +162,9 @@ export function SearchDiscoveryPreview({ view = "idle", tools = false }: SearchD
   </PreviewRoute>;
 }
 
-/** Result titles still bold the match; the suggestion rows get the same from SearchScreen via `match`. */
+/** Result titles still bold the match; the suggestion rows get the same from SearchScreen via `match`. A nested Text keeps
+    its own size, so it names the ListRow title's: the default drew the match smaller than the words around it. */
 function Highlighted({ text, range }: { text: string; range: Readonly<{ start: number; end: number }> | null }) {
   if (!range) return <>{text}</>;
-  return <>{text.slice(0, range.start)}<Text as="span" emphasis="strong">{text.slice(range.start, range.end)}</Text>{text.slice(range.end)}</>;
+  return <>{text.slice(0, range.start)}<Text as="span" variant="bodyLarge" emphasis="strong">{text.slice(range.start, range.end)}</Text>{text.slice(range.end)}</>;
 }

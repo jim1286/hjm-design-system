@@ -57,7 +57,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [Card](components/card.md) | 데이터 표시 | 인용문과 출처를 묶으면 미게시 동반 API `QuoteCard`를 사용한다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Carousel](components/carousel.md) | 데이터 표시 | 한 번에 카드 하나만 보이고 사용자가 순서대로 넘겨 보는 유한한 묶음에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Celebration](components/celebration.md) | 구성/직접 조작과 모션 | 목표 달성, 첫 완료처럼 드물게 일어나는 성공 순간에 한 번 터지는 색종이 효과에 쓴다. | 1.12.1 | Web · Native | 개별 API 계약 참조 | 배포 |
-| [CellGrid](components/cell-grid.md) | — | 열 수가 정해진 **칸 격자**를 그릴 때 쓴다. | 미게시(2.8.2 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [CellGrid](components/cell-grid.md) | 입력 | 열 수가 정해진 **칸 격자**를 그릴 때 쓴다. | 미게시(2.8.2 이후) | Native | 개별 API 계약 참조 | 배포 |
 | [Chart](components/chart.md) | 데이터 표시 | 수치의 흐름·비교·몫·모양·관계를 그림으로 읽게 할 때 쓴다. | 1.21.0 | Web · Native | Web stable / Native stable | 배포 |
 | [ChatDateSeparator](components/chat-date-separator.md) | 데이터 표시 | 대화 타임라인에서 날짜(또는 오래 쉰 뒤의 시각)가 바뀌는 자리에 가운데 정렬 구분 줄을 둘 때 쓴다. | 1.31.0 | Web · Native | Web stable / Native stable | 배포 |
 | [ChatMessage](components/chat-message.md) | 데이터 표시 | DM·대화 타임라인의 메시지 한 개에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
@@ -209,7 +209,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [Surface](components/surface.md) | 레이아웃 | 배경·테두리·radius를 가진 **의미 없는 상자**가 필요할 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [SwipeActions](components/swipe-actions.md) | 구성/직접 조작과 모션 | 목록 행 하나에 붙은 **삭제·보관 같은 행 단위 행동**을 행 뒤에 숨겨 둘 때 쓴다. | 1.12.1 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [SwipeArea](components/swipe-area.md) | — | 판 전체를 위·아래·왼쪽·오른쪽으로 **밀어서** 움직이는 놀이(숫자 합치기, 밀어 푸는 판)에 쓴다. | 미게시(2.9.0 이후) | Native | 개별 API 계약 참조 | 배포 |
-| [SwipeDeck](components/swipe-deck.md) | — | 카드 더미의 맨 위 카드를 **좌우(선택적으로 위)로 밀어 고르는** 화면에 쓴다(찜 ↔ 넘기기, 맞음 ↔ 모름). 같은 일을 하는 버튼 줄이 항상 아래에 있고 숨길 수 없다(밀기를 못 쓰는 사람의 경로). | 미게시(2.8.2 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [SwipeDeck](components/swipe-deck.md) | 입력 | 카드 더미의 맨 위 카드를 **좌우(선택적으로 위)로 밀어 고르는** 화면에 쓴다(찜 ↔ 넘기기, 맞음 ↔ 모름). 같은 일을 하는 버튼 줄이 항상 아래에 있고 숨길 수 없다(밀기를 못 쓰는 사람의 경로). | 미게시(2.8.2 이후) | Native | 개별 API 계약 참조 | 배포 |
 | [Switch](components/switch.md) | 입력 | 켜고 끄는 즉시 반영되는 설정 하나에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [TableColumnSettings](components/table-column-settings.md) | 구성/선택과 필터 | 표의 열마다 보이기 체크박스와 앞으로·뒤로 이동 버튼을 제공해 열 표시와 순서를 바꾼다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Tabs](components/tabs.md) | 탐색 | 같은 화면 안에서 **서로 다른 패널 여러 개 중 하나를 보여 줄 때** 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |

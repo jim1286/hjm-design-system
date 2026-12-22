@@ -6,7 +6,7 @@
 - 적용: 미게시(2.8.2 이후)
 - 검토일: 2026-12-13
 - 근거: `src/swipe-deck.ts`(`swipeDeckBehavior`·`swipeDeckRecipe`·판정 worklet 함수), Native `src/swipe-deck.tsx`
-- 스토리북: 없음
+- 스토리북: `배포/컴포넌트/입력/카드 넘겨 고르기`
 
 ## 언제 쓰나
 

@@ -290,6 +290,8 @@ textarea {
 
 .hjm-stage {
   display: grid;
+  /* An auto column grew to the content's minimum and cut wide examples at the stage edge (2026-12-23). */
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   padding: var(--hjm-space-lg);
   overflow: auto;

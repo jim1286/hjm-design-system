@@ -29,7 +29,7 @@ function Preview({ empty = false, fail = false }: { empty?: boolean; fail?: bool
     notice={messagePeer ? <Text>대화 열기: {people.find(person => person.id === messagePeer)?.username}</Text> : undefined}
     people={empty ? [] : visible.map(person => ({ ...person,
       ...(!person.following ? { followLabel: "맞팔로우하기" } : { message: { label: "메시지 보내기", onPress: () => setMessagePeer(person.id) } }),
-      action: tab === "followers" ? <IconButton label={`${person.username}: 팔로워에서 삭제`} size="small" onClick={() => setPeople(current => current.filter(item => item.id !== person.id))}>×</IconButton> : <Menu label={`${person.username}: 관계 관리`} presentation="anchored" items={[{id:"unfollow",label:"팔로우 취소",tone:"danger"}]} onActionAfterDismiss={() => setPeople(current => current.map(item => item.id === person.id ? {...item, following:false} : item))} trigger={<IconButton label={`${person.username}: 관계 관리`} size="small"><Icon name="moreVertical" decorative /></IconButton>} />,
+      action: tab === "followers" ? <IconButton label={`${person.username}: 팔로워에서 삭제`} size="small" onClick={() => setPeople(current => current.filter(item => item.id !== person.id))}><Icon name="close" decorative /></IconButton> : <Menu label={`${person.username}: 관계 관리`} presentation="anchored" items={[{id:"unfollow",label:"팔로우 취소",tone:"danger"}]} onActionAfterDismiss={() => setPeople(current => current.map(item => item.id === person.id ? {...item, following:false} : item))} trigger={<IconButton label={`${person.username}: 관계 관리`} size="small"><Icon name="moreVertical" decorative /></IconButton>} />,
     }))} onOpenProfile={setProfile}
     exit={{ kind: "back", label: "뒤로", onClick: () => setProfile(null) }}
     onFollowChange={async (id, following) => {

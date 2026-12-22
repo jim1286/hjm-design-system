@@ -4,6 +4,7 @@ import { ChatDateSeparator, ChatMessage, ChatScreen, CompositionLayout, IconTile
 import { CommentThreadRow, CommentThreadScreen, EditorScreen, ListDetailScreen, MediaSelectionScreen, ModerationScreen, OnboardingScreen, PermissionScreen, PhotoSourceSheet, ProfileScreen, ProfileSummary, SearchScreen } from "@hjmds/react/screen-flows";
 import { Stack, Text } from "@hjmds/react/layout";
 import { Button } from "@hjmds/react/actions";
+import { Avatar } from "@hjmds/react/display";
 import { MediaSelectionCell, type MediaSelectionItem } from "@hjmds/react/screen-flows";
 import { useState } from "react";
 import { PreviewPhoto } from "./reference-screen-parts";
@@ -104,7 +105,7 @@ function RetryPreviewPage({ index }: { index: number }) {
 }
 
 export function NotificationRowPreview() {
-  return <NotificationRow preview={<Text as="span">새 답글이 달렸어요</Text>} metadata="방금" avatar={<span aria-hidden="true">S</span>} />;
+  return <NotificationRow preview={<Text as="span">새 답글이 달렸어요</Text>} metadata="방금" avatar={<Avatar name="서연" size="touch" decorative />} />;
 }
 
 export function NotificationItemPreview() {
@@ -123,7 +124,7 @@ export function CommentThreadRowPreview() {
 }
 
 export function ProfileSummaryPreview() {
-  return <ProfileSummary name="서연" avatar={<span aria-hidden="true">S</span>} />;
+  return <ProfileSummary name="서연" avatar={<Avatar name="서연" size="large" decorative />} />;
 }
 
 export function IconTilePreview() {

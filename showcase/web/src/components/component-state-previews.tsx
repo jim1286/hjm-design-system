@@ -5,6 +5,7 @@ import { SegmentedControl } from "@hjmds/react/selection";
 import { AuthProviderButton } from "@hjmds/react/provider-button";
 import { Container, Stack, Text } from "@hjmds/react/layout";
 import { Heading } from "@hjmds/react/heading";
+import { Icon } from "@hjmds/react/display";
 import { ProviderLogo } from "../patterns/provider-logo";
 
 // State previews for the individual component items (2026-10-06). The default story of each item reuses the
@@ -20,8 +21,8 @@ export function ButtonStatePreview({ state }: { state: "pending" | "disabled" })
 
 export function IconButtonStatePreview({ state }: { state: "pending" | "disabled" }) {
   return <Stack axis="inline" gap="xs">
-    <IconButton label="좋아요" loading={state === "pending"} disabled={state === "disabled"}>♡</IconButton>
-    <IconButton label="닫기" tone="ghost" loading={state === "pending"} disabled={state === "disabled"}>×</IconButton>
+    <IconButton label="좋아요" loading={state === "pending"} disabled={state === "disabled"}><Icon name="favorite" decorative /></IconButton>
+    <IconButton label="닫기" tone="ghost" loading={state === "pending"} disabled={state === "disabled"}><Icon name="close" decorative /></IconButton>
   </Stack>;
 }
 

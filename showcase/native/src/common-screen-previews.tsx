@@ -174,7 +174,7 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }
     footer={<AuthScreenFooter notice="계속하면 이용약관과 개인정보처리방침에 동의해요." links={[{ label: "이용약관", onPress: () => setDetail("이용약관 예제 · 실제 서비스의 약관을 연결하는 영역이에요.") }, { label: "개인정보처리방침", onPress: () => setDetail("개인정보처리방침 예제 · 수집 항목과 보관 기간을 안내하는 영역이에요.") }]}>{detail ? <Text variant="caption">{detail}</Text> : null}{loginBusy ? <Button tone="ghost" onPress={cancelLogin}>예제 로그인 취소</Button> : null}</AuthScreenFooter>} />;
   // The shell story shows every ScreenLayout slot: exit, one screen tool in actions, body, and the primary action in footer.
   else screen = <ScreenLayout title={screenShellExample.title} exit={back} state={state} stateAction={retry}
-    actions={<IconButton edge="end" label={screenShellExample.settingsLabel} tone="ghost" onPress={() => setDetail(screenShellExample.settingsDetail)}><Glyph name="settings" /></IconButton>}
+    actions={<IconButton size="small" hitSlop={0} label={screenShellExample.settingsLabel} tone="ghost" onPress={() => setDetail(screenShellExample.settingsDetail)}><Glyph name="settings" /></IconButton>}
     footer={<BottomCTA primaryAction={{ label: screenShellExample.primaryLabel, onPress: () => setDetail(screenShellExample.primaryDetail) }} />}>
     <Stack gap="md"><Text>{screenShellExample.intro}</Text><Stack gap="sm">{screenShellExample.items.map(item => <ListRow key={item.id} title={item.title} description={item.description} />)}</Stack></Stack>
   </ScreenLayout>;

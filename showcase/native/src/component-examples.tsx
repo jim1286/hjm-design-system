@@ -916,7 +916,7 @@ function ScreenRetryPage({ index }: { index: number }) {
   return loaded ? <PreviewPhoto index={index} square rounded={false} label="" /> : <MediaAlbumPageStatus kind="error" label="사진을 불러오지 못했어요" retry={{ label: "다시 시도", onPress: () => setLoaded(true) }} />;
 }
 function NotificationRowExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><NotificationRow preview={<RNText>새 답글이 달렸어요</RNText>} metadata="방금" avatar={<RNText>S</RNText>} /></StoryFrame>);
+  return (<StoryFrame><NotificationRow preview={<RNText>새 답글이 달렸어요</RNText>} metadata="방금" avatar={<Avatar name="서연" size="touch" decorative />} /></StoryFrame>);
 }
 function NotificationItemExample({ variant: _variant }: { variant: PreviewVariant }) {
   return (<StoryFrame><NotificationItem title="답글" read={false} statusLabel="읽지 않음" timestamp="방금" /></StoryFrame>);
@@ -929,7 +929,7 @@ function CommentThreadRowExample({ variant: _variant }: { variant: PreviewVarian
     <CommentThreadRow item={{ ...screenComments[0]!, id: "c2", body: <RNText accessibilityLabel="분홍 꽃 도장" style={{ fontSize: 28 }}>🌸</RNText>, timeLabel: "3분 전", timePlacement: "actions", mediaAlbum: screenPhotoAlbum, actions: <Button size="small" tone="ghost" onPress={() => setReporting(open => !open)}>신고</Button>, ...(reporting ? { panel: <Stack gap="xs"><Text>신고 사유를 골라 주세요</Text><Button size="small" tone="secondary" onPress={() => setReporting(false)}>닫기</Button></Stack> } : {}) }} onLike={screenNoop} onReply={screenNoop} replyLabel="답글" /></StoryFrame>);
 }
 function ProfileSummaryExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><ProfileSummary name="서연" avatar={<RNText>S</RNText>} /></StoryFrame>);
+  return (<StoryFrame><ProfileSummary name="서연" avatar={<Avatar name="서연" size="large" decorative />} /></StoryFrame>);
 }
 function IconTileExample({ variant: _variant }: { variant: PreviewVariant }) {
   const { colors } = useHjmNativeTheme();
