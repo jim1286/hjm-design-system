@@ -6,6 +6,8 @@ import { HjmProvider } from "../src/provider.js";
 import { Button, IconButton } from "../src/actions.js";
 import { CommentThreadRow } from "../src/screen-flows.js";
 import { Icon } from "../src/supplemental-display.js";
+import { glyph } from "@hjmds/design-contracts/foundations";
+import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
 import "../src/styles.css";
 
 // 2026-10-17 measured audit: 44 targets at row/header edges left their glyph 10–15px inside the 16px inset and, in
@@ -35,12 +37,16 @@ describe("edge-aligned controls", () => {
     const icons = container.querySelectorAll<SVGSVGElement>('svg[data-name="share"]');
     expect(icons).toHaveLength(2);
     for (const svg of icons) {
-      const bounds = svg.querySelector<SVGPathElement>('path')!.getBBox();
+      // Lucide draws share-2 with circles and lines, not one path (2026-11-05).
+      const shapes = [...svg.querySelectorAll<SVGGraphicsElement>('*')];
+      expect(shapes.length).toBeGreaterThan(0);
       const halfStroke = Number(svg.getAttribute('stroke-width')) / 2;
-      expect(bounds.x - halfStroke).toBeGreaterThanOrEqual(0);
-      expect(bounds.y - halfStroke).toBeGreaterThanOrEqual(0);
-      expect(bounds.x + bounds.width + halfStroke).toBeLessThanOrEqual(24);
-      expect(bounds.y + bounds.height + halfStroke).toBeLessThanOrEqual(24);
+      for (const bounds of shapes.map(shape => shape.getBBox())) {
+        expect(bounds.x - halfStroke).toBeGreaterThanOrEqual(0);
+        expect(bounds.y - halfStroke).toBeGreaterThanOrEqual(0);
+        expect(bounds.x + bounds.width + halfStroke).toBeLessThanOrEqual(24);
+        expect(bounds.y + bounds.height + halfStroke).toBeLessThanOrEqual(24);
+      }
     }
   });
   for (const direction of ["ltr", "rtl"] as const) {
@@ -88,5 +94,7 @@ describe("edge-aligned controls", () => {
     // No menu or product actions: the like button is last and its glyph slot ends on the row edge.
     const row = container.querySelector(".hjm-comment-row__like")!.parentElement!.getBoundingClientRect();
     expect(row.right - heart.right).toBeCloseTo(0, 0);
+    // The small button's slot is the recipe glyph, so the glyph is not squeezed below it.
+    expect(heart.width).toBe(glyph[iconButtonRecipe.sizes.small.glyph]);
   });
 });

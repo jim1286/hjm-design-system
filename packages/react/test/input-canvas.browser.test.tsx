@@ -16,7 +16,7 @@ beforeEach(() => { (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REA
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
 
 for (const theme of ["light", "dark"] as const) {
-  it(`keeps ${theme} input and selection interiors on the canvas`, async () => {
+  it(`keeps ${theme} input interiors on the surface and choices on the canvas`, async () => {
     await act(async () => root.render(<HjmProvider theme={theme}>
       <Button tone="primary">Create draft</Button>
       <Button tone="secondary">Cancel</Button>
@@ -29,15 +29,25 @@ for (const theme of ["light", "dark"] as const) {
       <Select label="Language" placeholder="Choose language" emptySelectionLabel="Clear language" items={[{ id: "ko", label: "Korean", textValue: "Korean" }]} />
     </HjmProvider>));
     const canvas = getComputedStyle(host.querySelector(".hjm-root")!).backgroundColor;
+    // Field interiors are the theme `surface` whatever the page is (2026-12-09); choices still sit on the canvas.
+    const probe = document.createElement("i");
+    probe.style.color = "var(--hjm-color-surface)";
+    host.querySelector(".hjm-root")!.append(probe);
+    const surface = getComputedStyle(probe).color;
     if (theme === "light") expect(canvas).toBe("rgb(255, 255, 255)");
-    // Pale selected-row fills can pass screenshot color tolerance; assert this
-    // user-reported row directly rather than treating a matching PNG as proof.
+    // A chosen row or chip carries the neutral selected surface (chip.md), never the brand tint the user asked to remove.
+    // Screenshot tolerance passes a pale tint, so the rows are read directly.
+    probe.style.color = "var(--hjm-color-surface-selected)";
+    const chosen = getComputedStyle(probe).color;
     const rememberMe = page.getByRole("checkbox", { name: "Remember me" });
     await expect.element(rememberMe).toBeChecked();
-    const rememberMeRow = rememberMe.element().closest(".hjm-choice");
-    expect(rememberMeRow).not.toBeNull();
-    expect(getComputedStyle(rememberMeRow!).backgroundColor).toBe(canvas);
-    for (const element of host.querySelectorAll(".hjm-field__control, .hjm-otp-field__slot, .hjm-choice, .hjm-chip, .hjm-segmented__items, .hjm-segmented__item[data-state=checked]")) {
+    for (const element of [rememberMe.element().closest(".hjm-choice")!, host.querySelector(".hjm-chip")!]) {
+      expect(getComputedStyle(element).backgroundColor, element.className).toBe(chosen);
+    }
+    for (const element of host.querySelectorAll(".hjm-field__control, .hjm-otp-field__slot")) {
+      expect(getComputedStyle(element).backgroundColor, element.className).toBe(surface);
+    }
+    for (const element of host.querySelectorAll(".hjm-segmented__items")) {
       expect(getComputedStyle(element).backgroundColor, element.className).toBe(canvas);
     }
     expect(getComputedStyle(host.querySelector('.hjm-button[data-tone="secondary"]')!).backgroundColor).toBe(canvas);
@@ -45,7 +55,7 @@ for (const theme of ["light", "dark"] as const) {
     // The request preserves Create draft primary fills and blue focus/selection affordances.
     await page.getByRole("searchbox", { name: "Search" }).click();
     const field = host.querySelector(".hjm-field__control")!;
-    expect(getComputedStyle(field).backgroundColor).toBe(canvas);
+    expect(getComputedStyle(field).backgroundColor).toBe(surface);
     expect(getComputedStyle(field).boxShadow).not.toBe("none");
     await page.getByRole("combobox", { name: "Language" }).click();
     await expect.element(page.getByRole("listbox")).toBeVisible();

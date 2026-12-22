@@ -6,7 +6,7 @@
 - 적용: 미게시(2.8.2 이후)
 - 검토일: 2026-12-08
 - 근거: `src/cell-grid.ts`(`cellGridRecipe`·`validateCellGrid`·`resolveCellGridLayout`·`resolveCellGridTone`·`resolveCellGridCategoryColors`·`resolveCellGridGlyphSize`·`cellGridSelectionUsesContent`), `src/dataviz.ts`(`datavizSeriesPalette`), `src/foundations.ts`(`resolveInnerRadius`), Native `src/cell-grid.tsx`
-- 스토리북: 없음
+- 스토리북: `배포/컴포넌트/입력/칸 격자`
 
 ## 언제 쓰나
 
@@ -159,7 +159,7 @@ const renderKey = useCallback<NonNullable<CellGridProps["renderCell"]>>(
 
 ## 함정
 
-- 첫 측정 전에는 칸을 그리지 않는다. 테스트에서 칸을 찾으려면 바깥 View의 `onLayout`을 먼저 부른다.
+- 첫 측정 전에는 칸을 그리지 않는다. 기기에서는 첫 페인트 전에 재므로 빈 격자가 보이지 않는다. 테스트에서 칸을 찾으려면 바깥 View의 `onLayout`을 먼저 부른다.
 - 높이가 묶였는지는 첫 측정에서만 정한다. 비어 있는 자리에 높이가 있으면(부모가 `flex: 1` 등으로 준 높이) 묶인 것으로 본다.
 - 칸은 `memo`로 감싸져 있다. `renderCell`을 매 렌더 새 함수로 주면 모든 칸이 다시 그려지므로 `useCallback`으로 고정한다. 칸 객체는 매 렌더 새로 만들어도 된다(값으로 비교한다, `readOnly` 포함).
 - 칸 객체에 아이콘 요소를 넣는 필드는 없다. 아이콘은 `renderCell` 한 길이다(요소가 칸 비교를 매번 깬다).

@@ -19,6 +19,8 @@ describe("photo attachment", () => {
   it("caps tall previews and rejects unsized photos or empty labels", () => {
     expect(resolvePhotoAttachmentPreviewSize({ uri: "a", width: 1000, height: 500 })).toEqual({ width: 1000, height: 500, fit: "cover" });
     expect(resolvePhotoAttachmentPreviewSize({ uri: "a", width: 600, height: 2000 })).toEqual({ width: 600, height: 800, fit: "cover" });
+    // A photo waiting for its address has a size and no uri.
+    expect(resolvePhotoAttachmentPreviewSize({ width: 600, height: 2000 })).toEqual({ width: 600, height: 800, fit: "cover" });
     const labels = { add: "Photo", remove: "Remove photo", preview: "View photo" };
     expect(() => validatePhotoAttachment(labels, { uri: "a", width: 0, height: 1 })).toThrow(TypeError);
     expect(() => validatePhotoAttachment({ ...labels, remove: " " }, null)).toThrow(TypeError);

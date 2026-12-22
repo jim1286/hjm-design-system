@@ -110,6 +110,7 @@ export const otpFieldRecipe = {
     },
   },
   slot: {
+    background: fieldFrameContract.background,
     border: fieldFrameContract.border,
     focusBorder: fieldFrameContract.focusBorder,
     invalidBorder: fieldFrameContract.invalidBorder,
@@ -131,6 +132,7 @@ export const otpFieldRecipe = {
     { slotSize: number; gap: number; textVariant: TextVariant }
   >;
   slot: {
+    background: ColorReference;
     border: ColorReference;
     focusBorder: ColorReference;
     invalidBorder: ColorReference;

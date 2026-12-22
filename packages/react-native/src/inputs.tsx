@@ -413,7 +413,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
       : allowFontScaling === false
       ? 1
       : Math.min(textScaling.scale, props.maxFontSizeMultiplier && props.maxFontSizeMultiplier > 0 ? props.maxFontSizeMultiplier : Infinity);
-    const singleLineMinHeight = Math.ceil(textStyle.lineHeight * frameTextScale + fieldRecipe.paddingVertical * 2 + borderWidth * 2);
+    const singleLineMinHeight = Math.ceil(textStyle.lineHeight * frameTextScale + fieldRecipe.singleLinePaddingVertical * 2 + borderWidth * 2);
     // iOS RCTUITextView updates typingAttributes/placeholder but leaves existing
     // attributed text at its old scale (BT-QA-025). Refresh only the native editor,
     // keeping the field's draft state and restoring focus/selection instead of capping text.
@@ -476,7 +476,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
               }
             : {}),
           paddingHorizontal: 0,
-          paddingVertical: fieldRecipe.paddingVertical,
+          paddingVertical: multiline ? fieldRecipe.paddingVertical : fieldRecipe.singleLinePaddingVertical,
           textAlign:
             align === "center"
               ? "center"
@@ -582,9 +582,10 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
           {multiline && minVisibleLines !== undefined ? <View style={{ flex: 1, flexDirection: "row" }}>
             {/* iOS reports the constrained editor viewport as content height. Measure the same
                 text at its actual width without height constraints; this also preserves trailing newlines. */}
+            {/* Same face as the editor: another one breaks lines elsewhere and the height is wrong. */}
             <NativeText {...resolveNativeTextScaleProps(textScaling, [{
-              ...resolveNativeFontStyle(theme.tokens.fontFamily.ui), fontSize: textStyle.fontSize,
-              fontWeight: textStyle.fontWeight, lineHeight: textStyle.lineHeight,
+              ...(contentFontFamily ? { fontFamily: contentFontFamily } : { ...resolveNativeFontStyle(theme.tokens.fontFamily.ui), fontWeight: textStyle.fontWeight }), fontSize: textStyle.fontSize,
+              lineHeight: textStyle.lineHeight,
               position: "absolute", left: 0, right: 0, opacity: 0,
               paddingVertical: fieldRecipe.paddingVertical,
             }], allowFontScaling)} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
@@ -946,6 +947,7 @@ export const OtpField: ReturnType<typeof forwardRef<ComponentRef<typeof TextInpu
   const focusBorder = resolveColorReference(otpFieldRecipe.slot.focusBorder, theme.palette);
   const invalidBorder = resolveColorReference(otpFieldRecipe.slot.invalidBorder, theme.palette);
   const filledBorder = resolveColorReference(otpFieldRecipe.slot.filledBorder, theme.palette);
+  const slotBackground = resolveColorReference(otpFieldRecipe.slot.background, theme.palette);
   const contentColor = resolveColorReference(otpFieldRecipe.slot.content, theme.palette);
   // fieldRecipe.disabledScope: label and slots fade; the hint/error below keep full contrast.
   // The whole column used to fade (2026-10-06 change, same as Web).
@@ -1010,8 +1012,10 @@ export const OtpField: ReturnType<typeof forwardRef<ComponentRef<typeof TextInpu
               color: "transparent",
               left: 0,
               // UIKit excludes views with opacity <= 0.01 from hit testing.
-              // Keep it behind opaque, pointer-transparent slots: Android may paint
-              // composing text despite a transparent text color.
+              // Keep it behind the pointer-transparent slots: Android may paint
+              // composing text despite a transparent text color. At 1pt all of it stays behind the first slot, so the
+              // gaps between slots need no fill (a full-width strip showed as a dark band on elevated surfaces).
+              fontSize: 1,
               padding: 0,
               position: "absolute",
               right: 0,
@@ -1023,7 +1027,7 @@ export const OtpField: ReturnType<typeof forwardRef<ComponentRef<typeof TextInpu
           />
           <View
             pointerEvents="none"
-            style={{ backgroundColor: theme.colors.bg, flexDirection: "row", gap: metrics.gap, width: "100%", zIndex: 1 }}
+            style={{ flexDirection: "row", gap: metrics.gap, width: "100%", zIndex: 1 }}
           >
           {slots.map((digit, index) => {
             const borderColor = error
@@ -1033,6 +1037,8 @@ export const OtpField: ReturnType<typeof forwardRef<ComponentRef<typeof TextInpu
                 : digit
                   ? filledBorder
                   : baseBorder;
+            const active = focused && index === activeIndex;
+            const slotState = resolveFieldFrameState({ focused: active, invalid: Boolean(error) });
             return (
               <View
                 accessibilityElementsHidden
@@ -1043,7 +1049,8 @@ export const OtpField: ReturnType<typeof forwardRef<ComponentRef<typeof TextInpu
                 style={[
                   {
                     alignItems: "center",
-                    backgroundColor: theme.colors.bg,
+                    // An underline has no frame, so a fill would show as a box on a sheet or card (as Web).
+                    backgroundColor: presentation === "underline" ? "transparent" : slotBackground,
                     borderColor,
                     borderRadius: presentation === "underline" ? 0 : theme.tokens.radius[otpFieldRecipe.slot.radius],
                     // Underline changes only decoration; one TextInput still owns edits and autofill.
@@ -1067,6 +1074,11 @@ export const OtpField: ReturnType<typeof forwardRef<ComponentRef<typeof TextInpu
                 >
                   {digit}
                 </Text>
+                {presentation !== "underline"
+                  ? <FieldStateRing color={borderColor} state={slotState} restWidth={otpFieldRecipe.slot.borderWidth}
+                      radius={theme.tokens.radius[otpFieldRecipe.slot.radius]} offset={-otpFieldRecipe.slot.borderWidth} />
+                  // The active line doubles below the slot, as Web, so focus is not a hue change alone.
+                  : active ? <View style={{ backgroundColor: borderColor, bottom: -4, height: 2, left: 0, position: "absolute", right: 0 }} /> : null}
               </View>
             );
           })}
@@ -1252,7 +1264,7 @@ function ChoiceRow({
               ? 0.86
               : 1,
           paddingHorizontal: chips ? chipMetrics.paddingHorizontal : plate.useSizePadding ? metrics.paddingHorizontal : 0,
-          paddingVertical: chips ? 0 : plate.useSizePadding ? metrics.paddingVertical : 0,
+          paddingVertical: chips ? chipMetrics.paddingVertical : plate.useSizePadding ? metrics.paddingVertical : 0,
         },
         action ? { flex: 1, minWidth: 0, backgroundColor: "transparent", borderWidth: 0, borderRadius: 0, opacity: pressed && !readOnly && !disabled ? 0.86 : 1 } : layoutStyle,
       ]}
@@ -1632,8 +1644,9 @@ function ChoiceGroupFrame({
         </Text>
       ) : null}
       {/* selectionGroupRecipe.slots order label → description → items → error, as Web RadioGroup/CheckboxGroup.
-          Until 2026-10-06 Native put the description under the options; an error still replaces it. */}
-      {description && !error ? (
+          Until 2026-10-06 Native put the description under the options. It stays beside an error (field.md): removing
+          the line above moved every option up just as the user reached for one. */}
+      {description ? (
         <Text tone="muted" variant={selectionGroupRecipe.description.textVariant}>{description}</Text>
       ) : null}
       {rail ? (
@@ -1658,7 +1671,8 @@ function ChoiceGroupFrame({
         <View style={{
           direction: theme.environment.direction,
           flexDirection: presentation === "chips" || !vertical ? "row" : "column",
-          flexWrap: presentation === "chips" ? "wrap" : undefined,
+          // A row wraps, as Web; without it options past the width were cut off.
+          flexWrap: presentation === "chips" || !vertical ? "wrap" : undefined,
           gap,
           ...(groupedCard ? {
             overflow: "hidden" as const,
@@ -2261,6 +2275,7 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
           gap: textOnly ? segmentedControlRecipe.text.gap : pills ? segmentedControlRecipe.pills.gap : segmentedControlRecipe.container.gap,
           padding: pills || textOnly ? 0 : segmentedControlRecipe.container.padding,
   } as const;
+  const connectedRing = textOnly || pills ? 0 : segmentedControlRecipe.item.selectedBorderWidth;
   const content = (<>
       {movingHighlight && highlightRect && selected !== null ? <NativeSelectionHighlight rect={highlightRect} selection={selected} reducedMotion={environment.reducedMotion} pills={pills} disabled={disabled} brand={selectionTone === "brand"} /> : null}
       {resolvedItems.map((item) => {
@@ -2317,9 +2332,9 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
                     )
                   : "transparent",
                 borderRadius: theme.tokens.radius[segmentedControlRecipe.item.radius],
-                borderWidth: !textOnly && !pills && isSelected
-                  ? segmentedControlRecipe.item.selectedBorderWidth
-                  : 0,
+                // Every connected option reserves the ring inside its inset (Web draws it as an inset shadow), so
+                // choosing one never widens it and moves the others.
+                borderWidth: connectedRing,
                 flexBasis: scrollRow ? "auto" : undefined,
                 flexGrow: scrollRow && !pills && !textOnly ? 1 : undefined,
                 flexShrink: scrollRow ? 0 : undefined,
@@ -2334,7 +2349,7 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
                   : pressed
                     ? segmentedControlRecipe.item.pressedOpacity
                     : 1,
-                paddingHorizontal: textOnly ? 0 : pills ? segmentedControlRecipe.pills.paddingHorizontal[size] : sizeContract.paddingHorizontal,
+                paddingHorizontal: textOnly ? 0 : pills ? segmentedControlRecipe.pills.paddingHorizontal[size] : sizeContract.paddingHorizontal - connectedRing,
                 paddingVertical: pills ? segmentedControlRecipe.pills.inset : undefined,
                 width: stacked ? "100%" : undefined,
               },
@@ -2524,6 +2539,7 @@ export const Chip: ReturnType<typeof forwardRef<ComponentRef<typeof View>, ChipP
               ? chipRecipe.states.pressedOpacity
               : 1,
           paddingHorizontal: metrics.paddingHorizontal,
+          paddingVertical: metrics.paddingVertical,
         },
         layoutStyle,
       ]}

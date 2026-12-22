@@ -4,6 +4,7 @@ import { Pressable, TextInput, Text as NativeText, View } from "react-native";
 import { expect, it } from "vitest";
 import { defineHjmDesignProfile, hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
 import { radius } from "@hjmds/design-contracts/foundations";
+import { tagDefaults, tagRecipe } from "@hjmds/design-contracts/components/tag";
 import { HjmNativeProvider } from "../src/provider.js";
 import { Agreement } from "../src/agreement.js";
 import { TagsInput } from "../src/tags-input.js";
@@ -66,7 +67,7 @@ it("updates actual display, collection and navigation hosts using a product prof
   // Expectations keep each existing semantic role rather than flattening all corners.
   const cases: { name: string; node: ReactNode; role: "sm" | "md" | "lg" | "xl" | "full"; select?: (tree: ReactTestRenderer) => Record<string, unknown> }[] = [
     { name: "Badge", node: <Badge label="새 소식" />, role: "sm" },
-    { name: "Tag", node: <Tag>종이</Tag>, role: "sm" },
+    { name: "Tag", node: <Tag>종이</Tag>, role: tagRecipe[tagDefaults.variant].radius },
     { name: "ListRow", node: <ListRow title="기록" leading={<View />} leadingShape="circle" />, role: "full", select: tree => flatten(tree.root.findAllByType(View).find(node => flatten(node.props.style).overflow === "hidden")!.props.style) },
     { name: "Image", node: <Image src="https://example.com/image.png" decorative={false} accessibilityLabel="기록 이미지" width={80} height={80} renderImage={() => <View />} />, role: "md" },
     { name: "List", node: <List label="기록" appearance="grouped"><View /></List>, role: "lg", select: tree => flatten(tree.root.findAllByType(View).find(node => flatten(node.props.style).borderRadius !== undefined)!.props.style) },

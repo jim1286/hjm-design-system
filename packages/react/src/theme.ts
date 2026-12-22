@@ -9,6 +9,7 @@ import {
   fontWeight,
   heroNumeric,
   motion,
+  opacity,
   layer,
   radius,
   shadow,
@@ -34,6 +35,7 @@ import {
   comboboxRecipe,
   dialogRecipe,
   listRecipe,
+  avatarRecipe,
   listRowRecipe,
   choiceRowRecipe,
   dividerRecipe,
@@ -153,6 +155,8 @@ export function createHjmThemeStyle(
   // does not carry a second copy of the same numbers.
   style["--hjm-list-row-gap"] = rem(listRowRecipe.gap);
   style["--hjm-list-row-leading-size"] = rem(listRowRecipe.leadingSize);
+  style["--hjm-list-row-leading-size-large"] = rem(avatarRecipe.sizes.large);
+  style["--hjm-opacity-disabled"] = opacity.disabled;
   // Trailing value → disclosure chevron spacing (listRowRecipe.accessories), tighter than the row gap as on iOS.
   style["--hjm-list-row-accessory-gap"] = rem(listRowRecipe.accessories.disclosure.gap);
   // ChoiceRow sheet item pictures share the row leading box (choiceRowRecipe.itemLeading).

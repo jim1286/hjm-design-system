@@ -25,6 +25,16 @@ export type CarouselProps = CarouselSelection & Readonly<{
   autoplay?: CarouselAutoplayConfig;
   /** Available content height in a bounded host, such as a map overlay. Navigation stays outside the scrolling slide. */
   slideMaxHeight?: number;
+  /**
+   * Keep the height of the tallest slide, so the controls below stay under the same finger while slides of different
+   * heights change (2026-12-23). Default false: the carousel takes the current slide's height.
+   */
+  reserveHeight?: boolean;
+  /**
+   * Position dots, passed to PageIndicator. A dot keeps a 44pt target, so about six slides already wrap to a second
+   * line in a card on a phone: narrow the targets with `density="compact"` or limit the dots with `maxVisibleDots`.
+   */
+  indicator?: Pick<PageIndicatorProps, "density" | "maxVisibleDots">;
   /** Disable the slide gesture when content owns horizontal gestures, such as an interactive map. Buttons and accessibility navigation remain available. */
   swipeEnabled?: boolean;
   /** Canonical layout-only placement. Controlled visual keys are excluded. */
@@ -88,7 +98,7 @@ export function PageIndicator({ label, count, currentIndex, maxVisibleDots, inte
 }
 
 export function Carousel({ label, slides, renderSlide, composeAccessibleName, labels, autoplay,
-  currentKey, defaultCurrentKey, onCurrentKeyChange, layoutStyle, swipeEnabled = true, slideMaxHeight }: CarouselProps) {
+  currentKey, defaultCurrentKey, onCurrentKeyChange, layoutStyle, swipeEnabled = true, slideMaxHeight, reserveHeight = false, indicator }: CarouselProps) {
   const { environment, palette, tokens } = useHjmNativeTheme();
   const [storedCurrent, setCurrent] = useControllableState({
     ...(currentKey === undefined ? {} : { value: currentKey }),
@@ -151,8 +161,10 @@ export function Carousel({ label, slides, renderSlide, composeAccessibleName, la
       onPress={() => { if (last) setCurrent(slides[0]!.id); setRotating(!rotating || last); }}>
       {rotating && !last && !environment.reducedMotion && !screenReader ? labels.pause : labels.resume}
     </Button> : null}
-    <View {...(swipeEnabled ? swipe.panHandlers : {})} onTouchStart={() => setRotating(false)} onFocus={() => setRotating(false)}>
-      {resolved.map((slide) => <View key={slide.id} style={slide.inert ? { display: "none" } : undefined}
+    <View {...(swipeEnabled ? swipe.panHandlers : {})} onTouchStart={() => setRotating(false)} onFocus={() => setRotating(false)}
+      // reserveHeight: slides overlap in one row (each gives its width back as a negative margin), so the row is as tall as the tallest.
+      style={reserveHeight ? { flexDirection: "row", alignItems: "flex-start" } : undefined}>
+      {resolved.map((slide) => <View key={slide.id} style={reserveHeight ? { width: "100%", flexShrink: 0, marginEnd: "-100%", opacity: slide.inert ? 0 : 1 } : slide.inert ? { display: "none" } : undefined}
         accessibilityElementsHidden={slide.inert} importantForAccessibility={slide.inert ? "no-hide-descendants" : "auto"}
         pointerEvents={slide.inert ? "none" : "auto"}>
         {slideMaxHeight === undefined ? renderSlide(slide) : <ScrollView style={{ maxHeight: slideMaxHeight, flexGrow: 0 }}>
@@ -167,7 +179,7 @@ export function Carousel({ label, slides, renderSlide, composeAccessibleName, la
       <IconButton label={labels.previous} tone="ghost" disabled={current === slides[0]!.id} onPress={() => move("previous")}>
         <ChevronGlyph direction="start" size={glyph[carouselRecipe.sizes.medium.controlIcon]} color={chevronColor} />
       </IconButton>
-      <PageIndicator label={label} count={slides.length} currentIndex={selected.position - 1}
+      <PageIndicator {...indicator} label={label} count={slides.length} currentIndex={selected.position - 1}
         composeAccessibleName={({ position }) => resolved[position - 1]!.accessibleName}
         labels={{ previous: labels.previous, next: labels.next }}
         onCurrentIndexChange={(index) => select(slides[index]!.id)} />

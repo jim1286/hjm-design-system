@@ -9,6 +9,7 @@ import {
   type AgreementState,
 } from "@hjmds/design-contracts/components/agreement";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { selectionControlRecipe } from "@hjmds/design-contracts/recipes";
 import { spacing } from "@hjmds/design-contracts/foundations";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -83,6 +84,8 @@ export function Agreement<Id extends string = string>({
 
   // Consent rows are multi-select: Checkbox's indicator (grey control border unchecked, brand fill checked), not a
   // 16pt brand-outlined box that read as a radio (2026-10-17 review).
+  // The description starts under the label, past the mark and its gap.
+  const descriptionInset = selectionControlRecipe.sizes.medium.control + agreementRecipe.item.gap;
   const mark = (value: boolean | "mixed") => <SelectionMark checked={value} />;
 
   return (
@@ -113,7 +116,7 @@ export function Agreement<Id extends string = string>({
       >
         {mark(state.all)}
         <Text
-              fontRole="ui" variant={agreementRecipe.all.textVariant}>{descriptor.allLabel}</Text>
+              fontRole="ui" style={{ flex: 1 }} variant={agreementRecipe.all.textVariant}>{descriptor.allLabel}</Text>
       </Pressable>
       {descriptor.items.map((item) => (
         <View key={item.id} style={{ gap: spacing.xxs, paddingHorizontal: agreementRecipe.itemLayout.paddingHorizontal }}>
@@ -167,7 +170,7 @@ export function Agreement<Id extends string = string>({
           </View>
           {item.description ? (
             <Text
-              style={{ color: resolveColorReference(agreementRecipe.item.description.color, theme.palette), paddingStart: spacing.xl }}
+              style={{ color: resolveColorReference(agreementRecipe.item.description.color, theme.palette), paddingStart: descriptionInset }}
               variant={agreementRecipe.item.description.textVariant}
             >
               {item.description}

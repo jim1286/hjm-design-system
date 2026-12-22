@@ -24,6 +24,16 @@ export type CarouselProps = Omit<HTMLAttributes<HTMLDivElement>, "children" | "o
   autoplay?: CarouselAutoplayConfig;
   /** Available content height in a bounded host. Navigation stays outside the scrolling slide. */
   slideMaxHeight?: number;
+  /**
+   * Keep the height of the tallest slide, so the controls below stay under the same finger while slides of different
+   * heights change (2026-12-23). Default false: the carousel takes the current slide's height.
+   */
+  reserveHeight?: boolean;
+  /**
+   * Position dots, passed to PageIndicator. A dot keeps a 44pt target, so about six slides already wrap to a second
+   * line in a card on a phone: narrow the targets with `density="compact"` or limit the dots with `maxVisibleDots`.
+   */
+  indicator?: Pick<PageIndicatorProps, "density" | "maxVisibleDots">;
   /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
   layoutStyle?: HjmCompositionStyleProp;
 }>;
@@ -104,7 +114,7 @@ export const PageIndicator = forwardRef<HTMLDivElement, PageIndicatorProps>(func
 export const Carousel = forwardRef<HTMLDivElement, CarouselProps>(function Carousel({
   label, slides, renderSlide, composeAccessibleName, labels, autoplay,
   currentKey, defaultCurrentKey, onCurrentKeyChange, className,
-  onFocusCapture, onMouseEnter, onMouseLeave, onKeyDown, layoutStyle, slideMaxHeight, ...props
+  onFocusCapture, onMouseEnter, onMouseLeave, onKeyDown, layoutStyle, slideMaxHeight, reserveHeight = false, indicator, ...props
 }, ref) {
   const theme = useOptionalHjmTheme();
   const [storedCurrent, setCurrent] = useControllableState({
@@ -121,12 +131,12 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps>(function Carou
   const current = recovering ? slides[Math.min(previousIndex.current!, slides.length - 1)]?.id ?? storedCurrent : storedCurrent;
   useLayoutEffect(() => {
     previousIndex.current = slides.findIndex(slide => slide.id === current);
-    if (recovering) {
-      setCurrent(current);
-      // A removed dot/card can strand focus on body; retained controls keep their focus.
-      if (lastFocused.current && !lastFocused.current.isConnected && document.activeElement === document.body) {
-        host.current?.querySelector<HTMLButtonElement>('.hjm-carousel__dot[data-current="true"]')?.focus();
-      }
+    if (recovering) setCurrent(current);
+    // A removed dot/card can strand focus on body; retained controls keep their focus. A dot also goes when the bounded
+    // window (`indicator.maxVisibleDots`) moves past it.
+    const lost = lastFocused.current;
+    if (lost && !lost.isConnected && (recovering || lost.classList.contains("hjm-carousel__dot")) && document.activeElement === document.body) {
+      host.current?.querySelector<HTMLButtonElement>('.hjm-carousel__dot[data-current="true"]')?.focus();
     }
   }, [current, recovering, slides, setCurrent]);
   const descriptor = { slides, currentKey: current, ...(autoplay ? { autoplay } : {}) };
@@ -184,9 +194,9 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps>(function Carou
         if (next && last) setCurrent(slides[0]!.id);
         setRotating(next);
       }}>{rotationRequested ? labels.pause : labels.resume}</Button> : null}
-    <div className="hjm-carousel__track" aria-live={playing ? "off" : "polite"} aria-atomic={false}>
+    <div className="hjm-carousel__track" data-reserve-height={reserveHeight || undefined} aria-live={playing ? "off" : "polite"} aria-atomic={false}>
       {resolved.map((slide) => <div key={slide.id} className="hjm-carousel__slide" role="group"
-        aria-roledescription="slide" aria-label={slide.accessibleName} hidden={slide.inert} inert={slide.inert}
+        aria-roledescription="slide" aria-label={slide.accessibleName} hidden={slide.inert && !reserveHeight} data-inert={slide.inert || undefined} inert={slide.inert}
         tabIndex={slideMaxHeight === undefined ? undefined : 0}
         style={slideMaxHeight === undefined ? undefined : { maxHeight: slideMaxHeight, overflowY: "auto" }}>
         {renderSlide(slide)}
@@ -195,9 +205,10 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps>(function Carou
     <div className="hjm-carousel__controls" data-carousel-controls role="group" aria-label={labels.navigation}>
       {/* Previous/next are tool actions: icon buttons named by the localized label (2026-10-17 review E9). */}
       <IconButton label={labels.previous} tone="ghost" aria-disabled={current === slides[0]!.id} onClick={() => move("previous")}><Icon name="chevronStart" /></IconButton>
-      <div className="hjm-carousel__dots">
+      <div className="hjm-carousel__dots" data-density={indicator?.density}>
         <PageDots dotClassName="hjm-carousel__dot" keys={slides.map((slide) => slide.id)} onSelect={(index) => select(slides[index]!.id)}
-          dots={resolvePageIndicator({ count: slides.length, currentIndex: resolved.findIndex((slide) => slide.current) },
+          dots={resolvePageIndicator({ count: slides.length, currentIndex: resolved.findIndex((slide) => slide.current),
+            ...(indicator?.maxVisibleDots === undefined ? {} : { maxVisibleDots: indicator.maxVisibleDots }) },
             ({ position }) => resolved[position - 1]!.accessibleName)} />
       </div>
       <IconButton label={labels.next} tone="ghost" aria-disabled={last} onClick={() => move("next")}><Icon name="chevronEnd" /></IconButton>

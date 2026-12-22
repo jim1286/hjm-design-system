@@ -196,7 +196,7 @@ import { SearchScreen } from "@hjmds/react-native/screen-flows";
 | `children` | `ReactNode` | 필수 | 결과 |
 | `initialFocus` | `first-input` · `none` | `first-input` | 1.28.1. 진입 후 검색어 입력에 한 번 포커스한다(검색 화면의 주 입력). 결과로 돌아온 화면(이미 mount)은 다시 포커스하지 않는다 |
 | `footer` | `ReactNode` | 없음 | ScreenLayout footer 그대로(1.28.1): 결과 아래 고정 영역(주 행동·광고 막대). 위 경계·여백·아래 inset을 footer가 맡으므로 화면 밖에 막대를 따로 두고 inset을 직접 주지 않는다(unairplane 항공편 조회, 2026-10-17) |
-| 나머지 | `ScreenLayout`과 같음(`children` 제외, Native `safeAreaBottom` 포함) | — | `notice`는 필터 아래에 붙는다 |
+| 나머지 | `ScreenLayout`과 같음(`children` 제외, Native `safeAreaBottom` 포함) | — | `notice`는 필터 아래에 붙는다. 보일 것이 없으면 빈 요소 대신 `undefined`·`null`을 넘긴다. 요소가 있으면 아무것도 그리지 않아도 위 간격이 생긴다 |
 
 ## 배치
 
@@ -261,4 +261,4 @@ import { SearchScreen } from "@hjmds/react-native/screen-flows";
 
 2026-10-06 최근 검색 삭제 기호가 큰 글자에서 잘린 재현에 따라 Native 내장 삭제·메뉴 기호는 고정 아이콘 틀의 크기를 유지한다. 주변 제목·라벨은 계속 확대한다. Chip의 체크와 Toast 닫기는 기존 비확대 경로를 유지하며 회귀 검사에 포함한다. 제품이 전달한 아이콘 슬롯은 제품이 같은 조건을 검증한다.
 
-빈 검색 결과와 필터 해제·추천 검색어 묶음은 고정 검색·필터 영역 아래 보이는 본문 중앙에 배치한다. 지도 필터가 있어도 그 아래 남은 본문이 기준이다. 첫 조회 실패는 `state`/`stateAction`으로 연결하고, 기존 결과가 남은 갱신 실패는 `notice`로 알린다(2026-10-18 선택의창 실화면에서 상단에 붙은 빈 상태를 확인해 보완, 미게시).
+빈 검색 결과와 필터 해제·추천 검색어 묶음은 고정 검색·필터 영역 아래 보이는 본문 중앙에 배치한다. 적용 필터 칩은 결과가 있을 때와 같은 자리(본문 위)에 남고, 빈 상태만 그 아래 남은 높이의 가운데로 간다(2026-12-23, 조건이 0건이 되는 순간 칩이 내려앉던 문제). 지도 필터가 있어도 그 아래 남은 본문이 기준이다. 첫 조회 실패는 `state`/`stateAction`으로 연결하고, 기존 결과가 남은 갱신 실패는 `notice`로 알린다(2026-10-18 선택의창 실화면에서 상단에 붙은 빈 상태를 확인해 보완, 미게시).

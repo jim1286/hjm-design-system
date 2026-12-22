@@ -9,7 +9,7 @@ import {
 } from "@hjmds/design-contracts/components/tags-input";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { control, spacing, stroke, glyph } from "@hjmds/design-contracts/foundations";
-import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
+import { fieldRecipe, resolveFieldFrameState } from "@hjmds/design-contracts/recipes/base";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Text } from "./primitives.js";
@@ -17,6 +17,7 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { resolveNativeFontStyle, resolveNativeTextScaleProps } from "./internal/styles.js";
 import X from "lucide-react-native/icons/x";
+import { FieldLabel, FieldMessage, FieldStateRing, fieldCaretProps } from "./internal/field-frame.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 
 export type TagsInputProps = Readonly<{
@@ -59,12 +60,13 @@ export function TagsInput({
   layoutStyle,
 }: TagsInputProps) {
 
-  const { environment, palette, tokens, textScaling } = useHjmNativeTheme();
+  const { colors, environment, palette, tokens, textScaling } = useHjmNativeTheme();
   const rtl = environment.direction === "rtl";
   const [internal, setInternal] = useState<readonly string[]>(defaultTags ?? []);
   const tags = controlledTags ?? internal;
   const [draft, setDraft] = useState("");
-  const border = resolveColorReference(tagsInputRecipe.frame.border, palette);
+  const [focused, setFocused] = useState(false);
+  const frameState = resolveFieldFrameState({ focused: focused && !disabled, invalid: false });
   const surface = resolveColorReference(tagsInputRecipe.tag.background, palette);
   const content = resolveColorReference(tagsInputRecipe.tag.color, palette);
   const inputText = resolveNativeTextScaleProps(textScaling, [
@@ -91,7 +93,7 @@ export function TagsInput({
     <View style={[{ gap: tagsInputRecipe.frame.gap }, layoutStyle]}>
       {/* fieldRecipe.disabledScope: label and frame fade by the field default (Web drew 0.6, this drew a
           literal 0.5 on the frame only until 2026-10-06); the description keeps full contrast. */}
-      <Text variant="label" style={disabled ? { opacity: fieldRecipe.disabledOpacity } : undefined}>{label}</Text>
+      <FieldLabel {...(disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {})}>{label}</FieldLabel>
       <View
         style={{
           backgroundColor: resolveColorReference(tagsInputRecipe.frame.background, palette),
@@ -103,7 +105,7 @@ export function TagsInput({
           paddingHorizontal: tagsInputRecipe.frame.paddingHorizontal,
           paddingVertical: tagsInputRecipe.frame.paddingVertical,
           borderWidth: stroke.default,
-          borderColor: border,
+          borderColor: colors[frameState.border],
           borderRadius: tokens.radius.md,
           opacity: disabled ? fieldRecipe.disabledOpacity : 1,
         }}
@@ -162,10 +164,14 @@ export function TagsInput({
           placeholderTextColor={resolveColorReference(tagsInputRecipe.input.placeholder, palette)}
           value={draft}
           onChangeText={changeDraft}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           onSubmitEditing={() => commit(draft)}
           submitBehavior="submit"
+          {...fieldCaretProps(colors)}
           {...inputText}
         />
+        <FieldStateRing color={colors[frameState.border]} state={frameState} restWidth={stroke.default} radius={tokens.radius.md} offset={-stroke.default} />
       </View>
       {suggestions !== undefined && suggestions.length > 0 && draft.trim().length > 0 ? (
         <View accessibilityLabel={suggestionsLabel} style={{ gap: spacing.xxs }}>
@@ -184,7 +190,7 @@ export function TagsInput({
           ))}
         </View>
       ) : null}
-      {description ? <Text tone="muted" variant="caption">{description}</Text> : null}
+      <FieldMessage {...(description === undefined ? {} : { supportText: description })} />
     </View>
   );
 }

@@ -38,8 +38,9 @@ export type ScreenFlowAction = Readonly<{label:string; onAction():void; disabled
  * products route exits (a "Cancel" label) through it as a header text button (2026-10-17 screen review); exits use `exit`. */
 export type ScreenFlowIconAction = ScreenFlowAction & Readonly<{icon:ReactNode}>;
 // `edge`: the action ends a header/row edge (IconButton/Button edge rule, 2026-10-17 audit); framed tones ignore it.
+// `header`: a header tool, sized as the exit button beside it: 36, no touch overhang, no edge margin (2026-10-21 top-tool rule).
 // `emphasis` overrides the primary/ghost pair for footers whose hierarchy a contract resolves (PermissionScreen).
-function Action({action,secondary=false,emphasis,buttonRef,edge}:{action:ScreenFlowAction;secondary?:boolean;emphasis?:"primary"|"secondary"|"ghost";buttonRef?:Ref<HTMLButtonElement>;edge?:"start"|"end"}){if(action.icon)return <IconButton ref={buttonRef} label={action.label} tone="ghost" {...(edge?{edge}:{})} disabled={!!(action.disabled||action.pending)} onClick={action.onAction}>{action.icon}</IconButton>;return <Button ref={buttonRef} tone={emphasis??(secondary?"ghost":"primary")} {...(edge?{edge}:{})} disabled={!!(action.disabled||action.pending)} loading={action.pending??false} onClick={action.onAction}>{action.label}</Button>;}
+function Action({action,secondary=false,emphasis,buttonRef,header=false,edge}:{action:ScreenFlowAction;secondary?:boolean;emphasis?:"primary"|"secondary"|"ghost";buttonRef?:Ref<HTMLButtonElement>;header?:boolean;edge?:"start"|"end"}){if(action.icon)return <IconButton ref={buttonRef} label={action.label} tone="ghost" {...(header?{size:"small" as const,hitSlop:0}:edge?{edge}:{})} disabled={!!(action.disabled||action.pending)} onClick={action.onAction}>{action.icon}</IconButton>;return <Button ref={buttonRef} tone={emphasis??(secondary?"ghost":"primary")} {...(header?{size:"small" as const}:edge?{edge}:{})} disabled={!!(action.disabled||action.pending)} loading={action.pending??false} onClick={action.onAction}>{action.label}</Button>;}
 type Base = Omit<ScreenLayoutProps,"children"|"footer">;
 // Stacked footer/sheet buttons use Stack gap "xs" (actionGroupRecipe.stackedGap 8); 12 read as split groups (button.md, 2026-10-17).
 
@@ -66,7 +67,7 @@ export function ListDetailScreen({list,detail,back,refresh,loadMore,layoutStyle,
  // layoutStyle places the outer host that owns both panes, not the inner list ScreenLayout.
  // "Load more" ends the list inside the scroll body, centered like LoadMore; the fixed footer is the bottom CTA slot (2026-10-17 review).
  return <div style={{height:"100%",...layoutStyle}}>
-  <div ref={listHost} tabIndex={-1} hidden={open} style={{height:"100%"}} onFocusCapture={event=>{returnFocus.current=event.target as HTMLElement;}}><ScreenLayout {...screen} {...(refresh||screen.actions?{actions:<Stack axis="inline" gap="xs" align="center">{/* Refresh no longer replaces the screen's own actions (2026-10-16 composition review). */}{screen.actions}{refresh?<Action action={refresh} secondary edge="end"/>:null}</Stack>}:{})}>{loadMore?<div style={{display:"flex",flexDirection:"column",flex:"1 1 auto",minHeight:0,gap:screenPatternRecipe.itemGap}}>{list}<div style={{display:"flex",justifyContent:"center"}}><Action action={loadMore} secondary/></div></div>:list}</ScreenLayout></div>
+  <div ref={listHost} tabIndex={-1} hidden={open} style={{height:"100%"}} onFocusCapture={event=>{returnFocus.current=event.target as HTMLElement;}}><ScreenLayout {...screen} {...(refresh||screen.actions?{actions:<>{/* Refresh no longer replaces the screen's own actions (2026-10-16 composition review); ScreenLayout spaces them. */}{screen.actions}{refresh?<Action action={refresh} secondary header/>:null}</>}:{})}>{loadMore?<div style={{display:"flex",flexDirection:"column",flex:"1 1 auto",minHeight:0,gap:screenPatternRecipe.itemGap}}>{list}<div style={{display:"flex",justifyContent:"center"}}><Action action={loadMore} secondary/></div></div>:list}</ScreenLayout></div>
   {detail?<div ref={detailHost} style={{height:"100%"}}><ScreenLayout title={detail.title} {...(detail.titleVisibility === undefined ? {} : { titleVisibility: detail.titleVisibility })} {...(detail.headerAlignment === undefined ? {} : { headerAlignment: detail.headerAlignment })} {...(detail.state === undefined ? {} : {state:detail.state})} stateAction={detail.stateAction} notice={detail.notice} actions={detail.actions} footer={detail.footer} exit={{kind:"back",label:back.label,onClick:back.onAction,disabled:!!(back.disabled||back.pending)}}>{detail.content}</ScreenLayout></div>:null}
  </div>;
 }
@@ -91,7 +92,7 @@ export function EditorScreen({children,dirty,submitPlacement="footer",submit,can
  return <><ScreenLayout {...screen} initialFocus={initialFocus}
   exit={stepBack?{kind:"back",label:stepBack.label,disabled:stepLocked,onClick:()=>{if(!stepLocked)stepBack.onAction();}}
    :{kind:"close",label:cancel.label,disabled:cancelLocked,onClick:()=>{if(cancelLocked)return;if(dirty)setConfirm(true);else leave();}}}
-  actions={submitPlacement==="header"?<Action action={submitAction}/>:screen.actions}
+  actions={submitPlacement==="header"?<Action action={submitAction} header/>:screen.actions}
   footer={submitPlacement==="header"?draftStatus:<Stack gap="sm">{draftStatus}<Action action={submitAction}/></Stack>}
  >{children}</ScreenLayout><AlertDialog open={confirm&&!cancelLocked&&!stepping} onOpenChange={setConfirm} request={{...discard,mode:"confirm",onConfirm:leave}}/></>;
 }
@@ -252,7 +253,7 @@ export function MediaSelectionScreen({library,selectionSummary,items,add,done,la
   focusedItem.current = null;
   if (target) { target.focus({preventScroll:true}); reveal(target); }
  });
- return <ScreenLayout {...screen} {...(add||screen.actions?{actions:<Stack axis="inline" gap="xs" align="center">{screen.actions}{add?<Action action={add} buttonRef={addButton} edge="end"/>:null}</Stack>}:{})} footer={<Stack gap="sm">{selectionSummary}<Action action={done}/></Stack>}>
+ return <ScreenLayout {...screen} {...(add||screen.actions?{actions:<>{screen.actions}{add?<Action action={add} buttonRef={addButton} header/>:null}</>}:{})} footer={<Stack gap="sm">{selectionSummary}<Action action={done}/></Stack>}>
   {library??<Grid ref={grid} columns={{compact:2,expanded:3}} gap={{compact:"md"}}
    onFocusCapture={event => {
     const node = event.target as HTMLElement, row = node.closest<HTMLElement>("[data-hjm-media-item]");
@@ -378,9 +379,10 @@ export type SearchFilterSheet<F> = Readonly<{
 
 type Removal = { list: "recent" | "applied" | "clearRecent" | "clearApplied"; index: number; from: number };
 
+/** Weight only: a Text here carried its own 14/20 step into the 16/24 row title and shrank the word it stressed (2026-12-23). */
 function Highlighted({ text, match }: { text: string; match: SearchSuggestion["match"] }): ReactNode {
   if (!match || match.start < 0 || match.end <= match.start || match.end > text.length) return text;
-  return <>{text.slice(0, match.start)}<Text as="span" emphasis="strong">{text.slice(match.start, match.end)}</Text>{text.slice(match.end)}</>;
+  return <>{text.slice(0, match.start)}<strong className="hjm-search-screen__match">{text.slice(match.start, match.end)}</strong>{text.slice(match.end)}</>;
 }
 
 /** Focus targets after removing a chip or row; returns refs and a scheduler the screen calls from its handlers. */
@@ -488,7 +490,7 @@ function SearchResultsBody({ summary, applied, suggested, cause, onCommit, onCle
   if (summary?.count === null) return <Stack gap="xxs">{Array.from({ length: searchScreenRecipe.loadingRows }, (_, index) =>
     <ListRow key={index} loading title="" description={summary.loadingLabel} {...(index === 0 ? { loadingLabel: summary.loadingLabel } : {})} />)}</Stack>;
   if (cause === "none" || !summary?.empty) return <>{children}</>;
-  return <Stack gap="lg">
+  return <Stack gap="lg" className="hjm-search-screen__empty">
     <EmptyState density="compact" title={summary.empty.title} {...(summary.empty.description === undefined ? {} : { description: summary.empty.description })}
       {...(cause === "filters" && applied ? { action: <Button tone="secondary" onClick={onClearAll}>{applied.clearAllLabel}</Button> } : {})} />
     {cause === "query" && suggested?.items.length ? <SearchSuggestedChips suggested={suggested} onCommit={onCommit} /> : null}
@@ -618,17 +620,17 @@ export function SearchScreen<F = unknown>({embedded=false,query,queryLabel,query
  const queryRow=inlineNavigation?<div style={{display:"flex",flexDirection:"column",justifyContent:"center",minBlockSize:screenHeaderRecipe.minHeight,paddingBlock:screenHeaderRecipe.paddingVertical,boxSizing:"border-box"}}><Stack axis="inline" align="center" gap="sm">{screen.exit?<ScreenExitButton {...screen.exit}/>:null}<div style={{flex:1,minWidth:0}}>{searchInput}</div>{screen.actions}</Stack></div>:searchInput;
  // The query field is the search screen's primary input (2026-10-18 entry focus).
  // Empty results belong to the visible body below the pinned query/filter/map region.
- // Reuse ScreenLayout's centering contract rather than giving EmptyState an arbitrary top inset.
+ // SearchResultsBody centres itself in that region, so the applied filters above it keep their place.
  const centerResults=phase==="results"&&cause!=="none"&&resultSummary?.empty!==undefined;
  const notice=<Stack gap="sm" ref={fieldHost}>{queryRow}{filterSlot}{screen.notice}</Stack>;
- const results=<Stack gap="lg" ref={bodyHost} className="hjm-search-screen__results" tabIndex={-1} justify={embedded&&centerResults?"center":"start"}
+ const results=<Stack gap="lg" ref={bodyHost} className="hjm-search-screen__results" data-empty={centerResults||undefined} tabIndex={-1}
    style={{...(embedded||screen.scroll==="content"?{flex:1,minHeight:0}:{}),...(embedded?{overflowY:screen.scroll==="content"?"hidden":"auto"}: {})}}>
    {suggestions||resultSummary||searchingLabel?<SearchAnnouncement text={announcement}/>:null}{body}</Stack>;
  // A sheet already owns the title, exit, focus scope and outer scroll boundary. Reuse the same input/state/results
  // anatomy without adding a nested screen; the result host alone scrolls below the pinned query.
  return <>{embedded?<div className="hjm-search-screen--embedded"><CompositionLayout notice={notice} {...(screen.state===undefined?{}:{state:screen.state})} stateAction={screen.stateAction}
    loadingIndicator={screen.loadingIndicator} footer={screen.footer} layoutStyle={{flex:1,...screen.layoutStyle}}>{results}</CompositionLayout></div>
-   :<ScreenLayout {...screen} contentAlignment={phase==="results"&&cause!=="none"&&resultSummary?.empty?"center":screen.contentAlignment??"start"} initialFocus={initialFocus} {...(inlineNavigation?{header:<></>}: {})} notice={notice}>{results}</ScreenLayout>}
+   :<ScreenLayout {...screen} contentAlignment={centerResults?"start":screen.contentAlignment??"start"} initialFocus={initialFocus} {...(inlineNavigation?{header:<></>}: {})} notice={notice}>{results}</ScreenLayout>}
   {filterSheet?<FilterSheet {...filterSheet}/>:null}</>;
 }
 
@@ -643,7 +645,7 @@ export function PermissionScreen({status,illustration,explanation,request,settin
   // Order and emphasis come from the contract: primary → recheck (denied) → alternative → skip.
   const actions={primary,recheck,alternative,skip};
   const footer=resolvePermissionFooter(status,{recheck:!!recheck,alternative:!!alternative,skip:!!skip});
-  return <ScreenLayout {...screen} contentAlignment={screen.contentAlignment ?? "center"} footer={<Stack gap="xs">{footer.map(({slot,emphasis})=><Action key={slot} action={actions[slot]!} emphasis={emphasis}/>)}</Stack>}><Stack gap="xl" align="center">{illustration}{explanation}</Stack></ScreenLayout>;}
+  return <ScreenLayout {...screen} contentAlignment={screen.contentAlignment ?? "center"} {/* No action to offer: no bar, instead of an empty ruled one. */...(footer.length?{footer:<Stack gap="xs">{footer.map(({slot,emphasis})=><Action key={slot} action={actions[slot]!} emphasis={emphasis}/>)}</Stack>}:{})}><Stack gap="xl" align="center">{illustration}{explanation}</Stack></ScreenLayout>;}
 
 export type OnboardingStep = {id:string;title:string;description:string;content:ReactNode};
 export type OnboardingScreenProps = {steps:readonly OnboardingStep[];index:number;onIndexChange(index:number):void;nextLabel:string;backLabel:string;complete:ScreenFlowAction;skip?:ScreenFlowAction;progressLabel(index:number,total:number):string;exit?:ScreenLayoutProps["exit"];layoutStyle?:ScreenLayoutProps["layoutStyle"]};
@@ -653,7 +655,7 @@ export function OnboardingScreen({steps,index,onIndexChange,nextLabel,backLabel,
  // ScreenLayout owns this scroll region; keep focus while resetting each new step.
  useLayoutEffect(()=>{const body=host.current?.querySelector<HTMLElement>(".hjm-screen__body");if(body)body.scrollTop=0;},[index]);
  const pending=!!(complete.pending||skip?.pending);
- return <div ref={host} style={{display:"contents"}}><ScreenLayout {...(layoutStyle===undefined?{}:{layoutStyle})} title={step.title} description={step.description} {...(exit?{exit:{...exit,disabled:!!(exit.disabled||pending)}}:{})} actions={skip?<Action action={{...skip,disabled:!!(skip.disabled||pending)}} secondary/>:null} notice={<Text variant="caption" tone="muted">{progressLabel(index+1,steps.length)}</Text>} footer={<Stack gap="xs"><Action action={position.last?{...complete,disabled:!!(complete.disabled||pending)}:{label:nextLabel,disabled:pending,onAction:()=>onIndexChange(index+1)}}/>{!position.first?<Action action={{label:backLabel,disabled:pending,onAction:()=>onIndexChange(index-1)}} secondary/>:null}</Stack>}>{step.content}</ScreenLayout></div>;}
+ return <div ref={host} style={{display:"contents"}}><ScreenLayout {...(layoutStyle===undefined?{}:{layoutStyle})} title={step.title} description={step.description} {...(exit?{exit:{...exit,disabled:!!(exit.disabled||pending)}}:{})} actions={skip?<Action action={{...skip,disabled:!!(skip.disabled||pending)}} secondary header/>:null} notice={<Text variant="caption" tone="muted">{progressLabel(index+1,steps.length)}</Text>} footer={<Stack gap="xs"><Action action={position.last?{...complete,disabled:!!(complete.disabled||pending)}:{label:nextLabel,disabled:pending,onAction:()=>onIndexChange(index+1)}}/>{!position.first?<Action action={{label:backLabel,disabled:pending,onAction:()=>onIndexChange(index-1)}} secondary/>:null}</Stack>}>{step.content}</ScreenLayout></div>;}
 
 export type CommentThreadItem = Readonly<{
  /** Root-only reply branch. Total can exceed the loaded preview; HJM owns its indentation and expansion. */
@@ -835,8 +837,9 @@ export function ProfileSummary({ name, headingLevel = 2, avatar, badge, nameActi
     {stats.length ? <Stack gap={profileSummaryRecipe.stats.rowGap} layoutStyle={{ width: "100%" }}>{profileStatRows(stats).map((row, index) =>
       <Stack key={index} axis="inline" gap="md" align="stretch" layoutStyle={{ width: "100%" }}>{row.map((stat, cell) => stat ?
       // Cells start at the top: a label that wraps to two lines must not lower its value below its neighbours (2026-10-28).
-      <Stack key={stat.id} gap="xxs" align="center" justify="start" layoutStyle={{ flex: 1, minWidth: 0 }}>
-        {stat.onPress ? <Button tone="ghost" aria-label={`${stat.value} ${stat.label}`} disabled={stat.disabled ?? false} onClick={stat.onPress} layoutStyle={{ width: "100%" }}><Stack gap="xxs" align="center"><Text emphasis="strong">{stat.value}</Text><Text variant="caption" tone="muted">{stat.label}</Text></Stack></Button>
+      <Stack key={stat.id} className="hjm-profile-summary__stat" gap="xxs" align="center" justify="start" layoutStyle={{ flex: 1, minWidth: 0 }}>
+        {/* No Button padding: a pressable cell keeps the plain cell's text width and value position (2026-12-23). */}
+        {stat.onPress ? <button type="button" aria-label={`${stat.value} ${stat.label}`} disabled={stat.disabled ?? false} onClick={stat.onPress}><Text as="span" emphasis="strong">{stat.value}</Text><Text as="span" variant="caption" tone="muted">{stat.label}</Text></button>
           : <><Text emphasis="strong">{stat.value}</Text><Text variant="caption" tone="muted">{stat.label}</Text></>}
       </Stack> : <span key={`empty-${cell}`} aria-hidden="true" style={{ flex: 1, minWidth: 0 }} />)}</Stack>)}</Stack> : null}
     {editButton || actions ? actionsLayout === "equal" ? (

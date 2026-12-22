@@ -426,7 +426,7 @@ export const AvatarGroup = forwardRef<HTMLSpanElement, AvatarGroupProps>(functio
       data-size={size}
       // The caller `style` used to be replaced by the overlap variable; merge it
       // and keep the recipe overlap last so it stays size-derived.
-      style={{ ...style, ...layoutStyle, "--hjm-avatar-overlap": `${offset}px` } as CSSProperties}
+      style={{ ...style, ...layoutStyle, "--hjm-avatar-overlap": `${offset}px`, "--hjm-avatar-group-size": `${avatarRecipe.sizes[size]}px` } as CSSProperties}
     >
       {children}
       {overflow ? <span className="hjm-avatar-group__overflow" aria-hidden="true">{overflow}</span> : null}

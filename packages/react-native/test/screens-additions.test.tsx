@@ -219,6 +219,21 @@ it("reserves the measured overlay header height while the scroll background rema
   expect(StyleSheet.flatten(scroller().props.contentContainerStyle).paddingTop).toBe(initial);
 });
 
+it("centres the title from the first paint by measuring the side controls before onLayout answers", () => {
+  const measure = (callback: (...box: number[]) => void) => callback(0, 0, 36, 36, 0, 0);
+  let view!: ReturnType<typeof create>;
+  act(() => { view = create(<HjmNativeProvider><ScreenLayout title="편지" exit={{ kind: "back", label: "뒤로", onPress() {} }}><Text>본문</Text></ScreenLayout></HjmNativeProvider>, { createNodeMock: () => ({ measure }) }); });
+  const sides = view.root.findAll(node => typeof node.type === "string" && StyleSheet.flatten(node.props.style)?.minWidth === 36 && StyleSheet.flatten(node.props.style)?.flexShrink === 0);
+  expect(sides.length).toBeGreaterThanOrEqual(2);
+});
+
+it("gives the status area to the notice when it is the first region, once", () => {
+  const view = render(<ScreenLayout title="둥지" titleVisibility="hidden" safeAreaTop={59} notice={<Text>안내</Text>}><Text>본문</Text></ScreenLayout>);
+  const topPaddings = view.root.findAll(node => typeof node.type === "string" && StyleSheet.flatten(node.props.style)?.paddingTop === 59);
+  expect(topPaddings).toHaveLength(1);
+  expect(StyleSheet.flatten(view.root.findByType(ScrollView).props.contentContainerStyle).paddingTop).toBeLessThan(59);
+});
+
 for (const theme of ["light", "dark"] as const) {
   it(`keeps incoming bubbles and tails visible on the ${theme} chat canvas`, () => {
     act(() => { tree = create(<HjmNativeProvider theme={theme}>

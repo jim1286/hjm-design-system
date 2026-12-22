@@ -139,7 +139,7 @@ export const tagsInputRecipe = {
     minHeight: tagMinHeight,
     paddingHorizontal: spacing.xs,
     gap: spacing.xxs,
-    background: semanticColors.canvas,
+    background: fieldFrameContract.background,
     color: semanticColors.content.body,
     border: semanticColors.border.control,
     borderWidth: stroke.default,

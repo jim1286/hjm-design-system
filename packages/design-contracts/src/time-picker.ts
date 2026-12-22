@@ -1,4 +1,5 @@
 import type { BehaviorContract } from "./behaviors.js";
+import { fieldFrameContract } from "./component-contracts.js";
 import { control, spacing, stroke, typography } from "./foundations.js";
 
 export type TimePickerPart = "hour" | "minute";
@@ -26,6 +27,8 @@ export type TimePickerOptions = Readonly<{
 // Keep the five 44px selection rows, but use a compact readout: the 40px summary exceeded the shared
 // 24px cap and dominated the mobile departure Sheet (2026-10-20 review; APP_VISUAL_QUALITY_STANDARD §4).
 export const timePickerRecipe = {
+  /** The field trigger is the shared field frame: a time beside a date starts its text on the same inset. */
+  frame: fieldFrameContract,
   rowHeight: control.minTouchTarget, visibleRows: 5, gap: spacing.sm, sectionGap: spacing.md,
   radius: "md", readoutSize: typography.titleLarge.fontSize, readoutLineHeight: typography.titleLarge.lineHeight, panelWidth: 304,
   selectionStroke: stroke.default,

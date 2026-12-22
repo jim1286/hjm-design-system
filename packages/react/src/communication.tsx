@@ -102,7 +102,7 @@ export function ChatRoomProfile({value,onValueChange,onSave,onPickPhoto,disabled
  const identity=value.name.trim()?{name:value.name,alt:labels.photo}:{decorative:true as const,renderFallback:()=><Icon name="users" tone="secondary"/>};
  const avatar=(accessory?:ReactNode)=><Avatar {...photoOf(value.photoUrl)} size={chatRoomRecipe.heroAvatar} {...identity} {...(accessory?{accessory}:{})}/>;
  const inline=presentation==="inline";
- return <ScreenLayout title={title} {...(back?{exit:{kind:"back" as const,label:back.label,onClick:back.onPress}}:{})} actions={<Button tone="ghost" disabled={blocked||submitDisabled||!canSubmitChatRoom(value)} loading={save.pending} onClick={()=>void save.run("save",()=>onSave(value))}>{labels.save}</Button>}><Stack gap="md">
+ return <ScreenLayout title={title} {...(back?{exit:{kind:"back" as const,label:back.label,onClick:back.onPress}}:{})} actions={<Button tone="ghost" size="small" hitSlop={0} disabled={blocked||submitDisabled||!canSubmitChatRoom(value)} loading={save.pending} onClick={()=>void save.run("save",()=>onSave(value))}>{labels.save}</Button>}><Stack gap="md">
  <Stack axis={inline?"inline":"block"} align="center" gap="md">
  <Stack align="center" gap="xs">{onPickPhoto?<button type="button" className="hjm-chat-room__photo" aria-label={labels.changePhoto} aria-busy={photo.pending} disabled={blocked} onClick={()=>void photo.run("photo",async()=>{const url=await onPickPhoto();if(url!==null&&mounted.current)latest.current.onValueChange({...latest.current.value,photoUrl:url});})}>{avatar(<span className="hjm-chat-room__badge"><Icon name="edit" size="xs"/></span>)}</button>:avatar()}
  {onPickPhoto&&value.photoUrl&&!inline?<Button tone="ghost" size="small" disabled={blocked} onClick={()=>patch({photoUrl:null})}>{labels.removePhoto}</Button>:null}</Stack>
@@ -130,12 +130,17 @@ export type ChatRoomMembersProps = Readonly<{
 }>;
 export function ChatRoomMembers({members,title,emptyLabel,countLabel,onSelectionChange,disabled=false,invite,renderActions,memberActions,memberProfile}:ChatRoomMembersProps){
  const leading=(member:ChatRoomMember)=><Avatar size={chatRoomRecipe.memberAvatar} {...photoOf(member.photoUrl)} name={member.name} decorative/>;
+ // A member without commands leaves no trailing slot; an empty one kept its gap and narrowed the name.
+ const commandsOf=(member:ChatRoomMember)=>{
+ const items=memberActions?.items(member)??[],own=renderActions?.(member);
+ const list=memberActions&&items.length>0?<RoomActionList actions={items} disabled={disabled} menu={{label:memberActions.label(member),dismissLabel:memberActions.dismissLabel}}/>:null;
+ return list||own?{trailingAction:<>{list}{own}</>}:{};};
  return <Stack gap="xs"><div className="hjm-chat-room__heading"><Text variant="label">{title}</Text>{countLabel?<Text variant="label" tone="brand">{countLabel}</Text>:null}</div>
  {invite?<ListRow title={invite.label} tone="brand" leading={<span className="hjm-chat-room__add"><Icon name="add" size="sm"/></span>} disabled={disabled} onClick={invite.onPress}/>:null}
  {members.length===0?<Text tone="muted">{emptyLabel}</Text>:members.map(member=>onSelectionChange?
  <Checkbox key={member.id} presentation="plain" label={member.name} {...(member.detail?{description:member.detail}:{})} renderLeading={()=>leading(member)} checked={member.selected===true} disabled={disabled||member.disabled===true} onCheckedChange={selected=>onSelectionChange(member.id,selected)} layoutStyle={{width:"100%"}}/>:
  <ListRow key={member.id} title={member.name} {...(member.detail?{description:member.detail}:{})} leading={leading(member)} {...(memberProfile?{leadingAction:{label:memberProfile.label(member),onPress:()=>memberProfile.onPress(member)},onClick:()=>memberProfile.onPress(member)}:{})} {...(member.role?{trailing:<Text variant="caption" tone="brand">{member.role}</Text>}:{})}
- trailingAction={<>{memberActions?<RoomActionList actions={memberActions.items(member)} disabled={disabled} menu={{label:memberActions.label(member),dismissLabel:memberActions.dismissLabel}}/>:null}{renderActions?.(member)}</>}/> )}</Stack>;
+ {...commandsOf(member)}/> )}</Stack>;
 }
 
 /** People picked so far, kept visible above the list while the search narrows it; tapping one deselects it. */
@@ -168,7 +173,7 @@ export function ChatRoomCreate({members,onSelectionChange,membersLabel,emptyMemb
  const [stage,setStage]=useState<"members"|"profile">("members");
  const selected=selectedChatRoomMembers(members),ids=selected.map(member=>member.id);
  if(stage==="members")return <ScreenLayout title={title} {...(onCancel?{exit:{kind:"close" as const,label:backLabel,onClick:onCancel}}:{})}
- actions={<Button tone="ghost" disabled={disabled||ids.length===0} onClick={()=>setStage("profile")}>{nextLabel}</Button>}>
+ actions={<Button tone="ghost" size="small" hitSlop={0} disabled={disabled||ids.length===0} onClick={()=>setStage("profile")}>{nextLabel}</Button>}>
  <MemberPicker members={members} title={membersLabel} emptyLabel={emptyMembersLabel} search={search} selection={selection} onSelectionChange={onSelectionChange} disabled={disabled}/></ScreenLayout>;
  return <ChatRoomProfile {...profile} presentation="inline" title={title} back={{label:backLabel,onPress:()=>setStage("members")}} disabled={disabled} onSave={value=>{if(!canSubmitChatRoom(value,ids))return;return onCreate(value,ids);}} submitDisabled={!canSubmitChatRoom(profile.value,ids)}>
  {blocked=><ChatRoomMembers members={selected} title={membersLabel} countLabel={selection.count(selected.length)} emptyLabel={emptyMembersLabel} disabled={blocked}/>}
@@ -209,7 +214,7 @@ export type ChatRoomDetailsProps = Readonly<{
 }>;
 export function ChatRoomDetails({profile,back,photoLabel,memberCountLabel,edit,tools=[],members,actions,errorLabel}:ChatRoomDetailsProps){
  const action=useCompositionAction();
- return <ScreenLayout title={profile.name} titleVisibility="hidden" {...(back?{exit:{kind:"back" as const,label:back.label,onClick:back.onPress}}:{})} actions={edit?<Button tone="ghost" onClick={edit.onPress}>{edit.label}</Button>:null}>
+ return <ScreenLayout title={profile.name} titleVisibility="hidden" {...(back?{exit:{kind:"back" as const,label:back.label,onClick:back.onPress}}:{})} actions={edit?<Button tone="ghost" size="small" hitSlop={0} onClick={edit.onPress}>{edit.label}</Button>:null}>
  <Stack gap="lg"><Stack align="center" gap="sm">
  <Avatar {...photoOf(profile.photoUrl)} size={chatRoomRecipe.heroAvatar} alt={photoLabel} name={profile.name}/>
  <Stack align="center" gap="xxs"><Text variant="title" className="hjm-chat-room__name">{profile.name}</Text><Text tone="muted">{memberCountLabel}</Text></Stack>
@@ -229,7 +234,7 @@ export type ChatRoomInviteProps = Readonly<{
 export function ChatRoomInvite({members,title,membersLabel,emptyLabel,onSelectionChange,onInvite,search,selection,back,confirmLabel,errorLabel,disabled=false}:ChatRoomInviteProps){
  const action=useCompositionAction(disabled),ids=selectedChatRoomMembers(members).map(member=>member.id),blocked=disabled||action.pending;
  return <ScreenLayout title={title} {...(back?{exit:{kind:"close" as const,label:back.label,onClick:back.onPress}}:{})}
- actions={<Button tone="ghost" disabled={blocked||ids.length===0} loading={action.pending} onClick={()=>void action.run("invite",()=>onInvite(ids))}>{confirmLabel}</Button>}><Stack gap="md">
+ actions={<Button tone="ghost" size="small" hitSlop={0} disabled={blocked||ids.length===0} loading={action.pending} onClick={()=>void action.run("invite",()=>onInvite(ids))}>{confirmLabel}</Button>}><Stack gap="md">
  <MemberPicker members={members} title={membersLabel} emptyLabel={emptyLabel} search={search} selection={selection} onSelectionChange={onSelectionChange} disabled={blocked}/>
  {action.failed?<Text role="alert" tone="danger">{errorLabel}</Text>:null}</Stack></ScreenLayout>;
 }

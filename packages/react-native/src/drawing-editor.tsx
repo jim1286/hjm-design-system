@@ -187,12 +187,12 @@ export function DrawingEditor({ labels, onSave, onCancel, cropPreview = 'none', 
         <IconButton label={labels.moreColors} tone="secondary" disabled={busy} onPress={() => setColorOpen(true)}>{glyph('palette')}</IconButton>
       </View>
     </View>
-    <Sheet open={colorOpen} onOpenChange={closeColors} title={labels.moreColors} closeLabel={labels.close}>
+    <Sheet open={colorOpen} onOpenChange={closeColors} title={labels.moreColors} closeLabel={labels.close} scrollable>
       <ColorPicker label={labels.penColor} value={color} onValueChange={pickColor} disabled={busy}
         labels={{ hex: labels.hex, hue: labels.hue, saturation: labels.saturation, brightness: labels.brightness,
           opacity: labels.opacity, invalid: labels.invalidColor }} />
     </Sheet>
-    <Sheet open={backgroundOpen} onOpenChange={setBackgroundOpen} title={labels.background} closeLabel={labels.close}>
+    <Sheet open={backgroundOpen} onOpenChange={setBackgroundOpen} title={labels.background} closeLabel={labels.close} scrollable>
       <ColorPicker label={labels.background} value={background} onValueChange={setBackground} disabled={busy} presets={DRAWING_BACKGROUND_COLORS}
         labels={{ hex: labels.hex, hue: labels.hue, saturation: labels.saturation, brightness: labels.brightness,
           opacity: labels.opacity, invalid: labels.invalidColor, presets: labels.backgroundPresets }} />

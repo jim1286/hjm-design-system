@@ -325,6 +325,11 @@ export const fieldRecipe = {
   focusRingOffset: 2,
   paddingHorizontal: spacing.md,
   paddingVertical: spacing.sm,
+  /**
+   * One-line inset. `paddingVertical` is the multiline one: around a 20pt line it needs 46 with the border, past the 44
+   * `minHeight`, so a TextField stood 2 taller than the Button or Select beside it. Web already used 8.
+   */
+  singleLinePaddingVertical: spacing.xs,
   textVariant: "body",
   label: {
     color: "textBody",
@@ -336,7 +341,8 @@ export const fieldRecipe = {
     hintColor: "textMuted",
     errorColor: "danger",
     textVariant: "label",
-    gap: 6,
+    // formSupportContract.gap: 6 put a TextField's hint 2 above a Select's or NumberField's beside it, and off Web's 8.
+    gap: spacing.xs,
   },
   placeholder: { color: "textMuted" },
   disabledOpacity: 0.6,
@@ -377,6 +383,7 @@ export const fieldRecipe = {
   focusRingOffset: number;
   paddingHorizontal: number;
   paddingVertical: number;
+  singleLinePaddingVertical: number;
   textVariant: keyof typeof typography;
   label: {
     color: keyof ThemeColors;

@@ -172,7 +172,7 @@ import { ModerationForm } from "@hjmds/react-native/screen-flows";
 | `title` | 문자열 | — | 구성 제목(`level3`, 문서 수준 `headingLevel` 기본 3). 제목 줄이 있는 Sheet·Dialog 안에서는 생략 |
 | `headingLevel` | 1~6 | 3 | 제목의 문서 수준 |
 | `description` | 문자열 | — | 1.32.0, 미게시. 제목 아래 muted 한 줄(접수·숨김 시각 등 제품이 형식을 정한 문자열) |
-| `actions` | `ReactNode` | — | 1.32.0, 미게시. 제목 줄 끝 행동(새로고침 IconButton `edge="end"` 등). 결정 버튼이 아니라 검토 대상을 다루는 보조 행동만 둔다 |
+| `actions` | `ReactNode` | — | 1.32.0, 미게시. 제목 줄 끝 행동(새로고침 IconButton `size="small"` 등). 결정 버튼이 아니라 검토 대상을 다루는 보조 행동만 둔다 |
 | `cancel` | `ScreenFlowAction` | — | 행동 줄 맨 끝 ghost 버튼(펼친 신고 접기) |
 | `layoutStyle` | margin·width·flex·`alignSelf` | — | 바깥 배치 전용 |
 
@@ -186,7 +186,7 @@ import { ModerationForm } from "@hjmds/react-native/screen-flows";
   variant="review"
   title={t(labels[detail.report.kind])}
   description={formatMessageTime(detail.report.reportedAt)}
-  actions={<IconButton label={t("refresh")} tone="ghost" edge="end" disabled={busy || fetching} onPress={refresh}><RefreshGlyph /></IconButton>}
+  actions={<IconButton label={t("refresh")} tone="ghost" size="small" hitSlop={0} disabled={busy || fetching} onPress={refresh}><RefreshGlyph /></IconButton>}
   decisionReason={decisionReason}
   decisions={decisions}
 >

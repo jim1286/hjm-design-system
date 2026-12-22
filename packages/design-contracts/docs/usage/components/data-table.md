@@ -148,7 +148,7 @@ const sorted = sortDataTableRows(players, sort, (player, columnId) => toDataTabl
 | 간격 | 루트 세로 간격 `spacing.sm` 12. 셀 여백(`dataTableRecipe.density`): `regular` 세로 `spacing.sm` 12 · 가로 `spacing.md` 16, `compact` 세로 `spacing.xs` 8 · 가로 `spacing.sm` 12. `footer` 간격 `spacing.sm` 12 | `packages/react/src/styles.css` |
 | 순서·정렬 | 위에서 [상태 메시지] → 표 → [footer]. 선택 열은 맨 앞. 머리 칸과 본문 칸은 글자·숫자 모두 가운데 정렬이다(`dataTableColumnDefaults.align`). 셀은 위 정렬. `footer`는 한 줄 flex(`space-between`, 넘치면 줄바꿈)이며 요약을 앞에, [Pagination](pagination.md)을 끝에 둔다 | `packages/react/src/data-table.tsx` |
 | 선택 표현 | 선택 행은 `current`: 행 전체에 테두리 없는 `selection.background` 면. Web은 체크·라디오 열이 표시라 글자 굵기를 바꾸지 않는다. Native(`selectedRowId`)는 첫 열(하위 행 들여쓰기가 걸리고 고정 열일 때도 화면에 남는 이름 칸)의 글자만 600·`selection.content`로 올리고, `selectedRowId`를 주는 표는 그 열 폭을 600 기준으로 미리 잰다. 제품이 그리는 셀(`renderCell`)은 굵기를 바꾸지 않는다 | `selectionTreatmentContract.current`, `react-native/src/data-table.tsx` |
-| 고정·스크롤 | `maxBodyHeight`를 주면 Web은 스크롤 상자(`max-block-size`, `overflow: auto`) 안에서 `thead`를 `sticky`로, Native는 머리글을 본문 밖에 두고 본문만 세로 `ScrollView`에 넣는다. 그 밖의 Web 표는 가로 스크롤 컨테이너를 그리지 않고 긴 글자를 줄바꿈한다. `pinned: "start"` 열은 `position: sticky`로 시작 쪽에 붙는다. Native는 고정 열을 제자리에 두고 나머지 열을 가로 `ScrollView`에 넣으며 스크롤 가장자리에 흐림을 둔다 | `packages/react/src/styles.css`, `react-native/src/data-table.tsx`, `splitPinnedDataTableColumns` |
+| 고정·스크롤 | `maxBodyHeight`를 주면 Web은 스크롤 상자(`max-block-size`, `overflow: auto`) 안에서 `thead`를 `sticky`로, Native는 머리글을 본문 밖에 두고 본문만 세로 `ScrollView`에 넣는다. Web 표는 언제나 자기 가로 스크롤 상자 안에 있다. 글자는 낱말 단위로 줄바꿈하고, 가장 긴 낱말들이 폭에 다 들어가지 않으면 표가 가로로 스크롤된다(2026-12-23, 전에는 낱말을 한 글자씩 잘랐다). `pinned: "start"` 열은 `position: sticky`로 시작 쪽에 붙는다. Native는 고정 열을 제자리에 두고 나머지 열을 가로 `ScrollView`에 넣으며 스크롤 가장자리에 흐림을 둔다 | `packages/react/src/styles.css`, `react-native/src/data-table.tsx`, `splitPinnedDataTableColumns` |
 | 좁은 폭·큰 글자 | 열 비교가 목적인 기록 표는 열을 빼지 말고 이름 열을 `pinned: "start"`로 고정해 가로 스크롤로 보존한다. 행 하나가 하나의 항목이면 [List](list.md)로 바꾼다 | [계약](../../data-table.md#정렬-helper와-native-renderer--2026-10-14) |
 
 ```text
@@ -184,11 +184,11 @@ const sorted = sortDataTableRows(players, sort, (player, columnId) => toDataTabl
 | 항목 | Web | Native |
 | --- | --- | --- |
 | 행 선택 | `selection`(checkbox·radio 열, 전체 선택 tri-state) | `onRowPress` + `selectedRowId` 행 하나 강조. 선택 열 없음 |
-| 넓은 표 | 표가 폭을 채우고 긴 글자는 줄바꿈, `pinned` 열은 sticky | `pinned` 열 고정 + 나머지 가로 `ScrollView`, 가장자리 흐림 |
+| 넓은 표 | 표가 폭을 채우고 낱말 단위로 줄바꿈, 넘치면 가로 스크롤, `pinned` 열은 sticky | `pinned` 열 고정 + 나머지 가로 `ScrollView`, 가장자리 흐림 |
 | 요약 행 | `summaryRow` → `tfoot` | `summaryRow` → 본문 아래 행 |
 | 접근성 | `role="table"`, 머리 칸 안 정렬 버튼 + `aria-sort` | 정렬 머리 칸 `button`, 머리 행 `header`, 선택 행 `selected` |
 | companion | `Table` | 없음 |
-| 묶음 머리글·행 묶음 | 머리 행 하나 더(`colgroup`) · 묶음마다 `tbody` + `rowgroup` 머리 칸 | 머리 띠 · 묶음 이름 행(`header`) |
+| 묶음 머리글·행 묶음 | 머리 행 하나 더(`colgroup`) · 묶음마다 `tbody` + `rowgroup` 머리 칸(바탕은 `canvas`, 회색 면 없음) | 머리 띠 · 묶음 이름 행(`header`, 같은 바탕) |
 | 높이 제한 | 스크롤 상자 + `thead` sticky | 머리글 분리 + 본문 세로 `ScrollView` |
 | `LineScore`·`MatrixTable` | `<table>`, 진행 중 회 머리 칸 `aria-current="true"`, 대각선 칸 `aria-hidden` | 팀 행마다 합계를 읽는 접근성 이름, 셀 단위 이름 |
 | `ComparisonTable` | `section` + `role="list"`, 행마다 화면 읽기 문장 하나 | 행마다 접근성 이름 하나 |

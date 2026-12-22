@@ -204,6 +204,7 @@ const room = useScreenBodyScrollRoom();
 
 #### 꼭 지킬 것
 
+`renderItem`이 `Card`나 `Surface`를 그리면 HJM이 가장 높은 항목에 맞춰 카드를 채운다. 제품이 높이나 `flexGrow`를 따로 주지 않는다. 카드가 아닌 항목은 자기 높이를 유지하고, Native에서 카드를 다른 `View`로 감싸면 그 `View`가 `flexGrow: 1`을 받아야 한다.
 같은 항목에 안정 ID를 쓰고 테마/폭을 subtree key로 두지 않는다. 카드 전체를 버튼으로 만들어 입력/상세 버튼을 중첩하지 않는다.
 초점 카드 노출은 선택을 확정하지 않는다. 서버 조회·선택·권한·초안·상세 콘텐츠는 제품이 소유한다.
 앱은 Showcase를 import하지 않는다. 설치한 게시 버전의 entry가 있는지 확인한 뒤 사용한다.

@@ -5,7 +5,7 @@ import { HjmNativeProvider } from "../src/provider.js";
 import { Button, IconButton } from "../src/actions.js";
 import { ListRow } from "../src/data-display.js";
 import { Sheet } from "../src/overlays.js";
-import { ImageViewer, PhotoAttachmentField, type PhotoAttachmentFieldProps } from "../src/image-viewer.js";
+import { AttachedPhoto, ImageViewer, PhotoAttachmentField, type PhotoAttachmentFieldProps } from "../src/image-viewer.js";
 import { ImageViewerTrigger } from "../src/internal/image-viewer-trigger.js";
 
 vi.mock("react-native-reanimated", () => import("./reanimated.stub.js"));
@@ -68,4 +68,16 @@ it("lets the host control the source sheet and decorate the preview", () => {
   act(() => tree.update(render({ photo, decoratePreview: image => createElement(PostcardFrame, { children: image }) })));
   expect(tree.root.findAllByType(PostcardFrame)).toHaveLength(1);
   expect(remove()).toBeDefined();
+});
+
+it("holds the photo's frame while its address is on its way", () => {
+  const posted = (uri?: string) => <HjmNativeProvider><AttachedPhoto photo={{ uri, width: 1200, height: 900 }} label="View photo"
+    viewerLabels={viewerLabels} safeAreaInsets={{ top: 0, bottom: 0 }} /></HjmNativeProvider>;
+  act(() => { tree = create(posted()); });
+  const pending = tree.root.findAll(node => node.props.accessibilityState?.busy === true && node.props.accessibilityLabel === "View photo")[0]!;
+  expect(JSON.stringify(pending.findAll(node => node.props.style?.aspectRatio !== undefined)[0]!.props.style)).toContain(`"aspectRatio":${1200 / 900}`);
+  expect(tree.root.findAllByType(ImageViewerTrigger)).toHaveLength(0);
+  act(() => tree.update(posted("https://example.com/a.jpg")));
+  expect(tree.root.findAllByType(ImageViewerTrigger)).toHaveLength(1);
+  expect(() => act(() => tree.update(posted("")))).toThrow(/AttachedPhoto/);
 });

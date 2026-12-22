@@ -79,7 +79,7 @@ import { Text } from "@hjmds/react-native/primitives";
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 본문 폭을 꽉 채운다. 트리거 최소 높이 `comfortable`(기본) 56(`layout.rowHeight.singleLine`) · `compact` 44(`control.minTouchTarget`) | `accordionRecipe.density`, `.hjm-accordion__trigger` |
-| 간격 | 트리거 위아래 `comfortable` `spacing.sm` 12 · `compact` `spacing.xs` 8, 좌우 `spacing.xs` 8, 제목↔펼침 표시 `spacing.sm` 12. 패널 아래 `spacing.md` 16, 시작 쪽 `spacing.xs` 8. 앞뒤 블록과는 화면 구획 간격(`layout.sectionGap` 24) | `accordionRecipe`, `foundations.ts` `layout` |
+| 간격 | 트리거 위아래 `comfortable` `spacing.sm` 12 · `compact` `spacing.xs` 8, 좌우 `spacing.xs` 8, 제목↔펼침 표시 `spacing.sm` 12. 패널 아래 `spacing.md` 16, 좌우 `spacing.xs` 8(글이 트리거 안쪽 끝에 맞는다). 앞뒤 블록과는 화면 구획 간격(`layout.sectionGap` 24) | `accordionRecipe`, `foundations.ts` `layout` |
 | 순서·정렬 | 위→아래 [제목 트리거] → [패널]이 항목마다 반복된다. 트리거 안은 제목이 시작 쪽, 펼침 표시가 끝 쪽. 위·아래 구분선(`border.default` 1px)을 Accordion이 그리므로 Card 안에서 테두리를 겹쳐 그리지 않는다 | `.hjm-accordion`, `.hjm-accordion__item` |
 | 고정·스크롤 | 고정 영역이 없다. 스크롤은 화면이 소유한다 | `react/src/styles.css` |
 | 좁은 폭·큰 글자 | 제목은 줄바꿈되고 자르지 않는다. 큰 글자에서는 트리거가 최소 높이 이상으로 늘어나므로 높이를 고정하지 않는다 | `.hjm-accordion__title`(`overflow-wrap: anywhere`), `react-native/src/data-display.tsx` |

@@ -167,7 +167,7 @@ Native 프레임의 모서리는 `statisticRecipe.presentations`의 역할을 Pr
 | 항목 | Web | Native |
 | --- | --- | --- |
 | 값 렌더 교체 | `renderValue`(접근성 값은 descriptor 유지) | 없음 |
-| 그룹 폭 | CSS grid, 좁은 화면에서 1열 | `availableWidth` 또는 측정 폭(측정 전에는 창 폭, `OverlayRegion` 안에서는 region 폭), 최소 항목 폭 120×글자 배율로 열 수 감소 |
+| 그룹 폭 | CSS grid, 좁은 화면에서 1열 | `availableWidth` 또는 측정 폭(첫 페인트 전에 잰다. 호스트가 답하기 전에는 창 폭, `OverlayRegion` 안에서는 region 폭), 최소 항목 폭 120×글자 배율로 열 수 감소 |
 | 슬롯 스타일 prop | 없음(`className`, 배치는 `layoutStyle`) | `style`·`*Style`, 그룹 `itemStyle`(모두 제거된 속성, 배치는 `layoutStyle`) |
 | `AnimatedStatistic` 모션 | 숫자 자리 단위 NumberFlow | 지표 전체 `rise` 전환 |
 | `renderTrendMark` color | `"currentColor"` | trend tone을 푼 색 문자열 |

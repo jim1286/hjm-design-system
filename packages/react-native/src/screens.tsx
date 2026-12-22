@@ -34,6 +34,7 @@ import X from "lucide-react-native/icons/x";
 import { FixedGlyph } from "./internal/fixed-glyph.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { ScreenExitButton, type ScreenExit } from "./internal/screen-exit.js";
+import { HiddenPaneContext } from "./internal/hidden-pane.js";
 import { ScreenFooterContext, ScreenHeaderEdgeReporterContext, resolveScreenBottomPadding } from "./internal/screen-footer.js";
 import { HostInlineInsetContext, ScreenBodyInsetContext, ScreenBodyScrollContext, ScreenBodyViewportContext, type ScreenBodyViewport } from "./internal/screen-body-inset.js";
 import { BottomNavigationInsetContext } from "./internal/bottom-navigation-inset.js";
@@ -282,10 +283,17 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     if (!overlayHeader) return;
     overlayHeaderRef.current?.measure?.((_x, _y, _width, height) => { if (height > 0) { lastOverlayHeaderHeight = height; setOverlayHeaderHeight(height); } });
   }, [overlayHeader]);
+  const hasMark = titleLeading !== undefined && titleLeading !== null && titleLeading !== false;
+  const showHeader = titleVisibility === "visible" || hasMark || !!leading || !!actions;
+  // What covers the first in-flow region from above: the floating header, or the status area with no header at all. One
+  // region clears it once, the notice when there is one; given to the body it left the notice under the status bar and a
+  // gap below it, and drew the refresh spinner in the notch (2026-12-23).
+  const topInset = overlayHeader ? overlayHeaderHeight : header == null && !showHeader ? safeAreaTop : 0;
+  const bodyTopInset = notice ? 0 : topInset;
   const [bodyTop, setBodyTop] = useState(0);
   const refresh = useMemo<ScreenRefreshState | null>(() => onRefresh === undefined ? null : {
-    refreshing, onRefresh, productIndicator: loadingIndicator != null, progressViewOffset: overlayHeader ? overlayHeaderHeight : 0, pull, trackPull,
-  }, [loadingIndicator, onRefresh, overlayHeader, overlayHeaderHeight, pull, refreshing, trackPull]);
+    refreshing, onRefresh, productIndicator: loadingIndicator != null, progressViewOffset: bodyTopInset, pull, trackPull,
+  }, [bodyTopInset, loadingIndicator, onRefresh, pull, refreshing, trackPull]);
   const onBodyLayout = (y: number) => {
     if (refresh) setBodyTop(y);
     if (!overlayHeader) { chromeHeight.current = y; measureHeaderEdge(); }
@@ -294,8 +302,16 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   const [bodyViewportHeight, setBodyViewportHeight] = useState<number | null>(null);
   const [leadingWidth, setLeadingWidth] = useState(0), [actionsWidth, setActionsWidth] = useState(0);
   const sideWidth = Math.max(leadingWidth, actionsWidth);
-  const hasMark = titleLeading !== undefined && titleLeading !== null && titleLeading !== false;
-  const showHeader = titleVisibility === "visible" || hasMark || !!leading || !!actions;
+  const centeredHeader = !overlayHeader && header == null && showHeader && headerAlignment === "center";
+  // Equal side columns are measured before the first paint, as the overlay header: from onLayout alone the title was drawn
+  // 18 off centre beside a lone exit and then slid into place (2026-12-23). onLayout keeps following later changes.
+  const leadingRef = useRef<ComponentRef<typeof View>>(null), actionsRef = useRef<ComponentRef<typeof View>>(null);
+  const hasLeading = !!leading, hasActions = !!actions;
+  useLayoutEffect(() => {
+    if (!centeredHeader) return;
+    leadingRef.current?.measure?.((_x, _y, width) => setLeadingWidth(width));
+    actionsRef.current?.measure?.((_x, _y, width) => setActionsWidth(width));
+  }, [centeredHeader, hasLeading, hasActions]);
   const resolved = resolveScreenContentState(state);
   const { colors, environment, designProfile } = useHjmNativeTheme();
   const presentation = suppliedPresentation ?? designProfile?.screens.overview;
@@ -347,10 +363,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   const body = state.kind === "ready" ? <ScreenBodyInsetContext.Provider value={bodyInline}>{ready}</ScreenBodyInsetContext.Provider> : resolved.busy && loadingPlaceholder != null ? <ScreenBodyInsetContext.Provider value={bodyInline}><LoadingPlaceholder state={state} fill>{loadingPlaceholder}</LoadingPlaceholder></ScreenBodyInsetContext.Provider> : <View style={{ marginVertical: "auto", flexShrink: 0, alignItems: "center", gap: recipe.stateGap, paddingVertical: profileLayout?.gap ?? recipe.sectionGap, paddingHorizontal: stateInline }}>
     {/* Keep loading copy in Spinner's accessibility name rather than a visible
         second status, matching the shared spinner-only loading contract. */}
-    {resolved.busy ? (loadingIndicator ? <View accessible accessibilityRole="progressbar" accessibilityLabel={[state.title, state.description].filter(Boolean).join(". ")} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={{ alignItems: "center" }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : <Spinner label={[state.title, state.description].filter(Boolean).join(". ")} />) : <View accessibilityRole={state.kind === "error" ? "alert" : "text"} accessibilityLiveRegion={resolved.announcement} style={{ alignItems: "center", gap: recipe.itemGap }}>
-      <Text variant={resolved.titleVariant} align="center">{state.title}</Text>
-      {state.description ? <Text tone="muted" align="center">{state.description}</Text> : null}
-    </View>}{stateAction}
+    {resolved.busy ? (loadingIndicator ? <View accessible accessibilityRole="progressbar" accessibilityLabel={[state.title, state.description].filter(Boolean).join(". ")} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={{ alignItems: "center" }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : <Spinner label={[state.title, state.description].filter(Boolean).join(". ")} />) : <ScreenStateCopy state={state} layoutStyle={{ alignItems: "center", gap: recipe.itemGap }} />}{stateAction}
   </View>;
   // The mark is decorative beside a visible title (hidden from assistive tech, as TopBar titleLeading); standing
   // alone it becomes the header, named by `title`.
@@ -388,13 +401,13 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
           Equal side columns center the title; in-flow controls also contribute their height so
           wrapping a title/badge cannot shrink controls and start another Yoga layout cycle. */}
       <View style={{ minWidth: sideWidth, minHeight: headerBand, flexShrink: 0, alignItems: "flex-start", justifyContent: "center" }}>
-        <View onLayout={event => setLeadingWidth(event.nativeEvent.layout.width)} style={{ alignSelf: "flex-start", flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{leading}</View>
+        <View ref={leadingRef} onLayout={event => setLeadingWidth(event.nativeEvent.layout.width)} style={{ alignSelf: "flex-start", flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{leading}</View>
       </View>
       <View style={{ flex: 1, minWidth: 0, minHeight: headerBand, alignItems: "center", justifyContent: "center", gap: 4 }}>
         {titleVisibility === "visible" ? <Stack axis="inline" gap="xs" align="center" justify="center" layoutStyle={{flexWrap: "wrap"}}>{markedTitle(<Heading level={screenHeaderRecipe.centeredTitleLevel} semanticLevel={1} align="center">{title}</Heading>)}{badge}</Stack> : standaloneMark(true)}
       </View>
       <View style={{ minWidth: sideWidth, minHeight: headerBand, flexShrink: 0, alignItems: "flex-end", justifyContent: "center" }}>
-        <View onLayout={event => setActionsWidth(event.nativeEvent.layout.width)} style={{ alignSelf: "flex-end", flexShrink: 0, flexDirection: "row", alignItems: "center", gap: topBarRecipe.gap }}>{actions}</View>
+        <View ref={actionsRef} onLayout={event => setActionsWidth(event.nativeEvent.layout.width)} style={{ alignSelf: "flex-end", flexShrink: 0, flexDirection: "row", alignItems: "center", gap: topBarRecipe.gap }}>{actions}</View>
       </View>
     </View> : <View style={{ flexDirection: profileLayout?.headerAxis ?? "row", flexWrap: "wrap", alignItems: profileLayout ? (profileLayout.centered ? "center" : "flex-start") : "center", paddingVertical: padding, paddingHorizontal: inline, gap: recipe.itemGap }}>
       {/* Reserve a readable title column; wrapping moves actions below it at large text. */}
@@ -405,13 +418,13 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     </View>)}
     {/* A bleeding body has no top gutter, so the notice keeps its own below it instead of touching the map or canvas
         (2026-12-18 Utilverse draft preview: the entry notice sat flush on the running mini-app). */}
-    {notice ? <View style={{ paddingHorizontal: inline, paddingBottom: bleed ? padding : 0 }}>{notice}</View> : null}
+    {notice ? <View style={{ paddingTop: topInset, paddingHorizontal: inline, paddingBottom: bleed ? padding : 0 }}>{notice}</View> : null}
     {scroll === "screen" || resolved.replacesContent ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={event => { const { y, height } = event.nativeEvent.layout; setBodyViewportHeight(height); if (refresh || reportHeaderEdge) onBodyLayout(y); }} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode} scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onScroll={event => { trackScroll(event); if (refresh?.productIndicator) trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }}
       alwaysBounceVertical={pullToDismiss || scrollProps?.alwaysBounceVertical}
       onScrollBeginDrag={event => { dismissal.onScrollBeginDrag(event); scrollProps?.onScrollBeginDrag?.(event); }}
       onScrollEndDrag={event => { dismissal.onScrollEndDrag(event); scrollProps?.onScrollEndDrag?.(event); }}
-      contentContainerStyle={{ flexGrow: 1, padding, paddingTop: bodyPaddingTop + (overlayHeader ? overlayHeaderHeight : header == null && !showHeader ? safeAreaTop : 0), paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }} accessibilityState={{ busy: resolved.busy }}><ScreenBodyScrollContext.Provider value="screen"><ScreenBodyViewportContext.Provider value={bodyViewport}>{body}</ScreenBodyViewportContext.Provider></ScreenBodyScrollContext.Provider></SheetScrollView>
-      : <View onLayout={refresh || reportHeaderEdge ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} onStartShouldSetResponder={endsTypingOnTap} onResponderRelease={() => Keyboard.dismiss()} style={{ flex: 1, minHeight: 0, padding, paddingTop: bodyPaddingTop + (overlayHeader ? overlayHeaderHeight : header == null && !showHeader ? safeAreaTop : 0), paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }}><ScreenBodyScrollContext.Provider value="content">{body}</ScreenBodyScrollContext.Provider></View>}
+      contentContainerStyle={{ flexGrow: 1, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }} accessibilityState={{ busy: resolved.busy }}><ScreenBodyScrollContext.Provider value="screen"><ScreenBodyViewportContext.Provider value={bodyViewport}>{body}</ScreenBodyViewportContext.Provider></ScreenBodyScrollContext.Provider></SheetScrollView>
+      : <View onLayout={refresh || reportHeaderEdge ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} onStartShouldSetResponder={endsTypingOnTap} onResponderRelease={() => Keyboard.dismiss()} style={{ flex: 1, minHeight: 0, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }}><ScreenBodyScrollContext.Provider value="content">{body}</ScreenBodyScrollContext.Provider></View>}
     {refresh && refresh.productIndicator && (refresh.refreshing || pulled) && state.kind === "ready" ? <View pointerEvents="none" {...(refresh.refreshing ? { accessible: true, accessibilityRole: "progressbar" as const, accessibilityLabel: refreshLabel, accessibilityState: { busy: true }, accessibilityLiveRegion: "polite" as const } : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })} testID="hjm-screen-refresh-indicator" style={{ position: "absolute", top: bodyTop + refresh.progressViewOffset + recipe.refresh.indicatorOffset, start: 0, end: 0, alignItems: "center", zIndex: 1 }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : null}
     {/* The footer owns the bar (border, padding, surface) unless contentInset="none" hands every inset to the host;
         only then may BottomCTA render bare, otherwise it keeps its own bar (utilverse tool footers lost theirs, 2026-10-17). */}
@@ -760,6 +773,27 @@ export type CompositionLayoutProps = Readonly<{
   loadingPlaceholder?: ReactNode;
   layoutStyle?: HjmCompositionStyleProp;
 }>;
+/**
+ * Empty, error and restricted copy, shared by ScreenLayout and CompositionLayout. `accessibilityLiveRegion` is Android-only,
+ * so iOS is told the way Notice and EmptyState tell it (2026-12-23: a failed load was silent under VoiceOver). Loading does
+ * not come here: its busy region or Spinner carries the name. A list behind its detail waits until it shows again.
+ */
+function ScreenStateCopy({ state, layoutStyle }: Readonly<{ state: Exclude<ScreenContentState, { kind: "ready" }>; layoutStyle?: { alignItems: "center"; gap: number } }>) {
+  const { announcement, titleVariant } = resolveScreenContentState(state);
+  const spoken = [state.title, state.description].filter(Boolean).join(". ");
+  const hidden = useContext(HiddenPaneContext);
+  const lastSpoken = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (Platform.OS !== "ios" || hidden || lastSpoken.current === spoken) return;
+    lastSpoken.current = spoken;
+    AccessibilityInfo.announceForAccessibilityWithOptions(spoken, { queue: announcement === "polite" });
+  }, [announcement, hidden, spoken]);
+  return <View accessibilityRole={state.kind === "error" ? "alert" : "text"} accessibilityLiveRegion={announcement} style={layoutStyle}>
+    <Text variant={titleVariant} align="center">{state.title}</Text>
+    {state.description ? <Text tone="muted" align="center">{state.description}</Text> : null}
+  </View>;
+}
+
 /** One busy announcement around a decorative placeholder, shared by ScreenLayout and CompositionLayout. */
 /**
  * `fill`: the placeholder takes the whole body height, as ScreenLayout's ready body does. A screen body that fills it
@@ -780,7 +814,7 @@ export function CompositionLayout({title, titleSize = "default", headingLevel = 
   const stateMinHeight = resolveCompositionStateMinHeight(stateHeight);
   // The floor sits on a host around the state group: layoutStyle is placement-only and excludes sizes.
   const stateGroup = state.kind === "ready" ? null : <Stack gap="sm" align="center" justify="center" layoutStyle={{flex: 1}}>
-      {resolved.busy ? (loadingIndicator ? <View accessible accessibilityRole="progressbar" accessibilityLabel={[state.title, state.description].filter(Boolean).join(". ")} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: screenPatternRecipe.itemGap }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : <Spinner label={[state.title, state.description].filter(Boolean).join(". ")} />) : <View accessibilityRole={state.kind === "error" ? "alert" : "text"} accessibilityLiveRegion="polite"><Text variant={resolved.titleVariant} align="center">{state.title}</Text>{state.description ? <Text tone="muted" align="center">{state.description}</Text> : null}</View>}
+      {resolved.busy ? (loadingIndicator ? <View accessible accessibilityRole="progressbar" accessibilityLabel={[state.title, state.description].filter(Boolean).join(". ")} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: screenPatternRecipe.itemGap }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : <Spinner label={[state.title, state.description].filter(Boolean).join(". ")} />) : <ScreenStateCopy state={state} />}
       {stateAction}
     </Stack>;
   // Compact section titles follow the 2026-10-19 mobile typography direction; headingLevel still owns document semantics.
@@ -797,7 +831,9 @@ export function CompositionLayout({title, titleSize = "default", headingLevel = 
       </Stack> : <Stack gap="xxs" layoutStyle={{flexGrow: 1, flexShrink: 0, flexBasis: "auto", maxWidth: "100%"}}>
         <Stack axis="inline" gap="xs" align="center" layoutStyle={{flexWrap: "wrap"}}>{title ? (titleSize === "compact" ? <Text variant="body" fontRole="ui" accessibilityRole="header" aria-level={headingLevel} style={{fontWeight: "500"}}>{title}</Text> : <Heading level="level5" semanticLevel={headingLevel}>{title}</Heading>) : null}{badge}</Stack>
         {description ? <Text tone="muted">{description}</Text> : null}
-      </Stack>}{actions}
+      </Stack>}
+      {/* `auto` start margin: on their own line under a long title the actions stay at the end, where they sit beside a short one. */}
+      {actions ? <View style={{marginStart: "auto", maxWidth: "100%"}}>{actions}</View> : null}
     </Stack> : null}
     {notice}
     {state.kind === "ready" ? children : resolved.busy && loadingPlaceholder != null ? <LoadingPlaceholder state={state}>{loadingPlaceholder}</LoadingPlaceholder> : stateMinHeight === null ? stateGroup : <View testID="hjm-composition-state-region" style={{...(stateHeight === "fill" ? {flexGrow: 1, flexShrink: 0} : {flex: 1}), minHeight: stateMinHeight}}>{stateGroup}</View>}

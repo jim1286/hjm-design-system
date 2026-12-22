@@ -138,6 +138,7 @@ import { OverlayPresenter, useOverlaySafeAreaInsets } from "./internal/overlay-c
 import X from "lucide-react-native/icons/x";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
+import { IconInkProvider } from "./internal/glyph-appearance.js";
 import { resolveActiveRowStyle } from "./internal/selection-treatment.js";
 
 export type TabItem<Value extends string = string> = Readonly<{
@@ -482,6 +483,9 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
         scrollEnabled={scrollable && !fitted}
         showsHorizontalScrollIndicator={false}
         showsVerticalScrollIndicator={false}
+        // RN's horizontal ScrollView grows and shrinks (1/1) on the parent's column axis, so Tabs given a height shared it
+        // with the panel and the row stretched (다에리, 2026-12-23). The row keeps its own height; the panel takes the rest.
+        style={orientation === "horizontal" ? { flexGrow: 0, flexShrink: 0 } : undefined}
         contentContainerStyle={[
           {
             borderBottomColor: orientation === "horizontal" && mark.listDivider
@@ -1171,13 +1175,14 @@ export function BottomNavigation<
                   }}
                 >
                   {(() => {
+                    const ink = item.prominent
+                      ? resolveColorReference(prominentRecipe.content, theme.palette)
+                      : selected ? selectedIconColor : idleColor;
                     const icon = renderIcon({
                       item,
                       name: item.icon.name,
                       selected,
-                      color: item.prominent
-                        ? resolveColorReference(prominentRecipe.content, theme.palette)
-                        : selected ? selectedIconColor : idleColor,
+                      color: ink,
                       size: item.prominent ? glyph[prominentRecipe.icon] : iconSize,
                       strokeWidth: selected
                         ? bottomNavigationRecipe.icon.selectedEmphasis.strokeWidth.selected
@@ -1185,9 +1190,9 @@ export function BottomNavigation<
                     });
                     // Lift dims idle artwork only: the counter badge is a sibling and keeps full contrast, and the
                     // prominent circle keeps its full brand fill (prominentDestination).
-                    return lift && !item.prominent && !selected
+                    return <IconInkProvider color={ink}>{lift && !item.prominent && !selected
                       ? <View style={{ opacity: lift.idleOpacity }}>{icon}</View>
-                      : icon;
+                      : icon}</IconInkProvider>;
                   })()}
                   {item.badge && sourceBadge ? (
                     <View
@@ -2245,6 +2250,8 @@ export function Menu<
             borderTopColor: resolveColorReference(menuRecipe.separator, theme.palette),
             opacity: itemDisabled ? menuRecipe.states.disabledOpacity : 1,
             paddingHorizontal: densityContract.paddingHorizontal,
+            // Only a row taller than its floor reaches it: two-line labels ran against the separators (Web pads the same).
+            paddingVertical: spacing.xs,
           },
         ]}
       >
@@ -2385,7 +2392,7 @@ export function Menu<
               style={{ flexGrow: 0, flexShrink: 1, borderRadius: theme.tokens.radius.md,
               backgroundColor: presentation === "grouped" ? colors.surface : presentation === "bottom" ? colors.bg : "transparent" }}>
               {asyncState.status === "loading" || asyncState.status === "error" || asyncState.status === "empty" ? (
-                <View style={{ gap: spacing.sm, minHeight: densityContract.minHeight }}>
+                <View style={{ gap: spacing.sm, justifyContent: "center", minHeight: densityContract.minHeight, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs }}>
                   {asyncState.status === "loading" ? <Spinner label={asyncState.message} /> : (
                     <Text
                       accessibilityLiveRegion={asyncState.status === "error" ? "assertive" : "polite"}
@@ -2585,6 +2592,8 @@ export const LoadMore = forwardRef<LoadMoreHandle, LoadMoreProps>(function LoadM
             flexDirection: "row",
             gap: densityContract.gap,
             justifyContent: "center",
+            // The button it replaces is this tall; a shorter spinner row pulled the end of the list up.
+            minHeight: loadMoreRecipe.trigger.minHeight,
           }}
         >
           <ActivityIndicator

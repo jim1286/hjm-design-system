@@ -145,8 +145,8 @@ const renderGlyph = (props: NativeIconRenderProps<AppGlyphName>) =>
 
 ## 함정
 
-- 아이콘은 자기 `tone` 색을 직접 칠한다. Web CSS가 `data-tone`으로 색을 지정하므로 부모 색을 상속하지 않는다.
-  primary·danger IconButton 안에서 기본 tone(`secondary`)을 쓰면 채워진 면 위에 회색이 된다. 이때는 `tone="inverse"`.
+- `tone`을 주면 어디서나 그 색이다. `tone`을 생략하면 Button·IconButton·FloatingActionButton·Badge·BottomNavigation의
+  아이콘 칸에서는 그 칸의 내용색을 따르고, 그 밖에서는 `secondary`다(두 플랫폼, 2026-12-23). 전에는 채워진 면 위에서도 회색이었다.
 - `createLucideGlyph` 맵에 없는 이름을 그리면 실행 중 `TypeError`가 난다. `renderSemanticGlyph`도 HJM 이름이 아니면 `TypeError`를 낸다.
 
 2026-10-20 공유 아이콘 잘림 수정은 2.5.0에서 HJM 경로를 Lucide `share-2`로 바꾸며 종료했다.

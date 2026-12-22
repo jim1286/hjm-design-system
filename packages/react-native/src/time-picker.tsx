@@ -3,6 +3,9 @@ import type { ComponentRef } from "react";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View, type NativeSyntheticEvent, type NativeScrollEvent } from "react-native";
 import { timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, moveTimePickerWheelIndex, validateTimePicker, timePickerRecipe, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
+import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
+import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { FieldLabel, FieldMessage } from "./internal/field-frame.js";
 import { Button } from "./actions.js";
 import { Sheet, type SheetProps } from "./overlays.js";
 import { Text } from "./primitives.js";
@@ -15,7 +18,7 @@ export type TimePickerProps = TimePickerOptions & Readonly<{ layoutStyle?: HjmCo
 export function TimePicker(props: TimePickerProps) {
   validateTimePicker(props);
   const { value, onValueChange, labels, disabled, readOnly, description, error, presentation = "field", layoutStyle, safeAreaInsets } = props;
-  const { colors, tokens, environment } = useHjmNativeTheme();
+  const { colors, tokens, environment, palette } = useHjmNativeTheme();
   const [open, setOpen] = useState(false), [draft, setDraft] = useState(() => timePickerDraft(value));
   const triggerRef = useRef<ComponentRef<typeof View>>(null);
   const locked = !!(disabled || readOnly);
@@ -37,6 +40,7 @@ export function TimePicker(props: TimePickerProps) {
     const result = resolveTimePickerValue(updated, props);
     if (presentation === "inline") { emitted.current.push(result); onValueChange(result); }
   }
+  const dimmed = { opacity: disabled ? fieldRecipe.disabledOpacity : 1 };
   const confirm = <Button disabled={locked || resolved === null || moving.hour || moving.minute} onPress={() => { const current = resolveTimePickerValue(draft, props); if (!locked && current !== null) { onValueChange(current); setOpen(false); } }}>{labels.confirm}</Button>;
   const panel = <View style={{ gap: timePickerRecipe.sectionGap, direction: environment.direction }}>
     <Text fontRole="ui" accessibilityLiveRegion="polite" accessibilityLabel={`${draft.hour ?? "--"}:${draft.minute ?? "--"}`} style={{ textAlign: "center", fontSize: timePickerRecipe.readoutSize, lineHeight: timePickerRecipe.readoutLineHeight, fontVariant: ["tabular-nums"], fontWeight: "500" }}>{draft.hour ?? "--"}:{draft.minute ?? "--"}</Text>
@@ -45,17 +49,17 @@ export function TimePicker(props: TimePickerProps) {
         onMoving={next => setMoving(current => current[part] === next ? current : { ...current, [part]: next })} />)}
     </View>
   </View>;
-  return <View style={[{ gap: tokens.spacing.xs, opacity: disabled ? 0.5 : 1 }, layoutStyle]}>
-    {presentation === "inline" ? panel : <>
-      <Text variant="label" emphasis="strong">{labels.label}</Text>
+  return <View style={[{ gap: fieldRecipe.label.gap }, layoutStyle]}>
+    {/* fieldRecipe.disabledScope: label and control fade; the description says why it is locked, so it does not. */}
+    {presentation === "inline" ? <View style={dimmed}>{panel}</View> : <>
+      <FieldLabel {...(disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {})}>{labels.label}</FieldLabel>
       <Pressable ref={triggerRef} accessibilityRole="button" accessibilityLabel={`${labels.label}, ${value ?? labels.placeholder}`} accessibilityState={{ disabled: locked, expanded: open }} disabled={locked} onPress={() => setOpen(true)}
-        style={({ pressed }) => ({ minHeight: timePickerRecipe.rowHeight, justifyContent: "center", borderWidth: 1, borderColor: error ? colors.danger : colors.borderControl, borderRadius: tokens.radius[timePickerRecipe.radius], paddingHorizontal: tokens.spacing.sm, backgroundColor: colors.bg, opacity: pressed ? 0.72 : 1 })}>
+        style={({ pressed }) => ({ minHeight: timePickerRecipe.frame.minHeight, justifyContent: "center", borderWidth: timePickerRecipe.frame.borderWidth, borderColor: error ? colors.danger : colors.borderControl, borderRadius: tokens.radius[timePickerRecipe.radius], paddingHorizontal: timePickerRecipe.frame.paddingHorizontal, backgroundColor: resolveColorReference(timePickerRecipe.frame.background, palette), opacity: pressed ? 0.72 : disabled ? fieldRecipe.disabledOpacity : 1 })}>
         <Text fontRole="ui" style={{ color: value === null ? colors.textMuted : colors.textBody, fontVariant: ["tabular-nums"] }}>{value ?? labels.placeholder}</Text>
       </Pressable>
-      <Sheet open={open} onOpenChange={setOpen} title={labels.label} closeLabel={labels.cancel} showClose returnFocusRef={triggerRef} footer={confirm} {...(safeAreaInsets ? { safeAreaInsets } : {})}>{panel}</Sheet>
+      <Sheet open={open} onOpenChange={setOpen} title={labels.label} closeLabel={labels.cancel} showClose scrollable returnFocusRef={triggerRef} footer={confirm} {...(safeAreaInsets ? { safeAreaInsets } : {})}>{panel}</Sheet>
     </>}
-    {description ? <Text variant="label" tone="muted">{description}</Text> : null}
-    {error ? <Text variant="label" accessibilityLiveRegion="assertive" style={{ color: colors.danger }}>{error}</Text> : null}
+    <FieldMessage {...(error === undefined ? {} : { error })} {...(description === undefined ? {} : { supportText: description })} />
   </View>;
 }
 

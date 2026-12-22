@@ -136,7 +136,7 @@ export function Calendar<Content>({ descriptor, composeAccessibleName, previousM
     </ScrollView>
     {fold ? <Pressable accessibilityRole="button" accessibilityLabel={fold.label} accessibilityState={{ expanded: fold.expanded }}
       {...webOnly({ "aria-expanded": fold.expanded })} onPress={() => fold.onExpandedChange(!fold.expanded)}
-      style={{ alignSelf: "center", minWidth: recipe.fold.handle.touchTarget, minHeight: recipe.fold.handle.touchTarget / 2, alignItems: "center", justifyContent: "center" }}>
+      style={{ alignSelf: "center", minWidth: recipe.fold.handle.touchTarget, minHeight: recipe.fold.handle.touchTarget, alignItems: "center", justifyContent: "center" }}>
       <ChevronGlyph direction={fold.expanded ? "up" : "down"} size={glyph[recipe.fold.handle.glyph]} color={resolveColorReference(recipe.fold.handle.color, palette)} />
     </Pressable> : null}
   </View>;

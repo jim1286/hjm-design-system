@@ -281,7 +281,8 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
           : "idle";
     const describedBy = [
       ariaDescribedBy,
-      error ? errorId : description ? descriptionId : undefined,
+      description ? descriptionId : undefined,
+      error ? errorId : undefined,
     ].filter(Boolean).join(" ") || undefined;
     const parsedDraft = parseNumberFieldInput(draft);
     const announcedValue =
@@ -369,7 +370,8 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
             <LucideGlyph node={Plus} />
           </button> : null}
         </div>
-        {description && !error ? (
+        {/* The hint stays beside an error, as Field does. */}
+        {description ? (
           <div id={descriptionId} className="hjm-field__description">{description}</div>
         ) : null}
         <FieldError id={errorId} error={error} />

@@ -945,7 +945,7 @@ describe("Native canonical recipe bindings", () => {
     expect(renderIndicator).toHaveBeenLastCalledWith(expect.objectContaining({ expanded: true }));
     expect(flattenStyle(byLabel(renderer, "배송 상세").props.style)).toMatchObject({
       paddingBottom: accordionRecipe.panel.paddingBottom,
-      paddingStart: accordionRecipe.panel.paddingInlineStart,
+      paddingHorizontal: accordionRecipe.panel.paddingInlineStart,
     });
     const item = trigger.parent;
     expect(flattenStyle(item?.props.style)).toMatchObject({

@@ -59,6 +59,7 @@ import {
   useState,
   useSyncExternalStore,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   AccessibilityInfo,
@@ -66,6 +67,7 @@ import {
   AppState,
   Easing,
   Keyboard,
+  type KeyboardEvent,
   Platform,
   Pressable,
   View,
@@ -593,14 +595,16 @@ export function Progress({
             alignItems: "center",
             direction: theme.environment.direction,
             flexDirection: "row",
+            gap: spacing.md,
             justifyContent: "space-between",
           }}
         >
-          <Text variant="label">{label}</Text>
+          {/* The label wraps beside the value; a long worded value wraps too instead of leaving the label no room. */}
+          <Text variant="label" style={{ flexShrink: 1, minWidth: 0 }}>{label}</Text>
           {showValue && resolvedValueText ? (
             // The value changes in place as the task runs: tabular digits keep "9%" → "10%" from shifting the row
             // (2026-12-08 HJM extension design §3-2-8).
-            <Text tone="muted" variant="caption" numeric="tabular">{resolvedValueText}</Text>
+            <Text tone="muted" variant="caption" numeric="tabular" style={{ flexShrink: 0, maxWidth: "70%" }}>{resolvedValueText}</Text>
           ) : null}
         </View>
       )}
@@ -1291,8 +1295,8 @@ export type ToastRegionProps = Readonly<{
   /** Observe the Native keyboard and keep bottom placements above it. */
   avoidKeyboard?: boolean;
   /**
-   * Additional product-owned offset, for example a persistent bottom bar outside a ScreenLayout. A bottom region
-   * already stands above the footer bar of a ScreenLayout inside it (measured, safe area included); do not add it here.
+   * Height of product chrome at the bottom of the region (a tab bar, a ScreenLayout footer) the toasts stand above.
+   * It is not measured. While the keyboard covers that chrome, the toasts stand on the keyboard instead.
    */
   keyboardOffset?: number;
   /**
@@ -1317,23 +1321,31 @@ export type ToastRegionProps = Readonly<{
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 
-function useToastKeyboardHeight(enabled: boolean): number {
-  const [height, setHeight] = useState(0);
-  useEffect(() => {
-    if (!enabled) {
-      setHeight(0);
-      return;
-    }
-    const shown = Keyboard.addListener("keyboardDidShow", (event) => {
-      setHeight(Math.max(0, event.endCoordinates.height));
+/**
+ * How far the keyboard covers the region's bottom edge, measured as useKeyboardAvoidanceHost does: a region that ends
+ * above a tab bar, or that a resized Android window already shortened, must not add the full keyboard height
+ * (2026-12-23 B-14). That hook itself is not used because it configures a LayoutAnimation for the whole app's next
+ * commit, and an app-wide toast region would then do so on every keyboard change of every screen.
+ */
+function useToastKeyboardOverlap(region: RefObject<ComponentRef<typeof View> | null>, enabled: boolean): { overlap: number; remeasure: () => void } {
+  const [overlap, setOverlap] = useState(0);
+  const keyboard = useRef<KeyboardEvent["endCoordinates"] | null>(null);
+  const remeasure = useCallback(() => {
+    const shown = keyboard.current;
+    if (!shown) { setOverlap(0); return; }
+    if (shown.screenY === undefined || !region.current?.measureInWindow) { setOverlap(Math.max(0, shown.height)); return; }
+    region.current.measureInWindow((_x, y, _width, height) => {
+      // The keyboard may have hidden while the measurement was on its way.
+      if (keyboard.current === shown) setOverlap(Math.max(0, Math.min(shown.height, y + height - shown.screenY)));
     });
-    const hidden = Keyboard.addListener("keyboardDidHide", () => setHeight(0));
-    return () => {
-      shown.remove();
-      hidden.remove();
-    };
-  }, [enabled]);
-  return enabled ? height : 0;
+  }, [region]);
+  useEffect(() => {
+    if (!enabled) { keyboard.current = null; setOverlap(0); return; }
+    const shown = Keyboard.addListener("keyboardDidShow", (event) => { keyboard.current = event.endCoordinates; remeasure(); });
+    const hidden = Keyboard.addListener("keyboardDidHide", () => { keyboard.current = null; remeasure(); });
+    return () => { shown.remove(); hidden.remove(); };
+  }, [enabled, remeasure]);
+  return { overlap: enabled ? overlap : 0, remeasure };
 }
 
 function assertNonNegativeOffset(value: number, field: string): void {
@@ -1482,7 +1494,8 @@ export function ToastRegion({
   const theme = useHjmNativeTheme();
   const placementContract = toastRecipe.placements[placement];
   const bottomPlacement = placementContract.blockEdge === "bottom";
-  const keyboardHeight = useToastKeyboardHeight(avoidKeyboard && bottomPlacement);
+  const regionRef = useRef<ComponentRef<typeof View>>(null);
+  const { overlap: keyboardOverlap, remeasure: remeasureKeyboard } = useToastKeyboardOverlap(regionRef, avoidKeyboard && bottomPlacement);
   // Window-space bottom edges of the headers of the ScreenLayouts inside a top region, by screen
   // (ScreenHeaderEdgeReporterContext). The lowest one, made relative to this region's own window top, is the top chrome
   // the toasts start under; it is compared with the safe area and `topOffset`, so a screen without a header, or a header
@@ -1495,7 +1508,6 @@ export function ToastRegion({
     const lowest = Math.max(0, ...headerEdges.current.values());
     setHeaderEdge(current => current === lowest ? current : lowest);
   }, []);
-  const regionRef = useRef<ComponentRef<typeof View>>(null);
   const [regionTop, setRegionTop] = useState<number | null>(null);
   const safeTop = safeAreaInsets.top ?? 0;
   const safeBottom = safeAreaInsets.bottom ?? 0;
@@ -1665,12 +1677,13 @@ export function ToastRegion({
       ? "flex-end"
       : "center";
   const blockOffset = toastRecipe.viewport.inset
-    + (bottomPlacement ? safeBottom + keyboardHeight + keyboardOffset : topEdge);
+    // The keyboard covers the home indicator and the product's bottom bar, so it replaces them instead of adding to them.
+    + (bottomPlacement ? Math.max(keyboardOverlap, safeBottom + keyboardOffset) : topEdge);
   return (
     <ToastRegionContext.Provider value={controller}>
       <View
         ref={regionRef}
-        onLayout={bottomPlacement ? undefined : () => regionRef.current?.measureInWindow?.((_x, y) => setRegionTop(y))}
+        onLayout={bottomPlacement ? remeasureKeyboard : () => regionRef.current?.measureInWindow?.((_x, y) => setRegionTop(y))}
         style={[{ flex: hasChildren ? 1 : undefined }, layoutStyle]}
       >
         {/* A bottom region sets null too: the screens inside it belong to it, not to a top region further out. */}

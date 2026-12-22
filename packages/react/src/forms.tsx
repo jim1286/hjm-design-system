@@ -963,6 +963,7 @@ export const OtpField = forwardRef<HTMLInputElement, OtpFieldProps>(
             {slots.map((digit, index) => (
               <span
                 className="hjm-otp-field__slot"
+                data-active={(focused && index === activeIndex) || undefined}
                 data-state={error
                   ? "invalid"
                   : focused && index === activeIndex

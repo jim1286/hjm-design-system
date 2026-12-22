@@ -64,6 +64,7 @@
 
 - 시스템 사진 선택기·권한·디코드·기기 축소(포트폴리오 MU-02), 서버 업로드(보낼 때), 초안 보존, 모든 문구.
 - 인증이 필요한 사진 주소는 `imageHost`로 제품 이미지 호스트를 넘긴다. Native `sourceAdapter`·`renderImage`(미리보기)와 `renderViewerImage`(크게 보기), Web `renderImage`·`renderViewerImage`.
+- 인증 주소를 받는 중이면 `AttachedPhoto`의 `photo.uri`를 비워(`undefined`) 폭·높이만 넘긴다. 사진과 같은 크기의 로딩 액자를 잡아, 주소가 온 뒤 아래 내용이 밀리지 않는다(미게시, 2026-12-23). 빈 문자열은 오류다.
 - 읽기 화면에서 주소가 거부되는 경우는 `AttachedPhoto`의 `onLoadStatusChange`로 받아 제품이 재시도를 보인다.
 
 ## 코드 골격

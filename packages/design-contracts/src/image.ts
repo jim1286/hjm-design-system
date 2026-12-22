@@ -316,8 +316,9 @@ export function validatePhotoAttachment(labels: PhotoAttachmentLabels, photo: Ph
     throw new TypeError("PhotoAttachmentField needs a sized photo");
 }
 
-/** Preview frame size for Image: the photo's own size, or a 3:4 frame of the same width for taller photos. */
-export function resolvePhotoAttachmentPreviewSize(photo: PhotoAttachmentPhoto): Readonly<{ width: number; height: number; fit: "cover" }> {
+/** Preview frame size for Image: the photo's own size, or a 3:4 frame of the same width for taller photos. `uri` is unused:
+ * a photo still waiting for its address has none, and callers that pass the whole photo keep compiling. */
+export function resolvePhotoAttachmentPreviewSize(photo: Pick<PhotoAttachmentPhoto, "width" | "height"> & Readonly<{ uri?: string | undefined }>): Readonly<{ width: number; height: number; fit: "cover" }> {
   const height = Math.min(photo.height, Math.round(photo.width / photoAttachmentRecipe.previewMinAspectRatio));
   return { width: photo.width, height, fit: "cover" };
 }

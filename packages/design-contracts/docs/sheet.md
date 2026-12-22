@@ -15,8 +15,10 @@ ReactNode를 `as unknown as string`으로 전달했다. Web도 `.hjm-sheet__head
 `accessibilityLabel`은 그 문자열(+description)로만 만든다. 문자열 제목은 그대로 이름이 되고
 `accessibilityTitle`은 선택이다. Web은 `aria-labelledby`가 렌더된 DOM을 읽으므로 ReactNode 그대로다.
 
-Native Sheet는 `keyboardAvoidance`와 `scrollable`을 제공한다. 둘 다 기본 false다.
-이미 키보드를 처리하거나 FlatList를 넣는 소비자를 minor에서 이중 처리하지 않기 위한 선택이다.
+Native Sheet는 `keyboardAvoidance`와 `scrollable`을 제공한다. `keyboardAvoidance`는 기본 true, `scrollable`은 기본 false다.
+`scrollable`을 기본으로 켜지 않는 이유는 본문에 자체 세로 스크롤을 두는 소비자다. 2026-12-23 전 앱 조사에서 `auto` 시트 안에 세로 목록을
+직접 스크롤하는 곳(HJM Select·Combobox, 다에리 필체 고르기)이 있었고, 켜면 같은 방향 스크롤이 겹친다. 꺼 둔 본문은 최대 높이를 넘으면 잘리므로
+길어질 수 있는 본문은 사용처가 켠다. HJM의 TimePicker·DatePicker·사진 출처·공유 시트는 켜 두었다.
 입력 폼은 두 옵션을 함께 켜고 제품의 키보드 listener·강제 maxHeight·중첩 ScrollView를 제거한다.
 
 ## 계약과 플랫폼 번역

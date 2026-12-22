@@ -6,7 +6,8 @@ import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
 import { Button, IconButton } from "../src/actions.js";
 import { ListRow } from "../src/data-display.js";
 import { HjmNativeProvider } from "../src/provider.js";
-import { useGlyphAppearance, type GlyphAppearance } from "../src/primitives.js";
+import { Badge } from "../src/data-display.js";
+import { Icon, useGlyphAppearance, type GlyphAppearance } from "../src/primitives.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let tree: ReactTestRenderer | undefined;
@@ -50,4 +51,24 @@ it("leaves a child that does not read the slot untouched (no colour or size is p
     tree = create(<HjmNativeProvider theme="dark"><IconButton label="Home" tone="secondary"><Token /></IconButton></HjmNativeProvider>);
   })).not.toThrow();
   expect(tree!.root.findByType(Token).props).toEqual({});
+});
+
+it("gives a toneless Icon the control's content colour, keeps a stated tone and leaves ListRow alone", () => {
+  const seen: Record<string, string> = {};
+  const icon = (id: string, tone?: "danger") => <Icon descriptor={{ name: "add", ...(tone ? { tone } : {}) }}
+    renderGlyph={({ color }) => { seen[id] = color; return null; }} />;
+  act(() => {
+    tree = create(
+      <HjmNativeProvider theme="light">
+        <Button tone="primary" leading={icon("button")}>Save</Button>
+        <IconButton label="Add" tone="primary">{icon("iconButton")}</IconButton>
+        <IconButton label="Drop" tone="primary">{icon("stated", "danger")}</IconButton>
+        <Badge label="Done" tone="success" leading={({ color }) => { seen.badgeInk = color; return icon("badge"); }} />
+        <ListRow title="Row" leading={icon("row")} />
+      </HjmNativeProvider>,
+    );
+  });
+  const light = THEMES.light;
+  expect(seen).toMatchObject({ button: light.onPrimary, iconButton: light.onPrimary, stated: light.danger, row: light.textMuted });
+  expect(seen.badge).toBe(seen.badgeInk);
 });

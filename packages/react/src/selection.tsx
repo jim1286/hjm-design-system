@@ -492,14 +492,15 @@ function CheckboxGroupInner<Key extends string>(
       data-state={error ? "invalid" : disabled ? "disabled" : "idle"}
       disabled={disabled}
       aria-label={accessibilityLabel}
-      aria-describedby={error ? errorId : description ? descriptionId : undefined}
+      aria-describedby={[description ? descriptionId : undefined, error ? errorId : undefined].filter(Boolean).join(" ") || undefined}
       aria-required={required || undefined}
       aria-readonly={readOnly || undefined}
     >
       <legend className={label === undefined ? "hjm-visually-hidden" : undefined}>
         {label ?? resolvedLabel}
       </legend>
-      {description && !error ? (
+      {/* The hint stays beside an error, as Field does: removing the line above moved every option up. */}
+      {description ? (
         <div id={descriptionId} className="hjm-field__description">{description}</div>
       ) : null}
       {wrapChipScroller(overflow === "scroll", scrollerRef, <ChoiceItems grid={grid} className="hjm-checkbox-group__items">
@@ -740,13 +741,13 @@ export const RadioGroup = forwardRef<HTMLFieldSetElement, RadioGroupProps>(
         data-state={error ? "invalid" : disabled ? "disabled" : "idle"}
         disabled={disabled}
         aria-label={accessibilityLabel}
-        aria-describedby={error ? errorId : description ? descriptionId : undefined}
+        aria-describedby={[description ? descriptionId : undefined, error ? errorId : undefined].filter(Boolean).join(" ") || undefined}
         aria-readonly={readOnly || undefined}
       >
         <legend className={label == null ? "hjm-visually-hidden" : undefined}>
           {resolvedLabel}
         </legend>
-        {description && !error ? <div id={descriptionId} className="hjm-field__description">{description}</div> : null}
+        {description ? <div id={descriptionId} className="hjm-field__description">{description}</div> : null}
         {wrapChipScroller(overflow === "scroll", scrollerRef, <ChoiceItems grid={grid} className="hjm-radio-group__items">
           {items.map((item) => {
             const selected = item.value === value;

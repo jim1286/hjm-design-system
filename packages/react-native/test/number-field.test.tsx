@@ -82,7 +82,9 @@ describe("Native NumberField", () => {
     const increment = byLabel(renderer, "인원 늘리기");
     expect(decrement.type).toBe(Pressable);
     expect(increment.type).toBe(Pressable);
-    expect(flattenStyle(decrement.props.style)).toMatchObject({ minHeight: 44, minWidth: 44 });
+    // 42 inside the 44 frame's border; the slop reaches the frame's own edge.
+    expect(flattenStyle(decrement.props.style)).toMatchObject({ minHeight: 42, minWidth: 44 });
+    expect(decrement.props.hitSlop).toEqual({ top: 1, bottom: 1 });
 
     act(() => increment.props.onPress());
     expect(renderer.root.findByType(TextInput).props.value).toBe("1");

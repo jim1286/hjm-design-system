@@ -11,6 +11,7 @@ import { glyph } from "@hjmds/design-contracts/foundations";
 import { resolveIconButtonPresentation } from "@hjmds/design-contracts/recipes";
 import { ChevronGlyph } from "./internal/lucide-glyph.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { FilledSlotContext } from "./internal/filled-slot.js";
 import { ScreenBodyInsetContext } from "./internal/screen-body-inset.js";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -107,7 +108,8 @@ export function CollectionRail<Item extends CollectionRailItem = CollectionRailI
       {items.map((item, index) => <View key={item.id} style={{ width: layout.itemWidth, direction }}
         onFocus={() => { focusedKey.current = item.id; scrollToOffset(getCollectionRailRevealOffset(geometry.current, logicalOffset.current, index), false); }}
         onBlur={() => { if (focusedKey.current === item.id) focusedKey.current = null; }}>
-        {renderItem(item)}
+        {/* The row stretches every item to the tallest; a Card or Surface fills it so neighbours end on one line (2026-12-23). */}
+        <FilledSlotContext.Provider value>{renderItem(item)}</FilledSlotContext.Provider>
       </View>)}
       {items.length === 0 ? emptyContent : null}
     </ScrollView>

@@ -343,7 +343,9 @@
 .hjm-icon-button[data-elevation="raised"] { box-shadow: var(--hjm-shadow-raised); }
 .hjm-icon-button[data-elevation="floating"] { box-shadow: var(--hjm-shadow-floating); }
 .hjm-icon-button[data-elevation="overlay"] { box-shadow: var(--hjm-shadow-overlay); }
-.hjm-icon-button[data-size="small"] { inline-size: var(--hjm-control-button-small); block-size: var(--hjm-control-button-small); min-inline-size: 0; min-block-size: 0; }
+/* Padding is the slot inset less the 1px frame, so the content box is the recipe's 20 glyph slot. The base 8 left 18 and
+   the flex box shrank every small glyph to it (2026-12-23). */
+.hjm-icon-button[data-size="small"] { inline-size: var(--hjm-control-button-small); block-size: var(--hjm-control-button-small); min-inline-size: 0; min-block-size: 0; padding: calc(var(--hjm-icon-button-edge-small, var(--hjm-space-xs)) - 1px); }
 .hjm-icon-button[data-size="small"]::after { content: ""; position: absolute; inset: calc(-1 * var(--hjm-button-hit-slop, var(--hjm-space-xxs))); }
 .hjm-icon-button[data-size="large"] { inline-size: var(--hjm-control-button-large); block-size: var(--hjm-control-button-large); }
 /* Edge alignment (iconButtonRecipe.edge / resolveButtonEdgeOverhang, 2026-10-17 measured audit): a ghost control on a
@@ -352,11 +354,10 @@
 .hjm-icon-button[data-tone="ghost"] { --hjm-edge-overhang: var(--hjm-icon-button-edge-medium); }
 .hjm-icon-button[data-tone="ghost"][data-size="small"] { --hjm-edge-overhang: var(--hjm-icon-button-edge-small); }
 .hjm-icon-button[data-tone="ghost"][data-size="large"] { --hjm-edge-overhang: var(--hjm-icon-button-edge-large); }
-/* + 1px: every button keeps a 1px transparent frame border (.hjm-button above, buttonRecipe.frameBorderWidth on
-   Native) inside which the padding starts. */
-.hjm-button[data-tone="ghost"] { --hjm-edge-overhang: calc(var(--hjm-button-edge-medium) + 1px); }
-.hjm-button[data-tone="ghost"][data-size="small"] { --hjm-edge-overhang: calc(var(--hjm-button-edge-small) + 1px); }
-.hjm-button[data-tone="ghost"][data-size="large"] { --hjm-edge-overhang: calc(var(--hjm-button-edge-large) + 1px); }
+/* resolveButtonEdgeOverhang already includes the 1px transparent frame (buttonRecipe.frameBorderWidth). */
+.hjm-button[data-tone="ghost"] { --hjm-edge-overhang: var(--hjm-button-edge-medium); }
+.hjm-button[data-tone="ghost"][data-size="small"] { --hjm-edge-overhang: var(--hjm-button-edge-small); }
+.hjm-button[data-tone="ghost"][data-size="large"] { --hjm-edge-overhang: var(--hjm-button-edge-large); }
 :is(.hjm-icon-button, .hjm-button):is([data-edge="start"], [data-edge="both"]) { margin-inline-start: calc(-1 * var(--hjm-edge-overhang, 0px)); }
 :is(.hjm-icon-button, .hjm-button):is([data-edge="end"], [data-edge="both"]) { margin-inline-end: calc(-1 * var(--hjm-edge-overhang, 0px)); }
 /* NotificationBell wraps a default (ghost, medium) IconButton with a badge anchored to its own end, so the bell root
@@ -391,8 +392,7 @@
    overflow (lists, cards); draw the ring inside its own box instead, as the Toast close does. */
 :is(.hjm-icon-button, .hjm-button)[data-edge]:focus-visible, .hjm-notification-bell[data-edge] > .hjm-icon-button:focus-visible { outline-offset: calc(-1 * var(--hjm-focus-width)); }
 
-/* Input interiors use the theme canvas (white in light mode), not tinted
-   surfaces. Focus and selection still use blue borders and compact indicators. */
+/* Input interiors are the theme `surface` (fieldFrameContract.background), whatever the page behind them is. */
 .hjm-field {
   font-family: var(--hjm-font-family-ui, inherit); display: grid; gap: var(--hjm-space-xs); min-inline-size: 0; }
 .hjm-field__label { color: var(--hjm-color-text-body); font-weight: var(--hjm-text-emphasis-medium); }
@@ -417,12 +417,16 @@
    3px band and read harsh. The outline also survives forced colours, where box-shadow does not. A focused editor
    (any pointer) shows it; a native select and the Select/DatePicker triggers only on keyboard focus. Every editor
    is .hjm-field__input with outline 0, so the browser draws no second rectangle inside. */
-.hjm-field__control, .hjm-date-picker__trigger { transition: border-color var(--hjm-motion-fast), box-shadow var(--hjm-motion-fast); }
-@media (prefers-reduced-motion: reduce) { .hjm-field__control, .hjm-date-picker__trigger { transition: none; } }
+.hjm-field__control, .hjm-date-picker__trigger, .hjm-time-picker__trigger, .hjm-tags-input__frame, .hjm-otp-field__slot { transition: border-color var(--hjm-motion-fast), box-shadow var(--hjm-motion-fast); }
+@media (prefers-reduced-motion: reduce) { .hjm-field__control, .hjm-date-picker__trigger, .hjm-time-picker__trigger, .hjm-tags-input__frame, .hjm-otp-field__slot { transition: none; } }
 .hjm-field__control:has(> :is(input, textarea):focus),
 .hjm-field__control:has(> select:focus-visible),
 .hjm-select__trigger.hjm-field__control:focus-visible,
-.hjm-date-picker__trigger:focus-visible {
+.hjm-date-picker__trigger:focus-visible,
+.hjm-time-picker__trigger:focus-visible,
+.hjm-tags-input__frame:has(> input:focus),
+.hjm-color-picker__hex > input:focus,
+.hjm-otp-field__control:not([data-presentation="underline"]) .hjm-otp-field__slot[data-active] {
   border-color: var(--hjm-color-content-brand);
   outline: calc(var(--hjm-field-focus-border-width) - var(--hjm-field-resolved-border-width, var(--hjm-field-border-width))) solid var(--hjm-color-content-brand);
   outline-offset: calc(-1 * var(--hjm-field-focus-border-width));
@@ -430,7 +434,10 @@
 }
 /* Invalid keeps priority while focused: danger stroke (already 2 on the field frame) and the halo in danger. */
 .hjm-field:is([data-state="invalid"], [data-invalid="true"]) .hjm-field__control:is(:has(> :is(input, textarea):focus), :has(> select:focus-visible), .hjm-select__trigger:focus-visible),
-.hjm-date-picker[data-invalid] .hjm-date-picker__trigger:focus-visible {
+.hjm-date-picker[data-invalid] .hjm-date-picker__trigger:focus-visible,
+.hjm-time-picker__trigger[aria-invalid=true]:focus-visible,
+.hjm-color-picker__hex > input[aria-invalid="true"]:focus,
+.hjm-otp-field__control:not([data-presentation="underline"]) .hjm-otp-field__slot[data-state="invalid"][data-active] {
   border-color: var(--hjm-color-danger);
   outline-color: var(--hjm-color-danger);
   box-shadow: 0 0 0 var(--hjm-field-focus-halo-width) var(--hjm-field-invalid-halo-color);
@@ -564,19 +571,20 @@
   border: 1px solid var(--hjm-color-border-control);
   border-radius: var(--hjm-radius-md);
   color: var(--hjm-color-text);
-  background: var(--hjm-color-bg);
+  background: var(--hjm-color-surface);
   font-size: var(--hjm-type-title-size);
   line-height: var(--hjm-type-title-line-height);
   font-weight: var(--hjm-text-emphasis-medium);
 }
 .hjm-otp-field__control[data-size="large"] .hjm-otp-field__slot { font-size: var(--hjm-type-title-large-size); line-height: var(--hjm-type-title-large-line-height); }
 .hjm-otp-field__slot[data-state="filled"] { border-color: var(--hjm-color-content-brand); }
-.hjm-otp-field__slot[data-state="focused"] { border-color: var(--hjm-color-content-brand); box-shadow: 0 0 0 2px var(--hjm-color-content-brand); }
-.hjm-otp-field__slot[data-state="invalid"] { border-color: var(--hjm-color-danger); }
+.hjm-otp-field__slot[data-state="focused"] { border-color: var(--hjm-color-content-brand); }
+.hjm-otp-field__slot[data-state="invalid"] { border-color: var(--hjm-color-danger); --hjm-field-resolved-border-width: var(--hjm-field-invalid-border-width); border-width: var(--hjm-field-invalid-border-width); }
 
 /* Underline slots keep the same single editable input and focus contract. */
-.hjm-otp-field__control[data-presentation="underline"] .hjm-otp-field__slot { border-width: 0 0 2px; border-radius: 0; }
-.hjm-otp-field__control[data-presentation="underline"] .hjm-otp-field__slot[data-state="focused"] { box-shadow: 0 2px 0 var(--hjm-color-content-brand); }
+.hjm-otp-field__control[data-presentation="underline"] .hjm-otp-field__slot { border-width: 0 0 2px; border-radius: 0; background: transparent; }
+.hjm-otp-field__control[data-presentation="underline"] .hjm-otp-field__slot[data-active] { box-shadow: 0 2px 0 var(--hjm-color-content-brand); }
+.hjm-otp-field__control[data-presentation="underline"] .hjm-otp-field__slot[data-state="invalid"][data-active] { box-shadow: 0 2px 0 var(--hjm-color-danger); }
 
 .hjm-bottom-navigation {
   position: fixed;
@@ -588,6 +596,9 @@
   padding-inline: var(--hjm-bottom-navigation-outer-inline);
   pointer-events: none;
 }
+/* A docked bar owns the band down to the viewport edge, as Native paints its outer box; only the surface was filled, so
+   the page scrolled through the strip under the tabs (2026-12-23). The outer top padding of `bar` is 0. */
+.hjm-bottom-navigation[data-presentation="bar"] { background: var(--hjm-color-bg); }
 .hjm-bottom-navigation__surface {
   position: relative;
   inline-size: 100%;
@@ -770,8 +781,7 @@
 .hjm-number-field__stepper[data-direction="increment"] {
   border-inline-start: 1px solid var(--hjm-color-border);
 }
-.hjm-number-field__stepper:hover:not(:disabled) { background: var(--hjm-color-bg); }
-.hjm-number-field__stepper:active:not(:disabled) { background: var(--hjm-color-bg); }
+.hjm-number-field__stepper:is(:hover, :active):not(:disabled) { background: var(--hjm-color-surface-alt); } /* numberFieldRecipe.stepper.pressedBackground */
 .hjm-number-field__stepper:disabled { cursor: not-allowed; opacity: 0.5; }
 .hjm-number-field__stepper:focus-visible {
   outline: 2px solid var(--hjm-color-content-brand);
@@ -901,7 +911,7 @@
 .hjm-glyph { flex: none; vertical-align: -0.125em; }
 .hjm-glyph[data-mirror]:dir(rtl) { transform: scaleX(-1); }
 .hjm-choice__input { position: absolute; opacity: 0; inline-size: 1px; block-size: 1px; }
-.hjm-choice__indicator { flex: 0 0 24px; display: grid; place-items: center; inline-size: 24px; block-size: 24px; margin-block-start: 2px; border: 2px solid var(--hjm-color-text-muted); background: var(--hjm-color-bg); }
+.hjm-choice__indicator { flex: 0 0 24px; display: grid; place-items: center; inline-size: 24px; block-size: 24px; border: 2px solid var(--hjm-color-text-muted); background: var(--hjm-color-bg); }
 .hjm-choice[data-size="small"] .hjm-choice__indicator { flex-basis: 20px; inline-size: 20px; block-size: 20px; }
 .hjm-choice__leading { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; color: var(--hjm-color-text-muted); }
 /* Agreement and TransferList rows draw the same indicator outside a .hjm-choice, keyed on the indicator itself. */
@@ -963,7 +973,7 @@
 .hjm-switch[data-presentation="row"] { display: flex; inline-size: 100%; justify-content: space-between; }
 /* Chip collections retain their native radio/checkbox inputs, including nullable and multi-select values. */
 :is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="chips"] > :is(.hjm-radio-group__items, .hjm-checkbox-group__items) { flex-direction: row; flex-wrap: wrap; gap: var(--hjm-space-xs); }
-.hjm-choice[data-presentation="chips"] { position: relative; flex: 0 1 auto; min-block-size: var(--hjm-control-min-touch-target); padding: 0 var(--hjm-space-md); border-radius: var(--hjm-radius-full); color: var(--hjm-color-text-muted); font-weight: var(--hjm-text-emphasis-medium); }
+.hjm-choice[data-presentation="chips"] { position: relative; flex: 0 1 auto; min-block-size: var(--hjm-control-min-touch-target); padding: var(--hjm-space-xxs) var(--hjm-space-md); border-radius: var(--hjm-radius-full); color: var(--hjm-color-text-muted); font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-choice[data-presentation="chips"][data-size="small"] { min-block-size: 36px; padding-inline: var(--hjm-space-sm); }
 .hjm-choice[data-presentation="chips"][data-size="small"]::after { content: ""; position: absolute; inset: -4px 0; }
 .hjm-choice[data-presentation="chips"].hjm-choice--with-action { padding: 0; }
@@ -975,7 +985,7 @@
 .hjm-checkbox-group__scroller { min-inline-size: 0; overflow-x: auto; padding: var(--hjm-space-xxs); margin: calc(-1 * var(--hjm-space-xxs)); }
 .hjm-checkbox-group[data-presentation="chips"][data-overflow="scroll"] .hjm-checkbox-group__items { flex-direction: row; flex-wrap: nowrap; gap: var(--hjm-space-xs); inline-size: max-content; }
 .hjm-checkbox-group[data-presentation="chips"][data-overflow="scroll"] .hjm-choice { flex-shrink: 0; }
-.hjm-choice[data-presentation="chips"] > .hjm-choice__target { padding-block: 0; }
+.hjm-choice[data-presentation="chips"] > .hjm-choice__target { padding-block: var(--hjm-space-xxs); }
 /* A chip in a group `grid` fills its cell (grid items stretch), so its label centres in it: start-aligned labels in three columns read as a ragged scatter (2026-12-09 Utilverse 단위 변환). Native passes `fillCell`. */
 .hjm-grid > .hjm-choice[data-presentation="chips"], .hjm-grid > .hjm-choice[data-presentation="chips"] > .hjm-choice__target { justify-content: center; }
 .hjm-choice[data-presentation="chips"] .hjm-choice__indicator { display: none; }
@@ -1064,7 +1074,7 @@
 
 .hjm-badge, .hjm-tag { display: inline-flex; align-items: center; gap: var(--hjm-space-xxs); max-inline-size: 100%; overflow-wrap: anywhere; }
 /* Solid status plates mirror badgeRecipe; Tag keeps its independent tint treatment. */
-.hjm-badge { min-block-size: 24px; padding: 2px var(--hjm-space-xs); border: 0; border-radius: var(--hjm-radius-sm); color: var(--hjm-color-on-status-fill); background: var(--hjm-color-neutral-fill); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); font-weight: var(--hjm-font-weight-bold); }
+.hjm-badge { flex-shrink: 0; min-block-size: 24px; padding: 2px var(--hjm-space-xs); border: 0; border-radius: var(--hjm-radius-sm); color: var(--hjm-color-on-status-fill); background: var(--hjm-color-neutral-fill); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); font-weight: var(--hjm-font-weight-bold); }
 .hjm-badge[data-size="small"] { min-block-size: 20px; }
 .hjm-badge[data-tone="strong"] { background: var(--hjm-color-strong-fill); }
 .hjm-badge[data-tone="brand"] { color: var(--hjm-color-on-primary); background: var(--hjm-color-primary); }
@@ -1123,6 +1133,9 @@
 .hjm-icon[data-tone="warning"] { color: var(--hjm-accent-warning); }
 .hjm-icon[data-tone="danger"] { color: var(--hjm-color-danger); }
 .hjm-icon[data-tone="inverse"] { color: var(--hjm-color-on-primary); }
+/* An Icon given no tone takes the content colour of the control slot it is drawn in, as Native's useGlyphAppearance; a
+   stated tone stays. The default secondary ink was near invisible on a primary FAB and kept a selected tab grey (2026-12-23). */
+:is(.hjm-button, .hjm-icon-button, .hjm-bottom-navigation__indicator, .hjm-badge__icon) .hjm-icon[data-tone-default] { color: inherit; }
 /* Counts must not flex-shrink below their text and padding in narrow rows. */
 .hjm-counter-badge { flex-shrink: 0; display: inline-grid; place-items: center; min-inline-size: 20px; block-size: 20px; padding-inline: var(--hjm-space-xs); border-radius: var(--hjm-radius-full); color: var(--hjm-color-bg); background: var(--hjm-color-text); font-size: var(--hjm-type-caption-size); line-height: 1; font-weight: var(--hjm-text-emphasis-medium); font-variant-numeric: tabular-nums; }
 .hjm-counter-badge[data-size="small"] { min-inline-size: 16px; block-size: 16px; padding-inline: var(--hjm-space-xxs); }
@@ -1260,7 +1273,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-activity-chip__media { flex: none; display: grid; place-items: center; inline-size: var(--hjm-activity-chip-media-size); block-size: var(--hjm-activity-chip-media-size); overflow: hidden; border-radius: 50%; }
 .hjm-activity-chip__media > :is(img, svg) { inline-size: 100%; block-size: 100%; object-fit: contain; }
 .hjm-activity-chip__label { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hjm-chip { position: relative; min-block-size: var(--hjm-control-min-touch-target); display: inline-flex; align-items: center; gap: var(--hjm-space-xs); padding-inline: var(--hjm-space-md); border: 1px solid var(--hjm-color-border); border-radius: 999px; background: var(--hjm-color-bg); color: var(--hjm-color-text-body); font: inherit; font-weight: var(--hjm-text-emphasis-medium); cursor: pointer; }
+.hjm-chip { position: relative; min-block-size: var(--hjm-control-min-touch-target); display: inline-flex; align-items: center; gap: var(--hjm-space-xs); padding: var(--hjm-space-xxs) var(--hjm-space-md); border: 1px solid var(--hjm-color-border); border-radius: 999px; background: var(--hjm-color-bg); color: var(--hjm-color-text-body); font: inherit; font-weight: var(--hjm-text-emphasis-medium); cursor: pointer; }
 .hjm-chip[data-size="small"] { min-block-size: 36px; padding-inline: var(--hjm-space-sm); gap: var(--hjm-space-xxs); }
 .hjm-chip[data-size="small"]::after { content: ""; position: absolute; inset: -4px 0; }
 .hjm-chip[data-selected] { border-color: var(--hjm-color-border-control); background: var(--hjm-color-surface-selected); color: var(--hjm-color-text); }
@@ -1290,6 +1303,9 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-list[data-separator="full"] > .hjm-list__item + .hjm-list__item::before { inset-inline: var(--hjm-list-separator-full-start) var(--hjm-list-separator-full-end); }
 .hjm-list[data-separator="indented"] > .hjm-list__item + .hjm-list__item::before { inset-inline: var(--hjm-list-separator-indented-start) var(--hjm-list-separator-indented-end); }
 .hjm-list[data-separator="indented"] > .hjm-list__item:has(> [data-leading]) + .hjm-list__item::before { inset-inline-start: var(--hjm-list-separator-indented-leading-start); }
+/* The recipe start is the default 40 frame + gap. A large (48) frame moves the text column, and the line
+   follows it as Native measures it (2026-12-23: avatar rows drew the line 8 before their text). */
+.hjm-list[data-separator="indented"] > .hjm-list__item:has(> [data-leading] > :is(.hjm-list-row__leading, .hjm-list-row__profile)[data-size="large"]) + .hjm-list__item::before { inset-inline-start: calc(var(--hjm-list-row-leading-size-large) + var(--hjm-list-row-gap)); }
 
 /* statisticRecipe.density (2026-10-06 follow-up): line gap comfortable xs 8 · compact xxs 4, surface padding md 16 · sm 12,
    group gap xs 8. Web had drawn 4/2, a fixed 16 and 12, Native read the recipe. */
@@ -1457,7 +1473,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 /* Filled placeholder (recipe background, 2026-10-17): a canvas fill + hairline was invisible on white. */
 .hjm-skeleton { display: block; inline-size: 100%; min-block-size: var(--hjm-space-xxl); border-radius: var(--hjm-radius-md); background: var(--hjm-skeleton-background); }
 .hjm-skeleton[data-shape="text"] { min-block-size: var(--hjm-space-md); border-radius: var(--hjm-radius-sm); }
-.hjm-skeleton[data-shape="circle"] { flex: none; inline-size: var(--hjm-skeleton-circle-size); block-size: var(--hjm-skeleton-circle-size); border-radius: var(--hjm-radius-full); }
+.hjm-skeleton[data-shape="circle"] { flex: none; inline-size: var(--hjm-skeleton-circle-size); min-block-size: 0; block-size: var(--hjm-skeleton-circle-size); border-radius: var(--hjm-radius-full); }
 .hjm-skeleton[data-shape="media"] { min-block-size: 0; aspect-ratio: var(--hjm-skeleton-media-aspect); }
 .hjm-skeleton[data-shape="button"] { min-block-size: var(--hjm-skeleton-button-height); }
 /* Same shape axis as .hjm-button[data-shape="pill"], so a pill product's button placeholder is a pill too. */
@@ -1524,11 +1540,15 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   padding: var(--hjm-space-sm) var(--hjm-space-md);
   border-block-end: 1px solid var(--hjm-color-border);
   vertical-align: top;
-  overflow-wrap: anywhere;
+  /* `anywhere` lets auto layout shrink a column to one character, so words were cut and the table never scrolled
+     (2026-12-23). break-word keeps the longest word as the column's minimum. */
+  overflow-wrap: break-word;
 }
 .hjm-data-table[data-density="compact"] .hjm-data-table__table th,
 .hjm-data-table[data-density="compact"] .hjm-data-table__table td { padding: var(--hjm-space-xs) var(--hjm-space-sm); }
 .hjm-data-table__table th { color: var(--hjm-color-text-muted); font-weight: var(--hjm-text-emphasis-medium); }
+/* A 44 sort button makes the header row taller than its text, so every heading centres in it, as Native. */
+.hjm-data-table__table thead th { vertical-align: middle; }
 .hjm-data-table__selector { inline-size: var(--hjm-control-min-touch-target); }
 .hjm-data-table__sort {
   display: inline-flex;
@@ -1541,17 +1561,21 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   color: inherit;
   font: inherit;
 }
+/* The small Checkbox mark (20, 2px stroke). At 16 the same 8 radius closed into a circle and multi-select read as radio
+   (2026-12-23); 20 also matches the cell's first line. */
 .hjm-data-table__check {
   display: grid;
   place-items: center;
-  inline-size: var(--hjm-space-md);
-  block-size: var(--hjm-space-md);
-  border: 1px solid var(--hjm-color-border-control);
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 0;
+  border: 2px solid var(--hjm-color-text-muted);
   border-radius: var(--hjm-radius-sm);
-  background: transparent;
+  background: var(--hjm-color-bg);
   color: var(--hjm-color-on-primary);
   font-size: var(--hjm-type-label-size);
 }
+.hjm-data-table__check[role="radio"] { border-radius: 50%; }
 /* 44px hit slop without growing the mark (2026-09-30 audit WR-0930-5/7) */
 .hjm-data-table__check, .hjm-data-table__sort, .hjm-transfer-list__select-all { position: relative; }
 .hjm-data-table__check::after, .hjm-data-table__sort::after, .hjm-transfer-list__select-all::after { content: ""; position: absolute; inset: calc(50% - var(--hjm-control-min-touch-target) / 2); }
@@ -1562,10 +1586,12 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-data-table__table tr[data-disabled] { color: var(--hjm-color-text-weak); }
 .hjm-data-table__state { margin: 0; color: var(--hjm-color-text-muted); }
 .hjm-data-table__footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--hjm-space-sm); }
-/* Pinned start columns (2026-10-14): the table scrolls inside its own box so sticky cells have a
-   scroll container; pinned cells paint the canvas so scrolled text never shows through. */
-.hjm-data-table__scroll { overflow-x: auto; min-inline-size: 0; }
-.hjm-data-table__scroll > .hjm-data-table__table { inline-size: max-content; min-inline-size: 100%; }
+/* Every table scrolls sideways inside its own box once its words no longer fit. Block overflow is hidden because the
+   44 hit slop of a compact row's check would otherwise add a vertical scrollbar. */
+.hjm-data-table__scroll { overflow-x: auto; overflow-y: hidden; min-inline-size: 0; }
+/* Pinned start columns and bounded heights (2026-10-14) keep natural column widths; pinned cells paint the canvas so
+   scrolled text never shows through. */
+.hjm-data-table__scroll:is([data-pinned], [data-bounded]) > .hjm-data-table__table { inline-size: max-content; min-inline-size: 100%; }
 /* fill={false}: a short table keeps natural column widths instead of stretching to the container (2026-11-06). */
 .hjm-data-table[data-fill="false"] .hjm-data-table__table { inline-size: max-content; min-inline-size: 0; }
 .hjm-data-table__table .hjm-data-table__pinned { position: sticky; z-index: 1; background: var(--hjm-color-bg); }
@@ -1582,7 +1608,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-data-table__band > span { display: block; padding-block-end: var(--hjm-space-xxs); border-block-end: 1px solid color-mix(in srgb, var(--hjm-color-border) 70%, transparent); }
 .hjm-data-table__group > th {
   padding-block: var(--hjm-space-xs);
-  background: var(--hjm-color-surface-alt);
+  background: var(--hjm-color-bg);
   color: var(--hjm-color-text-muted);
   font-size: var(--hjm-type-label-size);
   font-weight: var(--hjm-text-emphasis-medium);
@@ -1632,7 +1658,8 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
    result across the whole row (2026-11-06 review). Heat cells keep their own meaning. */
 .hjm-matrix-table__table tr[data-highlighted] > th { background-color: var(--hjm-table-family-selected); font-weight: var(--hjm-font-weight-semibold); }
 .hjm-comparison-table { padding-block: var(--hjm-space-xs); }
-.hjm-comparison-table__sides { display: flex; justify-content: space-between; padding: var(--hjm-space-xs) var(--hjm-space-md); font-weight: var(--hjm-text-emphasis-medium); }
+.hjm-comparison-table__sides { display: flex; gap: var(--hjm-space-sm); justify-content: space-between; padding: var(--hjm-space-xs) var(--hjm-space-md); font-weight: var(--hjm-text-emphasis-medium); }
+.hjm-comparison-table__sides > * { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hjm-comparison-table__rows { margin: 0; padding: 0; list-style: none; }
 .hjm-comparison-table__row { display: grid; gap: var(--hjm-space-xs); padding: var(--hjm-space-sm) var(--hjm-space-md); border-block-start: 1px solid var(--hjm-color-border); }
 .hjm-comparison-table__rows:first-child > :first-child { border-block-start: 0; }
@@ -1787,10 +1814,6 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 }
 .hjm-transfer-list__title { font-weight: var(--hjm-type-title-weight); overflow-wrap: anywhere; }
 .hjm-transfer-list__select-all { display: grid; place-items: center; flex: 0 0 auto; padding: 0; border: 0; background: transparent; }
-/* These rows center the indicator, so drop the 2px top offset Checkbox uses to sit on its first text line. */
-.hjm-transfer-list__select-all > .hjm-choice__indicator,
-.hjm-transfer-list__option > .hjm-choice__indicator,
-.hjm-agreement .hjm-choice__indicator { margin-block-start: 0; }
 .hjm-transfer-list__options { display: flex; flex-direction: column; padding: var(--hjm-space-xxs); }
 .hjm-transfer-list__option {
   /* transferListRecipe.item = collectionItemContract: padding/gap sm 12, radius md (2026-10-06; Web had 8 and radius sm, Native 12). */
@@ -1846,7 +1869,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   cursor: pointer;
 }
 .hjm-auth-provider-button[data-size="large"] { font-weight: 600; font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
-.hjm-auth-provider-button:disabled { cursor: default; opacity: var(--hjm-opacity-disabled, 0.5); }
+.hjm-auth-provider-button:disabled { cursor: default; opacity: var(--hjm-opacity-disabled); }
 .hjm-auth-provider-button[data-busy="true"]:disabled { opacity: 1; }
 .hjm-auth-provider-button:focus-visible {
   outline: 2px solid var(--hjm-color-focus);
@@ -1913,14 +1936,20 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 /* AvatarGroup: overlap comes from the recipe ratio, not a per-size pixel value. */
 .hjm-avatar-group { display: inline-flex; align-items: center; }
 .hjm-avatar-group > * + * { margin-inline-start: calc(var(--hjm-avatar-overlap) * -1); }
-.hjm-avatar-group > .hjm-avatar, .hjm-avatar-group > .hjm-identity-action .hjm-avatar { border: 2px solid var(--hjm-color-bg); border-radius: var(--hjm-radius-full); }
+/* The gap between overlapping faces is drawn outside the frame. As a border it replaced the avatar's own outline, so an
+   initials avatar (canvas on canvas) lost its circle (2026-12-23). */
+.hjm-avatar-group > .hjm-avatar, .hjm-avatar-group > .hjm-identity-action .hjm-avatar { box-shadow: 0 0 0 2px var(--hjm-color-bg); border-radius: var(--hjm-radius-full); }
+/* Positioned like the avatars, so the count lies over the last face instead of under it, and as large as they are. */
 .hjm-avatar-group__overflow {
+  position: relative;
+  box-sizing: border-box;
   display: grid;
   place-items: center;
-  min-inline-size: var(--hjm-space-xl);
-  min-block-size: var(--hjm-space-xl);
+  min-inline-size: var(--hjm-avatar-group-size, var(--hjm-space-xl));
+  min-block-size: var(--hjm-avatar-group-size, var(--hjm-space-xl));
   padding-inline: var(--hjm-space-xxs);
-  border: 2px solid var(--hjm-color-bg);
+  border: 1px solid color-mix(in srgb, var(--hjm-color-border-control) 50%, transparent);
+  box-shadow: 0 0 0 2px var(--hjm-color-bg);
   border-radius: var(--hjm-radius-full);
   background: var(--hjm-color-bg);
   color: var(--hjm-color-text-muted);
@@ -2221,8 +2250,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-toggle-group__item:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
 
 /* TagsInput --------------------------------------------------------------- */
-.hjm-tags-input { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); }
-.hjm-tags-input__label { color: var(--hjm-color-text-body); font-size: var(--hjm-type-label-size); font-weight: var(--hjm-type-label-weight); }
+.hjm-tags-input { display: flex; flex-direction: column; gap: var(--hjm-space-xs); }
+.hjm-tags-input__label { color: var(--hjm-color-text-body); font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-tags-input__frame {
   display: flex;
   flex-wrap: wrap;
@@ -2232,10 +2261,9 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   padding: var(--hjm-tags-padding-block) var(--hjm-tags-padding-inline);
   border: 1px solid var(--hjm-color-border-control);
   border-radius: var(--hjm-radius-md);
-  background: var(--hjm-color-bg);
+  background: var(--hjm-color-surface);
   cursor: text;
 }
-.hjm-tags-input__frame:focus-within { outline: 2px solid var(--hjm-color-focus); outline-offset: -1px; }
 .hjm-tags-input__list { display: contents; margin: 0; padding: 0; list-style: none; }
 .hjm-tags-input__tag {
   display: inline-flex;
@@ -2244,7 +2272,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   min-block-size: var(--hjm-tags-tag-min-height);
   padding-inline-start: var(--hjm-space-xs);
   border-radius: var(--hjm-radius-full);
-  background: var(--hjm-color-bg);
+  background: var(--hjm-color-surface);
   color: var(--hjm-color-text-body);
   overflow-wrap: anywhere;
 }
@@ -2304,7 +2332,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   overflow-wrap: anywhere;
 }
 .hjm-tags-input__suggestion[aria-disabled="true"] { color: var(--hjm-color-text-weak); cursor: default; }
-.hjm-tags-input__description { margin: 0; color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); }
+.hjm-tags-input__description { margin: 0; color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
 /* fieldRecipe.disabledScope: the label fades with the frame (it stayed at full contrast before
    2026-10-06); the description keeps its contrast. The amount is the field default, not a literal. */
 .hjm-tags-input[data-disabled] :is(.hjm-tags-input__label, .hjm-tags-input__frame) { opacity: var(--hjm-field-disabled-opacity); }
@@ -2393,7 +2421,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 }
 /* Consent locking does not fade or disable the separate full-text links. */
 .hjm-agreement__all[aria-disabled="true"],
-.hjm-agreement__toggle[aria-disabled="true"] { cursor: not-allowed; opacity: var(--hjm-opacity-disabled, 0.5); }
+.hjm-agreement__toggle[aria-disabled="true"] { cursor: not-allowed; opacity: var(--hjm-opacity-disabled); }
 .hjm-agreement__list { display: flex; flex-direction: column; }
 .hjm-agreement__item {
   display: flex;
@@ -2413,6 +2441,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   flex: 1 0 100%;
   order: 3;
   margin: 0 0 var(--hjm-space-xs);
+  padding-inline-start: calc(24px + var(--hjm-space-sm)); /* under the label: past the mark and its gap */
   color: var(--hjm-color-text-muted);
   font-size: var(--hjm-type-label-size);
 }
@@ -2579,6 +2608,9 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   background: var(--hjm-dialog-background);
   box-shadow: var(--hjm-dialog-shadow);
 }
+/* The container takes focus on open when nothing inside asks for it. That is a landing, not a control (as .hjm-screen__body);
+   after keyboard or field focus the browser drew its own ring around the whole sheet (2026-12-23). */
+:is(.hjm-dialog, .hjm-alert-dialog, .hjm-sheet, .hjm-side-panel):focus { outline: none; }
 /* surface="elevated" (2026-12-07 Utilverse): the theme surface over a canvas-coloured dark page. The fill separates a
    dialog, so it drops the outline; a sheet keeps its edge. A filled list inside keeps `surface` and draws a hairline
    (listRecipe.appearances.filled.edge), or its card would vanish into the sheet; no grey step (2026-12-08). */
@@ -2689,9 +2721,12 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   padding-inline-start: max(var(--hjm-space-md), env(safe-area-inset-left, 0px));
   padding-inline-end: max(var(--hjm-space-md), env(safe-area-inset-right, 0px));
 }
+/* Docked: no gutter at the sides either, as Native. The 16px side gaps left a sheet stuck to the bottom edge yet floating
+   at the sides, and 32 narrower (2026-12-23). The sheet insets its own content past a side notch (below). */
 .hjm-sheet-positioner[data-placement="bottom"] {
   align-items: flex-end;
   padding-block-end: 0;
+  padding-inline: 0;
 }
 .hjm-sheet-positioner[data-placement="start"] { justify-content: flex-start; }
 .hjm-sheet-positioner[data-placement="end"] { justify-content: flex-end; }
@@ -2732,7 +2767,12 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-sheet > .hjm-sheet__body { gap: var(--hjm-space-md); padding: var(--hjm-space-xxs) var(--hjm-space-lg); margin-block: calc(-1 * var(--hjm-space-xxs)); } /* body.gap between children too, as Native */
 .hjm-sheet[data-placement="bottom"] {
   inline-size: min(var(--hjm-sheet-max-width), 100%);
+  max-inline-size: 100%;
   max-block-size: var(--hjm-sheet-max-height);
+  /* Only the part of a side inset the centred sheet actually reaches. */
+  --hjm-sheet-side-room: max(0px, (100vw - var(--hjm-sheet-max-width)) / 2);
+  padding-left: max(0px, env(safe-area-inset-left, 0px) - var(--hjm-sheet-side-room));
+  padding-right: max(0px, env(safe-area-inset-right, 0px) - var(--hjm-sheet-side-room));
   /* The bottom edge is docked to the viewport, not an exposed card perimeter. */
   border-block-end-width: 0;
   border-end-start-radius: 0;
@@ -2789,6 +2829,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   color: var(--hjm-color-text);
   background: var(--hjm-color-bg);
   box-shadow: var(--hjm-shadow-overlay);
+  /* Docked to the top edge, so it clears the status area itself; the footer already clears the bottom. */
+  padding-block-start: env(safe-area-inset-top, 0px);
 }
 .hjm-side-panel[data-modal="false"] {
   position: fixed;
@@ -2973,7 +3015,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-select__native + .hjm-select__indicator { margin-inline-start: calc(-1 * var(--hjm-space-lg)); }
 .hjm-select__listbox { position: fixed; z-index: var(--hjm-layer-dropdown); max-inline-size: min(26.25rem, calc(100vw - (2 * var(--hjm-space-md)))); max-block-size: 22.5rem; overflow: auto; padding: var(--hjm-select-popover-padding, var(--hjm-space-xs)); /* selectRecipe.popover.padding 8 (was 4 until 2026-10-06) */ border: 1px solid color-mix(in srgb, var(--hjm-color-border-control) 50%, transparent); border-radius: var(--hjm-radius-md); background: var(--hjm-color-bg); box-shadow: var(--hjm-shadow-floating); }
 .hjm-select__section-label { padding: var(--hjm-space-xs) var(--hjm-space-sm); color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); font-weight: var(--hjm-text-emphasis-medium); }
-.hjm-select__option, .hjm-select__message { min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; gap: var(--hjm-space-sm); padding: var(--hjm-space-xs) var(--hjm-space-sm); border-radius: var(--hjm-radius-sm); overflow-wrap: anywhere; }
+.hjm-select__option, .hjm-select__message { min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; gap: var(--hjm-space-sm); padding: var(--hjm-space-xs) var(--hjm-space-sm); border-radius: var(--hjm-radius-md); overflow-wrap: anywhere; }
 .hjm-select[data-density="comfortable"] .hjm-select__option,
 .hjm-select__listbox[data-density="comfortable"] .hjm-select__option { min-block-size: 3.5rem; }
 .hjm-select__option { cursor: pointer; }
@@ -3009,7 +3051,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   display: flex;
   align-items: center;
   padding: var(--hjm-space-xs) var(--hjm-space-sm);
-  border-radius: var(--hjm-radius-sm);
+  border-radius: var(--hjm-radius-md);
   overflow-wrap: anywhere;
 }
 .hjm-combobox[data-density="comfortable"] .hjm-combobox__option,
@@ -3041,7 +3083,6 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-timeline__content { min-inline-size: 0; display: grid; gap: var(--hjm-space-xxs); padding-block-end: var(--hjm-space-xxs); }
 .hjm-timeline__heading { min-inline-size: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--hjm-space-xxs) var(--hjm-space-sm); }
 .hjm-timeline__label { color: var(--hjm-color-text); font-weight: var(--hjm-text-emphasis-medium); overflow-wrap: anywhere; }
-/* Baseline sharing put the smaller caption 1.5px under the label's center; center it on the label's first line instead. */
 .hjm-timeline__timestamp { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); }
 .hjm-timeline__description { color: var(--hjm-color-text-body); white-space: pre-wrap; overflow-wrap: anywhere; }
 /* Selectable record (timelineRecipe.item.selected): the neutral persistent-selection surface + ring shared with ListRow.
@@ -3141,7 +3182,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-table { inline-size: 100%; border-collapse: collapse; color: var(--hjm-color-text-body); }
 .hjm-table__caption { padding: var(--hjm-space-sm); color: var(--hjm-color-text); font-weight: var(--hjm-type-title-weight); text-align: start; }
 .hjm-table__header,
-.hjm-table__cell { padding: var(--hjm-space-sm); border-block-end: 1px solid var(--hjm-color-border); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.hjm-table__cell { padding: var(--hjm-space-sm); border-block-end: 1px solid var(--hjm-color-border); text-align: start; vertical-align: top; overflow-wrap: break-word; }
 .hjm-table__header { color: var(--hjm-color-text); background: var(--hjm-color-bg); }
 .hjm-table__header[data-align="center"], .hjm-table__cell[data-align="center"] { text-align: center; }
 .hjm-table__header[data-align="end"], .hjm-table__cell[data-align="end"] { text-align: end; }
@@ -3181,6 +3222,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-load-more__sentinel { inline-size: 1px; block-size: 1px; }
 .hjm-load-more__trigger { min-block-size: var(--hjm-control-min-touch-target); padding-inline: var(--hjm-space-md); border: 0; border-radius: var(--hjm-radius-md); color: var(--hjm-color-content-brand); background: transparent; font: inherit; font-weight: var(--hjm-text-emphasis-medium); cursor: pointer; }
 .hjm-load-more__status, .hjm-load-more__error { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--hjm-space-sm); color: var(--hjm-color-text-muted); }
+/* The button it replaces is this tall; a shorter status pulled the end of the list up. */
+.hjm-load-more__status { min-block-size: var(--hjm-control-min-touch-target); }
 .hjm-load-more__error { color: var(--hjm-color-danger); }
 .hjm-load-more__end { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-caption-size); }
 .hjm-load-more__spinner { inline-size: 1em; block-size: 1em; border: 2px solid var(--hjm-color-content-brand); border-inline-end-color: transparent; border-radius: 50%; animation: hjm-spin 800ms linear infinite; }
@@ -3252,11 +3295,11 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-upload-item__action { flex: 0 0 auto; margin-inline-start: auto; }
 
 .hjm-date-picker { display: grid; gap: var(--hjm-space-xs); }
-.hjm-date-picker__label { color: var(--hjm-color-text); font-weight: var(--hjm-text-emphasis-medium); }
+.hjm-date-picker__label { color: var(--hjm-color-text-body); font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-date-picker__anchor { position: relative; display: flex; align-items: center; }
-.hjm-date-picker__trigger { inline-size: 100%; min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; gap: var(--hjm-space-sm); padding-inline: var(--hjm-space-md) 3rem; border: 1px solid var(--hjm-color-border-control); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-body); background: var(--hjm-color-bg); font: inherit; text-align: start; cursor: pointer; }
+.hjm-date-picker__trigger { inline-size: 100%; min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; gap: var(--hjm-space-sm); padding-inline: var(--hjm-space-md) 3rem; border: 1px solid var(--hjm-color-border-control); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-body); background: var(--hjm-color-surface); font: inherit; text-align: start; cursor: pointer; }
 /* datePickerRecipe.sizes.large.minHeight is control.buttonHeight.large (52), as Select/NumberField large. Web drew 56 until 2026-10-06. */
-.hjm-date-picker[data-size="large"] .hjm-date-picker__trigger { min-block-size: var(--hjm-control-button-large); padding-inline-start: var(--hjm-space-lg); }
+.hjm-date-picker[data-size="large"] .hjm-date-picker__trigger { min-block-size: var(--hjm-control-button-large); padding-inline-start: var(--hjm-space-lg); font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
 .hjm-date-picker[data-invalid] .hjm-date-picker__trigger { border-color: var(--hjm-color-danger); }
 /* Same scope as .hjm-field (fieldRecipe.disabledScope); before 2026-10-06 a disabled DatePicker
    looked enabled on both platforms. datePickerRecipe has no amount, so the field default applies. */
@@ -3264,8 +3307,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-date-picker__trigger [data-placeholder] { color: var(--hjm-color-text-muted); }
 .hjm-date-picker__clear { position: absolute; inset-inline-end: 0; }
 .hjm-date-picker__popover { position: absolute; z-index: var(--hjm-layer-dropdown); inset-block-start: calc(100% + var(--hjm-space-xs)); inset-inline-start: 0; inline-size: min(22.5rem, calc(100vw - 2rem)); padding: var(--hjm-space-sm); border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-lg); color: var(--hjm-color-text); background: var(--hjm-color-bg); box-shadow: var(--hjm-shadow-floating); }
-.hjm-date-picker__description { color: var(--hjm-color-text-muted); }
-.hjm-date-picker__error { color: var(--hjm-color-danger); }
+.hjm-date-picker__description { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
+.hjm-date-picker__error { color: var(--hjm-color-danger); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
 
 /* Toast ------------------------------------------------------------------ */
 .hjm-toast-viewport { position: fixed; z-index: var(--hjm-layer-toast); inset-inline: max(var(--hjm-space-md), env(safe-area-inset-left)) max(var(--hjm-space-md), env(safe-area-inset-right)); display: flex; flex-direction: column; gap: var(--hjm-space-sm); max-inline-size: min(26.25rem, calc(100vw - (2 * var(--hjm-space-md)))); margin-inline: auto; pointer-events: none; }
@@ -3389,7 +3432,6 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-top-bar__leading, .hjm-top-bar__trailing { display: flex; flex-wrap: wrap; align-items: center; min-inline-size: 0; gap: var(--hjm-top-bar-gap); }
 .hjm-top-bar__trailing { justify-content: flex-end; }
 .hjm-top-bar__title { min-inline-size: 0; text-align: center; overflow-wrap: anywhere; }
-.hjm-top-bar__subtitle { display: block; color: var(--hjm-color-text-muted); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); }
 .hjm-top-bar__heading { margin: 0; font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); font-weight: var(--hjm-type-title-weight); }
 .hjm-top-bar__heading > span { display: inline-flex; align-items: center; gap: var(--hjm-top-bar-gap); }
 .hjm-top-bar[data-centered="false"] { grid-template-columns: auto minmax(0, 1fr) auto; }
@@ -3427,6 +3469,10 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-carousel { display: grid; gap: var(--hjm-space-sm); min-inline-size: 0; }
 .hjm-carousel__track, .hjm-carousel__slide { min-inline-size: 0; overflow-wrap: anywhere; }
 .hjm-carousel__slide[hidden] { display: none; }
+/* reserveHeight: every slide shares one cell, so the row is as tall as the tallest and the controls below do not move. */
+.hjm-carousel__track[data-reserve-height] { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.hjm-carousel__track[data-reserve-height] > .hjm-carousel__slide { grid-area: 1 / 1; }
+.hjm-carousel__track[data-reserve-height] > .hjm-carousel__slide[data-inert] { visibility: hidden; }
 .hjm-carousel__slide input { max-inline-size: 100%; }
 .hjm-carousel__rotation { justify-self: start; }
 .hjm-carousel__controls, .hjm-carousel__dots { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--hjm-space-xs); }
@@ -3463,7 +3509,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-calendar__day[data-today] .hjm-calendar__day-label { border-color: var(--hjm-color-focus); }
 .hjm-calendar__day[data-selected] .hjm-calendar__day-label { background: var(--hjm-color-primary); color: var(--hjm-color-on-primary); }
 .hjm-calendar__day[data-outside] { opacity: var(--hjm-calendar-outside-opacity); }
-.hjm-calendar__fold { justify-self: center; display: grid; place-items: center; min-inline-size: var(--hjm-control-min-touch-target); min-block-size: calc(var(--hjm-control-min-touch-target) / 2); padding: 0; border: 0; border-radius: var(--hjm-radius-full); background: transparent; cursor: pointer; }
+.hjm-calendar__fold { justify-self: center; display: grid; place-items: center; min-inline-size: var(--hjm-control-min-touch-target); min-block-size: var(--hjm-control-min-touch-target); padding: 0; border: 0; border-radius: var(--hjm-radius-full); background: transparent; cursor: pointer; }
 .hjm-calendar__day[data-disabled] { opacity: var(--hjm-calendar-disabled-opacity); cursor: not-allowed; }
 .hjm-calendar__content { max-inline-size: 100%; min-block-size: var(--hjm-type-label-line-height); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); overflow-wrap: anywhere; }
 .hjm-calendar__header button:focus-visible, .hjm-calendar__day:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
@@ -3524,8 +3570,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-context-menu-host { min-inline-size: 0; }
 .hjm-context-menu-host:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
 .hjm-context-menu { position: fixed; max-inline-size: min(24rem, 90vw); max-block-size: calc(100dvh - (2 * var(--hjm-space-md))); overflow: auto; padding: var(--hjm-menu-padding, var(--hjm-space-xs)); /* ContextMenu reads menuRecipe like Menu (was 4 until 2026-10-06) */ border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-md); background: var(--hjm-color-bg); box-shadow: var(--hjm-shadow-floating); }
-.hjm-context-menu__title { padding: var(--hjm-space-xs) var(--hjm-space-md); color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* menuRecipe.title (2026-12-18) */
-.hjm-context-menu__item { min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; justify-content: space-between; gap: var(--hjm-space-sm); padding: var(--hjm-space-xs) var(--hjm-space-sm); border-radius: var(--hjm-radius-sm); color: var(--hjm-color-text-body); cursor: pointer; }
+.hjm-context-menu__title { padding: var(--hjm-space-xs) var(--hjm-space-sm); color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* menuRecipe.title (2026-12-18); starts with the items' text, which Web insets by sm inside the padded surface */
+.hjm-context-menu__item { min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; justify-content: space-between; gap: var(--hjm-space-sm); padding: var(--hjm-space-xs) var(--hjm-space-sm); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-body); cursor: pointer; }
 /* Wrap long labels so commands stay readable inside the viewport-bounded menu; truncation was rejected because it hides command meaning. */
 .hjm-context-menu__item > span { min-inline-size: 0; overflow-wrap: anywhere; }
 /* Leading icon slot is 24 wide with the item gap (sm 12) before the label, as Native ContextMenu; the label takes the rest so a trailing shortcut stays at the end. */
@@ -3541,8 +3587,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-menubar__label[data-open] { background: var(--hjm-color-bg);  box-shadow: inset 0 0 0 1px var(--hjm-color-content-brand); }
 .hjm-menubar__label:disabled { opacity: 0.5; cursor: not-allowed; }
 .hjm-menubar__label:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
-.hjm-menubar__panel { position: absolute; inset-block-start: 100%; inset-inline-start: 0; z-index: var(--hjm-layer-dropdown); min-inline-size: 13.75rem; max-inline-size: min(24rem, 90vw); padding: var(--hjm-space-xxs); border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-md); background: var(--hjm-color-bg); box-shadow: var(--hjm-shadow-floating); }
-.hjm-menubar__item { min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; justify-content: space-between; gap: var(--hjm-space-sm); padding: var(--hjm-space-xs) var(--hjm-space-sm); border-radius: var(--hjm-radius-sm); color: var(--hjm-color-text-body); cursor: pointer; }
+.hjm-menubar__panel { position: absolute; inset-block-start: 100%; inset-inline-start: 0; z-index: var(--hjm-layer-dropdown); min-inline-size: 13.75rem; max-inline-size: min(24rem, 90vw); padding: var(--hjm-menu-padding, var(--hjm-space-xs)); border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-md); background: var(--hjm-color-bg); box-shadow: var(--hjm-shadow-floating); }
+.hjm-menubar__item { min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; justify-content: space-between; gap: var(--hjm-space-sm); padding: var(--hjm-space-xs) var(--hjm-space-sm); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-body); cursor: pointer; }
 .hjm-menubar__item[data-tone="danger"] { color: var(--hjm-color-danger); }
 .hjm-menubar__item[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 .hjm-menubar__shortcut { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); }
@@ -3590,11 +3636,12 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-color-picker__bar:focus-visible { outline: var(--hjm-focus-width, 2px) solid var(--hjm-color-focus); outline-offset: 2px; border-radius: 999px; }
 .hjm-color-picker__row { display: flex; align-items: flex-end; gap: 0.75rem; }
 .hjm-color-picker__preview { flex-shrink: 0; inline-size: var(--hjm-color-picker-preview); block-size: var(--hjm-color-picker-preview); border-radius: 50%; background: linear-gradient(var(--hjm-color-picker-current), var(--hjm-color-picker-current)), var(--hjm-color-picker-checker); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
-.hjm-color-picker__hex { display: flex; flex: 1 1 8rem; flex-direction: column; gap: 0.25rem; min-inline-size: 0; }
-.hjm-color-picker__hex input { box-sizing: border-box; inline-size: 100%; min-block-size: var(--hjm-color-picker-target); padding-inline: 0.5rem; border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-md); background: var(--hjm-color-bg); color: var(--hjm-color-text); font: inherit; font-variant-numeric: tabular-nums; }
-.hjm-color-picker__hex input:focus-visible { outline: var(--hjm-focus-width, 2px) solid var(--hjm-color-focus); outline-offset: 2px; }
+.hjm-color-picker__hex { display: flex; flex: 1 1 8rem; flex-direction: column; gap: var(--hjm-space-xs); min-inline-size: 0; }
+.hjm-color-picker__hex > span { color: var(--hjm-color-text-body); font-weight: var(--hjm-text-emphasis-medium); }
+.hjm-color-picker__hex input { box-sizing: border-box; inline-size: 100%; min-block-size: var(--hjm-color-picker-target); padding-inline: var(--hjm-space-md); border: 1px solid var(--hjm-color-border-control); border-radius: var(--hjm-radius-md); background: var(--hjm-color-surface); color: var(--hjm-color-text); font: inherit; font-variant-numeric: tabular-nums; }
+.hjm-color-picker__hex input[aria-invalid="true"] { border-color: var(--hjm-color-danger); }
 .hjm-color-picker__opacity { min-block-size: var(--hjm-color-picker-target); display: inline-flex; align-items: center; font-variant-numeric: tabular-nums; color: var(--hjm-color-text-muted, inherit); }
-.hjm-color-picker__error { color: var(--hjm-color-danger); margin: 0; }
+.hjm-color-picker__error { color: var(--hjm-color-danger); margin: 0; font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
 .hjm-color-picker:disabled { opacity: 0.5; }
 .hjm-color-picker:disabled .hjm-color-picker__bar { cursor: not-allowed; }
 .hjm-color-swatches { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
@@ -3760,9 +3807,17 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 /* Landing target after a picked query commits (1.13.1). It is not a control, so it draws no focus ring;
    the polite count announcement says what arrived. */
 .hjm-search-screen__results:focus { outline: none; }
+/* Zero results: the applied filters stay under the pinned query where they were, and only the empty state centres in the
+   height that is left. Centring both dropped the chips 170px the moment a filter matched nothing (2026-12-23). */
+.hjm-search-screen__results[data-empty] { min-block-size: 100%; }
+.hjm-search-screen__empty { margin-block: auto; }
+.hjm-search-screen__match { font-weight: var(--hjm-text-emphasis-strong); }
 .hjm-search-screen__filters > * { inline-size: max-content; }
 /* CollectionRail bleed: same room rule as the search filter rail, with the body gutter as the distance (Native
    listRowScrollRoom(ScreenBodyInsetContext)). Outside a screen body the variable is unset and nothing moves. */
+/* Items stretch to the tallest one; a Card or Surface fills its item so neighbours end on one line. Other
+   content keeps its size. */
+[data-collection-rail-item]:has(> .hjm-surface) { display: grid; grid-template-columns: minmax(0, 1fr); }
 .hjm-collection-rail__viewport[data-bleed] { --b: var(--hjm-screen-body-inline, 0px); margin-inline: calc(-1 * var(--b)); padding-inline: var(--b); scroll-padding-inline: var(--b); }
 
 /* Settings use spacing and rules, not shaded cards, per the 2026-10-05 product direction. */
@@ -3905,7 +3960,8 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-message-menu { display: flex; flex-direction: column; padding-block: var(--hjm-space-xs); }
 .hjm-message-menu__title { padding: var(--hjm-space-xs) var(--hjm-space-md); }
 .hjm-message-menu__item { min-block-size: 44px; display: flex; align-items: center; gap: var(--hjm-space-sm); padding-inline: var(--hjm-space-md); border: 0; background: none; color: var(--hjm-color-text); font: inherit; text-align: start; cursor: pointer; border-radius: var(--hjm-radius-sm); }
-.hjm-message-menu__item:hover:not(:disabled) { background: var(--hjm-color-surface); }
+/* The shared active treatment, as Menu rows: `surface` is the popover's own white in light themes, so hover showed nothing. */
+.hjm-message-menu__item:hover:not(:disabled) { background: var(--hjm-selection-active-background); box-shadow: var(--hjm-selection-active-ring); }
 .hjm-message-menu__item:focus-visible { outline: 2px solid var(--hjm-color-focus, currentColor); outline-offset: -2px; }
 .hjm-message-menu__item:disabled { opacity: 0.5; cursor: default; }
 .hjm-message-menu__item[data-tone="danger"] { color: var(--hjm-color-danger); }
@@ -3916,7 +3972,9 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 @media (pointer: coarse) { .hjm-message-menu__item { min-block-size: 56px; } }
 .hjm-message-reactions .hjm-reaction-picker__glyph { font-size: 28px; line-height: 1; }
 .hjm-message-reactions .hjm-reaction-picker__options > .hjm-button { min-inline-size: 48px; min-block-size: 48px; padding-inline: 0; }
-.hjm-message-reactions:has(.hjm-message-menu) { border-radius: 18px; inline-size: max(200px, max-content); }
+/* max() takes no intrinsic keyword, so the width floor (holdMenuRecipe.actionWidth) is a min-inline-size: `max(200px, max-content)` was
+   dropped by the parser and a short menu shrank to its words (2026-12-23). */
+.hjm-message-reactions:has(.hjm-message-menu) { border-radius: 18px; min-inline-size: 200px; }
 /* 2026-10-16 comment standard (measured Instagram iOS comment sheet, commentThreadRecipe). */
 .hjm-comment-thread { display: flex; flex-direction: column; }
 .hjm-comment-row__avatar { flex: 0 0 auto; display: flex; justify-content: center; }
@@ -3945,7 +4003,9 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 /* A composer starts at one control row rather than the document editor minimum;
    content sizing grows up to the shared line cap without stealing the timeline. */
 .hjm-message-composer__row > .hjm-field { --hjm-field-multiline-min-height: var(--hjm-control-field-height); }
-.hjm-message-composer textarea { field-sizing: content; resize: none; }
+/* One line sits on the field's centre, level with the send and photo marks beside it; the editor's own 8 left the first
+   line 3 above (2026-12-23). Longer drafts keep the same inset. */
+.hjm-message-composer textarea { --hjm-field-padding-block: calc((var(--hjm-control-field-height) - 2 * var(--hjm-field-resolved-border-width) - var(--hjm-type-body-line-height)) / 2); padding-block: var(--hjm-field-padding-block); field-sizing: content; resize: none; }
 
 /* Social composition: one field boundary and no permanent attachment toolbar. */
 .hjm-field__control--multiline > .hjm-field__trailing { align-self: flex-end; }
@@ -4002,8 +4062,10 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 /* Filter pills keep the same native radio semantics and 44px hit target. The inner
    surface is compact; the group wraps at large type instead of clipping labels. */
 .hjm-segmented[data-presentation="pills"] { background:transparent; border:0; padding:0; }
-/* Pills wrap instead of scrolling. The connected track's scrollport would clip the outer focus outline at the first/last option. */
-.hjm-segmented[data-presentation="pills"] .hjm-segmented__scroller { overflow:visible; }
+/* Wrapping pills have nothing to scroll, and a scrollport would clip the outer focus outline at the first/last option. An
+   `overflow="scroll"` rail keeps its scroller (undoing it ran the row past the page, 2026-12-23) and insets the outline as chip rails do. */
+.hjm-segmented[data-presentation="pills"]:not([data-overflow="scroll"]) .hjm-segmented__scroller { overflow:visible; }
+.hjm-segmented[data-presentation="pills"][data-overflow="scroll"] .hjm-segmented__scroller { padding:var(--hjm-space-xxs); margin:calc(-1 * var(--hjm-space-xxs)); }
 /* Keep the inset pill behind the whole line at large text (40px text / 28px fill was observed). Native already includes this inset as vertical padding. */
 .hjm-segmented[data-presentation="pills"] .hjm-segmented__items { flex-wrap:wrap; gap:var(--hjm-space-xs); overflow:visible; padding:0; border:0; border-radius:0; background:transparent; }
 .hjm-segmented[data-presentation="pills"] .hjm-segmented__item { padding-block:var(--hjm-space-xxs); position:relative; flex:0 1 auto; min-inline-size:0; min-block-size:max(var(--hjm-control-min-touch-target), calc(var(--hjm-segmented-height) + 2 * var(--hjm-space-xxs))); border:0; border-radius:var(--hjm-radius-full); background:transparent; box-shadow:none; padding-inline:var(--hjm-space-md); font-size:var(--hjm-type-label-size); line-height:var(--hjm-type-label-line-height); color:var(--hjm-color-text-muted); }
@@ -4196,9 +4258,10 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 
 /* TimePicker: one two-column session; dimensions come from the shared recipe on its panel. */
 .hjm-time-picker { display: grid; gap: var(--hjm-space-xs); min-inline-size: 0; }
-.hjm-time-picker[data-disabled] { opacity: .5; }
-.hjm-time-picker__label { font-weight: 500; }
-.hjm-time-picker__trigger { display:flex; align-items:center; gap:var(--hjm-space-xs); inline-size:100%; min-block-size:44px; padding:var(--hjm-space-sm); border:1px solid var(--hjm-color-border-control); border-radius:var(--hjm-radius-md); background:var(--hjm-color-bg); color:var(--hjm-color-text); font:inherit; font-variant-numeric:tabular-nums; cursor:pointer; }
+/* fieldRecipe.disabledScope: the description says why it is locked, so it keeps its contrast. */
+.hjm-time-picker[data-disabled] > :not(.hjm-time-picker__description, .hjm-time-picker__error) { opacity: var(--hjm-field-disabled-opacity); }
+.hjm-time-picker__label { color: var(--hjm-color-text-body); font-weight: var(--hjm-text-emphasis-medium); }
+.hjm-time-picker__trigger { display:flex; align-items:center; gap:var(--hjm-space-xs); inline-size:100%; min-block-size:44px; padding-inline:var(--hjm-space-md); border:1px solid var(--hjm-color-border-control); border-radius:var(--hjm-radius-md); background:var(--hjm-color-surface); color:var(--hjm-color-text); font:inherit; font-variant-numeric:tabular-nums; cursor:pointer; }
 .hjm-time-picker__trigger[aria-invalid=true] { border-color:var(--hjm-color-danger); }
 .hjm-time-picker__trigger:disabled { cursor:default; }
 .hjm-time-picker__panel { display:grid; gap:var(--hjm-space-md); inline-size:100%; min-inline-size:0; }
@@ -4212,9 +4275,9 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 /* The wheel row is a value cursor, not a list choice: it keeps its fill and weight 500 (documented exception) and only borrows the `current` fill reference. */
 .hjm-time-picker__list button[aria-selected=true] { background:var(--hjm-selection-current-background); color:var(--hjm-color-text); font-weight:500; }
 .hjm-time-picker__list button:disabled { opacity:.4; cursor:default; }
-.hjm-time-picker__list button:focus-visible,.hjm-time-picker__trigger:focus-visible { outline:2px solid var(--hjm-color-content-brand); outline-offset:-2px; }
-.hjm-time-picker__description { color:var(--hjm-color-text-muted); }
-.hjm-time-picker__error { color:var(--hjm-color-danger); }
+.hjm-time-picker__list button:focus-visible { outline:2px solid var(--hjm-color-content-brand); outline-offset:-2px; }
+.hjm-time-picker__description { color:var(--hjm-color-text-muted); font-size:var(--hjm-type-label-size); line-height:var(--hjm-type-label-line-height); }
+.hjm-time-picker__error { color:var(--hjm-color-danger); font-size:var(--hjm-type-label-size); line-height:var(--hjm-type-label-line-height); }
 .hjm-time-picker__viewport { position:relative; }
 .hjm-time-picker__center { position:absolute; inset-inline:0; inset-block-start:calc((var(--hjm-time-height) - var(--hjm-time-row)) / 2); block-size:var(--hjm-time-row); border:var(--hjm-stroke-default) solid var(--hjm-color-border-control); border-radius:var(--hjm-radius-md); pointer-events:none; z-index:1; }
 .hjm-time-picker__list[data-wheel] { box-sizing:border-box; padding-block:calc((var(--hjm-time-height) - var(--hjm-time-row)) / 2); scroll-snap-type:y mandatory; overflow-anchor:none; scrollbar-width:none; }
@@ -4260,6 +4323,12 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-photo-attachment__preview { position: relative; }
 .hjm-photo-attachment__corner { position: absolute; inset-block-start: var(--hjm-space-xs); inset-inline-end: var(--hjm-space-xs); }
 /* Profile photo that opens large (ProfileSummary.avatarView): keeps the avatar's own size and circle, not the media width. */
+/* One stat cell: pressable and plain cells share it, so a press target never changes the value's place or width. */
+.hjm-profile-summary__stat { text-align: center; }
+.hjm-profile-summary__stat > button { inline-size: 100%; min-block-size: var(--hjm-control-min-touch-target); display: flex; flex-direction: column; align-items: center; gap: var(--hjm-space-xxs); padding: 0; border: 0; border-radius: var(--hjm-radius-sm); background: transparent; color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.hjm-profile-summary__stat > button:active { opacity: .86; }
+.hjm-profile-summary__stat > button:disabled { opacity: .5; cursor: not-allowed; }
+.hjm-profile-summary__stat > button:focus-visible { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: var(--hjm-focus-offset); }
 .hjm-profile-summary__avatar-view { inline-size: auto; flex-shrink: 0; border-radius: var(--hjm-radius-full, 9999px); }
 .hjm-image-viewer-trigger:disabled { cursor: default; opacity: var(--hjm-image-viewer-trigger-disabled-opacity); }
 .hjm-image-viewer-trigger:focus-visible { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: var(--hjm-focus-offset); }
@@ -4273,7 +4342,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-photo-cropper__stage { cursor: grab; }
 .hjm-photo-cropper__image { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; max-inline-size: none; user-select: none; pointer-events: none; }
 .hjm-photo-cropper__mask { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid rgba(255,255,255,0.7); box-shadow: 0 0 0 9999px var(--hjm-photo-cropper-mask); pointer-events: none; }
-.hjm-photo-cropper__footer { display: grid; gap: var(--hjm-space-sm); padding: var(--hjm-space-sm) var(--hjm-space-lg) max(var(--hjm-space-md), env(safe-area-inset-bottom)); }
+.hjm-photo-cropper__footer { display: grid; gap: var(--hjm-space-sm); padding: var(--hjm-space-sm) var(--hjm-space-lg) var(--hjm-space-md); } /* .hjm-image-viewer already pads the safe area */
 .hjm-photo-cropper__footer p { margin: 0; text-align: center; color: rgba(255,255,255,0.72); font-size: var(--hjm-type-caption-size); }
 .hjm-photo-cropper__actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hjm-space-sm); }
 .hjm-image-viewer__image { inline-size: 100%; block-size: 100%; display: flex; align-items: center; justify-content: center; }
@@ -4308,8 +4377,8 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-follow-list__panel { padding-block: 0; }
 
 /* Narrow pager placement without shrinking the vertical tap target or overlapping adjacent buttons. */
-.hjm-page-indicator[data-density="compact"][data-interactive="true"] { gap: 0; }
-.hjm-page-indicator[data-density="compact"] .hjm-page-indicator__dot { min-inline-size: var(--hjm-space-lg); inline-size: var(--hjm-space-lg); padding-inline: 0; }
+.hjm-page-indicator[data-density="compact"][data-interactive="true"], .hjm-carousel__dots[data-density="compact"] { gap: 0; }
+:is(.hjm-page-indicator, .hjm-carousel__dots)[data-density="compact"] :is(.hjm-page-indicator__dot, .hjm-carousel__dot) { min-inline-size: var(--hjm-space-lg); inline-size: var(--hjm-space-lg); padding-inline: 0; }
 
 /* Identity navigation preserves small avatar geometry while exposing a keyboard/touch target. */
 .hjm-identity-action { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-inline-size: var(--hjm-identity-target); min-block-size: var(--hjm-identity-target); margin: 0; padding: 0; border: 0; border-radius: var(--hjm-radius-full, 9999px); background: transparent; color: inherit; cursor: pointer; }
@@ -4341,7 +4410,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 
 /* Relationship lists use the large Avatar (48) and 64px rows so identity stays legible beside actions. */
 .hjm-follow-list__person { min-block-size: 64px; }
-.hjm-list-row__leading[data-size="large"] { inline-size: 48px; block-size: 48px; }
+.hjm-list-row__leading[data-size="large"] { inline-size: var(--hjm-list-row-leading-size-large); block-size: var(--hjm-list-row-leading-size-large); }
 .hjm-follow-list__relationship { min-inline-size: 108px; }
 
 /* A date/card radio rail shares the same inset scroller as chip groups (2026-10-28). */

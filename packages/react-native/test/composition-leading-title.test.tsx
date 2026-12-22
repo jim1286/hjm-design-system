@@ -15,5 +15,7 @@ it("keeps the leading glyph and a shrinkable copy in one non-wrapping group", ()
   expect(flatten(group.props.style).flexWrap).not.toBe("wrap");
   expect(group.findAll(node => flatten(node.props.style).minWidth === 0 && flatten(node.props.style).flexShrink === 1).length).toBeGreaterThan(0);
   expect(group.findAllByProps({ testID: "action" })).toHaveLength(0);
+  // Wrapped onto their own line, the actions keep the end edge (2026-12-23).
+  expect(flatten(tree.root.findByProps({ testID: "action" }).parent!.parent!.props.style).marginStart).toBe("auto");
   act(() => tree.unmount());
 });

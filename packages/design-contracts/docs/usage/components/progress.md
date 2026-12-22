@@ -88,10 +88,10 @@ Native `ScrollProgress`는 제품 ScrollView의 `onScroll`(contentOffset.y)·`on
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 두께(linear) `small` 4 · `medium` 8 · `large` 12, 모서리 `radius.full`, 폭은 부모를 채운다. circular 지름 `small` 24 · `medium` 40 · `large` 64, 획 3 · 4 · 6 | `progressRecipe.sizes`·`circular`, `.hjm-progress__native` |
-| 간격 | 문구 줄(label·값)과 막대 사이 `spacing.xs` 8. Web은 label과 값 문구 사이 `spacing.md` 16. 여러 개를 쌓을 때 간격은 감싸는 [Stack](stack.md)이 준다 | `.hjm-progress`, `.hjm-progress__copy`, Native `gap: spacing.xs` |
+| 간격 | 문구 줄(label·값)과 막대 사이 `spacing.xs` 8. label과 값 문구 사이 `spacing.md` 16(두 플랫폼). 여러 개를 쌓을 때 간격은 감싸는 [Stack](stack.md)이 준다 | `.hjm-progress`, `.hjm-progress__copy`, Native `gap: spacing.xs` |
 | 순서·정렬 | label은 시작 쪽, 값 문구는 끝 쪽, 둘 다 막대 **위** 한 줄. circular도 문구 줄을 링 위에 두고 링은 시작 쪽에 붙는다(두 플랫폼) | `.hjm-progress[data-shape="circular"]`, Native `Progress` |
 | 고정·스크롤 | 고정되지 않는다. 카드·목록 행 본문 아래에 둔다. 스크롤 위치 표시는 `ScrollProgress`를 스크롤 영역 위에 둔다 | — |
-| 좁은 폭·큰 글자 | 문구 줄은 Native `flexDirection: "row"`로 줄바꿈 없이 양 끝 정렬된다. 긴 label은 짧은 i18n 문구로 둔다 | Native `Progress` |
+| 좁은 폭·큰 글자 | 긴 label은 값 옆에서 줄을 바꾸고 짧은 값은 줄어들지 않는다(Native의 긴 값 문구는 줄 폭의 70%까지). label은 짧은 i18n 문구로 둔다 | Native `Progress` |
 
 ```text
 linear                               circular (Web)          circular (Native)

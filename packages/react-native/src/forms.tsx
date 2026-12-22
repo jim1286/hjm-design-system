@@ -1,7 +1,7 @@
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 import type { ComponentRef } from "react";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
-import { FieldErrorText, FieldStateRing, NativeFieldFrame, fieldCaretProps, webEditorOutlineReset } from "./internal/field-frame.js";
+import { FieldLabel, FieldMessage, FieldStateRing, NativeFieldFrame, fieldCaretProps, webEditorOutlineReset } from "./internal/field-frame.js";
 import { focusAccessibleHost } from "./internal/accessible-focus.js";
 import { fieldRecipe, resolveFieldFrameState } from "@hjmds/design-contracts/recipes/base";
 import {
@@ -654,7 +654,7 @@ export function Select<
   return (
     <View style={[{ gap: spacing.xs }, layoutStyle]}>
       {/* fieldRecipe.disabledScope: the label fades with the trigger, the support text does not. */}
-      {label ? <Text tone="primary" variant="label" style={disabled ? { opacity: selectRecipe.states.disabledOpacity } : undefined}>{label}{required ? " *" : ""}</Text> : null}
+      {label ? <FieldLabel required={required} {...(disabled ? { disabledOpacity: selectRecipe.states.disabledOpacity } : {})}>{label}</FieldLabel> : null}
       <Pressable
         ref={triggerRef}
         accessibilityLabel={accessibleName}
@@ -674,7 +674,7 @@ export function Select<
           minimumTargetStyle,
           {
             alignItems: "center",
-            backgroundColor: colors.bg,
+            backgroundColor: resolveColorReference(selectRecipe.frame.background, theme.palette),
             // Same frame border source as TextField and Web .hjm-field__control (it drew the lighter divider color).
             borderColor: colors[error ? fieldRecipe.states.invalid.border : fieldRecipe.states.idle.border],
             borderRadius: tokens.radius.md,
@@ -703,11 +703,7 @@ export function Select<
         <View accessible={false} style={{ opacity: busy ? 0 : 1 }}><ChevronGlyph direction="down" size={glyph.sm} color={theme.colors.textMuted} /></View>
         {busy ? <View pointerEvents="none" style={{ alignItems: "center", bottom: 0, justifyContent: "center", left: 0, position: "absolute", right: 0, top: 0 }}><ActivityIndicator size={glyph[selectRecipe.busyIndicator.glyph]} /></View> : null}
       </Pressable>
-      {error ? (
-        <FieldErrorText error={error} />
-      ) : description ? (
-        <Text tone="muted" variant="caption">{description}</Text>
-      ) : null}
+      <FieldMessage {...(error === undefined ? {} : { error })} {...(description === undefined ? {} : { supportText: description })} />
 
       <Sheet
         {...modalProps}
@@ -983,7 +979,8 @@ export function Combobox<
     fontSize: inputTypography.fontSize,
     fontWeight: inputTypography.fontWeight,
     lineHeight: inputTypography.lineHeight,
-    minHeight: sizeContract.minHeight,
+    // The frame owns the height; the editor fills what its border leaves (a full minHeight here made the frame 46).
+    minHeight: sizeContract.minHeight - 2 * fieldRecipe.borderWidth,
     textAlign: logicalTextAlign(environment.direction),
     ...webEditorOutlineReset,
   });
@@ -1180,11 +1177,11 @@ export function Combobox<
     <View style={[{ gap: spacing.xs }, layoutStyle]}>
       {/* fieldRecipe.disabledScope: label and input frame fade, the support text does not. comboboxRecipe has no
           amount, so the field default applies; before 2026-10-06 a disabled Native Combobox did not dim at all. */}
-      {label ? <Text tone="primary" variant="label" style={disabled ? { opacity: fieldRecipe.disabledOpacity } : undefined}>{label}{required ? " *" : ""}</Text> : null}
+      {label ? <FieldLabel required={required} {...(disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {})}>{label}</FieldLabel> : null}
       <View
         style={{
           alignItems: "center",
-          backgroundColor: colors.bg,
+          backgroundColor: resolveColorReference(comboboxRecipe.frame.background, theme.palette),
           borderColor: colors[frameState.border],
           borderRadius: tokens.radius.md,
           // The state stroke is FieldStateRing's; the frame keeps its resting border so the input never moves.
@@ -1193,7 +1190,7 @@ export function Combobox<
           flexDirection: "row",
           minHeight: sizeContract.minHeight,
           opacity: disabled ? fieldRecipe.disabledOpacity : 1,
-          paddingStart: spacing.sm,
+          paddingStart: sizeContract.paddingHorizontal,
         }}
       >
         {leading ? (
@@ -1261,7 +1258,8 @@ export function Combobox<
             accessibilityRole="button"
             disabled={disabled || busy || viewStatus === "loading"}
             onPress={clear}
-            style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center" }]}
+            hitSlop={{ top: fieldRecipe.borderWidth, bottom: fieldRecipe.borderWidth }}
+            style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center", minHeight: sizeContract.minHeight - 2 * fieldRecipe.borderWidth }]}
           >
             <LucideGlyph icon={X} size={glyph.sm} color={theme.colors.textMuted} />
           </Pressable>
@@ -1269,11 +1267,7 @@ export function Combobox<
         <FieldStateRing color={colors[frameState.border]} state={frameState} restWidth={fieldRecipe.borderWidth}
           radius={tokens.radius.md} offset={-fieldRecipe.borderWidth} />
       </View>
-      {error ? (
-        <FieldErrorText error={error} />
-      ) : description ? (
-        <Text tone="muted" variant="caption">{description}</Text>
-      ) : null}
+      <FieldMessage {...(error === undefined ? {} : { error })} {...(description === undefined ? {} : { supportText: description })} />
 
       <Sheet
         {...modalProps}

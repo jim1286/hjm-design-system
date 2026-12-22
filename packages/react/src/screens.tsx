@@ -159,9 +159,10 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     : mark ? <div role="heading" aria-level={1} aria-label={title} style={{ display: "flex", justifyContent: justify === "center" ? "center" : "flex-start" }}>{mark}</div> : null;
   return <Element aria-labelledby={header || titleVisibility === "hidden" ? undefined : id} aria-label={header || titleVisibility === "hidden" ? title : undefined} data-content-inset={contentInset} data-presentation={presentation} className={classNames("hjm-screen", className)}
     style={{ backgroundColor: surface === "transparent" || designProfile?.material.canvas ? "transparent" : undefined, "--hjm-screen-width": `${profileLayout?.maxWidth ?? recipe.maxWidth}px`, "--hjm-screen-padding": `${contentInset === "none" ? 0 : recipe.padding}px`, "--hjm-screen-gap": `${profileLayout?.gap ?? recipe.sectionGap}px`, "--hjm-screen-item-gap": `${recipe.itemGap}px`, "--hjm-screen-state-gap": `${recipe.stateGap}px`, "--hjm-screen-header-min": `${recipe.headerMinWidth}px`, ...layoutStyle } as React.CSSProperties}><InitialFocusScope mode={initialFocus}>
-    {header ?? (showHeader ? headerAlignment === "center" ? <header className="hjm-screen__header" style={{ display: "grid", gridTemplateColumns: "1fr minmax(0, auto) 1fr", alignItems: "start", boxSizing: "border-box", minBlockSize: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, paddingBlock: compactHeader ? screenHeaderRecipe.compactPaddingVertical : screenHeaderRecipe.paddingVertical }}>
+    {header ?? (showHeader ? headerAlignment === "center" ? <header className="hjm-screen__header" style={{ display: "grid", gridTemplateColumns: "minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr)", alignItems: "start", boxSizing: "border-box", minBlockSize: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, paddingBlock: compactHeader ? screenHeaderRecipe.compactPaddingVertical : screenHeaderRecipe.paddingVertical }}>
       {/* Equal side columns sized by their controls and a title-size (18) heading, matching Native's measured
-          centered header (2026-10-17: the fixed 1:2:1 split with a level3 heading wrapped short titles). */}
+          centered header (2026-10-17: the fixed 1:2:1 split with a level3 heading wrapped short titles). Controls keep
+          their full width and the title wraps: a long title used to squeeze "건너뛰기" onto two lines (2026-12-23). */}
       <div style={{ display: "flex", alignItems: "center", minBlockSize: headerBand }}>{leading}</div><div className="hjm-screen__heading" style={{ display: "flex", flexDirection: "column", justifyContent: "center", minBlockSize: headerBand, textAlign: "center", minWidth: 0 }}>
         {titleRow(screenHeaderRecipe.centeredTitleLevel, "center")}
         </div><div style={{ justifySelf: "end", display: "flex", alignItems: "center", minBlockSize: headerBand, gap: topBarRecipe.gap }}>{actions}</div>
@@ -466,7 +467,9 @@ export function CompositionLayout({title, titleSize = "default", headingLevel = 
       </Stack> : <Stack gap="xxs" layoutStyle={{flexGrow: 1, flexShrink: 0, flexBasis: "auto", maxWidth: "100%"}}>
         <Stack axis="inline" gap="xs" align="center" layoutStyle={{flexWrap: "wrap"}}>{title ? (titleSize === "compact" ? <Text variant="body" role="heading" aria-level={headingLevel} style={{fontWeight: 500}}>{title}</Text> : <Heading level="level5" semanticLevel={headingLevel}>{title}</Heading>) : null}{badge}</Stack>
         {description ? <Text tone="muted">{description}</Text> : null}
-      </Stack>}{actions}
+      </Stack>}
+      {/* `auto` start margin: on their own line under a long title the actions stay at the end, where they sit beside a short one. */}
+      {actions ? <div style={{marginInlineStart: "auto", maxInlineSize: "100%"}}>{actions}</div> : null}
     </Stack> : null}
     {notice}
     {state.kind === "ready" ? children : resolved.busy && loadingPlaceholder != null ? <LoadingPlaceholder label={[state.title, state.description].filter(Boolean).join(". ")}>{loadingPlaceholder}</LoadingPlaceholder> : stateMinHeight === null ? stateGroup : <div data-hjm-state-height={stateHeight} style={{display: "flex", flexDirection: "column", flex: stateHeight === "fill" ? "1 0 auto" : 1, minHeight: stateMinHeight}}>{stateGroup}</div>}

@@ -16,20 +16,26 @@ export function useFieldErrorAnnouncement(error: string | undefined) {
   useEffect(() => { if (error && Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(error); }, [error]);
 }
 
-/** Error line for controls that draw their own caption (Select, Combobox) with the same announcement. */
-export function FieldErrorText({ error }: Readonly<{ error: string }>) {
-  useFieldErrorAnnouncement(error);
-  return <Text accessibilityLiveRegion="assertive" tone="danger" variant="caption">{error}</Text>;
-}
-
 export function FieldMessage({ error, supportText, descriptionAlign = "start" }: Readonly<{ error?: string; supportText?: string; descriptionAlign?: "start" | "end" }>) {
   const { colors, environment } = useHjmNativeTheme();
   useFieldErrorAnnouncement(error);
   if (!error && !supportText) return null;
-  return <Text accessibilityLiveRegion={error ? "assertive" : "none"}
-    style={{ color: colors[error ? fieldRecipe.support.errorColor : fieldRecipe.support.hintColor], ...(!error && descriptionAlign === "end" ? { textAlign: environment.direction === "rtl" ? "left" as const : "right" as const, alignSelf: "stretch" as const } : {}) }}
-    tone={error ? "danger" : "muted"} variant={fieldRecipe.support.textVariant}>
-    {error ?? supportText}
+  // The hint stays beside an error, as Web (field.md): it is the text that says how to clear it. Native replaced it.
+  return <>
+    {supportText ? <Text
+      style={{ color: colors[fieldRecipe.support.hintColor], ...(descriptionAlign === "end" ? { textAlign: environment.direction === "rtl" ? "left" as const : "right" as const, alignSelf: "stretch" as const } : {}) }}
+      tone="muted" variant={fieldRecipe.support.textVariant}>{supportText}</Text> : null}
+    {error ? <Text accessibilityLiveRegion="assertive" style={{ color: colors[fieldRecipe.support.errorColor] }}
+      tone="danger" variant={fieldRecipe.support.textVariant}>{error}</Text> : null}
+  </>;
+}
+
+/** The one field label (fieldRecipe.label). Select, Combobox and the pickers drew their own at 12, beside TextField's 14. */
+export function FieldLabel({ children, required = false, disabledOpacity }: Readonly<{ children: string; required?: boolean; disabledOpacity?: number }>) {
+  const { colors } = useHjmNativeTheme();
+  return <Text tone="body" variant={fieldRecipe.label.textVariant}
+    style={{ color: colors[fieldRecipe.label.color], fontWeight: fieldRecipe.label.fontWeight, ...(disabledOpacity === undefined ? {} : { opacity: disabledOpacity }) }}>
+    {children}{required ? " *" : ""}
   </Text>;
 }
 
@@ -41,14 +47,10 @@ export function NativeFieldFrame({ label, required = false, error, description, 
   label?: string; required?: boolean; error?: string; description?: string; descriptionAlign?: "start" | "end";
   children: ReactNode; style?: StyleProp<ViewStyle>; groupControl?: boolean; disabledOpacity?: number; frameRef?: RefObject<ComponentRef<typeof View> | null>;
 }>) {
-  const { colors } = useHjmNativeTheme();
   const message = <FieldMessage descriptionAlign={descriptionAlign} {...(error === undefined ? {} : { error })}
     {...(description === undefined ? {} : { supportText: description })} />;
   return <View ref={frameRef} collapsable={frameRef ? false : undefined} style={[{ gap: fieldRecipe.label.gap }, style]}>
-    {label ? <Text tone="body" variant={fieldRecipe.label.textVariant}
-      style={{ color: colors[fieldRecipe.label.color], fontWeight: fieldRecipe.label.fontWeight, ...(disabledOpacity === undefined ? {} : { opacity: disabledOpacity }) }}>
-      {label}{required ? " *" : ""}
-    </Text> : null}
+    {label ? <FieldLabel required={required} {...(disabledOpacity === undefined ? {} : { disabledOpacity })}>{label}</FieldLabel> : null}
     {/* Custom Field keeps its direct control children: another View would change
         existing flex placement. Built-in fields retain their grouped support gap. */}
     {groupControl ? <View style={{ gap: fieldRecipe.support.gap }}>{children}{message}</View> : <>{children}{message}</>}

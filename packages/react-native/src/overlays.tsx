@@ -83,7 +83,6 @@ import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { SheetBodyScrollContext, SheetScrollOwnershipContext, type SheetBodyScroll } from "./internal/sheet-body-scroll.js";
 import { useFocusedInputReveal } from "./internal/focused-input-reveal.js";
-import { minimumTargetStyle } from "./internal/styles.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import { resolveNativeShadowElevation } from "./internal/styles.js";
@@ -748,7 +747,7 @@ export function AlertDialog({
   const initialFocus = initialFocusDefaults.overlay;
   validateAlertDialogRequest(request);
   const viewportPadding = useDialogViewportPadding();
-  const { colors, environment, palette, tokens, designProfile } = useHjmNativeTheme();
+  const { environment, palette, tokens, designProfile } = useHjmNativeTheme();
   // The profile floating role is shared with Web. Modal lifecycle, inset and
   // action state remain recipe-owned; changing decoration must not replace them.
   const surfaceShadow = designProfile?.tokens.shadow.floating ?? alertDialogRecipe.content.shadow;
@@ -996,7 +995,6 @@ export function AlertDialog({
     onShow?.(event);
   };
   const resolvedTone = request.tone ?? alertDialogRecipe.defaults.tone;
-  const toneRecipe = alertDialogRecipe.tones[resolvedTone];
   const sizeRecipe = alertDialogRecipe.sizes[size];
   const stackActions =
     viewportWidth < alertDialogRecipe.actions.stackBelow ||
@@ -1010,39 +1008,23 @@ export function AlertDialog({
     palette,
   );
   const contentBorderWidth = surface === "elevated" ? 0 : alertDialogRecipe.content.borderWidth;
-  const confirmBackground = resolveColorReference(toneRecipe.confirm, palette);
-  const confirmContent = resolveColorReference(toneRecipe.confirmContent, palette);
   const errorColor = resolveColorReference(alertDialogRecipe.error.color, palette);
 
+  // The shared Button owns height, padding, spinner, profile shape and raised face, as in Web's AlertDialog and Dialog's
+  // OverlayActions. Hand-drawn Pressables here kept their own measurements and showed no spinner (2026-12-23 B-10).
+  const actionLayout = stackActions ? undefined : { flex: 1, minWidth: alertDialogRecipe.actions.minButtonWidth };
   const confirmAction = (
-    <Pressable
+    <Button
       ref={confirmRef}
-      accessibilityLabel={request.confirmLabel}
-      accessibilityRole="button"
-      accessibilityState={{ busy, disabled: busy || confirmDisabled }}
-      disabled={busy || confirmDisabled}
+      disabled={confirmDisabled}
+      disableWhileLoading
+      loading={busy}
       onPress={confirm}
-      style={({ pressed }) => [
-        minimumTargetStyle,
-        {
-          alignItems: "center",
-          backgroundColor: confirmBackground,
-          borderRadius: tokens.radius.md,
-          flex: stackActions ? undefined : 1,
-          justifyContent: "center",
-          minWidth: alertDialogRecipe.actions.minButtonWidth,
-          opacity: busy || confirmDisabled ? 0.5 : pressed ? 0.86 : 1,
-          paddingHorizontal: spacing.md,
-        },
-      ]}
+      tone={resolvedTone === "danger" ? "danger" : "primary"}
+      {...(actionLayout ? { layoutStyle: actionLayout } : {})}
     >
-      <Text
-        style={{ color: confirmContent }}
-        variant="label"
-      >
-        {request.confirmLabel}
-      </Text>
-    </Pressable>
+      {request.confirmLabel}
+    </Button>
   );
 
   // Overlay content is not in the screen body: a bleeding rail inside must not reach for the screen gutter.
@@ -1134,34 +1116,15 @@ export function AlertDialog({
                   column-reverse was rejected: it would leave the reading order upside down. */}
               {stackActions ? confirmAction : null}
               {request.mode === "confirm" ? (
-                <Pressable
+                <Button
                   ref={cancelRef}
-                  accessibilityLabel={request.cancelLabel}
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: busy }}
                   disabled={busy}
                   onPress={() => cancel("cancel-action")}
-                  style={({ pressed }) => [
-                    minimumTargetStyle,
-                    {
-                      alignItems: "center",
-                      // The cancel action is a quiet outline on the dialog surface. surfaceAlt
-                      // turned it into a tinted slab wherever a product brands that token
-                      // (BurnTok's pale blue, 2026-09-27), competing with the confirm fill.
-                      backgroundColor: colors.bg,
-                      borderColor: colors.border,
-                      borderRadius: tokens.radius.md,
-                      borderWidth: 1,
-                      flex: stackActions ? undefined : 1,
-                      justifyContent: "center",
-                      minWidth: alertDialogRecipe.actions.minButtonWidth,
-                      opacity: busy ? 0.5 : pressed ? 0.86 : 1,
-                      paddingHorizontal: spacing.md,
-                    },
-                  ]}
+                  tone="secondary"
+                  {...(actionLayout ? { layoutStyle: actionLayout } : {})}
                 >
-                  <Text variant="label">{request.cancelLabel}</Text>
-                </Pressable>
+                  {request.cancelLabel}
+                </Button>
               ) : null}
               {stackActions ? null : confirmAction}
             </View>

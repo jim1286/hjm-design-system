@@ -24,7 +24,7 @@ import {
 } from "react-native";
 
 import { Text } from "../primitives.js";
-import { GlyphAppearanceProvider } from "./glyph-appearance.js";
+import { GlyphAppearanceProvider, IconInkProvider } from "./glyph-appearance.js";
 import { useHjmNativeTheme } from "../provider.js";
 
 import type { ButtonProps } from "../actions.js";
@@ -142,7 +142,7 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
     };
     // A bare glyph in leading/trailing or as the content takes the label's colour and the size's glyph edge
     // (useGlyphAppearance); a glyph given its own colour or size keeps it.
-    const slots = <GlyphAppearanceProvider color={contentColor} size={glyph[sizeContract.glyph]}>
+    const slots = <GlyphAppearanceProvider color={contentColor} size={glyph[sizeContract.glyph]}><IconInkProvider color={contentColor}>
         {loading && leading != null ? <View style={{ opacity: 0 }}>{leading}</View> : leading}
         {completion ? <View style={{ flexShrink: 1, minWidth: 0, height: slotHeight }}>
           <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 0, opacity: 0 }}>
@@ -172,7 +172,7 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
         {loading ? <View pointerEvents="none" style={{ alignItems: "center", bottom: 0, justifyContent: "center", left: 0, position: "absolute", right: 0, top: 0 }}>
           {renderLoadingIndicator?.({ color: contentColor, size: "small" }) ?? <ActivityIndicator color={contentColor} size="small" />}
         </View> : null}
-    </GlyphAppearanceProvider>;
+    </IconInkProvider></GlyphAppearanceProvider>;
     const faceStyle = (): ViewStyle => ({
             alignItems: "center",
             backgroundColor: resolveColor(

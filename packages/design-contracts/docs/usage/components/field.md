@@ -134,9 +134,9 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 컨트롤 최소 높이 44(`control.minTouchTarget`), 안쪽 여백 좌우 `spacing.md`(16)·위아래 `spacing.sm`(12), 테두리 1. 여러 줄 입력은 최소 80(`fieldRecipe.multilineMinHeight`)이고 `minVisibleLines`를 줘도 이 하한 아래로 내려가지 않는다(한 줄 시작은 MessageComposer 내부만). 폭은 부모를 채운다 | `base-recipes.ts` `fieldRecipe`, `styles.css` `.hjm-field__control` |
-| 안쪽 면 | 화면 배경과 무관하게 테마 `surface`(라이트는 흰색, 다크는 그 테마의 기본 표면색)에 컨트롤 테두리를 항상 그린다. TextField·TextArea·SearchField·MessageComposer 공통. 2026-12-09 사용자 지시 "입력창 안쪽은 흰색이 기본이다"로, 캔버스(`bg`)를 따라 물들던 안쪽 면과 테두리 없는 회색 `filled` 변형·찾기 `filled` 외형(2026-12-07 개발 소스, 미게시)을 없앴다. 비활성·읽기 전용 상태의 처리는 따로 둔다 | `fieldRecipe.variants`, `searchFieldRecipe.colors.background`, `.hjm-field__control` |
-| 간격 | 라벨과 컨트롤 사이 `spacing.xs`(8). 컨트롤과 도움말·오류 사이는 Web `spacing.xs`(8), Native 내장 필드 6(`fieldRecipe.support.gap`)이다. 필드 사이 간격은 [Form](form.md) `density`가 정한다(`comfortable` `spacing.lg` 20). Form 없이 쌓을 때는 Stack `gap`으로 같은 값을 쓴다 | `styles.css` `.hjm-field`, `react-native/src/internal/field-frame.tsx` |
+| 크기 | 컨트롤 최소 높이 44(`control.minTouchTarget`), 안쪽 여백 좌우 `spacing.md`(16)·위아래는 한 줄 `spacing.xs`(8, `singleLinePaddingVertical`), 여러 줄 `spacing.sm`(12), 테두리 1은 높이 44 안에 든다(2026-12-23까지 Native 한 줄 입력은 46이었다). 여러 줄 입력은 최소 80(`fieldRecipe.multilineMinHeight`)이고 `minVisibleLines`를 줘도 이 하한 아래로 내려가지 않는다(한 줄 시작은 MessageComposer 내부만). 폭은 부모를 채운다 | `base-recipes.ts` `fieldRecipe`, `styles.css` `.hjm-field__control` |
+| 안쪽 면 | 화면 배경과 무관하게 테마 `surface`(라이트는 흰색, 다크는 그 테마의 기본 표면색)에 컨트롤 테두리를 항상 그린다. TextField·TextArea·SearchField·MessageComposer와, 2026-12-23부터 같은 틀(`fieldFrameContract.background`)을 쓰는 Select·Combobox·NumberField·DatePicker·TimePicker·TagsInput·OtpField·ColorPicker HEX까지 공통. 2026-12-09 사용자 지시 "입력창 안쪽은 흰색이 기본이다"로, 캔버스(`bg`)를 따라 물들던 안쪽 면과 테두리 없는 회색 `filled` 변형·찾기 `filled` 외형(2026-12-07 개발 소스, 미게시)을 없앴다. 비활성·읽기 전용 상태의 처리는 따로 둔다 | `fieldRecipe.variants`, `searchFieldRecipe.colors.background`, `.hjm-field__control` |
+| 간격 | 라벨과 컨트롤 사이 `spacing.xs`(8). 컨트롤과 도움말·오류 사이도 `spacing.xs`(8, `fieldRecipe.support.gap`. 2026-12-23까지 Native 내장 필드는 6)다. 필드 사이 간격은 [Form](form.md) `density`가 정한다(`comfortable` `spacing.lg` 20). Form 없이 쌓을 때는 Stack `gap`으로 같은 값을 쓴다 | `styles.css` `.hjm-field`, `react-native/src/internal/field-frame.tsx` |
 | 순서·정렬 | 위→아래 순서는 라벨 → 컨트롤 → 도움말 → 오류다. 필드 여러 개는 Form 안에 세로로 쌓는다 | `react-native/src/internal/field-frame.tsx` |
 | 고정·스크롤 | — | — |
 | 좁은 폭·큰 글자 | 큰 글자에서는 컨트롤 높이가 줄 높이에 따라 커진다. 라벨·도움말은 줄바꿈하며 자르지 않는다 | `base-recipes.ts` `fieldRecipe` |

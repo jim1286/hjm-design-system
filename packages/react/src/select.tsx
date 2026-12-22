@@ -576,7 +576,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
       ) changeOpen(false, "blur");
     });
   };
-  const describedBy = error ? errorId : description ? descriptionId : undefined;
+  const describedBy = [description ? descriptionId : undefined, error ? errorId : undefined].filter(Boolean).join(" ") || undefined;
 
   const renderOption = (item: SelectItemDescriptor<Key>) => {
     const selected = multiple ? chosenKeys.has(item.id) : item.id === reconciledSelectedKey;
@@ -779,7 +779,8 @@ function SelectInner<Key extends string, SectionKey extends string>(
           </AnchoredPortal>
         ) : null}
       </div>
-      {description && !error ? (
+      {/* The hint stays beside an error, as Field does. */}
+      {description ? (
         <div id={descriptionId} className="hjm-field__description">{description}</div>
       ) : null}
       <FieldError id={errorId} error={error} />

@@ -39,7 +39,7 @@ import {
   resolveNativeTextScaleProps,
 } from "./internal/styles.js";
 import { useHjmNativeTheme } from "./provider.js";
-import { FieldStateRing, fieldCaretProps, keyboardDoneProps, useFieldErrorAnnouncement, webEditorOutlineReset } from "./internal/field-frame.js";
+import { FieldMessage, FieldStateRing, fieldCaretProps, keyboardDoneProps, webEditorOutlineReset } from "./internal/field-frame.js";
 import { setInputVisibilityFrame } from "./internal/field-visibility.js";
 
 type NativeNumberInputProps = Omit<
@@ -289,7 +289,6 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
     const steppers = stepperVisibility === "visible";
     const visibleLabel = `${label}${required ? " *" : ""}`;
     const hint = accessibilityHint ?? error ?? description;
-    useFieldErrorAnnouncement(error);
     const parsedDraft = parseNumberFieldInput(draft);
     const announcedValue =
       typeof parsedDraft === "number" && parsedDraft >= min && parsedDraft <= max
@@ -324,6 +323,9 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
       allowFontScaling?: boolean,
     ) => resolveNativeTextScaleProps(textScaling, [resolveNativeFontStyle(tokens.fontFamily.ui), style], allowFontScaling);
 
+    // The frame owns the height; what it holds fills the room its border leaves (a full minHeight here drew 46 and 54).
+    const innerMinHeight = recipe.minHeight - 2 * numberFieldRecipe.frame.borderWidth;
+
     return (
       <View ref={fieldFrameRef} collapsable={false} style={[{ gap: numberFieldRecipe.support.gap }, layoutStyle]}>
         <NativeText
@@ -348,7 +350,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
         <View
           style={{
             alignItems: "center",
-            backgroundColor: colors.bg,
+            backgroundColor: resolveColorReference(numberFieldRecipe.frame.background, palette),
             // The recipe's field frame (control border), as TextField and Web; idle drew the lighter divider color
             // (2026-10-17 review).
             borderColor: frameColor,
@@ -366,15 +368,17 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
             accessibilityState={{ disabled: unavailable || stepper.decrementDisabled }}
             disabled={unavailable || stepper.decrementDisabled}
             onPress={() => stepValue("decrement")}
+            hitSlop={{ top: numberFieldRecipe.frame.borderWidth, bottom: numberFieldRecipe.frame.borderWidth }}
             style={({ pressed }) => [
               minimumTargetStyle,
               {
                 alignItems: "center",
                 alignSelf: "stretch",
-                backgroundColor: pressed ? colors.bg : "transparent",
+                backgroundColor: pressed ? resolveColorReference(numberFieldRecipe.stepper.pressedBackground, palette) : "transparent",
                 borderEndColor: colors.border,
                 borderEndWidth: 1,
                 justifyContent: "center",
+                minHeight: innerMinHeight,
                 opacity: unavailable || stepper.decrementDisabled ? 0.5 : 1,
                 width: recipe.stepperDiameter,
               },
@@ -409,7 +413,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
                   fontWeight: tokens.typography[recipe.textVariant].fontWeight,
                   fontVariant: ["tabular-nums"],
                   lineHeight: tokens.typography[recipe.textVariant].lineHeight,
-                  minHeight: recipe.minHeight,
+                  minHeight: innerMinHeight,
                   paddingHorizontal: steppers ? recipe.paddingHorizontal : numberFieldRecipe.stepperless.paddingHorizontal,
                   paddingVertical: 0,
                   textAlign: steppers ? "center" : logicalTextAlign(environment.direction),
@@ -456,15 +460,17 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
             accessibilityState={{ disabled: unavailable || stepper.incrementDisabled }}
             disabled={unavailable || stepper.incrementDisabled}
             onPress={() => stepValue("increment")}
+            hitSlop={{ top: numberFieldRecipe.frame.borderWidth, bottom: numberFieldRecipe.frame.borderWidth }}
             style={({ pressed }) => [
               minimumTargetStyle,
               {
                 alignItems: "center",
                 alignSelf: "stretch",
-                backgroundColor: pressed ? colors.bg : "transparent",
+                backgroundColor: pressed ? resolveColorReference(numberFieldRecipe.stepper.pressedBackground, palette) : "transparent",
                 borderStartColor: colors.border,
                 borderStartWidth: 1,
                 justifyContent: "center",
+                minHeight: innerMinHeight,
                 opacity: unavailable || stepper.incrementDisabled ? 0.5 : 1,
                 width: recipe.stepperDiameter,
               },
@@ -483,26 +489,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
         </View>
         <FieldStateRing color={frameColor} state={frameState} restWidth={numberFieldRecipe.frame.borderWidth} radius={frameRadius} offset={0} />
         </View>
-        {error ? (
-          <NativeText
-            {...scaledText([
-              tokens.typography.caption,
-              { color: colors.danger, textAlign: logicalTextAlign(environment.direction) },
-            ])}
-            accessibilityLiveRegion="assertive"
-          >
-            {error}
-          </NativeText>
-        ) : description ? (
-          <NativeText
-            {...scaledText([
-              tokens.typography.caption,
-              { color: colors.textMuted, textAlign: logicalTextAlign(environment.direction) },
-            ])}
-          >
-            {description}
-          </NativeText>
-        ) : null}
+        <FieldMessage {...(error === undefined ? {} : { error })} {...(description === undefined ? {} : { supportText: description })} />
       </View>
     );
   },

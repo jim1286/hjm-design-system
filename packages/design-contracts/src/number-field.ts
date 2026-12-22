@@ -481,6 +481,8 @@ export const numberFieldRecipe = {
   stepper: {
     color: semanticColors.content.secondary,
     minTarget: control.minTouchTarget,
+    /** The frame is `surface`, so a press needs its own fill to be seen at all. */
+    pressedBackground: semanticColors.surface.sunken,
   },
   states: {
     focus: focusIndicatorContract,
@@ -511,7 +513,7 @@ export const numberFieldRecipe = {
     }
   >;
   value: { color: ColorReference; numericVariant: "tabular" };
-  stepper: { color: ColorReference; minTarget: number };
+  stepper: { color: ColorReference; minTarget: number; pressedBackground: ColorReference };
   states: {
     focus: typeof focusIndicatorContract;
     invalidBorder: ColorReference;

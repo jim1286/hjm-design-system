@@ -574,6 +574,8 @@ export const chipRecipe = {
       height: control.chipHeight.small,
       hitSlop: 4,
       paddingHorizontal: spacing.sm,
+      // Only a label that wraps to a second line reaches it; one line keeps `height`.
+      paddingVertical: spacing.xxs,
       gap: spacing.xxs,
       textVariant: "body",
     },
@@ -581,6 +583,7 @@ export const chipRecipe = {
       height: control.chipHeight.medium,
       hitSlop: 0,
       paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xxs,
       gap: spacing.xs,
       textVariant: "body",
     },

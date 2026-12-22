@@ -18,6 +18,18 @@ export function GlyphAppearanceProvider({ color, size, children }: Readonly<Glyp
   return <GlyphAppearanceContext.Provider value={value}>{children}</GlyphAppearanceContext.Provider>;
 }
 
+// An HJM Icon with no stated tone follows only slots whose fill it must contrast with (Button, IconButton, Badge,
+// BottomNavigation), as on Web. ListRow's leading slot stays out: a toneless Icon there keeps its secondary grey.
+const IconInkContext = createContext<string | null>(null);
+
+export function IconInkProvider({ color, children }: Readonly<{ color: string; children?: ReactNode }>) {
+  return <IconInkContext.Provider value={color}>{children}</IconInkContext.Provider>;
+}
+
+export function useIconInk(): string | null {
+  return useContext(IconInkContext);
+}
+
 /**
  * The colour and size for a glyph that was given none: the enclosing control slot's content colour and glyph edge, or,
  * outside any such slot, the theme's body text colour at the default `glyph.md` edge.

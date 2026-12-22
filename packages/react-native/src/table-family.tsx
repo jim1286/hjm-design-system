@@ -148,8 +148,8 @@ export function ComparisonTable({ rows, sides, showSideNames = true, accessibili
   const { colors, color } = usePalette();
   const [width, setWidth] = useState(0);
   return <View accessibilityLabel={accessibilityLabel} onLayout={event => setWidth(event.nativeEvent.layout.width)} style={[{ borderRadius: 12, backgroundColor: colors.surface, paddingVertical: spacing.xs }, layoutStyle]}>
-    {showSideNames && <View style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.xs }}>
-      {sides.map((side, index) => <NativeText key={index} numberOfLines={1} style={{ color: side.color, fontSize: 13, fontWeight: textRecipe.emphasis.medium }}>{side.name}</NativeText>)}
+    {showSideNames && <View style={{ flexDirection: "row", gap: spacing.sm, justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.xs }}>
+      {sides.map((side, index) => <NativeText key={index} numberOfLines={1} style={{ flexShrink: 1, color: side.color, fontSize: 13, fontWeight: textRecipe.emphasis.medium }}>{side.name}</NativeText>)}
     </View>}
     {rows.map((row, rowIndex) => {
       const { winner, shares } = resolveComparisonRow(row);

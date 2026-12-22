@@ -89,7 +89,7 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
 | 간격 | 머리 줄과 트랙 줄 사이 `sliderRecipe.header.trackGap`(`spacing.xs`) 8, 라벨–값 사이 `header.gap`(`spacing.md`) 16(두 플랫폼). 여러 Slider를 쌓을 때는 Field와 같은 세로 간격(예: [Stack](stack.md) `spacing.md` 16) | `sliderRecipe.header`, `.hjm-slider`, `.hjm-slider__header`, Native `Slider` |
 | 순서·정렬 | 위 [라벨 ……… 값] 머리 줄(라벨 시작 쪽, 값 끝 쪽, `label` 크기·tabular 숫자), 아래 트랙. Web은 트랙 양 끝을 thumb 반지름 10만큼 들여 thumb이 컨테이너 밖으로 나가지 않는다 | `.hjm-slider__header`, `.hjm-slider__interactive` |
 | 고정·스크롤 | 폼·설정·필터 패널 안, 세로 스크롤 안에 두어도 된다. Native는 가로 제스처가 확인될 때만 값이 바뀐다 | Native `Slider`(PanResponder) |
-| 좁은 폭·큰 글자 | Web은 긴 라벨이 줄을 바꾸고 값은 줄지 않는다(`flex: 0 0 auto`). 트랙 터치 높이는 44 그대로 | `.hjm-slider__label`, `.hjm-slider__value` |
+| 좁은 폭·큰 글자 | 긴 라벨이 줄을 바꾸고 값은 줄지 않는다(두 플랫폼). 트랙 터치 높이는 44 그대로 | `.hjm-slider__label`, `.hjm-slider__value` |
 
 ```text
 ┌──────────────────────────────────────┐

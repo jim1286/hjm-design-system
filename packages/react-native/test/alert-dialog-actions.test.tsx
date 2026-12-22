@@ -5,7 +5,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Pressable, Text, View } from "react-native";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { AlertDialog, HjmNativeProvider } from "../src/index.js";
+import { AlertDialog, Button, HjmNativeProvider } from "../src/index.js";
 import { __setWindowDimensions } from "./react-native.mock.js";
 
 // The evidence registry points to this focused host-action test; generic fixtures omit the confirmation state transitions.
@@ -54,7 +54,7 @@ describe("AlertDialog actions", () => {
     expect(style).toMatchObject({ flexDirection: "row", gap: alertDialogRecipe.actions.gap });
   });
 
-  it("stacks confirm above cancel with the tighter gap on phones", () => {
+  it("stacks confirm above cancel with the stacked gap on phones", () => {
     __setWindowDimensions({ width: 390, height: 844, scale: 3, fontScale: 1 });
     const { labels, style } = actions(render());
     expect(alertDialogRecipe.actions.stackedOrder).toBe("confirm-first");
@@ -63,7 +63,6 @@ describe("AlertDialog actions", () => {
       flexDirection: "column",
       gap: alertDialogRecipe.actions.stackedGap,
     });
-    expect(alertDialogRecipe.actions.stackedGap).toBeLessThan(alertDialogRecipe.actions.gap);
   });
 
   it("keeps long title and description copy readable without single-line truncation", () => {
@@ -71,7 +70,7 @@ describe("AlertDialog actions", () => {
     const renderer = render({ ...request, title: longCopy, description: longCopy });
     const labels = renderer.root.findAllByType(Text).map((node) => node.props.children);
     expect(labels.filter((label) => label === longCopy)).toHaveLength(2);
-    expect(renderer.root.findAllByType(Text).every((node) => node.props.numberOfLines === undefined)).toBe(true);
+    expect(renderer.root.findAllByType(Text).filter((node) => node.props.children === longCopy).every((node) => node.props.numberOfLines === undefined)).toBe(true);
   });
 
   it("exposes named button actions and disables them while confirmation is pending", async () => {
@@ -88,6 +87,8 @@ describe("AlertDialog actions", () => {
     });
     expect(onConfirm).toHaveBeenCalledOnce();
     expect(renderer.root.findAllByType(Pressable).map((button) => button.props.disabled)).toEqual([true, true]);
+    // The shared Button draws the pending confirm (spinner over the kept label), as Web.
+    expect(renderer.root.findAllByType(Button).map((button) => [button.props.tone, button.props.loading === true])).toEqual([["secondary", false], ["primary", true]]);
     await act(async () => {
       resolveConfirm();
       await Promise.resolve();

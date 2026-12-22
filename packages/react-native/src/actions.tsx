@@ -43,7 +43,7 @@ import { ScreenFooterContext } from "./internal/screen-footer.js";
 
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { assertNoRemovedStyleProps, warnOnce } from "./internal/diagnostics.js";
-import { GlyphAppearanceProvider } from "./internal/glyph-appearance.js";
+import { GlyphAppearanceProvider, IconInkProvider } from "./internal/glyph-appearance.js";
 import { minimumTargetStyle, resolveNativeElevationStyle, resolveNativeShadowElevation } from "./internal/styles.js";
 import { Icon, Text, type NativeIconRenderProps } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
@@ -262,11 +262,11 @@ function iconButtonFrame(theme: ReturnType<typeof useHjmNativeTheme>, { tone, si
   };
 }
 
-// The slot tells a bare glyph the button's content colour and glyph edge (useGlyphAppearance). It does not paint or
-// clone the child: an HJM Icon keeps its own tone, and a glyph given a colour or size keeps it.
+// The slot tells a bare glyph the button's content colour and glyph edge (useGlyphAppearance), and an HJM Icon without a
+// tone the same colour. It does not clone the child: a stated tone, colour or size is kept.
 function IconButtonGlyph({ size, color, children }: Readonly<{ size: number; color: string; children: ReactNode }>) {
   return (
-    <GlyphAppearanceProvider color={color} size={size}>
+    <GlyphAppearanceProvider color={color} size={size}><IconInkProvider color={color}>
     <View
       accessible={false}
       style={{
@@ -278,7 +278,7 @@ function IconButtonGlyph({ size, color, children }: Readonly<{ size: number; col
     >
       {children}
     </View>
-    </GlyphAppearanceProvider>
+    </IconInkProvider></GlyphAppearanceProvider>
   );
 }
 

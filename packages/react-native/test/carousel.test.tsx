@@ -1,4 +1,4 @@
-import type { CarouselSelection } from "@hjmds/design-contracts/components/carousel";
+import { carouselRecipe, type CarouselSelection } from "@hjmds/design-contracts/components/carousel";
 // This proof file is listed by test/executed-scenarios.json; the workspace checker validates its cases against that registry.
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { AccessibilityInfo, ScrollView, View } from "react-native";
@@ -36,6 +36,12 @@ describe("Native Carousel", () => {
     expect(position().props.accessibilityValue.now).toBe(2);
     expect(panels[0]!.parent!.props.accessibilityElementsHidden).toBe(true);
     expect(panels[1]!.parent!.props.accessibilityElementsHidden).toBe(false);
+  });
+  it("reserveHeight keeps every slide in the layout, so the controls do not move", async () => {
+    await render({ reserveHeight: true });
+    const inert = renderer.root.findAllByType(View).find((node) => node.props.accessibilityElementsHidden && node.props.pointerEvents === "none")!;
+    expect(inert.props.style).toMatchObject({ opacity: 0, width: "100%", marginEnd: "-100%" });
+    expect(inert.props.style.display).toBeUndefined();
   });
   it("keeps hidden content out of the accessibility tree and clamps adjustable actions", async () => {
     vi.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
@@ -178,4 +184,14 @@ it("keeps a bounded PageIndicator current page absolute in compact and adjustabl
   expect(change).toHaveBeenLastCalledWith(4);
   act(() => position().props.onAccessibilityAction({ nativeEvent: { actionName: "decrement" } }));
   expect(change).toHaveBeenLastCalledWith(7);
+});
+
+it("passes the dot density and window to its indicator", async () => {
+  const { PageIndicator } = await import("../src/carousel.js");
+  const { Pressable } = await import("react-native");
+  const many = Array.from({ length: 9 }, (_, index) => ({ id: `s${index}`, label: `${index + 1}` }));
+  await render({ slides: many, defaultCurrentKey: "s0", indicator: { density: "compact", maxVisibleDots: 5 } });
+  const dots = renderer.root.findByType(PageIndicator).findAllByType(Pressable);
+  expect(dots).toHaveLength(5);
+  expect(dots[0]!.props.style.width).toBe(carouselRecipe.dot.compactHitWidth);
 });

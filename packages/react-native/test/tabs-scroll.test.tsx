@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Animated, Pressable } from "react-native";
+import { Animated, Pressable, ScrollView } from "react-native";
 import { expect, it, vi } from "vitest";
 import { Tabs } from "../src/navigation.js";
 import { HjmNativeProvider } from "../src/provider.js";
@@ -22,4 +22,15 @@ it("updates measured underline from pager frames without changing selection", ()
     expect(change).not.toHaveBeenCalled();
   } finally { act(() => tree.unmount()); }
   expect(listener).toBeUndefined();
+});
+it("keeps a horizontal tab row at its own height so the panel takes the room Tabs is given", () => {
+  const row = (orientation: "horizontal" | "vertical") => {
+    let tree!: ReactTestRenderer;
+    act(() => { tree = create(<HjmNativeProvider><Tabs label="Pages" orientation={orientation} defaultValue="a" layoutStyle={{ flexGrow: 1 }} items={[{ id: "a", label: "A", panel: "A" }, { id: "b", label: "B", panel: "B" }]} /></HjmNativeProvider>); });
+    const style = tree.root.findByType(ScrollView).props.style;
+    act(() => tree.unmount());
+    return style;
+  };
+  expect(row("horizontal")).toEqual({ flexGrow: 0, flexShrink: 0 });
+  expect(row("vertical")).toBeUndefined();
 });

@@ -20,6 +20,9 @@ import {
 } from "react";
 import { useOptionalHjmTheme } from "./provider.js";
 import { classNames, useControllableState } from "./internal.js";
+import { ChevronsLeft, ChevronsRight } from "lucide";
+import { glyph } from "@hjmds/design-contracts/foundations";
+import { LucideGlyph } from "./internal/lucide-glyph.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
 export type SidebarAppearance = "standard" | "bounce" | "hook" | "proximity";
@@ -135,7 +138,7 @@ export const Sidebar = forwardRef(function Sidebar<Id extends string = string, G
           aria-label={collapsed ? collapseLabels.expand : collapseLabels.collapse}
           onClick={() => setCollapsed(!collapsed)}
         >
-          <span aria-hidden="true">{collapsed ? "»" : "«"}</span>
+          <LucideGlyph node={collapsed ? ChevronsRight : ChevronsLeft} size={glyph.md} mirrored />
         </button>
       ) : null}
       {header ? <div className="hjm-sidebar__header">{header}</div> : null}

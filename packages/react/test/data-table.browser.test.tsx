@@ -259,9 +259,9 @@ it("renders the product's summary row in tfoot", async () => {
   expect(cells).toEqual(["", "평균", "", ".351", ""]);
 });
 
-it("keeps the original DOM for tables without pinned columns", async () => {
+it("marks the scroll box as pinned only for pinned columns and omits an unused footer", async () => {
   await act(async () => root.render(<Fixture />));
-  expect(document.querySelector(".hjm-data-table__scroll")).toBeNull();
+  expect(document.querySelector<HTMLElement>(".hjm-data-table__scroll")!.dataset.pinned).toBeUndefined();
   expect(document.querySelector("tfoot")).toBeNull();
 });
 

@@ -96,6 +96,7 @@ export const Icon = forwardRef<SVGSVGElement, IconProps>(function Icon(
       data-name={descriptor.name}
       data-size={descriptor.size}
       data-tone={descriptor.tone}
+      data-tone-default={tone === undefined ? "" : undefined}
       data-weight={descriptor.weight}
       data-transform={transform}
       width={dimension}

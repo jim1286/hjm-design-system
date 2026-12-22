@@ -91,7 +91,7 @@ Web·Native 모두 `radius.sm`(8)의 둥근 사각형을 사용한다. 2026-10-1
 | 간격 | 좌우 여백 `medium` `spacing.xs` 8 · `small` `spacing.xs` 8, 아이콘↔라벨 `spacing.xxs` 4. 여러 개를 나란히 둘 때는 `spacing.xxs` 4~`spacing.xs` 8 | `badgeRecipe.sizes` |
 | 순서·정렬 | 제목·행 이름 옆(끝 쪽) 또는 카드 머리 위에 인라인으로 붙인다. 한 행에 2~3개를 넘기지 않는다 | `.hjm-badge`(`inline-flex`) |
 | 고정·스크롤 | 고정 영역이 없다 | — |
-| 좁은 폭·큰 글자 | 라벨이 줄바꿈된다(`overflow-wrap: anywhere`). 말줄임하지 않는다 | `.hjm-badge` |
+| 좁은 폭·큰 글자 | Web은 옆 내용 때문에 줄어들지 않으므로(`flex-shrink: 0`) 여러 개를 놓는 줄은 줄바꿈(`wrap`)을 준다. 라벨이 줄 전체보다 길 때만 줄바꿈되고 말줄임하지 않는다 | `.hjm-badge` |
 
 ## 꼭 지킬 것
 

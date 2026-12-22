@@ -50,7 +50,7 @@ export function PhotoSourceSheet({open,onOpenChange,onSelect,onRemove,labels,dis
   leadingIcon={{presentation:"glyph",render:({color,size})=><LucideGlyph icon={Trash} size={size} color={color}/>}} onPress={()=>select("remove")}/>:null;
  // Source choices are peer list actions; the shared row owns touch geometry and label alignment. The destructive row
  // stands apart (its own card when filled), as iOS action sheets separate a destructive choice.
- return <Sheet open={open} onOpenChange={dismiss} title={labels.title} closeLabel={labels.cancel} onDismissComplete={complete}
+ return <Sheet open={open} onOpenChange={dismiss} title={labels.title} closeLabel={labels.cancel} onDismissComplete={complete} scrollable
   {...(surface===undefined?{}:{surface})}>
  {filled?<Stack gap="sm">
   <List label={labels.title} appearance="filled">{sources}</List>

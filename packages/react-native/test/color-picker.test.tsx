@@ -16,7 +16,8 @@ it('keeps an invalid HEX draft local, then commits a normalized corrected value'
   act(() => { tree = create(<HjmNativeProvider><ColorPicker label="색상" labels={labels} value="#123456" onValueChange={change} /></HjmNativeProvider>); });
   act(() => tree.root.findByType(TextField).props.onValueChange('invalid'));
   act(() => tree.root.findByType(TextField).props.onBlur());
-  expect(change).not.toHaveBeenCalled(); expect(tree.root.findByType(TextField).props.error).toBe(labels.invalid);
+  expect(change).not.toHaveBeenCalled(); expect(tree.root.findByType(TextField).props).toMatchObject({ invalid: true, accessibilityHint: labels.invalid });
+  expect(JSON.stringify(tree.toJSON())).toContain(labels.invalid);
   act(() => tree.root.findByType(TextField).props.onValueChange('#ABC'));
   act(() => tree.root.findByType(TextField).props.onSubmitEditing());
   expect(change).toHaveBeenCalledWith('#aabbcc');

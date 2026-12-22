@@ -1,7 +1,7 @@
 import { TopBar } from "../src/navigation.js";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { expect, it, vi } from "vitest";
-import { ScrollView } from "react-native";
+import { Pressable, ScrollView } from "react-native";
 import { HjmNativeProvider } from "../src/provider.js";
 import { CompositionLayout, ScreenLayout } from "../src/screens.js";
 import { CommentThreadRow } from "../src/screen-flows.js";
@@ -64,7 +64,7 @@ it('preserves independent profile actions and hides duplicate notification seman
     stats={[{id:'followers',value:'12',label:'Followers',onPress:followers}]}
     nameActions={<Button onPress={edit}>Edit</Button>} />
     <NotificationRow preview={<Text>Person replied</Text>} metadata="Now" avatar={<Text>portrait</Text>} unread /></HjmNativeProvider>); });
-  const count = tree!.root.findAllByType(Button).find(node => node.props.accessibilityLabel === '12 Followers')!;
+  const count = tree!.root.findAllByType(Pressable).find(node => node.props.accessibilityLabel === '12 Followers')!;
   act(() => count.props.onPress()); expect(followers).toHaveBeenCalledOnce(); expect(edit).not.toHaveBeenCalled();
   expect(tree!.root.findAll(node => node.props.testID === 'hjm-unread-dot').length).toBeGreaterThan(0);
   expect(tree!.root.findAll(node => node.props.importantForAccessibility === 'no-hide-descendants').length).toBeGreaterThan(0);

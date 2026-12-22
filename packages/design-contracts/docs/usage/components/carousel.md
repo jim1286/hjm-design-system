@@ -83,6 +83,8 @@ import { Carousel } from "@hjmds/react-native/carousel";
 | `currentKey` + `onCurrentKeyChange` · `defaultCurrentKey` | 슬라이드 `id`, `(key: string) => void` | 첫 슬라이드 | 제어(둘 다 필수)·비제어 중 하나만 타입이 허용한다. 값은 인덱스가 아니라 `id`다 |
 | Native `swipeEnabled` | `boolean` | `true` | 지도 등 콘텐츠가 가로 제스처를 소유할 때 `false`로 둔다. 이전·다음·점과 접근성 이동은 유지한다. 미게시 |
 | `slideMaxHeight` | 유한한 양수 `number` | 없음 | 가용 높이가 제한된 host에서 슬라이드 본문만 세로 스크롤한다. 이전·다음·점은 스크롤 밖에 남는다. Web은 px, Native는 pt. 미게시 |
+| `reserveHeight` | boolean | `false` | 슬라이드마다 높이가 다를 때 가장 높은 슬라이드의 높이를 잡아 두어 아래 이전·다음·점이 넘길 때 움직이지 않는다. 짧은 슬라이드 아래에는 빈 자리가 남는다(2026-12-23) |
+| `indicator` | `{ density?: "comfortable" \| "compact", maxVisibleDots?: number }` | 없음 | 위치 점의 표시. `PageIndicator`의 같은 이름 값이다. 점 하나의 터치 폭이 44라 휴대폰 카드 안에서는 6장쯤부터 두 줄이 된다. `compact`는 터치 높이 44를 두고 폭을 20으로 줄이며, 장수가 더 많으면 `maxVisibleDots`로 보이는 점 수를 묶는다. 미게시(2026-12-23) |
 | `autoplay` | `{ intervalMs: number }`(0보다 큼) | 없음 | 주면 일시정지/재개 버튼이 생긴다. 마지막 슬라이드, reduced motion, 사용자 조작 뒤에는 멈추고 명시적인 재개 전까지 다시 돌지 않는다 |
 | `layoutStyle` | margin·width·flex·`alignSelf` | — | 배치 전용. Native `style`은 제거된 속성 — `layoutStyle`로 배치하고 내부 표현은 recipe를 따른다 |
 | `CarouselMotion` 탐색 | `navigation?: "buttons" \| "counter"` | `buttons` | `buttons`는 이전·다음 아이콘 버튼(`previousLabel`·`nextLabel`이 이름)을 슬라이드 아래 끝 정렬 한 줄에 `spacing.sm` 간격으로 둔다. `counter`는 이전 아이콘·현재/전체·다음 아이콘을 한 줄에 둔다. 아이콘은 읽기 방향을 따라 좌우가 바뀐다. 끝에서는 해당 버튼을 비활성화한다. Web/Native 동일, 미게시 |

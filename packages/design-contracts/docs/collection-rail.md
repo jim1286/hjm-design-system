@@ -39,6 +39,9 @@ comfortable 최대 폭360은 `layout.readingMaxWidth / 2`, compact240은 `/3`, c
 이전/다음·앞쪽 anchor·초점 노출이 모두 한 항목 폭(stride) 단위의 geometry이고, 실제 소비처의 칩도 같은 폭이다. 실제 폭은 viewport와
 `spacing.xl`24 hint를 함께 고려한다. 간격 `spacing.md`16을 유지하므로 viewport358에서 카드334와 다음 카드8이 노출된다.
 뷰포트24 이하에서는 peek보다 내용 폭을 우선한다. 길고 많은 데이터는 VirtualList/제품별 가상화 계약을 사용한다.
+나란한 카드의 높이는 rail이 맞춘다(2026-12-23). 줄은 항목을 가장 높은 것만큼 늘리지만 안의 카드는 내용 높이로 남아, 내용이 짧거나
+로딩·오류인 카드의 아래 끝이 옆 카드보다 위에서 끝났다. Native는 `internal/filled-slot` 맥락을 Card·Surface가 읽어 자라고, Web은 카드를
+직접 담은 항목을 grid로 둔다. 카드가 아닌 항목은 두 플랫폼 모두 늘리지 않는다. 밀도와 무관하다.
 브랜드 색·표면·폰트·카드 경계는 Provider와 Card가 소유한다. 가로 탐색을 테마의 미지원 screen/composition 축에 자동 연결하지 않는다.
 
 Web 초기 unchanged ResizeObserver 알림은 초점 노출을 되돌리지 않는다. Native content-size 알림도 높이만

@@ -79,14 +79,16 @@ it("supports native Tab order and Enter/Space activation for sorting and selecti
   expect(document.activeElement).toBe(second);
 });
 
-it("wraps long cell copy inside a narrow table instead of widening its container", async () => {
+it("wraps long cell copy at words and scrolls an unbreakable one instead of widening its container", async () => {
   const fixture = defaultRenderFixtures.find(({ componentId }) => componentId === "data-table")!;
   const copy = "An unusually long product sentence with verylongunbrokenidentifierlikewordsthatmustwrap and a second clause that keeps going past one line.";
   host.style.width = "320px";
   await act(async () => root.render(fixture.renderLongCopy!(copy)));
-  const table = host.querySelector<HTMLElement>(".hjm-data-table__table")!;
+  const scroller = host.querySelector<HTMLElement>(".hjm-data-table__scroll")!;
   const cell = host.querySelector<HTMLElement>("tbody td")!;
   expect(cell.textContent).toContain(copy);
   expect(cell.scrollWidth).toBeLessThanOrEqual(cell.clientWidth + 2);
-  expect(table.getBoundingClientRect().width).toBeLessThanOrEqual(host.clientWidth + 1);
+  // Cutting a long word mid-way squeezed every column (2026-12-23), so the scroll box takes the excess.
+  expect(scroller.getBoundingClientRect().width).toBeLessThanOrEqual(host.clientWidth + 1);
+  expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
 });

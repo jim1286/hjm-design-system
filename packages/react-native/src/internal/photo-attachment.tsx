@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { Animated, View } from "react-native";
 import {
-  photoAttachmentRecipe, resolvePhotoAttachmentActions, resolvePhotoAttachmentPreviewSize, validatePhotoAttachment,
+  imageRecipe, photoAttachmentRecipe, resolveImageAspectRatio, resolvePhotoAttachmentActions, resolvePhotoAttachmentPreviewSize, validatePhotoAttachment,
   type PhotoAttachmentLabels, type PhotoAttachmentPhoto,
 } from "@hjmds/design-contracts/components/image";
 import type { PhotoSource, PhotoSourceLabels } from "@hjmds/design-contracts/screen-patterns";
 import { glyph } from "@hjmds/design-contracts/foundations";
-import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
+import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { iconButtonRecipe, skeletonRecipe } from "@hjmds/design-contracts/recipes";
 import { Button, IconButton } from "../actions.js";
 import { Image, type ImageProps } from "../data-display.js";
 import { Notice } from "../feedback.js";
@@ -16,6 +17,7 @@ import type { HjmCompositionStyleProp } from "../composition-style.js";
 import type { ImageViewerProps } from "../image-viewer.js";
 import X from "lucide-react-native/icons/x";
 import { LucideGlyph } from "./lucide-glyph.js";
+import { useSkeletonOpacity } from "./skeleton-pulse.js";
 import { ImageViewerTrigger } from "./image-viewer-trigger.js";
 import { PhotoSourceGlyph } from "./photo-source-icon.js";
 import { PhotoSourceSheet } from "./photo-source-sheet.js";
@@ -63,8 +65,22 @@ function PhotoPreview({ photo, label, onLoadStatusChange, viewerLabels, safeArea
   </View>;
 }
 
+/** The preview's own frame without an address: same width, ratio and corner as its Image, with Skeleton's fill and pulse. */
+function PendingPhoto({ photo, label, decoratePreview }: Readonly<{ photo: Pick<PhotoAttachmentPhoto, "width" | "height">; label: string; decoratePreview?: (image: ReactNode) => ReactNode }>) {
+  const { palette, tokens } = useHjmNativeTheme();
+  const opacity = useSkeletonOpacity(true);
+  const frame = resolvePhotoAttachmentPreviewSize(photo);
+  const fill = <Animated.View style={{ width: "100%", aspectRatio: resolveImageAspectRatio(frame.width, frame.height), borderRadius: tokens.radius[imageRecipe.radius],
+    backgroundColor: resolveColorReference(skeletonRecipe.background, palette), opacity }} />;
+  return <View accessible accessibilityRole="image" accessibilityLabel={label} accessibilityState={{ busy: true }}>{decoratePreview ? decoratePreview(fill) : fill}</View>;
+}
+
 export type AttachedPhotoProps = Omit<ViewerProps, "Viewer"> & Readonly<{
-  photo: PhotoAttachmentPhoto;
+  /**
+   * Leave `uri` undefined while an authorized address is on its way: the same frame is held with a loading fill, so the
+   * content below does not move when the photo arrives. An empty string stays an error.
+   */
+  photo: Omit<PhotoAttachmentPhoto, "uri"> & Readonly<{ uri?: string | undefined }>;
   /** Accessible name of the photo button and the viewer item, e.g. "View attached photo". */
   label: string;
   /** Load result of the photo under the text, e.g. to offer a retry when an authorized address is refused. */
@@ -109,9 +125,11 @@ export type PhotoAttachmentFieldProps = Omit<ViewerProps, "Viewer"> & Readonly<{
 export function createAttachedPhoto(Viewer: ViewerProps["Viewer"]) {
   /** A posted photo under its text: tap to open the shared viewer (pull down to close). */
   return function AttachedPhoto({ photo, label, layoutStyle, ...viewer }: AttachedPhotoProps) {
-    if (!label.trim() || !photo.uri.trim() || !(photo.width > 0 && photo.height > 0))
+    if (!label.trim() || photo.uri?.trim() === "" || !(photo.width > 0 && photo.height > 0))
       throw new TypeError("AttachedPhoto needs a label and a sized photo");
-    return <Stack {...(layoutStyle ? { layoutStyle } : {})}><PhotoPreview photo={photo} label={label} Viewer={Viewer} {...viewer} /></Stack>;
+    return <Stack {...(layoutStyle ? { layoutStyle } : {})}>{photo.uri === undefined
+      ? <PendingPhoto photo={photo} label={label} {...(viewer.decoratePreview ? { decoratePreview: viewer.decoratePreview } : {})} />
+      : <PhotoPreview photo={{ uri: photo.uri, width: photo.width, height: photo.height }} label={label} Viewer={Viewer} {...viewer} />}</Stack>;
   };
 }
 

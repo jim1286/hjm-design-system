@@ -17,7 +17,7 @@ it("custom and built-in fields share label/error presentation while preserving h
     trees.push(tree);
     const error = tree.root.findAllByType(Text).find(node => node.props.children === "Required")!;
     expect(error.props).toMatchObject({ variant: "label", accessibilityLiveRegion: "assertive" });
-    expect(tree.root.findAllByType(Text).some(node => node.props.children === "Help")).toBe(false);
+    expect(tree.root.findAllByType(Text).some(node => node.props.children === "Help")).toBe(true);
     const label = tree.root.findAllByType(Text).find(node => Array.isArray(node.props.children) && node.props.children[0] === "Name")!;
     expect(label.props.variant).toBe("body");
     expect(flatten(label.props.style).fontWeight).toBe("500");

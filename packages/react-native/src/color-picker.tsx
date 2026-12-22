@@ -8,6 +8,7 @@ import {
 import { radius, spacing } from '@hjmds/design-contracts/foundations';
 import { TextField } from './inputs.js';
 import { Slider, type SliderPrivateProps } from './slider.js';
+import { FieldMessage } from './internal/field-frame.js';
 import { Text } from './primitives.js';
 import { useHjmNativeTheme } from './provider.js';
 import { SheetScrollOwnershipContext } from './internal/sheet-body-scroll.js';
@@ -203,10 +204,12 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
       <View style={{ flex: 1, minWidth: 0 }}>
         <TextField label={labels.hex} value={draft} disabled={disabled} autoCapitalize="none" autoCorrect={false}
           onValueChange={type} onBlur={commit} onSubmitEditing={commit}
-          {...(invalid ? { error: labels.invalid } : {})} />
+          {...(invalid ? { invalid: true, accessibilityHint: labels.invalid } : {})} />
       </View>
       {alpha ? <View style={{ minHeight: colorPickerRecipe.minTargetSize, justifyContent: 'center' }}><Text variant="caption" tone="muted">{`${opacity}%`}</Text></View> : null}
     </View>
+    {/* Below the whole row, as Web: inside the field it pushed the swatch and the opacity off the input's line. */}
+    <FieldMessage {...(invalid ? { error: labels.invalid } : {})} />
     {palette.length ? <ColorSwatchPicker label={labels.presets!} colors={palette} value={color} alpha={alpha} disabled={disabled} onValueChange={emit}
       {...(getPresetLabel ? { getColorLabel: getPresetLabel } : {})} /> : null}
   </View>;

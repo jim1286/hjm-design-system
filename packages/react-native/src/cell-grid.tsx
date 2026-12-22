@@ -1,5 +1,5 @@
-import { memo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
-import { Animated, Easing, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { memo, useRef, useState, type ComponentRef, type MutableRefObject, type ReactNode } from "react";
+import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
 import type { AspectRatioValue } from "@hjmds/design-contracts/components/aspect-ratio";
 import {
   cellGridRecipe,
@@ -22,6 +22,7 @@ import { resolveColorReference, type ColorReferencePalette } from "@hjmds/design
 import { easing, motion } from "@hjmds/design-contracts/foundations";
 import { iconRecipe } from "@hjmds/design-contracts/recipes";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
+import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 
@@ -79,8 +80,10 @@ export function CellGrid(props: CellGridProps) {
   // Cells are memoised and read the latest callbacks from here, so a new inline callback does not redraw the board.
   handlers.current = { press: props.onCellPress, longPress: props.onCellLongPress };
   const [slot, setSlot] = useState<Slot | null>(null);
-  const measure = (event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
+  const measure = ({ width, height }: Readonly<{ width: number; height: number }>) => {
+    // A zero width is a hidden slot, not an answer about whether the parent bounds the height.
+    if (width <= 0) return;
     setSlot((previous) => {
       // The first measurement decides whether the height is the parent's: an empty slot only has height when the
       // parent bounds it (flex: 1). Afterwards the slot's height is the board's own, which must not feed back.
@@ -89,13 +92,16 @@ export function CellGrid(props: CellGridProps) {
       return previous && previous.width === next.width && previous.height === next.height ? previous : next;
     });
   };
+  // Before the first paint: from onLayout alone the board appeared a frame late and pushed what follows it down.
+  useMeasureBeforePaint(rootRef, slot === null, measure);
   return (
     <View
+      ref={rootRef}
       accessibilityLabel={props.label}
-      onLayout={measure}
+      onLayout={(event) => measure(event.nativeEvent.layout)}
       style={[{ alignSelf: "stretch", alignItems: "center", justifyContent: "center" }, props.layoutStyle]}
     >
-      {slot && slot.width > 0 ? <Board {...props} variant={variant} gap={gap} aspectRatio={aspectRatio} framed={framed} slot={slot} handlers={handlers} interactive={interactive} /> : null}
+      {slot ? <Board {...props} variant={variant} gap={gap} aspectRatio={aspectRatio} framed={framed} slot={slot} handlers={handlers} interactive={interactive} /> : null}
     </View>
   );
 }

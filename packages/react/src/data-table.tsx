@@ -96,14 +96,10 @@ function selectedRowKeysFrom<RowKey extends string>(
   return selection.selectedKeys ?? selection.defaultSelectedKeys ?? new Set<RowKey>();
 }
 
-/**
- * Pinned columns and bounded heights need their own scroll box (sticky cells stick to it);
- * other tables keep the original DOM.
- */
-function TableScroll({ scroll, maxBodyHeight, children }: Readonly<{ scroll: boolean; maxBodyHeight?: number | undefined; children: ReactNode }>) {
-  if (!scroll && maxBodyHeight === undefined) return <>{children}</>;
+/** Every table owns its scroll box, so a narrow screen scrolls the table instead of cutting words or widening the page. */
+function TableScroll({ pinned, maxBodyHeight, children }: Readonly<{ pinned: boolean; maxBodyHeight?: number | undefined; children: ReactNode }>) {
   return (
-    <div className="hjm-data-table__scroll" data-bounded={maxBodyHeight !== undefined || undefined} style={maxBodyHeight !== undefined ? { maxBlockSize: maxBodyHeight } : undefined}>
+    <div className="hjm-data-table__scroll" data-pinned={pinned || undefined} data-bounded={maxBodyHeight !== undefined || undefined} style={maxBodyHeight !== undefined ? { maxBlockSize: maxBodyHeight } : undefined}>
       {children}
     </div>
   );
@@ -245,7 +241,7 @@ export const DataTable = forwardRef(function DataTable<
       {asyncState.status === "idle" ? null : (
         <p className="hjm-data-table__state" role={asyncState.status === "error" ? "alert" : "status"}>{asyncState.message}</p>
       )}
-      <TableScroll scroll={pinnedCount > 0} maxBodyHeight={maxBodyHeight}>
+      <TableScroll pinned={pinnedCount > 0} maxBodyHeight={maxBodyHeight}>
       <table ref={forwardedRef} className="hjm-data-table__table" aria-label={labels.table} aria-busy={asyncState.status === "loading" || undefined}>
         <thead>
           {bands ? (

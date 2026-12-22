@@ -4,6 +4,7 @@ import { ChosenMark } from "./internal/chosen-mark.js";
 
 import {
   badgeRecipe,
+  avatarRecipe,
   listRowRecipe,
   type BadgeAdornmentContext,
   type BadgeSize,
@@ -603,7 +604,7 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
   return separateActions ? (
     <div className="hjm-list-row-frame" data-leading-action={leadingAction ? "" : undefined} data-trailing-action={trailingAction ? "" : undefined} data-density={density} data-leading={leading ? "" : undefined}
       data-state={disabled ? "disabled" : selected ? "selected" : "idle"} style={layoutStyle}>
-      {leadingAction && leading ? <div className="hjm-list-row__profile"><IdentityAction action={leadingAction}>{leading}</IdentityAction></div> : null}
+      {leadingAction && leading ? <div className="hjm-list-row__profile" data-size={leadingSize}><IdentityAction action={leadingAction} visibleSize={leadingSize === "large" ? avatarRecipe.sizes.large : listRowRecipe.leadingSize}>{leading}</IdentityAction></div> : null}
       {linked}
       {trailingAction ? <div className="hjm-list-row__action">{trailingAction}</div> : null}
     </div>

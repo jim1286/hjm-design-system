@@ -80,14 +80,18 @@ describe("edge consumers", () => {
     const item = { id: "one", parentId: null, author: "작성자", body: <NativeText>내용</NativeText>, timeLabel: "방금", likeCountLabel: "3", likeIcon: <NativeText>♡</NativeText>, likeLabel: "좋아요" };
     const tree = render(<CommentThreadRow item={item} onLike={() => {}} onReply={() => {}} replyLabel="답글"
       commentMenu={{ label: () => "더 보기", dismissLabel: "닫기", items: () => [{ id: "report", label: "신고" }], onAction: () => {} }} />, { textScale: 2 });
+    // Trailing actions are the small IconButton with a 44 touch target (commentThreadRecipe.actionButtonSize, 2026-10-25).
+    const target = iconButtonRecipe.sizes[commentThreadRecipe.actionButtonSize];
+    const overhang = resolveIconButtonEdgeOverhang("ghost", commentThreadRecipe.actionButtonSize);
+    expect(target.diameter + target.hitSlop * 2).toBe(44);
     const column = () => renderer!.root.findAllByType(View).find(node => flatten(node.props.style).flexShrink === 0 && flatten(node.props.style).marginTop !== undefined)!;
-    expect(flatten(column().props.style).marginTop).toBe((typography[commentThreadRecipe.actionAnchor.authorTextVariant].lineHeight * 2 - 44) / 2);
-    // The column overhangs as a unit (the 44-wide like count shares it), so the buttons carry no margin themselves.
-    expect(flatten(column().props.style).marginEnd).toBe(-10);
+    expect(flatten(column().props.style).marginTop).toBe((typography[commentThreadRecipe.actionAnchor.authorTextVariant].lineHeight * 2 - target.diameter) / 2);
+    // The column overhangs as a unit (the like count shares it), so the buttons carry no margin themselves.
+    expect(flatten(column().props.style).marginEnd).toBe(-overhang);
     expect(pressable(tree, "더 보기").marginEnd).toBeUndefined();
     act(() => renderer!.unmount()); renderer = undefined;
     render(<CommentThreadRow item={item} onLike={() => {}} onReply={() => {}} replyLabel="답글" />);
-    expect(flatten(column().props.style).marginEnd).toBe(-10);
+    expect(flatten(column().props.style).marginEnd).toBe(-overhang);
     act(() => renderer!.unmount()); renderer = undefined;
     // A product control ends the row: it owns the edge (IconButton edge="end"), HJM's column does not overhang.
     render(<CommentThreadRow item={{ ...item, actions: <NativeText>공유</NativeText> }} onLike={() => {}} onReply={() => {}} replyLabel="답글" />);

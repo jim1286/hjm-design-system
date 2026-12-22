@@ -85,6 +85,8 @@ import { TimePicker } from '@hjmds/react/time-picker';
 | --- | --- | --- |
 | 크기 | 요약 숫자 `typography.titleLarge` 20/28(2026-10-20 모바일 큰 글씨 지양 기준 반영·미게시), 행 44, 열 높이 220, Web 패널 최대 폭 304 | timePickerRecipe |
 | 순서·정렬 | 요약 숫자 중앙 → 같은 폭 시·분 열 → field 확인 버튼. 숫자는 LTR·tabular-nums | 양 renderer |
+| 입력 틀 | 높이 44, 좌우 `spacing.md`(16), 안쪽 면 `surface`, 테두리 `borderControl`. [DatePicker](date-picker.md)와 같은 공통 틀 | `timePickerRecipe.frame` = `fieldFrameContract` |
+| 비활성 | 라벨과 입력만 흐리게 하고 설명·오류는 그대로 읽힌다 | `fieldRecipe.disabledScope` |
 | 간격 | 열 사이 spacing.sm(12), 영역 사이 spacing.md(16) | timePickerRecipe |
 | 고정·스크롤 | 제목·확인은 공통 overlay 영역, 시·분 목록만 세로 스크롤 | Popover / Sheet / TimePicker |
 | 좁은 폭·큰 글자 | 좁은 폭은 두 열을 같은 폭으로 유지. 최대 글자 조건은 사용자 지침으로 범위 제외 | 포트폴리오 AGENTS.md |

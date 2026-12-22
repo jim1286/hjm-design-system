@@ -206,7 +206,7 @@ export function ShareSheet({
   </Stack> : undefined;
 
   return <Sheet open={open} onOpenChange={onOpenChange} title={title} closeLabel={labels.close} busy={sending}
-    size={recipients ? shareSheetRecipe.size.recipients : shareSheetRecipe.size.externalOnly} scrollable={recipients !== undefined} footer={footer}>
+    size={recipients ? shareSheetRecipe.size.recipients : shareSheetRecipe.size.externalOnly} scrollable footer={footer}>
     <Stack gap={shareSheetRecipe.bodyGap}>
       {notice}
       {sendError ? <Notice tone="danger" announcement="assertive" title={sendError} /> : null}

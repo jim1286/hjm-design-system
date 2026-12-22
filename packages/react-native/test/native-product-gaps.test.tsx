@@ -424,7 +424,8 @@ describe("Native product renderer gaps", () => {
     });
     expect(flattenStyle(viewport?.props.style)).toMatchObject({
       alignItems: "flex-end",
-      bottom: toastRecipe.viewport.inset + 8 + 120 + 12,
+      // The keyboard replaces the safe area and the product bar it covers.
+      bottom: toastRecipe.viewport.inset + 120,
       end: toastRecipe.viewport.inset + 6,
       flexDirection: "column-reverse",
       start: toastRecipe.viewport.inset + 4,
@@ -435,6 +436,24 @@ describe("Native product renderer gaps", () => {
     expect(timing.mock.calls.some(([, configuration]) =>
       configuration.duration === toastRecipe.transition.native.exit.duration,
     )).toBe(true);
+  });
+
+  it("lifts bottom toasts only by the keyboard's real overlap with the region", () => {
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(
+        <HjmNativeProvider reducedMotion theme="light"><ToastRegion placement="bottom" safeAreaInsets={{ bottom: 34 }}><View testID="content" /></ToastRegion></HjmNativeProvider>,
+        // The region ends 80 above the window's bottom, over a tab bar.
+        { createNodeMock: () => ({ measureInWindow: (done: (x: number, y: number, width: number, height: number) => void) => done(0, 0, 390, 764) }) },
+      );
+    });
+    const bottom = () => flattenStyle(renderer.root.findAllByType(View).find((node) => node.props.pointerEvents === "box-none")!.props.style).bottom;
+    expect(bottom()).toBe(toastRecipe.viewport.inset + 34);
+    const keyboard = Keyboard as unknown as { __emit(event: string, height?: number, coordinates?: { screenY: number }): void };
+    act(() => keyboard.__emit("keyboardDidShow", 336, { screenY: 508 }));
+    expect(bottom()).toBe(toastRecipe.viewport.inset + 764 - 508);
+    act(() => keyboard.__emit("keyboardDidHide"));
+    expect(bottom()).toBe(toastRecipe.viewport.inset + 34);
   });
 
   it("removes Toast motion and maps physical safe areas to logical RTL edges", () => {

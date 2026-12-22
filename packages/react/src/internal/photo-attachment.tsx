@@ -2,14 +2,14 @@
 
 import { useState, type ReactNode } from "react";
 import {
-  photoAttachmentRecipe, resolvePhotoAttachmentActions, resolvePhotoAttachmentPreviewSize, validatePhotoAttachment,
+  photoAttachmentRecipe, resolveImageAspectRatio, resolvePhotoAttachmentActions, resolvePhotoAttachmentPreviewSize, validatePhotoAttachment,
   type PhotoAttachmentLabels, type PhotoAttachmentPhoto,
 } from "@hjmds/design-contracts/components/image";
 import { glyph } from "@hjmds/design-contracts/foundations";
 import type { PhotoSource, PhotoSourceLabels } from "@hjmds/design-contracts/screen-patterns";
 import { Button, IconButton } from "../actions.js";
 import type { HjmCompositionStyleProp } from "../composition-style.js";
-import { Notice } from "../feedback.js";
+import { Notice, Skeleton } from "../feedback.js";
 import type { ImageViewerProps, ImageViewerTrigger as ImageViewerTriggerType } from "../image-viewer.js";
 import { Stack } from "../layout.js";
 import { Image, type ImageProps } from "../supplemental-display.js";
@@ -55,8 +55,19 @@ function PhotoPreview({ photo, label, onLoadStatusChange, viewerLabels, imageHos
   </div>;
 }
 
+/** The preview's own frame without an address: same width, ratio and corner as its Image. */
+function PendingPhoto({ photo, label, decoratePreview }: Readonly<{ photo: Pick<PhotoAttachmentPhoto, "width" | "height">; label: string; decoratePreview?: (image: ReactNode) => ReactNode }>) {
+  const frame = resolvePhotoAttachmentPreviewSize(photo);
+  const fill = <Skeleton style={{ inlineSize: frame.width, maxInlineSize: "100%", minBlockSize: 0, aspectRatio: resolveImageAspectRatio(frame.width, frame.height) }} />;
+  return <div role="img" aria-busy="true" aria-label={label}>{decoratePreview ? decoratePreview(fill) : fill}</div>;
+}
+
 export type AttachedPhotoProps = ViewerProps & Readonly<{
-  photo: PhotoAttachmentPhoto;
+  /**
+   * Leave `uri` undefined while an authorized address is on its way: the same frame is held with a loading fill, so the
+   * content below does not move when the photo arrives. An empty string stays an error.
+   */
+  photo: Omit<PhotoAttachmentPhoto, "uri"> & Readonly<{ uri?: string | undefined }>;
   /** Accessible name of the photo button and the viewer item, e.g. "View attached photo". */
   label: string;
   /** Load result of the photo under the text, e.g. to offer a retry when an authorized address is refused. */
@@ -101,9 +112,11 @@ export type PhotoAttachmentFieldProps = ViewerProps & Readonly<{
 export function createAttachedPhoto(parts: ViewerParts) {
   /** A posted photo under its text: click to open the shared viewer. */
   return function AttachedPhoto({ photo, label, layoutStyle, ...viewer }: AttachedPhotoProps) {
-    if (!label.trim() || !photo.uri.trim() || !(photo.width > 0 && photo.height > 0))
+    if (!label.trim() || photo.uri?.trim() === "" || !(photo.width > 0 && photo.height > 0))
       throw new TypeError("AttachedPhoto needs a label and a sized photo");
-    return <Stack {...(layoutStyle ? { layoutStyle } : {})}><PhotoPreview photo={photo} label={label} parts={parts} {...viewer} /></Stack>;
+    return <Stack {...(layoutStyle ? { layoutStyle } : {})}>{photo.uri === undefined
+      ? <PendingPhoto photo={photo} label={label} {...(viewer.decoratePreview ? { decoratePreview: viewer.decoratePreview } : {})} />
+      : <PhotoPreview photo={{ uri: photo.uri, width: photo.width, height: photo.height }} label={label} parts={parts} {...viewer} />}</Stack>;
   };
 }
 

@@ -58,6 +58,7 @@ import {
   type TextEmphasis,
   type TextTone as ContractTextTone,
 } from "@hjmds/design-contracts/recipes";
+import { FilledSlotContext } from "./internal/filled-slot.js";
 import { RaisedSurfaceContext } from "./internal/raised-surface.js";
 import {
   Children,
@@ -89,6 +90,7 @@ import { useHjmNativeTheme, type HjmNativeTheme } from "./provider.js";
 import { useInheritedTextColor } from "./internal/text-colors.js";
 // Public: a product glyph adapter reads the enclosing control slot's content colour and glyph edge (icon-button.md).
 export { useGlyphAppearance, type GlyphAppearance } from "./internal/glyph-appearance.js";
+import { useIconInk } from "./internal/glyph-appearance.js";
 import { useInheritedTextAlign } from "./internal/text-align.js";
 import { useRegionViewport } from "./internal/overlay-region-context.js";
 import { pretendardNativeFaces, resolvePretendardNativeFace } from "@hjmds/design-contracts/foundations";
@@ -357,6 +359,7 @@ export function Surface({
   // A `filled` card on a ground of its own colour (a white canvas, or a raised overlay's `surface`) draws its hairline
   // so it does not vanish (surfaceRecipe.filled `edgeOnMatchingGround`, cardEdge).
   const raised = useContext(RaisedSurfaceContext);
+  const fillsSlot = useContext(FilledSlotContext);
   const groundEdge = "edgeOnMatchingGround" in contract
     && cardEdge(resolveThemeColor(colors, contract.background), raised ? colors.surface : colors.bg, borderColor) !== null;
   const shouldDrawBorder = bordered ?? (surfaceDefaults.bordered || contract.borderAlways || groundEdge);
@@ -383,6 +386,7 @@ export function Surface({
         },
         elevatedStyle,
         insetStyle,
+        fillsSlot ? { flexGrow: 1 } : null,
         layoutStyle,
       ]}
     >
@@ -393,7 +397,7 @@ export function Surface({
         </SurfaceBackdropBoundary>
       </View> : null}
       {/* Stable keyed content remains a sibling of optional decoration. */}
-      <Fragment key="content">{children}</Fragment>
+      <Fragment key="content">{fillsSlot ? <FilledSlotContext.Provider value={false}>{children}</FilledSlotContext.Provider> : children}</Fragment>
     </View>
   );
 }
@@ -649,6 +653,7 @@ export function Icon<Name extends string = string>({
   assertNoRemovedStyleProps("Icon", removedProps, ["style"]);
   const resolved = resolveIconDescriptor(descriptor);
   const theme = useHjmNativeTheme();
+  const slotInk = useIconInk();
   const colors = {
     primary: theme.colors.text,
     secondary: theme.colors.textMuted,
@@ -687,7 +692,7 @@ export function Icon<Name extends string = string>({
         {renderGlyph({
           name: resolved.name,
           size,
-          color: colors[resolved.tone],
+          color: descriptor.tone === undefined && slotInk !== null ? slotInk : colors[resolved.tone],
           strokeWidth: resolved.weight === "strong" ? 2.5 : 2,
         })}
       </View>

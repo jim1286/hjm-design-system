@@ -333,7 +333,7 @@ describe("Native input and navigation intent", () => {
     // BT-QA-020 includes text line height, padding and borders in the frame;
     // the recipe's minHeight is a floor, not an exact frame height.
     const singleLineHeight = Math.max(fieldRecipe.minHeight, Math.ceil(
-      typography[fieldRecipe.textVariant].lineHeight + fieldRecipe.paddingVertical * 2 + fieldRecipe.borderWidth * 2,
+      typography[fieldRecipe.textVariant].lineHeight + fieldRecipe.singleLinePaddingVertical * 2 + fieldRecipe.borderWidth * 2,
     ));
     const renderer = render(
       <TextField label="이름" placeholder="이름 입력" description="실명을 입력하세요" />,
@@ -361,7 +361,7 @@ describe("Native input and navigation intent", () => {
       fontWeight: typography[fieldRecipe.textVariant].fontWeight,
       lineHeight: typography[fieldRecipe.textVariant].lineHeight,
       minHeight: singleLineHeight - (fieldRecipe.borderWidth * 2),
-      paddingVertical: fieldRecipe.paddingVertical,
+      paddingVertical: fieldRecipe.singleLinePaddingVertical,
     });
     const copy = renderer.root.findAllByType(Text);
     const label = copy.find((node) => node.props.tone === "body")!;
@@ -513,7 +513,8 @@ describe("Native input and navigation intent", () => {
       borderRadius: radius[segmentedControlRecipe.item.radius],
       borderWidth: segmentedControlRecipe.item.selectedBorderWidth,
       minHeight: segmentedControlRecipe.sizes.small.minHeight,
-      paddingHorizontal: segmentedControlRecipe.sizes.small.paddingHorizontal,
+      // The ring sits inside the inset on every option, chosen or not.
+      paddingHorizontal: segmentedControlRecipe.sizes.small.paddingHorizontal - segmentedControlRecipe.item.selectedBorderWidth,
     });
     const selectedLabel = renderer.root.findAllByType(Text)
       .find((node) => node.props.children === "목록")!;

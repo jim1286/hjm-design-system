@@ -12,7 +12,7 @@ import {
   type ChartBar, type ChartLegendLayout, type ChartBarLayout, type ChartCurve, type ChartOrientation, type ChartSeries, type ScatterDatum,
   type ChartTone, usesChartBrandSeries,
 } from "@hjmds/design-contracts/components/chart";
-import { spacing, glyph } from "@hjmds/design-contracts/foundations";
+import { control, spacing, glyph } from "@hjmds/design-contracts/foundations";
 // Chart labels and values use the text emphasis scale, the same weight the Web `.hjm-chart__*` rules read.
 import { textRecipe } from "@hjmds/design-contracts/recipes";
 import { Text, useHjmTextFace } from "./primitives.js";
@@ -524,7 +524,8 @@ export function ChartLegend({ items, selectedId, onSelect, exclusion, layout = "
     : { gap: legend.layouts.stack.rowGap } as const;
   return <View style={rootStyle}>{items.map(item => {
     // Inline entries size to their content and wrap as a whole; stacked rows take the width and end-align the value.
-    const content = <View style={{ flexDirection: "row", alignItems: "center", gap: legend.itemGap, ...(inline ? {} : { minHeight: legend.layouts.stack.rowMinHeight }), opacity: selectedId && selectedId !== item.id ? legend.dimmedOpacity : 1 }}>
+    // An entry that selects is a press target, so it keeps the full touch height in both layouts, as on Web.
+    const content = <View style={{ flexDirection: "row", alignItems: "center", gap: legend.itemGap, ...(onSelect ? { minHeight: control.minTouchTarget } : inline ? {} : { minHeight: legend.layouts.stack.rowMinHeight }), opacity: selectedId && selectedId !== item.id ? legend.dimmedOpacity : 1 }}>
       <View style={{ width: legend.swatch.size, height: legend.swatch.size, borderRadius: legend.swatch.radius, backgroundColor: item.color }} />
       {/* Inline: shrink beside the swatch so a long label wraps inside the row; at its natural width the label plus the
           swatch overran the legend (2026-10-23 flex audit). */}

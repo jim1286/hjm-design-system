@@ -1,11 +1,13 @@
 import { IdentityAction } from "./internal/identity-action.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
+import { FilledSlotContext } from "./internal/filled-slot.js";
+import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 import { resolveCurrentLabelStyle, resolveCurrentRowStyle } from "./internal/selection-treatment.js";
 import { resolveDensityDefault } from "@hjmds/design-contracts/components/design-system-provider";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
 import { resolveAvatarInitials, type AvatarFallbackContext } from "@hjmds/design-contracts/avatar-fallback";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
-import { GlyphAppearanceProvider } from "./internal/glyph-appearance.js";
+import { GlyphAppearanceProvider, IconInkProvider } from "./internal/glyph-appearance.js";
 import { notificationRowRecipe } from "@hjmds/design-contracts/screen-patterns";
 import { control, fontWeight, glyph, opacity as opacityScale, radius, spacing } from "@hjmds/design-contracts/foundations";
 import {
@@ -95,6 +97,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentRef,
   type ReactNode,
 } from "react";
 import {
@@ -216,13 +219,13 @@ export function Badge({
       ]}
     >
       {leading === undefined ? null : (
-        <View
+        <IconInkProvider color={contentColor}><View
           accessibilityElementsHidden
           accessible={false}
           importantForAccessibility="no-hide-descendants"
         >
           {typeof leading === "function" ? leading(iconContext) : leading}
-        </View>
+        </View></IconInkProvider>
       )}
       <Text
         accessible={false}
@@ -242,9 +245,9 @@ export function Badge({
         {label}
       </Text>
       {trailing === undefined ? null : (
-        <View accessibilityElementsHidden accessible={false} importantForAccessibility="no-hide-descendants">
+        <IconInkProvider color={contentColor}><View accessibilityElementsHidden accessible={false} importantForAccessibility="no-hide-descendants">
           {typeof trailing === "function" ? trailing(iconContext) : trailing}
-        </View>
+        </View></IconInkProvider>
       )}
     </View>
   );
@@ -407,6 +410,21 @@ export function Card({
   const [headerRow, setHeaderRow] = useState<{ top: number; height: number } | null>(null);
   const bodyPadding = surfaceGeometry.paddings[padding];
   const [leadingActionSize,setLeadingActionSize] = useState({width:0,height:0});
+  // The commands sit outside the header row, which reserves their measured size. Both are measured before the first
+  // paint; from onLayout alone a long title was first drawn under the commands and then wrapped again.
+  const headerActionRef = useRef<ComponentRef<typeof View>>(null);
+  const leadingActionRef = useRef<ComponentRef<typeof View>>(null);
+  const headerBodyRef = useRef<ComponentRef<typeof View>>(null);
+  const headerRowRef = useRef<ComponentRef<typeof View>>(null);
+  const commandsLaidOut = useRef(false);
+  const measureHeaderAction = (width: number, height: number) => setHeaderActionSize(current => current.width === width && current.height === height ? current : { width, height });
+  const measureLeadingAction = (width: number, height: number) => setLeadingActionSize(current => current.width === width && current.height === height ? current : { width, height });
+  const measureHeaderRow = (top: number, height: number) => setHeaderRow(current => current?.top === top && current.height === height ? current : { top, height });
+  const commandsPending = () => !commandsLaidOut.current && Boolean(headerActions || leadingAction);
+  useMeasureBeforePaint(headerActionRef, commandsPending, ({ width, height }) => measureHeaderAction(width, height));
+  useMeasureBeforePaint(leadingActionRef, commandsPending, ({ width, height }) => measureLeadingAction(width, height));
+  useMeasureBeforePaint(headerBodyRef, commandsPending, ({ y }) => setHeaderBodyTop(y));
+  useMeasureBeforePaint(headerRowRef, commandsPending, ({ y, height }) => measureHeaderRow(y, height));
   const hasHeader =
     leading !== undefined || title !== undefined || description !== undefined || headerActions !== undefined;
   // Whole-card open plus separate commands (2026-10-18 unairplane journey card: open + delete); see `onActivate`.
@@ -420,6 +438,7 @@ export function Card({
   };
   const feedbackOpacity = (pressed: boolean) =>
     disabled ? cardRecipe.interaction.disabledOpacity : pressed ? cardRecipe.interaction.pressedOpacity : 1;
+  const fillsSlot = useContext(FilledSlotContext);
   // The activation host owns placement; its inner frame/body fill a stretched collection slot.
   const frame = (
     <Surface
@@ -456,11 +475,12 @@ export function Card({
           {media}
           {mediaAction.icon ? <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", end: cardRecipe.mediaAction.inset, bottom: cardRecipe.mediaAction.inset, width: cardRecipe.mediaAction.diameter, height: cardRecipe.mediaAction.diameter, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.full, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border }}>{mediaAction.icon({ color: colors.text, size: cardRecipe.mediaAction.iconSize })}</View> : null}
         </Pressable> : <View>{media}</View>}
-        <View onLayout={({ nativeEvent: { layout } }) => setHeaderBodyTop(layout.y)} style={{ gap: cardRecipe.body.gap, padding: bodyPadding, flexGrow: backgroundMedia ? 0 : 1 }}>
+        <View ref={headerBodyRef} onLayout={({ nativeEvent: { layout } }) => setHeaderBodyTop(layout.y)} style={{ gap: cardRecipe.body.gap, padding: bodyPadding, flexGrow: backgroundMedia ? 0 : 1 }}>
           {badges === undefined || badgesPlacement !== "body" ? null : <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: badgesAlign === "center" ? "center" : "flex-start", gap: cardRecipe.body.gap }}>{badges}</View>}
           {hasHeader ? (
             <View
-              onLayout={({ nativeEvent: { layout } }) => setHeaderRow(current => current?.top === layout.y && current.height === layout.height ? current : { top: layout.y, height: layout.height })}
+              ref={headerRowRef}
+              onLayout={({ nativeEvent: { layout } }) => measureHeaderRow(layout.y, layout.height)}
               style={{
                 alignItems: cardRecipe.header.alignItems,
                 direction: environment.direction,
@@ -496,13 +516,15 @@ export function Card({
         </View>
         </CardActivationRegion>
         {leadingAction && leading !== undefined ? <View
-          onLayout={({nativeEvent:{layout}})=>setLeadingActionSize(current=>current.width===layout.width&&current.height===layout.height?current:{width:layout.width,height:layout.height})}
+          ref={leadingActionRef}
+          onLayout={({ nativeEvent: { layout } }) => { commandsLaidOut.current = true; measureLeadingAction(layout.width, layout.height); }}
           style={{position:"absolute",top:headerBodyTop+(headerRow?.top??bodyPadding)+Math.max(0,((headerRow?.height??leadingActionSize.height)-leadingActionSize.height)/2),start:bodyPadding,zIndex:1}}>
           <IdentityAction action={leadingAction}>{leading}</IdentityAction>
         </View>:null}
         {/* Keep header commands outside the accessible Pressable. Measure their real width instead of reserving an app-specific icon size. */}
         {headerActions === undefined ? null : <View
-          onLayout={({ nativeEvent: { layout } }) => setHeaderActionSize(current => current.width === layout.width && current.height === layout.height ? current : { width: layout.width, height: layout.height })}
+          ref={headerActionRef}
+          onLayout={({ nativeEvent: { layout } }) => { commandsLaidOut.current = true; measureHeaderAction(layout.width, layout.height); }}
           // Commands stay outside the accessible card target; measured row height also centers wrapped copy.
           style={{ position: "absolute", top: headerBodyTop + (headerRow?.top ?? bodyPadding) + Math.max(0, ((headerRow?.height ?? headerActionSize.height) - headerActionSize.height) / 2), end: bodyPadding, flexDirection: "row", alignItems: cardRecipe.header.alignItems, gap: cardRecipe.body.gap, zIndex: 1 }}>
           {headerActions}
@@ -529,7 +551,7 @@ export function Card({
   // previously had to reinvent disabled/selected naming and press feedback.
   return <Pressable {...activationA11y}
     disabled={disabled} onPress={activate}
-    style={({ pressed }) => [minimumTargetStyle, { opacity: feedbackOpacity(pressed) }, layoutStyle]}>{frame}</Pressable>;
+    style={({ pressed }) => [minimumTargetStyle, { opacity: feedbackOpacity(pressed) }, fillsSlot ? { flexGrow: 1 } : null, layoutStyle]}>{frame}</Pressable>;
 }
 
 /** Media and body as the card's own target when actions sit beside it; otherwise a transparent passthrough. */
@@ -808,12 +830,14 @@ export function ListRow({
   // same negative margin. The row has no border: the 1pt transparent one existed only for the selected box, which the
   // trailing check replaced (listRowRecipe.selectionMark, 2026-12-08), so the full recipe padding is the inset again.
   const leadingRadius = listRowRecipe.leadingShapes[leadingShape];
+  // Also the profile command's box, so the text starts where an indented separator does (40 + gap); its hitSlop keeps 44.
+  const leadingFrameSize = leadingSize === "large" ? avatarRecipe.sizes.large : listRowRecipe.leadingSize;
   const leadingFrameStyle = {
     alignItems: "center",
-    height: leadingSize === "large" ? avatarRecipe.sizes.large : listRowRecipe.leadingSize,
+    height: leadingFrameSize,
     justifyContent: "center",
     overflow: "hidden",
-    width: leadingSize === "large" ? avatarRecipe.sizes.large : listRowRecipe.leadingSize,
+    width: leadingFrameSize,
     ...(leadingRadius === null ? {} : { borderRadius: theme.tokens.radius[leadingRadius] }),
   } as const satisfies ViewStyle;
   if (loading) {
@@ -1031,7 +1055,7 @@ export function ListRow({
         layoutStyle,
       ]}
     >
-      {leadingAction && leading ? <GlyphAppearanceProvider color={leadingInk} size={listRowRecipe.leadingIcon.glyph.size}><View style={{ paddingStart: metrics.paddingHorizontal, flexShrink: 0 }}><View onLayout={measureLeading}><IdentityAction action={leadingAction}>{leading}</IdentityAction></View></View></GlyphAppearanceProvider> : null}
+      {leadingAction && leading ? <GlyphAppearanceProvider color={leadingInk} size={listRowRecipe.leadingIcon.glyph.size}><View style={{ paddingStart: metrics.paddingHorizontal, flexShrink: 0 }}><View onLayout={measureLeading}><IdentityAction action={leadingAction} visibleSize={leadingFrameSize}>{leading}</IdentityAction></View></View></GlyphAppearanceProvider> : null}
       {main}
       {trailingAction ? <View
         style={[
@@ -1393,7 +1417,8 @@ export function Accordion<Value extends string = string>({
                 style={[
                   {
                     paddingBottom: accordionRecipe.panel.paddingBottom,
-                    paddingStart: accordionRecipe.panel.paddingInlineStart,
+                    // Both sides, as Web's panel: the copy ends on the trigger's inner edge, not past its indicator.
+                    paddingHorizontal: accordionRecipe.panel.paddingInlineStart,
                   },
                 ]}
               >
@@ -1434,6 +1459,10 @@ export function DescriptionList<Id extends string = string>({
   const { environment, colors } = useHjmNativeTheme();
   const inline = resolved.layout === "inline";
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
+  // Cells sized from the window do not fit a narrower card and wrapped to one column for a frame, so the container is
+  // measured before the first paint.
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
+  useMeasureBeforePaint(rootRef, availableWidth === undefined && measuredWidth === null, ({ width }) => setMeasuredWidth(width));
   const innerWidth = availableWidth ?? measuredWidth ?? windowWidth;
   if (!Number.isFinite(innerWidth) || innerWidth <= 0) {
     throw new RangeError("DescriptionList availableWidth must be positive");
@@ -1455,6 +1484,7 @@ export function DescriptionList<Id extends string = string>({
   return (
     <View
       {...props}
+      ref={rootRef}
       accessibilityLabel={label}
       accessibilityRole="list"
       onLayout={handleLayout}
@@ -2433,6 +2463,10 @@ function StatisticGrid<Id extends string = string>({
   const { width: windowWidth } = useRegionViewport();
   const { environment, colors } = useHjmNativeTheme();
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
+  // Cells sized from the window do not fit a narrower card and wrapped to one column for a frame, so the container is
+  // measured before the first paint.
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
+  useMeasureBeforePaint(rootRef, availableWidth === undefined && measuredWidth === null, ({ width }) => setMeasuredWidth(width));
   const innerWidth = availableWidth ?? measuredWidth ?? windowWidth;
   if (!Number.isFinite(innerWidth) || innerWidth <= 0) {
     throw new RangeError("StatisticGroup availableWidth must be positive");
@@ -2466,6 +2500,7 @@ function StatisticGrid<Id extends string = string>({
   return (
     <View
       {...props}
+      ref={rootRef}
       accessibilityLabel={label}
       accessibilityRole="list"
       onLayout={handleLayout}

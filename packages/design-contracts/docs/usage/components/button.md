@@ -66,8 +66,8 @@ import { Button } from "@hjmds/react-native/actions";
 | `tone` | `primary` · `secondary` · `outline` · `ghost` · `danger` · `dangerSecondary` · `link` | `primary` | 한 화면의 `primary`는 하나(예외는 아래 꼭 지킬 것). `outline`(미게시)은 `secondary`의 테두리를 카드 hairline(`border`)으로 옅게 한 것으로, 아이콘·라벨이 이미 뜻을 말해 테두리가 구분만 하면 되는 상단 도구·격자 칸에 쓴다(2026-12-09 Utilverse 뚝딱권 수 "옅게 바꿔줘"). 경계가 보여야 하는 행동은 `secondary`. `dangerSecondary`는 [주 행동 옆의 파괴적 보조 행동](#주-행동-옆의-파괴적-보조-행동-2026-12-08) |
 | `size` | `small` · `medium` · `large` | `medium` | 높이 36 · 44 · 52 |
 | `shape` | `rounded` · `pill` | `rounded` | `radius.md` · `full` |
-| `align` | `center` · `leading` | `center` | `leading`은 꽉 찬 폭의 행 행동 |
-| `edge` | `start` · `end` · `both` | — | 버튼이 놓인 컨테이너 가장자리(논리 방향). `ghost`면 자기 좌우 여백만큼 그 쪽으로 내밀어 라벨·trailing 아이콘이 여백 선에 온다(`small` 12, `medium` 16, `large` 24, `resolveButtonEdgeOverhang`; Web은 투명 테두리 1을 더한다). 틀이 보이는 tone과 `link`는 움직이지 않는다. 규칙과 근거는 [IconButton](icon-button.md#근거) |
+| `align` | `center` · `leading` | `center` | `leading`은 꽉 찬 폭의 행 행동. 세로 묶음에서 버튼은 부모 폭으로 늘어나므로, 왼쪽 정렬 글 아래에 둔 `tone="link"`도 `leading`을 주어야 라벨이 글과 같은 선에서 시작한다(가운데 정렬 글 아래에서는 기본값) |
+| `edge` | `start` · `end` · `both` | — | 버튼이 놓인 컨테이너 가장자리(논리 방향). `ghost`면 자기 좌우 여백만큼 그 쪽으로 내밀어 라벨·trailing 아이콘이 여백 선에 온다(투명 테두리 1을 포함해 `small` 13, `medium` 17, `large` 25, `resolveButtonEdgeOverhang`). 틀이 보이는 tone과 `link`는 움직이지 않는다. 규칙과 근거는 [IconButton](icon-button.md#근거) |
 | `appearance` | `flat` · `raised` | 프로필 controls.button.appearance / 없으면 flat | 미게시. 채움이 있는 primary/secondary/outline/danger에 옆면·눌림을 제공한다. 채움이 없는 ghost/link/dangerSecondary는 항상 평면이며(투명한 면 뒤로 옆면이 비친다) 루트 입력 목표는 움직이지 않는다 |
 | `fullWidth` | boolean | false | 부모 폭을 채운다. Native와 같은 축으로 Web에도 제공(미게시). 줄 안의 비율은 부모 구성이 맡는다 |
 | `selected` | `boolean` | — | 눌림 상태를 갖는 행동 토글(저장·북마크, 켜 둔 도구). Web `aria-pressed`, Native 접근성 state. 선택지 고르기·설정 켜고 끄기에는 쓰지 않는다 |

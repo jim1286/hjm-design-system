@@ -153,7 +153,7 @@ children·media·leading에는 입력/링크/버튼을 넣지 않는다. 카드�
 
 2026-10-19 번뚝 목록은 제목·상태 배지·신고를 제품의 Surface/Button과 절대 위치로 다시 조립하고 있었다.
 `headerActions`는 이 우상단 독립 영역을 제공한다. Web은 header flex 행 끝, Native는 실제 측정한 명령 폭과
-헤더 위치를 기준으로 본문 활성 대상 밖에 배치한다. 앱에서 신고 크기만큼 제목 padding을 다시 계산하지 않는다.
+헤더 위치(첫 페인트 전에 잰다)를 기준으로 본문 활성 대상 밖에 배치한다. 앱에서 신고 크기만큼 제목 padding을 다시 계산하지 않는다.
 예를 들어 `headerActions={<><Badge label={statusLabel} /><IconButton label={reportLabel} onClick={report} /></>}`처럼 연결한다
 (Native는 `onPress`). 카드 열기에는 별도의 `aria-label`/`accessibilityLabel`과 `onActivate`를 전달한다.
 명령을 `children`, `leading`, `title`에 넣지 않는다. 슬롯이 있으면 카드 활성 대상은 명령과 독립되므로 버튼이 중첩되지 않는다.

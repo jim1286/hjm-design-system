@@ -9,8 +9,9 @@ export const focusIndicatorContract = {
 } as const;
 
 export const fieldFrameContract = {
-  // White in the light theme, theme canvas in dark; selection/focus remains an outline signal.
-  background: semanticColors.canvas,
+  // The theme's `surface`, as fieldRecipe.variants (2026-12-09 "입력창 안쪽은 흰색이 기본이다"). This stayed on the canvas when
+  // that rule landed, so Select, DatePicker, NumberField and the others took a tinted page's colour beside a white TextField.
+  background: semanticColors.surface.default,
   border: semanticColors.border.control,
   focusBorder: semanticColors.border.focus,
   invalidBorder: semanticColors.border.danger,

@@ -295,10 +295,11 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
             justifyContent: "space-between",
           }}
         >
-          <NativeText {...labelTextScaleProps}>
+          {/* The label wraps and the value keeps its width, as Web; neither shrank, so a long label pushed the value out. */}
+          <NativeText {...labelTextScaleProps} style={[labelTextScaleProps.style, { flexShrink: 1, minWidth: 0 }]}>
             {label}
           </NativeText>
-          <NativeText {...valueTextScaleProps}>
+          <NativeText {...valueTextScaleProps} style={[valueTextScaleProps.style, { flexShrink: 0 }]}>
             {visibleValue}
           </NativeText>
         </View>
