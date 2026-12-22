@@ -45,3 +45,15 @@ it('shows previous, the composed current page label and next when the total is u
   press('Previous results'); expect(change).toHaveBeenLastCalledWith(3, 'previous');
   expect(buttons().find(node => node.props.accessibilityLabel === 'Next results')!.props.accessibilityState.disabled).toBe(true);
 });
+
+it('drops sibling pages instead of wrapping Next onto a second row', () => {
+  act(() => { renderer = create(<HjmNativeProvider><Pagination label="Pages" testID="pages"
+    descriptor={{ currentPage: 4, totalPages: 16 }} labels={{ previous: 'Previous', next: 'Next' }}
+    composeAccessibleName={({ page }) => `Go ${page}`} onPageChange={() => {}} /></HjmNativeProvider>); });
+  const names = () => renderer.root.findAllByType(Pressable).map(node => node.props.accessibilityLabel);
+  const layout = (width: number) => act(() => renderer.root.findAll(node => node.props.testID === 'pages' && node.props.onLayout)[0]!.props.onLayout({ nativeEvent: { layout: { width } } }));
+  layout(370);
+  expect(names()).toEqual(['Previous', 'Go 1', 'Go 4', 'Go 16', 'Next']);
+  layout(700);
+  expect(names()).toEqual(['Previous', 'Go 1', 'Go 2', 'Go 3', 'Go 4', 'Go 5', 'Go 16', 'Next']);
+});

@@ -188,11 +188,24 @@ it("owns IconTile activation and blocks disabled presses without changing the st
   expect(view.root.findAllByType(Pressable)).toHaveLength(0);
 });
 
+it("places the body below an overlay header before onLayout answers", () => {
+  const element = <HjmNativeProvider><ScreenLayout title="편지" headerPosition="overlay" header={<View testID="scene-toolbar" />}><Text>본문</Text></ScreenLayout></HjmNativeProvider>;
+  let view!: ReturnType<typeof create>;
+  const measure = (callback: (...box: number[]) => void) => callback(0, 0, 390, 103, 0, 0);
+  act(() => { view = create(element, { createNodeMock: () => ({ measure }) }); });
+  const padding = StyleSheet.flatten(view.root.findByType(ScrollView).props.contentContainerStyle).paddingTop;
+  expect(padding).toBeGreaterThanOrEqual(103);
+  // A replacement screen starts from that height, so its first paint already clears the header.
+  act(() => { view = create(element); });
+  expect(StyleSheet.flatten(view.root.findByType(ScrollView).props.contentContainerStyle).paddingTop).toBe(padding);
+});
+
 it("reserves the measured overlay header height while the scroll background remains underneath", () => {
   const view = render(<ScreenLayout title="둥지" headerPosition="overlay" header={<View testID="scene-toolbar" />} scrollEdgeEffect={<View testID="edge-material" />}><Text>본문</Text></ScreenLayout>);
   const scroller = () => view.root.findByType(ScrollView);
-  const initial = StyleSheet.flatten(scroller().props.contentContainerStyle).paddingTop;
   const header = view.root.findAll(node => typeof node.type === "string" && node.props.pointerEvents === "box-none" && node.props.onLayout)[0]!;
+  act(() => header.props.onLayout({ nativeEvent: { layout: { width: 390, height: 1 } } }));
+  const initial = StyleSheet.flatten(scroller().props.contentContainerStyle).paddingTop - 1;
   act(() => header.props.onLayout({ nativeEvent: { layout: { width: 390, height: 103 } } }));
   expect(StyleSheet.flatten(scroller().props.contentContainerStyle).paddingTop).toBe(initial + 103);
   act(() => header.props.onLayout({ nativeEvent: { layout: { width: 390, height: 119 } } }));

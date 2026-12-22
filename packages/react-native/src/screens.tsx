@@ -212,6 +212,14 @@ function NestedKeyboardOwnersHost({ avoiding, owners, children }: Readonly<{ avo
   return avoiding ? <NestedKeyboardOwnersContext.Provider value={owners}>{children}</NestedKeyboardOwnersContext.Provider> : <>{children}</>;
 }
 
+/**
+ * Starting height for the next overlay header, corrected by its own measurement. iOS paints the first commit before a
+ * layout-effect update lands, so starting from 0 still showed four frames of body under the header when a screen swapped
+ * its loading layout for content (2026-12-22 Diairy, 60fps). Overlay headers are a safe area plus a fixed app bar, so the
+ * previous screen's height is normally exact.
+ */
+let lastOverlayHeaderHeight = 0;
+
 export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility = "visible", headerAlignment = "center", header, headerPosition = "flow", scrollEdgeEffect, contentInset = "default", contentAlignment = "start", surface = "default", presentation: suppliedPresentation, exit, actions, notice, footer, state = { kind: "ready" }, stateAction, loadingIndicator, loadingPlaceholder, children, scroll = "screen", layoutStyle, testID, scrollRef, scrollProps, pullToDismiss = false, keyboardAvoidance = true, safeAreaBottom = 0, safeAreaTop = 0, initialFocus = initialFocusDefaults.screen, onRefresh, refreshing = false, refreshLabel, hjmBodyInlinePadding, hjmExitSlot = false }: ScreenLayoutProps & ScreenLayoutPrivateProps) {
   if (exit) validateScreenExit(exit, false);
   if (!Number.isFinite(safeAreaTop) || safeAreaTop < 0) throw new RangeError("ScreenLayout safeAreaTop must be non-negative");
@@ -264,8 +272,16 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     if (!reportHeaderEdge) return undefined;
     return () => reportHeaderEdge(headerKey, 0);
   }, [headerKey, reportHeaderEdge]);
-  const [overlayHeaderHeight, setOverlayHeaderHeight] = useState(0);
+  const [overlayHeaderHeight, setOverlayHeaderHeight] = useState(lastOverlayHeaderHeight);
   const overlayHeader = headerPosition === "overlay" && header != null;
+  // Measured before the first paint. onLayout answers a frame or more later, and while a heavy screen was still mounting
+  // the body sat under the header for up to a second, then dropped (2026-12-22 Diairy letter). onLayout keeps following
+  // later changes such as rotation.
+  const overlayHeaderRef = useRef<ComponentRef<typeof View>>(null);
+  useLayoutEffect(() => {
+    if (!overlayHeader) return;
+    overlayHeaderRef.current?.measure?.((_x, _y, _width, height) => { if (height > 0) { lastOverlayHeaderHeight = height; setOverlayHeaderHeight(height); } });
+  }, [overlayHeader]);
   const [bodyTop, setBodyTop] = useState(0);
   const refresh = useMemo<ScreenRefreshState | null>(() => onRefresh === undefined ? null : {
     refreshing, onRefresh, productIndicator: loadingIndicator != null, progressViewOffset: overlayHeader ? overlayHeaderHeight : 0, pull, trackPull,
@@ -366,7 +382,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
         large text), while TopBar is a fixed-height app bar with a single-line title and safe-area top.
         Importing it would also pull navigation.js (tabs/gooey indicator) into every screens graph.
         Hosts that want the app bar pass <TopBar> through `header`. */}
-    {overlayHeader ? <View pointerEvents="box-none" onLayout={event => { const height = event.nativeEvent.layout.height; setOverlayHeaderHeight(height); chromeHeight.current = height; measureHeaderEdge(); }} style={{ position: "absolute", top: 0, start: 0, end: 0, zIndex: 2 }}>{header}</View> : header ?? (!showHeader ? null : headerAlignment === "center" ? <View style={{ minHeight: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, paddingHorizontal: inline, paddingVertical: headerVerticalPadding, flexDirection: "row", alignItems: "flex-start", gap: recipe.itemGap }}>
+    {overlayHeader ? <View ref={overlayHeaderRef} pointerEvents="box-none" onLayout={event => { const height = event.nativeEvent.layout.height; setOverlayHeaderHeight(height); if (height > 0) lastOverlayHeaderHeight = height; chromeHeight.current = height; measureHeaderEdge(); }} style={{ position: "absolute", top: 0, start: 0, end: 0, zIndex: 2 }}>{header}</View> : header ?? (!showHeader ? null : headerAlignment === "center" ? <View style={{ minHeight: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, paddingHorizontal: inline, paddingVertical: headerVerticalPadding, flexDirection: "row", alignItems: "flex-start", gap: recipe.itemGap }}>
       {/* Minimum side widths keep intrinsic control rows measurable. A fixed width re-constrained
           the caption to its previous measurement and wrapped the settings version inside 44pt.
           Equal side columns center the title; in-flow controls also contribute their height so

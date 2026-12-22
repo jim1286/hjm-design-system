@@ -1,7 +1,7 @@
-import { isPaginationOpenEndedDescriptor, resolvePaginationDescriptor, resolvePaginationOpenEndedDescriptor, paginationRecipe as recipe, type ComposePaginationAccessibleName, type ComposePaginationCurrentPageLabel, type PaginationChangeHandler, type PaginationDescriptor, type PaginationLabels, type PaginationOpenEndedDescriptor } from '@hjmds/design-contracts/components/pagination';
+import { computePaginationItems, isPaginationOpenEndedDescriptor, resolvePaginationDescriptor, resolvePaginationOpenEndedDescriptor, paginationRecipe as recipe, type ComposePaginationAccessibleName, type ComposePaginationCurrentPageLabel, type PaginationChangeHandler, type PaginationDescriptor, type PaginationLabels, type PaginationOpenEndedDescriptor } from '@hjmds/design-contracts/components/pagination';
 import { resolveColorReference } from '@hjmds/design-contracts/color-references';
-import { glyph } from '@hjmds/design-contracts/foundations';
-import type { ReactNode } from 'react';
+import { glyph, spacing, typography } from '@hjmds/design-contracts/foundations';
+import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { ChevronGlyph } from './internal/lucide-glyph.js';
 import { Text } from './primitives.js';
@@ -24,15 +24,33 @@ export type PaginationProps = Readonly<{
   | Readonly<{ descriptor: PaginationOpenEndedDescriptor; composeCurrentPageLabel: ComposePaginationCurrentPageLabel; composeAccessibleName?: never }>
 );
 
+/**
+ * Largest sibling window whose row fits the measured width. The window is widest one page away from collapsing
+ * ("1 2 3 4 5 … 16"), so on a phone only pages 4 and N-3 wrapped and dropped Next onto its own line (Diairy
+ * recording, 2026-12-22). Dropping siblings keeps every control on one row at its full touch target.
+ */
+function fittingDescriptor(descriptor: PaginationDescriptor, width: number): PaginationDescriptor {
+  const { totalPages } = resolvePaginationDescriptor(descriptor, { labels: { previous: '-', next: '-' }, composeAccessibleName: () => '-' });
+  const digit = typography.body.fontSize * 0.65;
+  const cell = (page: number) => Math.max(recipe.item.minSize, String(page).length * digit + 2 * spacing.xs + 2);
+  for (let siblingCount = descriptor.siblingCount ?? 1; siblingCount > 0; siblingCount -= 1) {
+    const items = computePaginationItems(totalPages, descriptor.currentPage, { ...descriptor, siblingCount });
+    const row = items.reduce((sum, item) => sum + recipe.gap + (item.type === 'page' ? cell(item.page) : typography.body.fontSize), 2 * recipe.item.minSize + recipe.gap);
+    if (row <= width) return { ...descriptor, siblingCount };
+  }
+  return { ...descriptor, siblingCount: 0 };
+}
+
 /** Bounded Native archives need the same page window and validation as Web; feeds still use LoadMore. */
 export function Pagination({ label, descriptor, labels, composeAccessibleName, composeCurrentPageLabel, onPageChange, disabled = false, testID, layoutStyle }: PaginationProps) {
   const theme = useHjmNativeTheme();
+  const [width, setWidth] = useState(0);
   if (!label.trim()) throw new TypeError('Pagination label must not be empty');
   // The resolvers validate that the matching composer is a function, so a mismatched pair fails loudly.
   const openEnded = isPaginationOpenEndedDescriptor(descriptor)
     ? resolvePaginationOpenEndedDescriptor(descriptor, { labels, composeCurrentPageLabel: composeCurrentPageLabel as ComposePaginationCurrentPageLabel })
     : null;
-  const resolved = openEnded ?? resolvePaginationDescriptor(descriptor as PaginationDescriptor, { labels, composeAccessibleName: composeAccessibleName as ComposePaginationAccessibleName });
+  const resolved = openEnded ?? resolvePaginationDescriptor(width > 0 ? fittingDescriptor(descriptor as PaginationDescriptor, width) : descriptor as PaginationDescriptor, { labels, composeAccessibleName: composeAccessibleName as ComposePaginationAccessibleName });
   const rtl = theme.environment.direction === 'rtl';
   const itemColor = (current: boolean) => resolveColorReference(recipe.item.color[current ? 'current' : 'default'], theme.palette);
   // Previous/next carry Lucide chevrons toward the reading start/end; page numbers stay text.
@@ -49,7 +67,7 @@ export function Pagination({ label, descriptor, labels, composeAccessibleName, c
       {content}
     </Pressable>
   );
-  return <View accessibilityLabel={label} testID={testID} style={[{ flexDirection: rtl ? 'row-reverse' : 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: recipe.gap }, layoutStyle]}>
+  return <View accessibilityLabel={label} testID={testID} onLayout={event => setWidth(event.nativeEvent.layout.width)} style={[{ flexDirection: rtl ? 'row-reverse' : 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: recipe.gap }, layoutStyle]}>
     {button('previous', <ChevronGlyph direction="start" size={glyph.sm} color={itemColor(false)} />, resolved.labels.previous, !resolved.hasPrevious, false, () => onPageChange(resolved.currentPage - 1, 'previous'))}
     {openEnded ? (
       // Plain text, not a button: it is the only page the control can address. `selected` mirrors the bounded
