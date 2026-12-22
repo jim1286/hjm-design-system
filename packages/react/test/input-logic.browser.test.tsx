@@ -100,3 +100,15 @@ it("dismisses TagsInput suggestions with Escape without losing the draft", async
   await edit(input, "Se");
   expect(host.querySelector('[role="listbox"]')).not.toBeNull();
 });
+
+it("TagsInput clears a duplicate draft but keeps one rejected by the limit", async () => {
+  const rejected = vi.fn();
+  await render(<TagsInput label="Tags" defaultTags={["Soup"]} policy={{ maxTags: 1 }} onReject={rejected} composeRemoveLabel={s => s} />);
+  const input = host.querySelector("input")!;
+  await edit(input, "Soup"); await key(input, "Enter");
+  expect(rejected).toHaveBeenLastCalledWith(expect.objectContaining({ reason: "duplicate" }));
+  expect(input.value).toBe("");
+  await edit(input, "Rice"); await key(input, "Enter");
+  expect(rejected).toHaveBeenLastCalledWith(expect.objectContaining({ reason: "limit" }));
+  expect(input.value).toBe("Rice");
+});

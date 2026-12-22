@@ -2227,7 +2227,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   align-items: center;
   gap: var(--hjm-tags-gap);
   min-block-size: var(--hjm-tags-min-height);
-  padding: var(--hjm-space-xxs) var(--hjm-space-sm);
+  padding: var(--hjm-tags-padding-block) var(--hjm-tags-padding-inline);
   border: 1px solid var(--hjm-color-border-control);
   border-radius: var(--hjm-radius-md);
   background: var(--hjm-color-bg);
@@ -2240,7 +2240,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   align-items: center;
   gap: var(--hjm-space-xxs);
   min-block-size: var(--hjm-tags-tag-min-height);
-  padding-inline: var(--hjm-space-xs);
+  padding-inline-start: var(--hjm-space-xs);
   border-radius: var(--hjm-radius-full);
   background: var(--hjm-color-bg);
   color: var(--hjm-color-text-body);
@@ -2249,11 +2249,12 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 /* Armed by the first Backspace: visible before the second press removes it. */
 .hjm-tags-input__tag[data-armed] { outline: 2px solid var(--hjm-color-focus); }
 .hjm-tags-input__remove {
+  position: relative;
   display: grid;
+  align-self: stretch;
   place-items: center;
-  min-inline-size: var(--hjm-space-md);
-  min-block-size: var(--hjm-space-md);
   padding: 0;
+  padding-inline: var(--hjm-tags-remove-padding) var(--hjm-tags-remove-padding-end);
   border: 0;
   background: transparent;
   color: var(--hjm-color-text-muted);
@@ -2261,11 +2262,12 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   cursor: pointer;
 }
 .hjm-tags-input__remove::after {
-  /* Keeps the pointer target at the shared minimum without growing the chip. */
+  /* Grows the pointer target into the gaps around the chip only. A centred 44px box also
+     covered the tag text and the next tag. */
   content: "";
   position: absolute;
-  min-inline-size: var(--hjm-tags-remove-target);
-  min-block-size: var(--hjm-tags-remove-target);
+  inset-block: var(--hjm-tags-remove-outset-block);
+  inset-inline: var(--hjm-tags-remove-outset-start) var(--hjm-tags-remove-outset-end);
 }
 .hjm-tags-input__tag { position: relative; border: 1px solid var(--hjm-color-border-control); }
 .hjm-tags-input__input {
@@ -2277,6 +2279,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   font: inherit;
   outline: none;
 }
+.hjm-tags-input__input::placeholder { color: var(--hjm-color-text-muted); opacity: 1; }
 .hjm-tags-input__suggestions {
   display: flex;
   flex-direction: column;

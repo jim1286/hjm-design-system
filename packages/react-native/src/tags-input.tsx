@@ -1,4 +1,5 @@
 import {
+  clearsTagsInputDraft,
   removeTagAt,
   resolveTagsInputCommit,
   tagsInputRecipe,
@@ -7,7 +8,7 @@ import {
   type TagsInputSuggestion,
 } from "@hjmds/design-contracts/components/tags-input";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
-import { control, spacing, glyph } from "@hjmds/design-contracts/foundations";
+import { control, spacing, stroke, glyph } from "@hjmds/design-contracts/foundations";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
@@ -59,6 +60,7 @@ export function TagsInput({
 }: TagsInputProps) {
 
   const { environment, palette, tokens, textScaling } = useHjmNativeTheme();
+  const rtl = environment.direction === "rtl";
   const [internal, setInternal] = useState<readonly string[]>(defaultTags ?? []);
   const tags = controlledTags ?? internal;
   const [draft, setDraft] = useState("");
@@ -68,7 +70,7 @@ export function TagsInput({
   const inputText = resolveNativeTextScaleProps(textScaling, [
     tokens.typography[fieldRecipe.textVariant],
     resolveNativeFontStyle(tokens.fontFamily.ui),
-    { flexGrow: 1, minWidth: 80, color: content },
+    { flexGrow: 1, minWidth: 80, minHeight: tagsInputRecipe.tag.minHeight, paddingVertical: 0, color: content },
   ]);
 
   const setTags = (next: readonly string[]) => {
@@ -78,9 +80,9 @@ export function TagsInput({
   const changeDraft = (next: string) => { setDraft(next); onDraftChange?.(next); };
   const commit = (value: string) => {
     const result = resolveTagsInputCommit(tags, value, policy ?? {});
-    if (!result.accepted) { onReject?.(result); return; }
-    setTags([...tags, result.value]);
-    changeDraft("");
+    if (result.accepted) setTags([...tags, result.value]);
+    else onReject?.(result);
+    if (clearsTagsInputDraft(result)) changeDraft("");
   };
 
   // A suggestion row is a touch target, not a tag chip: tag.minHeight (28) left
@@ -98,8 +100,9 @@ export function TagsInput({
           flexWrap: "wrap",
           alignItems: "center",
           gap: tagsInputRecipe.frame.gap,
-          padding: spacing.xs,
-          borderWidth: 1,
+          paddingHorizontal: tagsInputRecipe.frame.paddingHorizontal,
+          paddingVertical: tagsInputRecipe.frame.paddingVertical,
+          borderWidth: stroke.default,
           borderColor: border,
           borderRadius: tokens.radius.md,
           opacity: disabled ? fieldRecipe.disabledOpacity : 1,
@@ -112,21 +115,34 @@ export function TagsInput({
               minHeight: tagsInputRecipe.tag.minHeight,
               flexDirection: "row",
               alignItems: "center",
-              gap: spacing.xxs,
-              paddingHorizontal: spacing.xs,
+              gap: tagsInputRecipe.tag.gap,
+              paddingStart: tagsInputRecipe.tag.paddingHorizontal,
               borderRadius: 999,
               borderWidth: tagsInputRecipe.tag.borderWidth,
               borderColor: resolveColorReference(tagsInputRecipe.tag.border, palette),
               backgroundColor: surface,
             }}
           >
-            <Text fontRole="ui" style={{ color: content }}>{tag}</Text>
-            {/* The visible chip is small; the touch target is not. */}
+            {/* A long tag wraps inside the chip so its remove control stays in the frame. */}
+            <Text fontRole="ui" style={{ color: content, flexShrink: 1 }}>{tag}</Text>
+            {/* The target grows only into the gaps around the chip (recipe `remove.outset`): a
+                uniform hitSlop covered the tag text and the neighbouring tags. */}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={composeRemoveLabel(tag)}
               disabled={disabled}
-              hitSlop={tagsInputRecipe.remove.minTouchTarget / 2}
+              hitSlop={{
+                top: tagsInputRecipe.remove.outset.block,
+                bottom: tagsInputRecipe.remove.outset.block,
+                left: rtl ? tagsInputRecipe.remove.outset.end : tagsInputRecipe.remove.outset.start,
+                right: rtl ? tagsInputRecipe.remove.outset.start : tagsInputRecipe.remove.outset.end,
+              }}
+              style={{
+                alignSelf: "stretch",
+                justifyContent: "center",
+                paddingStart: tagsInputRecipe.remove.paddingStart,
+                paddingEnd: tagsInputRecipe.remove.paddingEnd,
+              }}
               onPress={() => setTags(removeTagAt(tags, index))}
             >
               <LucideGlyph icon={X} size={glyph.xs} color={content} />
@@ -143,6 +159,7 @@ export function TagsInput({
           accessibilityLabel={label}
           editable={!disabled}
           placeholder={placeholder}
+          placeholderTextColor={resolveColorReference(tagsInputRecipe.input.placeholder, palette)}
           value={draft}
           onChangeText={changeDraft}
           onSubmitEditing={() => commit(draft)}

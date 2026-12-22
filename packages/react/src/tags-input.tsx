@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  clearsTagsInputDraft,
   removeTagAt,
   resolveTagsInputActiveSuggestion,
   resolveTagsInputCommit,
@@ -102,8 +103,9 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
   const commit = (value: string) => {
     if (disabled) return;
     const result = resolveTagsInputCommit(tags, value, policy ?? {});
-    if (!result.accepted) { onReject?.(result); return; }
-    setTags([...tags, result.value]);
+    if (result.accepted) setTags([...tags, result.value]);
+    else onReject?.(result);
+    if (!clearsTagsInputDraft(result)) return;
     setDraft("");
     onDraftChange?.("");
     setArmedIndex(null);
@@ -166,7 +168,13 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
           "--hjm-tags-min-height": `${tagsInputRecipe.frame.minHeight}px`,
           "--hjm-tags-gap": `${tagsInputRecipe.frame.gap}px`,
           "--hjm-tags-tag-min-height": `${tagsInputRecipe.tag.minHeight}px`,
-          "--hjm-tags-remove-target": `${tagsInputRecipe.remove.minTouchTarget}px`,
+          "--hjm-tags-padding-block": `${tagsInputRecipe.frame.paddingVertical}px`,
+          "--hjm-tags-padding-inline": `${tagsInputRecipe.frame.paddingHorizontal}px`,
+          "--hjm-tags-remove-padding": `${tagsInputRecipe.remove.paddingStart}px`,
+          "--hjm-tags-remove-padding-end": `${tagsInputRecipe.remove.paddingEnd}px`,
+          "--hjm-tags-remove-outset-block": `${-tagsInputRecipe.remove.outset.block}px`,
+          "--hjm-tags-remove-outset-start": `${-tagsInputRecipe.remove.outset.start}px`,
+          "--hjm-tags-remove-outset-end": `${-tagsInputRecipe.remove.outset.end}px`,
         } as CSSProperties}
         onClick={() => inputRef.current?.focus()}
       >

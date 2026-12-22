@@ -3,6 +3,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { selectionControlRecipe } from "@hjmds/design-contracts/recipes";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import type { AgreementDescriptor } from "@hjmds/design-contracts/components/agreement";
+import { control, glyph } from "@hjmds/design-contracts/foundations";
+import { tagsInputRecipe } from "@hjmds/design-contracts/components/tags-input";
 import { TextInput } from "react-native";
 
 import Check from "lucide-react-native/icons/check";
@@ -171,6 +173,31 @@ it("TagsInput: Return adds a tag without dismissing the keyboard", () => {
   act(() => input.props.onChangeText("42"));
   act(() => renderer!.root.findByType(TextInput).props.onSubmitEditing());
   expect(hosts((node) => node.props.accessibilityLabel === "Remove 42")).not.toHaveLength(0);
+});
+
+it("TagsInput: a duplicate clears the draft, a limit keeps it", () => {
+  const rejected: (string | undefined)[] = [];
+  render(<TagsInput label="Tags" defaultTags={["Soup"]} policy={{ maxTags: 1 }} onReject={(result) => rejected.push(result.reason)} composeRemoveLabel={(tag) => `Remove ${tag}`} />);
+  const submit = (value: string) => {
+    act(() => renderer!.root.findByType(TextInput).props.onChangeText(value));
+    act(() => renderer!.root.findByType(TextInput).props.onSubmitEditing());
+    return renderer!.root.findByType(TextInput).props.value as string;
+  };
+  expect(submit("Soup")).toBe("");
+  expect(submit("Rice")).toBe("Rice");
+  expect(rejected).toEqual(["duplicate", "limit"]);
+});
+
+it("TagsInput: the remove target is 44 and grows only into the gaps around the chip", () => {
+  render(<TagsInput label="Tags" defaultTags={["Soup"]} composeRemoveLabel={(tag) => `Remove ${tag}`} />);
+  const remove = hosts((node) => String(node.type) === "Pressable" && node.props.accessibilityLabel === "Remove Soup")[0]!;
+  const { hitSlop } = remove.props as { hitSlop: Record<"top" | "bottom" | "left" | "right", number> };
+  const style = flat(remove.props.style) as { paddingStart: number; paddingEnd: number };
+  const chipInner = tagsInputRecipe.tag.minHeight - 2 * tagsInputRecipe.tag.borderWidth;
+  expect(chipInner + hitSlop.top + hitSlop.bottom).toBe(control.minTouchTarget);
+  expect(style.paddingStart + glyph.xs + style.paddingEnd + hitSlop.left + hitSlop.right).toBeGreaterThanOrEqual(control.minTouchTarget);
+  expect(hitSlop.left).toBeLessThanOrEqual(tagsInputRecipe.tag.gap);
+  expect(hitSlop.right).toBeLessThanOrEqual(tagsInputRecipe.frame.gap + tagsInputRecipe.tag.borderWidth);
 });
 
 it("TransferList: select-all leaves mixed with a state Android rebuilds", () => {
