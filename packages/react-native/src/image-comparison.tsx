@@ -25,7 +25,7 @@ export function ImageComparison(props: ImageComparisonProps) {
       {width > 0 ? <>
         <Image src={after.src} width={width} height={height} decorative={false} accessibilityLabel={after.label} />
         <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: width * fraction, overflow: "hidden" }}><Image src={before.src} width={width} height={height} decorative={false} accessibilityLabel={before.label} /></View>
-        <View pointerEvents="none" accessible={false} style={{ position: "absolute", left: width * fraction, top: 0, bottom: 0, borderLeftWidth: 2, borderColor: colors.border }} />
+        <View pointerEvents="none" accessible={false} style={{ position: "absolute", left: width * fraction, top: 0, bottom: 0, borderLeftWidth: 2, borderColor: colors.borderControl }} />
       </> : null}
     </View>
     <Slider label={label} min={0} max={100} step={1} value={value} onValueChange={onValueChange} getValueText={getValueText} disabled={disabled} decrementLabel={decrementLabel} incrementLabel={incrementLabel} />

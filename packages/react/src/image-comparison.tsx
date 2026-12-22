@@ -20,7 +20,7 @@ export function ImageComparison(props: ImageComparisonProps) {
     <div style={{ position: "relative", aspectRatio, overflow: "hidden", borderRadius: `var(--hjm-radius-${imageRecipe.radius})`, direction: "ltr", background: "var(--hjm-color-surface-alt)" }}>
       <Image src={after.src} width={after.width} height={after.height} decorative={false} accessibilityLabel={after.label} style={{ display: "block", width: "100%", height: "100%" }} />
       <div style={{ position: "absolute", inset: 0, clipPath: `inset(0 ${100 - value}% 0 0)` }}><Image src={before.src} width={before.width} height={before.height} decorative={false} accessibilityLabel={before.label} style={{ display: "block", width: "100%", height: "100%" }} /></div>
-      <div aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: `${fraction * 100}%`, borderInlineStart: "2px solid var(--hjm-color-border)", pointerEvents: "none" }} />
+      <div aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: `${fraction * 100}%`, borderInlineStart: "2px solid var(--hjm-color-border-control)", pointerEvents: "none" }} />
     </div>
     <Slider label={label} min={0} max={100} step={1} value={value} onValueChange={onValueChange} getValueText={getValueText} disabled={disabled} />
   </div>;

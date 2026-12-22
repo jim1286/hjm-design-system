@@ -260,11 +260,23 @@ describe("color and accessibility contracts", () => {
     }
   });
 
-  it("keeps quiet dark text and neutral surface boundaries distinguishable", () => {
+  it("keeps quiet dark text readable on every neutral surface", () => {
     const theme = THEMES.dark;
     for (const background of ["bg", "surface", "surfaceAlt"] as const) {
       expect(contrast(theme.textWeak, theme[background])).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(theme.border, theme[background])).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  // `border` separates areas and `borderControl` finds a control. Dark's hairline used to pass the control minimum
+  // itself (4.21:1 against 1.23:1 in light), so cards and dividers stood out of the page (2026-12-23, S-19).
+  it("keeps the hairline quieter than a control outline, yet drawn, in both themes", () => {
+    for (const theme of Object.values(THEMES)) {
+      for (const background of ["bg", "surface"] as const) {
+        const hairline = contrast(theme.border, theme[background]);
+        expect(hairline).toBeGreaterThan(1.2);
+        expect(hairline).toBeLessThan(2);
+        expect(contrast(theme.borderControl, theme[background])).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 

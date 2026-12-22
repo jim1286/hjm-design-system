@@ -75,7 +75,7 @@ const dark = {
   surfaceAlt: "#1e232a",
   surfaceAccent: "#224159",
   surfaceSelected: "#30343b",
-  border: "#6a788a",
+  border: "#3a434f",
   borderControl: "#929faf",
   text: "#f3f5f7",
   textBody: "#e1e5ea",
