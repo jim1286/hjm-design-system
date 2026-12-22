@@ -31,5 +31,5 @@ it("previews cancelling and confirming one named deletion and preserves the info
  await click('기록 삭제하기'); await click('기록 삭제'); await closed();
  expect(host.textContent).toContain('보관된 기록이 없어요.'); expect(host.textContent).toContain('주말 산책 기록을 삭제했어요.');
  await click('예제 기록 다시 만들기'); expect(host.textContent).toContain('보관된 기록: 주말 산책');
- await click('설명 AlertDialog 열기'); expect(document.body.textContent).toContain('내 버전으로 만들까요?'); await click('취소');
+ await click('안내 확인 대화상자 열기'); expect(document.body.textContent).toContain('내 버전으로 만들까요?'); await click('취소');
 });

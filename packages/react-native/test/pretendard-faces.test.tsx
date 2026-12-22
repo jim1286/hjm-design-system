@@ -55,7 +55,9 @@ it("resolves the lighter weight scale to Pretendard faces per role", () => {
     return StyleSheet.flatten(node.props.style).fontFamily;
   };
   expect(face("128")).toBe("Pretendard-SemiBold");
-  for (const text of ["사용 중단 단계", "본문 제목", "강조", "카드 제목", "버튼 라벨", "배지", "3", "주문", "행 제목", "안 읽은 알림"]) {
+  // The status plate is bold white on solid fill (2026-10-18, badgeRecipe.fontWeight).
+  expect(face("배지")).toBe("Pretendard-Bold");
+  for (const text of ["사용 중단 단계", "본문 제목", "강조", "카드 제목", "버튼 라벨", "3", "주문", "행 제목", "안 읽은 알림"]) {
     expect([text, face(text)]).toEqual([text, "Pretendard-Medium"]);
   }
   expect(face("읽은 알림")).toBe("Pretendard");

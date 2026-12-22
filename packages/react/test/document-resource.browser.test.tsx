@@ -31,7 +31,8 @@ it("does not present initiation as saved and blocks unsafe retry while keeping o
   await act(async()=>root.render(<HjmProvider><DocumentResource descriptor={{...descriptor,save:state}} labels={labels} onSave={save} onRetrySave={retry}/></HjmProvider>));
   expect(host.querySelectorAll("button")).toHaveLength(1);
   const button=host.querySelector("button")!;
-  expect(button.disabled).toBe(state.status==="pending" || state.status==="error"&&!state.retryable);
+  // A pending save stays focusable and reads as busy (button.md `loading`); an unsafe retry is disabled outright.
+  expect([button.disabled,button.getAttribute("aria-disabled"),button.getAttribute("aria-busy")]).toEqual(state.status==="pending"?[false,"true","true"]:state.status==="error"&&!state.retryable?[true,"true",null]:[false,null,null]);
   expect(host.textContent!.includes("저장 완료")).toBe(state.status==="saved");
   if(state.status==="error"&&state.retryable) await act(async()=>page.getByRole("button",{name:"저장 재시도",exact:true}).click());
  }

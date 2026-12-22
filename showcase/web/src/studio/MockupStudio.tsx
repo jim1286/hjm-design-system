@@ -100,7 +100,7 @@ export function MockupStudio() {
   // ScreenLayout owns the header band, body inset/scroll and width; the export row is its fixed footer so the
   // primary action stays reachable past the long settings list. Expanded windows place the preview beside the
   // settings (the preview stays in view via .mockup-studio sticky CSS keyed on the Grid's resolved columns).
-  return <ScreenLayout title="목업 편집" description="실제 화면을 넣고, 내 제품에 맞는 소개 이미지를 만들어 보세요." presentation="dashboard"
+  return <ScreenLayout title="목업 편집" presentation="dashboard"
     // File/export failures are non-blocking: ScreenLayout `notice` keeps them beside the retained editor and outside the
     // body, so the body focus recovery does not take a removed retry action's focus from the PNG restore below.
     notice={failure ? <Notice tone="danger" title={status} {...(failure === "export" ? { action: <Button ref={retryButton} tone="secondary" size="small" disabled={!image || loading} loading={exporting} onBlur={event => { if (event.relatedTarget || event.currentTarget.isConnected) retryFocus.current = null; }} onClick={() => void savePng()}>다시 내보내기</Button> } : {})} /> : null}

@@ -4,6 +4,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { expect, it, vi } from "vitest";
 import { defineHjmDesignProfile, hjmDesignPresets, type HjmDesignPreset } from "@hjmds/design-contracts/design-profile";
 import { heading, shadow as foundationShadow, radius as foundationRadius } from "@hjmds/design-contracts/foundations";
+import { toastRecipe } from "@hjmds/design-contracts/recipes";
 import { HjmNativeProvider } from "../src/provider.js";
 import { OverviewScreen } from "../src/design-profile.js";
 import { Surface, Text } from "../src/primitives.js";
@@ -195,7 +196,8 @@ it("themes native adaptive choices, loading and feedback while retaining selecti
       expect(flatten(placeholders[0]!.findByType(Animated.View).props.style).borderRadius).toBe(profile.tokens.radius.md);
       expect(flatten(placeholders[1]!.findByType(Animated.View).props.style).borderRadius).toBe(13);
       const toast = tree.root.findByType(Toast).findByType(Animated.View);
-      expect(flatten(toast.props.style)).toMatchObject({ borderRadius: profile.tokens.radius.xl, shadowRadius: profile.tokens.shadow.floating.radius, shadowOpacity: profile.tokens.shadow.floating.opacity });
+      // The standard toast keeps its own 24 corner in every profile (toast.md, toastRecipe.material); the shadow follows the profile.
+      expect(flatten(toast.props.style)).toMatchObject({ borderRadius: toastRecipe.material.radius, shadowRadius: profile.tokens.shadow.floating.radius, shadowOpacity: profile.tokens.shadow.floating.opacity });
     }
   } finally { if (tree) act(() => tree.unmount()); }
 });

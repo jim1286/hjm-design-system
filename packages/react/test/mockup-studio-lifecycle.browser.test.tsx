@@ -58,8 +58,9 @@ it("ignores an older decode after a newer image and after reset",async()=>{
 it("does not let an old encoding failure unlock or overwrite a replacement export",async()=>{
  await loaded();const finish:BlobCallback[]=[];vi.spyOn(HTMLCanvasElement.prototype,"toBlob").mockImplementation(callback=>finish.push(callback));
  await click("PNG 내보내기");await loaded();await click("PNG 내보내기");expect(finish).toHaveLength(2);
- await act(async()=>finish[0]!(null));expect(button("PNG 내보내기").disabled).toBe(true);expect(host.textContent).not.toContain("PNG를 내보내지 못했어요");
- await act(async()=>finish[1]!(new Blob(["new png"],{type:"image/png"})));expect(downloads).toHaveLength(1);expect(button("PNG 내보내기").disabled).toBe(false);
+ // The replacement export still holds the action: busy and unavailable, yet focusable (button.md `loading`).
+ await act(async()=>finish[0]!(null));expect([button("PNG 내보내기").getAttribute("aria-disabled"),button("PNG 내보내기").getAttribute("aria-busy")]).toEqual(["true","true"]);expect(host.textContent).not.toContain("PNG를 내보내지 못했어요");
+ await act(async()=>finish[1]!(new Blob(["new png"],{type:"image/png"})));expect(downloads).toHaveLength(1);expect(button("PNG 내보내기").getAttribute("aria-disabled")).toBeNull();expect(button("PNG 내보내기").disabled).toBe(false);
 });
 it.each(["stay","outside","blur"] as const)("restores the PNG action after retry unless focus moved outside (%s)",async(outside)=>{
  await loaded();let finish!:BlobCallback;

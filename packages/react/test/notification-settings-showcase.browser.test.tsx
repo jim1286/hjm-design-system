@@ -26,7 +26,8 @@ it("disables unchanged settings, restores clean state on revert and keeps submit
  await toggle("주간 모아보기"); expect(save().disabled).toBe(false);
  await toggle("주간 모아보기"); expect(save().disabled).toBe(true);
  await toggle("주간 모아보기"); await act(async () => { save().click(); save().click(); });
- expect(save().disabled).toBe(true); expect(save().textContent).toContain("저장 중");
+ // The saving action stays focusable and reads as busy (button.md `loading`).
+ expect([save().getAttribute("aria-disabled"), save().getAttribute("aria-busy")]).toEqual(["true", "true"]); expect(save().textContent).toContain("저장 중");
  expect((failureTool() as HTMLButtonElement).disabled).toBe(true);
  await toggle("내 활동 알림"); await settle();
  expect(host.textContent).toContain("이전 선택을 저장했어요");

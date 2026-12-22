@@ -17,7 +17,7 @@ it("keeps confirmed color through invalid edits and preserves alpha across HEX a
  await fill(hex,"bad-hex");await act(async()=>userEvent.keyboard("{Enter}"));expect(host.querySelector('[role="alert"]')!.textContent).toContain("올바른 HEX");expect(host.querySelector('[role="status"]')!.textContent).toContain("#b94627cc");
  await act(async()=>userEvent.keyboard("{Escape}"));expect(hex.value).toBe("#b94627cc");expect(host.querySelector('[role="alert"]')).toBeNull();
  await fill(hex,"#3aF");await act(async()=>userEvent.keyboard("{Enter}"));expect(hex.value).toBe("#33aaffcc");
- await act(async()=>page.getByRole("button",{name:"#338844ff",exact:true}).click());expect(hex.value).toBe("#338844ff");expect(host.querySelector<HTMLInputElement>('input[type="range"]')!.value).toBe("100");
+ await act(async()=>host.querySelector<HTMLInputElement>('input[type="radio"][aria-label="#338844ff"]')!.click());expect(hex.value).toBe("#338844ff");expect(host.querySelector<HTMLInputElement>('input[type="range"][aria-label="불투명도"]')!.value).toBe("100");
 });
 it("lets a pointer cross the watermark and keeps a confirmed save instead of toggling it off",async()=>{
  await render("watermark");const trigger=button();expect(getComputedStyle(host.querySelector("svg")!).pointerEvents).toBe("none");

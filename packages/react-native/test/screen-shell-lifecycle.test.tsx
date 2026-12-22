@@ -41,10 +41,12 @@ it("keeps hidden route identity accessible and balances unequal navigation contr
  render(<ScreenLayout title="Route name" titleVisibility="hidden" description="2026.10.14" exit={{kind:"back",label:"Back",onPress:back}} actions={<Text>Two actions</Text>}><Text>Body</Text></ScreenLayout>);
  expect(tree!.root.findAllByType(View).some(node=>node.props.accessibilityLabel==='Route name')).toBe(true);
  expect(tree!.root.findAllByType(Text).some(node=>node.props.children==='Route name')).toBe(false);
- const measures=tree!.root.findAllByType(View).filter(node=>node.props.onLayout);
+ // Only the header's own measurements; the screen root measures itself too, for keyboard avoidance.
+ const header=()=>tree!.root.findAllByType(View).find(node=>StyleSheet.flatten(node.props.style)?.minHeight===screenHeaderRecipe.compactMinHeight)!;
+ const measures=header().findAllByType(View).filter(node=>node.props.onLayout);
  expect(measures).toHaveLength(2);
  act(()=>{measures[0]!.props.onLayout({nativeEvent:{layout:{width:44}}});measures[1]!.props.onLayout({nativeEvent:{layout:{width:96}}});});
- const centered=tree!.root.findAllByType(View).find(node=>StyleSheet.flatten(node.props.style)?.minHeight===screenHeaderRecipe.compactMinHeight)!;
+ const centered=header();
  // Equal side columns (the wider measured control, 96) keep the title centered; controls stay in flow
  // so their height counts toward the header (centered header rework, 2026-10-17).
  const sides=centered.props.children.filter((child: unknown)=>child&&typeof child==='object').map((child: {props:{style:Parameters<typeof StyleSheet.flatten>[0]}})=>StyleSheet.flatten(child.props.style)).filter((style: {minWidth?:unknown;flexShrink?:number})=>style?.flexShrink===0 && typeof style.minWidth==='number');

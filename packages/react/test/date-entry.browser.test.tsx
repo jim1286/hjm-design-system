@@ -17,13 +17,15 @@ function Demo({ readOnly = false }: { readOnly?: boolean }) {
     parse={draft => draft.year.length === 4 ? { status: "valid", value: `${draft.year}-02-29` } : { status: "incomplete", code: "year", fields: ["year"] }}
     formatIssue={() => "연도는 네 자리로 입력해 주세요."} /></HjmProvider>;
 }
+// Every field keeps an empty live region mounted (2026-10-18, FieldError); only the one with an error speaks.
+const announced = () => [...host.querySelectorAll('[role="alert"]')].map(node => node.textContent).filter(Boolean);
 it("preserves partial drafts, connects affected errors and leaves Tab under user control", async () => {
   await act(async () => root.render(<Demo />));
   const year = page.getByRole("textbox", { name: "연도", exact: true });
   expect(host.querySelector('[autocomplete="bday-year"]')).not.toBeNull();
   expect(host.querySelectorAll('[aria-invalid="true"]')).toHaveLength(1);
   expect(host.querySelectorAll('[data-state="invalid"]')).toHaveLength(1);
-  expect(host.querySelectorAll('[role="alert"]')).toHaveLength(1);
+  expect(announced()).toEqual(["연도는 네 자리로 입력해 주세요."]);
   await act(async () => year.fill("2024"));
   expect((document.activeElement as HTMLInputElement).value).toBe("2024");
   expect(host.querySelector('[aria-invalid="true"]')).toBeNull();
@@ -87,7 +89,7 @@ it("retains date focus across order changes and connects one shared group error 
   expect(messages(year)).toEqual(["Use the Gregorian calendar", "Enter four digits"]);
   expect(messages(host.querySelectorAll("input")[1]!)).toEqual(["Use the Gregorian calendar"]);
   expect(host.querySelectorAll("fieldset")).toHaveLength(1);
-  expect(host.querySelectorAll('[role="alert"]')).toHaveLength(1);
+  expect(announced()).toEqual(["Enter four digits"]);
   await act(async () => year.focus());
   await act(async () => root.render(render(true)));
   expect(document.activeElement).toBe(year);

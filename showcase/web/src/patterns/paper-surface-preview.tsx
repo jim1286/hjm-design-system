@@ -28,7 +28,7 @@ export function PaperSurfacePreview() {
     <Stack gap="xs"><Text variant="label">{copy.interval}</Text>
       <SegmentedControl label={copy.interval} items={[{ value: "24", label: copy.compact }, { value: "40", label: copy.relaxed }]} value={interval} onValueChange={setInterval} disabled={mode !== "ruled"} /></Stack>
     <PreviewTools><SegmentedControl label={copy.profile} presentation="pills" items={profileOptions.map(option => ({ value: option.id, label: option.label }))} value={preset.id} onValueChange={setProfileId} /></PreviewTools>
-    <OverviewScreen title={copy.screen} description={copy.description} toolbarLabel={copy.toolbar}
+    <OverviewScreen title={copy.screen} toolbarLabel={copy.toolbar}
       toolbar={<TextField label={copy.draft} value={draft} onValueChange={setDraft} />} notice={<Text role="status">{saved}</Text>}
       items={copy.entries.map(item => ({ id: item.id, children: <Stack gap="sm"><Text variant="title">{item.title}</Text><Text>{item.body}</Text></Stack> }))}
       footer={<Stack gap="xs"><Button onClick={() => setSaved(`${copy.saved}: ${draft}`)}>{copy.save}</Button><Dialog title={copy.screen} closeLabel={copy.close} trigger={<Button tone="secondary">{copy.detail}</Button>}><Text>{draft}</Text></Dialog></Stack>} />

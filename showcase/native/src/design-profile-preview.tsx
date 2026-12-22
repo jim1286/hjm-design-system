@@ -57,7 +57,7 @@ export function RecordSample() {
   // The failure trigger is a preview control, so it sits under "미리보기 도구" outside the product screen, not among
   // its inputs or next to the footer's primary action (2026-10-17 review). The idle state shows no notice; the
   // Notice announces each later state once. flex keeps the screen filling the bounded comparison viewport.
-  return <Stack gap="md" layoutStyle={{ flex: 1 }}><OverviewScreen title={copy.screen} description={copy.description} toolbarLabel={copy.tools}
+  return <Stack gap="md" layoutStyle={{ flex: 1 }}><OverviewScreen title={copy.screen} toolbarLabel={copy.tools}
     toolbar={<Stack gap="md"><TextField label={copy.name} value={name} onValueChange={setName} /><SegmentedControl label={copy.filter} items={[{ value: "day", label: copy.day }, { value: "week", label: copy.week }]} value={period} onValueChange={setPeriod} /></Stack>}
     notice={<ContentTransition stateKey={status}>{status === "idle" ? null : <Notice tone={tone} title={statusText} announcement={status === "failed" ? "assertive" : "polite"} />}</ContentTransition>}
     footer={<BottomCTA accessibilityLabel={copy.saveActions} primaryAction={{ label: status === "failed" ? copy.retry : copy.save, onPress: () => void save(), loading: status === "pending", loadingLabel: copy.pending }} />}

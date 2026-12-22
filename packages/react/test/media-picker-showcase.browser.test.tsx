@@ -42,11 +42,11 @@ it("keeps selection order across albums and returns focus from a removed thumbna
  await render(); await click("강아지 4"); await click("강과 산 1");
  const remove = named("강과 산 1 선택 해제"); remove.focus(); await click("강과 산 1 선택 해제");
  expect(document.activeElement).toBe(named("강과 산 1")); await click("강과 산 1");
- await click("최근 항목 ▾");
+ await click("최근 항목");
  const landscape = [...document.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find(node => node.value === "풍경")!;
  await act(async () => landscape.click());
  expect(named("강아지 4")).toBeUndefined(); expect(named("강아지 4 선택 해제")).toBeDefined();
- await click("강아지 4 선택 해제"); expect(document.activeElement).toBe(named("풍경 ▾"));
+ await click("강아지 4 선택 해제"); expect(document.activeElement).toBe(named("풍경"));
  expect(named("강과 산 1").textContent).toBe("1");
 });
 

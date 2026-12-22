@@ -203,7 +203,7 @@ describe("Native core normalization", () => {
     );
     const nativeTexts = renderer.root.findAllByType(NativeText);
     expect(flattenStyle(nativeTexts[0]!.props.style)).toMatchObject({
-      color: "#65707d",
+      color: THEMES.light.textSub,
       fontWeight: "500",
     });
     const stacks = renderer.root.findAllByType(View).filter((node) => {
@@ -249,8 +249,9 @@ describe("Native core normalization", () => {
       <Button loading onLongPress={onLongPress} onPress={onPress}>저장</Button>,
     );
     const button = renderer.root.findByType(Pressable);
+    // The host stays enabled so focus is kept, while its state reads unavailable, as Web's `aria-disabled` (2026-10-20).
     expect(button.props.disabled).toBe(false);
-    expect(button.props.accessibilityState).toEqual({ disabled: false, busy: true });
+    expect(button.props.accessibilityState).toEqual({ disabled: true, busy: true });
     expect(button.props.onPress).toBeTypeOf("function");
     act(() => button.props.onPress());
     act(() => button.props.onLongPress());
@@ -409,7 +410,7 @@ describe("Native core normalization", () => {
   it("renders Tag independently from Badge and shares Card slots/defaults", () => {
     const renderer = renderWithProvider(
       <>
-        <Tag testID="attention-tag" tone="attention">주의</Tag>
+        <Tag testID="attention-tag" tone="attention" variant="default">주의</Tag>
         <Card
           actions={<Button>확인</Button>}
           description="설명"
@@ -435,11 +436,12 @@ describe("Native core normalization", () => {
       paddingHorizontal: 4,
     });
     const selectedCard = renderer.root.findAllByType(View).find(
-      (node) => flattenStyle(node.props.style).borderColor === THEMES.light.primary,
+      (node) => flattenStyle(node.props.style).borderColor === THEMES.light.borderControl,
     );
+    // Persistent selection is the neutral selected surface, not brand ink (2026-10-23 neutral selection roles).
     expect(flattenStyle(selectedCard?.props.style)).toMatchObject({
-      borderColor: THEMES.light.primary,
-      backgroundColor: THEMES.light.bg,
+      borderColor: THEMES.light.borderControl,
+      backgroundColor: THEMES.light.surfaceSelected,
       borderWidth: 1,
       borderRadius: 16,
       padding: 0,

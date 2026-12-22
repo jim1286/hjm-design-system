@@ -52,7 +52,7 @@ export function RecordSample() {
   // The failure trigger is a preview control, so it sits under "미리보기 도구" outside the product screen, not among
   // its inputs or next to the footer's primary action (2026-10-17 review); aria-disabled keeps it focusable while
   // the request it started is pending. The idle state shows no notice.
-  return <Stack gap="md"><OverviewScreen title={copy.screen} description={copy.description} toolbarLabel={copy.tools}
+  return <Stack gap="md"><OverviewScreen title={copy.screen} toolbarLabel={copy.tools}
     toolbar={<Stack gap="md"><TextField label={copy.name} value={name} onValueChange={setName} /><SegmentedControl label={copy.filter} items={[{ value: "day", label: copy.day }, { value: "week", label: copy.week }]} value={period} onValueChange={setPeriod} /></Stack>}
     notice={<ContentTransition stateKey={status}>{status === "idle" ? null : <Notice tone={tone} title={statusText} />}</ContentTransition>}
     footer={<BottomCTA accessibilityLabel={copy.saveActions} primaryAction={{ label: status === "failed" ? copy.retry : copy.save, onClick: () => void save(), loading: status === "pending", loadingLabel: copy.pending }} />}
