@@ -1359,7 +1359,11 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-result__title { margin: 0; color: var(--hjm-color-text); font-size: var(--hjm-type-title-large-size); line-height: var(--hjm-type-title-large-line-height); font-weight: var(--hjm-type-title-large-weight); overflow-wrap: anywhere; }
 .hjm-result__description { max-inline-size: 40rem; margin: 0; color: var(--hjm-color-text-muted); overflow-wrap: anywhere; }
 .hjm-result__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--hjm-space-xs); margin-block-start: var(--hjm-space-xs); }
-.hjm-progress { display: grid; gap: var(--hjm-space-xs); }
+/* Registered so a changed value moves the ring and the segments (easing.standard, 0ms under reduced motion). `none` cannot
+   be interpolated: the first known value after an indeterminate state is drawn at once, as in Native. */
+@property --hjm-progress-sweep { syntax: "<percentage> | none"; inherits: true; initial-value: none; }
+.hjm-progress { display: grid; gap: var(--hjm-space-xs); transition: --hjm-progress-sweep var(--hjm-motion-normal) cubic-bezier(0.2, 0, 0, 1); }
+.hjm-progress--follow, .hjm-progress--follow .hjm-progress__native::-webkit-progress-value { transition: none; }
 .hjm-progress__copy { display: flex; justify-content: space-between; gap: var(--hjm-space-md); color: var(--hjm-color-text-body); }
 /*
   progressRecipe paints a tone fill on the sunken track. Authored box styles drop Chromium/WebKit out of native
@@ -1372,8 +1376,10 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-progress[data-tone="danger"] { --hjm-progress-fill: var(--hjm-color-danger); }
 .hjm-progress__native { -webkit-appearance: none; appearance: none; inline-size: 100%; block-size: 8px; border: 0; border-radius: var(--hjm-radius-full); overflow: hidden; background: var(--hjm-progress-track); color: var(--hjm-progress-fill); }
 .hjm-progress__native::-webkit-progress-bar { border-radius: inherit; background: var(--hjm-progress-track); }
-.hjm-progress__native::-webkit-progress-value { border-radius: inherit; background: var(--hjm-progress-fill); }
+.hjm-progress__native::-webkit-progress-value { border-radius: inherit; background: var(--hjm-progress-fill); transition: inline-size var(--hjm-motion-normal) cubic-bezier(0.2, 0, 0, 1); }
 .hjm-progress__native::-moz-progress-bar { border-radius: inherit; background: var(--hjm-progress-fill); }
+/* Chromium keeps that box at a negative width while indeterminate, so the first known value would grow out of it. */
+.hjm-progress[data-state="indeterminate"] .hjm-progress__native::-webkit-progress-value { display: none; }
 /* Without a value there is no progress-value box; show the same fixed 30% start-edge segment as the Native renderer. */
 .hjm-progress[data-state="indeterminate"] .hjm-progress__native { background: linear-gradient(to right, var(--hjm-progress-fill) 0 30%, var(--hjm-progress-track) 30%); }
 .hjm-progress[data-state="indeterminate"] .hjm-progress__native:dir(rtl) { background: linear-gradient(to left, var(--hjm-progress-fill) 0 30%, var(--hjm-progress-track) 30%); }
@@ -1412,7 +1418,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--hjm-progress-stroke)), #000 calc(100% - var(--hjm-progress-stroke)));
   mask: radial-gradient(farthest-side, transparent calc(100% - var(--hjm-progress-stroke)), #000 calc(100% - var(--hjm-progress-stroke)));
 }
-.hjm-progress[data-state="indeterminate"][data-shape="circular"] .hjm-progress__ring::before { animation: hjm-provider-spin 1200ms linear infinite; }
+.hjm-progress[data-state="indeterminate"][data-shape="circular"] .hjm-progress__ring::before { background: conic-gradient(var(--hjm-progress-fill) 25%, var(--hjm-progress-track) 0); animation: hjm-provider-spin 1200ms linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .hjm-progress[data-state="indeterminate"][data-shape="circular"] .hjm-progress__ring::before { animation: none; }
 }

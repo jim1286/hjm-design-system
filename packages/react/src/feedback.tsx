@@ -289,13 +289,13 @@ export const Progress = forwardRef<HTMLProgressElement, ProgressProps>(
         data-state={value === undefined ? "indeterminate" : "determinate"}
         // `layoutStyle` lands on this frame, not on the native <progress> that
         // receives the rest props, so placement moves the label and bar together.
-        style={shape === "circular" ? ({
+        style={shape === "circular" || segmentFills ? ({
           ...layoutStyle,
-          "--hjm-progress-diameter": `${diameter}px`,
-          "--hjm-progress-stroke": `${strokeWidth}px`,
+          ...(shape === "circular" ? { "--hjm-progress-diameter": `${diameter}px`, "--hjm-progress-stroke": `${strokeWidth}px` } : {}),
           // Conic sweep instead of an SVG arc: the same token drives both
-          // shapes and no second color pipeline appears.
-          "--hjm-progress-sweep": value === undefined ? "25%" : `${(value / max) * 100}%`,
+          // shapes and no second color pipeline appears. An unknown value leaves it unset (styles.css draws the quarter),
+          // so the first known value is drawn at once instead of moving from the quarter.
+          ...(value === undefined ? {} : { "--hjm-progress-sweep": `${(value / max) * 100}%` }),
         } as CSSProperties) : layoutStyle}
       >
         {label === undefined ? null : (
@@ -312,7 +312,8 @@ export const Progress = forwardRef<HTMLProgressElement, ProgressProps>(
           </span>
         ) : null}
         {segmentFills ? <span className="hjm-progress__segments" aria-hidden="true" style={{ gap: progressRecipe.segmented.gap, height: progressRecipe.sizes[size] }}>
-          {segmentFills.map((fill, index) => <span key={index}><i style={{ width: `${fill * 100}%` }} /></span>)}
+          {/* Every unit reads the one moving sweep, so a change runs through the units in order instead of filling them at once. */}
+          {segmentFills.map((_, index) => <span key={index}><i style={{ width: `clamp(0%, calc(var(--hjm-progress-sweep) * ${segmentFills.length} - ${index * 100}%), 100%)` }} /></span>)}
         </span> : null}
         <progress
           {...props}

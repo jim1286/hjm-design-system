@@ -1,5 +1,6 @@
 import type { ComponentRef } from "react";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
+import { ProgressBarFill, ProgressRingFill, ProgressSegmentFills } from "./internal/progress-fill.js";
 import { ProgressRing } from "./internal/progress-ring.js";
 import { useSkeletonOpacity } from "./internal/skeleton-pulse.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
@@ -560,6 +561,15 @@ export function Progress({
   const accessibleName = resolveControlAccessibleName(label, accessibilityLabel, "Progress");
   const percentage = value === undefined ? undefined : Math.round((value / max) * 100);
   const resolvedValueText = valueText ?? (percentage === undefined ? undefined : `${percentage}%`);
+  const trackColor = resolveColorReference(progressRecipe.track, theme.palette);
+  const fillColor = resolveColorReference(progressRecipe.tones[tone], theme.palette);
+  const ring = {
+    diameter: progressRecipe.circular.sizes[size],
+    strokeWidth: progressRecipe.circular.strokeWidth[size],
+    trackColor,
+    color: fillColor,
+    linecap: "butt",
+  } as const;
   return (
     <View
       accessible
@@ -606,44 +616,30 @@ export function Progress({
         >
           {/* Drawn by the shared SVG ring (D1, 2026-12-08) with butt ends and the recipe diameter/stroke, so it looks as
               the clipped half-border ring did. An indeterminate ring keeps its fixed quarter. */}
-          <ProgressRing
-            diameter={progressRecipe.circular.sizes[size]}
-            strokeWidth={progressRecipe.circular.strokeWidth[size]}
-            fraction={(percentage ?? 25) / 100}
-            trackColor={resolveColorReference(progressRecipe.track, theme.palette)}
-            color={resolveColorReference(progressRecipe.tones[tone], theme.palette)}
-            linecap="butt"
-          />
+          {percentage === undefined ? <ProgressRing {...ring} fraction={0.25} /> : <ProgressRingFill {...ring} fraction={percentage / 100} />}
           {children}
         </View>
-      ) : segmentFills ? (
+      ) : segmentFills && value !== undefined ? (
         <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
           style={{ flexDirection: "row", direction: theme.environment.direction, gap: progressRecipe.segmented.gap }}>
-          {segmentFills.map((fill, index) => <View key={index} style={{ flex: 1, height: progressRecipe.sizes[size], borderRadius: theme.tokens.radius[progressRecipe.radius], overflow: "hidden", backgroundColor: resolveColorReference(progressRecipe.track, theme.palette) }}>
-            <View style={{ height: "100%", width: `${fill * 100}%`, backgroundColor: resolveColorReference(progressRecipe.tones[tone], theme.palette) }} />
-          </View>)}
+          <ProgressSegmentFills fraction={value / max} count={segmentFills.length} color={fillColor} trackColor={trackColor}
+            height={progressRecipe.sizes[size]} radius={theme.tokens.radius[progressRecipe.radius]} />
         </View>
       ) : (
       <View
         accessible={false}
         style={[
           {
-            backgroundColor: resolveColorReference(progressRecipe.track, theme.palette),
+            backgroundColor: trackColor,
             borderRadius: theme.tokens.radius[progressRecipe.radius],
             height: progressRecipe.sizes[size],
             overflow: "hidden",
           },
         ]}
       >
-        <View
-          style={[
-            {
-              backgroundColor: resolveColorReference(progressRecipe.tones[tone], theme.palette),
-              height: "100%",
-              width: `${percentage ?? 30}%`,
-            },
-          ]}
-        />
+        {percentage === undefined
+          ? <View style={{ backgroundColor: fillColor, height: "100%", width: "30%" }} />
+          : <ProgressBarFill fraction={percentage / 100} color={fillColor} />}
       </View>
       )}
     </View>

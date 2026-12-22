@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-06
+- 검토일: 2026-12-22
 - 근거: [Progress](../../progress.md), [Scroll progress](../../scroll-progress.md), `src/progress-recipe.ts`(`progressRecipe`)
 - 스토리북: `배포/컴포넌트/상태와 알림/진행 표시`, `배포/컴포넌트/상태와 알림/읽기 진행 표시`
 
@@ -99,6 +99,17 @@ linear                               circular (Web)          circular (Native)
    └─ gap spacing.xs 8                                       ◯
 ████████████░░░░░░░  ← 8 (medium)
 ```
+
+## 값이 바뀔 때의 움직임(미게시)
+
+2026-12-22 유틸버스 모션 조사에서 값이 바뀌는 순간 막대·고리가 튀는 것을 확인해 두 renderer의 기본 동작으로 넣었다. 켜고 끄는 prop은 없다.
+
+- 바뀐 값은 지금 그려진 자리에서 새 값까지 `motion.normal` 200ms·`easing.standard`로 이어진다. 움직이는 중에 값이 또 바뀌면 그 자리에서 이어 간다.
+- 첫 표시와 불확정에서 처음 알게 된 값은 0부터 차오르지 않고 바로 그린다. 불확정으로 돌아갈 때도 바로 바뀐다.
+- `segments`는 끝선 하나가 칸을 차례로 지난다.
+- 동작 줄이기에서는 바로 바뀐다. 보이는 값 문구와 접근성 값은 언제나 새 값이다.
+- `ScrollProgress`는 스크롤을 그대로 따라가므로 움직임을 더하지 않는다.
+- Web linear의 전환은 Chromium·WebKit의 `::-webkit-progress-value`에만 걸린다. Firefox의 `::-moz-progress-bar`는 폭 전환을 받지 않아 바로 바뀐다.
 
 ## 꼭 지킬 것
 

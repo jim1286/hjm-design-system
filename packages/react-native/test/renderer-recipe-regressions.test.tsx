@@ -1105,13 +1105,12 @@ describe("Native canonical recipe bindings", () => {
       borderRadius: radius[progressRecipe.radius],
       height: progressRecipe.sizes.large,
     });
-    const indicator = track.findAllByType(View).find(
-      (node) => flattenStyle(node.props.style).width === "25%",
-    )!;
+    // The indicator width follows an animated share of the track since 2026-12-22.
+    const indicator = track.findAll((node) => (node.type as unknown) === "AnimatedView")[0]!;
     expect(flattenStyle(indicator.props.style)).toMatchObject({
       backgroundColor: resolveColorReference(progressRecipe.tones.success, lightValue.palette),
       height: "100%",
-      width: "25%",
+      width: { __animatedValue: { current: 0.25 }, configuration: { inputRange: [0, 1], outputRange: ["0%", "100%"] } },
     });
 
     const accessibilityOnly = render(

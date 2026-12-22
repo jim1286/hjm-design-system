@@ -20,7 +20,7 @@ it('paints five fractional units behind one progress accessibility value', () =>
     act(()=>{tree=create(<HjmNativeProvider><Progress label="Activity days 2.5/5" value={2.5} max={5} segments={5} showValue={false}/></HjmNativeProvider>);});
     const targets=tree.root.findAllByType(View).filter(node=>node.props.accessibilityRole==='progressbar');
     expect(targets).toHaveLength(1);expect(targets[0]!.props.accessibilityValue).toMatchObject({now:50,text:'50%'});
-    const fills=tree.root.findAllByType(View).filter(node=>node.props.style?.height==='100%');
-    expect(fills.map(node=>node.props.style.width)).toEqual(['100%','100%','50%','0%','0%']);
+    const shares=tree.root.findAll(node=>(node.type as unknown)==='AnimatedView').map(node=>{const {__animatedValue,configuration}=node.props.style.width;const [from,to]=configuration.inputRange;return Math.min(1,Math.max(0,(__animatedValue.current-from)/(to-from)));});
+    expect(shares).toHaveLength(5);[1,1,.5,0,0].forEach((share,index)=>expect(shares[index]).toBeCloseTo(share));
   } finally {act(()=>tree.unmount());}
 });
