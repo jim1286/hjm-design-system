@@ -32,6 +32,7 @@
 | `ScreenLayout` | supplemental. root에서는 내보내지 않는다 | `/screens` | `/screens` |
 | `ScreenHost` | 동반(Native 전용: 화면 바깥의 창 safe area와 바탕, 개발 소스·미게시) | — | `/screens` |
 | `ScreenRefreshControl` | 동반(Native 전용: `scroll="content"` 목록이 감싸는 ScreenLayout의 당겨서 새로고침, 개발 소스·미게시) | — | `/screens` |
+| `useScreenRefreshPull` · `useScreenRefreshScroll` | 동반(Native 전용: 제품 표시가 당긴 거리를 따라 그릴 때, `scroll="content"` 목록이 그 거리를 알릴 때. 개발 소스·미게시, 2026-12-22 유틸버스 똑쟁이) | — | `/screens` |
 
 ## 최소 사용 예
 

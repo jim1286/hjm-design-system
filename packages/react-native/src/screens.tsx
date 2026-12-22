@@ -58,8 +58,34 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
  * (2026-12-09, Diairy onboarding: step 1 had no header row, so its title sat higher and jumped on the next step).
  */
 type ScreenLayoutPrivateProps = Readonly<{ hjmBodyInlinePadding?: number; hjmExitSlot?: boolean }>;
-type ScreenRefreshState = Readonly<{ refreshing: boolean; onRefresh: () => void; productIndicator: boolean; progressViewOffset: number }>;
+type ScreenRefreshState = Readonly<{ refreshing: boolean; onRefresh: () => void; productIndicator: boolean; progressViewOffset: number; pull: Animated.Value; trackPull: (offsetY: number) => void }>;
 const ScreenRefreshContext = createContext<ScreenRefreshState | null>(null);
+
+export type ScreenRefreshPull = Readonly<{
+  /** How far the body is dragged below its top (pt, 0 at rest). iOS only: Android's control does not move the body, so it stays 0. */
+  pull: Animated.Value;
+  refreshing: boolean;
+}>;
+/**
+ * For a `loadingIndicator` that follows the finger: the distance the enclosing ScreenLayout's body is pulled down
+ * (2026-12-22 Utilverse: its mascot rises over the content's edge as far as the pull). An Animated.Value, so following it
+ * renders nothing again. A `scroll="content"` list reports its scroll through `useScreenRefreshScroll`.
+ */
+export function useScreenRefreshPull(): ScreenRefreshPull {
+  const refresh = useContext(ScreenRefreshContext);
+  if (refresh === null) throw new TypeError("useScreenRefreshPull must render inside a ScreenLayout with onRefresh");
+  return refresh;
+}
+/**
+ * The scroll report a `scroll="content"` list owes its ScreenLayout, beside `<ScreenRefreshControl />`: call it from the
+ * list's `onScroll`. The layout owns no scroll view there, so without it the product indicator shows only while refreshing.
+ */
+export function useScreenRefreshScroll(): (event: Readonly<{ nativeEvent: Readonly<{ contentOffset: Readonly<{ y: number }> }> }>) => void {
+  const refresh = useContext(ScreenRefreshContext);
+  if (refresh === null) throw new TypeError("useScreenRefreshScroll must render inside a ScreenLayout with onRefresh");
+  const { trackPull } = refresh;
+  return useCallback((event) => trackPull(event.nativeEvent.contentOffset.y), [trackPull]);
+}
 
 // ScrollView/VirtualizedList clone this element with `style` (and the scroll view as `children` on Android); pass them on.
 function HjmRefreshControl({ refresh, ...props }: Omit<RefreshControlProps, "refreshing" | "onRefresh"> & Readonly<{ refresh: ScreenRefreshState }>) {
@@ -213,7 +239,8 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   // never shows anything while the body is dragged down. iOS reports the overscroll as a negative offset; Android's
   // SwipeRefreshLayout does not overscroll and keeps showing the indicator only while refreshing.
   const [pulled, setPulled] = useState(false);
-  const trackPull = (y: number) => { const next = y < 0; if (next !== pulled) setPulled(next); };
+  const [pull] = useState(() => new Animated.Value(0));
+  const trackPull = useCallback((y: number) => { pull.setValue(Math.max(0, -y)); setPulled(y < 0); }, [pull]);
   // ScrollView decorates object refs with scrollTo/scrollToEnd; mirror that instance into the host ref
   // after commit (child layout effects run before host effects) instead of passing a callback ref.
   useLayoutEffect(() => {
@@ -241,8 +268,8 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   const overlayHeader = headerPosition === "overlay" && header != null;
   const [bodyTop, setBodyTop] = useState(0);
   const refresh = useMemo<ScreenRefreshState | null>(() => onRefresh === undefined ? null : {
-    refreshing, onRefresh, productIndicator: loadingIndicator != null, progressViewOffset: overlayHeader ? overlayHeaderHeight : 0,
-  }, [loadingIndicator, onRefresh, overlayHeader, overlayHeaderHeight, refreshing]);
+    refreshing, onRefresh, productIndicator: loadingIndicator != null, progressViewOffset: overlayHeader ? overlayHeaderHeight : 0, pull, trackPull,
+  }, [loadingIndicator, onRefresh, overlayHeader, overlayHeaderHeight, pull, refreshing, trackPull]);
   const onBodyLayout = (y: number) => {
     if (refresh) setBodyTop(y);
     if (!overlayHeader) { chromeHeight.current = y; measureHeaderEdge(); }

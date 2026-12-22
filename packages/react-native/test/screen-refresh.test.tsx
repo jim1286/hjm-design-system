@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
-import { ScreenLayout, ScreenRefreshControl } from "../src/screens.js";
+import { ScreenLayout, ScreenRefreshControl, useScreenRefreshPull, useScreenRefreshScroll } from "../src/screens.js";
 import { HjmNativeProvider, useHjmNativeTheme } from "../src/provider.js";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -83,4 +83,20 @@ it("stands the product indicator in for the transparent system control while the
   act(() => tree!.update(screen(false)));
   scrollTo(0);
   expect(indicator()).toHaveLength(0);
+});
+
+it("gives the product indicator the pulled distance, and a scroll=\"content\" list a way to report it", () => {
+  let distance = -1;
+  function Follower() { const { pull } = useScreenRefreshPull(); distance = (pull as unknown as { current: number }).current; return <View testID="follower" />; }
+  let report!: ReturnType<typeof useScreenRefreshScroll>;
+  function List() { report = useScreenRefreshScroll(); return <ScreenRefreshControl />; }
+  act(() => { tree = create(<HjmNativeProvider><ScreenLayout title="순위" scroll="content" onRefresh={() => {}} refreshLabel="불러오는 중" loadingIndicator={<Follower />}><List /></ScreenLayout></HjmNativeProvider>); });
+  expect(indicator()).toHaveLength(0);
+  act(() => report({ nativeEvent: { contentOffset: { y: -48 } } }));
+  expect(indicator()).toHaveLength(1);
+  expect(distance).toBe(48);
+  act(() => report({ nativeEvent: { contentOffset: { y: 120 } } }));
+  expect(indicator()).toHaveLength(0);
+  act(() => tree!.unmount()); tree = undefined;
+  expect(() => act(() => { tree = create(<HjmNativeProvider><Follower /></HjmNativeProvider>); })).toThrow(TypeError);
 });
