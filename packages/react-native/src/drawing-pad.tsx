@@ -119,7 +119,7 @@ export function DrawingPad({ label, value, onValueChange, inks, labels, maxLengt
         <ColorSwatchPicker label={labels.inks} labelVisibility="hidden" layout="scroll" layoutStyle={{ flex: 1 }} disabled={disabled}
           colors={[...byColor.keys()]} value={erasing ? null : inkColor(ink)} getColorLabel={(color) => byColor.get(color)?.label ?? color}
           onValueChange={(color) => { const picked = byColor.get(color); if (picked) { setInk(picked.ink); setErasing(false); } }} />
-        <IconButton label={labels.eraser} tone={erasing ? "primary" : "ghost"} disabled={disabled} onPress={() => setErasing((on) => !on)}><Eraser /></IconButton>
+        <IconButton label={labels.eraser} tone={erasing ? "primary" : "ghost"} selected={erasing} disabled={disabled} onPress={() => setErasing((on) => !on)}><Eraser /></IconButton>
         <IconButton label={labels.undo} tone="ghost" disabled={disabled || value === ""} onPress={() => onValueChange(undoDrawingStroke(value))}><Undo2 /></IconButton>
       </View>
     </View>

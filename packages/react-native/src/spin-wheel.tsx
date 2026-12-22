@@ -43,6 +43,10 @@ export function SpinWheel({ label, items, resultId, spinKey, onSettle, motion = 
   const settle = useRef(onSettle);
   settle.current = onSettle;
   const spinning = useRef(false);
+  // Where the result rests now. Items added or removed during a spin move its slice, so the landing reads this and not the
+  // angle the spin started for, which would leave the pointer on another result.
+  const latestRest = useRef(rest);
+  latestRest.current = rest;
   const running = useRef<Readonly<{ stop: () => void; land: () => void }> | null>(null);
 
   useLayoutEffect(() => {
@@ -58,8 +62,9 @@ export function SpinWheel({ label, items, resultId, spinKey, onSettle, motion = 
       if (done) return;
       done = true;
       spinning.current = false;
-      resting.current = rest;
-      rotation.setValue(rest);
+      const at = latestRest.current ?? rest;
+      resting.current = at;
+      rotation.setValue(at);
       settle.current?.();
     };
     if (environment.reducedMotion || motion === "none" || AppState.currentState !== "active") { land(); return; }

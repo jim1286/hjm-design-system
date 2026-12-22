@@ -1,6 +1,7 @@
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
+import { Animated } from "react-native";
 import { DrawingPad } from "../src/drawing-pad.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { SpinWheel } from "../src/spin-wheel.js";
@@ -39,6 +40,27 @@ it("SpinWheel rests on the first key and settles once for a new one", () => {
   expect(settled).toHaveBeenCalledTimes(1);
   show(wheel("b", "one"), true);
   expect(settled).toHaveBeenCalledTimes(1);
+});
+
+it("SpinWheel lands on the result's slice even when an item was added during the spin", () => {
+  let finish: (() => void) | undefined, rotation: { setValue: (value: number) => void } | undefined;
+  const timing = vi.spyOn(Animated, "timing").mockImplementation(((value: typeof rotation) => {
+    rotation = value;
+    return { start: (done?: (result: { finished: boolean }) => void) => { finish = () => done?.({ finished: true }); }, stop: () => {} };
+  }) as never);
+  try {
+    const items = [{ id: "a", label: "노래" }, { id: "b", label: "춤" }];
+    const wheel = (list: typeof items, spinKey: string) => <SpinWheel label="벌칙 돌림판" items={list} resultId="b" spinKey={spinKey} />;
+    show(wheel(items, "one"));
+    show(wheel(items, "two"));
+    const landed = vi.spyOn(rotation!, "setValue");
+    show(wheel([...items, { id: "c", label: "벌칙" }], "two"));
+    act(() => finish!());
+    // b is now the middle third (120–240° from the top): a wheel turned by r has 360 - r under the pointer.
+    const under = 360 - landed.mock.lastCall![0];
+    expect(under).toBeGreaterThan(120);
+    expect(under).toBeLessThan(240);
+  } finally { timing.mockRestore(); }
 });
 
 it("SwipeArea reports one direction a touch, a flick's too, and owns the touch from its first move", () => {

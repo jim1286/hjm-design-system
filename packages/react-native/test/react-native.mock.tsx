@@ -128,6 +128,8 @@ export const Animated = {
   }),
 };
 export const Easing = {
+  out: (curve: (value: number) => number) => (value: number) => 1 - curve(1 - value),
+  cubic: (value: number) => value ** 3,
   bezier: (..._coordinates: readonly number[]) => (value: number) => value,
   linear: (value: number) => value,
 };
