@@ -3121,6 +3121,24 @@
         "role": "canonical"
       },
       {
+        "name": "DrawingPad",
+        "source": "packages/react-native/src/drawing-pad.tsx",
+        "entries": [
+          "./drawing-pad"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
+        "name": "DrawingView",
+        "source": "packages/react-native/src/drawing-pad.tsx",
+        "entries": [
+          "./drawing-pad"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "DurationField",
         "source": "packages/react-native/src/duration-field.tsx",
         "entries": [
@@ -4380,6 +4398,15 @@
         "role": "canonical"
       },
       {
+        "name": "SpinWheel",
+        "source": "packages/react-native/src/spin-wheel.tsx",
+        "entries": [
+          "./spin-wheel"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "SplitAction",
         "source": "packages/react-native/src/task-controls.tsx",
         "entries": [
@@ -4471,6 +4498,15 @@
         "source": "packages/react-native/src/swipe-actions.tsx",
         "entries": [
           "./swipe-actions"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
+        "name": "SwipeArea",
+        "source": "packages/react-native/src/swipe-area.tsx",
+        "entries": [
+          "./swipe-area"
         ],
         "canonicalComponent": null,
         "role": "supplemental"

@@ -3015,6 +3015,32 @@
       }
     },
     {
+      "subpath": "./drawing-pad",
+      "name": "DrawingPad",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./drawing-pad",
+      "name": "DrawingView",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./duration-field",
       "name": "DurationField",
       "presentation": "none",
@@ -5469,6 +5495,19 @@
       }
     },
     {
+      "subpath": "./spin-wheel",
+      "name": "SpinWheel",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./statistic-motion",
       "name": "AnimatedStatistic",
       "presentation": "none",
@@ -5544,6 +5583,19 @@
         "react-native-reanimated",
         "react-native-worklets"
       ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./swipe-area",
+      "name": "SwipeArea",
+      "presentation": "none",
+      "optionalPeers": [],
       "takesAddress": false,
       "handsOutRef": false,
       "evidence": {

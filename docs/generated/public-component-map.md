@@ -262,7 +262,7 @@
 
 ## @hjmds/react-native
 
-고유 공개 컴포넌트 및 provider 이름 251개. 재노출된 이름은 한 번만 센다.
+고유 공개 컴포넌트 및 provider 이름 255개. 재노출된 이름은 한 번만 센다.
 
 | 공개 API | 계약 | 역할 | import 경로 |
 | --- | --- | --- | --- |
@@ -342,6 +342,8 @@
 | Divider | Divider | canonical | root, ./data-display |
 | DocumentResource | Card | optional-extension | ./document-resource |
 | DrawingEditor | DrawingEditor | canonical | ./drawing-editor |
+| DrawingPad | 별도 보조 기능 | supplemental | ./drawing-pad |
+| DrawingView | 별도 보조 기능 | supplemental | ./drawing-pad |
 | DurationField | NumberField | optional-extension | ./duration-field |
 | EditorScreen | EditorScreen | canonical | ./screen-flows |
 | EffectSurface | 별도 보조 기능 | supplemental | ./effect-surface |
@@ -476,6 +478,7 @@
 | SortableCollection | 별도 보조 기능 | supplemental | ./sortable |
 | Sparkline | Chart | companion-or-alternative | ./chart |
 | Spinner | Spinner | canonical | root, ./feedback |
+| SpinWheel | 별도 보조 기능 | supplemental | ./spin-wheel |
 | SplitAction | 별도 보조 기능 | supplemental | ./task-controls |
 | Stack | Stack | canonical | root, ./primitives |
 | Statistic | Statistic | canonical | root, ./data-display |
@@ -486,6 +489,7 @@
 | StreamingAnswer | 별도 보조 기능 | supplemental | ./streaming-answer |
 | Surface | Surface | canonical | root, ./primitives |
 | SwipeActions | 별도 보조 기능 | supplemental | ./swipe-actions |
+| SwipeArea | 별도 보조 기능 | supplemental | ./swipe-area |
 | SwipeDeck | 별도 보조 기능 | supplemental | ./swipe-deck |
 | Switch | Switch | canonical | root, ./inputs |
 | TableColumnSettings | 별도 보조 기능 | supplemental | ./collection-editing |

@@ -235,6 +235,12 @@ export const publicExportEntries = {
   DrawingEditor: [
     "./drawing-editor"
   ],
+  DrawingPad: [
+    "./drawing-pad"
+  ],
+  DrawingView: [
+    "./drawing-pad"
+  ],
   DurationField: [
     "./duration-field"
   ],
@@ -647,6 +653,9 @@ export const publicExportEntries = {
   Spinner: [
     "./feedback"
   ],
+  SpinWheel: [
+    "./spin-wheel"
+  ],
   SplitAction: [
     "./task-controls"
   ],
@@ -676,6 +685,9 @@ export const publicExportEntries = {
   ],
   SwipeActions: [
     "./swipe-actions"
+  ],
+  SwipeArea: [
+    "./swipe-area"
   ],
   SwipeDeck: [
     "./swipe-deck"

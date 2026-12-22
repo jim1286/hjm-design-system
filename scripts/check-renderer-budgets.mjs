@@ -804,6 +804,9 @@ async function checkRenderer(renderer) {
       : {
         "./sheet-panel": ["react-native-reanimated", "react-native-worklets", "react-native-gesture-handler"],
         "./swipe-deck": ["react-native-reanimated", "react-native-worklets", "react-native-gesture-handler"],
+        // Their touch has to beat a scroll view's, which only a native recognizer can (internal/owned-touch.tsx, 2026-12-22).
+        "./swipe-area": ["react-native-gesture-handler"],
+        "./drawing-pad": ["react-native-gesture-handler"],
       };
     if (!optionalEntries.has(exportPath)) {
       for (const [peer, metadata] of Object.entries(packageJson.peerDependenciesMeta ?? {})) {

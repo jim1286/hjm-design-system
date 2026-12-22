@@ -71,6 +71,10 @@ const supplemental = new Set([
   // 2026-12-13 Utilverse round 17: RevealText (a drawn result flickering through candidates, then landing) joins them in
   // ./content-transition, supplemental and Beta the same way.
   "RevealText",
+  // 2026-12-22 Utilverse parts loop, Beta, own subpaths: SpinWheel (named slices turning to a drawn result; RevealText
+  // flickers a text), SwipeArea (a board moved by swiping; CellGrid presses cells, SwipeDeck sorts cards), DrawingPad and
+  // DrawingView (a pad inside a form that keeps its strokes as a string; DrawingEditor is a full screen exporting a photo).
+  "SpinWheel", "SwipeArea", "DrawingPad", "DrawingView",
 ]);
 const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z])([A-Z][a-z])/g, "$1-$2").toLowerCase();
 const files = ["react", "react-native"].flatMap(pkg => {
