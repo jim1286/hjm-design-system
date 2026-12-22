@@ -31,10 +31,13 @@ const placementKeys: ReadonlySet<string> = new Set([
   "transform", "transformOrigin", "width", "zIndex",
 ]);
 
+/** Only the keys are read here; RN 0.88 types `flatten` by its own style, which a whole ViewStyle does not match. */
+type PlacementStyle = Pick<ViewStyle, "width" | "margin" | "flex">;
+
 function splitPressableStyle(style: StyleProp<ViewStyle>): Readonly<{ target: ViewStyle; face: ViewStyle }> {
   const target: Record<string, unknown> = {};
   const face: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(StyleSheet.flatten(style) ?? {})) {
+  for (const [key, value] of Object.entries(StyleSheet.flatten(style as StyleProp<PlacementStyle>) ?? {})) {
     if (placementKeys.has(key)) target[key] = value;
     else face[key] = value;
     // Logical margins resolve against the target's own direction, logical padding against the face's.
