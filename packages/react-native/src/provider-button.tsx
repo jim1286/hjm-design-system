@@ -33,6 +33,7 @@ export function AuthProviderButton({ descriptor, logo, onPress, layoutStyle }: A
     descriptor.provider,
     theme.environment.theme === "dark" ? "dark" : "light",
   );
+  const size = authProviderButtonRecipe.sizes[descriptor.size ?? "medium"];
   const busy = descriptor.busy === true;
   const disabled = descriptor.disabled === true || busy;
   return (
@@ -53,7 +54,7 @@ export function AuthProviderButton({ descriptor, logo, onPress, layoutStyle }: A
           flexDirection: "row",
           gap: authProviderButtonRecipe.gap,
           justifyContent: "center",
-          minHeight: Math.max(authProviderButtonRecipe.minHeight, authProviderButtonRecipe.minTouchTarget),
+          minHeight: Math.max(size.minHeight, authProviderButtonRecipe.minTouchTarget),
           opacity: disabled && !busy ? 0.5 : 1,
           paddingHorizontal: authProviderButtonRecipe.paddingHorizontal,
         },
@@ -73,7 +74,7 @@ export function AuthProviderButton({ descriptor, logo, onPress, layoutStyle }: A
       </View>
       {/* Keep the measured label in place so the busy frame never shrinks. */}
       <Text
-              fontRole="ui" style={{ color: surface.content, flexShrink: 1, opacity: busy ? 0 : 1 }} variant="body">
+              fontRole="ui" style={{ color: surface.content, flexShrink: 1, fontWeight: size.fontWeight, opacity: busy ? 0 : 1 }} variant={size.textVariant}>
         {descriptor.label}
       </Text>
       {busy ? <View pointerEvents="none" style={{ alignItems: "center", bottom: 0, justifyContent: "center", left: 0, position: "absolute", right: 0, top: 0 }}><ActivityIndicator color={surface.content} /></View> : null}

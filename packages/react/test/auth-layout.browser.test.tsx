@@ -58,3 +58,18 @@ it("draws the hero tagline on a title step and keeps policy links one recipe gap
   const footer = container.querySelector<HTMLElement>(".hjm-auth-screen__links")!;
   expect(footer.scrollWidth).toBeLessThanOrEqual(footer.clientWidth);
 });
+
+it("question arrangement: starts the title at the top, pins actions to the bottom, and groups them on a wide window", async () => {
+  await page.viewport(402, 874);
+  await act(async () => root.render(<HjmProvider textScale={1}><AuthScreenLayout arrangement="question" exit={{ kind: "close", label: "닫기", onClick: () => undefined }}
+    hero={<AuthScreenHero title="로그인하면 좋아요를 누를 수 있어요" />} main={<Text>본문</Text>}
+    actions={<Button size="large">카카오</Button>} /></HjmProvider>));
+  const title = container.querySelector<HTMLElement>("h1")!;
+  const actions = container.querySelector<HTMLElement>(".hjm-auth-screen__bottom")!;
+  expect(getComputedStyle(title)).toMatchObject({ fontSize: "20px", fontWeight: "700", textAlign: "start" });
+  expect(title.getBoundingClientRect().top).toBeLessThan(100);
+  expect(Math.round(actions.getBoundingClientRect().bottom)).toBe(874 - 16);
+  await page.viewport(1280, 900);
+  expect(actions.getBoundingClientRect().bottom).toBeLessThan(700);
+  expect(title.getBoundingClientRect().top).toBeGreaterThan(200);
+});

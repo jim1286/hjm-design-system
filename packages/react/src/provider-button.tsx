@@ -42,6 +42,7 @@ export const AuthProviderButton = forwardRef<HTMLButtonElement, AuthProviderButt
       descriptor.provider,
       theme?.environment.theme === "dark" ? "dark" : "light",
     );
+    const size = descriptor.size ?? "medium";
     const busy = descriptor.busy === true;
     return (
       <button
@@ -49,6 +50,7 @@ export const AuthProviderButton = forwardRef<HTMLButtonElement, AuthProviderButt
         ref={forwardedRef}
         type={props.type ?? "button"}
         data-provider={descriptor.provider}
+        data-size={size}
         data-busy={busy || undefined}
         aria-busy={busy || undefined}
         aria-label={descriptor.label}
@@ -59,7 +61,7 @@ export const AuthProviderButton = forwardRef<HTMLButtonElement, AuthProviderButt
           "--hjm-provider-content": surface.content,
           "--hjm-provider-border": surface.border ?? "transparent",
           "--hjm-provider-border-width": `${surface.border === null ? 0 : authProviderButtonRecipe.borderWidth}px`,
-          "--hjm-provider-min-height": `${authProviderButtonRecipe.minHeight}px`,
+          "--hjm-provider-min-height": `${authProviderButtonRecipe.sizes[size].minHeight}px`,
           "--hjm-provider-radius": `${authProviderButtonRecipe.radius}px`,
           "--hjm-provider-gap": `${authProviderButtonRecipe.gap}px`,
           "--hjm-provider-padding": `${authProviderButtonRecipe.paddingHorizontal}px`,

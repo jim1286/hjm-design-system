@@ -5,6 +5,7 @@ import {
   resolveAuthScreenDescriptor,
   validateAuthScreenHeroDescriptor,
   validateAuthScreenPolicyLinks,
+  type AuthScreenArrangement,
   type AuthScreenDensity,
   type AuthScreenDescriptor,
   type AuthScreenHeroDescriptor,
@@ -17,7 +18,7 @@ import { Heading } from "./heading.js";
 import { InitialFocusProvider, useInitialFocusScope } from "./internal/initial-focus.js";
 import { InheritedTextAlignContext } from "./internal/text-align.js";
 import { resolveScreenBottomPadding } from "./internal/screen-footer.js";
-import { useKeyboardOverlap } from "./keyboard.js";
+import { KeyboardAvoidanceContext, NestedKeyboardOwnersContext, useInsideKeyboardAvoidance, useKeyboardAvoidanceHost, useKeyboardOverlap, useScrollFocusedInputIntoView } from "./keyboard.js";
 import { Text } from "./primitives.js";
 import {
   Platform,
@@ -49,8 +50,16 @@ export type AuthScreenLayoutProps = AuthScreenDescriptor &
     backdrop?: ReactNode;
     /** Product mark, title and description. The product owns every string here. */
     hero: ReactNode;
-    /** The primary action block — provider buttons, or a product's own sign-in bundle. */
+    /**
+     * The primary action block — provider buttons, or a product's own sign-in bundle. In the `question` arrangement it is
+     * the body under the title (an illustration, rules to read, one field) and fills the space down to `actions`.
+     */
     main: ReactNode;
+    /**
+     * `question` only: the buttons, pinned to the bottom of the screen and lifted above the keyboard. `pendingLabel`
+     * replaces these with the one loader; the title and body stay.
+     */
+    actions?: ReactNode;
     /** Product-localized progress label; presence replaces actions with one centred loader. */
     pendingLabel?: string;
     /** Let the layout own the action card; omit when the product already supplies a surface. */
@@ -80,8 +89,8 @@ export type AuthScreenLayoutProps = AuthScreenDescriptor &
     layoutStyle?: HjmCompositionStyleProp;
   }>;
 
-// The hero follows the layout density without the product passing it twice (same as Web).
-const AuthScreenDensityContext = createContext<AuthScreenDensity | undefined>(undefined);
+// The hero follows the layout's density and arrangement without the product passing them twice (same as Web).
+const AuthScreenHeroContext = createContext<Readonly<{ density?: AuthScreenDensity; arrangement?: AuthScreenArrangement }>>({});
 
 function AuthActionCard({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }) {
   const theme = useHjmNativeTheme();
@@ -93,9 +102,9 @@ function AuthActionCard({ children, style }: { children?: ReactNode; style?: Sty
 }
 
 /** The ScreenLayout centered header band: equal side columns keep the title centered beside the exit. */
-function AuthScreenHeader({ title, exit }: { title: string | undefined; exit: ScreenExit | undefined }) {
+function AuthScreenHeader({ title, exit, paddingInline = screenPatternRecipe.padding }: { title: string | undefined; exit: ScreenExit | undefined; paddingInline?: number }) {
   const [sideWidth, setSideWidth] = useState(0);
-  return <View style={{ minHeight: screenHeaderRecipe.minHeight, paddingHorizontal: screenPatternRecipe.padding, paddingVertical: screenHeaderRecipe.paddingVertical, flexDirection: "row", alignItems: "center", gap: screenPatternRecipe.itemGap }}>
+  return <View style={{ minHeight: screenHeaderRecipe.minHeight, paddingHorizontal: paddingInline, paddingVertical: screenHeaderRecipe.paddingVertical, flexDirection: "row", alignItems: "center", gap: screenPatternRecipe.itemGap }}>
     <View style={{ width: sideWidth, flexShrink: 0, alignItems: "flex-start" }}>
       {/* Measure the intrinsic control, never a box constrained by its own last measurement (ScreenLayout rule). */}
       <View onLayout={event => setSideWidth(event.nativeEvent.layout.width)} style={{ alignSelf: "flex-start", flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{exit ? <ScreenExitButton {...exit} /> : null}</View>
@@ -117,6 +126,10 @@ function AuthScreenHeader({ title, exit }: { title: string | undefined; exit: Sc
  * Safe areas follow ScreenLayout: the host owns the top edge and `safeAreaBottom` the bottom. iOS automatic content
  * inset adjustment is off because it added the home-indicator inset on iOS only, on top of paddingBlock, which made
  * every product add its own Android inset (spint) or wrap the layout (diairy, utilverse) — 2026-10-17.
+ *
+ * `arrangement="question"` (2026-12-22): the title starts at the top, `main` is the body under it, and `actions` stay at
+ * the bottom outside the ScrollView. Its keyboard handling is ScreenLayout's (the root pads by the real overlap), since
+ * the ScrollView's own inset would leave the pinned buttons under the keyboard.
  */
 export function AuthScreenLayout({
   title,
@@ -124,9 +137,11 @@ export function AuthScreenLayout({
   backdrop,
   hero,
   main,
+  actions,
   footer,
   notice,
   density,
+  arrangement,
   hasFooter,
   pendingLabel,
   mainCard = false,
@@ -141,8 +156,13 @@ export function AuthScreenLayout({
   const MainContainer = mainCard ? AuthActionCard : View;
   const resolved = resolveAuthScreenDescriptor({
     ...(density === undefined ? {} : { density }),
+    ...(arrangement === undefined ? {} : { arrangement }),
     ...(hasFooter === undefined ? {} : { hasFooter }),
   });
+  const question = resolved.arrangement === "question";
+  // Either would silently disappear in the other arrangement.
+  if (!question && actions !== undefined) throw new TypeError('AuthScreenLayout actions requires arrangement="question"');
+  if (question && mainCard) throw new TypeError('AuthScreenLayout mainCard belongs to arrangement="centered"');
   const showFooter = resolved.hasFooter && footer !== undefined && footer !== null;
   const pending = pendingLabel !== undefined;
   if (pending && !pendingLabel.trim()) throw new TypeError("AuthScreen pendingLabel must not be empty");
@@ -151,11 +171,65 @@ export function AuthScreenLayout({
   // Only a keyboard flag: automaticallyAdjustKeyboardInsets already pads the overlap, which clears the home indicator.
   // The ScrollView class exposes its host view (with measureInWindow) through getNativeScrollRef.
   const keyboardHost = useMemo(() => ({ get current() { return scrollRef.current?.getNativeScrollRef?.() ?? null; } }), []);
-  const keyboardOpen = useKeyboardOverlap(keyboardHost) > 0;
+  const insideAvoidance = useInsideKeyboardAvoidance();
+  const keyboardOpen = useKeyboardOverlap(keyboardHost, !question) > 0;
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
+  const avoidKeyboard = question && !insideAvoidance;
+  const { overlap, nestedOwners, onHostLayout } = useKeyboardAvoidanceHost(rootRef, avoidKeyboard);
+  const trackScroll = useScrollFocusedInputIntoView(scrollRef, avoidKeyboard);
   const paddingBottom = resolveScreenBottomPadding(resolved.paddingBlock, safeAreaBottom, keyboardOpen);
   const focusScope = useInitialFocusScope({ mode: initialFocus });
   const hasNotice = notice !== undefined && notice !== null && notice !== false;
   const [noticeHeight, setNoticeHeight] = useState(0);
+  const scene = backdrop === undefined || backdrop === null ? null : (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+    >
+      {backdrop}
+    </View>
+  );
+  const heroContext = useMemo(() => ({ density: resolved.density, arrangement: resolved.arrangement }), [resolved.density, resolved.arrangement]);
+  if (question) {
+    const recipe = authScreenRecipe.question;
+    const column = { width: "100%", maxWidth: resolved.maxWidth, alignSelf: "center" } as const;
+    return (
+      <InitialFocusProvider scope={focusScope}>
+        <KeyboardAvoidanceContext.Provider value={insideAvoidance || avoidKeyboard}>
+          <NestedKeyboardOwnersContext.Provider value={nestedOwners}>
+            <View ref={rootRef} testID={testID} onLayout={onHostLayout} onTouchStart={focusScope.onTouchStart} style={[{ flex: 1, paddingBottom: overlap }, layoutStyle]}>
+              {/* The body's own inset, so the exit stands on the same line as the start-aligned title. */}
+              {hasHeader ? <AuthScreenHeader title={title} exit={exit} paddingInline={resolved.paddingInline} /> : null}
+              <ScrollView
+                ref={scrollRef}
+                style={{ flex: 1 }}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                scrollEventThrottle={16}
+                onScroll={trackScroll}
+                contentContainerStyle={{ flexGrow: 1, paddingHorizontal: resolved.paddingInline, paddingTop: recipe.paddingBlockStart, paddingBottom: recipe.actionsGap }}
+              >
+                {scene}
+                <View style={[column, { flexGrow: 1, flexShrink: 0, gap: resolved.mainGap }]}>
+                  <AuthScreenHeroContext.Provider value={heroContext}><View style={{ width: "100%", alignItems: "flex-start", gap: resolved.heroGap }}>{hero}</View></AuthScreenHeroContext.Provider>
+                  <View style={{ flexGrow: 1, width: "100%" }}>{main}</View>
+                </View>
+              </ScrollView>
+              <View style={{ paddingHorizontal: resolved.paddingInline, paddingBottom: resolveScreenBottomPadding(recipe.paddingBlockEnd, safeAreaBottom, overlap > 0) }}>
+                <View style={[column, { gap: resolved.footerGap }]}>
+                  {hasNotice ? notice : null}
+                  {actions === undefined || actions === null ? null : <PendingContent pending={pending} label={pendingLabel ?? ""}>{actions}</PendingContent>}
+                  {showFooter ? footer : null}
+                </View>
+              </View>
+            </View>
+          </NestedKeyboardOwnersContext.Provider>
+        </KeyboardAvoidanceContext.Provider>
+      </InitialFocusProvider>
+    );
+  }
   const scroll = (
     <ScrollView
       ref={scrollRef}
@@ -174,16 +248,7 @@ export function AuthScreenLayout({
       }}
     >
       {/* First child so the in-flow blocks paint above it; an absolute box ignores the container padding. */}
-      {backdrop === undefined || backdrop === null ? null : (
-        <View
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-        >
-          {backdrop}
-        </View>
-      )}
+      {scene}
       <View
         style={{
           flexGrow: 1,
@@ -199,7 +264,7 @@ export function AuthScreenLayout({
         {/* Mirror of the notice below main: one gap and the notice's height on each side keep hero and main centered where they were. */}
         {hasNotice ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ height: noticeHeight }} /> : null}
         {/* Web centers hero copy with inherited text-align; Native needs the explicit context. */}
-        <AuthScreenDensityContext.Provider value={resolved.density}><InheritedTextAlignContext.Provider value="center"><View style={{ width: "100%", alignItems: "center", gap: resolved.heroGap }}>{hero}</View></InheritedTextAlignContext.Provider></AuthScreenDensityContext.Provider>
+        <AuthScreenHeroContext.Provider value={heroContext}><InheritedTextAlignContext.Provider value="center"><View style={{ width: "100%", alignItems: "center", gap: resolved.heroGap }}>{hero}</View></InheritedTextAlignContext.Provider></AuthScreenHeroContext.Provider>
         <MainContainer style={{ width: "100%" }}>
           <PendingContent pending={pending} label={pendingLabel ?? ""}>{main}</PendingContent>
         </MainContainer>
@@ -240,18 +305,17 @@ export type AuthScreenHeroProps = AuthScreenHeroDescriptor &
 export function AuthScreenHero({ mark, title, eyebrow, description, headingLevel = 1 }: AuthScreenHeroProps) {
   validateAuthScreenHeroDescriptor({ title, ...(eyebrow === undefined ? {} : { eyebrow }), ...(description === undefined ? {} : { description }), headingLevel });
   const theme = useHjmNativeTheme();
-  const density = useContext(AuthScreenDensityContext);
-  const variant = resolveAuthScreenDescriptor(density === undefined ? {} : { density }).titleVariant;
+  const { titleVariant: variant, titleWeight, arrangement } = resolveAuthScreenDescriptor(useContext(AuthScreenHeroContext));
   const recipe = authScreenRecipe.hero;
   // Fragment: mark and copy are direct children of the hero so the recipe hero gap separates them.
   return (
     <Fragment>
       {mark ? <View>{mark}</View> : null}
-      <View style={{ width: "100%", alignItems: "center" }}>
+      <View style={{ width: "100%", alignItems: arrangement === "question" ? "flex-start" : "center" }}>
         {eyebrow ? <Text variant={recipe.eyebrow.textVariant} tone={recipe.eyebrow.tone} style={{ marginBottom: recipe.eyebrow.gapBelow }}>{eyebrow}</Text> : null}
-        {/* The title step's own weight (500), not Text's regular default outside a profile. */}
+        {/* The arrangement's weight, else the title step's own (500), not Text's regular default outside a profile. */}
         <Text accessibilityRole="header" variant={variant} tone={recipe.title.tone}
-          style={{ fontWeight: theme.tokens.typography[variant].fontWeight }}>{title}</Text>
+          style={{ fontWeight: titleWeight ?? theme.tokens.typography[variant].fontWeight }}>{title}</Text>
         {description ? <Text variant={recipe.description.textVariant} tone={recipe.description.tone} style={{ marginTop: recipe.description.gapAbove }}>{description}</Text> : null}
       </View>
     </Fragment>

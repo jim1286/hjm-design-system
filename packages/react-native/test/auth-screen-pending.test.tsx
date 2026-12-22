@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { expect, it } from "vitest";
 import { AuthScreenFooter, AuthScreenHero, AuthScreenLayout } from "../src/auth-screen.js";
 import { authScreenRecipe } from "@hjmds/design-contracts/components/auth-screen";
@@ -133,4 +133,29 @@ it("mirrors a result notice above the hero so the centered hero and actions keep
   } finally {
     act(() => tree.unmount());
   }
+});
+
+it("question arrangement: bold start-aligned title, actions outside the scroll, loader only over the actions", () => {
+  let tree!: ReactTestRenderer;
+  const screen = (pending: boolean) => <HjmNativeProvider><AuthScreenLayout arrangement="question" safeAreaBottom={34}
+    {...(pending ? { pendingLabel: "로그인 중" } : {})}
+    hero={<AuthScreenHero title="로그인하면 좋아요를 누를 수 있어요" />} main={<View testID="body" />}
+    actions={<AuthProviderButton descriptor={{ provider: "kakao", label: "카카오", size: "large" }} logo={<View />} onPress={() => {}} />} /></HjmNativeProvider>;
+  act(() => { tree = create(screen(false)); });
+  try {
+    const title = tree.root.findAllByType(Text).find(node => node.props.accessibilityRole === "header")!;
+    expect(flattenStyle(title.props.style)).toMatchObject({ fontSize: 20, fontWeight: "700", textAlign: "left" });
+    const scroll = tree.root.findByType(ScrollView);
+    expect(scroll.findAllByType(Pressable)).toHaveLength(0);
+    expect(scroll.findAllByProps({ testID: "body" }).length).toBeGreaterThan(0);
+    const button = tree.root.findByType(Pressable);
+    expect(flattenStyle(button.props.style).minHeight).toBe(52);
+    expect(tree.root.findAllByType(View).some(node => flattenStyle(node.props.style).paddingBottom === 34)).toBe(true);
+    act(() => tree.update(screen(true)));
+    expect(tree.root.findByType(Pressable)).toBe(button);
+    expect(tree.root.findAllByType(ActivityIndicator)).toHaveLength(1);
+    expect(tree.root.findByType(ScrollView).findAllByType(ActivityIndicator)).toHaveLength(0);
+  } finally { act(() => tree.unmount()); }
+  const silent = () => act(() => { create(<HjmNativeProvider><AuthScreenLayout hero={null} main={null} actions={<View />} /></HjmNativeProvider>); });
+  expect(silent).toThrow(/question/);
 });

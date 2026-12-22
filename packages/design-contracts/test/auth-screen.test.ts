@@ -78,3 +78,13 @@ describe("AuthScreen descriptor", () => {
     );
   });
 });
+
+describe("AuthScreen question arrangement", () => {
+  it("keeps the centered values by default and only raises weight, not size, in question", () => {
+    const centered = resolveAuthScreenDescriptor();
+    const question = resolveAuthScreenDescriptor({ arrangement: "question" });
+    expect(centered).toMatchObject({ arrangement: "centered", titleVariant: "heading", titleWeight: null });
+    expect(question).toMatchObject({ arrangement: "question", titleVariant: "titleLarge", titleWeight: "700" });
+    expect(() => validateAuthScreenDescriptor({ arrangement: "top" } as unknown as AuthScreenDescriptor)).toThrow(TypeError);
+  });
+});

@@ -1839,6 +1839,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   line-height: var(--hjm-type-body-line-height);
   cursor: pointer;
 }
+.hjm-auth-provider-button[data-size="large"] { font-weight: 600; font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
 .hjm-auth-provider-button:disabled { cursor: default; opacity: var(--hjm-opacity-disabled, 0.5); }
 .hjm-auth-provider-button[data-busy="true"]:disabled { opacity: 1; }
 .hjm-auth-provider-button:focus-visible {
@@ -2043,6 +2044,33 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   text-align: center;
 }
 .hjm-auth-screen__main { inline-size: 100%; position: relative; }
+/* arrangement="question": 제목은 위에서 시작 쪽으로, 행동은 화면 아래에. 넓은 창에서는 제목과 버튼이 창의 위아래 끝으로
+   갈라지므로 한 덩어리로 묶어 가운데에 둔다(2026-12-22, 웹 데스크탑은 따로 설계한다는 §4-2의 960px 경계). */
+.hjm-auth-screen[data-arrangement="question"] {
+  padding-block-start: var(--hjm-auth-screen-question-start);
+  padding-block-end: max(var(--hjm-auth-screen-question-end), env(safe-area-inset-bottom, 0px));
+}
+.hjm-auth-screen[data-arrangement="question"][data-header] { padding-block-start: 0; }
+/* 닫기 버튼이 시작 쪽 제목과 같은 선에 서도록 본문 여백을 쓴다. */
+.hjm-auth-screen[data-arrangement="question"] .hjm-auth-screen__header { padding-inline: var(--hjm-auth-screen-padding-inline); margin-block-end: var(--hjm-auth-screen-question-start); }
+.hjm-auth-screen[data-arrangement="question"] .hjm-auth-screen__block { justify-content: flex-start; }
+.hjm-auth-screen[data-arrangement="question"] .hjm-auth-screen__block > .hjm-auth-screen__main { display: flex; flex-direction: column; flex: 1; }
+.hjm-auth-screen[data-arrangement="question"] :is(.hjm-auth-screen__hero, .hjm-auth-screen__copy) { align-items: flex-start; text-align: start; }
+.hjm-auth-screen__bottom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hjm-auth-screen-footer-gap);
+  inline-size: 100%;
+  max-inline-size: var(--hjm-auth-screen-max-width);
+  margin-inline: auto;
+  margin-block-start: var(--hjm-auth-screen-actions-gap);
+}
+@media (min-width: 960px) {
+  .hjm-auth-screen[data-arrangement="question"] { justify-content: center; }
+  .hjm-auth-screen[data-arrangement="question"] .hjm-auth-screen__block { flex: none; }
+  .hjm-auth-screen[data-arrangement="question"] > .hjm-auth-screen__header { margin-block-end: auto; }
+  .hjm-auth-screen[data-arrangement="question"][data-header]::after { content: ""; margin-block-end: auto; }
+}
 .hjm-auth-screen__main[data-card] {
   background: var(--hjm-color-bg);
   border-radius: var(--hjm-radius-lg);

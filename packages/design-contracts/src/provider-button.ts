@@ -1,6 +1,6 @@
 import type { BehaviorContract } from "./behaviors.js";
 import { buttonRecipe } from "./base-recipes.js";
-import { control, radius, spacing, typography } from "./foundations.js";
+import { control, fontWeight, radius, spacing, typography } from "./foundations.js";
 
 /**
  * 소셜 로그인 버튼이다. Button의 tone 하나로 풀 수 없어서 별도 계약으로 둔다.
@@ -79,7 +79,14 @@ export type AuthProviderButtonDescriptor = Readonly<{
   /** 진행 중 표시. 라벨을 지우지 않고 버튼 폭도 유지한다. */
   busy?: boolean;
   disabled?: boolean;
+  /**
+   * `large`는 `Button size="large"`와 같은 높이·글자다. 아래에 고정된 행동(AuthScreenLayout `question`)이 다음 단계의
+   * 큰 버튼과 높이가 달라지지 않게 한다(2026-12-22 유틸버스 로그인 개편). 색·로고 규정은 크기와 무관하다.
+   */
+  size?: AuthProviderButtonSize;
 }>;
+
+export type AuthProviderButtonSize = "medium" | "large";
 
 export function validateAuthProviderButtonDescriptor(
   descriptor: AuthProviderButtonDescriptor,
@@ -92,6 +99,9 @@ export function validateAuthProviderButtonDescriptor(
   }
   if (typeof descriptor.label !== "string" || descriptor.label.trim().length === 0) {
     throw new TypeError("AuthProviderButton label must not be empty");
+  }
+  if (descriptor.size !== undefined && !Object.prototype.hasOwnProperty.call(authProviderButtonRecipe.sizes, descriptor.size)) {
+    throw new TypeError(`Unsupported AuthProviderButton size: ${String(descriptor.size)}`);
   }
 }
 
@@ -110,6 +120,11 @@ export function resolveAuthProviderSurface(
 export const authProviderButtonRecipe = {
   slots: ["root", "logo", "label", "spinner"] as const,
   minHeight: buttonRecipe.sizes.medium.height,
+  /** large는 굵은 제목(question) 아래에 놓이므로 라벨도 semibold다. 400은 52 높이의 브랜드색 위에서 얇게 떠 보였다. */
+  sizes: {
+    medium: { minHeight: buttonRecipe.sizes.medium.height, textVariant: "body", fontWeight: fontWeight.regular },
+    large: { minHeight: buttonRecipe.sizes.large.height, textVariant: "bodyLarge", fontWeight: fontWeight.semibold },
+  },
   minTouchTarget: control.minTouchTarget,
   radius: radius.md,
   paddingHorizontal: spacing.md,
@@ -126,7 +141,7 @@ export const authProviderButtonRecipe = {
 
 export const authProviderButtonBehavior = {
   controlled: [],
-  inputs: ["provider", "label", "busy", "disabled"],
+  inputs: ["provider", "label", "busy", "disabled", "size"],
   events: ["onPress"],
   stateAxes: {
     availability: ["enabled", "disabled", "busy"],

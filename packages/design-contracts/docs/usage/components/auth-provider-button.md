@@ -66,6 +66,11 @@ import { AuthProviderButton } from "@hjmds/react-native/provider-button";
 | — | — | HJM 소유 | 크기: 높이 `buttonRecipe` medium(Native는 최소 터치 타깃과 큰 쪽), radius `md`, 로고 상자 20, 테두리 1(테두리를 규정한 변형만), 포커스 링은 fill 바깥(offset 2) |
 | Web `type` | HTML button type | `"button"` | — |
 
+## 크기(미게시 개발 소스, 2026-12-22)
+
+`descriptor.size`는 `medium`(기본, 높이 44, `body` 400)과 `large`(높이 52, `bodyLarge` 600)다. `large`는 화면 아래에
+고정한 행동(`AuthScreenLayout arrangement="question"`)에 쓴다. 색과 로고 크기는 같다.
+
 ## 배치
 
 | 항목 | 값 | 근거 |

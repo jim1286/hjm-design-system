@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-20
+- 검토일: 2026-12-22
 - 근거: [로그인 화면 골격](../../auth-screen.md), [1.4 제품 채택 가이드](../../product-adoption-1.4.md), recipe `authScreenRecipe`(`src/auth-screen.ts`), 포트폴리오 상위 기준 루트 `docs/LOGIN_SCREEN_STANDARD.md`(LS)
 - 스토리북: `배포/컴포넌트/레이아웃/로그인 화면`
 
@@ -94,6 +94,22 @@ import { AuthScreenFooter, AuthScreenHero, AuthScreenLayout } from "@hjmds/react
 | `AuthScreenFooter` `links` · `notice` · `children` | 링크 배열(1개 이상) · `ReactNode` | — | 빈 링크 목록·빈 라벨은 `TypeError`(LS-04: 약관 링크는 로그인 전 같은 화면에 있어야 한다). `children`은 링크 아래 제품 내용 |
 | 링크 `accessibilityHint` | 문자열 | — | 라벨 뒤에 읽히는 보조 안내(예: 제품이 번역한 "브라우저에서 열림"). Native `accessibilityHint`, Web 숨긴 설명(`aria-describedby`). 보이는 라벨은 그대로 링크 이름이다. 공백만 있으면 `TypeError` |
 | Web 링크 `target` · `rel` | anchor 속성 | — | `href`가 있을 때만. `target="_blank"`이면 `rel` 기본값 `noreferrer noopener`(Link와 같음) |
+
+## 질문형 구성(미게시 개발 소스, 2026-12-22)
+
+```tsx
+<AuthScreenLayout
+  arrangement="question"
+  exit={{ kind: "close", label: t("close"), onPress: close }}
+  hero={<AuthScreenHero title={t("auth.reason.like")} />}
+  main={<Illustration />}
+  actions={<ProviderButtons />}   // descriptor.size: "large"
+  notice={error}
+/>
+```
+
+가입처럼 화면마다 하나만 묻는 흐름에 쓴다. `actions`는 이 구성에서만 받고 `mainCard`는 함께 쓰지 않는다.
+값과 근거는 [로그인 화면 골격](../../auth-screen.md)에 있다.
 
 ## 배치
 
