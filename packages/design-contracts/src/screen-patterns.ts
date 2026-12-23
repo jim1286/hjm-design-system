@@ -254,7 +254,10 @@ export const screenPatternRecipe = {
   padding: spacing.md,
   sectionGap: spacing.xl,
   itemGap: spacing.sm,
+  // One state block for a whole screen and for a section, spaced as EmptyState: title and description read as one group and
+  // the action starts its own. They had 12 and 0 between the lines, so the same failure looked different per screen (2026-12-24).
   stateGap: spacing.md,
+  stateCopyGap: spacing.xs,
   // Compact screens must keep back/title/save on one row; scale this floor for large text instead of reserving a desktop-width title.
   headerMinWidth: layout.readingMaxWidth / 6,
   // Reserve the opposite edge for authorship and cap the composer so history remains visible.

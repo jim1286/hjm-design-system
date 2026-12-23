@@ -17,7 +17,7 @@ import { Section } from "../src/layout.js";
 import { Masonry } from "../src/masonry.js";
 import { Menu, Sheet, Tooltip } from "../src/overlays.js";
 import { HjmProvider } from "../src/provider.js";
-import { ScreenLayout } from "../src/screens.js";
+import { CompositionLayout, ScreenLayout } from "../src/screens.js";
 import { Chip, SegmentedControl } from "../src/selection.js";
 import { Toast } from "../src/toast.js";
 import { TransferList } from "../src/transfer-list.js";
@@ -72,6 +72,14 @@ it("ScreenLayout header and state gaps come from screenPatternRecipe", async () 
   await render(<ScreenLayout title="설정" contentInset="none" actions={<button type="button">저장</button>} state={{ kind: "empty", title: "비어 있어요" }} stateAction={<button type="button">추가</button>} />);
   expect(css(container.querySelector(".hjm-screen__header")!).columnGap).toBe(px(screenPatternRecipe.itemGap));
   expect(css(container.querySelector(".hjm-screen__state")!).rowGap).toBe(px(screenPatternRecipe.stateGap));
+});
+
+it("a failed screen and a failed section space their copy the same", async () => {
+  const state = { kind: "error", title: "불러오지 못했어요", description: "오프라인이에요" } as const;
+  await render(<><ScreenLayout title="설정" state={state} /><CompositionLayout state={state} /></>);
+  const copies = [...container.querySelectorAll('[role="alert"] > *')];
+  expect(copies).toHaveLength(2);
+  for (const copy of copies) expect(css(copy).rowGap).toBe(px(screenPatternRecipe.stateCopyGap));
 });
 
 it("SearchField draws searchFieldRecipe padding, gap and clear-button sizes", async () => {

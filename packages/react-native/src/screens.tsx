@@ -467,7 +467,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   const body = placeholder.held || state.kind === "ready" ? <ScreenBodyInsetContext.Provider value={bodyInline}>{placeholder.held ?? ready}</ScreenBodyInsetContext.Provider> : center(<View style={{ alignItems: "center", gap: recipe.stateGap, paddingVertical: profileLayout?.gap ?? recipe.sectionGap, paddingHorizontal: stateInline }}>
     {/* Keep loading copy in Spinner's accessibility name rather than a visible
         second status, matching the shared spinner-only loading contract. */}
-    {resolved.busy ? (loadingIndicator ? <View accessible accessibilityRole="progressbar" accessibilityLabel={[state.title, state.description].filter(Boolean).join(". ")} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={{ alignItems: "center" }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : <Spinner label={[state.title, state.description].filter(Boolean).join(". ")} />) : <ScreenStateCopy state={state} layoutStyle={{ alignItems: "center", gap: recipe.itemGap }} />}{stateAction}
+    {resolved.busy ? (loadingIndicator ? <View accessible accessibilityRole="progressbar" accessibilityLabel={[state.title, state.description].filter(Boolean).join(". ")} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={{ alignItems: "center" }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : <Spinner label={[state.title, state.description].filter(Boolean).join(". ")} />) : <ScreenStateCopy state={state} />}{stateAction}
   </View>);
   // The mark is decorative beside a visible title (hidden from assistive tech, as TopBar titleLeading); standing
   // alone it becomes the header, named by `title`.
@@ -898,7 +898,7 @@ export type CompositionLayoutProps = Readonly<{
  * so iOS is told the way Notice and EmptyState tell it (2026-12-23: a failed load was silent under VoiceOver). Loading does
  * not come here: its busy region or Spinner carries the name. A list behind its detail waits until it shows again.
  */
-function ScreenStateCopy({ state, layoutStyle }: Readonly<{ state: Exclude<ScreenContentState, { kind: "ready" }>; layoutStyle?: { alignItems: "center"; gap: number } }>) {
+function ScreenStateCopy({ state }: Readonly<{ state: Exclude<ScreenContentState, { kind: "ready" }> }>) {
   const { announcement, titleVariant } = resolveScreenContentState(state);
   const spoken = [state.title, state.description].filter(Boolean).join(". ");
   const hidden = useContext(HiddenPaneContext);
@@ -908,7 +908,7 @@ function ScreenStateCopy({ state, layoutStyle }: Readonly<{ state: Exclude<Scree
     lastSpoken.current = spoken;
     AccessibilityInfo.announceForAccessibilityWithOptions(spoken, { queue: announcement === "polite" });
   }, [announcement, hidden, spoken]);
-  return <View accessibilityRole={state.kind === "error" ? "alert" : "text"} accessibilityLiveRegion={announcement} style={layoutStyle}>
+  return <View accessibilityRole={state.kind === "error" ? "alert" : "text"} accessibilityLiveRegion={announcement} style={{ alignItems: "center", gap: screenPatternRecipe.stateCopyGap }}>
     <Text variant={titleVariant} align="center">{state.title}</Text>
     {state.description ? <Text tone="muted" align="center">{state.description}</Text> : null}
   </View>;
@@ -922,7 +922,7 @@ export function CompositionLayout({title, titleSize = "default", headingLevel = 
   const stateMinHeight = resolveCompositionStateMinHeight(stateHeight);
   const placeholder = useLoadingPlaceholder({ loading: resolved.busy && loadingPlaceholder != null, ready: state.kind === "ready", label: loadingLabel(state), children: loadingPlaceholder });
   // The floor sits on a host around the state group: layoutStyle is placement-only and excludes sizes.
-  const stateGroup = state.kind === "ready" ? null : <Stack gap="sm" align="center" justify="center" layoutStyle={{flex: 1}}>
+  const stateGroup = state.kind === "ready" ? null : <Stack gap="md" align="center" justify="center" layoutStyle={{flex: 1}}>
       {resolved.busy ? (loadingIndicator ? <View accessible accessibilityRole="progressbar" accessibilityLabel={[state.title, state.description].filter(Boolean).join(". ")} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: screenPatternRecipe.itemGap }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : <Spinner label={[state.title, state.description].filter(Boolean).join(". ")} />) : <ScreenStateCopy state={state} />}
       {stateAction}
     </Stack>;
