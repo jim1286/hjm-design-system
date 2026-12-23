@@ -118,6 +118,12 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
   const dragging = useRef(false);
   /** The row a wheel stopped between rows was sent to. */
   const sent = useRef<number | null>(null);
+  /**
+   * The row of the last animated scroll. Android neither stops that animation for a plain scrollTo nor reports a
+   * momentum end for it, so it can still carry the wheel there after a time set from outside. Its last scroll event has
+   * no other mark, so the row is kept until the next drag instead of being guessed finished.
+   */
+  const moving = useRef<number | null>(null);
   /** The time was set from outside during a turn. What is left of that turn chooses nothing and ends on the new time. */
   const taken = useRef(false);
   const wheel = options.selectionStyle === "wheel";
@@ -129,8 +135,13 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
     const value = latest.current[part], row = items.findIndex(item => item.value === value);
     if (row >= 0 || wheel) scroll.current?.scrollTo({ y: (wheel ? resolveTimePickerRestIndex(items, value) : Math.max(0, row - 2)) * rowHeight, animated: false });
   };
+  const moveTo = (row: number) => {
+    moving.current = environment.reducedMotion ? null : row;
+    scroll.current?.scrollTo({ y: row * rowHeight, animated: !environment.reducedMotion });
+  };
   function place() {
-    taken.current = motion.isTurning(part);
+    // A second time from outside does not end what is left of the turn.
+    taken.current = taken.current || motion.isTurning(part) || moving.current !== null;
     sent.current = null;
     caught.current = false;
     dragging.current = false;
@@ -155,7 +166,7 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
     sent.current = null;
     taken.current = false;
     emit(target);
-    if (wheel) scroll.current?.scrollTo({ y: target * rowHeight, animated: !environment.reducedMotion });
+    if (wheel) moveTo(target);
     motion.rest(part);
   }
   /**
@@ -170,7 +181,7 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
     const target = resolveTimePickerWheelIndex(items, at);
     if (target !== null) emit(target);
     if (target !== null && !isTimePickerRow(at, target)) {
-      scroll.current?.scrollTo({ y: target * rowHeight, animated: !environment.reducedMotion });
+      moveTo(target);
       if (!environment.reducedMotion) { sent.current = target; return; }
     }
     motion.rest(part);
@@ -216,10 +227,12 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
           caught.current = !dragging.current && motion.isTurning(part);
         },
         onTouchEnd: release,
-        onScrollBeginDrag: () => { dragging.current = !locked; taken.current = false; caught.current = false; sent.current = null; if (!locked) motion.turn(part); },
+        onScrollBeginDrag: () => { dragging.current = !locked; taken.current = false; moving.current = null; caught.current = false; sent.current = null; if (!locked) motion.turn(part); },
         // The time follows the row in the frame, during a glide too, so the readout never names one the wheel is not on.
         onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
           offset.current = event.nativeEvent.contentOffset.y;
+          if (taken.current && moving.current !== null && isTimePickerRow(offset.current, moving.current)
+            && !isTimePickerRow(offset.current, resolveTimePickerRestIndex(items, latest.current[part]))) { reveal(); return; }
           if (!motion.isTurning(part)) return;
           // Arriving is enough for a wheel sent to a row; UIKit need not report the end of so short a scroll.
           if (sent.current !== null) { settle(offset.current); return; }

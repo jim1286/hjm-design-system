@@ -362,3 +362,34 @@ it("returns a wheel still under the finger to the outside time on release, and t
   act(() => minutes().props.onScroll(release(17)));
   expect(changed).toHaveBeenCalledExactlyOnceWith("09:17");
 });
+
+// Android goes on with the animated scroll of a pressed row after a plain scrollTo, and reports no momentum end for it.
+it("puts a wheel back that an animated move carries past a time set from outside", () => {
+  const changed = vi.fn(), { scrollTo, minutes, update } = inline({ onValueChange: changed });
+  press("40 Minute");
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 40 * 44, animated: true });
+  update({ value: "15:10" });
+  changed.mockClear(); scrollTo.mockClear();
+  act(() => minutes().props.onScroll(release(35)));
+  expect(scrollTo).not.toHaveBeenCalled();
+  act(() => minutes().props.onScroll(release(40)));
+  expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ y: 10 * 44, animated: false });
+  act(() => minutes().props.onScroll(release(10)));
+  expect(scrollTo).toHaveBeenCalledOnce();
+  expect(changed).not.toHaveBeenCalled();
+  act(() => minutes().props.onScrollBeginDrag());
+  act(() => minutes().props.onScroll(release(40)));
+  expect(changed).toHaveBeenCalledExactlyOnceWith("15:40");
+});
+
+it("keeps what is left of a turn out of a second time from outside too", () => {
+  const changed = vi.fn(), { scrollTo, minutes, update } = inline({ onValueChange: changed });
+  act(() => minutes().props.onScrollBeginDrag());
+  act(() => minutes().props.onScrollEndDrag(release(33, 43.4)));
+  update({ value: "19:30" });
+  update({ value: "20:15" });
+  scrollTo.mockClear();
+  act(() => minutes().props.onMomentumScrollEnd(release(43)));
+  expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ y: 15 * 44, animated: false });
+  expect(changed).not.toHaveBeenCalled();
+});

@@ -257,3 +257,29 @@ it("puts both turning columns on a time set from outside, without mixing in a pa
   expect(option("19 Hour").getAttribute("aria-selected")).toBe("true");
   expect(option("30 Minute").getAttribute("aria-selected")).toBe("true");
 });
+
+// 2026-12-23 Chromium: the scrollend of the picker's own move ended the watch, so the snap still to come left the wheel
+// 2px off its row and trackpad inertia went on to choose (a 15:30 preset became 15:46).
+it("keeps the rest of a turn out of every time set from outside until the pointer returns to the wheel", async () => {
+  const changed = vi.fn();
+  const props = { presentation: "inline", selectionStyle: "wheel", onValueChange: changed } as const;
+  await render(props);
+  const minute = host.querySelector<HTMLElement>('[role="listbox"][aria-label="Minute"]')!;
+  const preset = (value: string) => flushSync(() => root.render(<HjmProvider reducedMotion><TimePicker {...props} value={value} labels={labels} /></HjmProvider>));
+  await act(async () => {
+    turnTo(minute, 40);
+    preset("19:30");
+    changed.mockClear();
+    minute.dispatchEvent(new Event("scrollend"));
+    turnTo(minute, 45);
+    preset("20:15");
+    minute.dispatchEvent(new Event("scrollend"));
+    minute.scrollTop = 15 * 44 + 2;
+    minute.dispatchEvent(new Event("scrollend"));
+    expect(minute.scrollTop).toBe(15 * 44);
+    expect(changed).not.toHaveBeenCalled();
+    minute.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    turnTo(minute, 20);
+    expect(changed).toHaveBeenCalledExactlyOnceWith("20:20");
+  });
+});

@@ -95,9 +95,12 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
   const interacting = useRef(false);
   /**
    * The time was set from outside during a turn. What is left of that turn, trackpad inertia included, chooses nothing
-   * and ends on the new time.
+   * and ends on the new time. It lasts until the user comes back to the wheel. A wheel event has no mark of a new
+   * gesture, but one that reaches the list with the pointer elsewhere (on the preset) can only belong to the old one.
    */
   const taken = useRef(false);
+  /** `place` or `finish` moved the list: the next scrollend reports that move, not the end of the user's turn. */
+  const placed = useRef(false);
   const items = timePickerItems(part, draft, options);
   const active = items.find(item => item.value === draft[part] && !item.disabled)?.value ?? items.find(item => !item.disabled)?.value;
   const index = items.findIndex(item => item.value === draft[part]);
@@ -107,10 +110,15 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
   // Reads `latest`: a time set from outside is placed before the render that shows it.
   const reveal = () => {
     const value = latest.current[part];
-    if (listRef.current) listRef.current.scrollTop = (wheel ? resolveTimePickerRestIndex(items, value) : Math.max(0, items.findIndex(item => item.value === value) - 2)) * rowHeight;
+    const list = listRef.current;
+    if (!list) return;
+    const from = list.scrollTop;
+    list.scrollTop = (wheel ? resolveTimePickerRestIndex(items, value) : Math.max(0, items.findIndex(item => item.value === value) - 2)) * rowHeight;
+    placed.current = list.scrollTop !== from;
   };
   function place() {
-    taken.current = motion.isTurning(part);
+    // A second time from outside does not end what is left of the turn.
+    taken.current = taken.current || motion.isTurning(part);
     interacting.current = false;
     reveal();
     motion.rest(part);
@@ -150,9 +158,13 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
     // scrollend includes CSS snapping and waits for touch/trackpad release; no timeout guesses.
     // https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollend_event
     const finish = () => {
+      const own = placed.current;
+      placed.current = false;
       if (taken.current) {
-        if (isTimePickerRow(list.scrollTop, resolveTimePickerRestIndex(items, latest.current[part]))) taken.current = false;
-        else reveal();
+        // The browser snaps the interrupted turn by the distance it had left, off the row the new time was put on, and
+        // reports that after our own move (2026-12-23 Chromium: 660, then 662). So every end puts the wheel back.
+        if (!own && list.matches(":hover")) taken.current = false;
+        reveal();
         return;
       }
       if (!motion.isTurning(part)) return;
@@ -178,6 +190,7 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
       <div ref={listRef} role="listbox" aria-label={label} aria-disabled={locked} className="hjm-time-picker__list" data-wheel={wheel || undefined}
         onWheel={() => { if (wheel && !locked && !taken.current) interacting.current = true; }}
         // Touching a wheel again takes back a confirmation that was waiting for it to stop.
+        onPointerEnter={() => { taken.current = false; }}
         onPointerDown={() => { motion.cancel(); taken.current = false; if (wheel && !locked) interacting.current = true; }}
         onScroll={e => {
           if (!wheel || !interacting.current || locked) return;
