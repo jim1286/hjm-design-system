@@ -2303,7 +2303,8 @@ export function Menu<
           {
             alignItems: "center",
             ...resolveActiveRowStyle(theme.palette, pressed),
-            borderRadius: theme.tokens.radius[densityContract.radius],
+            // A rounded row bends the separator on its top edge; the scroller clips the outer corners (as Web).
+            borderRadius: index > 0 ? 0 : theme.tokens.radius[densityContract.radius],
             direction: environment.direction,
             flexDirection: "row",
             gap: densityContract.gap,
@@ -2454,7 +2455,8 @@ export function Menu<
             {/* Empty titles intentionally hide the heading; rendering an empty Text still reserves a line box. */}
             {dismissPlacement === "header" && presentation !== "anchored" ? (
               <View onLayout={event => setHeadingHeight(event.nativeEvent.layout.height)} style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 0 }}>
-                <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+                {/* The heading starts on the row labels' line. */}
+                <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs, paddingStart: densityContract.paddingHorizontal }}>
                   {title.trim() ? <Text variant="body" emphasis="strong" accessibilityRole="header">{title}</Text> : null}
                   {description ? <Text tone="muted" variant="label" numberOfLines={1}>{description}</Text> : null}
                 </View>

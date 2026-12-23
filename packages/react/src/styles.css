@@ -4695,7 +4695,8 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 /* Header dismissal keeps a single modal surface and leaves the action viewport scrollable. */
 .hjm-menu__content[data-presentation="bottom"][data-dismiss-placement="header"] { border: 1px solid var(--hjm-overlay-edge); background: var(--hjm-color-bg); padding: var(--hjm-space-sm); }
 .hjm-menu__header { display: flex; align-items: center; gap: var(--hjm-space-sm); flex-shrink: 0; }
-.hjm-menu__heading { flex: 1; min-inline-size: 0; display: grid; gap: var(--hjm-space-xxs); }
+/* The heading starts on the row labels' line. */
+.hjm-menu__heading { flex: 1; min-inline-size: 0; display: grid; gap: var(--hjm-space-xxs); padding-inline-start: var(--hjm-space-sm); }
 .hjm-menu__title { font-weight: var(--hjm-text-emphasis-strong); }
 .hjm-menu__subtitle { font-size: var(--hjm-type-label-size); color: var(--hjm-color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
