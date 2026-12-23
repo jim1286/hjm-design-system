@@ -16,7 +16,8 @@ export const Actions: Story = { name: "버튼 하나와 둘", render: () => <She
 export const ReadingPanel: Story = { name: "아래로 닫는 옆 읽기 패널 · 미게시", render: () => <ReadingPanelExample /> };
 export const SideForm: Story = { name: "옆에서 나오는 입력 시트", render: () => <SideFormExample /> };
 export const LongScrollable: Story = { name: "긴 본문 스크롤 · 미게시", render: () => <LongScrollableExample /> };
-export const PersistentPanel: Story = { name: "지도와 함께 쓰는 하단 패널 · 미게시", render: () => <View style={{ height: 420, justifyContent: "flex-end" }}>
+// A panel folds past the bottom edge it stands on. In an app that edge is the screen's; this box has to clip like one.
+export const PersistentPanel: Story = { name: "지도와 함께 쓰는 하단 패널 · 미게시", render: () => <View style={{ height: 420, justifyContent: "flex-end", overflow: "hidden" }}>
   <Text>뒤의 지도 영역은 계속 조작할 수 있습니다.</Text>
   <SheetPanel handleLabel="여정 패널" maximumHeight={260} height={260}>
     <Stack gap="md">
