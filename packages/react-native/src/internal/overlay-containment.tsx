@@ -36,7 +36,7 @@ import { easing, motionPreset } from "@hjmds/design-contracts/foundations";
 import { focusAccessibleHost } from "./accessible-focus.js";
 import { keyboardTimingOf, type KeyboardTiming } from "./keyboard-glide.js";
 import { scheduleAfterNativeModalTeardown } from "./modal-lifecycle.js";
-import { OverlayNestingContext, ParkedQuestionsContext, useParkedQuestions, type OverlayNesting } from "./overlay-nesting.js";
+import { OverlayNestingContext, ParkedQuestionsContext, useParkedQuestions, type OverlayNesting, type ParkedQuestions } from "./overlay-nesting.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme, type HjmNativeSafeAreaInsets } from "../provider.js";
 import { OverlayGround, type OverlayGroundProps } from "./overlay-ground.js";
 import { useOverlayContainment, type OverlayContainment, type OverlayContainmentEntry } from "./overlay-region-context.js";
@@ -146,6 +146,8 @@ function presentedEvent(source: LayoutChangeEvent): NativeSyntheticEvent<null> {
 export type OverlayPresenterProps = Omit<ModalProps, "onRequestClose"> & Readonly<{
   onRequestClose?: () => void;
   ground?: OverlayGroundProps;
+  /** From a component that unmounts its window as it closes, and so keeps the questions left behind there itself. */
+  parked?: ParkedQuestions;
 }>;
 
 /**
@@ -165,7 +167,7 @@ const dismissLimit = 400;
  * begins. `onDismiss` is reported exactly once for each time the window goes, on Android too, and releases the outer
  * window only after the overlay has heard it.
  */
-function useOverlayWindow({ visible: requested, onDismiss, native }: Readonly<{ visible: boolean; onDismiss: (() => void) | undefined; native: boolean }>) {
+function useOverlayWindow({ visible: requested, onDismiss, parked: kept, native }: Readonly<{ visible: boolean; onDismiss: (() => void) | undefined; parked: ParkedQuestions | undefined; native: boolean }>) {
   const outer = useContext(OverlayNestingContext);
   const [inside, setInside] = useState(0);
   const visible = requested || inside > 0;
@@ -217,7 +219,8 @@ function useOverlayWindow({ visible: requested, onDismiss, native }: Readonly<{ 
     },
     gone: () => !visibleRef.current,
   }));
-  const parked = useParkedQuestions();
+  const windowParked = useParkedQuestions();
+  const parked = kept ?? windowParked;
   const nesting = useMemo<OverlayNesting>(() => ({ ...own, closing: !requested }), [own, requested]);
   return {
     visible,
@@ -232,8 +235,8 @@ function useOverlayWindow({ visible: requested, onDismiss, native }: Readonly<{ 
 }
 
 /** The one place that draws a React Native `Modal`: every window of HJM takes its turn in useOverlayWindow. */
-export function WindowModal({ children, ...props }: ModalProps) {
-  const { nesting, parked, ...life } = useOverlayWindow({ visible: props.visible ?? true, onDismiss: props.onDismiss, native: true });
+export function WindowModal({ children, parked: kept, ...props }: ModalProps & Pick<OverlayPresenterProps, "parked">) {
+  const { nesting, parked, ...life } = useOverlayWindow({ visible: props.visible ?? true, onDismiss: props.onDismiss, parked: kept, native: true });
   return (
     <Modal {...props} {...life} supportedOrientations={props.supportedOrientations ?? appOrientations}>
       <ParkedQuestionsContext.Provider value={parked}><OverlayNestingContext.Provider value={nesting}>{children}</OverlayNestingContext.Provider></ParkedQuestionsContext.Provider>
@@ -307,11 +310,12 @@ function ContainedOverlay({
   onShow,
   onDismiss,
   onRequestClose,
+  parked: kept,
   children,
 }: Omit<OverlayPresenterProps, "ground"> & Readonly<{ containment: OverlayContainment }>) {
   const { environment } = useHjmNativeTheme();
   // Its content is a React child of the portal and goes with it, so the same turn-taking applies as between windows.
-  const { visible, nesting, parked } = useOverlayWindow({ visible: requested, onDismiss, native: false });
+  const { visible, nesting, parked } = useOverlayWindow({ visible: requested, onDismiss, parked: kept, native: false });
   const callbacks = useRef({ onShow, onRequestClose });
   callbacks.current = { onShow, onRequestClose };
   const [entry] = useState<OverlayContainmentEntry>(() => ({ requestClose: () => callbacks.current.onRequestClose?.() }));

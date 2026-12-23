@@ -7,7 +7,7 @@ import { Gallery, type VerticalPullOptions } from "react-native-zoom-toolkit";
 import { containerDefaults, containerRecipe } from "@hjmds/design-contracts/components/container";
 import { Spinner } from "./internal/spinner.js";
 import { OverlayPresenter, type OverlayPresenterProps } from "./internal/overlay-containment.js";
-import { ParkedQuestionsContext, useParkedQuestions } from "./internal/overlay-nesting.js";
+import { useParkedQuestions } from "./internal/overlay-nesting.js";
 import { useOverlayGate } from "./internal/overlay-gate.js";
 import { Button, IconButton } from "./actions.js";
 import { SegmentedControl } from "./inputs.js";
@@ -143,19 +143,19 @@ export function ImageViewer(props: ImageViewerProps) {
   // Photo presentation stays black in every product and system theme (2026-10-23 shared photo viewer request). Only
   // `bg` is HJM's: `extend` keeps the product's dark roles for its controls and `actions` slot, which `replace` reset
   // to HJM defaults (2026-12-07, same cause as CircularPhotoCropper).
-  return <ParkedQuestionsContext.Provider value={parked}><HjmNativeProvider theme="dark" brandPalette={{ dark: { bg: "#000000" } }} brandPaletteMode="extend">
-    <ImageViewerWindow visible={!closing} onDismiss={down}
+  return <HjmNativeProvider theme="dark" brandPalette={{ dark: { bg: "#000000" } }} brandPaletteMode="extend">
+    <ImageViewerWindow parked={parked} visible={!closing} onDismiss={down}
       onRequestClose={session.onClose} supportedOrientations={session.supportedOrientations}>
       <ImageViewerSession key={JSON.stringify([current.visit, session.items.map(item => [item.id, item.uri, item.width, item.height])])} {...session} closing={closing} />
     </ImageViewerWindow>
-  </HjmNativeProvider></ParkedQuestionsContext.Provider>;
+  </HjmNativeProvider>;
 }
 
 /**
  * Inside an OverlayRegion the viewer fills the region (the caller passes the region's safeAreaInsets); outside it is a
  * full-screen Modal. Apart from the session, so replacing the photos does not take the window down and up again.
  */
-function ImageViewerWindow({ children, ...props }: Pick<OverlayPresenterProps, "visible" | "onDismiss" | "onRequestClose" | "supportedOrientations"> & Readonly<{ children: ReactNode }>) {
+function ImageViewerWindow({ children, ...props }: Pick<OverlayPresenterProps, "parked" | "visible" | "onDismiss" | "onRequestClose" | "supportedOrientations"> & Readonly<{ children: ReactNode }>) {
   const { environment } = useHjmNativeTheme();
   return <OverlayPresenter {...props} presentationStyle="fullScreen" animationType={environment.reducedMotion ? "none" : "fade"}>{children}</OverlayPresenter>;
 }

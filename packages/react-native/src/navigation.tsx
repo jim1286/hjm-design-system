@@ -2240,7 +2240,8 @@ export function Menu<
   };
   const activate = (item: CollectionItemDescriptor<Value>) => {
     // A finger already down when the screen changed still lifts on this row, and pointerEvents does not stop it.
-    if (departedRef.current || item.disabled || disabled || readOnly || busy) return;
+    // Nor does it while its owner closes the menu: `close` would drop what follows a choice reported here.
+    if (departedRef.current || !openedRef.current || item.disabled || disabled || readOnly || busy) return;
     if (selection.mode === "single") {
       if (selection.selectedKey === undefined) setUncontrolledSingle(item.id);
       selection.onSelectionChange?.(item.id);

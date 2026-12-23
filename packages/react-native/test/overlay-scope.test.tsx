@@ -11,6 +11,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AlertDialogQueueProvider, useAlertDialogQueue } from "../src/alert-dialog-queue.js";
 import { ContextMenu } from "../src/context-menu.js";
 import { useOverlayGate } from "../src/internal/overlay-gate.js";
+import { OverlayNestingContext, ParkedQuestionsContext, useParkedQuestions, type ParkedQuestions } from "../src/internal/overlay-nesting.js";
 import { Menu } from "../src/navigation.js";
 import { createRouteOverlayScope, OverlayScopeProvider, type OverlayScope } from "../src/overlay-scope.js";
 import { AlertDialog, Dialog, ImmersiveOverlay, Sheet } from "../src/overlays.js";
@@ -648,6 +649,8 @@ it("lets an inner question finish its exit when both are closed at once", async 
   expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "confirmed" }, {});
 });
 
+const goneWindow = { closing: false, hold: () => () => undefined, gone: () => true };
+
 /** A sheet that stays open for its owner, with a question whose state lives outside it. */
 function SheetQuestion({ request, onAsk, onResult }: Readonly<{ request: AlertDialogRequest; onAsk: (...args: unknown[]) => void; onResult: (...args: unknown[]) => void }>) {
   const [open, setOpen] = useState(true);
@@ -734,6 +737,48 @@ it.each(["at once", "after it was covered"])("asks to close a running question l
   expect(onAsk).toHaveBeenCalledOnce();
   expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "cancelled", reason: "programmatic" }, { left: true });
   expect(action).toHaveBeenCalledOnce();
+});
+
+it("asks to close a running question when the sheet around it is unmounted on its way down", async () => {
+  Platform.OS = "ios";
+  const running = work(), onAsk = vi.fn(), onResult = vi.fn();
+  const question = <AlertDialog open onOpenChange={onAsk} request={confirmRequest(() => running.promise)} onResult={onResult} />;
+  // Stands in for React Native, which keeps the content of an iOS Modal until UIKit reports it gone.
+  const parked: { current: ParkedQuestions | null } = { current: null };
+  function Owner({ children }: Readonly<{ children: ReactNode }>) {
+    const own = useParkedQuestions();
+    parked.current = own;
+    return <ParkedQuestionsContext.Provider value={own}><OverlayNestingContext.Provider value={goneWindow}>{children}</OverlayNestingContext.Provider></ParkedQuestionsContext.Provider>;
+  }
+  render(<Owner>{question}</Owner>, null);
+  await settle();
+  press("삭제");
+  render(null);
+  expect(onAsk).toHaveBeenCalledExactlyOnceWith(false, { reason: "programmatic", moved: true });
+  expect(parked.current!.store.questions.size).toBe(0);
+  running.reject(new Error("offline"));
+  await settle();
+  expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "cancelled", reason: "programmatic" }, { left: true });
+});
+
+it("keeps a question left behind by an inner sheet when another one opens beside that sheet", async () => {
+  const running = work(), onAsk = vi.fn();
+  const ui = (inner: boolean, other: boolean) => <Sheet open onOpenChange={() => undefined} title="바깥" closeLabel="닫기">
+    <Sheet open={inner} onOpenChange={() => undefined} title="안쪽" closeLabel="닫기">
+      <AlertDialog open onOpenChange={onAsk} request={confirmRequest(() => running.promise)} />
+    </Sheet>
+    <AlertDialog open={other} onOpenChange={() => undefined} request={{ ...confirmRequest(async () => undefined), title: "다른 질문" }} />
+  </Sheet>;
+  render(ui(true, false), null);
+  await settle();
+  press("삭제");
+  render(ui(false, false));
+  await settle();
+  render(ui(false, true));
+  await settle();
+  running.resolve();
+  await settle();
+  expect(onAsk).toHaveBeenCalledExactlyOnceWith(false, { reason: "confirm" });
 });
 
 // --- A window reported up late ---------------------------------------------------------------------------------------

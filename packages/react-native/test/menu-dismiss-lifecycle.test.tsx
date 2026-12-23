@@ -51,6 +51,17 @@ it("keeps the chosen action when Android back arrives while the menu closes", as
   expect(action).toHaveBeenCalledOnce();
 });
 
+it("takes no choice from a finger lifted while its owner closes the menu", async () => {
+  driveAnimations();
+  const choose = vi.fn(), after = vi.fn();
+  const ui = (open: boolean) => <HjmNativeProvider><Menu open={open} onOpenChange={() => {}} triggerLabel="Menu" dismissLabel="Close" items={[{ id: "edit", label: "Edit" }]} onAction={choose} onActionAfterDismiss={after} /></HjmNativeProvider>;
+  act(() => { renderer = create(ui(true)); });
+  act(() => renderer.update(ui(false)));
+  act(press);
+  expect(choose).not.toHaveBeenCalled();
+  expect(after).not.toHaveBeenCalled();
+});
+
 it("drops a queued action when its owner is replaced", async () => {
   const oldAction = vi.fn();
   const newAction = vi.fn();
