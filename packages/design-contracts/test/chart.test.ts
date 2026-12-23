@@ -109,6 +109,23 @@ it("prefers labels the same number of categories apart", () => {
   expect(resolveChartCategoryLabels(days(28), positions(28, 290), [0, 330]).map(label => label.index)).toEqual([0, 9, 18, 27]);
 });
 
+// Widths in em measured from the font files (2026-12-24): the widest of Pretendard, SF at 11pt, Apple SD Gothic Neo,
+// Noto Sans CJK KR, Helvetica and Arial in regular and medium, and of Menlo and SF Mono with their Hangul fallback.
+it("never estimates a label narrower than the UI fonts draw it, nor a Korean label far wider", () => {
+  for (const [label, proportional, monospace] of [
+    ["2021년 정규시즌 전체", 9.17, 9.77], ["1,500,000원", 5.77, 6.45], ["4,000원", 3.75, 3.96], ["1시간 30분", 4.69, 4.97], ["-0.750", 3.25, 3.71], ["W", 0.99, 0.62], ["m", 0.94, 0.62], ["@", 1.02, 0.62],
+  ] as const) {
+    const estimate = estimateChartLabelWidth(label, 1);
+    expect(estimate).toBeGreaterThanOrEqual(Math.max(proportional, monospace));
+    expect(estimate).toBeLessThanOrEqual(Math.max(proportional, monospace) * 1.15);
+  }
+  // An accent keeps its letter's class instead of counting as an unlisted script.
+  expect(estimateChartLabelWidth("é", 11)).toBe(estimateChartLabelWidth("e", 11));
+  // 2026-12-24 Yajalal player OPS: a 96px label at a point 49px from the edge moved 14px although it had room.
+  const seasons = ["2021년 정규시즌 전체", "2025년 정규시즌 전체"];
+  expect(resolveChartCategoryLabels(seasons, [49, 279], [0, 288])[0]!.x - 49).toBeLessThan(7);
+});
+
 it("centres an end label where the chart has room and pulls it in only as far as the bound", () => {
   const months = Array.from({ length: 8 }, (_, i) => `${i + 3}월`);
   const plot = [40, 340] as const, positions = months.map((_, i) => plot[0] + i * (plot[1] - plot[0]) / 7);
@@ -123,7 +140,7 @@ it("centres an end label where the chart has room and pulls it in only as far as
   expect(wide.at(-1)!.x).toBe(348 - estimateChartLabelWidth("10월", 11) / 2);
   // Tight widths drop labels instead of letting a pulled-in end label crowd its neighbour; two that cannot keep the
   // gap leave the first alone, and no room or no categories draws none.
-  const tight = resolveChartCategoryLabels(months, months.map((_, i) => i * 270 / 7), [0, 270]);
+  const tight = resolveChartCategoryLabels(months, months.map((_, i) => i * 255 / 7), [0, 255]);
   expect(tight.map(label => label.index)).toEqual([0, 2, 5, 7]);
   expect(resolveChartCategoryLabels(["아주 긴 첫 번째 기간", "아주 긴 마지막 기간"], [0, 100], [0, 100]).map(label => label.index)).toEqual([0]);
   expect(resolveChartCategoryLabels(["2026"], [150], [0, 300])).toEqual([{ index: 0, x: 150 }]);

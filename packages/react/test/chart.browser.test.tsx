@@ -105,6 +105,34 @@ it.each([1, 1.3])("fits formatted value labels inside the bar chart (textScale %
   expect(labels().map(label => label.textContent)).toEqual(["0원", "1원"]);
 });
 
+// 2026-12-24: inherited rtl flipped text-anchor start/end, so value labels ran from the gutter into the plot.
+it("keeps chart labels at the same x in a right-to-left page and leaves the legend right-to-left", async () => {
+  const names = ["수학", "국어"];
+  const two = [{ id: "a", label: "A", values: [80, 90] }, { id: "b", label: "B", values: [60, 70] }];
+  const charts = [
+    <LineChart categories={months} series={ops} showAxis accessibilityLabel="선" formatValue={format} missingLabel="—" />,
+    <BarChart categories={names} series={two} showAxis accessibilityLabel="세로 막대" formatValue={String} missingLabel="—" />,
+    <BarChart categories={names} series={two} orientation="horizontal" showValues accessibilityLabel="가로 막대" formatValue={String} missingLabel="—" />,
+    <ScatterChart points={[{ id: "a", label: "A", x: 1, y: 10 }, { id: "b", label: "B", x: 2, y: 30 }]} accessibilityLabel="산점도" xLabel="X" yLabel="Y" formatX={String} formatY={String} />,
+    <RadarChart categories={["힘", "속도", "정확", "수비", "공격"]} series={[{ id: "a", label: "A", values: [50, 80, 60, 70, 40] }]} accessibilityLabel="레이더" formatValue={String} missingLabel="—" />,
+  ];
+  const labelStarts = () => {
+    const left = host.querySelector(".hjm-chart__plot svg, .hjm-chart svg")!.getBoundingClientRect().left;
+    return [...host.querySelectorAll(".hjm-chart svg text")].map(label => Math.round(label.getBoundingClientRect().left - left));
+  };
+  for (const chart of charts) {
+    await render(<div dir="ltr">{chart}</div>);
+    const expected = labelStarts();
+    expect(expected.length).toBeGreaterThan(0);
+    await render(<div dir="rtl">{chart}</div>);
+    expect(labelStarts()).toEqual(expected);
+  }
+  await render(<div dir="rtl">{charts[1]}</div>);
+  expect(getComputedStyle(host.querySelector(".hjm-chart-legend")!).direction).toBe("rtl");
+  // Each label keeps the reading order of its own first letter.
+  expect(getComputedStyle(host.querySelector(".hjm-chart__label")!).unicodeBidi).toBe("plaintext");
+});
+
 // 2026-12-19 Utilverse trend screen: 26 and 28 daily bars at about 300px drew 9–10 category labels into each other,
 // because vertical bars thinned by a fixed one-in-n/12 rule instead of the width the labels need.
 it.each([26, 28])("labels only the %s vertical bar categories whose glyph boxes fit apart", async count => {

@@ -192,14 +192,46 @@ export function resolveChartCategoryLabels(categories: readonly string[], positi
   return [label(0)];
 }
 
+const SLIM_LABEL_CHARS = " .,:;'!|()[]/\\Ifijlrt‘’";
+const REGULAR_LABEL_CHARS = "0123456789abcdeghknopqsuvxyz-\"*?`{}$_°·£¥–−";
+const CAPITAL_LABEL_CHARS = "ABCDEFGHJKLNOPQRSTUVXYZw&+<=>~^#€";
+
+/** The most one character of a label takes in the proportional fonts `chartRecipe.axis.labelAdvance` was measured on. */
+function labelCharAdvance(char: string): number {
+  const advance = chartRecipe.axis.labelAdvance;
+  const code = char.codePointAt(0)!;
+  if (SLIM_LABEL_CHARS.includes(char)) return advance.slim;
+  if (REGULAR_LABEL_CHARS.includes(char)) return advance.regular;
+  if (CAPITAL_LABEL_CHARS.includes(char)) return advance.capital;
+  // What is left of ASCII is m, M, W, @ and %.
+  if (code < 0x80 || "—…₩".includes(char)) return advance.full;
+  if ((code >= 0xac00 && code <= 0xd7a3) || (code >= 0x3131 && code <= 0x318e)) return advance.hangul;
+  if ((code >= 0x3000 && code <= 0x9fff) || (code >= 0xf900 && code <= 0xfaff) || (code >= 0xff01 && code <= 0xff60)) return advance.full;
+  if (code > 0xffff || (code >= 0x2300 && code <= 0x23ff) || (code >= 0x2600 && code <= 0x2bff)) return advance.emoji;
+  if ((code >= 0xc0 && code <= 0x24f) || (code >= 0x1e00 && code <= 0x1eff)) {
+    // An accent sits over its letter, but can overhang a slim one (ť); a horn (ơ, ư) and the ď apostrophe stand beside it.
+    const parts = char.normalize("NFD"), letter = parts[0]!;
+    const beside = parts.includes("\u031b") || char === "ď" ? 0.1 : 0;
+    if (letter !== char && letter.charCodeAt(0) < 0x80) return Math.max(advance.regular, labelCharAdvance(letter)) + beside;
+  }
+  return code <= 0xff ? advance.full : advance.other;
+}
+
 /**
  * Width an SVG chart label will take, from its characters and the label font size actually drawn. SVG text cannot be
- * measured before layout on Native, so both renderers reserve room from this one estimate: `chartRecipe.axis`'s
- * per-character advance in em, with CJK and other wide scripts counted as full-width.
+ * measured before layout on Native, so both renderers reserve room from this one estimate. It is an upper bound: too
+ * narrow cuts a label or lets two touch, too wide only leaves a few pixels. A profile may set the UI font to a
+ * monospace face (`terminal`), whose space and full stop are as wide as its letters, so the wider of the two totals counts.
  */
 export function estimateChartLabelWidth(label: string, fontSize: number): number {
-  const { narrow, wide } = chartRecipe.axis.labelAdvance;
-  return Array.from(label).reduce((sum, char) => sum + (char.codePointAt(0)! > 255 ? wide : narrow) * fontSize, 0);
+  const { monospace } = chartRecipe.axis.labelAdvance;
+  let proportional = 0, fixed = 0;
+  for (const char of Array.from(label)) {
+    const advance = labelCharAdvance(char);
+    proportional += advance;
+    fixed += char.codePointAt(0)! < 0x80 ? monospace : advance;
+  }
+  return Math.max(proportional, fixed) * fontSize;
 }
 
 /** Formatted value-axis labels a Cartesian geometry reserves its left gutter for. */
@@ -275,17 +307,11 @@ function centredEndLabelPlot(categories: readonly string[], left: number, right:
  */
 export function fitChartLabel(label: string, fontSize: number, maxWidth: number): string {
   if (estimateChartLabelWidth(label, fontSize) <= maxWidth) return label;
-  const ellipsis = "\u2026";
-  const room = maxWidth - estimateChartLabelWidth(ellipsis, fontSize);
   const chars = Array.from(label);
-  let used = 0, kept = 0;
-  while (kept < chars.length) {
-    const next = estimateChartLabelWidth(chars[kept]!, fontSize);
-    if (used + next > room) break;
-    used += next;
-    kept += 1;
-  }
-  return chars.slice(0, kept).join("").trimEnd() + ellipsis;
+  const cut = (kept: number) => chars.slice(0, kept).join("").trimEnd() + "\u2026";
+  let kept = chars.length - 1;
+  while (kept > 0 && estimateChartLabelWidth(cut(kept), fontSize) > maxWidth) kept -= 1;
+  return cut(kept);
 }
 
 export type ChartPlot = Readonly<{ index: number; seriesIndex: number; x: number; y: number; value: number }>;
@@ -303,11 +329,15 @@ export const chartRecipe = {
     axis: { top: spacing.md, right: FOCUS_HALO_RADIUS, bottom: spacing.lg, left: spacing.xs },
   },
   /**
-   * Value-axis labels end `labelGap` before the plot edge. `labelAdvance` is the em width per character used to size
-   * label room: the 7px Latin / 12px wide advances category ticks have used at the 11px caption since 2026-11-06,
-   * kept as em so profile typography and text scale carry into the estimate.
+   * Value-axis labels end `labelGap` before the plot edge. `labelAdvance` is the em width per character class used to
+   * size label room, in em so profile typography and text scale carry into the estimate. Each value is the widest glyph
+   * of its class, rounded up, in the regular and medium weights of Pretendard and the fonts drawn without it: SF at 11pt,
+   * Apple SD Gothic Neo, Noto Sans CJK KR, Helvetica and Arial (font files read 2026-12-24). One 7/11 for Latin and one
+   * 12/11 for the rest counted a space and a Hangul syllable a quarter to twice too wide, which pushed an uncut
+   * "2021년 정규시즌 전체" 14px off its point, yet counted W, m and % too narrow. `other` keeps the 12/11 for scripts not
+   * listed; `monospace` covers Menlo and SF Mono.
    */
-  axis: { labelGap: 6, labelAdvance: { narrow: 7 / 11, wide: 12 / 11 } },
+  axis: { labelGap: 6, labelAdvance: { slim: 0.41, regular: 0.67, capital: 0.83, full: 1.03, hangul: 0.92, emoji: 1.37, other: 12 / 11, monospace: 0.62 } },
   line: { strokeWidth: 2.4, contextStrokeWidth: 1.5, contextPointRadius: 3.5, dash: [5, 4] as const, lowSampleRadius: 3.5, lowSampleStrokeWidth: 1.5, pointRadius: 4.5, focusHaloRadius: FOCUS_HALO_RADIUS, focusHaloOpacity: 0.25, missingDash: [1, 5] as const, missingOpacity: 0.55 },
   area: { topOpacity: 0.32, bottomOpacity: 0 },
   /**
