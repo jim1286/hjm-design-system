@@ -82,6 +82,17 @@ export function TimePicker({ ref, ...props }: TimePickerProps) {
   </div>;
 }
 
+/**
+ * Wheel events closer together than this belong to one turn. An event carries no mark of a new gesture, and neither
+ * scrollend nor :hover says the input has ended: trackpad inertia goes on after both. Inertia comes every frame, and its
+ * longest pause is the 100ms Chromium allows between the fingers leaving and momentum beginning
+ * (`max_time_between_phase_ended_and_momentum_phase_began_`, mouse_wheel_phase_handler.h). A loaded machine stretched one
+ * stream to 193ms (2026-12-23), and a turn begun 300ms after a preset must count, so the line is between the two.
+ * Compare `timeStamp`, which is the input's own time, not when a busy page got to it. Events merged while the page is
+ * blocked carry the last one's time, so only a block this long can split a turn.
+ */
+const WHEEL_TURN_GAP = 250;
+
 /** Puts the column on the draft's time, ending any turn. */
 type ColumnHandle = Readonly<{ place(): void }>;
 
@@ -94,15 +105,12 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
   const listRef = useRef<HTMLDivElement>(null);
   const interacting = useRef(false);
   /**
-   * The time was set from outside during a turn. What is left of that turn, trackpad inertia included, chooses nothing
-   * and ends on the new time. It lasts until the user comes back to the wheel. A wheel event has no mark of a new
-   * gesture, but one that reaches the list with the pointer elsewhere (on the preset) can only belong to the old one.
+   * The time was set from outside. Until a new turn begins (a press, a key or a wheel event after `WHEEL_TURN_GAP`),
+   * what is left of the old one, trackpad inertia included, chooses nothing and the wheel stays on that time.
    */
   const taken = useRef(false);
-  /** `place` or `finish` moved the list: the next scrollend reports that move, not the end of the user's turn. */
-  const placed = useRef(false);
-  /** A wheel event came after that move, so the old turn is still going. */
-  const wheeled = useRef(false);
+  const lastWheel = useRef(-Infinity);
+  const holding = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const items = timePickerItems(part, draft, options);
   const active = items.find(item => item.value === draft[part] && !item.disabled)?.value ?? items.find(item => !item.disabled)?.value;
   const index = items.findIndex(item => item.value === draft[part]);
@@ -114,15 +122,34 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
     const value = latest.current[part];
     const list = listRef.current;
     if (!list) return;
-    const from = list.scrollTop;
     list.scrollTop = (wheel ? resolveTimePickerRestIndex(items, value) : Math.max(0, items.findIndex(item => item.value === value) - 2)) * rowHeight;
-    placed.current = list.scrollTop !== from;
   };
+  function release() {
+    clearTimeout(holding.current);
+    listRef.current?.style.removeProperty("overflow-y");
+  }
+  /**
+   * Keeps the old turn from drawing. Chromium lets no wheel event after a turn's first be cancelled, and putting the row
+   * back on each scroll event still showed every other frame off it. The hold ends with `WHEEL_TURN_GAP`, before any
+   * event that could be a new turn, so that one scrolls by itself. It only stops the movement; `onWheel` decides.
+   */
+  function hold() {
+    const left = lastWheel.current + WHEEL_TURN_GAP - performance.now();
+    release();
+    if (left <= 0) return;
+    listRef.current?.style.setProperty("overflow-y", "hidden");
+    holding.current = setTimeout(release, left);
+  }
+  useEffect(() => release, []);
+  /** The user's own turn or choice takes over. */
+  function yieldToUser() {
+    taken.current = false;
+    release();
+  }
   function place() {
-    // A second time from outside does not end what is left of the turn.
-    taken.current = taken.current || motion.isTurning(part);
+    taken.current = true;
     interacting.current = false;
-    wheeled.current = false;
+    if (wheel) hold();
     reveal();
     motion.rest(part);
   }
@@ -147,7 +174,7 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
   }
   function choose(index: number) {
     interacting.current = false;
-    taken.current = false;
+    yieldToUser();
     emit(index);
     if (wheel) {
       focusRow(index);
@@ -161,12 +188,7 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
     // scrollend includes CSS snapping and waits for touch/trackpad release; no timeout guesses.
     // https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollend_event
     const finish = () => {
-      const going = placed.current && wheeled.current;
-      placed.current = false;
-      wheeled.current = false;
-      if (taken.current || !motion.isTurning(part)) {
-        // The next wheel event over the list is a new turn, unless the old one was still sending them.
-        if (!going && list.matches(":hover")) taken.current = false;
+      if (!motion.isTurning(part)) {
         // The browser snaps an interrupted turn by the distance it had left, off the row the new time was put on, and
         // reports that after our own move (2026-12-23 Chromium: 660, then 662). So every end that is not a turn's puts
         // the wheel back, except under a turn that has just begun.
@@ -193,12 +215,21 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
       {/* The frame says "this is the time", so it waits until the column has one (an empty or off-grid value has none). */}
       {wheel && index >= 0 && <div aria-hidden="true" className="hjm-time-picker__center" />}
       <div ref={listRef} role="listbox" aria-label={label} aria-disabled={locked} className="hjm-time-picker__list" data-wheel={wheel || undefined}
-        onWheel={() => { if (!wheel || locked) return; if (taken.current) wheeled.current = true; else interacting.current = true; }}
+        onWheel={e => {
+          const goesOn = e.timeStamp - lastWheel.current < WHEEL_TURN_GAP;
+          lastWheel.current = e.timeStamp;
+          if (!wheel || locked) return;
+          if (taken.current && goesOn) { hold(); return; }
+          yieldToUser();
+          interacting.current = true;
+        }}
         // Touching a wheel again takes back a confirmation that was waiting for it to stop.
-        onPointerEnter={() => { taken.current = false; }}
-        onPointerDown={() => { motion.cancel(); taken.current = false; if (wheel && !locked) interacting.current = true; }}
+        onPointerDown={() => { motion.cancel(); yieldToUser(); if (wheel && !locked) interacting.current = true; }}
         onScroll={e => {
-          if (!wheel || !interacting.current || locked) return;
+          if (!wheel || locked) return;
+          // What `hold` does not stop: a touch fling, and the movement already under way.
+          if (taken.current) { reveal(); return; }
+          if (!interacting.current) return;
           // A browser without scrollend never reports the stop, so a confirmation there takes the row last passed.
           if ("onscrollend" in window) motion.turn(part);
           const target = resolveTimePickerWheelIndex(items, e.currentTarget.scrollTop);

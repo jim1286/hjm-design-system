@@ -182,9 +182,12 @@ it("opens an empty wheel field on a real time, frames only chosen columns, and l
 });
 
 /** Scroll events by hand hold the wheel mid-turn: a real one would snap and end before the press. */
-const turnTo = (list: HTMLElement, row: number) => {
+const turnTo = (list: HTMLElement, row: number, at?: number) => {
   list.style.scrollSnapType = "none";
-  list.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 1 }));
+  const event = new WheelEvent("wheel", { bubbles: true, deltaY: 1 });
+  // The input's own time, by which the picker tells a new turn from the rest of an old one.
+  if (at !== undefined) Object.defineProperty(event, "timeStamp", { value: at });
+  list.dispatchEvent(event);
   list.scrollTop = row * 44;
   list.dispatchEvent(new Event("scroll"));
 };
@@ -260,47 +263,71 @@ it("puts both turning columns on a time set from outside, without mixing in a pa
 
 // 2026-12-23 Chromium: the scrollend of the picker's own move ended the watch, so the snap still to come left the wheel
 // 2px off its row and trackpad inertia went on to choose (a 15:30 preset became 15:46).
-it("keeps the rest of a turn out of every time set from outside until the pointer returns to the wheel", async () => {
+it("keeps the rest of a turn out of every time set from outside, the pointer over the wheel or not, until its events pause", async () => {
   const changed = vi.fn();
   const props = { presentation: "inline", selectionStyle: "wheel", onValueChange: changed } as const;
   await render(props);
   const minute = host.querySelector<HTMLElement>('[role="listbox"][aria-label="Minute"]')!;
   const preset = (value: string) => flushSync(() => root.render(<HjmProvider reducedMotion><TimePicker {...props} value={value} labels={labels} /></HjmProvider>));
   await act(async () => {
-    turnTo(minute, 40);
+    turnTo(minute, 40, 1000);
     preset("19:30");
     changed.mockClear();
+    // The scrollend of our own move, then inertia that was already on its way (2026-12-23 Chromium: 48ms later).
     minute.dispatchEvent(new Event("scrollend"));
-    turnTo(minute, 45);
+    minute.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    turnTo(minute, 45, 1100);
+    expect(minute.scrollTop).toBe(30 * 44);
     preset("20:15");
     minute.dispatchEvent(new Event("scrollend"));
+    turnTo(minute, 47, 1200);
     minute.scrollTop = 15 * 44 + 2;
     minute.dispatchEvent(new Event("scrollend"));
     expect(minute.scrollTop).toBe(15 * 44);
     expect(changed).not.toHaveBeenCalled();
-    minute.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
-    turnTo(minute, 20);
+    turnTo(minute, 20, 1500);
     expect(changed).toHaveBeenCalledExactlyOnceWith("20:20");
   });
 });
 
-it("takes the next turn after a time set from outside with the pointer still over the wheel", async () => {
+it("does not let the rest of a turn scroll the wheel, and gives scrolling back once it can only be a new one", async () => {
+  const props = { presentation: "inline", selectionStyle: "wheel", onValueChange: () => {} } as const;
+  await render(props);
+  const minute = host.querySelector<HTMLElement>('[role="listbox"][aria-label="Minute"]')!;
+  await act(async () => {
+    turnTo(minute, 40);
+    flushSync(() => root.render(<HjmProvider reducedMotion><TimePicker {...props} value="19:30" labels={labels} /></HjmProvider>));
+    expect(getComputedStyle(minute).overflowY).toBe("hidden");
+  });
+  await expect.poll(() => getComputedStyle(minute).overflowY).toBe("auto");
+  expect(minute.scrollTop).toBe(30 * 44);
+});
+
+it("takes the first wheel event after a time set from outside while the wheel stood still", async () => {
   const changed = vi.fn();
   const props = { presentation: "inline", selectionStyle: "wheel", onValueChange: changed } as const;
   await render(props);
   const minute = host.querySelector<HTMLElement>('[role="listbox"][aria-label="Minute"]')!;
-  const over = vi.spyOn(minute, "matches").mockReturnValue(true);
-  const preset = (value: string) => flushSync(() => root.render(<HjmProvider reducedMotion><TimePicker {...props} value={value} labels={labels} /></HjmProvider>));
   await act(async () => {
-    turnTo(minute, 40);
-    preset("19:30");
-    changed.mockClear();
-    // One end reports both our move and the turn's.
-    minute.dispatchEvent(new Event("scrollend"));
+    flushSync(() => root.render(<HjmProvider reducedMotion><TimePicker {...props} value="19:30" labels={labels} /></HjmProvider>));
     turnTo(minute, 45);
     expect(changed).toHaveBeenCalledExactlyOnceWith("19:45");
   });
-  over.mockRestore();
+});
+
+it("takes a press on the wheel as a new turn at once, however recent the old one", async () => {
+  const changed = vi.fn();
+  const props = { presentation: "inline", selectionStyle: "wheel", onValueChange: changed } as const;
+  await render(props);
+  const minute = host.querySelector<HTMLElement>('[role="listbox"][aria-label="Minute"]')!;
+  await act(async () => {
+    turnTo(minute, 40, 1000);
+    flushSync(() => root.render(<HjmProvider reducedMotion><TimePicker {...props} value="19:30" labels={labels} /></HjmProvider>));
+    changed.mockClear();
+    minute.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    turnTo(minute, 45, 1050);
+    expect(changed).toHaveBeenCalledExactlyOnceWith("19:45");
+  });
 });
 
 it("puts a wheel back that snaps off its row after the pointer has come over it", async () => {
