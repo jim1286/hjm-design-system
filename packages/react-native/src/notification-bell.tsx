@@ -6,6 +6,7 @@ import { iconButtonRecipe, resolveIconButtonBadgeOffset, resolveIconButtonDotOff
 import { visibleControlHeight } from "@hjmds/design-contracts/components/design-system-provider";
 import { useHjmNativeTheme } from "./provider.js";
 import { iconButtonEdgeMargins } from "./internal/icon-button-edge.js";
+import { settleValue } from "./internal/settle-value.js";
 export type NotificationBellProps = Readonly<{ label: string; count: number; icon: ReactNode; onPress: () => void; disabled?: boolean; active?: boolean;
   /** Container edge(s) the bell sits on, as IconButton `edge`: its glyph slot lands on the container inset (top-bar end). */
   edge?: IconButtonEdge;
@@ -21,7 +22,7 @@ export function NotificationBell({label,count,icon,onPress,disabled=false,active
   if(!Number.isSafeInteger(count)||count<0)throw new RangeError("Unread count must be a nonnegative integer");
   const {environment}=useHjmNativeTheme();const previous=useRef(count);const angle=useRef(new Animated.Value(0)).current;
   useEffect(()=>{
-    const increased=count>previous.current;previous.current=count;angle.setValue(0);
+    const increased=count>previous.current;previous.current=count;settleValue(angle,0);
     if(!increased||!active||environment.reducedMotion||AppState.currentState!=='active')return;
     // Match the Web's one-shot notification, without adding a motion engine.
     const animation=Animated.sequence([1,-1,0.5,0].map(toValue=>Animated.timing(angle,{toValue,duration:100,useNativeDriver:true})));animation.start();

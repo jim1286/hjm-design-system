@@ -14,6 +14,7 @@ import { Text } from "./primitives.js";
 import { ChevronGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { settleValue } from "./internal/settle-value.js";
 
 export type StepsProps<Id extends string = string> = Readonly<{
   descriptor: StepsDescriptor<Id>;
@@ -52,7 +53,7 @@ function StepMark({ status, position, renderMark }: { status: StepStatus; positi
     if (previous.current !== status && !environment.reducedMotion) {
       opacity.setValue(0.5);
       Animated.timing(opacity, { toValue: 1, duration: stepsRecipe.transitionDuration, useNativeDriver: true }).start();
-    } else opacity.setValue(1);
+    } else settleValue(opacity, 1);
     previous.current = status;
     return () => opacity.stopAnimation();
   }, [status, environment.reducedMotion, opacity]);

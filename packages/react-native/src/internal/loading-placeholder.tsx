@@ -4,6 +4,7 @@ import { Animated, View, type LayoutRectangle, type ViewStyle } from "react-nati
 import { useHjmNativeTheme } from "../provider.js";
 import { motionCurve } from "./overlay-motion.js";
 import { PhysicalLayer } from "./physical-layer.js";
+import { settleValue } from "./settle-value.js";
 
 type LoadingPlaceholderOptions = Readonly<{
   /** The region is loading and has a placeholder. */
@@ -44,7 +45,7 @@ export function useLoadingPlaceholder({ loading, ready, label, fill = false, chi
   useLayoutEffect(() => {
     if (loading) {
       if (phase === "shown") return;
-      opacity.stopAnimation(); opacity.setValue(0);
+      settleValue(opacity, 0);
       const timer = setTimeout(() => { shownAt.current = Date.now(); setPhase("shown"); }, delay);
       return () => clearTimeout(timer);
     }

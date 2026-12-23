@@ -3,6 +3,7 @@ import { Animated, Easing } from "react-native";
 import { easing } from "@hjmds/design-contracts/foundations";
 import { skeletonRecipe } from "@hjmds/design-contracts/recipes";
 import { useHjmNativeTheme } from "../provider.js";
+import { settleValue } from "./settle-value.js";
 
 /**
  * The placeholder pulse of `skeletonRecipe.animation`, shared by Skeleton and ListRow `loading` (2026-12-12). ListRow
@@ -18,8 +19,7 @@ export function useSkeletonOpacity(animated: boolean): Animated.AnimatedInterpol
 
   useEffect(() => {
     if (!shouldAnimate) {
-      pulse.stopAnimation();
-      pulse.setValue(1);
+      settleValue(pulse, 1);
       return undefined;
     }
     const curve = easing[easingName];

@@ -151,6 +151,7 @@ import Minus from "lucide-react-native/icons/minus";
 import Eye from "lucide-react-native/icons/eye";
 import EyeOff from "lucide-react-native/icons/eye-off";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { settleValue } from "./internal/settle-value.js";
 
 type FieldAccessibleName =
   | Readonly<{
@@ -2062,7 +2063,7 @@ function SwitchTrack({ on, disabled, size }: Readonly<{ on: boolean; disabled: b
   const [progress] = useState(() => new Animated.Value(on ? 1 : 0));
   const drawn = useRef(on);
   useEffect(() => {
-    if (environment.reducedMotion) { drawn.current = on; progress.stopAnimation(); progress.setValue(on ? 1 : 0); return; }
+    if (environment.reducedMotion) { drawn.current = on; settleValue(progress, on ? 1 : 0); return; }
     // The first render already stands at its value.
     if (drawn.current === on) return;
     drawn.current = on;

@@ -3,6 +3,7 @@ import { Animated, AppState, View } from "react-native";
 import { gridRevealTiles, gridRevealDuration } from "@hjmds/design-contracts/grid-reveal";
 import { HeldPictureContext } from "./internal/held-picture.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { settleValue } from "./internal/settle-value.js";
 export type GridRevealProps=Readonly<{ready:boolean;active?:boolean;children:ReactNode}>;
 /** Decorative mask only; the host Image owns load/error and the accessible description. */
 export function GridReveal({ready,active=true,children}:GridRevealProps){
@@ -11,12 +12,12 @@ export function GridReveal({ready,active=true,children}:GridRevealProps){
  useEffect(()=>{
   const clear=()=>values.forEach(value=>{value.stopAnimation();value.setValue(0);});
   // The tiles wait opaque inside a transparent mask, so the commit that uncovers the picture already shows them.
-  if(!playing){values.forEach(value=>value.setValue(1));return;}
+  if(!playing){values.forEach(value=>settleValue(value,1));return;}
   if(AppState.currentState!=="active"){clear();return;}
   const animations:ReturnType<typeof Animated.timing>[]=[];
   const stop=()=>{animations.forEach(animation=>animation.stop());clear();};
   // Clear every mask even when only part of the host animation was created.
-  try{values.forEach((value,index)=>{value.setValue(1);animations.push(Animated.timing(value,{toValue:0,duration:gridRevealDuration,delay:gridRevealTiles[index]!.delay,useNativeDriver:true}));});animations.forEach(animation=>animation.start());}
+  try{values.forEach((value,index)=>{settleValue(value,1);animations.push(Animated.timing(value,{toValue:0,duration:gridRevealDuration,delay:gridRevealTiles[index]!.delay,useNativeDriver:true}));});animations.forEach(animation=>animation.start());}
   catch{stop();return;}
   const subscription=AppState.addEventListener("change",state=>{if(state!=="active")stop();});return()=>{stop();subscription.remove();};
  },[playing,values]);

@@ -16,6 +16,9 @@ export const GridCellWidthContext = createContext<number | null>(null);
  * header already measured this way). While `pending`, it measures after every commit, because one measured size can
  * change the next. Callers end `pending` once `onLayout` has answered and keep `onLayout` for later changes: `measure`
  * includes ancestor transforms, so a value read mid-animation must not replace the layout's own.
+ *
+ * On iOS this holds only while nothing else in the same commit writes to a host (`setNativeProps`, or `setValue` on an
+ * `Animated.Value` not yet on the native driver): such a write mounts the unmeasured tree. See `settleValue`.
  */
 export function useMeasureBeforePaint(ref: RefObject<unknown>, pending: boolean | (() => boolean), onMeasure: (frame: MeasuredFrame) => void): void {
   useContext(GridCellWidthContext);

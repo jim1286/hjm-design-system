@@ -7,6 +7,7 @@ import { motionCurve } from "./internal/overlay-motion.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { useContainerWidth } from "./internal/use-measure-before-paint.js";
+import { settleValue } from "./internal/settle-value.js";
 
 export type { JourneyCertainty, JourneyEnd, JourneyMarkerSize } from "@hjmds/design-contracts/components/journey-progress";
 export type JourneyProgressProps = JourneyProgressDescriptor & Readonly<{
@@ -44,7 +45,7 @@ export function JourneyProgress({ label, progress, certainty, valueText, stopped
   useEffect(() => {
     if (placed.current === journey.position && !reduced) return;
     placed.current = journey.position;
-    if (reduced || AppState.currentState !== "active") { position.setValue(journey.position); return; }
+    if (reduced || AppState.currentState !== "active") { settleValue(position, journey.position); return; }
     const move = Animated.timing(position, { toValue: journey.position, duration: recipe.move.duration, easing: motionCurve(recipe.move.easing), useNativeDriver: true });
     move.start();
     return () => move.stop();

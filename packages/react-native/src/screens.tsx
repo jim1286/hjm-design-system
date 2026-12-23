@@ -60,6 +60,7 @@ import type { FieldPrivateProps } from "./internal/field-private.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import { useMeasureBeforePaint, useMeasureSlotBeforePaint } from "./internal/use-measure-before-paint.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
+import { settleValue } from "./internal/settle-value.js";
 
 /** Internal: lets ChatScreen narrow only the timeline gutter without a public spacing escape hatch. */
 /**
@@ -1110,11 +1111,11 @@ export function TypingIndicator({ label, avatar, layoutStyle }: TypingIndicatorP
   if (!label.trim()) throw new TypeError("TypingIndicator requires a localized label");
   const { colors, tokens, environment } = useHjmNativeTheme();
   const r = typingIndicatorRecipe, m = chatMessageRecipe;
-  const dots = useRef([0, 1, 2].map(() => new Animated.Value(1))).current;
+  const [dots] = useState(() => [0, 1, 2].map(() => new Animated.Value(environment.reducedMotion ? 1 : r.restOpacity)));
   useEffect(() => {
-    if (environment.reducedMotion) { dots.forEach(dot => dot.setValue(1)); return; }
+    if (environment.reducedMotion) { dots.forEach(dot => settleValue(dot, 1)); return; }
     const half = r.cycleMs / 2;
-    const pulses = dots.map((dot, index) => { dot.setValue(r.restOpacity); return Animated.sequence([Animated.delay(index * r.staggerMs), Animated.loop(Animated.sequence([
+    const pulses = dots.map((dot, index) => { settleValue(dot, r.restOpacity); return Animated.sequence([Animated.delay(index * r.staggerMs), Animated.loop(Animated.sequence([
       Animated.timing(dot, { toValue: 1, duration: half, useNativeDriver: true }),
       Animated.timing(dot, { toValue: r.restOpacity, duration: half, useNativeDriver: true }),
     ]))]); });

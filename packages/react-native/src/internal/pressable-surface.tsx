@@ -12,6 +12,7 @@ import {
 } from "react-native";
 
 import { useHjmNativeTheme } from "../provider.js";
+import { settleValue } from "./settle-value.js";
 
 export type { PressMotion };
 /** Which `pressScale` step the face shrinks to. `none` draws one host, without a face (rows, keypads, steppers). */
@@ -90,8 +91,7 @@ export function usePressableSurface({
   // A press that turns the control off (submit → pending) never reports its own release, and must not stay shrunk.
   useEffect(() => {
     if (responds && animated) return;
-    scale.stopAnimation();
-    scale.setValue(1);
+    settleValue(scale, 1);
     if (!responds) setHeld(false);
   }, [animated, responds, scale]);
   useEffect(() => () => scale.stopAnimation(), [scale]);

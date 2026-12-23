@@ -15,6 +15,7 @@ import { easing, motion } from "@hjmds/design-contracts/foundations";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { Surface, type SurfaceTone } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { settleValue } from "./internal/settle-value.js";
 
 export type { FlipCardAxis, FlipCardFace, FlipCardSizing };
 
@@ -72,7 +73,7 @@ export function FlipCard({
 
   useEffect(() => {
     angle.stopAnimation();
-    const settle = () => { angle.stopAnimation(); angle.setValue(target); };
+    const settle = () => { settleValue(angle, target); };
     if (!active || AppState.currentState !== "active") { settle(); return; }
     // From the current angle: pressing again mid-turn reverses from where the card is, it does not jump.
     const animation = reduced

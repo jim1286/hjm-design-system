@@ -29,6 +29,7 @@ import { useRegionViewport } from "./internal/overlay-region-context.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { resolveNativeShadowElevation } from "./internal/styles.js";
+import { settleValue } from "./internal/settle-value.js";
 
 export { resolveFloatingActionButtonContentClearance };
 export type FloatingActionButtonProps = Pick<ButtonProps, "onPress" | "onFocus" | "onBlur" | "testID"> & Readonly<{
@@ -53,10 +54,11 @@ export const FloatingActionButton: ReturnType<typeof forwardRef<ComponentRef<typ
   const resolved = resolveFloatingActionButtonDescriptor(descriptor);
   const minimumClearance = resolveFloatingActionButtonContentClearance(safeAreaBottomInset, size);
   const collapsed = resolved.layoutMode === "collapsed";
-  const labelOpacity = useRef(new Animated.Value(1)).current;
+  // The label fades in from its first frame, so nothing is written on mount.
+  const [labelOpacity] = useState(() => new Animated.Value(collapsed || environment.reducedMotion ? 1 : 0));
   useEffect(() => {
-    if (collapsed || environment.reducedMotion) { labelOpacity.setValue(1); return; }
-    labelOpacity.setValue(0);
+    if (collapsed || environment.reducedMotion) { settleValue(labelOpacity, 1); return; }
+    settleValue(labelOpacity, 0);
     const animation = Animated.timing(labelOpacity, { toValue: 1, duration: recipe.transition.duration,
       easing: Easing.bezier(...easing[recipe.transition.easing]), useNativeDriver: true });
     animation.start(); return () => animation.stop();

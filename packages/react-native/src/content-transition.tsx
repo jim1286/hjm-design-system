@@ -6,19 +6,21 @@ import { easing, motion as timing, spacing, stagger } from "@hjmds/design-contra
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { Text } from "./primitives.js";
+import { settleValue } from "./internal/settle-value.js";
 
 export type ContentTransitionProps = { preset?: ContentTransitionPreset; travelDirection?: "forward" | "backward"; stateKey: string; children: ReactNode; motion?: "system" | "none"; animateHeight?: boolean; enterOnMount?: boolean };
 export function ContentTransition({ stateKey, children, motion: preference = "system", preset: suppliedPreset, travelDirection = "forward", animateHeight = false, enterOnMount = false }: ContentTransitionProps) {
   const { environment, designProfile } = useHjmNativeTheme();
   const preset = suppliedPreset ?? designProfile?.interactions.contentTransition ?? "fade";
   const from = resolveContentTransition(preset, environment.direction, travelDirection);
-  const opacity = useRef(new Animated.Value(1)).current;
+  // An entrance starts at its first frame, so nothing is written on mount.
+  const [opacity] = useState(() => new Animated.Value(enterOnMount && !environment.reducedMotion && preference !== "none" ? 0 : 1));
   const height = useRef(new Animated.Value(0)).current;
   const targetHeight = useRef<number | null>(null);
   const [measured, setMeasured] = useState(false);
   const heightEnabled = animateHeight && !environment.reducedMotion && preference !== "none";
   useEffect(() => {
-    const settle = () => { height.stopAnimation(); if (targetHeight.current !== null) height.setValue(targetHeight.current); };
+    const settle = () => { height.stopAnimation(); if (targetHeight.current !== null) settleValue(height, targetHeight.current); };
     if (!heightEnabled) { settle(); return; }
     const sub = AppState.addEventListener("change", state => { if (state !== "active") settle(); });
     return () => { sub.remove(); settle(); };
@@ -40,8 +42,8 @@ export function ContentTransition({ stateKey, children, motion: preference = "sy
     opacity.stopAnimation();
     // A new data row can opt in without using a timer or changing an existing row's key.
     const changed = previous.current === null ? enterOnMount : previous.current !== stateKey; previous.current = stateKey;
-    if (!changed || environment.reducedMotion || preference === "none" || AppState.currentState !== "active") { opacity.setValue(1); return; }
-    opacity.setValue(0);
+    if (!changed || environment.reducedMotion || preference === "none" || AppState.currentState !== "active") { settleValue(opacity, 1); return; }
+    settleValue(opacity, 0);
     // RN's implicit easing differs from Web. Translate the shared curve instead
     // of introducing another engine for a single opacity/transform transition.
     const animation = Animated.timing(opacity, { toValue: 1, duration: timing.normal, easing: Easing.bezier(...easing.enter), useNativeDriver: true });
@@ -225,7 +227,7 @@ export function RevealText({ value, candidates, revealKey, revealOnMount = false
         landing = Animated.timing(settle, { toValue: 1, duration: revealTextMotion.settleMs, easing: Easing.bezier(...easing.enter), useNativeDriver: true });
         landing.start();
       } else {
-        settle.setValue(1);
+        settleValue(settle, 1);
       }
       latest.current.onSettle?.();
     };

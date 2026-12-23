@@ -6,6 +6,7 @@ import { Button } from "./actions.js";
 import { Slider } from "./slider.js";
 import { Stack } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { settleValue } from "./internal/settle-value.js";
 export type BezierEditorProps = Readonly<{
  value: BezierCoordinates; onValueChange: (value: BezierCoordinates) => void; disabled?: boolean; active?: boolean;
  duration?: number; yRange?: readonly [number, number];
@@ -19,7 +20,7 @@ export function BezierEditor(props: BezierEditorProps) {
  const range=props.yRange??[-2,2],duration=props.duration??1000;
  if (!Number.isFinite(duration)||duration<=0||!range.every(Number.isFinite)||range[0]>=range[1]||props.value[1]<range[0]||props.value[1]>range[1]||props.value[3]<range[0]||props.value[3]>range[1]) throw new RangeError("Invalid Bezier preview duration or y range");
  const theme=useHjmNativeTheme(),position=useRef(new Animated.Value(0)).current;
- useEffect(()=>{position.stopAnimation();position.setValue(0);return()=>position.stopAnimation();},[...props.value,duration,props.active,props.disabled,theme.environment.reducedMotion,position]);
+ useEffect(()=>{settleValue(position,0);return()=>position.stopAnimation();},[...props.value,duration,props.active,props.disabled,theme.environment.reducedMotion,position]);
  useEffect(()=>{const app=AppState.addEventListener("change",state=>{if(state!=="active")position.stopAnimation();});return()=>app.remove();},[position]);
  const [x1,y1,x2,y2]=props.value;
  // Fit the selected controls and both endpoints; the allowed edit range would shrink the default curve.

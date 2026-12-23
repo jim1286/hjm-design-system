@@ -5,6 +5,7 @@ import { screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
 import { sheetRecipe } from "@hjmds/design-contracts/recipes";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { useHjmNativeTheme } from "../provider.js";
+import { settleValue } from "./settle-value.js";
 
 /** Shared native screen dismissal; navigation, reverse artwork and pending exit remain product-owned. */
 export function useScreenPullDismiss(enabled: boolean, onClose: (() => void) | undefined, testID?: string, closeLabel?: string) {
@@ -37,7 +38,7 @@ export function useScreenPullDismiss(enabled: boolean, onClose: (() => void) | u
     if (enabled) return;
     held.current = false;
     startedAtTop.current = false;
-    offset.setValue(0);
+    settleValue(offset, 0);
   }, [enabled, offset]);
   const onScrollBeginDrag: NonNullable<ScrollViewProps["onScrollBeginDrag"]> = event => {
     startedAtTop.current = current.current.enabled && event.nativeEvent.contentOffset.y <= recipe.topTolerance;

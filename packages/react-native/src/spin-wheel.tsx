@@ -9,6 +9,7 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { useContainerWidth } from "./internal/use-measure-before-paint.js";
+import { settleValue } from "./internal/settle-value.js";
 
 export type { SpinWheelItem };
 export type SpinWheelProps = Readonly<{
@@ -56,7 +57,7 @@ export function SpinWheel({ label, items, resultId, spinKey, onSettle, motion = 
   useLayoutEffect(() => {
     if (played.current === spinKey) {
       // The items changed at rest (one was removed or renamed): the wheel is redrawn with the result still on top.
-      if (!spinning.current && rest !== null) { resting.current = rest; rotation.setValue(rest); }
+      if (!spinning.current && rest !== null) { resting.current = rest; settleValue(rotation, rest); }
       return;
     }
     played.current = spinKey;
@@ -68,7 +69,7 @@ export function SpinWheel({ label, items, resultId, spinKey, onSettle, motion = 
       spinning.current = false;
       const at = latestRest.current ?? rest;
       resting.current = at;
-      rotation.setValue(at);
+      settleValue(rotation, at);
       settle.current?.();
     };
     if (environment.reducedMotion || motion === "none" || AppState.currentState !== "active") { land(); return; }

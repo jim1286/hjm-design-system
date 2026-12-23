@@ -5,6 +5,7 @@ import { resolveEffectSurface, type EffectSurfaceDescriptor } from "@hjmds/desig
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { surfaceDefaults, surfaceGeometry, type SurfacePadding, type SurfaceRadius } from "@hjmds/design-contracts/recipes/base";
 import { useHjmNativeTheme } from "./provider.js";
+import { settleValue } from "./internal/settle-value.js";
 export type EffectSurfaceProps = Readonly<{ descriptor?: EffectSurfaceDescriptor; children: ReactNode; style?: StyleProp<ViewStyle>;
   /** Content inset inside the decorated area (Surface padding scale). Decoration stays absolute-fill, so it still covers the inset. */
   padding?: SurfacePadding;
@@ -34,12 +35,12 @@ function EffectDecoration({ effect, visible }: { effect: ReturnType<typeof resol
   const progress = useRef(new Animated.Value(0)).current;
   const hasAtmosphere = effect.layers.some(value => value !== "ruled");
   useEffect(() => {
-    if (!hasAtmosphere || !effect.active || environment.reducedMotion || !visible) { progress.setValue(0); return; }
+    if (!hasAtmosphere || !effect.active || environment.reducedMotion || !visible) { settleValue(progress, 0); return; }
     // Core Animated avoids a GPU/Worklets dependency for a decorative transform.
     // Native list/screen owners pass visibility; AppState additionally suspends it.
     let animation: Animated.CompositeAnimation | undefined;
     let failed = false;
-    const sync = (state: string | null | undefined) => { animation?.stop(); progress.setValue(0); if (state === "active" && !failed) {
+    const sync = (state: string | null | undefined) => { animation?.stop(); settleValue(progress, 0); if (state === "active" && !failed) {
       // AppState callbacks run outside React error boundaries. A failed start keeps
       // the static layer and must not crash when the app returns to the foreground.
       try {

@@ -34,6 +34,7 @@ import { PressableSurface, resolvePressTarget } from "./pressable-surface.js";
 import { SwapLayer } from "./swap-layer.js";
 
 import type { ButtonProps } from "../actions.js";
+import { settleValue } from "./settle-value.js";
 // Only HJM recipe compositions may override painting; package exports hide this module from products.
 type RecipeButtonProps = ButtonProps &
   Readonly<{ style?: StyleProp<ViewStyle>; labelStyle?: StyleProp<TextStyle> }>;
@@ -95,7 +96,7 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
     const depth = resolveButtonDepth(appearance, tone, size);
     const sideColor = tone === "secondary" ? colors.borderControl : tone === "outline" ? colors.border : tone === "danger" ? colors.dangerFill : colors.primary;
     const [pressOffset] = useState(() => new Animated.Value(0));
-    useEffect(() => { pressOffset.stopAnimation(); pressOffset.setValue(0); }, [pressOffset, depth, disabled, loading]);
+    useEffect(() => { settleValue(pressOffset, 0); }, [pressOffset, depth, disabled, loading]);
     useEffect(() => () => pressOffset.stopAnimation(), [pressOffset]);
     const moveFace = (offset: number) => {
       pressOffset.stopAnimation();

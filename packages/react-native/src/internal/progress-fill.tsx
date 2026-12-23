@@ -3,6 +3,7 @@ import { Animated, Easing, View, type ColorValue } from "react-native";
 import { easing, motion } from "@hjmds/design-contracts/foundations";
 import { useHjmNativeTheme } from "../provider.js";
 import { ProgressRing, type ProgressRingProps } from "./progress-ring.js";
+import { settleValue } from "./settle-value.js";
 
 /**
  * True when the value already comes from a continuous gesture (ScrollProgress): easing towards each scroll event would
@@ -24,8 +25,7 @@ function useProgressMotion(fraction: number): Readonly<{ driver: Animated.Value;
   useLayoutEffect(() => {
     if (immediate) {
       target.current = fraction;
-      driver.stopAnimation();
-      driver.setValue(fraction);
+      settleValue(driver, fraction);
       setSettled(fraction);
       return;
     }
