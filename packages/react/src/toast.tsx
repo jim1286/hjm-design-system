@@ -33,6 +33,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useInsertionEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -554,17 +555,17 @@ export function ToastProvider({
     [activeStore, locale],
   );
 
-  const disposalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    if (disposalTimerRef.current !== null) {
-      clearTimeout(disposalTimerRef.current);
-      disposalTimerRef.current = null;
-    }
+  const mountedRef = useRef(false);
+  // Of all effects only this kind outlives being hidden (an Activity, a suspended child): its cleanup is the end of the
+  // provider. In an ordinary one the store was over when the provider came back, and took no toast any more (2026-12-24).
+  useInsertionEffect(() => {
+    mountedRef.current = true;
     const ownedStore = internalStoreRef.current;
     return () => {
-      if (ownedStore) {
-        disposalTimerRef.current = setTimeout(() => ownedStore.dispose(), 0);
-      }
+      mountedRef.current = false;
+      // Not here, where React allows no updates and the callbacks of the toasts may ask for some. Fast Refresh sets the
+      // effect up again at once.
+      queueMicrotask(() => { if (!mountedRef.current) ownedStore?.dispose(); });
     };
   }, []);
 

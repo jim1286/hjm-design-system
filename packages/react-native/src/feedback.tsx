@@ -1520,9 +1520,11 @@ export function ToastRegion({
     store.getSnapshot,
   );
   const lastTime = useRef(performance.now());
-  const disposed = useRef(false);
+  // False before the first commit, and while an Activity or a suspended child hides the region.
+  const shown = useRef(false);
   const flushTime = useCallback(() => {
-    if (disposed.current) return;
+    // Time counts while the toasts can be seen. The way back onto the screen starts it anew.
+    if (!shown.current) return;
     const now = performance.now();
     const elapsed = Math.max(0, now - lastTime.current);
     lastTime.current = now;
@@ -1589,7 +1591,6 @@ export function ToastRegion({
     onToastsChangeRef.current?.(next);
   }, [pruneRaw, store]);
   const completeExit = useCallback((id: string) => {
-    if (disposed.current) return false;
     flushTime();
     const changed = store.completeExit(id);
     if (changed) {
@@ -1599,16 +1600,23 @@ export function ToastRegion({
     return changed;
   }, [emitChange, pruneRaw, store, flushTime]);
 
-  // What was on its way out goes for its own reason, exit motion or not: nobody sees one any more.
+  // The one store lives as long as the region. Hidden (an Activity, a suspended child), React cleans layout and passive
+  // effects up as for an unmount, yet the region comes back with the same state and its controller is called meanwhile:
+  // only the clock stops, and nothing waits for an exit that nobody sees.
   const finishClosing = useCallback(() => {
-    const closing = store.getSnapshot().visible.filter((entry) => entry.phase === "closing");
+    const closing = shown.current ? [] : store.getSnapshot().visible.filter((entry) => entry.phase === "closing");
     return closing.map((entry) => store.completeExit(entry.descriptor.id)).includes(true);
   }, [store]);
   const latestToasts = useRef(toasts);
   latestToasts.current = toasts;
   const appliedToasts = useRef<readonly ToastDescriptor[] | undefined>(undefined);
-  /** Makes the store hold the list the product passes. */
-  const applyToasts = useCallback((next: readonly ToastDescriptor[]) => {
+  /**
+   * Makes the store hold the product's latest list. Also before the store is asked anything: what the product is told
+   * starts from the whole list, and no effect brings a hidden region a new one.
+   */
+  const catchUp = useCallback(() => {
+    const next = latestToasts.current;
+    if (next === undefined || next === appliedToasts.current) return;
     appliedToasts.current = next;
     const nextIds = new Set(next.map((descriptor) => descriptor.id));
     for (const descriptor of next) {
@@ -1618,74 +1626,47 @@ export function ToastRegion({
       }
     }
     for (const entry of allToastSnapshots(store.getSnapshot())) {
-      if (!nextIds.has(entry.descriptor.id)) {
-        store.dismiss(entry.descriptor.id, "programmatic");
-      }
+      if (!nextIds.has(entry.descriptor.id)) store.dismiss(entry.descriptor.id, "programmatic");
     }
     pruneRaw();
   }, [pruneRaw, store]);
-  // Not on the screen: before the first layout effects, and hidden by an Activity. React cleans effects up as for an unmount, yet the region comes back with the same state, and
-  // its controller is called meanwhile. So the one store lives on with its clock stopped, and what is told to the product
-  // still starts from the whole list. Disposed of on hiding and begun anew, it took the product's other toasts out of its
-  // list and brought back those already answered (2026-12-24 review).
-  const hidden = useRef(true);
-  /** Before the store is asked anything: no effect brings a hidden region the product's latest list. */
-  const catchUp = useCallback(() => {
-    const next = latestToasts.current;
-    if (!hidden.current || next === undefined || next === appliedToasts.current) return;
-    applyToasts(next);
-    finishClosing();
-  }, [applyToasts, finishClosing]);
-  const leaveScreen = useCallback(() => {
-    flushTime();
-    catchUp();
-    if (finishClosing()) emitChange();
-  }, [catchUp, emitChange, finishClosing, flushTime]);
   useLayoutEffect(() => {
-    hidden.current = false;
-    return () => {
-      hidden.current = true;
-      // Strict Effects replay the setup at once.
-      queueMicrotask(() => {
-        if (!hidden.current || disposed.current) return;
-        leaveScreen();
-        store.pauseAll("occlusion");
-      });
-    };
-  }, [leaveScreen, store]);
-
-  const storeLifetime = useRef(0);
-  const hasSeededDefaults = useRef(false);
-  // Of all effects only this kind outlives a hidden Activity: its cleanup is the end of the region.
-  useInsertionEffect(() => {
-    storeLifetime.current += 1;
-    return () => {
-      // Fast Refresh replays the setup with the same store. A microtask lets it cancel the disposal.
-      const ending = ++storeLifetime.current;
-      queueMicrotask(() => {
-        if (storeLifetime.current !== ending) return;
-        leaveScreen();
-        disposed.current = true;
-        store.dispose();
-      });
-    };
-  }, [leaveScreen, store]);
-  useEffect(() => {
+    shown.current = true;
     lastTime.current = performance.now();
-    if (!hasSeededDefaults.current) {
-      hasSeededDefaults.current = true;
-      for (const descriptor of initialDescriptors.current) {
-        rawDescriptors.current.set(descriptor.id, descriptor);
-        store.publish(descriptor);
-      }
+    return () => {
+      flushTime();
+      shown.current = false;
+      // The list first: what is closing is still in it, and would be published anew once it is gone.
+      catchUp();
+      if (finishClosing()) emitChange();
+    };
+  }, [catchUp, emitChange, finishClosing, flushTime]);
+
+  const mounted = useRef(false);
+  // Of all effects only this kind outlives being hidden: its cleanup is the end of the region.
+  useInsertionEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      // Not here, where React allows no updates and the callbacks of the toasts may ask for some. Fast Refresh sets the
+      // effect up again at once.
+      queueMicrotask(() => { if (!mounted.current) store.dispose(); });
+    };
+  }, [store]);
+  const hasSeededDefaults = useRef(false);
+  useEffect(() => {
+    if (hasSeededDefaults.current) return;
+    hasSeededDefaults.current = true;
+    for (const descriptor of initialDescriptors.current) {
+      rawDescriptors.current.set(descriptor.id, descriptor);
+      store.publish(descriptor);
     }
   }, [store]);
 
   useEffect(() => {
-    if (toasts === undefined) return;
     flushTime();
-    applyToasts(toasts);
-  }, [applyToasts, flushTime, toasts]);
+    catchUp();
+  }, [catchUp, flushTime, toasts]);
 
   useEffect(() => {
     const updateWindowPause = (state: string | null | undefined) => {
@@ -1723,20 +1704,20 @@ export function ToastRegion({
     rawDescriptors.current.set(descriptor.id, descriptor);
     const result = store.publish(descriptor);
     pruneRaw();
+    // The list of a region that is over is the product's again.
+    if (result.outcome === "ignored" && result.reason === "disposed") return result;
+    finishClosing();
     emitChange();
     return result;
-  }, [catchUp, emitChange, flushTime, pruneRaw, store]);
+  }, [catchUp, emitChange, finishClosing, flushTime, pruneRaw, store]);
   const dismiss = useCallback((id: string, reason: ToastDismissReason = "programmatic") => {
     flushTime();
     catchUp();
     const changed = store.dismiss(id, reason);
-    if (changed) {
-      if (hidden.current) finishClosing();
-      pruneRaw();
-      emitChange();
-    }
+    const finished = finishClosing();
+    if (changed || finished) emitChange();
     return changed;
-  }, [catchUp, emitChange, finishClosing, flushTime, pruneRaw, store]);
+  }, [catchUp, emitChange, finishClosing, flushTime, store]);
   const invokePress = useCallback((id: string) => {
     flushTime();
     return store.invokePress(id);
@@ -1747,11 +1728,11 @@ export function ToastRegion({
   }, [store]);
   const pause = useCallback((id: string, reason: ToastPauseReason = "programmatic") => {
     flushTime();
-    return !disposed.current && store.pause(id, reason);
+    return store.pause(id, reason);
   }, [flushTime, store]);
   const resume = useCallback((id: string, reason: ToastPauseReason = "programmatic") => {
     flushTime();
-    return !disposed.current && store.resume(id, reason);
+    return store.resume(id, reason);
   }, [flushTime, store]);
   // useToastRegion() hands this object to consumers, who list it as an effect/callback dependency. A fresh literal
   // per render made every region render look like a new controller, and a Utilverse consumer reloaded in a loop

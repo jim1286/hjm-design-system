@@ -234,25 +234,28 @@ it("asks for the way back again when the scroll up ran on", () => {
 it("asks for the way back again after a touch on iOS, which may have stopped it", () => {
   risen(40);
   fall();
-  expect(asksSince(() => act(() => scroller().props.onTouchEnd({})))).toEqual([{ y: 0, animated: true }]);
+  expect(asksSince(() => act(() => scroller().props.onTouchStart({})))).toEqual([{ y: 0, animated: true }]);
   scrolled(0);
   expect(whole()).toBe(false);
 });
 
 // 2026-12-24 review: on Android every end of a scroll asked for a new one, which ended the one before it.
-const nativeCard = (os: "ios" | "android") => {
+type Scroll = ReturnType<typeof nativeScroller>;
+const nativeCard = (os: "ios" | "android", { body = 900, before = () => {} }: { body?: number; before?: (scroll: Scroll, frames: (count: number, each?: () => void) => void) => void } = {}) => {
   (Platform as { OS: string }).OS = os;
-  bodyHeight = 900;
+  bodyHeight = body;
   show(field);
-  scrolled(300);
-  focusField(330);
-  const scroll = nativeScroller(os, () => scroller().props, () => Math.max(0, heights().content - heights().shown));
-  scroll.y = 300;
+  const start = Math.min(300, heights().content - heights().shown);
+  scrolled(start);
+  focusField(Math.min(330, body - FIELD));
+  const scroll = nativeScroller(os, () => scroller().props, heights);
+  scroll.y = start;
   scrollTo.mockImplementation(to => { asked.push(to.y); scroll.scrollTo(to); });
   const frames = (count: number, each: () => void = () => {}) => { for (let n = 0; n < count; n++) { each(); scroll.frame(); offset = reported = scroll.y; } };
   if (os === "android") act(() => keyboard.__emit("keyboardDidShow", KEYBOARD, { screenY: windowHeight - KEYBOARD }));
   else rise();
   frames(9);
+  before(scroll, frames);
   scroll.asked.length = 0;
   if (os === "android") act(() => { keyboard.__emit("keyboardDidHide"); }); else fall();
   expect(whole()).toBe(true);
@@ -270,17 +273,37 @@ it("comes to rest under taps on Android, and leaves them to the buttons", () => 
   expect(scroll.asked).toHaveLength(asks);
 });
 
-it.each(["ios", "android"] as const)("leaves the card to a finger that drags it on the way back on %s, and parts it once let go", os => {
-  const { scroll, frames } = nativeCard(os);
+/** The most the body is seen to move in one frame from the one that parts the card on. iOS cuts an offset only in the next. */
+const parting = (frames: (count: number, each?: () => void) => void) => {
+  const seen: { whole: boolean; top: number }[] = [];
+  frames(60, () => { seen.push({ whole: whole(), top: bodyTop() }); });
+  const at = seen.findIndex(now => !now.whole);
+  return at < 1 ? null : Math.max(...seen.slice(at).map((now, n) => Math.abs(now.top - seen[at + n - 1]!.top)));
+};
+
+// The body of 400 ends 186 down: parted without its offset given anew, iOS cut it to 30.
+it.each([["ios", 900, 314], ["android", 900, 314], ["ios", 400, 186]] as const)("takes no drag on the way back on %s, and parts a card with a body of %d without a jump", (os, body, rest) => {
+  const { scroll, frames } = nativeCard(os, { body });
   frames(3);
-  scroll.grab(); frames(2);
-  scroll.asked.length = 0;
-  frames(8, () => scroll.drag(5));
-  // Neither parted nor scrolled under the finger.
-  expect([whole(), scroll.asked]).toEqual([true, []]);
-  const seen = bodyTop();
-  scroll.letGo(); frames(3);
-  expect([whole(), bodyTop(), scroll.asked]).toEqual([false, seen, []]);
+  expect(scroller().props.scrollEnabled).toBe(false);
+  scroll.grab(); frames(5, () => scroll.drag(5)); scroll.letGo();
+  expect(parting(frames)).toBeLessThan(2);
+  expect([whole(), scroller().props.scrollEnabled, Math.round(scroll.y)]).toEqual([false, true, rest]);
+});
+
+// 2026-12-24 review: Android does not tell of the end of a drag that the system takes away, and the card waited for it.
+it.each(["ios", "android"] as const)("comes back on %s from a drag that never ended, begun before the keyboard turned back", os => {
+  for (const cancelled of ["before", "after"]) {
+    const { scroll, frames } = nativeCard(os, { before: (scroll, frames) => {
+      scroll.grab(); frames(3, () => scroll.drag(4));
+      if (cancelled === "before") { scroll.cancel(); frames(2); }
+    } });
+    frames(3);
+    scroll.cancel();
+    expect(parting(frames)).toBeLessThan(2);
+    expect([whole(), scroller().props.scrollEnabled]).toEqual([false, true]);
+    act(() => tree!.unmount()); tree = undefined; focused = null; offset = reported = 0;
+  }
 });
 
 it("goes on up from where it is when the keyboard rises again on the way back", () => {
@@ -297,7 +320,10 @@ it("parts the card at once when the keyboard turns back before anything has scro
   show(field);
   rise();
   expect(whole()).toBe(true);
-  expect(asksSince(fall).filter(to => to.y !== 0 || (to as { animated?: boolean }).animated)).toEqual([]);
+  const asks = asksSince(fall);
+  // Only the point aside and back that stops a scroll about to leave.
+  expect(asks.filter(({ y, animated }) => animated || y > 1)).toEqual([]);
+  expect(asks.at(-1)).toEqual({ y: 0, animated: false });
   expect(whole()).toBe(false);
 });
 
@@ -312,7 +338,7 @@ it("brings the field out from under the returning title before a long body is pa
   expect(whole()).toBe(true);
   scrolled(314);
   // The same offset in both: nothing moves in the commit that parts them.
-  expect([whole(), scrollTo.mock.calls.every(([to]) => to.y === 314)]).toEqual([false, true]);
+  expect([whole(), scrollTo.mock.calls.at(-1), scrollTo.mock.calls.filter(([to]) => to.animated).length]).toEqual([false, [{ y: 314, animated: false }], 1]);
 });
 
 it("lets the title and the actions scroll where a card without a body is too low for them", () => {

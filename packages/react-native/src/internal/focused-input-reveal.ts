@@ -71,18 +71,13 @@ export type FocusedInputRevealHost = Readonly<{
    */
   returnToContent(animated: boolean, cover?: number): boolean;
   /**
-   * Whether the scroller has come to stand where the animated `returnToContent` leaves it. Asks for that way back only
+   * Whether the scroller has come to stand where the animated `returnToContent` leaves it, and then keeps it there. Asks for that way back only
    * where no scroll of ours is on it. On Android a new request cancels the one that runs, and is told as the end of a
-   * scroll: asked at every end, it went on cancelling itself (2026-12-24 review). `stopped`: ours no longer runs.
+   * scroll: asked at every end, it went on cancelling itself (2026-12-24 review).
    */
-  comeBack(cover: number, stopped?: boolean): boolean;
-  /** A finger drags the scroller: ours has ended, and none starts against the finger. */
-  grab(): void;
-  /**
-   * The finger is gone. `yields`: until the next scroll of ours the content stays where it was put, as long as the
-   * platform keeps it there; `comeBack` then waits for that alone and `carryOver` moves nothing.
-   */
-  letGo(event: NativeSyntheticEvent<NativeScrollEvent>, yields: boolean): void;
+  comeBack(cover: number): boolean;
+  /** A finger may have stopped the scroll of ours that was running. */
+  interrupted(): void;
 }>;
 
 export function useFocusedInputReveal(
@@ -111,8 +106,6 @@ export function useFocusedInputReveal(
     // A `focus` host only moves for the input whose focus came through it; the keyboard event alone does not say whose
     // input it is. Comparing identities needs no blur bookkeeping, whichever order a focus switch reports blur and focus.
     focusedInside: null as unknown,
-    /** The scroller is under a finger, or stands where one has put it (`letGo`). */
-    person: null as "holds" | "left" | null,
   }));
   // Also true for a host mounted while the keyboard is up (the next step of a form), which hears no event for it.
   const raised = useRef(false);
@@ -120,7 +113,6 @@ export function useFocusedInputReveal(
     const to = Math.max(0, y), state = at();
     // Standing there already, nothing runs and nothing will be reported.
     state.aim = state.aim === null && to === state.offset ? null : to;
-    if (state.person === "left") state.person = null;
     scroll.current?.scrollTo({ y: to, animated });
   }, [at, scroll]);
   // A `keyboard` host inside an OverlayRegion whose keyboard belongs to a field outside it has nothing of its own to
@@ -204,11 +196,7 @@ export function useFocusedInputReveal(
   const carryOver = useCallback((shift: number, end: number) => {
     const state = at(), was = state.place;
     let y = Math.min(state.offset, Math.max(0, end));
-    if (state.person === "left") {
-      // Not even to where it stands: it may still glide, and has moved on since it last said so.
-      state.place = state.person = null;
-      if (y === state.offset) return;
-    } else if (was) {
+    if (was) {
       state.place = { ...was, top: was.top + shift, bottom: was.bottom + shift };
       if (was.bottom > state.offset && was.top < state.offset + was.room) y = Math.min(y, Math.max(0, was.top + shift - margin));
     }
@@ -233,21 +221,27 @@ export function useFocusedInputReveal(
     }));
     return over > 0.5 ? over : 0;
   }, [at, enabled, margin, scroll]);
+  /**
+   * Before a scroll to where the scroller is taken to stand. React Native's iOS scroller ignores one to its present offset,
+   * also while an animated one is about to leave from there or was cut back to it by a new size: that one ran on to its
+   * end, past the content, and nothing told of the way back (2026-12-24, checked against a real UIScrollView).
+   */
+  const stepAside = useCallback(() => scroll.current?.scrollTo({ y: at().offset + 1, animated: false }), [at, scroll]);
   const returnToContent = useCallback((animated: boolean, cover = 0) => {
-    const { aim, offset, person } = at();
-    if (animated && person !== null) return false;
+    const { aim, offset } = at();
     const from = animated ? aim ?? offset : offset;
     const over = beyond(from, cover);
     if (over === 0) return false;
+    if (animated && from - over === offset) stepAside();
     scrollTo(from - over, animated);
     return true;
-  }, [at, beyond, scrollTo]);
-  const comeBack = useCallback((cover: number, stopped = false) => {
-    const state = at();
-    if (state.person !== null) return state.person === "left" && beyond(state.offset, 0) === 0;
-    if (stopped) state.aim = null;
-    return !returnToContent(true, cover) && state.aim === null;
-  }, [at, beyond, returnToContent]);
+  }, [at, beyond, scrollTo, stepAside]);
+  const comeBack = useCallback((cover: number) => {
+    if (returnToContent(true, cover) || at().aim !== null) return false;
+    stepAside();
+    scrollTo(at().offset, false);
+    return true;
+  }, [at, returnToContent, scrollTo, stepAside]);
   useEffect(() => {
     if (!enabled) return;
     // After the keyboard settles; a shrunken ScrollView does not reveal its input by itself (2026-10-16 keyboard audit).
@@ -260,19 +254,18 @@ export function useFocusedInputReveal(
     raised.current = Keyboard.isVisible();
     return () => { shown.remove(); hidden.remove(); };
   }, [at, enabled, measure, reveal, systemReveals]);
-  const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const y = event.nativeEvent.contentOffset.y;
-    const state = at();
-    if (state.aim !== null) {
-      const left = y - state.aim;
-      // Android cuts the target down to a whole pixel. Above it, no more than `beyond` lets stand counts as arrived: a
-      // scroll that was still a pixel short was asked for again, and each new one began with that pixel (2026-12-24).
-      if ((left > -1 && left <= 0.5) || Math.abs(left) > Math.abs(state.offset - state.aim) + 1) state.aim = null;
-    }
-    state.offset = y;
-  }, [at]);
   return useMemo(() => ({
-    onScroll,
+    onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const y = event.nativeEvent.contentOffset.y;
+      const state = at();
+      if (state.aim !== null) {
+        const left = y - state.aim;
+        // Android cuts the target down to a whole pixel. Above it, no more than `beyond` lets stand counts as arrived: a
+        // scroll that was still a pixel short was asked for again, and each new one began with that pixel (2026-12-24).
+        if ((left > -1 && left <= 0.5) || Math.abs(left) > Math.abs(state.offset - state.aim) + 1) state.aim = null;
+      }
+      state.offset = y;
+    },
     focusProps: {
       // Focus moving to another field is a scroll the person follows, so it animates.
       onFocus: () => {
@@ -290,17 +283,12 @@ export function useFocusedInputReveal(
     },
     onViewportChange: () => reveal(false),
     onLayoutChange: follow,
-    onRise: () => {
-      const state = at();
-      if (state.person === "left") state.person = null;
-      reveal(true);
-    },
+    onRise: () => reveal(true),
     carryOver,
     returnToContent,
     comeBack,
-    grab: () => { const state = at(); state.person = "holds"; state.aim = null; },
-    letGo: (event: NativeSyntheticEvent<NativeScrollEvent>, yields: boolean) => { onScroll(event); at().person = yields ? "left" : null; },
-  }), [at, carryOver, comeBack, follow, measure, mode, onScroll, returnToContent, reveal, systemReveals]);
+    interrupted: () => { at().aim = null; },
+  }), [at, carryOver, comeBack, follow, measure, mode, returnToContent, reveal, systemReveals]);
 }
 
 /**

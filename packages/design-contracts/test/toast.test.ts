@@ -481,9 +481,9 @@ describe("bounded FIFO Toast store", () => {
         },
       }),
     );
-    expect(() => store.publish(makeToast("incoming"))).toThrow(/disposed/);
+    expect(store.publish(makeToast("incoming"))).toEqual({ outcome: "ignored", id: "incoming", reason: "disposed" });
     expect(store.getSnapshot()).toEqual({ visible: [], queued: [] });
-    expect(() => store.publish(makeToast("ghost"))).toThrow(/disposed/);
+    expect(store.publish(makeToast("ghost"))).toEqual({ outcome: "ignored", id: "ghost", reason: "disposed" });
   });
 
   it("notifies subscribers when an overflow dismiss callback throws", () => {
@@ -556,7 +556,30 @@ describe("bounded FIFO Toast store", () => {
     expect(secondDismiss).toHaveBeenCalledTimes(1);
     expect(secondDismiss).toHaveBeenCalledWith("interrupted");
     expect(store.getSnapshot()).toEqual({ visible: [], queued: [] });
-    expect(() => store.publish(makeToast("after-dispose"))).toThrow(/disposed/);
+    expect(store.publish(makeToast("after-dispose"))).toEqual({ outcome: "ignored", id: "after-dispose", reason: "disposed" });
+  });
+
+  // 2026-12-24 review: a child's effect cleanup closes its toast after the provider's end, and a throw took the tree down.
+  it("does nothing once it is over, and says so", () => {
+    const late = vi.fn(), listener = vi.fn(), store = createToastStore();
+    store.publish(makeToast("first", { durationMs: null, onDismiss: late }));
+    store.dispose();
+    late.mockClear();
+    store.subscribe(listener);
+    expect([store.dismiss("first", "programmatic"), store.close("first"), store.invokePress("first"), store.invokeAction("first"), store.pause("first", "focus"), store.resume("first", "focus"), store.completeExit("first")]).toEqual(Array(7).fill(false));
+    expect([store.pauseAll("window"), store.resumeAll("window"), store.advanceTime(5000)]).toEqual([0, 0, 0]);
+    expect(store.publish(makeToast("next", { onDismiss: late }))).toEqual({ outcome: "ignored", id: "next", reason: "disposed" });
+    expect(late).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
+    expect(store.getSnapshot()).toEqual({ visible: [], queued: [] });
+  });
+
+  it("ends what was already closing for its own reason", () => {
+    const answered = vi.fn(), store = createToastStore();
+    store.publish(makeToast("ask", { durationMs: null, onDismiss: answered }));
+    store.dismiss("ask", "close-action");
+    store.dispose();
+    expect(answered.mock.calls).toEqual([["close-action"]]);
   });
 });
 

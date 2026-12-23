@@ -1,9 +1,9 @@
-import { act } from "react";
+import { Activity, act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { page, userEvent } from "vitest/browser";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createToastStore, type ToastDescriptor } from "@hjmds/design-contracts/components/toast";
-import { Toast, ToastProvider } from "../src/toast.js";
+import { Toast, ToastProvider, useToast, type ToastApi } from "../src/toast.js";
 import { HjmProvider } from "../src/provider.js";
 import "../src/styles.css";
 
@@ -83,4 +83,21 @@ it("pauses an initially hidden document before its first visibility event", asyn
     await act(async () => document.dispatchEvent(new Event("visibilitychange")));
     expect(store.getSnapshot().visible[0]!.timer.pausedBy).not.toContain("window");
   } finally { hidden.mockRestore(); }
+});
+
+// 2026-12-24 review: a provider that an Activity hid came back with a store that was over, and one that was gone threw at
+// whoever still called it.
+it("takes toasts again after a hidden Activity, and answers late calls once it is gone", async () => {
+  let api!: ToastApi;
+  function Capture() { api = useToast(); return null; }
+  const ui = (mode: "visible" | "hidden" | "gone") => <HjmProvider reducedMotion>{mode === "gone" ? null : <Activity mode={mode}><ToastProvider label="알림"><Capture /></ToastProvider></Activity>}</HjmProvider>;
+  await act(async () => root.render(ui("visible")));
+  await act(async () => { api.publish(message({ durationMs: null })); });
+  await act(async () => root.render(ui("hidden")));
+  await act(async () => { api.publish(message({ id: "next", description: "다음 답장", durationMs: null })); });
+  await act(async () => root.render(ui("visible")));
+  expect([...document.querySelectorAll(".hjm-toast__description")].map(node => node.textContent).sort()).toEqual(["다음 답장", "답장 내용을 확인해 보세요"].sort());
+  await act(async () => root.render(ui("gone")));
+  expect(api.publish(message({ id: "late" }))).toEqual({ outcome: "ignored", id: "late", reason: "disposed" });
+  expect(api.dismiss("reply", "programmatic")).toBe(false);
 });

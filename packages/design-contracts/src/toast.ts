@@ -538,7 +538,7 @@ export type ToastPublishOptions = Readonly<{
 export type ToastPublishResult =
   | Readonly<{ outcome: "added"; id: ToastId; position: "visible" | "queued" }>
   | Readonly<{ outcome: "updated"; id: ToastId; position: "visible" | "queued" }>
-  | Readonly<{ outcome: "ignored"; id: ToastId; reason: "duplicate" | "closing" }>
+  | Readonly<{ outcome: "ignored"; id: ToastId; reason: "duplicate" | "closing" | "disposed" }>
   | Readonly<{ outcome: "discarded"; id: ToastId; reason: "queue-overflow" }>;
 
 export type ToastStoreSnapshot = Readonly<{
@@ -561,7 +561,11 @@ export type ToastStore = Readonly<{
   resumeAll(reason: ToastPauseReason): number;
   advanceTime(elapsedMs: number): number;
   completeExit(id: ToastId): boolean;
-  /** Provider teardown closes every item exactly once without waiting for motion. */
+  /**
+   * Provider teardown closes every item exactly once without waiting for motion. The store is over, not broken: whoever
+   * still holds it (a child's effect cleanup, a request that comes back late) is told that nothing was published, closed
+   * or counted. It used to throw, and took the whole tree down from such a cleanup (2026-12-24 review).
+   */
   dispose(): boolean;
 }>;
 
@@ -682,9 +686,6 @@ export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
     createToastSession(descriptor).dismiss("queue-overflow");
     return { outcome: "discarded", id: descriptor.id, reason: "queue-overflow" };
   };
-  const assertActive = () => {
-    if (disposed) throw new Error("Cannot use a disposed Toast store");
-  };
 
   const store: ToastStore = {
     getSnapshot: snapshot,
@@ -693,7 +694,7 @@ export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
       return () => listeners.delete(listener);
     },
     publish(descriptor, publishOptions = {}) {
-      assertActive();
+      if (disposed) return { outcome: "ignored", id: descriptor.id, reason: "disposed" };
       validateToastDescriptor(descriptor);
       const existing = sessions.get(descriptor.id);
       if (existing) {
@@ -760,31 +761,25 @@ export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
       return { outcome: "added", id: descriptor.id, position: "queued" };
     },
     invokePress(id) {
-      assertActive();
       return sessions.get(id)?.invokePress() ?? false;
     },
     invokeAction(id) {
-      assertActive();
       return sessions.get(id)?.invokeAction() ?? false;
     },
     dismiss(id, reason) {
-      assertActive();
       return sessions.get(id)?.dismiss(reason) ?? false;
     },
     close(id) {
-      assertActive();
       return sessions.get(id)?.dismiss("programmatic") ?? false;
     },
     pause(id, reason) {
-      assertActive();
       return sessions.get(id)?.pause(reason) ?? false;
     },
     resume(id, reason) {
-      assertActive();
       return sessions.get(id)?.resume(reason) ?? false;
     },
     pauseAll(reason) {
-      assertActive();
+      if (disposed) return 0;
       globalPauseReasons.add(reason);
       return [...visibleIds].reduce(
         (count, id) => count + (sessions.get(id)?.pause(reason) ? 1 : 0),
@@ -792,7 +787,6 @@ export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
       );
     },
     resumeAll(reason) {
-      assertActive();
       globalPauseReasons.delete(reason);
       return [...visibleIds].reduce(
         (count, id) => count + (sessions.get(id)?.resume(reason) ? 1 : 0),
@@ -800,7 +794,6 @@ export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
       );
     },
     advanceTime(deltaMs) {
-      assertActive();
       assertElapsedTime(deltaMs);
       return [...visibleIds].reduce(
         (count, id) => count + (sessions.get(id)?.advanceTime(deltaMs) ? 1 : 0),
@@ -808,7 +801,6 @@ export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
       );
     },
     completeExit(id) {
-      assertActive();
       return sessions.get(id)?.completeExit() ?? false;
     },
     dispose() {
@@ -818,7 +810,8 @@ export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
       let firstError: unknown;
       for (const session of [...sessions.values()]) {
         try {
-          session.interrupt();
+          // One already on its way out was closed for a reason of its own.
+          if (!session.completeExit()) session.interrupt();
         } catch (error) {
           firstError ??= error;
         }

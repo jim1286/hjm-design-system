@@ -1,4 +1,5 @@
-import { Activity, Fragment, StrictMode, useState } from "react";
+import { Activity, Fragment, StrictMode, Suspense, startTransition, use, useEffect, useState } from "react";
+import { Text } from "react-native";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ToastDescriptor } from "@hjmds/design-contracts/components/toast";
@@ -160,7 +161,57 @@ it("refuses toasts once the region is gone, and leaves the product's list alone"
   const late = controller;
   await act(async () => { renderer!.update(<Product start={[]} region="gone" />); });
   await settled();
-  expect(() => late.publish(stays("done"))).toThrow("disposed");
-  expect(() => late.dismiss("keep")).toThrow("disposed");
+  expect(late.publish(stays("done"))).toEqual({ outcome: "ignored", id: "done", reason: "disposed" });
+  expect(late.dismiss("keep")).toBe(false);
   expect(ids()).toEqual(["keep"]);
+});
+
+// 2026-12-24 review: outside a touch React runs the effect cleanups of what is gone after a microtask, when the region is
+// already over. What a child called there threw and took the whole tree down. `act` would run them at once.
+it.each(["default", "transition"])("lets a child call the region from its effect cleanup as both go in a %s update", async lane => {
+  const env = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean };
+  const toasts = [stays("keep")], answers: boolean[] = [];
+  let leave = () => {};
+  function Child() {
+    const region = useToastRegion();
+    useEffect(() => () => { answers.push(region.dismiss("keep")); region.publish(stays("bye")); }, [region]);
+    return null;
+  }
+  function Page() {
+    const [open, setOpen] = useState(true);
+    leave = () => setOpen(false);
+    return <HjmNativeProvider reducedMotion>{open ? <ToastRegion toasts={toasts}><Child /></ToastRegion> : <Text>next page</Text>}</HjmNativeProvider>;
+  }
+  env.IS_REACT_ACT_ENVIRONMENT = false;
+  try {
+    renderer = create(<Page />);
+    await vi.waitFor(() => expect(shown("keep")).toBe(true));
+    if (lane === "transition") startTransition(leave); else leave();
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(shown("next page")).toBe(true);
+  } finally { env.IS_REACT_ACT_ENVIRONMENT = true; }
+});
+
+it("keeps an answered toast away when a child suspends during its exit and every render passes a new list", async () => {
+  const onDismiss = vi.fn();
+  let list: readonly ToastDescriptor[] = [], load = () => {}, loaded = () => {};
+  const data = new Promise<void>(resolve => { loaded = resolve; });
+  function Slow({ loading }: { loading: boolean }) { if (loading) use(data); return null; }
+  function Page() {
+    const [toasts, setToasts] = useState<readonly ToastDescriptor[]>([stays("ask", { action: { label: "보기", onAction() {} }, onDismiss }), stays("keep")]);
+    const [loading, setLoading] = useState(false);
+    list = toasts; load = () => setLoading(true);
+    return <HjmNativeProvider reducedMotion={false}><Suspense fallback={null}>
+      <ToastRegion toasts={[...toasts]} onToastsChange={setToasts}><Slow loading={loading} /></ToastRegion>
+    </Suspense></HjmNativeProvider>;
+  }
+  await act(async () => { renderer = create(<Page />); });
+  await act(async () => { control("보기").props.onPress(); });
+  await act(async () => { load(); });
+  expect(list.map(({ id }) => id)).toEqual(["keep"]);
+  await act(async () => { loaded(); });
+  await settled();
+  expect([shown("ask"), shown("keep")]).toEqual([false, true]);
+  expect(onDismiss.mock.calls).toEqual([["action"]]);
 });
