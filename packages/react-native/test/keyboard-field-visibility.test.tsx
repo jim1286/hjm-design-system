@@ -124,15 +124,18 @@ describe("scrollable Sheet", () => {
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 116, animated: true });
   });
   it("follows a multi-line field as it grows and when the keyboard shrinks the viewport", () => {
-    const { frame, scrollTo, body, focusHost } = renderSheet("textarea");
+    const { frame, viewport, scrollTo, body, focusHost } = renderSheet("textarea");
     act(() => focusHost()!.props.onFocus());
     act(() => body().props.onScroll({ nativeEvent: { contentOffset: { y: 116 } } }));
     frame.bottom = 420; // the field grew a line after the body scrolled by 116
     act(() => body().props.onContentSizeChange(200, 900));
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 152, animated: false });
+    act(() => body().props.onScroll({ nativeEvent: { contentOffset: { y: 152 } } }));
+    frame.bottom = 384;
     scrollTo.mockClear();
-    act(() => body().props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 300 } } }));
-    expect(scrollTo).toHaveBeenCalledTimes(1);
+    viewport.bottom = 350;
+    act(() => body().props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 250 } } }));
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ y: 202, animated: false });
   });
   // 2026-12-17 Utilverse iOS 27 QA: a sheet that fit its fields cut its viewport for the keyboard, and the tapped last
   // field stayed hidden until the ScrollView's onLayout came back and an animated scroll brought it in (about 0.6 s).

@@ -92,9 +92,9 @@ export type AuthScreenLayoutProps = AuthScreenDescriptor &
     layoutStyle?: HjmCompositionStyleProp;
   }>;
 
-function AuthActionCard({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }) {
+function AuthActionCard({ children, style, onLayout }: { children?: ReactNode; style?: StyleProp<ViewStyle>; onLayout?: () => void }) {
   const theme = useHjmNativeTheme();
-  return <View style={[{ width: "100%", backgroundColor: theme.colors.bg,
+  return <View onLayout={onLayout} style={[{ width: "100%", backgroundColor: theme.colors.bg,
     // The login card uses the same lg surface role as Web; provider buttons keep
     // their separate branding recipe and pending keeps the mounted action block.
     borderRadius: theme.designProfile?.tokens.radius.lg ?? authScreenRecipe.mainCard.radius,
@@ -172,7 +172,8 @@ export function AuthScreenLayout({
   // The ScrollView class exposes its host view (with measureInWindow) through getNativeScrollRef.
   const keyboardHost = useMemo(() => ({ get current() { return scrollRef.current?.getNativeScrollRef?.() ?? null; } }), []);
   const insideAvoidance = useInsideKeyboardAvoidance();
-  const keyboardOpen = useKeyboardOverlap(keyboardHost, !question) > 0;
+  const centeredOverlap = useKeyboardOverlap(keyboardHost, !question);
+  const keyboardOpen = centeredOverlap > 0;
   const rootRef = useRef<ComponentRef<typeof View>>(null);
   const avoidKeyboard = question && !insideAvoidance;
   const { overlap, glide, nestedOwners, onHostLayout } = useKeyboardAvoidanceHost(rootRef, avoidKeyboard);
@@ -184,7 +185,11 @@ export function AuthScreenLayout({
   const bodyRoomLost = (from: KeyboardLift, to: KeyboardLift) => (glideScope?.roomLost(from, to) ?? 0)
     - (avoidKeyboard ? actionsPaddingAt(from.inset) - actionsPaddingAt(to.inset) : 0);
   const actionsGlide = useGlidePart(glideScope, { measure: () => measurePlace(actionsRef, rootRef), predict: (from, to) => -bodyRoomLost(from, to) });
-  const focusedInputReveal = useFocusedInputReveal(scrollRef, { enabled: avoidKeyboard, mode: "keyboard", pendingCut: () => glide.pending(bodyRoomLost) });
+  const focusedInputReveal = useFocusedInputReveal(scrollRef, question
+    ? { enabled: avoidKeyboard, mode: "keyboard", pendingCut: () => glide.pending(bodyRoomLost) }
+    // iOS insets the centered scroller for the keyboard and shows the field itself, but only as the keyboard comes. The
+    // viewport keeps its height under it.
+    : { enabled: Platform.OS === "ios", mode: "keyboard", covered: centeredOverlap, systemReveals: true });
   useRevealWithGlide(focusedInputReveal, glide, overlap);
   const { height: windowHeight } = useWindowDimensions();
   const { colors, designProfile } = useHjmNativeTheme();
@@ -222,6 +227,8 @@ export function AuthScreenLayout({
                 scrollEventThrottle={16}
                 onFocus={focusedInputReveal.focusProps.onFocus}
                 onScroll={focusedInputReveal.onScroll}
+                onLayout={focusedInputReveal.onLayoutChange}
+                onContentSizeChange={focusedInputReveal.onLayoutChange}
                 scrollToOverflowEnabled={glide.rising}
                 contentContainerStyle={{ flexGrow: 1, paddingHorizontal: resolved.paddingInline, paddingTop: recipe.paddingBlockStart, paddingBottom: recipe.actionsGap }}
               >
@@ -255,6 +262,10 @@ export function AuthScreenLayout({
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
       automaticallyAdjustKeyboardInsets
+      scrollEventThrottle={16}
+      onFocus={focusedInputReveal.focusProps.onFocus}
+      onScroll={focusedInputReveal.onScroll}
+      onContentSizeChange={focusedInputReveal.onLayoutChange}
       contentContainerStyle={{
         flexGrow: 1,
         paddingHorizontal: resolved.paddingInline,
@@ -280,7 +291,8 @@ export function AuthScreenLayout({
         {hasNotice ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ height: noticeHeight }} /> : null}
         {/* Web centers hero copy with inherited text-align; Native needs the explicit context. */}
         <AuthScreenHeroContext.Provider value={heroContext}><InheritedTextAlignContext.Provider value="center"><View style={{ width: "100%", alignItems: "center", gap: resolved.heroGap }}>{hero}</View></InheritedTextAlignContext.Provider></AuthScreenHeroContext.Provider>
-        <MainContainer style={{ width: "100%" }}>
+        {/* Centered in a scroller it fills, it can move without a change of the content's size. */}
+        <MainContainer onLayout={focusedInputReveal.onLayoutChange} style={{ width: "100%" }}>
           <PendingContent pending={pending} label={pendingLabel ?? ""}>{main}</PendingContent>
         </MainContainer>
         {hasNotice ? <View style={{ width: "100%" }} onLayout={event => setNoticeHeight(event.nativeEvent.layout.height)}>{notice}</View> : null}

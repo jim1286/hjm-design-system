@@ -2107,8 +2107,8 @@ export function Sheet({
                 {...(endInContent ? { automaticallyAdjustsScrollIndicatorInsets: false, scrollIndicatorInsets: { bottom: bottomInset + reach } } : {})}
                 {...bodyScrollProps}
                 // The viewport shrinks when the keyboard lifts the panel; the content grows with a multi-line field.
-                onLayout={(event) => { bodyScrollProps.onLayout?.(event); focusedInputReveal.onViewportChange(); }}
-                onContentSizeChange={(_width, height) => { bodyContentHeight.current = height; measureMoreBelow(); focusedInputReveal.onViewportChange(); }}
+                onLayout={(event) => { bodyScrollProps.onLayout?.(event); focusedInputReveal.onLayoutChange(); }}
+                onContentSizeChange={(_width, height) => { bodyContentHeight.current = height; measureMoreBelow(); focusedInputReveal.onLayoutChange(); }}
               >
                 <Animated.View style={{ flexGrow: 1, gap: sheetRecipe.body.gap, transform: [{ translateY: bodyPull.pin }] }}>
                 {/* The body already scrolls; a scroller nested in it must not adopt the sheet's pull a second time. */}
