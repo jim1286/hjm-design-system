@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { StatusBar, StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { useHjmNativeTheme } from "./provider.js";
@@ -55,6 +55,8 @@ export type LaunchSceneProps = Readonly<{
   ready: boolean;
   /** The system splash's background colour. It is the splash's, not the theme's: both must be the same picture. */
   ground: string;
+  /** Status bar text over `ground` while the scene plays; the app's own style returns after it. */
+  statusBar?: "dark-content" | "light-content";
   /** The first frame is on screen: hide the system splash now, without a fade. */
   onStart: () => void;
   onDone?: () => void;
@@ -77,7 +79,7 @@ export function LaunchScene(props: LaunchSceneProps) {
   return shown ? <Stage {...props} onStart={start} onDone={done} /> : null;
 }
 
-function Stage({ ready, ground, onStart, onDone, children }: LaunchSceneProps & { onDone: () => void }) {
+function Stage({ ready, ground, statusBar = "dark-content", onStart, onDone, children }: LaunchSceneProps & { onDone: () => void }) {
   const reduced = useHjmNativeTheme().environment.reducedMotion;
   const [started, setStarted] = useState(false);
   const begun = useRef(false);
@@ -118,6 +120,8 @@ function Stage({ ready, ground, onStart, onDone, children }: LaunchSceneProps & 
   // reach the app hidden underneath, and cuts the scene short.
   return <View style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
     onStartShouldSetResponder={() => true} onResponderGrant={() => { skipped.value = true; }}>
+    {/* A dark theme's white status bar text would vanish on the splash's white ground. */}
+    <StatusBar barStyle={statusBar} />
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: ground }, clearing]} />
     <View style={styles.stage} pointerEvents="none">{children(clock)}</View>
   </View>;

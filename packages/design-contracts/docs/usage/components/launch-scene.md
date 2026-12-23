@@ -45,4 +45,5 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 - 첫 프레임의 그림이 모두 준비되면 `pictureReady()`를 부른다(`Image.onLoadEnd`). 부르지 않아도 1초 뒤에는 시작한다.
 - `ready`에는 설정·글꼴·첫 경로 같은 기기 안의 준비만 넣는다. 네트워크를 기다리지 않는다. 준비되지 않아도 4초에는 비킨다.
 - 바탕은 스스로 걷히고, 그림은 앱이 `leave`(0→1)로 치운다.
+- 재생하는 동안 상태바 글자는 어두운 색이다. 바탕이 어두우면 `statusBar="light-content"`를 준다.
 - 프로세스당 한 번만 재생한다.
