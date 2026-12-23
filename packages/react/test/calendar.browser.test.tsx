@@ -2,7 +2,7 @@ import { act, createRef, useState } from "react";
 // This proof file is listed by test/executed-scenarios.json; the workspace checker validates its cases against that registry.
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { DatePicker } from "../src/date-picker.js";
 import { Calendar, CalendarFoldHeader, type CalendarHandle } from "../src/calendar.js";
 import { HjmProvider } from "../src/provider.js";
@@ -35,14 +35,34 @@ it.each([false, true])("turns off and dims the fold header arrow that leaves the
     labels={{ previousWeek: "previous", nextWeek: "next", previousMonth: "previous", nextMonth: "next" }} weekStartsOn={1} onSelectedDateChange={day} onFocusedMonthChange={month} {...(bounds ? { bounds } : {})} /></HjmProvider>));
   const arrow = (label: string) => host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
   await show({ from: "2001-01-01", to: "2027-12-31" });
-  expect([arrow("previous").disabled, arrow("next").disabled]).toEqual([true, false]);
+  expect([arrow("previous"), arrow("next")].map((node) => node.getAttribute("aria-disabled"))).toEqual(["true", null]);
   expect(Number(getComputedStyle(arrow("previous")).opacity)).toBeLessThan(1);
+  expect(getComputedStyle(arrow("previous")).cursor).toBe("not-allowed");
   await act(async () => arrow("previous").click());
   expect(day).not.toHaveBeenCalled(); expect(month).not.toHaveBeenCalled();
   await show();
-  expect(arrow("previous").disabled).toBe(false);
+  expect(arrow("previous").hasAttribute("aria-disabled")).toBe(false);
   await act(async () => arrow("previous").click());
   if (expanded) expect(month).toHaveBeenCalledWith("2000-12"); else expect(day).toHaveBeenCalledWith("2000-12-25");
+});
+// 2026-12-23 web QA: the arrow that reached the bounds was natively disabled, and focus fell to <body>.
+it.each([[false, "2026-09-16", "2026-09-02"], [true, "2026-10-16", "2026-09"]] as const)("keeps focus on the fold header arrow that reaches the bounds (expanded %s)", async (expanded, start, end) => {
+  const moved = vi.fn();
+  function Fixture() {
+    const [day, setDay] = useState<string>(start); const [month, setMonth] = useState(start.slice(0, 7));
+    return <CalendarFoldHeader monthLabel={month} expanded={expanded} selectedDate={day} focusedMonth={month} bounds={{ from: "2026-09-01", to: "2026-12-31" }}
+      labels={{ previousWeek: "previous", nextWeek: "next", previousMonth: "previous", nextMonth: "next" }}
+      onSelectedDateChange={(next) => { moved(next); setDay(next); }} onFocusedMonthChange={(next) => { moved(next); setMonth(next); }} />;
+  }
+  await act(async () => root.render(<HjmProvider><Fixture /></HjmProvider>));
+  const previous = host.querySelector<HTMLButtonElement>('button[aria-label="previous"]')!;
+  previous.focus();
+  for (let press = 0; press < 5 && previous.getAttribute("aria-disabled") !== "true"; press += 1) await act(async () => userEvent.keyboard("{Enter}"));
+  expect(previous.getAttribute("aria-disabled")).toBe("true"); expect(document.activeElement).toBe(previous);
+  expect(moved).toHaveBeenLastCalledWith(end);
+  const calls = moved.mock.calls.length;
+  await act(async () => userEvent.keyboard("{Enter}")); await act(async () => userEvent.keyboard(" "));
+  expect(moved).toHaveBeenCalledTimes(calls); expect(document.activeElement).toBe(previous);
 });
 it("allows a product to page and restore exact overflow focus without changing controlled selection", async () => {
   const change = vi.fn();

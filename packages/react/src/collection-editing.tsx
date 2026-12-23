@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useCompositionAction } from "./internal/use-composition-action.js";
 import { assertDistinctIds, changeColumnSettings, collectionEditingRecipe, focusAfterRemoval, recoverableFilters, snapshotSelection, type ColumnSetting, type FilterRecoveryOption, type FocusTarget, type SelectionAction } from "@hjmds/design-contracts/collection-editing";
 import { Button, IconButton } from "./actions.js";
@@ -100,7 +100,7 @@ export function RepeatableFieldGroup({ renderField, addLabel, removeLabel, minFi
         current.onRemove(binding.id);
       })}><Icon name="delete" /></IconButton>
     </Stack>} />
-    <Button ref={add} tone="secondary" disabled={props.descriptor.disabled === true || fields.length >= maxFields} onClick={() => {
+    <Button ref={add} tone="secondary" disabled={props.descriptor.disabled === true} aria-disabled={fields.length >= maxFields} onClick={() => {
       const current = policy.current;
       if (!live.current || current.disabled || current.fields.length >= current.maxFields) return;
       const id = current.onAdd(); if (id !== undefined) focus.current = id;
@@ -121,13 +121,14 @@ export function SelectionActionBar(props: SelectionActionBarProps) {
   if (!props.selectedIds.length && !props.recovery && !action.pending && !action.failed) return null;
   return <div role="group" aria-label={props.selectionLabel(props.selectedIds.length)}><Stack gap="sm">
     <Text role="status">{props.selectionLabel(props.selectedIds.length)}</Text>
+    {/* With `recovery` the bar outlives the selection its own buttons empty, so those turn off by aria-disabled and keep focus. */}
     <Stack axis="inline" gap="xs" wrap>
-      {props.actions.map(item => <Button key={item.id} tone={item.destructive ? "danger" : "secondary"} loading={action.active === `action:${item.id}`} disabled={props.disabled === true || (action.pending && action.active !== `action:${item.id}`) || !props.selectedIds.length} onClick={() => {
+      {props.actions.map(item => <Button key={item.id} tone={item.destructive ? "danger" : "secondary"} loading={action.active === `action:${item.id}`} disabled={props.disabled === true || (action.pending && action.active !== `action:${item.id}`)} aria-disabled={!props.selectedIds.length} onClick={() => {
         if (props.disabled) return;
         const scope = snapshotSelection(props.selectedIds);
         if (scope.length) void action.run(`action:${item.id}`, () => props.onAction(item.id, scope));
       }}>{item.label}</Button>)}
-      <Button tone="ghost" disabled={props.disabled === true || action.pending || !props.selectedIds.length} onClick={props.onClear}>{props.clearLabel}</Button>
+      <Button tone="ghost" disabled={props.disabled === true || action.pending} aria-disabled={!props.selectedIds.length} onClick={props.onClear}>{props.clearLabel}</Button>
       {props.recovery ? <Button tone="ghost" loading={action.active === "undo"} disabled={props.disabled === true || (action.pending && action.active !== "undo")} onClick={() => {
         if (!props.disabled) void action.run("undo", () => props.recovery!.onUndo());
       }}>{props.recovery.label}</Button> : null}
@@ -163,6 +164,17 @@ export function TableColumnSettings(props: TableColumnSettingsProps) {
     if (props.disabled) return;
     const next = changeColumnSettings(props.columns, id, kind); if (next !== props.columns) props.onColumnsChange(next);
   };
+  // Reordering may re-parent the pressed row, which drops its focus to body; hand it back once the new order is in.
+  const pressed = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    const button = pressed.current;
+    pressed.current = null;
+    if (button?.isConnected && document.activeElement === document.body) button.focus();
+  }, [props.columns]);
+  const reorder = (event: MouseEvent<HTMLButtonElement>, id: string, kind: "earlier" | "later") => {
+    pressed.current = document.activeElement === event.currentTarget ? event.currentTarget : null;
+    change(id, kind);
+  };
   const labelId = useId(), disabled = props.disabled === true;
   // One row per column: visibility checkbox, then reorder as icon tools (labels stay the accessible names); the last
   // tool takes edge="end" so its glyph slot ends on the group's edge like the checkbox starts on it (2026-10-17 audit).
@@ -170,8 +182,8 @@ export function TableColumnSettings(props: TableColumnSettingsProps) {
   return <Stack gap="sm" role="group" aria-labelledby={labelId}><Text id={labelId} emphasis="strong">{props.label}</Text>
     {props.columns.map(column => <Stack key={column.id} axis="inline" gap="xs" align="center">
       <Checkbox label={column.label} checked={column.visible} layoutStyle={{ flex: 1, minInlineSize: 0 }} disabled={disabled || column.locked === true || (column.visible && props.columns.filter(item => item.visible).length === 1)} onCheckedChange={() => change(column.id, "toggle")} />
-      <IconButton label={props.earlierLabel(column)} tone="ghost" disabled={disabled || changeColumnSettings(props.columns, column.id, "earlier") === props.columns} onClick={() => change(column.id, "earlier")}><Icon name="chevronUp" /></IconButton>
-      <IconButton label={props.laterLabel(column)} tone="ghost" edge="end" disabled={disabled || changeColumnSettings(props.columns, column.id, "later") === props.columns} onClick={() => change(column.id, "later")}><Icon name="chevronDown" /></IconButton>
+      <IconButton label={props.earlierLabel(column)} tone="ghost" disabled={disabled} aria-disabled={changeColumnSettings(props.columns, column.id, "earlier") === props.columns} onClick={event => reorder(event, column.id, "earlier")}><Icon name="chevronUp" /></IconButton>
+      <IconButton label={props.laterLabel(column)} tone="ghost" edge="end" disabled={disabled} aria-disabled={changeColumnSettings(props.columns, column.id, "later") === props.columns} onClick={event => reorder(event, column.id, "later")}><Icon name="chevronDown" /></IconButton>
     </Stack>)}
   </Stack>;
 }

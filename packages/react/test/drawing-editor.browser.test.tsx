@@ -64,13 +64,22 @@ it('exposes named controls and retains drawing in a dark RTL reduced-motion host
   await act(async () => root.render(<HjmProvider theme="dark" direction="rtl" reducedMotion><DrawingEditor labels={labels} onSave={async () => {}} onCancel={() => {}} /></HjmProvider>));
   expect(canvas().getAttribute('role')).toBe('img');
   expect(canvas().getAttribute('aria-label')).toBe(labels.title);
-  expect(button(labels.undo).disabled).toBe(true);
+  expect(button(labels.undo).getAttribute('aria-disabled')).toBe('true');
   await draw();
-  expect(button(labels.undo).disabled).toBe(false);
+  expect(button(labels.undo).hasAttribute('aria-disabled')).toBe(false);
   button(labels.undo).focus();
   expect(document.activeElement).toBe(button(labels.undo));
   await act(async () => button(labels.undo).click());
   expect(canvas().querySelectorAll('path')).toHaveLength(0);
+  // Undoing the last stroke turns undo off, redoing it turns redo off: each keeps the focus of its own press.
+  expect(button(labels.undo).getAttribute('aria-disabled')).toBe('true');
+  expect(document.activeElement).toBe(button(labels.undo));
+  button(labels.redo).focus(); await act(async () => button(labels.redo).click());
+  expect(button(labels.redo).getAttribute('aria-disabled')).toBe('true');
+  expect(document.activeElement).toBe(button(labels.redo));
+  button(labels.clear).focus(); await act(async () => button(labels.clear).click());
+  expect(button(labels.clear).getAttribute('aria-disabled')).toBe('true');
+  expect(document.activeElement).toBe(button(labels.clear));
 });
 
 it('says why a save failed in the product\'s words, falls back to the shared copy and keeps the drawing', async () => {

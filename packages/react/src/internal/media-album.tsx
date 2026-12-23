@@ -102,10 +102,11 @@ export function MediaAlbumView({ album, index, onIndexChange, width, radius, cla
       {opens ? <button type="button" className="hjm-media-album__open" aria-label={label} onClick={() => album.onPress?.(index)} /> : null}
     </div>
     {album.count > 1 ? <div className="hjm-media-album__controls">
-      {/* Same counter presentation as CarouselMotion navigation="counter"; logical chevrons mirror in RTL. */}
-      <IconButton label={album.previousLabel} tone="ghost" size={mediaAlbumRecipe.controlSize} edge="start" disabled={index === 0} onClick={() => onIndexChange(index - 1)}><Icon name="chevronStart" /></IconButton>
+      {/* Same counter presentation as CarouselMotion navigation="counter"; logical chevrons mirror in RTL.
+          The ends use aria-disabled so the press that reaches one keeps its focus. */}
+      <IconButton label={album.previousLabel} tone="ghost" size={mediaAlbumRecipe.controlSize} edge="start" aria-disabled={index === 0} onClick={() => onIndexChange(index - 1)}><Icon name="chevronStart" /></IconButton>
       <Text variant="caption" aria-live="polite">{index + 1}/{album.count}</Text>
-      <IconButton label={album.nextLabel} tone="ghost" size={mediaAlbumRecipe.controlSize} edge="end" disabled={index === album.count - 1} onClick={() => onIndexChange(index + 1)}><Icon name="chevronEnd" /></IconButton>
+      <IconButton label={album.nextLabel} tone="ghost" size={mediaAlbumRecipe.controlSize} edge="end" aria-disabled={index === album.count - 1} onClick={() => onIndexChange(index + 1)}><Icon name="chevronEnd" /></IconButton>
     </div> : null}
   </div>;
 }

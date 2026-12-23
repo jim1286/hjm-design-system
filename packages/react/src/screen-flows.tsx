@@ -529,10 +529,11 @@ export function FilterSheet<F>(sheet: FilterSheetProps<F>) {
   const setDraft = (next: F) => setSession(current => current ? { ...current, draft: next } : current);
   const count = sheet.count(draft);
   // Reset sits left of the primary action on Web (sheet.md [secondary][primary]) and is always present,
-  // disabled at the default, so the primary action does not jump when the draft changes.
+  // off at the default, so the primary action does not jump when the draft changes. aria-disabled, because pressing it
+  // turns it off and a disabled button would drop that focus out of the sheet.
   // Bare buttons: the sheet lays its own actions out (equal columns on a narrow one).
   const footer = <>
-    <Button tone="secondary" disabled={sheet.isDefault(draft)} onClick={() => setDraft(sheet.reset(draft))}>{sheet.labels.reset}</Button>
+    <Button tone="secondary" aria-disabled={sheet.isDefault(draft)} onClick={() => setDraft(sheet.reset(draft))}>{sheet.labels.reset}</Button>
     <Button disabled={count === 0} onClick={() => { sheet.onApply(draft); sheet.onOpenChange(false); }}>{sheet.labels.apply(count)}</Button>
   </>;
   return <Sheet open={sheet.open} onOpenChange={open => sheet.onOpenChange(open)} title={sheet.title} closeLabel={sheet.labels.close}

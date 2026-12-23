@@ -132,7 +132,7 @@ it("keeps carousel navigation explicit and inactive slides inert", async () => {
   expect(host.querySelector('[aria-label="Beta"]')?.hasAttribute("inert")).toBe(true);
   await act(() => host.querySelector<HTMLButtonElement>('button[aria-label="Next"]')!.click());
   expect(host.querySelector('[aria-label="Alpha"]')?.hasAttribute("inert")).toBe(true);
-  expect(host.querySelector<HTMLButtonElement>('button[aria-label="Next"]')!.disabled).toBe(true);
+  expect(host.querySelector('button[aria-label="Next"]')!.getAttribute("aria-disabled")).toBe("true");
 });
 it("consumes reduced-motion events once even under Strict Mode and rerenders", async () => {
   const complete = vi.fn();
@@ -153,12 +153,17 @@ it("pages a counter carousel without giving inactive pictures focus", async () =
   await render(<Album />);
   const previous = host.querySelector<HTMLButtonElement>('button[aria-label="Previous photo"]')!;
   const next = host.querySelector<HTMLButtonElement>('button[aria-label="Next photo"]')!;
-  expect(previous.disabled).toBe(true);
+  expect(previous.getAttribute("aria-disabled")).toBe("true");
   expect(host.textContent).toContain("1/2");
+  next.focus();
   await act(() => next.click());
   expect(host.textContent).toContain("2/2");
-  expect(next.disabled).toBe(true);
+  expect(next.getAttribute("aria-disabled")).toBe("true");
+  // The press that reached the end keeps its focus.
+  expect(document.activeElement).toBe(next);
+  await act(() => next.click());
+  expect(host.textContent).toContain("2/2");
   expect(host.querySelector('[aria-label="Alpha"]')?.hasAttribute("inert")).toBe(true);
   await act(() => previous.click());
-  expect(previous.disabled).toBe(true);
+  expect(previous.getAttribute("aria-disabled")).toBe("true");
 });

@@ -28,10 +28,15 @@ it('fills a black viewport, preserves image ratio, resets zoom on page changes a
   const stage = dialog.querySelector('.hjm-image-viewer__stage')!;
   await act(async () => stage.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   expect(dialog.querySelector<HTMLElement>('.hjm-image-viewer__image')!.style.transform).toContain('scale(2)');
-  await act(async () => dialog.querySelector<HTMLButtonElement>('[aria-label="Next"]')!.click());
+  const next = dialog.querySelector<HTMLButtonElement>('[aria-label="Next"]')!; next.focus();
+  await act(async () => next.click());
   expect(dialog.querySelector('img')!.alt).toBe('Photo B');
   expect(dialog.querySelector<HTMLElement>('.hjm-image-viewer__image')!.style.transform).toContain('scale(1)');
-  expect(dialog.querySelector<HTMLButtonElement>('[aria-label="Next"]')!.disabled).toBe(true);
+  expect(next.getAttribute('aria-disabled')).toBe('true');
+  // The press that reached the last photo keeps its focus instead of dropping it out of the dialog.
+  expect(document.activeElement).toBe(next);
+  await act(async () => next.click());
+  expect(dialog.querySelector('img')!.alt).toBe('Photo B');
   await act(async () => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
   await act(async () => { await Promise.resolve(); });
   await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();

@@ -146,3 +146,32 @@ it("keeps a referenced row editable while its removal is disabled", async () => 
   await page.getByRole('button', { name: 'a 삭제', exact: true }).click();
   expect(remove).toHaveBeenCalledWith('a');
 });
+
+// 2026-12-23: a natively disabled button dropped the focus of the press that turned it off to <body>.
+it("keeps focus on buttons their own press turns off", async () => {
+  const button = (name: string) => [...host.querySelectorAll<HTMLButtonElement>("button")].find(node => (node.getAttribute("aria-label") ?? node.textContent) === name)!;
+  const press = async (name: string) => { button(name).focus(); await act(async () => button(name).click()); };
+  const added = vi.fn(), undo = vi.fn();
+  function Demo() {
+    const [columns, setColumns] = useState<readonly ColumnSetting[]>(["a", "b", "c"].map(id => ({ id, label: id, visible: true })));
+    const [fields, setFields] = useState([{ id: "one", label: "항목" }]);
+    const [selected, setSelected] = useState<readonly string[]>(["x"]);
+    return <>
+      <TableColumnSettings label="열 설정" columns={columns} earlierLabel={c => `${c.label} 앞으로`} laterLabel={c => `${c.label} 뒤로`} onColumnsChange={setColumns} />
+      <RepeatableFieldGroup descriptor={{ label: "항목", fields }} maxFields={2} addLabel="추가" removeLabel={id => `${id} 삭제`} onRemove={() => undefined}
+        onAdd={() => { added(); setFields(items => [...items, { id: "two", label: "항목 2" }]); return undefined; }}
+        renderField={({ controlProps, focusRef }) => <TextField {...controlProps} ref={focusRef} />} />
+      <SelectionActionBar selectedIds={selected} selectionLabel={n => `${n}개 선택`} clearLabel="해제" onClear={() => setSelected([])} actions={[]} onAction={() => undefined}
+        errorLabel="실패" recovery={{ label: "되돌리기", onUndo: undo }} />
+    </>;
+  }
+  await act(async () => root.render(<HjmProvider><Demo /></HjmProvider>));
+  // Both directions, on the way and at the end: React may move either row's DOM node.
+  for (const name of ["a 뒤로", "a 뒤로", "a 앞으로", "a 앞으로"]) { await press(name); expect(document.activeElement).toBe(button(name)); }
+  expect(button("a 앞으로").getAttribute("aria-disabled")).toBe("true");
+  await press("추가"); await press("추가");
+  expect(added).toHaveBeenCalledOnce();
+  expect(button("추가").getAttribute("aria-disabled")).toBe("true"); expect(document.activeElement).toBe(button("추가"));
+  await press("해제");
+  expect(button("해제").getAttribute("aria-disabled")).toBe("true"); expect(document.activeElement).toBe(button("해제"));
+});

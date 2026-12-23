@@ -115,13 +115,14 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, c
         on the start edge while the save footer spanned the screen (2026-10-30 Diairy desktop web report). */}
     <Stack gap="md" layoutStyle={{ width: '100%', maxWidth: drawingEditorRecipe.maxCanvas, marginInline: 'auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        {/* An emptied history is aria-disabled: these buttons turn themselves off, and disabled would drop their focus. */}
         <div style={{ display: 'flex' }}>
-          <IconButton label={labels.undo} tone="ghost" disabled={busy || !!draft || !history.past.length} onClick={() => dispatch({ type: 'undo' })}><Undo2 aria-hidden size={20} /></IconButton>
-          <IconButton label={labels.redo} tone="ghost" disabled={busy || !!draft || !history.future.length} onClick={() => dispatch({ type: 'redo' })}><Redo2 aria-hidden size={20} /></IconButton>
+          <IconButton label={labels.undo} tone="ghost" disabled={busy || !!draft} aria-disabled={!history.past.length} onClick={() => dispatch({ type: 'undo' })}><Undo2 aria-hidden size={20} /></IconButton>
+          <IconButton label={labels.redo} tone="ghost" disabled={busy || !!draft} aria-disabled={!history.future.length} onClick={() => dispatch({ type: 'redo' })}><Redo2 aria-hidden size={20} /></IconButton>
         </div>
         <div style={{ display: 'flex' }}>
           {transparent ? null : <IconButton label={labels.background} tone="ghost" disabled={busy || !!draft} onClick={() => setBackgroundOpen(true)}><PaintBucket aria-hidden size={20} /></IconButton>}
-          <IconButton label={labels.clear} tone="ghost" disabled={busy || !!draft || !strokes.length} onClick={() => dispatch({ type: 'clear' })}><Trash2 aria-hidden size={20} /></IconButton>
+          <IconButton label={labels.clear} tone="ghost" disabled={busy || !!draft} aria-disabled={!strokes.length} onClick={() => dispatch({ type: 'clear' })}><Trash2 aria-hidden size={20} /></IconButton>
         </div>
       </div>
       <div style={{ position: 'relative', width: '100%', aspectRatio: '1', borderRadius: drawingEditorRecipe.radius, overflow: 'hidden', border: '1px solid var(--hjm-color-border)',

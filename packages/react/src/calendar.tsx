@@ -177,10 +177,12 @@ export function CalendarFoldHeader({ monthLabel, expanded, selectedDate, focused
     if (!next) return;
     if ("selectedDate" in next) onSelectedDateChange(next.selectedDate); else onFocusedMonthChange(next.focusedMonth);
   };
+  // aria-disabled, not disabled: the pressed arrow may reach the bounds, and a disabled button drops focus to body.
+  // `step` ignores a press past the bounds.
   return <div className={classNames("hjm-calendar__header hjm-calendar-fold-header", className)}
     style={{ "--hjm-calendar-max-width": `${recipe.maxWidth}px`, "--hjm-calendar-fill-below": `${breakpoint.medium}px`, ...layoutStyle } as CSSProperties}>
-    <button type="button" aria-label={expanded ? labels.previousMonth : labels.previousWeek} disabled={!target(-1)} onClick={() => step(-1)}><Icon name={recipe.header.navIcon.previous} size={recipe.sizes.medium.glyph} tone="secondary" decorative /></button>
+    <button type="button" aria-label={expanded ? labels.previousMonth : labels.previousWeek} aria-disabled={!target(-1) || undefined} onClick={() => step(-1)}><Icon name={recipe.header.navIcon.previous} size={recipe.sizes.medium.glyph} tone="secondary" decorative /></button>
     <strong aria-live="polite" aria-atomic="true">{monthLabel}</strong>
-    <button type="button" aria-label={expanded ? labels.nextMonth : labels.nextWeek} disabled={!target(1)} onClick={() => step(1)}><Icon name={recipe.header.navIcon.next} size={recipe.sizes.medium.glyph} tone="secondary" decorative /></button>
+    <button type="button" aria-label={expanded ? labels.nextMonth : labels.nextWeek} aria-disabled={!target(1) || undefined} onClick={() => step(1)}><Icon name={recipe.header.navIcon.next} size={recipe.sizes.medium.glyph} tone="secondary" decorative /></button>
   </div>;
 }

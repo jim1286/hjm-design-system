@@ -3697,7 +3697,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-calendar__header { display: grid; grid-template-columns: var(--hjm-control-min-touch-target) minmax(0, 1fr) var(--hjm-control-min-touch-target); align-items: center; gap: var(--hjm-space-xs); }
 .hjm-calendar__header strong { text-align: center; overflow-wrap: anywhere; font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); font-weight: var(--hjm-type-title-weight); }
 .hjm-calendar__header button { min-block-size: var(--hjm-control-min-touch-target); border: 0; border-radius: var(--hjm-radius-full); background: transparent; color: var(--hjm-color-text-body); font: inherit; cursor: pointer; }
-.hjm-calendar__header button:not(.hjm-icon-button):disabled { cursor: not-allowed; opacity: var(--hjm-opacity-disabled); }
+.hjm-calendar__header button:not(.hjm-icon-button):is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; opacity: var(--hjm-opacity-disabled); }
 .hjm-calendar__header[data-end] { display: flex; }
 .hjm-calendar__header[data-end] > strong { flex: 1 1 auto; min-inline-size: 0; }
 .hjm-calendar__header[data-end] > :is(button:not(.hjm-icon-button), span) { flex: none; inline-size: var(--hjm-control-min-touch-target); }

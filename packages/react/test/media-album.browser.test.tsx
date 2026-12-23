@@ -20,19 +20,26 @@ it("ChatMessage renders only the shown page and pages with the counter buttons",
   expect(new Set(renderPage.mock.calls.map(([index]) => index))).toEqual(new Set([0]));
   expect(host.querySelectorAll("[data-page]")).toHaveLength(1);
   expect(host.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("사진 1/3");
-  expect(button("이전 사진").disabled).toBe(true);
+  expect(button("이전 사진").getAttribute("aria-disabled")).toBe("true");
   // Photo-only: no bubble surface, like the eager media grid.
   expect(host.querySelector(".hjm-chat-message__bubble")?.hasAttribute("data-photo-only")).toBe(true);
   await act(async () => { button("다음 사진").click(); });
   expect(host.querySelector("[data-page]")?.getAttribute("data-page")).toBe("1");
   expect(host.textContent).toContain("2/3");
   expect(renderPage.mock.calls.some(([index]) => index === 2)).toBe(false);
+  // Reaching the last photo turns the pressed button off without dropping its focus.
+  button("다음 사진").focus(); await act(async () => userEvent.keyboard("{Enter}"));
+  expect(host.textContent).toContain("3/3");
+  expect(button("다음 사진").getAttribute("aria-disabled")).toBe("true");
+  expect(document.activeElement).toBe(button("다음 사진"));
 });
 
 it("a controlled album follows the product index and opens the shown page", async () => {
   const onIndexChange = vi.fn(), onPress = vi.fn();
   await act(async () => root.render(<HjmProvider><ChatMessage direction="outgoing" author="나" timestamp="14:32" mediaAlbum={{ ...album(index => <img alt="" data-page={index} />), index: 2, onIndexChange, onPress }}>{null}</ChatMessage></HjmProvider>));
-  expect(button("다음 사진").disabled).toBe(true);
+  expect(button("다음 사진").getAttribute("aria-disabled")).toBe("true");
+  await act(async () => { button("다음 사진").click(); });
+  expect(onIndexChange).not.toHaveBeenCalled();
   button("사진 3/3").focus(); await act(async () => userEvent.keyboard("{Enter}"));
   expect(onPress).toHaveBeenCalledExactlyOnceWith(2);
   await act(async () => { button("이전 사진").click(); });

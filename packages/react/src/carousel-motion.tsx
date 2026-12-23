@@ -65,14 +65,15 @@ export function CarouselMotion(props: CarouselMotionProps) {
         style={{ flex: "0 0 100%", minWidth: 0 }}>{props.renderSlide(slide)}</div>)}
     </div></div>
     {/* Tool actions: icon buttons named by the localized labels, matching Carousel and CollectionRail. Logical
-        chevrons mirror with the reading direction (2026-10-17 composition review). */}
+        chevrons mirror with the reading direction (2026-10-17 composition review). The ends use aria-disabled, as
+        Carousel: a disabled button drops the focus of the press that reached the end. */}
     {props.navigation === "counter" ? <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-      <IconButton label={props.previousLabel} tone="ghost" disabled={index === 0} onClick={() => props.onCurrentKeyChange(getCarouselNavigationTarget(descriptor, "previous"))}><Icon name="chevronStart" /></IconButton>
+      <IconButton label={props.previousLabel} tone="ghost" aria-disabled={index === 0} onClick={() => props.onCurrentKeyChange(getCarouselNavigationTarget(descriptor, "previous"))}><Icon name="chevronStart" /></IconButton>
       <Text variant="caption" aria-live="polite">{index + 1}/{props.slides.length}</Text>
-      <IconButton label={props.nextLabel} tone="ghost" disabled={index === props.slides.length - 1} onClick={() => props.onCurrentKeyChange(getCarouselNavigationTarget(descriptor, "next"))}><Icon name="chevronEnd" /></IconButton>
+      <IconButton label={props.nextLabel} tone="ghost" aria-disabled={index === props.slides.length - 1} onClick={() => props.onCurrentKeyChange(getCarouselNavigationTarget(descriptor, "next"))}><Icon name="chevronEnd" /></IconButton>
     </div> : <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--hjm-space-xs)", marginBlockStart: "var(--hjm-space-sm)" }}>
-      <IconButton label={props.previousLabel} tone="ghost" disabled={index === 0} onClick={() => props.onCurrentKeyChange(getCarouselNavigationTarget(descriptor, "previous"))}><Icon name="chevronStart" /></IconButton>
-      <IconButton label={props.nextLabel} tone="ghost" disabled={index === props.slides.length - 1} onClick={() => props.onCurrentKeyChange(getCarouselNavigationTarget(descriptor, "next"))}><Icon name="chevronEnd" /></IconButton>
+      <IconButton label={props.previousLabel} tone="ghost" aria-disabled={index === 0} onClick={() => props.onCurrentKeyChange(getCarouselNavigationTarget(descriptor, "previous"))}><Icon name="chevronStart" /></IconButton>
+      <IconButton label={props.nextLabel} tone="ghost" aria-disabled={index === props.slides.length - 1} onClick={() => props.onCurrentKeyChange(getCarouselNavigationTarget(descriptor, "next"))}><Icon name="chevronEnd" /></IconButton>
     </div>}
   </section>;
 }

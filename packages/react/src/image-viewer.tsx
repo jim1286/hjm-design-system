@@ -157,9 +157,10 @@ function ViewerSession(props: ImageViewerProps & SurfaceRef) {
       </div>
     </div>
     <div className="hjm-image-viewer__footer" style={{ opacity: 1 - 0.8 * Math.min(1, pull / PULL_CLOSE_DISTANCE) }}>
-      {props.items.length > 1 ? <IconButton label={props.previousLabel} tone="ghost" disabled={index === 0} onClick={() => move(index - 1)}><LucideGlyph node={ChevronLeft} mirrored /></IconButton> : null}
+      {/* aria-disabled ends keep the focus of the press that reached them inside the dialog (as Carousel). */}
+      {props.items.length > 1 ? <IconButton label={props.previousLabel} tone="ghost" aria-disabled={index === 0} onClick={() => move(index - 1)}><LucideGlyph node={ChevronLeft} mirrored /></IconButton> : null}
       <span aria-live="polite">{item.label}{props.items.length > 1 ? ` · ${index + 1}/${props.items.length}` : ""}</span>
-      {props.items.length > 1 ? <IconButton label={props.nextLabel} tone="ghost" disabled={index === props.items.length - 1} onClick={() => move(index + 1)}><LucideGlyph node={ChevronRight} mirrored /></IconButton> : null}
+      {props.items.length > 1 ? <IconButton label={props.nextLabel} tone="ghost" aria-disabled={index === props.items.length - 1} onClick={() => move(index + 1)}><LucideGlyph node={ChevronRight} mirrored /></IconButton> : null}
     </div>
   </div></HjmPortal>;
 }

@@ -318,10 +318,10 @@ it("edits a draft in the filter sheet, discards it on close and applies it only 
  await page.getByRole("button",{name:"필터",exact:true}).click();
  const sheet=page.getByRole("dialog");
  await expect.element(sheet.getByRole("button",{name:"5개 결과 보기"})).toBeEnabled();
- await expect.element(sheet.getByRole("button",{name:"초기화"})).toBeDisabled();
+ await expect.element(sheet.getByRole("button",{name:"초기화"})).toHaveAttribute("aria-disabled","true");
  await sheet.getByRole("button",{name:"사진만"}).click();
  await expect.element(sheet.getByRole("button",{name:"결과 없음"})).toBeDisabled();
- await expect.element(sheet.getByRole("button",{name:"초기화"})).toBeEnabled();
+ await expect.element(sheet.getByRole("button",{name:"초기화"})).not.toHaveAttribute("aria-disabled");
  await sheet.getByRole("button",{name:"닫기"}).click();
  await expect.poll(()=>document.querySelector('[role="dialog"]')).toBeNull();
  expect(apply).not.toHaveBeenCalled();
@@ -395,4 +395,16 @@ it("centers permission guidance in the actual body between its header and footer
   expect(guidance.bottom).toBeLessThanOrEqual(footer.top);
   expect(request).not.toHaveBeenCalled();
  }
+});
+
+// 2026-12-23: resetting turns the reset button off; a natively disabled one dropped keyboard focus out of the open sheet.
+it("keeps focus on the filter sheet reset it turns off", async () => {
+ const {FilterSheet}=await import("../src/screen-flows.js"); const apply=vi.fn();
+ await act(async()=>root.render(<HjmProvider><FilterSheet open onOpenChange={()=>{}} title="필터" value={{photo:true}} onApply={apply} count={()=>5} reset={()=>({photo:false})} isDefault={draft=>!draft.photo}
+  renderContent={draft=><span>{draft.photo?"사진만":"전체"}</span>} labels={{close:"닫기",reset:"초기화",apply:value=>`${value}개 결과 보기`}}/></HjmProvider>));
+ const reset=[...document.querySelectorAll<HTMLButtonElement>("button")].find(node=>node.textContent==="초기화")!;
+ expect(reset.hasAttribute("aria-disabled")).toBe(false);
+ reset.focus();await act(async()=>reset.click());
+ expect(document.body.textContent).toContain("전체");
+ expect(reset.getAttribute("aria-disabled")).toBe("true");expect(document.activeElement).toBe(reset);
 });

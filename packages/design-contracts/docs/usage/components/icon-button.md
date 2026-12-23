@@ -177,7 +177,7 @@ TopBar
 | 이벤트 | `onClick` | `onPress`, `onLongPress` |
 | 기본 `type` | `"button"` | 해당 없음 |
 | 스피너 교체 | 없음 | `renderLoadingIndicator` |
-| 비활성이지만 포커스 유지 | `aria-disabled` | `loading` 기본 동작 |
+| 비활성이지만 포커스 유지 | `aria-disabled`. 이전/다음·되돌리기처럼 누른 버튼이 스스로 꺼지면 이것을 쓴다. `disabled`는 초점을 `body`로 보낸다 | `loading` 기본 동작 |
 | NotificationBell 흔들림 정지 | 문서 숨김·reduced motion | AppState 비활성·reduced motion |
 | 배치 | `layoutStyle`(IconButton·NotificationBell, NotificationBell은 `width` 무시) | IconButton `layoutStyle`. `style`은 제거된 속성 — `layoutStyle` 또는 `tone`·`size`·`shape`. NotificationBell은 배치 prop이 없어 감싸는 View로 배치한다 |
 
