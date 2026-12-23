@@ -2350,10 +2350,10 @@ export function Menu<
   // A section without items is nothing to choose from: neither its label nor a line is drawn (Web rejects one).
   const collection = source.sections ? source.sections.filter((section) => section.items.length > 0).map((section, sectionIndex) => (
     <View key={section.id} accessibilityLabel={section.accessibilityLabel ?? section.label}>
-      {/* The only edge a section without a visible label has. */}
+      {/* The only edge a section without a visible label has, so it is as wide as the lines between items. */}
       {sectionIndex > 0 ? (
         <View testID="hjm-menu-separator" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-          style={{ height: 1, marginVertical: spacing.xxs, marginHorizontal: spacing.xs, backgroundColor: resolveColorReference(menuRecipe.separator, theme.palette) }} />
+          style={{ height: 1, marginVertical: spacing.xxs, backgroundColor: resolveColorReference(menuRecipe.separator, theme.palette) }} />
       ) : null}
       {section.label ? (
         <Text
