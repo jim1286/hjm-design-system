@@ -92,9 +92,11 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
   // removes it. Removing on the first press loses work with no warning.
   const [armedIndex, setArmedIndex] = useState<number | null>(null);
   const [activeSuggestionId, setActiveSuggestionId] = useState<string | null>(null);
+  // Closed with Escape: stays closed for this draft. Left by Tab or blur: the list comes back with the focus.
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
+  const [left, setLeft] = useState(false);
   const hasSuggestions = (suggestions?.length ?? 0) > 0 && draft.trim().length > 0;
-  const openSuggestions = hasSuggestions && !suggestionsDismissed;
+  const openSuggestions = hasSuggestions && !suggestionsDismissed && !left;
   const theme = useOptionalHjmTheme();
   const { visible: suggestionsVisible, setNode: setSuggestionsNode } = useOverlayMotion(openSuggestions, { kind: "menu", reduced: theme?.environment.reducedMotion });
   const shownSuggestions = useRetained(openSuggestions, suggestions ?? []);
@@ -103,13 +105,17 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
   const id = `hjm-tags-${useId().replaceAll(":", "")}`;
   const { pointedAt, followKey } = useActiveRowInView(openSuggestions && activeSuggestion ? `${id}-suggestion-${activeSuggestion.id}` : undefined, suggestionsVisible, activeSuggestion ? suggestions?.indexOf(activeSuggestion) : -1);
 
+  const showSuggestions = () => {
+    setSuggestionsDismissed(false);
+    setLeft(false);
+  };
   const changeDraft = (next: string) => {
     setDraft(next);
-    setSuggestionsDismissed(false);
+    showSuggestions();
     onDraftChange?.(next);
   };
-  const dismissSuggestions = () => {
-    setSuggestionsDismissed(true);
+  const leaveSuggestions = () => {
+    setLeft(true);
     setActiveSuggestionId(null);
   };
   const commit = (value: string) => {
@@ -135,7 +141,7 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
     const key = event.key;
     if (hasSuggestions && (key === "ArrowDown" || key === "ArrowUp") && !isTextChord(event)) {
       event.preventDefault();
-      setSuggestionsDismissed(false);
+      showSuggestions();
       setActiveSuggestionId(resolveTagsInputActiveSuggestion(
         suggestions ?? [],
         activeSuggestionId,
@@ -147,11 +153,12 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
     if (key === "Escape" && openSuggestions) {
       // Dismissing the candidate list must not clear what the user typed.
       event.preventDefault();
-      dismissSuggestions();
+      setSuggestionsDismissed(true);
+      setActiveSuggestionId(null);
       return;
     }
     // Before the browser takes the step: a list that scrolls is a Tab stop of its own in Chromium.
-    if (key === "Tab") dismissSuggestions();
+    if (key === "Tab") leaveSuggestions();
     const isCommitKey =
       (key === "Enter" && commitKeys.includes("Enter")) ||
       (key === "," && commitKeys.includes("Comma")) ||
@@ -190,12 +197,14 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
           "--hjm-tags-remove-outset-start": `${-tagsInputRecipe.remove.outset.start}px`,
           "--hjm-tags-remove-outset-end": `${-tagsInputRecipe.remove.outset.end}px`,
         } as CSSProperties}
+        // The frame and the remove buttons hand the focus to the input; taking it away first would commit the draft or blink the list.
+        onMouseDown={(event) => { if (event.target !== inputRef.current) event.preventDefault(); }}
         onClick={() => inputRef.current?.focus()}
       >
         <ul className="hjm-tags-input__list">
           {tags.map((tag, index) => (
             <li key={`${tag}-${index}`} className="hjm-tags-input__tag" data-armed={armedIndex === index || undefined}>
-              <span>{tag}</span>
+              <span className="hjm-tags-input__text">{tag}</span>
               <button
                 type="button"
                 aria-label={composeRemoveLabel(tag)}
@@ -224,7 +233,8 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
           aria-autocomplete={suggestions ? "list" : undefined}
           onChange={(event) => { changeDraft(event.target.value); setArmedIndex(null); setActiveSuggestionId(null); }}
           onKeyDown={onKeyDown}
-          onBlur={() => { if (commitKeys.includes("Blur")) commit(draft); setArmedIndex(null); dismissSuggestions(); }}
+          onBlur={() => { if (commitKeys.includes("Blur")) commit(draft); setArmedIndex(null); leaveSuggestions(); }}
+          onFocus={() => setLeft(false)}
         />
       </div>
       {suggestionsVisible ? (

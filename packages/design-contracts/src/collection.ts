@@ -217,6 +217,9 @@ function collectionTextStartsWith(
   return false;
 }
 
+/** Letters as read: a base character with its marks is one, however many code units it takes. */
+const letterCount = (text: string) => text.normalize("NFC").match(/\P{M}\p{M}*/gu)?.length ?? 0;
+
 /**
  * Products own buffering; this helper owns matching order and disabled skip. A one-letter query starts after
  * `startsAfterKey`, a longer one at it, so pass one letter when the same letter is typed again.
@@ -237,7 +240,7 @@ export function getCollectionTypeaheadMatch<
     (item) => item.id === options.startsAfterKey,
   );
   // A longer prefix narrows the search, so the item it already stands on is asked first; one letter goes to the next match.
-  const start = query.trim().length > 1 && currentIndex >= 0 ? currentIndex : currentIndex + 1;
+  const start = letterCount(query.trim()) > 1 && currentIndex >= 0 ? currentIndex : currentIndex + 1;
   for (let offset = 0; offset < enabled.length; offset += 1) {
     const item = enabled[(start + offset) % enabled.length];
     if (

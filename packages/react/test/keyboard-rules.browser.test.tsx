@@ -132,6 +132,56 @@ it("TagsInput follows the active suggestion and closes the list when the reader 
   expect(document.querySelector('[role="listbox"]')).not.toBeNull();
 });
 
+it("TagsInput keeps its suggestions through a press on a tag's remove button or the frame", async () => {
+  const onTagsChange = vi.fn();
+  await show(<TagsInput label="Tags" defaultTags={["one", "two"]} onTagsChange={onTagsChange} composeRemoveLabel={tag => `Remove ${tag}`} suggestions={rows} suggestionsLabel="Suggestions" commitKeys={["Enter", "Blur"]} />);
+  const input = document.querySelector<HTMLInputElement>(".hjm-tags-input__input")!;
+  const state = () => [document.activeElement === input, input.value, input.getAttribute("aria-expanded")];
+  await focus(".hjm-tags-input__input"); await press("r");
+  await act(async () => { await userEvent.click(document.querySelector('[aria-label="Remove one"]')!); }); await settle();
+  expect(state()).toEqual([true, "r", "true"]);
+  expect(onTagsChange.mock.calls).toEqual([[["two"]]]);
+  await act(async () => { await userEvent.click(document.querySelector(".hjm-tags-input__frame")!, { position: { x: 3, y: 3 } }); }); await settle();
+  expect(state()).toEqual([true, "r", "true"]);
+});
+
+it("TagsInput suggestions come back with the focus unless Escape closed them", async () => {
+  await show(<TagsInput label="Tags" composeRemoveLabel={tag => `Remove ${tag}`} suggestions={rows} suggestionsLabel="Suggestions" />);
+  const open = () => document.querySelector("input")!.getAttribute("aria-expanded");
+  await focus("input"); await press("r"); await focus("#before"); expect(open()).toBe("false");
+  await focus("input"); expect(open()).toBe("true");
+  await press("{Escape}"); await focus("#before"); await focus("input"); expect(open()).toBe("false");
+  await press("o"); expect(open()).toBe("true");
+});
+
+it("a Select compares typed capitals in its own locale", async () => {
+  await show(<Select label="City" locale="tr" placeholder="Pick" emptySelectionLabel="None" disallowEmptySelection items={labelled("Ankara", "Isparta", "İstanbul", "İzmir")} />);
+  await focus('[role="combobox"]');
+  // Dispatched: no keyboard layout of the test browser types İ.
+  const type = async (key: string) => { await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })); }); };
+  await type("I"); await settle(); expect(marked()).toBe("Isparta");
+  await settle(); await type("İ"); expect(marked()).toBe("İstanbul");
+  await type("İ"); expect(marked()).toBe("İzmir");
+});
+
+it("a Menu goes from one İ to the next", async () => {
+  await show(<Menu label="Actions" trigger={<button id="opener">Open</button>} items={labelled("Ankara", "İstanbul", "İzmir")} onAction={() => {}} />);
+  await focus("#opener"); await press("{Enter}"); await settle();
+  for (const name of ["İstanbul", "İzmir", "İstanbul"]) {
+    await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "İ", bubbles: true, cancelable: true })); });
+    expect(document.activeElement!.textContent).toBe(name);
+  }
+});
+
+it("a Slider keeps its value under every chord on a movement key", async () => {
+  const onValueChange = vi.fn();
+  await show(<Slider label="Size" min={0} max={1000} defaultValue={501} onValueChange={onValueChange} onValueChangeEnd={onValueChange} />);
+  await focus('input[type="range"]');
+  for (const key of ["ArrowRight", "ArrowLeft", "Home", "End"]) for (const modifier of ["Alt", "Control", "Meta"]) await press(`{${modifier}>}{${key}}{/${modifier}}`);
+  expect(document.querySelector<HTMLInputElement>('input[type="range"]')!.value).toBe("501");
+  expect(onValueChange).not.toHaveBeenCalled();
+});
+
 it("a Combobox enters at the last option with ArrowUp and leaves Shift+Home to the text", async () => {
   await show(<Combobox label="Kind" emptyMessage="None" loadingMessage="Loading" selectionRequiredMessage="Pick one" items={["Item A", "Item B", "Item C"].map(label => ({ value: label, label }))} />);
   await focus("input"); await press("Item"); await press("{ArrowUp}");
@@ -163,7 +213,6 @@ it("Mentions stay closed after Escape until another mention is started", async (
 
 it.each([
   ["Tabs", '[role="tab"][aria-selected="true"]', <Tabs label="Tabs" defaultValue="b" items={["a", "b"].map(id => ({ id, label: id, panel: id }))} />],
-  ["Slider", 'input[type="range"]', <Slider label="Size" min={0} max={10} defaultValue={5} />],
   ["Splitter", '[role="separator"]', <Splitter label="Size" min={10} max={90} defaultValue={50} primaryPane="a" secondaryPane="b" />],
   ["Menubar", ".hjm-menubar__label", <Menubar descriptor={{ accessibilityLabel: "Bar", menus: [{ id: "file", label: "File", items: rows }, { id: "edit", label: "Edit", items: rows }] }} onAction={() => {}} />],
 ] as const)("%s leaves an arrow held with Alt, Ctrl or Meta to the browser", async (_name, selector, ui) => {

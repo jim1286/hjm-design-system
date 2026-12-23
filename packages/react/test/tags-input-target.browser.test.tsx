@@ -21,3 +21,12 @@ it("TagsInput remove target is 44 and stays off the tag text and the next tag", 
   expect(box.left + parseFloat(after.left) + parseFloat(after.width)).toBeLessThanOrEqual(second!.getBoundingClientRect().left + 0.5);
   expect(host.querySelector(".hjm-tags-input__frame")!.getBoundingClientRect().height).toBeCloseTo(48, 0);
 });
+it("TagsInput remove button fills its chip, whose wrapped text keeps room above and below", async () => {
+  await render(<TagsInput label="Tags" defaultTags={["Soup", "A long tag that wraps ".repeat(6).trim()]} composeRemoveLabel={s => `Remove ${s}`} />);
+  for (const chip of host.querySelectorAll("li")) {
+    const box = chip.getBoundingClientRect();
+    expect(chip.querySelector("button")!.getBoundingClientRect().height).toBeCloseTo(box.height, 0);
+    const lines = document.createRange(); lines.selectNodeContents(chip.querySelector("span")!);
+    expect(lines.getBoundingClientRect().top - box.top).toBeGreaterThanOrEqual(3);
+  }
+});

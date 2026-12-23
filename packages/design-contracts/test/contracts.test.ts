@@ -1003,6 +1003,10 @@ describe("expanded cross-platform component contracts", () => {
     expect(getCollectionTypeaheadMatch(words, "복", { startsAfterKey: "복사" })).toBe("복사 링크");
     expect(getCollectionTypeaheadMatch(words, "복사", { startsAfterKey: "복사" })).toBe("복사");
     expect(getCollectionTypeaheadMatch(words, "복사")).toBe("복사");
+    // One letter is one letter in any encoding, and capitals follow the given locale.
+    const cities = { items: ["Isparta", "İstanbul", "İzmir"].map((label) => ({ id: label, label, textValue: label })) };
+    for (const letter of ["İ", "i\u0307"]) expect(getCollectionTypeaheadMatch(cities, letter, { startsAfterKey: "İstanbul", locale: "tr" })).toBe("İzmir");
+    expect(getCollectionTypeaheadMatch(cities, "I", { locale: "tr" })).toBe("Isparta");
     expect(getCollectionNavigationIntent("ArrowDown")).toBe("next");
     expect(getCollectionNavigationIntent("ArrowUp")).toBe("previous");
     expect(getCollectionNavigationIntent("Home")).toBe("first");

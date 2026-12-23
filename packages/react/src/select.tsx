@@ -514,7 +514,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
     changeOpen(false, "selection");
   };
   const runTypeahead = (key: string) => {
-    const { state, query } = resolveTypeaheadQuery(key, typeaheadRef.current, Date.now());
+    const { state, query } = resolveTypeaheadQuery(key, typeaheadRef.current, Date.now(), locale);
     typeaheadRef.current = state;
     const match = getCollectionTypeaheadMatch(source, query, {
       startsAfterKey: activeKey === emptySelectionKey

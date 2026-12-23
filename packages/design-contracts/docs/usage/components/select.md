@@ -169,7 +169,7 @@ Web popover                         Native sheet
 | 선택 해제 항목 문구 | `emptySelectionLabel` 필수 | 없음 |
 | 재시도 | 없음 | `onRetry`, `retryLabel` |
 | 낭독 보조 | 없음 | `readOnlyLabel`, `openHint`, `optionsAccessibilityLabel` |
-| 키보드 | `loop`, typeahead(`locale`). 이어 친 글자는 지금 항목부터 맞춰 보고, 같은 글자를 되풀이하면 다음 항목으로 간다. Alt+↓·↑는 목록을 열고, Ctrl·⌘와 함께 누른 방향키·Home·End는 브라우저 몫이다 | 해당 없음 |
+| 키보드 | `loop`, typeahead(`locale`). 친 글자는 `locale`의 대소문자 규칙으로 견준다(터키어 I와 İ는 다른 글자). 이어 친 글자는 지금 항목부터 맞춰 보고, 같은 글자를 되풀이하면 다음 항목으로 간다. Alt+↓·↑는 목록을 열고, Ctrl·⌘와 함께 누른 방향키·Home·End는 브라우저 몫이다 | 해당 없음 |
 | `description`·`error` 타입 | `ReactNode` | `string` |
 
 Native는 목록을 열 때 선택 항목(없으면 첫 활성 항목)을 실제 행·섹션 높이로 측정해 보이는 목록 안으로 이동한다. 접근성 포커스만 이동하면 현재 시각이 화면 밖에 남았던 선택의창 점검을 반영했다(2026-10-18, 미게시). 최초 위치를 맞춘 뒤 사용자의 스크롤을 유지하며, 다시 열 때 새 선택 위치를 맞춘다. Web은 기존 활성 항목 `scrollIntoView` 동작을 유지한다.

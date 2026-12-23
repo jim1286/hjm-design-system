@@ -111,7 +111,7 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
 | 항목 | Web | Native |
 | --- | --- | --- |
 | 접근성 | `input type="range"`, `aria-valuetext` | role `adjustable`, `accessibilityValue` |
-| 키 조작 | 방향키·Home/End·PageUp/PageDown(step×10). Alt·Ctrl·⌘를 함께 누르면 값이 바뀌지 않는다 | `increment`/`decrement` action만(페이지 이동 없음) |
+| 키 조작 | 방향키·Home/End·PageUp/PageDown(step×10). Alt·Ctrl·⌘를 함께 누르면 값이 바뀌지 않고, 브라우저의 뒤로 가기 같은 단축키로도 이어지지 않는다(브라우저가 range 입력에서 이 키를 값 조작에 쓰기 때문에 막는다) | `increment`/`decrement` action만(페이지 이동 없음) |
 | 필수 추가 문구 | 없음 | `incrementLabel`, `decrementLabel` |
 | 스타일 슬롯 | `layoutStyle`, `style`(루트), `className`, `inputClassName` | `layoutStyle`. `containerStyle`·`controlStyle`은 제거된 속성(`style` prop 없음) |
 | 의존성 | 없음 | 없음(PanResponder 사용) |
