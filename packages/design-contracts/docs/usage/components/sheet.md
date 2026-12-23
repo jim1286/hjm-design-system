@@ -86,8 +86,8 @@ import { Sheet } from "@hjmds/react-native/overlays";
 | `size` | `auto` · `small`(40%, 1.37.0) · `medium`(60%) · `large`(85%) · `full`(100%) | `auto` | `auto`는 내용 높이. 비율은 화면 높이 기준(Web `dvh`), 두 플랫폼 모두 위 safe area(Native는 키보드도)를 뺀 남은 높이를 넘지 않는다. `maxHeightRatio` 0.9 상한은 `auto`에만 걸린다 |
 | `minSize` | `small` · `medium` · `large` | — | 미게시. `size="auto"`인 하단 시트의 최소 높이(`sheetRecipe.minSizes`). 검색 결과처럼 열린 채 내용이 바뀌어 높이가 출렁이는 시트에만 준다 |
 | `open` · `defaultOpen` | `boolean` | 비제어 `false` | Web은 제어하면 `onOpenChange` 필수, 비제어면 `trigger` 필수 |
-| `onOpenChange` | `(open: boolean, detail: { reason }) => void` | — | reason: `trigger` · `close-action` · `escape` · `back` · `outside` · `swipe` · `programmatic`. Android 하드웨어 back은 Native에서만 `back` |
-| `onDismissComplete` | `(detail: { reason }) => void` | — | 표면이 실제로 사라진 뒤 한 번. 다음 modal·화면 이동은 여기서 |
+| `onOpenChange` | `(open: boolean, detail: { reason, moved? }) => void` | — | reason: `trigger` · `close-action` · `escape` · `back` · `outside` · `swipe` · `programmatic`. Android 하드웨어 back은 Native에서만 `back` |
+| `onDismissComplete` | `(detail: { reason, left? }) => void` | — | 표면이 실제로 사라진 뒤 한 번. 다음 modal·화면 이동은 여기서. Native `left: true`(미게시)는 다른 화면이 앞에 있다는 뜻이라 그때는 하지 않는다 |
 | `dismissPolicy` | `{ dismissible?, dismissWhileBusy?, outsideDismiss?, escapeOrBackDismiss?, swipeDismiss? }` | `dismissible` true · `dismissWhileBusy` false · `outsideDismiss` true(모든 위치, 미게시 변경, 이전 하단 false) · `escapeOrBackDismiss` true · `swipeDismiss` true(미게시 변경, 이전 false) | 닫기 허용 범위. `resolveSheetDismissPolicy(placement, override)` |
 | `keyboardAvoidance` (Native) | `boolean` | `true`(미게시 변경, 이전 `false`) | 모달이 키보드 높이만큼 비킨다. `scrollable`과 함께면 본문이 포커스된 입력칸 전체(라벨·도움말/오류 줄 포함, TextField·TextArea·SearchField·NumberField)를 `footer`와 키보드 위로 스크롤한다. 키보드가 떠 있는 채 다른 칸으로 옮긴 초점, 여러 줄 입력이 한 줄씩 늘어날 때도 따라간다(개발 소스·미게시, 2026-12-13). 내용이 바뀌기 직전에 보이고 있던 칸만 따라가며, 다른 곳으로 스크롤해 둔 본문은 끌어오지 않는다(개발 소스·미게시, 2026-12-23). 자리가 있으면 포커스 칸 다음 칸(포커스 칸 높이 하나만큼)까지 보이게 더 올린다. 포커스 칸 윗부분이 본문 위로 넘어가지 않고 내용 끝을 넘지 않는 만큼이다(개발 소스·미게시, 2026-12-20). 안쪽 `ScreenLayout`은 중복 처리하지 않는다. Web은 브라우저 기본 초점 스크롤을 쓴다 |
 | `swipeDirection` | `"down"` | 하단은 항상 아래 방향, 옆은 생략 시 드래그 없음 | 미게시. 옆 읽기 패널도 아래로 내려 닫아야 할 때 설정한다. 같은 손잡이·거리/속도 기준·busy/닫기 정책·`swipe` 사유를 쓰며 `placement`의 크기/위치는 바꾸지 않는다. `showClose={false}`이면 손잡이가 유일한 화면 내 닫기 버튼이다 |
@@ -193,6 +193,7 @@ Native 스크롤 본문은 viewport 높이만큼 content를 채운다(미게시)
 - 키보드가 시트에 붙어 있는 동안 본문을 아래로 끌면 시트가 아니라 키보드가 내려간다. 키보드가 내려간 뒤의 다음 끌기가 지금처럼 시트를 닫는다. 손잡이·머리 줄을 끌면 키보드가 있어도 시트가 움직인다(시트의 손잡이). 사용자는 키보드를 내리려고 끌었는데 시트가 닫히기 시작했다(2026-12-16 Utilverse QA). 제품이 본문에 따로 키보드 닫기 제스처를 붙이지 않는다(개발 소스·미게시).
 - 입력 시트에는 키보드를 닫는 길이 있어야 한다. iOS 숫자 패드는 return 키가 없어 숫자를 친 뒤 키보드를 내릴 수 없었다(2026-12-16 Utilverse QA). 앱 루트 Provider에 `keyboardDoneLabel`을 주면 HJM 숫자 입력 위에 완료 키가 붙는다([DesignSystemProvider](design-system-provider.md)). 제품이 시트 안에 따로 "완료" 버튼이나 키보드 listener를 만들지 않는다.
 - 닫힌 뒤 다른 modal을 열거나 화면 이동은 `onDismissComplete`에서 한다. 두 modal을 동시에 띄우지 않는다.
+- Native 앱은 루트에 [OverlayScopeProvider](overlay-scope-provider.md)를 둔다. 없으면 시트를 연 채 화면이 바뀔 때 시트가 새 화면 위에 남는다. 쓰던 입력이 있는 시트는 `programmatic` 닫기를 거절할 수 있고, 돌아오면 다시 보인다. `moved: true`가 함께 오면 대상이 바뀐 것이므로 거절하지 않는다.
 - 문구(`title`, `closeLabel`, 본문)는 i18n 키로 넣는다. 보이지 않는 `title`도 스크린 리더가 읽으므로 번역한다. `as unknown as string` 캐스트나
   `.hjm-sheet__header` CSS 덮어쓰기를 하지 않는다.
 - Native `contentStyle`은 배치 key만 쓴다. 높이는 `size`로 정한다(`contentStyle={{ height }}` 금지, 배치 밖 key는 지원하지 않음).

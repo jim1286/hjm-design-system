@@ -31,7 +31,8 @@ export function PhotoSourceSheet({open,onOpenChange,onSelect,onRemove,labels,dis
  // iOS cannot present a camera/picker over a dismissing Modal. Sheet owns the real
  // dismissal completion (including Android fallback), so a timer is not a safe substitute.
  const select=(choice:Queued)=>{if(disabled||queued.current)return;queued.current=choice;onOpenChange(false);};
- const complete=()=>{const choice=queued.current;queued.current=null;if(!choice||disabled)return;
+ // `left`: the screen that asked is covered, and a picker would open over the one in front.
+ const complete:NonNullable<SheetProps["onDismissComplete"]>=({left})=>{const choice=queued.current;queued.current=null;if(!choice||disabled||left)return;
   if(choice==="remove"){onRemove?.();return;}
   if(choice!=="camera"||cameraAvailable)onSelect(choice);};
  // A later close action is cancellation, even if the controlled owner previously

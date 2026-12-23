@@ -1,5 +1,5 @@
-import { useRef, useState, type ComponentRef } from "react";
-import { Image, Modal, View, useWindowDimensions } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { Image, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import {
@@ -9,7 +9,8 @@ import { Button } from "../actions.js";
 import { Stack, Text } from "../primitives.js";
 import { panCircularPhoto, pinchCircularPhoto, type PhotoPanReading, type PhotoPinchStart } from "./circular-photo-gesture.js";
 import { OverlayGround } from "./overlay-ground.js";
-import { appOrientations } from "./modal-orientations.js";
+import { WindowModal } from "./overlay-containment.js";
+import { useOverlayGate } from "./overlay-gate.js";
 import { HjmNativeProvider } from "../provider.js";
 import { useMeasureBeforePaint } from "./use-measure-before-paint.js";
 
@@ -46,6 +47,8 @@ export function CircularPhotoCropper(props: CircularPhotoCropperProps) {
 }
 
 function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = false, safeAreaInsets, onCancel, onConfirm }: CircularPhotoCropperProps) {
+  // Hidden, not cancelled, while another screen is in front: the framing lives out here and is there on return.
+  const { shown, leaving, departedRef } = useOverlayGate({ open: true, windowOnly: true, keeps: true, busy, notifyLeave: () => onCancel() });
   const { width, height } = useWindowDimensions();
   const viewport = Math.max(1, Math.min(width - circularPhotoCropRecipe.gutter * 2, height * 0.55));
   const cover = circularPhotoCoverScale(source.width, source.height, viewport);
@@ -55,6 +58,8 @@ function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = fa
   const zoom = useSharedValue(1), x = useSharedValue(0), y = useSharedValue(0);
   // The drag's last event and the pinch's start while each is active; null when it is not.
   const panned = useSharedValue<PhotoPanReading | null>(null), pinched = useSharedValue<PhotoPinchStart | null>(null);
+  // A finger lost with the window reports no end, and settle would wait for it from then on.
+  useEffect(() => { if (!shown) { panned.value = null; pinched.value = null; } }, [panned, pinched, shown]);
   const [measuredStage, setStage] = useState(false);
   // Before the first paint: from onLayout alone the photo was drawn unmasked first (2026-12-23).
   const stageRef = useRef<ComponentRef<typeof View>>(null);
@@ -98,7 +103,7 @@ function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = fa
   // A ring this wide covers the stage around the circle; its inner edge is the circle (no SVG peer needed).
   const ring = Math.max(width, height);
 
-  return <Modal visible transparent={false} supportedOrientations={appOrientations} animationType="fade" onRequestClose={() => { if (!busy) onCancel(); }} statusBarTranslucent>
+  return <WindowModal visible={shown} leaving={leaving} transparent={false} animationType="fade" onRequestClose={() => { if (!busy) onCancel(); }} statusBarTranslucent>
     <OverlayGround><GestureHandlerRootView style={{ flex: 1, backgroundColor: "#000000" }}>
       <View style={{ flex: 1, paddingTop: safeAreaInsets.top, paddingBottom: safeAreaInsets.bottom }}>
         <View style={{ paddingHorizontal: circularPhotoCropRecipe.gutter, paddingVertical: 12 }}>
@@ -123,12 +128,12 @@ function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = fa
           <Stack axis="inline" gap="sm">
             <View style={{ flex: 1 }}><Button tone="secondary" fullWidth disabled={busy} onPress={onCancel}>{cancelLabel}</Button></View>
             <View style={{ flex: 1 }}><Button tone="primary" fullWidth loading={busy} disabled={busy}
-              onPress={() => onConfirm(resolveCircularPhotoCrop(placed(), source.width, source.height, viewport))}>
+              onPress={() => { if (!departedRef.current) onConfirm(resolveCircularPhotoCrop(placed(), source.width, source.height, viewport)); }}>
               {confirmLabel}
             </Button></View>
           </Stack>
         </Stack></View>
       </View>
     </GestureHandlerRootView></OverlayGround>
-  </Modal>;
+  </WindowModal>;
 }

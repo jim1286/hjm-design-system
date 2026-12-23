@@ -3,6 +3,9 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState }
 import { useOverlayContainment } from "./overlay-region-context.js";
 import { OverlayScopeContext } from "./overlay-scope-context.js";
 
+/** `moved`: the screen shows another target, so there is nothing to come back to and refusing would strand the owner. */
+export type OverlayLeaveDetail = Readonly<{ moved?: true }>;
+
 type OverlayGateInput = Readonly<{
   /** What the owner says, not what is on screen. */
   open: boolean;
@@ -12,8 +15,9 @@ type OverlayGateInput = Readonly<{
   keeps?: boolean;
   /** Work is running: as `keeps`, and it is not asked to close before the work ends. */
   busy?: boolean;
-  /** Ask the owner to close, with the overlay's own `programmatic` reason. Called at most once per departure. */
-  notifyLeave: () => void;
+  /** Ask the owner to close, with the overlay's own `programmatic` reason. Called at most once per departure, and again with `moved` when a covered
+   *  screen changes its target. */
+  notifyLeave: (detail: OverlayLeaveDetail) => void;
 }>;
 
 /**
@@ -61,13 +65,13 @@ export function useOverlayGate({ open, windowOnly = false, keeps = false, busy =
       // that cannot be dismissed is asked, once nothing is running any more.
       if (settled.current === "moved" || busy) return;
       settled.current = "moved";
-      notify.current();
+      notify.current({ moved: true });
       return;
     }
     // Decided once, on leaving. Asking when the work ends would drop the error a failed one has to show on return.
     if (settled.current !== null) return;
     settled.current = "covered";
-    if (!keeps && !busy) notify.current();
+    if (!keeps && !busy) notify.current({});
   }, [busy, departed, keeps, moved, open]);
 
   return {

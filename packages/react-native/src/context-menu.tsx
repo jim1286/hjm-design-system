@@ -1,5 +1,5 @@
 import { cloneElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { Animated, Modal, Platform, Pressable, View, useWindowDimensions, type AccessibilityActionEvent, type GestureResponderEvent } from "react-native";
+import { Animated, Platform, Pressable, View, useWindowDimensions, type AccessibilityActionEvent, type GestureResponderEvent } from "react-native";
 import { overlayMotion, resolveScrim } from "@hjmds/design-contracts/foundations";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { menuRecipe } from "@hjmds/design-contracts/recipes";
@@ -9,7 +9,8 @@ import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import { Text } from "./primitives.js";
 import { resolveOverlayEdgeWidth, usePresentedPopup } from "./internal/overlay-motion.js";
 import { OverlayGround } from "./internal/overlay-ground.js";
-import { appOrientations } from "./internal/modal-orientations.js";
+import { WindowModal } from "./internal/overlay-containment.js";
+import { useOverlayGate } from "./internal/overlay-gate.js";
 
 export type NativeCanonicalContextMenuItem = Pick<ContextMenuItemDescriptor, "id" | "label" | "disabled" | "tone"> & Readonly<{ icon?: ReactNode }>;
 type HostProps = Readonly<{
@@ -60,19 +61,21 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   const [ownAnchor, setAnchor] = useState<number>();
   const anchor = controlled ? (controlledOpen ? anchorY ?? height / 2 : undefined) : ownAnchor;
   const queued = useRef<string | null>(null);
-  const open = anchor !== undefined && !disabled;
   // Its place outlives the anchor, which the owner clears the moment it closes.
   const place = useRef(height / 2);
   if (anchor !== undefined) place.current = anchor;
-  const { presented, popup } = usePresentedPopup(overlayMotion.menu, open, environment.reducedMotion);
   const show = (y: number) => { if (!controlled) setAnchor(y); onOpenChange?.(true); };
   const close = () => { if (!controlled) setAnchor(undefined); onOpenChange?.(false); };
+  const { shown: open, leaving, departedRef, capture } = useOverlayGate({ open: anchor !== undefined && !disabled, windowOnly: true, notifyLeave: close });
+  const { presented, popup } = usePresentedPopup(overlayMotion.menu, open, environment.reducedMotion);
+  /** Whether the screen has stayed in front since the menu came up: a row must not act over the next one. */
+  const stillHere = useRef(() => true);
   // iOS must dismiss this modal before the product opens another sheet; Android has no onDismiss.
-  const runQueued = () => { const id = queued.current; queued.current = null; if (id) onAction(id); };
+  const runQueued = () => { const id = queued.current; queued.current = null; if (id && stillHere.current()) onAction(id); };
   const wasOpen = useRef(false);
   useEffect(() => { if (wasOpen.current && !presented && Platform.OS !== "ios") runQueued(); wasOpen.current = presented; });
   // Reopened while closing: the row that was closing it must not run under the open menu.
-  useEffect(() => { if (open) queued.current = null; }, [open]);
+  useEffect(() => { if (open) { queued.current = null; stillHere.current = capture(); } }, [capture, open]);
   useEffect(() => { if (disabled) setAnchor(undefined); }, [disabled]);
   const rowHeight = 48;
   const heading = title?.trim() ? title : null;
@@ -98,7 +101,7 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   });
   return <>
     {trigger}
-    <Modal visible={presented} transparent statusBarTranslucent supportedOrientations={appOrientations} animationType="none" onRequestClose={close} onDismiss={runQueued}>
+    <WindowModal visible={presented} leaving={leaving} transparent statusBarTranslucent animationType="none" onRequestClose={close} onDismiss={runQueued}>
       <OverlayGround><View style={{ flex: 1, direction: environment.direction }} pointerEvents={open ? "auto" : "none"}>
         <Animated.View style={{ position: "absolute", inset: 0, opacity: popup.progress }}><Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) }} /></Animated.View>
         <Animated.View accessibilityViewIsModal onAccessibilityEscape={close}
@@ -111,13 +114,13 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
             <Text accessibilityRole="header" fontRole="ui" variant={menuRecipe.title.textVariant} tone="muted" numberOfLines={menuRecipe.title.maxLines}>{heading}</Text>
           </View> : null}
           {items.map(item => <Pressable key={item.id} accessibilityRole="menuitem" accessibilityLabel={item.label} accessibilityState={{ disabled: item.disabled ?? false }} disabled={item.disabled ?? false}
-            onPress={() => { queued.current = item.id; close(); }}
+            onPress={() => { if (departedRef.current) return; queued.current = item.id; close(); }}
             style={({ pressed }) => ({ minHeight: rowHeight, flexDirection: "row", alignItems: "center", gap: tokens.spacing.sm, paddingHorizontal: tokens.spacing.md, opacity: item.disabled ? 0.5 : 1, backgroundColor: pressed ? colors.surface : "transparent" })}>
             {item.icon ? <View style={{ width: 24, alignItems: "center" }}>{item.icon}</View> : null}
             <Text tone={item.tone === "danger" ? "danger" : "body"}>{item.label}</Text>
           </Pressable>)}
         </Animated.View>
       </View></OverlayGround>
-    </Modal>
+    </WindowModal>
   </>;
 }

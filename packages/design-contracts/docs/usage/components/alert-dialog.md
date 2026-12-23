@@ -126,6 +126,7 @@ import { AlertDialog } from "@hjmds/react-native/overlays";
 
 - `title`·`description`·`confirmLabel`·`cancelLabel`·`fallbackErrorMessage`는 i18n 문구로 넣는다. 빈 문자열이면 `TypeError`.
 - `onConfirm`을 주면 `fallbackErrorMessage`도 필수다. 확인 버튼에 별도 Spinner를 얹지 않는다(세션이 `loading`을 그린다).
+- Native 앱은 루트에 [OverlayScopeProvider](overlay-scope-provider.md)를 둔다. 질문을 연 화면이 바뀌면 `programmatic`으로 취소된다. 처리 중이면 숨긴 채 끝까지 처리하고, 실패하면 돌아왔을 때 오류를 보인다.
 - 열림은 제어(`open` + `onOpenChange`)로 두는 것이 기본이다. 비제어 Web은 `trigger`가 필수다.
   Native는 제어/비제어를 마운트 뒤 바꾸면 throw한다.
 - 버튼 색·배치는 tone과 recipe가 정한다. Web은 `layoutStyle`이 없는 제외 대상(위치를 recipe가 고정)이고, `className`으로 색·radius를 덮지 않는다.

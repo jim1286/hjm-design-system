@@ -167,6 +167,7 @@ Native popover와 항목 모서리는 Provider token에서 recipe 역할을 해�
 
 - 항목 id는 비어 있지 않고 유일해야 하며, 활성 항목이 하나 이상 있어야 한다. 어기면 렌더 중 던진다.
 - Web에서 `label`이 문자열이 아닌 항목은 typeahead용 `textValue`를 준다. 없으면 던진다.
+- Native 앱은 루트에 [OverlayScopeProvider](overlay-scope-provider.md)를 둔다. 메뉴를 연 화면이 바뀌면 메뉴가 닫히고, 고른 뒤 아직 실행하지 않은 `onActionAfterDismiss`는 버린다.
 - 다른 모달·시트·화면 이동을 여는 action은 `onActionAfterDismiss`로 실행한다. 이 콜백은 메뉴가 실제로 닫힌 뒤(Web은 퇴장 전환이 끝난 뒤, Native는 Modal teardown 뒤)에만 실행되므로 두 표면이 겹치지 않는다.
 - Native에서 teardown 완료 전에 재열거나 owner를 교체하면 이전에 대기하던 after-dismiss action은 폐기된다. 비동기 action의 요청 오류는 제품 콜백 안에서 처리하고 제품 오류 UI에 연결한다. 메뉴는 Promise 실패에 따른 오류 화면이나 자동 재시도를 만들지 않는다.
 - 항목 문구·아이콘(제품 소유)은 i18n 키와 제품 아이콘으로 넣고, 색은 `tone`으로만 바꾼다.

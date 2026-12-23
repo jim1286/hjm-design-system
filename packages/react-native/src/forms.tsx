@@ -89,18 +89,20 @@ type NativeCollectionLeadingRenderProps = Readonly<{
 }>;
 
 type PendingDismissAction = null | (() => void | Promise<void>);
+/** `left`: another screen is in front (Sheet `onDismissComplete`), so neither focus nor the next step belongs here. */
+type QueuedDismissal = (left: boolean) => void | Promise<void>;
 
 // Sheet owns native teardown. Commit locale/navigation changes only after its exit completes.
 function useAfterSheetDismiss(visible: boolean) {
-  const pendingRef = useRef<PendingDismissAction>(null);
+  const pendingRef = useRef<QueuedDismissal | null>(null);
   // Reopened while closing: as Menu's, the choice that was closing it must not run under the open sheet or its next exit.
   useLayoutEffect(() => { if (visible) pendingRef.current = null; }, [visible]);
   return {
-    queue(action: PendingDismissAction) { pendingRef.current = action; },
-    onDismiss() {
+    queue(action: QueuedDismissal) { pendingRef.current = action; },
+    onDismiss({ left = false }: Readonly<{ left?: true }>) {
       const pending = pendingRef.current;
       pendingRef.current = null;
-      if (pending) void pending();
+      if (pending) void pending(left);
     },
   } as const;
 }
@@ -513,10 +515,10 @@ export function Select<
   const sizeContract = selectRecipe.sizes[size];
   const densityContract = selectRecipe.density[density];
   const close = useCallback((reason: SelectOpenChangeReason, after?: PendingDismissAction) => {
-    modalDismiss.queue(async () => {
-      focusAccessibleHost(triggerRef.current);
+    modalDismiss.queue(async (left) => {
+      if (!left) focusAccessibleHost(triggerRef.current);
       onDismiss?.(reason);
-      await after?.();
+      if (!left) await after?.();
     });
     requestOpen(false, reason);
   }, [modalDismiss, onDismiss, requestOpen]);
@@ -1039,18 +1041,18 @@ export function Combobox<
     refocusGuardRef.current = true;
     sheetInputRef.current?.blur?.();
     inputRef.current?.blur?.();
-    modalDismiss.queue(async () => {
+    modalDismiss.queue(async (left) => {
       inputRef.current?.blur?.();
-      focusAccessibleHost(inputRef.current);
+      if (!left) focusAccessibleHost(inputRef.current);
       onDismiss?.(reason);
-      await after?.();
+      if (!left) await after?.();
     });
     requestOpen(false, reason);
     setActiveIndex(-1);
   }, [modalDismiss, onDismiss, requestOpen]);
   // Every exit lets the guard go, also one that forgot its choice (useAfterSheetDismiss): released with the choice, a
   // sheet reopened while it closed and then closed by the product left the field unable to open it again.
-  const onSheetGone = () => {
+  const onSheetGone: NonNullable<SheetProps["onDismissComplete"]> = (detail) => {
     if (refocusGuardRef.current) {
       if (refocusGuardTimer.current !== null) clearTimeout(refocusGuardTimer.current);
       refocusGuardTimer.current = setTimeout(() => {
@@ -1058,7 +1060,7 @@ export function Combobox<
         refocusGuardTimer.current = null;
       }, comboboxRefocusGuardMs);
     }
-    modalDismiss.onDismiss();
+    modalDismiss.onDismiss(detail);
   };
   useEffect(() => {
     if (visible && (disabled || readOnly)) close("programmatic");

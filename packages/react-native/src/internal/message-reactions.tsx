@@ -1,6 +1,6 @@
 import type { ComponentRef } from "react";
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
-import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions } from "react-native";
 import { control, glyph, resolveScrim } from "@hjmds/design-contracts/foundations";
 import { chatMessageRecipe, holdMenuRecipe, screenPatternRecipe, type ChatReactionSummaryItem } from "@hjmds/design-contracts/screen-patterns";
 import { resolveIconButtonPresentation, type MenuItemTone } from "@hjmds/design-contracts/recipes";
@@ -10,7 +10,8 @@ import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical";
 import { OverlayGround, useDeclaredLook } from "./overlay-ground.js";
 import { RaisedSurfaceContext } from "./raised-surface.js";
 import { ChevronGlyph, LucideGlyph } from "./lucide-glyph.js";
-import { appOrientations } from "./modal-orientations.js";
+import { WindowModal } from "./overlay-containment.js";
+import { useOverlayGate } from "./overlay-gate.js";
 import { Text } from "../primitives.js";
 import { ReactionPicker, type ReactionPickerProps } from "../reaction-picker.js";
 
@@ -51,15 +52,18 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const asDeclared = useDeclaredLook();
   const firstAction = useRef<ComponentRef<typeof View>>(null);
-  const open = anchor !== undefined && !picker.disabled;
   // Android does not deliver Modal.onDismiss; restore after removing its native surface.
   const close = () => setAnchor(undefined);
+  const { shown: open, leaving, departedRef, capture } = useOverlayGate({ open: anchor !== undefined && !picker.disabled, windowOnly: true, notifyLeave: close });
+  /** Whether the screen has stayed in front since the menu came up: neither focus nor a row's action belongs over the next one. */
+  const stillHere = useRef(() => true);
+  useEffect(() => { if (open) stillHere.current = capture(); }, [capture, open]);
   // iOS must dismiss this modal before the product opens its action sheet.
   const queuedAction = useRef<(() => void) | null>(null);
-  const runQueuedAction = () => { const action = queuedAction.current; queuedAction.current = null; action?.(); };
+  const runQueuedAction = () => { const action = queuedAction.current; queuedAction.current = null; if (stillHere.current()) action?.(); };
   useEffect(() => () => { queuedAction.current = null; }, []);
   useEffect(() => { if (picker.disabled) setAnchor(undefined); }, [picker.disabled]);
-  const restore = () => { const handle = findNodeHandle(trigger.current); if (handle) AccessibilityInfo.setAccessibilityFocus(handle); };
+  const restore = () => { if (!stillHere.current()) return; const handle = findNodeHandle(trigger.current); if (handle) AccessibilityInfo.setAccessibilityFocus(handle); };
   const focusPicker = () => { const handle = findNodeHandle(firstAction.current); if (handle) AccessibilityInfo.setAccessibilityFocus(handle); };
   const wasOpen = useRef(false);
   useEffect(() => {
@@ -116,7 +120,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
             {menuTitle ? <View style={{ paddingHorizontal: tokens.spacing.md, paddingVertical: tokens.spacing.xs }}><Text variant="caption" tone="muted">{menuTitle}</Text></View> : null}
             {/* Queue the action until the modal is gone: iOS cannot present a product sheet over it. */}
             {rows.map(row => <Pressable key={row.id} accessibilityRole="button" accessibilityLabel={row.label} accessibilityState={{ disabled: row.disabled ?? false }} disabled={row.disabled ?? false}
-              onPress={() => { queuedAction.current = row.onPress; close(); }}
+              onPress={() => { if (departedRef.current) return; queuedAction.current = row.onPress; close(); }}
               style={({ pressed }) => ({ minHeight: holdMenuRecipe.actionRowHeight, flexDirection: "row", alignItems: "center", gap: tokens.spacing.sm, paddingHorizontal: tokens.spacing.md, opacity: row.disabled ? 0.5 : 1, backgroundColor: pressed ? colors.surface : "transparent" })}>
               {row.icon ? <View style={{ width: holdMenuRecipe.iconSize, alignItems: "center" }}>{row.icon}</View> : null}
               <View style={{ flex: 1, minWidth: 0 }}><Text tone={row.tone === "danger" ? "danger" : "body"}>{row.label}</Text></View>
@@ -136,7 +140,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
         preserves reaction/reply access instead of merging the whole album into one button. */}
     {/* Match the comment menu's vertical dots (2026-10-25 user decision): the same Lucide EllipsisVertical, independent of font metrics. */}
     {interactiveContent?<IconButton label={picker.label} tone="ghost" size="small" disabled={picker.disabled??false} onPress={()=>openAt(height / 2)} accessibilityActions={replyAction&&!replyAction.disabled?[{name:"reply",label:replyAction.label}]:[]} onAccessibilityAction={event=>{if(event.nativeEvent.actionName==="reply"&&replyAction&&!replyAction.disabled)replyAction.onPress();}}><LucideGlyph icon={EllipsisVertical} size={glyph.sm} color={resolveIconButtonPresentation("ghost",palette).content}/></IconButton>:null}
-    <Modal visible={open} transparent statusBarTranslucent supportedOrientations={appOrientations} animationType={environment.reducedMotion ? "none" : "fade"}
+    <WindowModal visible={open} leaving={leaving} transparent statusBarTranslucent animationType={environment.reducedMotion ? "none" : "fade"}
       onRequestClose={close} onDismiss={() => { restore(); runQueuedAction(); }} onShow={focusPicker}>
       <OverlayGround><View style={{ flex: 1 }}>
         <Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) }} />
@@ -151,7 +155,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
           {menuAbove ? menu : null}
           {/* Action-only menus (comments, 2026-10-16 reference) pass no options and show no strip. */}
           {picker.options.length ? <View style={{ marginStart: startInset, marginEnd: endInset, backgroundColor: colors.bg, borderRadius: picker.more ? tokens.radius.lg : tokens.radius.full, minHeight: holdMenuRecipe.stripHeight, justifyContent: "center", paddingHorizontal: tokens.spacing.xs }}>
-            <ReactionPicker {...picker} layout="strip" onValueChange={value => { picker.onValueChange(value); close(); }} />
+            <ReactionPicker {...picker} layout="strip" onValueChange={value => { if (departedRef.current) return; picker.onValueChange(value); close(); }} />
           </View> : null}
           {/* The pressed bubble itself is the preview, over the original. */}
           <View style={[previewPlace, previewSurface ? { backgroundColor: colors.bg, borderRadius: tokens.radius.lg, padding: surfacePadding } : null]}>
@@ -170,7 +174,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
             style={{ position: "absolute", top: 0, start: 0, width: 1, height: 1, overflow: "hidden" }} />
         </View>
       </View></OverlayGround>
-    </Modal>
+    </WindowModal>
   </>;
 }
 

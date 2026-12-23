@@ -121,6 +121,7 @@ import { Pressable } from "react-native";
 
 ## 꼭 지킬 것
 
+- Native 앱은 루트에 [OverlayScopeProvider](overlay-scope-provider.md)를 둔다. 메뉴를 연 화면이 바뀌면 canonical `ContextMenu`가 닫히고 고른 항목도 실행하지 않는다. OS 메뉴인 `NativeContextMenu`는 대상이 아니다.
 - 메뉴 이름·항목 라벨은 i18n 키로 넣는다. 위험한 행동은 `tone: "danger"`로 표시하고 실행 전 확인은 제품이 한다.
 - Web 항목은 `MenuItemDescriptor`(`id`·`label`·`textValue` 필수, `shortcut`·`disabled`·`tone` 선택)다.
   `description`은 타입에 있지만 ContextMenu는 그리지 않는다.

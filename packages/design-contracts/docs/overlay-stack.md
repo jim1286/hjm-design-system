@@ -101,3 +101,27 @@ import { OverlayRegion } from "@hjmds/react-native/overlay-region";
   region 기준으로 바꾼다(이름·prop 뜻은 그대로).
 - **기기 확인 전:** 터치 전달, 접근성 낭독 순서, teleport된 뷰의 `measureInWindow`, Android edge-to-edge 키보드 좌표는 시뮬레이터·기기에서 확인한다.
 
+## 화면을 떠난 창 — `OverlayScopeProvider` (2026-12-23, Native, 개발 소스·미게시)
+
+iOS는 스택에 새 화면을 올려도 이미 떠 있는 `Modal`을 그대로 둔다. Diairy에서 편지의 메뉴를 연 채 알림으로 다른 편지에 가면
+메뉴가 새 편지 위에 남아 차단·신고가 다른 사람에게 갈 수 있었다. 창은 자기를 연 화면의 것이므로 화면과 함께 사라져야 한다.
+
+HJM은 라우터를 import하지 않는다. expo-router와 `@react-navigation`의 context 객체가 서로 달라 한쪽을 고르면 다른 쪽에서 조용히 동작하지 않는다.
+제품이 자기 라우터의 context와 focus hook을 넘긴다. 쓰는 법과 제품이 지킬 것은 [사용 지침](usage/components/overlay-scope-provider.md)에 있다.
+
+- **판정:** 모든 창이 `internal/overlay-gate.ts`의 `useOverlayGate`를 거친다. 렌더링 중에 판정하므로 새 화면이 앞에 오는 커밋에서 입력도 함께 막힌다.
+  공급자가 없거나 라우트 밖이면 `Modal`에 아무것도 더하지 않는다.
+- **적용 창:** `Sheet`·`Dialog`·`AlertDialog`·`Menu`·`ImageViewer`(`OverlayPresenter`)와 이들을 여는 컴포넌트,
+  `ImmersiveOverlay`·`ContextMenu`·메시지 반응·`CircularPhotoCropper`(`WindowModal`), `GestureSheet`(gorhom 포털).
+  `NativeContextMenu`는 OS가 띄우는 메뉴라 대상이 아니다. RN `Modal`은 `WindowModal` 한 곳만 그리며 `modal-sites.test.ts`가 지킨다.
+- **region 안:** region에 담긴 창은 화면의 일부라 새 화면을 덮지 못하므로 닫지 않는다.
+- **겹친 창(iOS):** UIKit은 위에 다른 창이 떠 있는 창을 내리라는 요청을 위의 창만 내리라는 뜻으로 받는다. 그래서 안쪽 창이 내려간 뒤 바깥 창을 내린다.
+  안쪽 창이 끝을 알리지 않으면 400ms 뒤에 내린다. 관문을 거치지 않는 창이 하나라도 있으면 이 순서가 깨진다.
+- **시스템 창(iOS, 미해결):** 시트에서 연 공유 창·사진 선택기·카메라는 HJM이 세지 못한다. 그 상태에서 화면을 떠나면 위의 규칙대로
+  시스템 창만 내려가고 빈 시트 창이 새 화면의 터치를 막는다. 원인은 RN 0.88 `RCTModalHostViewComponentView`가 자기 view controller에 dismiss를 부르고
+  다시 확인하지 않는 것이다. JS에서는 시스템 창이 떠 있는지 알 수 없고, `Share.share`의 Promise는 끝나지 않는 경우가 있어 기다리는 방식도 확실하지 않다.
+  RN 수정이 들어가기 전에는 시트를 연 채 시스템 창을 띄우는 앱에 공급자를 연결하지 않는다.
+- **대상이 바뀐 닫기:** `onOpenChange` detail에 `moved: true`가 함께 온다. 소유자는 가려진 닫기만 거절할 수 있다. 이전 대상의 창을 새 대상 위에 다시 띄우지 않는다.
+- **닫힘 완료:** 화면이 떠난 닫힘은 iOS `onDismiss`를 기다리지 않는다. 화면이 함께 사라지면 오지 않을 수 있다.
+- **AlertDialog 수정:** 처리 중인 확인을 소유자가 강제로 닫으면 층 해제·초점 복귀·다시 열기가 빠지던 결함을 같이 고쳤다. 결과는 Web처럼 `interrupted`다.
+- **기기 확인 전:** 겹친 창의 순서, 400ms 상한, 애니메이션 없이 바로 내려가는 창(`ImmersiveOverlay`, 감속 모션의 `ImageViewer`·메시지 반응)은 기기에서 확인한다.

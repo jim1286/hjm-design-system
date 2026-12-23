@@ -7,6 +7,7 @@ import { Gallery, type VerticalPullOptions } from "react-native-zoom-toolkit";
 import { containerDefaults, containerRecipe } from "@hjmds/design-contracts/components/container";
 import { Spinner } from "./internal/spinner.js";
 import { OverlayPresenter } from "./internal/overlay-containment.js";
+import { useOverlayGate } from "./internal/overlay-gate.js";
 import { Button, IconButton } from "./actions.js";
 import { SegmentedControl } from "./inputs.js";
 import { ImageInspection, type ImageViewerInspection } from "./internal/image-inspection.js";
@@ -97,7 +98,8 @@ function ViewerImage({ item, width, height, renderImage, onImageStatusChange }: 
 
 /** Unmount the session on close so every open starts at the requested image. */
 export function ImageViewer(props: ImageViewerProps) {
-  if (!props.open) return null;
+  const { shown, leaving } = useOverlayGate({ open: props.open, notifyLeave: () => props.onClose() });
+  if (!shown) return null;
   if (!props.items.length || new Set(props.items.map(item => item.id)).size !== props.items.length ||
     props.items.some(item => !item.id.trim() || !item.uri.trim() || !item.label.trim()) ||
     [props.closeLabel, props.previousLabel, props.nextLabel, props.loadingLabel, props.errorLabel, props.retryLabel].some(label => !label.trim()) ||
@@ -116,7 +118,7 @@ export function ImageViewer(props: ImageViewerProps) {
   // Photo presentation stays black in every product and system theme (2026-10-23 shared photo viewer request). Only
   // `bg` is HJM's: `extend` keeps the product's dark roles for its controls and `actions` slot, which `replace` reset
   // to HJM defaults (2026-12-07, same cause as CircularPhotoCropper).
-  return <HjmNativeProvider theme="dark" brandPalette={{ dark: { bg: "#000000" } }} brandPaletteMode="extend"><ImageViewerSession key={JSON.stringify(props.items.map(item => [item.id, item.uri, item.width, item.height]))} {...props} /></HjmNativeProvider>;
+  return <HjmNativeProvider theme="dark" brandPalette={{ dark: { bg: "#000000" } }} brandPaletteMode="extend"><ImageViewerSession key={JSON.stringify(props.items.map(item => [item.id, item.uri, item.width, item.height]))} {...props} leaving={leaving} /></HjmNativeProvider>;
 }
 
 /**
@@ -127,7 +129,7 @@ export function ImageViewer(props: ImageViewerProps) {
 const PULL_CLOSE_DISTANCE = 120;
 const PULL_CLOSE_VELOCITY = 900;
 
-function ImageViewerSession(props: ImageViewerProps) {
+function ImageViewerSession(props: ImageViewerProps & Readonly<{ leaving: boolean | undefined }>) {
   const theme = useHjmNativeTheme();
   const gutter = containerRecipe.gutters[containerDefaults.gutter];
   // Landscape cutouts are physical edges, independent of text direction. Keep
@@ -180,7 +182,7 @@ function ImageViewerSession(props: ImageViewerProps) {
   };
   // Inside an OverlayRegion the viewer fills the region (the caller passes the region's safeAreaInsets); outside it is
   // the same full-screen Modal as before.
-  return <OverlayPresenter visible presentationStyle="fullScreen" supportedOrientations={props.supportedOrientations}
+  return <OverlayPresenter visible leaving={props.leaving} presentationStyle="fullScreen" supportedOrientations={props.supportedOrientations}
     animationType={theme.environment.reducedMotion ? "none" : "fade"} onRequestClose={props.onClose}>
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       <View accessibilityViewIsModal style={{ flex: 1, paddingTop: props.safeAreaInsets.top, paddingBottom: props.safeAreaInsets.bottom }}>

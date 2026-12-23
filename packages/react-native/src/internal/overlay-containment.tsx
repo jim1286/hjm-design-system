@@ -146,8 +146,10 @@ export type OverlayPresenterProps = Omit<ModalProps, "onRequestClose"> & Readonl
   onRequestClose?: () => void;
   ground?: OverlayGroundProps;
   /** `useOverlayGate().leaving`: the screen that opened the overlay is gone. Undefined where no overlay scope applies. */
-  leaving?: boolean | undefined;
+  leaving: boolean | undefined;
 }>;
+
+type ModalShowEvent = Parameters<NonNullable<ModalProps["onShow"]>>[0];
 
 /** Reports a window presented from inside this one, until it is down. */
 const NestedWindowContext = createContext<(() => () => void) | null>(null);
@@ -166,8 +168,10 @@ const nestedTeardownLimit = 400;
  * overlay's own dismissal is over by then and does not depend on it.
  */
 function useNestedWindowOrder({ leaving, visible: requested = true, onShow, onDismiss }: Pick<OverlayPresenterProps, "leaving" | "visible" | "onShow" | "onDismiss">) {
-  const ordered = Platform.OS === "ios" && leaving !== undefined;
   const holdOuter = useContext(NestedWindowContext);
+  // A window inside one that takes part is counted whether or not a scope applies to itself: the outer one has to wait
+  // for whatever UIKit has presented from it, not only for the windows that leave with it.
+  const ordered = Platform.OS === "ios" && (leaving !== undefined || holdOuter !== null);
   const [, rerender] = useState(0);
   const nested = useRef(0);
   const [hold] = useState(() => () => {
@@ -186,7 +190,7 @@ function useNestedWindowOrder({ leaving, visible: requested = true, onShow, onDi
   const visible = requested || waits;
   const callbacks = useRef({ onShow, onDismiss });
   callbacks.current = { onShow, onDismiss };
-  const shown = useRef<NativeSyntheticEvent<unknown> | null>(null);
+  const shown = useRef<ModalShowEvent | null>(null);
   const releaseOuter = useRef<(() => void) | null>(null);
   const release = () => {
     releaseOuter.current?.();
@@ -204,13 +208,15 @@ function useNestedWindowOrder({ leaving, visible: requested = true, onShow, onDi
     const timer = setTimeout(release, nestedTeardownLimit);
     return () => clearTimeout(timer);
   }, [visible]);
-  useEffect(() => release, []);
+  // Unmounted with its window up (ImageViewer closes that way), React Native still animates the window out and reports
+  // nothing.
+  useEffect(() => () => { if (releaseOuter.current) setTimeout(release, nestedTeardownLimit); }, []);
   if (!ordered) return null;
   return {
     hold,
     modal: {
       visible,
-      onShow: (event: NativeSyntheticEvent<unknown>) => {
+      onShow: (event: ModalShowEvent) => {
         shown.current = event;
         releaseOuter.current ??= holdOuter?.() ?? null;
         callbacks.current.onShow?.(event);
@@ -223,6 +229,21 @@ function useNestedWindowOrder({ leaving, visible: requested = true, onShow, onDi
   };
 }
 
+export type WindowModalProps = ModalProps & Readonly<{
+  /** `useOverlayGate().leaving`. Required, so a new window cannot forget that its screen may leave it behind. */
+  leaving: boolean | undefined;
+}>;
+
+/** The one place that draws a React Native `Modal`: every window of HJM takes its turn in useNestedWindowOrder. */
+export function WindowModal({ leaving, children, ...props }: WindowModalProps) {
+  const order = useNestedWindowOrder({ leaving, visible: props.visible, onShow: props.onShow, onDismiss: props.onDismiss });
+  return (
+    <Modal {...props} {...order?.modal} supportedOrientations={props.supportedOrientations ?? appOrientations}>
+      <NestedWindowContext.Provider value={order?.hold ?? null}>{children}</NestedWindowContext.Provider>
+    </Modal>
+  );
+}
+
 /**
  * Where an HJM overlay presents. Outside a region it is the very same React Native `Modal` with the same props, so
  * existing behaviour is untouched. Inside one it re-supplies the Modal signals the overlays' state machines rely on
@@ -230,7 +251,6 @@ function useNestedWindowOrder({ leaving, visible: requested = true, onShow, onDi
  */
 export function OverlayPresenter({ ground, leaving, ...props }: OverlayPresenterProps) {
   const containment = useOverlayContainment();
-  const order = useNestedWindowOrder({ leaving, visible: props.visible, onShow: props.onShow, onDismiss: props.onDismiss });
   const visible = props.visible ?? true;
   // Presenting a modal overlay is a focus change: a text input under it gives up focus before it shows (2026-12-13).
   // iOS otherwise keeps the input as the window's first responder and, when a Modal is dismissed, restores it and its
@@ -243,11 +263,7 @@ export function OverlayPresenter({ ground, leaving, ...props }: OverlayPresenter
   }, [visible]);
   // The overlay is laid out on its own, not on the sideways row its trigger sits in.
   const children = <RailChipWidthContext.Provider value={null}><OverlayGround {...ground}>{props.children}</OverlayGround></RailChipWidthContext.Provider>;
-  if (!containment) return (
-    <Modal {...props} {...order?.modal} supportedOrientations={props.supportedOrientations ?? appOrientations}>
-      <NestedWindowContext.Provider value={order?.hold ?? null}><View style={layerBoundaryStyle} {...scrollResponderBoundary}>{children}</View></NestedWindowContext.Provider>
-    </Modal>
-  );
+  if (!containment) return <WindowModal {...props} leaving={leaving}><View style={layerBoundaryStyle} {...scrollResponderBoundary}>{children}</View></WindowModal>;
   return <ContainedOverlay {...props} containment={containment}>{children}</ContainedOverlay>;
 }
 

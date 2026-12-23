@@ -15,6 +15,11 @@ export type SheetDismissReason =
  */
 export type SheetOpenChangeDetails = Readonly<{
   reason: "trigger" | SheetDismissReason;
+  /**
+   * Native, with `programmatic`: the screen that opened the Sheet now shows another target. A controlled owner must
+   * close; it may refuse a `programmatic` close only without this.
+   */
+  moved?: true;
 }>;
 
 /** User-dismiss policy. A controlled owner may always close programmatically. */
