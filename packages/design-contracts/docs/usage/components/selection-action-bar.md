@@ -81,6 +81,7 @@ import { SelectionActionBar } from "@hjmds/react-native/collection-editing";
 
 - `recovery.onUndo`는 방금 확정된 작업만 되돌린다. 컬렉션 전체를 이전 상태로 복원하지 않는다.
 - 성공 뒤 선택 해제·목록 갱신·복구 대상 보관은 제품이 한다. 이 구성은 선택을 바꾸지 않는다.
+- 선택을 비워 막대가 사라지면(`recovery` 없음) 막대 안에 있던 키보드 초점도 사라진다. 돌아갈 자리는 목록을 가진 제품만 알므로, 제품이 `onClear`와 성공 처리에서 목록 제목이나 첫 항목으로 초점을 옮긴다. `recovery`가 있으면 막대가 남아 초점을 지킨다(2026-12-23 Web 키보드 확인).
 - 위험 행동은 `destructive: true`로 표시하고, 필요한 확인 대화상자는 제품이 `onAction` 안에서 연다.
 
 ## 상태와 상호작용
