@@ -48,3 +48,18 @@ it('does not measure or move the modal under reduced motion', () => {
  expect(measureInWindow).not.toHaveBeenCalled();
  expect(travel()).toEqual([]);
 });
+it('measures where the card stands on every opening, not where the last one left it', () => {
+ vi.spyOn(Animated, 'timing').mockImplementation((value, config) => ({ start: (done?: (result: { finished: boolean }) => void) => { (value as Animated.Value).setValue(config.toValue as number); done?.({ finished: true }); }, stop() {}, reset() {} }) as never);
+ // The host reports the card with the transform it currently carries, as `measureInWindow` does.
+ const measureInWindow = vi.fn((callback: (x: number, y: number, width: number, height: number) => void) => travel().length ? callback(20, 80, 100, 44) : callback(100, 200, 320, 300));
+ const view = (open: boolean) => <HjmNativeProvider reducedMotion={false}><Dialog open={open} title="Edit" closeLabel="Close" motionOrigin={origin}/></HjmNativeProvider>;
+ act(() => { tree = create(view(true), { createNodeMock: () => ({ measureInWindow }) }); });
+ for (let opening = 0; opening < 3; opening += 1) {
+  act(() => tree!.root.findByType(Modal).props.onShow({}));
+  expect(travel()[0].translateX.configuration.outputRange).toEqual([-190, 0]);
+  const dismissed = tree!.root.findByType(Modal).props.onDismiss;
+  act(() => tree!.update(view(false)));
+  act(() => dismissed?.());
+  act(() => tree!.update(view(true)));
+ }
+});

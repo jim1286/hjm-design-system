@@ -483,36 +483,37 @@ export function Dialog({
   const measurementRun = useRef(0);
   const measurementDeadline = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [originTransform, setOriginTransform] = useState<ReturnType<typeof resolveOriginTransition>>(null);
-  /** The measured opening whose transform is being committed. */
-  const [entry, setEntry] = useState<Readonly<{ run: number; scales: boolean }> | null>(null);
-  // Starts only once the card carries the transform. Started with the state change, the native driver faded the card in at
-  // its final place until the commit, which then drew it back on the trigger for a frame (2026-12-24, iOS recording).
-  useEffect(() => {
-    if (entry && entry.run === measurementRun.current) popup.enter({ scales: entry.scales });
-  }, [entry, popup]);
+  /** An opening from `motionOrigin`: what it needs on screen first is being committed. */
+  const [opening, setOpening] = useState<Readonly<{ run: number; measured?: true; scales?: boolean }> | null>(null);
   const startEnter = useCallback(() => {
     const run = ++measurementRun.current;
     if (measurementDeadline.current) clearTimeout(measurementDeadline.current);
+    if (originRef.current && !reducedMotionRef.current && originContentRef.current?.measureInWindow) setOpening({ run });
+    else popup.enter();
+  }, [popup]);
+  useEffect(() => {
+    if (!opening || opening.run !== measurementRun.current) return;
+    // Starts only once the card carries the transform. Started with the state change, the native driver faded the card in
+    // at its final place until the commit, which then drew it back on the trigger for a frame (2026-12-24, iOS recording).
+    if (opening.measured) { popup.enter({ scales: opening.scales ?? true }); return; }
     let measured = false;
     const play = (destination?: TransitionRect) => {
-      if (measured || run !== measurementRun.current || !visibleRef.current) return;
+      if (measured || opening.run !== measurementRun.current || !visibleRef.current) return;
       measured = true;
       if (measurementDeadline.current) clearTimeout(measurementDeadline.current);
       measurementDeadline.current = null;
       const transform = resolveOriginTransition(originRef.current, destination, reducedMotionRef.current);
       setOriginTransform(transform);
-      setEntry({ run, scales: transform === null });
+      setOpening({ run: opening.run, measured: true, scales: transform === null });
     };
     // Measure the actual modal window, never infer its center from the app window:
     // safe areas and keyboards change the destination independently of the trigger.
-    if (originRef.current && !reducedMotionRef.current && originContentRef.current?.measureInWindow) {
-      // Optional geometry must not leave an invisible modal if a host drops the callback.
-      // Limit that wait to the existing enter interval; late results cannot restart it.
-      measurementDeadline.current = setTimeout(() => play(), overlayMotion.dialog.enter.duration);
-      try { originContentRef.current.measureInWindow((x, y, width, height) => play({ x, y, width, height })); }
-      catch { play(); }
-    } else play();
-  }, [popup]);
+    // Optional geometry must not leave an invisible modal if a host drops the callback.
+    // Limit that wait to the existing enter interval; late results cannot restart it.
+    measurementDeadline.current = setTimeout(() => play(), overlayMotion.dialog.enter.duration);
+    try { originContentRef.current?.measureInWindow((x, y, width, height) => play({ x, y, width, height })); }
+    catch { play(); }
+  }, [opening, popup]);
   const completeExit = useCallback(
     (token: number) => {
       const pending = pendingExitRef.current;
@@ -538,6 +539,9 @@ export function Dialog({
       measurementDeadline.current = null;
       popup.exit(() => {
         if (pendingExitRef.current?.token !== token) return;
+        // The next opening measures where the card stands. Still moved onto the trigger, it measured the trigger itself and
+        // every other opening had nowhere to come from (2026-12-24, iOS recording).
+        setOriginTransform(null);
         if (visibleRef.current && reopenAfterExitRef.current) {
           completeExit(token);
           return;
