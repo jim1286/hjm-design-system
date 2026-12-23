@@ -4,6 +4,7 @@ import { Button as HjmButton } from "@hjmds/react/actions";
 import { TextField as HjmTextField } from "@hjmds/react/forms";
 import { Stack as HjmStack, Text as HjmText } from "@hjmds/react/layout";
 import { AlertDialog as HjmAlertDialog, Dialog as HjmDialog } from "@hjmds/react/overlays";
+import { dialogLongFormExample as form, dialogTitleOnlyExample as titleOnly } from "../../../shared/dialog-examples";
 
 // The live region stays mounted (outside the Stack) so the first result is announced, but an empty region takes no
 // row or stack gap; the always-rendered <p> used to open a blank line between the triggers (2026-10-17 review D9).
@@ -37,6 +38,46 @@ export function DialogPreview() {
       </form>
     </HjmDialog>
   </HjmStack><StatusLine message={message} /></div>;
+}
+
+export function DialogLongFormPreview() {
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [name, setName] = useState(""), [phone, setPhone] = useState(""), [start, setStart] = useState(""), [message, setMessage] = useState("");
+  const trigger = useRef<HTMLButtonElement>(null);
+  const formId = useId();
+  return <HjmStack>
+    <HjmText role="status">{saved ? form.saved : form.idle}</HjmText>
+    <HjmButton ref={trigger} onClick={() => setOpen(true)}>{form.trigger}</HjmButton>
+    <HjmDialog open={open} onOpenChange={setOpen} returnFocusRef={trigger} title={form.title} closeLabel={form.closeLabel}
+      footer={<><HjmButton tone="secondary" onClick={() => setOpen(false)}>{form.cancel}</HjmButton>
+        <HjmButton type="submit" form={formId} disabled={!name.trim()}>{form.save}</HjmButton></>}>
+      <form id={formId} onSubmit={event => { event.preventDefault(); if (!name.trim()) return; setSaved(true); setOpen(false); }}>
+        <HjmStack>
+          {form.intro.map(text => <HjmText key={text} as="p">{text}</HjmText>)}
+          <HjmTextField label={form.name.label} value={name} onChange={event => setName(event.target.value)} />
+          {form.notes.map(text => <HjmText key={text} as="p">{text}</HjmText>)}
+          <HjmTextField label={form.phone.label} type="tel" value={phone} onChange={event => setPhone(event.target.value)} />
+          <HjmTextField label={form.start.label} value={start} onChange={event => setStart(event.target.value)} />
+          <HjmText as="p">{form.closing}</HjmText>
+          <HjmTextField label={form.message.label} value={message} onChange={event => setMessage(event.target.value)} />
+        </HjmStack>
+      </form>
+    </HjmDialog>
+  </HjmStack>;
+}
+
+export function DialogTitleOnlyPreview() {
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  return <HjmStack>
+    <HjmText role="status">{saved ? titleOnly.saved : titleOnly.idle}</HjmText>
+    <HjmButton ref={trigger} onClick={() => setOpen(true)}>{titleOnly.trigger}</HjmButton>
+    <HjmDialog open={open} onOpenChange={setOpen} returnFocusRef={trigger} title={titleOnly.title} closeLabel={titleOnly.closeLabel}
+      footer={<><HjmButton tone="secondary" onClick={() => setOpen(false)}>{titleOnly.cancel}</HjmButton>
+        <HjmButton onClick={() => { setSaved(true); setOpen(false); }}>{titleOnly.save}</HjmButton></>} />
+  </HjmStack>;
 }
 
 export function AlertDialogPreview() {

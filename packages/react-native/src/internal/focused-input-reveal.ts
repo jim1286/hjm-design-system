@@ -190,8 +190,10 @@ export function useFocusedInputReveal(
     const inner = scroll.current?.getInnerViewRef?.() ?? null;
     if (!enabled || !view || !inner || offset.current <= 0) return false;
     let returned = false;
-    view.measureInWindow((_sx, scrollTop, _sw, scrollHeight) => inner.measureInWindow((_cx, contentTop, _cw, contentHeight) => {
-      const past = scrollTop + scrollHeight - (contentTop + contentHeight);
+    // Sizes alone. Where the content stands includes the offset the platform last reported, and right after a scroll of
+    // ours (`carryOver`) that is still the old one: the same excess was taken off twice (2026-12-24 review).
+    view.measureInWindow((_sx, _scrollTop, _sw, scrollHeight) => inner.measureInWindow((_cx, _contentTop, _cw, contentHeight) => {
+      const past = offset.current + scrollHeight - contentHeight;
       if (past <= 0.5) return;
       returned = true;
       scrollTo(offset.current - past, animated);

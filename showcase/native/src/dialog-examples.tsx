@@ -6,6 +6,7 @@ import { Button } from "@hjmds/react-native/actions";
 import { TextField } from "@hjmds/react-native/inputs";
 import { Dialog, AlertDialog } from "@hjmds/react-native/overlays";
 import { Text } from "@hjmds/react-native/primitives";
+import { dialogLongFormExample as form, dialogTitleOnlyExample as titleOnly } from "../../shared/dialog-examples";
 
 function StoryFrame({ children }: { children: ReactNode }) {
   return <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>;
@@ -33,6 +34,41 @@ export function DialogExample() {
       <TextField label="앨범 이름" value={draft} onValueChange={setDraft}
         {...(!name ? { error: "이름을 입력해 주세요." } : {})} />
     </Dialog>
+  </StoryFrame>;
+}
+
+export function DialogLongFormExample() {
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [name, setName] = useState(""), [phone, setPhone] = useState(""), [start, setStart] = useState(""), [message, setMessage] = useState("");
+  const trigger = useRef<ComponentRef<typeof View>>(null);
+  return <StoryFrame>
+    <Text accessibilityLiveRegion="polite">{saved ? form.saved : form.idle}</Text>
+    <Button ref={trigger} onPress={() => setOpen(true)}>{form.trigger}</Button>
+    <Dialog open={open} onOpenChange={setOpen} returnFocusRef={trigger} title={form.title} closeLabel={form.closeLabel}
+      primaryAction={{ label: form.save, disabled: !name.trim(), onPress: () => setSaved(true) }}
+      secondaryAction={{ label: form.cancel, tone: "secondary", onPress: () => {} }}>
+      {form.intro.map(text => <Text key={text}>{text}</Text>)}
+      <TextField label={form.name.label} value={name} onValueChange={setName} />
+      {form.notes.map(text => <Text key={text}>{text}</Text>)}
+      <TextField label={form.phone.label} keyboardType="phone-pad" value={phone} onValueChange={setPhone} />
+      <TextField label={form.start.label} value={start} onValueChange={setStart} />
+      <Text>{form.closing}</Text>
+      <TextField label={form.message.label} value={message} onValueChange={setMessage} />
+    </Dialog>
+  </StoryFrame>;
+}
+
+export function DialogTitleOnlyExample() {
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const trigger = useRef<ComponentRef<typeof View>>(null);
+  return <StoryFrame>
+    <Text accessibilityLiveRegion="polite">{saved ? titleOnly.saved : titleOnly.idle}</Text>
+    <Button ref={trigger} onPress={() => setOpen(true)}>{titleOnly.trigger}</Button>
+    <Dialog open={open} onOpenChange={setOpen} returnFocusRef={trigger} title={titleOnly.title} closeLabel={titleOnly.closeLabel}
+      primaryAction={{ label: titleOnly.save, onPress: () => setSaved(true) }}
+      secondaryAction={{ label: titleOnly.cancel, tone: "secondary", onPress: () => {} }} />
   </StoryFrame>;
 }
 

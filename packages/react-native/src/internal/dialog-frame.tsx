@@ -44,10 +44,14 @@ export function DialogFrame({ card, glide, goal, pendingCut, padding, gap, title
 }>) {
   const frame = useRef<ComponentRef<typeof View>>(null);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const titlePlace = useRef<ComponentRef<typeof View>>(null);
+  const actionsPlace = useRef<ComponentRef<typeof View>>(null);
   const bodyPlace = useRef<ComponentRef<typeof View>>(null);
   const { layout: { inset }, rising } = glide;
   const [turn, setTurn] = useState<Turn>({ whole: false, goal, inset, rising });
   const { whole } = turn;
+  // The gap below a title belongs to the body.
+  const titleSpace = title !== null && body !== null ? titleGap : 0;
   const latestCut = useRef(pendingCut);
   latestCut.current = pendingCut;
 
@@ -61,11 +65,13 @@ export function DialogFrame({ card, glide, goal, pendingCut, padding, gap, title
   const judge = useCallback((): boolean | null => {
     const now = measure();
     if (now === null) return null;
-    // Everything but the body stands beside the scroller or in it. Counting both reads the same in either state, so the
-    // answer cannot undo itself.
-    const others = now.room - now.shown + now.content - now.natural;
+    // What stands around the body, by its own size: neither group shrinks, so it reads the same in either state and the
+    // answer cannot undo itself. Taken as what the frame has left over, it was never more than the frame, and a card
+    // without a body kept its last button below its edge (2026-12-24 review).
+    const size = (group: RefObject<unknown>) => group.current === null ? 0 : measurePlace(group, card)?.height ?? 0;
+    const others = 2 * padding + size(titlePlace) + titleSpace + (actionsPlace.current === null ? 0 : gap + size(actionsPlace));
     return others + Math.min(now.natural, leastBody) > now.room - latestCut.current() + 0.5;
-  }, [measure]);
+  }, [card, gap, measure, padding, titleSpace]);
   // Before the paint of the commit that cut the card, and at the start of a rise already: with room for everything the two
   // states look the same, and the scroll can go along with the keyboard.
   useLayoutEffect(() => {
@@ -95,14 +101,16 @@ export function DialogFrame({ card, glide, goal, pendingCut, padding, gap, title
   useRevealWithGlide(reveal, { layout: { inset: turn.inset }, rising: turn.rising }, turn.goal, String(whole));
 
   const beside = !whole;
-  const hasBody = body !== null;
+  const titleGroup = title === null ? null : <View ref={titlePlace} testID="hjm-dialog-title" collapsable={false}>{title}</View>;
+  // Its own onLayout, and the frame's: around a scroller without a body neither change reaches the scroller.
+  const actionsGroup = actions === null ? null : <View ref={actionsPlace} testID="hjm-dialog-actions" collapsable={false} onLayout={onResize} style={{ marginTop: gap }}>{actions}</View>;
   return (
-    <View ref={frame} testID="hjm-dialog-frame" collapsable={false} style={{ flexShrink: 1, minHeight: 0, padding: beside ? padding : 0 }}>
-      {beside ? title : null}
+    <View ref={frame} testID="hjm-dialog-frame" collapsable={false} onLayout={onResize} style={{ flexShrink: 1, minHeight: 0, padding: beside ? padding : 0 }}>
+      {beside ? titleGroup : null}
       <ScrollView
         ref={scroller}
         testID="hjm-dialog-scroll"
-        style={{ flexGrow: 0, flexShrink: 1, marginTop: beside && title !== null && hasBody ? titleGap : 0 }}
+        style={{ flexGrow: 0, flexShrink: 1, marginTop: beside ? titleSpace : 0 }}
         contentContainerStyle={{ padding: beside ? 0 : padding }}
         scrollEnabled={scrollEnabled}
         keyboardShouldPersistTaps="handled"
@@ -117,11 +125,11 @@ export function DialogFrame({ card, glide, goal, pendingCut, padding, gap, title
         onLayout={onResize}
         onContentSizeChange={onResize}
       >
-        {beside ? null : title}
-        <View ref={bodyPlace} testID="hjm-dialog-body" collapsable={false} style={{ gap: bodyGap, marginTop: !beside && title !== null && hasBody ? titleGap : 0 }}>{body}</View>
-        {beside || actions === null ? null : <View style={{ marginTop: gap }}>{actions}</View>}
+        {beside ? null : titleGroup}
+        <View ref={bodyPlace} testID="hjm-dialog-body" collapsable={false} style={{ gap: bodyGap, marginTop: beside ? 0 : titleSpace }}>{body}</View>
+        {beside ? null : actionsGroup}
       </ScrollView>
-      {beside && actions !== null ? <View style={{ marginTop: gap }}>{actions}</View> : null}
+      {beside ? actionsGroup : null}
     </View>
   );
 }

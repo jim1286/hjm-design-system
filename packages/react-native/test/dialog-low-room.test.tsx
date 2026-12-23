@@ -13,12 +13,15 @@ import { driveAnimations } from "./driven-animations.js";
 // being written in had no height. Yoga does not run here: `heights` is what it makes of the frame's styles (checked against
 // React Native's own Yoga for a 900 and a 72 tall body).
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-const WINDOW = 402, KEYBOARD = 224, PADDING = 24, GAP = 16, TITLE = 32, ACTIONS = 44, LABEL = 28;
+const WINDOW = 402, KEYBOARD = 224, PADDING = 24, GAP = 16, TITLE = 32, ACTIONS = 44, LABEL = 28, FIELD = 72;
 const keyboard = Keyboard as typeof Keyboard & { __emit(event: string, height?: number, frame?: object): void };
 const setWindow = (native as unknown as { __setWindowDimensions(next: object): void }).__setWindowDimensions;
-let tree: ReactTestRenderer | undefined, focused: unknown = null, bodyHeight = 72, title = TITLE, offset = 0;
+let tree: ReactTestRenderer | undefined, focused: unknown = null, bodyHeight = 72, hasBody = true, title = TITLE, actions = ACTIONS, windowHeight = WINDOW;
+// Where the native scroller stands, and where the layout tree (what a measure reads) and JavaScript have it: those hear of
+// a scroll only after it has run, which is after the commit that asked for it.
+let offset = 0, reported = 0, asked: number[] = [];
 let motion: ReturnType<typeof driveAnimations>;
-const scrollTo = vi.fn((to: { y: number }) => { offset = to.y; });
+const scrollTo = vi.fn((to: { y: number }) => { asked.push(to.y); });
 
 const flat = (style: unknown) => (StyleSheet.flatten(style as never) ?? {}) as Record<string, any>;
 const host = (id: string) => tree!.root.findAll(node => typeof node.type === "string" && node.props.testID === id)[0]!;
@@ -27,15 +30,15 @@ const scroller = () => tree!.root.findAllByType(ScrollView).find(node => node.pr
 const whole = () => flat(host("hjm-dialog-frame").props.style).padding === 0;
 const heights = () => {
   const { paddingTop = 0, paddingBottom = 0 } = flat(host("hjm-dialog-viewport").props.style);
-  const room = WINDOW - paddingTop - paddingBottom;
-  const lead = PADDING + (title ? title + GAP : 0), fixed = lead + GAP + ACTIONS + PADDING;
+  const room = windowHeight - paddingTop - paddingBottom;
+  const lead = PADDING + (title ? title + (hasBody ? GAP : 0) : 0), fixed = lead + GAP + actions + PADDING;
   const card = Math.min(room, fixed + bodyHeight);
   return whole()
     ? { card, top: 0, shown: card, content: fixed + bodyHeight, lead }
     : { card, top: lead, shown: Math.max(0, card - fixed), content: bodyHeight, lead: 0 };
 };
-/** Where the body's first line is seen, from the card's top. */
-const bodyTop = () => heights().top + heights().lead - offset;
+/** Where the body's first line stands from the card's top: as it is seen, or as a measure has it. */
+const bodyTop = (at = offset) => heights().top + heights().lead - at;
 const place = (read: () => readonly [y: number, height: number]) => ({
   measureLayout: (_in: unknown, done: (x: number, y: number, w: number, h: number) => void) => { if (tree) done(0, read()[0], 420, read()[1]); },
   measureInWindow: (done: (x: number, y: number, w: number, h: number) => void) => done(0, spacing.md + read()[0], 420, read()[1]),
@@ -45,22 +48,32 @@ const show = (ui: ReactElement) => {
     const { testID, role } = element.props as Record<string, any>;
     if (role === "dialog" || role === "alertdialog" || testID === "hjm-dialog-frame") return place(() => [0, heights().card]);
     if (testID === "hjm-dialog-scroll") {
-      const content = place(() => [heights().top - offset, heights().content]);
+      const content = place(() => [heights().top - reported, heights().content]);
       return { ...place(() => [heights().top, heights().shown]), scrollTo, getInnerViewRef: () => content };
     }
+    if (testID === "hjm-dialog-title") return place(() => [whole() ? PADDING - reported : PADDING, title]);
+    if (testID === "hjm-dialog-actions") return place(() => [whole() ? heights().content - PADDING - actions - reported : heights().top + heights().shown + GAP, actions]);
     if (testID === "hjm-dialog-body") return place(() => [heights().lead, bodyHeight]);
     return {};
   } }); });
   motion.finish();
   act(() => scroller().props.onLayout({}));
-  scrollTo.mockClear();
+  scrollTo.mockClear(); asked = [];
 };
-/** The offset as the platform reports it. */
-const scrolled = (y = offset) => act(() => { offset = y; scroller().props.onScroll({ nativeEvent: { contentOffset: { x: 0, y } } }); });
+const stands = (y: number) => act(() => { offset = reported = y; scroller().props.onScroll({ nativeEvent: { contentOffset: { x: 0, y } } }); });
+/** Scrolls by hand to `y`; without one the scrolls asked for so far run, within the content as iOS keeps them, and are reported. */
+const scrolled = (y?: number) => {
+  if (y !== undefined) { stands(y); return; }
+  for (const to of asked.splice(0)) {
+    const { content, shown } = heights();
+    const next = scroller().props.scrollToOverflowEnabled ? to : Math.min(to, Math.max(0, content - shown));
+    if (next !== offset) stands(next);
+  }
+};
 /** A labelled field `at` this far down the body takes the focus. */
 const focusField = (at = 0) => {
-  const input = place(() => [bodyTop() + at + LABEL, 72 - LABEL]);
-  setInputVisibilityFrame(input, { current: place(() => [bodyTop() + at, 72]) as never });
+  const input = place(() => [bodyTop(reported) + at + LABEL, FIELD - LABEL]);
+  setInputVisibilityFrame(input, { current: place(() => [bodyTop(reported) + at, FIELD]) as never });
   focused = input;
   act(() => scroller().props.onFocus({}));
 };
@@ -68,14 +81,14 @@ let mounts = 0;
 function Field() { useEffect(() => { mounts += 1; }, []); return <TextInput />; }
 const field = <Dialog open title="Name" closeLabel="Close" primaryAction={{ label: "Save", onPress() {} }} secondaryAction={{ label: "Cancel", onPress() {} }}><Field /></Dialog>;
 const fall = () => act(() => { keyboard.__emit("keyboardWillHide"); });
-const rise = (height = KEYBOARD) => act(() => keyboard.__emit("keyboardWillChangeFrame", height, { screenY: WINDOW - height }));
+const rise = (height = KEYBOARD) => act(() => keyboard.__emit("keyboardWillChangeFrame", height, { screenY: windowHeight - height }));
 
 beforeEach(() => {
   (Platform as { OS: string }).OS = "ios";
   setWindow({ width: 874, height: WINDOW, scale: 3, fontScale: 1 });
   Object.assign(TextInput, { State: { currentlyFocusedInput: () => focused } });
   motion = driveAnimations();
-  bodyHeight = 72; title = TITLE; mounts = 0; offset = 0;
+  bodyHeight = 72; title = TITLE; actions = ACTIONS; hasBody = true; windowHeight = WINDOW; mounts = 0; offset = reported = 0; asked = [];
 });
 afterEach(() => {
   act(() => tree?.unmount()); tree = undefined; focused = null;
@@ -107,7 +120,7 @@ it("scrolls the whole card, actions included, when the keyboard leaves its body 
 
 it("gives a labelled field one scroll, to where the whole card shows it, whichever of focus and keyboard comes first", () => {
   for (const steps of [[() => rise(), () => focusField()], [() => focusField(), () => rise()]]) {
-    offset = 0;
+    offset = reported = 0;
     show(field);
     steps[0]!();
     scrollTo.mockClear();
@@ -148,8 +161,45 @@ it("moves a field just as far as the returning title would hide it", () => {
   motion.finish();
   expect(offset).toBe(386);
   fall();
+  scrolled();
   // 16 below the title.
   expect(offset).toBe(314);
+});
+
+it("keeps the field in view when a lower keyboard gives the title and the actions their places back", () => {
+  bodyHeight = 700;
+  show(field);
+  focusField(bodyHeight - FIELD);
+  scrolled();
+  rise();
+  scrolled();
+  motion.finish();
+  scrolled();
+  expect([whole(), offset]).toEqual([true, 684]);
+  // The shortcut bar of a hardware keyboard: the keyboard is still up.
+  rise(55);
+  scrolled();
+  motion.finish();
+  act(() => scroller().props.onLayout({}));
+  scrolled();
+  expect(whole()).toBe(false);
+  // The end of the body, where the field stands: not the excess a second time.
+  expect(offset).toBe(bodyHeight - heights().shown);
+});
+
+it("lets the title and the actions scroll where a card without a body is too low for them", () => {
+  bodyHeight = 0; hasBody = false; title = 64; actions = 104; windowHeight = 178;
+  setWindow({ width: 420, height: windowHeight, scale: 3, fontScale: 1 });
+  show(<Dialog open title="Delete this album?" closeLabel="Close" primaryAction={{ label: "Delete", onPress() {} }} secondaryAction={{ label: "Cancel", onPress() {} }} />);
+  expect(heights()).toMatchObject({ card: 146, content: 232 });
+  expect(whole()).toBe(true);
+  // Asked again in the other state it answers the same.
+  act(() => scroller().props.onLayout({}));
+  expect(whole()).toBe(true);
+  // The window grew: nothing about the scroller tells of it before the title and the actions are back beside it.
+  windowHeight = 402;
+  act(() => host("hjm-dialog-frame").props.onLayout({}));
+  expect(whole()).toBe(false);
 });
 
 it("keeps the title and the actions in place while the body has room to scroll in", () => {
