@@ -2605,6 +2605,9 @@ export const Chip: ReturnType<typeof forwardRef<ComponentRef<typeof View>, ChipP
           direction: theme.environment.direction,
           flexDirection: "row",
           gap: metrics.gap,
+          // A chip given a share of its row (`layoutStyle` flex) keeps its label in the middle, as `.hjm-chip` now does too;
+          // the label's own `align` centres it only in the width of its words (유틸버스 물 마신 기록 「+150mL」, 2026-12-24).
+          justifyContent: "center",
           // A floor, not a fixed height, as Button does for text content and as Web `.hjm-chip` already does
           // (min-block-size): the fixed 36 clipped the filter-trigger and suggested-query labels at accessibility-large
           // (utilverse 1.13.0 adoption, 2026-10-06). At 1x the label fits, so the chip is still 36.
