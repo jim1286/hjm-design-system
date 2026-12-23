@@ -4802,9 +4802,9 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 /* Menu tracks the pointer with CSS, not state, so its hover is listed here: pointer hover inside a popup is the same
    keyboard position as roving focus (one highlight model, as Select's mousemove). */
 .hjm-selection-row[data-active] { background: var(--hjm-selection-active-background); box-shadow: var(--hjm-selection-active-ring); }
-/* While the menu's own close button has focus the item only keeps its place in the Tab order: two rings said two things
+/* While the menu's own close button or the panel itself has focus the item only keeps its place in the Tab order: two rings said two things
    were active. */
-.hjm-menu__content:has(.hjm-dialog__close:focus, > .hjm-button:focus) .hjm-menu__item[data-active]:not(:hover) { background: transparent; box-shadow: none; }
+.hjm-menu__content:is(:focus, :has(.hjm-dialog__close:focus, > .hjm-button:focus)) .hjm-menu__item[data-active]:not(:hover) { background: transparent; box-shadow: none; }
 @media (hover: hover) and (pointer: fine) { .hjm-menu__item.hjm-selection-row:hover { background: var(--hjm-selection-active-background); box-shadow: var(--hjm-selection-active-ring); } }
 .hjm-selection-row[data-selection="current"] { background: var(--hjm-selection-current-background); }
 /* A full-width table row paints its cells (square; the rounded container clips the corners). */
@@ -4818,7 +4818,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
      overlaps a neighbour. The 2px ring stays distinct from current's 1px one; on a row that is both, this later rule
      wins the single outline and current is still read from its 600 weight, as the ring wins in the unforced picture. */
   .hjm-selection-row[data-active] { outline: var(--hjm-focus-width) solid Highlight; outline-offset: calc(-1 * var(--hjm-focus-width)); }
-  .hjm-menu__content:has(.hjm-dialog__close:focus, > .hjm-button:focus) .hjm-menu__item[data-active]:not(:hover) { outline: none; }
+  .hjm-menu__content:is(:focus, :has(.hjm-dialog__close:focus, > .hjm-button:focus)) .hjm-menu__item[data-active]:not(:hover) { outline: none; }
   @media (hover: hover) and (pointer: fine) { .hjm-menu__item.hjm-selection-row:hover { outline: var(--hjm-focus-width) solid Highlight; outline-offset: calc(-1 * var(--hjm-focus-width)); } }
 }
 

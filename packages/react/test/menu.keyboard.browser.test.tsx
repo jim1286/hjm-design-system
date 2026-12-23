@@ -217,3 +217,55 @@ it("a header close keeps focus through a render, and has the first focus when no
   await flush();
   expect(document.activeElement).toBe(close());
 });
+
+const letters = ["a", "b", "c", "d"].map((id) => ({ id, label: id.toUpperCase() }));
+const listMenu = (props: Partial<React.ComponentProps<typeof Menu>>) => <HjmProvider><Menu dismissPlacement="header" dismissLabel="닫기" label="더보기"
+  trigger={<button>Open</button>} items={letters} {...props as object} /></HjmProvider>;
+const openWith = async (value: string) => {
+  const trigger = host.querySelector<HTMLButtonElement>("button")!;
+  trigger.focus();
+  await act(async () => key(trigger, value));
+  await flush();
+};
+const pressed = async (value: string) => { await act(async () => key(document.activeElement!, value)); await flush(); };
+const focusedText = () => document.activeElement?.textContent;
+const marked = () => document.querySelector(".hjm-menu__item[data-active]")?.textContent;
+
+// 2026-12-24 review of 568e3048: focus stayed on the close button when the items arrived.
+it.each([["bottom", "ArrowDown", "A"], ["grouped", "ArrowUp", "D"], ["anchored", "ArrowDown", "A"]] as const)("focus moves to the items when they arrive, once (%s, %s)", async (presentation, how, first) => {
+  await render(listMenu({ presentation, asyncState: { status: "loading", message: "불러오는 중" }, items: [] }));
+  await openWith(how);
+  const parked = document.activeElement;
+  expect(document.querySelector('[role="menu"]')!.contains(parked)).toBe(true);
+  await render(listMenu({ presentation }));
+  await flush();
+  expect(focusedText()).toBe(first);
+});
+
+it("leaves focus on the close button when the reader moved while the items were loading", async () => {
+  await render(listMenu({ presentation: "bottom", asyncState: { status: "loading", message: "불러오는 중" } }));
+  await openWith("ArrowDown");
+  await pressed("Tab");
+  await render(listMenu({ presentation: "bottom" }));
+  await flush();
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("닫기");
+});
+
+// The position used to be an index: an item added above split the mark from the focus and ArrowDown went to the first item.
+it.each(["bottom", "anchored"] as const)("the roving focus follows its item, then the nearest one (%s)", async (presentation) => {
+  const show = async (items: readonly { id: string; label: string; disabled?: boolean }[]) => { await render(listMenu({ presentation, items })); await flush(); };
+  const at = (text: string) => { expect(focusedText()).toBe(text); expect(marked()).toBe(text); };
+  await show(letters);
+  await openWith("ArrowDown");
+  await pressed("ArrowDown");
+  await show([{ id: "new", label: "NEW" }, ...letters]);
+  at("B");
+  await pressed("ArrowDown");
+  at("C");
+  await show(letters.slice(1));
+  at("C");
+  await show(letters.filter(({ id }) => id !== "c"));
+  at("D");
+  await show(letters.map((item) => item.id === "d" ? { ...item, disabled: true } : item));
+  at("C");
+});

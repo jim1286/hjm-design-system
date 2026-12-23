@@ -69,6 +69,7 @@ import { AnchoredPortal, useAnchoredPopup } from "./portal.js";
 import { useHjmDensityDefault, useTooltipCoordinator, useOptionalHjmTheme } from "./provider.js";
 import {
   containsEventTarget,
+  getFocusable,
   getModalLayer,
   HjmPortal,
   renderTrigger,
@@ -1444,9 +1445,9 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
   });
-  const [focusIndex, setFocusIndex] = useState(() =>
-    items.findIndex((item) => !item.disabled),
-  );
+  // The item the roving focus is on, by id: items may come and go around it while the menu is open. `null` is a menu just
+  // opened, which starts at its first or last item, whenever that item appears.
+  const [roving, setRoving] = useState<Readonly<{ id: string | null; entry: "first" | "last" }>>({ id: null, entry: "first" });
   const singleSelection = selectionMode === "single"
     ? (props as MenuSingleSelection)
     : undefined;
@@ -1485,7 +1486,14 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
     }
   }
   const triggerRef = useRef<HTMLElement>(null);
-  const itemRefs = useRef(new Map<number, HTMLButtonElement>());
+  const itemRefs = useRef(new Map<string, HTMLButtonElement>());
+  /** Item ids in the order of the last commit, to find the neighbour of an item that is gone. */
+  const orderRef = useRef<readonly string[]>([]);
+  /** The panel is open and nothing in it has been focused yet (an anchored panel is hidden until it is placed). */
+  const enteringRef = useRef(true);
+  /** Where the menu put focus itself for want of an item; the reader's own move clears it. */
+  const parkedRef = useRef<HTMLElement | null>(null);
+  const focusOnItemRef = useRef(false);
   const wrapperRef = useRef<HTMLSpanElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [contentNode, setContentNode] = useState<HTMLDivElement | null>(null);
@@ -1512,19 +1520,6 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
     else if (ref) ref.current = node;
   }, [ref, setMotionNode]);
 
-  useEffect(() => {
-    if (!open) {
-      if (restoreFocusRef.current) {
-        restoreFocusRef.current = false;
-        queueMicrotask(() => triggerRef.current?.focus());
-      }
-      return;
-    }
-    const item = itemRefs.current.get(focusIndex);
-    if (item && !item.disabled) item.focus();
-    else contentRef.current?.focus();
-  }, [contentNode, focusIndex, open]);
-
   // The chosen action waits for the exit: it may open a Dialog or leave the page. Reopening ends that wait too, so a
   // choice is never dropped.
   useEffect(() => {
@@ -1540,27 +1535,88 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
 
   const itemIsDisabled = (item: MenuItem) =>
     disabled || asyncState.status === "loading" || Boolean(item.disabled);
-  const firstEnabled = () => items.findIndex((item) => !itemIsDisabled(item));
+  const showItems = asyncState.status !== "empty" && asyncState.status !== "error";
+  const canFocus = (item: MenuItem | undefined) => item !== undefined && showItems && !itemIsDisabled(item);
+  const firstEnabled = () => items.findIndex(canFocus);
   const lastEnabled = () => {
     for (let index = items.length - 1; index >= 0; index -= 1) {
-      if (items[index] && !itemIsDisabled(items[index]!)) return index;
+      if (canFocus(items[index])) return index;
     }
-    return firstEnabled();
+    return -1;
   };
+  const indexOfRoving = () => {
+    const at = items.findIndex((item) => item.id === roving.id);
+    if (canFocus(items[at])) return at;
+    // A disabled item still has its neighbours in the list; one that is gone had them in the last commit.
+    const order = at < 0 ? orderRef.current : items.map((item) => item.id);
+    const was = roving.id === null ? -1 : order.indexOf(roving.id);
+    for (let distance = 1; was >= 0 && distance < order.length; distance += 1) {
+      for (const id of [order[was + distance], order[was - distance]]) {
+        const near = id === undefined ? -1 : items.findIndex((item) => item.id === id);
+        if (canFocus(items[near])) return near;
+      }
+    }
+    return roving.entry === "last" ? lastEnabled() : firstEnabled();
+  };
+  const focusIndex = indexOfRoving();
+  const focusId = items[focusIndex]?.id ?? null;
+  // Without dependencies: what it repairs (an item removed, disabled or moved to another section with the focus on it, a
+  // panel that has just become visible) has no single value to depend on. It moves focus in those cases only.
+  useEffect(() => {
+    if (!open) {
+      enteringRef.current = true;
+      parkedRef.current = null;
+      focusOnItemRef.current = false;
+      if (restoreFocusRef.current) {
+        restoreFocusRef.current = false;
+        queueMicrotask(() => triggerRef.current?.focus());
+      }
+      return;
+    }
+    const panel = contentRef.current;
+    if (!panel) return;
+    if (focusId !== null) {
+      orderRef.current = items.map((item) => item.id);
+      if (roving.id !== focusId) setRoving({ ...roving, id: focusId });
+    }
+    const focused = document.activeElement;
+    // Chrome drops the focus of a removed or disabled button to the body, other engines leave it on the disabled one.
+    const lost = focusOnItemRef.current &&
+      (focused === null || focused === document.body || (focused instanceof HTMLButtonElement && focused.disabled && panel.contains(focused)));
+    const parked = parkedRef.current !== null && (focused === parkedRef.current || (!parkedRef.current.isConnected && focused === document.body));
+    if (!enteringRef.current && !lost && !parked) return;
+    const item = focusId === null ? undefined : itemRefs.current.get(focusId);
+    if (item) {
+      item.focus();
+      if (document.activeElement !== item) return;
+      parkedRef.current = null;
+    } else {
+      if (parked && focused === parkedRef.current) return;
+      const rest = enteringRef.current && presentation !== "anchored" ? getFocusable(panel)[0] ?? panel : panel;
+      rest.focus();
+      if (document.activeElement !== rest) return;
+      parkedRef.current = rest;
+      focusOnItemRef.current = false;
+    }
+    enteringRef.current = false;
+  });
+
   const focusAt = (index: number) => {
-    setFocusIndex(index);
-    queueMicrotask(() => itemRefs.current.get(index)?.focus());
+    const item = items[index];
+    if (!item) return;
+    setRoving((current) => ({ ...current, id: item.id }));
+    itemRefs.current.get(item.id)?.focus();
   };
   const moveFocus = (step: 1 | -1) => {
     // From the close button or the panel itself the list is entered at its near end, not one past the roving item.
-    if (itemRefs.current.get(focusIndex) !== document.activeElement) {
-      const entry = step === 1 ? firstEnabled() : lastEnabled();
-      if (entry >= 0) focusAt(entry);
+    const from = items.findIndex((item) => itemRefs.current.get(item.id) === document.activeElement);
+    if (from < 0) {
+      focusAt(step === 1 ? firstEnabled() : lastEnabled());
       return;
     }
     for (let offset = 1; offset <= items.length; offset += 1) {
-      const next = (focusIndex + step * offset + items.length) % items.length;
-      if (items[next] && !itemIsDisabled(items[next]!)) {
+      const next = (from + step * offset + items.length) % items.length;
+      if (canFocus(items[next])) {
         focusAt(next);
         return;
       }
@@ -1572,8 +1628,7 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
   };
   const openMenu = (focus: "first" | "last" = "first") => {
     if (disabled) return;
-    const index = focus === "first" ? firstEnabled() : lastEnabled();
-    setFocusIndex(index);
+    setRoving({ id: null, entry: focus });
     changeOpen(true, { reason: "trigger" });
   };
 
@@ -1602,7 +1657,7 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
 
   const runTypeahead = (key: string) => {
     const result = resolveMenuTypeahead(
-      items.map((item) => ({ textValue: menuTextValue(item), disabled: itemIsDisabled(item) })),
+      items.map((item) => ({ textValue: menuTextValue(item), disabled: !canFocus(item) })),
       focusIndex, key, typeaheadRef.current, Date.now(),
     );
     typeaheadRef.current = result.state;
@@ -1656,6 +1711,7 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
   });
 
   const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Tab" || event.key === "Home" || event.key === "End" || event.key.startsWith("Arrow")) parkedRef.current = null;
     if (event.key === "ArrowDown") {
       event.preventDefault();
       moveFocus(1);
@@ -1690,10 +1746,8 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
     // A menu opens on its item. The modal default is the first control, which is the close button when that is in the
     // header; it stays the answer when no item can take focus (loading, empty, error).
     resolveInitialFocus: () => {
-      const item = itemRefs.current.get(focusIndex);
-      return item && !item.disabled ? item : null;
+      return focusId === null ? parkedRef.current : itemRefs.current.get(focusId) ?? null;
     } });
-  const showItems = asyncState.status !== "empty" && asyncState.status !== "error";
 
   const hasHeading = presentation !== "anchored" && Boolean(title || description);
   // Without a header close the bottom panel is only the frame around the list and its close button. Everything the menu
@@ -1787,6 +1841,8 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
             style={presentation === "anchored" ? popupPosition.style : undefined}
             tabIndex={-1}
             onKeyDown={handleMenuKeyDown}
+            onPointerDown={() => { parkedRef.current = null; }}
+            onFocus={(event) => { if (!event.target.classList.contains("hjm-menu__item")) focusOnItemRef.current = false; }}
           >
             {cardIsPlate ? <div className="hjm-menu__card" data-titled={hasHeading || undefined}>{list}</div> : list}
             {presentation !== "anchored" && dismissPlacement === "footer" ? <Button tone="secondary" role="menuitem" onClick={() => close("programmatic", true)}>{dismissLabel}</Button> : null}
@@ -1822,16 +1878,8 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
       <button
         key={item.id}
         ref={(node) => {
-          if (node) {
-            itemRefs.current.set(index, node);
-            if (open && !itemDisabled && index === focusIndex) {
-              queueMicrotask(() => {
-                // Every render comes through here: focus on the menu's own close button is not taken back.
-                const focused = document.activeElement, panel = contentRef.current;
-                if (node.isConnected && open && !(focused !== panel && panel?.contains(focused))) node.focus();
-              });
-            }
-          } else itemRefs.current.delete(index);
+          if (node) itemRefs.current.set(item.id, node);
+          else itemRefs.current.delete(item.id);
         }}
         type="button"
         role={role}
@@ -1845,6 +1893,10 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
         data-active={index === focusIndex || undefined}
         disabled={itemDisabled}
         tabIndex={!itemDisabled && index === focusIndex ? 0 : -1}
+        onFocus={() => {
+          focusOnItemRef.current = true;
+          setRoving((current) => current.id === item.id ? current : { ...current, id: item.id });
+        }}
         onClick={() => activateItem(item, index)}
       >
         {item.tone === "danger" ? (
