@@ -12,3 +12,5 @@ Native `anchored` 메뉴의 `title`은 이제 보이지 않고 접근성 이름�
 Native 메뉴의 묶음 사이에 Web과 같은 구분선을 그린다. 항목이 없는 묶음은 이름과 선을 그리지 않는다.
 
 Web에서 보이는 제목은 메뉴의 접근성 이름, 보조 설명은 접근성 설명이 된다.
+
+Native Menu의 `sections` 항목도 `items`처럼 `textValue`를 생략할 수 있다(생략하면 `label`). 문서에는 선택값인데 `sections`로 주면 던졌다.

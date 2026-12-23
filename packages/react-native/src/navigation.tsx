@@ -6,7 +6,6 @@ import {
   tabsBehaviorDefaults,
   type AsyncCollectionState,
   type CollectionItemDescriptor,
-  type CollectionSectionDescriptor,
   type CollectionSelectionModel,
   type TabsActivationMode,
   type TabsDirection,
@@ -1964,7 +1963,21 @@ export type MenuItem<Value extends string = string> = Omit<
 export type MenuSection<
   Value extends string = string,
   SectionKey extends string = string,
-> = CollectionSectionDescriptor<Value, SectionKey>;
+> = Readonly<{ id: SectionKey; items: readonly MenuItem<Value>[] }> & (
+  | Readonly<{ label: string; accessibilityLabel?: string }>
+  | Readonly<{ label?: string; accessibilityLabel: string }>
+);
+
+/** `items` and `sections` take the same item: its label is its text value unless it says otherwise. */
+const menuCollectionItem = <Value extends string>(item: MenuItem<Value>): CollectionItemDescriptor<Value> => ({
+  id: item.id,
+  label: item.label,
+  textValue: item.textValue ?? item.label,
+  ...(item.description === undefined ? {} : { description: item.description }),
+  ...(item.shortcut === undefined ? {} : { shortcut: item.shortcut }),
+  ...(item.tone === undefined ? {} : { tone: item.tone === "danger" ? "danger" : "neutral" }),
+  ...(item.disabled === undefined ? {} : { disabled: item.disabled }),
+});
 
 export type MenuOpenChangeReason =
   | "trigger"
@@ -2105,20 +2118,8 @@ export function Menu<
     throw new TypeError("Menu requires exactly one of source, items, or sections");
   }
   const source: CollectionSource<Value, SectionKey> = sourceProp ?? (sections
-    ? { sections }
-    : {
-        items: (items ?? []).map((item) => ({
-          id: item.id,
-          label: item.label,
-          textValue: item.textValue ?? item.label,
-          ...(item.description === undefined ? {} : { description: item.description }),
-          ...(item.shortcut === undefined ? {} : { shortcut: item.shortcut }),
-          ...(item.tone === undefined
-            ? {}
-            : { tone: item.tone === "danger" ? "danger" : "neutral" }),
-          ...(item.disabled === undefined ? {} : { disabled: item.disabled }),
-        })),
-      });
+    ? { sections: sections.map((section) => ({ ...section, items: section.items.map(menuCollectionItem) })) }
+    : { items: (items ?? []).map(menuCollectionItem) });
   validateCollection(source);
   const collectionItems = flattenCollectionItems(source) as readonly CollectionItemDescriptor<Value>[];
   if (collectionItems.length === 0 && asyncState.status === "idle") {

@@ -144,7 +144,8 @@ it("keeps an anchored menu's title as its name only", () => {
 });
 
 it("draws a silent line between sections, none before the first or for an empty one", () => {
-  const item = (id: string) => ({ id, label: id, textValue: id });
+  // A section takes the same item as `items`: without `textValue` it used to throw (2026-12-24).
+  const item = (id: string) => ({ id, label: id });
   act(() => { renderer = create(<HjmNativeProvider><Menu defaultOpen triggerLabel="Menu" dismissLabel="Close" sections={[
     { id: "empty-first", label: "Nothing", items: [] }, { id: "a", label: "A", items: [item("one")] },
     { id: "empty", accessibilityLabel: "Empty", items: [] }, { id: "b", accessibilityLabel: "B", items: [item("two")] }]} /></HjmNativeProvider>); });
