@@ -26,7 +26,7 @@ function Demo() {
     </PreviewTools>
   </Stack></ScrollView>;
 }
-const meta = { title: "배포/구성/입력과 작성/관련 입력 묶음", component: Demo, decorators: [(Story) => <Container size="reading"><Story /></Container>] } satisfies Meta<typeof Demo>;
+const meta = { title: "배포/구성/입력과 작성/관련 입력 묶음", component: Demo, decorators: [(Story) => <Container size="reading" gutter="none"><Story /></Container>] } satisfies Meta<typeof Demo>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본" };

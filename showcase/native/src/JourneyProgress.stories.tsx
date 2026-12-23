@@ -20,7 +20,7 @@ const Journey = (props: Omit<JourneyProgressProps, "label" | "marker">) => <Jour
 function JourneyPreview() {
   const [progress, setProgress] = useState<number>(copy.initial);
   return <Stack gap="lg">
-    <Journey progress={progress} certainty="confirmed" valueLabel={`${Math.floor(progress * 100)}%`} waypoints={copy.waypoints} />
+    <Journey progress={progress} certainty="confirmed" valueLabel={`${Math.floor(progress * 100)}%`} waypoints={copy.waypoints} {...(progress >= 1 ? copy.arrived : {})} />
     <Button tone="secondary" onPress={() => setProgress(current => current >= 1 ? 0 : Math.min(1, current + 0.2))}>{copy.advanceLabel}</Button>
   </Stack>;
 }
@@ -32,7 +32,7 @@ export const Default: Story = { name: "기본" };
 export const Estimated: Story = { name: "시간으로 계산한 위치", render: () => <Journey certainty="estimated" {...copy.estimated} /> };
 export const Unknown: Story = { name: "위치를 모를 때", render: () => <Journey certainty="estimated" progress={null} {...copy.unknown} /> };
 export const Stopped: Story = { name: "멈춘 여정", render: () => <Journey certainty="confirmed" stopped {...copy.stopped} /> };
-export const Arrived: Story = { name: "도착", render: () => <Journey certainty="confirmed" progress={1} valueLabel="100%" /> };
+export const Arrived: Story = { name: "도착", render: () => <Journey certainty="confirmed" progress={1} {...copy.arrived} /> };
 export const Compact: Story = { name: "작은 표식", render: () => <JourneyProgress label={copy.label} progress={0.5} certainty="confirmed" markerSize="compact" showEndpoints={false} marker={<Marker size={glyph.sm} />} /> };
 export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" } };
 export const ReducedMotion: Story = { name: "동작 줄이기", globals: { motion: "reduced" } };

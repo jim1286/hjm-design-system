@@ -88,6 +88,19 @@ export function Agreement<Id extends string = string>({
   const descriptionInset = selectionControlRecipe.sizes.medium.control + agreementRecipe.item.gap;
   const mark = (value: boolean | "mixed") => <SelectionMark checked={value} />;
 
+  // One placement for every link of the group: at the row's end while each label and link fit on one line, else all
+  // under their labels. Rows used to wrap one by one against a reserved 70% label width, so a link that had room moved
+  // down alone (2026-12-23 iOS captures).
+  const [rowWidth, setRowWidth] = useState<number | null>(null);
+  const [textWidths, setTextWidths] = useState<Readonly<Record<string, Readonly<{ label?: number; detail?: number }>>>>({});
+  const measured = (id: Id, part: "label" | "detail", width: number) =>
+    setTextWidths((current) => current[id]?.[part] === width ? current : { ...current, [id]: { ...current[id], [part]: width } });
+  const stacked = rowWidth !== null && descriptor.items.some((item) => {
+    const { label, detail } = textWidths[item.id] ?? {};
+    return item.detail !== undefined && label !== undefined && detail !== undefined
+      && descriptionInset + label + spacing.xs + detail > rowWidth;
+  });
+
   return (
     <View accessibilityLabel={descriptor.accessibilityLabel} accessibilityRole="none" style={[{ gap: agreementRecipe.gap }, layoutStyle]}>
       {/*
@@ -120,7 +133,8 @@ export function Agreement<Id extends string = string>({
       </Pressable>
       {descriptor.items.map((item) => (
         <View key={item.id} style={{ gap: spacing.xxs, paddingHorizontal: agreementRecipe.itemLayout.paddingHorizontal }}>
-          <View style={{ alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
+          <View onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}
+            style={stacked ? { flexDirection: "column" } : { alignItems: "center", flexDirection: "row", gap: spacing.xs }}>
             <Pressable
               // Named explicitly so the check glyph never leaks into the name ("✓, Terms").
               accessibilityLabel={`${item.label} ${item.required === true ? requiredLabel : optionalLabel}`}
@@ -130,12 +144,7 @@ export function Agreement<Id extends string = string>({
               onPress={() => { if (!item.disabled) commit(toggleAgreementItem(descriptor, checked, item.id)); }}
               style={({ pressed }) => ({
                 alignItems: "center",
-                flexBasis: agreementRecipe.itemLayout.labelBasis,
-                flexGrow: 1,
-                flexShrink: 1,
-                // Yoga can shrink a percentage flex basis before wrapping; protect the label
-                // so a long detail action moves below instead of squeezing consent text.
-                minWidth: agreementRecipe.itemLayout.labelBasis,
+                ...(stacked ? { alignSelf: "stretch" as const } : { flex: 1, minWidth: 0 }),
                 opacity: descriptor.disabled || item.disabled ? agreementRecipe.states.disabledOpacity : pressed ? opacityToken.pressed : 1,
                 flexDirection: "row",
                 gap: agreementRecipe.item.gap,
@@ -144,7 +153,9 @@ export function Agreement<Id extends string = string>({
             >
               {mark(checked.has(item.id))}
               <Text
-              fontRole="ui" style={{ flex: 1 }} variant={agreementRecipe.item.label.textVariant}>
+              fontRole="ui" style={{ flex: 1 }} variant={agreementRecipe.item.label.textVariant}
+                // A wrapped label fits beside nothing. Rounded up, so a label that just fits does not wrap back.
+                onTextLayout={({ nativeEvent: { lines } }) => measured(item.id, "label", lines.length > 1 ? Infinity : Math.ceil(lines[0]?.width ?? 0) + 1)}>
                 {`${item.label} ${item.required === true ? requiredLabel : optionalLabel}`}
               </Text>
             </Pressable>
@@ -157,7 +168,11 @@ export function Agreement<Id extends string = string>({
               <Pressable
                 accessibilityRole="button"
                 onPress={() => onDetail?.(item.id)}
-                style={({ pressed }) => ({ justifyContent: "center", maxWidth: "100%", minHeight: agreementRecipe.detail.minHeight, opacity: pressed ? opacityToken.pressed : 1, paddingHorizontal: spacing.xs })}
+                onLayout={(event) => measured(item.id, "detail", event.nativeEvent.layout.width)}
+                style={({ pressed }) => ({
+                  // Below, the link's text starts where the label's does; its own padding stays outside that line.
+                  ...(stacked ? { alignSelf: "flex-start" as const, marginStart: descriptionInset - spacing.xs } : { flexShrink: 0, maxWidth: "100%" as const }),
+                  justifyContent: "center", minHeight: agreementRecipe.detail.minHeight, opacity: pressed ? opacityToken.pressed : 1, paddingHorizontal: spacing.xs })}
               >
                 <Text
                   style={{ color: resolveColorReference(agreementRecipe.detail.color, theme.palette), textDecorationLine: "underline" }}

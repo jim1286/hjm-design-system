@@ -1,5 +1,5 @@
 import { resolveColorReference, solidAccentColor, type ColorReference, type ColorReferencePalette } from "./color-references.js";
-import { THEMES, type ResolvedTheme, type ThemeColors } from "./colors.js";
+import { accentTint, THEMES, type ResolvedTheme, type ThemeColors } from "./colors.js";
 import { contrastRatio } from "./palette-contrast.js";
 import {
   thumbContract,
@@ -1946,6 +1946,8 @@ export const tabsRecipe = {
     clip: { scrollable: false, wrap: false },
   },
   indicatorHeight: stroke.strong,
+  /** `appearance="gooey"`: a little more than the plain line, so its stretch reads; 6 weighed more than the labels. */
+  gooeyIndicatorHeight: 3,
   states: {
     pressedBackground: semanticColors.interaction.pressed,
     focus: focusIndicatorContract,
@@ -1968,9 +1970,9 @@ export const noticeRecipe = {
     info: {
       ...semanticColors.feedback.info,
       // 파란 wash는 선택 상태 tint보다 진해 안내가 조작 대상을 앞섰다. info는 accent를 아이콘에 남기고
-      // 면은 테마의 옅은 브랜드 색조(surface.brand)를 쓴다. 테두리가 없어 canvas 면으로는 경계가 사라진다.
-      // 2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지 않는다"로 중립 sunken(회색)에서 바꿨다(유틸버스 C13 H3).
-      background: semanticColors.surface.brand,
+      // 면은 브랜드 색을 다른 tone과 같은 비율(accentTint.weak)로 옅게 섞는다. surface.brand는 고른 상태의 짙기라
+      // info만 다른 네 tone보다 진했다(2026-12-23). 회색 면은 쓰지 않는다(2026-12-08 포트폴리오 규칙).
+      background: { ...semanticColors.content.brand, alpha: accentTint.weak },
     },
   },
   radius: "md",

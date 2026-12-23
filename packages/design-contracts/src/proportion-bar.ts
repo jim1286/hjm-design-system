@@ -65,7 +65,11 @@ export const proportionBarRecipe = {
   /** For product colours that can match the ground (a white team colour). */
   outline: { color: themeColor("borderControl"), width: stroke.subtle },
   legendGap: spacing.xs,
-  minContrast: 4.5,
+  /**
+   * Non-text contrast (WCAG 1.4.11): only a decorative glyph is drawn on a segment. At text contrast one of three icons
+   * turned black beside two white ones. White is tried first; text on a segment would need 4.5 of its own.
+   */
+  minContrast: 3,
 } as const;
 
 function inkOn(background: string, palette: Readonly<Pick<ThemeColors, "onStatusFill">>): string {

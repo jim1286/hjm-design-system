@@ -48,9 +48,9 @@ import { Heart, RotateCcw, X } from "lucide-react-native";
   keyExtractor={(flyer) => flyer.id}
   getCardLabel={(flyer) => flyer.storeName}
   renderCard={(flyer) => <FlyerCard flyer={flyer} />}
-  actions={{ left: { label: t("flyers.pass"), icon: <X /> }, right: { label: t("flyers.save"), icon: <Heart />, tone: "brand" } }}
+  actions={{ left: { label: t("flyers.pass"), icon: X }, right: { label: t("flyers.save"), icon: Heart, tone: "brand" } }}
   onCommit={(id, direction) => { setFlyers((list) => list.filter((f) => f.id !== id)); save(id, direction); }}
-  onUndo={undo} undoLabel={t("flyers.undo")} undoIcon={<RotateCcw />} canUndo={history.length > 0}
+  onUndo={undo} undoLabel={t("flyers.undo")} undoIcon={RotateCcw} canUndo={history.length > 0}
   empty={<EmptyState title={t("flyers.empty")} />}
   active={screenFocused}
 />
@@ -62,10 +62,10 @@ import { Heart, RotateCcw, X } from "lucide-react-native";
 | --- | --- | --- | --- |
 | `items` | `readonly T[]` | 필수 | 남은 카드. `items[0]`이 맨 위 |
 | `keyExtractor`·`getCardLabel`·`renderCard` | 함수 | 필수 | 키, 화면 읽기 이름, 카드 내용(`{ top }`) |
-| `actions` | `{ left; right; up? }` | 필수 | 방향마다 `label`·`icon`·`tone`(`neutral`·`brand`·`danger`, 기본 `neutral`) |
+| `actions` | `{ left; right; up? }` | 필수 | 방향마다 `label`·`icon`·`tone`(`neutral`·`brand`·`danger`, 기본 `neutral`). `icon`은 Lucide 컴포넌트(`Heart`)를 그대로 준다. 버튼에서는 버튼 글자색·크기로, 방향 표시 알약에서는 알약 글자색·16으로 HJM이 그린다. element(`<Heart />`)도 받지만 자기 색을 두 자리에 똑같이 쓰고, 색이 없으면 Lucide 기본 검정이다(개발 소스·미게시 2026-12-23) |
 | `onCommit` | `(key, direction, source)` | 필수 | `source`는 `"swipe"`·`"button"`·`"accessibility-action"`. 제품이 그 항목을 `items`에서 뺀다 |
 | `onArmedChange` | `(direction \| null)` | 없음 | 끄는 중 확정 거리를 넘거나 돌아올 때 한 번씩. 햅틱은 제품이 건다 |
-| `onUndo`·`undoLabel`·`undoIcon` | 함수·문자열·노드 | 없음 | 셋을 함께 주거나 모두 뺀다(`undoPresentation="text"`면 `undoIcon` 없이 둘). `canUndo={false}`면 비활성 |
+| `onUndo`·`undoLabel`·`undoIcon` | 함수·문자열·Lucide 컴포넌트 또는 노드 | 없음 | 셋을 함께 주거나 모두 뺀다(`undoPresentation="text"`면 `undoIcon` 없이 둘). `canUndo={false}`면 비활성 |
 | `undoPresentation` | `icon` · `text` | `icon` | `text`면 되돌리기를 `undoLabel` 글자의 작은 ghost Button(`swipeDeckRecipe.buttons.undo.text`)으로 그린다. 이때 `undoIcon`을 주면 오류다(개발 소스·미게시 2026-12-13) |
 | `empty` | ReactNode | 필수 | 카드가 없을 때 카드 자리 |
 | `cardAspectRatio` | `AspectRatioValue` | `"portrait"`(3:4) | 카드 자리 = 자리 폭 × 비율(높이가 모자라면 같은 비율로 줄어든다, 배치 참고) |
@@ -86,7 +86,7 @@ import { Heart, RotateCcw, X } from "lucide-react-native";
 | --- | --- | --- |
 | 크기 | 자리 폭을 채운다. 카드 자리 높이는 폭 ÷ 비율. 높이가 모자라면 비율을 지킨 채 줄어 가운데에 선다: 높이가 정해진 세로 배치에서는 받은 높이만큼, 화면 스크롤 `ScreenLayout` 본문에서는 덱이 보이는 영역 안에서 끝나게(카드 최소 `swipeDeckRecipe.card.minHeight` 160). 버튼 줄은 줄지 않는다. 첫 측정 전에는 카드를 그리지 않는다(2026-12-17 Utilverse 초안 미리보기: 본문 약 430pt에서 폭만큼 큰 정사각 카드가 버튼 줄을 탭 막대 아래로 밀었다) | `swipe-deck.tsx` |
 | 간격 | 카드 자리와 버튼 줄 사이 `spacing.md` 16, 버튼 사이 `spacing.lg` 24 | `swipeDeckRecipe` |
-| 순서·정렬 | 되돌리기(작은 ghost) · 왼쪽 · (위) · 오른쪽 행동(`IconButton size="large"`). 줄은 `direction: "ltr"` 고정 | 물리 방향 |
+| 순서·정렬 | 되돌리기(작은 ghost) · 왼쪽 · (위) · 오른쪽 행동(`IconButton size="large"`). 방향 버튼 묶음이 덱 가운데에 온다: 되돌리기가 있으면(아이콘·글자 모두) 반대쪽에 같은 폭을 비우고, 줄이 좁으면 그 빈 폭부터 줄어든다(2026-12-23). 줄은 `direction: "ltr"` 고정 | 물리 방향 |
 | 고정·스크롤 | 본문과 함께. `up` 행동이 있으면 세로 스크롤 안에 두지 않는다 | 제스처 경합 |
 | 좁은 폭 | 카드가 폭에 맞춰 줄고 버튼 줄은 그대로 | 없음 |
 

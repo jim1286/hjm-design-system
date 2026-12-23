@@ -28,6 +28,7 @@ export const journeyProgressExample = {
   estimated: { progress: 0.68, valueText: "약 68%, 시간으로 계산한 위치", valueLabel: "약 68% · 예상" },
   unknown: { valueText: "위치를 확인하는 중", valueLabel: "위치를 확인하는 중" },
   stopped: { progress: 0.3, valueText: "30%에서 잠시 멈춤", valueLabel: "잠시 멈췄어요" },
+  arrived: { end: { label: "리스본", caption: "12월 24일 도착" }, valueLabel: "도착했어요" },
   waypoints: [{ id: "delhi", progress: 0.35 }, { id: "istanbul", progress: 0.7 }],
   advanceLabel: "조금 더 가기",
 } as const;

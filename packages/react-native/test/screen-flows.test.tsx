@@ -17,9 +17,9 @@ it("groups comment heart and overflow in one inline action row without merging t
  const tree=render(<CommentThreadScreen title="댓글" items={[{id:"one",parentId:null,author:"작성자",body:"본문",timeLabel:"방금",likeCountLabel:"좋아요 3개",likeIcon:<Text>♡</Text>,likeLabel:"댓글 좋아요",actions:<IconButton label="댓글 더보기" onPress={more}>⋮</IconButton>}]} expandedIds={[]} onExpandedChange={()=>{}} onLike={like} onReply={()=>{}} replyLabel="답글" repliesLabel={()=>"답글 더 보기"}/>);
  const row=tree.root.findAllByType(Stack).find(node=>node.props.axis==="inline"&&node.props.layoutStyle?.flexShrink===0)!;
  expect(row.props.layoutStyle.flexShrink).toBe(0);
- const actions=row.findAllByType(IconButton);expect(actions.map(action=>action.props.label)).toEqual(["댓글 좋아요","댓글 더보기"]);
- act(()=>actions[0]!.props.onPress());expect(like).toHaveBeenCalledExactlyOnceWith("one");expect(more).not.toHaveBeenCalled();
- act(()=>actions[1]!.props.onPress());expect(more).toHaveBeenCalledOnce();expect(like).toHaveBeenCalledOnce();
+ const actions=row.findAllByType(IconButton);expect(actions.map(action=>action.props.label)).toEqual(["댓글 더보기","댓글 좋아요"]);
+ act(()=>actions[1]!.props.onPress());expect(like).toHaveBeenCalledExactlyOnceWith("one");expect(more).not.toHaveBeenCalled();
+ act(()=>actions[0]!.props.onPress());expect(more).toHaveBeenCalledOnce();expect(like).toHaveBeenCalledOnce();
  act(()=>tree.unmount());
 });
 it("renders the HJM comment menu at the row's trailing edge with danger items last",async()=>{
@@ -36,9 +36,9 @@ it("renders the HJM comment menu at the row's trailing edge with danger items la
  expect(menus[0]!.props.items.map((item:{id:string})=>item.id)).toEqual(["reply","delete"]);
  const buttons=tree.root.findAllByType(IconButton).filter(button=>button.props.label==="jimin 댓글 더 보기");
  expect(buttons).toHaveLength(1);
- // The menu button follows the heart in the trailing action row.
+ // The heart ends the trailing action row, right after the menu button (2026-12-23).
  const labels=tree.root.findAllByType(IconButton).map(button=>button.props.label);
- expect(labels.indexOf("jimin 댓글 더 보기")).toBe(labels.indexOf("좋아요")+1);
+ expect(labels.indexOf("좋아요")).toBe(labels.indexOf("jimin 댓글 더 보기")+1);
  act(()=>{void menus[0]!.props.onActionAfterDismiss("delete");});
  expect(onAction).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({id:"mine"}),"delete");
  act(()=>tree.unmount());

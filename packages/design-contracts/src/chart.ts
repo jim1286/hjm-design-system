@@ -1,6 +1,7 @@
 import type { BehaviorContract } from "./behaviors.js";
 import { datavizChromeTokens } from "./dataviz.js";
 import { radius, spacing, stroke, typography } from "./foundations.js";
+import { compositeColor } from "./colors.js";
 import type { ColorReference } from "./color-references.js";
 import { semanticColors } from "./semantic-colors.js";
 
@@ -288,13 +289,17 @@ export function fitChartLabel(label: string, fontSize: number, maxWidth: number)
 
 export type ChartPlot = Readonly<{ index: number; seriesIndex: number; x: number; y: number; value: number }>;
 
+// The ring of a focused point at the edge of the plot must fit inside the drawing, which clips (2026-12-23: the last
+// point's ring was cut at the right).
+const FOCUS_HALO_RADIUS = 9;
+
 export const chartRecipe = {
   summary: { gap: spacing.sm, labelVariant: "caption", valueVariant: "title", compactValueVariant: "bodyLarge" } as const,
   heights: { sparkline: 28, compact: 128, regular: 180, tall: 240 },
   insets: {
-    plot: { top: spacing.lg, right: spacing.xs, bottom: spacing.xs, left: spacing.xs },
+    plot: { top: spacing.lg, right: FOCUS_HALO_RADIUS, bottom: FOCUS_HALO_RADIUS, left: FOCUS_HALO_RADIUS },
     // `left` is the margin outside the value labels; the geometry adds the label gutter from `ChartValueLabels`.
-    axis: { top: spacing.md, right: spacing.xs, bottom: spacing.lg, left: spacing.xs },
+    axis: { top: spacing.md, right: FOCUS_HALO_RADIUS, bottom: spacing.lg, left: spacing.xs },
   },
   /**
    * Value-axis labels end `labelGap` before the plot edge. `labelAdvance` is the em width per character used to size
@@ -302,7 +307,7 @@ export const chartRecipe = {
    * kept as em so profile typography and text scale carry into the estimate.
    */
   axis: { labelGap: 6, labelAdvance: { narrow: 7 / 11, wide: 12 / 11 } },
-  line: { strokeWidth: 2.4, contextStrokeWidth: 1.5, contextPointRadius: 3.5, dash: [5, 4] as const, lowSampleRadius: 3.5, lowSampleStrokeWidth: 1.5, pointRadius: 4.5, focusHaloRadius: 9, focusHaloOpacity: 0.25, missingDash: [1, 5] as const, missingOpacity: 0.55 },
+  line: { strokeWidth: 2.4, contextStrokeWidth: 1.5, contextPointRadius: 3.5, dash: [5, 4] as const, lowSampleRadius: 3.5, lowSampleStrokeWidth: 1.5, pointRadius: 4.5, focusHaloRadius: FOCUS_HALO_RADIUS, focusHaloOpacity: 0.25, missingDash: [1, 5] as const, missingOpacity: 0.55 },
   area: { topOpacity: 0.32, bottomOpacity: 0 },
   /**
    * `valueGap`: from a horizontal bar's end to its `showValues` label (the 4px both renderers drew). `categoryGap`: from
@@ -873,4 +878,12 @@ export function prepareChartLineMorph(from: readonly XY[], to: readonly XY[]) {
     const t = Math.max(0, Math.min(1, progress));
     return first.map((point, i) => ({ x: point.x + (last[i]!.x - point.x) * t, y: point.y + (last[i]!.y - point.y) * t }));
   };
+}
+
+/**
+ * A bar out of focus: its colour at `restOpacity` over the ground, as one opaque colour, so grid lines do not show through
+ * it. A product colour that is not `#rrggbb` cannot be mixed here and comes back `null`; draw it at `restOpacity`.
+ */
+export function resolveChartRestFill(color: string, ground: string): string | null {
+  return [color, ground].every(value => /^#[0-9a-f]{6}$/iu.test(value)) ? compositeColor(color, chartRecipe.bar.restOpacity, ground) : null;
 }

@@ -36,7 +36,7 @@ function ExpoInteractionPreview() {
     </ContentTransition> : null}
   </Stack></Container></ScrollView>;
 }
-const meta = { title: "배포/구성/피드백과 복구/중단해도 남는 현재 상태", component: ExpoInteractionPreview } satisfies Meta<typeof ExpoInteractionPreview>;
+const meta = { title: "배포/구성/피드백과 복구/중단해도 남는 현재 상태", component: ExpoInteractionPreview, parameters: { hjm: { edgeToEdge: true } } } satisfies Meta<typeof ExpoInteractionPreview>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본",};

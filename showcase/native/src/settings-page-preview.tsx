@@ -30,7 +30,7 @@ export function SettingsPagePreview({ exit, state, stateAction }: Props) {
   const [language, setLanguage] = useState("ko");
   const [replies, setReplies] = useState(true);
   const [sounds, setSounds] = useState(false);
-  const [name, setName] = useState("지민");
+  const [name, setName] = useState("서연");
   const [draftName, setDraftName] = useState(name);
   const [activityVisible, setActivityVisible] = useState(true);
   const titles = { profile: "프로필 수정", help: "도움말" };

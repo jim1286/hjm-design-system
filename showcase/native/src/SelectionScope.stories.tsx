@@ -53,6 +53,7 @@ function SelectionScopePreview() {
 const meta = {
   title: "배포/구성/선택과 필터/대표 항목과 묶음 전체 선택",
   component: SelectionScopePreview,
+  parameters: { hjm: { edgeToEdge: true } },
 } satisfies Meta<typeof SelectionScopePreview>;
 export default meta;
 type Story = StoryObj<typeof meta>;

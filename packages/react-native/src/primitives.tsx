@@ -59,7 +59,7 @@ import {
   type TextTone as ContractTextTone,
 } from "@hjmds/design-contracts/recipes";
 import { FilledSlotContext } from "./internal/filled-slot.js";
-import { drawsSurfaceEdge, shadowSeparates, SurfaceFrameContext } from "./internal/surface-frame.js";
+import { drawsSurfaceEdge, FrameContentContext, resolveFrameContent, shadowSeparates, SurfaceFrameContext } from "./internal/surface-frame.js";
 import { RaisedSurfaceContext } from "./internal/raised-surface.js";
 import {
   Children,
@@ -408,7 +408,7 @@ export function Surface({
         </SurfaceBackdropBoundary>
       </View> : null}
       {/* Stable keyed content remains a sibling of optional decoration. */}
-      <Fragment key="content"><SurfaceFrameContext.Provider value={innerFrame}>{fillsSlot ? <FilledSlotContext.Provider value={false}>{children}</FilledSlotContext.Provider> : children}</SurfaceFrameContext.Provider></Fragment>
+      <Fragment key="content"><SurfaceFrameContext.Provider value={innerFrame}><FrameContentContext.Provider value={framed ? resolveFrameContent(children, surfaceGeometry.paddings[padding]) : null}>{fillsSlot ? <FilledSlotContext.Provider value={false}>{children}</FilledSlotContext.Provider> : children}</FrameContentContext.Provider></SurfaceFrameContext.Provider></Fragment>
     </View>
   );
 }

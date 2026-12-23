@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-native";
-import { View } from "react-native";
+import { Image, View, type ImageSourcePropType } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Heart, RotateCcw, X } from "lucide-react-native";
 import { SwipeDeck } from "@hjmds/react-native/swipe-deck";
@@ -11,10 +11,10 @@ import { useHjmNativeTheme } from "@hjmds/react-native/provider";
 import { ScreenLayout } from "@hjmds/react-native/screens";
 
 const places = [
-  { id: "forest", name: "숲길 산책", detail: "나무 그늘을 따라 한 바퀴 도는 40분 길" },
-  { id: "river", name: "강변 자전거", detail: "해 질 무렵 바람이 좋은 평평한 길" },
-  { id: "market", name: "주말 시장", detail: "골목 안쪽까지 이어지는 작은 가게들" },
-  { id: "library", name: "언덕 도서관", detail: "창가 자리에서 동네가 내려다보이는 곳" },
+  { id: "forest", name: "숲길 산책", detail: "나무 그늘을 따라 한 바퀴 도는 40분 길", photo: require("../../shared/photos/photo-1043.jpg") as ImageSourcePropType },
+  { id: "river", name: "강 절벽 전망대", detail: "강줄기가 한눈에 내려다보이는 곳", photo: require("../../shared/photos/river.jpg") as ImageSourcePropType },
+  { id: "castle", name: "언덕 위의 성", detail: "숲 너머로 마을이 보이는 오르막길", photo: require("../../shared/photos/photo-1040.jpg") as ImageSourcePropType },
+  { id: "waterfall", name: "무지개 폭포", detail: "맑은 날이면 물안개에 무지개가 떠요", photo: require("../../shared/photos/photo-1035.jpg") as ImageSourcePropType },
 ];
 type Place = (typeof places)[number];
 
@@ -25,11 +25,13 @@ function SwipeDeckPreview({ undoPresentation = "icon" }: { undoPresentation?: "i
   const items = places.filter(place => !seen.some(entry => entry.place.id === place.id));
   return <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}><ScreenLayout title="가 볼 곳 고르기"><Stack gap="md">
     <SwipeDeck label="가 볼 곳 카드" items={items} keyExtractor={place => place.id} getCardLabel={place => place.name}
-      renderCard={place => <View style={{ flex: 1, justifyContent: "flex-end", padding: tokens.spacing.md }}><Text variant="titleLarge">{place.name}</Text><Text tone="muted">{place.detail}</Text></View>}
-      actions={{ left: { label: "넘기기", icon: <X /> }, right: { label: "담기", icon: <Heart />, tone: "brand" } }}
+      renderCard={place => <View style={{ flex: 1, gap: tokens.spacing.md, padding: tokens.spacing.md }}>
+        <View style={{ flex: 1, minHeight: 0, overflow: "hidden", borderRadius: tokens.radius.sm }}><Image accessible={false} source={place.photo} resizeMode="cover" style={{ width: "100%", height: "100%" }} /></View>
+        <View><Text variant="titleLarge">{place.name}</Text><Text tone="muted">{place.detail}</Text></View></View>}
+      actions={{ left: { label: "넘기기", icon: X }, right: { label: "담기", icon: Heart, tone: "brand" } }}
       onCommit={(id, direction) => { const place = places.find(item => item.id === id)!; setSeen(current => [...current, { place, saved: direction === "right" }]); }}
       onUndo={() => setSeen(current => current.slice(0, -1))} undoLabel="되돌리기" canUndo={seen.length > 0}
-      {...(undoPresentation === "text" ? { undoPresentation } : { undoIcon: <RotateCcw /> })}
+      {...(undoPresentation === "text" ? { undoPresentation } : { undoIcon: RotateCcw })}
       empty={<EmptyState title="카드를 모두 봤어요" action={<Button tone="secondary" onPress={() => setSeen([])}>다시 고르기</Button>} />} />
     <Text align="center" tone="muted">{`${seen.filter(entry => entry.saved).length}곳을 담았어요.`}</Text>
   </Stack></ScreenLayout></GestureHandlerRootView>;

@@ -11,4 +11,4 @@ export const profileFaces = [
   { seed: "hjm-profile-cloud", label: "구름" },
   { seed: "hjm-profile-wave", label: "파도" },
 ] as const;
-export const initialProfile = { name: "지민", seed: profileFaces[0].seed as string, notifications: true };
+export const initialProfile = { name: "서연", seed: profileFaces[0].seed as string, notifications: true };

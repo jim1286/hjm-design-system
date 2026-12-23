@@ -1,3 +1,6 @@
+import { List, ListRow } from "@hjmds/react-native/data-display";
+import { walkPlaces } from "../../../shared/screen-examples";
+import { PreviewInset } from "../preview-inset";
 import { useState } from "react";
 import { SearchScreen } from "@hjmds/react-native/screen-flows";
 import { Sheet } from "@hjmds/react-native/overlays";
@@ -16,14 +19,14 @@ export const LargeText: Story = { name: "큰 글자", globals: { textScale: "2" 
 function EmbeddedPreview() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [requestQuery, setRequestQuery] = useState("");
-  return <>
-    <Button onPress={() => setOpen(true)}>검색 시트 열기</Button>
-    <Sheet open={open} onOpenChange={setOpen} title="검색" closeLabel="닫기" size="full">
-      <SearchScreen embedded title="검색" query={query} queryLabel="검색어" queryClearLabel="지우기"
-        onQueryChange={setQuery} onSearch={setRequestQuery}>
-        <Text>{requestQuery ? `검색 요청: ${requestQuery}` : "입력하면 잠시 뒤 요청 검색어가 바뀌어요"}</Text>
+  const places = walkPlaces.filter((name) => name.includes(query.trim()));
+  return <PreviewInset>
+    <Button onPress={() => setOpen(true)}>산책길 고르기</Button>
+    <Sheet open={open} onOpenChange={setOpen} title="산책길 고르기" closeLabel="닫기" size="full">
+      <SearchScreen embedded title="산책길 고르기" query={query} queryLabel="산책길 이름" queryClearLabel="검색어 지우기"
+        onQueryChange={setQuery} onSearch={() => {}}>
+        {places.length ? <List label="산책길">{places.map((name) => <ListRow key={name} title={name} onPress={() => setOpen(false)} />)}</List> : <Text tone="muted">찾는 산책길이 없어요</Text>}
       </SearchScreen>
     </Sheet>
-  </>;
+  </PreviewInset>;
 }

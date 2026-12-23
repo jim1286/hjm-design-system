@@ -43,7 +43,7 @@ it("hides the value text on request, keeps it in the name and draws the small ro
  const row=render(<Rating label="평균" value={4} getValueLabel={label} readOnly size="small" valueLabelVisibility="hidden"/>);
  expect(texts(row)).toHaveLength(0);expect(row.root.findAllByType(View).some(v=>v.props.accessibilityLabel==="평균: 4점")).toBe(true);
  expect(new Set(stars(row))).toEqual(new Set([14]));
- expect(row.root.findAllByType(View).find(v=>v.props.accessibilityLabel==="평균: 4점")!.props.style).toEqual([expect.objectContaining({gap:4}),{alignItems:"center"}]);act(()=>row.unmount());
+ expect(row.root.findAllByType(View).find(v=>v.props.accessibilityLabel==="평균: 4점")!.props.style).toEqual(expect.objectContaining({gap:4,alignItems:"center"}));act(()=>row.unmount());
  const input=render(<Rating label="평가" value={4} getValueLabel={label} onValueChange={()=>{}} valueLabelVisibility="hidden"/>);
  expect(texts(input).filter(n=>n.props.accessibilityLiveRegion==="polite")).toHaveLength(0);
  expect(input.root.findAllByType(Pressable).find(n=>n.props.accessibilityLabel==="4점")!.props.accessibilityState.checked).toBe(true);act(()=>input.unmount());

@@ -11,7 +11,8 @@ import { Progress } from "./feedback.js";
 import { resolveDesignProfileScreen, type DesignProfileScreenPresentation } from "@hjmds/design-contracts/design-profile-layout";
 import { MessageReactions, ReactionSummaryButton, ReactionSummaryText, omitReactionSummary, type MessageMenuAction, type MessageReactionsHandle } from "./internal/message-reactions.js";
 import { MediaAlbumView, useMediaAlbumIndex, type MediaAlbum } from "./internal/media-album.js";
-import { validateMediaSetChoice } from "@hjmds/design-contracts/screen-patterns";
+import { mediaAlbumRecipe, validateMediaSetChoice } from "@hjmds/design-contracts/screen-patterns";
+import { visibleControlHeight } from "@hjmds/design-contracts/components/design-system-provider";
 export type { MediaAlbum, MediaAlbumPageStatusProps } from "./internal/media-album.js";
 // Loading/failed page rendered inside `mediaAlbum.renderPage` (2026-10-18); comment rows use the same component.
 export { MediaAlbumPageStatus } from "./internal/media-album.js";
@@ -708,6 +709,9 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
   // A photo-only message drops the bubble surface so the photo itself is the message.
   const photoOnly = (media.length > 0 || mediaAlbum !== undefined) && !reply && !replyQuote && (children === null || children === undefined || children === false || children === "");
   const bare = photoOnly || contentSurface === "none";
+  // An album ends in its page controls, so the time centres on that row instead of sitting at its bottom edge.
+  const besideControls = photoOnly && mediaAlbum !== undefined && mediaAlbum.count > 1;
+  const albumControlHeight = visibleControlHeight(iconButtonRecipe.sizes[mediaAlbumRecipe.controlSize].diameter, environment.minimumVisualTarget);
   // Web bubbles accept plain text children; RN needs a Text host, so the public children contract matches.
   const body = typeof children === "string" || typeof children === "number" ? <Text>{children}</Text> : children;
   // The rounded quote box clips a straight rail; borderStartWidth with a radius tapers at both ends.
@@ -741,7 +745,7 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
       {reactionMenu ? <MessageReactions {...reactionMenu} menuRef={menu} align={outgoing ? "end" : "start"} interactiveContent={interactive} {...(timestamp ? { menuTitle: timestamp } : {})} {...(replyAction && !replyAction.disabled ? {replyAction} : {})}>
         <View style={bare ? { flexShrink: 1 } : bubbleStyle}>{bubbleContent}</View>
       </MessageReactions> : <View style={bare ? { flexShrink: 1 } : bubbleStyle} accessible={!interactive} {...(interactive ? {} : replyAccessibility)}>{bubbleContent}</View>}
-      {meta||actions||summaryButton?<Stack axis="inline" gap="xs" align="center" layoutStyle={{ flexShrink: 0 }}>{summaryButton}{meta?<Text variant="caption" tone="muted" {...(captionCarriesReply ? replyAccessibility : {})}>{meta}</Text>:null}{actions}</Stack>:null}
+      {meta||actions||summaryButton?<View style={{ flexShrink: 0, ...(besideControls ? { minHeight: albumControlHeight, justifyContent: "center" } : {}) }}><Stack axis="inline" gap="xs" align="center" layoutStyle={{ flexShrink: 0 }}>{summaryButton}{meta?<Text variant="caption" tone="muted" {...(captionCarriesReply ? replyAccessibility : {})}>{meta}</Text>:null}{actions}</Stack></View>:null}
       </View>
     </View>
     {outgoing ? avatarSlot : null}

@@ -140,6 +140,7 @@ import { useHjmNativeTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import X from "lucide-react-native/icons/x";
 import Check from "lucide-react-native/icons/check";
+import Minus from "lucide-react-native/icons/minus";
 import Eye from "lucide-react-native/icons/eye";
 import EyeOff from "lucide-react-native/icons/eye-off";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
@@ -286,6 +287,7 @@ type FieldRendererProps = AccessibleFieldProps & FieldPrivateProps & CharacterCo
     search: boolean;
     /** Internal recipe sizing for PasswordField; never exposed as a product style override. */
     recipeMinHeight?: number;
+    recipePaddingHorizontal?: number;
     /** Recipe text must drive both glyph metrics and frame growth at large text sizes. */
     recipeTextVariant?: keyof typeof typography;
     /** Component recipe amount for fieldRecipe.disabledScope (PasswordField); defaults by `search`. */
@@ -322,6 +324,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
       contentFontFamily,
       search,
       recipeMinHeight,
+      recipePaddingHorizontal,
       recipeTextVariant,
       disabledOpacity,
       searchSize = searchFieldRecipe.defaults.size,
@@ -431,7 +434,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
       minHeight,
       radius: search ? searchFieldRecipe.shapes[resolvedShape] : fieldRecipe.shapes[resolvedShape],
       background: colors[fieldRecipe.variants[variant].background],
-      paddingHorizontal: search ? searchSizing.paddingHorizontal : fieldRecipe.paddingHorizontal,
+      paddingHorizontal: search ? searchSizing.paddingHorizontal : recipePaddingHorizontal ?? fieldRecipe.paddingHorizontal,
     });
     const inputTextScaleProps = resolveNativeTextScaleProps(
       textScaling,
@@ -812,6 +815,7 @@ export const PasswordField: ReturnType<typeof forwardRef<ComponentRef<typeof Tex
       disabledOpacity={passwordFieldRecipe.states.disabledOpacity}
       recipeTextVariant={size === "large" ? "bodyLarge" : fieldRecipe.textVariant}
       recipeMinHeight={metrics.minHeight}
+      recipePaddingHorizontal={metrics.paddingHorizontal}
       multiline={false}
       onSelectionChange={(event) => {
         selectionRef.current = event.nativeEvent.selection;
@@ -1255,6 +1259,12 @@ function ChoiceRow({
     >
       {chips && indicator === "default" && renderIndicator ? (
         <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{renderIndicator(appearance)}</View>
+      ) : chips && indicator === "default" && selected ? (
+        // The same mark as a selected Chip, so one choice looks the same in either component (2026-12-23).
+        <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <LucideGlyph icon={checked === "mixed" ? Minus : Check} size={glyph[chipRecipe.selectionIndicator.glyph]}
+            color={selectedContent ?? resolveColorReference(chipRecipe.selectionIndicator.color, theme.palette)} />
+        </View>
       ) : !chips && indicator === "default" ? (
         <SelectionMark kind={kind} checked={checked} size={size} invalid={invalid ?? false} onBrand={brandSelected}>
           {renderIndicator?.(appearance)}

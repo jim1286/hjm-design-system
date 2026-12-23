@@ -39,7 +39,7 @@ function FloatingNotesPreview() {
   </View>;
 }
 
-const meta = { title: "배포/구성/입력과 작성/빠른 메모 작성", component: FloatingNotesPreview } satisfies Meta<typeof FloatingNotesPreview>;
+const meta = { title: "배포/구성/입력과 작성/빠른 메모 작성", component: FloatingNotesPreview, parameters: { hjm: { edgeToEdge: true } } } satisfies Meta<typeof FloatingNotesPreview>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본", parameters: { hjm: { componentIds: [componentIds.FloatingActionButton] } } };

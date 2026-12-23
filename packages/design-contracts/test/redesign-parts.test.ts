@@ -4,6 +4,9 @@ import { listMotionRecipe, resolveListMotionChange } from "../src/list-motion.js
 import { canTransitionDigits, digitTransitionRecipe, resolveDigitTransition } from "../src/numeric-transition.js";
 import { contrastRatio } from "../src/palette-contrast.js";
 import { proportionBarRecipe, resolvePercentLabels, resolveProportionBar } from "../src/proportion-bar.js";
+import { resolveColorReference } from "../src/color-references.js";
+import { ACCENTS, accentFill, accentTint, compositeColor, THEMES } from "../src/colors.js";
+import { noticeRecipe } from "../src/component-recipes.js";
 import { validateRefreshingContent } from "../src/refreshing-content.js";
 import { resolveSheetStep, resolveSheetStepDirection, type SheetStep } from "../src/sheet-steps.js";
 
@@ -33,6 +36,11 @@ describe("ProportionBar", () => {
     for (const color of ["#ffffff", "#101010", "#ffd400"]) {
       expect(contrastRatio(bar([1], { color }).segments[0]!.contentColor, color)).toBeGreaterThanOrEqual(proportionBarRecipe.minContrast);
     }
+  });
+  // 2026-12-23 iOS capture: at text contrast one icon in three turned black.
+  it.each(["light", "dark"] as const)("draws the icons of neighbouring %s series in one colour", (theme) => {
+    const { segments } = resolveProportionBar({ label: "이동", emptyLabel: "없음", segments: ["walk", "bus", "subway", "wait"].map((id) => ({ id, label: id, value: 1 })) }, theme);
+    expect(new Set(segments.map(({ contentColor }) => contentColor)).size, JSON.stringify(segments.map(({ color, contentColor }) => [color, contentColor, contrastRatio(contentColor, color)]))).toBe(1);
   });
   it("rejects negative values and repeated ids", () => {
     expect(() => bar([-1])).toThrow(RangeError);
@@ -106,4 +114,19 @@ it("moves a sheet by the order of its steps", () => {
 
 it("requires words for the wait", () => {
   expect(() => validateRefreshingContent({ refreshingLabel: " " })).toThrow(TypeError);
+});
+
+// 2026-12-23 iOS capture: info alone sat on a deeper blue than the other four tones.
+describe("Notice tones", () => {
+  it.each(["light", "dark"] as const)("mix every %s surface at one ratio and keep text readable", (theme) => {
+    const palette = { theme: THEMES[theme], statusAccents: ACCENTS[theme], statusAccentFills: accentFill };
+    for (const tone of ["info", "success", "warning", "attention", "danger"] as const) {
+      const { background, foreground } = noticeRecipe.tones[tone];
+      expect(background.alpha).toBe(accentTint.weak);
+      for (const ground of [THEMES[theme].bg, THEMES[theme].surface]) {
+        const face = compositeColor(resolveColorReference({ ...background, alpha: 1 } as never, palette as never), accentTint.weak, ground);
+        for (const ink of [THEMES[theme].text, THEMES[theme].textBody, resolveColorReference(foreground, palette as never)]) expect(contrastRatio(ink, face), `${tone} ${ink} on ${face}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
 });

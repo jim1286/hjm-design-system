@@ -182,7 +182,7 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 | `domain` | `readonly [number, number]` | 0을 포함한 관측 범위 | — |
 | `showAxis` | `boolean` | `false` | — |
 | `showValues` | `boolean` | `false` | 막대 끝 값 글자. 가로 막대는 가장 긴 값 글자만큼 오른쪽 자리를 둔다(2026-12-14, 고정 48px이 "1시간 30분"을 잘랐다) |
-| `focusIndex`·`defaultFocusIndex`·`onFocusChange` | LineChart와 같음 | — | 누름·끌기로 범주 선택, 나머지 막대 불투명도 `chartRecipe.bar.restOpacity` 0.4 |
+| `focusIndex`·`defaultFocusIndex`·`onFocusChange` | LineChart와 같음 | — | 누름·끌기로 범주 선택, 나머지 막대는 `chartRecipe.bar.restOpacity` 0.4로 흐려진다. Native는 바탕과 섞은 불투명 색(`resolveChartRestFill`, 미게시)이라 격자선이 비치지 않으며, `#rrggbb`가 아닌 계열색만 투명도로 그린다 |
 | `showFocusLabel`·`holdOnRelease` | LineChart와 같음 | `false` | 손을 뗀 뒤에도 고른 막대의 말풍선 유지. 세로 막대는 plot 위에 말풍선 줄을 둔다(LineChart와 같음, 2026-12-19 막대를 덮던 말풍선). Native 말풍선은 글자 폭만큼 넓다. 개발 소스·미게시 |
 | `cursorLabel` | `(index: number) => string` | 범주 + 값(Native `"3월 12 · 4"`, Web은 slider 값 문구와 같음) | 누른 세로 막대 위 말풍선 문구. LineChart의 `cursorLabel`과 같은 시그니처다. 날짜 전체·단위처럼 제품 문구가 필요하면 준다(2026-12-19 Utilverse 「추세」). 가로 막대는 말풍선이 없다. 개발 소스·미게시 |
 | `showLegend` | `boolean` | 계열이 둘 이상이고 `summary`가 없으면 `true` | LineChart와 같음. 쌓은 막대가 범례 없이 그려져 색의 뜻을 읽을 수 없던 문제(2026-11-06 검수)로 기본값을 켰다 (개발 소스, 미게시) |
@@ -312,6 +312,8 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
   실제 Props 타입과 다시 대조한다.
 
 ## 도넛 범주를 실제로 제외하기
+
+분모에서 빼는 확인란은 Checkbox와 같은 표시(20)이고 범례 시작선에 맞는다. 꺾은선의 그림 여백은 초점 고리 반지름 9 이상이라 끝 점의 고리가 잘리지 않는다(2026-12-23 미게시).
 
 범주를 강조하려면 selectedId/onSelect, 분모에서 빼려면 exclusion을 쓴다. 기존 강조 API의 의미는 바꾸지 않았다.
 

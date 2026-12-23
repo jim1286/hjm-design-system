@@ -5,7 +5,12 @@ import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { swipeDeckBehavior, swipeDeckRecipe } from "@hjmds/design-contracts/components/swipe-deck";
 import { motion } from "@hjmds/design-contracts/foundations";
-import { HjmNativeProvider } from "../src/provider.js";
+import Heart from "lucide-react-native/icons/heart";
+import RotateCcw from "lucide-react-native/icons/rotate-ccw";
+import X from "lucide-react-native/icons/x";
+import { semanticColors } from "@hjmds/design-contracts";
+import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { HjmNativeProvider, useHjmNativeTheme } from "../src/provider.js";
 import { SwipeDeck, type SwipeDeckProps } from "../src/swipe-deck.js";
 import { ScreenBodyScrollContext, ScreenBodyViewportContext } from "../src/internal/screen-body-inset.js";
 
@@ -201,6 +206,35 @@ it("draws undo as a labelled ghost Button with undoPresentation=\"text\" and ref
   // The default stays the icon-only button, with the label as its accessible name only.
   render({ onUndo, undoLabel: "Undo", undoIcon: icon("undo") });
   expect(button("Undo").findAll((node) => node.props.testID === "icon-undo")).not.toHaveLength(0);
+});
+
+it("draws a Lucide component in the ink of the button and of the hint pill, and leaves an element alone", () => {
+  render({ onUndo: () => undefined, undoLabel: "Undo", undoIcon: RotateCcw,
+    actions: { left: { label: "Pass", icon: X }, right: { label: "Save", icon: Heart, tone: "brand" } } });
+  let palette!: ReturnType<typeof useHjmNativeTheme>["palette"];
+  const Palette = () => { palette = useHjmNativeTheme().palette; return null; };
+  let probe!: ReactTestRenderer;
+  act(() => { probe = create(<HjmNativeProvider theme="light"><Palette /></HjmNativeProvider>); });
+  act(() => probe.unmount());
+  const inks = (type: typeof Heart) => tree!.root.findAllByType(type).map((node) => [node.props.color, node.props.size]);
+  expect(button("Save").findByType(Heart).props.color).toBe(resolveColorReference(semanticColors.action.brand.content, palette));
+  expect(button("Undo").findByType(RotateCcw).props.color).toBeTruthy();
+  expect(inks(Heart)).toContainEqual([resolveColorReference(swipeDeckRecipe.actionTones.brand.hint.content, palette), swipeDeckRecipe.hint.iconSize]);
+  rerender({ actions: { left: { label: "Pass", icon: X }, right: { label: "Save", icon: <Heart color="#123456" />, tone: "brand" } } });
+  expect(button("Save").findByType(Heart).props).toEqual({ color: "#123456" });
+});
+
+it.each(["icon", "text"] as const)("keeps the direction buttons in the middle beside the %s undo", (undoPresentation) => {
+  render({ onUndo: () => undefined, undoLabel: "Undo", undoPresentation, ...(undoPresentation === "icon" ? { undoIcon: RotateCcw } : {}) });
+  const part = (id: string) => tree!.root.find((node) => node.type === View && node.props.testID === `hjm-swipe-deck-${id}`);
+  act(() => part("undo").props.onLayout({ nativeEvent: { layout: { width: 72 } } }));
+  const { gap } = swipeDeckRecipe.buttons;
+  const { width, marginLeft, flexShrink } = part("balance").props.style;
+  // Row gap + margin + width after the last button = undo + row gap before the first.
+  expect(gap + marginLeft + width).toBe(72 + gap);
+  expect(flexShrink).toBe(1);
+  rerender({});
+  expect(tree!.root.findAll((node) => node.props.testID === "hjm-swipe-deck-balance")).toHaveLength(0);
 });
 
 it("hands Gesture Handler UI-thread worklets for every pan callback", () => {

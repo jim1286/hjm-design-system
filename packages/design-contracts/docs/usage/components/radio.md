@@ -103,7 +103,7 @@ import { Radio } from "@hjmds/react-native/inputs";
 | 배치 | `layoutStyle`(루트 `<label>`), `style`은 안쪽 input | `layoutStyle`(행) |
 
 
-`presentation="chips"`는 같은 선택 의미를 칩 모양으로 표시한다. 기본 원/체크 표시 대신
-선택 테두리·전경색·굵기를 쓰며 실제 radio/checkbox 의미와 disabled/readOnly를 유지한다.
+`presentation="chips"`는 같은 선택 의미를 칩 모양으로 표시한다. 기본 원/체크 상자 대신
+선택 테두리·전경색·굵기를 쓰고, [Chip](chip.md)과 같은 체크를 앞에 둔다(2026-12-23, `indicator="none"`이면 없음). 실제 radio/checkbox 의미와 disabled/readOnly를 유지한다.
 여러 항목의 줄바꿈·그룹 이름·선택 관리는 제품이 직접 조립하지 말고 해당 Group의
 `presentation="chips"`를 사용한다([RadioGroup](radio-group.md#미선택다중-선택의-칩-묶음), [CheckboxGroup](checkbox-group.md#미선택다중-선택의-칩-묶음)).

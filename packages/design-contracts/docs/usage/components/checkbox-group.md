@@ -114,7 +114,7 @@ import { CheckboxGroup } from "@hjmds/react-native/inputs";
 
 2026-10-19 오늘야구 연도 선택 이관에서 nullable 단일 선택과 드래프트 다중 선택을 앱이
 Chip/직접 wrap으로 조립하고 있었다. `presentation="chips"`는 기존 선택 엔진·항목 타입·값 계약을
-유지하고 Chip recipe의 모서리·색·타이포·크기를 사용한다. 기본 원/체크 indicator는 감추고(Native의 명시적 `renderIndicator`는 유지),
+유지하고 Chip recipe의 모서리·색·타이포·크기를 사용한다. 기본 원/체크 상자는 감추고(Native의 명시적 `renderIndicator`는 유지), 고른 칩은 [Chip](chip.md)과 같은 체크(`chipRecipe.selectionIndicator`)를 앞에 둔다(2026-12-23. 같은 모양의 칩이 부품에 따라 체크가 있고 없었다).
 선택 색·굵기와 실제 radio/checkbox 의미를 유지한다. 그룹은 orientation과 관계없이 시작 쪽부터
 줄바꿈하고 항목 간격은 `spacing.xs` 8이다. 설명·오류·비활성·읽기 전용 계약도 같다.
 

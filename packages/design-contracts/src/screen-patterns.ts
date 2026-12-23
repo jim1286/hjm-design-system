@@ -1,4 +1,4 @@
-import { control, glyph, layout, opacity, radius, spacing } from "./foundations.js";
+import { control, glyph, layout, opacity, radius, spacing, stroke } from "./foundations.js";
 import { avatarRecipe, emptyStateRecipe, spinnerRecipe, type CornerAccessoryPlacement } from "./component-recipes.js";
 import { semanticColors } from "./semantic-colors.js";
 import type { MenuItemDescriptor } from "./behaviors.js";
@@ -389,6 +389,8 @@ export const chatMessageRecipe = {
   tailCornerRadius: 4,
   jumpToLatestGap: spacing.xs,
   // Timeline side gutter (measured 10pt); header and composer keep the screen padding.
+  // User decision 2026-10-16 (KakaoTalk iOS chat room measurement): the timeline is deliberately wider than the 16 the
+  // title and composer keep. Do not align it to 16 without a new user decision.
   timelineInset: 10,
   // Photos render without the bubble surface (measured reference: ~210pt wide, bubble radius).
   mediaWidth: 210,
@@ -506,7 +508,9 @@ export const mediaAlbumRecipe = {
    * image, so the loading text and retry button inside it were unreachable by screen readers). The status block is
    * centered in the frame (VQ-09); retry is a small secondary Button.
    */
-  pageStatus: { gap: spacing.xs, padding: spacing.sm, textVariant: "caption", retryTone: "secondary", retrySize: "small" },
+  pageStatus: { gap: spacing.xs, padding: spacing.sm, textVariant: "caption", retryTone: "secondary", retrySize: "small",
+    // The frame of a photo that is not there: without an edge a failed page was a white blank (2026-12-23). No grey fill.
+    border: semanticColors.border.default, borderWidth: stroke.subtle },
 } as const;
 
 export type MediaAlbumPageStatusKind = "loading" | "error";
@@ -670,10 +674,10 @@ export const commentThreadRecipe = {
   // The trailing vertical-dots menu glyph; the button keeps the shared 44pt IconButton target.
   menuGlyphSize: glyph.sm,
   /**
-   * Trailing actions (like, product actions, more) centre their 44 targets on the identity's first line instead of
+   * Trailing actions (product actions, more, then the like, always last so hearts share one line) centre their 44 targets on the identity's first line instead of
    * top-aligning the target box (2026-10-17 measured audit: avatar 168 / author line 162 / glyphs 174). The cluster
    * shifts by (first-line height − visible target) / 2 — negative while the line is shorter than the target — and the
-   * last control takes IconButton `edge="end"` so its glyph slot ends on the row inset like the avatar starts on it.
+   * like takes IconButton `edge="end"` so its glyph slot ends on the row inset like the avatar starts on it.
    * The first line is the author caption, or the body line when the author runs inline with `bodyText`.
    */
   actionAnchor: { authorTextVariant: "caption", inlineTextVariant: "body" },

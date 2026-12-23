@@ -2,6 +2,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { StyleSheet, View } from "react-native";
 import { afterEach, expect, it } from "vitest";
 import { listRecipe, sheetRecipe } from "@hjmds/design-contracts/recipes";
+import { stroke } from "@hjmds/design-contracts/foundations";
 import { List, ListRow } from "../src/data-display.js";
 import { Sheet } from "../src/overlays.js";
 import { Text } from "../src/primitives.js";
@@ -47,7 +48,7 @@ it("draws the title as one small start-aligned header line when asked", () => {
 // ground is the card's own colour (the default light canvas is white like `surface`), and none where the ground differs.
 it("draws a filled List's hairline exactly where its ground is the card's own colour", () => {
   const hairline = (theme: ReturnType<typeof useHjmNativeTheme>["colors"]) => ({
-    borderColor: theme[listRecipe.appearances.filled.edge], borderWidth: StyleSheet.hairlineWidth,
+    borderColor: theme[listRecipe.appearances.filled.edge], borderWidth: stroke.subtle,
   });
   expect(card(render({ surface: "elevated" }))).toMatchObject({
     backgroundColor: colors![listRecipe.appearances.filled.raisedBackground],

@@ -3,7 +3,7 @@ import { IdentityAction } from "./internal/identity-action.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
 import { FilledSlotContext } from "./internal/filled-slot.js";
 import { PressableSurface, resolvePressTarget, type PressMotion } from "./internal/pressable-surface.js";
-import { SurfaceFrameContext } from "./internal/surface-frame.js";
+import { FrameContentContext, noFrameEdges, resolveFrameContent, resolveFrameEdges, RowFrameEdgesContext, SurfaceFrameContext, type FrameEdges } from "./internal/surface-frame.js";
 import { DisclosureMark, DisclosurePanel } from "./internal/disclosure.js";
 import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 import { resolveCurrentLabelStyle, resolveCurrentRowStyle } from "./internal/selection-treatment.js";
@@ -13,7 +13,7 @@ import { resolveAvatarInitials, type AvatarFallbackContext } from "@hjmds/design
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { GlyphAppearanceProvider, IconInkProvider } from "./internal/glyph-appearance.js";
 import { notificationRowRecipe } from "@hjmds/design-contracts/screen-patterns";
-import { control, fontWeight, glyph, overlayMotion, opacity as opacityScale, radius, spacing, type TextVariant } from "@hjmds/design-contracts/foundations";
+import { control, fontWeight, glyph, overlayMotion, opacity as opacityScale, radius, spacing, stroke, type TextVariant } from "@hjmds/design-contracts/foundations";
 import {
   resolveDescriptionListColumnCount,
   resolveDescriptionListDescriptor,
@@ -513,7 +513,7 @@ export function Card({
             </View>
           ) : null}
           {/* The body, not the Surface, holds the padding a List inside aligns to. */}
-          {children === undefined ? null : <SurfaceFrameContext.Provider value={bodyPadding}><View style={{ flexGrow: 1 }}>{children}</View></SurfaceFrameContext.Provider>}
+          {children === undefined ? null : <SurfaceFrameContext.Provider value={bodyPadding}><FrameContentContext.Provider value={resolveFrameContent(children, bodyPadding, !hasHeader && (badges === undefined || badgesPlacement !== "body"))}><View style={{ flexGrow: 1 }}>{children}</View></FrameContentContext.Provider></SurfaceFrameContext.Provider>}
         </View>
         </CardActivationRegion>
         {leadingAction && leading !== undefined ? <View
@@ -797,6 +797,13 @@ export function ListRow({
   // return to keep hook order; a row that is not loading runs no animation.
   const loadingOpacity = useSkeletonOpacity(loading);
   const metrics = listRowRecipe.density[density];
+  // The first and last row of a list in a card overlap their own padding with the card's: the two added up to a gap
+  // nearly three times the sides' (2026-12-23 iOS captures). The row keeps its height and target.
+  const frameEdges = useContext(RowFrameEdgesContext), inFrame = useContext(SurfaceFrameContext) !== null;
+  const frameOverlap = {
+    ...(inFrame && frameEdges.top > 0 ? { marginTop: -Math.min(frameEdges.top, metrics.paddingVertical) } : {}),
+    ...(inFrame && frameEdges.bottom > 0 ? { marginBottom: -Math.min(frameEdges.bottom, metrics.paddingVertical) } : {}),
+  };
   const textVariants = listRowRecipe.textSizes[textSize];
   validateListRowTrailingAccessory(trailingAccessory);
   validateListRowCompletion(selectedProp, completed);
@@ -861,7 +868,7 @@ export function ListRow({
       importantForAccessibility={loadingLabel ? "yes" : "no-hide-descendants"}
       style={[{ alignItems: "center", flexDirection: "row", direction: theme.environment.direction,
         gap: listRowRecipe.gap, minHeight: visualState.minHeight, marginHorizontal: -metrics.paddingHorizontal,
-        paddingHorizontal: metrics.paddingHorizontal, paddingVertical: metrics.paddingVertical, opacity: loadingOpacity }, layoutStyle]}>
+        paddingHorizontal: metrics.paddingHorizontal, paddingVertical: metrics.paddingVertical, opacity: loadingOpacity, ...frameOverlap }, layoutStyle]}>
       {leading ? loadingLeading != null
         ? <View onLayout={measureLeading} style={[leadingFrameStyle, { borderRadius: 0, overflow: "visible" }, leadingStyle]}>{loadingLeading}</View>
         : <View onLayout={measureLeading} style={[placeholder, leadingFrameStyle, leadingStyle]} /> : null}
@@ -1003,7 +1010,7 @@ export function ListRow({
       ...(separateActions
         ? { paddingStart: leadingAction ? 0 : metrics.paddingHorizontal, ...(trailingAction ? {} : { paddingEnd: metrics.paddingHorizontal }), paddingVertical: metrics.paddingVertical }
         : { marginHorizontal: -metrics.paddingHorizontal, paddingHorizontal: metrics.paddingHorizontal,
-            paddingVertical: metrics.paddingVertical }),
+            paddingVertical: metrics.paddingVertical, ...frameOverlap }),
     },
     separateActions ? undefined : layoutStyle,
   ];
@@ -1064,6 +1071,7 @@ export function ListRow({
           marginHorizontal: -metrics.paddingHorizontal,
           minHeight: visualState.minHeight,
           opacity: visualState.opacity,
+          ...frameOverlap,
         },
         layoutStyle,
       ]}
@@ -1945,14 +1953,15 @@ export type ListProps = Omit<
 }>;
 
 /** Semantic list container that owns separator rhythm around composed rows. */
-export function List({
-  label,
-  children,
-  separator = listRecipe.defaults.separator,
-  appearance = listRecipe.defaults.appearance,
-  layoutStyle,
-  ...props
-}: ListProps) {
+export function List(listProps: ListProps) {
+  const {
+    label,
+    children,
+    separator = listRecipe.defaults.separator,
+    appearance = listRecipe.defaults.appearance,
+    layoutStyle,
+    ...props
+  } = listProps;
   assertNoRemovedStyleProps("List", props, ["style"]);
   const { colors, environment, tokens } = useHjmNativeTheme();
   const raised = useContext(RaisedSurfaceContext);
@@ -1962,6 +1971,9 @@ export function List({
   const card = listRecipe.appearances[appearance];
   if (!label.trim()) throw new TypeError("List label must not be empty");
   const frame = useContext(SurfaceFrameContext);
+  const frameContent = useContext(FrameContentContext);
+  // `grouped` keeps a card of its own inside another, so its rows stand against that one.
+  const touching = frame !== null && appearance !== "grouped" ? resolveFrameEdges(frameContent, listProps) : noFrameEdges;
   const edge = card && frame === null
     ? cardEdge(colors[raised ? card.raisedBackground : card.background], raised ? colors.surface : colors.bg, card.edge === null ? null : colors[card.edge])
     : null;
@@ -1986,7 +1998,7 @@ export function List({
                 // A card of its ground's colour (a raised overlay's `surface`, or a canvas equal to `surface`) draws the
                 // hairline edge instead of a grey fill (listRecipe.appearances rationale, cardEdge).
                 backgroundColor: colors[raised ? card.raisedBackground : card.background],
-                ...(edge ? { borderColor: edge, borderWidth: StyleSheet.hairlineWidth } : {}),
+                ...(edge ? { borderColor: edge, borderWidth: stroke.subtle } : {}),
                 borderRadius: tokens.radius[card.radius],
                 overflow: "hidden" as const,
                 paddingHorizontal: card.paddingInline,
@@ -2002,6 +2014,7 @@ export function List({
           key={isValidElement(item) && item.key !== null ? item.key : `hjm-list-${index}`}
           borderColor={colors.border}
           separator={index < items.length - 1 ? separatorContract : null}
+          frameEdges={{ top: index === 0 ? touching.top : 0, bottom: index === items.length - 1 ? touching.bottom : 0 }}
         >
           {item}
         </ListItem>
@@ -2038,15 +2051,17 @@ function ListItem({
   borderColor,
   children,
   separator,
+  frameEdges,
 }: Readonly<{
   borderColor: string;
   children: ReactNode;
+  frameEdges: FrameEdges;
   separator: (typeof listRecipe.separators)[keyof typeof listRecipe.separators];
 }>) {
   const [contentInset, setContentInset] = useState(0);
   return (
     <View>
-      <ListItemLeadingContext.Provider value={setContentInset}>{children}</ListItemLeadingContext.Provider>
+      <RowFrameEdgesContext.Provider value={frameEdges}><ListItemLeadingContext.Provider value={setContentInset}>{children}</ListItemLeadingContext.Provider></RowFrameEdgesContext.Provider>
       {separator ? <ListSeparatorFrame color={borderColor} start={separator.leadingInsetStart === separator.insetStart ? separator.insetStart : contentInset} end={separator.insetEnd} /> : null}
     </View>
   );

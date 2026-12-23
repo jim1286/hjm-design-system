@@ -87,7 +87,7 @@ export function ToggleGroup<Id extends string = string>({
           >
             <Text
               fontRole="ui"
-              style={{ color: resolveColorReference(tone.color, theme.palette) }}
+              style={{ color: resolveColorReference(tone.color, theme.palette), fontWeight: tone.fontWeight }}
               variant={metrics.textVariant}
             >
               {item.label}

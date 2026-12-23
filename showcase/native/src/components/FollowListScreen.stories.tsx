@@ -21,7 +21,7 @@ function Preview({ empty = false, fail = false }: { empty?: boolean; fail?: bool
   if (sortName) visible.sort((a, b) => a.username.localeCompare(b.username));
   const selected=people.find(person=>person.id===profile);
   if(selected)return <MemberProfilePreview name={selected.name} avatar={<Avatar name={selected.name} size="large" decorative/>} onBack={()=>setProfile(null)}/>;
-  return <View style={{ flex: 1 }}><FollowListScreen title={profile ?? "jimin.archive"} labels={followListLabels}
+  return <View style={{ flex: 1 }}><FollowListScreen title={profile ?? "seoyeon.archive"} labels={followListLabels}
     tab={tab} onTabChange={value => { setTab(value); setQuery(""); }} query={query} onQueryChange={setQuery}
     toolbar={<Stack axis="inline" gap="xs" align="center" justify="end">
       <Button tone="ghost" size="small" onPress={() => setSortName(value => !value)}>정렬 기준 {sortName ? "이름순" : "최신순"}</Button>

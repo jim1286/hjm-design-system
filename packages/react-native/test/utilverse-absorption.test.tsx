@@ -14,6 +14,7 @@ import {
   statisticRecipe,
   toastRecipe,
 } from "@hjmds/design-contracts/recipes";
+import { stroke } from "@hjmds/design-contracts/foundations";
 import { screenHeaderHeight, screenHeaderRecipe } from "@hjmds/design-contracts/screen-patterns";
 import { Link } from "../src/actions.js";
 import { CounterBadge, List, ListRow, StatisticGroup } from "../src/data-display.js";
@@ -204,9 +205,9 @@ it("QuickActions tiles and a filled List keep the sheet's surface and draw a hai
     <List label="목록" appearance="filled"><ListRow title="신고하기" /></List>
   </Dialog>);
   const tile = byLabel("공유하기").find((node) => node.type === Pressable)!;
-  expect(flat(tile.props.style)).toMatchObject({ backgroundColor: colors!.surface, borderColor: colors!.border, borderWidth: StyleSheet.hairlineWidth });
+  expect(flat(tile.props.style)).toMatchObject({ backgroundColor: colors!.surface, borderColor: colors!.border, borderWidth: stroke.subtle });
   const list = tree!.root.findAll((node) => node.props.accessibilityRole === "list" && node.props.accessibilityLabel === "목록" && typeof node.type !== "string")[0]!;
-  expect(flat(list.props.style)).toMatchObject({ backgroundColor: colors!.surface, borderColor: colors!.border, borderWidth: StyleSheet.hairlineWidth });
+  expect(flat(list.props.style)).toMatchObject({ backgroundColor: colors!.surface, borderColor: colors!.border, borderWidth: stroke.subtle });
 });
 
 it("ItemSummary makes the title the page header and the origin a link", () => {

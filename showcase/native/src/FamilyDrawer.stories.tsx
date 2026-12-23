@@ -50,7 +50,7 @@ function FamilyDrawer() {
     <PreviewTools><PreviewToolButton selected={failureArmed} disabled={busy} onPress={toggleFailure}>다음 저장 실패시키기</PreviewToolButton></PreviewTools>
   </Stack>;
 }
-export default { title: "배포/구성/입력과 작성/단계별 드로어", component: FamilyDrawer, decorators: [(Story: ComponentType) => <Container size="reading"><Story /></Container>] } satisfies Meta<typeof FamilyDrawer>;
+export default { title: "배포/구성/입력과 작성/단계별 드로어", component: FamilyDrawer, decorators: [(Story: ComponentType) => <Container size="reading" gutter="none"><Story /></Container>] } satisfies Meta<typeof FamilyDrawer>;
 export const Default: StoryObj<typeof FamilyDrawer> = { name: "기본" };
 export const Dark: StoryObj = { name: "어두운 테마", globals: { theme: "dark" } };
 export const LargeText: StoryObj = { name: "큰 글자", globals: { textScale: "2" } };

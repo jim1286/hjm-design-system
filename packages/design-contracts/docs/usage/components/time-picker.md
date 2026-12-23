@@ -90,10 +90,10 @@ import { TimePicker } from '@hjmds/react/time-picker';
 | 간격 | 열 사이 spacing.sm(12), 영역 사이 spacing.md(16) | timePickerRecipe |
 | 고정·스크롤 | 제목·확인은 공통 overlay 영역, 시·분 목록만 세로 스크롤 | Popover / Sheet / TimePicker |
 | 좁은 폭·큰 글자 | 좁은 폭은 두 열을 같은 폭으로 유지. 최대 글자 조건은 사용자 지침으로 범위 제외 | 포트폴리오 AGENTS.md |
-| 여는 칸의 아이콘 | 앞에 `Clock`, [DatePicker](date-picker.md)의 달력과 같은 자리·크기 20·`textMuted`, 값과 `spacing.xs`(8) 간격 | Native(2026-12-23). 아이콘이 없으면 직접 타자하는 칸처럼 보인다 |
-| 선택 표시 | Native는 목록·휠 모두 테두리 `stroke.default`(1, `borderControl`)·`radius.md`·text 글자·500 굵기이고 면을 깔지 않는다. 고른 행은 `checked`로 읽힌다 | 목록의 회색 면은 2026-12-23에 휠과 같은 테두리로 통일했다. Web 목록은 아직 `current` 면이다 |
+| 여는 칸의 아이콘 | 앞에 `Clock`, [DatePicker](date-picker.md)의 달력과 같은 자리·크기 20·`textMuted`, 값과 `spacing.xs`(8) 간격 | 양 renderer(2026-12-23). 아이콘이 없으면 직접 타자하는 칸처럼 보인다 |
+| 선택 표시 | 목록·휠 모두 테두리 `stroke.default`(1, `borderControl`)·`radius.md`·text 글자·500 굵기이고 면을 깔지 않는다. 고른 행은 `checked`로 읽힌다 | 목록의 회색 면은 2026-12-23에 휠과 같은 테두리로 통일했다 |
 | 휠 중앙·끝 여백 | 행 44, 5행 높이 220, 위아래 여백 88, 중앙 테두리 stroke.default(1) | timePickerRecipe와 양 renderer. 첫 값·마지막 값도 중앙 정렬 |
-| 휠 선택 표시 | 중앙 테두리만. 고른 칸에 선택 면(`current` 채움)을 깔지 않는다 | 양 renderer. 2026-12-10 비행중 이륙 시각 시트에서 테두리 안 회색 면이 회색 선택 띠로 보인 지적(회색 채움 금지 규칙)에 따른다. 목록(`list`)도 Native는 같은 테두리를 행이 직접 그린다 |
+| 휠 선택 표시 | 중앙 테두리만. 고른 칸에 선택 면(`current` 채움)을 깔지 않는다 | 양 renderer. 2026-12-10 비행중 이륙 시각 시트에서 테두리 안 회색 면이 회색 선택 띠로 보인 지적(회색 채움 금지 규칙)에 따른다. 목록(`list`)은 같은 테두리를 행이 직접 그린다 |
 | 설명·오류 | 입력 아래 description/error. 오류는 보조기술에도 알림 | 양 renderer |
 
 

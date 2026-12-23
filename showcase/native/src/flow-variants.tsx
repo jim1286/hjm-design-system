@@ -13,7 +13,7 @@ import { RefreshCw } from "lucide-react-native";
 import { TextField } from "@hjmds/react-native/inputs";
 import { Notice } from "@hjmds/react-native/feedback";
 import { Icon, Stack, Surface, Text } from "@hjmds/react-native/primitives";
-import { useHjmNativeTheme } from "@hjmds/react-native/provider";
+import { PreviewInset } from "./preview-inset";
 import { authExample as auth } from "../../shared/component-examples";
 
 const stepStatusLabels = { pending: "예정", current: "진행 중", complete: "완료", error: "오류" };
@@ -22,8 +22,6 @@ const composeSteps = [{ id: "color", label: "색" }, { id: "emoji", label: "이�
 type ComposeStep = (typeof composeSteps)[number]["id"];
 // Screen previews fill the story canvas; a ScrollView frame would nest the screen's own scroll body.
 function Fill({ children }: { children: ReactNode }) { return <View style={{ flex: 1 }}>{children}</View>; }
-// Component-level previews keep the shared screen gutter around them.
-function Inset({ children }: { children: ReactNode }) { const { tokens } = useHjmNativeTheme(); return <View style={{ padding: tokens.spacing.md }}>{children}</View>; }
 
 /** AuthScreenLayout `title`·`exit`: the layout owns the route header instead of a TopBar stacked above it. */
 export function AuthScreenHeaderPreview() {
@@ -39,10 +37,10 @@ export function AuthScreenHeaderPreview() {
 export function StepsRevisitPreview() {
   const [current, setCurrent] = useState<ComposeStep>("text");
   const index = composeSteps.findIndex(step => step.id === current);
-  return <Inset><Stack gap="md">
+  return <PreviewInset><Stack gap="md">
     <Steps descriptor={{ steps: composeSteps, currentStepId: current }} statusLabels={stepStatusLabels} composeAccessibleName={stepName} onStepPress={setCurrent} />
     <Button tone="secondary" disabled={index === composeSteps.length - 1} onPress={() => setCurrent(composeSteps[index + 1]!.id)}>다음 단계</Button>
-  </Stack></Inset>;
+  </Stack></PreviewInset>;
 }
 
 /** EditorScreen `stepBack` with pressable Steps: back steps through the wizard; the first step closes with `cancel`. */
@@ -69,7 +67,7 @@ export function EditorStepBackPreview() {
 export function ProfileEditInSummaryPreview() {
   const [message, setMessage] = useState("");
   return <Fill><ProfileScreen title="내 계정" editPlacement="summary" edit={{ label: "프로필 수정", onAction: () => setMessage("프로필 수정을 열어요") }}
-    summary={<Surface tone="default" radius="lg" padding="md"><ProfileSummary name="지민" avatar={<View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Text>J</Text></View>}>
+    summary={<Surface tone="default" radius="lg" padding="md"><ProfileSummary name="서연" avatar={<View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Text>J</Text></View>}>
       <Text variant="caption" tone="muted">회원 계정</Text></ProfileSummary></Surface>}>
     {message ? <Notice title={message} /> : null}
   </ProfileScreen></Fill>;
@@ -97,14 +95,14 @@ export function ModerationFormPreview() {
   const [open, setOpen] = useState(true);
   const [reason, setReason] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  return <Inset><Stack gap="md">
+  return <PreviewInset><Stack gap="md">
     <Text>오늘은 바닷가를 걸었어요. 파도 소리가 좋았어요.</Text>
     {sent ? <Notice tone="success" title="신고했어요" /> : open ? <Surface tone="subtle" radius="lg" padding="lg">
       <ModerationForm title="신고" reasonLabel="신고 사유" reason={reason} onReasonChange={setReason}
         reasons={[{ value: "harassment", label: "괴롭힘" }, { value: "personal_info", label: "개인정보 노출" }, { value: "spam", label: "스팸" }]}
         submit={{ label: "신고하기", onAction: () => setSent(true) }} cancel={{ label: "취소", onAction: () => setOpen(false) }} />
     </Surface> : <Button tone="ghost" onPress={() => setOpen(true)}>신고</Button>}
-  </Stack></Inset>;
+  </Stack></PreviewInset>;
 }
 
 // Native Icon takes a product glyph renderer; only the refresh mark is needed here.
@@ -113,10 +111,10 @@ const refreshGlyph = createLucideGlyph({ refresh: RefreshCw });
 export function ModerationReviewSectionPreview() {
   const [reason, setReason] = useState("");
   const [checkedAt, setCheckedAt] = useState("13:00");
-  return <Inset><ModerationForm variant="review" title="댓글 신고" description={`10월 18일 ${checkedAt} 접수`}
+  return <PreviewInset><ModerationForm variant="review" title="댓글 신고" description={`10월 18일 ${checkedAt} 접수`}
     actions={<IconButton label="새로고침" tone="ghost" edge="end" onPress={() => setCheckedAt("13:05")}><Icon descriptor={{ name: "refresh" }} renderGlyph={refreshGlyph} /></IconButton>}
     decisionReason={{ label: "처리 사유", value: reason, onValueChange: setReason, maxLength: 500 }}
     decisions={[{ id: "dismiss", label: "기각", onAction: () => setReason("") }, { id: "hide", label: "숨기기", tone: "danger", onAction: () => setReason("") }]}>
     <Stack gap="sm"><Text variant="caption" tone="muted">신고 사유: 스팸</Text><Text>지금 가입하면 무료 쿠폰을 드려요!</Text></Stack>
-  </ModerationForm></Inset>;
+  </ModerationForm></PreviewInset>;
 }

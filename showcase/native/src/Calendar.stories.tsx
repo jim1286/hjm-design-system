@@ -2,17 +2,23 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-native";
 import { Calendar, CalendarFoldHeader } from "@hjmds/react-native/calendar";
 import { calendarVisibleDateRange } from "@hjmds/design-contracts/components/calendar";
-import { Stack, Text } from "@hjmds/react-native/primitives";
+import { List, ListRow } from "@hjmds/react-native/data-display";
+import { Section, Stack, Text } from "@hjmds/react-native/primitives";
 // Metro resolves the shared TypeScript source by extension; a literal .js path has no file.
-import { calendarExampleGrid, calendarExampleMarked, calendarExampleName, calendarFoldExampleGrid, shiftCalendarMonth } from "../../shared/calendar-example";
-function CalendarPreview() {
-  const [month, setMonth] = useState("2026-09"); const [selected, setSelected] = useState<string | null>("2026-09-16");
-  const grid = calendarExampleGrid(month);
-  return <Stack gap="md"><Text variant="title" emphasis="strong">날짜로 돌아봐요</Text><Text tone="muted">기록을 남긴 날을 골라보세요.</Text>
-    <Calendar descriptor={{ grid, monthLabel: `${month.slice(0, 4)}년 ${Number(month.slice(-2))}월`, focusedMonth: month, onFocusedMonthChange: setMonth, selectedDate: selected, onSelectionChange: setSelected }}
+import { calendarExampleGrid, calendarExampleMarked, calendarExampleName, calendarFoldExampleGrid, calendarPlainGrid, shiftCalendarMonth } from "../../shared/calendar-example";
+const monthName = (month: string) => `${month.slice(0, 4)}년 ${Number(month.slice(-2))}월`;
+const dayName = (date: string) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일`;
+function CalendarPreview({ records = false }: { records?: boolean }) {
+  const [month, setMonth] = useState("2026-09"); const [selected, setSelected] = useState<string | null>(records ? "2026-09-15" : "2026-09-16");
+  const grid = records ? calendarExampleGrid(month) : calendarPlainGrid(month);
+  const recorded = selected !== null && calendarExampleMarked(calendarExampleGrid(selected.slice(0, 7)), selected);
+  return <Stack gap="md">
+    <Calendar descriptor={{ grid, monthLabel: monthName(month), focusedMonth: month, onFocusedMonthChange: setMonth, selectedDate: selected, onSelectionChange: setSelected }}
       previousMonth={{ month: shiftCalendarMonth(month, -1), label: "이전 달" }} nextMonth={{ month: shiftCalendarMonth(month, 1), label: "다음 달" }}
-      composeAccessibleName={calendarExampleName} isMarked={(date) => calendarExampleMarked(grid, date)} />
-    <Text emphasis="strong">{selected ?? "날짜를 선택해 주세요"}</Text><Text tone="muted">선택한 날짜의 기록을 여기에서 확인해요.</Text>
+      composeAccessibleName={calendarExampleName} {...(records ? { isMarked: (date: string) => calendarExampleMarked(grid, date) } : {})} />
+    {records && selected ? <Section title={dayName(selected)}>
+      {recorded ? <List label={`${dayName(selected)} 기록`}><ListRow title="강변 길" description="해 질 무렵에 한 바퀴 돌았어요" trailingText="42분" /></List> : <Text tone="muted">남긴 기록이 없어요</Text>}
+    </Section> : null}
   </Stack>;
 }
 /** Folding calendar: ‹ month › steps a week while folded; the arrow under the grid unfolds the month in place. */
@@ -36,7 +42,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { name: "기본",};
-export const Records: Story = { name: "기록",};
+export const Records: Story = { name: "기록", args: { records: true } };
 export const Fold: Story = { name: "접기", render: () => <CalendarFoldPreview /> };
 export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" } };
 export const LargeText: Story = { name: "큰 글자", globals: { textScale: "2" } };

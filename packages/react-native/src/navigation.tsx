@@ -541,7 +541,7 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
           // The filled pill spans the tab height and moves behind the labels (rendered before the tabs).
           ...(filled && mark.background
             ? { position: "absolute", top: 0, bottom: 0, borderRadius: theme.tokens.radius[mark.radius], backgroundColor: resolveColorReference(mark.background, theme.palette) }
-            : { position: "absolute", bottom: 0, height: appearance === "gooey" ? 6 : tabsRecipe.indicatorHeight, borderRadius: theme.tokens.radius.full, backgroundColor: resolveColorReference(tabsRecipe.colors.indicator, theme.palette) }),
+            : { position: "absolute", bottom: 0, height: appearance === "gooey" ? tabsRecipe.gooeyIndicatorHeight : tabsRecipe.indicatorHeight, borderRadius: theme.tokens.radius.full, backgroundColor: resolveColorReference(tabsRecipe.colors.indicator, theme.palette) }),
           left: swipePosition ? swipeX : progress.interpolate({ inputRange: [...indicatorRecipe!.input], outputRange: [...indicatorRecipe!.x] }),
           width: swipePosition ? swipeWidth : progress.interpolate({ inputRange: [...indicatorRecipe!.input], outputRange: [...indicatorRecipe!.width] }),
         }} /> : null}

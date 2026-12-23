@@ -11,6 +11,6 @@ export const Default: Story = { name: "기본" };
 export const Error: Story = { name: "오류", args: { initialError: true } };
 export const Compact: Story = { name: "컴팩트 챕터", args: { presentation: "compact" } };
 export const Vertical: Story = { name: "펼쳐지는 단계", args: { presentation: "vertical" } };
-export const Revisit: Story = { name: "지난 단계로 돌아가기", render: () => <StepsRevisitPreview /> };
+export const Revisit: Story = { name: "지난 단계로 돌아가기", parameters: { hjm: { edgeToEdge: true } }, render: () => <StepsRevisitPreview /> };
 export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" } };
 export const LargeText: Story = { name: "큰 글자", globals: { textScale: "2" } };

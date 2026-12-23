@@ -83,6 +83,8 @@ export function Calendar<Content>({ descriptor, composeAccessibleName, previousM
   const marker = recipe.day.marker;
   // The number is centred in the day circle; the dot hangs from its line box.
   const markerTop = (indicatorDiameter + tokens.typography[recipe.sizes[size].textVariant].lineHeight * environment.textScale) / 2 + marker.gap;
+  // A circle smaller than the target sits in its middle; content under the date starts right below the circle instead.
+  const indicatorTop = renderCellContent ? 0 : (diameter - indicatorDiameter) / 2;
   const markerInside = markerTop + marker.diameter <= indicatorDiameter;
   // Yoga distributes remaining space after minimum widths: omitting the minimum on
   // fillers collapses them and shifts partial weeks away from the weekday columns.
@@ -123,11 +125,11 @@ export function Calendar<Content>({ descriptor, composeAccessibleName, previousM
               {...webOnly({ "aria-pressed": filled, "aria-disabled": !cell.selectable })}
               accessibilityState={{ selected: filled, disabled: !cell.selectable }}
               onPress={() => { if (cell.selectable) setSelected(cell.date); }}
-              style={{ ...columnStyle, minHeight: diameter, alignItems: "center", justifyContent: "flex-start", gap: recipe.day.contentGap,
+              style={{ ...columnStyle, minHeight: diameter, alignItems: "center", justifyContent: "flex-start", paddingTop: indicatorTop, gap: recipe.day.contentGap,
                 borderRadius: diameter / 2,
                 opacity: !cell.selectable ? recipe.day.disabledOpacity : cell.outsideFocusedMonth ? recipe.day.outsideFocusedMonthOpacity : 1 }}>
               {range && range.band !== "none" ? <View accessible={false} pointerEvents="none" style={{
-                position: "absolute", top: 0, height: indicatorDiameter,
+                position: "absolute", top: indicatorTop, height: indicatorDiameter,
                 start: range.band === "toEnd" ? "50%" : 0, end: range.band === "toStart" ? "50%" : 0,
                 backgroundColor: resolveColorReference(dateRangeRecipe.band.background, palette),
                 // The band rounds off where a week row starts or ends, so a range across weeks reads as one run.

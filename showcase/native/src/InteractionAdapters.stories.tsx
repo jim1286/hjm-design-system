@@ -81,7 +81,7 @@ function Interactions() {
 function Demo({ shared = false }: { shared?: boolean }) {
   return shared ? <GestureHandlerRootView style={{ flex: 1 }}><SharedDemo /></GestureHandlerRootView> : <Interactions />;
 }
-const meta = { title: "배포/구성/직접 조작과 모션/끌기·밀기·화면 전환", component: Demo } satisfies Meta<typeof Demo>;
+const meta = { title: "배포/구성/직접 조작과 모션/끌기·밀기·화면 전환", component: Demo, parameters: { hjm: { edgeToEdge: true } } } satisfies Meta<typeof Demo>;
 export default meta;
 export const Default: StoryObj<typeof meta> = { name: "기본",};
 export const SharedScreenTransition: StoryObj<typeof meta> = { name: "카드 확대와 화면 전환", args: { shared: true } };

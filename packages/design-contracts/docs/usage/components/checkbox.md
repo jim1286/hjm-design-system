@@ -103,7 +103,7 @@ import { Checkbox } from "@hjmds/react-native/inputs";
   `input`에 붙는다. 배치용 `style`을 넘기면 보이는 행이 아니라 input에 적용되므로 `layoutStyle`을 쓴다.
 
 
-`presentation="chips"`는 같은 선택 의미를 칩 모양으로 표시한다. 기본 원/체크 표시 대신
-선택 테두리·전경색·굵기를 쓰며 실제 radio/checkbox 의미와 disabled/readOnly를 유지한다.
+`presentation="chips"`는 같은 선택 의미를 칩 모양으로 표시한다. 기본 원/체크 상자 대신
+선택 테두리·전경색·굵기를 쓰고, [Chip](chip.md)과 같은 체크를 앞에 둔다(2026-12-23, `indicator="none"`이면 없음). 실제 radio/checkbox 의미와 disabled/readOnly를 유지한다.
 여러 항목의 줄바꿈·그룹 이름·선택 관리는 제품이 직접 조립하지 말고 해당 Group의
 `presentation="chips"`를 사용한다([RadioGroup](radio-group.md#미선택다중-선택의-칩-묶음), [CheckboxGroup](checkbox-group.md#미선택다중-선택의-칩-묶음)).

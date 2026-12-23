@@ -36,13 +36,12 @@ const cases: readonly (readonly [string, ReactElement, string, number])[] = [
   ["SearchField large", <SearchField size="large" accessibilityLabel="검색" clearLabel="지우기" busyLabel="찾는 중" defaultValue="가" />, "지우기", 16],
   ["SearchField busy", <SearchField busy accessibilityLabel="검색" clearLabel="지우기" busyLabel="찾는 중" />, "찾는 중", 16],
   ["PasswordField", <PasswordField autofillHint="current" label="비밀번호" revealLabel="보기" concealLabel="숨기기" />, "보기", 16],
-  ["PasswordField large", <PasswordField size="large" autofillHint="current" label="비밀번호" revealLabel="보기" concealLabel="숨기기" />, "보기", 16],
+  ["PasswordField large", <PasswordField size="large" autofillHint="current" label="비밀번호" revealLabel="보기" concealLabel="숨기기" />, "보기", 20],
   ["Combobox clear", <Combobox label="도시" items={items} defaultSelectedKey="a" {...words} />, "지우기", 16],
   ["NumberField minus", <NumberField label="수" min={0} max={9} defaultValue={1} incrementLabel="더하기" decrementLabel="빼기" />, "빼기", 16],
   ["NumberField plus", <NumberField label="수" min={0} max={9} defaultValue={1} incrementLabel="더하기" decrementLabel="빼기" />, "더하기", 16],
 ];
 
-// `inset` is where the text of that field starts today: the native large PasswordField draws 16 (its recipe says 20).
 describe.each(["ltr", "rtl"] as const)("field end glyphs, %s", (direction) => {
   const render = (node: ReactElement) => { act(() => { tree = create(<HjmNativeProvider theme="light" direction={direction}>{node}</HjmNativeProvider>); }); return tree!.root; };
 

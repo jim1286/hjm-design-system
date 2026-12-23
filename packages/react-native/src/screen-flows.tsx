@@ -630,14 +630,16 @@ export function CommentThreadRow({ item, onLike, onReply, replyLabel, layoutStyl
  const theme=useHjmNativeTheme();
  const menuItems=commentMenu?resolveCommentMenuItems(commentMenu.items(item)):[];
  // commentThreadRecipe.actionAnchor: the 44 targets centre on the identity's first line, using the line height Text
- // renders (token × controlled/OS text scale). When HJM's own like/more is last, the whole column takes the IconButton
+ // renders (token × controlled/OS text scale). The heart is always last, so hearts share one line down the thread
+ // whatever else a row offers (2026-12-23); the menu and product actions stand before it. The column takes the IconButton
  // edge overhang so its glyph slot ends on the row inset; the 44-wide like count shares the column and would absorb a
  // margin on the button alone.
  const visibleTarget=visibleControlHeight(iconButtonRecipe.sizes[commentThreadRecipe.actionButtonSize].diameter,theme.environment.minimumVisualTarget);
  const anchorVariant=item.bodyText!==undefined?commentThreadRecipe.actionAnchor.inlineTextVariant:commentThreadRecipe.actionAnchor.authorTextVariant;
  const anchorOffset=(theme.tokens.typography[anchorVariant].lineHeight*theme.textScaling.scale-visibleTarget)/2;
- const edgeOverhang=menuItems.length||item.actions==null&&item.likeAction===undefined?resolveIconButtonEdgeOverhang("ghost",commentThreadRecipe.actionButtonSize,visibleTarget):0;
- const likeLast=!menuItems.length&&item.actions==null,likeLastOverhang=likeLast?edgeOverhang:0;
+ // Without a like (`likeAction: null`) the menu ends the row; a product control at the end owns its edge.
+ const endsOnHjmControl=item.likeAction===undefined||item.likeAction===null&&menuItems.length>0;
+ const edgeOverhang=endsOnHjmControl?resolveIconButtonEdgeOverhang("ghost",commentThreadRecipe.actionButtonSize,visibleTarget):0;
  // The like count sits under the heart so the text column carries only identity, body and reply.
  // The avatar column is the avatar's size (the profile action's 44 target is hitSlop), so the avatar starts on the row
  // inset and the text column starts at avatarSize + avatarGap, where replyIndent puts a branch (2026-12-08: a 44 column
@@ -651,9 +653,9 @@ export function CommentThreadRow({ item, onLike, onReply, replyLabel, layoutStyl
  {(timeInActions&&item.timeLabel)||(item.canReply??item.parentId===null)||item.reactionSummary||item.textActions?.length?<Stack axis="inline" gap="sm" align="center" layoutStyle={{flexWrap:"wrap"}}>{timeInActions&&item.timeLabel?<Text variant="caption" tone="muted">{item.timeLabel}</Text>:null}{item.reactionSummary}{(item.canReply??item.parentId===null)?<CommentTextAction label={replyLabel} disabled={item.replyDisabled??false} onPress={()=>onReply(item.id)}/>:null}{item.textActions?.map(action=><CommentTextAction key={action.id} label={action.label} disabled={action.disabled??false} onPress={action.onPress}/>)}</Stack>:null}
  {/* The text column already spaces lines by lineGap; the panel adds the rest of panelGap. */}
  {item.panel!=null?<View style={{marginTop:commentThreadRecipe.panelGap-commentThreadRecipe.lineGap}}>{item.panel}</View>:null}</View>
- <View style={{flexShrink:0,marginTop:anchorOffset,...(edgeOverhang?{marginEnd:-edgeOverhang}:{})}}><Stack axis="inline" gap={0} align="center" layoutStyle={{flexShrink:0}}>{item.likeAction!==undefined?item.likeAction:<IconButton label={item.likeLabel} tone="ghost" size={commentThreadRecipe.actionButtonSize} onPress={()=>onLike(item.id)}>{item.likeIcon}</IconButton>}{item.actions}{commentMenu&&menuItems.length?<CommentMenuButton item={item} menu={commentMenu} items={menuItems}/>:null}</Stack>{/* One line, never cut: a short count is centred under the heart; a longer one grows away from the row's end when the
-   heart is last (the column overhangs that end), and under the menu otherwise. */}
- {item.likeCountLabel?<View style={{minWidth:commentThreadRecipe.likeColumnWidth-likeLastOverhang*2,marginEnd:likeLastOverhang,alignSelf:likeLast?"flex-end":"flex-start",alignItems:"center",marginTop:-commentThreadRecipe.likeCountRise}}><Text variant="caption" tone="muted" numberOfLines={1}>{item.likeCountLabel}</Text></View>:null}</View></Stack>;
+ <View style={{flexShrink:0,marginTop:anchorOffset,...(edgeOverhang?{marginEnd:-edgeOverhang}:{})}}><Stack axis="inline" gap={0} align="center" layoutStyle={{flexShrink:0,alignSelf:"flex-end"}}>{item.actions}{commentMenu&&menuItems.length?<CommentMenuButton item={item} menu={commentMenu} items={menuItems}/>:null}{item.likeAction!==undefined?item.likeAction:<IconButton label={item.likeLabel} tone="ghost" size={commentThreadRecipe.actionButtonSize} onPress={()=>onLike(item.id)}>{item.likeIcon}</IconButton>}</Stack>{/* One line, never cut: a short count is centred under the heart; a longer one grows away from the row's end,
+   which the column overhangs. */}
+ {item.likeCountLabel?<View style={{minWidth:commentThreadRecipe.likeColumnWidth-edgeOverhang*2,marginEnd:edgeOverhang,alignSelf:"flex-end",alignItems:"center",marginTop:-commentThreadRecipe.likeCountRise}}><Text variant="caption" tone="muted" numberOfLines={1}>{item.likeCountLabel}</Text></View>:null}</View></Stack>;
 }
 
 /** Controlled thread: server ordering, permission checks and receipt-based draft clearing belong to the product. */

@@ -68,9 +68,9 @@ Native는 import를 `@hjmds/react-native/rating`로 바꾼다.
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | Web은 44px 최소 radio 영역, Native는 control.minTouchTarget 44. 별 그림은 글자 크기에 따라 커지고 행이 줄바꿈된다. | renderer `rating.tsx` |
-| 간격 | space.xs=8px의 별 사이 간격; 초기화는 점수 문구 뒤에 온다. | foundations spacing |
-| 순서·정렬 | 질문→선택→점수→선택적 초기화 | renderer 순서 |
+| 크기 | Web은 44px 최소 radio 영역, Native는 control.minTouchTarget 44. 별 그림은 글자 크기에 따라 커지고 행이 줄바꿈된다. 두 플랫폼의 입력형 모두 읽기 전용과 같은 별만 그리고 칸 테두리는 없다(2026-12-23 iOS 캡처: 별마다 상자가 있어 다른 부품처럼 보였다). 고른 상태는 채운 별과 radio `checked`로 전한다. | renderer `rating.tsx` |
+| 간격 | 읽기 전용 medium은 space.xs=8px의 별 사이 간격이고 점수 글자는 별의 세로 가운데에 온다. 입력형은 44 칸이 맞닿아 별 사이가 16이고 첫 별이 라벨 시작선에 온다; 초기화는 점수 문구 뒤에 온다. | foundations spacing |
+| 순서·정렬 | 질문→선택→점수→선택적 초기화. Native 읽기 전용은 두 크기 모두 점수 글자를 별의 세로 가운데에 둔다 | renderer 순서 |
 | 고정·스크롤 | 바깥 화면이 스크롤을 소유한다 | 별도 스크롤 없음 |
 | 좁은 폭·큰 글자 | 폭을 강제 고정하지 않고 본문/행의 줄바꿈을 허용한다 | 위 배치 |
 

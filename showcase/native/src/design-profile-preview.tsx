@@ -26,6 +26,7 @@ import { productDesignOptions, createPreviewProductResolver, type PreviewProduct
 import { ToastPreview } from "./toast-preview";
 
 import { useDemoAction } from "./action-recovery-previews";
+import { PreviewInset } from "./preview-inset";
 import { PreviewTools, PreviewToolButton } from "./preview-tools";
 import { semanticGlyph } from "./semantic-glyphs";
 import { PatternStatus } from "./pattern-status";
@@ -62,7 +63,7 @@ export function RecordSample() {
     notice={<ContentTransition stateKey={status}>{status === "idle" ? null : <Notice tone={tone} title={statusText} announcement={status === "failed" ? "assertive" : "polite"} />}</ContentTransition>}
     footer={<BottomCTA accessibilityLabel={copy.saveActions} primaryAction={{ label: status === "failed" ? copy.retry : copy.save, onPress: () => void save(), loading: status === "pending", loadingLabel: copy.pending }} />}
     items={items.map(item => ({ id: item.id, children: <Stack gap="sm"><Text variant="heading">{item.title}</Text><Text>{item.body}</Text></Stack> }))} />
-    <PreviewTools><PreviewToolButton disabled={status === "pending"} onPress={() => save(true)}>{copy.fail}</PreviewToolButton></PreviewTools></Stack>;
+    <PreviewInset><PreviewTools><PreviewToolButton disabled={status === "pending"} onPress={() => save(true)}>{copy.fail}</PreviewToolButton></PreviewTools></PreviewInset></Stack>;
 }
 // Same public overlay instances stay mounted while the parent profile changes;
 // the shared controlled draft is fixture data, with no storage/network mutation.

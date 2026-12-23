@@ -95,6 +95,10 @@ import { Text } from "@hjmds/react-native/primitives";
 Native `grouped`·`filled` 프레임은 `listRecipe.appearances`의 색 역할과 Provider의 `tokens.radius`(`lg`)를 읽는다.
 `filled`는 `bg`와 `surface`가 다른 테마(회색 묶음 바탕, dark)에서만 카드로 보인다. 같은 테마에서는 `grouped`를 쓴다
 ([Surface `filled`](surface.md#filled-회색-바탕-위-흰-카드-미게시-2026-12-07-사용자-승인)). `filled` 목록을 다시 Surface로 감싸지 않는다. plain 목록과 separator 의미는 변하지 않는다.
+여백이 있는 Card·Surface의 첫 내용이나 마지막 내용이 List이면 바깥쪽 행의 위·아래 여백이 카드 여백과 겹쳐 두 번 쌓이지 않는다(Native, 2026-12-23 미게시). 행 높이와 누르는 영역은 그대로다. List를 카드의 직접 자식(Fragment는 가능)으로 둔다. View나 제품 컴포넌트로 감싸면 적용되지 않는다.
+
+`filled`의 테두리 굵기는 Card와 같은 1(`stroke.subtle`)이다(2026-12-23 미게시. Native는 기기 최소 굵기라 더 옅어 보였다).
+
 카드 안에서 고른 행은 [ListRow `selected`](list-row.md#축과-기본값)의 끝 체크로 보인다. 행 배경·테두리를 칠하지 않으므로 둥근 카드 안에 각진 상자가 생기지 않는다(2026-12-08 사용자 결정).
 `filled` 카드는 바탕이 카드와 같은 색이면 가는 `border` 선(`listRecipe.appearances.filled.edge`, `cardEdge`)을 두른다(개발 소스·미게시): `surface="elevated"` Sheet·Dialog·AlertDialog 안(Web·Native, 시트 자기 색 `surface`)과, 2026-12-09부터 `bg`가 `surface`와 같은 흰 캔버스(HJM 기본 light, 유틸버스)다. 회색 묶음 바탕이나 dark처럼 색이 다르면 선이 없다. 2026-12-07 Utilverse 프로필 사진 시트에서 행이 카드 없이 시트 위에 떠 보여 `surfaceAlt`로 한 단계 올렸으나, 2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지 않는다"(유틸버스 FLOW_QA_UX_IMPROVEMENTS C13 H1)에 따라 회색 면 대신 선으로 바꿨다. 오버레이가 자기 `surface`로 정하므로 제품은 따로 넘기지 않는다. `canvas` 시트 안에서는 그대로 `surface`다.
 

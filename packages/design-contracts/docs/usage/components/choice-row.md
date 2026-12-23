@@ -71,7 +71,7 @@ import { ChoiceRow } from "@hjmds/react-native/choice-row";
 | `onValueChange` | `(value) => void` 또는 `(value) => Promise<void>` | 필수 | 동기 저장은 시트를 바로 닫는다. Promise를 돌려주면 끝날 때까지 시트가 잠기고, 거부되면 시트를 연 채 `errorLabel`을 보인다 |
 | `errorLabel` | string | 비동기 저장일 때 필수 | 동기 저장에는 줄 수 없다. 시트 안 실패가 없기 때문이다(1.41.2) |
 | `sheetTitle`·`sheetDescription` | string | `title`·없음 | 시트 머리. `sheetTitle`을 손잡이 아래 작은 시작 정렬 제목으로 보인다(Sheet `titleVisibility="visible"`, 개발 소스·미게시, Web·Native) |
-| `leading`·`trailing` | ReactNode | `leading`은 확인된 항목의 `leading`, `trailing`은 없음 | 제품 아이콘·꼬리 표시. ListRow 슬롯 그대로. 행 `leading`을 주면 항목 그림보다 우선한다 |
+| `leading`·`trailing` | ReactNode | `leading`은 확인된 항목의 `leading`, `trailing`은 아래 화살표 | 제품 아이콘·꼬리 표시. ListRow 슬롯 그대로. 기본 꼬리는 [Select](select.md)와 같은 아래 화살표(`glyph.sm`, `textMuted`)라 행이 선택지를 연다는 것을 알린다(개발 소스·미게시 2026-12-23). 다른 화면으로 가는 행이 아니므로 ListRow `disclosure`를 쓰지 않는다. `trailing`을 주면 화살표를 대신하고 `null`이면 비운다. 행 `leading`을 주면 항목 그림보다 우선한다 |
 | `leadingIcon` | ListRow `leadingIcon` | 없음 | 행의 Lucide 색 판·글리프를 ListRow가 그린다. 주변 설정 행과 같은 판(개발 소스·미게시, 2026-12-07). `leading`과 함께 줄 수 없다 |
 | `density` | ListRow density | ListRow 기본값 | 주변 설정 행과 같은 밀도(예: `compact`)를 맞춘다 |
 | Native `accessibilityHint` | string | 없음 | 행을 눌렀을 때 일어날 일(예: 언어 목록 열기)을 제품 언어로 |

@@ -105,4 +105,6 @@ import { ToggleGroup } from "@hjmds/react-native/toggle-group";
 ### 선택 면
 
 지속되는 `pressedIds`는 `selection.background`/`selection.content`/`selection.border`를 쓴다.
+고른 [Chip](chip.md)과 같은 규칙이다(2026-12-23): 꺼진 항목은 `border.default` 옅은 테두리와 `medium` 글자, 켠 항목은 중립 면에 진한 `selection.border` 테두리와 `semibold` 글자다.
+전에는 모든 항목이 같은 `border.control` 테두리라 옅은 회색 면만으로 켜짐을 구분해야 했다. recipe는 `idle.fontWeight`·`pressed.fontWeight`다.
 순간적인 포인터 누름과 키보드 포커스는 이 선택값과 별개다.

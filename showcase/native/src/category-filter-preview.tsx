@@ -17,7 +17,7 @@ const categories = [
 type CategoryId = (typeof categories)[number]["value"];
 export function CategoryFilterPreview({ disabled = false }: { disabled?: boolean }) {
  const [selected, setSelected] = useState<CategoryId>("all");
- return <Container gutter="compact"><Stack gap="md">
+ return <Container gutter="none"><Stack gap="md">
   <Heading level="level4">카테고리 필터</Heading>
   <Text tone="muted">분류를 고르면 보이는 기록의 범위가 바뀝니다.</Text>
   <SegmentedControl label="기록 카테고리" presentation="pills" disabled={disabled} value={selected} onValueChange={value => setSelected(value as CategoryId)}

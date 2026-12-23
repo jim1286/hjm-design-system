@@ -8,7 +8,7 @@ function CollapsiblePreview() {
   return <Collapsible trigger={collapsibleExample.trigger} defaultOpen><Text>{collapsibleExample.body}</Text></Collapsible>;
 }
 
-const meta = { title: "배포/구성/탐색과 이동/펼침과 메뉴", component: CollapsiblePreview, decorators: [(Story) => <Container size="reading"><Story /></Container>] } satisfies Meta<typeof CollapsiblePreview>;
+const meta = { title: "배포/구성/탐색과 이동/펼침과 메뉴", component: CollapsiblePreview, decorators: [(Story) => <Container size="reading" gutter="none"><Story /></Container>] } satisfies Meta<typeof CollapsiblePreview>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본" };

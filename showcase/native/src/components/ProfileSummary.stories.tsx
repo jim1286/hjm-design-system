@@ -15,7 +15,7 @@ export const LargeText: Story = { name: "큰 글자", globals: { textScale: "2" 
 
 function StackedActionsPreview({ layout = "stacked" }: { layout?: "stacked" | "equal" }) {
   const [action, setAction] = useState("");
-  return <ProfileSummary name="예시 번뚝이" avatar={<Avatar name="예시" size={72} decorative />} actionsLayout={layout}
+  return <ProfileSummary name="서연" avatar={<Avatar name="서연" size="large" decorative />} actionsLayout={layout}
     stats={[{id:"drops",value:"12",label:"작품"},{id:"followers",value:"7",label:"팔로워"}]}
     actions={<><Button fullWidth onPress={() => setAction("팔로우를 눌렀어요")}>팔로우</Button>
       <Button fullWidth tone="secondary" onPress={() => setAction("메시지를 눌렀어요")}>메시지 보내기</Button></>}>

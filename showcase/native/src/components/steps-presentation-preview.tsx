@@ -15,7 +15,7 @@ const name = ({ position, total, label }: { position: number; total: number; lab
 export function StepsPresentationPreview({ presentation = "focus", initialError = false }: { presentation?: StepsPresentation; initialError?: boolean }) {
   const { colors } = useHjmNativeTheme();
   const [index, setIndex] = useState(1);
-  const [values, setValues] = useState(["지민", initialError ? "" : "디자인과 일상"]);
+  const [values, setValues] = useState(["서연", initialError ? "" : "디자인과 일상"]);
   const [error, setError] = useState(initialError);
   const [finished, setFinished] = useState(false);
   const go = (next: number) => { setIndex(next); setError(false); setFinished(false); };

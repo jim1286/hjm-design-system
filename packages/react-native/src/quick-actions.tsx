@@ -1,5 +1,6 @@
 import { useContext, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { stroke } from "@hjmds/design-contracts/foundations";
+import { Pressable, View } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { cardEdge, quickActionsRecipe } from "@hjmds/design-contracts/recipes";
 import { validateQuickActions, type QuickActionDescriptor } from "@hjmds/design-contracts/screen-patterns";
@@ -41,7 +42,7 @@ export function QuickActions({ label, actions, layoutStyle }: QuickActionsProps)
   // A tile of its ground's colour (a sheet's `surface`, or a canvas equal to it) is set off by a hairline
   // (quickActionsRecipe.tile.edge, cardEdge).
   const edge = cardEdge(background, raised ? colors.surface : colors.bg, resolveColorReference(tile.edge, palette));
-  const borderStyle = edge ? { borderColor: edge, borderWidth: StyleSheet.hairlineWidth } : {};
+  const borderStyle = edge ? { borderColor: edge, borderWidth: stroke.subtle } : {};
   const iconColor = resolveColorReference(icon.color, palette);
   return (
     <View

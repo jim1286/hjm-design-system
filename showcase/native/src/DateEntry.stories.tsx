@@ -24,7 +24,7 @@ function Demo() {
     <PreviewTools><PreviewToolButton selected={order[0] === "day"} onPress={() => setOrder(order[0] === "year" ? ["day", "month", "year"] : ["year", "month", "day"])}>입력 순서 바꾸기</PreviewToolButton></PreviewTools>
   </Stack></ScrollView>;
 }
-const meta = { title: "배포/구성/입력과 작성/날짜 직접 입력", component: Demo, decorators: [(Story) => <Container size="reading"><Story /></Container>] } satisfies Meta<typeof Demo>;
+const meta = { title: "배포/구성/입력과 작성/날짜 직접 입력", component: Demo, decorators: [(Story) => <Container size="reading" gutter="none"><Story /></Container>] } satisfies Meta<typeof Demo>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본" };

@@ -18,7 +18,7 @@ import { resolveActiveRowStyle } from "./internal/selection-treatment.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { resolveNativeFontStyle, resolveNativeTextScaleProps } from "./internal/styles.js";
 import X from "lucide-react-native/icons/x";
-import { FieldLabel, FieldMessage, fieldCaretProps, useFieldControlFrame } from "./internal/field-frame.js";
+import { FieldLabel, FieldMessage, fieldCaretProps, singleLineEditorLineHeight, useFieldControlFrame } from "./internal/field-frame.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 
 export type TagsInputProps = Readonly<{
@@ -70,8 +70,10 @@ export function TagsInput({
   const frame = useFieldControlFrame({ focused: focused && !disabled, minHeight: tagsInputRecipe.frame.minHeight, paddingHorizontal: tagsInputRecipe.frame.paddingHorizontal });
   const surface = resolveColorReference(tagsInputRecipe.tag.background, palette);
   const content = resolveColorReference(tagsInputRecipe.tag.color, palette);
+  const { lineHeight, ...inputType } = tokens.typography[fieldRecipe.textVariant];
   const inputText = resolveNativeTextScaleProps(textScaling, [
-    tokens.typography[fieldRecipe.textVariant],
+    inputType,
+    singleLineEditorLineHeight(lineHeight),
     resolveNativeFontStyle(tokens.fontFamily.ui),
     { flexGrow: 1, minWidth: 80, minHeight: tagsInputRecipe.tag.minHeight, paddingVertical: 0, color: content },
   ]);

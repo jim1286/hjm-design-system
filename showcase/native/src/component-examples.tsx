@@ -14,7 +14,12 @@ import { Carousel } from "@hjmds/react-native/carousel";
 import { Top } from "@hjmds/react-native/top";
 import { useRef, useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, TextInput, View, Text as RNText } from "react-native";
-import { Heart } from "lucide-react-native";
+import { ArrowUp, Heart } from "lucide-react-native";
+import { glyph } from "@hjmds/design-contracts/foundations";
+import { KeyboardAvoiding } from "@hjmds/react-native/keyboard";
+import { chatScreenExample as chatCopy, commentScreenExample, walkPlaces } from "../../shared/screen-examples";
+import { MemberProfilePreview } from "./member-profile-preview";
+import { PreviewInset } from "./preview-inset";
 // 2026-10-17 screen compositions registered.
 import { ChatDateSeparator, ChatMessage, ChatScreen, CompositionLayout, IconTile, MediaAlbumPageStatus, MessageComposer, NotificationInboxScreen, NotificationItem, NotificationRow, ScreenLayout, SettingsScreen, TypingIndicator } from "@hjmds/react-native/screens";
 import { CommentThreadRow, CommentThreadScreen, EditorScreen, ListDetailScreen, MediaSelectionCell, MediaSelectionScreen, type MediaSelectionItem, ModerationScreen, OnboardingScreen, PermissionScreen, PhotoSourceSheet, ProfileScreen, ProfileSummary, SearchScreen } from "@hjmds/react-native/screen-flows";
@@ -184,6 +189,7 @@ const noop = () => undefined;
 function StoryFrame({ children }: { children: ReactNode }) {
   return (
     <ScrollView
+      style={styles.scroller}
       contentContainerStyle={styles.frame}
       keyboardShouldPersistTaps="handled"
     >
@@ -250,7 +256,7 @@ return (<StoryFrame><Container size="reading"><Surface bordered padding="md"><Te
 
 function AspectRatioExample({ variant }: { variant: PreviewVariant }) {
 // The subtle bordered surface makes the 16:9 box itself visible; a bare label floated in an invisible frame.
-return (<StoryFrame><Container size="reading"><AspectRatio ratio="wide"><Surface bordered tone="subtle" padding="md" layoutStyle={{ flex: 1 }}><Text tone="muted">{aspectRatioExample}</Text></Surface></AspectRatio></Container></StoryFrame>);
+return (<StoryFrame><Container size="reading" gutter="none"><AspectRatio ratio="wide"><Surface bordered tone="subtle" padding="md" layoutStyle={{ flex: 1 }}><Text tone="muted">{aspectRatioExample}</Text></Surface></AspectRatio></Container></StoryFrame>);
 }
 
 function GridExample({ variant }: { variant: PreviewVariant }) {
@@ -838,16 +844,17 @@ return (<StoryFrame><ImageChoiceGroup label={imageChoiceExample.label} showLabel
 // 2026-10-17 screen compositions registered. Minimal fixtures for the screen composition rows; richer flows stay in the 화면 stories.
 const screenNoop = () => {};
 const screenAction = (label: string) => ({ label, onAction: screenNoop });
-const screenDiscard = { mode: "confirm" as const, title: "초안을 버릴까요?", description: "입력이 사라집니다", confirmLabel: "버리기", cancelLabel: "계속 작성", fallbackErrorMessage: "실패" };
+const screenDiscard = { mode: "confirm" as const, title: "초안을 버릴까요?", description: "적은 내용이 사라져요.", confirmLabel: "버리기", cancelLabel: "계속 쓰기", fallbackErrorMessage: "버리지 못했어요" };
 const screenUploadLabels = { pending: "대기 중", uploading: "업로드 중", success: "완료", cancel: "취소", retry: "다시 시도" };
 const screenPhotoLabels = { title: "사진 가져오기", library: "앨범에서 선택", camera: "카메라로 촬영", cancel: "취소" };
-const screenComments = [{ id: "c1", parentId: null, author: "서연", body: "첫 댓글이에요", timeLabel: "방금", likeCountLabel: "3", likeIcon: <Heart size={16} />, likeLabel: "좋아요" }];
+const screenComments = commentScreenExample.comments;
+// Screens own their gutter, scroll and fixed regions, so these examples fill an edge-to-edge canvas without StoryFrame.
 // Stand-in product artwork for the header mark and the brand loader (2026-10-18 titleLeading / loadingIndicator).
 function ScreenLayoutExample({ variant: _variant }: { variant: PreviewVariant }) {
   const { colors } = useHjmNativeTheme();
   return (<StoryFrame>
-    <View style={{ height: 200 }}><ScreenLayout title="화면" titleLeading={<View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: colors.contentBrand }} />}><RNText>본문</RNText></ScreenLayout></View>
-    <View style={{ height: 200 }}><ScreenLayout title="브랜드 로딩" state={{ kind: "loading", title: "불러오는 중" }} loadingIndicator={<RNText style={{ fontSize: 32 }}>🌼</RNText>} /></View>
+    <View style={{ height: 200 }}><ScreenLayout title="산책 기록" titleLeading={<View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: colors.contentBrand }} />}><Text>강변을 따라 40분 걸었어요.</Text></ScreenLayout></View>
+    <View style={{ height: 200 }}><ScreenLayout title="산책길" state={{ kind: "loading", title: "불러오는 중" }} loadingIndicator={<RNText style={{ fontSize: 32 }}>🌼</RNText>} /></View>
     {/* 1.32.0 contentInset="body-bleed": a map stand-in meets the header and footer and both screen edges. */}
     <View style={{ height: 260 }}><ScreenLayout title="지도" scroll="content" contentInset="body-bleed" footer={<Button onPress={screenNoop}>이 위치 사용</Button>}><View accessible={false} style={{ flex: 1, backgroundColor: colors.surfaceAlt }} /></ScreenLayout></View>
   </StoryFrame>);
@@ -856,56 +863,104 @@ function CompositionLayoutExample({ variant: _variant }: { variant: PreviewVaria
   return (<StoryFrame><CompositionLayout title="구성" description="설명"><RNText>본문</RNText></CompositionLayout></StoryFrame>);
 }
 function SettingsScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><SettingsScreen title="설정" sections={[{ id: "account", title: "계정", children: <RNText>이메일</RNText> }]} /></StoryFrame>);
+  return <SettingsScreen title="설정" sections={[
+    { id: "account", title: "계정", children: <List label="계정"><ListRow title="이메일" trailingText="seoyeon@example.com" /><ListRow title="연결한 계정" trailingText="Google" /></List> },
+    { id: "alerts", title: "알림", children: <List label="알림"><ListRow title="답글과 메시지" trailingText="받기" /></List> },
+  ]} />;
 }
 function SearchScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
   // The screen owns its scroll and side padding, so it is shown edge to edge without the example frame.
   const [query, setQuery] = useState("");
-  const places = ["강변 길", "뒷산 둘레길", "호수 공원"].filter((name) => name.includes(query.trim()));
+  const places = walkPlaces.filter((name) => name.includes(query.trim()));
   return (<SearchScreen title="산책길 검색" queryLabel="산책길 이름" queryClearLabel="검색어 지우기" query={query} onQueryChange={setQuery} onSearch={screenNoop}>
     {places.length ? <List label="산책길">{places.map((name) => <ListRow key={name} title={name} />)}</List> : <Text tone="muted">찾는 산책길이 없어요.</Text>}
   </SearchScreen>);
 }
 function EditorScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><EditorScreen title="작성" dirty={false} submit={screenAction("저장")} cancel={screenAction("닫기")} discard={screenDiscard}><RNText>본문</RNText></EditorScreen></StoryFrame>);
+  const [text, setText] = useState("");
+  return <EditorScreen title="기록 쓰기" dirty={text.length > 0} submit={{ ...screenAction("저장"), disabled: !text.trim() }} cancel={screenAction("닫기")} discard={screenDiscard}><TextArea label="오늘의 기록" value={text} onValueChange={setText} /></EditorScreen>;
 }
 function PermissionScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><PermissionScreen title="카메라" status="prompt" explanation={<RNText>사진을 올리려면 카메라가 필요해요</RNText>} request={screenAction("허용")} settings={screenAction("설정")} continueAction={screenAction("계속")} /></StoryFrame>);
+  return <PermissionScreen title="카메라" status="prompt" explanation={<Text>사진을 찍어 올리려면 카메라가 필요해요.</Text>} request={screenAction("허용하기")} settings={screenAction("설정 열기")} continueAction={screenAction("계속")} />;
 }
 function OnboardingScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
   const [index, setIndex] = useState(0);
-  return <StoryFrame><OnboardingScreen index={index} onIndexChange={setIndex}
+  return <OnboardingScreen index={index} onIndexChange={setIndex}
     steps={[{ id: "start", title: "환영합니다", description: "서비스의 기능을 알아보세요.", content: <Text>검색하고 기록을 정리하세요.</Text> }, { id: "ready", title: "준비 완료", description: "지금 시작해 보세요.", content: <Text>설정에서 언제든 바꿀 수 있어요.</Text> }]}
-    nextLabel="다음" backLabel="이전" complete={{ label: "처음으로", onAction: () => setIndex(0) }} progressLabel={(step, total) => `${step} / ${total}`} /></StoryFrame>;
+    nextLabel="다음" backLabel="이전" complete={{ label: "처음으로", onAction: () => setIndex(0) }} progressLabel={(step, total) => `${step} / ${total}`} />;
 }
 function ModerationScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><ModerationScreen title="신고" reasons={[{ value: "spam", label: "스팸" }]} reason={null} onReasonChange={screenNoop} reasonLabel="사유" submit={screenAction("보내기")} /></StoryFrame>);
+  const [reason, setReason] = useState<string | null>(null);
+  return <ModerationScreen title="신고" reasons={[{ value: "spam", label: "스팸" }, { value: "harassment", label: "괴롭힘" }, { value: "personal", label: "개인정보 노출" }]} reason={reason} onReasonChange={setReason} reasonLabel="신고 사유" submit={{ ...screenAction("보내기"), disabled: reason === null }} />;
 }
 function ChatScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><ChatScreen title="대화" composer={<RNText>작성창</RNText>} /></StoryFrame>);
+  const [draft, setDraft] = useState("");
+  const [sent, setSent] = useState<readonly string[]>([]);
+  const { colors } = useHjmNativeTheme();
+  return <KeyboardAvoiding style={{ flex: 1 }}>
+    <ChatScreen title={chatCopy.title} scroll="screen"
+      composer={<MessageComposer value={draft} onValueChange={setDraft} label={chatCopy.inputLabel} sendLabel={chatCopy.sendLabel} sendPresentation="circle" sendIcon={<ArrowUp size={glyph.md} color={colors.onPrimary} />}
+        onSend={(value) => { setSent((current) => [...current, value]); setDraft(""); }} />}>
+      <ChatDateSeparator label={chatCopy.dateLabel} />
+      {chatCopy.messages.map((message) => <ChatMessage key={message.id} direction={message.mine ? "outgoing" : "incoming"} author={message.mine ? "" : chatCopy.title} timestamp={message.timestamp}><Text>{message.text}</Text></ChatMessage>)}
+      {sent.map((text, index) => <ChatMessage key={`sent-${index}`} direction="outgoing" author="" timestamp={chatCopy.sentTimestamp}><Text>{text}</Text></ChatMessage>)}
+    </ChatScreen>
+  </KeyboardAvoiding>;
 }
 function NotificationInboxScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><NotificationInboxScreen title="알림"><RNText>알림 목록</RNText></NotificationInboxScreen></StoryFrame>);
+  return <NotificationInboxScreen title="알림">
+    <NotificationItem title="서연님이 답글을 남겼어요" read={false} statusLabel="읽지 않음" timestamp="방금" />
+    <NotificationItem title="민준님이 기록을 좋아해요" read statusLabel="읽음" timestamp="어제" />
+  </NotificationInboxScreen>;
+}
+function useCommentExample() {
+  const { colors } = useHjmNativeTheme();
+  const [liked, setLiked] = useState<readonly string[]>([]);
+  const itemOf = (comment: (typeof screenComments)[number]) => {
+    const on = liked.includes(comment.id), count = comment.likes + (on ? 1 : 0);
+    return { id: comment.id, parentId: comment.parentId, author: comment.author, body: comment.body, timeLabel: comment.timeLabel, likeCountLabel: count ? String(count) : "",
+      likeIcon: <Heart size={glyph.sm} color={on ? colors.danger : colors.textMuted} fill={on ? colors.danger : "none"} />, likeLabel: `${comment.author} 댓글 ${on ? "좋아요 취소" : "좋아요"}` };
+  };
+  const toggleLike = (id: string) => setLiked((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
+  return { itemOf, toggleLike };
 }
 function CommentThreadScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><CommentThreadScreen title="댓글" items={screenComments} expandedIds={[]} onExpandedChange={screenNoop} onLike={screenNoop} onReply={screenNoop} replyLabel="답글" repliesLabel={(count) => `답글 ${count}개`} /></StoryFrame>);
+  const { itemOf, toggleLike } = useCommentExample();
+  const [expanded, setExpanded] = useState<readonly string[]>(["c1"]);
+  const [member, setMember] = useState<string | null>(null);
+  if (member) return <MemberProfilePreview name={member} avatar={<Avatar name={member} size="large" decorative />} onBack={() => setMember(null)} />;
+  return <CommentThreadScreen title={commentScreenExample.title} items={screenComments.map((comment) => ({ ...itemOf(comment), avatar: <Avatar name={comment.author} size={32} decorative />, avatarAction: { label: `${comment.author} 프로필 보기`, onPress: () => setMember(comment.author) } }))}
+    expandedIds={expanded} onExpandedChange={(id) => setExpanded((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id])} onLike={toggleLike} onReply={screenNoop}
+    replyLabel={commentScreenExample.replyLabel} repliesLabel={(count, open) => open ? "답글 숨기기" : `답글 ${count}개 보기`} />;
 }
 function ListDetailScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><ListDetailScreen title="목록" list={<RNText>목록</RNText>} back={screenAction("뒤로")} /></StoryFrame>);
+  const [place, setPlace] = useState<string | null>(null);
+  return <ListDetailScreen title="산책길" back={{ label: "산책길 목록", onAction: () => setPlace(null) }}
+    list={<List label="산책길">{walkPlaces.map((name) => <ListRow key={name} title={name} onPress={() => setPlace(name)} />)}</List>}
+    {...(place ? { detail: { title: place, content: <Stack gap="md"><PreviewPhoto label="" /><Text>천천히 걸으면 한 바퀴에 40분쯤 걸려요.</Text></Stack> } } : {})} />;
 }
 const screenMediaActions = { labels: screenUploadLabels, actionLabels: { remove: "제거", moveUp: "위로", moveDown: "아래로" }, removeLabel: (item: MediaSelectionItem) => `${item.descriptor.name} 제거`, moveUpLabel: (item: MediaSelectionItem) => `${item.descriptor.name} 위로`, moveDownLabel: (item: MediaSelectionItem) => `${item.descriptor.name} 아래로`, onRemove: screenNoop, onMove: screenNoop, onRetry: screenNoop, onCancel: screenNoop };
 // 2026-10-18: rotate is an optional item action; the product stores the turn and applies it to its own preview.
 // MediaSelectionCell is the same cell a FlatList renderItem renders.
-function MediaSelectionScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
+function useMediaSelectionExample() {
   const [turns, setTurns] = useState<Readonly<Record<string, number>>>({});
   const items: MediaSelectionItem[] = [0, 1].map(index => ({ descriptor: { id: String(index), name: `사진 ${index + 1}`, state: { status: "success" } }, preview: <View style={{ transform: [{ rotate: `${(turns[String(index)] ?? 0) * 90}deg` }] }}><PreviewPhoto index={index} square label="" /></View> }));
   const rotate = { label: "회전", itemLabel: (item: MediaSelectionItem) => `${item.descriptor.name} 회전`, onRotate: (id: string) => setTurns(current => ({ ...current, [id]: ((current[id] ?? 0) + 1) % 4 })) };
-  return (<StoryFrame><MediaSelectionScreen title="사진 선택" items={items} done={screenAction("완료")} {...screenMediaActions} rotate={rotate} />
-    <Text variant="caption" tone="muted">가상화 목록의 항목 칸</Text>
-    <MediaSelectionCell item={items[1]!} index={1} count={items.length} {...screenMediaActions} rotate={rotate} /></StoryFrame>);
+  return { items, rotate };
+}
+function MediaSelectionScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
+  const { items, rotate } = useMediaSelectionExample();
+  return <MediaSelectionScreen title="사진 선택" items={items} done={screenAction("완료")} {...screenMediaActions} rotate={rotate} />;
+}
+/** The cell a product's own virtualized list renders, outside the screen. */
+export function MediaSelectionCellPreview() {
+  const { items, rotate } = useMediaSelectionExample();
+  return <PreviewInset><MediaSelectionCell item={items[1]!} index={1} count={items.length} {...screenMediaActions} rotate={rotate} /></PreviewInset>;
 }
 function ProfileScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><ProfileScreen title="프로필" summary={<RNText>요약</RNText>} edit={screenAction("편집")} /></StoryFrame>);
+  return <ProfileScreen title="프로필" summary={<ProfileSummary name="서연" avatar={<Avatar name="서연" size="large" decorative />}><Text tone="muted">걷고 기록하는 걸 좋아해요</Text></ProfileSummary>} edit={screenAction("프로필 수정")}>
+    <List label="내 활동"><ListRow title="내 기록" trailingText="24개" /><ListRow title="저장한 산책길" trailingText="6개" /></List>
+  </ProfileScreen>;
 }
 const screenPhotoAlbum = { count: 3, renderPage: (index: number) => <PreviewPhoto index={index} square rounded={false} label="" />, pageLabel: (index: number, count: number) => `사진 ${index + 1}/${count}`, previousLabel: "이전 사진", nextLabel: "다음 사진" };
 function ChatMessageExample({ variant: _variant }: { variant: PreviewVariant }) {
@@ -930,9 +985,16 @@ function NotificationItemExample({ variant: _variant }: { variant: PreviewVarian
 // 2026-10-18: a rich (non-text) body can move the time under it, a paged album loads one photo, and an inline
 // panel (edit/report/block form) sits under the Reply line outside the long-press target.
 function CommentThreadRowExample({ variant: _variant }: { variant: PreviewVariant }) {
+  const { itemOf, toggleLike } = useCommentExample();
+  return <StoryFrame>{screenComments.filter((comment) => comment.parentId === null).map((comment) => <CommentThreadRow key={comment.id} item={itemOf(comment)} onLike={toggleLike} onReply={screenNoop} replyLabel={commentScreenExample.replyLabel} />)}</StoryFrame>;
+}
+/** `timePlacement="actions"`: a sticker or photo body carries the time on the line under it; the report panel opens below that line. */
+export function CommentRowMediaPreview() {
+  const { itemOf, toggleLike } = useCommentExample();
   const [reporting, setReporting] = useState(false);
-  return (<StoryFrame><CommentThreadRow item={screenComments[0]!} onLike={screenNoop} onReply={screenNoop} replyLabel="답글" />
-    <CommentThreadRow item={{ ...screenComments[0]!, id: "c2", body: <RNText accessibilityLabel="분홍 꽃 도장" style={{ fontSize: 28 }}>🌸</RNText>, timeLabel: "3분 전", timePlacement: "actions", mediaAlbum: screenPhotoAlbum, actions: <Button size="small" tone="ghost" onPress={() => setReporting(open => !open)}>신고</Button>, ...(reporting ? { panel: <Stack gap="xs"><Text>신고 사유를 골라 주세요</Text><Button size="small" tone="secondary" onPress={() => setReporting(false)}>닫기</Button></Stack> } : {}) }} onLike={screenNoop} onReply={screenNoop} replyLabel="답글" /></StoryFrame>);
+  return <StoryFrame><CommentThreadRow item={{ ...itemOf(screenComments[0]), body: <RNText accessibilityLabel="분홍 꽃 도장" style={{ fontSize: 28 }}>🌸</RNText>, timePlacement: "actions", mediaAlbum: screenPhotoAlbum,
+    actions: <Button size="small" tone="ghost" onPress={() => setReporting((open) => !open)}>신고</Button>,
+    ...(reporting ? { panel: <Stack gap="xs"><Text>신고 사유를 골라 주세요</Text><Button size="small" tone="secondary" onPress={() => setReporting(false)}>닫기</Button></Stack> } : {}) }} onLike={toggleLike} onReply={screenNoop} replyLabel={commentScreenExample.replyLabel} /></StoryFrame>;
 }
 function ProfileSummaryExample({ variant: _variant }: { variant: PreviewVariant }) {
   return (<StoryFrame><ProfileSummary name="서연" avatar={<Avatar name="서연" size="large" decorative />} /></StoryFrame>);
@@ -1072,7 +1134,9 @@ const examples = {
 };
 export function NativeComponentPreview({ componentId, variant = "default" }: { componentId: keyof typeof examples; variant?: PreviewVariant }) { const Example = examples[componentId]; return <Example variant={variant} />; }
 const styles = StyleSheet.create({
-  frame: { gap: 16, paddingBottom: 48 },
+  // The canvas inset belongs inside the scrollport: flush with a field, it cut the sides off the focus halo.
+  scroller: { marginHorizontal: -16 },
+  frame: { gap: 16, paddingBottom: 48, paddingHorizontal: 16 },
 });
 
 function TimePickerExample({ variant }: { variant: PreviewVariant }) {

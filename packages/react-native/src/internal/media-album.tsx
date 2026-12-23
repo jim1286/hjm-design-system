@@ -1,6 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { mediaAlbumRecipe, resolveMediaAlbumIndex, validateMediaAlbum, validateMediaAlbumPageStatus } from "@hjmds/design-contracts/screen-patterns";
+import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { resolveIconButtonPresentation } from "@hjmds/design-contracts/recipes";
 import { Button, IconButton } from "../actions.js";
 import { Text } from "../primitives.js";
@@ -92,7 +93,8 @@ export function MediaAlbumView({ album, index, onIndexChange, width, radius }: R
   const [statusShown, setStatusShown] = useState(false);
   const label = album.pageLabel(index, album.count);
   const chevron = resolveIconButtonPresentation("ghost", palette, false).content;
-  const frame = { width: "100%" as const, aspectRatio: album.aspectRatio ?? mediaAlbumRecipe.defaultAspectRatio, borderRadius: radius, overflow: "hidden" as const, backgroundColor: colors.surface };
+  const frame = { width: "100%" as const, aspectRatio: album.aspectRatio ?? mediaAlbumRecipe.defaultAspectRatio, borderRadius: radius, overflow: "hidden" as const, backgroundColor: colors.surface,
+    ...(statusShown ? { borderWidth: mediaAlbumRecipe.pageStatus.borderWidth, borderColor: resolveColorReference(mediaAlbumRecipe.pageStatus.border, palette) } : {}) };
   const page = album.renderPage(index);
   const opens = album.onPress !== undefined && !statusShown;
   const image = album.onPress === undefined && !statusShown;

@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState, Platform, PanResponder, Pressable, View, type GestureResponderEvent, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from "react-native-svg";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { resolveDatavizSeriesColor } from "@hjmds/design-contracts/dataviz";
 import {
-  resolveChartSummary, resolveChartCategoryLabels, type ChartSummaryOptions,
+  resolveChartSummary, resolveChartRestFill, resolveChartCategoryLabels, type ChartSummaryOptions,
   prepareChartLineMorph,
   areaPath, chartBarPath, chartRecipe, describeChart, fitChartLabel, isChartNumber, linePath, nearestChartIndex, nearestScatterPoint, observedIndices,
   resolveBarGeometry, resolveLineGeometry, resolvePieGeometry, resolvePieVisibility, type PieVisibilitySummary, resolveRadarGeometry, resolveScatterGeometry, seriesExtremes,
@@ -13,15 +13,16 @@ import {
   type ChartTone, usesChartBrandSeries,
 } from "@hjmds/design-contracts/components/chart";
 import { control, spacing, glyph, stroke } from "@hjmds/design-contracts/foundations";
+import { RaisedSurfaceContext } from "./internal/raised-surface.js";
+import { SurfaceFrameContext } from "./internal/surface-frame.js";
 // Chart labels and values use the text emphasis scale, the same weight the Web `.hjm-chart__*` rules read.
-import { textRecipe } from "@hjmds/design-contracts/recipes";
+import { selectionControlRecipe, textRecipe } from "@hjmds/design-contracts/recipes";
 import { Text, useHjmTextFace } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
-import Square from "lucide-react-native/icons/square";
-import SquareCheck from "lucide-react-native/icons/square-check";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { SelectionMark } from "./internal/selection-mark.js";
 
 // react-native-svg forwards native-only props to SVG DOM on Expo Web. Keep the
 // decorative drawing hidden with the host platform's accessibility property.
@@ -439,6 +440,9 @@ export type BarChartProps = Readonly<{
 
 export function BarChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height, orientation = "vertical", layout = "grouped", domain, summary, showLegend, showAxis = !!summary, showValues = false, cursorLabel, animateChanges = false, tone, ...focusProps }: BarChartProps) {
   const palette = useChartPalette(tone, series.length), labelFontSize = useChartLabelFontSize();
+  // What the bars stand on: a card's or sheet's surface, or the canvas.
+  const raised = useContext(RaisedSurfaceContext), framed = useContext(SurfaceFrameContext) !== null;
+  const ground = raised || framed ? palette.theme.colors.surface : palette.background;
   const [width, onLayout] = useWidth();
   const vertical = orientation === "vertical";
   // Horizontal bars grow with the category count so labels never overlap (gifted-charts horizontal mode).
@@ -467,6 +471,10 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
     return categories.map(label => { const occurrence = occurrences.get(label) ?? 0; occurrences.set(label, occurrence + 1); return JSON.stringify([label, occurrence]); });
   }, [categories]);
   const handlers = useScrub((x, y) => g ? nearestChartIndex(g.centers, vertical ? x : y, available) : null, index => set(index, true), release, cancel);
+  const barPaint = (color: string, active: boolean) => {
+    const rest = active ? color : resolveChartRestFill(color, ground);
+    return rest === null ? { fill: color, opacity: chartRecipe.bar.restOpacity } : { fill: rest, opacity: 1 };
+  };
   const plot = <View accessible accessibilityRole="adjustable" accessibilityLabel={accessibilityLabel} accessibilityHint={describeChart(categories, series, formatValue, missingLabel)}
     accessibilityValue={{ text: focus === null ? "" : `${categories[focus]} ${series.map(item => { const v = item.values[focus]; return isChartNumber(v) ? formatValue(v) : missingLabel; }).join(", ")}` }}
     accessibilityActions={[{ name: "increment" }, { name: "decrement" }]} onAccessibilityAction={event => set(stepChartIndex(available, focus, event.nativeEvent.actionName === "increment" ? 1 : -1), false)}
@@ -477,7 +485,7 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
         ? <Line key={tick} x1={g.plot.left} x2={g.plot.right} y1={g.value(tick)} y2={g.value(tick)} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} />
         : <Line key={tick} y1={g.plot.top} y2={g.plot.bottom} x1={g.value(tick)} x2={g.value(tick)} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} />)}
       {valueAxis && <AxisLabels ticks={g.ticks} y={g.value} plotLeft={g.plot.left} color={palette.label} format={formatValue} />}
-      {g.bars.map(bar => <MotionBar key={`${series[bar.seriesIndex]!.id}-${categoryKeys[bar.index]}`} bar={bar} animate={animateChanges && g.bars.length <= 200} vertical={vertical} layout={layout} fill={palette.seriesColor(series[bar.seriesIndex]!, bar.seriesIndex)} opacity={focus === null || focus === bar.index ? 1 : chartRecipe.bar.restOpacity} />)}
+      {g.bars.map(bar => <MotionBar key={`${series[bar.seriesIndex]!.id}-${categoryKeys[bar.index]}`} bar={bar} animate={animateChanges && g.bars.length <= 200} vertical={vertical} layout={layout} {...barPaint(palette.seriesColor(series[bar.seriesIndex]!, bar.seriesIndex), focus === null || focus === bar.index)} />)}
       {showValues && layout === "grouped" && g.bars.map(bar => <ChartLabel key={`v${bar.seriesIndex}-${bar.index}`} x={vertical ? bar.x + bar.width / 2 : bar.x + bar.width + chartRecipe.bar.valueGap} y={vertical ? bar.y - 4 : bar.y + bar.height / 2 + 4} fontWeight={textRecipe.emphasis.medium} fill={palette.legend} textAnchor={vertical ? "middle" : "start"}>{formatValue(bar.value)}</ChartLabel>)}
       {/* Stack totals, as on Web: showValues on a stacked bar labels each stack's total at its end (Native drew none). */}
       {showValues && layout === "stacked" && categories.map((_, i) => {
@@ -542,7 +550,8 @@ export function ChartLegend({ items, selectedId, onSelect, exclusion, layout = "
     </View>;
     const selection = onSelect ? <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: selectedId === item.id }} accessibilityLabel={`${item.label}${item.value ? ` ${item.value}` : ""}`} onPress={() => onSelect(selectedId === item.id ? null : item.id)}>{content}</Pressable>
       : <View key={item.id} accessible accessibilityLabel={`${item.label}${item.value ? ` ${item.value}` : ""}`}>{content}</View>;
-    return exclusion ? <View key={item.id} style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}><Pressable style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }} accessibilityRole="checkbox" accessibilityState={{ checked: !exclusion.excludedIds.includes(item.id) }} accessibilityLabel={exclusion.label(item, !exclusion.excludedIds.includes(item.id))} onPress={() => exclusion.onToggle(item.id)}><LucideGlyph icon={exclusion.excludedIds.includes(item.id) ? Square : SquareCheck} size={glyph.sm} color={palette.legend} /></Pressable><View style={inline ? {} : { flex: 1 }}>{selection}</View></View> : selection;
+    // The mark, not its 44 target, starts on the legend's edge, as on Web.
+    return exclusion ? <View key={item.id} style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}><Pressable style={{ minHeight: control.minTouchTarget, minWidth: control.minTouchTarget, marginHorizontal: (selectionControlRecipe.sizes.small.control - control.minTouchTarget) / 2, alignItems: "center", justifyContent: "center" }} accessibilityRole="checkbox" accessibilityState={{ checked: !exclusion.excludedIds.includes(item.id) }} accessibilityLabel={exclusion.label(item, !exclusion.excludedIds.includes(item.id))} onPress={() => exclusion.onToggle(item.id)}><SelectionMark size="small" checked={!exclusion.excludedIds.includes(item.id)} /></Pressable><View style={inline ? {} : { flex: 1 }}>{selection}</View></View> : selection;
   })}</View>;
 }
 

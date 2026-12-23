@@ -93,8 +93,17 @@ describe("edge consumers", () => {
     render(<CommentThreadRow item={item} onLike={() => {}} onReply={() => {}} replyLabel="답글" />);
     expect(flatten(column().props.style).marginEnd).toBe(-overhang);
     act(() => renderer!.unmount()); renderer = undefined;
-    // A product control ends the row: it owns the edge (IconButton edge="end"), HJM's column does not overhang.
+    // A product action stands before the heart, so the heart ends the row all the same (2026-12-23 iOS captures).
     render(<CommentThreadRow item={{ ...item, actions: <NativeText>공유</NativeText> }} onLike={() => {}} onReply={() => {}} replyLabel="답글" />);
+    expect(flatten(column().props.style).marginEnd).toBe(-overhang);
+    act(() => renderer!.unmount()); renderer = undefined;
+    // A row without a like ends on HJM's menu button.
+    render(<CommentThreadRow item={{ ...item, likeAction: null }} onLike={() => {}} onReply={() => {}} replyLabel="답글"
+      commentMenu={{ label: () => "더 보기", dismissLabel: "닫기", items: () => [{ id: "report", label: "신고" }], onAction: () => {} }} />);
+    expect(flatten(column().props.style).marginEnd).toBe(-overhang);
+    act(() => renderer!.unmount()); renderer = undefined;
+    // A product's own like control ends the row: it owns the edge (IconButton edge="end"), HJM's column does not overhang.
+    render(<CommentThreadRow item={{ ...item, likeAction: <NativeText>공감</NativeText> }} onLike={() => {}} onReply={() => {}} replyLabel="답글" />);
     expect(flatten(column().props.style).marginEnd).toBeUndefined();
   });
 

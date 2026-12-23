@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { isValidElement, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, AppState, View, type AccessibilityActionEvent, type LayoutChangeEvent } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
@@ -22,14 +22,19 @@ import {
   type SwipeDeckDirection,
   type SwipeDeckUndoPresentation,
 } from "@hjmds/design-contracts/components/swipe-deck";
+import type { LucideIcon } from "lucide-react-native";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { Button, IconButton } from "./actions.js";
 import { Surface, Text } from "./primitives.js";
+import { GlyphAppearanceProvider, useGlyphAppearance } from "./internal/glyph-appearance.js";
+import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { ScreenBodyScrollContext, ScreenBodyViewportContext } from "./internal/screen-body-inset.js";
 
 export type { SwipeDeckActionTone, SwipeDeckDirection, SwipeDeckUndoPresentation };
-export type SwipeDeckAction = Readonly<{ label: string; icon: ReactNode; tone?: SwipeDeckActionTone }>;
+/** A Lucide component (`Heart`) is drawn in the colour and size of the place it stands in; an element keeps its own. */
+export type SwipeDeckIcon = LucideIcon | ReactNode;
+export type SwipeDeckAction = Readonly<{ label: string; icon: SwipeDeckIcon; tone?: SwipeDeckActionTone }>;
 export type SwipeDeckCommitSource = "swipe" | "button" | "accessibility-action";
 
 /**
@@ -57,7 +62,7 @@ export type SwipeDeckProps<T> = Readonly<{
    */
   onUndo?: () => void;
   undoLabel?: string;
-  undoIcon?: ReactNode;
+  undoIcon?: SwipeDeckIcon;
   /**
    * `text`: the undo as a small ghost Button showing `undoLabel`, for a deck whose undo glyph alone would not say what
    * it does (2026-12-13 Utilverse quiz); it takes no `undoIcon` (refused at runtime). Default `icon`
@@ -96,6 +101,15 @@ const announce = (text: string) => {
   if (AppState.currentState === "active") AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
 };
 
+const isLucideIcon = (icon: SwipeDeckIcon): icon is LucideIcon =>
+  typeof icon === "function" || (typeof icon === "object" && icon !== null && !isValidElement(icon) && "render" in icon);
+
+/** The same icon stands on a filled button and in a tinted pill, so one element cannot carry the right ink for both. */
+function DeckGlyph({ icon }: Readonly<{ icon: SwipeDeckIcon }>) {
+  const { color, size } = useGlyphAppearance();
+  return isLucideIcon(icon) ? <LucideGlyph icon={icon} size={size} color={color} /> : icon;
+}
+
 export function SwipeDeck<T>({
   label, items, keyExtractor, renderCard, getCardLabel, actions, onCommit, onArmedChange, onUndo, undoLabel, undoIcon, canUndo = true,
   undoPresentation = swipeDeckRecipe.defaults.undoPresentation,
@@ -129,6 +143,7 @@ export function SwipeDeck<T>({
   const rootRef = useRef<ComponentRef<typeof View>>(null);
   const [deckTop, setDeckTop] = useState<number | null>(null);
   const [buttonsHeight, setButtonsHeight] = useState<number | null>(null);
+  const [undoWidth, setUndoWidth] = useState(0);
 
   // The leaving card is drawn by its own layer, so the deck hides its key until it lands; the next card is grabbable
   // at once.
@@ -329,6 +344,14 @@ export function SwipeDeck<T>({
   const buttonTone = (action: SwipeDeckAction) => swipeDeckRecipe.actionTones[action.tone ?? swipeDeckRecipe.defaults.tone].button;
   const order: readonly SwipeDeckDirection[] = up ? ["left", "up", "right"] : ["left", "right"];
 
+  const undo = onUndo && undoLabel !== undefined && undoPresentation === "text" ? (
+    <Button size={swipeDeckRecipe.buttons.undo.text.size} tone={swipeDeckRecipe.buttons.undo.text.tone}
+      disabled={!canUndo || disabled || !active} onPress={onUndo}>{undoLabel}</Button>
+  ) : onUndo && undoLabel !== undefined && undoIcon !== undefined ? (
+    <IconButton label={undoLabel} size={swipeDeckRecipe.buttons.undo.size} tone={swipeDeckRecipe.buttons.undo.tone}
+      disabled={!canUndo || disabled || !active} onPress={onUndo}><DeckGlyph icon={undoIcon} /></IconButton>
+  ) : null;
+
   return (
     // The root and the card area shrink in a bounded column; the area keeps its ratio as it does (Yoga sizes the cross
     // axis from the ratio after flexing) and centres. A screen body's room caps it the same way (`maxHeight`).
@@ -375,22 +398,19 @@ export function SwipeDeck<T>({
       {/* Fixed left-to-right: the buttons stand where the matching swipe goes, which RTL does not mirror. */}
       <View onLayout={viewport ? (event) => setButtonsHeight(event.nativeEvent.layout.height) : undefined}
         style={{ flexDirection: "row", direction: "ltr", alignItems: "center", justifyContent: "center", gap: swipeDeckRecipe.buttons.gap }}>
-        {onUndo && undoLabel !== undefined && undoPresentation === "text" ? (
-          <Button size={swipeDeckRecipe.buttons.undo.text.size} tone={swipeDeckRecipe.buttons.undo.text.tone}
-            disabled={!canUndo || disabled || !active} onPress={onUndo}>{undoLabel}</Button>
-        ) : onUndo && undoLabel !== undefined && undoIcon !== undefined ? (
-          <IconButton label={undoLabel} size={swipeDeckRecipe.buttons.undo.size} tone={swipeDeckRecipe.buttons.undo.tone}
-            disabled={!canUndo || disabled || !active} onPress={onUndo}>{undoIcon}</IconButton>
-        ) : null}
+        {undo ? <View testID="hjm-swipe-deck-undo" onLayout={(event) => setUndoWidth(event.nativeEvent.layout.width)}>{undo}</View> : null}
         {order.map((direction) => {
           const action = actions[direction]!;
           return (
             <IconButton key={direction} label={action.label} size={swipeDeckRecipe.buttons.size} tone={buttonTone(action)}
               selected={armed === direction} disabled={disabled || !active || top === undefined} onPress={press(direction)}>
-              {action.icon}
+              <DeckGlyph icon={action.icon} />
             </IconButton>
           );
         })}
+        {/* The undo's width again on the far side, so the direction buttons stand in the middle of the deck. It takes the
+            row's gap into itself and gives way first where the row is short. */}
+        {undo ? <View testID="hjm-swipe-deck-balance" style={{ flexShrink: 1, width: undoWidth + swipeDeckRecipe.buttons.gap, marginLeft: -swipeDeckRecipe.buttons.gap }} /> : null}
       </View>
     </View>
   );
@@ -437,7 +457,9 @@ function HintPill({ action, palette }: Readonly<{ action: SwipeDeckAction; palet
       borderRadius: recipe.minHeight, borderWidth: recipe.borderWidth,
       backgroundColor: resolveColorReference(colors.background, palette), borderColor: resolveColorReference(colors.border, palette),
     }}>
-      <View style={{ width: recipe.iconSize, height: recipe.iconSize, alignItems: "center", justifyContent: "center" }}>{action.icon}</View>
+      <View style={{ width: recipe.iconSize, height: recipe.iconSize, alignItems: "center", justifyContent: "center" }}>
+        <GlyphAppearanceProvider color={resolveColorReference(colors.content, palette)} size={recipe.iconSize}><DeckGlyph icon={action.icon} /></GlyphAppearanceProvider>
+      </View>
       <Text variant={recipe.textVariant} numberOfLines={1} style={{ color: resolveColorReference(colors.content, palette) }}>{action.label}</Text>
     </View>
   );

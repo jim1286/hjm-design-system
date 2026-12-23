@@ -24,7 +24,7 @@ export function FontRolePreview({ initialMode = "separated" }: FontRolePreviewPr
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const design = defineHjmDesignProfile(fontRolePreviewInput(profileOptions[index]!.id, mode, families));
   const nextTheme = () => setIndex(current => (current + 1) % profileOptions.length);
-  return <HjmNativeProvider designProfile={design}><ScrollView keyboardShouldPersistTaps="handled"><Container size="reading" gutter="compact"><Stack gap="lg">
+  return <HjmNativeProvider designProfile={design}><ScrollView keyboardShouldPersistTaps="handled"><Container size="reading" gutter="none"><Stack gap="lg">
     <Heading level="level3">{copy.title}</Heading><Text>{copy.intro}</Text>
     <SegmentedControl label={copy.choose} items={fontRoleModes} value={mode} onValueChange={value => { if (value === "inherited" || value === "separated") setMode(value); }} />
     <Text variant="caption">{profileOptions[index]!.label}</Text><Button tone="secondary" onPress={nextTheme}>{copy.nextTheme}</Button>

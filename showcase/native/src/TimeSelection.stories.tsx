@@ -21,7 +21,7 @@ function TimeSelectionPreview() {
     {saved ? <Notice tone="success" announcement="polite" title="시간을 정했어요" description={saved} /> : null}
   </Stack></Section></Container></ScrollView>;
 }
-const meta = { title: "배포/구성/선택과 필터/시간 선택", component: TimeSelectionPreview } satisfies Meta<typeof TimeSelectionPreview>;
+const meta = { title: "배포/구성/선택과 필터/시간 선택", component: TimeSelectionPreview, parameters: { hjm: { edgeToEdge: true } } } satisfies Meta<typeof TimeSelectionPreview>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본",};

@@ -623,7 +623,7 @@ function OverlaysPreview() {
 
 const meta = {
   title: "배포/구성/비교와 검증/네이티브 컴포넌트 기기 확인",
-  parameters: { controls: { disable: true } },
+  parameters: { controls: { disable: true }, hjm: { edgeToEdge: true } },
 } satisfies Meta;
 
 export default meta;

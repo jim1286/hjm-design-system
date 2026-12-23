@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-native";
 import { Transitions } from "./visual-previews";
-const meta = { title: "배포/컴포넌트/시각 효과/내용 전환", component: Transitions, parameters: { hjm: { optionalEntry: "content-transition" } } } satisfies Meta<typeof Transitions>;
+const meta = { title: "배포/컴포넌트/시각 효과/내용 전환", component: Transitions, parameters: { hjm: { optionalEntry: "content-transition", edgeToEdge: true } } } satisfies Meta<typeof Transitions>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본",};

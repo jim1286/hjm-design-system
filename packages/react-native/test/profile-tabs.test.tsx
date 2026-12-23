@@ -3,6 +3,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Animated, Pressable, TextInput } from "react-native";
 import { expect, it, vi } from "vitest";
 import { spring } from "@hjmds/design-contracts/foundations";
+import { tabsRecipe } from "@hjmds/design-contracts/recipes";
 import { hjmDesignPresets, type HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
 import { HjmNativeProvider } from "../src/provider.js";
 import { Tabs, type TabsAppearance } from "../src/navigation.js";
@@ -35,7 +36,7 @@ it("inherits profiles while keeping editor state, explicit overrides and vertica
       expect(buttons()[1]!.props.accessibilityState.selected).toBe(true);
     }
     act(() => tree.update(render(hjmDesignPresets.forest, "standard"))); expect(marks()).toHaveLength(0);
-    act(() => tree.update(render(hjmDesignPresets.paper, "gooey"))); expect(tree.root.findAllByType(Animated.View).some(node => node.props.style.height === 6)).toBe(true); expect(marks()).toHaveLength(0);
+    act(() => tree.update(render(hjmDesignPresets.paper, "gooey"))); expect(tree.root.findAllByType(Animated.View).some(node => node.props.style.height === tabsRecipe.gooeyIndicatorHeight)).toBe(true); expect(marks()).toHaveLength(0);
     act(() => tree.update(render(hjmDesignPresets.forest, "slide", true))); expect(marks()[0]!.props.style.width.current).toBe(2); // vertical: the line slides along the edge
     act(() => tree.update(render())); expect(marks()).toHaveLength(1); expect(editor.props.value).toBe("kept draft");
   } finally { act(() => tree.unmount()); }

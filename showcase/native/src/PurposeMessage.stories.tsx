@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-native";
 import { ComposerPreview } from "./conversation-previews";
-const meta = {  title: "배포/구성/입력과 작성/메시지 작성", component: ComposerPreview, args: {purpose:"message"} } satisfies Meta<typeof ComposerPreview>;
+const meta = {  title: "배포/구성/입력과 작성/메시지 작성", component: ComposerPreview, parameters: { hjm: { edgeToEdge: true } }, args: {purpose:"message"} } satisfies Meta<typeof ComposerPreview>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {name:"기본"};

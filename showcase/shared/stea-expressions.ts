@@ -19,7 +19,7 @@ export const flipCopy = {
     { id: "place", label: "장소", value: "성수동 연무장길 책방 2층 작은 방" },
     { id: "bring", label: "준비물", value: "읽은 부분까지 표시한 책, 함께 나눌 문장 하나" },
     { id: "people", label: "인원", value: "8명 중 6명 참여 예정" },
-    { id: "host", label: "진행", value: "지민" },
+    { id: "host", label: "진행", value: "서연" },
   ],
   // 버튼은 전환되는 면 밖에 둔다. 면 안에 두면 면이 바뀔 때 포커스한 버튼이 사라진다.
   showBack: "자세히 보기",

@@ -18,6 +18,11 @@ export function calendarExampleGrid(month: string): CalendarGridDescriptor<strin
 export function calendarExampleName(info: { date: string; isToday: boolean; disabled: boolean; content?: string }) {
   return `${info.date}${info.isToday ? ", 오늘" : ""}${info.disabled ? ", 선택 불가" : ""}${info.content ? `, ${info.content}` : ""}`;
 }
+/** The same month for picking a date only: no records to mark or to read out. */
+export function calendarPlainGrid(month: string): CalendarGridDescriptor<string> {
+  const grid = calendarExampleGrid(month);
+  return { ...grid, cells: grid.cells.map((cell) => cell.date ? { ...cell, content: "" } : cell) };
+}
 /** Days with a record carry the dot; the grid already knows which. */
 export function calendarExampleMarked(grid: CalendarGridDescriptor<string>, date: string): boolean {
   return grid.cells.some((cell) => cell.date === date && Boolean(cell.content));

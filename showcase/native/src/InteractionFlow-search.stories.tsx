@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-native";
 import { LatestSearchWins } from "./interaction-flow-previews";
-const meta = { title: "배포/구성/입력과 작성/늦은 응답보다 최신 검색 유지", component: LatestSearchWins } satisfies Meta<typeof LatestSearchWins>;
+const meta = { title: "배포/구성/입력과 작성/늦은 응답보다 최신 검색 유지", component: LatestSearchWins, parameters: { hjm: { edgeToEdge: true } } } satisfies Meta<typeof LatestSearchWins>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본" };

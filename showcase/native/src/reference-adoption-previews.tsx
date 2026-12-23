@@ -48,7 +48,7 @@ export function ActionFeedbackPreview() {
   const feedback = resolveSaveFeedback({ phase: state.status, dirty: draft.trim() !== state.value, valid: !!draft.trim(), hasSaved: state.value !== "" });
   const { currentSaved } = feedback;
   const save=()=>{const submitted=draft.trim();if(submitted)void session.run(()=>request(submitted),{retryable:true});};
-  return <Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level3">입력은 남기고, 결과는 분명하게</Heading><TextField label="기록 제목" value={draft} onValueChange={setDraft} />
+  return <Container gutter="none" size="reading"><Stack gap="md"><Heading level="level3">입력은 남기고, 결과는 분명하게</Heading><TextField label="기록 제목" value={draft} onValueChange={setDraft} />
     <Button loading={busy} disabled={!feedback.canSubmit} completion={{ confirmed: currentSaved, label: "✓ 기록을 저장했어요" }} onPress={save}>기록 저장</Button>
     <ContentTransition stateKey={status} animateHeight><PatternStatus>{busy?"저장을 확인하고 있어요":status==="error"?"저장하지 못했어요. 제목은 남아 있으니 다시 시도해 주세요.":state.value&&!currentSaved?"현재 제목은 아직 저장하지 않았어요.":currentSaved?"현재 제목을 저장했어요.":"제목을 입력한 뒤 저장해 주세요."}</PatternStatus></ContentTransition>
     {state.value?<Text>저장한 제목: {state.value}</Text>:null}
@@ -63,7 +63,7 @@ export function UploadRecoveryPreview() {
   const select=(selection:FilePickerSelectionResult)=>{const next=mergeUploadSelection(itemsRef.current,selection);update(next.items);setNotice(next.rejected.length?"추가하지 못한 파일이 있어요. 이미지 3개, 파일당 5MB까지 선택할 수 있어요.":"같은 파일은 한 번만 추가해요.");};
 
   const change=(item:UploadItemDescriptor,state:UploadItemDescriptor["state"])=>{if(itemsRef.current.find(current=>current.id===item.id)===item)update(changeUploadState(itemsRef.current,item.id,state));};
-  return <Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level3">파일 선택부터 다시 전송까지</Heading>
+  return <Container gutter="none" size="reading"><Stack gap="md"><Heading level="level3">파일 선택부터 다시 전송까지</Heading>
     <FilePicker descriptor={{mode:"multiple",accept:["image/*"],maxCount:3,maxSizeBytes:5*1024*1024}} label="기록 사진" buttonLabel="사진 선택" existingCount={items.length} onPick={async()=>[sampleFile]} onPickError={()=>setNotice("사진을 선택하지 못했어요.")} onSelect={select} />
     <Text>{uploadExampleNote}</Text>
     <PreviewTools><PreviewToolButton onPress={()=>select({accepted:[sampleFile],rejected:[]})}>예제 사진 추가</PreviewToolButton></PreviewTools>

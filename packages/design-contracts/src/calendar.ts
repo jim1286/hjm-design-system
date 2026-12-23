@@ -452,7 +452,9 @@ export const calendarRecipe = {
   sizes: {
     // Dense annotated calendars need a smaller visual marker without shrinking the hit target.
     compact: { cellDiameter: control.minTouchTarget, indicatorDiameter: 28, textVariant: "body", glyph: "sm" },
-    medium: { cellDiameter: control.minTouchTarget, indicatorDiameter: control.minTouchTarget, textVariant: "body", glyph: "sm" },
+    // The circle stops short of the 44 target (2026-12-23 iOS captures): filling it, a selected day touched the dot of
+    // the day above.
+    medium: { cellDiameter: control.minTouchTarget, indicatorDiameter: glyph.xxl - spacing.xxs, textVariant: "body", glyph: "sm" },
     large: { cellDiameter: glyph.xxl, indicatorDiameter: glyph.xxl, textVariant: "bodyLarge", glyph: "md" },
   },
   day: {
@@ -461,11 +463,12 @@ export const calendarRecipe = {
     // selected circle while Web already used this gap (2026-11-04 오늘야구 games screen).
     contentGap: spacing.xxs,
     /**
-     * Dot of a marked day (`isMarked`), `gap` under the number's line and drawn over the date circle, so it belongs to
-     * the number and the row keeps its height. Inside a selected circle it takes `selectedColor`; where the circle is
+     * Dot of a marked day (`isMarked`), `gap` under the number's line box (whose own leading already
+     * leaves about 5 under the digits) and drawn over the date circle, so it belongs to the number and the row
+     * keeps its height. Inside a selected circle it takes `selectedColor`; where the circle is
      * too small to hold it (compact) it sits below and keeps `color`.
      */
-    marker: { diameter: 4, gap: spacing.xxs, color: semanticColors.action.brand.background, selectedColor: semanticColors.action.brand.content },
+    marker: { diameter: 4, gap: 0, color: semanticColors.action.brand.background, selectedColor: semanticColors.action.brand.content },
     label: { color: semanticColors.content.body, numericVariant: "tabular" },
     outsideFocusedMonthOpacity: opacity.muted,
     disabledOpacity: opacity.disabled,
