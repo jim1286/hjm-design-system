@@ -53,6 +53,8 @@ function shift(node: ReactTestInstance | null): number {
   }
   return sum;
 }
+/** Views the two offsets hold away from what is seen. Empty there, they would take the touches meant for what lies under them. */
+const displaced = () => hosts(() => true).filter(node => Math.abs(shift(node)) > 0.5).map(node => node.props.pointerEvents);
 const mount = (ui: ReactElement, place: (props: Record<string, any>, type: unknown) => Frame | null, extra: (props: Record<string, any>, type: unknown) => object = () => ({}), reducedMotion = false) => {
   act(() => { tree = create(<HjmNativeProvider reducedMotion={reducedMotion}>{ui}</HjmNativeProvider>, {
     createNodeMock: element => {
@@ -104,6 +106,7 @@ describe("Sheet", () => {
     expect(lift()).toBe(KEYBOARD);
     expect({ top: top(), footer: footer() }).toEqual({ top: 59, footer: WINDOW - KEYBOARD - 60 - sheetRecipe.content.paddingBottom });
     expect(motion.started).toHaveLength(3);
+    expect(new Set(displaced())).toEqual(new Set(["box-none"]));
   });
 
   it("keeps the height of a sheet whose content still fits", () => {
@@ -303,6 +306,7 @@ describe("screens", () => {
     expect(pad()).toBe(KEYBOARD);
     expect(at("hjm-screen-footer", "bottom")).toBe(SCREEN - KEYBOARD);
     expect(byId("hjm-screen-footer-cover")).toBeUndefined();
+    expect(new Set(displaced())).toEqual(new Set(["box-none"]));
     steady(() => at("hjm-screen-footer"), fall);
     expect(pad()).toBe(0);
     motion.finish();

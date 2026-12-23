@@ -19,6 +19,11 @@ import { motionCurve } from "./overlay-motion.js";
  *   animation has already been written back: iOS re-applies the last committed transform to a view that is resized
  *   (RCTViewComponentView updateLayoutMetrics).
  *
+ * At rest over a raised keyboard `fixed` and `value` still cancel each other, so the outer of the two views stands a
+ * keyboard's height away from what is seen, empty, and iOS gives an empty view the touches on it. It therefore takes
+ * `pointerEvents="box-none"` (2026-12-23 Utilverse 더치 정산: the footer's outer view lay unseen over 추가하기, 294pt above
+ * the footer, and the button did not answer until the keyboard was closed).
+ *
  * LayoutAnimation is not used: it takes the next commit of the whole app, whichever that is, and Fabric draws its
  * keyboard curve as a straight line.
  */

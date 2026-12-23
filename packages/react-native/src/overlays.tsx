@@ -2119,7 +2119,7 @@ export function Sheet({
             ) : <View {...(canSwipe ? dragResponders.body.panHandlers : {})} style={{ gap: sheetRecipe.body.gap, flexShrink: 1, ...bodyFill }}><SheetBodyContext.Provider value><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={nestedBodyScroll}><KeyboardGlideContext.Provider value={bodyGlide}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider></SheetBodyContext.Provider></View>}
             {footer ? (
               /* Its place is heard here: inside this wrapper the footer never moves. */
-              <Animated.View collapsable={false} onLayout={footerGlide.refresh} style={{ flexShrink: 0, transform: [{ translateY: footerGlide.value }] }}>
+              <Animated.View pointerEvents="box-none" collapsable={false} onLayout={footerGlide.refresh} style={{ flexShrink: 0, transform: [{ translateY: footerGlide.value }] }}>
               <View
                 ref={footerPlaceRef}
                 testID="hjm-sheet-footer"

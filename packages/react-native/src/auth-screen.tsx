@@ -238,7 +238,7 @@ export function AuthScreenLayout({
                   <View style={{ flexGrow: 1, width: "100%" }}>{main}</View>
                 </View>
               </ScrollView>
-              <Animated.View collapsable={false} onLayout={actionsGlide.refresh} style={{ transform: [{ translateY: actionsGlide.value }] }}><View ref={actionsRef} collapsable={false} style={{ paddingHorizontal: resolved.paddingInline, paddingBottom: actionsPaddingAt(glide.layout.inset), ...actionsGlide.fixedStyle }}>
+              <Animated.View pointerEvents="box-none" collapsable={false} onLayout={actionsGlide.refresh} style={{ transform: [{ translateY: actionsGlide.value }] }}><View ref={actionsRef} collapsable={false} style={{ paddingHorizontal: resolved.paddingInline, paddingBottom: actionsPaddingAt(glide.layout.inset), ...actionsGlide.fixedStyle }}>
                 {actionsGlide.moving && scene === null && ground !== undefined ? <View testID="hjm-auth-actions-cover" pointerEvents="none" style={{ position: "absolute", top: 0, bottom: -windowHeight, left: 0, right: 0, backgroundColor: ground }} /> : null}
                 <View style={[column, { gap: resolved.footerGap }]}>
                   {hasNotice ? notice : null}
