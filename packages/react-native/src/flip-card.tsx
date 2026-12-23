@@ -136,7 +136,10 @@ export function FlipCard({
   ];
   const faces = <>{renderFace("front", front)}{renderFace("back", back)}</>;
   if (!pressToFlip) {
-    return <View accessibilityLabel={label} style={frame}>{faces}</View>;
+    // A layer of its own: iOS orders the children of one layer by 3D depth and cuts overlapping ones at the turning axis,
+    // and React Native drops a View that only lays out, so without it the turning card cut through the rest of the screen
+    // (Diairy's envelope, 2026-12-24). The Pressable below always has one.
+    return <View accessibilityLabel={label} collapsable={false} style={frame}>{faces}</View>;
   }
   return (
     <Pressable
