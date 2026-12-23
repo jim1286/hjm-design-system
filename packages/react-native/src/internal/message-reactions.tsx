@@ -56,7 +56,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   const close = () => setAnchor(undefined);
   const { shown: open, leaving, departedRef, capture } = useOverlayGate({ open: anchor !== undefined && !picker.disabled, windowOnly: true, notifyLeave: close });
   /** Whether the screen has stayed in front since the menu came up: neither focus nor a row's action belongs over the next one. */
-  const stillHere = useRef(() => true);
+  const stillHere = useRef<() => boolean>(() => true);
   useEffect(() => { if (open) stillHere.current = capture(); }, [capture, open]);
   // iOS must dismiss this modal before the product opens its action sheet.
   const queuedAction = useRef<(() => void) | null>(null);

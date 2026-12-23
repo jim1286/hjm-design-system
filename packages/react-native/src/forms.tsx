@@ -99,10 +99,10 @@ function useAfterSheetDismiss(visible: boolean) {
   useLayoutEffect(() => { if (visible) pendingRef.current = null; }, [visible]);
   return {
     queue(action: QueuedDismissal) { pendingRef.current = action; },
-    onDismiss({ left = false }: Readonly<{ left?: true }>) {
+    onDismiss({ left }: Readonly<{ left?: true }>) {
       const pending = pendingRef.current;
       pendingRef.current = null;
-      if (pending) void pending(left);
+      if (pending) void pending(left === true);
     },
   } as const;
 }

@@ -69,7 +69,7 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   const { shown: open, leaving, departedRef, capture } = useOverlayGate({ open: anchor !== undefined && !disabled, windowOnly: true, notifyLeave: close });
   const { presented, popup } = usePresentedPopup(overlayMotion.menu, open, environment.reducedMotion);
   /** Whether the screen has stayed in front since the menu came up: a row must not act over the next one. */
-  const stillHere = useRef(() => true);
+  const stillHere = useRef<() => boolean>(() => true);
   // iOS must dismiss this modal before the product opens another sheet; Android has no onDismiss.
   const runQueued = () => { const id = queued.current; queued.current = null; if (id && stillHere.current()) onAction(id); };
   const wasOpen = useRef(false);
