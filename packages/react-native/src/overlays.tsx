@@ -86,6 +86,7 @@ import { resolveNativeShadowElevation } from "./internal/styles.js";
 import { useOverlayGate } from "./internal/overlay-gate.js";
 import { motionCurve, releaseEasing, resolveOverlayEdgeWidth, usePopupMotion } from "./internal/overlay-motion.js";
 import { ScrollEdgeFade } from "./internal/scroll-edge-fade.js";
+import { DialogFrame } from "./internal/dialog-frame.js";
 import { SheetFooterActions } from "./internal/sheet-footer-actions.js";
 
 // A close glyph is icon artwork, not body copy: Lucide's X at a fixed size stays inside IconButton's frame.
@@ -104,21 +105,6 @@ function ModalInteractionBoundary({ visible, onTouchStart, children }: { visible
     pointerEvents={visible ? "auto" : "none"}
     style={{ flex: 1 }}
   >{children}</View>;
-}
-
-// BT-QA-027: maximum text made a centered BurnTok confirmation taller than the
-// window, putting its title/cancel off-screen. Keep full copy in a bounded scroll
-// and actions outside it; capping fonts or clipping copy would hide the decision.
-function DialogScrollBody({ children, gap, scrollEnabled = true }: { children: ReactNode; gap: number; scrollEnabled?: boolean }) {
-  return <ScrollView
-    scrollEnabled={scrollEnabled}
-    style={{ flexGrow: 0, flexShrink: 1 }}
-    contentContainerStyle={{ gap }}
-    keyboardShouldPersistTaps="handled"
-    // Positioner owns safe-area clearance.
-    automaticallyAdjustContentInsets={false}
-    automaticallyAdjustKeyboardInsets={false}
-  >{children}</ScrollView>;
 }
 
 function useDialogViewportPadding() {
@@ -148,15 +134,17 @@ function useDialogKeyboard(active: boolean, viewportPadding: Readonly<{ paddingT
   const layerRef = useRef<ComponentRef<typeof View>>(null);
   const cardRef = useRef<ComponentRef<typeof View>>(null);
   const paddingOf = (lift: KeyboardLift) => lift.docked ? spacing.md + lift.inset : viewportPadding.paddingBottom;
+  const roomAt = (lift: KeyboardLift) => viewportHeight - viewportPadding.paddingTop - paddingOf(lift);
   const card = useGlidePart(glide.scope, {
     measure: () => measurePlace(cardRef, layerRef),
     predict: (from, to) => {
       const height = card.part.frame?.height ?? 0;
-      const top = (lift: KeyboardLift) => Math.max(0, viewportHeight - viewportPadding.paddingTop - paddingOf(lift) - height) / 2;
+      const top = (lift: KeyboardLift) => Math.max(0, roomAt(lift) - height) / 2;
       return top(to) - top(from);
     },
   });
-  return { card, cardRef, layerRef, setLayerHeight, paddingBottom: paddingOf(glide.layout) };
+  const pendingCut = () => glide.pending((_from, to) => Math.max(0, (card.part.frame?.height ?? 0) - roomAt(to)));
+  return { card, cardRef, layerRef, setLayerHeight, paddingBottom: paddingOf(glide.layout), frame: { card: cardRef, glide, goal: keyboardInset, pendingCut } };
 }
 
 export type OverlayAction = Readonly<{
@@ -674,11 +662,9 @@ export function Dialog({
                 borderRadius: tokens.radius[dialogRecipe.content.radius],
                 borderWidth: contentBorderWidth,
                 ...resolveNativeShadowElevation(surfaceShadow, designProfile !== undefined, 8),
-                gap: dialogRecipe.content.gap,
                 maxWidth: sizeRecipe.maxWidth,
                 maxHeight: "100%",
                 flexShrink: 1,
-                padding: sizeRecipe.padding,
                 shadowColor: surfaceShadow.color,
                 shadowOffset: { width: 0, height: surfaceShadow.offsetY },
                 shadowOpacity: surfaceShadow.opacity,
@@ -694,51 +680,59 @@ export function Dialog({
               contentStyle,
             ]}
           >
-            {/* The title row stays outside the scroll so Close remains reachable while a long body
-                scrolls (2026-10-06 review). The description moves into the scroll: BT-QA-027 showed
-                maximum text can exceed the window, and only the title row is kept fixed. The wrapper
-                gap keeps title->description at spacing.xs and title->body at the recipe gap. */}
-            <View style={{ flexShrink: 1, gap: description ? spacing.xs : dialogRecipe.content.gap }}>
-              <View
-                style={{
-                  alignItems: "flex-start",
-                  direction: environment.direction,
-                  flexDirection: "row",
-                  gap: spacing.sm,
-                }}
-              >
-                {/* The close target overhangs the row by xs on every side, as on Web, so the title's first line shares
-                    its centre; a one-line title is centred on what is left of it. */}
-                <View style={{ flex: 1, ...(dismissible ? { minHeight: control.minTouchTarget - spacing.xs * 2, justifyContent: "center" as const } : {}) }}>
-                  <Text accessibilityRole="header" tone="primary" variant={dialogRecipe.title.textVariant} style={{ fontWeight: dialogRecipe.title.fontWeight }}>{title}</Text>
-                </View>
-                {dismissible ? (
-                  <View style={{ margin: -spacing.xs }}>
-                    <IconButton
-                      disabled={busy}
-                      label={closeLabel}
-                      onPress={() => requestClose("close-action")}
-                    >
-                      <CloseGlyph />
-                    </IconButton>
+            {/* The title row stays outside the body's scroll so Close remains reachable while a long body scrolls (2026-10-06
+                review). The description scrolls with the body: BT-QA-027 showed that copy can exceed the window. titleGap
+                keeps title->description at spacing.xs and title->body at the recipe gap. */}
+            <DialogFrame
+              {...lifted.frame}
+              reducedMotion={environment.reducedMotion}
+              scrollEnabled={scrollEnabled}
+              padding={sizeRecipe.padding}
+              gap={dialogRecipe.content.gap}
+              titleGap={description ? spacing.xs : dialogRecipe.content.gap}
+              title={
+                <View
+                  style={{
+                    alignItems: "flex-start",
+                    direction: environment.direction,
+                    flexDirection: "row",
+                    gap: spacing.sm,
+                  }}
+                >
+                  {/* The close target overhangs the row by xs on every side, as on Web, so the title's first line shares
+                      its centre; a one-line title is centred on what is left of it. */}
+                  <View style={{ flex: 1, ...(dismissible ? { minHeight: control.minTouchTarget - spacing.xs * 2, justifyContent: "center" as const } : {}) }}>
+                    <Text accessibilityRole="header" tone="primary" variant={dialogRecipe.title.textVariant} style={{ fontWeight: dialogRecipe.title.fontWeight }}>{title}</Text>
                   </View>
-                ) : null}
-              </View>
-              {description || children ? (
-                <DialogScrollBody gap={dialogRecipe.content.gap} scrollEnabled={scrollEnabled}>
-                  {description ? <Text tone="muted">{description}</Text> : null}
-                  {/* The body always scrolls, so a footer nested in it is content and is not lifted on its own. */}
-                  <KeyboardGlideContext.Provider value={null}><KeyboardAvoidanceContext.Provider value>{children}</KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider>
-                </DialogScrollBody>
-              ) : null}
-            </View>
-            <OverlayActions
-              busy={busy}
-              onAction={runAction}
-              pendingAction={actionPending}
-              stacked={stackActions}
-              {...(primaryAction === undefined ? {} : { primaryAction })}
-              {...(secondaryAction === undefined ? {} : { secondaryAction })}
+                  {dismissible ? (
+                    <View style={{ margin: -spacing.xs }}>
+                      <IconButton
+                        disabled={busy}
+                        label={closeLabel}
+                        onPress={() => requestClose("close-action")}
+                      >
+                        <CloseGlyph />
+                      </IconButton>
+                    </View>
+                  ) : null}
+                </View>
+              }
+              bodyGap={dialogRecipe.content.gap}
+              body={description || children ? <>
+                {description ? <Text tone="muted">{description}</Text> : null}
+                {/* The body always scrolls, so a footer nested in it is content and is not lifted on its own. */}
+                <KeyboardGlideContext.Provider value={null}><KeyboardAvoidanceContext.Provider value>{children}</KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider>
+              </> : null}
+              actions={
+                <OverlayActions
+                  busy={busy}
+                  onAction={runAction}
+                  pendingAction={actionPending}
+                  stacked={stackActions}
+                  {...(primaryAction === undefined ? {} : { primaryAction })}
+                  {...(secondaryAction === undefined ? {} : { secondaryAction })}
+                />
+              }
             />
           </Animated.View>
           </Animated.View>
@@ -1214,11 +1208,9 @@ export function AlertDialog({
                 borderRadius: tokens.radius[alertDialogRecipe.content.radius],
                 borderWidth: contentBorderWidth,
                 ...resolveNativeShadowElevation(surfaceShadow, designProfile !== undefined, 8),
-                gap: alertDialogRecipe.content.gap,
                 maxWidth: sizeRecipe.maxWidth,
                 maxHeight: "100%",
                 flexShrink: 1,
-                padding: sizeRecipe.padding,
                 shadowColor: surfaceShadow.color,
                 shadowOffset: {
                   width: 0,
@@ -1232,45 +1224,54 @@ export function AlertDialog({
               contentStyle,
             ]}
           >
-            <DialogScrollBody gap={spacing.xs}>
-              <Text accessibilityRole="header" tone="primary" variant={alertDialogRecipe.title.textVariant} style={{ fontWeight: alertDialogRecipe.title.fontWeight }}>{question.title}</Text>
-              <Text tone="muted">{question.description}</Text>
-              {error ? (
-                <Text
-                  accessibilityLiveRegion="assertive"
-                  accessibilityRole="alert"
-                  style={{ color: errorColor }}
+            <DialogFrame
+              {...lifted.frame}
+              reducedMotion={environment.reducedMotion}
+              padding={sizeRecipe.padding}
+              gap={alertDialogRecipe.content.gap}
+              bodyGap={spacing.xs}
+              body={<>
+                <Text accessibilityRole="header" tone="primary" variant={alertDialogRecipe.title.textVariant} style={{ fontWeight: alertDialogRecipe.title.fontWeight }}>{question.title}</Text>
+                <Text tone="muted">{question.description}</Text>
+                {error ? (
+                  <Text
+                    accessibilityLiveRegion="assertive"
+                    accessibilityRole="alert"
+                    style={{ color: errorColor }}
+                  >
+                    {error}
+                  </Text>
+                ) : null}
+              </>}
+              actions={
+                <View
+                  style={{
+                    direction: environment.direction,
+                    flexDirection: stackActions ? "column" : "row",
+                    gap: stackActions
+                      ? alertDialogRecipe.actions.stackedGap
+                      : alertDialogRecipe.actions.gap,
+                  }}
                 >
-                  {error}
-                </Text>
-              ) : null}
-            </DialogScrollBody>
-            <View
-              style={{
-                direction: environment.direction,
-                flexDirection: stackActions ? "column" : "row",
-                gap: stackActions
-                  ? alertDialogRecipe.actions.stackedGap
-                  : alertDialogRecipe.actions.gap,
-              }}
-            >
-              {/* Stacked, the confirm action renders first so visual, VoiceOver/TalkBack and
-                  focus-traversal order agree (recipe actions.stackedOrder). Reversing with
-                  column-reverse was rejected: it would leave the reading order upside down. */}
-              {stackActions ? confirmAction : null}
-              {question.mode === "confirm" ? (
-                <Button
-                  ref={cancelRef}
-                  disabled={busy}
-                  onPress={() => cancel("cancel-action")}
-                  tone="secondary"
-                  {...(actionLayout ? { layoutStyle: actionLayout } : {})}
-                >
-                  {question.cancelLabel}
-                </Button>
-              ) : null}
-              {stackActions ? null : confirmAction}
-            </View>
+                  {/* Stacked, the confirm action renders first so visual, VoiceOver/TalkBack and
+                      focus-traversal order agree (recipe actions.stackedOrder). Reversing with
+                      column-reverse was rejected: it would leave the reading order upside down. */}
+                  {stackActions ? confirmAction : null}
+                  {question.mode === "confirm" ? (
+                    <Button
+                      ref={cancelRef}
+                      disabled={busy}
+                      onPress={() => cancel("cancel-action")}
+                      tone="secondary"
+                      {...(actionLayout ? { layoutStyle: actionLayout } : {})}
+                    >
+                      {question.cancelLabel}
+                    </Button>
+                  ) : null}
+                  {stackActions ? null : confirmAction}
+                </View>
+              }
+            />
           </Animated.View>
           </Animated.View>
           </View>
