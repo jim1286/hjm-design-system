@@ -77,7 +77,7 @@ import X from "lucide-react-native/icons/x";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
-import { SheetBodyContext, SheetBodyScrollContext, SheetScrollOwnershipContext, type SheetBodyScroll } from "./internal/sheet-body-scroll.js";
+import { SheetBodyContext, SheetBodyScrollContext, SheetScrollOwnershipContext, createBodyPulls, type BodyPull, type SheetBodyScroll } from "./internal/sheet-body-scroll.js";
 import { useScrollerState } from "./internal/scroller-state.js";
 import { signOverlayInput, useFocusedInputReveal, useRevealWithGlide } from "./internal/focused-input-reveal.js";
 import { KeyboardGlideContext, measurePlace, useGlidePart, useKeyboardGlide, type KeyboardGlide, type KeyboardGlideScope, type KeyboardLift } from "./internal/keyboard-glide.js";
@@ -1836,31 +1836,35 @@ export function Sheet({
   // the top opens a gate; the sheet follows the overscroll and the content is pinned to the sheet, so the whole
   // panel slides down with UIKit's own resistance. Android has no top overscroll offset and keeps the responder.
   const pullFromOverscroll = Platform.OS === "ios";
-  const [bodyPull] = useState(() => {
-    const offsetY = new Animated.Value(0);
-    const gate = new Animated.Value(0);
-    const pull = Animated.multiply(
-      offsetY.interpolate({ inputRange: [-1, 0], outputRange: [1, 0], extrapolateRight: "clamp" }),
-      gate,
-    );
-    return { offsetY, gate, pull, pin: Animated.multiply(pull, -1) };
-  });
-  const pullOpen = useRef(false);
+  const [bodyPulls] = useState(createBodyPulls);
+  // Those of the lists beside the first one, for the sheet to follow as well.
+  const [joinedPulls, setJoinedPulls] = useState<readonly BodyPull[]>([]);
+  const [nestedPulls] = useState((): SheetBodyScroll["pulls"] => ({
+    of: bodyPulls.of,
+    release: bodyPulls.release,
+    join: (pull) => { if (pull !== bodyPulls.own) setJoinedPulls((joined) => joined.includes(pull) ? joined : [...joined, pull]); },
+  }));
+  // Whose pull moves the sheet, whose it would without the keyboard, and which scroller is under the finger.
+  const pullOpen = useRef<BodyPull | null>(null);
   // iOS: a keyboard touch that started at the top, in place of the gate. Its first downward overscroll dismisses the
   // keyboard; the content bounces back on its own and the sheet stays put.
-  const keyboardPull = useRef(false);
-  const bodyUserDragging = useRef(false);
+  const keyboardPull = useRef<BodyPull | null>(null);
+  const bodyUserDragging = useRef<BodyPull | null>(null);
   // Whether the scrollable body has content below its viewport. The fixed footer then fades it as
   // ScreenLayout's does, so a field cut at the viewport's bottom edge reads as content that scrolls on, not as a field the footer
   // covers (2026-12-17 Utilverse draft preview: a 레시피 적기 sheet in about 375pt showed its 재료 label above the save
   // button and nothing under it, and QA read the fields as hidden behind the button).
   const [moreBelow, setMoreBelow] = useState(false);
   const measureMoreBelow = () => setMoreBelow(bodyContentHeight.current - bodyScroll().y - bodyViewportHeight.current > 1);
-  const setPullOpen = (next: boolean) => { pullOpen.current = next; bodyPull.gate.setValue(next ? 1 : 0); };
+  const openPull = (next: BodyPull | null) => {
+    if (pullOpen.current !== next) pullOpen.current?.gate.setValue(0);
+    pullOpen.current = next;
+    next?.gate.setValue(1);
+  };
   // UIKit's rubber band (offset = (1 - 1 / (x * 0.55 / d + 1)) * d), so the overscroll that matches the
   // handle's finger distance threshold closes the sheet at the same point.
-  const overscrollForFinger = (finger: number) => {
-    const d = bodyViewportHeight.current || sheetHeight.current;
+  const overscrollForFinger = (finger: number, { viewport }: BodyPull) => {
+    const d = viewport.height || sheetHeight.current;
     return d > 0 ? (1 - 1 / ((finger * 0.55) / d + 1)) * d : finger;
   };
   // The keyboard this sheet avoids is its own fields' keyboard, so keeping the focused field visible is its job too: a
@@ -1888,71 +1892,74 @@ export function Sheet({
   useRevealWithGlide(focusedInputReveal, glide, keyboardInset, `${viewportHeight}/${insets.top}/${insets.bottom}`);
   const measureMoreBelowRef = useRef(measureMoreBelow);
   measureMoreBelowRef.current = measureMoreBelow;
-  // One scroll wiring moves the sheet: the Sheet's own scrollable body, or, when the body is not scrollable, the one
-  // nested scroller that adopts it through SheetBodyScrollContext (an embedded SearchScreen, 2026-10-30).
-  // Every scroller has its own event into the same offset (SheetBodyScroll.scrollEvent).
-  const [scrollEvent] = useState((): SheetBodyScroll["scrollEvent"] => (heard) => Animated.event([{ nativeEvent: { contentOffset: { y: bodyPull.offsetY } } }], {
+  // One scroll wiring moves the sheet: the Sheet's own scrollable body, or, when the body is not scrollable, the
+  // nested scrollers that adopt it through SheetBodyScrollContext (an embedded SearchScreen, 2026-10-30).
+  // Every scroller has its own event into its own offset (SheetBodyScroll.scrollEvent).
+  const [scrollEvent] = useState((): SheetBodyScroll["scrollEvent"] => (own, heard) => Animated.event([{ nativeEvent: { contentOffset: { y: own.offsetY } } }], {
     useNativeDriver: true,
     listener: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = event.nativeEvent.contentOffset.y;
       bodyScroll().y = y;
       measureMoreBelowRef.current();
       focusedInputRevealRef.current.onScroll(event);
-      if (keyboardPull.current && bodyUserDragging.current && y < 0) {
-        keyboardPull.current = false;
+      if (keyboardPull.current === own && bodyUserDragging.current === own && y < 0) {
+        keyboardPull.current = null;
         dismissKeyboardForTouch();
       }
       // The released pull has bounced back: later momentum bounces stay inside the content.
-      if (pullOpen.current && (bodyUserDragging.current ? y > 0 : y >= 0)) setPullOpen(false);
+      if (pullOpen.current === own && (bodyUserDragging.current === own ? y > 0 : y >= 0)) openPull(null);
       heard?.(event);
     },
   }));
-  const [onBodyScroll] = useState(() => scrollEvent());
-  const bodyScrollProps: SheetBodyScroll["scrollProps"] = {
-    onLayout: (event) => { bodyViewportHeight.current = event.nativeEvent.layout.height; measureMoreBelow(); },
+  const [onBodyScroll] = useState(() => scrollEvent(bodyPulls.own));
+  const scrollPropsFor: SheetBodyScroll["scrollProps"] = (own) => ({
+    onLayout: (event) => { bodyViewportHeight.current = own.viewport.height = event.nativeEvent.layout.height; measureMoreBelow(); },
     scrollEventThrottle: 16,
     scrollEnabled: !bodyDragging,
     onScrollBeginDrag: (event) => {
-      bodyUserDragging.current = true;
+      bodyUserDragging.current = own;
       // Only a drag that starts at the top may move the sheet; one that scrolls up to it does not.
       if (!pullFromOverscroll) return;
       const fromTop = scrollTouchAllowed.current && canSwipeRef.current && event.nativeEvent.contentOffset.y <= 0;
-      setPullOpen(fromTop && !keyboardTouch.current);
-      keyboardPull.current = fromTop && keyboardTouch.current;
+      openPull(fromTop && !keyboardTouch.current ? own : null);
+      keyboardPull.current = fromTop && keyboardTouch.current ? own : null;
     },
     onScrollEndDrag: (event) => {
-      bodyUserDragging.current = false;
-      if (keyboardPull.current && event.nativeEvent.contentOffset.y < 0) dismissKeyboardForTouch();
-      keyboardPull.current = false;
-      if (!pullOpen.current) return;
+      if (bodyUserDragging.current === own) bodyUserDragging.current = null;
+      if (keyboardPull.current === own) {
+        if (event.nativeEvent.contentOffset.y < 0) dismissKeyboardForTouch();
+        keyboardPull.current = null;
+      }
+      if (pullOpen.current !== own) return;
       const pull = -event.nativeEvent.contentOffset.y;
       const downwardVelocity = -(event.nativeEvent.velocity?.y ?? 0);
       if (pull <= 0 || !canSwipeRef.current) return;
-      if (pull > overscrollForFinger(sheetHeight.current * sheetDragRecipe.dismissDistanceRatio) || downwardVelocity > sheetDragRecipe.dismissVelocity) {
+      if (pull > overscrollForFinger(sheetHeight.current * sheetDragRecipe.dismissDistanceRatio, own) || downwardVelocity > sheetDragRecipe.dismissVelocity) {
         // The gate stays open through the exit: the content stays pinned while UIKit bounces it back,
         // and the shrinking pull is far slower than the exit motion, so the sheet keeps moving down.
         releaseVelocity.current = Math.max(0, downwardVelocity);
         requestCloseRef.current("swipe");
       }
     },
-  };
+  });
+  const bodyScrollProps = scrollPropsFor(bodyPulls.own);
   const keepScroll = () => {
     nestedTouch.current = true;
     scrollTouchAllowed.current = false;
     bodyDragEligible.current = false;
-    setPullOpen(false);
+    openPull(null);
   };
   const startBodyTouch = (offset: number) => {
     nestedTouch.current = true;
     scrollTouchAllowed.current = true;
     bodyDragEligible.current = offset <= 0;
-    setPullOpen(false);
+    openPull(null);
   };
   const bodyScrollWrapper = canSwipe && !pullFromOverscroll ? dragResponders.scroll.panHandlers : {};
   const nestedBodyScroll: SheetBodyScroll | null = scrollable ? null : {
-    scrollProps: bodyScrollProps,
+    pulls: nestedPulls,
+    scrollProps: scrollPropsFor,
     scrollEvent,
-    contentStyle: { transform: [{ translateY: bodyPull.pin }] },
     wrapperProps: bodyScrollWrapper,
     startTouch: startBodyTouch,
   };
@@ -1963,14 +1970,18 @@ export function Sheet({
   }, [visible, canSwipe, releaseDragHold, settleDrag]);
   useEffect(() => {
     if (visible) return;
-    pullOpen.current = false;
-    bodyPull.gate.setValue(0);
-  }, [visible, bodyPull]);
-  const [dragged] = useState(() => Animated.add(dragOffset, bodyPull.pull));
-  const [scrimOpacity] = useState(() => Animated.multiply(
+    pullOpen.current?.gate.setValue(0);
+    pullOpen.current = null;
+  }, [visible]);
+  // At most one gate is open, so the sum is the pull of the list under the finger.
+  const dragged = useMemo(
+    () => joinedPulls.reduce((sum, { pull }) => Animated.add(sum, pull), Animated.add(dragOffset, bodyPulls.own.pull)),
+    [bodyPulls, dragOffset, joinedPulls],
+  );
+  const scrimOpacity = useMemo(() => Animated.multiply(
     motionProgress,
     Animated.divide(dragged, panelHeight).interpolate({ inputRange: [0, 1], outputRange: [1, 0], extrapolate: "clamp" }),
-  ));
+  ), [dragged, motionProgress, panelHeight]);
   // A fixed-height sheet (side, or a `size` step) gives the body the height left after header and footer,
   // as Web `.hjm-sheet__body { flex: 1 1 auto }` does, so a `flex: 1` child (a SearchScreen, a list) fills it.
   // The content-sized body collapsed such a child to 0pt and only the search field painted (utilverse chat
@@ -2243,7 +2254,7 @@ export function Sheet({
                 onLayout={(event) => { bodyScrollProps.onLayout?.(event); focusedInputReveal.onLayoutChange(); }}
                 onContentSizeChange={(_width, height) => { bodyContentHeight.current = height; measureMoreBelow(); focusedInputReveal.onLayoutChange(); }}
               >
-                <Animated.View style={{ flexGrow: 1, gap: sheetRecipe.body.gap, transform: [{ translateY: bodyPull.pin }] }}>
+                <Animated.View style={{ flexGrow: 1, gap: sheetRecipe.body.gap, transform: [{ translateY: bodyPulls.own.pin }] }}>
                 {/* The body already scrolls; a scroller nested in it must not adopt the sheet's pull a second time. */}
                 <SheetBodyContext.Provider value><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={null}><KeyboardGlideContext.Provider value={null}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider></SheetBodyContext.Provider>
                 </Animated.View>

@@ -1,4 +1,4 @@
-import { Activity, StrictMode } from "react";
+import { Activity, Fragment, StrictMode, useState } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ToastDescriptor } from "@hjmds/design-contracts/components/toast";
@@ -86,17 +86,81 @@ it("keeps the region controller identity across region renders", () => {
   expect(new Set(seen).size).toBe(1);
 });
 
-// 2026-12-24 review: hidden, the region disposes of its store as if unmounted, and shown again it threw at its first effect.
-it("takes toasts again after a hidden Activity", async () => {
+// 2026-12-24 review: hidden, the region disposed of its store as if unmounted. Shown again it threw, and begun anew it
+// took the product's other toasts out of its list.
+const settled = () => act(async () => { await Promise.resolve(); });
+const shown = (text: string) => renderer!.root.findAll(node => node.props.children === text).length > 0;
+const stays = (id: string, more: Partial<ToastDescriptor> = {}) => message({ id, description: id, durationMs: null, ...more });
+let held: readonly ToastDescriptor[] = [], pass: (next: readonly ToastDescriptor[]) => void;
+/** A product that keeps the list itself, and a region it can hide or take away. */
+function Product({ start, region, motion }: { start: readonly ToastDescriptor[]; region: "visible" | "hidden" | "gone"; motion?: boolean }) {
+  const [toasts, setToasts] = useState(start);
+  held = toasts; pass = setToasts;
+  return <HjmNativeProvider reducedMotion={!motion}><Activity mode={region === "hidden" ? "hidden" : "visible"}>
+    {region === "gone" ? null : <ToastRegion toasts={toasts} onToastsChange={setToasts}><Capture /></ToastRegion>}
+  </Activity></HjmNativeProvider>;
+}
+const ids = () => held.map(({ id }) => id);
+
+it("keeps its own toasts through a hidden Activity", async () => {
   const onDismiss = vi.fn();
   const ui = (mode: "visible" | "hidden") => <HjmNativeProvider reducedMotion><Activity mode={mode}><ToastRegion><Capture /></ToastRegion></Activity></HjmNativeProvider>;
-  const shown = (text: string) => renderer!.root.findAll(node => node.props.children === text).length > 0;
   await act(async () => { renderer = create(ui("visible")); });
   await act(async () => { controller.publish(message({ onDismiss })); });
   await act(async () => { renderer!.update(ui("hidden")); });
-  expect(onDismiss.mock.calls).toEqual([["interrupted"]]);
+  await settled();
+  expect(onDismiss).not.toHaveBeenCalled();
   await act(async () => { renderer!.update(ui("visible")); });
-  expect(shown("답장이 도착했어요")).toBe(false);
+  expect(shown("답장이 도착했어요")).toBe(true);
+  await act(async () => { controller.dismiss("reply"); });
   await act(async () => { controller.publish(message({ id: "next", description: "다시 왔어요" })); });
+  expect(onDismiss.mock.calls).toEqual([["programmatic"]]);
   expect(shown("다시 왔어요")).toBe(true);
+});
+
+it.each([false, true])("goes on from the product's list while hidden (StrictMode %s)", async strict => {
+  const Mode = strict ? StrictMode : Fragment, onDismiss = vi.fn();
+  const start = [stays("keep"), stays("saving", { onDismiss })];
+  const ui = (region: "visible" | "hidden") => <Mode><Product start={start} region={region} /></Mode>;
+  await act(async () => { renderer = create(ui("visible")); });
+  await act(async () => { renderer!.update(ui("hidden")); });
+  await settled();
+  // In one go: what the first call told the product has not come back yet.
+  await act(async () => {
+    controller.publish(stays("done"));
+    expect(controller.dismiss("saving")).toBe(true);
+    controller.publish(stays("last"));
+  });
+  expect(ids()).toEqual(["keep", "done", "last"]);
+  expect(onDismiss.mock.calls).toEqual([["programmatic"]]);
+  await act(async () => { pass(held.filter(({ id }) => id !== "keep")); });
+  await act(async () => { controller.publish(stays("more")); });
+  expect(ids()).toEqual(["done", "last", "more"]);
+  await act(async () => { renderer!.update(ui("visible")); });
+  expect(ids()).toEqual(["done", "last", "more"]);
+  expect(shown("done")).toBe(true);
+  expect(onDismiss).toHaveBeenCalledOnce();
+});
+
+it.each(["hidden", "gone"] as const)("lets an answered toast go for its own reason when the region is %s during its exit", async region => {
+  const onDismiss = vi.fn();
+  const start = [stays("ask", { action: { label: "보기", onAction() {} }, onDismiss }), stays("keep")];
+  await act(async () => { renderer = create(<Product start={start} region="visible" motion />); });
+  await act(async () => { control("보기").props.onPress(); });
+  await act(async () => { renderer!.update(<Product start={start} region={region} motion />); });
+  await settled();
+  expect(ids()).toEqual(["keep"]);
+  expect(onDismiss.mock.calls).toEqual([["action"]]);
+  await act(async () => { renderer!.update(<Product start={start} region="visible" motion />); });
+  expect([shown("ask"), shown("keep")]).toEqual([false, true]);
+});
+
+it("refuses toasts once the region is gone, and leaves the product's list alone", async () => {
+  await act(async () => { renderer = create(<Product start={[stays("keep")]} region="visible" />); });
+  const late = controller;
+  await act(async () => { renderer!.update(<Product start={[]} region="gone" />); });
+  await settled();
+  expect(() => late.publish(stays("done"))).toThrow("disposed");
+  expect(() => late.dismiss("keep")).toThrow("disposed");
+  expect(ids()).toEqual(["keep"]);
 });

@@ -1,4 +1,4 @@
-import { forwardRef, useContext, useMemo, useRef, type ComponentRef } from "react";
+import { forwardRef, useContext, useId, useInsertionEffect, useLayoutEffect, useMemo, useRef, type ComponentRef } from "react";
 import { Animated, ScrollView, StyleSheet, View, type ScrollViewProps, type StyleProp, type ViewStyle } from "react-native";
 import { SheetBodyScrollContext, SheetScrollOwnershipContext } from "./sheet-body-scroll.js";
 
@@ -12,7 +12,7 @@ const wrapperLayoutKeys = ["flex", "flexGrow", "flexBasis", ...horizontalMarginK
 type WrapperLayout = Pick<ViewStyle, (typeof wrapperLayoutKeys)[number]>;
 const noHorizontalMargins: WrapperLayout = { marginHorizontal: 0, marginLeft: 0, marginRight: 0, marginStart: 0, marginEnd: 0 };
 
-/** A Sheet's primary scroller lends its offset to dismissal; deeper scrollers keep their own gesture. */
+/** The scrollers of a Sheet's body lend their offsets to dismissal; deeper scrollers keep their own gesture. */
 export const SheetScrollView = forwardRef<ComponentRef<typeof ScrollView>, SheetScrollViewProps>(function SheetScrollView(
   { gestureRole = "body", children, ...props }, ref,
 ) {
@@ -22,13 +22,19 @@ export const SheetScrollView = forwardRef<ComponentRef<typeof ScrollView>, Sheet
   const listener = useRef(props.onScroll);
   listener.current = props.onScroll;
   const offset = useRef(0);
-  const scrollEvent = wiring?.scrollEvent;
+  const id = useId();
+  const pulls = wiring?.pulls, pull = pulls?.of(id), scrollEvent = wiring?.scrollEvent;
+  useLayoutEffect(() => { if (pull) pulls?.join(pull); }, [pull, pulls]);
+  // An insertion effect is cleaned up only when the list is gone: one hidden by an Activity keeps its pull. Fast Refresh
+  // runs both halves again, so the setup takes back what the cleanup has just freed.
+  useInsertionEffect(() => { pulls?.of(id); return () => pulls?.release(id); }, [id, pulls]);
   // Born with its listener and never taken apart: a hidden Activity cleans up effects but renders nothing anew, and a
   // listener removed there stayed away once the list was shown again (2026-12-24 review).
-  const onScroll = useMemo(() => scrollEvent?.(event => {
+  const onScroll = useMemo(() => pull && scrollEvent?.(pull, event => {
     offset.current = event.nativeEvent.contentOffset.y;
     listener.current?.(event);
-  }), [scrollEvent]);
+  }), [pull, scrollEvent]);
+  const scrollProps = pull && wiring?.scrollProps(pull);
   if (!ownership) return <ScrollView {...props} ref={ref}>{children}</ScrollView>;
   // Flex layout is mirrored onto the responder wrapper and horizontal margins move to it; all visual/scroll viewport
   // props stay on the scroller. A VirtualList in a Sheet reaches past its box by a negative margin for the ListRow
@@ -43,15 +49,16 @@ export const SheetScrollView = forwardRef<ComponentRef<typeof ScrollView>, Sheet
     onTouchStartCapture={() => { if (wiring) wiring.startTouch(offset.current); else ownership.keepScroll(); }}
     style={{ flexShrink: 1, minHeight: 0, ...wrapperLayout }}>
     <ScrollHost {...props} style={movesMargins ? [props.style, noHorizontalMargins] : props.style} ref={ref}
-      scrollEnabled={props.scrollEnabled !== false && wiring?.scrollProps.scrollEnabled !== false}
-      onLayout={event => { wiring?.scrollProps.onLayout?.(event); props.onLayout?.(event); }}
+      scrollEnabled={props.scrollEnabled !== false && scrollProps?.scrollEnabled !== false}
+      onLayout={event => { scrollProps?.onLayout?.(event); props.onLayout?.(event); }}
       // The AnimatedEvent itself, so iOS keeps the offset and the pin on the native driver. Its type is that of a handler.
       onScroll={(onScroll ?? props.onScroll) as ScrollViewProps["onScroll"]}
       scrollEventThrottle={wiring ? 16 : props.scrollEventThrottle}
-      onScrollBeginDrag={event => { wiring?.scrollProps.onScrollBeginDrag?.(event); props.onScrollBeginDrag?.(event); }}
-      onScrollEndDrag={event => { wiring?.scrollProps.onScrollEndDrag?.(event); props.onScrollEndDrag?.(event); }}>
+      onScrollBeginDrag={event => { scrollProps?.onScrollBeginDrag?.(event); props.onScrollBeginDrag?.(event); }}
+      onScrollEndDrag={event => { scrollProps?.onScrollEndDrag?.(event); props.onScrollEndDrag?.(event); }}>
       <SheetBodyScrollContext.Provider value={null}>
-        {wiring ? <Animated.View style={[{ flexGrow: 1 }, wiring.contentStyle]}>{children}</Animated.View> : children}
+        {/* Pinned to the sheet while an iOS top overscroll moves it. */}
+        {pull ? <Animated.View style={[{ flexGrow: 1 }, { transform: [{ translateY: pull.pin }] }]}>{children}</Animated.View> : children}
       </SheetBodyScrollContext.Provider>
     </ScrollHost>
   </View>;

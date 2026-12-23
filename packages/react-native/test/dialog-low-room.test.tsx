@@ -8,6 +8,7 @@ import { AlertDialog, Dialog } from "../src/overlays.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { setInputVisibilityFrame } from "../src/internal/field-visibility.js";
 import { driveAnimations } from "./driven-animations.js";
+import { nativeScroller } from "./native-scroller.js";
 
 // 2026-12-24 iPhone on its side: the keyboard left the card 146pt, the title and the actions took them all, and the field
 // being written in had no height. Yoga does not run here: `heights` is what it makes of the frame's styles (checked against
@@ -21,7 +22,7 @@ let tree: ReactTestRenderer | undefined, focused: unknown = null, bodyHeight = 7
 // a scroll only after it has run, which is after the commit that asked for it.
 let offset = 0, reported = 0, asked: number[] = [];
 let motion: ReturnType<typeof driveAnimations>;
-const scrollTo = vi.fn((to: { y: number }) => { asked.push(to.y); });
+const scrollTo = vi.fn((to: { y: number; animated?: boolean }) => { asked.push(to.y); });
 
 const flat = (style: unknown) => (StyleSheet.flatten(style as never) ?? {}) as Record<string, any>;
 const host = (id: string) => tree!.root.findAll(node => typeof node.type === "string" && node.props.testID === id)[0]!;
@@ -97,6 +98,7 @@ afterEach(() => {
   (Platform as { OS: string }).OS = "android";
   setWindow({ width: 800, height: 600, scale: 2, fontScale: 1 });
   vi.restoreAllMocks();
+  scrollTo.mockImplementation(to => { asked.push(to.y); });
 });
 
 it("scrolls the whole card, actions included, when the keyboard leaves its body no height, and goes back", () => {
@@ -217,20 +219,68 @@ it("scrolls the card back when the keyboard turns back on its way up, and parts 
   expect([whole(), bodyTop(), mounts]).toEqual([false, PADDING + TITLE + GAP, 1]);
 });
 
-it("asks for the way back again when something else stopped it", () => {
-  for (const stop of ["onMomentumScrollEnd", "onScrollEndDrag", "onTouchEnd"]) {
-    offset = reported = 0;
-    risen(0);
-    fall();
-    // iOS does not take a scroll back before its first frame: the first one ran to its end.
-    scrolled(56);
-    expect(whole()).toBe(true);
-    expect(asksSince(() => act(() => scroller().props[stop]({})))).toEqual([{ y: 0, animated: true }]);
-    scrolled(0);
-    expect(whole()).toBe(false);
-    act(() => tree!.unmount()); tree = undefined; focused = null;
-    keyboard.__emit("keyboardDidHide");
-  }
+it("asks for the way back again when the scroll up ran on", () => {
+  risen(0);
+  fall();
+  // iOS does not take a scroll back before its first frame.
+  expect(asksSince(() => scrolled(20))).toEqual([{ y: 0, animated: true }]);
+  // On its way: nothing more to ask.
+  expect(asksSince(() => { scrolled(12); scrolled(0.6); })).toEqual([]);
+  expect(whole()).toBe(true);
+  scrolled(0);
+  expect(whole()).toBe(false);
+});
+
+it("asks for the way back again after a touch on iOS, which may have stopped it", () => {
+  risen(40);
+  fall();
+  expect(asksSince(() => act(() => scroller().props.onTouchEnd({})))).toEqual([{ y: 0, animated: true }]);
+  scrolled(0);
+  expect(whole()).toBe(false);
+});
+
+// 2026-12-24 review: on Android every end of a scroll asked for a new one, which ended the one before it.
+const nativeCard = (os: "ios" | "android") => {
+  (Platform as { OS: string }).OS = os;
+  bodyHeight = 900;
+  show(field);
+  scrolled(300);
+  focusField(330);
+  const scroll = nativeScroller(os, () => scroller().props, () => Math.max(0, heights().content - heights().shown));
+  scroll.y = 300;
+  scrollTo.mockImplementation(to => { asked.push(to.y); scroll.scrollTo(to); });
+  const frames = (count: number, each: () => void = () => {}) => { for (let n = 0; n < count; n++) { each(); scroll.frame(); offset = reported = scroll.y; } };
+  if (os === "android") act(() => keyboard.__emit("keyboardDidShow", KEYBOARD, { screenY: windowHeight - KEYBOARD }));
+  else rise();
+  frames(9);
+  scroll.asked.length = 0;
+  if (os === "android") act(() => { keyboard.__emit("keyboardDidHide"); }); else fall();
+  expect(whole()).toBe(true);
+  return { scroll, frames };
+};
+
+it("comes to rest under taps on Android, and leaves them to the buttons", () => {
+  const { scroll, frames } = nativeCard("android");
+  // Asked to tell of the end of a scroll, React Native takes the taps on what is in the scroller while one runs.
+  expect(scroller().props.onMomentumScrollEnd).toBeUndefined();
+  frames(4); scroll.tap(); frames(6); scroll.tap(); frames(20);
+  expect([whole(), Math.round(scroll.y)]).toEqual([false, 314]);
+  const asks = scroll.asked.length;
+  frames(60);
+  expect(scroll.asked).toHaveLength(asks);
+});
+
+it.each(["ios", "android"] as const)("leaves the card to a finger that drags it on the way back on %s, and parts it once let go", os => {
+  const { scroll, frames } = nativeCard(os);
+  frames(3);
+  scroll.grab(); frames(2);
+  scroll.asked.length = 0;
+  frames(8, () => scroll.drag(5));
+  // Neither parted nor scrolled under the finger.
+  expect([whole(), scroll.asked]).toEqual([true, []]);
+  const seen = bodyTop();
+  scroll.letGo(); frames(3);
+  expect([whole(), bodyTop(), scroll.asked]).toEqual([false, seen, []]);
 });
 
 it("goes on up from where it is when the keyboard rises again on the way back", () => {

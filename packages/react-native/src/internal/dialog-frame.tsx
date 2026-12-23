@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
-import { ScrollView, View } from "react-native";
+import { Platform, ScrollView, View } from "react-native";
 import { control } from "@hjmds/design-contracts/foundations";
 import { useFocusedInputReveal, useRevealWithGlide } from "./focused-input-reveal.js";
 import { measurePlace, type KeyboardGlide } from "./keyboard-glide.js";
@@ -12,9 +12,11 @@ const leastBody = control.minTouchTarget * 2;
  *
  * `held`: `whole` is no longer needed, but the keyboard turned back before it cut the card, whose content may still be on
  * its way up with it. A card that keeps its size has to be seen scrolling back, title and actions included, before they
- * leave the scroller: parted at once, all of it jumped home in one frame (2026-12-24 review).
+ * leave the scroller: parted at once, all of it jumped home in one frame (2026-12-24 review). A finger that drags the card
+ * meanwhile takes that way back over: the card parts once it is let go, around content that stays where it was put.
+ * `under`: what `whole` was when a step last changed what the field is seen through. The end of a hold does not count.
  */
-type Turn = Readonly<{ whole: boolean; held: boolean; goal: number; inset: number; rising: boolean }>;
+type Turn = Readonly<{ whole: boolean; held: boolean; under: boolean; goal: number; inset: number; rising: boolean }>;
 
 /**
  * What a Dialog and an AlertDialog put on their card. BT-QA-027: a confirmation taller than the window put its title and
@@ -53,7 +55,7 @@ export function DialogFrame({ glide, goal, pendingCut, padding, gap, title = nul
   const actionsPlace = useRef<ComponentRef<typeof View>>(null);
   const bodyPlace = useRef<ComponentRef<typeof View>>(null);
   const { layout: { inset }, rising } = glide;
-  const [turn, setTurn] = useState<Turn>({ whole: false, held: false, goal, inset, rising });
+  const [turn, setTurn] = useState<Turn>({ whole: false, held: false, under: false, goal, inset, rising });
   const { whole, held } = turn;
   // The gap below a title belongs to the body.
   const titleSpace = title !== null && body !== null ? titleGap : 0;
@@ -88,18 +90,19 @@ export function DialogFrame({ glide, goal, pendingCut, padding, gap, title = nul
     setTurn(now => {
       const needed = next ?? now.whole;
       const held = !needed && now.whole && now.inset === inset && (now.held || now.goal !== goal || now.rising !== rising);
-      return { whole: needed || held, held, goal, inset, rising };
+      return { whole: needed || held, held, under: needed || held, goal, inset, rising };
     });
   }, [goal, inset, judge, rising]);
   const onResize = () => {
     const next = judge();
-    setTurn(now => next === null || next === (now.whole && !now.held) ? now : { ...now, whole: next, held: false });
-    // On the way back the field is where it has to be, and the parting that follows looks again.
-    if (!held) reveal.onLayoutChange();
+    setTurn(now => next === null || next === (now.whole && !now.held) ? now : { ...now, whole: next, held: false, under: next });
+    // On the way back only its end can have moved. The layout of the parted card looks for the field again.
+    if (held) settle();
+    else reveal.onLayoutChange();
   };
 
   const reveal = useFocusedInputReveal(scroller, { mode: "focus", pendingCut });
-  const { atRest, carryOver, returnToContent } = reveal;
+  const { carryOver, comeBack } = reveal;
   // How far down the content the body starts.
   const lead = useRef(0);
   const wasWhole = useRef(whole);
@@ -112,18 +115,12 @@ export function DialogFrame({ glide, goal, pendingCut, padding, gap, title = nul
     lead.current = starts.y;
   }, [carryOver, measure, whole]);
   // Hears of a step only in the commit that knows whether the title and the actions scroll along.
-  useRevealWithGlide(reveal, { layout: { inset: turn.inset }, rising: turn.rising }, turn.goal, String(whole));
-  // Whatever ends the way back ends the hold: its arrival, or a finger that stopped it. Should neither be heard, the card
-  // stays one that scrolls as a whole, and the next step of the keyboard decides anew.
-  const settle = useCallback((ended: boolean) => {
-    if (atRest(ended, lead.current)) setTurn(now => now.held ? { ...now, whole: false, held: false } : now);
-  }, [atRest]);
-  useLayoutEffect(() => {
-    if (!held) return;
-    returnToContent(true, lead.current);
-    settle(false);
-  }, [held, returnToContent, settle, turn.goal, turn.rising]);
-  const stopped = held ? () => settle(true) : undefined;
+  useRevealWithGlide(reveal, { layout: { inset: turn.inset }, rising: turn.rising }, turn.goal, String(turn.under));
+  /** Ends the hold where parting the card moves nothing. */
+  const settle = useCallback((stopped?: boolean) => {
+    if (comeBack(lead.current, stopped)) setTurn(now => now.held ? { ...now, whole: false, held: false } : now);
+  }, [comeBack]);
+  useLayoutEffect(() => { if (held) settle(); }, [held, settle, turn.goal, turn.rising]);
 
   const beside = !whole;
   const titleGroup = title === null ? null : <View ref={titlePlace} testID="hjm-dialog-title" collapsable={false}>{title}</View>;
@@ -145,10 +142,13 @@ export function DialogFrame({ glide, goal, pendingCut, padding, gap, title = nul
         // Only while the keyboard rises: the field's place in the cut card can lie past the end of the taller one.
         scrollToOverflowEnabled={rising}
         scrollEventThrottle={16}
-        onScroll={event => { reveal.onScroll(event); if (held) settle(false); }}
-        onMomentumScrollEnd={stopped}
-        onScrollEndDrag={stopped}
-        onTouchEnd={stopped}
+        // Where it stands is all that ends a hold. The end of a scroll is not listened for: Android also tells of the end
+        // of one that was cancelled, and takes the buttons' taps for as long as it is asked to tell and a scroll runs.
+        onScroll={event => { reveal.onScroll(event); if (held) settle(); }}
+        onScrollBeginDrag={reveal.grab}
+        onScrollEndDrag={event => { reveal.letGo(event, held); if (held) settle(); }}
+        // A tap leaves an Android scroll running. UIKit may stop one under it, where nothing else would tell.
+        onTouchEnd={held && Platform.OS === "ios" ? () => settle(true) : undefined}
         onFocus={reveal.focusProps.onFocus}
         onLayout={onResize}
         onContentSizeChange={onResize}

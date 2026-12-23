@@ -151,6 +151,28 @@ it("keeps the lists a sheet shows together apart", () => {
   expect([pullsFrom("left"), pullsFrom("right")]).toEqual([false, true]);
 });
 
+// 2026-12-24 review: the lists had one pull, and the one still gliding shut it under the finger.
+it("closes the sheet by the list under the finger while another still glides", () => {
+  const onOpenChange = vi.fn();
+  const list = (id: string) => <SheetScrollView key={id} testID={id} />;
+  mount(themed(<Sheet open title="Places" closeLabel="Close" onOpenChange={onOpenChange}>{list("left")}{list("right")}</Sheet>));
+  const tell = (id: string, handler: "onLayout" | "onScroll" | "onScrollBeginDrag" | "onScrollEndDrag", y = 0) =>
+    act(() => listOf(id).props[handler]({ nativeEvent: { contentOffset: { x: 0, y }, velocity: { x: 0, y: 0 }, layout: { height: 300 } } }));
+  tell("left", "onLayout"); tell("right", "onLayout");
+  tell("left", "onScroll", 200);
+  pullsFrom("right");
+  tell("right", "onScrollBeginDrag");
+  tell("right", "onScroll", -10);
+  tell("left", "onScroll", 260);
+  tell("right", "onScroll", -250);
+  // The end of the other list's scroll is not that of the pull.
+  tell("left", "onScrollEndDrag", 260);
+  expect(onOpenChange).not.toHaveBeenCalled();
+  tell("right", "onScrollEndDrag", -250);
+  expect(onOpenChange).toHaveBeenCalledOnce();
+  expect(onOpenChange.mock.calls[0]![0]).toBe(false);
+});
+
 it("does not count a screen's last scroller for its next one", () => {
   const screen = (scroll: "screen" | "content") => themed(<ScreenLayout title="Form" scroll={scroll}><TextInput /></ScreenLayout>);
   mount(screen("screen"));
