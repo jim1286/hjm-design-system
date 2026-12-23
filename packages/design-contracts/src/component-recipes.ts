@@ -759,8 +759,13 @@ export type ListRowLeadingShape = "square" | "circle";
  * Utilverse UiGlyph "next" ×24, Spint ×3), each with its own size, color and RTL handling.
  */
 export type ListRowTrailingAccessory = "none" | "disclosure";
-/** `large`: every text slot one type step up (listRowRecipe.textSizes). */
-export type ListRowTextSize = "regular" | "large";
+/** One type step of a row's text (listRowRecipe.textSizes). */
+export type ListRowTextStep = "regular" | "large";
+/**
+ * One step for every text of the row, or a step for each slot by name; a slot left out is `regular`. By slot since
+ * 2026-12-24: a Utilverse 고치기 asking for one value larger (「쓴 곳 글씨를 더 크게」) could only raise all three.
+ */
+export type ListRowTextSize = ListRowTextStep | Readonly<Partial<Record<"title" | "description" | "trailing", ListRowTextStep>>>;
 
 export const listRowRecipe = {
   slots: ["root", "leading", "content", "title", "description", "trailing", "accessory"] as const,
@@ -945,7 +950,7 @@ export const listRowRecipe = {
   };
   title: unknown;
   description: unknown;
-  textSizes: Record<ListRowTextSize, Record<"title" | "description" | "trailing", TextVariant>>;
+  textSizes: Record<ListRowTextStep, Record<"title" | "description" | "trailing", TextVariant>>;
   trailing: unknown;
   accessories: Record<Exclude<ListRowTrailingAccessory, "none">, {
     icon: "chevronEnd";
@@ -965,6 +970,12 @@ export const listRowRecipe = {
  */
 export function validateListRowCompletion(selected: boolean | undefined, completed: boolean | undefined): void {
   if (selected !== undefined && completed !== undefined) throw new TypeError("ListRow takes selected (a pick list) or completed (a checklist), not both");
+}
+
+/** The step of each text slot a row's `textSize` asks for. */
+export function resolveListRowTextSteps(textSize: ListRowTextSize): Readonly<Record<"title" | "description" | "trailing", ListRowTextStep>> {
+  if (typeof textSize === "string") return { title: textSize, description: textSize, trailing: textSize };
+  return { title: textSize.title ?? "regular", description: textSize.description ?? "regular", trailing: textSize.trailing ?? "regular" };
 }
 
 /**

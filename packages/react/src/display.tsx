@@ -16,6 +16,7 @@ import {
   resolveBadgeCategoryColor,
   validateListRowTrailingAccessory,
   validateListRowCompletion,
+  resolveListRowTextSteps,
   resolveListRowTitleFloor,
   type BadgeCategoryColor,
   type ListRowDensity,
@@ -437,7 +438,7 @@ export type ListRowProps = Omit<HTMLAttributes<HTMLElement>, "title" | "onClick"
     /** Supply a framework Link without replacing the shared row layout. */
     renderLink?: (props: React.ComponentPropsWithRef<"a">) => ReactNode;
     density?: ListRowDensity;
-    /** `large`: title and description one type step up (listRowRecipe.textSizes, as Native). Default `regular`. */
+    /** `large`: title, description and a text `trailing` one type step up (listRowRecipe.textSizes, as Native); by slot, `{ title: "large" }`. Default `regular`. */
     textSize?: ListRowTextSize;
     /** Title colour: `danger` for destructive destinations, or a meaning colour (Text's tones); selection stays independent. */
     tone?: keyof typeof listRowRecipe.tones;
@@ -521,6 +522,7 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
   if (leadingIcon !== undefined && leadingProp !== undefined) throw new TypeError("ListRow takes leading or leadingIcon, not both");
   const leading = leadingIcon ? <ListRowLeadingIconMark icon={leadingIcon} /> : leadingProp;
   const accessory = trailingAccessory === "none" ? null : listRowRecipe.accessories[trailingAccessory];
+  const textSteps = resolveListRowTextSteps(textSize);
   // A row that states `selected` belongs to a selectable set: it keeps the check's box while unselected so choosing it
   // never moves trailing content or rewraps the title (listRowRecipe.selectionMark, 2026-12-08, as Native).
   const selectionMark = selected === undefined ? null : listRowRecipe.selectionMark;
@@ -536,7 +538,9 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
         aria-label={loadingLabel}
         className={classNames("hjm-list-row", "hjm-list-row--loading", className)}
         data-density={density}
-        data-text-size={textSize}
+        data-title-size={textSteps.title}
+        data-description-size={textSteps.description}
+        data-trailing-size={textSteps.trailing}
         data-leading={leading ? "" : undefined}
         data-lines={description ? "two" : "one"}
         data-state="loading"
@@ -584,7 +588,9 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
       // (listRecipe.separators.indented.leadingInsetStart) only when this row has one.
       "data-leading": leading ? "" : undefined,
       "data-tone": tone,
-      "data-text-size": textSize,
+      "data-title-size": textSteps.title,
+      "data-description-size": textSteps.description,
+      "data-trailing-size": textSteps.trailing,
       "data-completed": completed ? "" : undefined,
       // One- and two-line rows have different minimum heights in the recipe;
       // the web renderer used a single hardcoded value until now.

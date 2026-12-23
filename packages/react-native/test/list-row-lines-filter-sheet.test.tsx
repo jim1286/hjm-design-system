@@ -104,4 +104,6 @@ it("draws every text slot one step larger with textSize large and keeps the reci
   expect([variantOf("이름"), variantOf("소개"), variantOf("3개")]).toEqual([listRowRecipe.textSizes.large.title, listRowRecipe.textSizes.large.description, listRowRecipe.textSizes.large.trailing]);
   render(<ListRow title="이름" description="소개" trailingText="3개" />);
   expect([variantOf("이름"), variantOf("소개"), variantOf("3개")]).toEqual(["bodyLarge", "body", "body"]);
+  render(<ListRow title="이름" description="소개" trailingText="3개" textSize={{ description: "large" }} />);
+  expect([variantOf("이름"), variantOf("소개"), variantOf("3개")]).toEqual(["bodyLarge", "bodyLarge", "body"]);
 });

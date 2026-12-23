@@ -82,6 +82,7 @@ import {
   resolveBadgeCategoryColor,
   validateListRowTrailingAccessory,
   validateListRowCompletion,
+  resolveListRowTextSteps,
   resolveListRowTitleFloor,
   dividerRecipe,
   validateDividerLineStyle,
@@ -689,7 +690,7 @@ export type ListRowProps = Omit<
     accessibilityHint?: string;
     disabled?: boolean;
     density?: ListRowDensity;
-    /** `large`: title, description and trailing text one type step up (listRowRecipe.textSizes). Default `regular`. */
+    /** `large`: title, description and trailing text one type step up (listRowRecipe.textSizes); by slot, `{ title: "large" }`. Default `regular`. */
     textSize?: ListRowTextSize;
     /** Title colour: `danger` for destructive destinations, or a meaning colour (Text's tones); selection stays independent. */
     tone?: keyof typeof listRowRecipe.tones;
@@ -815,7 +816,12 @@ export function ListRow({
     ...(inFrame && frameEdges.top > 0 ? { marginTop: -Math.min(frameEdges.top, metrics.paddingVertical) } : {}),
     ...(inFrame && frameEdges.bottom > 0 ? { marginBottom: -Math.min(frameEdges.bottom, metrics.paddingVertical) } : {}),
   };
-  const textVariants = listRowRecipe.textSizes[textSize];
+  const textSteps = resolveListRowTextSteps(textSize);
+  const textVariants = {
+    title: listRowRecipe.textSizes[textSteps.title].title,
+    description: listRowRecipe.textSizes[textSteps.description].description,
+    trailing: listRowRecipe.textSizes[textSteps.trailing].trailing,
+  };
   validateListRowTrailingAccessory(trailingAccessory);
   validateListRowCompletion(selectedProp, completed);
   const accessory = trailingAccessory === "none" ? null : listRowRecipe.accessories[trailingAccessory];

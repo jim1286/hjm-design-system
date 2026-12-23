@@ -1374,10 +1374,11 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-list-row__description[data-tone="info"], .hjm-list-row__trailing[data-tone="info"] { color: var(--hjm-accent-info); }
 .hjm-list-row__description[data-tone="brand"], .hjm-list-row__trailing[data-tone="brand"] { color: var(--hjm-color-content-brand); }
 .hjm-list-row__description[data-tone="subtle"], .hjm-list-row__trailing[data-tone="subtle"] { color: var(--hjm-color-text-sub); }
-/* listRowRecipe.textSizes.large (2026-12-18): title and description one type step up. */
-.hjm-list-row[data-text-size="large"] .hjm-list-row__content { min-inline-size: calc(var(--hjm-list-row-title-floor, 0) * var(--hjm-type-title-size)); }
-.hjm-list-row[data-text-size="large"] .hjm-list-row__title { font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); }
-.hjm-list-row[data-text-size="large"] .hjm-list-row__description { font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
+/* listRowRecipe.textSizes.large (2026-12-18), by slot since 2026-12-24: the text one type step up. A trailing control keeps its own. */
+.hjm-list-row[data-title-size="large"] .hjm-list-row__content { min-inline-size: calc(var(--hjm-list-row-title-floor, 0) * var(--hjm-type-title-size)); }
+.hjm-list-row[data-title-size="large"] .hjm-list-row__title { font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); }
+.hjm-list-row[data-description-size="large"] .hjm-list-row__description,
+.hjm-list-row[data-trailing-size="large"] .hjm-list-row__trailing[data-text] { font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
 
 .hjm-section { display: grid; gap: var(--hjm-space-xs); min-inline-size: 0; overflow-wrap: anywhere; }
 .hjm-section__header { display: flex; align-items: center; justify-content: space-between; gap: var(--hjm-space-sm); min-inline-size: 0; }
