@@ -264,4 +264,31 @@ describe("NumberField interaction", () => {
     expect(container.querySelectorAll(".hjm-number-field__stepper")).toHaveLength(2);
     expect(getComputedStyle(input).textAlign).toBe("center");
   });
+
+  it("swallows only the click of the hold that already stepped", async () => {
+    const onValueChange = vi.fn();
+    await render(
+      <HjmProvider systemTheme="light">
+        <NumberField decrementLabel="감소" incrementLabel="증가" label="수량" max={3} min={0} defaultValue={2} onValueChange={onValueChange} />
+      </HjmProvider>,
+    );
+    const [decrement, increment] = [...container.querySelectorAll<HTMLButtonElement>(".hjm-number-field__stepper")];
+    // Held to the maximum: the button turns off, so no click ends the hold.
+    await act(async () => {
+      increment!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
+      await vi.waitFor(() => expect(onValueChange).toHaveBeenCalledWith(3), { timeout: 2000 });
+    });
+    // A keyboard or screen-reader press comes without a pointer press.
+    await act(async () => decrement!.click());
+    expect(onValueChange).toHaveBeenLastCalledWith(2);
+    // The release that ends a hold is not another step.
+    await act(async () => {
+      decrement!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
+      await vi.waitFor(() => expect(onValueChange).toHaveBeenLastCalledWith(1), { timeout: 2000 });
+      decrement!.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, button: 0 }));
+    });
+    const steps = onValueChange.mock.calls.length;
+    await act(async () => decrement!.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })));
+    expect(onValueChange).toHaveBeenCalledTimes(steps);
+  });
 });

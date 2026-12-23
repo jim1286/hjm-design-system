@@ -28,6 +28,7 @@ import {
   type FocusEvent,
   type InputHTMLAttributes,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
@@ -276,7 +277,15 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       onPointerUp: endHold,
       onPointerLeave: endHold,
       onPointerCancel: endHold,
-      onClick: () => { endHold(); if (held.current) held.current = false; else stepValue(direction); },
+      onClick: (event: MouseEvent<HTMLButtonElement>) => {
+        endHold();
+        // Only the click of that same press is swallowed. A hold may end without one (released outside, or the button
+        // turned off at the bound), and the next keyboard or screen-reader press, which has no pointer (`detail` 0),
+        // was swallowed instead (2026-12-23).
+        const swallowed = held.current && event.detail > 0;
+        held.current = false;
+        if (!swallowed) stepValue(direction);
+      },
     });
 
     const handleFocus = (event: FocusEvent<HTMLInputElement>) => {
