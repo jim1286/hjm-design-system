@@ -164,8 +164,9 @@ export function ChatRoomMembers({members,title,emptyLabel,countLabel,onSelection
 
 /** People picked so far, kept visible above the list while the search narrows it; tapping one deselects it. */
 function SelectedMembers({members,labels,onRemove,disabled}:{members:readonly ChatRoomMember[];labels:ChatRoomSelectionLabels;onRemove:(id:string)=>void;disabled:boolean}){
+ const {direction}=useHjmNativeTheme().environment;
  if(members.length===0)return null;
- return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={labels.count(members.length)} contentContainerStyle={{gap:chatRoomRecipe.selectedGap,paddingVertical:spacing.xxs}}>{members.map(member=>
+ return <ScrollView horizontal style={{direction}} showsHorizontalScrollIndicator={false} accessibilityLabel={labels.count(members.length)} contentContainerStyle={{gap:chatRoomRecipe.selectedGap,paddingVertical:spacing.xxs}}>{members.map(member=>
  <Pressable key={member.id} accessibilityRole="button" accessibilityLabel={labels.remove(member)} accessibilityState={{disabled}} disabled={disabled} onPress={()=>onRemove(member.id)} style={({pressed})=>({width:chatRoomRecipe.selectedItemWidth,alignItems:"center",gap:spacing.xxs,borderRadius:radius.md,opacity:pressed?.7:1})}>
  <Avatar size={chatRoomRecipe.selectedAvatar} {...photoOf(member.photoUrl)} name={member.name} decorative accessory={<CornerBadge size={chatRoomRecipe.removeBadgeSize} overhang={chatRoomRecipe.removeBadgeOverhang} tone="neutral">{(color,size)=><LucideGlyph icon={X} size={size} color={color} strokeWidth={1.5}/>}</CornerBadge>}/>
  <Text variant="caption" numberOfLines={1}>{member.name}</Text></Pressable>)}</ScrollView>;

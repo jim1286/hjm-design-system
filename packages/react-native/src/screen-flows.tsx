@@ -459,8 +459,9 @@ export function SearchScreen<F = unknown>({embedded=false,query,queryLabel,query
  // rail still reaches the host edge (utilverse 1.13.0 adoption, 2026-10-06: the rail stopped at the Container/Sheet
  // padding). A token name, not a number, keeps product code off raw spacing. Rejected: measuring the window offset
  // (layout jump on the first frame, and wrong inside a centered max-width host).
+ const {direction}=useHjmNativeTheme().environment;
  const inset=(screen.contentInset==="none"?0:screenPatternRecipe.padding)+containerRecipe.gutters[hostGutter];
- const filterSlot=rail!=null&&filtersOverflow==="scroll"?<ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{marginHorizontal:-inset,flexGrow:0}} contentContainerStyle={{paddingHorizontal:inset}}><RailChipWidthContext.Provider value={chipRecipe.railMaxWidth}>{rail}</RailChipWidthContext.Provider></ScrollView>:rail;
+ const filterSlot=rail!=null&&filtersOverflow==="scroll"?<ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{direction,marginHorizontal:-inset,flexGrow:0}} contentContainerStyle={{paddingHorizontal:inset}}><RailChipWidthContext.Provider value={chipRecipe.railMaxWidth}>{rail}</RailChipWidthContext.Provider></ScrollView>:rail;
  const visibleSuggestions=suggestions?.items.slice(0,Math.max(0,suggestions.maxVisible??searchScreenRecipe.suggestionVisible)).length??0;
  const countAnnouncement=phase==="typing"&&suggestions?suggestions.countLabel(visibleSuggestions):phase==="results"&&resultSummary&&resultSummary.count!==null?resultSummary.countLabel(resultSummary.count):"";
  // Same text as the Web status region: the busy indicator's label is only read when focused, so progress is announced too.

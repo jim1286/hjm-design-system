@@ -1,6 +1,6 @@
 import { resolveDensityDefault } from "@hjmds/design-contracts/components/design-system-provider";
 import type { ComponentRef } from "react";
-import { Children, isValidElement, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { Children, isValidElement, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Pressable, ScrollView, Text as NativeText, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import {
@@ -19,7 +19,7 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import ArrowDown from "lucide-react-native/icons/arrow-down";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
-import { readingScrollOffset } from "./internal/reading-scroll.js";
+import { physicalScrollOffset, readingScrollOffset, scrollToX } from "./internal/reading-scroll.js";
 import { resolveActiveRowStyle, resolveCurrentLabelStyle, resolveCurrentRowStyle } from "./internal/selection-treatment.js";
 import { selectionTreatmentContract } from "@hjmds/design-contracts/contracts";
 
@@ -254,11 +254,22 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
     {list.map(column => cell(summaryRow(column.id), column, part === "pinned", true, `summary-${column.id}`))}
   </View> : null;
   const headerScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Distance from the reading start, which both rows share whatever their widths are at the time of an event.
+  const scrolled = useRef(0), headerFrame = useRef({ viewport: 0, content: 0 });
+  // A body mounted again (rows after an empty or loading table) is back at its start, and no event says so.
+  const bodyScroll = useCallback((node: ComponentRef<typeof ScrollView> | null) => {
+    if (node) { scrolled.current = 0; setAtEnd(false); }
+  }, []);
+  function followBody() {
+    const { viewport, content } = headerFrame.current;
+    if (viewport <= 0 || content <= viewport) return;
+    headerScroll.current?.scrollTo({ x: scrollToX(physicalScrollOffset(scrolled.current, content, viewport, direction), content, viewport, direction), animated: false });
+  }
   function onScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-    // The header lives outside the body so it can stay fixed vertically; it follows the body horizontally.
-    headerScroll.current?.scrollTo({ x: contentOffset.x, animated: false });
-    setAtEnd(readingScrollOffset(contentOffset.x, contentSize.width, layoutMeasurement.width, direction) + layoutMeasurement.width >= contentSize.width - 4);
+    scrolled.current = readingScrollOffset(contentOffset.x, contentSize.width, layoutMeasurement.width, direction);
+    followBody();
+    setAtEnd(scrolled.current + layoutMeasurement.width >= contentSize.width - 4);
   }
   const body = useMemo(() => resolveDataTableBody(rows, rowGroups), [rows, rowGroups]);
   const rowById = useMemo(() => new Map(rows.map(item => [item.id, item])), [rows]);
@@ -285,13 +296,20 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   const headerBackground = color(dataTableRecipe.header.background);
   const status = asyncState.status;
   const bodyMessage = status === "loading" || status === "error" || rows.length === 0 ? emptyLabel : null;
+  const headerRow = (list: readonly DataTableColumnDescriptor<ColumnKey>[], part: "pinned" | "scrolling") =>
+    <>{bands(list, part)}<View style={{ flexDirection: "row" }}>{list.map(column => header(column, part === "pinned"))}</View></>;
+  // The header scrolls in the body's own row, so the two cannot stand at different columns. Only a bounded body needs it
+  // outside, to stay while the rows scroll vertically; there it follows the body.
+  const fixedHeader = maxBodyHeight !== undefined && maxBodyHeight > 0;
+  const headerSpace = fixedHeader ? 0 : headerHeight + (columnGroups.length > 0 ? bandHeight : 0);
   const columnsBody = <View style={{ flexDirection: "row" }}>
-    {pinned.length > 0 && <View style={{ borderEndWidth: overflow ? 1 : 0, borderColor: color(dataTableRecipe.row.borderBottom) }}>{bodyRows("pinned")}{summary(pinned, "pinned")}</View>}
+    {!fixedHeader && <View pointerEvents="none" style={{ position: "absolute", start: 0, end: 0, top: 0, height: headerSpace, backgroundColor: headerBackground }} />}
+    {pinned.length > 0 && <View style={{ borderEndWidth: overflow ? 1 : 0, borderColor: color(dataTableRecipe.row.borderBottom) }}>{!fixedHeader && headerRow(pinned, "pinned")}{bodyRows("pinned")}{summary(pinned, "pinned")}</View>}
     <View style={{ flex: 1 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
-        <View>{bodyRows("scrolling")}{summary(scrolling, "scrolling")}</View>
+      <ScrollView ref={bodyScroll} horizontal showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
+        <View>{!fixedHeader && headerRow(scrolling, "scrolling")}{bodyRows("scrolling")}{summary(scrolling, "scrolling")}</View>
       </ScrollView>
-      {overflow && !atEnd && <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", end: 0, top: 0, bottom: 0, width: 24, flexDirection: "row" }}>
+      {overflow && !atEnd && <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", end: 0, top: headerSpace, bottom: 0, width: 24, flexDirection: "row" }}>
         {[0.15, 0.35, 0.55, 0.8].map(alpha => <View key={alpha} style={{ flex: 1, backgroundColor: colors.surface, opacity: alpha }} />)}
       </View>}
     </View>
@@ -314,15 +332,17 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
     <View ref={tableRef} accessibilityLabel={labels.table} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)} style={{ borderRadius: 12, overflow: "hidden", backgroundColor: colors.surface }}>
       {bodyMessage
         ? <View style={{ minHeight: 120, alignItems: "center", justifyContent: "center", padding: spacing.md }}><Text tone={status === "error" ? "danger" : "muted"} align="center">{bodyMessage}</Text></View>
-        : <>
+        : fixedHeader ? <>
           <View style={{ flexDirection: "row", backgroundColor: headerBackground }}>
-            {pinned.length > 0 && <View style={{ borderEndWidth: overflow ? 1 : 0, borderColor: color(dataTableRecipe.row.borderBottom) }}>{bands(pinned, "pinned")}<View style={{ flexDirection: "row" }}>{pinned.map(column => header(column, true))}</View></View>}
-            <ScrollView ref={headerScroll} horizontal scrollEnabled={false} showsHorizontalScrollIndicator={false} style={{ flex: 1 }}>
-              <View>{bands(scrolling, "scrolling")}<View style={{ flexDirection: "row" }}>{scrolling.map(column => header(column, false))}</View></View>
+            {pinned.length > 0 && <View style={{ borderEndWidth: overflow ? 1 : 0, borderColor: color(dataTableRecipe.row.borderBottom) }}>{headerRow(pinned, "pinned")}</View>}
+            <ScrollView ref={headerScroll} horizontal scrollEnabled={false} showsHorizontalScrollIndicator={false} style={{ flex: 1 }}
+              onLayout={event => { headerFrame.current.viewport = event.nativeEvent.layout.width; followBody(); }}
+              onContentSizeChange={content => { headerFrame.current.content = content; followBody(); }}>
+              <View>{headerRow(scrolling, "scrolling")}</View>
             </ScrollView>
           </View>
-          {maxBodyHeight ? <ScrollView nestedScrollEnabled style={{ maxHeight: maxBodyHeight }}>{columnsBody}</ScrollView> : columnsBody}
-        </>}
+          <ScrollView nestedScrollEnabled style={{ maxHeight: maxBodyHeight }}>{columnsBody}</ScrollView>
+        </> : columnsBody}
     </View>
     {footer}
   </View>;
