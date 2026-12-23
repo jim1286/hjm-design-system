@@ -21,7 +21,11 @@ export const SheetScrollView = forwardRef<ComponentRef<typeof ScrollView>, Sheet
   const wiring = gestureRole === "body" ? available : null;
   const listener = useRef(props.onScroll);
   listener.current = props.onScroll;
-  const forwardScroll = useCallback<NonNullable<ScrollViewProps["onScroll"]>>(event => listener.current?.(event), []);
+  const offset = useRef(0);
+  const forwardScroll = useCallback<NonNullable<ScrollViewProps["onScroll"]>>(event => {
+    offset.current = event.nativeEvent.contentOffset.y;
+    listener.current?.(event);
+  }, []);
   const nativeScroll = wiring?.scrollProps.onScroll;
   // Preserve AnimatedEvent itself so iOS offset/pinning remains on the native driver when callers track scrolling.
   const onScroll = useMemo(() => nativeScroll ? Animated.forkEvent(nativeScroll, forwardScroll) : undefined, [nativeScroll, forwardScroll]);
@@ -37,8 +41,7 @@ export const SheetScrollView = forwardRef<ComponentRef<typeof ScrollView>, Sheet
   const ScrollHost = wiring ? Animated.ScrollView : ScrollView;
   return <View {...wiring?.wrapperProps}
     // Capture runs from outer to inner: the deepest scroller decides ownership before any responder claims it.
-    onTouchStart={undefined}
-    onTouchStartCapture={() => { if (wiring) wiring.wrapperProps.onTouchStart(); else ownership.keepScroll(); }}
+    onTouchStartCapture={() => { if (wiring) wiring.startTouch(offset.current); else ownership.keepScroll(); }}
     style={{ flexShrink: 1, minHeight: 0, ...wrapperLayout }}>
     <ScrollHost {...props} style={movesMargins ? [props.style, noHorizontalMargins] : props.style} ref={ref}
       scrollEnabled={props.scrollEnabled !== false && wiring?.scrollProps.scrollEnabled !== false}

@@ -135,6 +135,20 @@ it("gives a labelled field one scroll, to where the whole card shows it, whichev
   }
 });
 
+// 2026-12-24 iOS capture: the title stayed while the field scrolled away under it, and the card stood empty until the first
+// onLayout after the cut. None is sent here: both commits have to come to their answer by themselves.
+it("shows the field from the start of the rise to the cut, before any onLayout", () => {
+  show(field);
+  focusField();
+  rise();
+  const seen = () => { const at = bodyTop(), { top, shown } = heights(); return at >= top && at + FIELD <= top + shown; };
+  expect([whole(), seen()]).toEqual([true, true]);
+  scrolled();
+  expect(seen()).toBe(true);
+  motion.finish();
+  expect([whole(), heights().card, seen()]).toEqual([true, WINDOW - KEYBOARD - 2 * spacing.md, true]);
+});
+
 it("keeps what is read of a long body in place when the title and the actions join it and when they leave", () => {
   bodyHeight = 900;
   show(field);

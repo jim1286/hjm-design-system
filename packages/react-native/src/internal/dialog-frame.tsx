@@ -24,8 +24,7 @@ type Turn = Readonly<{ whole: boolean; goal: number; inset: number; rising: bool
  * and the same offset leaves the body where it is seen. The card is as tall either way, so neither its keyboard motion nor
  * its entrance from a trigger notices.
  */
-export function DialogFrame({ card, glide, goal, pendingCut, padding, gap, title = null, titleGap = 0, body, bodyGap, actions, scrollEnabled = true }: Readonly<{
-  card: RefObject<unknown>;
+export function DialogFrame({ glide, goal, pendingCut, padding, gap, title = null, titleGap = 0, body, bodyGap, actions, scrollEnabled = true }: Readonly<{
   glide: Pick<KeyboardGlide, "layout" | "rising">;
   /** The keyboard being met. */
   goal: number;
@@ -57,21 +56,25 @@ export function DialogFrame({ card, glide, goal, pendingCut, padding, gap, title
 
   /** Null where the host cannot answer. */
   const measure = useCallback(() => {
-    const height = (node: unknown) => measurePlace({ current: node }, card)?.height ?? null;
+    // Within the frame and not the card around it: an Animated.View hands its ref over anew on most renders, after the
+    // layout effects of what it holds have run. In every commit that also rendered the dialog, the start of a rise and the
+    // cut among them, the card read null there, and the answer waited for onLayout (2026-12-24 iOS capture: the field
+    // scrolled away under a title that stayed, and the card was empty for a quarter of a second).
+    const height = (node: unknown) => measurePlace({ current: node }, frame)?.height ?? null;
     const room = height(frame.current), shown = height(scroller.current), natural = height(bodyPlace.current);
     const content = height(scroller.current?.getInnerViewRef?.() ?? null);
     return room === null || shown === null || natural === null || content === null ? null : { room, shown, natural, content };
-  }, [card]);
+  }, []);
   const judge = useCallback((): boolean | null => {
     const now = measure();
     if (now === null) return null;
     // What stands around the body, by its own size: neither group shrinks, so it reads the same in either state and the
     // answer cannot undo itself. Taken as what the frame has left over, it was never more than the frame, and a card
     // without a body kept its last button below its edge (2026-12-24 review).
-    const size = (group: RefObject<unknown>) => group.current === null ? 0 : measurePlace(group, card)?.height ?? 0;
+    const size = (group: RefObject<unknown>) => group.current === null ? 0 : measurePlace(group, frame)?.height ?? 0;
     const others = 2 * padding + size(titlePlace) + titleSpace + (actionsPlace.current === null ? 0 : gap + size(actionsPlace));
     return others + Math.min(now.natural, leastBody) > now.room - latestCut.current() + 0.5;
-  }, [card, gap, measure, padding, titleSpace]);
+  }, [gap, measure, padding, titleSpace]);
   // Before the paint of the commit that cut the card, and at the start of a rise already: with room for everything the two
   // states look the same, and the scroll can go along with the keyboard.
   useLayoutEffect(() => {

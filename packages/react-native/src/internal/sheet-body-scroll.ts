@@ -15,8 +15,13 @@ export type SheetBodyScroll = Readonly<{
   scrollProps: Pick<ComponentProps<typeof Animated.ScrollView>, "onLayout" | "onScroll" | "scrollEventThrottle" | "scrollEnabled" | "onScrollBeginDrag" | "onScrollEndDrag">;
   /** Pins the scroller's content to the sheet while an iOS top overscroll moves the sheet. */
   contentStyle: ComponentProps<typeof Animated.View>["style"];
-  /** Spread on a View wrapping the scroller: marks its touches and carries Android's pull responder. */
-  wrapperProps: GestureResponderHandlers & Readonly<{ onTouchStart: () => void }>;
+  /** Spread on a View wrapping the scroller: carries Android's pull responder. */
+  wrapperProps: GestureResponderHandlers;
+  /**
+   * A touch on the scroller begins, which stands at `offset`. The scroller says it itself: more than one can take turns in
+   * one open sheet (tabs), and what the sheet last heard may be about another.
+   */
+  startTouch(offset: number): void;
 }>;
 
 export const SheetBodyScrollContext = createContext<SheetBodyScroll | null>(null);

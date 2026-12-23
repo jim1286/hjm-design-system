@@ -132,6 +132,7 @@ import {
   type TextInputProps,
 } from "react-native";
 
+import { useScrollerState } from "./internal/scroller-state.js";
 import { mixedCheckboxState, useControllableState } from "./internal/state.js";
 import { webChoiceProps, webOnly } from "./internal/web-a11y.js";
 import {
@@ -1603,42 +1604,44 @@ function useChipRail(enabled: boolean, { selected, order, inset = selectionGroup
   const { environment } = useHjmNativeTheme();
   const { direction } = environment;
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
-  /** Distance from the reading start (reading-scroll.ts); `left` is the same place in content coordinates. */
-  const offset = useRef(0);
-  const viewport = useRef(0);
-  const contentWidth = useRef(0);
-  const left = () => physicalScrollOffset(offset.current, contentWidth.current, viewport.current, direction);
-  const rects = useRef<Record<string, Readonly<{ x: number; width: number }>>>({});
-  const inView = useRef(true);
-  useEffect(() => { inView.current = true; if (enabled && selected) rail?.reveal(selected); }, [enabled, selected, order]);
+  const at = useScrollerState(ref, () => ({
+    /** Distance from the reading start (reading-scroll.ts); `left` is the same place in content coordinates. */
+    offset: 0,
+    viewport: 0,
+    contentWidth: 0,
+    rects: {} as Record<string, Readonly<{ x: number; width: number }>>,
+    inView: true,
+  }));
+  const left = () => physicalScrollOffset(at().offset, at().contentWidth, at().viewport, direction);
+  useEffect(() => { at().inView = true; if (enabled && selected) rail?.reveal(selected); }, [enabled, selected, order]);
   if (!enabled) return undefined;
   const target = (id: string) => {
-    const rect = rects.current[id];
+    const rect = at().rects[id];
     // A right-to-left row's place is counted back from the content's width, and iOS moves a short one off its start if asked.
-    if (!rect || viewport.current <= 0 || (direction === "rtl" && contentWidth.current <= viewport.current)) return undefined;
+    if (!rect || at().viewport <= 0 || (direction === "rtl" && at().contentWidth <= at().viewport)) return undefined;
     // Layout x is inside the padded content row; the scroll offset counts the content padding too.
-    return resolveScrollRevealOffset(left(), viewport.current, rect.x + inset, rect.width, inset, direction);
+    return resolveScrollRevealOffset(left(), at().viewport, rect.x + inset, rect.width, inset, direction);
   };
   const note = () => {
     const next = selected ? target(selected) : undefined;
-    if (next !== undefined) inView.current = Math.abs(next - left()) < 1;
+    if (next !== undefined) at().inView = Math.abs(next - left()) < 1;
   };
-  const follow = () => { if (!selected) return; if (inView.current) rail.reveal(selected); else note(); };
+  const follow = () => { if (!selected) return; if (at().inView) rail.reveal(selected); else note(); };
   const rail: ChipRail = {
     ref,
     onScroll: ({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
-      offset.current = direction === "ltr" ? contentOffset.x : readingScrollOffset(contentOffset.x, contentSize.width, layoutMeasurement.width, direction);
+      at().offset = direction === "ltr" ? contentOffset.x : readingScrollOffset(contentOffset.x, contentSize.width, layoutMeasurement.width, direction);
       note();
     },
-    onViewportLayout: event => { viewport.current = event.nativeEvent.layout.width; follow(); },
-    onContentSizeChange: width => { contentWidth.current = width; follow(); },
-    itemLayout: id => event => { const { x, width } = event.nativeEvent.layout; if (width <= 0) return; rects.current[id] = { x, width }; if (id === selected) follow(); },
+    onViewportLayout: event => { at().viewport = event.nativeEvent.layout.width; follow(); },
+    onContentSizeChange: width => { at().contentWidth = width; follow(); },
+    itemLayout: id => event => { const { x, width } = event.nativeEvent.layout; if (width <= 0) return; at().rects[id] = { x, width }; if (id === selected) follow(); },
     reveal: id => {
       const next = target(id);
-      if (next === undefined || (waitsForContent && selected && contentWidth.current <= 0)) return;
+      if (next === undefined || (waitsForContent && selected && at().contentWidth <= 0)) return;
       if (next !== left()) {
-        offset.current = direction === "ltr" ? next : contentWidth.current - viewport.current - next;
-        ref.current?.scrollTo({ x: scrollToX(next, contentWidth.current, viewport.current, direction), animated: false });
+        at().offset = direction === "ltr" ? next : at().contentWidth - at().viewport - next;
+        ref.current?.scrollTo({ x: scrollToX(next, at().contentWidth, at().viewport, direction), animated: false });
       }
       if (id !== selected) note();
     },

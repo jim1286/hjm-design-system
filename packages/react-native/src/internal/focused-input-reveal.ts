@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, t
 import { Keyboard, TextInput, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type View } from "react-native";
 import { inputVisibilityFrame } from "./field-visibility.js";
 import { RegionKeyboardOwnershipContext } from "./region-keyboard-ownership.js";
+import { useScrollerState } from "./scroller-state.js";
 
 /**
  * Keeps the focused input of one scroll host inside that host's visible viewport (the part above its fixed footer and
@@ -84,29 +85,32 @@ export function useFocusedInputReveal(
   const { enabled = true, margin = 16, mode, pendingCut, covered = 0, systemReveals = false } = options;
   const cut = useRef({ pendingCut, covered });
   cut.current = { pendingCut, covered };
-  const offset = useRef(0);
-  // Where the last scroll of ours is still on its way to. Until it arrives, the field counts as standing there. Only a
-  // person's own scroll moves away from it, which ends it.
-  const aim = useRef<number | null>(null);
-  const place = useRef<FieldPlace | null>(null);
+  const at = useScrollerState(scroll, () => ({
+    offset: 0,
+    // Where the last scroll of ours is still on its way to. Until it arrives, the field counts as standing there. Only a
+    // person's own scroll moves away from it, which ends it.
+    aim: null as number | null,
+    place: null as FieldPlace | null,
+    // A `focus` host only moves for the input whose focus came through it; the keyboard event alone does not say whose
+    // input it is. Comparing identities needs no blur bookkeeping, whichever order a focus switch reports blur and focus.
+    focusedInside: null as unknown,
+  }));
   // Also true for a host mounted while the keyboard is up (the next step of a form), which hears no event for it.
   const raised = useRef(false);
   const scrollTo = useCallback((y: number, animated: boolean) => {
-    aim.current = Math.max(0, y);
-    scroll.current?.scrollTo({ y: aim.current, animated });
-  }, [scroll]);
-  // A `focus` host only moves for the input whose focus came through it; the keyboard event alone does not say whose
-  // input it is. Comparing identities needs no blur bookkeeping, whichever order a focus switch reports blur and focus.
-  const focusedInside = useRef<unknown>(null);
+    const to = Math.max(0, y);
+    at().aim = to;
+    scroll.current?.scrollTo({ y: to, animated });
+  }, [at, scroll]);
   // A `keyboard` host inside an OverlayRegion whose keyboard belongs to a field outside it has nothing of its own to
   // reveal: it scrolled its body by how far that outside field sat below it (2026-12-17 Utilverse draft page, the
   // preview's body jumped up when 바꾸고 싶은 점 under it took focus).
   const region = useContext(RegionKeyboardOwnershipContext);
   const measure = useCallback((read: (now: FieldPlace) => void) => {
-    if (!enabled || (mode === "focus" && focusedInside.current === null)) return;
+    if (!enabled || (mode === "focus" && at().focusedInside === null)) return;
     if (mode === "keyboard" && region && !region.owns()) return;
     const focused = TextInput.State.currentlyFocusedInput?.();
-    if (!focused || (mode === "focus" && focused !== focusedInside.current)) return;
+    if (!focused || (mode === "focus" && focused !== at().focusedInside)) return;
     const inner = scroll.current?.getInnerViewRef?.() ?? null;
     // Another screen kept mounted under this one's navigator hears the keyboard as well.
     if (mode === "keyboard" && inner) {
@@ -129,22 +133,23 @@ export function useFocusedInputReveal(
       // Against the content and not the viewport: while a finger scrolls, iOS hears of the offset before the layout tree
       // that is measured here does, and the two would not add up.
       if (typeof inner?.measureInWindow === "function") inner.measureInWindow((_cx, contentTop, _cw, contentHeight) => withContent(contentTop, contentHeight));
-      else withContent(scrollTop - offset.current, null);
+      else withContent(scrollTop - at().offset, null);
     });
-  }, [enabled, margin, mode, region, scroll]);
+  }, [at, enabled, margin, mode, region, scroll]);
   const bringIn = useCallback((now: FieldPlace, animated: boolean, atEnd = false) => {
-    place.current = now;
+    at().place = now;
     const height = now.bottom - now.top;
-    const above = offset.current + margin - now.top;
-    const below = now.bottom - (offset.current + now.room - margin);
+    const { offset } = at();
+    const above = offset + margin - now.top;
+    const below = now.bottom - (offset + now.room - margin);
     if (height > now.room - 2 * margin) {
       // Taller than the room: the end, where writing goes on, stands at the edge. Bringing in whichever edge was out
       // would send the body to the other one at every line. A field that fills the room already is left where it is,
       // unless its end was showing and has just grown out of it.
-      if (Math.abs(below) >= 0.5 && (atEnd || above <= 0 || below < 0)) scrollTo(offset.current + below, animated);
+      if (Math.abs(below) >= 0.5 && (atEnd || above <= 0 || below < 0)) scrollTo(offset + below, animated);
       return;
     }
-    if (above > 0) { scrollTo(offset.current - above, animated); return; }
+    if (above > 0) { scrollTo(offset - above, animated); return; }
     // A Sheet also keeps the field after the focused one in view, taken as one more field of the focused one's size,
     // as far as there is room above the focused field and content below it. With the keyboard up a sheet's body is a
     // strip between its title and its lifted footer, and the minimal reveal left the next control cut off at the
@@ -154,69 +159,71 @@ export function useFocusedInputReveal(
     // the minimum there would scroll the page behind the sheet. A strip with no room for a second field (a 375×667
     // phone under the number pad) still shows the next field cut off: that is the screen's size, not the reveal.
     const next = mode === "keyboard" || now.contentHeight === null ? 0
-      : Math.min(below + height, -above, now.contentHeight - (offset.current + now.room + cut.current.covered));
+      : Math.min(below + height, -above, now.contentHeight - (offset + now.room + cut.current.covered));
     const by = Math.max(below, next);
-    if (by > 0) scrollTo(offset.current + by, animated);
-  }, [margin, mode, scrollTo]);
+    if (by > 0) scrollTo(offset + by, animated);
+  }, [at, margin, mode, scrollTo]);
   const reveal = useCallback((animated: boolean) => measure(now => bringIn(now, animated)), [bringIn, measure]);
   const follow = useCallback(() => {
     if (mode === "keyboard" && !raised.current && !((cut.current.pendingCut?.() ?? 0) > 0)) return;
     measure(now => {
-      const was = place.current;
-      place.current = now;
+      const was = at().place;
+      at().place = now;
       if (!was || was.input !== now.input) return;
       const same = (a: number, b: number) => Math.abs(a - b) < 0.5;
       if (same(was.top, now.top) && same(was.bottom, now.bottom) && same(was.room, now.room)) return;
-      const at = aim.current ?? offset.current;
-      const endShown = was.bottom - at <= was.room + 0.5 && was.bottom > at;
-      const topShown = was.top - at >= -0.5;
+      const { aim, offset } = at();
+      const from = aim ?? offset;
+      const endShown = was.bottom - from <= was.room + 0.5 && was.bottom > from;
+      const topShown = was.top - from >= -0.5;
       // Of a field taller than the room only its end can be asked for.
       if (endShown && (topShown || was.bottom - was.top > was.room - 2 * margin)) bringIn(now, false, true);
     });
-  }, [bringIn, margin, measure, mode]);
+  }, [at, bringIn, margin, measure, mode]);
   const carryOver = useCallback((shift: number, end: number) => {
-    const was = place.current;
-    let y = Math.min(offset.current, Math.max(0, end));
+    const state = at(), was = state.place;
+    let y = Math.min(state.offset, Math.max(0, end));
     if (was) {
-      place.current = { ...was, top: was.top + shift, bottom: was.bottom + shift };
-      if (was.bottom > offset.current && was.top < offset.current + was.room) y = Math.min(y, Math.max(0, was.top + shift - margin));
+      state.place = { ...was, top: was.top + shift, bottom: was.bottom + shift };
+      if (was.bottom > state.offset && was.top < state.offset + was.room) y = Math.min(y, Math.max(0, was.top + shift - margin));
     }
     scrollTo(y, false);
     // What is measured next counts from here; the event of this scroll comes later.
-    offset.current = y;
-  }, [margin, scrollTo]);
+    state.offset = y;
+  }, [at, margin, scrollTo]);
   const returnToContent = useCallback((animated: boolean) => {
     const view = scroll.current as unknown as ComponentRef<typeof View> | null;
     const inner = scroll.current?.getInnerViewRef?.() ?? null;
-    if (!enabled || !view || !inner || offset.current <= 0) return false;
+    if (!enabled || !view || !inner || at().offset <= 0) return false;
     let returned = false;
     // Sizes alone. Where the content stands includes the offset the platform last reported, and right after a scroll of
     // ours (`carryOver`) that is still the old one: the same excess was taken off twice (2026-12-24 review).
     view.measureInWindow((_sx, _scrollTop, _sw, scrollHeight) => inner.measureInWindow((_cx, _contentTop, _cw, contentHeight) => {
-      const past = offset.current + scrollHeight - contentHeight;
+      const past = at().offset + scrollHeight - contentHeight;
       if (past <= 0.5) return;
       returned = true;
-      scrollTo(offset.current - past, animated);
+      scrollTo(at().offset - past, animated);
     }));
     return returned;
-  }, [enabled, scroll, scrollTo]);
+  }, [at, enabled, scroll, scrollTo]);
   useEffect(() => {
     if (!enabled) return;
     // After the keyboard settles; a shrunken ScrollView does not reveal its input by itself (2026-10-16 keyboard audit).
     const shown = Keyboard.addListener("keyboardDidShow", () => {
       raised.current = true;
-      if (systemReveals) measure(now => { place.current = now; });
+      if (systemReveals) measure(now => { at().place = now; });
       else reveal(true);
     });
     const hidden = Keyboard.addListener("keyboardDidHide", () => { raised.current = false; });
     raised.current = Keyboard.isVisible();
     return () => { shown.remove(); hidden.remove(); };
-  }, [enabled, measure, reveal, systemReveals]);
+  }, [at, enabled, measure, reveal, systemReveals]);
   return useMemo(() => ({
     onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = event.nativeEvent.contentOffset.y;
-      if (aim.current !== null && (Math.abs(y - aim.current) < 1 || Math.abs(y - aim.current) > Math.abs(offset.current - aim.current) + 1)) aim.current = null;
-      offset.current = y;
+      const state = at();
+      if (state.aim !== null && (Math.abs(y - state.aim) < 1 || Math.abs(y - state.aim) > Math.abs(state.offset - state.aim) + 1)) state.aim = null;
+      state.offset = y;
     },
     focusProps: {
       // Focus moving to another field is a scroll the person follows, so it animates.
@@ -225,11 +232,11 @@ export function useFocusedInputReveal(
           // The keyboard can be up already: focus moving between fields, or a first focus the app reports after the
           // keyboard's own events. Before it is announced there is nothing to do; its events follow.
           if (!raised.current && !((cut.current.pendingCut?.() ?? 0) > 0)) return;
-          if (systemReveals) measure(now => { place.current = now; });
+          if (systemReveals) measure(now => { at().place = now; });
           else reveal(true);
           return;
         }
-        focusedInside.current = TextInput.State.currentlyFocusedInput?.() ?? null;
+        at().focusedInside = TextInput.State.currentlyFocusedInput?.() ?? null;
         reveal(true);
       },
     },
@@ -238,7 +245,7 @@ export function useFocusedInputReveal(
     onRise: () => reveal(true),
     carryOver,
     returnToContent,
-  }), [carryOver, follow, measure, mode, returnToContent, reveal, systemReveals]);
+  }), [at, carryOver, follow, measure, mode, returnToContent, reveal, systemReveals]);
 }
 
 /**

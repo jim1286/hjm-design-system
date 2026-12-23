@@ -78,6 +78,7 @@ import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { SheetBodyContext, SheetBodyScrollContext, SheetScrollOwnershipContext, type SheetBodyScroll } from "./internal/sheet-body-scroll.js";
+import { useScrollerState } from "./internal/scroller-state.js";
 import { signOverlayInput, useFocusedInputReveal, useRevealWithGlide } from "./internal/focused-input-reveal.js";
 import { KeyboardGlideContext, measurePlace, useGlidePart, useKeyboardGlide, type KeyboardGlide, type KeyboardGlideScope, type KeyboardLift } from "./internal/keyboard-glide.js";
 import { Text } from "./primitives.js";
@@ -144,7 +145,7 @@ function useDialogKeyboard(active: boolean, viewportPadding: Readonly<{ paddingT
     },
   });
   const pendingCut = () => glide.pending((_from, to) => Math.max(0, (card.part.frame?.height ?? 0) - roomAt(to)));
-  return { card, cardRef, layerRef, setLayerHeight, paddingBottom: paddingOf(glide.layout), frame: { card: cardRef, glide, goal: keyboardInset, pendingCut } };
+  return { card, cardRef, layerRef, setLayerHeight, paddingBottom: paddingOf(glide.layout), frame: { glide, goal: keyboardInset, pendingCut } };
 }
 
 export type OverlayAction = Readonly<{
@@ -1723,7 +1724,9 @@ export function Sheet({
   };
   // The scrollable body only hands a downward drag to the sheet when it is already at the top; otherwise the
   // same finger movement scrolls the content back up (2026-10-27 user decision).
-  const bodyScrollY = useRef(0);
+  // The Sheet's own scroller; one nested in its body tells its offset with the touch (SheetBodyScroll.startTouch).
+  const bodyScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const bodyScroll = useScrollerState(bodyScrollRef, () => ({ y: 0 }));
   const bodyDragEligible = useRef(true);
   const scrollTouchAllowed = useRef(true);
   // The body ScrollView stops scrolling while the sheet owns the finger, so iOS does not bounce the content
@@ -1852,7 +1855,7 @@ export function Sheet({
   // covers (2026-12-17 Utilverse draft preview: a 레시피 적기 sheet in about 375pt showed its 재료 label above the save
   // button and nothing under it, and QA read the fields as hidden behind the button).
   const [moreBelow, setMoreBelow] = useState(false);
-  const measureMoreBelow = () => setMoreBelow(bodyContentHeight.current - bodyScrollY.current - bodyViewportHeight.current > 1);
+  const measureMoreBelow = () => setMoreBelow(bodyContentHeight.current - bodyScroll().y - bodyViewportHeight.current > 1);
   const setPullOpen = (next: boolean) => { pullOpen.current = next; bodyPull.gate.setValue(next ? 1 : 0); };
   // UIKit's rubber band (offset = (1 - 1 / (x * 0.55 / d + 1)) * d), so the overscroll that matches the
   // handle's finger distance threshold closes the sheet at the same point.
@@ -1865,7 +1868,6 @@ export function Sheet({
   // Lifting the panel alone left a field focused low in the scrollable body under the footer (2026-12-13 Utilverse
   // restaurant-log sheet: the memo TextArea showed one line above the save footer). The reveal measures the scroll
   // viewport, which already ends at the footer and the keyboard. A body that is not scrollable has nothing to scroll.
-  const bodyScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   // Where the body ends the sheet, its scroll viewport runs on to the screen's edge and its content ends with the sheet's
   // own padding. The padding used to stand under the viewport, so rows were cut in mid-air above an empty band
   // (2026-12-23 capture). A side sheet keeps it: its lower corners are round and nothing clips the body to them.
@@ -1892,7 +1894,7 @@ export function Sheet({
     useNativeDriver: true,
     listener: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = event.nativeEvent.contentOffset.y;
-      bodyScrollY.current = y;
+      bodyScroll().y = y;
       measureMoreBelowRef.current();
       focusedInputRevealRef.current.onScroll(event);
       if (keyboardPull.current && bodyUserDragging.current && y < 0) {
@@ -1938,17 +1940,18 @@ export function Sheet({
     bodyDragEligible.current = false;
     setPullOpen(false);
   };
-  const startBodyTouch = () => {
+  const startBodyTouch = (offset: number) => {
     nestedTouch.current = true;
     scrollTouchAllowed.current = true;
-    bodyDragEligible.current = bodyScrollY.current <= 0;
+    bodyDragEligible.current = offset <= 0;
     setPullOpen(false);
   };
   const bodyScrollWrapper = canSwipe && !pullFromOverscroll ? dragResponders.scroll.panHandlers : {};
   const nestedBodyScroll: SheetBodyScroll | null = scrollable ? null : {
     scrollProps: bodyScrollProps,
     contentStyle: { transform: [{ translateY: bodyPull.pin }] },
-    wrapperProps: { ...bodyScrollWrapper, onTouchStart: startBodyTouch },
+    wrapperProps: bodyScrollWrapper,
+    startTouch: startBodyTouch,
   };
   useEffect(() => {
     // Reopened during its exit, or busy under the finger: back to its place from where it is. A fresh opening has
@@ -1957,7 +1960,6 @@ export function Sheet({
   }, [visible, canSwipe, releaseDragHold, settleDrag]);
   useEffect(() => {
     if (visible) return;
-    bodyScrollY.current = 0;
     pullOpen.current = false;
     bodyPull.gate.setValue(0);
   }, [visible, bodyPull]);
@@ -2215,7 +2217,7 @@ export function Sheet({
             </View>
             {/* Keyboard clearance belongs to the enclosing modal; UIKit must not add it again. */}
             {scrollable ? (
-              <View {...bodyScrollWrapper} {...focusedInputReveal.focusProps} onTouchStartCapture={startBodyTouch} style={{ flexShrink: 1, minHeight: 0, ...bodyFill }}>
+              <View {...bodyScrollWrapper} {...focusedInputReveal.focusProps} onTouchStartCapture={() => startBodyTouch(bodyScroll().y)} style={{ flexShrink: 1, minHeight: 0, ...bodyFill }}>
               <Animated.ScrollView
                 ref={bodyScrollRef}
                 // The sheet's inline padding used to sit outside this clipping viewport, so ListRows cut their surface

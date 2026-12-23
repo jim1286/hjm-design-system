@@ -1,6 +1,8 @@
 import {
   createElement,
   forwardRef,
+  useCallback,
+  useRef,
   type ReactNode,
 } from "react";
 
@@ -18,6 +20,32 @@ function host(name: string) {
           })
         : style;
     return createElement(name, { ...props, ref, style: resolvedStyle }, children as ReactNode);
+  });
+}
+
+/**
+ * An Animated host hands its ref over anew whenever an object or an array among its props (`style` apart) is not the one of
+ * the last render: `accessibilityState={{ busy }}` or two children are enough (RN 0.88 createAnimatedPropsMemoHook). React
+ * takes the ref away before the layout effects of that commit and gives it back after those of everything inside, so a
+ * child's layout effect reads null there. A plain host never does. 2026-12-24: with a lasting ref here, a Dialog that
+ * could not measure itself in the commit of the keyboard's rise passed.
+ */
+function animatedHost(name: string) {
+  return forwardRef<unknown, HostProps>(function AnimatedHost({ children, style, ...props }, ref) {
+    const fresh = Object.entries({ ...props, children }).filter(([, value]) => Array.isArray(value)
+      || (typeof value === "object" && value !== null && Object.getPrototypeOf(value) === Object.prototype && !("$$typeof" in value))).flat();
+    const known = useRef(fresh);
+    if (fresh.length !== known.current.length || fresh.some((value, index) => value !== known.current[index])) known.current = fresh;
+    // The host itself stays the same, whatever `createNodeMock` would make of it a second time.
+    const node = useRef<unknown>(null);
+    const objects = known.current;
+    const attach = useCallback((next: unknown) => {
+      if (next !== null) node.current ??= next;
+      const value = next === null ? null : node.current;
+      if (typeof ref === "function") ref(value);
+      else if (ref) ref.current = value;
+    }, [objects, ref]);
+    return createElement(name, { ...props, ref: attach, style }, children as ReactNode);
   });
 }
 
@@ -68,8 +96,8 @@ type MockAnimation = Readonly<{
 
 export const Animated = {
   Value: AnimatedValue,
-  View: host("AnimatedView"),
-  ScrollView: host("AnimatedScrollView"),
+  View: animatedHost("AnimatedView"),
+  ScrollView: animatedHost("AnimatedScrollView"),
   add: (a: unknown, b: unknown) => ({ __animatedAdd: [a, b], interpolate: (configuration: unknown) => ({ __animatedAdd: [a, b], configuration }) }),
   divide: (a: unknown, b: unknown) => ({ __animatedDivide: [a, b], interpolate: (configuration: unknown) => ({ __animatedDivide: [a, b], configuration }) }),
   multiply: (a: unknown, b: unknown) => ({ __animatedMultiply: [a, b] }),

@@ -11,6 +11,7 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 import X from "lucide-react-native/icons/x";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { RailChipWidthContext } from "./internal/rail-chip.js";
+import { useScrollerState } from "./internal/scroller-state.js";
 import { physicalScrollOffset, readingScrollOffset, scrollToX } from "./internal/reading-scroll.js";
 
 export type ShortcutRailProps<Item extends ShortcutRailItem = ShortcutRailItem> = Readonly<{
@@ -31,13 +32,14 @@ export function ShortcutRail<Item extends ShortcutRailItem>({ label, items, onAc
   layout = shortcutRailRecipe.defaults.layout, size = chipRecipe.defaults.size, emphasis = shortcutRailRecipe.defaults.emphasis, renderLeading, layoutStyle, testID }: ShortcutRailProps<Item>) {
   validateShortcutRail(items, label, layout);
   const { palette, tokens, environment } = useHjmNativeTheme();
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null), viewport = useRef(0), contentWidth = useRef(0), offset = useRef(0);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const at = useScrollerState(scroll, () => ({ viewport: 0, contentWidth: 0, offset: 0 }));
   const [itemMaxWidth, setItemMaxWidth] = useState<number>(shortcutRailRecipe.itemMaxWidth);
   // Only a row that overflows was given its width from outside. A row as wide as its items must not cap them at the
   // width they have now, or a name that grows later stays cut.
   function fitItems() {
-    const narrow = viewport.current > 0 && contentWidth.current > viewport.current;
-    setItemMaxWidth(narrow ? Math.min(shortcutRailRecipe.itemMaxWidth, viewport.current) : shortcutRailRecipe.itemMaxWidth);
+    const narrow = at().viewport > 0 && at().contentWidth > at().viewport;
+    setItemMaxWidth(narrow ? Math.min(shortcutRailRecipe.itemMaxWidth, at().viewport) : shortcutRailRecipe.itemMaxWidth);
   }
   const frames = useRef(new Map<string, { x: number; width: number }>());
   const leadingFrame = useRef<{ x: number; width: number } | null>(null);
@@ -50,10 +52,10 @@ export function ShortcutRail<Item extends ShortcutRailItem>({ label, items, onAc
   function revealFrame(frame: { x: number; width: number } | null | undefined) {
     const { direction } = environment;
     // A right-to-left row's place is counted back from the content's width, and iOS moves a short one off its start if asked.
-    if (!frame || viewport.current <= 0 || (direction === "rtl" && contentWidth.current <= viewport.current)) return;
-    const left = physicalScrollOffset(offset.current, contentWidth.current, viewport.current, direction);
-    const x = revealShortcut(left, viewport.current, frame.x, frame.width);
-    if (x !== left) scroll.current?.scrollTo({ x: scrollToX(x, contentWidth.current, viewport.current, direction), animated: false });
+    if (!frame || at().viewport <= 0 || (direction === "rtl" && at().contentWidth <= at().viewport)) return;
+    const left = physicalScrollOffset(at().offset, at().contentWidth, at().viewport, direction);
+    const x = revealShortcut(left, at().viewport, frame.x, frame.width);
+    if (x !== left) scroll.current?.scrollTo({ x: scrollToX(x, at().contentWidth, at().viewport, direction), animated: false });
   }
   function reveal(id: string) { revealFrame(frames.current.get(id)); }
   const removable = (item: Item) => !!onRemove && isRemovable?.(item) !== false;
@@ -89,10 +91,10 @@ export function ShortcutRail<Item extends ShortcutRailItem>({ label, items, onAc
     style={[{ flexDirection: "row", flexWrap: "wrap", gap: shortcutRailRecipe.gap, direction: environment.direction }, layoutStyle]}>{controls}{entries}</View>;
   return <ScrollView horizontal ref={scroll} accessibilityRole="list" accessibilityLabel={label} testID={testID}
     showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" removeClippedSubviews={false}
-    onLayout={event => { const { width } = event.nativeEvent.layout; if (width !== viewport.current) { viewport.current = width; fitItems(); } }}
-    onContentSizeChange={width => { contentWidth.current = width; if (width > viewport.current) fitItems(); }}
+    onLayout={event => { const { width } = event.nativeEvent.layout; if (width !== at().viewport) { at().viewport = width; fitItems(); } }}
+    onContentSizeChange={width => { at().contentWidth = width; if (width > at().viewport) fitItems(); }}
     onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
-      offset.current = environment.direction === "ltr" ? contentOffset.x : readingScrollOffset(contentOffset.x, contentSize.width, layoutMeasurement.width, environment.direction);
+      at().offset = environment.direction === "ltr" ? contentOffset.x : readingScrollOffset(contentOffset.x, contentSize.width, layoutMeasurement.width, environment.direction);
     }} scrollEventThrottle={16}
     style={[{ flexGrow: 0, direction: environment.direction }, layoutStyle]}
     contentContainerStyle={{ flexDirection: "row", gap: shortcutRailRecipe.gap,
