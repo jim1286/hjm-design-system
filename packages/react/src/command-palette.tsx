@@ -264,7 +264,8 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
             aria-label={descriptor.accessibilityLabel}
             data-hjm-modal-content=""
             className={classNames("hjm-command-palette", className)}
-            style={{ maxInlineSize: commandPaletteRecipe.content.maxWidth, maxBlockSize: commandPaletteRecipe.content.maxHeight } as CSSProperties}
+            style={{ maxInlineSize: commandPaletteRecipe.content.maxWidth, // Also the room left on a short screen: the overlay is fixed, so what runs past it cannot be reached.
+              maxBlockSize: `min(${commandPaletteRecipe.content.maxHeight}px, 100%)` } as CSSProperties}
           >
             {/*
               Opt-in through descriptor.closeLabel because the renderer must not

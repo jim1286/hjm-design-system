@@ -986,9 +986,31 @@ export function resolveListRowTextSteps(textSize: ListRowTextSize): Readonly<Rec
  */
 export function resolveListRowTitleFloor(title: unknown): number {
   if (typeof title !== "string") return 0;
-  let width = 0;
-  for (const letter of title.trim()) width += letter >= "\u1100" ? 0.85 : /[\s.,:;'|!()ijlftrI-]/.test(letter) ? 0.2 : 0.4;
+  let width = 0, joined = false, flag = false;
+  // Code points, not \p{…} or Intl.Segmenter, which Hermes may lack.
+  for (const letter of title.trim().normalize("NFC")) {
+    const code = letter.codePointAt(0)!;
+    const pair = flag && code >= 0x1f1e6 && code <= 0x1f1ff;
+    if (!joined && !pair) width += titleLetterFloor(letter, code);
+    if (code === 0x200d) joined = true;
+    // A joined picture is one glyph, together with the selectors and skin tones after it.
+    else if (!isMark(code)) joined = false;
+    flag = !pair && code >= 0x1f1e6 && code <= 0x1f1ff;
+  }
   return Math.min(listRowTitleFloorMax, Math.round(width * 100) / 100);
+}
+const between = (code: number, ...ranges: readonly (readonly [number, number])[]) => ranges.some(([from, to]) => code >= from && code <= to);
+/** Draws on the letter before it: accents, variation selectors, skin tones, tags. */
+const isMark = (code: number) => between(code, [0x300, 0x36f], [0x1160, 0x11ff], [0x1ab0, 0x1aff], [0x1dc0, 0x1dff], [0x200b, 0x200f], [0x2060, 0x2064],
+  [0x20d0, 0x20ff], [0x3099, 0x309a], [0xd7b0, 0xd7ff], [0xfe00, 0xfe0f], [0xfe20, 0xfe2f], [0x1f3fb, 0x1f3ff], [0xe0000, 0xe0fff]);
+/** A width in em that the letter is never drawn narrower than. A script not listed takes the least, for its marks count too. */
+function titleLetterFloor(letter: string, code: number): number {
+  if (isMark(code)) return 0;
+  // Hangul, kana, Han, full-width forms and pictures.
+  if (between(code, [0x1100, 0x115f], [0x3041, 0x30fa], [0x3400, 0x9fff], [0xac00, 0xd7a3], [0xf900, 0xfaff], [0xff10, 0xff5a], [0x1f000, 0x3ffff])) return 0.85;
+  // Latin, Greek and Cyrillic, by the letter under the accent.
+  if (between(code, [0x20, 0x7e], [0xc0, 0x24f], [0x370, 0x52f], [0x1e00, 0x1fff])) return /[^A-Za-z0-9+=<>~#$%&@?_\u00c0-\u1fff]|[ijlftrI\u0131\u0142\u0399\u03b9\u0406\u0456-\u0458\u04c0]/.test(letter.normalize("NFD")[0]!) ? 0.2 : 0.4;
+  return 0.15;
 }
 /** Five Hangul syllables: enough for a short label to stay whole and for a longer one to break into readable lines. */
 const listRowTitleFloorMax = 5;

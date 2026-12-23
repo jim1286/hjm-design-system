@@ -12,3 +12,13 @@ it("leaves a title that is not plain text without a floor", () => {
   expect(resolveListRowTitleFloor(undefined)).toBe(0);
   expect(resolveListRowTitleFloor({})).toBe(0);
 });
+
+it("counts what is drawn, not code points", () => {
+  expect(resolveListRowTitleFloor("👨‍👩‍👧‍👦")).toBe(0.85);
+  expect(resolveListRowTitleFloor("👍🏽")).toBe(0.85);
+  expect(resolveListRowTitleFloor("🇰🇷")).toBe(0.85);
+  expect(resolveListRowTitleFloor("🇰🇷🇯🇵")).toBe(1.7);
+  expect(resolveListRowTitleFloor("계약서".normalize("NFD"))).toBe(resolveListRowTitleFloor("계약서"));
+  expect(resolveListRowTitleFloor("Địa chỉ")).toBeLessThan(2.9);
+  expect(resolveListRowTitleFloor("It’s")).toBeLessThan(1.3);
+});

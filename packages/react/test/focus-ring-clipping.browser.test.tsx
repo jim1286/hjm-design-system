@@ -4,9 +4,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { Button } from "../src/actions.js";
 import { CodeBlock } from "../src/code-block.js";
+import { ColorSwatchPicker } from "../src/color-picker.js";
 import { ListRow } from "../src/display.js";
+import { EmptyState } from "../src/feedback.js";
 import { HjmProvider } from "../src/provider.js";
 import { ReactionPicker } from "../src/reaction-picker.js";
+import { Checkbox, RadioGroup } from "../src/selection.js";
+import { ShortcutRail } from "../src/shortcut-rail.js";
 import "../src/styles.css";
 
 let container: HTMLDivElement;
@@ -33,10 +37,24 @@ describe("focus ring inside a clipping box (2026-12-24 web sweep)", () => {
       options={[{ id: "a", emoji: "👍", label: "좋아요" }, { id: "b", emoji: "❤️", label: "하트" }]} />);
     await act(async () => userEvent.tab());
     const focused = document.activeElement as HTMLElement;
-    const box = focused.closest(".hjm-reaction-picker__options")!.getBoundingClientRect(), ring = focused.getBoundingClientRect();
-    expect(ring.top - 4).toBeGreaterThanOrEqual(box.top - 0.5);
-    expect(ring.left - 4).toBeGreaterThanOrEqual(box.left - 0.5);
-    expect(ring.bottom + 4).toBeLessThanOrEqual(box.bottom + 0.5);
+    expect(focused.closest(".hjm-reaction-picker__options")).not.toBeNull();
+    expect(getComputedStyle(focused).outlineOffset).toBe("-2px");
+  });
+
+  it("borrows no room outside a row, so a screen without padding does not scroll sideways", async () => {
+    await show(<div data-screen="" style={{ overflowX: "auto" }}>
+      <ReactionPicker label="반응" layout="strip" value={null} onValueChange={() => {}} options={[{ id: "a", emoji: "👍", label: "좋아요" }]} />
+      <ShortcutRail label="바로가기" items={[{ id: "a", label: "서울" }]} onAction={() => {}} />
+      <ColorSwatchPicker label="색" layout="scroll" colors={["#112233", "#ff0000"]} value="#112233" onValueChange={() => {}} />
+    </div>);
+    const screen = container.querySelector<HTMLElement>("[data-screen]")!;
+    expect(screen.scrollWidth).toBe(screen.clientWidth);
+  });
+
+  it("keeps the margin a product gives a ShortcutRail", async () => {
+    await show(<ShortcutRail label="바로가기" items={[{ id: "a", label: "서울" }]} onAction={() => {}} layoutStyle={{ marginInline: 16 }} />);
+    const rail = container.querySelector(".hjm-shortcut-rail")!;
+    expect(rail.querySelector("li")!.getBoundingClientRect().left - rail.parentElement!.getBoundingClientRect().left).toBe(16);
   });
 
   it("draws the HJM ring inside a scrolling code sample", async () => {
@@ -47,6 +65,19 @@ describe("focus ring inside a clipping box (2026-12-24 web sweep)", () => {
     while (document.activeElement !== source) await act(async () => userEvent.tab());
     expect(getComputedStyle(source).outlineStyle).toBe("solid");
     expect(getComputedStyle(source).outlineOffset).toBe("-2px");
+  });
+});
+
+describe("a label beside a long text", () => {
+  const beside = (node: ReactNode) => show(<div style={{ display: "flex", inlineSize: 320 }}>{node}<p>{"옆에 있는 긴 글이에요. ".repeat(12)}</p></div>);
+
+  it("keeps the words of a checkbox, a radio and an empty state whole", async () => {
+    await beside(<Checkbox label="동의합니다" checked onCheckedChange={() => {}} />);
+    expect(container.querySelector(".hjm-choice__copy")!.getBoundingClientRect().height).toBeLessThan(30);
+    await beside(<RadioGroup label="메일" items={[{ value: "a", label: "동의합니다" }]} value="a" onValueChange={() => {}} />);
+    expect(container.querySelector(".hjm-choice__copy")!.getBoundingClientRect().height).toBeLessThan(30);
+    await beside(<EmptyState title="기록이 없어요" density="compact" />);
+    expect(container.querySelector(".hjm-empty-state__title")!.getBoundingClientRect().height).toBeLessThan(50);
   });
 });
 

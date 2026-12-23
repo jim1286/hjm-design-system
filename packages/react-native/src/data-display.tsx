@@ -983,7 +983,8 @@ export function ListRow({
           {trailingText ? (
             <Text
               numeric="tabular"
-              style={{ textAlign: theme.environment.direction === "rtl" ? "left" : "right", fontWeight: listRowRecipe.trailing.fontWeight, color: resolveColorReference(trailingTextTone ? listRowRecipe.valueTones[trailingTextTone] : listRowRecipe.trailing.textColor, theme.palette) }}
+              // `right` is the end in both directions: React Native mirrors left and right by the layout direction.
+              style={{ textAlign: "right", fontWeight: listRowRecipe.trailing.fontWeight, color: resolveColorReference(trailingTextTone ? listRowRecipe.valueTones[trailingTextTone] : listRowRecipe.trailing.textColor, theme.palette) }}
               variant={textVariants.trailing}
             >
               {trailingText}

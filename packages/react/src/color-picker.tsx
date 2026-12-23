@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
+import { holdRangeOnChord } from "./internal/key-chord.js";
 import {
   colorPickerRecipe, normalizePickerColor, pickerHexFromHsv, pickerHsv, pickerHueColor, pickerHueStops, pickerOpacity, resolveColorSwatchPitch, withPickerOpacity,
   type PickerHsv,
@@ -127,18 +128,18 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
         onPointerCancel={event => { if (pointer.current === event.pointerId) pointer.current = null; }}>
         <span className="hjm-color-picker__area-thumb" aria-hidden="true" style={{ insetInlineStart: `${hsv.saturation}%`, insetBlockStart: `${100 - hsv.brightness}%` }} />
         <input className="hjm-visually-hidden" type="range" min={0} max={100} step={colorPickerRecipe.step} value={Math.round(hsv.saturation)}
-          aria-label={labels.saturation} aria-valuetext={`${Math.round(hsv.saturation)}%`}
+          aria-label={labels.saturation} aria-valuetext={`${Math.round(hsv.saturation)}%`} onKeyDown={holdRangeOnChord}
           onChange={event => emitHsv({ ...hsvRef.current, saturation: Number(event.target.value) })} />
         <input className="hjm-visually-hidden" type="range" min={0} max={100} step={colorPickerRecipe.step} value={Math.round(hsv.brightness)}
-          aria-label={labels.brightness} aria-valuetext={`${Math.round(hsv.brightness)}%`}
+          aria-label={labels.brightness} aria-valuetext={`${Math.round(hsv.brightness)}%`} onKeyDown={holdRangeOnChord}
           onChange={event => emitHsv({ ...hsvRef.current, brightness: Number(event.target.value) })} />
       </div>
       <div className="hjm-color-picker__controls">
         <input className="hjm-color-picker__bar hjm-color-picker__bar--hue" dir="ltr" type="range" min={0} max={360} step={1} value={Math.round(hsv.hue)}
-          aria-label={labels.hue} aria-valuetext={`${Math.round(hsv.hue)}°`}
+          aria-label={labels.hue} aria-valuetext={`${Math.round(hsv.hue)}°`} onKeyDown={holdRangeOnChord}
           onChange={event => emitHsv({ ...hsvRef.current, hue: Number(event.target.value) })} />
         {alpha && <input className="hjm-color-picker__bar hjm-color-picker__bar--alpha" dir="ltr" type="range" min={0} max={100} step={1} value={opacity}
-          aria-label={labels.opacity} aria-valuetext={`${opacity}%`} onChange={event => emit(withPickerOpacity(color, Number(event.target.value)))} />}
+          aria-label={labels.opacity} aria-valuetext={`${opacity}%`} onKeyDown={holdRangeOnChord} onChange={event => emit(withPickerOpacity(color, Number(event.target.value)))} />}
         <div className="hjm-color-picker__row">
           <span className="hjm-color-picker__preview" aria-hidden="true" />
           <label className="hjm-color-picker__hex"><span>{labels.hex}</span><input type="text" dir="ltr" value={draft} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" aria-invalid={invalid || undefined} aria-describedby={invalid ? `${id}-error` : undefined}
@@ -183,11 +184,7 @@ export function ColorSwatchPicker({ label, colors, value, onValueChange, alpha =
   useLayoutEffect(() => {
     const row = list.current;
     if (layout !== "scroll" || !row) return;
-    const measure = () => {
-      // The row's padding is room for the focus ring, not for swatches.
-      const inset = getComputedStyle(row);
-      setPitch(resolveColorSwatchPitch(row.clientWidth - (parseFloat(inset.paddingInlineStart) || 0) - (parseFloat(inset.paddingInlineEnd) || 0), count));
-    };
+    const measure = () => setPitch(resolveColorSwatchPitch(row.clientWidth, count));
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure); observer.observe(row);

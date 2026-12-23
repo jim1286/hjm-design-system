@@ -45,3 +45,11 @@ it("caps the area and places the controls beside it once both columns fit", asyn
   expect(hue.left > area.right).toBe(beside);
  }
 });
+it("keeps its value when a bar's key is held with Alt, Ctrl or ⌘", async () => {
+  const change = vi.fn(); await render(change);
+  for (const bar of host.querySelectorAll<HTMLInputElement>("input[type=range]")) {
+    bar.focus();
+    for (const chord of ["{Alt>}{ArrowUp}{/Alt}", "{Control>}{ArrowUp}{/Control}", "{Meta>}{ArrowUp}{/Meta}"]) await act(async () => userEvent.keyboard(chord));
+  }
+  expect(change).not.toHaveBeenCalled();
+});
