@@ -483,6 +483,13 @@ export function Dialog({
   const measurementRun = useRef(0);
   const measurementDeadline = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [originTransform, setOriginTransform] = useState<ReturnType<typeof resolveOriginTransition>>(null);
+  /** The measured opening whose transform is being committed. */
+  const [entry, setEntry] = useState<Readonly<{ run: number; scales: boolean }> | null>(null);
+  // Starts only once the card carries the transform. Started with the state change, the native driver faded the card in at
+  // its final place until the commit, which then drew it back on the trigger for a frame (2026-12-24, iOS recording).
+  useEffect(() => {
+    if (entry && entry.run === measurementRun.current) popup.enter({ scales: entry.scales });
+  }, [entry, popup]);
   const startEnter = useCallback(() => {
     const run = ++measurementRun.current;
     if (measurementDeadline.current) clearTimeout(measurementDeadline.current);
@@ -494,7 +501,7 @@ export function Dialog({
       measurementDeadline.current = null;
       const transform = resolveOriginTransition(originRef.current, destination, reducedMotionRef.current);
       setOriginTransform(transform);
-      popup.enter({ scales: transform === null });
+      setEntry({ run, scales: transform === null });
     };
     // Measure the actual modal window, never infer its center from the app window:
     // safe areas and keyboards change the destination independently of the trigger.
