@@ -19,6 +19,7 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import ArrowDown from "lucide-react-native/icons/arrow-down";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { readingScrollOffset } from "./internal/reading-scroll.js";
 import { resolveActiveRowStyle, resolveCurrentLabelStyle, resolveCurrentRowStyle } from "./internal/selection-treatment.js";
 import { selectionTreatmentContract } from "@hjmds/design-contracts/contracts";
 
@@ -240,7 +241,7 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
     // The header lives outside the body so it can stay fixed vertically; it follows the body horizontally.
     headerScroll.current?.scrollTo({ x: contentOffset.x, animated: false });
-    setAtEnd(contentOffset.x + layoutMeasurement.width >= contentSize.width - 4);
+    setAtEnd(readingScrollOffset(contentOffset.x, contentSize.width, layoutMeasurement.width, direction) + layoutMeasurement.width >= contentSize.width - 4);
   }
   const body = useMemo(() => resolveDataTableBody(rows, rowGroups), [rows, rowGroups]);
   const rowById = useMemo(() => new Map(rows.map(item => [item.id, item])), [rows]);

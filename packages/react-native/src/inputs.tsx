@@ -7,6 +7,7 @@ import { InheritedTextColorContext } from "./internal/text-colors.js";
 import { SelectionMark } from "./internal/selection-mark.js";
 import { PhysicalLayer } from "./internal/physical-layer.js";
 import { RailChipWidthContext } from "./internal/rail-chip.js";
+import { physicalScrollOffset, readingScrollOffset, scrollToX } from "./internal/reading-scroll.js";
 import { useSelectionIndicator, type SelectionRect } from "./internal/selection-indicator.js";
 import { PressableSurface, resolvePressTarget, type PressMotion } from "./internal/pressable-surface.js";
 import {
@@ -125,6 +126,8 @@ import {
   View,
   type GestureResponderEvent,
   type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   type SwitchProps as NativeSwitchProps,
   type TextInputProps,
 } from "react-native";
@@ -1573,7 +1576,7 @@ export type RadioGroupProps<Value extends string = string> = ChoiceGroupVisualPr
 
 type ChipRail = Readonly<{
   ref: React.RefObject<ComponentRef<typeof ScrollView> | null>;
-  onScroll: (event: { nativeEvent: { contentOffset: { x: number } } }) => void;
+  onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   onViewportLayout: (event: LayoutChangeEvent) => void;
   onContentSizeChange: (width: number, height: number) => void;
   itemLayout: (id: string) => (event: LayoutChangeEvent) => void;
@@ -1597,35 +1600,45 @@ type ChipRailOptions = Readonly<{
  */
 function useChipRail(enabled: boolean, { selected, order, inset = selectionGroupRecipe.overflow.scrollInset, waitsForContent = true }: ChipRailOptions = {}): ChipRail | undefined {
   const { environment } = useHjmNativeTheme();
+  const { direction } = environment;
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
+  /** Distance from the reading start (reading-scroll.ts); `left` is the same place in content coordinates. */
   const offset = useRef(0);
   const viewport = useRef(0);
   const contentWidth = useRef(0);
+  const left = () => physicalScrollOffset(offset.current, contentWidth.current, viewport.current, direction);
   const rects = useRef<Record<string, Readonly<{ x: number; width: number }>>>({});
   const inView = useRef(true);
   useEffect(() => { inView.current = true; if (enabled && selected) rail?.reveal(selected); }, [enabled, selected, order]);
   if (!enabled) return undefined;
   const target = (id: string) => {
     const rect = rects.current[id];
-    if (!rect || viewport.current <= 0) return undefined;
+    // A right-to-left row's place is counted back from the content's width, and iOS moves a short one off its start if asked.
+    if (!rect || viewport.current <= 0 || (direction === "rtl" && contentWidth.current <= viewport.current)) return undefined;
     // Layout x is inside the padded content row; the scroll offset counts the content padding too.
-    return resolveScrollRevealOffset(offset.current, viewport.current, rect.x + inset, rect.width, inset, environment.direction);
+    return resolveScrollRevealOffset(left(), viewport.current, rect.x + inset, rect.width, inset, direction);
   };
   const note = () => {
     const next = selected ? target(selected) : undefined;
-    if (next !== undefined) inView.current = Math.abs(next - offset.current) < 1;
+    if (next !== undefined) inView.current = Math.abs(next - left()) < 1;
   };
   const follow = () => { if (!selected) return; if (inView.current) rail.reveal(selected); else note(); };
   const rail: ChipRail = {
     ref,
-    onScroll: event => { offset.current = event.nativeEvent.contentOffset.x; note(); },
+    onScroll: ({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+      offset.current = direction === "ltr" ? contentOffset.x : readingScrollOffset(contentOffset.x, contentSize.width, layoutMeasurement.width, direction);
+      note();
+    },
     onViewportLayout: event => { viewport.current = event.nativeEvent.layout.width; follow(); },
     onContentSizeChange: width => { contentWidth.current = width; follow(); },
     itemLayout: id => event => { const { x, width } = event.nativeEvent.layout; if (width <= 0) return; rects.current[id] = { x, width }; if (id === selected) follow(); },
     reveal: id => {
       const next = target(id);
       if (next === undefined || (waitsForContent && selected && contentWidth.current <= 0)) return;
-      if (next !== offset.current) { offset.current = next; ref.current?.scrollTo({ x: next, animated: false }); }
+      if (next !== left()) {
+        offset.current = direction === "ltr" ? next : contentWidth.current - viewport.current - next;
+        ref.current?.scrollTo({ x: scrollToX(next, contentWidth.current, viewport.current, direction), animated: false });
+      }
       if (id !== selected) note();
     },
   };
@@ -1719,8 +1732,8 @@ function ChoiceGroupFrame({
         <Text tone="muted" variant={selectionGroupRecipe.description.textVariant}>{description}</Text>
       ) : null}
       {rail ? (
-        // Same scroller as SegmentedControl overflow="scroll": an LTR scroll view with the reading direction on
-        // its row. selectionGroupRecipe.overflow.scrollInset pads every side (focus ring, chip hit slop, equal end
+        // Same scroller as SegmentedControl overflow="scroll": the scroll view reads in the row's direction, so it opens
+        // at the first option (reading-scroll.ts). selectionGroupRecipe.overflow.scrollInset pads every side (focus ring, chip hit slop, equal end
         // gap) and the negative margin keeps the chips aligned with the column.
         <ScrollView
           ref={rail.ref}
@@ -1731,7 +1744,7 @@ function ChoiceGroupFrame({
           scrollEventThrottle={16}
           showsHorizontalScrollIndicator={false}
           onLayout={rail.onViewportLayout}
-          style={{ direction: "ltr", flexGrow: 0, margin: -selectionGroupRecipe.overflow.scrollInset }}
+          style={{ direction: theme.environment.direction, flexGrow: 0, margin: -selectionGroupRecipe.overflow.scrollInset }}
           contentContainerStyle={{ padding: selectionGroupRecipe.overflow.scrollInset }}
         >
           <View style={{ direction: theme.environment.direction, flexDirection: "row", flexWrap: "nowrap", gap }}>
@@ -2450,7 +2463,7 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
         scrollEventThrottle={16}
         showsHorizontalScrollIndicator={false}
         onLayout={rail.onViewportLayout}
-        style={{ direction: "ltr", flexGrow: 0, marginVertical: pills || textOnly ? 0 : -outerSlop }}
+        style={{ direction: environment.direction, flexGrow: 0, marginVertical: pills || textOnly ? 0 : -outerSlop }}
         // Grows to the viewport by layout alone: with a measured minimum width the segments were drawn narrow first (2026-12-23).
         contentContainerStyle={{ flexGrow: pills || textOnly ? 0 : 1, paddingVertical: pills || textOnly ? 0 : outerSlop }}
       >

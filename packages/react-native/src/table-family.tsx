@@ -11,6 +11,7 @@ import { textRecipe } from "@hjmds/design-contracts/recipes";
 import { resolveDatavizDivergingColors } from "@hjmds/design-contracts/dataviz";
 import { useHjmNativeTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
+import { physicalScrollOffset, scrollToX } from "./internal/reading-scroll.js";
 
 /*
  * Table family companions (2026-10-14): layouts products kept hand-building next to DataTable.
@@ -38,7 +39,7 @@ export type LineScoreProps = Readonly<{
 }>;
 
 export function LineScore({ teams, totals, currentPeriod = null, minPeriods, renderTeam, accessibilityLabel, layoutStyle }: LineScoreProps) {
-  const { colors, color } = usePalette();
+  const { theme, colors, color } = usePalette(), { direction } = theme.environment;
   const score = resolveLineScore(teams, { totals, currentPeriod, ...(minPeriods !== undefined ? { minPeriods } : {}) });
   const periods = score.columns.filter(column => column.kind === "period"), totalColumns = score.columns.filter(column => column.kind === "total");
   // Nine innings plus R/H/E/B fit a 360pt phone without scrolling; a team mark (renderTeam) replaces the
@@ -52,15 +53,16 @@ export function LineScore({ teams, totals, currentPeriod = null, minPeriods, ren
   const revealPeriod = (contentWidth: number) => {
     const overflow = contentWidth - viewport.current;
     if (viewport.current <= 0 || overflow <= 0) return;
-    strip.current?.scrollTo({ x: Math.min(overflow, Math.max(0, focusIndex * CELL - viewport.current)), animated: false });
+    const left = physicalScrollOffset(Math.min(overflow, Math.max(0, focusIndex * CELL - viewport.current)), contentWidth, viewport.current, direction);
+    strip.current?.scrollTo({ x: scrollToX(left, contentWidth, viewport.current, direction), animated: false });
     strip.current?.flashScrollIndicators();
   };
   const rowLabel = (team: LineScoreTeam) => `${team.name} ${totalColumns.map(column => `${column.header} ${team.totals[column.header] ?? "—"}`).join(", ")}`;
-  return <View accessibilityLabel={accessibilityLabel} style={[{ flexDirection: "row", borderRadius: 12, overflow: "hidden", backgroundColor: colors.surface, paddingVertical: spacing.xs }, layoutStyle]}>
+  return <View accessibilityLabel={accessibilityLabel} style={[{ direction, flexDirection: "row", borderRadius: 12, overflow: "hidden", backgroundColor: colors.surface, paddingVertical: spacing.xs }, layoutStyle]}>
     {/* Same divider as the totals: a half-scrolled inning beside the name otherwise reads as part of it (2026-11-06 review). */}
-    <View style={{ borderRightWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom) }}>
+    <View style={{ borderEndWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom) }}>
       <View style={{ height: 26 }} />
-      {teams.map(team => <View key={team.id} accessible accessibilityLabel={rowLabel(team)} style={{ height: ROW, width: NAME, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: spacing.sm }}>
+      {teams.map(team => <View key={team.id} accessible accessibilityLabel={rowLabel(team)} style={{ height: ROW, width: NAME, flexDirection: "row", alignItems: "center", gap: 6, paddingStart: spacing.sm }}>
         {renderTeam ? renderTeam(team) : <NativeText numberOfLines={1} style={{ flex: 1, color: score.leaderId === team.id ? colors.text : colors.textBody, fontSize: 14, fontWeight: score.leaderId === team.id ? fontWeight.semibold : textRecipe.emphasis.medium }}>{team.name}</NativeText>}
       </View>)}
     </View>
@@ -75,7 +77,7 @@ export function LineScore({ teams, totals, currentPeriod = null, minPeriods, ren
         </View>;
       })}
     </ScrollView>
-    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: "row", borderLeftWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom), paddingHorizontal: 4 }}>
+    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: "row", borderStartWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom), paddingHorizontal: 4 }}>
       {totalColumns.map((column, index) => <View key={column.id} style={{ width: TOTAL, alignItems: "center" }}>
         <NativeText style={{ height: 26, lineHeight: 26, color: header, fontSize: 11, fontWeight: textRecipe.emphasis.medium }}>{column.header}</NativeText>
         {teams.map(team => <NativeText key={team.id} style={{ height: ROW, lineHeight: ROW, color: index === 0 ? colors.text : colors.textBody, fontSize: index === 0 ? 16 : 14, fontWeight: index === 0 ? fontWeight.semibold : textRecipe.emphasis.medium, ...num }}>{team.totals[column.header] ?? "—"}</NativeText>)}
@@ -108,8 +110,8 @@ export function MatrixTable<Key extends string = string>({ ids, labelOf, getCell
   const heat = heatColors ?? resolveDatavizDivergingColors(theme.environment.theme);
   const CELL = 58, NAME = 52, ROW = 38;
   const border = color(dataTableRecipe.row.borderBottom);
-  return <View accessibilityLabel={accessibilityLabel} style={[{ flexDirection: "row", borderRadius: 12, overflow: "hidden", backgroundColor: colors.surface }, layoutStyle]}>
-    <View style={{ borderRightWidth: 1, borderColor: border }}>
+  return <View accessibilityLabel={accessibilityLabel} style={[{ direction: theme.environment.direction, flexDirection: "row", borderRadius: 12, overflow: "hidden", backgroundColor: colors.surface }, layoutStyle]}>
+    <View style={{ borderEndWidth: 1, borderColor: border }}>
       <View style={{ height: 32 }} />
       {ids.map(id => <View key={id} style={{ width: NAME, height: ROW, justifyContent: "center", paddingHorizontal: spacing.sm, borderTopWidth: 1, borderColor: border, backgroundColor: id === highlightId ? color(dataTableFamilyRecipe.highlight.background) : "transparent" }}>
         <NativeText numberOfLines={1} style={{ color: colors.text, fontSize: 13, fontWeight: id === highlightId ? fontWeight.semibold : textRecipe.emphasis.medium }}>{labelOf(id)}</NativeText>

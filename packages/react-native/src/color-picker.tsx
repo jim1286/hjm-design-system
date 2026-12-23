@@ -236,7 +236,7 @@ export type ColorSwatchPickerProps = Readonly<{
  */
 export function ColorSwatchPicker({ label, colors: swatchColors, value, onValueChange, alpha = false, disabled = false, getColorLabel, layout = 'wrap', labelVisibility = 'visible', layoutStyle }: ColorSwatchPickerProps) {
   if (!label.trim()) throw new TypeError('ColorSwatchPicker label must not be empty');
-  const { colors } = useHjmNativeTheme();
+  const { colors, environment } = useHjmNativeTheme();
   const swatches = [...new Set(swatchColors.map(color => normalizePickerColor(color, alpha)))];
   const selected = value === null ? null : normalizePickerColor(value, alpha);
   const { swatch } = colorPickerRecipe;
@@ -255,7 +255,7 @@ export function ColorSwatchPicker({ label, colors: swatchColors, value, onValueC
       </View>
     </PressableSurface>;
   });
-  return <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[{ gap: spacing.xs, opacity: disabled ? 0.5 : 1 }, layoutStyle]}>
+  return <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[{ direction: environment.direction, gap: spacing.xs, opacity: disabled ? 0.5 : 1 }, layoutStyle]}>
     {labelVisibility === 'visible' ? <Text variant="label" accessibilityElementsHidden importantForAccessibility="no">{label}</Text> : null}
     {/* Whole swatches fill the row and scrolling rests on a whole one, so none is cut beside the next control (as Web). */}
     {layout === 'scroll'

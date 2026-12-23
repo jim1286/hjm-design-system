@@ -30,11 +30,22 @@ it("reveals a focused shortcut using its complete frame in the physical scroll v
     act(() => { tree = create(<HjmNativeProvider direction="rtl"><ShortcutRail label="Recent cities" items={items} onAction={() => {}} /></HjmNativeProvider>,
       { createNodeMock: element => element.type === "ScrollView" ? { scrollTo } : null }); });
     const rail = tree.root.findByType(ScrollView);
-    act(() => rail.props.onLayout({ nativeEvent: { layout: { width: 200 } } }));
+    act(() => { rail.props.onLayout({ nativeEvent: { layout: { width: 200 } } }); rail.props.onContentSizeChange(400, 44); });
     const frames = tree.root.findAllByType(View).filter(node => node.props.onFocus && node.props.onLayout);
-    act(() => frames[0]!.props.onLayout({ nativeEvent: { layout: { x: 220, width: 120 } } }));
-    act(() => frames[0]!.props.onFocus()); expect(scrollTo).toHaveBeenCalledWith({ x: 140, animated: false });
-    expect(rail.props.contentContainerStyle.flexDirection).toBe("row-reverse");
+    act(() => frames[0]!.props.onLayout({ nativeEvent: { layout: { x: 280, width: 120 } } }));
+    act(() => frames[1]!.props.onLayout({ nativeEvent: { layout: { x: 20, width: 120 } } }));
+    // The row opens at its right end without a scroll event, so the first shortcut is already shown.
+    act(() => frames[0]!.props.onFocus()); expect(scrollTo).not.toHaveBeenCalled();
+    act(() => frames[1]!.props.onFocus()); expect(scrollTo).toHaveBeenLastCalledWith({ x: 20, animated: false });
+    const scrolled = (x: number) => act(() => rail.props.onScroll({ nativeEvent: { contentOffset: { x }, contentSize: { width: 400 }, layoutMeasurement: { width: 200 } } }));
+    scrolled(20);
+    act(() => frames[0]!.props.onFocus()); expect(scrollTo).toHaveBeenLastCalledWith({ x: 200, animated: false });
+    // A row that fits stays at the right by itself; iOS would move it if asked.
+    scrollTo.mockClear();
+    act(() => rail.props.onLayout({ nativeEvent: { layout: { width: 500 } } }));
+    act(() => frames[1]!.props.onFocus()); expect(scrollTo).not.toHaveBeenCalled();
+    expect(rail.props.style[0].direction).toBe("rtl");
+    expect(rail.props.contentContainerStyle.flexDirection).toBe("row");
   } finally { act(() => tree.unmount()); }
 });
 

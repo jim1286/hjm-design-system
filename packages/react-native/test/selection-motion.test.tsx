@@ -29,7 +29,7 @@ it("measures the default scrolling rail to reveal selection without moving artwo
  startedAnimatedTimings.length=0;
  // Layout is required for scrolling even with selectionMotion="none"; only animated artwork is opt-in.
  act(()=>{
-  rail.props.onLayout({nativeEvent:{layout:{width:120}}});
+  rail.props.onLayout({nativeEvent:{layout:{width:120}}});rail.props.onContentSizeChange(190,44);
   radios.forEach((node,index)=>node.props.onLayout({nativeEvent:{layout:{x:index*100,y:0,width:90,height:44}}}));
  });
  act(()=>radios[1]!.props.onPress());

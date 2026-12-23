@@ -1,5 +1,6 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { expect, it } from "vitest";
+import { ScrollView } from "react-native";
+import { expect, it, vi } from "vitest";
 import { ComparisonTable, DataTable, LineScore, MatrixTable } from "../src/data-table.js";
 import { HjmNativeProvider } from "../src/provider.js";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -83,4 +84,15 @@ it("defaults Native heat to the dataviz red–blue pair, not the violet status a
     const fills = hosts(tree, props => (props.style as { opacity?: number } | undefined)?.opacity === 0.42).map(n => (n.props.style as { backgroundColor?: string }).backgroundColor);
     expect(fills).toEqual(expect.arrayContaining(["#dc2626", "#0369a1"]));
   } finally { act(() => tree.unmount()); }
+});
+
+it.each([["ltr", 47], ["rtl", 0]] as const)("opens a long line score at the live period in %s", (direction, x) => {
+  const scrollTo = vi.fn(); let tree!: ReactTestRenderer;
+  const team = { id: "a", name: "LG", periods: Array.from({ length: 12 }, () => 0), totals: { R: 0 } };
+  act(() => { tree = create(<HjmNativeProvider direction={direction}><LineScore accessibilityLabel="점수" totals={["R"]} currentPeriod={12} teams={[team, { ...team, id: "h" }]} /></HjmNativeProvider>,
+    { createNodeMock: node => node.type === "ScrollView" ? { scrollTo, flashScrollIndicators: () => {} } : null }); });
+  const strip = tree.root.findByType(ScrollView).props;
+  act(() => { strip.onLayout({ nativeEvent: { layout: { width: 229 } } }); strip.onContentSizeChange(276, 98); });
+  expect(scrollTo).toHaveBeenLastCalledWith({ x, animated: false });
+  act(() => tree.unmount());
 });

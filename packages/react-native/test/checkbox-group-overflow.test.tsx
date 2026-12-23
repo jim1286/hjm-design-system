@@ -54,7 +54,32 @@ it.each(["ltr", "rtl"] as const)("rests a chip wider than its rail on its readin
   const rail = tree!.root.findByType(ScrollView);
   const chip = tree!.root.findAllByType(Pressable).filter(node => node.props.accessibilityRole === "checkbox")[2]!;
   act(() => rail.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 44 } } }));
+  act(() => rail.props.onContentSizeChange(1200, 44));
   act(() => chip.props.onLayout({ nativeEvent: { layout: { x: 500, y: 0, width: 400, height: 44 } } }));
   for (let turn = 0; turn < 3; turn += 1) act(() => chip.props.onFocus({ nativeEvent: {} }));
   expect(scrolls).toEqual([direction === "ltr" ? 500 : 500 + inset + 400 + inset - 300]);
+});
+
+it("opens a right-to-left rail at its first chip and counts its place from there", () => {
+  const scrolls: number[] = [];
+  act(() => { tree = create(<HjmNativeProvider direction="rtl">
+    <CheckboxGroup label="팀" presentation="chips" size="small" overflow="scroll" items={teams} />
+  </HjmNativeProvider>, { createNodeMock: () => ({ scrollTo: ({ x }: { x: number }) => scrolls.push(x) }) }); });
+  const inset = selectionGroupRecipe.overflow.scrollInset, content = 400 + 2 * inset;
+  const rail = tree!.root.findByType(ScrollView);
+  // iOS and Android open a scroll view that reads right to left at its right edge; one that reads left to right opened at the last chip.
+  expect(StyleSheet.flatten(rail.props.style).direction).toBe("rtl");
+  const chips = tree!.root.findAllByType(Pressable).filter(node => node.props.accessibilityRole === "checkbox");
+  act(() => { rail.props.onLayout(layout(0, 200)); rail.props.onContentSizeChange(content, 44); });
+  chips.forEach((chip, index) => act(() => chip.props.onLayout(layout(340 - index * 68, 60))));
+  act(() => chips[0]!.props.onFocus());
+  expect(scrolls).toEqual([]);
+  act(() => chips.at(-1)!.props.onFocus());
+  expect(scrolls).toEqual([0]);
+  // Content that grows keeps the place from the reading start.
+  act(() => rail.props.onScroll({ nativeEvent: { contentOffset: { x: content - 200 }, contentSize: { width: content }, layoutMeasurement: { width: 200 } } }));
+  act(() => rail.props.onContentSizeChange(content + 100, 44));
+  act(() => chips[0]!.props.onLayout(layout(440, 60)));
+  act(() => chips[0]!.props.onFocus());
+  expect(scrolls).toEqual([0]);
 });

@@ -11,6 +11,7 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 import X from "lucide-react-native/icons/x";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { RailChipWidthContext } from "./internal/rail-chip.js";
+import { physicalScrollOffset, readingScrollOffset, scrollToX } from "./internal/reading-scroll.js";
 
 export type ShortcutRailProps<Item extends ShortcutRailItem = ShortcutRailItem> = Readonly<{
   // Infer payload from items; a product's base-typed handler must not erase extra fields.
@@ -47,9 +48,12 @@ export function ShortcutRail<Item extends ShortcutRailItem>({ label, items, onAc
   const paintInset = (targetHeight - visualHeight) / 2;
   const content = resolveColorReference(presentation.content, palette);
   function revealFrame(frame: { x: number; width: number } | null | undefined) {
-    if (!frame || viewport.current <= 0) return;
-    const x = revealShortcut(offset.current, viewport.current, frame.x, frame.width);
-    if (x !== offset.current) scroll.current?.scrollTo({ x, animated: false });
+    const { direction } = environment;
+    // A right-to-left row's place is counted back from the content's width, and iOS moves a short one off its start if asked.
+    if (!frame || viewport.current <= 0 || (direction === "rtl" && contentWidth.current <= viewport.current)) return;
+    const left = physicalScrollOffset(offset.current, contentWidth.current, viewport.current, direction);
+    const x = revealShortcut(left, viewport.current, frame.x, frame.width);
+    if (x !== left) scroll.current?.scrollTo({ x: scrollToX(x, contentWidth.current, viewport.current, direction), animated: false });
   }
   function reveal(id: string) { revealFrame(frames.current.get(id)); }
   const removable = (item: Item) => !!onRemove && isRemovable?.(item) !== false;
@@ -87,9 +91,11 @@ export function ShortcutRail<Item extends ShortcutRailItem>({ label, items, onAc
     showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" removeClippedSubviews={false}
     onLayout={event => { const { width } = event.nativeEvent.layout; if (width !== viewport.current) { viewport.current = width; fitItems(); } }}
     onContentSizeChange={width => { contentWidth.current = width; if (width > viewport.current) fitItems(); }}
-    onScroll={event => { offset.current = event.nativeEvent.contentOffset.x; }} scrollEventThrottle={16}
-    style={[{ flexGrow: 0, direction: "ltr" }, layoutStyle]}
-    contentContainerStyle={{ flexDirection: environment.direction === "rtl" ? "row-reverse" : "row", gap: shortcutRailRecipe.gap,
+    onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+      offset.current = environment.direction === "ltr" ? contentOffset.x : readingScrollOffset(contentOffset.x, contentSize.width, layoutMeasurement.width, environment.direction);
+    }} scrollEventThrottle={16}
+    style={[{ flexGrow: 0, direction: environment.direction }, layoutStyle]}
+    contentContainerStyle={{ flexDirection: "row", gap: shortcutRailRecipe.gap,
       paddingVertical: metrics.hitSlop }}>
     {controls}{entries}
   </ScrollView>;
