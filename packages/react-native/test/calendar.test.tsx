@@ -4,7 +4,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, expect, it, vi } from "vitest";
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { DatePicker } from "../src/date-picker.js";
-import { Calendar } from "../src/calendar.js";
+import { Calendar, CalendarFoldHeader } from "../src/calendar.js";
 import { HjmNativeProvider } from "../src/provider.js";
 // This focused Calendar host-action test is the proof source registered by evidence.ts; the generic fixture omits paging and selection.
 // componentId: "calendar"
@@ -35,6 +35,22 @@ it("keeps long month headings untruncated and disables paging without a month-ch
   expect(paging).toHaveLength(2);
   expect(paging.every((node) => node.props.accessibilityState.disabled)).toBe(true);
   act(() => paging.forEach((node) => node.props.onPress()));
+});
+
+it.each([false, true])("turns off the fold header arrow that leaves the bounds (expanded %s)", (expanded) => {
+  const day = vi.fn(), month = vi.fn();
+  const show = (bounds?: { from: string; to: string }) => <HjmNativeProvider><CalendarFoldHeader monthLabel="2027.12" expanded={expanded} selectedDate="2027-12-31" focusedMonth="2027-12"
+    labels={{ previousWeek: "previous", nextWeek: "next", previousMonth: "previous", nextMonth: "next" }} weekStartsOn={1} onSelectedDateChange={day} onFocusedMonthChange={month} {...(bounds ? { bounds } : {})} /></HjmNativeProvider>;
+  const arrow = (label: string) => renderer.root.findAllByType(Pressable).find((node) => node.props.accessibilityLabel === label)!;
+  act(() => { renderer = create(show({ from: "2001-01-01", to: "2027-12-31" })); });
+  expect(arrow("next").props).toMatchObject({ disabled: true, accessibilityState: { disabled: true } });
+  expect(arrow("previous").props).toMatchObject({ disabled: false, accessibilityState: { disabled: false } });
+  act(() => arrow("next").props.onPress());
+  expect(day).not.toHaveBeenCalled(); expect(month).not.toHaveBeenCalled();
+  act(() => renderer.update(show()));
+  expect(arrow("next").props.disabled).toBe(false);
+  act(() => arrow("next").props.onPress());
+  if (expanded) expect(month).toHaveBeenCalledWith("2028-01"); else expect(day).toHaveBeenCalledWith("2028-01-07");
 });
 
 it("routes explicit focusDate requests through native accessibility focus", () => {

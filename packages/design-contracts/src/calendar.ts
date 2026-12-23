@@ -442,7 +442,7 @@ export const calendarRecipe = {
       fontWeight: typography.title.fontWeight,
       color: semanticColors.content.primary,
     },
-    navButton: { diameter: control.buttonHeight.medium, color: semanticColors.content.secondary },
+    navButton: { diameter: control.buttonHeight.medium, color: semanticColors.content.secondary, disabledOpacity: opacity.disabled },
     navIcon: { previous: "chevronStart", next: "chevronEnd" },
   },
   weekdayLabel: {
@@ -494,7 +494,7 @@ export const calendarRecipe = {
   header: {
     gap: number;
     monthLabel: { textVariant: TextVariant; fontWeight: FontWeightValue; color: ColorReference };
-    navButton: { diameter: number; color: ColorReference };
+    navButton: { diameter: number; color: ColorReference; disabledOpacity: number };
     navIcon: { previous: SemanticIconName; next: SemanticIconName };
   };
   weekdayLabel: { textVariant: TextVariant; color: ColorReference };
@@ -577,6 +577,37 @@ export function calendarFoldStep(
     return { focusedMonth: new Date(Date.UTC(year!, month! - 1 + direction, 1)).toISOString().slice(0, 7) };
   }
   return { selectedDate: new Date(Date.parse(`${view.selectedDate}T00:00:00Z`) + direction * 7 * 86_400_000).toISOString().slice(0, 10) };
+}
+
+/** First and last day a folding calendar may show; the shape `calendarVisibleDateRange` returns. */
+export type CalendarBounds = Readonly<{ from: string; to: string }>;
+
+/**
+ * `calendarFoldStep` inside `bounds`: `null` when the week (folded) or month (unfolded) it would show lies wholly past the
+ * bound in that direction, so the header turns the arrow off (2026-12-23: 오늘야구's next arrow looked pressable on its last
+ * day and did nothing). A week or month that only straddles a bound stays reachable, and the step lands on its nearest day
+ * in bounds. A view already outside keeps the arrow that leads back. `weekStartsOn` matches `createCalendarMonthCells`.
+ */
+export function resolveCalendarFoldStep(
+  view: Readonly<{ expanded: boolean; selectedDate: string; focusedMonth: string }>,
+  direction: -1 | 1,
+  { bounds, weekStartsOn = 0 }: Readonly<{ bounds?: CalendarBounds | undefined; weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | undefined }> = {},
+): ReturnType<typeof calendarFoldStep> | null {
+  const next = calendarFoldStep(view, direction);
+  if (!bounds) return next;
+  assertIsoCalendarDate(bounds.from, "bounds.from");
+  assertIsoCalendarDate(bounds.to, "bounds.to");
+  if (bounds.from > bounds.to) throw new RangeError("Calendar bounds.from must not be after bounds.to");
+  const clamp = (value: string, from: string, to: string) => value < from ? from : value > to ? to : value;
+  if ("focusedMonth" in next) {
+    const from = bounds.from.slice(0, 7), to = bounds.to.slice(0, 7);
+    if (direction > 0 ? next.focusedMonth > to : next.focusedMonth < from) return null;
+    return { focusedMonth: clamp(next.focusedMonth, from, to) };
+  }
+  const day = Date.parse(`${next.selectedDate}T00:00:00Z`), column = (new Date(day).getUTCDay() - weekStartsOn + 7) % 7;
+  const iso = (offset: number) => new Date(day + offset * 86_400_000).toISOString().slice(0, 10);
+  if (direction > 0 ? iso(-column) > bounds.to : iso(GRID_COLUMNS - 1 - column) < bounds.from) return null;
+  return { selectedDate: clamp(next.selectedDate, bounds.from, bounds.to) };
 }
 
 /**

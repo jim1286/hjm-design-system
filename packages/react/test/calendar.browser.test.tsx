@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { DatePicker } from "../src/date-picker.js";
-import { Calendar, type CalendarHandle } from "../src/calendar.js";
+import { Calendar, CalendarFoldHeader, type CalendarHandle } from "../src/calendar.js";
 import { HjmProvider } from "../src/provider.js";
 import "../src/styles.css";
 // The evidence registry points to this focused keyboard and long-copy proof; the shared scenario fixture is intentionally generic.
@@ -28,6 +28,21 @@ it("keeps disabled dates in roving focus, blocks activation and separates today 
   expect(host.querySelectorAll('[data-date][tabindex="0"]')).toHaveLength(1);
   await key("2026-09-09", "Home"); expect(document.activeElement).toBe(date("2026-09-07"));
   await key("2026-09-07", "End"); expect(document.activeElement).toBe(date("2026-09-13"));
+});
+it.each([false, true])("turns off and dims the fold header arrow that leaves the bounds (expanded %s)", async (expanded) => {
+  const day = vi.fn(), month = vi.fn();
+  const show = (bounds?: { from: string; to: string }) => act(async () => root.render(<HjmProvider><CalendarFoldHeader monthLabel="2001.01" expanded={expanded} selectedDate="2001-01-01" focusedMonth="2001-01"
+    labels={{ previousWeek: "previous", nextWeek: "next", previousMonth: "previous", nextMonth: "next" }} weekStartsOn={1} onSelectedDateChange={day} onFocusedMonthChange={month} {...(bounds ? { bounds } : {})} /></HjmProvider>));
+  const arrow = (label: string) => host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+  await show({ from: "2001-01-01", to: "2027-12-31" });
+  expect([arrow("previous").disabled, arrow("next").disabled]).toEqual([true, false]);
+  expect(Number(getComputedStyle(arrow("previous")).opacity)).toBeLessThan(1);
+  await act(async () => arrow("previous").click());
+  expect(day).not.toHaveBeenCalled(); expect(month).not.toHaveBeenCalled();
+  await show();
+  expect(arrow("previous").disabled).toBe(false);
+  await act(async () => arrow("previous").click());
+  if (expanded) expect(month).toHaveBeenCalledWith("2000-12"); else expect(day).toHaveBeenCalledWith("2000-12-25");
 });
 it("allows a product to page and restore exact overflow focus without changing controlled selection", async () => {
   const change = vi.fn();

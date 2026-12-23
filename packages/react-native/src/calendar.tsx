@@ -6,7 +6,7 @@ import { AccessibilityInfo, Pressable, ScrollView, View, findNodeHandle } from "
 import { PressableSurface } from "./internal/pressable-surface.js";
 import {
   calendarRecipe as recipe, assertIsoCalendarMonth, validateCalendarDescriptor, resolveCalendarGridDescriptor,
-  resolveCalendarVisibleRows, calendarFoldStep, type CalendarDescriptor, type CalendarFold, type CalendarSize, type ComposeCalendarAccessibleName, type ResolvedCalendarDateCell,
+  resolveCalendarVisibleRows, resolveCalendarFoldStep, type CalendarBounds, type CalendarDescriptor, type CalendarFold, type CalendarSize, type ComposeCalendarAccessibleName, type ResolvedCalendarDateCell,
 } from "@hjmds/design-contracts/components/calendar";
 import { dateRangeRecipe } from "@hjmds/design-contracts/components/date-range";
 import { glyph } from "@hjmds/design-contracts/foundations";
@@ -93,7 +93,7 @@ export function Calendar<Content>({ descriptor, composeAccessibleName, previousM
     ? <PressableSurface press="control" accessibilityRole="button" accessibilityLabel={action.label} disabled={!descriptor.onFocusedMonthChange}
         accessibilityState={{ disabled: !descriptor.onFocusedMonthChange }}
         onPress={() => descriptor.onFocusedMonthChange?.(action.month, reason)}
-        style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center" }]}>
+        style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center", opacity: descriptor.onFocusedMonthChange ? 1 : recipe.header.navButton.disabledOpacity }]}>
         {/* recipe navIcon chevrons, not the ‹ › text that rendered about 8pt (2026-10-25 range redesign). */}
         <ChevronGlyph direction={reason === "previous" ? "start" : "end"} size={glyph[recipe.sizes[size].glyph]}
           color={resolveColorReference(recipe.header.navButton.color, palette)} />
@@ -164,6 +164,10 @@ export type CalendarFoldHeaderProps = Readonly<{
   labels: Readonly<{ previousWeek: string; nextWeek: string; previousMonth: string; nextMonth: string }>;
   onSelectedDateChange(date: string): void;
   onFocusedMonthChange(month: string): void;
+  /** Days the calendar may show. An arrow turns off when its step would show none of them; without it both stay on. */
+  bounds?: CalendarBounds;
+  /** First weekday of the grid's rows, as passed to `createCalendarMonthCells`; decides which week `bounds` cuts. @default 0 */
+  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 
@@ -171,17 +175,21 @@ export type CalendarFoldHeaderProps = Readonly<{
  * ‹ month › for a folding Calendar that a host places in its own header line (2026-11-04 오늘야구 games screen keeps
  * it in the top bar). The arrows step a week while folded and a month while unfolded (`calendarFoldStep`).
  */
-export function CalendarFoldHeader({ monthLabel, expanded, selectedDate, focusedMonth, labels, onSelectedDateChange, onFocusedMonthChange, layoutStyle }: CalendarFoldHeaderProps) {
+export function CalendarFoldHeader({ monthLabel, expanded, selectedDate, focusedMonth, labels, onSelectedDateChange, onFocusedMonthChange, bounds, weekStartsOn, layoutStyle }: CalendarFoldHeaderProps) {
   const { palette, environment } = useHjmNativeTheme();
+  const target = (direction: -1 | 1) =>
+    resolveCalendarFoldStep({ expanded, selectedDate, focusedMonth }, direction, { bounds, weekStartsOn });
   const step = (direction: -1 | 1) => {
-    const next = calendarFoldStep({ expanded, selectedDate, focusedMonth }, direction);
+    const next = target(direction);
+    if (!next) return;
     if ("selectedDate" in next) onSelectedDateChange(next.selectedDate); else onFocusedMonthChange(next.focusedMonth);
   };
-  const arrow = (direction: -1 | 1) => <PressableSurface press="control" accessibilityRole="button"
+  const arrow = (direction: -1 | 1) => { const disabled = !target(direction); return <PressableSurface press="control" accessibilityRole="button"
+    disabled={disabled} accessibilityState={{ disabled }}
     accessibilityLabel={expanded ? direction < 0 ? labels.previousMonth : labels.nextMonth : direction < 0 ? labels.previousWeek : labels.nextWeek}
-    onPress={() => step(direction)} style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center" }]}>
+    onPress={() => step(direction)} style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center", opacity: disabled ? recipe.header.navButton.disabledOpacity : 1 }]}>
     <ChevronGlyph direction={direction < 0 ? "start" : "end"} size={glyph[recipe.sizes.medium.glyph]} color={resolveColorReference(recipe.header.navButton.color, palette)} />
-  </PressableSurface>;
+  </PressableSurface>; };
   // The grid stops at maxWidth, so the header does too and its month stays over the grid's middle.
   return <View style={[{ maxWidth: recipe.maxWidth, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: recipe.header.gap, direction: environment.direction }, layoutStyle]}>
     {arrow(-1)}

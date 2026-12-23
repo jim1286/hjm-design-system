@@ -14,6 +14,7 @@ import {
   resolveCalendarVisibleRows,
   calendarVisibleDateRange,
   calendarFoldStep,
+  resolveCalendarFoldStep,
   shiftCalendarDate,
   shiftCalendarMonth,
   validateCalendarDescriptor,
@@ -386,5 +387,31 @@ describe("folding calendar range and steps", () => {
   it("moves a week folded and a month unfolded", () => {
     expect(calendarFoldStep({ expanded: false, selectedDate: "2026-10-28", focusedMonth: "2026-10" }, 1)).toEqual({ selectedDate: "2026-11-04" });
     expect(calendarFoldStep({ expanded: true, selectedDate: "2026-10-28", focusedMonth: "2026-01" }, -1)).toEqual({ focusedMonth: "2025-12" });
+  });
+  it("stops at the bounds only when the next week or month shows no day in them", () => {
+    const bounds = { from: "2001-01-01", to: "2027-12-31" };
+    const week = (selectedDate: string, direction: -1 | 1, weekStartsOn: 0 | 1 = 1) =>
+      resolveCalendarFoldStep({ expanded: false, selectedDate, focusedMonth: selectedDate.slice(0, 7) }, direction, { bounds, weekStartsOn });
+    const month = (focusedMonth: string, direction: -1 | 1) =>
+      resolveCalendarFoldStep({ expanded: true, selectedDate: "2026-10-28", focusedMonth }, direction, { bounds });
+    expect(week("2027-12-31", 1)).toBeNull();
+    expect(week("2027-12-31", -1)).toEqual({ selectedDate: "2027-12-24" });
+    // Monday weeks: 12-26 is a Sunday, so the next week (12-27…01-02) still holds December days and lands on the last one.
+    expect(week("2027-12-26", 1)).toEqual({ selectedDate: "2027-12-31" });
+    // Sunday weeks: the same step opens 01-02…01-08, wholly past the bound.
+    expect(week("2027-12-26", 1, 0)).toBeNull();
+    // 2001-01-01 is a Monday; with Sunday weeks its row starts on 2000-12-31.
+    expect(week("2001-01-03", -1)).toBeNull();
+    expect(week("2001-01-07", -1, 0)).toEqual({ selectedDate: "2001-01-01" });
+    expect(month("2027-12", 1)).toBeNull();
+    expect(month("2027-11", 1)).toEqual({ focusedMonth: "2027-12" });
+    expect(month("2001-01", -1)).toBeNull();
+    // A view already outside can still come back.
+    expect(week("2028-03-01", 1)).toBeNull();
+    expect(week("2028-03-01", -1)).toEqual({ selectedDate: "2027-12-31" });
+    expect(() => resolveCalendarFoldStep({ expanded: true, selectedDate: "2026-10-28", focusedMonth: "2026-10" }, 1, { bounds: { from: "2027-01-01", to: "2026-01-01" } })).toThrow(RangeError);
+  });
+  it("steps freely without bounds", () => {
+    expect(resolveCalendarFoldStep({ expanded: false, selectedDate: "2027-12-31", focusedMonth: "2027-12" }, 1)).toEqual({ selectedDate: "2028-01-07" });
   });
 });

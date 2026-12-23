@@ -3,8 +3,8 @@
 import { useContext, useEffect, useId, useImperativeHandle, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import {
   calendarRecipe as recipe, assertIsoCalendarMonth, validateCalendarDescriptor, resolveCalendarGridDescriptor,
-  getCalendarNavigationIntent, getCalendarNavigationTarget, resolveCalendarVisibleRows, calendarFoldStep,
-  type CalendarDescriptor, type CalendarFold, type CalendarSize, type CalendarNavigationIntent,
+  getCalendarNavigationIntent, getCalendarNavigationTarget, resolveCalendarVisibleRows, resolveCalendarFoldStep,
+  type CalendarBounds, type CalendarDescriptor, type CalendarFold, type CalendarSize, type CalendarNavigationIntent,
   type ComposeCalendarAccessibleName, type ResolvedCalendarDateCell,
 } from "@hjmds/design-contracts/components/calendar";
 import { breakpoint } from "@hjmds/design-contracts/foundations";
@@ -160,20 +160,27 @@ export type CalendarFoldHeaderProps = Readonly<{
   labels: Readonly<{ previousWeek: string; nextWeek: string; previousMonth: string; nextMonth: string }>;
   onSelectedDateChange(date: string): void;
   onFocusedMonthChange(month: string): void;
+  /** Days the calendar may show. An arrow turns off when its step would show none of them; without it both stay on. */
+  bounds?: CalendarBounds;
+  /** First weekday of the grid's rows, as passed to `createCalendarMonthCells`; decides which week `bounds` cuts. @default 0 */
+  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   className?: string;
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 
 /** ‹ month › for a folding Calendar placed in a host header; a week per step folded, a month unfolded (same as Native). */
-export function CalendarFoldHeader({ monthLabel, expanded, selectedDate, focusedMonth, labels, onSelectedDateChange, onFocusedMonthChange, className, layoutStyle }: CalendarFoldHeaderProps) {
+export function CalendarFoldHeader({ monthLabel, expanded, selectedDate, focusedMonth, labels, onSelectedDateChange, onFocusedMonthChange, bounds, weekStartsOn, className, layoutStyle }: CalendarFoldHeaderProps) {
+  const target = (direction: -1 | 1) =>
+    resolveCalendarFoldStep({ expanded, selectedDate, focusedMonth }, direction, { bounds, weekStartsOn });
   const step = (direction: -1 | 1) => {
-    const next = calendarFoldStep({ expanded, selectedDate, focusedMonth }, direction);
+    const next = target(direction);
+    if (!next) return;
     if ("selectedDate" in next) onSelectedDateChange(next.selectedDate); else onFocusedMonthChange(next.focusedMonth);
   };
   return <div className={classNames("hjm-calendar__header hjm-calendar-fold-header", className)}
     style={{ "--hjm-calendar-max-width": `${recipe.maxWidth}px`, "--hjm-calendar-fill-below": `${breakpoint.medium}px`, ...layoutStyle } as CSSProperties}>
-    <button type="button" aria-label={expanded ? labels.previousMonth : labels.previousWeek} onClick={() => step(-1)}><Icon name={recipe.header.navIcon.previous} size={recipe.sizes.medium.glyph} tone="secondary" decorative /></button>
+    <button type="button" aria-label={expanded ? labels.previousMonth : labels.previousWeek} disabled={!target(-1)} onClick={() => step(-1)}><Icon name={recipe.header.navIcon.previous} size={recipe.sizes.medium.glyph} tone="secondary" decorative /></button>
     <strong aria-live="polite" aria-atomic="true">{monthLabel}</strong>
-    <button type="button" aria-label={expanded ? labels.nextMonth : labels.nextWeek} onClick={() => step(1)}><Icon name={recipe.header.navIcon.next} size={recipe.sizes.medium.glyph} tone="secondary" decorative /></button>
+    <button type="button" aria-label={expanded ? labels.nextMonth : labels.nextWeek} disabled={!target(1)} onClick={() => step(1)}><Icon name={recipe.header.navIcon.next} size={recipe.sizes.medium.glyph} tone="secondary" decorative /></button>
   </div>;
 }
