@@ -477,7 +477,8 @@
 .hjm-tags-input__remove { border-start-end-radius: calc(var(--hjm-tags-tag-min-height) / 2); border-end-end-radius: calc(var(--hjm-tags-tag-min-height) / 2); }
 /* On a filled plate the ring takes the ink that already reads on that fill and stands in from the edge: the focus colour
    sank into the primary fill, and at the edge white on red ran into the white row. */
-:is(.hjm-swipe-actions__tile, .hjm-tabs[data-indicator="solid"] .hjm-tabs__tab[data-state="selected"], .hjm-shortcut-rail .hjm-chip[data-selected][data-selection-tone="brand"]):focus-visible { outline-color: currentColor; outline-offset: calc(-1 * (var(--hjm-focus-width) + var(--hjm-focus-offset))); }
+:is(.hjm-swipe-actions__tile, .hjm-tabs[data-indicator="solid"] .hjm-tabs__tab[data-state="selected"], .hjm-shortcut-rail .hjm-chip[data-selected][data-selection-tone="brand"],
+  :is(.hjm-shortcut-rail, .hjm-message-composer__attachments, .hjm-reaction-picker) :is(.hjm-button, .hjm-icon-button):is([data-tone="primary"], [data-tone="danger"])):focus-visible { outline-color: currentColor; outline-offset: calc(-1 * (var(--hjm-focus-width) + var(--hjm-focus-offset))); }
 /* Drawn elsewhere: the switch's track, the card around its activator, the first toast of the region. */
 :is(.hjm-switch, .hjm-card__activator, .hjm-toast-viewport):focus-visible { outline: none; }
 /* Script moves focus here after a skip link or a confirmed action. A landing is not a control, so it draws no ring, like
@@ -1031,13 +1032,16 @@
 .hjm-choice__indicator > .hjm-glyph { inline-size: 14px; block-size: 14px; color: var(--hjm-color-on-primary); stroke-width: 3; }
 .hjm-choice[data-size="small"] .hjm-choice__indicator > .hjm-glyph { inline-size: 12px; block-size: 12px; }
 .hjm-choice[data-kind="radio"][data-state="checked"] .hjm-choice__indicator::after { content: ""; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--hjm-color-on-primary); }
-/* Beside other content the box keeps its longest word, and an address still breaks at the box: `anywhere` let the label shrink
-   to one letter, and a grid track would grow to the whole address. */
-.hjm-choice__copy { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; padding-block: 2px; overflow-wrap: break-word; }
+/* The floor of a text that may break anywhere: its longest word, up to 6em (internal/word-floor.ts). `visibility` also keeps
+   the copy out of the accessible name. */
+[data-hjm-words]::before { content: attr(data-hjm-words); display: block; block-size: 0; max-inline-size: 6em; overflow: hidden; visibility: hidden; white-space: normal; overflow-wrap: normal; word-break: keep-all; }
+.hjm-choice__copy { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; padding-block: 2px; overflow-wrap: anywhere; }
 .hjm-choice[data-state="checked"] .hjm-choice__copy > :first-child,
 .hjm-choice[data-state="mixed"] .hjm-choice__copy > :first-child { font-weight: var(--hjm-font-weight-semibold); }
 /* Native groups have no outer inset; remove the browser fieldset margin so sibling content shares one edge. `auto`: a block
-   still narrows below its options, and a group in a row does not shrink to nothing under its neighbour. */
+   still narrows below its options, and a group in a row does not shrink to nothing under its neighbour. Its legend breaks
+   anywhere, so an address there does not widen it either. */
+:is(.hjm-radio-group, .hjm-checkbox-group) > legend { overflow-wrap: anywhere; }
 .hjm-radio-group { margin: 0; min-inline-size: auto; padding: 0; border: 0; }
 .hjm-radio-group legend { padding: 0; margin-block-end: var(--hjm-space-xs); font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-radio-group__items { display: flex; flex-direction: column; gap: var(--hjm-space-xs); }
@@ -1089,11 +1093,11 @@
 .hjm-choice[data-presentation="chips"][data-size="small"]::after { content: ""; position: absolute; inset: -4px 0; }
 .hjm-choice[data-presentation="chips"].hjm-choice--with-action { padding: 0; }
 /* selectionGroupRecipe.overflow (2026-10-23): CheckboxGroup chips on one scrolling line, the same meaning as
-   SegmentedControl overflow="scroll". The scrollport keeps scrollInset (spacing.xxs 4) on every side so the focus ring
-   (2 + offset 2) and the small chip hit slop are not clipped and the last chip ends like the first starts; the
-   negative margin keeps the chips aligned with the column. The items row sits inside the scroller, so the chip row
+   SegmentedControl overflow="scroll". The scrollport keeps scrollInset (spacing.xxs 4) above and below so the small
+   chip hit slop is not clipped, and gives it back by negative margin. Not at the sides: there it pushed a screen without
+   padding sideways (2026-12-24), so the focus ring stays inside the chip. The items row sits inside the scroller, so the chip row
    rule above (a direct-child selector) is restated here. */
-.hjm-checkbox-group__scroller { min-inline-size: 0; overflow-x: auto; padding: var(--hjm-space-xxs); margin: calc(-1 * var(--hjm-space-xxs)); }
+.hjm-checkbox-group__scroller { min-inline-size: 0; overflow-x: auto; padding-block: var(--hjm-space-xxs); margin-block: calc(-1 * var(--hjm-space-xxs)); }
 .hjm-checkbox-group[data-presentation="chips"][data-overflow="scroll"] .hjm-checkbox-group__items { flex-direction: row; flex-wrap: nowrap; gap: var(--hjm-space-xs); inline-size: max-content; }
 .hjm-checkbox-group[data-presentation="chips"][data-overflow="scroll"] .hjm-choice { flex-shrink: 0; }
 .hjm-choice[data-presentation="chips"] > .hjm-choice__target { padding-block: var(--hjm-space-xxs); }
@@ -1105,6 +1109,8 @@
 .hjm-choice[data-presentation="chips"] .hjm-choice__copy { padding-block: 0; }
 .hjm-choice[data-presentation="chips"][data-state="checked"], .hjm-choice[data-presentation="chips"][data-state="mixed"] { color: var(--hjm-color-text); border-color: var(--hjm-color-border-control); background: var(--hjm-color-surface-selected); }
 .hjm-choice[data-presentation="chips"]:has(.hjm-choice__input:focus-visible) { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: var(--hjm-focus-offset); }
+[data-overflow="scroll"] > .hjm-checkbox-group__scroller .hjm-choice:has(.hjm-choice__input:focus-visible) { outline-offset: calc(-1 * var(--hjm-focus-width)); }
+[data-overflow="scroll"] > .hjm-checkbox-group__scroller .hjm-choice[data-selection-tone="brand"][data-state="checked"]:has(.hjm-choice__input:focus-visible) { outline-color: currentColor; outline-offset: calc(-1 * (var(--hjm-focus-width) + var(--hjm-focus-offset))); }
 /* A described switch: copy + switchRecipe.rowPaddingVertical 8 on both sides, min rowTwoLineMinHeight 56, same as Native.
    Stacked switch rows carry this spacing themselves; containers add no gap between them (2026-10-17). */
 .hjm-switch[data-two-line="true"] { min-block-size: var(--hjm-switch-row-two-line-min-height); padding-block: var(--hjm-switch-row-padding-vertical); }
@@ -1521,8 +1527,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 /* emptyStateRecipe.density.regular paddingVertical xxxl 40 (2026-10-06; Web had xxl 32, Native read the recipe). */
 /* Like Native, a regular empty state fills the rest of a flex host and centers in it; compact (cards, sheets) stays content-high. */
 /* Empty copy uses body size even inside a title-sized host (2026-10-18 user rule). */
-.hjm-empty-state { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); display: flex; flex-direction: column; flex-grow: 1; justify-content: center; align-items: center; gap: var(--hjm-space-xs); padding: var(--hjm-space-xxxl) var(--hjm-space-xl); color: var(--hjm-color-text-muted); text-align: center; overflow-wrap: break-word; }
-/* A column that wraps like .hjm-choice__copy, for the same reason. */
+.hjm-empty-state { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); display: flex; flex-direction: column; flex-grow: 1; justify-content: center; align-items: center; gap: var(--hjm-space-xs); padding: var(--hjm-space-xxxl) var(--hjm-space-xl); color: var(--hjm-color-text-muted); text-align: center; overflow-wrap: anywhere; }
 .hjm-empty-state > * { flex: none; max-inline-size: 100%; }
 .hjm-empty-state[data-density="compact"] { flex-grow: 0; padding-block: var(--hjm-space-xl); }
 .hjm-empty-state__title { color: var(--hjm-color-text); font-weight: var(--hjm-type-title-weight); }
@@ -4364,6 +4369,9 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 /* Clip only the photo: its rounded mask must not cut the remove button or focus ring. */
 .hjm-message-composer__remove { position: absolute; inset-block-start: 0; inset-inline-end: 0; }
 .hjm-message-composer__remove-glyph { display: grid; place-items: center; flex: 0 0 auto; inline-size: var(--hjm-attachment-remove-size); block-size: var(--hjm-attachment-remove-size); font-size: calc(var(--hjm-attachment-remove-size) * .75); line-height: 1; background: var(--hjm-color-bg); border-radius: var(--hjm-radius-full); }
+/* The button lies on the photo, where a ring in any one colour can vanish; around the × the plate's own colour is on both sides. */
+.hjm-message-composer__remove .hjm-icon-button:focus-visible { outline: none; }
+.hjm-message-composer__remove .hjm-icon-button:focus-visible .hjm-message-composer__remove-glyph { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); box-shadow: 0 0 0 calc(2 * var(--hjm-focus-width)) var(--hjm-color-bg); }
 .hjm-message-reactions { border-radius: var(--hjm-radius-full); padding: var(--hjm-space-xs); max-inline-size: calc(100vw - 24px); inline-size: max-content; }
 /* Keep Popover's localized heading/close action available to assistive technology. */
 .hjm-message-reactions > .hjm-popover__header { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -4409,9 +4417,8 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
    surface is compact; the group wraps at large type instead of clipping labels. */
 .hjm-segmented[data-presentation="pills"] { background:transparent; border:0; padding:0; }
 /* Wrapping pills have nothing to scroll, and a scrollport would clip the outer focus outline at the first/last option. An
-   `overflow="scroll"` rail keeps its scroller (undoing it ran the row past the page, 2026-12-23) and insets the outline as chip rails do. */
+   `overflow="scroll"` rail keeps its scroller (undoing it ran the row past the page, 2026-12-23) and draws the outline inside, as chip rails do. */
 .hjm-segmented[data-presentation="pills"]:not([data-overflow="scroll"]) .hjm-segmented__scroller { overflow:visible; }
-.hjm-segmented[data-presentation="pills"][data-overflow="scroll"] .hjm-segmented__scroller { padding:var(--hjm-space-xxs); margin:calc(-1 * var(--hjm-space-xxs)); }
 /* Keep the inset pill behind the whole line at large text (40px text / 28px fill was observed). Native already includes this inset as vertical padding. */
 .hjm-segmented[data-presentation="pills"] .hjm-segmented__items { flex-wrap:wrap; gap:var(--hjm-space-xs); overflow:visible; padding:0; border:0; border-radius:0; background:transparent; }
 .hjm-segmented[data-presentation="pills"] .hjm-segmented__item { padding-block:var(--hjm-space-xxs); position:relative; flex:0 1 auto; min-inline-size:0; min-block-size:max(var(--hjm-control-min-touch-target), calc(var(--hjm-segmented-height) + 2 * var(--hjm-space-xxs))); border:0; border-radius:var(--hjm-radius-full); background:transparent; box-shadow:none; padding-inline:var(--hjm-space-md); font-size:var(--hjm-type-label-size); line-height:var(--hjm-type-label-line-height); color:var(--hjm-color-text-muted); }
@@ -4422,6 +4429,10 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-segmented[data-presentation="pills"] .hjm-segmented__item[data-state="checked"] { color:var(--hjm-color-text); font-weight:var(--hjm-font-weight-semibold); }
 .hjm-segmented[data-presentation="pills"] .hjm-segmented__item[data-state="checked"]::before { background:var(--hjm-color-surface-selected); border-color:var(--hjm-color-surface-selected); }
 .hjm-segmented[data-presentation="pills"] .hjm-segmented__item:focus-within { outline:2px solid var(--hjm-color-focus); outline-offset:2px; }
+/* On the drawn pill and above the moving highlight. */
+.hjm-segmented[data-presentation="pills"][data-overflow="scroll"] .hjm-segmented__item:focus-within { outline:none; }
+.hjm-segmented[data-presentation="pills"][data-overflow="scroll"] .hjm-segmented__item:focus-within::after { content:""; position:absolute; z-index:3; inset:var(--hjm-space-xxs) 0; border-radius:var(--hjm-radius-full); outline:2px solid var(--hjm-color-focus); outline-offset:-2px; pointer-events:none; }
+.hjm-segmented[data-selection-tone="brand"][data-presentation="pills"][data-overflow="scroll"] .hjm-segmented__item[data-state="checked"]:focus-within::after { outline-color:currentColor; outline-offset:-4px; }
 
 /* Reference rating: real radios preserve browser keyboard and form behavior. */
 .hjm-rating__option { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: var(--hjm-control-min-touch-target); min-height: var(--hjm-control-min-touch-target); cursor: pointer; border-radius: var(--hjm-radius-sm); }
@@ -4596,6 +4607,9 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
    trailing edge, where it overlaps nothing, and the label drops its trailing padding beside the ×. */
 .hjm-shortcut-rail__remove::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: var(--hjm-control-min-touch-target); }
 .hjm-shortcut-rail__item:has(.hjm-shortcut-rail__remove) .hjm-shortcut-rail__action { padding-inline-end: 0; }
+/* The ring ran through the last letter there, so its box alone reaches 4 further, under the ×. */
+.hjm-shortcut-rail__item:has(.hjm-shortcut-rail__remove) .hjm-shortcut-rail__action:focus-visible { outline: none; }
+.hjm-shortcut-rail__item:has(.hjm-shortcut-rail__remove) .hjm-shortcut-rail__action:focus-visible::after { content: ""; position: absolute; inset-block: 0; inset-inline: 0 calc(-1 * var(--hjm-space-xxs)); border-radius: inherit; outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: calc(-1 * var(--hjm-focus-width)); pointer-events: none; }
 .hjm-shortcut-rail__remove > span { font-size: 14px; line-height: 1; }
 .hjm-shortcut-rail__item[data-disabled] { opacity: 0.5; }
 .hjm-shortcut-rail button:disabled { cursor: not-allowed; }
@@ -4816,6 +4830,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 }
 /* The mark swaps the two colours: on the filled card its own brand face would vanish. */
 .hjm-choice[data-selection-tone="brand"][data-state="checked"] .hjm-choice__indicator { border-color: var(--hjm-color-on-primary); background: var(--hjm-color-on-primary); }
+.hjm-choice[data-selection-tone="brand"][data-state="checked"] .hjm-choice__input:focus-visible + .hjm-choice__indicator { outline-color: var(--hjm-color-on-primary); }
 .hjm-choice[data-selection-tone="brand"][data-state="checked"] .hjm-choice__indicator::after { background: var(--hjm-color-primary); }
 .hjm-choice[data-selection-tone="brand"][data-state="checked"] .hjm-choice__indicator > .hjm-glyph { color: var(--hjm-color-primary); }
 .hjm-choice[data-selection-tone="brand"][data-state="checked"] :is(.hjm-choice__copy, .hjm-choice__description, .hjm-choice__leading) {

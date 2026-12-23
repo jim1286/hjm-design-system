@@ -1,5 +1,6 @@
 "use client";
 
+import { wordFloor } from "./internal/word-floor.js";
 import { revealInScroller, useChosenInRail } from "./internal/reveal-in-scroller.js";
 import { Grid } from "./layout.js";
 import type { GridDescriptor } from "@hjmds/design-contracts/grid";
@@ -264,8 +265,8 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
           </span>
         ) : null}
         <span className="hjm-choice__copy">
-          <span>{label}</span>
-          {description ? <span className="hjm-choice__description">{description}</span> : null}
+          <span {...wordFloor(label)}>{label}</span>
+          {description ? <span className="hjm-choice__description" {...wordFloor(description)}>{description}</span> : null}
         </span>
       </label>
     );
@@ -370,8 +371,8 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
         </span>
       ) : null}
       <span className="hjm-choice__copy">
-        <span>{label}</span>
-        {description ? <span className="hjm-choice__description">{description}</span> : null}
+        <span {...wordFloor(label)}>{label}</span>
+        {description ? <span className="hjm-choice__description" {...wordFloor(description)}>{description}</span> : null}
       </span>
     </label>
   );
@@ -545,9 +546,9 @@ function CheckboxGroupInner<Key extends string>(
                 </span>
               ) : null}
               <span className="hjm-choice__copy">
-                <span>{item.label}</span>
+                <span {...wordFloor(item.label)}>{item.label}</span>
                 {item.description ? (
-                  <span className="hjm-choice__description">{item.description}</span>
+                  <span className="hjm-choice__description" {...wordFloor(item.description)}>{item.description}</span>
                 ) : null}
               </span>
             </label>
@@ -786,9 +787,9 @@ export const RadioGroup = forwardRef<HTMLFieldSetElement, RadioGroupProps>(
                   </span>
                 ) : null}
                 <span className="hjm-choice__copy">
-                  <span>{renderLabel?.(item) ?? item.label}</span>
+                  <span {...(renderLabel ? {} : wordFloor(item.label))}>{renderLabel?.(item) ?? item.label}</span>
                   {item.description ? (
-                    <span className="hjm-choice__description">{item.description}</span>
+                    <span className="hjm-choice__description" {...wordFloor(item.description)}>{item.description}</span>
                   ) : null}
                 </span>
               </label>
@@ -892,8 +893,9 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
           className={classNames("hjm-switch__label", presentation === "row" && "hjm-text")}
           data-font-role={presentation === "row" ? "ui" : undefined}
           data-variant={presentation === "row" ? switchRecipe.rowLabelTextVariant : undefined}
+          {...wordFloor(label)}
         >{label}</span>
-        {hasDescription ? <span id={descriptionId} className="hjm-switch__description">{description}</span> : null}
+        {hasDescription ? <span id={descriptionId} className="hjm-switch__description" {...wordFloor(description)}>{description}</span> : null}
       </span>
     </button>
   );

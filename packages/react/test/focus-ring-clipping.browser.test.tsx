@@ -9,7 +9,8 @@ import { ListRow } from "../src/display.js";
 import { EmptyState } from "../src/feedback.js";
 import { HjmProvider } from "../src/provider.js";
 import { ReactionPicker } from "../src/reaction-picker.js";
-import { Checkbox, RadioGroup } from "../src/selection.js";
+import { Form } from "../src/advanced-forms.js";
+import { Checkbox, CheckboxGroup, RadioGroup, SegmentedControl } from "../src/selection.js";
 import { ShortcutRail } from "../src/shortcut-rail.js";
 import "../src/styles.css";
 
@@ -31,6 +32,8 @@ afterEach(async () => {
 
 const show = (node: ReactNode) => act(async () => root.render(<HjmProvider theme="light">{node}</HjmProvider>));
 
+const rail = Array.from({ length: 12 }, (_, i) => ({ id: String(i), value: String(i), label: `항목 ${i}` }));
+
 describe("focus ring inside a clipping box (2026-12-24 web sweep)", () => {
   it("keeps the whole ring of a reaction inside its scrolling strip", async () => {
     await show(<ReactionPicker label="반응" layout="strip" value={null} onValueChange={() => {}}
@@ -45,6 +48,8 @@ describe("focus ring inside a clipping box (2026-12-24 web sweep)", () => {
     await show(<div data-screen="" style={{ overflowX: "auto" }}>
       <ReactionPicker label="반응" layout="strip" value={null} onValueChange={() => {}} options={[{ id: "a", emoji: "👍", label: "좋아요" }]} />
       <ShortcutRail label="바로가기" items={[{ id: "a", label: "서울" }]} onAction={() => {}} />
+      <CheckboxGroup accessibilityLabel="칩" presentation="chips" overflow="scroll" items={rail} value={new Set(["0"])} onValueChange={() => {}} />
+      <SegmentedControl label="알약" presentation="pills" overflow="scroll" items={rail} value="0" onValueChange={() => {}} />
       <ColorSwatchPicker label="색" layout="scroll" colors={["#112233", "#ff0000"]} value="#112233" onValueChange={() => {}} />
     </div>);
     const screen = container.querySelector<HTMLElement>("[data-screen]")!;
@@ -55,6 +60,13 @@ describe("focus ring inside a clipping box (2026-12-24 web sweep)", () => {
     await show(<ShortcutRail label="바로가기" items={[{ id: "a", label: "서울" }]} onAction={() => {}} layoutStyle={{ marginInline: 16 }} />);
     const rail = container.querySelector(".hjm-shortcut-rail")!;
     expect(rail.querySelector("li")!.getBoundingClientRect().left - rail.parentElement!.getBoundingClientRect().left).toBe(16);
+  });
+
+  it("shows the ring of a filled button in a rail", async () => {
+    await show(<ShortcutRail label="바로가기" leading={<Button>필터</Button>} items={[{ id: "a", label: "서울" }]} onAction={() => {}} />);
+    await act(async () => userEvent.tab());
+    const style = getComputedStyle(document.activeElement!);
+    expect(style.outlineColor).toBe(style.color);
   });
 
   it("draws the HJM ring inside a scrolling code sample", async () => {
@@ -78,6 +90,18 @@ describe("a label beside a long text", () => {
     expect(container.querySelector(".hjm-choice__copy")!.getBoundingClientRect().height).toBeLessThan(30);
     await beside(<EmptyState title="기록이 없어요" density="compact" />);
     expect(container.querySelector(".hjm-empty-state__title")!.getBoundingClientRect().height).toBeLessThan(50);
+  });
+
+  it("breaks an address in a form or a row instead of widening the page", async () => {
+    const mail = "firstname.lastname.accounting@example-company.com";
+    const nodes = [<Checkbox label={mail} checked onCheckedChange={() => {}} />,
+      <RadioGroup label={mail} items={[{ value: "a", label: mail }]} value="a" onValueChange={() => {}} />, <EmptyState title={mail} description={mail} />];
+    for (const node of nodes) {
+      await show(<Form onSubmit={() => {}}>{node}</Form>);
+      expect(container.scrollWidth).toBeLessThanOrEqual(320);
+      await beside(node);
+      expect(container.scrollWidth).toBeLessThanOrEqual(320);
+    }
   });
 });
 

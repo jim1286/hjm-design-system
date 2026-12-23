@@ -153,11 +153,11 @@ Chip/직접 wrap으로 조립하고 있었다. `presentation="chips"`는 기존 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 줄 | 줄바꿈 없이 한 줄, 칩 사이 `spacing.xs` 8. 칩은 이웃 때문에 줄어들지 않고 240에서 멈춰 이름을 줄임표로 끝낸다 | `selectionGroupRecipe.orientations.*.gap.chips`, `chipRecipe.railMaxWidth` |
-| 끝 여백 | 스크롤 영역 안쪽 사방 `selectionGroupRecipe.overflow.scrollInset` `spacing.xxs` 4, 바깥은 같은 값만큼 당겨 첫 칩이 열 가장자리에 맞는다. 마지막 칩 뒤에도 같은 4가 남는다 | `.hjm-checkbox-group__scroller`, Native `ScrollView` padding/margin |
-| 키보드·포커스 | Web은 Tab으로 칩마다 이동하고 Space로 켜고 끈다. 포커스한 칩이 가려져 있으면 최소 거리만 스크롤해 inset까지 보인다. 4는 포커스 테두리(2 + 간격 2)와 작은 칩의 터치 여유(4)가 잘리지 않는 값이다 | `resolveScrollRevealOffset`(behaviors) |
+| 끝 여백 | 스크롤 영역 안쪽에 `selectionGroupRecipe.overflow.scrollInset` `spacing.xxs` 4를 두고 바깥은 같은 값만큼 당겨 첫 칩이 열 가장자리에 맞는다. Native는 사방, Web은 위아래만이다. Web에서 옆까지 당기면 좌우 여백 없는 화면이 옆으로 밀린다(2026-12-24) | `.hjm-checkbox-group__scroller`, Native `ScrollView` padding/margin |
+| 키보드·포커스 | Web은 Tab으로 칩마다 이동하고 Space로 켜고 끈다. 포커스한 칩이 가려져 있으면 최소 거리만 스크롤해 온전히 보인다. Web의 포커스 테두리는 칩 안쪽에 그린다. 4는 작은 칩의 터치 여유가 잘리지 않는 값이다 | `resolveScrollRevealOffset`(behaviors) |
 | 처음 위치 | 시작 쪽에서 시작한다. 선택을 바꿔도 스크롤하지 않는다(여러 개를 켜는 동안 줄이 튀지 않게) | — |
 
-SegmentedControl의 스크롤 노출 계산도 같은 `resolveScrollRevealOffset`(Native inset 0)을 쓴다. Web은 스크롤 영역의 실제 안쪽 여백 4를 남긴다.
+SegmentedControl의 스크롤 노출 계산도 같은 `resolveScrollRevealOffset`(Native inset 0)을 쓴다. Web은 스크롤 영역의 실제 안쪽 여백을 따른다.
 보이는 폭보다 넓은 항목은 읽기 시작 쪽에 맞춘다. RTL은 마지막 선택 인자 `direction`에 `"rtl"`을 준다(기본 `"ltr"`, 좌표는 물리 좌표).
 근거: 2026-10-23 야잘알 `TeamGameFilter.tsx`가 SegmentedControl(단일 선택)에만 있는 가로 스크롤을 쓰지 못해
 다중 선택 칩을 제품 `ScrollView`로 직접 감쌌다(`gap: 6`, `paddingRight: spacing.xs`).

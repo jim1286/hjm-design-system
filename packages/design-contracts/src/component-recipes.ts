@@ -325,9 +325,10 @@ export const selectionGroupRecipe = {
    * CheckboxGroup `presentation="chips"` overflow (2026-10-23), the same meaning as SegmentedControl `overflow`:
    * `wrap` breaks chips onto more lines, `scroll` keeps one horizontal line. Yajalal TeamGameFilter.tsx built a
    * multi-select chip rail from a raw ScrollView because only single-select SegmentedControl could scroll.
-   * The scroll content keeps `scrollInset` on every side (and the scroller pulls back by the same amount, so the
-   * chips stay aligned with the column): the focus ring (2 + offset 2) and the small chip hit slop (4) would
-   * otherwise be clipped by the scrollport, and the last chip ends with the same gap as the first starts.
+   * The scroll content keeps `scrollInset` (and the scroller pulls back by the same amount, so the chips stay aligned
+   * with the column): the small chip hit slop (4) would otherwise be clipped by the scrollport. Native keeps it on every
+   * side. Web keeps it above and below only and draws the focus ring inside the chip: pulled back sideways, the
+   * scroller made a screen without padding scroll sideways (2026-12-24).
    */
   overflow: { default: "wrap", scrollInset: spacing.xxs },
   /**
@@ -987,30 +988,46 @@ export function resolveListRowTextSteps(textSize: ListRowTextSize): Readonly<Rec
 export function resolveListRowTitleFloor(title: unknown): number {
   if (typeof title !== "string") return 0;
   let width = 0, joined = false, flag = false;
-  // Code points, not \p{…} or Intl.Segmenter, which Hermes may lack.
   for (const letter of title.trim().normalize("NFC")) {
-    const code = letter.codePointAt(0)!;
-    const pair = flag && code >= 0x1f1e6 && code <= 0x1f1ff;
-    if (!joined && !pair) width += titleLetterFloor(letter, code);
-    if (code === 0x200d) joined = true;
-    // A joined picture is one glyph, together with the selectors and skin tones after it.
-    else if (!isMark(code)) joined = false;
-    flag = !pair && code >= 0x1f1e6 && code <= 0x1f1ff;
+    const mark = drawnOnLetter.test(letter), region = /[\u{1f1e6}-\u{1f1ff}]/u.test(letter), pair = flag && region;
+    if (!joined && !pair && (!mark || besideLetter.test(letter))) width += titleLetterFloor(letter);
+    // A ZWJ picture is one glyph, together with the selectors and skin tones after it; so may two consonants round a virama be.
+    if (stacksNext.test(letter)) joined = true;
+    else if (!mark) joined = false;
+    flag = !pair && region;
   }
   return Math.min(listRowTitleFloorMax, Math.round(width * 100) / 100);
 }
-const between = (code: number, ...ranges: readonly (readonly [number, number])[]) => ranges.some(([from, to]) => code >= from && code <= to);
-/** Draws on the letter before it: accents, variation selectors, skin tones, tags. */
-const isMark = (code: number) => between(code, [0x300, 0x36f], [0x1160, 0x11ff], [0x1ab0, 0x1aff], [0x1dc0, 0x1dff], [0x200b, 0x200f], [0x2060, 0x2064],
-  [0x20d0, 0x20ff], [0x3099, 0x309a], [0xd7b0, 0xd7ff], [0xfe00, 0xfe0f], [0xfe20, 0xfe2f], [0x1f3fb, 0x1f3ff], [0xe0000, 0xe0fff]);
-/** A width in em that the letter is never drawn narrower than. A script not listed takes the least, for its marks count too. */
-function titleLetterFloor(letter: string, code: number): number {
-  if (isMark(code)) return 0;
-  // Hangul, kana, Han, full-width forms and pictures.
-  if (between(code, [0x1100, 0x115f], [0x3041, 0x30fa], [0x3400, 0x9fff], [0xac00, 0xd7a3], [0xf900, 0xfaff], [0xff10, 0xff5a], [0x1f000, 0x3ffff])) return 0.85;
-  // Latin, Greek and Cyrillic, by the letter under the accent.
-  if (between(code, [0x20, 0x7e], [0xc0, 0x24f], [0x370, 0x52f], [0x1e00, 0x1fff])) return /[^A-Za-z0-9+=<>~#$%&@?_\u00c0-\u1fff]|[ijlftrI\u0131\u0142\u0399\u03b9\u0406\u0456-\u0458\u04c0]/.test(letter.normalize("NFD")[0]!) ? 0.2 : 0.4;
-  return 0.15;
+/** Accents, vowel signs, joiners, skin tones, and the vowels and finals of a decomposed Hangul syllable. */
+const drawnOnLetter = /[\p{M}\p{Cf}\u{1f3fb}-\u{1f3ff}\u1160-\u11ff\ud7b0-\ud7fb]/u;
+/** Vowel signs drawn beside their letter in Devanagari, Bengali, Gujarati, Telugu and Malayalam; narrower ones count as none. */
+const besideLetter = /(?=\p{Mc})[\u0900-\u09ff\u0a80-\u0aff\u0c00-\u0c7f\u0d00-\u0d7f]/u;
+/** ZWJ and the viramas of South and South-East Asian scripts, but not Tamil, which shows its own as a dot. */
+const stacksNext = /[\u200d\u094d\u09cd\u0a4d\u0acd\u0b4d\u0c4d\u0ccd\u0d4d\u0dca\u1039\u17d2]/;
+/**
+ * Widths in em a letter is never drawn narrower than, measured per letter in the Apple system fonts, Arial, Times and
+ * Noto at 400 and 600 (2026-12-24); Arabic in every joined form. The first match wins; a script not listed takes 0.15.
+ */
+const titleLetterFloors: readonly (readonly [RegExp, number])[] = [
+  // Hangul, kana, Han, full-width forms and pictures. Half-width kana sit outside the ranges.
+  [/[\u1100-\u115f\u3041-\u30fa\u3400-\u9fff\uac00-\ud7a3\uf900-\ufaff\uff10-\uff5a\u{1f000}-\u{3ffff}]/u, 0.85],
+  [/[ijlftrI\u0131\u0142\u0399\u03b9\u0406\u0456-\u0458\u04c0\u05d2\u05d5\u05d6\u05d9\u05df\u05e0\u0559\u056c\u0575\u0579\u0582]/, 0.2],
+  [/[A-Za-z0-9+=<>~#$%&@?_\u00c0-\u024f\u0370-\u052f\u1e00-\u1fff]/, 0.4],
+  [/[ -~]/, 0.2],
+  [/[\u0633-\u0636]/, 0.5],
+  [/[\u062c-\u0632\u0637-\u063a\u0643\u0645\u0648]/, 0.3],
+  // The four letters of "Allah" are one ligature 0.79 wide.
+  [/[\u0620-\u06d5]/, 0.19],
+  [besideLetter, 0.2],
+  [/[\u0eb3\u0d3d\u0d4e]/, 0.15],
+  [/[\u0e40\u0ec0-\u0ec4\u0930\u0931\u0c80\u179a\u179c]/, 0.3],
+  // Hebrew, Armenian, Georgian, Ethiopic, Devanagari to Sinhala, Thai, Lao, Tibetan, Myanmar, Khmer.
+  [/[\u0531-\u0587\u05d0-\u05f2\u0904-\u0dc6\u0e01-\u0e46\u0e81-\u0edf\u0f40-\u0f6c\u1000-\u10ff\u1200-\u135a\u1780-\u17b3\u1c90-\u1cbf]/, 0.4],
+];
+/** By the letter under the accent. */
+function titleLetterFloor(letter: string): number {
+  const base = letter.normalize("NFD")[0]!;
+  return titleLetterFloors.find(([script]) => script.test(/[\u00c0-\u1fff]/.test(letter) ? base : letter))?.[1] ?? 0.15;
 }
 /** Five Hangul syllables: enough for a short label to stay whole and for a longer one to break into readable lines. */
 const listRowTitleFloorMax = 5;

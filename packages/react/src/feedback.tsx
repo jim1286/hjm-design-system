@@ -2,6 +2,7 @@
 
 import { glyph } from "@hjmds/design-contracts/foundations";
 import { Bell, Check, Info, OctagonAlert, TriangleAlert, type IconNode } from "lucide";
+import { wordFloor } from "./internal/word-floor.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import {
   emptyStateRecipe,
@@ -130,8 +131,8 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(
         role="status"
       >
         {icon ? <div className="hjm-empty-state__icon" aria-hidden="true">{icon}</div> : null}
-        <strong className="hjm-empty-state__title">{title}</strong>
-        {description ? <div className="hjm-empty-state__description">{description}</div> : null}
+        <strong className="hjm-empty-state__title" {...wordFloor(title)}>{title}</strong>
+        {description ? <div className="hjm-empty-state__description" {...wordFloor(description)}>{description}</div> : null}
         {action ? <div className="hjm-empty-state__action">{action}</div> : null}
       </div>
     );
