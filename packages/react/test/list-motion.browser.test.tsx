@@ -33,7 +33,7 @@ const under = (id: string) => {
   const { left, top, width, height } = button(id).getBoundingClientRect();
   return document.elementFromPoint(left + width / 2, top + height / 2)?.closest("button")?.getAttribute("aria-label") ?? null;
 };
-const { move, remove } = listMotionRecipe;
+const { move } = listMotionRecipe;
 
 it("presses the button that is seen, at every moment after a row leaves", async () => {
   await act(async () => button("b").click());
