@@ -378,8 +378,10 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
       indicator.style.left = `${rect.x}px`;
       indicator.style.width = `${rect.width}px`;
       const previous = previousIndicator.current;
-      if (animate && previous && previous.value !== value && !theme?.environment.reducedMotion && !document.hidden) {
-        const recipe = resolveTabIndicator(current ?? previous.rect, rect, appearance);
+      // A mark on its way takes a relayout (a late font, a resized row) as its new target; one at rest follows it at once.
+      const from = current ?? (animate && previous && previous.value !== value ? previous.rect : null);
+      if (from && !theme?.environment.reducedMotion && !document.hidden) {
+        const recipe = resolveTabIndicator(from, rect, appearance);
         animation = indicator.animate(recipe.input.map((offset, index) => ({ offset, left: `${recipe.x[index]}px`, width: `${recipe.width[index]}px` })), "spring" in recipe ? springTiming(recipe.spring) : { duration: recipe.duration, easing: "ease-out" });
       }
       previousIndicator.current = { value, rect };

@@ -398,43 +398,40 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
     tabScroll.current?.scrollTo({ x, animated: travels });
   }, [selected, destination, tabViewport, tabContentWidth, direction, orientation, scrollable, fitted, environment.reducedMotion]);
   const previousIndicator = useRef<{ value: Value; rect: GooeyIndicatorRect } | null>(null);
-  const progress = useRef(new Animated.Value(1)).current;
   const swipeX = useRef(new Animated.Value(0)).current;
   const swipeWidth = useRef(new Animated.Value(0)).current;
-  const [indicatorRecipe, setIndicatorRecipe] = useState<ReturnType<typeof resolveTabIndicator> | null>(null);
-  const recipeRef = useRef<ReturnType<typeof resolveTabIndicator> | null>(null);
-  const progressFrame = useRef(1);
+  // One journey owns one recipe and one progress. Reusing the progress wrote the next journey's 0 through the mapping still on
+  // screen, which showed the previous starting tab for a frame.
+  const [travel, setTravel] = useState<Readonly<{ recipe: ReturnType<typeof resolveTabIndicator>; progress: Animated.Value }> | null>(null);
   const interruptedIndicator = useRef<GooeyIndicatorRect | null>(null);
-  useLayoutEffect(() => {
-    // Track JS-driver presentation in a ref; no React render/layout work per frame.
-    const listener = progress.addListener(({ value }) => { progressFrame.current = value; });
-    return () => progress.removeListener(listener);
-  }, [progress]);
   useLayoutEffect(() => {
     const interrupted = interruptedIndicator.current;
     interruptedIndicator.current = null;
-    progress.stopAnimation(); progress.setValue(1);
     if (swipePosition || appearance !== "gooey" || !destination) {
-      previousIndicator.current = null; recipeRef.current = null; setIndicatorRecipe(null); return;
+      previousIndicator.current = null; setTravel(null); return;
     }
     const previous = previousIndicator.current;
-    const animate = previous && previous.value !== selected && !environment.reducedMotion && AppState.currentState === "active";
-    const recipe = resolveTabIndicator(animate ? interrupted ?? previous.rect : destination, destination, appearance);
-    recipeRef.current = recipe;
-    setIndicatorRecipe(recipe);
+    // The heavier selected label changes the tab's width right after the tap: a mark already on its way takes the new
+    // target from where it is, one at rest follows the relayout at once.
+    const from = interrupted ?? (previous && previous.value !== selected ? previous.rect : null);
+    const moves = from !== null && !environment.reducedMotion && AppState.currentState === "active";
+    const recipe = resolveTabIndicator(moves ? from : destination, destination, appearance);
+    const progress = new Animated.Value(moves ? 0 : 1);
     previousIndicator.current = { value: selected, rect: destination };
-    if (!animate) return;
-    progress.setValue(0);
+    setTravel({ recipe, progress });
+    if (!moves) return;
+    let running = true;
     // Width morphing must use the JS driver; transforms alone would distort the pill corners.
-    const animation = Animated.timing(progress, { toValue: 1, duration: recipe.duration, useNativeDriver: false });
-    animation.start();
-    const stop = () => { animation.stop(); progress.setValue(1); };
-    const subscription = AppState.addEventListener("change", state => { if (state !== "active") stop(); });
+    Animated.timing(progress, { toValue: 1, duration: recipe.duration, useNativeDriver: false }).start(({ finished }) => { if (finished) running = false; });
+    const subscription = AppState.addEventListener("change", state => {
+      if (state !== "active") { running = false; progress.stopAnimation(); progress.setValue(1); }
+    });
     return () => {
-      interruptedIndicator.current = recipeRef.current ? sampleTabIndicator(recipeRef.current, progressFrame.current) : null;
-      stop(); subscription.remove();
+      subscription.remove();
+      // Read, never written: this mapping stays on screen until the next journey renders.
+      progress.stopAnimation(value => { if (running) interruptedIndicator.current = sampleTabIndicator(recipe, value); });
     };
-  }, [appearance, selected, destination, environment.reducedMotion, progress, swipePosition]);
+  }, [appearance, selected, destination, environment.reducedMotion, swipePosition]);
 
 
   useLayoutEffect(() => {
@@ -485,7 +482,7 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
     const target = getTabNavigationTarget(descriptors, from, intent, loop);
     if (target !== undefined) focusTab(target);
   };
-  const markDrawn = slidingMark.measured || indicatorRecipe !== null || swiped;
+  const markDrawn = slidingMark.measured || travel !== null || swiped;
   // Panel flexGrow preserves intrinsic height in auto-sized stacks; flex:1 collapsed it to zero.
   const hasPanels = renderPanels &&
     (children !== undefined || tabItems.some((item) => item.panel !== undefined));
@@ -555,13 +552,13 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
             ? { borderRadius: theme.tokens.radius[mark.radius], backgroundColor: resolveColorReference(mark.background, theme.palette) }
             : { backgroundColor: resolveColorReference(tabsRecipe.colors.indicator, theme.palette) }),
         }} /></PhysicalLayer> : null}
-        {indicatorRecipe || swiped ? <PhysicalLayer><Animated.View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
+        {travel || swiped ? <PhysicalLayer><Animated.View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
           // The filled pill spans the tab height and moves behind the labels (rendered before the tabs).
           ...(filled && mark.background
             ? { position: "absolute", top: 0, bottom: 0, borderRadius: theme.tokens.radius[mark.radius], backgroundColor: resolveColorReference(mark.background, theme.palette) }
             : { position: "absolute", bottom: 0, height: appearance === "gooey" ? tabsRecipe.gooeyIndicatorHeight : tabsRecipe.indicatorHeight, borderRadius: theme.tokens.radius.full, backgroundColor: resolveColorReference(tabsRecipe.colors.indicator, theme.palette) }),
-          left: swipePosition ? swipeX : progress.interpolate({ inputRange: [...indicatorRecipe!.input], outputRange: [...indicatorRecipe!.x] }),
-          width: swipePosition ? swipeWidth : progress.interpolate({ inputRange: [...indicatorRecipe!.input], outputRange: [...indicatorRecipe!.width] }),
+          left: swipePosition ? swipeX : travel!.progress.interpolate({ inputRange: [...travel!.recipe.input], outputRange: [...travel!.recipe.x] }),
+          width: swipePosition ? swipeWidth : travel!.progress.interpolate({ inputRange: [...travel!.recipe.input], outputRange: [...travel!.recipe.width] }),
         }} /></PhysicalLayer> : null}
         {tabItems.map((item) => {
           const active = selected === item.id;

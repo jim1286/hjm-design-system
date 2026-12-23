@@ -1370,8 +1370,8 @@ export type ToastRegionProps = Readonly<{
 /**
  * How far the keyboard covers the region's bottom edge, measured as useKeyboardAvoidanceHost does: a region that ends
  * above a tab bar, or that a resized Android window already shortened, must not add the full keyboard height
- * (2026-12-23 B-14). That hook itself is not used because it configures a LayoutAnimation for the whole app's next
- * commit, and an app-wide toast region would then do so on every keyboard change of every screen.
+ * (2026-12-23 B-14). That hook itself is not used because it carries what a screen needs and a toast region does not: the
+ * motion of a footer and a body, and the claims of nested regions. Toasts only stand above the keyboard once it is there.
  */
 function useToastKeyboardOverlap(region: RefObject<ComponentRef<typeof View> | null>, enabled: boolean): { overlap: number; remeasure: () => void } {
   const [overlap, setOverlap] = useState(0);

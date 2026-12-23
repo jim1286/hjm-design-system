@@ -2932,6 +2932,16 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   /* sheetRecipe.safeArea: additive bottom inset on top of content.paddingBottom. */
   padding-block-end: calc(var(--hjm-space-sm) + env(safe-area-inset-bottom, 0px));
 }
+/* Where the body ends the sheet, that inset ends the content instead, so rows scroll on to the screen's edge: under the
+   scroll box it cut the last row in mid-air above an empty band (2026-12-23, as Native). A side sheet keeps it, since it
+   ends inside the screen. */
+.hjm-sheet[data-placement="bottom"]:has(> .hjm-sheet__body):not(:has(> .hjm-sheet__footer)) { padding-block-end: 0; }
+.hjm-sheet[data-placement="bottom"]:not(:has(> .hjm-sheet__footer)) > .hjm-sheet__body {
+  --hjm-sheet-body-end: calc(var(--hjm-space-sm) + env(safe-area-inset-bottom, 0px));
+  margin-block-end: 0;
+  padding-block-end: var(--hjm-sheet-body-end);
+  scroll-padding-block-end: var(--hjm-sheet-body-end);
+}
 /* sheetRecipe.sizes.full = 1: the whole height inside the top safe area. maxHeightRatio (0.9) caps only `auto`;
    until 2026-10-06 it also capped `full` at 90% on both platforms. */
 .hjm-sheet-positioner[data-placement="bottom"][data-detent="full"] { padding-block-start: env(safe-area-inset-top, 0px); }

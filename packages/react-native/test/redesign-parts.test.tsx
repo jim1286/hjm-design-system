@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
-import { AccessibilityInfo, Animated, FlatList, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Animated, AppState, FlatList, StyleSheet, Text, View } from "react-native";
 import { afterEach, expect, it, vi } from "vitest";
 import { journeyProgressRecipe } from "@hjmds/design-contracts/components/journey-progress";
 import { listMotionRecipe } from "@hjmds/design-contracts/components/list-motion";
@@ -18,6 +18,7 @@ import { ScreenLayout } from "../src/screens.js";
 import { SheetSteps } from "../src/sheet-steps.js";
 import { AnimatedStatistic } from "../src/statistic-motion.js";
 import { VirtualList } from "../src/virtual-list.js";
+import { predictShifts } from "../src/internal/list-motion-shifts.js";
 import { ContentBelowReporterContext } from "../src/internal/scroll-edge-fade.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -149,43 +150,207 @@ it("ends a flow with one outcome and hides the decoration from readers", () => {
   expect(byId(root, "hjm-completion-celebration")[0]!.props).toMatchObject({ pointerEvents: "none", accessibilityElementsHidden: true });
 });
 
-// Every measured box answers with its place in the current order: rows are 50 high. Row boxes are the only
-// `collapsable={false}` hosts here and mount in the order of `mounted`.
-let order: readonly string[] = [];
-let mounted: string[] = [];
-let count = 0;
-const measured = ({ props }: { props: unknown }) => {
-  const id = (props as { collapsable?: boolean }).collapsable === false ? mounted[count++] : undefined;
-  return { getBoundingClientRect: () => id === undefined ? { x: 0, y: 0, width: 300, height: order.length * 50 } : { x: 0, y: order.indexOf(id) * 50, width: 300, height: 50 } };
+type Json = { type: string; props: Record<string, unknown>; children: (Json | string)[] | null };
+type Bound = Readonly<{ __animatedValue: { current: number; setValue: (value: number) => void }; configuration: { outputRange: [number, number] } }>;
+const now = ({ __animatedValue, configuration: { outputRange: [to, from] } }: Bound) => to + (from - to) * __animatedValue.current;
+const every = (node: Json | string | null, match: (node: Json) => boolean): Json[] => node === null || typeof node === "string" ? [] : [...(match(node) ? [node] : []), ...(node.children ?? []).flatMap((child) => every(child, match))];
+const wordOf = (node: Json) => every(node, (item) => item.type === "Text")[0]!.children![0] as string;
+const rowHeights: Record<string, number> = { a: 50, b: 50, c: 50, d: 70 };
+/** Lays the rendered rows out in a column with a 1-high line between them, as Fabric would for the commit being shown. */
+const layout = () => {
+  let y = 0;
+  const boxes = every(tree!.toJSON() as unknown as Json, (node) => node.props.collapsable === false).map((node, index) => {
+    const id = wordOf(node), height = (flat(node.props).height as number | undefined) ?? rowHeights[id]!;
+    if (index > 0) y += 1;
+    y += height;
+    return { id, y: y - height, height };
+  });
+  return { boxes, height: y };
 };
+const wordIn = (element: unknown): string | undefined => {
+  const { type, props } = element as { type?: unknown; props?: { children?: unknown } };
+  return type === Text ? props!.children as string : type === Name ? (props as { id: string }).id : props?.children && !Array.isArray(props.children) ? wordIn(props.children) : undefined;
+};
+const measured = ({ type, props }: { type: unknown; props: unknown }) => {
+  const id = wordIn({ type, props }), box = (props as { collapsable?: boolean }).collapsable === false;
+  return { getBoundingClientRect: () => {
+    if (id === undefined) return { x: 0, y: 0, width: 300, height: layout().height };
+    const { y, height } = layout().boxes.find((item) => item.id === id)!;
+    return { x: 0, y, width: 300, height: box ? height : rowHeights[id]! };
+  } };
+};
+/** The picture of one commit: where each row is drawn, and what holds the height. */
+const picture = () => {
+  const root = tree!.toJSON() as unknown as Json, { boxes } = layout();
+  return {
+    rows: Object.fromEntries(every(root, (node) => node.props.collapsable === false).map((node, index) => {
+      const body = node.children![0] as Json, style = flat(body.props), box = boxes[index]!;
+      const opacity = style.opacity as number | { current: number };
+      return [box.id, { y: box.y + (style.transform as { translateY: Bound }[]).reduce((sum, part) => sum + now(part.translateY), 0), height: box.height, opacity: typeof opacity === "number" ? opacity : opacity.current, position: style.position }];
+    })),
+    holds: every(root, (node) => node.props.testID === "hjm-list-motion-hold").map((node) => now(flat(node.props).height as Bound)),
+    leaving: every(root, (node) => node.props.testID === "hjm-list-motion-leaving").map(wordOf),
+    copies: every(root, (node) => node.props.testID === "hjm-list-motion-leaving").map((node) => {
+      const style = flat(node.props), shown = (value: unknown) => value === undefined ? 1 : typeof value === "number" ? value : (value as { current: number }).current;
+      return { y: (style.top as number) + ((style.transform ?? []) as { translateY: Bound }[]).reduce((sum, part) => sum + now(part.translateY), 0), opacity: shown(style.opacity) * shown(flat((node.children![0] as Json).props).opacity) };
+    }),
+    frame: every(root, (node) => (flat(node.props).minHeight as Bound | undefined)?.__animatedValue !== undefined).map((node) => flat(node.props).minHeight as Bound)[0],
+  };
+};
+let commits: ReturnType<typeof picture>[] = [];
+/** Its effect runs before ListMotion's own, so it sees each commit before anything can correct it. */
+const Commits = () => { useLayoutEffect(() => { commits.push(picture()); }); return null; };
 let setRows: (rows: readonly string[]) => void = () => {};
-function Names() {
-  const [rows, set] = useState<readonly string[]>(["a", "b", "c"]);
-  setRows = (next) => { order = next; set(next); };
-  return <ListMotion ids={rows}><List label="이름">{rows.map((id) => <ListMotionRow key={id} id={id}><Text>{id}</Text></ListMotionRow>)}</List></ListMotion>;
+let mounts: string[] = [];
+const Name = ({ id }: { id: string }) => { useLayoutEffect(() => { mounts.push(id); }, []); return <Text>{id}</Text>; };
+function Names({ start = ["a", "b", "c"], reduced = false }: { start?: readonly string[]; reduced?: boolean }) {
+  const [rows, set] = useState(start);
+  setRows = (next) => { commits = []; set(next); };
+  return <HjmNativeProvider reducedMotion={reduced}><ListMotion ids={rows}><List label="이름">{rows.map((id) => <ListMotionRow key={id} id={id}><Text>{id}</Text></ListMotionRow>)}</List><Commits key={rows.join()} /></ListMotion></HjmNativeProvider>;
 }
-const showNames = (options: Options = {}) => { order = ["a", "b", "c"]; mounted = ["a", "b", "c"]; count = 0; return render(<Names />, { ...options, mock: measured }); };
+const showNames = (props: Parameters<typeof Names>[0] = {}) => render(<Names {...props} />, { mock: measured });
+/** Timings that never finish by themselves, as during a motion. */
+const unfinished = () => vi.spyOn(Animated, "timing").mockImplementation(() => ({ start: vi.fn(), stop: vi.fn(), reset: vi.fn() }) as never);
+const closing = (timing: ReturnType<typeof unfinished>) => timing.mock.calls.filter(([, config]) => config.toValue === 0 && !config.useNativeDriver).map(([value]) => value as Animated.Value);
 it("slides the rows that moved and keeps a leaving copy that cannot be pressed", () => {
-  const timing = vi.spyOn(Animated, "timing").mockImplementation(() => ({ start: vi.fn(), stop: vi.fn(), reset: vi.fn() }) as never);
+  const timing = unfinished();
   const root = showNames();
   expect(timing).not.toHaveBeenCalled();
   act(() => setRows(["b", "c"]));
   const leaving = byId(root, "hjm-list-motion-leaving");
   expect(leaving).toHaveLength(1);
   expect(leaving[0]!.props).toMatchObject({ pointerEvents: "none", accessibilityElementsHidden: true });
-  const moving = hosts(root, (props) => ((flat(props).transform as unknown[] | undefined)?.length ?? 0) > 0);
-  expect(moving.map((node) => (styleOf(node).transform as { translateY: { configuration: { outputRange: number[] } } }[])[0]!.translateY.configuration.outputRange)).toEqual([[0, 50], [0, 50]]);
-  expect(timing.mock.calls.filter(([, config]) => config.delay === listMotionRecipe.remove.closeDelay && config.useNativeDriver)).toHaveLength(2);
+  // One progress moves the rows and the height; only the new copy may use the native driver.
+  expect(timing.mock.calls.map(([, { delay = 0, useNativeDriver }]) => ({ delay, useNativeDriver }))).toEqual([{ delay: listMotionRecipe.remove.closeDelay, useNativeDriver: false }, { delay: 0, useNativeDriver: true }]);
 });
-it("clears the copy when it has faded and shows changes at once under reduced motion", () => {
-  const root = showNames();
-  act(() => setRows(["a", "b"]));
-  expect(byId(root, "hjm-list-motion-leaving")).toHaveLength(0);
+it("draws the old picture in the very commit that removes or reorders a row", () => {
+  unfinished();
+  showNames();
+  act(() => setRows(["b", "c"]));
+  expect(commits[0]).toMatchObject({ rows: { b: { y: 51 }, c: { y: 102 } }, holds: [51], leaving: ["a"], frame: undefined });
+  expect(picture()).toEqual(commits[0]);
   act(() => tree!.unmount());
-  const timing = vi.spyOn(Animated, "timing");
-  showNames({ reducedMotion: true });
-  act(() => setRows(["c", "a", "b"]));
+  showNames({ start: ["a", "d", "c"] });
+  act(() => setRows(["d", "c", "a"]));
+  expect(commits[0]!.rows).toMatchObject({ a: { y: 0 }, d: { y: 51 }, c: { y: 122 } });
+  expect(commits[0]!.holds).toEqual([]);
+});
+it("lets a new row push nothing until the rows under it are drawn where they were", () => {
+  const timing = unfinished();
+  showNames();
+  act(() => setRows(["a", "d", "b", "c"]));
+  expect(commits[0]!.rows).toMatchObject({ a: { y: 0 }, d: { height: 0, opacity: 0, position: "absolute" }, b: { y: 51 }, c: { y: 102 } });
+  expect(picture().rows).toMatchObject({ a: { y: 0 }, d: { y: 51 + listMotionRecipe.insert.distance, height: 70, opacity: 0, position: undefined }, b: { y: 51 }, c: { y: 102 } });
+  // A view the native driver has moved ignores later commits on iOS.
+  expect(timing.mock.calls.every(([, config]) => config.useNativeDriver === false)).toBe(true);
+});
+it("goes on from the picture on screen when a second row leaves on the way", () => {
+  const timing = unfinished();
+  showNames({ start: ["a", "b", "c", "d"] });
+  act(() => setRows(["b", "c", "d"]));
+  act(() => closing(timing)[0]!.setValue(0.5));
+  const { rows: seen } = picture();
+  act(() => setRows(["c", "d"]));
+  expect(commits[0]!.rows.c!.y).toBeCloseTo(seen.c!.y);
+  expect(commits[0]!.rows.d!.y).toBeCloseTo(seen.d!.y);
+  expect(commits[0]!.holds).toEqual([25.5, 51]);
+  expect(commits[0]!.leaving).toEqual(["b"]);
+  // The row that leaves goes from there as well, not from its place in the layout.
+  expect(seen.b!.y).toBeCloseTo(25.5);
+  expect(commits[0]!.copies[0]!.y).toBeCloseTo(seen.b!.y);
+  // The row that holds the height leaves too: the next one takes the parts over.
+  act(() => setRows(["c"]));
+  expect(commits[0]!.holds).toEqual([25.5, 51, 71]);
+});
+it("fades a row that was still coming in from what it showed, and brings it back as a new one", () => {
+  const timing = unfinished();
+  showNames({ start: ["a", "b"] });
+  act(() => setRows(["a", "d", "b"]));
+  const [progress, fade] = timing.mock.calls.map(([value]) => value as Animated.Value);
+  act(() => { progress!.setValue(0.5); fade!.setValue(0.4); });
+  const { rows: seen } = picture();
+  const halted = vi.spyOn(fade!, "stopAnimation");
+  act(() => setRows(["a", "b"]));
+  expect(commits[0]!.copies).toEqual([{ y: seen.d!.y, opacity: 0.4 }]);
+  expect(commits[0]!.rows.b!.y).toBeCloseTo(seen.b!.y);
+  expect(halted).toHaveBeenCalled();
+  const { rows: before } = picture();
+  act(() => setRows(["a", "d", "b"]));
+  expect(picture().rows.d).toMatchObject({ y: 51 + listMotionRecipe.insert.distance, opacity: 0 });
+  expect(picture().rows.b!.y).toBeCloseTo(before.b!.y);
+});
+it("holds an emptied list from the height it still shows", () => {
+  unfinished();
+  showNames({ start: ["a"] });
+  act(() => setRows([]));
+  expect(now(commits[0]!.frame!)).toBe(50);
+  expect(commits[0]!.leaving).toEqual(["a"]);
+});
+it("leaves nothing behind when the motion ends, is cut off or never starts", () => {
+  const settled = { holds: [], leaving: [], frame: undefined };
+  showNames();
+  act(() => setRows(["a", "b"]));
+  act(() => setRows(["a", "d", "b"]));
+  expect(picture()).toMatchObject({ ...settled, rows: { a: { y: 0 }, d: { y: 51, opacity: 1, position: undefined }, b: { y: 122 } } });
+  act(() => setRows([]));
+  expect(picture()).toMatchObject(settled);
+  act(() => tree!.unmount());
+
+  const timing = unfinished();
+  // Several rows at once are a load: a motion still running does not carry over into it.
+  showNames();
+  act(() => setRows(["b", "c"]));
+  act(() => setRows(["a", "d", "b", "c"]));
+  expect(picture()).toMatchObject({ ...settled, rows: { b: { y: 122 } } });
+  act(() => tree!.unmount());
+  timing.mockClear();
+  const still = (props: Parameters<typeof Names>[0] = {}, mock: Options["mock"] = measured) => {
+    render(<Names {...props} />, { mock });
+    act(() => setRows(["d", "a", "b", "c"]));
+    expect(picture()).toMatchObject({ ...settled, rows: { d: { y: 0, height: 70, opacity: 1 }, a: { y: 71 } } });
+    act(() => setRows(["d", "a", "b"]));
+    expect(picture()).toMatchObject(settled);
+    act(() => tree!.unmount());
+  };
+  still({ reduced: true });
+  still({}, () => ({}));
+  const active = AppState.currentState;
+  Object.assign(AppState, { currentState: "background" });
+  try { still(); } finally { Object.assign(AppState, { currentState: active }); }
   expect(timing).not.toHaveBeenCalled();
+});
+it("does not shift a row that returns after React Native ended its motion", () => {
+  const ends: ((result: { finished: boolean }) => void)[] = [];
+  vi.spyOn(Animated, "timing").mockImplementation((_value, { toValue }) => ({ start: (end?: (result: { finished: boolean }) => void) => { if (toValue === 0 && end) ends.push(end); }, stop: vi.fn(), reset: vi.fn() }) as never);
+  showNames();
+  act(() => setRows(["a", "b", "c", "d"]));
+  act(() => setRows(["a", "b", "c"]));
+  // The last view on the entering row's progress is gone, so the driver stops it unfinished.
+  act(() => ends[0]!({ finished: false }));
+  act(() => ends[1]!({ finished: true }));
+  act(() => setRows(["a", "b", "c", "d"]));
+  expect(picture().rows.d!.y).toBe(153 + listMotionRecipe.insert.distance);
+});
+it("keeps every row mounted while the height moves from one last row to the next", () => {
+  unfinished();
+  mounts = [];
+  const view = (rows: readonly string[]) => <ListMotion ids={rows}>{rows.map((id) => <ListMotionRow key={id} id={id}><Name id={id} /></ListMotionRow>)}</ListMotion>;
+  render(view(["a", "b", "c"]), { mock: measured });
+  for (const rows of [["b", "c"], ["b"]]) act(() => tree!.update(wrap(view(rows))));
+  expect(picture().holds).toEqual([51, 51]);
+  // a and c mount again as leaving copies; b, which takes the height over from c, does not.
+  expect(mounts).toEqual(["a", "b", "c", "a", "c"]);
+});
+it("predicts where the rows go from their old places", () => {
+  const places = new Map([["a", { y: 8, height: 40 }], ["b", { y: 50, height: 60 }], ["c", { y: 112, height: 80 }]]);
+  const from = (kind: "remove" | "insert", index: number, next: string[]) => predictShifts({ kind, id: "x", index }, ["a", "b", "c"], next, places)!;
+  expect(from("remove", 0, ["b", "c"])).toEqual({ shifts: new Map([["b", 42], ["c", 42]]), hold: 42 });
+  expect(from("remove", 1, ["a", "c"])).toEqual({ shifts: new Map([["c", 62]]), hold: 62 });
+  // The line above the last row goes with it.
+  expect(from("remove", 2, ["a", "b"])).toEqual({ shifts: new Map(), hold: 82 });
+  expect(from("insert", 1, ["a", "x", "b", "c"])).toEqual({ shifts: new Map([["b", -2], ["c", -2]]), hold: 0 });
+  expect(predictShifts({ kind: "move" }, ["a", "b", "c"], ["c", "a", "b"], places)!.shifts).toEqual(new Map([["a", -82], ["b", -82], ["c", 104]]));
+  expect(predictShifts({ kind: "remove", id: "a", index: 0 }, ["a", "b"], ["b"], new Map())).toBeNull();
 });
 
 it("moves only the digits that changed and speaks the final value", () => {

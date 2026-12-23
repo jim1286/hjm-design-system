@@ -33,9 +33,11 @@ describe("scrollable Sheet keeps the ListRow bleed room", () => {
   });
   // 2026-12-17 Utilverse QA: the last field, scrolled to the content's end with the keyboard up, lost its focus halo.
   it("reaches past its top and bottom edges by the focus halo with the same room inside", () => {
-    const scroll = render(<Sheet open scrollable title="메모" closeLabel="닫기"><ListRow title="메모" /></Sheet>).root.findByType(Animated.ScrollView);
-    expect(flat(scroll.props.style).marginVertical).toBe(-fieldRecipe.focusHalo.width);
-    expect(flat(scroll.props.contentContainerStyle).paddingVertical).toBe(fieldRecipe.focusHalo.width);
+    // Over a footer; without one the body runs on to the screen's edge (sheet-viewport.test.tsx).
+    const scroll = render(<Sheet open scrollable title="메모" closeLabel="닫기" footer={<ListRow title="저장" />}><ListRow title="메모" /></Sheet>).root.findByType(Animated.ScrollView);
+    const room = fieldRecipe.focusHalo.width;
+    expect(flat(scroll.props.style)).toMatchObject({ marginTop: -room, marginBottom: -room });
+    expect(flat(scroll.props.contentContainerStyle)).toMatchObject({ paddingTop: room, paddingBottom: room });
   });
 });
 

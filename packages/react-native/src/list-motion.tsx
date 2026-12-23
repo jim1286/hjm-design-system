@@ -1,18 +1,64 @@
 import { listMotionRecipe, resolveListMotionChange } from "@hjmds/design-contracts/components/list-motion";
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Animated, AppState, View } from "react-native";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
+import { predictShifts } from "./internal/list-motion-shifts.js";
 import { motionCurve } from "./internal/overlay-motion.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { PhysicalLayer } from "./internal/physical-layer.js";
 
 type Host = ComponentRef<typeof View>;
 type Place = Readonly<{ x: number; y: number; width: number; height: number }>;
-type Row = { host: Host | null; element: ReactNode; slide: (distance: number, delay: number) => void; enter: () => void };
-const RowsContext = createContext<Map<string, Row> | null>(null);
+/** `host` is measured, `body` moves: a row in motion still reports its real place. */
+type Row = Readonly<{ host: Host | null; body: Host | null; element: ReactNode }>;
+/** `rides` and `entered` are what the row was still doing when it left, so its copy starts from what the reader sees. */
+type Leaving = Readonly<{
+  element: ReactNode;
+  place: Place;
+  fade: Animated.Value;
+  rides: readonly Readonly<{ progress: Animated.Value; distance: number }>[];
+  entered: Animated.Value | null;
+}>;
+/**
+ * What one change set in motion. The rows it shifts and the height it holds share one progress (1 is the old picture, 0 the
+ * new), so the last row and the edge below it cannot drift apart. Changes add up: a second one starts from the picture on
+ * screen while the first runs on.
+ */
+type Move = Readonly<{
+  seq: number;
+  progress: Animated.Value;
+  delay: number;
+  shifts: ReadonlyMap<string, number>;
+  hold: number;
+  entering: Readonly<{ id: string; fade: Animated.Value }> | null;
+  leaving: Leaving | null;
+}>;
+type Plan = Readonly<{
+  key: string;
+  ids: readonly string[];
+  seq: number;
+  /** Where the rows were when the ids changed; null for a change that shows at once. */
+  before: ReadonlyMap<string, Place> | null;
+  moves: readonly Move[];
+  /** A new row that is laid out but not yet given its height. Only ever lives between two commits of one layout effect. */
+  measuring: string | null;
+}>;
+type RowsPlan = Readonly<{ moves: readonly Move[]; measuring: string | null; last: string | undefined }>;
 
-/** Fabric reads layout synchronously in a layout effect. A host without it (the old architecture) shows the change at once. */
-const rectOf = (host: Host | null) => (host as { getBoundingClientRect?: () => Place } | null)?.getBoundingClientRect?.() ?? null;
+const RowsContext = createContext<Map<string, Row> | null>(null);
+const PlanContext = createContext<RowsPlan>({ moves: [], measuring: null, last: undefined });
+const still: readonly Move[] = [];
+
+/** Fabric reads layout synchronously. A host without it (the old architecture) shows the change at once. */
+const rectOf = (host: Host | null | undefined) => (host as { getBoundingClientRect?: () => Place } | null | undefined)?.getBoundingClientRect?.() ?? null;
+/** An earlier move without the row that has left it: a row that comes back under the same id starts anew. */
+const without = (move: Move, id: string | null): Move => {
+  if (id === null) return move.leaving ? { ...move, leaving: null } : move;
+  const shifts = new Map(move.shifts);
+  shifts.delete(id);
+  return { ...move, shifts, entering: move.entering?.id === id ? null : move.entering, leaving: null };
+};
+const held = (progress: Animated.Value, distance: number) => progress.interpolate({ inputRange: [0, 1], outputRange: [0, distance] });
 
 export type ListMotionProps = Readonly<{
   /** Row ids in display order, the same ids the `ListMotionRow`s carry. */
@@ -26,79 +72,141 @@ export type ListMotionProps = Readonly<{
 /**
  * Slides the rows of a short list to their new places after one row is added, removed or moved. Data changes at once; only
  * the picture follows, so a press during the motion acts on the real rows.
+ *
+ * Fabric may show any commit on its own, so each one has to be a right picture by itself: the render that changes the rows
+ * also puts them back where they were. Undoing the new layout from an effect let it show for a frame.
  */
 export function ListMotion({ ids, children, motion = "system", layoutStyle }: ListMotionProps) {
   const { environment } = useHjmNativeTheme();
   const rows = useRef(new Map<string, Row>()).current;
   const container = useRef<Host>(null);
-  const places = useRef<Readonly<{ rows: ReadonlyMap<string, Place>; height: number }>>({ rows: new Map(), height: 0 });
-  const previous = useRef(ids);
-  const [leaving, setLeaving] = useState<Readonly<{ id: string; element: ReactNode; place: Place; fade: Animated.Value }> | null>(null);
-  const height = useRef(new Animated.Value(0)).current;
-  const holding = useRef(false);
-  const running = useRef<Animated.CompositeAnimation | null>(null);
+  const running = useRef(new Map<number, readonly Animated.CompositeAnimation[]>()).current;
+  const key = ids.join("\u0000");
+  const [plan, setPlan] = useState<Plan>(() => {
+    resolveListMotionChange(ids, ids); // refuses duplicate ids from the first render on
+    return { key, ids, seq: 0, before: null, moves: still, measuring: null };
+  });
 
   const measure = () => {
     const frame = rectOf(container.current);
-    const next = new Map<string, Place>();
+    const places = new Map<string, Place>();
     if (frame) for (const [id, row] of rows) {
       const rect = rectOf(row.host);
-      if (rect) next.set(id, { x: rect.x - frame.x, y: rect.y - frame.y, width: rect.width, height: rect.height });
+      if (rect) places.set(id, { x: rect.x - frame.x, y: rect.y - frame.y, width: rect.width, height: rect.height });
     }
-    return { rows: next, height: frame?.height ?? 0 };
+    return places;
   };
 
-  useLayoutEffect(() => {
-    const change = resolveListMotionChange(previous.current, ids);
-    const before = places.current;
-    previous.current = ids;
-    const removed = change.kind === "remove" ? rows.get(change.id) : undefined;
-    for (const id of [...rows.keys()]) if (!ids.includes(id)) rows.delete(id);
-    // A new change ends the previous removal, whose held height would be measured as the list's own.
-    running.current?.stop();
-    height.setValue(0);
-    holding.current = false;
-    setLeaving(null);
-    const after = measure();
-    places.current = after;
-    if (change.kind === "none" || motion === "none" || environment.reducedMotion || AppState.currentState !== "active") return;
-    const delay = change.kind === "remove" ? listMotionRecipe.remove.closeDelay : 0;
-    for (const [id, place] of after.rows) {
-      const from = before.rows.get(id);
-      if (change.kind === "insert" && change.id === id) rows.get(id)?.enter();
-      else if (from && Math.abs(from.y - place.y) >= 1) rows.get(id)?.slide(from.y - place.y, delay);
+  if (key !== plan.key) {
+    // The hosts still hold the previous commit here, which is the one moment the old places can be read.
+    const change = resolveListMotionChange(plan.ids, ids);
+    const animates = change.kind !== "none" && motion !== "none" && !environment.reducedMotion && AppState.currentState === "active";
+    const before = animates ? measure() : null;
+    const predicted = before && predictShifts(change, plan.ids, ids, before);
+    const seq = plan.seq + 1;
+    if (!before || !predicted) setPlan({ key, ids, seq, before: null, moves: still, measuring: null });
+    else {
+      const place = change.kind === "remove" ? before.get(change.id) : undefined;
+      const inserted = change.kind === "insert" ? change.id : null;
+      const removed = change.kind === "remove" ? change.id : null;
+      const move: Move = {
+        seq,
+        progress: new Animated.Value(1),
+        delay: change.kind === "remove" ? listMotionRecipe.remove.closeDelay : 0,
+        shifts: inserted === null ? predicted.shifts : new Map([...predicted.shifts, [inserted, listMotionRecipe.insert.distance]]),
+        // With no row left to hold the height, the frame gives up all it shows, earlier holds included.
+        hold: ids.length > 0 ? predicted.hold : rectOf(container.current)!.height,
+        entering: inserted === null ? null : { id: inserted, fade: new Animated.Value(0) },
+        leaving: removed !== null && place ? {
+          element: rows.get(removed)?.element, place, fade: new Animated.Value(1),
+          rides: plan.moves.flatMap(({ progress, shifts }) => shifts.has(removed) ? [{ progress, distance: shifts.get(removed)! }] : []),
+          entered: plan.moves.find((earlier) => earlier.entering?.id === removed)?.entering?.fade ?? null,
+        } : null,
+      };
+      setPlan({ key, ids, seq, before, measuring: inserted, moves: ids.length > 0 ? [...plan.moves.map((earlier) => without(earlier, removed)), move] : [move] });
     }
-    const place = change.kind === "remove" ? before.rows.get(change.id) : undefined;
-    if (change.kind !== "remove" || !removed || !place) return;
-    const fade = new Animated.Value(1);
-    setLeaving({ id: change.id, element: removed.element, place, fade });
-    // Hold the old height until the rows have closed the gap, or the last row would slide over what follows the list.
-    // Height is a layout property, so it runs on the JS driver, as ContentTransition's `animateHeight` does.
-    holding.current = true;
-    height.setValue(before.height);
-    const animation = Animated.parallel([
-      Animated.timing(fade, { toValue: 0, duration: listMotionRecipe.remove.duration, easing: motionCurve(listMotionRecipe.remove.easing), useNativeDriver: true }),
-      Animated.timing(height, { toValue: after.height, delay, duration: listMotionRecipe.move.duration, easing: motionCurve(listMotionRecipe.move.easing), useNativeDriver: false }),
-    ]);
-    running.current = animation;
-    animation.start(({ finished }) => {
-      if (!finished) return;
-      holding.current = false;
-      height.setValue(0);
-      setLeaving(null);
-    });
-  }, [ids.join("\u0000")]);
-  useEffect(() => () => running.current?.stop(), []);
+  }
 
+  useLayoutEffect(() => {
+    for (const id of [...rows.keys()]) if (!plan.ids.includes(id)) rows.delete(id);
+    const { before, measuring, seq } = plan;
+    const move = plan.moves.find((item) => item.seq === seq);
+    if (!before || !move) return;
+    const revise = (next: Move | null) => setPlan((current) => current.seq !== seq ? current : {
+      ...current, measuring: null, moves: current.moves.flatMap((item) => item.seq !== seq ? [item] : next ? [next] : []),
+    });
+    const height = measuring === null ? 0 : rectOf(rows.get(measuring)?.body)?.height;
+    // A row that cannot be measured must not stay without height.
+    if (height === undefined) { revise(null); return; }
+    const after = measure();
+    const at = measuring === null ? -1 : plan.ids.indexOf(measuring);
+    const shifts = new Map(move.shifts);
+    let off = measuring !== null;
+    plan.ids.forEach((id, index) => {
+      const from = before.get(id), to = after.get(id);
+      if (!from || !to) return;
+      const distance = from.y - to.y - (measuring !== null && index > at ? height : 0);
+      if (Math.abs(distance - (shifts.get(id) ?? 0)) < 1) return;
+      off = true;
+      if (Math.abs(distance) < 1) shifts.delete(id); else shifts.set(id, distance);
+    });
+    // The new row takes its height in the same commit that draws the rows under it where they were.
+    if (off) revise({ ...move, shifts });
+  }, [plan.seq, plan.measuring]);
+
+  useLayoutEffect(() => {
+    const stop = (seq: number) => {
+      const animations = running.get(seq);
+      running.delete(seq);
+      for (const animation of animations ?? []) animation.stop();
+    };
+    for (const seq of [...running.keys()]) if (!plan.moves.some((move) => move.seq === seq)) stop(seq);
+    if (plan.measuring !== null) return;
+    const { move: recipe, insert, remove } = listMotionRecipe;
+    for (const { seq, progress, delay, entering, leaving } of plan.moves) {
+      if (running.has(seq)) continue;
+      // The copy fades from the opacity the row had reached; both at once would first brighten it.
+      leaving?.entered?.stopAnimation();
+      // Everything a row or the height rides on stays off the native driver. Once that driver has moved a view, iOS ignores
+      // the transform and opacity of every later commit (RCTViewComponentView.mm, `_propKeysManagedByAnimated`), and a
+      // second change would flash its new places again. It also keeps `progress` readable while it runs.
+      const close = Animated.timing(progress, { toValue: 0, delay, duration: recipe.duration, easing: motionCurve(recipe.easing), useNativeDriver: false });
+      const fades = [
+        ...(entering ? [Animated.timing(entering.fade, { toValue: 1, duration: insert.duration, easing: motionCurve(insert.easing), useNativeDriver: false })] : []),
+        // The leaving copy is a new view each time, so the native driver has nothing to spoil there.
+        ...(leaving ? [Animated.timing(leaving.fade, { toValue: 0, duration: remove.duration, easing: motionCurve(remove.easing), useNativeDriver: true })] : []),
+      ];
+      const animations = [close, ...fades];
+      running.set(seq, animations);
+      for (const fade of fades) fade.start();
+      // React Native also ends an animation, unfinished, when the last view using its value unmounts. Nothing shows the move
+      // any more then, but left in the plan it would shift a row that comes back under the same id.
+      close.start(() => {
+        if (running.get(seq) === animations) setPlan((current) => ({ ...current, moves: current.moves.filter((move) => move.seq !== seq) }));
+      });
+    }
+  }, [plan.moves, plan.measuring, running]);
+  useLayoutEffect(() => () => {
+    const animations = [...running.values()].flat();
+    running.clear();
+    for (const animation of animations) animation.stop();
+  }, [running]);
+
+  const last = plan.ids.at(-1);
+  const rowsPlan = useMemo(() => ({ moves: plan.moves, measuring: plan.measuring, last }), [plan.moves, plan.measuring, last]);
+  // The last row holds the height while there is one (ListMotionRow); an emptied list leaves only this frame to do it.
+  const emptied = last === undefined ? plan.moves[0] : undefined;
+  const leaving = plan.moves.find((move) => move.leaving);
   return (
-    // A row that grows by itself (a long name saved) changes the frame; later distances start from the measured places.
-    <Animated.View ref={container} onLayout={() => { if (!holding.current) places.current = measure(); }} style={[layoutStyle, { minHeight: height }]}>
-      <RowsContext.Provider value={rows}>{children}</RowsContext.Provider>
-      {leaving ? (
-        <PhysicalLayer key={leaving.id}>
+    <Animated.View ref={container} style={[layoutStyle, emptied ? { minHeight: held(emptied.progress, emptied.hold) } : null]}>
+      <RowsContext.Provider value={rows}><PlanContext.Provider value={rowsPlan}>{children}</PlanContext.Provider></RowsContext.Provider>
+      {leaving?.leaving ? (
+        <PhysicalLayer key={leaving.seq}>
         <Animated.View testID="hjm-list-motion-leaving" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-          style={{ direction: environment.direction, position: "absolute", left: leaving.place.x, top: leaving.place.y, width: leaving.place.width, height: leaving.place.height, opacity: leaving.fade }}>
-          {leaving.element}
+          style={{ direction: environment.direction, position: "absolute", left: leaving.leaving.place.x, top: leaving.leaving.place.y, width: leaving.leaving.place.width, height: leaving.leaving.place.height, opacity: leaving.leaving.entered ?? 1,
+            transform: leaving.leaving.rides.map(({ progress, distance }) => ({ translateY: held(progress, distance) })) }}>
+          {/* The fade is on a view of its own: it runs on the native driver, and the place around it does not. */}
+          <Animated.View style={{ opacity: leaving.leaving.fade }}>{leaving.leaving.element}</Animated.View>
         </Animated.View>
         </PhysicalLayer>
       ) : null}
@@ -106,48 +214,30 @@ export function ListMotion({ ids, children, motion = "system", layoutStyle }: Li
   );
 }
 
-/** One moving part of a row's position. Parts add up, so a second change continues from where the row is on screen. */
-type Offset = Readonly<{ distance: number; delay: number; progress: Animated.Value }>;
-
 export type ListMotionRowProps = Readonly<{ id: string; children: ReactNode }>;
 
 export function ListMotionRow({ id, children }: ListMotionRowProps) {
   const rows = useContext(RowsContext);
   if (rows === null) throw new TypeError("ListMotionRow must render inside ListMotion");
+  const { moves, measuring, last } = useContext(PlanContext);
   const host = useRef<Host>(null);
-  const opacity = useRef(new Animated.Value(1)).current;
-  const [offsets, setOffsets] = useState<readonly Offset[]>([]);
-  const started = useRef(new Map<Offset, Animated.CompositeAnimation>()).current;
-  useLayoutEffect(() => {
-    rows.set(id, {
-      host: host.current,
-      element: children,
-      slide: (distance, delay) => setOffsets((current) => [...current, { distance, delay, progress: new Animated.Value(1) }]),
-      enter: () => {
-        const { insert } = listMotionRecipe;
-        opacity.setValue(0);
-        setOffsets((current) => [...current, { distance: insert.distance, delay: 0, progress: new Animated.Value(1) }]);
-        Animated.timing(opacity, { toValue: 1, duration: insert.duration, easing: motionCurve(insert.easing), useNativeDriver: true }).start();
-      },
-    });
-  });
-  useLayoutEffect(() => {
-    for (const offset of offsets) {
-      if (started.has(offset)) continue;
-      const { move } = listMotionRecipe;
-      const animation = Animated.timing(offset.progress, { toValue: 0, duration: move.duration, delay: offset.delay, easing: motionCurve(move.easing), useNativeDriver: true });
-      started.set(offset, animation);
-      animation.start(({ finished }) => {
-        started.delete(offset);
-        if (finished) setOffsets((current) => current.filter((item) => item !== offset));
-      });
-    }
-  }, [offsets, started]);
-  useEffect(() => () => { for (const animation of [...started.values()]) animation.stop(); opacity.stopAnimation(); }, [started, opacity]);
+  const body = useRef<Host>(null);
+  useLayoutEffect(() => { rows.set(id, { host: host.current, body: body.current, element: children }); });
+  const entering = moves.find((move) => move.entering?.id === id)?.entering;
   return (
-    // The outer box is what gets measured, so a row in motion still reports its real place.
-    <View ref={host} collapsable={false}>
-      <Animated.View style={{ opacity, transform: offsets.map(({ distance, progress }) => ({ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, distance] }) })) }}>{children}</Animated.View>
+    // Always present, so becoming the last row does not remount the content.
+    <View>
+      {/* What gets measured. A new row is out of the flow until its height is known, so it pushes nothing before its move is planned. */}
+      <View ref={host} collapsable={false} style={measuring === id ? { height: 0 } : undefined}>
+        <Animated.View ref={body} style={{
+          ...(measuring === id ? { position: "absolute", top: 0, left: 0, right: 0 } : {}),
+          opacity: entering ? entering.fade : 1,
+          transform: moves.flatMap(({ shifts, progress }) => shifts.has(id) ? [{ translateY: held(progress, shifts.get(id)!) }] : []),
+        }}>{children}</Animated.View>
+      </View>
+      {/* A card clips to its own height, so the height is held inside it: held around the list, the last row was cut off
+          while it still stood below the shrunken card. */}
+      {last === id ? moves.map(({ seq, progress, hold }) => hold > 0 ? <Animated.View key={seq} testID="hjm-list-motion-hold" style={{ height: held(progress, hold) }} /> : null) : null}
     </View>
   );
 }

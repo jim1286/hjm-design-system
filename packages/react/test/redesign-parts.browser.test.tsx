@@ -181,6 +181,73 @@ it("fades a removed row, closes the gap and never lets the list cover what follo
   expect(rowTop("b")).toBeCloseTo(b - step, 0);
   expect(query("#after").getBoundingClientRect().top).toBeCloseTo(after - step, 0);
 });
+const rowBottom = (id: string) => query(`#remove-${id}`).parentElement!.getBoundingClientRect().bottom;
+/** Puts every running motion at one moment and says how far the last row reaches past the card that clips it. */
+const overflowAt = (time: number, last: string) => {
+  for (const animation of host.getAnimations({ subtree: true })) { animation.pause(); animation.currentTime = time; }
+  return rowBottom(last) - query(".hjm-list").getBoundingClientRect().bottom;
+};
+it("keeps the last row inside the card that clips it while the gap closes", async () => {
+  await render(<Names />);
+  await wait(50);
+  const list = query(".hjm-list");
+  expect(getComputedStyle(list).overflow).toBe("hidden");
+  const [height, rest] = [list.getBoundingClientRect().height, overflowAt(0, "c")];
+  await act(async () => query("#remove-a").click());
+  const { move, remove } = listMotionRecipe;
+  for (const time of [0, remove.closeDelay, remove.closeDelay + move.duration / 2, remove.closeDelay + move.duration - 1]) expect(overflowAt(time, "c")).toBeCloseTo(rest, 0);
+  expect(overflowAt(0, "c")).toBeCloseTo(rest, 0);
+  expect(list.getBoundingClientRect().height).toBeCloseTo(height, 0);
+  // The row holding the height leaves in its turn: the next last row takes it over, and both parts add up.
+  await act(async () => query("#remove-c").click());
+  overflowAt(0, "b");
+  expect(list.getBoundingClientRect().height).toBeCloseTo(height, 0);
+  expect(rowBottom("b")).toBeLessThanOrEqual(list.getBoundingClientRect().bottom);
+  // Emptying the list gives the height up from what is on screen.
+  await act(async () => query("#remove-b").click());
+  for (const animation of host.getAnimations({ subtree: true })) { animation.pause(); animation.currentTime = 0; }
+  expect(query(".hjm-list-motion").getBoundingClientRect().height).toBeCloseTo(height, 0);
+});
+it("fades a row that leaves on the way from where it stood on screen", async () => {
+  await render(<Names />);
+  await wait(50);
+  await act(async () => query("#remove-a").click());
+  const { move, insert, remove } = listMotionRecipe;
+  const hold = (time: number) => { for (const animation of host.getAnimations({ subtree: true })) { animation.pause(); animation.currentTime = time; } };
+  const copy = () => query("[data-leaving]").firstElementChild!;
+  hold(remove.closeDelay + move.duration / 4);
+  const b = rowTop("b"), rest = query(".hjm-list-motion").getBoundingClientRect().top;
+  expect(b).toBeGreaterThan(rest + 10);
+  await act(async () => query("#remove-b").click());
+  expect(copy().textContent).toContain("b");
+  expect(Math.abs(copy().getBoundingClientRect().top - b)).toBeLessThan(1);
+  await wait(remove.duration + 100);
+  expect(query("[data-leaving]")).toBeNull();
+  for (const animation of host.getAnimations({ subtree: true })) animation.finish();
+  // One still coming in: its place and its opacity.
+  await act(async () => setRows(["c", "d"]));
+  hold(insert.duration / 4);
+  const body = query("#remove-d").parentElement!.parentElement!;
+  const [top, opacity] = [body.getBoundingClientRect().top, Number(getComputedStyle(body).opacity)];
+  expect(opacity).toBeLessThan(0.95);
+  await act(async () => query("#remove-d").click());
+  expect(Math.abs(copy().getBoundingClientRect().top - top)).toBeLessThan(1);
+  expect(Number(getComputedStyle(copy()).opacity)).toBeCloseTo(opacity);
+  await wait(remove.duration + 100);
+  expect(query("[data-leaving]")).toBeNull();
+});
+it("moves a reordered row from where it stands while a removal is still closing", async () => {
+  await render(<Names />);
+  await wait(50);
+  await act(async () => query("#remove-a").click());
+  overflowAt(0, "c");
+  const [b, c] = [rowTop("b"), rowTop("c")];
+  await act(async () => setRows(["c", "b"]));
+  const past = overflowAt(0, "b");
+  expect(rowTop("b")).toBeCloseTo(b, 0);
+  expect(rowTop("c")).toBeCloseTo(c, 0);
+  expect(past).toBeLessThanOrEqual(0);
+});
 it("slides reordered rows from where they were and moves nothing under reduced motion", async () => {
   await render(<Names />);
   await wait(50);

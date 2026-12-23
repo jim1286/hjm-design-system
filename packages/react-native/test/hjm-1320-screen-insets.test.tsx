@@ -54,7 +54,7 @@ describe("ScreenLayout contentInset=\"body-bleed\"", () => {
   it("keeps the gutter around the shared state group, which has no inset of its own", () => {
     for (const contentInset of ["body-bleed", "body-edge"] as const) {
       const view = render(<ScreenLayout title="Map" contentInset={contentInset} state={{ kind: "empty", title: "No route" }} />);
-      const group = view.root.findAllByType(View).find(node => node.props.style?.marginVertical === "auto" && "paddingHorizontal" in node.props.style)!;
+      const group = view.root.findAllByType(View).find(node => node.props.testID === "hjm-screen-center")!.findAllByType(View).find(node => node.props.style && "paddingHorizontal" in node.props.style)!;
       expect(group.props.style.paddingHorizontal).toBe(gutter);
     }
   });

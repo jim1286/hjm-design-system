@@ -23,6 +23,7 @@ import {
   View,
   useWindowDimensions,
   type GestureResponderEvent,
+  type KeyboardEvent,
   type KeyboardMetrics,
   type LayoutChangeEvent,
   type ModalProps,
@@ -31,6 +32,7 @@ import {
 import { easing, motionPreset } from "@hjmds/design-contracts/foundations";
 
 import { focusAccessibleHost } from "./accessible-focus.js";
+import { keyboardTimingOf, type KeyboardTiming } from "./keyboard-glide.js";
 import { scheduleAfterNativeModalTeardown, type NativeModalTeardownTask } from "./modal-lifecycle.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme, type HjmNativeSafeAreaInsets } from "../provider.js";
 import { OverlayGround, type OverlayGroundProps } from "./overlay-ground.js";
@@ -52,6 +54,11 @@ export function useOverlaySafeAreaInsets(): HjmNativeSafeAreaInsets {
   return useOverlayContainment()?.safeAreaInsets ?? windowInsets;
 }
 
+type OverlayKeyboard = Readonly<{ frame: KeyboardMetrics | null; timing: KeyboardTiming }>;
+const noKeyboard: OverlayKeyboard = { frame: null, timing: null };
+const sameFrame = (a: KeyboardMetrics | null, b: KeyboardMetrics) =>
+  a !== null && a.screenX === b.screenX && a.screenY === b.screenY && a.width === b.width && a.height === b.height;
+
 // Dialog input QA on iOS 26.5 exposed a Save action behind the keyboard.
 // Share Sheet's measured viewport math so centered modals also avoid double
 // clearance on Android adjustResize and ignore undocked/floating keyboards.
@@ -59,18 +66,23 @@ export function useOverlayKeyboardViewport(active: boolean, enabled = true) {
   const containment = useOverlayContainment();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [layerHeight, setLayerHeight] = useState<number | null>(null);
-  const [keyboardFrame, setKeyboardFrame] = useState<KeyboardMetrics | null>(null);
+  const [{ frame: keyboardFrame, timing: keyboardTiming }, setKeyboard] = useState<OverlayKeyboard>(noKeyboard);
   useEffect(() => {
     if (!active || !enabled) {
-      setKeyboardFrame(null);
+      setKeyboard(noKeyboard);
       return;
     }
     // A modal may open over a keyboard React Native cannot blur (a WebView field; a TextInput under the overlay is
     // blurred by OverlayPresenter). Event-only tracking misses that case; metrics also restores the correct state on reopen.
     // RN Web has no metrics() API; its keyboard events can still update the frame.
-    setKeyboardFrame(Keyboard.metrics?.() ?? null);
-    const change = (event: { endCoordinates: KeyboardMetrics }) => setKeyboardFrame(event.endCoordinates);
-    const hide = () => setKeyboardFrame(null);
+    // It already stands there, so the overlay opens on it without a motion of its own (timing null).
+    const open = Keyboard.metrics?.() ?? null;
+    setKeyboard(open === null ? noKeyboard : { frame: open, timing: null });
+    // On iOS the Will events carry the motion. The Did event of the same frame keeps the state it finds, or it would
+    // start that motion over.
+    const change = (event: KeyboardEvent) => setKeyboard(previous => sameFrame(previous.frame, event.endCoordinates) ? previous
+      : { frame: event.endCoordinates, timing: keyboardTimingOf(event) });
+    const hide = (event: KeyboardEvent) => setKeyboard(previous => previous.frame === null ? previous : { frame: null, timing: keyboardTimingOf(event) });
     const subscriptions = [
       Keyboard.addListener("keyboardDidShow", change),
       Keyboard.addListener("keyboardDidHide", hide),
@@ -96,7 +108,7 @@ export function useOverlayKeyboardViewport(active: boolean, enabled = true) {
   const keyboardInset = dockedKeyboard
     ? Math.max(0, viewportBottom - keyboardFrame.screenY)
     : 0;
-  return { viewportHeight, keyboardInset, dockedKeyboard, setLayerHeight };
+  return { viewportHeight, keyboardInset, dockedKeyboard, keyboardTiming, setLayerHeight };
 }
 
 /**

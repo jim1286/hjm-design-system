@@ -181,10 +181,9 @@ describe("@hjmds/react-native vertical slice", () => {
     );
     expect(renderer.root.findByType(Modal).props.visible).toBe(true);
     expect(renderer.root.findByType(Modal).props.animationType).toBe("none");
-    const boundary = renderer.root.findAll((node) => node.props.role === "dialog").find(
-      (node: ReactTestInstance) => node.props.accessibilityViewIsModal === true,
-    );
-    expect(boundary?.props.accessibilityLabel).toContain("삭제할까요?");
+    // The modal scope is around the card, beside the backdrop it has to hide.
+    const scope = renderer.root.findAll((node: ReactTestInstance) => node.props.accessibilityViewIsModal === true)[0]!;
+    expect(scope.findAll((node) => node.props.role === "dialog")[0]!.props.accessibilityLabel).toContain("삭제할까요?");
     const action = renderer.root.findAllByType(Pressable).find(
       (node: ReactTestInstance) => node.props.accessibilityLabel === "삭제",
     );

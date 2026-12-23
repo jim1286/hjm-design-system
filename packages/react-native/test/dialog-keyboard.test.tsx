@@ -14,9 +14,8 @@ const tree = (kind: "dialog" | "alert", open = true) => <HjmNativeProvider reduc
   {kind === "dialog" ? <Dialog open={open} title="Edit" closeLabel="Close" primaryAction={{ label: "Save", onPress() {} }} />
     : <AlertDialog open={open} request={{ mode: "confirm", title: "Leave?", description: "Keep editing or leave.", confirmLabel: "Leave", cancelLabel: "Keep editing" }} />}
 </HjmNativeProvider>;
-function positioner() {
-  return renderer!.root.findAllByType(Animated.View).find(node => node.props.style?.flex === 1)!;
-}
+const positioner = () => renderer!.root.findAllByType(Animated.View).find(node => node.props.testID === "hjm-dialog-viewport")!;
+const layer = () => renderer!.root.findAllByType(Animated.View).find(node => node.props.style?.flex === 1)!;
 afterEach(() => {
   act(() => renderer?.unmount()); renderer = undefined;
   keyboard.__emit("keyboardDidHide");
@@ -39,7 +38,7 @@ it("uses current keyboard metrics on open and measured modal height after Androi
   act(() => { renderer = create(tree("dialog")); });
   expect(dismiss).toHaveBeenCalled();
   expect(positioner().props.style.paddingBottom).toBe(200 + spacing.md);
-  act(() => positioner().props.onLayout({ nativeEvent: { layout: { height: 400 } } }));
+  act(() => layer().props.onLayout({ nativeEvent: { layout: { height: 400 } } }));
   expect(positioner().props.style.paddingBottom).toBe(spacing.md);
   dismiss.mockRestore();
 });

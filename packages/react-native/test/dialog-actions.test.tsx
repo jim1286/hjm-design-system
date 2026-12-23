@@ -23,6 +23,14 @@ function boundary(renderer: ReactTestRenderer): ReactTestInstance {
   return renderer.root.find((node) => node.props.role === "dialog");
 }
 
+/** Around the card and beside the backdrop: iOS hides only the siblings of the view that says it. */
+function expectModalScope(renderer: ReactTestRenderer) {
+  const scope = renderer.root.findAll((node) => typeof node.type === "string" && node.props.accessibilityViewIsModal === true)[0]!;
+  expect(scope.props.importantForAccessibility).toBe("yes");
+  expect(scope.findAll((node) => node.props.role === "dialog").length).toBeGreaterThan(0);
+  expect(scope.findAllByType(Pressable).some((node) => node.props.accessible === false)).toBe(false);
+}
+
 afterEach(() => vi.restoreAllMocks());
 
 describe("Dialog native actions", () => {
@@ -47,10 +55,9 @@ describe("Dialog native actions", () => {
     expect(boundary(renderer).props).toMatchObject({
       accessibilityLabel: "삭제 확인, 삭제하면 복구할 수 없습니다. 계속하려면 삭제를 선택하세요.",
       accessibilityState: { busy: false },
-      accessibilityViewIsModal: true,
-      importantForAccessibility: "yes",
       role: "dialog",
     });
+    expectModalScope(renderer);
 
     const close = renderer.root.find((node) => node.props.accessibilityLabel === "대화상자 닫기");
     expect(close.props.accessibilityRole).toBe("button");
@@ -75,7 +82,6 @@ describe("Dialog native actions", () => {
       />,
     );
     const modal = renderer.root.findByType(Modal);
-    const overlay = renderer.root.findAll((node) => node.props.role === "dialog").find((node) => node.props.accessibilityViewIsModal);
     const close = renderer.root.find((node) => node.props.accessibilityLabel === "닫기");
     const action = renderer.root.find((node) => node.props.accessibilityLabel === "저장");
     const outside = renderer.root.findAllByType(Pressable).find((node) => node.props.accessible === false);
@@ -90,7 +96,7 @@ describe("Dialog native actions", () => {
       close.props.onPress();
     });
     expect(onOpenChange).not.toHaveBeenCalled();
-    expect(overlay).toBeDefined();
+    expectModalScope(renderer);
     act(() => renderer.unmount());
   });
 

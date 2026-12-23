@@ -29,11 +29,13 @@ import type { ReactionPickerProps } from "./reaction-picker.js";
 import { Button, IconButton } from "./actions.js";
 import { TextArea } from "./inputs.js";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Keyboard, PanResponder, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, type AccessibilityActionEvent, type RefreshControlProps, type ScrollViewProps } from "react-native";
+import { AccessibilityInfo, Animated, Keyboard, PanResponder, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions, type AccessibilityActionEvent, type RefreshControlProps, type ScrollViewProps } from "react-native";
 import { PressableSurface } from "./internal/pressable-surface.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { Spinner } from "./internal/spinner.js";
-import { KeyboardAvoidanceContext, NestedKeyboardOwnersContext, type NestedKeyboardOwners, useInsideKeyboardAvoidance, useKeyboardAvoidanceHost, useScrollFocusedInputIntoView } from "./keyboard.js";
+import { KeyboardAvoidanceContext, NestedKeyboardOwnersContext, type NestedKeyboardOwners, useInsideKeyboardAvoidance, useKeyboardAvoidanceHost } from "./keyboard.js";
+import { useFocusedInputReveal, useRevealWithGlide } from "./internal/focused-input-reveal.js";
+import { KeyboardGlideContext, measurePlace, stillPart, useGlidePart, type GlidePartView, type KeyboardGlideScope, type KeyboardLift } from "./internal/keyboard-glide.js";
 import X from "lucide-react-native/icons/x";
 import { useLoadingPlaceholder } from "./internal/loading-placeholder.js";
 import { FixedGlyph } from "./internal/fixed-glyph.js";
@@ -63,8 +65,9 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
  * `hjmExitSlot`: lay the compact header out as if an exit were there, without one. A flow whose later steps put "back"
  * in the header (OnboardingScreen backPlacement="header") keeps the first step's heading at the same height
  * (2026-12-09, Diairy onboarding: step 1 had no header row, so its title sat higher and jumped on the next step).
+ * `hjmBodyFollowsKeyboard`: the ready body stands on the footer (a timeline that starts at its end), so it goes up with it.
  */
-type ScreenLayoutPrivateProps = Readonly<{ hjmBodyInlinePadding?: number; hjmExitSlot?: boolean }>;
+type ScreenLayoutPrivateProps = Readonly<{ hjmBodyInlinePadding?: number; hjmExitSlot?: boolean; hjmBodyFollowsKeyboard?: boolean }>;
 
 export type ScreenRefreshPull = Readonly<{
   /** How far the body is dragged below its top (pt, 0 at rest). iOS only: Android's control does not move the body, so it stays 0. */
@@ -212,6 +215,25 @@ export type ScreenLayoutProps = Readonly<{
   scrollProps?: Pick<ScrollViewProps, "refreshControl" | "keyboardDismissMode" | "showsVerticalScrollIndicator" | "showsHorizontalScrollIndicator" | "onScroll" | "onScrollBeginDrag" | "onScrollEndDrag" | "scrollEventThrottle" | "alwaysBounceVertical" | "automaticallyAdjustKeyboardInsets">;
 }>;
 
+/**
+ * For a layout nested in a body that keeps its place: the footer in there ends where this body ends. The object is stable,
+ * because a part registers with it once.
+ */
+function useBodyGlideScope(scope: KeyboardGlideScope | null, roomLost: KeyboardGlideScope["roomLost"], ground: string | undefined): KeyboardGlideScope | null {
+  const latest = useRef(roomLost);
+  latest.current = roomLost;
+  return useMemo(() => scope && { add: scope.add, held: scope.held, roomLost: (from, to) => latest.current(from, to), ground }, [ground, scope]);
+}
+
+/** Lifts the whole body with the footer; what passes the body's top edge is cut there instead of crossing the header. */
+function FollowingBody({ enabled, glide, bodyRef, onBodyLayout, children }: Readonly<{ enabled: boolean; glide: GlidePartView; bodyRef: Ref<ComponentRef<typeof View>>; onBodyLayout(y: number): void; children: ReactNode }>) {
+  if (!enabled) return children;
+  const fill = { flex: 1, minHeight: 0 } as const;
+  return <View ref={bodyRef} testID="hjm-screen-following-body" collapsable={false} onLayout={event => { onBodyLayout(event.nativeEvent.layout.y); glide.refresh(); }} style={{ ...fill, overflow: "hidden" }}>
+    <View collapsable={false} style={{ ...fill, ...glide.fixedStyle }}><Animated.View collapsable={false} style={{ ...fill, transform: [{ translateY: glide.value }] }}>{children}</Animated.View></View>
+  </View>;
+}
+
 /** Only the layout that avoids the keyboard hears a nested region's claim; one that defers to an outer avoider leaves the outer one's. */
 function NestedKeyboardOwnersHost({ avoiding, owners, children }: Readonly<{ avoiding: boolean; owners: NestedKeyboardOwners; children: ReactNode }>) {
   return avoiding ? <NestedKeyboardOwnersContext.Provider value={owners}>{children}</NestedKeyboardOwnersContext.Provider> : <>{children}</>;
@@ -225,7 +247,7 @@ function NestedKeyboardOwnersHost({ avoiding, owners, children }: Readonly<{ avo
  */
 let lastOverlayHeaderHeight = 0;
 
-export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility = "visible", headerAlignment = "center", header, headerPosition = "flow", scrollEdgeEffect, contentInset = "default", contentAlignment = "start", surface = "default", presentation: suppliedPresentation, exit, actions, notice, footer, state = { kind: "ready" }, stateAction, loadingIndicator, loadingPlaceholder, children, scroll = "screen", layoutStyle, testID, scrollRef, scrollProps, pullToDismiss = false, keyboardAvoidance = true, safeAreaBottom = 0, safeAreaTop = 0, initialFocus = initialFocusDefaults.screen, onRefresh, refreshing = false, refreshLabel, hjmBodyInlinePadding, hjmExitSlot = false }: ScreenLayoutProps & ScreenLayoutPrivateProps) {
+export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility = "visible", headerAlignment = "center", header, headerPosition = "flow", scrollEdgeEffect, contentInset = "default", contentAlignment = "start", surface = "default", presentation: suppliedPresentation, exit, actions, notice, footer, state = { kind: "ready" }, stateAction, loadingIndicator, loadingPlaceholder, children, scroll = "screen", layoutStyle, testID, scrollRef, scrollProps, pullToDismiss = false, keyboardAvoidance = true, safeAreaBottom = 0, safeAreaTop = 0, initialFocus = initialFocusDefaults.screen, onRefresh, refreshing = false, refreshLabel, hjmBodyInlinePadding, hjmExitSlot = false, hjmBodyFollowsKeyboard = false }: ScreenLayoutProps & ScreenLayoutPrivateProps) {
   if (exit) validateScreenExit(exit, false);
   if (!Number.isFinite(safeAreaTop) || safeAreaTop < 0) throw new RangeError("ScreenLayout safeAreaTop must be non-negative");
   if (!Number.isFinite(safeAreaBottom) || safeAreaBottom < 0) throw new RangeError("ScreenLayout safeAreaBottom must be non-negative");
@@ -243,10 +265,23 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   const insideAvoidance = useInsideKeyboardAvoidance();
   const avoidKeyboard = keyboardAvoidance && !insideAvoidance;
   const rootRef = useRef<ComponentRef<typeof View>>(null);
-  const { overlap: keyboardOverlap, nestedOwners, onHostLayout: keyboardHostLayout } = useKeyboardAvoidanceHost(rootRef, avoidKeyboard);
+  const { overlap: liveKeyboardOverlap, glide, nestedOwners, onHostLayout: keyboardHostLayout } = useKeyboardAvoidanceHost(rootRef, avoidKeyboard);
+  const keyboardOverlap = glide.layout.inset;
+  const outerGlide = useContext(KeyboardGlideContext);
+  // Whose keyboard motion carries this screen: its own, or that of the layout which keeps it above the keyboard.
+  const glideScope = avoidKeyboard ? glide.scope : insideAvoidance ? outerGlide : null;
+  // Without a footer nothing here may move, but the body is still cut late: cut as the keyboard is announced, it left an
+  // empty band below it until the keyboard had come up.
+  useGlidePart(avoidKeyboard ? glide.scope : null, stillPart);
+  const contentBodyRef = useRef<ComponentRef<typeof View>>(null);
+  const followingBodyRef = useRef<ComponentRef<typeof View>>(null);
+  const centeredRef = useRef<ComponentRef<typeof View>>(null);
+  const footerRef = useRef<ComponentRef<typeof View>>(null);
+  const { height: windowHeight } = useWindowDimensions();
   const bodyScroll = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const focusScope = useInitialFocusScope({ mode: initialFocus });
-  const trackScroll = useScrollFocusedInputIntoView(bodyScroll, avoidKeyboard);
+  const focusedInputReveal = useFocusedInputReveal(bodyScroll, { enabled: avoidKeyboard, mode: "keyboard", pendingCut: () => glide.pending((from, to) => bodyRoomLost(from, to)) });
+  useRevealWithGlide(focusedInputReveal, glide, liveKeyboardOverlap);
   // A product indicator makes the system control transparent, so it must also stand in for the pull itself: a refresh
   // that starts at the pull threshold and settles before release (2026-12-09 Diairy nest, one quick request) otherwise
   // never shows anything while the body is dragged down. iOS reports the overscroll as a negative offset; Android's
@@ -361,30 +396,75 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   // region keeps the gutter above the bar instead of each tab screen adding a spacer (BottomNavigationInsetProvider).
   // This is the only place the inset is applied: `scroll="content"` lists inside must not add it again.
   const navigationInset = useContext(BottomNavigationInsetContext);
-  const lastRegionBottom = (gutter: number) => {
-    const edge = resolveScreenBottomPadding(gutter, safeAreaBottom, keyboardOverlap > 0);
-    return navigationInset > 0 && keyboardOverlap === 0 ? Math.max(edge, gutter + navigationInset) : edge;
+  const lastRegionBottom = (gutter: number, overlap = keyboardOverlap) => {
+    const edge = resolveScreenBottomPadding(gutter, safeAreaBottom, overlap > 0);
+    return navigationInset > 0 && overlap === 0 ? Math.max(edge, gutter + navigationInset) : edge;
   };
   const bottomPadding = lastRegionBottom(padding);
   // A body that ends the screen keeps its gutter above the home indicator, the way a tab body keeps it above the bar.
   // max(gutter, inset) suits footer buttons (2026-10-17), but put the last scrolled row flush on the safe-area edge
   // (2026-11-26 오늘야구 주루 rows "세이프 존 때문에 이상해"). Bars and the keyboard already cover the inset themselves.
   // Only a screen-scrolled body: a `scroll="content"` list scrolls inside and would leave a gap under its viewport.
-  const bodyEndPadding = scroll !== "screen" || keyboardOverlap > 0 || navigationInset > 0 ? bottomPadding : padding + safeAreaBottom;
+  const bodyEndPaddingAt = (overlap: number) => scroll !== "screen" || overlap > 0 || navigationInset > 0 ? lastRegionBottom(padding, overlap) : padding + safeAreaBottom;
   // A bleeding last body still clears the safe area and the bar, only without the gutter.
-  const bodyPaddingBottom = footer ? (bleed ? 0 : padding) : bleed ? lastRegionBottom(0) : bodyEndPadding;
+  const bodyPaddingBottomAt = (overlap: number) => footer ? (bleed ? 0 : padding) : bleed ? lastRegionBottom(0, overlap) : bodyEndPaddingAt(overlap);
+  const bodyPaddingBottom = bodyPaddingBottomAt(keyboardOverlap);
   const visibleBottom = bodyViewportHeight === null ? null : bodyViewportHeight - bodyPaddingBottom;
   const bodyViewport = useMemo<ScreenBodyViewport>(() => ({ visibleBottom, content: () => bodyScroll.current?.getInnerViewRef() ?? null }), [visibleBottom]);
-  const ready = contentAlignment === "center" ? <View style={{ marginVertical: "auto", flexShrink: 0, width: "100%" }}>{children}</View> : children;
+  const placeholder = useLoadingPlaceholder({ loading: resolved.busy && loadingPlaceholder != null, ready: state.kind === "ready", label: loadingLabel(state), fill: true, children: loadingPlaceholder });
+  // What a keyboard motion does to this screen (keyboard-glide.ts). The screen loses the keyboard's height at its lower
+  // edge, or what the layout around it loses; the footer goes up by that, less the padding it no longer needs. A body
+  // read from the top stays, one centred in what is left goes half the way, one that stands on the footer goes with it.
+  const overlapAt = (lift: KeyboardLift) => avoidKeyboard ? lift.inset : 0;
+  function bodyRoomLost(from: KeyboardLift, to: KeyboardLift): number {
+    const lost = glideScope?.roomLost(from, to) ?? 0;
+    return footer ? lost - (lastRegionBottom(padding, overlapAt(from)) - lastRegionBottom(padding, overlapAt(to))) : lost;
+  }
+  const contentRoomLost = (from: KeyboardLift, to: KeyboardLift) => bodyRoomLost(from, to) - (bodyPaddingBottomAt(overlapAt(from)) - bodyPaddingBottomAt(overlapAt(to)));
+  const footerGlide = useGlidePart(footer ? glideScope : null, {
+    measure: () => measurePlace(footerRef, rootRef),
+    predict: (from, to) => -bodyRoomLost(from, to),
+  });
+  const centersReady = contentAlignment === "center" && state.kind === "ready";
+  // Read against the scrolled content, or a scroll would count as a change of place.
+  const [scrolledContent] = useState(() => ({ get current() { return bodyScroll.current?.getInnerViewRef?.() ?? null; } }));
+  const isCentered = !placeholder.held && (centersReady || state.kind !== "ready");
+  const centered = useGlidePart(isCentered ? glideScope : null, {
+    measure: () => measurePlace(centeredRef, screenScrolls ? scrolledContent : contentBodyRef),
+    predict: (from, to) => {
+      const lost = contentRoomLost(from, to), height = centered.part.frame?.height;
+      const viewport = measurePlace(screenScrolls ? bodyScroll : contentBodyRef, rootRef)?.height;
+      if (height === undefined || viewport === undefined) return -lost / 2;
+      const free = viewport - bodyPaddingTop - bodyTopInset - bodyPaddingBottom - height;
+      return (Math.max(0, free - lost) - Math.max(0, free)) / 2;
+    },
+  });
+  // Around the centred block alone: its size does not change with the viewport, as the body's does.
+  const center = (children: ReactNode) => <View ref={centeredRef} testID="hjm-screen-center" collapsable={false} onLayout={centered.refresh} style={{ marginVertical: "auto", flexShrink: 0, width: "100%", ...centered.fixedStyle }}>
+    <Animated.View collapsable={false} style={{ transform: [{ translateY: centered.value }] }}>{children}</Animated.View>
+  </View>;
+  const ready = contentAlignment === "center" ? center(children) : children;
   // body-edge/body-bleed hand the body gutter to product content (rows, a map); the shared state group has no inset
   // of its own, so it keeps the screen gutter instead of putting copy against the screen edge.
   const stateInline = contentInset === "body-edge" || bleed ? inline : 0;
-  const placeholder = useLoadingPlaceholder({ loading: resolved.busy && loadingPlaceholder != null, ready: state.kind === "ready", label: loadingLabel(state), fill: true, children: loadingPlaceholder });
-  const body = placeholder.held || state.kind === "ready" ? <ScreenBodyInsetContext.Provider value={bodyInline}>{placeholder.held ?? ready}</ScreenBodyInsetContext.Provider> : <View style={{ marginVertical: "auto", flexShrink: 0, alignItems: "center", gap: recipe.stateGap, paddingVertical: profileLayout?.gap ?? recipe.sectionGap, paddingHorizontal: stateInline }}>
+  const bodyFollows = hjmBodyFollowsKeyboard && !isCentered && (placeholder.held !== null || (state.kind === "ready" && !screenScrolls));
+  const following = useGlidePart(bodyFollows ? glideScope : null, {
+    // Its lower edge is what stands on the footer.
+    measure: () => {
+      const frame = measurePlace(followingBodyRef, rootRef);
+      return frame && { y: frame.y + frame.height - bodyPaddingBottom, height: frame.height };
+    },
+    predict: (from, to) => -contentRoomLost(from, to),
+  });
+  const canvas = surface === "transparent" || designProfile?.material.canvas ? "transparent" : colors.bg;
+  // A transparent screen in a Sheet stands on the sheet's colour.
+  const ground = canvas === "transparent" ? glideScope?.ground : canvas;
+  const bodyGlide = useBodyGlideScope(glideScope !== null && !screenScrolls && !bodyFollows && !isCentered ? glideScope : null, contentRoomLost, ground);
+  const body = placeholder.held || state.kind === "ready" ? <ScreenBodyInsetContext.Provider value={bodyInline}>{placeholder.held ?? ready}</ScreenBodyInsetContext.Provider> : center(<View style={{ alignItems: "center", gap: recipe.stateGap, paddingVertical: profileLayout?.gap ?? recipe.sectionGap, paddingHorizontal: stateInline }}>
     {/* Keep loading copy in Spinner's accessibility name rather than a visible
         second status, matching the shared spinner-only loading contract. */}
     {resolved.busy ? (loadingIndicator ? <View accessible accessibilityRole="progressbar" accessibilityLabel={[state.title, state.description].filter(Boolean).join(". ")} accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={{ alignItems: "center" }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : <Spinner label={[state.title, state.description].filter(Boolean).join(". ")} />) : <ScreenStateCopy state={state} layoutStyle={{ alignItems: "center", gap: recipe.itemGap }} />}{stateAction}
-  </View>;
+  </View>);
   // The mark is decorative beside a visible title (hidden from assistive tech, as TopBar titleLeading); standing
   // alone it becomes the header, named by `title`.
   const mark = hasMark ? titleLeadingAction ? <IdentityAction action={titleLeadingAction}>{titleLeading}</IdentityAction> : <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexShrink: 0, alignItems: "center", justifyContent: "center" }}>{titleLeading}</View> : null;
@@ -407,8 +487,8 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   // claim it first) and only while a field holds the keyboard, and ends the typing on release. Until 2026-12-20 a body
   // with no scrolling (a Utilverse 3D draft under its 고치기 field) kept the keyboard whatever was tapped (QA round 35·36).
   const endsTypingOnTap = () => Keyboard.isVisible() && TextInput.State.currentlyFocusedInput() != null;
-  return <Root ref={rootRef} onLayout={() => { keyboardHostLayout(); measureHeaderEdge(); }} onAccessibilityEscape={pullToDismiss ? dismissal.close : undefined} testID={testID} accessibilityLabel={titleVisibility === "hidden" || header ? title : undefined} onTouchStart={focusScope.onTouchStart} style={[{ flex: 1, minHeight: 0, width: "100%", maxWidth: profileLayout?.maxWidth ?? recipe.maxWidth, alignSelf: "center", backgroundColor: surface === "transparent" || designProfile?.material.canvas ? "transparent" : colors.bg, ...(keyboardOverlap > 0 ? { paddingBottom: keyboardOverlap } : {}) }, layoutStyle, ...(pullToDismiss ? [{ transform: [{ translateY: dismissal.offset }] }] : [])]}>
-    <ScreenRefreshContext.Provider value={refresh}><KeyboardAvoidanceContext.Provider value={insideAvoidance || avoidKeyboard}><NestedKeyboardOwnersHost avoiding={avoidKeyboard} owners={nestedOwners}><InitialFocusProvider scope={focusScope}>
+  return <Root ref={rootRef} onLayout={() => { keyboardHostLayout(); measureHeaderEdge(); }} onAccessibilityEscape={pullToDismiss ? dismissal.close : undefined} testID={testID} accessibilityLabel={titleVisibility === "hidden" || header ? title : undefined} onTouchStart={focusScope.onTouchStart} style={[{ flex: 1, minHeight: 0, width: "100%", maxWidth: profileLayout?.maxWidth ?? recipe.maxWidth, alignSelf: "center", backgroundColor: canvas, ...(keyboardOverlap > 0 ? { paddingBottom: keyboardOverlap } : {}) }, layoutStyle, ...(pullToDismiss ? [{ transform: [{ translateY: dismissal.offset }] }] : [])]}>
+    <ScreenRefreshContext.Provider value={refresh}><KeyboardGlideContext.Provider value={null}><KeyboardAvoidanceContext.Provider value={insideAvoidance || avoidKeyboard}><NestedKeyboardOwnersHost avoiding={avoidKeyboard} owners={nestedOwners}><InitialFocusProvider scope={focusScope}>
     {dismissal.handle}
     {scrollEdgeEffect ? <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", top: 0, start: 0, end: 0, height: (overlayHeader ? overlayHeaderHeight : safeAreaTop) + recipe.padding, zIndex: 1 }}>{scrollEdgeEffect}</View> : null}
     {/* Not TopBar: this is the page heading (titleLarge, actions wrap under the title at
@@ -440,21 +520,26 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
         (2026-12-18 Utilverse draft preview: the entry notice sat flush on the running mini-app). */}
     {notice ? <View style={{ paddingTop: topInset, paddingHorizontal: inline, paddingBottom: bleed ? padding : 0 }}>{notice}</View> : null}
     <SurfaceFrameContext.Provider value={null}><ContentBelowReporterContext.Provider value={screenScrolls ? null : setContentBelow}>
-    {screenScrolls ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={event => { const { y, height } = event.nativeEvent.layout; setBodyViewportHeight(height); belowTracker.onViewport(height); if (refresh || reportHeaderEdge) onBodyLayout(y); }} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode} scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onContentSizeChange={(_width, height) => { belowTracker.onContent(height); }} onScroll={event => { trackScroll(event); belowTracker.onOffset(event.nativeEvent.contentOffset.y); if (refresh?.productIndicator) trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }}
+    <FollowingBody enabled={hjmBodyFollowsKeyboard} glide={following} bodyRef={followingBodyRef} onBodyLayout={onBodyLayout}>
+    {screenScrolls ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={event => { const { y, height } = event.nativeEvent.layout; setBodyViewportHeight(height); belowTracker.onViewport(height); if (!hjmBodyFollowsKeyboard && (refresh || reportHeaderEdge)) onBodyLayout(y); }} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode} scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onContentSizeChange={(_width, height) => { belowTracker.onContent(height); }} onFocus={focusedInputReveal.focusProps.onFocus} scrollToOverflowEnabled={glide.rising /* the field's place in the cut body can lie past the end of the taller one */} onScroll={event => { focusedInputReveal.onScroll(event); belowTracker.onOffset(event.nativeEvent.contentOffset.y); if (refresh?.productIndicator) trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }}
       alwaysBounceVertical={pullToDismiss || scrollProps?.alwaysBounceVertical}
       onScrollBeginDrag={event => { dismissal.onScrollBeginDrag(event); scrollProps?.onScrollBeginDrag?.(event); }}
       onScrollEndDrag={event => { dismissal.onScrollEndDrag(event); scrollProps?.onScrollEndDrag?.(event); }}
       contentContainerStyle={{ flexGrow: 1, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }} accessibilityState={{ busy: resolved.busy }}><ScreenBodyScrollContext.Provider value="screen"><ScreenBodyViewportContext.Provider value={bodyViewport}>{body}{placeholder.leaving}</ScreenBodyViewportContext.Provider></ScreenBodyScrollContext.Provider></SheetScrollView>
-      : <View onLayout={refresh || reportHeaderEdge ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} onStartShouldSetResponder={endsTypingOnTap} onResponderRelease={() => Keyboard.dismiss()} style={{ flex: 1, minHeight: 0, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }}><ScreenBodyScrollContext.Provider value="content">{body}{placeholder.leaving}</ScreenBodyScrollContext.Provider></View>}
+      : <View ref={contentBodyRef} collapsable={false} onLayout={!hjmBodyFollowsKeyboard && (refresh || reportHeaderEdge) ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} onStartShouldSetResponder={endsTypingOnTap} onResponderRelease={() => Keyboard.dismiss()} style={{ flex: 1, minHeight: 0, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }}><ScreenBodyScrollContext.Provider value="content"><KeyboardGlideContext.Provider value={bodyGlide}>{body}</KeyboardGlideContext.Provider>{placeholder.leaving}</ScreenBodyScrollContext.Provider></View>}
+    </FollowingBody>
     </ContentBelowReporterContext.Provider></SurfaceFrameContext.Provider>
     {/* Wherever the system spinner is transparent this stands in for it, except beside the body's own loading sign. */}
     {refresh && refresh.productIndicator && (refresh.refreshing || pulled) && !resolved.busy && !placeholder.held ? <View pointerEvents="none" {...(refresh.refreshing ? { accessible: true, accessibilityRole: "progressbar" as const, accessibilityLabel: refreshLabel, accessibilityState: { busy: true }, accessibilityLiveRegion: "polite" as const } : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })} testID="hjm-screen-refresh-indicator" style={{ position: "absolute", top: bodyTop + refresh.progressViewOffset + recipe.refresh.indicatorOffset, start: 0, end: 0, alignItems: "center", zIndex: 1 }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : null}
     {/* The footer owns the bar (fade, padding, surface) unless contentInset="none" hands every inset to the host;
         only then may BottomCTA render bare, otherwise it keeps its own bar (utilverse tool footers lost theirs, 2026-10-17). */}
-    {footer ? <View style={{ padding, paddingHorizontal: inline, paddingBottom: bottomPadding }}>
+    {footer ? <Animated.View collapsable={false} onLayout={footerGlide.refresh} style={{ transform: [{ translateY: footerGlide.value }] }}><View ref={footerRef} testID="hjm-screen-footer" collapsable={false} style={{ padding, paddingHorizontal: inline, paddingBottom: bottomPadding, ...footerGlide.fixedStyle }}>
+      {/* On its way the footer passes over the body, which is cut only once it has arrived. A screen drawn over a
+          wallpaper or a material has no colour to cover it with. */}
+      {footerGlide.moving && ground !== undefined ? <View testID="hjm-screen-footer-cover" pointerEvents="none" style={{ position: "absolute", top: 0, bottom: -windowHeight, left: 0, right: 0, backgroundColor: ground }} /> : null}
       {contentInset === "none" ? null : <ScrollEdgeFade testID="hjm-screen-footer-fade" visible={contentBelow} color={colors.bg} gap={screenScrolls ? 0 : bodyPaddingBottom} />}
-      <ContentBelowContext.Provider value={contentBelow}><ScreenFooterContext.Provider value={contentInset === "none" ? null : { bottomPadding }}><BottomEntryFocusBoundary>{footer}</BottomEntryFocusBoundary></ScreenFooterContext.Provider></ContentBelowContext.Provider></View> : null}
-    </InitialFocusProvider></NestedKeyboardOwnersHost></KeyboardAvoidanceContext.Provider></ScreenRefreshContext.Provider>
+      <ContentBelowContext.Provider value={contentBelow}><ScreenFooterContext.Provider value={contentInset === "none" ? null : { bottomPadding }}><BottomEntryFocusBoundary>{footer}</BottomEntryFocusBoundary></ScreenFooterContext.Provider></ContentBelowContext.Provider></View></Animated.View> : null}
+    </InitialFocusProvider></NestedKeyboardOwnersHost></KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider></ScreenRefreshContext.Provider>
   </Root>;
 }
 
@@ -562,7 +647,7 @@ export function ChatScreen({ composer, jumpToLatest, avatar, avatarAction, scrol
   const showComposer = !props.state || props.state.kind === "ready" || props.state.kind === "empty" || placeholderLoad;
   // Anchor the jump control to the composer edge so it floats over the timeline without measuring the footer.
   // Conversations center the peer between back and tools and use the measured 10pt timeline gutter (2026-10-16).
-  return <ScreenLayout {...props} scroll={scroll} hjmBodyInlinePadding={chatMessageRecipe.timelineInset} titleLeading={avatar} {...(avatarAction ? { titleLeadingAction: avatarAction } : {})} footer={showComposer ? <View style={{ position: "relative" }} {...(placeholderLoad ? { pointerEvents: "none" as const, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const } : {})}>
+  return <ScreenLayout {...props} scroll={scroll} hjmBodyFollowsKeyboard hjmBodyInlinePadding={chatMessageRecipe.timelineInset} titleLeading={avatar} {...(avatarAction ? { titleLeadingAction: avatarAction } : {})} footer={showComposer ? <View style={{ position: "relative" }} {...(placeholderLoad ? { pointerEvents: "none" as const, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const } : {})}>
     {jumpToLatest && !placeholderLoad ? <View style={{ position: "absolute", bottom: "100%", end: 0, marginBottom: chatMessageRecipe.jumpToLatestGap + screenPatternRecipe.padding }}><IconButton label={jumpToLatest.label} size="small" shape="circle" tone="secondary" onPress={jumpToLatest.onPress}>{jumpToLatest.icon}</IconButton></View> : null}
     {composer}</View> : null} />;
 }

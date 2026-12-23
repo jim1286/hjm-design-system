@@ -19,3 +19,23 @@ it("keeps keyboard selection and panels canonical while animating only the indic
  expect(host.querySelector('.hjm-tabs__gooey')?.getAttribute('aria-hidden')).toBe('true');
  }finally{await act(()=>root.unmount());host.remove();}
 });
+it.each(["gooey","slide"] as const)("keeps the %s mark travelling when a tab is resized on the way", async (appearance) => {
+ const host=document.createElement("div");document.body.append(host);const root=createRoot(host);
+ try{await act(()=>root.render(<HjmProvider><Tabs label="Sections" appearance={appearance} items={items}/></HjmProvider>));
+ const tabs=host.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+ await act(()=>tabs[2]!.click());
+ const [first]=host.getAnimations({subtree:true});first!.pause();first!.currentTime=60;
+ const mark=(first!.effect as KeyframeEffect).target as HTMLElement;
+ // The right edge travels in both appearances; gooey keeps its left edge until the bridge spans both tabs.
+ const right=()=>{const style=getComputedStyle(mark);return Number.parseFloat(style.left)+Number.parseFloat(style.width);};
+ const seen=right();
+ tabs[2]!.style.width=`${tabs[2]!.offsetWidth+60}px`;
+ const goal=tabs[2]!.offsetLeft+tabs[2]!.offsetWidth;
+ expect(goal-seen).toBeGreaterThan(20);
+ // The observer replaces the paused animation; hold the new one at its start to read where it set off.
+ await expect.poll(()=>host.getAnimations({subtree:true}).filter(animation=>animation!==first).length).toBe(1);
+ const next=host.getAnimations({subtree:true})[0]!;next.pause();next.currentTime=0;
+ expect(Math.abs(right()-seen)).toBeLessThanOrEqual(2);
+ next.finish();expect(right()).toBeCloseTo(goal,0);
+ }finally{await act(()=>root.unmount());host.remove();}
+});

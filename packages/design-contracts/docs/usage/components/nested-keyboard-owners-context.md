@@ -65,4 +65,4 @@ const { overlap, nestedOwners } = useKeyboardAvoidanceHost(host);
 
 키보드 여백을 실제로 주는 영역에서만, 그 영역의 `useKeyboardAvoidanceHost`가 돌려준 값을 제공한다. 바깥 대응 영역에 양보하는 안쪽 레이아웃은 제공하지 않는다(`ScreenLayout`도 자기가 키보드를 피할 때만 제공한다). 다른 영역의 값을 넘기면 키보드를 가져간 영역이 엉뚱한 영역을 멈춘다.
 
-`useKeyboardAvoidanceHost`는 겹침 값이 실제로 바뀔 때만 레이아웃 애니메이션을 건다. `LayoutAnimation.configureNext`는 앱 전체의 다음 commit에 걸리므로, 값이 그대로인 키보드 이벤트(안쪽 영역이 가져간 키보드, 올린 것이 없는 내림)에서 걸면 다음에 오는 무관한 레이아웃이 애니메이션된다. 2026-12-17 Utilverse QA에서 입력 중 연 시트의 재배치가 그렇게 늘어나 패널이 사라지고 막만 남았다.
+안쪽 영역이 키보드를 가져가면 바깥 영역은 움직임 없이 바로 내려온다. `LayoutAnimation`은 쓰지 않는다(2026-12-23). `configureNext`는 앱 전체의 다음 commit에 걸려 무관한 레이아웃이 애니메이션된다. 2026-12-17 Utilverse QA에서 입력 중 연 시트의 재배치가 그렇게 늘어나 패널이 사라지고 막만 남았다.

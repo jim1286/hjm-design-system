@@ -115,8 +115,9 @@ it("Sheet, DatePicker, Select and Combobox apply the provider's bottom inset by 
       </HjmNativeProvider>,
     );
   });
-  const padded = () => hosts((node) => typeof flat(node.props.style).paddingBottom === "number")
-    .map((node) => flat(node.props.style).paddingBottom as number);
+  // A sheet that ends with its scrolling body carries the inset at the end of the content, not under the viewport.
+  const padded = () => hosts(() => true).flatMap((node) => [node.props.style, node.props.contentContainerStyle])
+    .map((style) => flat(style).paddingBottom).filter((value): value is number => typeof value === "number");
   const sheetPadding = padded();
   expect(sheetPadding.some((value) => value >= 34)).toBe(true);
   act(() => renderer!.unmount());

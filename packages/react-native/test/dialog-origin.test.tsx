@@ -22,7 +22,8 @@ it('uses actual modal window measurements and keeps the canonical named modal an
  expect(transforms[0].translateX.configuration.outputRange).toEqual([-190, 0]);
  expect(transforms[1].translateY.configuration.outputRange).toEqual([-248, 0]);
  expect(transforms[2].scaleX.configuration.outputRange).toEqual([0.3125, 1]);
- expect(boundary().props.accessibilityViewIsModal).toBe(true);
+ // Around the card and beside the backdrop: iOS hides only the siblings of the view that says it.
+ expect(tree!.root.findAllByProps({ accessibilityViewIsModal: true }).some(node => node.findAllByProps({ role: 'dialog' }).length > 0)).toBe(true);
  act(() => boundary().props.onLayout({ nativeEvent: { layout: { width: 320, height: 360 } } }));
  expect(travel()).toEqual([]);
  act(() => tree!.root.findByType(Modal).props.onRequestClose());

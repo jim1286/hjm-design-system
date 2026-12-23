@@ -67,11 +67,33 @@ it("in an OverlayRegion, reveals only while the region owns the keyboard", () =>
   expect(render(500, true, region)).toHaveBeenCalledWith({ y: 116, animated: true });
 });
 
+// The hook is called where the overlay is rendered, outside the overlay, and its scroller is inside.
+it.each([[true, 1], [false, 0]] as const)("reveals a sheet's field for a scroller the component around the sheet put in it (in the sheet: %s)", (inSheet, times) => {
+  type Measure = (x: number, y: number, width: number, height: number) => void;
+  const scrollTo = vi.fn();
+  const input = { measureInWindow: (read: Measure) => read(0, 480, 200, 40) };
+  const inner = { contains: (node: unknown) => node === input };
+  const scroller = { scrollTo, getInnerViewRef: () => inner, measureInWindow: (read: Measure) => read(0, 100, 200, 300) };
+  Object.defineProperty(TextInput, "State", { configurable: true, value: { currentlyFocusedInput: () => input } });
+  function EditSheet() {
+    const scroll = useRef(scroller as unknown as ComponentRef<typeof ScrollView>);
+    useScrollFocusedInputIntoView(scroll);
+    return <Sheet open title="Edit" closeLabel="Close"><TextInput /></Sheet>;
+  }
+  act(() => { tree = create(<HjmNativeProvider reducedMotion><EditSheet /></HjmNativeProvider>, { createNodeMock: element => element.type === "TextInput" ? input : {
+    contains: (node: unknown) => node === input || (inSheet && node === inner),
+    measureInWindow: (read: Measure) => read(0, 0, 200, 800),
+  } }); });
+  act(() => tree!.root.findAll(node => typeof node.type === "string" && node.props.role === "dialog")[0]!.props.onFocus({}));
+  act(() => (Keyboard as typeof Keyboard & { __emit(event: string, height: number): void }).__emit("keyboardDidShow", 300));
+  expect(scrollTo).toHaveBeenCalledTimes(times);
+});
+
 // A scrollable Sheet keeps its focused field above its footer and the keyboard (2026-12-13 Utilverse 맛집 sheet).
 // The viewport is the body ScrollView (window y 100–400, so 384 with the margin); the field frame starts at 300.
 describe("scrollable Sheet", () => {
   type Measure = (x: number, y: number, width: number, height: number) => void;
-  function renderSheet(field: "textarea" | "number", props: { scrollable?: boolean; content?: { bottom: number } } = {}) {
+  function renderSheet(field: "textarea" | "number", props: { scrollable?: boolean; content?: { bottom: number }; bare?: boolean } = {}) {
     const frame = { bottom: 500 };
     const viewport = { bottom: 400 };
     // The body's content, for the field after the focused one; none measured unless a test gives it.
@@ -80,7 +102,7 @@ describe("scrollable Sheet", () => {
     const scrollTo = vi.fn();
     Object.defineProperty(TextInput, "State", { configurable: true, value: { currentlyFocusedInput: () => input } });
     act(() => { tree = create(<HjmNativeProvider reducedMotion>
-      <Sheet open title="맛집 적기" closeLabel="닫기" scrollable={props.scrollable ?? true} footer={<Text>저장하기</Text>}>
+      <Sheet open title="맛집 적기" closeLabel="닫기" scrollable={props.scrollable ?? true} {...(props.bare ? { safeAreaInsets: { bottom: 34 } } : { footer: <Text>저장하기</Text> })}>
         {field === "textarea" ? <TextArea label="메모" description="0/80" />
           : <NumberField label="인원" min={0} max={9} decrementLabel="줄이기" incrementLabel="늘리기" description="최대 9명" />}
       </Sheet>
@@ -114,6 +136,7 @@ describe("scrollable Sheet", () => {
   });
   // 2026-12-17 Utilverse iOS 27 QA: a sheet that fit its fields cut its viewport for the keyboard, and the tapped last
   // field stayed hidden until the ScrollView's onLayout came back and an animated scroll brought it in (about 0.6 s).
+  // With motion the body moves along from the start instead (keyboard-glide.test.tsx); this is what is left at the cut.
   it("follows the keyboard's cut of its viewport in the commit that makes it, without animating", () => {
     // iOS: the sheet meets the keyboard at keyboardWillChangeFrame, before keyboardDidShow's own reveal.
     const platform = Platform as { OS: string };
@@ -143,6 +166,12 @@ describe("scrollable Sheet", () => {
     act(() => (Keyboard as typeof Keyboard & { __emit(event: string, height: number): void }).__emit("keyboardDidShow", 300));
     // The sheet meets the keyboard's cut in its own commit, unanimated (see above).
     expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 184 }));
+  });
+  // With a hardware keyboard nothing lifts the sheet: its body ends 24 past the screen's edge, 34 of which is the safe area.
+  it("brings a field above the home indicator where the body runs to the screen's edge", () => {
+    const { scrollTo, focusHost } = renderSheet("textarea", { bare: true });
+    act(() => focusHost()!.props.onFocus());
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 116 + 34 + 24, animated: true });
   });
   it("goes no further than its content for the field after the focused one", () => {
     const { frame, scrollTo, focusHost } = renderSheet("number", { content: { bottom: 420 } });

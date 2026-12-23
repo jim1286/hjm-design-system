@@ -23,7 +23,9 @@ it.each([{}, { dismissPolicy: { dismissible: false } }, { busy: true }])("carrie
   const rest = panel(), before = underlay()?.height;
   act(() => keyboard.__emit("keyboardDidShow", 260));
   expect(lift()).toBe(260);
-  expect(underlay()).toMatchObject({ position: "absolute", bottom: -(260 + sheetDragRecipe.overdrag.max), height: 260 + sheetDragRecipe.overdrag.max, backgroundColor: panel().backgroundColor, pointerEvents: "none" });
+  // As tall as the layer, whatever the keyboard: while the panel is on its way the layout does not know how high it stands.
+  const height = 600;
+  expect(underlay()).toMatchObject({ position: "absolute", bottom: -height, height, backgroundColor: panel().backgroundColor, pointerEvents: "none" });
   // Only the face goes on: the panel's own bottom padding does not take the keyboard's height.
   expect(panel().paddingBottom).toBeLessThanOrEqual(rest.paddingBottom);
   act(() => keyboard.__emit("keyboardDidHide"));
@@ -57,7 +59,7 @@ it.each(["light", "dark"] as const)("goes on with the panel's side borders, righ
     expect(face.bottom + face.height).toBe(0);
     expect(panel().borderBottomWidth).toBe(0);
     // Stretched upwards by the most it gives, the face still reaches the edge the panel left.
-    expect(face.height).toBe(inset + sheetDragRecipe.overdrag.max);
+    expect(face.height).toBeGreaterThanOrEqual(inset + sheetDragRecipe.overdrag.max);
     expect(face).toMatchObject({ left: -width, right: -width, borderLeftWidth: width, borderRightWidth: width, borderColor: panel().borderColor });
   }
 });

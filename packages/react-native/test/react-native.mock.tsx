@@ -51,10 +51,6 @@ class AnimatedValue {
     for (const listener of this.listeners.values()) listener({ value });
   }
 
-  private offset = 0;
-  setOffset(offset: number) { this.offset = offset; }
-  flattenOffset() { this.setValue(this.current + this.offset); this.offset = 0; }
-
   addListener(listener: (event: { value: number }) => void) {
     const id = String(++this.nextListener); this.listeners.set(id, listener); return id;
   }
@@ -134,7 +130,10 @@ export const Animated = {
   }),
 };
 export const Easing = {
+  in: (curve: (value: number) => number) => curve,
   out: (curve: (value: number) => number) => (value: number) => 1 - curve(1 - value),
+  inOut: (curve: (value: number) => number) => (value: number) => value < 0.5 ? curve(value * 2) / 2 : 1 - curve((1 - value) * 2) / 2,
+  quad: (value: number) => value ** 2,
   cubic: (value: number) => value ** 3,
   bezier: (..._coordinates: readonly number[]) => (value: number) => value,
   linear: (value: number) => value,
@@ -231,7 +230,8 @@ export const InteractionManager = {
 };
 type KeyboardEventName = "keyboardDidShow" | "keyboardDidHide" | "keyboardWillChangeFrame" | "keyboardWillHide";
 type MockKeyboardMetrics = { height: number; screenY: number; screenX: number; width: number };
-type MockKeyboardEvent = Readonly<{ endCoordinates: MockKeyboardMetrics }>;
+type MockKeyboardMotion = Readonly<{ duration: number; easing: string }>;
+type MockKeyboardEvent = MockKeyboardMotion & Readonly<{ endCoordinates: MockKeyboardMetrics }>;
 const keyboardListeners = new Map<
   KeyboardEventName,
   Set<(event: MockKeyboardEvent) => void>
@@ -249,18 +249,19 @@ export const Keyboard = {
     keyboardListeners.set(event, listeners);
     return { remove: () => listeners.delete(listener) };
   },
-  __emit(event: KeyboardEventName, height = 0, coordinates: Partial<MockKeyboardMetrics> = {}) {
+  __emit(event: KeyboardEventName, height = 0, coordinates: Partial<MockKeyboardMetrics> = {}, motion: Partial<MockKeyboardMotion> = {}) {
     keyboardVisible = event === "keyboardDidShow" || event === "keyboardWillChangeFrame";
     const frame = { height, screenY: windowDimensions.height - height, screenX: 0,
       width: windowDimensions.width, ...coordinates };
     keyboardMetrics = keyboardVisible ? frame : undefined;
     for (const listener of keyboardListeners.get(event) ?? []) {
-      listener({ endCoordinates: frame });
+      // Android reports no motion of its own: the keyboard already stands.
+      listener({ endCoordinates: frame, duration: Platform.OS === "ios" ? 250 : 0, easing: "keyboard", ...motion });
     }
   },
 };
 export const findNodeHandle = (_target: unknown) => 1;
-// Keyboard avoidance animates its lift with LayoutAnimation; layout itself is what the tests read.
+// No renderer code calls it for the keyboard: it would take the next commit of the whole app (keyboard-glide.ts).
 export const LayoutAnimation = { configureNext: (_config: unknown) => {}, Types: { easeInEaseOut: "easeInEaseOut" } };
 
 // Type-only compatibility placeholders used by Vitest's aliased production modules.

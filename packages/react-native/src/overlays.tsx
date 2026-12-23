@@ -41,7 +41,6 @@ import {
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -82,7 +81,8 @@ import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { SheetBodyContext, SheetBodyScrollContext, SheetScrollOwnershipContext, type SheetBodyScroll } from "./internal/sheet-body-scroll.js";
-import { useFocusedInputReveal } from "./internal/focused-input-reveal.js";
+import { signOverlayInput, useFocusedInputReveal, useRevealWithGlide } from "./internal/focused-input-reveal.js";
+import { KeyboardGlideContext, measurePlace, useGlidePart, useKeyboardGlide, type KeyboardGlideScope, type KeyboardLift } from "./internal/keyboard-glide.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import { resolveNativeShadowElevation } from "./internal/styles.js";
@@ -133,6 +133,30 @@ function useDialogViewportPadding() {
     paddingLeft: spacing.md + (insets.left ?? 0),
     paddingRight: spacing.md + (insets.right ?? 0),
   };
+}
+
+const fillLayer = { bottom: 0, left: 0, position: "absolute", right: 0, top: 0 } as const;
+
+/**
+ * Lifts a centred card with the keyboard. The card is centred between two paddings, so a taller lower one moves it by
+ * half of what it takes, less whatever a card that no longer fits gives up in height.
+ */
+function useDialogKeyboard(active: boolean, viewportPadding: Readonly<{ paddingTop: number; paddingBottom: number }>) {
+  const { viewportHeight, keyboardInset, dockedKeyboard, keyboardTiming, setLayerHeight } = useOverlayKeyboardViewport(active);
+  const target = useMemo<KeyboardLift>(() => ({ inset: keyboardInset, docked: dockedKeyboard }), [dockedKeyboard, keyboardInset]);
+  const glide = useKeyboardGlide({ target, timing: keyboardTiming, viewport: viewportHeight });
+  const layerRef = useRef<ComponentRef<typeof View>>(null);
+  const cardRef = useRef<ComponentRef<typeof View>>(null);
+  const paddingOf = (lift: KeyboardLift) => lift.docked ? spacing.md + lift.inset : viewportPadding.paddingBottom;
+  const card = useGlidePart(glide.scope, {
+    measure: () => measurePlace(cardRef, layerRef),
+    predict: (from, to) => {
+      const height = card.part.frame?.height ?? 0;
+      const top = (lift: KeyboardLift) => Math.max(0, viewportHeight - viewportPadding.paddingTop - paddingOf(lift) - height) / 2;
+      return top(to) - top(from);
+    },
+  });
+  return { card, cardRef, layerRef, setLayerHeight, paddingBottom: paddingOf(glide.layout) };
 }
 
 export type OverlayAction = Readonly<{
@@ -403,7 +427,7 @@ export function Dialog({
   const [layered, setLayered] = useState(visible);
   useEffect(() => { if (!visible) setEntered(false); else setLayered(true); }, [visible]);
   const focusScope = useInitialFocusScope({ mode: initialFocus, active: visible && entered, layer: useOverlayLayer(layered) });
-  const keyboardViewport = useOverlayKeyboardViewport(nativeVisible);
+  const lifted = useDialogKeyboard(nativeVisible, viewportPadding);
   const nativeVisibleRef = useRef(visible);
   nativeVisibleRef.current = nativeVisible;
   const nativeShownRef = useRef(false);
@@ -424,6 +448,7 @@ export function Dialog({
     exitFallbackTask.current = null;
   }, []);
   const originContentRef = useRef<ComponentRef<typeof View>>(null);
+  const signInput = () => signOverlayInput(focusedInput(), originContentRef.current);
   const originLayout = useRef<{ width: number; height: number } | null>(null);
   const originRef = useRef(motionOrigin); originRef.current = motionOrigin;
   const measurementRun = useRef(0);
@@ -585,16 +610,9 @@ export function Dialog({
     >
       <ModalInteractionBoundary visible={visible} onTouchStart={focusScope.onTouchStart}>
         <Animated.View
-          onLayout={(event) => keyboardViewport.setLayerHeight(event.nativeEvent.layout.height)}
-          style={{
-            flex: 1,
-            justifyContent: "center",
-            opacity: motionProgress,
-            ...viewportPadding,
-            paddingBottom: keyboardViewport.dockedKeyboard
-              ? spacing.md + keyboardViewport.keyboardInset
-              : viewportPadding.paddingBottom,
-          }}
+          ref={lifted.layerRef}
+          onLayout={(event) => lifted.setLayerHeight(event.nativeEvent.layout.height)}
+          style={{ flex: 1, opacity: motionProgress }}
         >
           <Scrim />
           {dismissible ? (
@@ -605,8 +623,15 @@ export function Dialog({
               style={{ bottom: 0, left: 0, position: "absolute", right: 0, top: 0 }}
             />
           ) : null}
-          <Animated.View ref={originContentRef}
+          {/* The keyboard moves these two (keyboard-glide.ts), never the card, whose own transform is its entrance. The
+              outer one is the backdrop's sibling, which is what keeps assistive tech inside the dialog. */}
+          <View pointerEvents="box-none" collapsable={false} accessibilityViewIsModal importantForAccessibility="yes" style={[fillLayer, lifted.card.fixedStyle]}>
+          <Animated.View testID="hjm-dialog-viewport" pointerEvents="box-none" collapsable={false}
+            style={{ ...fillLayer, justifyContent: "center", ...viewportPadding, paddingBottom: lifted.paddingBottom, transform: [{ translateY: lifted.card.value }] }}>
+          <Animated.View ref={(node) => { originContentRef.current = node; lifted.cardRef.current = node; }}
+            onFocus={signInput}
             onLayout={(event) => {
+              lifted.card.refresh();
               const { width, height } = event.nativeEvent.layout;
               const previous = originLayout.current;
               originLayout.current = { width, height };
@@ -616,8 +641,6 @@ export function Dialog({
             }}
             accessibilityLabel={[accessibleTitle, description].filter(Boolean).join(", ")}
             accessibilityState={{ busy }}
-            accessibilityViewIsModal
-            importantForAccessibility="yes"
             role="dialog"
             style={[
               {
@@ -680,7 +703,8 @@ export function Dialog({
               {description || children ? (
                 <DialogScrollBody gap={dialogRecipe.content.gap} scrollEnabled={scrollEnabled}>
                   {description ? <Text tone="muted">{description}</Text> : null}
-                  <KeyboardAvoidanceContext.Provider value>{children}</KeyboardAvoidanceContext.Provider>
+                  {/* The body always scrolls, so a footer nested in it is content and is not lifted on its own. */}
+                  <KeyboardGlideContext.Provider value={null}><KeyboardAvoidanceContext.Provider value>{children}</KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider>
                 </DialogScrollBody>
               ) : null}
             </View>
@@ -693,6 +717,8 @@ export function Dialog({
               {...(secondaryAction === undefined ? {} : { secondaryAction })}
             />
           </Animated.View>
+          </Animated.View>
+          </View>
         </Animated.View>
         {/* Outside the positioner: its safe-area and keyboard padding would offset window coordinates, and the card
             would clip the layer (BurnTok folder drag ghost, 2026-10-18). Later sibling, so it paints above the card. */}
@@ -778,7 +804,7 @@ export function AlertDialog({
   const [layered, setLayered] = useState(visible);
   useEffect(() => { if (!visible) setEntered(false); else setLayered(true); }, [visible]);
   const focusScope = useInitialFocusScope({ mode: initialFocus, active: visible && entered, layer: useOverlayLayer(layered) });
-  const keyboardViewport = useOverlayKeyboardViewport(nativeVisible);
+  const lifted = useDialogKeyboard(nativeVisible, viewportPadding);
   const nativeVisibleRef = useRef(visible);
   nativeVisibleRef.current = nativeVisible;
   const nativeShownRef = useRef(false);
@@ -1025,23 +1051,21 @@ export function AlertDialog({
     >
       <ModalInteractionBoundary visible={visible} onTouchStart={focusScope.onTouchStart}>
         <Animated.View
-          onLayout={(event) => keyboardViewport.setLayerHeight(event.nativeEvent.layout.height)}
-          style={{
-            flex: 1,
-            justifyContent: "center",
-            opacity: popup.progress,
-            ...viewportPadding,
-            paddingBottom: keyboardViewport.dockedKeyboard
-              ? spacing.md + keyboardViewport.keyboardInset
-              : viewportPadding.paddingBottom,
-          }}
+          ref={lifted.layerRef}
+          onLayout={(event) => lifted.setLayerHeight(event.nativeEvent.layout.height)}
+          style={{ flex: 1, opacity: popup.progress }}
         >
           <Scrim />
+          {/* The keyboard moves these two (keyboard-glide.ts), never the card, whose own transform is its entrance. The
+              outer one is the backdrop's sibling, which is what keeps assistive tech inside the dialog. */}
+          <View pointerEvents="box-none" collapsable={false} accessibilityViewIsModal importantForAccessibility="yes" style={[fillLayer, lifted.card.fixedStyle]}>
+          <Animated.View testID="hjm-dialog-viewport" pointerEvents="box-none" collapsable={false}
+            style={{ ...fillLayer, justifyContent: "center", ...viewportPadding, paddingBottom: lifted.paddingBottom, transform: [{ translateY: lifted.card.value }] }}>
           <Animated.View
+            ref={lifted.cardRef}
+            onLayout={lifted.card.refresh}
             accessibilityLabel={`${request.title}, ${request.description}`}
             accessibilityState={{ busy }}
-            accessibilityViewIsModal
-            importantForAccessibility="yes"
             role="alertdialog"
             style={[
               {
@@ -1109,6 +1133,8 @@ export function AlertDialog({
               {stackActions ? null : confirmAction}
             </View>
           </Animated.View>
+          </Animated.View>
+          </View>
         </Animated.View>
       </ModalInteractionBoundary>
     </OverlayPresenter>
@@ -1243,13 +1269,7 @@ export function Sheet({
   const [layered, setLayered] = useState(visible);
   useEffect(() => { if (!visible) setEntered(false); else setLayered(true); }, [visible]);
   const focusScope = useInitialFocusScope({ mode: initialFocus, active: visible && entered, layer: useOverlayLayer(layered), enabled: placement !== "bottom" });
-  const { viewportHeight, keyboardInset: liveKeyboardInset, dockedKeyboard, setLayerHeight } = useOverlayKeyboardViewport(nativeVisible, keyboardAvoidance);
-  // The keyboard goes down with a closing sheet (2026-12-23). The panel leaves from where it stood: following the
-  // falling keyboard would drop it by the keyboard's height in one frame, on top of its own exit.
-  const heldKeyboard = useRef({ inset: liveKeyboardInset, docked: dockedKeyboard });
-  if (visible) heldKeyboard.current = { inset: liveKeyboardInset, docked: dockedKeyboard };
-  const { inset: keyboardInset, docked: keyboardDocked } = heldKeyboard.current;
-  const keyboardInsetRef = useRef(keyboardInset);
+  const { viewportHeight, keyboardInset, dockedKeyboard, keyboardTiming, setLayerHeight } = useOverlayKeyboardViewport(nativeVisible, keyboardAvoidance);
   /** The field inside this sheet that last took focus; only its keyboard is the sheet's to put away. */
   const sheetField = useRef<unknown>(null);
   const dockedKeyboardRef = useRef(dockedKeyboard);
@@ -1270,8 +1290,6 @@ export function Sheet({
   const reducedMotionRef = useRef(environment.reducedMotion);
   reducedMotionRef.current = environment.reducedMotion;
   const [dragOffset] = useState(() => new Animated.Value(0));
-  // A lifted bottom sheet leaves past the keyboard's height as well as its own, or it stops where the keyboard was.
-  const [liftExit] = useState(() => new Animated.Value(0));
   // Whether the finger left the panel away from its place, so a settled sheet starts no animation.
   const displaced = useRef(false);
   const resetDrag = useCallback(() => {
@@ -1302,8 +1320,59 @@ export function Sheet({
     }
   }
 
-  const availableHeight = Math.max(0, viewportHeight - keyboardInset - insets.top);
-  const bottomInset = keyboardDocked ? 0 : insets.bottom;
+  // The panel follows the keyboard (keyboard-glide.ts), except while the finger that put it away still holds the panel, or
+  // while the sheet is closing: following the falling keyboard would pull it out from under the finger, or drop it on
+  // top of its own exit. The ref is what counts, because the hide event can come before React has rendered the drag.
+  const dragHoldRef = useRef(false);
+  const [, setDragHold] = useState(false);
+  const releaseDragHold = useCallback(() => {
+    if (!dragHoldRef.current) return;
+    dragHoldRef.current = false;
+    setDragHold(false);
+  }, []);
+  /** Puts the keyboard away if it is one of this sheet's fields that has it. */
+  const putAwayOwnKeyboard = useCallback(() => {
+    if (sheetField.current === null || focusedInput() !== sheetField.current) return false;
+    Keyboard.dismiss();
+    return true;
+  }, []);
+  const layerRef = useRef<ComponentRef<typeof View>>(null);
+  const panelRef = useRef<ComponentRef<typeof View>>(null);
+  const footerPlaceRef = useRef<ComponentRef<typeof View>>(null);
+  const sheetHeight = useRef(0);
+  const bodyViewportHeight = useRef(0);
+  const bodyContentHeight = useRef(0);
+  const availableHeightAt = (lift: KeyboardLift) => Math.max(0, viewportHeight - lift.inset - insets.top);
+  const bottomInsetAt = (lift: KeyboardLift) => lift.docked ? 0 : insets.bottom;
+  /** What the panel's style makes of its height for another keyboard. */
+  const panelHeightChange = (from: KeyboardLift, to: KeyboardLift) => {
+    const height = panel.part.frame?.height ?? sheetHeight.current;
+    const available = availableHeightAt(to);
+    if (placement !== "bottom") return available - height;
+    if (sizeRatio !== null) return Math.min(viewportHeight * sizeRatio, available) - height;
+    // A body cut by the maximum height has more to show than the panel does, so the panel can stay at the maximum.
+    const hidden = scrollable && bodyViewportHeight.current > 0 ? Math.max(0, bodyContentHeight.current - bodyViewportHeight.current) : 0;
+    const natural = height + hidden - (bottomInsetAt(from) - bottomInsetAt(to));
+    const least = minSize === undefined ? 0 : Math.min(viewportHeight * sheetRecipe.minSizes[minSize], available);
+    return Math.max(least, Math.min(natural, available, viewportHeight * sheetRecipe.content.maxHeightRatio)) - height;
+  };
+  /** What that takes from the body, and so how far everything under it moves up inside the panel. */
+  const bodyRoomLost: KeyboardGlideScope["roomLost"] = (from, to) => -panelHeightChange(from, to) - (bottomInsetAt(from) - bottomInsetAt(to));
+  const keyboardLift = useMemo<KeyboardLift>(() => ({ inset: keyboardInset, docked: dockedKeyboard }), [dockedKeyboard, keyboardInset]);
+  const glide = useKeyboardGlide({ target: keyboardLift, timing: keyboardTiming, viewport: viewportHeight, held: () => dragHoldRef.current || !visibleRef.current, roomLost: bodyRoomLost });
+  const { layout: laidOut, reset: resetGlide, leave: leaveWithGlide, distanceOut } = glide;
+  const panel = useGlidePart(glide.scope, {
+    measure: () => measurePlace(panelRef, layerRef),
+    // A side panel keeps its top edge; only its lower end gives way.
+    predict: (from, to) => placement === "bottom" ? -(to.inset - from.inset) - panelHeightChange(from, to) : 0,
+  });
+  const footerGlide = useGlidePart(footer ? glide.scope : null, {
+    measure: () => measurePlace(footerPlaceRef, panelRef),
+    predict: (from, to) => -bodyRoomLost(from, to),
+  });
+  const panelPart = panel.part;
+  const availableHeight = availableHeightAt(laidOut);
+  const bottomInset = bottomInsetAt(laidOut);
 
   const cancelDismissFallback = useCallback(() => {
     dismissFallbackTask.current?.cancel();
@@ -1325,9 +1394,10 @@ export function Sheet({
       const { duration, easing: curve } = overlayMotion.sheet.exit;
       const velocity = releaseVelocity.current;
       releaseVelocity.current = 0;
-      const lift = placement === "bottom" ? keyboardInsetRef.current : 0;
+      // A lifted bottom sheet leaves past the keyboard's height as well as its own, or it stops where the keyboard was.
+      const lift = placement === "bottom" && !reducedMotionRef.current ? distanceOut(panelPart) : 0;
       const easingCurve = velocity > 0 ? releaseEasing((velocity * duration) / (travel.current + lift)) : motionCurve(curve);
-      if (lift > 0 && !reducedMotionRef.current) Animated.timing(liftExit, { toValue: lift, duration, easing: easingCurve, useNativeDriver: true }).start();
+      if (lift > 0) leaveWithGlide(panelPart, (value, toValue) => Animated.timing(value, { toValue, duration, easing: easingCurve, useNativeDriver: true }));
       Animated.timing(motionProgress, {
         toValue: 0,
         duration: reducedMotionRef.current ? 0 : duration,
@@ -1353,7 +1423,7 @@ export function Sheet({
         setNativeVisible(false);
       });
     },
-    [liftExit, motionProgress, placement],
+    [distanceOut, leaveWithGlide, motionProgress, panelPart, placement],
   );
 
   const completeDismiss = useCallback(
@@ -1376,7 +1446,7 @@ export function Sheet({
         reopenAfterDismissRef.current = false;
         lifecycle.current.open();
         motionProgress.setValue(0);
-        liftExit.setValue(0);
+        resetGlide();
         resetDrag();
         nativeVisibleRef.current = true;
         setNativeVisible(true);
@@ -1388,11 +1458,12 @@ export function Sheet({
         focusNativeTarget(returnFocusRef);
       }
     },
-    [cancelDismissFallback, liftExit, motionProgress, onDismissComplete, resetDrag, returnFocusRef],
+    [cancelDismissFallback, motionProgress, onDismissComplete, resetDrag, resetGlide, returnFocusRef],
   );
 
   useEffect(() => {
     if (!previousVisible.current && visible) {
+      releaseDragHold();
       const activeExit = dismissingCycle.current;
       if (activeExit !== null && nativeVisibleRef.current) {
         motionProgress.stopAnimation();
@@ -1403,20 +1474,14 @@ export function Sheet({
         dismissingCycle.current = null;
         reopenAfterDismissRef.current = false;
         lifecycle.current.open();
-        // The panel stands on the live keyboard again, so what it lost of the lift is taken off its travel.
-        if (placement === "bottom" && keyboardInsetRef.current > 0 && !reducedMotionRef.current) {
-          liftExit.stopAnimation();
-          liftExit.setOffset(keyboardInset - keyboardInsetRef.current);
-          liftExit.flattenOffset();
-          Animated.spring(liftExit, { toValue: 0, ...spring[overlayMotion.sheet.spring], useNativeDriver: true }).start();
-        }
+        // The glide lets go with `visible` and brings the panel back from where it got to, onto the live keyboard.
         startEnter();
       } else if (pendingDismissals.current.length > 0) {
         reopenAfterDismissRef.current = true;
       } else {
         lifecycle.current.open();
         motionProgress.setValue(0);
-        liftExit.setValue(0);
+        resetGlide();
         resetDrag();
         nativeVisibleRef.current = true;
         setNativeVisible(true);
@@ -1425,7 +1490,7 @@ export function Sheet({
     if (previousVisible.current && !visible) {
       // Every way of closing ends here once it is decided; a refused close and a drag that springs back do not. The
       // keyboard used to stay up alone for 0.3-0.5 s after the panel had gone (2026-12-23 iOS capture).
-      if (sheetField.current !== null && focusedInput() === sheetField.current) Keyboard.dismiss();
+      putAwayOwnKeyboard();
       sheetField.current = null;
       pendingDismissReason.current ??= "programmatic";
       const cycle = lifecycle.current.beginDismiss();
@@ -1441,9 +1506,7 @@ export function Sheet({
       pendingDismissReason.current = null;
     }
     previousVisible.current = visible;
-  }, [motionProgress, resetDrag, startEnter, startExit, visible]);
-  // After the transition effect, which compares the lift the panel is leaving with the one it returns to.
-  useEffect(() => { keyboardInsetRef.current = keyboardInset; }, [keyboardInset]);
+  }, [motionProgress, putAwayOwnKeyboard, releaseDragHold, resetDrag, resetGlide, startEnter, startExit, visible]);
 
   useEffect(() => {
     cancelDismissFallback();
@@ -1489,6 +1552,7 @@ export function Sheet({
         // changes, so the sheet must spring back here or it stays half dragged down.
         releaseVelocity.current = 0;
         settleDrag();
+        releaseDragHold();
       }, 0);
     }
   };
@@ -1500,15 +1564,13 @@ export function Sheet({
         : environment.direction === "rtl" ? "left" : "right";
   const side = physicalPlacement !== "bottom";
   const enterTranslate = useMemo(() => {
-    const own = Animated.multiply(
+    return Animated.multiply(
       motionProgress.interpolate({ inputRange: [0, 1], outputRange: [physicalPlacement === "left" ? -1 : 1, 0] }),
       panelTravel,
     );
-    return physicalPlacement === "bottom" ? Animated.add(own, liftExit) : own;
-  }, [liftExit, motionProgress, panelTravel, physicalPlacement]);
+  }, [motionProgress, panelTravel, physicalPlacement]);
   // Drag-to-dismiss (2026-10-16 user decision; the body joined 2026-10-27): the sheet follows the finger downward;
   // release past the distance or velocity threshold closes with reason "swipe", otherwise it springs back.
-  const sheetHeight = useRef(0);
   const showHandle = (!side || swipeDirection === "down") && policy.dismissible && policy.swipeDismiss;
   const closeBlocked = busy && !policy.dismissWhileBusy;
   const canSwipe = showHandle && !closeBlocked;
@@ -1556,6 +1618,18 @@ export function Sheet({
     Keyboard.dismiss();
   };
   const dragActivationY = useRef(0);
+  // A finger that has pulled the sheet as far as closes it has decided about the keyboard too. Waiting for the release
+  // left the keyboard standing alone while the sheet went down behind it (2026-12-23 iOS capture). A drag that comes back
+  // keeps the sheet but not the keyboard: raising it again would bring it up under a "discard?" dialog.
+  const keyboardLeftWithDrag = useRef(false);
+  const putAwayWithDrag = (distance: number) => {
+    if (keyboardLeftWithDrag.current || sheetHeight.current <= 0 || distance <= sheetHeight.current * sheetDragRecipe.dismissDistanceRatio) return;
+    // Held before the keyboard is asked to go, so its hide event cannot find the panel free.
+    dragHoldRef.current = true;
+    if (!putAwayOwnKeyboard()) { dragHoldRef.current = false; return; }
+    keyboardLeftWithDrag.current = true;
+    setDragHold(true);
+  };
   const wantsDrag = (gesture: { dx: number; dy: number; numberActiveTouches?: number }, bothWays = false) =>
     (gesture.numberActiveTouches ?? 1) === 1 && canSwipeRef.current
     && (bothWays && stretchesUp.current ? Math.abs(gesture.dy) : gesture.dy) > sheetDragRecipe.activationDistance && Math.abs(gesture.dy) > Math.abs(gesture.dx);
@@ -1572,7 +1646,11 @@ export function Sheet({
         dragOffset.stopAnimation(value => { if (value > 0) dragActivationY.current = activation + value; });
         followFinger(dragActivationY.current);
       },
-      onPanResponderMove: (_: unknown, gesture: { dy: number }) => { if (canSwipeRef.current) followFinger(dragActivationY.current + gesture.dy); },
+      onPanResponderMove: (_: unknown, gesture: { dy: number }) => {
+        if (!canSwipeRef.current) return;
+        followFinger(dragActivationY.current + gesture.dy);
+        putAwayWithDrag(dragActivationY.current + gesture.dy);
+      },
       onPanResponderRelease: (_: unknown, gesture: { dy: number; vy: number }) => {
         const distance = dragActivationY.current + gesture.dy;
         dragActivationY.current = 0;
@@ -1580,9 +1658,9 @@ export function Sheet({
         if (canSwipeRef.current && (distance > sheetHeight.current * sheetDragRecipe.dismissDistanceRatio || gesture.vy > sheetDragRecipe.dismissVelocity)) {
           releaseVelocity.current = Math.max(0, gesture.vy);
           requestCloseRef.current("swipe");
-        } else settleDrag(gesture.vy);
+        } else { settleDrag(gesture.vy); releaseDragHold(); }
       },
-      onPanResponderTerminate: () => { dragActivationY.current = 0; setBodyDragging(false); settleDrag(); },
+      onPanResponderTerminate: () => { dragActivationY.current = 0; setBodyDragging(false); settleDrag(); releaseDragHold(); },
     };
     return {
       // Bubble phase: a pressable row or field keeps a tap, and yields once the finger clearly moves down.
@@ -1642,12 +1720,10 @@ export function Sheet({
   // keyboard; the content bounces back on its own and the sheet stays put.
   const keyboardPull = useRef(false);
   const bodyUserDragging = useRef(false);
-  const bodyViewportHeight = useRef(0);
   // Whether the scrollable body has content below its viewport. The fixed footer then fades it as
   // ScreenLayout's does, so a field cut at the viewport's bottom edge reads as content that scrolls on, not as a field the footer
   // covers (2026-12-17 Utilverse draft preview: a 레시피 적기 sheet in about 375pt showed its 재료 label above the save
   // button and nothing under it, and QA read the fields as hidden behind the button).
-  const bodyContentHeight = useRef(0);
   const [moreBelow, setMoreBelow] = useState(false);
   const measureMoreBelow = () => setMoreBelow(bodyContentHeight.current - bodyScrollY.current - bodyViewportHeight.current > 1);
   const setPullOpen = (next: boolean) => { pullOpen.current = next; bodyPull.gate.setValue(next ? 1 : 0); };
@@ -1663,14 +1739,24 @@ export function Sheet({
   // restaurant-log sheet: the memo TextArea showed one line above the save footer). The reveal measures the scroll
   // viewport, which already ends at the footer and the keyboard. A body that is not scrollable has nothing to scroll.
   const bodyScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const focusedInputReveal = useFocusedInputReveal(bodyScrollRef, { enabled: scrollable && keyboardAvoidance, mode: "focus" });
+  // Where the body ends the sheet, its scroll viewport runs on to the screen's edge and its content ends with the sheet's
+  // own padding. The padding used to stand under the viewport, so rows were cut in mid-air above an empty band
+  // (2026-12-23 capture). A side sheet keeps it: its lower corners are round and nothing clips the body to them.
+  // `reach` runs further by what an upward pull uncovers, so the rows go on there as well.
+  const endInContent = scrollable && !footer && placement === "bottom";
+  const endPadding = sheetRecipe.content.paddingBottom + bottomInset;
+  const reach = endInContent ? sheetDragRecipe.overdrag.max : 0;
+  const focusedInputReveal = useFocusedInputReveal(bodyScrollRef, {
+    enabled: scrollable && keyboardAvoidance, mode: "focus",
+    pendingCut: () => glide.pending(bodyRoomLost), covered: endInContent ? bottomInset + reach : 0,
+  });
   const focusedInputRevealRef = useRef(focusedInputReveal);
   focusedInputRevealRef.current = focusedInputReveal;
-  // The keyboard lift cuts the body's viewport in this commit (keyboardInset → the panel's maxHeight); the body follows
-  // in the same commit's layout effect, not in the ScrollView's onLayout, which arrives a frame or more after the cut was
-  // drawn. 2026-12-17 Utilverse iOS 27 QA: a 레시피 적기 sheet that fit its fields showed its top with the tapped 순서
-  // field cut off for about 0.6 s before the body slid down to it.
-  useLayoutEffect(() => { focusedInputRevealRef.current.onViewportChange(); }, [keyboardInset, availableHeight, bottomInset]);
+  // The body scrolls with the keyboard's rise, and what is left is made up in the commit that cuts its viewport, not in
+  // the ScrollView's onLayout, which arrives a frame or more after the cut was drawn. 2026-12-17 Utilverse iOS 27 QA: a
+  // 레시피 적기 sheet that fit its fields showed its top with the tapped 순서 field cut off for about 0.6 s before the body
+  // slid down to it.
+  useRevealWithGlide(focusedInputReveal, glide, keyboardInset, `${viewportHeight}/${insets.top}/${insets.bottom}`);
   const measureMoreBelowRef = useRef(measureMoreBelow);
   measureMoreBelowRef.current = measureMoreBelow;
   // One scroll wiring moves the sheet: the Sheet's own scrollable body, or, when the body is not scrollable, the one
@@ -1740,8 +1826,8 @@ export function Sheet({
   useEffect(() => {
     // Reopened during its exit, or busy under the finger: back to its place from where it is. A fresh opening has
     // already been reset.
-    if (visible || !canSwipe) settleDrag();
-  }, [visible, canSwipe, settleDrag]);
+    if (visible || !canSwipe) { settleDrag(); releaseDragHold(); }
+  }, [visible, canSwipe, releaseDragHold, settleDrag]);
   useEffect(() => {
     if (visible) return;
     bodyScrollY.current = 0;
@@ -1773,10 +1859,12 @@ export function Sheet({
     surface === "elevated" ? sheetRecipe.content.elevatedBackground : sheetRecipe.content.background,
     palette,
   );
+  const bodyGlide = useMemo<KeyboardGlideScope>(() => ({ ...glide.scope, ground: contentBackground }), [contentBackground, glide.scope]);
   const contentBorderWidth = resolveOverlayEdgeWidth(sheetRecipe.content, environment.theme, surfaceShadow.opacity > 0, surface === "elevated");
   // A side panel too, while the keyboard cuts its lower end.
-  const continuesBelow = !side || keyboardInset > 0;
-  const underlayHeight = keyboardInset + (side ? 0 : sheetDragRecipe.overdrag.max);
+  const continuesBelow = !side || laidOut.inset > 0;
+  // A lifted bottom sheet can stand anywhere above the layer's edge, whatever its layout says at that moment.
+  const underlayHeight = side ? laidOut.inset : Math.max(viewportHeight, sheetDragRecipe.overdrag.max);
   const contentBorder = resolveColorReference(
     sheetRecipe.content.border,
     palette,
@@ -1810,16 +1898,7 @@ export function Sheet({
       visible={nativeVisible}
     >
       <ModalInteractionBoundary visible={visible} onTouchStart={focusScope.onTouchStart}>
-        <Animated.View
-          onLayout={(event) => setLayerHeight(event.nativeEvent.layout.height)}
-          style={{
-            alignItems: physicalPlacement === "right" ? "flex-end" : "flex-start",
-            flex: 1,
-            justifyContent: physicalPlacement === "bottom" ? "flex-end" : "flex-start",
-            paddingTop: insets.top,
-            paddingBottom: keyboardInset,
-          }}
-        >
+        <Animated.View ref={layerRef} onLayout={(event) => setLayerHeight(event.nativeEvent.layout.height)} style={{ flex: 1 }}>
           <Scrim opacity={scrimOpacity} />
           {policy.dismissible && policy.outsideDismiss ? (
             // Backdrop press closes every sheet by default (2026-10-17 user decision) through the same
@@ -1833,13 +1912,25 @@ export function Sheet({
               style={{ bottom: 0, left: 0, position: "absolute", right: 0, top: 0 }}
             />
           ) : null}
+          {/* The keyboard moves these two (keyboard-glide.ts), never the panel, whose own transform is its entrance and the
+              finger. The outer one is the backdrop's sibling, which is what keeps assistive tech inside the sheet. */}
+          <View pointerEvents="box-none" collapsable={false} accessibilityViewIsModal importantForAccessibility="yes" style={[fillLayer, panel.fixedStyle]}>
+          <Animated.View testID="hjm-sheet-viewport" pointerEvents="box-none" collapsable={false}
+            style={{
+              ...fillLayer,
+              alignItems: physicalPlacement === "right" ? "flex-end" : "flex-start",
+              justifyContent: physicalPlacement === "bottom" ? "flex-end" : "flex-start",
+              paddingTop: insets.top,
+              paddingBottom: laidOut.inset,
+              transform: [{ translateY: panel.value }],
+            }}
+          >
           <Animated.View
+            ref={panelRef}
             accessibilityLabel={[accessibleTitle, description].filter(Boolean).join(", ")}
             accessibilityState={{ busy }}
-            accessibilityViewIsModal
-            importantForAccessibility="yes"
             onAccessibilityEscape={() => requestClose("escape")}
-            onFocus={() => { sheetField.current = focusedInput(); }}
+            onFocus={() => { sheetField.current = focusedInput(); signOverlayInput(sheetField.current, panelRef.current); }}
             // Reset ownership for every new touch before a nested scroller marks its own.
             // Resetting only the body left a previous list touch blocking later handle/header drags.
             onTouchStartCapture={() => {
@@ -1847,8 +1938,10 @@ export function Sheet({
               nestedTouch.current = false;
               keyboardTouch.current = dockedKeyboardRef.current;
               keyboardDismissed.current = false;
+              keyboardLeftWithDrag.current = false;
             }}
             onLayout={(event) => {
+              panel.refresh();
               const { width, height } = event.nativeEvent.layout;
               sheetHeight.current = height;
               if (height > 0) panelHeight.setValue(height);
@@ -1883,7 +1976,7 @@ export function Sheet({
                 maxHeight: side || sizeRatio !== null
                   ? availableHeight
                   : Math.min(availableHeight, viewportHeight * sheetRecipe.content.maxHeightRatio),
-                paddingBottom: sheetRecipe.content.paddingBottom + bottomInset,
+                paddingBottom: endInContent ? 0 : endPadding,
                 paddingLeft: sheetRecipe.content.paddingHorizontal + insets.left,
                 paddingRight: sheetRecipe.content.paddingHorizontal + insets.right,
                 // The top safe area limits the viewport, rather than adding a second
@@ -1918,7 +2011,7 @@ export function Sheet({
                 It hangs from the panel's bottom edge by its own height, not from `top: "100%"`: React Native resolves an
                 absolute percentage against the size inside the padding, so the face began that padding too high and
                 painted over both side borders above the edge (2026-12-23 dark capture). It carries the same side borders. */}
-            {(canSwipe && !side) || keyboardInset > 0 ? <View testID="hjm-sheet-underlay" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+            {underlayHeight > 0 ? <View testID="hjm-sheet-underlay" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
               style={{ position: "absolute", bottom: -underlayHeight, left: -contentBorderWidth, right: -contentBorderWidth, height: underlayHeight,
                 borderColor: contentBorder, borderLeftWidth: contentBorderWidth, borderRightWidth: contentBorderWidth, backgroundColor: contentBackground }} /> : null}
             {titleVisibility === "hidden" ? (
@@ -2001,12 +2094,17 @@ export function Sheet({
                 // The sheet's inline padding used to sit outside this clipping viewport, so ListRows cut their surface
                 // bleed. The viewport now reaches the padding edge and carries the padding inside its content (Web's
                 // body scroll box does the same); content keeps its position (2026-10-17 1.27.2 adoption).
-                style={{ flexShrink: 1, minHeight: 0, ...bodyFill, ...sheetBodyRoom.viewport, marginVertical: -sheetBodyBlockRoom }}
+                style={{ flexShrink: 1, minHeight: 0, ...bodyFill, ...sheetBodyRoom.viewport, marginTop: -sheetBodyBlockRoom, marginBottom: endInContent ? -reach : -sheetBodyBlockRoom }}
                 // Fill the scroll viewport so a CompositionLayout state can center in the sheet body.
-                contentContainerStyle={{ flexGrow: 1, gap: sheetRecipe.body.gap, ...sheetBodyRoom.content, paddingVertical: sheetBodyBlockRoom }}
+                contentContainerStyle={{ flexGrow: 1, gap: sheetRecipe.body.gap, ...sheetBodyRoom.content, paddingTop: sheetBodyBlockRoom, paddingBottom: endInContent ? endPadding + reach : sheetBodyBlockRoom }}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
                 automaticallyAdjustKeyboardInsets={false}
+                // Only while the keyboard rises: the field's place at the cut viewport can lie past the end of the taller
+                // one. Left on, a product's `scrollTo` past the end would stay there.
+                scrollToOverflowEnabled={glide.rising}
+                // UIKit would add the safe area to the indicator itself where the viewport reaches the screen's edge.
+                {...(endInContent ? { automaticallyAdjustsScrollIndicatorInsets: false, scrollIndicatorInsets: { bottom: bottomInset + reach } } : {})}
                 {...bodyScrollProps}
                 // The viewport shrinks when the keyboard lifts the panel; the content grows with a multi-line field.
                 onLayout={(event) => { bodyScrollProps.onLayout?.(event); focusedInputReveal.onViewportChange(); }}
@@ -2014,28 +2112,40 @@ export function Sheet({
               >
                 <Animated.View style={{ flexGrow: 1, gap: sheetRecipe.body.gap, transform: [{ translateY: bodyPull.pin }] }}>
                 {/* The body already scrolls; a scroller nested in it must not adopt the sheet's pull a second time. */}
-                <SheetBodyContext.Provider value><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={null}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider></SheetBodyContext.Provider>
+                <SheetBodyContext.Provider value><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={null}><KeyboardGlideContext.Provider value={null}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider></SheetBodyContext.Provider>
                 </Animated.View>
               </Animated.ScrollView>
               </View>
-            ) : <View {...(canSwipe ? dragResponders.body.panHandlers : {})} style={{ gap: sheetRecipe.body.gap, flexShrink: 1, ...bodyFill }}><SheetBodyContext.Provider value><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={nestedBodyScroll}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider></SheetBodyContext.Provider></View>}
+            ) : <View {...(canSwipe ? dragResponders.body.panHandlers : {})} style={{ gap: sheetRecipe.body.gap, flexShrink: 1, ...bodyFill }}><SheetBodyContext.Provider value><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={nestedBodyScroll}><KeyboardGlideContext.Provider value={bodyGlide}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider></SheetBodyContext.Provider></View>}
             {footer ? (
+              /* Its place is heard here: inside this wrapper the footer never moves. */
+              <Animated.View collapsable={false} onLayout={footerGlide.refresh} style={{ flexShrink: 0, transform: [{ translateY: footerGlide.value }] }}>
               <View
+                ref={footerPlaceRef}
+                testID="hjm-sheet-footer"
+                collapsable={false}
                 style={{
                   gap: sheetRecipe.footer.gap,
                   flexShrink: 0,
                   paddingTop: sheetRecipe.footer.paddingTop,
+                  ...footerGlide.fixedStyle,
                 }}
               >
+                {/* On its way the footer passes over the body, which is cut only once it has arrived. */}
+                {footerGlide.moving ? <View testID="hjm-sheet-footer-cover" pointerEvents="none" style={{ position: "absolute", top: 0, bottom: -viewportHeight,
+                  left: -(sheetRecipe.content.paddingHorizontal + insets.left), right: -(sheetRecipe.content.paddingHorizontal + insets.right), backgroundColor: contentBackground }} /> : null}
                 {/* Content cut at the viewport's edge dissolves into the sheet, so it reads as content that scrolls on. */}
                 {scrollable ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: -sheetRecipe.content.paddingHorizontal, right: -sheetRecipe.content.paddingHorizontal }}>
                   <ScrollEdgeFade testID="hjm-sheet-footer-fade" visible={moreBelow} color={contentBackground} gap={sheetRecipe.body.gap - sheetBodyBlockRoom} />
                 </View> : null}
                 {/* The Sheet owns the inset; composing BottomCTA must not inset the action a second time. */}
-                <ScreenFooterContext.Provider value={{ bottomPadding: sheetRecipe.content.paddingBottom + bottomInset }}><SheetFooterActions narrow={windowWidth < sheetRecipe.footer.fillBelow}>{footer}</SheetFooterActions></ScreenFooterContext.Provider>
+                <ScreenFooterContext.Provider value={{ bottomPadding: endPadding }}><SheetFooterActions narrow={windowWidth < sheetRecipe.footer.fillBelow}>{footer}</SheetFooterActions></ScreenFooterContext.Provider>
               </View>
+              </Animated.View>
             ) : null}
           </Animated.View>
+          </Animated.View>
+          </View>
         </Animated.View>
       </ModalInteractionBoundary>
     </OverlayPresenter>

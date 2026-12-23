@@ -17,13 +17,17 @@ import { InitialFocusProvider, useInitialFocusScope } from "./internal/initial-f
 import { AuthScreenHeroContext } from "./internal/slot-contexts.js";
 import { InheritedTextAlignContext } from "./internal/text-align.js";
 import { resolveScreenBottomPadding } from "./internal/screen-footer.js";
-import { KeyboardAvoidanceContext, NestedKeyboardOwnersContext, useInsideKeyboardAvoidance, useKeyboardAvoidanceHost, useKeyboardOverlap, useScrollFocusedInputIntoView } from "./keyboard.js";
+import { KeyboardAvoidanceContext, NestedKeyboardOwnersContext, useInsideKeyboardAvoidance, useKeyboardAvoidanceHost, useKeyboardOverlap } from "./keyboard.js";
+import { useFocusedInputReveal, useRevealWithGlide } from "./internal/focused-input-reveal.js";
+import { KeyboardGlideContext, measurePlace, useGlidePart, type KeyboardLift } from "./internal/keyboard-glide.js";
 import { Text } from "./primitives.js";
 import {
+  Animated,
   Platform,
   Pressable,
   ScrollView,
   View,
+  useWindowDimensions,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
@@ -171,8 +175,20 @@ export function AuthScreenLayout({
   const keyboardOpen = useKeyboardOverlap(keyboardHost, !question) > 0;
   const rootRef = useRef<ComponentRef<typeof View>>(null);
   const avoidKeyboard = question && !insideAvoidance;
-  const { overlap, nestedOwners, onHostLayout } = useKeyboardAvoidanceHost(rootRef, avoidKeyboard);
-  const trackScroll = useScrollFocusedInputIntoView(scrollRef, avoidKeyboard);
+  const { overlap, glide, nestedOwners, onHostLayout } = useKeyboardAvoidanceHost(rootRef, avoidKeyboard);
+  // As ScreenLayout: the actions go up with the keyboard and the body, read from the top, is cut once they have arrived.
+  const outerGlide = useContext(KeyboardGlideContext);
+  const glideScope = !question ? null : avoidKeyboard ? glide.scope : insideAvoidance ? outerGlide : null;
+  const actionsRef = useRef<ComponentRef<typeof View>>(null);
+  const actionsPaddingAt = (keyboardHeight: number) => resolveScreenBottomPadding(authScreenRecipe.question.paddingBlockEnd, safeAreaBottom, keyboardHeight > 0);
+  const bodyRoomLost = (from: KeyboardLift, to: KeyboardLift) => (glideScope?.roomLost(from, to) ?? 0)
+    - (avoidKeyboard ? actionsPaddingAt(from.inset) - actionsPaddingAt(to.inset) : 0);
+  const actionsGlide = useGlidePart(glideScope, { measure: () => measurePlace(actionsRef, rootRef), predict: (from, to) => -bodyRoomLost(from, to) });
+  const focusedInputReveal = useFocusedInputReveal(scrollRef, { enabled: avoidKeyboard, mode: "keyboard", pendingCut: () => glide.pending(bodyRoomLost) });
+  useRevealWithGlide(focusedInputReveal, glide, overlap);
+  const { height: windowHeight } = useWindowDimensions();
+  const { colors, designProfile } = useHjmNativeTheme();
+  const ground = glideScope?.ground ?? (designProfile?.material.canvas ? undefined : colors.bg);
   const paddingBottom = resolveScreenBottomPadding(resolved.paddingBlock, safeAreaBottom, keyboardOpen);
   const focusScope = useInitialFocusScope({ mode: initialFocus });
   const hasNotice = notice !== undefined && notice !== null && notice !== false;
@@ -193,9 +209,9 @@ export function AuthScreenLayout({
     const column = { width: "100%", maxWidth: resolved.maxWidth, alignSelf: "center" } as const;
     return (
       <InitialFocusProvider scope={focusScope}>
-        <KeyboardAvoidanceContext.Provider value={insideAvoidance || avoidKeyboard}>
+        <KeyboardGlideContext.Provider value={null}><KeyboardAvoidanceContext.Provider value={insideAvoidance || avoidKeyboard}>
           <NestedKeyboardOwnersContext.Provider value={nestedOwners}>
-            <View ref={rootRef} testID={testID} onLayout={onHostLayout} onTouchStart={focusScope.onTouchStart} style={[{ flex: 1, paddingBottom: overlap }, layoutStyle]}>
+            <View ref={rootRef} testID={testID} onLayout={onHostLayout} onTouchStart={focusScope.onTouchStart} style={[{ flex: 1, paddingBottom: glide.layout.inset }, layoutStyle]}>
               {/* The body's own inset, so the exit stands on the same line as the start-aligned title. */}
               {hasHeader ? <AuthScreenHeader title={title} exit={exit} paddingInline={resolved.paddingInline} /> : null}
               <ScrollView
@@ -204,7 +220,9 @@ export function AuthScreenLayout({
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
                 scrollEventThrottle={16}
-                onScroll={trackScroll}
+                onFocus={focusedInputReveal.focusProps.onFocus}
+                onScroll={focusedInputReveal.onScroll}
+                scrollToOverflowEnabled={glide.rising}
                 contentContainerStyle={{ flexGrow: 1, paddingHorizontal: resolved.paddingInline, paddingTop: recipe.paddingBlockStart, paddingBottom: recipe.actionsGap }}
               >
                 {scene}
@@ -213,16 +231,17 @@ export function AuthScreenLayout({
                   <View style={{ flexGrow: 1, width: "100%" }}>{main}</View>
                 </View>
               </ScrollView>
-              <View style={{ paddingHorizontal: resolved.paddingInline, paddingBottom: resolveScreenBottomPadding(recipe.paddingBlockEnd, safeAreaBottom, overlap > 0) }}>
+              <Animated.View collapsable={false} onLayout={actionsGlide.refresh} style={{ transform: [{ translateY: actionsGlide.value }] }}><View ref={actionsRef} collapsable={false} style={{ paddingHorizontal: resolved.paddingInline, paddingBottom: actionsPaddingAt(glide.layout.inset), ...actionsGlide.fixedStyle }}>
+                {actionsGlide.moving && scene === null && ground !== undefined ? <View testID="hjm-auth-actions-cover" pointerEvents="none" style={{ position: "absolute", top: 0, bottom: -windowHeight, left: 0, right: 0, backgroundColor: ground }} /> : null}
                 <View style={[column, { gap: resolved.footerGap }]}>
                   {hasNotice ? notice : null}
                   {actions === undefined || actions === null ? null : <PendingContent pending={pending} label={pendingLabel ?? ""}>{actions}</PendingContent>}
                   {showFooter ? footer : null}
                 </View>
-              </View>
+              </View></Animated.View>
             </View>
           </NestedKeyboardOwnersContext.Provider>
-        </KeyboardAvoidanceContext.Provider>
+        </KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider>
       </InitialFocusProvider>
     );
   }

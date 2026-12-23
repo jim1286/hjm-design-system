@@ -156,7 +156,8 @@ it("themes open native overlays while keeping their draft subtree and modal sema
         const style = flatten(host.props.style);
         const corners = profile?.tokens.radius ?? foundationRadius;
         const shadow = profile?.tokens.shadow.floating ?? floatingShadow;
-        expect(host.props.accessibilityViewIsModal).toBe(true);
+        // Around the panel, beside the backdrop it has to hide.
+        expect(tree.root.findAllByProps({ accessibilityViewIsModal: true }).some(scope => scope.findAll(node => node === host).length === 1)).toBe(true);
         expect(style.borderRadius).toBe(corners.xl);
         expect(style.shadowColor).toBe(shadow.color); expect(style.shadowRadius).toBe(shadow.radius);
         expect(style.shadowOpacity).toBe(shadow.opacity); expect(style.shadowOffset).toEqual({ width: 0, height: shadow.offsetY });

@@ -4,6 +4,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Animated, Keyboard, Platform, Pressable, Text as NativeText, StyleSheet, View } from "react-native";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sheetRecipe } from "@hjmds/design-contracts/recipes";
+import { sheetDragRecipe } from "@hjmds/design-contracts/components/sheet";
 import { Dialog, Sheet, type DialogProps, type SheetProps } from "../src/overlays.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { Text } from "../src/primitives.js";
@@ -35,8 +36,11 @@ function render(node: ReactElement) {
 function dialog() {
   return renderer!.root.findAllByType(Animated.View).filter((node) => node.props.role === "dialog")[0]!;
 }
-function positioner() {
+function layer() {
   return renderer!.root.findAllByType(Animated.View).filter((node) => typeof node.props.onLayout === "function")[0]!;
+}
+function positioner() {
+  return renderer!.root.findAllByType(Animated.View).find((node) => node.props.testID === "hjm-sheet-viewport")!;
 }
 function style() { return Object.assign({}, ...dialog().props.style); }
 afterEach(() => {
@@ -101,7 +105,7 @@ describe("Sheet input viewport", () => {
     render(tree({ keyboardAvoidance: true }));
     act(() => {
       keyboard.__emit("keyboardDidShow", 200);
-      positioner().props.onLayout({ nativeEvent: { layout: { height: 400 } } });
+      layer().props.onLayout({ nativeEvent: { layout: { height: 400 } } });
     });
     expect(positioner().props.style.paddingBottom).toBe(0);
     expect(style().maxHeight).toBe(360);
@@ -182,6 +186,33 @@ describe("Sheet input viewport", () => {
     expect(visibleText.filter((value) => value === longCopy)).toHaveLength(1);
     expect(dialog().props.accessibilityLabel).toBe(`${longCopy}, ${longCopy}`);
     expect(dialog().findAllByType(Text).every((node) => node.props.numberOfLines === undefined)).toBe(true);
+  });
+});
+
+// 2026-12-23 capture: the last visible row was cut in mid-air, with an empty band under it down to the screen's edge.
+describe("A scrolling body that ends the sheet", () => {
+  const body = () => renderer!.root.findByType(Animated.ScrollView).props;
+  const end = sheetRecipe.content.paddingBottom, reach = sheetDragRecipe.overdrag.max;
+  it("runs to the screen's edge and keeps its end padding inside the content", () => {
+    render(tree({ scrollable: true, footer: undefined }));
+    expect(style().paddingBottom).toBe(0);
+    // Past the edge by what an upward pull uncovers, given back inside, so the sheet keeps its height.
+    expect(body().style.marginBottom).toBe(-reach);
+    expect(body().contentContainerStyle.paddingBottom).toBe(end + 24 + reach);
+    expect(body().contentContainerStyle.paddingTop).toBe(-body().style.marginTop);
+    // The indicator ends at the safe area, counted once: UIKit adds nothing of its own.
+    expect(body()).toMatchObject({ automaticallyAdjustsScrollIndicatorInsets: false, scrollIndicatorInsets: { bottom: 24 + reach } });
+    act(() => keyboard.__emit("keyboardDidShow", 200));
+    expect(body().contentContainerStyle.paddingBottom).toBe(end + reach);
+    expect(style().paddingBottom).toBe(0);
+  });
+  it.each([["above a footer", {}], ["in a side sheet, whose lower corners are round", { footer: undefined, placement: "end" as const }]])("stays inside the panel's own padding %s", (_, props) => {
+    render(tree({ scrollable: true, ...props }));
+    expect(style().paddingBottom).toBe(end + 24);
+    expect(body().style.marginBottom).toBe(body().style.marginTop);
+    expect(body().contentContainerStyle.paddingBottom).toBe(body().contentContainerStyle.paddingTop);
+    expect(body()).not.toHaveProperty("scrollIndicatorInsets");
+    expect(body()).not.toHaveProperty("automaticallyAdjustsScrollIndicatorInsets");
   });
 });
 

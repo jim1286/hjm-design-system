@@ -357,6 +357,9 @@ it("a field in the region owns the keyboard: the ScreenLayout around the region 
     );
   });
   const lift = () => (StyleSheet.flatten(renderer!.root.findAll((node) => typeof node.type === "string" && node.props.testID === "page")[0]!.props.style) as { paddingBottom?: number }).paddingBottom;
+  // Never, for the page's own keyboard either: it animates whatever commits next, a sheet the region opens included
+  // (2026-12-17 Utilverse QA).
+  const configureNext = vi.spyOn(LayoutAnimation, "configureNext");
   // The region is a viewport of its own, as the run screen's: its screens do not defer to the page's avoidance.
   expect(insideAvoidance).toBe(false);
   // A field of the page's own (the region claims nothing): the page lifts its footer by the overlap, 500 - 300.
@@ -365,14 +368,9 @@ it("a field in the region owns the keyboard: the ScreenLayout around the region 
   hide();
   // A field inside the region takes focus (focus bubbles, portals included): the page leaves the keyboard to the region.
   focusRegionField(regionField);
-  // The page's overlap stays 0 through the region's keyboard: no layout animation is configured, as it would animate
-  // whatever commits next, a sheet the region opens included (2026-12-17 Utilverse QA).
-  const configureNext = vi.spyOn(LayoutAnimation, "configureNext");
   show();
   expect(lift()).toBeUndefined();
   hide();
-  expect(configureNext).not.toHaveBeenCalled();
-  configureNext.mockRestore();
   show();
   // Focus leaves the region (to the page's composer): the next keyboard frame lifts the page again.
   focusRegionField(null);
@@ -389,6 +387,8 @@ it("a field in the region owns the keyboard: the ScreenLayout around the region 
   show();
   expect(lift()).toBe(200);
   hide();
+  expect(configureNext).not.toHaveBeenCalled();
+  configureNext.mockRestore();
   delete textInput.State;
 });
 
