@@ -1,5 +1,5 @@
 import { createContext, useContext, type ComponentProps } from "react";
-import type { Animated, GestureResponderHandlers } from "react-native";
+import type { Animated, GestureResponderHandlers, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 
 /**
  * A Sheet whose body is not itself scrollable lends its pull-to-dismiss scroll wiring to the one scroller nested in
@@ -12,7 +12,13 @@ import type { Animated, GestureResponderHandlers } from "react-native";
  */
 export type SheetBodyScroll = Readonly<{
   /** Spread on the nested `Animated.ScrollView`. */
-  scrollProps: Pick<ComponentProps<typeof Animated.ScrollView>, "onLayout" | "onScroll" | "scrollEventThrottle" | "scrollEnabled" | "onScrollBeginDrag" | "onScrollEndDrag">;
+  scrollProps: Pick<ComponentProps<typeof Animated.ScrollView>, "onLayout" | "scrollEventThrottle" | "scrollEnabled" | "onScrollBeginDrag" | "onScrollEndDrag">;
+  /**
+   * A native scroll event into the sheet, of the caller's own: ask for it once and keep it. `heard` is called after the
+   * sheet. It was one event for every scroller, with listeners added to it. Each then heard of the others' scrolling, and
+   * React Native keeps only the last view an event was attached to (2026-12-24 review).
+   */
+  scrollEvent(heard?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void): ReturnType<typeof Animated.event>;
   /** Pins the scroller's content to the sheet while an iOS top overscroll moves the sheet. */
   contentStyle: ComponentProps<typeof Animated.View>["style"];
   /** Spread on a View wrapping the scroller: carries Android's pull responder. */

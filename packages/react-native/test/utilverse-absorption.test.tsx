@@ -1,5 +1,5 @@
 // 2026-12-07 Utilverse product patterns absorbed into HJM: each block asserts the public prop's contract-derived output.
-import type { ReactNode } from "react";
+import { Activity, type ReactNode } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Pressable, StyleSheet, Text as NativeText, View } from "react-native";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -80,9 +80,9 @@ it("a top ToastRegion starts its toasts under the header of the ScreenLayout ins
       act(() => node.props.onLayout({ nativeEvent: { layout: { x: 0, y: bodyY, width: 390, height: 600 } } }));
     }
   };
-  const screen = (header: boolean) => (
+  const screen = (header: boolean, mode: "visible" | "hidden" = "visible") => (
     <ToastRegion placement="top" safeAreaInsets={{ top: 20 }} accessibilityLabel="알림" defaultToasts={toast}>
-      <ScreenLayout testID="screen" title="미니앱 정보" titleVisibility={header ? "visible" : "hidden"}><NativeText>본문</NativeText></ScreenLayout>
+      <Activity mode={mode}><ScreenLayout testID="screen" title="미니앱 정보" titleVisibility={header ? "visible" : "hidden"}><NativeText>본문</NativeText></ScreenLayout></Activity>
     </ToastRegion>
   );
   mount(screen(true));
@@ -91,6 +91,11 @@ it("a top ToastRegion starts its toasts under the header of the ScreenLayout ins
   // The header ends 64pt into the screen, which starts at window y 20: toasts start at 84.
   layoutAll(64);
   expect(viewportTop()).toBe(toastRecipe.viewport.inset + 84);
+  // A hidden Activity takes the edge back. Shown again its layout is the same, so no onLayout says it a second time.
+  for (const [mode, edge] of [["hidden", 20], ["visible", 84]] as const) {
+    act(() => tree!.update(<HjmNativeProvider reducedMotion>{screen(true, mode)}</HjmNativeProvider>));
+    expect(viewportTop()).toBe(toastRecipe.viewport.inset + edge);
+  }
   // No header (the body starts at the screen top): back on the safe area.
   layoutAll(0);
   expect(viewportTop()).toBe(toastRecipe.viewport.inset + 20);

@@ -312,8 +312,10 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   }, [headerKey, reportHeaderEdge]);
   useEffect(() => {
     if (!reportHeaderEdge) return undefined;
+    // Again after a hidden Activity, whose cleanup took it back: a layout that did not change sends no onLayout.
+    if (chromeHeight.current > 0) measureHeaderEdge();
     return () => reportHeaderEdge(headerKey, 0);
-  }, [headerKey, reportHeaderEdge]);
+  }, [headerKey, measureHeaderEdge, reportHeaderEdge]);
   const [overlayHeaderHeight, setOverlayHeaderHeight] = useState(lastOverlayHeaderHeight);
   const overlayHeader = headerPosition === "overlay" && header != null;
   // Measured before the first paint. onLayout answers a frame or more later, and while a heavy screen was still mounting

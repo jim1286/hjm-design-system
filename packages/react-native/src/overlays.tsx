@@ -1890,7 +1890,8 @@ export function Sheet({
   measureMoreBelowRef.current = measureMoreBelow;
   // One scroll wiring moves the sheet: the Sheet's own scrollable body, or, when the body is not scrollable, the one
   // nested scroller that adopts it through SheetBodyScrollContext (an embedded SearchScreen, 2026-10-30).
-  const [onBodyScroll] = useState(() => Animated.event([{ nativeEvent: { contentOffset: { y: bodyPull.offsetY } } }], {
+  // Every scroller has its own event into the same offset (SheetBodyScroll.scrollEvent).
+  const [scrollEvent] = useState((): SheetBodyScroll["scrollEvent"] => (heard) => Animated.event([{ nativeEvent: { contentOffset: { y: bodyPull.offsetY } } }], {
     useNativeDriver: true,
     listener: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = event.nativeEvent.contentOffset.y;
@@ -1903,11 +1904,12 @@ export function Sheet({
       }
       // The released pull has bounced back: later momentum bounces stay inside the content.
       if (pullOpen.current && (bodyUserDragging.current ? y > 0 : y >= 0)) setPullOpen(false);
+      heard?.(event);
     },
   }));
+  const [onBodyScroll] = useState(() => scrollEvent());
   const bodyScrollProps: SheetBodyScroll["scrollProps"] = {
     onLayout: (event) => { bodyViewportHeight.current = event.nativeEvent.layout.height; measureMoreBelow(); },
-    onScroll: onBodyScroll,
     scrollEventThrottle: 16,
     scrollEnabled: !bodyDragging,
     onScrollBeginDrag: (event) => {
@@ -1949,6 +1951,7 @@ export function Sheet({
   const bodyScrollWrapper = canSwipe && !pullFromOverscroll ? dragResponders.scroll.panHandlers : {};
   const nestedBodyScroll: SheetBodyScroll | null = scrollable ? null : {
     scrollProps: bodyScrollProps,
+    scrollEvent,
     contentStyle: { transform: [{ translateY: bodyPull.pin }] },
     wrapperProps: bodyScrollWrapper,
     startTouch: startBodyTouch,
@@ -2235,6 +2238,7 @@ export function Sheet({
                 // UIKit would add the safe area to the indicator itself where the viewport reaches the screen's edge.
                 {...(endInContent ? { automaticallyAdjustsScrollIndicatorInsets: false, scrollIndicatorInsets: { bottom: bottomInset + reach } } : {})}
                 {...bodyScrollProps}
+                onScroll={onBodyScroll}
                 // The viewport shrinks when the keyboard lifts the panel; the content grows with a multi-line field.
                 onLayout={(event) => { bodyScrollProps.onLayout?.(event); focusedInputReveal.onLayoutChange(); }}
                 onContentSizeChange={(_width, height) => { bodyContentHeight.current = height; measureMoreBelow(); focusedInputReveal.onLayoutChange(); }}

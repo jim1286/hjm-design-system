@@ -46,6 +46,7 @@ import {
   type ToastPublishResult,
   type ToastSessionSnapshot,
   type ToastStore,
+  type ToastStoreOptions,
   type ToastStoreSnapshot,
   type ToastTimerUpdatePolicy,
 } from "@hjmds/design-contracts/components/toast";
@@ -1475,6 +1476,36 @@ function PresentedToast({ adapter, width, availableHeight, windowOrigin, ...prop
     onDismiss={props.onDismiss} onExitComplete={props.onExitComplete} /></>;
 }
 
+/**
+ * A store that starts empty again once disposed. A hidden Activity cleans the region up as an unmount does and then shows
+ * it again with the same state: the disposed store it still held threw at the first effect (2026-12-24 review).
+ */
+function createRegionStore(options: ToastStoreOptions): ToastStore {
+  const listeners = new Set<() => void>();
+  const begin = () => {
+    const store = createToastStore(options);
+    store.subscribe(() => { for (const listener of [...listeners]) listener(); });
+    return store;
+  };
+  let current = begin();
+  return {
+    getSnapshot: () => current.getSnapshot(),
+    subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    publish: (descriptor, publishOptions) => current.publish(descriptor, publishOptions),
+    invokeAction: (id) => current.invokeAction(id),
+    invokePress: (id) => current.invokePress(id),
+    dismiss: (id, reason) => current.dismiss(id, reason),
+    close: (id) => current.close(id),
+    pause: (id, reason) => current.pause(id, reason),
+    resume: (id, reason) => current.resume(id, reason),
+    pauseAll: (reason) => current.pauseAll(reason),
+    resumeAll: (reason) => current.resumeAll(reason),
+    advanceTime: (elapsed) => current.advanceTime(elapsed),
+    completeExit: (id) => current.completeExit(id),
+    dispose: () => { try { return current.dispose(); } finally { current = begin(); } },
+  };
+}
+
 /** Bounded FIFO region with one clock, app-state pause and teardown interruption. */
 export function ToastRegion({
   presentationAdapter,
@@ -1505,7 +1536,7 @@ export function ToastRegion({
   defaultToasts.forEach(resolveToastDescriptor);
   toasts?.forEach(resolveToastDescriptor);
   const [store] = useState<ToastStore>(() =>
-    createToastStore({
+    createRegionStore({
       maxVisible,
       maxQueued,
       duplicatePolicy,
@@ -1616,7 +1647,12 @@ export function ToastRegion({
       // Strict Effects/Fast Refresh replay setup with the same store; only a real
       // unmount may destroy it. A microtask lets synchronous replay cancel disposal.
       const ending = ++storeLifetime.current;
-      queueMicrotask(() => { if (storeLifetime.current === ending) store.dispose(); });
+      queueMicrotask(() => {
+        if (storeLifetime.current !== ending) return;
+        // The product's own list is published again to a region that comes back.
+        rawDescriptors.current.clear();
+        store.dispose();
+      });
     };
   }, [store]);
 

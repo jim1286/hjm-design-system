@@ -201,6 +201,70 @@ it("keeps the field in view when a lower keyboard gives the title and the action
   expect(offset).toBe(bodyHeight - heights().shown);
 });
 
+// 2026-12-24 review: a card that keeps its size jumped home in one frame when the keyboard turned back before it had cut it.
+const asksSince = (steps: () => void) => { scrollTo.mockClear(); asked = []; steps(); return scrollTo.mock.calls.map(([to]) => to); };
+const risen = (y: number) => { show(field); focusField(); rise(); scrolled(y); };
+
+it("scrolls the card back when the keyboard turns back on its way up, and parts it once it has arrived", () => {
+  risen(40);
+  expect(asksSince(fall)).toEqual([{ y: 0, animated: true }]);
+  expect([whole(), bodyTop()]).toEqual([true, PADDING + TITLE + GAP - 40]);
+  act(() => scroller().props.onLayout({}));
+  motion.finish();
+  scrolled(20);
+  expect([whole(), scrollTo.mock.calls.length]).toEqual([true, 1]);
+  scrolled(0);
+  expect([whole(), bodyTop(), mounts]).toEqual([false, PADDING + TITLE + GAP, 1]);
+});
+
+it("asks for the way back again when something else stopped it", () => {
+  for (const stop of ["onMomentumScrollEnd", "onScrollEndDrag", "onTouchEnd"]) {
+    offset = reported = 0;
+    risen(0);
+    fall();
+    // iOS does not take a scroll back before its first frame: the first one ran to its end.
+    scrolled(56);
+    expect(whole()).toBe(true);
+    expect(asksSince(() => act(() => scroller().props[stop]({})))).toEqual([{ y: 0, animated: true }]);
+    scrolled(0);
+    expect(whole()).toBe(false);
+    act(() => tree!.unmount()); tree = undefined; focused = null;
+    keyboard.__emit("keyboardDidHide");
+  }
+});
+
+it("goes on up from where it is when the keyboard rises again on the way back", () => {
+  risen(40);
+  fall();
+  scrolled(30);
+  expect(asksSince(rise)).toEqual([{ y: 56, animated: true }]);
+  scrolled();
+  motion.finish();
+  expect([whole(), offset]).toEqual([true, 56]);
+});
+
+it("parts the card at once when the keyboard turns back before anything has scrolled", () => {
+  show(field);
+  rise();
+  expect(whole()).toBe(true);
+  expect(asksSince(fall).filter(to => to.y !== 0 || (to as { animated?: boolean }).animated)).toEqual([]);
+  expect(whole()).toBe(false);
+});
+
+it("brings the field out from under the returning title before a long body is parted from it", () => {
+  bodyHeight = 900;
+  show(field);
+  scrolled(300);
+  focusField(330);
+  rise();
+  scrolled(340);
+  expect(asksSince(fall)).toEqual([{ y: 314, animated: true }]);
+  expect(whole()).toBe(true);
+  scrolled(314);
+  // The same offset in both: nothing moves in the commit that parts them.
+  expect([whole(), scrollTo.mock.calls.every(([to]) => to.y === 314)]).toEqual([false, true]);
+});
+
 it("lets the title and the actions scroll where a card without a body is too low for them", () => {
   bodyHeight = 0; hasBody = false; title = 64; actions = 104; windowHeight = 178;
   setWindow({ width: 420, height: windowHeight, scale: 3, fontScale: 1 });

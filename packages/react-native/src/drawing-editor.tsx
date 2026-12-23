@@ -47,7 +47,8 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, c
   const [backgroundOpen, setBackgroundOpen] = useState(false);
   const [sizePreview, setSizePreview] = useState(false);
   const sizeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (sizeTimer.current) clearTimeout(sizeTimer.current); }, []);
+  // A hidden Activity ends the timer as well, and would come back with the preview still up.
+  useEffect(() => () => { if (sizeTimer.current) { clearTimeout(sizeTimer.current); setSizePreview(false); } }, []);
   const [recent, setRecent] = useState<readonly string[]>([]);
   const [tool, setTool] = useState<'pen' | 'eraser'>('pen');
   const saving = useRef(false);

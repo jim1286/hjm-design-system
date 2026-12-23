@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useContext, useEffect, useMemo, useRef, type ComponentRef } from "react";
+import { forwardRef, useContext, useMemo, useRef, type ComponentRef } from "react";
 import { Animated, ScrollView, StyleSheet, View, type ScrollViewProps, type StyleProp, type ViewStyle } from "react-native";
 import { SheetBodyScrollContext, SheetScrollOwnershipContext } from "./sheet-body-scroll.js";
 
@@ -22,14 +22,13 @@ export const SheetScrollView = forwardRef<ComponentRef<typeof ScrollView>, Sheet
   const listener = useRef(props.onScroll);
   listener.current = props.onScroll;
   const offset = useRef(0);
-  const forwardScroll = useCallback<NonNullable<ScrollViewProps["onScroll"]>>(event => {
+  const scrollEvent = wiring?.scrollEvent;
+  // Born with its listener and never taken apart: a hidden Activity cleans up effects but renders nothing anew, and a
+  // listener removed there stayed away once the list was shown again (2026-12-24 review).
+  const onScroll = useMemo(() => scrollEvent?.(event => {
     offset.current = event.nativeEvent.contentOffset.y;
     listener.current?.(event);
-  }, []);
-  const nativeScroll = wiring?.scrollProps.onScroll;
-  // Preserve AnimatedEvent itself so iOS offset/pinning remains on the native driver when callers track scrolling.
-  const onScroll = useMemo(() => nativeScroll ? Animated.forkEvent(nativeScroll, forwardScroll) : undefined, [nativeScroll, forwardScroll]);
-  useEffect(() => () => { if (nativeScroll) Animated.unforkEvent(nativeScroll, forwardScroll); }, [nativeScroll, forwardScroll]);
+  }), [scrollEvent]);
   if (!ownership) return <ScrollView {...props} ref={ref}>{children}</ScrollView>;
   // Flex layout is mirrored onto the responder wrapper and horizontal margins move to it; all visual/scroll viewport
   // props stay on the scroller. A VirtualList in a Sheet reaches past its box by a negative margin for the ListRow
@@ -46,7 +45,7 @@ export const SheetScrollView = forwardRef<ComponentRef<typeof ScrollView>, Sheet
     <ScrollHost {...props} style={movesMargins ? [props.style, noHorizontalMargins] : props.style} ref={ref}
       scrollEnabled={props.scrollEnabled !== false && wiring?.scrollProps.scrollEnabled !== false}
       onLayout={event => { wiring?.scrollProps.onLayout?.(event); props.onLayout?.(event); }}
-      // RN's forkEvent returns AnimatedEvent at runtime; Animated.ScrollView accepts it, while its TS prop only lists functions.
+      // The AnimatedEvent itself, so iOS keeps the offset and the pin on the native driver. Its type is that of a handler.
       onScroll={(onScroll ?? props.onScroll) as ScrollViewProps["onScroll"]}
       scrollEventThrottle={wiring ? 16 : props.scrollEventThrottle}
       onScrollBeginDrag={event => { wiring?.scrollProps.onScrollBeginDrag?.(event); props.onScrollBeginDrag?.(event); }}

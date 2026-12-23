@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { Activity, StrictMode } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ToastDescriptor } from "@hjmds/design-contracts/components/toast";
@@ -84,4 +84,19 @@ it("keeps the region controller identity across region renders", () => {
   act(() => renderer!.update(<HjmNativeProvider reducedMotion><ToastRegion keyboardOffset={8}><Record /></ToastRegion></HjmNativeProvider>));
   expect(seen.length).toBeGreaterThan(1);
   expect(new Set(seen).size).toBe(1);
+});
+
+// 2026-12-24 review: hidden, the region disposes of its store as if unmounted, and shown again it threw at its first effect.
+it("takes toasts again after a hidden Activity", async () => {
+  const onDismiss = vi.fn();
+  const ui = (mode: "visible" | "hidden") => <HjmNativeProvider reducedMotion><Activity mode={mode}><ToastRegion><Capture /></ToastRegion></Activity></HjmNativeProvider>;
+  const shown = (text: string) => renderer!.root.findAll(node => node.props.children === text).length > 0;
+  await act(async () => { renderer = create(ui("visible")); });
+  await act(async () => { controller.publish(message({ onDismiss })); });
+  await act(async () => { renderer!.update(ui("hidden")); });
+  expect(onDismiss.mock.calls).toEqual([["interrupted"]]);
+  await act(async () => { renderer!.update(ui("visible")); });
+  expect(shown("답장이 도착했어요")).toBe(false);
+  await act(async () => { controller.publish(message({ id: "next", description: "다시 왔어요" })); });
+  expect(shown("다시 왔어요")).toBe(true);
 });

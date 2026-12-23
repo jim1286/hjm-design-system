@@ -94,6 +94,15 @@ type MockAnimation = Readonly<{
   stop: () => void;
 }>;
 
+type EventListener = (...args: unknown[]) => void;
+/**
+ * `Animated.event` on the native driver is one AnimatedEvent (RN 0.88 AnimatedEvent.js): a fork adds its listener to that
+ * very object and an unfork takes it away, so whoever holds the event is affected. Callable here, as the handler React
+ * Native hands to the host, because tests send events through the prop. Forks that wrapped it and never let go hid a list
+ * that lost its listener and lists that heard each other (2026-12-24 review).
+ */
+const nativeEventListeners = new WeakMap<EventListener, EventListener[]>();
+
 export const Animated = {
   Value: AnimatedValue,
   View: animatedHost("AnimatedView"),
@@ -101,12 +110,24 @@ export const Animated = {
   add: (a: unknown, b: unknown) => ({ __animatedAdd: [a, b], interpolate: (configuration: unknown) => ({ __animatedAdd: [a, b], configuration }) }),
   divide: (a: unknown, b: unknown) => ({ __animatedDivide: [a, b], interpolate: (configuration: unknown) => ({ __animatedDivide: [a, b], configuration }) }),
   multiply: (a: unknown, b: unknown) => ({ __animatedMultiply: [a, b] }),
-  // Native-driven mapping is not observable here; tests drive the JS listener the renderer attaches.
-  event: (_mapping: unknown, configuration?: Readonly<{ listener?: (event: unknown) => void }>) =>
-    (event: unknown) => configuration?.listener?.(event),
-  forkEvent: (event: ((...args: unknown[]) => void) | null, listener: (...args: unknown[]) => void) =>
-    (...args: unknown[]) => { event?.(...args); listener(...args); },
-  unforkEvent: (_event: unknown, _listener: unknown) => undefined,
+  // Native-driven mapping is not observable here; tests drive the JS listeners the renderer attaches.
+  event: (_mapping: unknown, configuration?: Readonly<{ listener?: EventListener; useNativeDriver?: boolean }>): EventListener => {
+    const listeners = configuration?.listener ? [configuration.listener] : [];
+    const event: EventListener = (...args) => { for (const listener of [...listeners]) listener(...args); };
+    if (configuration?.useNativeDriver) nativeEventListeners.set(event, listeners);
+    return event;
+  },
+  forkEvent: (event: EventListener | null | undefined, listener: EventListener): EventListener => {
+    if (!event) return listener;
+    const listeners = nativeEventListeners.get(event);
+    if (!listeners) return (...args) => { event(...args); listener(...args); };
+    listeners.push(listener);
+    return event;
+  },
+  unforkEvent: (event: EventListener | null | undefined, listener: EventListener) => {
+    const listeners = event ? nativeEventListeners.get(event) : undefined;
+    for (let at = listeners?.indexOf(listener) ?? -1; at >= 0; at = listeners!.indexOf(listener)) listeners!.splice(at, 1);
+  },
   timing: (value: AnimatedValue, configuration: Readonly<{ toValue: number; duration?: number }>) => ({
     start: (callback?: (result: Readonly<{ finished: boolean }>) => void) => {
       // The reduced-motion scenario proof reads what actually started.

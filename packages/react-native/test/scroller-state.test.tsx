@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { Activity, StrictMode, type ReactElement } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Animated, Keyboard, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import * as native from "react-native";
@@ -115,6 +115,40 @@ it("lets a list that took another's place in a sheet be pulled from its own top"
   expect(pullsSheet()).toBe(false);
   update(lists("second"));
   expect(pullsSheet()).toBe(true);
+});
+
+const listOf = (id: string) => tree!.root.findAllByType(Animated.ScrollView).find(node => node.props.testID === id)!;
+const scrollList = (id: string, y: number) => act(() => listOf(id).props.onScroll({ nativeEvent: { contentOffset: { x: 0, y } } }));
+const pullsFrom = (id: string) => {
+  const around = tree!.root.findAll(node => node.type === View && node.props.onMoveShouldSetResponderCapture && node.props.onTouchStartCapture && node.findAllByType(Animated.ScrollView).includes(listOf(id)))[0]!;
+  act(() => around.props.onTouchStartCapture());
+  return around.props.onMoveShouldSetResponderCapture({}, { dx: 0, dy: 40, numberActiveTouches: 1 }) as boolean;
+};
+
+// 2026-12-24 review: an effect's cleanup took the list's listener off the sheet's event, and nothing put it back.
+it.each(["a hidden Activity", "StrictMode"])("still hears a list in a sheet after %s", way => {
+  (Platform as { OS: string }).OS = "android";
+  const heard = vi.fn();
+  const list = <SheetScrollView testID="list" onScroll={event => heard(event.nativeEvent.contentOffset.y)} />;
+  if (way === "StrictMode") mount(<StrictMode>{themed(<Sheet open title="Places" closeLabel="Close">{list}</Sheet>)}</StrictMode>);
+  else {
+    const ui = (mode: "visible" | "hidden") => themed(<Sheet open title="Places" closeLabel="Close"><Activity mode={mode}>{list}</Activity></Sheet>);
+    mount(ui("visible")); update(ui("hidden")); update(ui("visible"));
+  }
+  scrollList("list", 300);
+  expect(heard.mock.calls).toEqual([[300]]);
+  expect(pullsFrom("list")).toBe(false);
+});
+
+it("keeps the lists a sheet shows together apart", () => {
+  (Platform as { OS: string }).OS = "android";
+  const heard: string[] = [];
+  const list = (id: string) => <SheetScrollView key={id} testID={id} onScroll={event => { heard.push(`${id} ${event.nativeEvent.contentOffset.y}`); }} />;
+  mount(themed(<Sheet open title="Places" closeLabel="Close">{list("left")}{list("right")}</Sheet>));
+  scrollList("left", 300);
+  scrollList("right", 0);
+  expect(heard).toEqual(["left 300", "right 0"]);
+  expect([pullsFrom("left"), pullsFrom("right")]).toEqual([false, true]);
 });
 
 it("does not count a screen's last scroller for its next one", () => {

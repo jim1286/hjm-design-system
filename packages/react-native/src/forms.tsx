@@ -992,7 +992,8 @@ export function Combobox<
   const refocusGuardRef = useRef(false);
   const refocusGuardTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
-    if (refocusGuardTimer.current !== null) clearTimeout(refocusGuardTimer.current);
+    // The guard goes with the timer that would have ended it: a hidden Activity comes back with the same refs.
+    if (refocusGuardTimer.current !== null) { clearTimeout(refocusGuardTimer.current); refocusGuardRef.current = false; }
   }, []);
   const optionRefs = useRef(new Map<Key, ComponentRef<typeof View>>());
   const modalDismiss = useAfterSheetDismiss(visible);

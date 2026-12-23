@@ -64,8 +64,17 @@ export type FocusedInputRevealHost = Readonly<{
    * the layout effect of that commit: the platform bounds the offset while it still has the old size of one of the two.
    */
   carryOver(shift: number, end: number): void;
-  /** Undoes a scroll past the content's end, meant for a shorter viewport than the one that came; false if there was none. */
-  returnToContent(animated: boolean): boolean;
+  /**
+   * Undoes a scroll past the content's end, meant for a shorter viewport than the one that came; false if there was none.
+   * Animated, it also turns back a scroll of ours that is still on its way there. `cover` is what is about to stand over
+   * the viewport's start: a field in view is brought out from behind it as well.
+   */
+  returnToContent(animated: boolean, cover?: number): boolean;
+  /**
+   * Whether the scroller stands still where `returnToContent` would leave it. `ended`: the platform or the finger says that
+   * no scroll is running, whether or not ours arrived; if it did not, the way back is asked for again.
+   */
+  atRest(ended: boolean, cover?: number): boolean;
 }>;
 
 export function useFocusedInputReveal(
@@ -98,8 +107,9 @@ export function useFocusedInputReveal(
   // Also true for a host mounted while the keyboard is up (the next step of a form), which hears no event for it.
   const raised = useRef(false);
   const scrollTo = useCallback((y: number, animated: boolean) => {
-    const to = Math.max(0, y);
-    at().aim = to;
+    const to = Math.max(0, y), state = at();
+    // Standing there already, nothing runs and nothing will be reported.
+    state.aim = state.aim === null && to === state.offset ? null : to;
     scroll.current?.scrollTo({ y: to, animated });
   }, [at, scroll]);
   // A `keyboard` host inside an OverlayRegion whose keyboard belongs to a field outside it has nothing of its own to
@@ -188,24 +198,42 @@ export function useFocusedInputReveal(
       if (was.bottom > state.offset && was.top < state.offset + was.room) y = Math.min(y, Math.max(0, was.top + shift - margin));
     }
     scrollTo(y, false);
-    // What is measured next counts from here; the event of this scroll comes later.
+    // What is measured next counts from here; the event of this scroll comes later, if it moved at all.
     state.offset = y;
+    state.aim = null;
   }, [at, margin, scrollTo]);
-  const returnToContent = useCallback((animated: boolean) => {
+  /** How far `from` is beyond where the scroller may stay. */
+  const beyond = useCallback((from: number, cover: number) => {
     const view = scroll.current as unknown as ComponentRef<typeof View> | null;
     const inner = scroll.current?.getInnerViewRef?.() ?? null;
-    if (!enabled || !view || !inner || at().offset <= 0) return false;
-    let returned = false;
+    if (!enabled || !view || !inner || from <= 0) return 0;
+    const { place } = at();
+    let over = 0;
     // Sizes alone. Where the content stands includes the offset the platform last reported, and right after a scroll of
     // ours (`carryOver`) that is still the old one: the same excess was taken off twice (2026-12-24 review).
     view.measureInWindow((_sx, _scrollTop, _sw, scrollHeight) => inner.measureInWindow((_cx, _contentTop, _cw, contentHeight) => {
-      const past = at().offset + scrollHeight - contentHeight;
-      if (past <= 0.5) return;
-      returned = true;
-      scrollTo(at().offset - past, animated);
+      let last = contentHeight - scrollHeight + (cut.current.pendingCut?.() ?? 0);
+      if (cover > 0 && place && place.bottom > from && place.top < from + place.room) last = Math.min(last, place.top - cover - margin);
+      over = from - Math.max(0, last);
     }));
-    return returned;
-  }, [at, enabled, scroll, scrollTo]);
+    return over > 0.5 ? over : 0;
+  }, [at, enabled, margin, scroll]);
+  const returnToContent = useCallback((animated: boolean, cover = 0) => {
+    const { aim, offset } = at();
+    const from = animated ? aim ?? offset : offset;
+    const over = beyond(from, cover);
+    if (over === 0) return false;
+    scrollTo(from - over, animated);
+    return true;
+  }, [at, beyond, scrollTo]);
+  const atRest = useCallback((ended: boolean, cover = 0) => {
+    const state = at();
+    if (ended) {
+      state.aim = null;
+      return !returnToContent(true, cover);
+    }
+    return state.aim === null && beyond(state.offset, cover) === 0;
+  }, [at, beyond, returnToContent]);
   useEffect(() => {
     if (!enabled) return;
     // After the keyboard settles; a shrunken ScrollView does not reveal its input by itself (2026-10-16 keyboard audit).
@@ -245,7 +273,8 @@ export function useFocusedInputReveal(
     onRise: () => reveal(true),
     carryOver,
     returnToContent,
-  }), [at, carryOver, follow, measure, mode, returnToContent, reveal, systemReveals]);
+    atRest,
+  }), [at, atRest, carryOver, follow, measure, mode, returnToContent, reveal, systemReveals]);
 }
 
 /**

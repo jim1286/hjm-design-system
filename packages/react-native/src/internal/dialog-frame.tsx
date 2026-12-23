@@ -7,8 +7,14 @@ import { measurePlace, type KeyboardGlide } from "./keyboard-glide.js";
 /** A shorter strip of the body than a labelled field is no use to scroll in. A body that is shorter itself asks for less. */
 const leastBody = control.minTouchTarget * 2;
 
-/** What the last measured keyboard step came to. The reveal acts on this and not on the step itself. */
-type Turn = Readonly<{ whole: boolean; goal: number; inset: number; rising: boolean }>;
+/**
+ * What the last measured keyboard step came to. The reveal acts on this and not on the step itself.
+ *
+ * `held`: `whole` is no longer needed, but the keyboard turned back before it cut the card, whose content may still be on
+ * its way up with it. A card that keeps its size has to be seen scrolling back, title and actions included, before they
+ * leave the scroller: parted at once, all of it jumped home in one frame (2026-12-24 review).
+ */
+type Turn = Readonly<{ whole: boolean; held: boolean; goal: number; inset: number; rising: boolean }>;
 
 /**
  * What a Dialog and an AlertDialog put on their card. BT-QA-027: a confirmation taller than the window put its title and
@@ -47,8 +53,8 @@ export function DialogFrame({ glide, goal, pendingCut, padding, gap, title = nul
   const actionsPlace = useRef<ComponentRef<typeof View>>(null);
   const bodyPlace = useRef<ComponentRef<typeof View>>(null);
   const { layout: { inset }, rising } = glide;
-  const [turn, setTurn] = useState<Turn>({ whole: false, goal, inset, rising });
-  const { whole } = turn;
+  const [turn, setTurn] = useState<Turn>({ whole: false, held: false, goal, inset, rising });
+  const { whole, held } = turn;
   // The gap below a title belongs to the body.
   const titleSpace = title !== null && body !== null ? titleGap : 0;
   const latestCut = useRef(pendingCut);
@@ -79,16 +85,21 @@ export function DialogFrame({ glide, goal, pendingCut, padding, gap, title = nul
   // states look the same, and the scroll can go along with the keyboard.
   useLayoutEffect(() => {
     const next = judge();
-    setTurn(now => ({ whole: next ?? now.whole, goal, inset, rising }));
+    setTurn(now => {
+      const needed = next ?? now.whole;
+      const held = !needed && now.whole && now.inset === inset && (now.held || now.goal !== goal || now.rising !== rising);
+      return { whole: needed || held, held, goal, inset, rising };
+    });
   }, [goal, inset, judge, rising]);
   const onResize = () => {
     const next = judge();
-    setTurn(now => next === null || next === now.whole ? now : { ...now, whole: next });
-    reveal.onLayoutChange();
+    setTurn(now => next === null || next === (now.whole && !now.held) ? now : { ...now, whole: next, held: false });
+    // On the way back the field is where it has to be, and the parting that follows looks again.
+    if (!held) reveal.onLayoutChange();
   };
 
   const reveal = useFocusedInputReveal(scroller, { mode: "focus", pendingCut });
-  const { carryOver } = reveal;
+  const { atRest, carryOver, returnToContent } = reveal;
   // How far down the content the body starts.
   const lead = useRef(0);
   const wasWhole = useRef(whole);
@@ -102,6 +113,17 @@ export function DialogFrame({ glide, goal, pendingCut, padding, gap, title = nul
   }, [carryOver, measure, whole]);
   // Hears of a step only in the commit that knows whether the title and the actions scroll along.
   useRevealWithGlide(reveal, { layout: { inset: turn.inset }, rising: turn.rising }, turn.goal, String(whole));
+  // Whatever ends the way back ends the hold: its arrival, or a finger that stopped it. Should neither be heard, the card
+  // stays one that scrolls as a whole, and the next step of the keyboard decides anew.
+  const settle = useCallback((ended: boolean) => {
+    if (atRest(ended, lead.current)) setTurn(now => now.held ? { ...now, whole: false, held: false } : now);
+  }, [atRest]);
+  useLayoutEffect(() => {
+    if (!held) return;
+    returnToContent(true, lead.current);
+    settle(false);
+  }, [held, returnToContent, settle, turn.goal, turn.rising]);
+  const stopped = held ? () => settle(true) : undefined;
 
   const beside = !whole;
   const titleGroup = title === null ? null : <View ref={titlePlace} testID="hjm-dialog-title" collapsable={false}>{title}</View>;
@@ -123,7 +145,10 @@ export function DialogFrame({ glide, goal, pendingCut, padding, gap, title = nul
         // Only while the keyboard rises: the field's place in the cut card can lie past the end of the taller one.
         scrollToOverflowEnabled={rising}
         scrollEventThrottle={16}
-        onScroll={reveal.onScroll}
+        onScroll={event => { reveal.onScroll(event); if (held) settle(false); }}
+        onMomentumScrollEnd={stopped}
+        onScrollEndDrag={stopped}
+        onTouchEnd={stopped}
         onFocus={reveal.focusProps.onFocus}
         onLayout={onResize}
         onContentSizeChange={onResize}
