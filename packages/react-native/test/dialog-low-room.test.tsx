@@ -220,10 +220,10 @@ it("scrolls the card back when the keyboard turns back on its way up, and parts 
 });
 
 it("asks for the way back again when the scroll up ran on", () => {
-  risen(0);
+  risen(40);
   fall();
-  // iOS does not take a scroll back before its first frame.
-  expect(asksSince(() => scrolled(20))).toEqual([{ y: 0, animated: true }]);
+  // Past the way back: an event from before it was asked for.
+  expect(asksSince(() => scrolled(120))).toEqual([{ y: 0, animated: true }]);
   // On its way: nothing more to ask.
   expect(asksSince(() => { scrolled(12); scrolled(0.6); })).toEqual([]);
   expect(whole()).toBe(true);
@@ -241,14 +241,14 @@ it("asks for the way back again after a touch on iOS, which may have stopped it"
 
 // 2026-12-24 review: on Android every end of a scroll asked for a new one, which ended the one before it.
 type Scroll = ReturnType<typeof nativeScroller>;
-const nativeCard = (os: "ios" | "android", { body = 900, before = () => {} }: { body?: number; before?: (scroll: Scroll, frames: (count: number, each?: () => void) => void) => void } = {}) => {
+const nativeCard = (os: "ios" | "android", { body = 900, scale = 1, before = () => {} }: { body?: number; scale?: number; before?: (scroll: Scroll, frames: (count: number, each?: () => void) => void) => void } = {}) => {
   (Platform as { OS: string }).OS = os;
   bodyHeight = body;
   show(field);
   const start = Math.min(300, heights().content - heights().shown);
   scrolled(start);
   focusField(Math.min(330, body - FIELD));
-  const scroll = nativeScroller(os, () => scroller().props, heights);
+  const scroll = nativeScroller(os, () => scroller().props, heights, 1, { scale });
   scroll.y = start;
   scrollTo.mockImplementation(to => { asked.push(to.y); scroll.scrollTo(to); });
   const frames = (count: number, each: () => void = () => {}) => { for (let n = 0; n < count; n++) { each(); scroll.frame(); offset = reported = scroll.y; } };
@@ -306,6 +306,46 @@ it.each(["ios", "android"] as const)("comes back on %s from a drag that never en
   }
 });
 
+// 2026-12-24 review: with short system animations the scroll up had ended against the content's end. The way back led to
+// where the card stood already, where Android starts no scroll and tells of none, and the card waited for one.
+it.each([[72, 0.5], [72, 0], [400, 0.5], [400, 0]])("parts on Android a card with a body of %d that stands at its end, with animations at %d", (body, scale) => {
+  (Platform as { OS: string }).OS = "android";
+  bodyHeight = body;
+  show(field);
+  const end = heights().content - heights().shown;
+  scrolled(end);
+  focusField(body - FIELD);
+  const scroll = nativeScroller("android", () => scroller().props, heights, 1, { scale });
+  scroll.y = end;
+  scrollTo.mockImplementation(to => { scroll.scrollTo(to); });
+  const frames = (count: number) => { for (let n = 0; n < count; n++) { scroll.frame(); offset = reported = scroll.y; } };
+  act(() => keyboard.__emit("keyboardDidShow", KEYBOARD, { screenY: windowHeight - KEYBOARD }));
+  frames(9);
+  expect(whole()).toBe(true);
+  act(() => { keyboard.__emit("keyboardDidHide"); });
+  frames(30);
+  expect([whole(), scroller().props.scrollEnabled, Math.round(scroll.y)]).toEqual([false, true, end]);
+});
+
+// 2026-12-24 review: a step aside past the end was cut back to it, and the scroll up that was about to leave went on.
+it("stops on iOS a scroll about to leave the end of a card whose title stays", () => {
+  windowHeight = 874;
+  setWindow({ width: 402, height: windowHeight, scale: 3, fontScale: 1 });
+  bodyHeight = 900;
+  show(field);
+  const end = heights().content - heights().shown;
+  scrolled(end);
+  focusField(bodyHeight - FIELD);
+  const scroll = nativeScroller("ios", () => scroller().props, heights);
+  scroll.y = end;
+  scrollTo.mockImplementation(to => { scroll.scrollTo(to); });
+  rise(336);
+  expect(scroll.asked.at(-1)).toBeGreaterThan(end);
+  fall();
+  for (let n = 0; n < 30; n++) { scroll.frame(); offset = reported = scroll.y; }
+  expect([whole(), scroll.y]).toEqual([false, end]);
+});
+
 it("goes on up from where it is when the keyboard rises again on the way back", () => {
   risen(40);
   fall();
@@ -321,8 +361,8 @@ it("parts the card at once when the keyboard turns back before anything has scro
   rise();
   expect(whole()).toBe(true);
   const asks = asksSince(fall);
-  // Only the point aside and back that stops a scroll about to leave.
-  expect(asks.filter(({ y, animated }) => animated || y > 1)).toEqual([]);
+  // Only the line aside and back that stops a scroll about to leave.
+  expect(asks.every(({ y }) => y < 1)).toBe(true);
   expect(asks.at(-1)).toEqual({ y: 0, animated: false });
   expect(whole()).toBe(false);
 });
@@ -338,7 +378,7 @@ it("brings the field out from under the returning title before a long body is pa
   expect(whole()).toBe(true);
   scrolled(314);
   // The same offset in both: nothing moves in the commit that parts them.
-  expect([whole(), scrollTo.mock.calls.at(-1), scrollTo.mock.calls.filter(([to]) => to.animated).length]).toEqual([false, [{ y: 314, animated: false }], 1]);
+  expect([whole(), scrollTo.mock.calls.at(-1), scrollTo.mock.calls.every(([to]) => Math.abs(to.y - 314) < 1)]).toEqual([false, [{ y: 314, animated: false }], true]);
 });
 
 it("lets the title and the actions scroll where a card without a body is too low for them", () => {

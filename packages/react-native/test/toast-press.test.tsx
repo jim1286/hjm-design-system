@@ -156,6 +156,25 @@ it.each(["hidden", "gone"] as const)("lets an answered toast go for its own reas
   expect([shown("ask"), shown("keep")]).toEqual([false, true]);
 });
 
+// 2026-12-24 review: what the product had taken out while the region was hidden was still closing. It kept its id, and its
+// place, from the toast published next.
+it.each([{ maxVisible: 3 }, { maxVisible: 1, maxQueued: 0 }])("publishes the id the product took out while the region was hidden (%o)", async limits => {
+  let list: readonly ToastDescriptor[] = [], pass: (next: readonly ToastDescriptor[]) => void = () => {};
+  function Page({ hidden }: { hidden: boolean }) {
+    const [toasts, setToasts] = useState<readonly ToastDescriptor[]>([stays("job")]);
+    list = toasts; pass = setToasts;
+    return <HjmNativeProvider reducedMotion={false}><Activity mode={hidden ? "hidden" : "visible"}><ToastRegion {...limits} toasts={toasts} onToastsChange={setToasts}><Capture /></ToastRegion></Activity></HjmNativeProvider>;
+  }
+  await act(async () => { renderer = create(<Page hidden={false} />); });
+  await act(async () => { renderer!.update(<Page hidden />); });
+  await act(async () => { pass([]); });
+  let result: unknown;
+  await act(async () => { result = controller.publish(stays("job", { description: "job done" })); });
+  expect(result).toEqual({ outcome: "added", id: "job", position: "visible" });
+  await act(async () => { renderer!.update(<Page hidden={false} />); });
+  expect([list.map(({ description }) => description), shown("job"), shown("job done")]).toEqual([["job done"], false, true]);
+});
+
 it("refuses toasts once the region is gone, and leaves the product's list alone", async () => {
   await act(async () => { renderer = create(<Product start={[stays("keep")]} region="visible" />); });
   const late = controller;

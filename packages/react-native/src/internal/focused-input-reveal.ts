@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef, type RefObject } from "react";
-import { Keyboard, TextInput, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type View } from "react-native";
+import { Keyboard, StyleSheet, TextInput, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type View } from "react-native";
 import { inputVisibilityFrame } from "./field-visibility.js";
 import { RegionKeyboardOwnershipContext } from "./region-keyboard-ownership.js";
 import { useScrollerState } from "./scroller-state.js";
@@ -71,9 +71,9 @@ export type FocusedInputRevealHost = Readonly<{
    */
   returnToContent(animated: boolean, cover?: number): boolean;
   /**
-   * Whether the scroller has come to stand where the animated `returnToContent` leaves it, and then keeps it there. Asks for that way back only
-   * where no scroll of ours is on it. On Android a new request cancels the one that runs, and is told as the end of a
-   * scroll: asked at every end, it went on cancelling itself (2026-12-24 review).
+   * Whether the scroller has come to stand where the animated `returnToContent` leaves it, and then keeps it there. Asks
+   * for that way back only where no scroll of ours is on it. On Android a new request cancels the one that runs, and is
+   * told as the end of a scroll: asked at every end, it went on cancelling itself (2026-12-24 review).
    */
   comeBack(cover: number): boolean;
   /** A finger may have stopped the scroll of ours that was running. */
@@ -222,26 +222,34 @@ export function useFocusedInputReveal(
     return over > 0.5 ? over : 0;
   }, [at, enabled, margin, scroll]);
   /**
-   * Before a scroll to where the scroller is taken to stand. React Native's iOS scroller ignores one to its present offset,
-   * also while an animated one is about to leave from there or was cut back to it by a new size: that one ran on to its
-   * end, past the content, and nothing told of the way back (2026-12-24, checked against a real UIScrollView).
+   * Stops a scroll of ours where the scroller stands, and leaves nothing to wait for. A scroll to that very place does
+   * nothing: iOS ignores it, also while an animated one is about to leave from there, and Android starts none and reports
+   * none (2026-12-24, React Native 0.88 and a real UIScrollView). So it goes by a step aside, the thinnest line there is,
+   * into the content, where neither platform cuts it off.
    */
-  const stepAside = useCallback(() => scroll.current?.scrollTo({ y: at().offset + 1, animated: false }), [at, scroll]);
+  const halt = useCallback(() => {
+    const view = scroll.current, state = at(), y = state.offset, line = StyleSheet.hairlineWidth;
+    view?.scrollTo({ y: y > 0 ? Math.max(0, y - line) : line, animated: false });
+    // Only the start of an animated scroll ends the one before it on Android.
+    view?.scrollTo({ y, animated: true });
+    view?.scrollTo({ y, animated: false });
+    state.aim = null;
+  }, [at, scroll]);
   const returnToContent = useCallback((animated: boolean, cover = 0) => {
     const { aim, offset } = at();
     const from = animated ? aim ?? offset : offset;
     const over = beyond(from, cover);
     if (over === 0) return false;
-    if (animated && from - over === offset) stepAside();
-    scrollTo(from - over, animated);
+    if (animated && standsAt(offset, from - over)) halt();
+    else scrollTo(from - over, animated);
     return true;
-  }, [at, beyond, scrollTo, stepAside]);
+  }, [at, beyond, halt, scrollTo]);
   const comeBack = useCallback((cover: number) => {
-    if (returnToContent(true, cover) || at().aim !== null) return false;
-    stepAside();
-    scrollTo(at().offset, false);
+    const asked = returnToContent(true, cover);
+    if (at().aim !== null) return false;
+    if (!asked) halt();
     return true;
-  }, [at, returnToContent, scrollTo, stepAside]);
+  }, [at, halt, returnToContent]);
   useEffect(() => {
     if (!enabled) return;
     // After the keyboard settles; a shrunken ScrollView does not reveal its input by itself (2026-10-16 keyboard audit).
@@ -260,9 +268,7 @@ export function useFocusedInputReveal(
       const state = at();
       if (state.aim !== null) {
         const left = y - state.aim;
-        // Android cuts the target down to a whole pixel. Above it, no more than `beyond` lets stand counts as arrived: a
-        // scroll that was still a pixel short was asked for again, and each new one began with that pixel (2026-12-24).
-        if ((left > -1 && left <= 0.5) || Math.abs(left) > Math.abs(state.offset - state.aim) + 1) state.aim = null;
+        if (standsAt(y, state.aim) || Math.abs(left) > Math.abs(state.offset - state.aim) + 1) state.aim = null;
       }
       state.offset = y;
     },
@@ -289,6 +295,16 @@ export function useFocusedInputReveal(
     comeBack,
     interrupted: () => { at().aim = null; },
   }), [at, carryOver, comeBack, follow, measure, mode, returnToContent, reveal, systemReveals]);
+}
+
+/**
+ * Whether a scroller at `offset` has nothing left to go to `target`. Android rounds a target to a whole pixel. Above it, no
+ * more than `beyond` lets stand: a scroll that was still a pixel short was asked for again, and each new one began with
+ * that pixel (2026-12-24).
+ */
+function standsAt(offset: number, target: number): boolean {
+  const left = offset - target;
+  return left > -1 && left <= 0.5;
 }
 
 /**

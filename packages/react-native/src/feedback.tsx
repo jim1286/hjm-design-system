@@ -1631,6 +1631,9 @@ export function ToastRegion({
     pruneRaw();
   }, [pruneRaw, store]);
   useLayoutEffect(() => {
+    // What the product took out meanwhile does not come back to be seen leaving.
+    catchUp();
+    finishClosing();
     shown.current = true;
     lastTime.current = performance.now();
     return () => {
@@ -1698,42 +1701,34 @@ export function ToastRegion({
     return () => clearTimeout(timeout);
   }, [snapshot.visible, store, flushTime]);
 
-  const publish = useCallback((descriptor: ToastDescriptor) => {
+  /**
+   * Every question to the store goes through here. While the region is hidden no toast is closing before one, or after:
+   * it would keep its id and its place from the next, and nothing would come to end it.
+   */
+  const ask = useCallback(<Answer,>(question: () => Answer, tells: (answer: Answer) => boolean): Answer => {
     flushTime();
     catchUp();
+    const before = finishClosing();
+    const answer = question();
+    const after = finishClosing();
+    if (before || after || tells(answer)) emitChange();
+    return answer;
+  }, [catchUp, emitChange, finishClosing, flushTime]);
+  const publish = useCallback((descriptor: ToastDescriptor) => ask(() => {
     rawDescriptors.current.set(descriptor.id, descriptor);
     const result = store.publish(descriptor);
     pruneRaw();
-    // The list of a region that is over is the product's again.
-    if (result.outcome === "ignored" && result.reason === "disposed") return result;
-    finishClosing();
-    emitChange();
     return result;
-  }, [catchUp, emitChange, finishClosing, flushTime, pruneRaw, store]);
-  const dismiss = useCallback((id: string, reason: ToastDismissReason = "programmatic") => {
-    flushTime();
-    catchUp();
-    const changed = store.dismiss(id, reason);
-    const finished = finishClosing();
-    if (changed || finished) emitChange();
-    return changed;
-  }, [catchUp, emitChange, finishClosing, flushTime, store]);
-  const invokePress = useCallback((id: string) => {
-    flushTime();
-    return store.invokePress(id);
-  }, [store]);
-  const invokeAction = useCallback((id: string) => {
-    flushTime();
-    return store.invokeAction(id);
-  }, [store]);
-  const pause = useCallback((id: string, reason: ToastPauseReason = "programmatic") => {
-    flushTime();
-    return store.pause(id, reason);
-  }, [flushTime, store]);
-  const resume = useCallback((id: string, reason: ToastPauseReason = "programmatic") => {
-    flushTime();
-    return store.resume(id, reason);
-  }, [flushTime, store]);
+    // The list of a region that is over is the product's again.
+  }, result => !(result.outcome === "ignored" && result.reason === "disposed")), [ask, pruneRaw, store]);
+  const dismiss = useCallback((id: string, reason: ToastDismissReason = "programmatic") =>
+    ask(() => store.dismiss(id, reason), changed => changed), [ask, store]);
+  const invokePress = useCallback((id: string) => ask(() => store.invokePress(id), () => false), [ask, store]);
+  const invokeAction = useCallback((id: string) => ask(() => store.invokeAction(id), () => false), [ask, store]);
+  const pause = useCallback((id: string, reason: ToastPauseReason = "programmatic") =>
+    ask(() => store.pause(id, reason), () => false), [ask, store]);
+  const resume = useCallback((id: string, reason: ToastPauseReason = "programmatic") =>
+    ask(() => store.resume(id, reason), () => false), [ask, store]);
   // useToastRegion() hands this object to consumers, who list it as an effect/callback dependency. A fresh literal
   // per render made every region render look like a new controller, and a Utilverse consumer reloaded in a loop
   // (2026-12-08). It depends only on the store-bound callbacks, so it stays the same for the region's lifetime.
