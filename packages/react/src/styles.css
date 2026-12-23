@@ -17,6 +17,10 @@
      HJM text; overflow-wrap: anywhere on the text rules still breaks unspaced URLs and identifiers. */
   word-break: keep-all;
 }
+/* Japanese and Chinese have no spaces to wrap at: with keep-all a sentence is one word (2026-12-24 review). A nested `lang`
+   decides for its own part. */
+.hjm-root [lang] { word-break: keep-all; }
+:is(.hjm-root, .hjm-root [lang]):is(:lang(ja), :lang(zh)) { word-break: normal; }
 
 /* host="contents": the element only carries the theme variables, dir and data
    attributes. Custom properties still inherit through display: contents, so
@@ -470,11 +474,17 @@
    so one of them shows on any picture. */
 :is(.hjm-virtual-list__row, .hjm-chat-message__row, .hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport, .hjm-image-viewer__stage, .hjm-card__media-action, .hjm-card__background-interaction > :first-child):focus-visible { outline: none; }
 /* A bubble or an avatar lies over a ring drawn inside its own row, and a picture or a card over the ring of the box it scrolls
-   in; the frame round that box holds the ring still. */
-:is(.hjm-chat-message__row:focus-visible, :is(.hjm-carousel__track, .hjm-splitter__frame, .hjm-collection-rail__frame):has(> :is(.hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport):focus-visible)) { position: relative; }
-:is(.hjm-carousel__track, .hjm-splitter__frame, .hjm-collection-rail__frame):has(> :is(.hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport):focus-visible)::after,
+   in. The frame round that box holds the ring still, as a second item in the box's cell: a `position` that came with focus moved
+   what the content placed against an outer box (2026-12-24 review). Isolating a slide or a rail keeps a pinned bar inside it under the ring;
+   a Splitter pane holds a whole screen, whose menu or floating button went under the other pane when it was isolated, so its
+   ring takes the pinned layer instead. */
+:is(.hjm-carousel__track, .hjm-splitter__frame, .hjm-collection-rail__frame) { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-inline-size: 0; min-block-size: 0; }
+:is(.hjm-carousel__track, .hjm-splitter__frame, .hjm-collection-rail__frame) > :is(.hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport), :is(.hjm-carousel__track, .hjm-splitter__frame, .hjm-collection-rail__frame):has(> :is(.hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport):focus-visible)::after { grid-area: 1 / 1; }
+.hjm-carousel__slide, .hjm-collection-rail__viewport { isolation: isolate; }
+:is(.hjm-carousel__track, .hjm-splitter__frame, .hjm-collection-rail__frame):has(> :is(.hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport):focus-visible)::after { content: ""; place-self: stretch; z-index: 1; pointer-events: none; }
+.hjm-splitter__frame:has(> .hjm-splitter__pane:focus-visible)::after { z-index: var(--hjm-layer-sticky); }
 .hjm-chat-message__row:focus-visible::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.hjm-collection-rail__frame:has(> [data-bleed]:focus-visible)::after { inset-inline: calc(-1 * var(--hjm-screen-body-inline, 0px)); }
+.hjm-collection-rail__frame:has(> [data-bleed]:focus-visible)::after { margin-inline: calc(-1 * var(--hjm-screen-body-inline, 0px)); }
 .hjm-virtual-list__row:focus-visible::after { content: ""; position: absolute; inset-block: 0; inset-inline: calc(-1 * var(--hjm-list-row-surface-bleed, 0px)); border-radius: var(--hjm-radius-md); pointer-events: none; }
 :is(.hjm-image-viewer__stage, .hjm-card__media-action):focus-visible::after,
 .hjm-card__background-interaction:has(> :first-child:focus-visible)::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; outline: var(--hjm-focus-width) solid #fff; outline-offset: calc(-1 * var(--hjm-focus-width)); box-shadow: inset 0 0 0 var(--hjm-focus-width) #fff, inset 0 0 0 calc(2 * var(--hjm-focus-width)) #000, 0 0 0 1px #fff; /* white to the edge and 1 past it: the picture showed in the corners, by the card's border */ pointer-events: none; }
@@ -1048,10 +1058,11 @@
    the copy out of the accessible name, and a layout-contained box has no baseline (css-contain-2), so a row aligned on
    baselines still finds the text's own. */
 [data-hjm-words] { overflow-wrap: anywhere; }
-/* `.hjm-text` breaks anywhere on its own, so a label given as a node with Text in it would still stand one letter wide. */
-:is(.hjm-choice__copy, .hjm-radio-group > legend, .hjm-checkbox-group > legend, .hjm-switch__copy, .hjm-empty-state__title, .hjm-empty-state__description) .hjm-text:not([data-hjm-words]) { overflow-wrap: break-word; }
-[data-hjm-words]::before { contain: layout; content: attr(data-hjm-words); display: block; block-size: 0; max-inline-size: 6em; overflow: hidden; visibility: hidden; white-space: normal; overflow-wrap: normal; word-break: keep-all; }
-.hjm-choice__copy { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; padding-block: 2px; overflow-wrap: break-word; }
+/* An empty value is a label drawn by a product component whose text cannot be read: it keeps its own words, whatever they are. */
+[data-hjm-words=""], [data-hjm-words=""] :is(.hjm-text, .hjm-link) { overflow-wrap: break-word; }
+/* The copy stays keep-all in Japanese and Chinese too: there every letter is a word, and the label would stand one wide. */
+[data-hjm-words]:not([data-hjm-words=""])::before { contain: layout; content: attr(data-hjm-words); display: block; block-size: 0; max-inline-size: var(--hjm-words-cap, 6em); overflow: hidden; visibility: hidden; font-size: var(--hjm-words-size, inherit); font-weight: var(--hjm-words-weight, inherit); white-space: normal; overflow-wrap: normal; word-break: keep-all; }
+.hjm-choice__copy { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; padding-block: 2px; }
 .hjm-choice[data-state="checked"] .hjm-choice__copy > :first-child,
 .hjm-choice[data-state="mixed"] .hjm-choice__copy > :first-child { font-weight: var(--hjm-font-weight-semibold); }
 /* Native groups have no outer inset; remove the browser fieldset margin so sibling content shares one edge. `auto`: a block
@@ -1097,7 +1108,7 @@
 /* Track and thumb geometry reads `switchRecipe.sizes`. The stylesheet used to
    carry 48/28/22/3px, which matched neither recipe size, so the size axis was
    unbound on web and consumers re-implemented it with their own variables. */
-.hjm-switch__copy { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; text-align: start; overflow-wrap: break-word; }
+.hjm-switch__copy { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; text-align: start; }
 .hjm-switch__description { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); }
 .hjm-switch[data-presentation="row"] { display: flex; inline-size: 100%; justify-content: space-between; }
 /* Chip collections retain their native radio/checkbox inputs, including nullable and multi-select values. */
@@ -1541,7 +1552,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 /* emptyStateRecipe.density.regular paddingVertical xxxl 40 (2026-10-06; Web had xxl 32, Native read the recipe). */
 /* Like Native, a regular empty state fills the rest of a flex host and centers in it; compact (cards, sheets) stays content-high. */
 /* Empty copy uses body size even inside a title-sized host (2026-10-18 user rule). */
-.hjm-empty-state { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); display: flex; flex-direction: column; flex-grow: 1; justify-content: center; align-items: center; gap: var(--hjm-space-xs); padding: var(--hjm-space-xxxl) var(--hjm-space-xl); color: var(--hjm-color-text-muted); text-align: center; overflow-wrap: break-word; }
+.hjm-empty-state { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); display: flex; flex-direction: column; flex-grow: 1; justify-content: center; align-items: center; gap: var(--hjm-space-xs); padding: var(--hjm-space-xxxl) var(--hjm-space-xl); color: var(--hjm-color-text-muted); text-align: center; }
 .hjm-empty-state > * { flex: none; max-inline-size: 100%; }
 .hjm-empty-state[data-density="compact"] { flex-grow: 0; padding-block: var(--hjm-space-xl); }
 .hjm-empty-state__title { color: var(--hjm-color-text); font-weight: var(--hjm-type-title-weight); }
@@ -2713,7 +2724,6 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-splitter { display: flex; min-inline-size: 0; min-block-size: 0; }
 .hjm-splitter[data-axis="vertical"] { flex-direction: column; }
 .hjm-splitter__pane { min-inline-size: 0; min-block-size: 0; overflow: auto; }
-.hjm-splitter__frame { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-inline-size: 0; min-block-size: 0; }
 .hjm-splitter__frame:first-child { flex: 0 0 var(--hjm-splitter-primary); }
 .hjm-splitter__frame:last-child { flex: 1 1 0; }
 .hjm-splitter__separator {
@@ -3628,7 +3638,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 /* First-line anchor (toastRecipe.anchor, 2026-10-17): the first line (title, else description) is centred on the
    badge box via its own line height (1lh), so profile and text-scale line heights stay aligned; extra lines grow
    downward while the lead column and close stay beside the first line. */
-.hjm-toast__content { grid-column: 2; grid-row: 1; align-self: start; min-inline-size: 0; min-block-size: var(--hjm-toast-anchor-size); display: grid; align-content: start; gap: var(--hjm-space-xxs); overflow-wrap: anywhere; word-break: keep-all; }
+.hjm-toast__content { grid-column: 2; grid-row: 1; align-self: start; min-inline-size: 0; min-block-size: var(--hjm-toast-anchor-size); display: grid; align-content: start; gap: var(--hjm-space-xxs); overflow-wrap: anywhere; }
 .hjm-toast__content > :first-child { margin-block-start: calc((var(--hjm-toast-anchor-size) - 1lh) / 2); }
 .hjm-toast__title { font-weight: var(--hjm-type-title-weight); line-height: var(--hjm-toast-title-line-height, 1.35); }
 .hjm-toast__description { color: var(--hjm-toast-description-color); line-height: var(--hjm-toast-description-line-height, 1.45); }
@@ -3771,9 +3781,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-carousel__slide[hidden] { display: none; }
 /* The slide repeats it because a slide with a bounded height scrolls, and a scroller restores panning for what is inside it. */
 .hjm-carousel__track[data-swipe], .hjm-carousel__track[data-swipe] > .hjm-carousel__slide { touch-action: pan-y pinch-zoom; }
-/* reserveHeight: every slide shares one cell, so the row is as tall as the tallest and the controls below do not move. */
-.hjm-carousel__track[data-reserve-height] { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
-.hjm-carousel__track[data-reserve-height] > .hjm-carousel__slide { grid-area: 1 / 1; }
+/* reserveHeight: every slide shares the track's one cell, so the row is as tall as the tallest and the controls below do not move. */
+.hjm-carousel__track[data-reserve-height] { align-items: start; }
 .hjm-carousel__track[data-reserve-height] > .hjm-carousel__slide[data-inert] { visibility: hidden; }
 .hjm-carousel__slide input { max-inline-size: 100%; }
 .hjm-carousel__rotation { justify-self: start; }
@@ -4277,7 +4286,7 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-share-recipients__image:has(> .hjm-avatar) { border: 0; }
 .hjm-share-recipients__image > :is(img, .hjm-avatar) { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .hjm-share-recipients__check { position: absolute; inset-inline-end: calc(-1 * var(--hjm-share-check-ring)); inset-block-end: calc(-1 * var(--hjm-share-check-ring)); display: grid; place-items: center; box-sizing: content-box; inline-size: var(--hjm-share-check); block-size: var(--hjm-share-check); border: var(--hjm-share-check-ring) solid var(--hjm-share-check-ring-color); border-radius: 50%; color: var(--hjm-share-check-content); background: var(--hjm-share-check-background); }
-.hjm-share-recipients__name { display: -webkit-box; -webkit-box-orient: vertical; max-inline-size: 100%; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
+.hjm-share-recipients__name { display: -webkit-box; -webkit-box-orient: vertical; max-inline-size: 100%; overflow: hidden; overflow-wrap: anywhere; }
 .hjm-share-recipients__status { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hjm-image-choice { display: flex; flex-direction: column; gap: var(--hjm-space-xs); }
 .hjm-image-choice__label { font-weight: var(--hjm-text-emphasis-medium); }
@@ -4292,7 +4301,7 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
    (resolveImageChoiceCaptionLines), so wrapped rows stay even and virtualized rows share one stride. */
 .hjm-image-choice__caption { display: flex; flex-direction: column; min-inline-size: 0; block-size: calc(var(--hjm-type-caption-line-height) * var(--hjm-image-choice-caption-lines)); }
 /* Two-line labels keep words whole (keep-all) and clamp; a single over-long word still breaks rather than overflowing. */
-.hjm-image-choice__item-label[data-lines="2"] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.hjm-image-choice__item-label[data-lines="2"] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 .hjm-image-choice__item-description { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
 /* virtualized: the group is its own fixed-height scroller; the inset keeps the tile focus outline inside the clip. */
 .hjm-image-choice__viewport { position: relative; box-sizing: border-box; overflow-y: auto; padding: var(--hjm-image-choice-viewport-inset); }

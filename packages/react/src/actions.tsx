@@ -1,6 +1,7 @@
 "use client";
 
 import { ButtonSizeContext } from "./internal/button-size.js";
+import { drawnType, typeVariable } from "./internal/word-floor.js";
 import {
   buttonRecipe,
   resolveButtonDepth,
@@ -474,3 +475,4 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
   };
   return renderAnchor ? renderAnchor(anchorProps) : <a {...anchorProps} />;
 });
+drawnType.set(Link, ({ size }: LinkProps) => ({ weight: "var(--hjm-text-emphasis-medium)", ...(size === "small" ? { size: `var(${typeVariable("label", "size")})` } : {}) }));

@@ -2,12 +2,14 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
-import { Button } from "../src/actions.js";
+import { Button, Link } from "../src/actions.js";
 import { CodeBlock } from "../src/code-block.js";
 import { CollectionRail } from "../src/collection-rail.js";
 import { ColorSwatchPicker } from "../src/color-picker.js";
-import { ListRow } from "../src/display.js";
+import { Icon, ListRow } from "../src/display.js";
 import { EmptyState } from "../src/feedback.js";
+import { wordFloor } from "../src/internal/word-floor.js";
+import { Text, VisuallyHidden } from "../src/layout.js";
 import { HjmProvider } from "../src/provider.js";
 import { ReactionPicker } from "../src/reaction-picker.js";
 import { Form } from "../src/advanced-forms.js";
@@ -147,12 +149,13 @@ describe("ListRow value beside its title", () => {
 
 describe("a box that scrolls content edge to edge", () => {
   const fill = (inlineSize: string) => <div style={{ position: "relative", blockSize: 600, inlineSize, background: "#dde" }} />;
+  // The ring is the frame's second item: it fills the frame's one cell, wider by the bleed.
   const ringBox = (box: HTMLElement) => {
     const frame = box.parentElement!, ring = getComputedStyle(frame, "::after"), at = frame.getBoundingClientRect();
-    return [ring.outlineStyle, at.left + parseFloat(ring.left), at.top + parseFloat(ring.top), parseFloat(ring.width), parseFloat(ring.height)];
+    return [ring.outlineStyle, ring.position, at.left + parseFloat(ring.marginLeft), at.top, parseFloat(ring.width), parseFloat(ring.height)];
   };
   const expectRingHeld = async (box: HTMLElement) => {
-    const at = box.getBoundingClientRect(), whole = ["solid", at.left, at.top, at.width, at.height];
+    const at = box.getBoundingClientRect(), whole = ["solid", "static", at.left, at.top, at.width, at.height];
     expect(ringBox(box)).toEqual(whole);
     await act(async () => { box.scrollTo({ left: 60, top: 60, behavior: "instant" }); });
     expect(box.scrollLeft + box.scrollTop).toBeGreaterThan(0);
@@ -175,6 +178,54 @@ describe("a box that scrolls content edge to edge", () => {
     const viewport = container.querySelector<HTMLElement>("[data-collection-rail-viewport]")!;
     expect(document.activeElement).toBe(viewport);
     await expectRingHeld(viewport);
+  });
+});
+
+describe("focus and layout", () => {
+  it("leaves absolute content where it was, and a pinned bar under the ring", async () => {
+    await show(<Splitter label="폭" min={20} max={80} value={40} onValueChange={() => {}} getValueText={value => `${value}%`} style={{ blockSize: 200, position: "relative" }}
+      primaryPane={<div style={{ blockSize: 600 }}><i data-badge="" style={{ position: "absolute", insetBlockStart: 8, insetInlineEnd: 8 }}>1</i></div>} secondaryPane="둘" />);
+    const badge = container.querySelector("[data-badge]")!, before = badge.getBoundingClientRect().left;
+    await userEvent.tab();
+    expect(document.activeElement).toBe(container.querySelector('[data-pane="primary"]'));
+    expect(badge.getBoundingClientRect().left).toBe(before);
+    // A menu or a floating button in the pane still lies over the other pane, so the pane is no stacking context.
+    expect(getComputedStyle(document.activeElement!).isolation).toBe("auto");
+    expect(Number(getComputedStyle(document.activeElement!.parentElement!, "::after").zIndex)).toBeGreaterThanOrEqual(100);
+  });
+
+  it("keeps a rail scrolling inside a grid host", async () => {
+    await show(<CollectionRail label="줄" density="compact" style={{ display: "grid" }} items={["a", "b", "c", "d", "e", "f"].map(id => ({ id, label: id }))}
+      labels={{ previous: "이전", next: "다음", navigation: "이동" }} renderItem={() => "칸"} />);
+    expect(container.scrollWidth).toBeLessThanOrEqual(320);
+  });
+});
+
+describe("a label given as a node", () => {
+  const Unread = () => <Text>이용약관 동의</Text>;
+  const words = (label: ReactNode) => { const { style, ...rest } = wordFloor(label); return [rest["data-hjm-words"], style]; };
+
+  it("is read for the text it draws", () => {
+    expect(words("동의")).toEqual(["동의", undefined]);
+    expect(words(<>알림 <a href="#a">받기</a>{null}{true}{3}</>)).toEqual(["알림 받기3", undefined]);
+    expect(words(<><Icon name="check" /><VisuallyHidden>숨김</VisuallyHidden>동의</>)).toEqual(["동의", undefined]);
+    expect(words(<>첫 줄<br />둘째</>)[0]).toBe("첫 줄 둘째");
+    expect(words(<b>Bold</b>)[1]).toEqual({ "--hjm-words-weight": "max(700)" });
+    expect(words(<Unread />)).toEqual(["", undefined]);
+    expect(words(null)).toEqual([undefined, undefined]);
+  });
+
+  it("breaks like a string beside other content", async () => {
+    for (const lang of ["ko", "ja"]) for (const text of ["이용약관 동의", "利用規約とプライバシーポリシーの内容を確認して同意します", "firstname.lastname.accounting@example-company.com"]) {
+      const height = async (label: ReactNode) => {
+        await show(<div lang={lang} style={{ display: "flex", gap: 12 }}><Checkbox label={label} checked onCheckedChange={() => {}} /><span>{"옆에 놓인 아주 긴 설명 ".repeat(6)}</span></div>);
+        expect(container.scrollWidth).toBeLessThanOrEqual(320);
+        return container.querySelector(".hjm-choice__copy")!.getBoundingClientRect().height;
+      };
+      const drawn = await height(text);
+      expect(await height(<Text>{text}</Text>)).toBe(drawn);
+      expect(await height(<Link href="#a">{text}</Link>)).toBe(drawn);
+    }
   });
 });
 

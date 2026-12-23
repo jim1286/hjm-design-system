@@ -76,7 +76,7 @@ import { RadioGroup } from "@hjmds/react-native/inputs";
 | `required` | `boolean` | `false` | 켜면 초기 선택을 보정한다 |
 | `description` · `error` | Web `ReactNode` · Native `string` | — | 그룹 설명·오류 문구 |
 | `disabled` · `readOnly` | `boolean` | `false` | — |
-| `renderLabel` | `(item) => ReactNode` | — | 글꼴·상품명 등 제품 미리보기. 선택 상태와 frame은 공통 구현이 소유하며 항목 `label`이 접근성 이름으로 유지된다. Native의 문자열/숫자는 공통 Text로 감싼다. Web에서 긴 주소를 넣는 노드는 제품이 `overflow-wrap`을 정한다(문자열은 HJM이 끊는다) |
+| `renderLabel` | `(item) => ReactNode` | — | 글꼴·상품명 등 제품 미리보기. 선택 상태와 frame은 공통 구현이 소유하며 항목 `label`이 접근성 이름으로 유지된다. Native의 문자열/숫자는 공통 Text로 감싼다. Web은 노드 안의 글자를 읽어 문자열과 똑같이 줄바꿈한다. `children` 없이 글자를 그리는 제품 컴포넌트(`<TermsLabel />`)만 읽지 못하므로, 거기에 긴 주소를 넣으면 제품이 `overflow-wrap`을 정한다 |
 | `items[].action` | `{ label, accessibilityLabel?, onAction, disabled? }` | — | 선택과 별개인 관리 행동. 작은 ghost Button이 행 끝에 놓이고 라디오 target 밖의 형제다. 그룹/항목 disabled와 함께 비활성화되며 readOnly는 선택만 막는다 |
 | `renderLeading` | `(item, appearance) => ReactNode` — appearance Web `{ selected, color: "currentColor", size }`, Native `{ checked, selected, disabled, readOnly, color, size }` | — | 항목 앞 제품 아이콘 |
 | `label` / `accessibilityLabel` | 문자열(Web `label`은 `ReactNode`) | — | 둘 중 하나 필수. 보이는 제목이 없으면 `accessibilityLabel` |

@@ -4,6 +4,7 @@
 // Root-barrel marking would also move unrelated exports; see docs/qa/2026-10-07-rsc-profile-boundary.md.
 import { useDesignProfileDefaults } from "./internal.js";
 import { isolateValue } from "./internal/isolate-value.js";
+import { drawnType, typeVariable } from "./internal/word-floor.js";
 import {
   resolveGridLayout,
   type GridDescriptor,
@@ -378,6 +379,10 @@ export const Text = forwardRef<HTMLElement, TextProps>(function Text(
     ...(numeric === undefined ? {} : { children: isolateValue(props.children) }),
   });
 });
+drawnType.set(Text, ({ variant = textRecipe.defaults.variant, emphasis }: TextProps) => ({
+  size: `var(${typeVariable(variant, "size")})`,
+  weight: emphasis === undefined ? `var(${typeVariable(variant, "weight")}, var(--hjm-text-emphasis-regular))` : `var(--hjm-text-emphasis-${emphasis})`,
+}));
 
 export type SurfaceProps = HTMLAttributes<HTMLElement> &
   Readonly<{
@@ -581,6 +586,7 @@ export const VisuallyHidden = forwardRef<HTMLSpanElement, VisuallyHiddenProps>(
     );
   },
 );
+drawnType.set(VisuallyHidden, null);
 
 export type GridProps = Omit<HTMLAttributes<HTMLDivElement>, "children"> &
   Pick<GridDescriptor, "columns" | "gap" | "minColumnWidth"> &
