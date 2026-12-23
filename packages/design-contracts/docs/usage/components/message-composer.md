@@ -82,7 +82,7 @@ import { Image } from "react-native";
 | `sendLabel` | `string` | 필수 | 전송 버튼 문구·접근성 이름 |
 | `onValueChange` | `(value: string) => void` | 필수 | 입력 변경 |
 | `onSend` | `(value: string) => void` | 필수 | 현재 문자열만 넘긴다 |
-| `disabled` · `pending` | `boolean` | `false` | 둘 중 하나면 입력·첨부·삭제·답장 취소가 모두 잠긴다. `pending`은 전송 버튼 loading |
+| `disabled` · `pending` | `boolean` | `false` | 둘 중 하나면 입력·첨부·삭제·답장 취소가 모두 잠긴다. `pending`은 전송 버튼 loading이며 초점과 키보드를 유지한다. 그동안 친 글자는 들어가지 않는다. `disabled`는 초점을 놓는다 |
 | `sendDisabled` | `boolean` | `false` | 전송만 막고 편집은 열어 둔다 |
 | `additionalContent` | `boolean` | `false` | 글·첨부 밖에 보낼 내용이 있으면 `true`. 전송 가능 판정에 더한다 |
 | `maxLength` | `number` | 없음 | 입력 최대 글자 수. 입력칸과 같은 UTF-16 단위로 세어 이모지 하나가 2 이상이다. 넘게 되는 `quickInserts` 칸은 비활성화하고, 이미 넘은 초안은 자르지 않고 보내기만 막는다(`lengthFeedback`과 무관) |

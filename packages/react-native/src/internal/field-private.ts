@@ -4,5 +4,9 @@
  * `--hjm-field-multiline-min-height` inside `.hjm-message-composer`). Lowering the public
  * `minVisibleLines` floor instead shrank existing 2-line product fields from 80pt to 64pt
  * (2026-10-06 review), so public callers keep the `multilineMinHeight` floor.
+ *
+ * `hjmHeld` keeps the editor focused and its keyboard up while the value may not change (a message being sent): what is
+ * typed meanwhile is put back. `editable={false}` is the public lock, but it takes the focus away on both platforms
+ * (UITextView resigns first responder, Android disables the view). Web uses `readOnly` for the same state.
  */
-export type FieldPrivateProps = Readonly<{ hjmCompactMultiline?: boolean; hjmDescriptionAlign?: "start" | "end" }>;
+export type FieldPrivateProps = Readonly<{ hjmCompactMultiline?: boolean; hjmHeld?: boolean; hjmDescriptionAlign?: "start" | "end" }>;

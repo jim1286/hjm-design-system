@@ -1,4 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { TextInput } from "react-native";
 import { expect, it, vi } from "vitest";
 import { HjmNativeProvider } from "../src/provider.js";
 import { MessageComposer } from "../src/screens.js";
@@ -47,5 +48,23 @@ it("keeps a quick emoji and the send action inside maxLength, counted as the fie
   // A draft the product restored over the limit is kept, not sent.
   act(() => tree.update(render("가나다라마바", 5))); submit(); expect(send).toHaveBeenCalledTimes(2);
   act(() => tree.update(render("가나다라마바"))); expect(quick("웃음").disabled).toBe(false); submit(); expect(send).toHaveBeenCalledTimes(4);
+  act(() => tree.unmount());
+});
+it("keeps the editor open while a message is sent, without taking what is typed or sending again", () => {
+  const change = vi.fn(), send = vi.fn();
+  const render = (props: { pending?: boolean; disabled?: boolean; value?: string }) => <HjmNativeProvider><MessageComposer label="메시지" sendLabel="보내기" value="안녕" submitMode="send" onValueChange={change} onSend={send} {...props} /></HjmNativeProvider>;
+  let tree!: ReactTestRenderer;
+  act(() => { tree = create(render({})); });
+  const editor = () => tree.root.findByType(TextInput);
+  act(() => tree.update(render({ pending: true })));
+  expect(editor().props).toMatchObject({ editable: true, value: "안녕", accessibilityState: { busy: true, disabled: false } });
+  act(() => { editor().props.onChangeText("안녕하"); editor().props.onSubmitEditing(); });
+  expect(change).not.toHaveBeenCalled(); expect(send).not.toHaveBeenCalled();
+  // A failed send leaves the draft open again; a delivered one is cleared by the host in the same editor.
+  act(() => tree.update(render({})));
+  act(() => editor().props.onChangeText("안녕하")); expect(change).toHaveBeenCalledExactlyOnceWith("안녕하");
+  act(() => tree.update(render({ value: "" })));
+  expect(editor().props).toMatchObject({ editable: true, value: "" });
+  act(() => tree.update(render({ disabled: true }))); expect(editor().props.editable).toBe(false);
   act(() => tree.unmount());
 });

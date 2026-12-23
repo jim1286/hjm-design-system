@@ -335,6 +335,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
       trailing,
     leadingAction,
       hjmCompactMultiline = false,
+      hjmHeld = false,
       hjmDescriptionAlign = "start",
       initialFocusTarget,
       onBlur,
@@ -500,7 +501,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
             accessibilityHint={hint}
             accessibilityLabel={accessibleName}
             accessibilityRole={search ? "search" : undefined}
-            accessibilityState={{ busy, disabled }}
+            accessibilityState={{ busy: busy || hjmHeld, disabled }}
             editable={!disabled && !props.readOnly && props.editable !== false && (search || !busy)}
             multiline={multiline}
             scrollEnabled={multiline && minVisibleLines !== undefined
@@ -519,7 +520,8 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
               onSelectionChange?.(event);
             }}
             onChangeText={(next) => {
-              if (!disabled && !props.readOnly && props.editable !== false && (search || !busy)) setCurrentValue(next);
+              // Not passing it on is enough: TextInput sets the native text back to `value` when they differ.
+              if (!hjmHeld && !disabled && !props.readOnly && props.editable !== false && (search || !busy)) setCurrentValue(next);
             }}
             onFocus={(event) => {
               setFocused(true);
