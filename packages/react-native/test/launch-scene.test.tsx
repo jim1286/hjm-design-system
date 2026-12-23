@@ -1,17 +1,17 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { HjmNativeProvider } from "../src/provider.js";
 import type { LaunchClock } from "../src/launch-scene.js";
 
 // Reanimated needs the native runtime. Reactions are re-run by `frame`, so this proves when the scene starts and
 // leaves, not how frames are drawn (device check).
-const state = vi.hoisted(() => ({ reactions: new Map<object, () => void>(), landings: [] as (() => void)[] }));
+const state = vi.hoisted(() => ({ reactions: new Map<object, () => void>(), landings: [] as (() => void)[], reduced: false }));
 vi.mock("react-native-reanimated", async () => {
   const { useRef, useState } = await import("react");
   const { View } = await import("react-native");
   return {
     default: { View },
     Easing: { linear: (v: number) => v, in: (f: unknown) => f, quad: (v: number) => v * v },
+    useReducedMotion: () => state.reduced,
     useSharedValue: (initial: unknown) => useState(() => ({ value: initial }))[0],
     useAnimatedStyle: (style: () => object) => style(),
     useAnimatedReaction(read: () => boolean, react: (now: boolean, was: boolean | null) => void) {
@@ -32,11 +32,9 @@ afterEach(() => { if (tree) act(() => tree!.unmount()); tree = undefined; vi.use
 async function mount(reduced = false) {
   // A fresh module each time: the scene plays once per process.
   const { LaunchScene } = await import("../src/launch-scene.js");
-  const { HjmNativeProvider: Provider } = await import("../src/provider.js") as { HjmNativeProvider: typeof HjmNativeProvider };
+  state.reduced = reduced;
   const onStart = vi.fn(), onDone = vi.fn();
-  const view = (ready: boolean) => <Provider reducedMotion={reduced}>
-    <LaunchScene ready={ready} ground="#ffffff" onStart={onStart} onDone={onDone}>{given => { clock = given; return null; }}</LaunchScene>
-  </Provider>;
+  const view = (ready: boolean) => <LaunchScene ready={ready} ground="#ffffff" onStart={onStart} onDone={onDone}>{given => { clock = given; return null; }}</LaunchScene>;
   act(() => { tree = create(view(false)); });
   return { onStart, onDone, render: (ready: boolean) => act(() => tree!.update(view(ready))), again: () => { act(() => tree!.unmount()); clock = undefined; act(() => { tree = create(view(true)); }); } };
 }

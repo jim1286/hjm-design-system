@@ -56,7 +56,7 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 | --- | --- | --- |
 | 크기 | 부모를 가득 덮는다 | `launch-scene.tsx` |
 | 간격 | 없음 | 없음 |
-| 순서·정렬 | `HjmNativeProvider` 안에서 앱 뒤에 둔다. 그림은 가운데 | `launch-scene.tsx` |
+| 순서·정렬 | 앱 뒤에 형제로 둔다. 그림은 가운데 | `launch-scene.tsx` |
 | 고정·스크롤 | 앱 위에 고정. 재생하는 동안 아래 앱은 눌리지 않는다 | `launch-scene.tsx` |
 | 좁은 폭 | 그림의 크기는 앱이 정한다 | 없음 |
 
@@ -67,4 +67,4 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 - `ready`에는 설정·글꼴·첫 경로 같은 기기 안의 준비만 넣는다. 네트워크를 기다리지 않는다. 준비되지 않아도 4초에는 비킨다.
 - 바탕은 스스로 걷히고, 그림은 앱이 `leave`(0→1)로 치운다.
 - 재생하는 동안 상태바 글자는 어두운 색이다. 바탕이 어두우면 `statusBar="light-content"`를 준다.
-- 프로세스당 한 번만 재생한다.
+- 프로세스당 한 번만 재생한다. 모션 줄이기는 기기 설정을 직접 따르며 provider의 `reducedMotion`은 쓰지 않는다.

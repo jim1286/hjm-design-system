@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { StatusBar, StyleSheet, View } from "react-native";
-import Animated, { Easing, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { useHjmNativeTheme } from "./provider.js";
 
 /**
  * The launch animation's shell. The system splash can only be a still picture, so an app keeps it up, draws the same
@@ -66,7 +65,7 @@ export type LaunchSceneProps = Readonly<{
 // Once per process: Android can rebuild the activity, and with it this tree, while the app keeps running.
 let played = false;
 
-/** Mount beside the app, after it, inside `HjmNativeProvider`; the app mounts and loads underneath. */
+/** Mount beside the app, after it; the app mounts and loads underneath. */
 export function LaunchScene(props: LaunchSceneProps) {
   const [shown, setShown] = useState(!played);
   const { onStart, onDone } = props;
@@ -80,7 +79,9 @@ export function LaunchScene(props: LaunchSceneProps) {
 }
 
 function Stage({ ready, ground, statusBar = "dark-content", onStart, onDone, children }: LaunchSceneProps & { onDone: () => void }) {
-  const reduced = useHjmNativeTheme().environment.reducedMotion;
+  // Not the provider's value: that one is `true` until the OS answers a promise, and an app that is ready sooner would
+  // lose its scene. Reanimated holds the OS setting from its own start, so it is right on the first frame.
+  const reduced = useReducedMotion();
   const [started, setStarted] = useState(false);
   const begun = useRef(false);
   const t = useSharedValue(0);
