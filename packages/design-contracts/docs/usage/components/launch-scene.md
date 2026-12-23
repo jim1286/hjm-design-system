@@ -1,45 +1,66 @@
 # LaunchScene
 
 - 단계: 컴포넌트
-- 상태: 개발(베타)
+- 상태: 배포
 - 지원: Native
 - 적용: 미게시(2.9.0 이후)
 - 검토일: 2026-12-23
-- 근거: `src/launch-scene.tsx`. 유틸버스 시작 장면(2026-12-22)을 여러 앱이 따르기로 한 사용자 결정에서 공통 부분만 옮겼다
+- 근거: `src/launch-scene.tsx`. 독립 계약 문서 없음(supplemental)
+- 스토리북: 없음
 
 ## 언제 쓰나
 
-앱을 켤 때 시스템 시작 화면(정지 그림)을 이어받아 짧은 브랜드 장면을 한 번 보여 줄 때 쓴다.
-HJM은 시계, 눌러서 넘기기, 앱 준비 대기, 퇴장, 모션 줄이기, 스크린리더 숨김을 맡는다.
-그림과 움직임은 앱이 공급한다.
+앱을 켤 때 시스템 시작 화면(정지 그림)을 이어받아 **브랜드 장면**을 한 번 보여 줄 때 쓴다. HJM은 시계, 눌러서 넘기기,
+앱 준비 대기, 퇴장, 모션 줄이기, 스크린리더 숨김을 맡고 그림과 움직임은 앱이 공급한다. 2026-12-23 유틸버스의 시작 장면을
+다른 앱도 따르기로 한 사용자 결정에서 공통 부분을 옮겼다.
+
+베타(개발 소스·미게시) API다. Web renderer는 없다.
 
 ## 쓰지 않을 때
 
 | 상황 | 대신 쓸 것 |
 | --- | --- |
 | 데이터를 불러오는 동안의 표시 | [Skeleton](skeleton.md) |
-| Web | 없음 |
 
 ## 공개 이름과 import
 
-`@hjmds/react-native/launch-scene`: `LaunchScene`, `LaunchClock`, `launchTiming`, 곡선 도우미 `launchPart`·`launchBump`·`launchOvershoot`.
-`react-native-reanimated`와 `react-native-worklets`가 설치돼 있어야 한다. HJM은 `expo-splash-screen`에 의존하지 않는다.
+| 이름 | 역할 | Web | Native |
+| --- | --- | --- | --- |
+| `LaunchScene` | 시작 장면의 껍데기. 베타 | 없음 | `@hjmds/react-native/launch-scene` |
+| `LaunchClock`·`LaunchSceneProps` | 타입 | 없음 | 같은 경로 |
+| `launchTiming` | 유지·퇴장·상한 시간 | 없음 | 같은 경로 |
+| `launchPart`·`launchBump`·`launchOvershoot`·`launchShouldLeave` | 장면 곡선과 퇴장 판정 worklet | 없음 | 같은 경로 |
+
+`react-native-reanimated`와 `react-native-worklets`(optional peer)가 설치돼 있어야 한다. `expo-splash-screen`은 HJM이 아니라 앱이 연결한다.
 
 ## 최소 사용 예
 
+Web: 없음.
+
 ```tsx
+// Native
+import * as SplashScreen from "expo-splash-screen";
+import { LaunchScene } from "@hjmds/react-native/launch-scene";
+
 SplashScreen.setOptions({ duration: 0, fade: false });
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-<HjmNativeProvider>
-  <App />
-  <LaunchScene ready={settingsLoaded} ground="#ffffff" onStart={() => SplashScreen.hide()}>
-    {(clock) => <MyMascot clock={clock} />}
-  </LaunchScene>
-</HjmNativeProvider>
+<LaunchScene ready={settingsLoaded} ground="#ffffff" onStart={() => SplashScreen.hide()}>
+  {(clock) => <MyMascot clock={clock} />}
+</LaunchScene>
 ```
 
-## 지킬 것
+## 배치
+
+| 항목 | 값 | 근거 |
+| --- | --- | --- |
+| 크기 | 부모를 가득 덮는다 | `launch-scene.tsx` |
+| 간격 | 없음 | 없음 |
+| 순서·정렬 | `HjmNativeProvider` 안에서 앱 뒤에 둔다. 그림은 가운데 | `launch-scene.tsx` |
+| 고정·스크롤 | 앱 위에 고정. 재생하는 동안 아래 앱은 눌리지 않는다 | `launch-scene.tsx` |
+| 좁은 폭 | 그림의 크기는 앱이 정한다 | 없음 |
+
+## 꼭 지킬 것
 
 - `t`가 0일 때 그림은 시스템 시작 화면과 크기·위치·배경이 같아야 한다. 다르면 이어받는 순간 튄다.
 - 첫 프레임의 그림이 모두 준비되면 `pictureReady()`를 부른다(`Image.onLoadEnd`). 부르지 않아도 1초 뒤에는 시작한다.
