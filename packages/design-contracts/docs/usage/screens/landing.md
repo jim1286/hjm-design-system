@@ -96,7 +96,7 @@ ScreenLayout(제목 = 소개 문장, 최대 720, 바깥 padding spacing.md 16) �
 | 주 행동(체험 시작) | Button 기본 primary, `medium` | ① 히어로 소개문 바로 아래. Web은 히어로 Stack `align="start"`로 내용 폭을 유지한다(넓은 폭에서 1200 Container 폭으로 늘리지 않는다) | 1 |
 | 같은 행동 반복 | Button `secondary`, 같은 라벨·같은 동작 | ⑤ FAQ 다음. Web은 범위 안내와 함께 `Stack gap="xl" align="start"`로 감싸 내용 폭 | 1. 기능·FAQ를 읽은 뒤 위로 돌아가지 않고 체험할 수 있도록 끝에 한 번 더 둔다 |
 | FAQ 펼치기 | Collapsible 트리거 | ④ 각 질문 행 전체 | 질문마다 1 |
-| 입력 제출 | Button 기본 primary | ⑥ Sheet `footer`(Web 끝 정렬, Native 꽉 찬 폭) | 1. 시트 안에서 따로 센다([Button](../components/button.md#꼭-지킬-것)) |
+| 입력 제출 | Button 기본 primary | ⑥ Sheet `footer`(폭 480 미만과 Native는 꽉 찬 폭, 넓은 Web은 끝 정렬) | 1. 시트 안에서 따로 센다([Button](../components/button.md#꼭-지킬-것)) |
 | 시트 닫기 | Sheet `closeLabel` | 시트 머리 끝 | 1. 기본 예제는 닫아도 초안을 유지한다. 제품이 비동기 저장을 연결하면 저장 중에는 Sheet `busy`로 막는다 |
 | 파괴 행동 | — | — | 없음 |
 
@@ -349,7 +349,7 @@ import { ScreenLayout } from "@hjmds/react-native/screens";
 | 바깥 스크롤 | 문서 스크롤 | `ScrollView`(위아래 `spacing.lg` 20), 좌우는 Container gutter |
 | 시트 키보드 처리 | 브라우저가 처리 | `keyboardAvoidance` 명시 |
 | 시트 본문 스크롤 | 자동 | `scrollable` 명시 |
-| 시트 `footer` 버튼 | 끝 정렬 가로 줄 | 꽉 찬 폭 세로 열(`fullWidth`) |
+| 시트 `footer` 버튼 | 폭 480 미만은 꽉 찬 폭, 이상은 끝 정렬 | 꽉 찬 폭 |
 | 저장 알림 | `role="status"` | 공개 StatusText. 조건부 저장 결과는 `announceOnMount`로 iOS 첫 결과도 알림 |
 | 실패 알림 | Notice가 자기 역할로 읽힌다 | Notice `announcement="assertive"` 명시(기본 `none`) |
 | 히어로 안쪽 여백 | EffectSurface 내부 Surface `padding="xl"` | 같은 Surface 공개 prop |

@@ -83,7 +83,7 @@
 | 저장한 작품만 | Chip `selectionMode="multiple"`(체크 역할), 라벨에 개수 | ③ 정렬 뒤 | 1. 결과를 거르는 필터라 행동 토글 Button이 아니다 |
 | 상세 보기 | Button `ghost` | 카드 맨 아래 버튼 줄 첫 자리 | 카드마다 1. `aria-label`/`accessibilityLabel`에 작품 제목 포함 |
 | 카드 저장 | Button `secondary` + `selected`(토글) | 카드 버튼 줄 둘째 자리 | 카드마다 1. 라벨 "저장" ↔ "저장됨", 접근성 이름에 제목과 저장/저장 취소 |
-| 시트 저장(시트의 주 행동) | Button 기본 primary + `selected` | ⑦ Sheet `footer`(Native 꽉 찬 폭, Web 끝 정렬) | 1. 라벨 "컬렉션에 저장" ↔ "저장 취소". 시트를 닫지 않는 토글이다 |
+| 시트 저장(시트의 주 행동) | Button 기본 primary + `selected` | ⑦ Sheet `footer`(폭 480 미만과 Native는 꽉 찬 폭, 넓은 Web은 끝 정렬) | 1. 라벨 "컬렉션에 저장" ↔ "저장 취소". 시트를 닫지 않는 토글이다 |
 | 빈 결과 복구 | EmptyState `action` > Button(기본 primary) | EmptyState 맨 아래 | 1. 검색어·카테고리·저장만 보기를 초기화(정렬은 유지) |
 | 다시 시도 | [Notice](../components/notice.md) `action` > Button `tone="secondary" size="small"` | ④ 아래 Notice 끝 | 1. 오류일 때만 |
 | 파괴 행동 | — | — | 없음(저장 취소는 같은 버튼의 토글) |
@@ -200,7 +200,7 @@ ScreenLayout host는 남은 본문 높이를 확보하고 로딩·오류·빈 �
 | 그림 접근성 | `aria-hidden="true"` | `accessibilityElementsHidden` + `importantForAccessibility="no-hide-descendants"` |
 | 결과 수 알림 | `role="status"` | 공개 StatusText(Android live region + iOS active 문구 변경 알림 — [사용법](../components/text.md#statustext)) |
 | 검색 진행 | `loading` | `busy` + `busyLabel`(필수) |
-| 시트 footer | 오른쪽 정렬 가로 줄 | 세로 열, `fullWidth` |
+| 시트 footer | 폭 480 미만은 꽉 찬 폭, 이상은 끝 정렬 | 꽉 찬 폭 |
 | 오류 Notice 알림 | `tone="danger"`가 알림 영역 | `announcement="assertive"`를 명시(기본 `none`) |
 
 ## 함정

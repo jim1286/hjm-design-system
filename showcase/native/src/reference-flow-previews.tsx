@@ -106,7 +106,7 @@ function Editor({ kind }: { kind: EditorKind }) {
       <PreviewTools><PreviewToolButton disabled={busy} selected={failureArmed} onPress={() => { if (!locked()) toggleFailure(); }}>다음 저장 실패시키기</PreviewToolButton></PreviewTools>
     </Stack>}
     <Text tone="muted" variant="caption">{scopeCopy}</Text>
-    <Sheet returnFocusRef={returnFocusRef} open={confirmLeave} onOpenChange={open => { if (!open) setConfirmLeave(false); }} closeLabel="닫기" keyboardAvoidance scrollable title="저장하지 않은 변경이 있어요" footer={<Stack gap="xs"><Button onPress={() => setConfirmLeave(false)}>계속 수정</Button><Button tone="danger" onPress={() => { if (locked()) return; revert(); setConfirmLeave(false); setPaused(true); returnFocusRef.current = stageRef.current; }}>변경 버리고 나가기</Button></Stack>}><Text>변경을 버리면 마지막으로 저장한 설정으로 돌아가요.</Text></Sheet>
+    <Sheet returnFocusRef={returnFocusRef} open={confirmLeave} onOpenChange={open => { if (!open) setConfirmLeave(false); }} closeLabel="닫기" keyboardAvoidance scrollable title="저장하지 않은 변경이 있어요" footer={<><Button tone="danger" onPress={() => { if (locked()) return; revert(); setConfirmLeave(false); setPaused(true); returnFocusRef.current = stageRef.current; }}>변경 버리고 나가기</Button><Button onPress={() => setConfirmLeave(false)}>계속 수정</Button></>}><Text>변경을 버리면 마지막으로 저장한 설정으로 돌아가요.</Text></Sheet>
   </Stack></ScreenLayout>;
 }
 export function FirstTask() { return <Editor kind="first" />; }

@@ -54,10 +54,10 @@ Native(하단 시트, 키보드 올라옴)              Web(하단 시트)
 | 머리 | 손잡이(+ `showClose`일 때 끝 × IconButton). 보이는 제목 없음, `title`은 접근성 이름(2026-10-17 사용자 결정: 시트는 보이는 제목 없이 `title`을 접근성 이름으로만 쓴다) | 시트 맨 위, 고정 | × 머리 최소 높이 `control.minTouchTarget` 44·좌우 `spacing.lg` 20(+좌우 inset)·위 `spacing.sm` 12(두 플랫폼 같음) |
 | 실패 알림 | `Notice tone="danger"` | 본문 맨 위(입력 위), 실패했을 때만, 스크롤 | 본문 항목 사이 `spacing.md` 16 |
 | 본문 | `TextField` + 설명 | 머리 아래, **스크롤** | 항목 사이 `sheetRecipe.body.gap` `spacing.md` 16. Web body padding `spacing.lg` 20 |
-| 완료 | footer `Button`(primary) | 본문 아래, **고정**(스크롤 밖) | 높이 `medium` 44. Native 위 `spacing.sm` 12, footer 세로 열이라 꽉 찬 폭(`fullWidth` 불필요). Web 오른쪽 정렬, 버튼 사이 `spacing.xs` 8, padding 0 `spacing.lg` 20 `spacing.lg` 20 |
+| 완료 | footer `Button`(primary) | 본문 아래, **고정**(스크롤 밖) | 높이 `large` 56, 위 `spacing.sm` 12. 폭 480 미만은 꽉 찬 폭(`fullWidth` 불필요), 이상이면 Web은 오른쪽 정렬이고 Native는 꽉 찬 폭. 버튼 사이 `spacing.xs` 8, padding 0 `spacing.lg` 20 `spacing.lg` 20 |
 | 하단 안전 영역 | Sheet가 처리 | 시트 맨 아래 | Native 아래 `spacing.sm` 12 + bottom inset(키보드가 붙어 있으면 inset 0, 대신 키보드 높이만큼 올라감). Web footer 아래 `spacing.lg` 20 + `env(safe-area-inset-bottom)` |
 
-- 주 행동(완료)은 footer 하나다. 취소는 머리의 닫기 버튼이 맡는다. 버튼을 둘 두면 [Sheet 배치](../components/sheet.md#배치)에 따라 Web 가로 footer는 보조 → 주, Native 세로 footer는 주 → 보조 순서다.
+- 주 행동(완료)은 footer 하나다. 취소는 머리의 닫기 버튼이 맡는다. 버튼을 둘 두면 [Sheet 배치](../components/sheet.md#배치)에 따라 두 플랫폼 모두 보조 → 주 순서로 넘긴다.
 - 저장·완료는 본문이 아니라 `footer`에 둔다([Sheet](../components/sheet.md)). 시트는 모달이라 뒤 화면의 primary와 같은 화면으로 세지 않는다.
 - 시트가 위로 커질 수 있는 한계는 상단 안전 영역 아래까지다(Native는 `insets.top`을 가용 높이에서 뺀다).
 
@@ -135,7 +135,7 @@ const insets = useSafeAreaInsets();
 | 스크롤 | body가 항상 `overflow: auto` | `scrollable`을 켜야 ScrollView가 생긴다(가상화 목록이면 끈다) |
 | 안전 영역 | `env(safe-area-inset-*)` | `safeAreaInsets` prop(기본은 provider inset) |
 | 폭 | `min(640px, 100%)` 가운데 | 화면 폭 100% |
-| footer 정렬 | 오른쪽 정렬(`justify-content: flex-end`) | 세로 묶음, 위 `spacing.sm` 12 |
+| footer 정렬 | 폭 480 미만은 꽉 찬 폭, 이상은 오른쪽 정렬 | 꽉 찬 폭, 위 `spacing.sm` 12 |
 | `TextField` 값 | `onValueChange(value)`(Native와 같은 이름). DOM 이벤트가 필요할 때만 `onChange`(둘 다 호출된다) | `onValueChange(value)` |
 | 실패 Notice 알림 | `danger`는 항상 `role="alert"` | `announcement`를 줘야 알린다(기본 `none`) |
 

@@ -51,8 +51,8 @@
 │ [ 입력                             ] │ │ TextField 높이 48
 │ 안내 문구 / 저장 실패 문구           │ ↓ 간격 spacing.md 16
 ├──────────────────────────────────────┤
-│ Web:    [초안 버리기] [메모 저장]     │ ← footer 고정, 오른쪽 정렬, gap 8
-│ Native: [ 메모 저장 ] / [ 초안 버리기 ]│ ← 세로, 주 행동 먼저
+│ [  초안 버리기  ][   메모 저장   ]   │ ← footer 고정, 같은 폭 두 칸, gap 8
+│ (폭 480 이상 Web은 오른쪽 정렬)      │
 │ ░░ 하단 안전 영역 / 키보드 위 ░░      │
 └──────────────────────────────────────┘
 ```
@@ -67,7 +67,7 @@
 | 행동 | `Button` 저장·버리기 | 시트 footer, 스크롤 밖 고정 | 간격 `spacing.xs` 8(`sheetRecipe.footer.gap`) |
 | 키보드 | `Sheet keyboardAvoidance`(Native) | 시트 전체가 키보드 위로 | 제품 키보드 listener·maxHeight를 두지 않는다 |
 
-- footer 순서는 [Sheet](../components/sheet.md) 배치 규칙을 따른다. Web은 가로 줄 **[버리기][저장]**, Native는 세로 열 **저장(primary) 먼저, 버리기(secondary) 아래**다.
+- footer 순서는 [Sheet](../components/sheet.md) 배치 규칙을 따른다. 두 플랫폼 모두 **[버리기][저장]**(보조 → 주 행동)이고 폭 480 미만에서는 같은 폭의 두 칸이다.
   renderer footer가 간격 8를 주므로 `Stack`으로 다시 감싸지 않는다.
 - 버리기가 되돌릴 수 없는 손실이면 `tone="danger"`와 [InlineConfirm](../components/button.md)으로 한 번 더 확인하는 것을 검토한다.
 
@@ -163,8 +163,8 @@ const gutter = resolveWindowClass(useWindowDimensions().width) === "compact" ? "
 <Sheet open={open} onOpenChange={setOpen} title={t("memo.write")} closeLabel={t("memo.closeKeepDraft")}
   returnFocusRef={trigger} keyboardAvoidance scrollable busy={saving}
   footer={<>
-    <Button disabled={!draft.trim()} loading={saving} onPress={save}>{t("memo.save")}</Button>
     <Button tone="secondary" disabled={saving} onPress={() => { setDraft(""); setOpen(false); }}>{t("memo.discard")}</Button>
+    <Button disabled={!draft.trim()} loading={saving} onPress={save}>{t("memo.save")}</Button>
   </>}>
   <TextField label={t("memo.body")} value={draft} onValueChange={setDraft} />
   {saveFailed ? <StatusText announceOnMount announcement="assertive">{t(draftStatusKey.failed)}</StatusText> : null}
@@ -181,7 +181,7 @@ const gutter = resolveWindowClass(useWindowDimensions().width) === "compact" ? "
 | 키보드 | 브라우저가 처리 | `keyboardAvoidance` + `scrollable`을 함께 켠다 |
 | 입력 이벤트 | `onValueChange`(문자열 값). DOM 이벤트가 필요할 때만 `onChange`(둘 다 호출된다) | `onValueChange` |
 | 트리거 ref | `Button ref` | `View ref collapsable={false}`로 감쌈 |
-| footer | 가로 [버리기][저장] | 세로 [저장] 위 [버리기] 아래 |
+| footer | [버리기][저장]. 480 미만은 같은 폭의 두 칸, 이상은 오른쪽 정렬 가로 줄 | [버리기][저장]. 480 미만은 같은 폭의 두 칸, 이상은 세로 열 |
 | 시트 body 간격 | 없음 → `Stack gap="md"` | `sheetRecipe.body.gap` 16 |
 | 상태 알림 | `role="status"` | live region(Android) + iOS 알림 호출 |
 

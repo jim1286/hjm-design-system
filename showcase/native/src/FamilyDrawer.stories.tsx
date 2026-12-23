@@ -35,8 +35,8 @@ function FamilyDrawer() {
     <Sheet scrollable open={open} busy={busy} onOpenChange={next => {
       if (session.getSnapshot().status !== "pending") setOpen(next);
     }} title={copy.title} closeLabel={copy.close} footer={<>
-      <Button loading={busy} onPress={() => { void advance(); }}>{step === 2 ? state.status === "error" ? "다시 저장" : copy.finish : copy.next}</Button>
       <Button tone="ghost" disabled={step === 0 || busy} onPress={() => { session.reset(false); setStep(step - 1); }}>{copy.back}</Button>
+      <Button loading={busy} onPress={() => { void advance(); }}>{step === 2 ? state.status === "error" ? "다시 저장" : copy.finish : copy.next}</Button>
     </>}>
       <Stack gap="xl">
         <Steps descriptor={{ steps: copy.steps, currentStepId: copy.steps[step]!.id, currentStepStatus: state.status === "error" ? "error" : "current" }} statusLabels={copy.statusLabels} composeAccessibleName={familyStepName} />

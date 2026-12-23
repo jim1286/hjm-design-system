@@ -80,7 +80,7 @@ function Editor({ kind }: { kind: EditorKind }) {
       <PreviewTools><PreviewToolButton disabled={busy} selected={failureArmed} onClick={() => { if (!locked()) toggleFailure(); }}>다음 저장 실패시키기</PreviewToolButton></PreviewTools>
     </Stack>}
     <Text tone="muted" variant="caption">{scopeCopy}</Text>
-    <Sheet returnFocusRef={returnFocusRef} open={confirmLeave} onOpenChange={value => { if (!value) setConfirmLeave(false); }} closeLabel="닫기" title="저장하지 않은 변경이 있어요" footer={<Stack axis="inline" wrap gap="xs" justify="end"><Button tone="danger" onClick={() => { if (locked()) return; revert(); setConfirmLeave(false); setPaused(true); returnFocusRef.current = stageRef.current; }}>변경 버리고 나가기</Button><Button onClick={() => setConfirmLeave(false)}>계속 수정</Button></Stack>}><Text>변경을 버리면 마지막으로 저장한 설정으로 돌아가요.</Text></Sheet>
+    <Sheet returnFocusRef={returnFocusRef} open={confirmLeave} onOpenChange={value => { if (!value) setConfirmLeave(false); }} closeLabel="닫기" title="저장하지 않은 변경이 있어요" footer={<><Button tone="danger" onClick={() => { if (locked()) return; revert(); setConfirmLeave(false); setPaused(true); returnFocusRef.current = stageRef.current; }}>변경 버리고 나가기</Button><Button onClick={() => setConfirmLeave(false)}>계속 수정</Button></>}><Text>변경을 버리면 마지막으로 저장한 설정으로 돌아가요.</Text></Sheet>
   </Stack></ScreenLayout></PreviewRoute>;
 }
 export function FirstTask() { return <Editor kind="first" />; }

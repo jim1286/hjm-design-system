@@ -242,7 +242,7 @@ import { SearchScreen } from "@hjmds/react-native/screen-flows";
 | 지운 뒤 포커스 | 적용 칩·최근 검색 ×: 같은 자리 다음 항목 → 없으면 trigger(최근 검색은 입력) | 옮기지 않는다(낭독 커서 유지) |
 | 제안 강조 | `match` 범위 굵게 | ListRow 제목이 문자열이라 강조 없음 |
 | 정렬 | Menu 목록, 바꾸면 `.hjm-screen__body` 맨 위 | Menu에 `sort.dismissLabel` 필요, 바꾸면 본문 ScrollView 맨 위(`scrollRef`는 그대로 전달) |
-| 필터 시트 | 창 폭 ≥ 960(expanded)이면 옆 시트(`placement="end"`), footer [초기화][주] | 아래 시트 `scrollable`, footer 세로 fullWidth 주 먼저 |
+| 필터 시트 | 창 폭 ≥ 960(expanded)이면 옆 시트(`placement="end"`), footer [초기화][주] | 아래 시트 `scrollable`, footer [초기화][주] |
 | `filtersOverflow="scroll"` | `div.hjm-search-screen__filters`(overflow-x auto, 스크롤바 숨김, 위아래로 포커스 링 두께만큼 여백, 넓히는 폭은 inline `--hjm-search-filters-bleed`). Tab 이동 시 브라우저가 칩을 보이게 스크롤한다 | 가로 `ScrollView`(`keyboardShouldPersistTaps="handled"`, 표시기 숨김, `marginHorizontal`·`paddingHorizontal`에 같은 폭) |
 
 ## 함정

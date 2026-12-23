@@ -95,7 +95,7 @@ Native · Web < 960: 아래 시트(size large)        Web ≥ 960(expanded): 옆
 | 항목별 조건 | Chip action `기간: 올해 ▾`(이름 "…, 바꾸기") | 빠른 조건 다음 | 제품이 범위를 정하고 `filterSheet.open`을 켠다. 같은 시트에 그 섹션만 |
 | 정렬 | Menu `single`, 트리거 Button ghost small | 결과 머리 끝 | 즉시 적용, 목록 맨 위로 |
 | 조건 하나 해제 · 모두 해제 | Chip action(trailing ×) · Button ghost small | 결과 머리 아래 | 칩들 뒤에 `모두 해제` |
-| 시트 적용 | Button primary `N개 결과 보기`(0이면 `결과 없음`·비활성) | 시트 footer | Web [초기화][적용], Native 적용 먼저 세로 |
+| 시트 적용 | Button primary `N개 결과 보기`(0이면 `결과 없음`·비활성) | 시트 footer | 두 플랫폼 모두 [초기화][적용] |
 | 시트 초기화 | Button secondary | 시트 footer | 항상 같은 자리, 초안이 기본값이면 비활성. 열린 섹션만 초기화 |
 | 최근 검색 삭제 · 전체 삭제 | IconButton ghost × · Button ghost small | 행 끝 · 섹션 제목 끝 | 행마다 하나 |
 | 복구 | Notice `danger` action(Button secondary small `다시 시도`) · EmptyState action(Button secondary `모두 해제`) | 결과 위 · 빈 결과 | 하나 |
@@ -277,7 +277,7 @@ import { SearchScreen } from "@hjmds/react-native/screen-flows";
 | 상세에서 돌아오기 | 검색을 `hidden`으로 마운트 유지 + 본문 scrollTop 복원 + 누른 행으로 포커스 | `display: "none"`으로 마운트 유지 |
 | 정렬 메뉴 | 트리거 옆 목록(`align="end"`) | Menu 표면, `sort.dismissLabel` 필요 |
 | 정렬 뒤 맨 위로 | 본문 `.hjm-screen__body` scrollTop 0 | 본문 ScrollView `scrollTo({ y: 0 })`(제품 `scrollRef`도 그대로 받는다) |
-| 시트 footer | 오른쪽 정렬 [초기화][N개 결과 보기] | 세로 fullWidth, 주 행동 먼저 |
+| 시트 footer | [초기화][N개 결과 보기]. 옆 시트와 폭 480 미만은 같은 폭의 두 칸, 넓은 하단 시트는 오른쪽 정렬 | [초기화][N개 결과 보기]. 480 미만은 같은 폭의 두 칸, 이상은 세로 열 |
 
 ## 함정
 

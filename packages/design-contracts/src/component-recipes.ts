@@ -2512,12 +2512,13 @@ export const sheetRecipe = {
   footer: {
     color: semanticColors.content.body,
     textVariant: "body",
-    // Native stacks footer actions in a column.
+    // Between stacked actions; two side by side use narrow.columnGap.
     gap: actionGroupRecipe.stackedGap,
     paddingTop: spacing.sm,
     /**
      * On a sheet narrower than this the actions fill it (2026-12-23): one spans the width, two share it in equal
-     * columns, more stack. Wider sheets keep content-width actions at the end edge.
+     * columns, more stack. From this width on, Web keeps content-width actions at the end edge and Native stacks them.
+     * Actions keep the order they are given in, so the secondary one comes first and the primary last on both platforms.
      */
     fillBelow: 480,
     narrow: { one: "full-width", two: "equal-columns", more: "stacked", columnGap: actionGroupRecipe.inlineGap },

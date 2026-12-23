@@ -45,9 +45,9 @@
 │ └─────────────────────────────────┘ │    ││ 단계 제목 (Heading level3)        ││ ┐ ContentTransition
 └─────────────────────────────────────┘    ││ 단계 설명 (Text) ↕ spacing.md 16  ││ ┘ slide
                                            ││──────────────────────────────────││
-                                           ││ footer Web: [이전][계속] 오른쪽   ││ ← 고정, 위 여백
-                                           ││ footer Native: [   계속   ]       ││   (Native spacing.sm 12)
-                                           ││                [   이전   ]       ││
+                                           ││ footer: [  이전  ][  계속  ]     ││ ← 고정, 위 여백
+                                           ││ 폭 480 미만은 같은 폭의 두 칸     ││   spacing.sm 12
+                                           ││ (넓은 Web은 오른쪽 정렬)          ││
                                            │╰──── 하단 안전 영역(시트가 더함) ─╯│
                                            └───────────────────────────────────┘
                                             radius xl 24, 좌우 spacing.lg 20, 최대 높이 90%, Web 최대 폭 640
@@ -61,7 +61,7 @@
 | 시트 머리 | Sheet 손잡이, `title`은 보이지 않는 접근성 이름 | 시트 맨 위 고정 | 보이는 제목 줄 없음(2026-10-17 사용자 결정: 시트는 보이는 제목 없이 `title`을 접근성 이름으로만 쓴다) |
 | 단계 표시 | `Steps` | 본문 맨 위 | 항상 가로 한 줄, 아래 `spacing.xl` 24 |
 | 단계 본문 | `ContentTransition` > `Stack gap="md"` | Steps 아래, 본문 스크롤 | 제목·설명 사이 `spacing.md` 16, `slide` 가로 16 이동 |
-| 행동 | Sheet `footer` + Button ×2 | 시트 아래 고정(스크롤 밖) | Web 오른쪽 정렬 가로 [이전 ghost][계속 primary], 사이 `spacing.xs` 8. Native 세로 열 꽉 찬 폭 [계속]→[이전], 사이 `spacing.xs` 8, 위 `spacing.sm` 12. 높이 44 |
+| 행동 | Sheet `footer` + Button ×2 | 시트 아래 고정(스크롤 밖) | 두 플랫폼 모두 [이전 ghost][계속 primary] 순서. 폭 480 미만은 같은 폭의 두 칸([Sheet 배치](../components/sheet.md#배치)), 사이 `spacing.xs` 8, 위 `spacing.sm` 12. 높이 `large` 56 |
 | 하단 안전 영역 | `Sheet` | 시트 아래 | Native `spacing.sm` 12 + inset, Web footer 아래 `spacing.lg` 20 + `env(safe-area-inset-bottom)` |
 
 - 마지막 단계의 "설정 마치기"가 저장이므로 행동은 Sheet `footer`에 둔다([Sheet](../components/sheet.md) 꼭 지킬 것). 본문만 스크롤되고 행동은 큰 글자에서도 보인다.
@@ -165,8 +165,8 @@ import { Steps } from "@hjmds/react-native/steps";
   <Sheet scrollable open={open} onOpenChange={setOpen} busy={saving}
     title={t("space.setup.title")} closeLabel={t("common.close")}
     footer={<>
-      <Button loading={saving} onPress={isLast ? finish : next}>{isLast ? t("space.setup.finish") : t("common.next")}</Button>
       <Button tone="ghost" disabled={step === 0 || saving} onPress={back}>{t("common.back")}</Button>
+      <Button loading={saving} onPress={isLast ? finish : next}>{isLast ? t("space.setup.finish") : t("common.next")}</Button>
     </>}>
     <Stack gap="xl">
       <Steps descriptor={{ steps: stepIds.map((id) => ({ id, label: t(stepKey[id].label) })), currentStepId: current, currentStepStatus: failed ? "error" : "current" }}
@@ -191,7 +191,7 @@ import { Steps } from "@hjmds/react-native/steps";
 | 항목 | Web | Native |
 | --- | --- | --- |
 | 본문 스크롤 | Sheet 본문이 스스로 스크롤 | `scrollable`(기본 `false`)을 켠다 |
-| footer 배치 | 오른쪽 정렬 가로 줄 [보조][주] | 세로 열, 꽉 찬 폭, 주 행동 먼저 |
+| footer 배치 | [보조][주]. 480 미만은 같은 폭의 두 칸, 이상은 오른쪽 정렬 가로 줄 | [보조][주]. 480 미만은 같은 폭의 두 칸, 이상은 세로 열 |
 | 완료 알림 | `Text role="status"` | `accessibilityLiveRegion`(Android) + iOS `announceForAccessibilityWithOptions` |
 | 실패 알림 | Notice | `Notice announcement="polite"` |
 | 포커스 | `initialFocusRef`·`returnFocusRef`, focus trap | `returnFocusRef` |
@@ -206,7 +206,7 @@ import { Steps } from "@hjmds/react-native/steps";
 
 ## 실행 예제의 복구 경계
 
-2026-10-13 Web·Native 스토리는 `createActionSession` 기반 데모 저장을 연결한다. 마지막 단계 저장 중에는 이동·닫기를 잠그고, 실패하면 `Steps.currentStepStatus="error"`와 Notice를 표시한 채 현재 단계를 유지한다. 같은 주 버튼이 다시 저장을 수행한다. 중간에 닫았다 열면 현재 단계로 이어지고, 성공 뒤 다시 시작할 때만 첫 단계로 초기화한다. footer는 기본 Sheet 배치를 따르는 직접 자식이다. Web은 이전 → 주 행동, Native는 주 행동 → 이전이며 Native에서 가로 Stack으로 재정의하지 않는다. 실제 서버 저장·영속 초안·제품별 단계 입력은 포함하지 않는다.
+2026-10-13 Web·Native 스토리는 `createActionSession` 기반 데모 저장을 연결한다. 마지막 단계 저장 중에는 이동·닫기를 잠그고, 실패하면 `Steps.currentStepStatus="error"`와 Notice를 표시한 채 현재 단계를 유지한다. 같은 주 버튼이 다시 저장을 수행한다. 중간에 닫았다 열면 현재 단계로 이어지고, 성공 뒤 다시 시작할 때만 첫 단계로 초기화한다. footer는 기본 Sheet 배치를 따르는 직접 자식이다. 두 플랫폼 모두 이전 → 주 행동 순서이며 `Stack`으로 재정의하지 않는다(2026-12-24, Native가 두 칸 가로 배치로 바뀐 뒤 주 행동이 왼쪽에 놓여 고쳤다). 실제 서버 저장·영속 초안·제품별 단계 입력은 포함하지 않는다.
 
 ## 근거
 
