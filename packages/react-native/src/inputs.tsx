@@ -22,7 +22,7 @@ import {
   fieldActionOverhang,
 } from "./internal/field-frame.js";
 import type { FieldPrivateProps } from "./internal/field-private.js";
-import { continuesText } from "./internal/held-text.js";
+import { HELD_TEXT_APPLY_MS, wasMadeOnHeldText, type HeldText } from "./internal/held-text.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import {
   control,
@@ -340,6 +340,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
       hjmDescriptionAlign = "start",
       initialFocusTarget,
       onBlur,
+      onChange,
       onFocus,
       onContentSizeChange,
       onSelectionChange,
@@ -370,20 +371,28 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
       defaultValue,
       ...(onValueChange === undefined ? {} : { onChange: onValueChange }),
     });
-    /** The text the field was held with (hjmHeld), until the first change after it that is not a late one. */
-    const heldText = useRef<string | null>(null);
-    useLayoutEffect(() => { if (hjmHeld) heldText.current = currentValue; }, [hjmHeld]);
+    /** The last hold (hjmHeld), while a change made during it can still be reported. */
+    const lastHold = useRef<HeldText | null>(null);
+    const changedAt = useRef<number | null>(null);
+    useLayoutEffect(() => { if (hjmHeld) lastHold.current = { text: currentValue, from: performance.now(), until: null }; }, [hjmHeld]);
+    useLayoutEffect(() => {
+      const hold = lastHold.current;
+      if (hold && hold.until === null && currentValue !== hold.text) hold.until = performance.now();
+    }, [currentValue, hjmHeld]);
     /**
      * A key pressed while the field was held can be reported after it was let go and cleared, and it carries the held
-     * text with it: taken as the value it would bring a sent message back. The native event number cannot tell it from
-     * the first key of a new message, so its text does. The new letter goes too, as every letter typed while held does;
-     * a syllable begun on the old text has no part that is only new. While the value is still the held one (the send
-     * failed), or the change continues the value of now, nothing is late.
+     * text with it: taken as the value it would bring a sent message back. It goes, new letter included, as every letter
+     * typed while held does. While the value is still the held one (the send failed) typing goes on from it.
      */
     const isLateHeldChange = (next: string) => {
-      const held = heldText.current;
-      if (held !== null && currentValue !== held && continuesText(held, next) && !continuesText(currentValue, next)) return true;
-      heldText.current = null;
+      const hold = lastHold.current, at = changedAt.current;
+      if (hold === null) return false;
+      if (at !== null && wasMadeOnHeldText(hold, currentValue, next, at)) {
+        // The editor refused the clear because of this very change, and is told again only now.
+        hold.until = performance.now();
+        return true;
+      }
+      if (hold.until === null || at === null || at > hold.until + HELD_TEXT_APPLY_MS) lastHold.current = null;
       return false;
     };
     // Disabled and read-only fields are never focused on entry (busy plain fields are locked too).
@@ -536,8 +545,15 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
               selectionRef.current = event.nativeEvent.selection;
               onSelectionChange?.(event);
             }}
+            onChange={(event) => {
+              // TextInput calls this before onChangeText, which has no event of its own.
+              changedAt.current = event.timeStamp;
+              onChange?.(event);
+            }}
             onChangeText={(next) => {
               // Not passing it on is enough: TextInput sets the native text back to `value` when they differ.
+              // It does so only now, so a value cleared before the hold ended is on its way again from here.
+              if (hjmHeld && lastHold.current?.until != null) lastHold.current.until = performance.now();
               if (!hjmHeld && !disabled && !props.readOnly && props.editable !== false && (search || !busy) && !isLateHeldChange(next)) setCurrentValue(next);
             }}
             onFocus={(event) => {

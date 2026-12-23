@@ -68,32 +68,44 @@ it("keeps the editor open while a message is sent, without taking what is typed 
   act(() => tree.update(render({ disabled: true }))); expect(editor().props.editable).toBe(false);
   act(() => tree.unmount());
 });
-
-it("does not bring a sent message back with a key reported after it was cleared", () => {
-  const change = vi.fn();
-  const render = (props: { pending?: boolean; value?: string }) => <HjmNativeProvider><MessageComposer label="메시지" sendLabel="보내기" value="안녕" onValueChange={change} onSend={vi.fn()} {...props} /></HjmNativeProvider>;
+/** A composer on a clock of its own; `type` reports a change made at that time, as TextInput does. */
+const onClock = () => {
+  const change = vi.fn(), clock = vi.spyOn(performance, "now");
   let tree!: ReactTestRenderer;
-  const type = (text: string) => act(() => tree.root.findByType(TextInput).props.onChangeText(text));
-  act(() => { tree = create(render({})); });
-  act(() => tree.update(render({ pending: true })));
-  type("안녕ㅎ");
-  act(() => tree.update(render({ value: "" })));
-  type("안녕하"); type("안녕한");
+  const editor = () => tree.root.findByType(TextInput).props;
+  return {
+    change,
+    at: (now: number, props: { pending?: boolean; value: string }) => act(() => {
+      clock.mockReturnValue(now);
+      const ui = <HjmNativeProvider><MessageComposer label="메시지" sendLabel="보내기" onValueChange={change} onSend={vi.fn()} {...props} /></HjmNativeProvider>;
+      if (tree) tree.update(ui); else tree = create(ui);
+    }),
+    type: (text: string, timeStamp: number) => act(() => { editor().onChange({ timeStamp, nativeEvent: { text } }); editor().onChangeText(text); }),
+    end: () => { act(() => tree.unmount()); clock.mockRestore(); },
+  };
+};
+it("does not bring a sent message back with a change made before it was cleared, whatever the change did", () => {
+  const { change, at, type, end } = onClock();
+  at(1000, { value: "안녕" }); at(1100, { value: "안녕", pending: true }); at(2000, { value: "" });
+  type("안녕하", 1990); type("안녀", 1995); type("the ", 1999);
   expect(change).not.toHaveBeenCalled();
-  expect(tree.root.findByType(TextInput).props.value).toBe("");
-  // The next message is typed as usual, and may then grow into the words of the last one.
-  type("ㅇ"); expect(change).toHaveBeenLastCalledWith("ㅇ");
-  type("안녕하세요"); expect(change).toHaveBeenLastCalledWith("안녕하세요");
-  act(() => tree.unmount());
+  // The clear is still on its way to the screen: the first key of a new message, and one more on the old text.
+  type("안녕하", 2030); expect(change).not.toHaveBeenCalled();
+  type("ㅇ", 2060); expect(change).toHaveBeenCalledExactlyOnceWith("ㅇ");
+  end();
 });
-it("takes typing on in a draft that returns after an edit was saved", () => {
-  const change = vi.fn();
-  const render = (props: { pending?: boolean; value: string }) => <HjmNativeProvider><MessageComposer label="메시지" sendLabel="보내기" onValueChange={change} onSend={vi.fn()} {...props} /></HjmNativeProvider>;
-  let tree!: ReactTestRenderer;
-  const type = (text: string) => act(() => tree.root.findByType(TextInput).props.onChangeText(text));
-  act(() => { tree = create(render({ value: "고친 글", pending: true })); });
-  act(() => tree.update(render({ value: "쓰던 글" })));
-  type("고친 글ㅎ"); expect(change).not.toHaveBeenCalled();
-  type("쓰던 글이"); expect(change).toHaveBeenCalledExactlyOnceWith("쓰던 글이");
-  act(() => tree.unmount());
+it("takes a new message that starts with the sent one, and deleting in a text filled in without the keyboard", () => {
+  const { change, at, type, end } = onClock();
+  at(1000, { value: "확인" }); at(1100, { value: "확인", pending: true }); at(2000, { value: "" });
+  type("확인했습니다", 9000); expect(change).toHaveBeenLastCalledWith("확인했습니다");
+  at(10000, { value: "👍" }); at(10100, { value: "👍", pending: true }); at(11000, { value: "" }); at(12000, { value: "👍👍👍" });
+  type("👍👍", 13000); expect(change).toHaveBeenLastCalledWith("👍👍");
+  end();
+});
+it("goes on from the draft when the send failed", () => {
+  const { change, at, type, end } = onClock();
+  at(1000, { value: "안녕" }); at(1100, { value: "안녕", pending: true }); at(2000, { value: "안녕" });
+  type("안녕하", 1990); expect(change).toHaveBeenCalledExactlyOnceWith("안녕하");
+  at(2010, { value: "안녕하" }); type("안녕하세", 2020); expect(change).toHaveBeenLastCalledWith("안녕하세");
+  end();
 });
