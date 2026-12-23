@@ -44,7 +44,10 @@ export type DataTableProps<ColumnKey extends string = string, RowKey extends str
   labels: NativeDataTableLabels;
   /** Strings and numbers render with the recipe's cell text; any other node is placed as-is. */
   renderCell: (rowId: RowKey, columnId: ColumnKey) => ReactNode;
-  /** Text for rich cells. Native composes the row name; Web labels each cell. Omit to use visible primitive text. */
+  /**
+   * Text for rich cells. Native composes the row name; Web labels each cell. Omit to use visible primitive text. A rich
+   * cell stays reachable beside the name unless its column is `readAsText`.
+   */
   getCellText?: (rowId: RowKey, columnId: ColumnKey) => string | undefined;
   sortState?: DataTableSortState<ColumnKey>;
   sortCycle?: DataTableSortCycle;
@@ -237,11 +240,12 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
     // (portrait identity) is not restyled; its row keeps the fill and the `selected` state.
     const nameCell = (index: number) => index === 0 && (part === "pinned" || pinned.length === 0);
     const current = selectedRowId === rowDescriptor.id;
-    const nodes = list.map(column => renderCell(rowDescriptor.id, column.id)), words = nodes.map(cellWords);
-    // A row that opens nothing is read once by its name too, but only cells known to be plain words may be silenced:
-    // `getCellText` says what a cell reads as, not that it holds no button. Any other cell stays reachable, even read twice.
-    const pressable = onRowPress !== undefined && !rowDescriptor.disabled, wordsOnly = words.every(text => text !== null);
-    const cells = <View style={{ flexDirection: "row" }}>{list.map((column, index) => cell(nodes[index], column, part === "pinned", part === "pinned" || sortState?.columnId === column.id, `${rowDescriptor.id}-${column.id}`, cellStyle?.(rowDescriptor.id, column.id) ?? null, nameCell(index) ? (rowDescriptor.depth ?? 0) * dataTableFamilyRecipe.depthIndent : 0, current && nameCell(index), !pressable && !wordsOnly && words[index] !== null))}</View>;
+    const nodes = list.map(column => renderCell(rowDescriptor.id, column.id));
+    // A row that opens nothing is read once by its name too, but only cells known to hold no button may be silenced: plain
+    // words, or a `readAsText` column with its text. `getCellText` alone says how a cell reads, not what is in it.
+    const saidByName = list.map((column, index) => cellWords(nodes[index]) !== null || (column.readAsText === true && !!getCellText?.(rowDescriptor.id, column.id)));
+    const pressable = onRowPress !== undefined && !rowDescriptor.disabled, wordsOnly = saidByName.every(Boolean);
+    const cells = <View style={{ flexDirection: "row" }}>{list.map((column, index) => cell(nodes[index], column, part === "pinned", part === "pinned" || sortState?.columnId === column.id, `${rowDescriptor.id}-${column.id}`, cellStyle?.(rowDescriptor.id, column.id) ?? null, nameCell(index) ? (rowDescriptor.depth ?? 0) * dataTableFamilyRecipe.depthIndent : 0, current && nameCell(index), !pressable && !wordsOnly && saidByName[index]))}</View>;
     const style = { ...(part === "pinned" ? { width: pinnedWidth } : {}), height: rowHeight, borderTopWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom), backgroundColor: rowBackground(rowDescriptor.id), opacity: rowDescriptor.disabled ? 0.5 : 1 };
     // Only the pinned half carries the accessible row so a row is announced once.
     // Rich cells may contain portraits or other components whose text cannot be

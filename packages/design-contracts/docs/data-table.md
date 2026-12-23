@@ -124,7 +124,7 @@ selection·320px long-copy proof를 통과해 2026-09-29 stable로 승격한다.
 참고한 개념은 TanStack Table(`sortDescFirst`, `sortUndefined: "last"`, 안정 정렬)과 AG Grid(열 고정)이며
 소스는 가져오지 않았다.
 
-**열 옵션 두 개.**
+**열 옵션 세 개.**
 
 - `sortDescFirst?: boolean` — 첫 누름을 내림차순으로 시작한다. 기록 표는 "높은 값 먼저"로 읽는 열이 많다.
   평균자책점·순위처럼 낮을수록 좋은 열은 끈다. 다음 상태는
@@ -134,6 +134,8 @@ selection·320px long-copy proof를 통과해 2026-09-29 stable로 승격한다.
 - `pinned?: "start"` — 나머지 열이 가로로 스크롤될 때 그 열을 보이게 둔다(선수 이름 열). 시작 쪽에서
   **끊기지 않고 이어진** 고정 열만 인정한다(`splitPinnedDataTableColumns`). 가운데 열 하나를 고정하면 열 순서가
   화면과 접근성 순서에서 달라지므로 받지 않는다. 끝 쪽 고정은 측정된 요구가 없다.
+- `readAsText?: boolean` — `getCellText`가 셀 전체를 대신하고 셀 안에 누를 것이 없다는 표시(2026-12-24 추가). `getCellText`는 어떻게
+  읽히는지만 말하므로 둘을 나눴다. 기본은 꺼짐이다. 표시를 빠뜨리면 두 번 읽힐 뿐이지만, 반대 표시(버튼 있음)를 빠뜨리면 버튼에 닿지 못한다.
 
 **정렬 helper(선택형).**
 

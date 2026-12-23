@@ -111,7 +111,7 @@ const sorted = sortDataTableRows(players, sort, (player, columnId) => toDataTabl
 
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `columns` | `{ id, header: string, align?, sortable?, width?, sortDescFirst?, pinned?, headerVisibility? }[]` | — (필수, 하나 이상) | `id`는 비어 있지 않고 중복 없음. `header`는 숨겨도 필수(접근 이름) |
+| `columns` | `{ id, header: string, align?, sortable?, width?, sortDescFirst?, pinned?, headerVisibility?, readAsText? }[]` | — (필수, 하나 이상) | `id`는 비어 있지 않고 중복 없음. `header`는 숨겨도 필수(접근 이름) |
 | `rows` | `{ id, disabled? }[]` | — (필수) | 셀 내용은 `renderCell`이 그린다 |
 | `renderCell` | `(rowId: RowKey, columnId: ColumnKey) => ReactNode` | — (필수) | 행·열 id로 셀을 그린다 |
 | `getCellText` | `(rowId, columnId) => string \| undefined` | 없음 | 미게시. 사진·아이콘 등을 포함한 셀의 읽기용 값. Native 행 이름과 Web 셀 이름에 사용한다. 생략한 문자열·숫자 셀은 기존 표시 텍스트를 읽는다 |
@@ -128,6 +128,7 @@ const sorted = sortDataTableRows(players, sort, (player, columnId) => toDataTabl
 | 열 `sortDescFirst` | `boolean` | `false` | 첫 누름이 내림차순(높은 값 먼저). 낮을수록 좋은 열(평균자책점·순위)은 끈다. 미게시(1.20.0 이후) |
 | 열 `headerVisibility` | `visible` · `hidden` | `visible` | `hidden`이면 머리글 글자를 그리지 않고 `header`를 열의 접근 이름으로만 쓴다. 셀이 스스로 무엇인지 말하는 열(선수 사진+이름)에 쓴다. 2.7.0, 2026-11-05 오늘야구 타자/투수 머리글 제거 요청 |
 | 열 `pinned` | `"start"` | — | 가로 스크롤 중에도 보이는 열. 시작 쪽에서 끊기지 않고 이어진 열만 고정된다. 미게시(1.20.0 이후) |
+| 열 `readAsText` | `boolean` | `false` | `getCellText`가 이 열의 셀 전체를 대신하고 셀 안에 누를 것이 없다는 표시. Native는 행 누름이 없는 행에서 그 셀을 따로 읽지 않는다. Web은 셀을 제자리에서 읽으므로 쓰지 않는다. 미게시(2026-12-24 오늘야구 기록 표의 증감·팀 열이 두 번 읽혔다) |
 | `summaryRow` | `(columnId: ColumnKey) => ReactNode` | — | 표 끝 합계·평균 행(Web `tfoot`). 값 계산·문구는 제품. 미게시(1.20.0 이후) |
 | `onRowPress`(Native) | `(rowId: RowKey) => void` | — | 행 누름. 미게시(1.20.0 이후) |
 | `selectedRowId`(Native) | `RowKey \| null` | — | 강조할 행 하나. 미게시(1.20.0 이후) |
@@ -225,7 +226,9 @@ Native는 고정 열의 행 target 하나만 이름을 갖고, 고정 열이 없
 `onRowPress`를 쓰는 분할 행의 스크롤 영역은 터치·포인터로 같은 행을 열지만 별도 접근성·키보드 대상은 아니다.
 개발 브라우저에서도 이 구분을 유지하며, 고정 행 이름에는 스크롤 열의 값까지 포함한다.
 행 누름이 없는 행(`disabled` 행 포함)과 요약 행도 글자는 한 번만 읽는다. 문자열·숫자·글자만 담은 HJM `Text` 셀은 행 이름이 대신 읽는다. 그 밖의 셀은 버튼·링크가 있을 수 있어
-고정 여부와 관계없이 따로 닿으며, `getCellText`를 줘도 숨기지 않는다(그 값은 행 이름에 들어가 셀 내용과 두 번 읽힐 수 있다). 행 누름이 있는 행은 행 전체가 버튼 하나라 셀 안의 버튼에 화면 읽기로 닿지 못한다. 셀에 버튼을 두는 표에는 `onRowPress`를 주지 않는다.
+고정 여부와 관계없이 따로 닿으며, `getCellText`만으로는 숨기지 않는다(그 값은 행 이름에 들어가 셀 내용과 두 번 읽힌다). 배지·사진+이름·증감 표시처럼 누를 것이 없는 열에는 `readAsText: true`를 주어 행 이름으로 한 번만 읽게 한다.
+이때 `getCellText`에는 셀이 말하던 뜻을 모두 담는다. 색으로만 구분한 좋아짐·나빠짐도 글자로 넣는다. `getCellText`가 없거나 빈 셀은 열에 표시가 있어도 따로 닿는다. 버튼·링크가 한 행에라도 있는 열에는 주지 않는다.
+따로 닿는 셀이 스크롤 열에 있으면 행 이름보다 먼저 읽힌다. 셀 안 버튼·링크의 접근성 이름에는 행 이름을 넣는다("자세히"가 아니라 "홍창기 자세히"). 행 누름이 있는 행은 행 전체가 버튼 하나라 셀 안의 버튼에 화면 읽기로 닿지 못한다. 셀에 버튼을 두는 표에는 `onRowPress`를 주지 않는다.
 읽기·키보드 순서는 모든 머리글(정렬 버튼 포함) 다음에 행이다(2026-12-24, 개발 소스, 미게시).
 
 2026-10-26 사용자 요청: LineScore 현재 이닝은 카테고리 선택과 같은 `selection.background`/`selection.content`를 쓴다. MatrixTable의 내 팀 강조는 기존 브랜드 역할을 유지한다. 개발 소스, 미게시.

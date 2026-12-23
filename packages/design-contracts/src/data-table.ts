@@ -36,6 +36,12 @@ export type DataTableColumnDescriptor<Key extends CollectionKey = CollectionKey>
    * pinning, start edge only). Only a leading run of pinned columns is honored.
    */
   pinned?: "start";
+  /**
+   * Says that `getCellText` stands for this column's whole cell and that nothing in it can be operated, so Native reads
+   * the cell only in its row's name. Off by default: a forgotten mark then reads a cell twice instead of hiding a button.
+   * A cell whose `getCellText` is missing or empty stays reachable. Web cells are read in place and ignore it.
+   */
+  readAsText?: boolean;
 }>;
 
 /**

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ScrollView } from "react-native";
 import type { Meta, StoryObj } from "@storybook/react-native";
 import { Button } from "@hjmds/react-native/actions";
+import { Badge } from "@hjmds/react-native/data-display";
 import { DataTable } from "@hjmds/react-native/data-table";
 import { Stack, Text } from "@hjmds/react-native/primitives";
 import { sortDataTableRows, toDataTableSortValue, type DataTableSortState } from "@hjmds/design-contracts/components/data-table";
@@ -38,14 +39,17 @@ function RowGroups() {
   const byId = new Map(lineup.map(row => [row.id, row]));
   return <DataTable columns={lineupColumns} rowGroups={lineupGroups} rows={lineup.map(({ id, depth }) => ({ id, ...(depth ? { depth } : {}) }))} labels={labels(family.lineup)} renderCell={(row, column) => String(byId.get(row)![column as keyof typeof lineup[number]] ?? "")} />;
 }
-/** A pinned column narrower than the group names, a selected row, and a button in a scrolling cell, with and without a fixed header. */
+/**
+ * A pinned column narrower than the group names, a selected row, a badge read only in the row's name (`readAsText`) and a
+ * button that names its row, with and without a fixed header.
+ */
 function PinnedGroups() {
   const byId = new Map(lineup.map(row => [row.id, row]));
-  const columns = [...lineupColumns.map(column => column.id === "order" ? { ...column, width: 40, pinned: "start" as const } : column), { id: "detail", header: family.detail, width: 200 }]; // Wider than a phone, so a swipe can start on a group name.
+  const columns = [...lineupColumns.map(column => column.id === "order" ? { ...column, width: 40, pinned: "start" as const } : column.id === "position" ? { ...column, width: 96, readAsText: true } : column), { id: "detail", header: family.detail, width: 200 }]; // Wider than a phone, so a swipe can start on a group name.
   const text = (row: string, column: string) => column === "detail" ? family.detail : String(byId.get(row)![column as keyof typeof lineup[number]] ?? "");
   return <ScrollView><Stack gap="lg">{[undefined, 240].map(maxBodyHeight => <DataTable key={String(maxBodyHeight)} columns={columns} rowGroups={lineupGroups.map(group => ({ ...group, label: family.longGroup(group.label) }))}
     rows={lineup.map(({ id }) => ({ id }))} labels={labels(family.lineup)} getCellText={text} selectedRowId="l2" {...(maxBodyHeight ? { maxBodyHeight } : {})}
-    renderCell={(row, column) => column === "detail" ? <Button size="small" tone="ghost" onPress={() => {}} accessibilityLabel={`${byId.get(row)!.name} ${family.detail}`}>{family.detail}</Button> : text(row, column)} />)}</Stack></ScrollView>;
+    renderCell={(row, column) => column === "detail" ? <Button size="small" tone="ghost" onPress={() => {}} accessibilityLabel={`${byId.get(row)!.name} ${family.detail}`}>{family.detail}</Button> : column === "position" ? <Badge size="small" label={text(row, column)} /> : text(row, column)} />)}</Stack></ScrollView>;
 }
 /** Savant-style percentile heat within the shown rows; the single best value gets the leader tone. */
 function Percentile() {

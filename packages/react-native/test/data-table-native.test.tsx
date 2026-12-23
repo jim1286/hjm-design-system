@@ -152,6 +152,26 @@ it.each([["static", true], ["static", false], ["disabled", true]] as const)("kee
   } finally { act(() => tree.unmount()); }
 });
 
+// 2026-12-24: 오늘야구 change and team cells were read again after, or before, the row's name that already said them.
+it.each([[true, "좋아짐 .012", 0], [undefined, "좋아짐 .012", 1], [true, undefined, 1], [true, "", 1]] as const)("reads a drawn cell only in the row's name when its column says so (readAsText=%s, text=%s)", (readAsText, text, reachable) => {
+  let tree!: ReactTestRenderer;
+  const draw = (withButton: boolean) => <HjmNativeProvider><DataTable rows={[{ id: "a" }]} labels={{ table: "타율", sortColumn: header => header }}
+    columns={[columns[0]!, { id: "change", header: "증감", ...(readAsText ? { readAsText } : {}) }, ...(withButton ? [{ id: "more", header: "관리" }] : [])]}
+    getCellText={(row, column) => column === "change" ? text : column === "more" ? "상세" : data[row]![column]}
+    renderCell={(row, column) => column === "change" ? <View accessible accessibilityLabel="증감 그림" /> : column === "more" ? <Pressable accessibilityRole="button" accessibilityLabel="구자욱 상세" /> : data[row]![column]!} /></HjmNativeProvider>;
+  act(() => { tree = create(draw(false)); });
+  try {
+    const blocked = (node: ReactTestRenderer["root"]) => { for (let at = node.parent; at; at = at.parent) if (at.props["aria-hidden"] === true || at.props.accessible === true) return true; return false; };
+    const open = (label: string) => tree.root.findAll(n => typeof n.type === "string" && n.props.accessibilityLabel === label && !blocked(n)).length;
+    expect(open("증감 그림")).toBe(reachable);
+    if (text) expect(open(`선수 구자욱, 증감 ${text}`)).toBe(1);
+    // A button beside it stays reachable, and the marked cell stays silent.
+    act(() => tree.update(draw(true)));
+    expect(open("증감 그림")).toBe(reachable);
+    expect(open("구자욱 상세")).toBe(1);
+  } finally { act(() => tree.unmount()); }
+});
+
 it("leaves a scrolling cell reachable when the row's name cannot say it", () => {
   let tree!: ReactTestRenderer;
   act(() => { tree = create(<HjmNativeProvider><DataTable columns={columns} rows={[{ id: "a" }]} labels={{ table: "타율", sortColumn: header => header }}
