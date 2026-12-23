@@ -69,6 +69,15 @@ it("wheel exposes adjustable columns and skips unavailable values without confir
   expect(tree!.root.findAllByType(ScrollView)[1]!.props.scrollEnabled).toBe(false);
 });
 
+it.each(["wheel", "list"] as const)("a %s column keeps the finger that is down on it", selectionStyle => {
+  render({ selectionStyle, presentation: "inline" });
+  // The scroll events of the other column's glide make a ScrollView around both ask for this touch; with it, iOS would not
+  // let this column start its drag. The rows and the space around them both refuse.
+  expect(option("30 Minute").props.cancelable).toBe(false);
+  const holders = tree!.root.findAllByType(View).filter(node => node.props.onResponderTerminationRequest?.() === false && node.props.onStartShouldSetResponder?.() === true);
+  expect(holders.length).toBeGreaterThanOrEqual(2);
+});
+
 it("wheel preserves an empty draft and ignores initial scroll callbacks", () => {
   const changed = vi.fn();
   render({ value: null, presentation: "inline", selectionStyle: "wheel", onValueChange: changed });

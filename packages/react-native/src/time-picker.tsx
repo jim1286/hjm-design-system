@@ -212,7 +212,6 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
     {wheel && index >= 0 && <View pointerEvents="none" style={{ position: "absolute", top: (height - rowHeight) / 2, left: 0, right: 0, height: rowHeight, borderWidth: timePickerRecipe.selectionStroke, borderColor: colors.borderControl, borderRadius: tokens.radius[timePickerRecipe.radius], zIndex: 1 }} />}
     <SheetScrollView gestureRole="input" ref={scroll} onLayout={reveal} nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ height, flexGrow: 0 }}
       {...(wheel ? {
-        contentContainerStyle: { paddingVertical: (height - rowHeight) / 2 },
         snapToOffsets: items.flatMap((item, index) => item.disabled ? [] : [index * rowHeight]),
         snapToStart: false, snapToEnd: false, bounces: false,
         decelerationRate: environment.reducedMotion ? 0 : "fast" as const,
@@ -256,7 +255,12 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
         },
         onMomentumScrollEnd: (event: NativeSyntheticEvent<NativeScrollEvent>) => { if (taken.current) reveal(); else settle(event.nativeEvent.contentOffset.y); },
       } : {})}>
-      {items.map((item, itemIndex) => <Pressable key={item.value} accessibilityRole="radio" accessibilityLabel={`${item.value} ${label}`} accessibilityState={{ checked: draft[part] === item.value, disabled: locked || item.disabled }} disabled={locked || item.disabled}
+      {/* The touch stays with this column. While the other column still glides, its scroll events make every ScrollView
+          around both ask for the finger that is down here (RN's onScrollShouldSetResponder does not check whose scroll it
+          was), and on iOS a column inside the JS responder may not start its own drag: the sheet body moved, or nothing
+          did (2026-12-23 Choose Window). Rows refuse to give it up; the view holds a touch outside an enabled row. */}
+      <View onStartShouldSetResponder={() => true} onResponderTerminationRequest={() => false} style={wheel ? { paddingVertical: (height - rowHeight) / 2 } : undefined}>
+      {items.map((item, itemIndex) => <Pressable key={item.value} cancelable={false} accessibilityRole="radio" accessibilityLabel={`${item.value} ${label}`} accessibilityState={{ checked: draft[part] === item.value, disabled: locked || item.disabled }} disabled={locked || item.disabled}
         onPress={() => { if (!locked && !item.disabled) choose(itemIndex); }}
         // One mark for the chosen time in both styles: an outline and the heavier value, no fill and no trailing check.
         // The wheel's centre frame is that outline, so its cells draw none (2026-12-10 Unairplane 이륙 시각 시트: a grey
@@ -264,6 +268,7 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
         style={({ pressed }) => ({ height: rowHeight, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius[timePickerRecipe.radius], borderWidth: timePickerRecipe.selectionStroke, borderColor: !wheel && draft[part] === item.value ? colors.borderControl : "transparent", opacity: locked || item.disabled ? 0.4 : pressed ? opacityToken.pressed : 1 })}>
         <Text fontRole="ui" style={{ color: draft[part] === item.value ? colors.text : colors.textBody, fontWeight: draft[part] === item.value ? "500" : "400", fontVariant: ["tabular-nums"] }}>{item.value}</Text>
       </Pressable>)}
+      </View>
     </SheetScrollView>
     </View>
   </View>;
