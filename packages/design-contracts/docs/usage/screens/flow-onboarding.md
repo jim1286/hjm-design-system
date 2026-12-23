@@ -45,7 +45,7 @@
 | 영역 | 컴포넌트 | 위치 | 크기·간격 |
 | --- | --- | --- | --- |
 | 바깥 틀 | OnboardingScreen(내부 ScreenLayout `scroll="screen"`) | route 본문. host가 남은 높이·safe area·키보드를 준다 | 폭 최대 720, 바깥 padding `spacing.md` 16([ScreenLayout 배치](../components/screen-layout.md#배치)). 화면 props는 `layoutStyle`만 받는다 |
-| 머리 | `steps[index].title`·`description` + `skip`(ghost Button) | 맨 위, Web 고정·Native 본문 스크롤 | 제목 열 최소 120 × 글자 배율, 모자라면 건너뛰기가 다음 줄로 내려간다 |
+| 머리 | `steps[index].title`·`description` + `skip`(ghost Button) | 맨 위, Web 고정·Native 본문 스크롤 | 건너뛰기는 제목과 같은 줄 끝. 폭이 모자라면 제목이 줄바꿈하고 건너뛰기는 첫 줄 끝에 남는다 |
 | 진행 문구 | `progressLabel(current, total)` → Text `variant="caption" tone="muted"` | 머리 아래, Web notice 고정·Native 본문 스크롤 | 좌우 16 |
 | 단계 본문 | `steps[index].content` | 진행 문구 아래, 본문 스크롤 | 본문 안 간격은 제품 소유. 예제는 Stack `gap="lg"` 20 |
 | 관심 주제 | Stack `axis="inline" wrap gap="xs"`(Web `role="group"` + 이름) > [Chip](../components/chip.md) `selectionMode="multiple"` | 2단계 content 안 | 칩 높이 `small` 36(Native hitSlop으로 터치 44), 사이 `spacing.xs` 8 |
@@ -171,7 +171,7 @@ const topicPicker = <Stack axis="inline" wrap gap="xs">
 
 | 조건 | 바뀌는 것 |
 | --- | --- |
-| 큰 글자(`textScale` 2) | 단계 제목이 줄바꿈되고 건너뛰기가 제목 아래 줄로 내려간다. 주제 줄은 여러 줄로 감긴다. footer는 고정이라 본문만 스크롤된다 |
+| 큰 글자(`textScale` 2) | 단계 제목이 줄바꿈되고 건너뛰기는 첫 줄 끝에 남는다. 주제 줄은 여러 줄로 감긴다. footer는 고정이라 본문만 스크롤된다 |
 | 다크 | semantic token만 쓰므로 따로 처리하지 않는다. 소개 그림·브랜드 이미지는 제품이 다크용을 준비한다 |
 | 좁은 폭 | 320부터 한 열, 바깥 padding 16. footer 버튼은 세로로 쌓인다 |
 | 넓은 폭 Web | 한 열 유지, 최대 720 가운데 |

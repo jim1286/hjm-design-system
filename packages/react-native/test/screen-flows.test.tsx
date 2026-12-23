@@ -58,15 +58,18 @@ it("closes replay onboarding independently of completion and locks exit during p
  act(()=>tree.update(<HjmNativeProvider theme="dark" textScale={1}>{screen(true)}</HjmNativeProvider>));
  expect(exit().props.disabled).toBe(true);act(()=>tree.unmount());
 });
-it("puts skip in the header row when back lives there",()=>{
+it("puts skip in the header row when there is one, else on the line of the title",()=>{
  const skip=vi.fn();
- const screen=(backPlacement:"header"|"footer")=><OnboardingScreen steps={[{id:"one",title:"안내",description:"설명",content:null},{id:"two",title:"둘째",description:"설명",content:null}]} index={0} onIndexChange={()=>{}} nextLabel="다음" backLabel="이전" backPlacement={backPlacement} skip={{label:"나중에",onAction:skip}} complete={{label:"완료",onAction:()=>{}}} progressLabel={()=>"1/2"}/>;
+ const screen=(backPlacement:"header"|"footer",exit?:{kind:"close";label:string;onPress():void})=><OnboardingScreen {...(exit?{exit}:{})} steps={[{id:"one",title:"안내",description:"설명",content:null},{id:"two",title:"둘째",description:"설명",content:null}]} index={0} onIndexChange={()=>{}} nextLabel="다음" backLabel="이전" backPlacement={backPlacement} skip={{label:"나중에",onAction:skip}} complete={{label:"완료",onAction:()=>{}}} progressLabel={()=>"1/2"}/>;
  const labels=(tree:ReturnType<typeof render>)=>tree.root.findByType(ScrollView).findAllByType(Button).map(button=>button.props.children);
  const header=render(screen("header"));
  expect(labels(header)).toEqual([]);
  act(()=>header.root.findAllByType(Button).find(button=>button.props.children==="나중에")!.props.onPress());
  expect(skip).toHaveBeenCalledOnce();act(()=>header.unmount());
- const footer=render(screen("footer"));expect(labels(footer)).toEqual(["나중에"]);act(()=>footer.unmount());
+ const closable=render(screen("footer",{kind:"close",label:"닫기",onPress:()=>{}}));expect(labels(closable)).toEqual([]);act(()=>closable.unmount());
+ const footer=render(screen("footer"));expect(labels(footer)).toEqual(["나중에"]);
+ const titleRow=footer.root.findAllByType(View).filter(node=>StyleSheet.flatten(node.props.style)?.flexDirection==="row"&&node.findAllByType(Button).length===1&&node.findAll(text=>text.props.children==="안내").length>0);
+ expect(titleRow.length).toBeGreaterThan(0);act(()=>footer.unmount());
 });
 it("keeps large onboarding guidance scrollable while completion stays outside the scroll body",()=>{
  const tree=render(<OnboardingScreen steps={[{id:"one",title:"긴 시작 안내",description:"키보드가 열려도 안내와 입력에 도달해야 합니다.",content:<TextInput value="초안"/>}]} index={0} onIndexChange={()=>{}} nextLabel="다음" backLabel="이전" complete={{label:"완료",onAction:()=>{}}} progressLabel={()=>"1/1"}/>);

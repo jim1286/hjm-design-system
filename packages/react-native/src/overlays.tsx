@@ -2250,7 +2250,7 @@ export function Sheet({
                   <ScrollEdgeFade testID="hjm-sheet-footer-fade" visible={moreBelow} color={contentBackground} gap={sheetRecipe.body.gap - sheetBodyBlockRoom} />
                 </View> : null}
                 {/* The Sheet owns the inset; composing BottomCTA must not inset the action a second time. */}
-                <ScreenFooterContext.Provider value={{ bottomPadding: endPadding }}><SheetFooterActions narrow={windowWidth < sheetRecipe.footer.fillBelow}>{footer}</SheetFooterActions></ScreenFooterContext.Provider>
+                <ScreenFooterContext.Provider value={{ bottomPadding: endPadding }}><SheetFooterActions narrow={/* A side panel is at most 420 wide. */ side || windowWidth < sheetRecipe.footer.fillBelow}>{footer}</SheetFooterActions></ScreenFooterContext.Provider>
               </View>
               </Animated.View>
             ) : null}

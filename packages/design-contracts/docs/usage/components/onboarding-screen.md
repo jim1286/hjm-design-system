@@ -84,7 +84,7 @@ import { OnboardingScreen } from "@hjmds/react-native/screen-flows";
 | `index`, `onIndexChange` | 현재 단계(0부터, 제어형). 범위를 벗어나면 던진다 |
 | `nextLabel`, `backLabel` | 다음·이전 문구. 첫 단계에는 이전이 없다 |
 | `complete` | 마지막 단계의 주 행동 `{ label, onAction, disabled?, pending? }` |
-| `skip` | 선택. Web은 헤더 actions, Native는 본문 진행 문구 다음에 보조 버튼으로 놓인다 |
+| `skip` | 선택. Web은 헤더 actions, Native는 머리줄이 있으면(`exit` 또는 `backPlacement="header"`) 그 끝, 없으면 본문 맨 위 제목과 같은 줄 끝에 놓인다 |
 | `exit` (미게시) | 선택. ScreenLayout과 같은 플랫폼별 exit. 재보기의 저장 없는 닫기/뒤로는 헤더 시작 쪽 아이콘으로 연결한다. `complete`/`skip` pending이면 함께 비활성이다. 생략하면 기존 첫 실행 흐름을 유지한다 |
 | `progressLabel(current, total)` | 1부터 센 현재 단계와 전체 수로 진행 문구를 만든다 |
 | `layoutStyle` | 선택. ScreenLayout 루트의 공개 배치 슬롯 |
@@ -97,8 +97,8 @@ import { OnboardingScreen } from "@hjmds/react-native/screen-flows";
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | ScreenLayout의 기본 최대 폭 720; 다음·완료·이전은 `Button` 기본 크기 | `screenPatternRecipe.maxWidth` |
-| 간격 | 기본 화면 padding `spacing.md` 16; footer 다음/완료–이전 `spacing.xs` 8(세로로 쌓은 버튼, `actionGroupRecipe.stackedGap`); Web 본문 설명–content, Native 본문 제목·설명·진행·건너뛰기·content 사이 `spacing.md` 16. 단계 content 내부 간격은 제품 소유 | ScreenLayout·양 renderer OnboardingScreen |
-| 순서·정렬 | Web: 헤더(제목 → 건너뛰기) → 진행 문구 → 본문(설명 → content). Native: 본문(제목 → 설명 → 진행 문구 → 건너뛰기 → content). 둘 다 footer는 다음 또는 완료 → 이전, 첫 단계는 이전 없음 | 실제 렌더 순서 |
+| 간격 | 기본 화면 padding `spacing.md` 16; footer 다음/완료–이전 `spacing.xs` 8(세로로 쌓은 버튼, `actionGroupRecipe.stackedGap`); Web 본문 설명–content, Native 본문 제목 줄·설명·진행·content 사이 `spacing.md` 16. 단계 content 내부 간격은 제품 소유 | ScreenLayout·양 renderer OnboardingScreen |
+| 순서·정렬 | Web: 헤더(제목 → 건너뛰기) → 진행 문구 → 본문(설명 → content). Native: 본문(제목 → 건너뛰기(같은 줄 끝) → 설명 → 진행 문구 → content). 제목이 길면 제목만 줄바꿈하고 건너뛰기는 첫 줄 끝에 남는다. 둘 다 footer는 다음 또는 완료 → 이전, 첫 단계는 이전 없음 | 실제 렌더 순서 |
 | 고정·스크롤 | Web은 헤더(제목·건너뛰기)·진행 문구·footer가 본문 스크롤 밖이고 설명은 content와 함께 스크롤한다. Native는 제목·설명·진행·건너뛰기·content가 함께 스크롤하고 footer만 고정 | Native의 빈 header·기본 scroll="screen" |
 | 좁은 폭·큰 글자 | Web 헤더 제목 열은 최소 폭 120 × 글자 배율이며 actions가 줄바꿈한다. Native는 본문 세로 Stack을 사용한다. 둘 다 footer 버튼은 세로로 쌓인다 | ScreenLayout·OnboardingScreen |
 

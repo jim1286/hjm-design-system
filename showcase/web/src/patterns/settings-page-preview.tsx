@@ -41,9 +41,6 @@ export function SettingsPagePreview({ exit, state, stateAction }: Props) {
   const titles = { profile: "프로필 수정", help: "도움말" };
   // The default inherits Storybook's environment, so dark/large-text previews remain faithful.
   const themeOverride = theme === "dark" || theme === "light" ? { theme } as const : {};
-  const settingsState: ScreenContentState = state.kind === "loading" ? { kind: "loading", title: "설정을 불러오고 있어요" }
-    : state.kind === "error" ? { kind: "error", title: "설정을 불러오지 못했어요", description: "연결을 확인하고 다시 시도해 주세요." }
-    : state.kind === "restricted" ? { kind: "restricted", title: "내 설정을 이어서 사용하세요", description: "로그인하면 계정에 저장한 설정을 가져올 수 있어요." } : state;
   const editProfile = () => { setDraftName(name); setPanel("profile"); };
   const profile = <Stack gap="md" align="center"><Avatar name={name} size="xlarge"/><Text variant="title" emphasis="strong">{name}</Text><Button size="small" tone="secondary" onClick={editProfile}>프로필 수정</Button></Stack>;
   // Shared settings group ids, names and order (common-settings.md 설정 그룹 표준); groups without an item are left out.
@@ -62,7 +59,7 @@ export function SettingsPagePreview({ exit, state, stateAction }: Props) {
   ];
   const current = sections.find(section => section.id === sectionId) ?? sections[0]!;
   // Desktop: the group list stays beside the open group. Loading, error and signed-out states replace the whole screen.
-  const wide = expanded && settingsState.kind === "ready";
+  const wide = expanded && state.kind === "ready";
   // host="contents": a provider box has no height of its own, so the screen's 100% did not resolve and its loading/error
   // states sat under the title instead of in the middle (2026-12-23 capture review).
   return <HjmProvider {...themeOverride} host="contents">{wide
@@ -71,7 +68,7 @@ export function SettingsPagePreview({ exit, state, stateAction }: Props) {
           header={<Heading level="level4" semanticLevel={1}>설정</Heading>} renderIcon={item => <Icon name={sectionIcons[item.id] ?? "info"} />} onNavigate={setSectionId} />
         <ScreenLayout as="section" title={current.title} headerAlignment="start"><Stack gap="xl">{current.id === "account" ? profile : null}{current.children}</Stack></ScreenLayout>
       </div>
-    : <SettingsScreen title="설정" exit={exit} state={settingsState} stateAction={stateAction} profile={profile} sections={sections} />}
+    : <SettingsScreen title="설정" exit={exit} state={state} stateAction={stateAction} profile={profile} sections={sections} />}
     <Sheet open={panel !== null} onOpenChange={open => { if (!open) setPanel(null); }} title={panel ? titles[panel] : "설정"} closeLabel="닫기"
       // Sheet actions live in the pinned footer, not at the end of the scrolling body (sheet usage guide).
       {...(panel === "profile" ? { footer: <Button disabled={!draftName.trim()} onClick={() => { setName(draftName.trim()); setPanel(null); }}>저장</Button> } : {})}>

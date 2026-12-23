@@ -52,7 +52,7 @@ export type ScreenFlowIconAction = ScreenFlowAction & Readonly<{icon:ReactNode}>
 // `edge`: the action ends a header/row edge (IconButton/Button edge rule, 2026-10-17 audit); framed tones ignore it.
 // `header`: a header tool, sized as the exit button beside it: 36, no touch overhang, no edge margin (2026-10-21 top-tool rule).
 // `emphasis` overrides the primary/ghost pair for footers whose hierarchy a contract resolves (PermissionScreen).
-function Action({action,secondary=false,emphasis,header=false,edge}:{action:ScreenFlowAction;secondary?:boolean;emphasis?:"primary"|"secondary"|"ghost";header?:boolean;edge?:"start"|"end"}){if(action.icon)return <IconButton label={action.label} tone="ghost" {...(header?{size:"small" as const,hitSlop:0}:edge?{edge}:{})} disabled={!!(action.disabled||action.pending)} onPress={action.onAction}>{action.icon}</IconButton>;return <Button tone={emphasis??(secondary?"ghost":"primary")} {...(header?{size:"small" as const,hitSlop:0}:edge?{edge}:{})} disabled={!!(action.disabled||action.pending)} loading={action.pending??false} onPress={action.onAction}>{action.label}</Button>;}
+function Action({action,secondary=false,emphasis,header=false,small=false,edge}:{action:ScreenFlowAction;secondary?:boolean;emphasis?:"primary"|"secondary"|"ghost";header?:boolean;small?:boolean;edge?:"start"|"end"}){if(action.icon)return <IconButton label={action.label} tone="ghost" {...(header?{size:"small" as const,hitSlop:0}:{...(small?{size:"small" as const}:{}),...(edge?{edge}:{})})} disabled={!!(action.disabled||action.pending)} onPress={action.onAction}>{action.icon}</IconButton>;return <Button tone={emphasis??(secondary?"ghost":"primary")} {...(header?{size:"small" as const,hitSlop:0}:{...(small?{size:"small" as const}:{}),...(edge?{edge}:{})})} disabled={!!(action.disabled||action.pending)} loading={action.pending??false} onPress={action.onAction}>{action.label}</Button>;}
 type Base = Omit<ScreenLayoutProps,"children"|"footer">;
 // Stacked footer/sheet buttons use Stack gap "xs" (actionGroupRecipe.stackedGap 8); 12 read as split groups (button.md, 2026-10-17).
 
@@ -535,11 +535,15 @@ export function OnboardingScreen({steps,index,onIndexChange,nextLabel,backLabel,
  const headerBack=backPlacement==="header"&&!position.first;
  // Header placement keeps the header row on the first step too (an empty exit slot), so headings do not jump between steps.
  const stepExit:ScreenLayoutProps["exit"]|undefined=headerBack?{kind:"back",label:backLabel,onPress:()=>onIndexChange(index-1)}:exit;
- // The contract puts skip at the header's end. With a header row that is where it goes; in the body it floated between the
- // progress line and the step content (2026-12-22 Yajalal recording).
+ // Skip stands at the end of the title's line, as on Web: in the header row when there is one, else beside the title that
+ // opens the body. A row of its own floated, centred, between the progress line and the step content (2026-12-22 Yajalal).
  const skipAction=skip?{...skip,disabled:!!(skip.disabled||pending)}:null;
- const headerSkip=skipAction&&backPlacement==="header";
- return <ScreenLayout scrollRef={scrollRef} {...(headerSkip?{actions:<Action action={skipAction} secondary header/>}:{})} {...(layoutStyle===undefined?{}:{layoutStyle})} {...(safeAreaBottom===undefined?{}:{safeAreaBottom})} title={step.title} titleVisibility="hidden" {...(stepExit?{exit:{...stepExit,disabled:!!(stepExit.disabled||pending)}}:backPlacement==="header"?{hjmExitSlot:true}:{header:<></>})} footer={<Stack gap="xs"><Action action={position.last?{...complete,disabled:!!(complete.disabled||pending)}:{label:nextLabel,disabled:pending,onAction:()=>onIndexChange(index+1)}}/>{!position.first&&!headerBack?<Action action={{label:backLabel,disabled:pending,onAction:()=>onIndexChange(index-1)}} secondary/>:null}</Stack>}><Stack gap="md"><Text variant="titleLarge" accessibilityRole="header">{step.title}</Text><Text tone="muted">{step.description}</Text><Text variant="caption" tone="muted">{progressLabel(index+1,steps.length)}</Text>{skipAction&&!headerSkip?<Action action={skipAction} secondary/>:null}{step.content}</Stack></ScreenLayout>;}
+ const headerSkip=skipAction&&(backPlacement==="header"||!!exit);
+ const title=<Text variant="titleLarge" accessibilityRole="header">{step.title}</Text>;
+ return <ScreenLayout scrollRef={scrollRef} {...(headerSkip?{actions:<Action action={skipAction} secondary header/>}:{})} {...(layoutStyle===undefined?{}:{layoutStyle})} {...(safeAreaBottom===undefined?{}:{safeAreaBottom})} title={step.title} titleVisibility="hidden" {...(stepExit?{exit:{...stepExit,disabled:!!(stepExit.disabled||pending)}}:backPlacement==="header"?{hjmExitSlot:true}:{header:<></>})} footer={<Stack gap="xs"><Action action={position.last?{...complete,disabled:!!(complete.disabled||pending)}:{label:nextLabel,disabled:pending,onAction:()=>onIndexChange(index+1)}}/>{!position.first&&!headerBack?<Action action={{label:backLabel,disabled:pending,onAction:()=>onIndexChange(index-1)}} secondary/>:null}</Stack>}><Stack gap="md">{skipAction&&!headerSkip
+  // The title wraps and skip keeps its place on the first line.
+  ?<View style={{flexDirection:"row",alignItems:"flex-start",gap:spacing.sm}}><View style={{flex:1,minWidth:0,minHeight:control.buttonHeight.small,justifyContent:"center"}}>{title}</View><Action action={skipAction} secondary small edge="end"/></View>
+  :title}<Text tone="muted">{step.description}</Text><Text variant="caption" tone="muted">{progressLabel(index+1,steps.length)}</Text>{step.content}</Stack></ScreenLayout>;}
 
 export type CommentThreadItem = Readonly<{
  /** Root-only reply branch. Total can exceed the loaded preview; HJM owns its indentation and expansion. */
