@@ -8,7 +8,7 @@
       "packageVersion": "2.9.0",
       "activeComponents": 132,
       "claimedComponents": 132,
-      "completeScenarioComponents": 131,
+      "completeScenarioComponents": 132,
       "components": [
         {
           "componentId": "text",
@@ -4325,6 +4325,13 @@
               ],
               "file": "test/scenario-matrix.browser.test.tsx",
               "caseId": "chart"
+            },
+            {
+              "scenarios": [
+                "keyboard"
+              ],
+              "file": "test/chart.keyboard.browser.test.tsx",
+              "caseId": "chart"
             }
           ],
           "requiredScenarios": [
@@ -4342,11 +4349,10 @@
             "large-text",
             "rtl",
             "reduced-motion",
-            "accessibility"
-          ],
-          "missingScenarios": [
+            "accessibility",
             "keyboard"
-          ]
+          ],
+          "missingScenarios": []
         },
         {
           "componentId": "tree",
@@ -7120,7 +7126,7 @@
       "packageVersion": "2.9.0",
       "activeComponents": 115,
       "claimedComponents": 115,
-      "completeScenarioComponents": 112,
+      "completeScenarioComponents": 115,
       "components": [
         {
           "componentId": "text",
@@ -10106,6 +10112,13 @@
               ],
               "file": "test/scenario-matrix.test.tsx",
               "caseId": "pagination"
+            },
+            {
+              "scenarios": [
+                "native-actions"
+              ],
+              "file": "test/pagination.test.tsx",
+              "caseId": "pagination"
             }
           ],
           "requiredScenarios": [
@@ -10123,11 +10136,10 @@
             "large-text",
             "rtl",
             "reduced-motion",
-            "accessibility"
-          ],
-          "missingScenarios": [
+            "accessibility",
             "native-actions"
-          ]
+          ],
+          "missingScenarios": []
         },
         {
           "componentId": "load-more",
@@ -10942,6 +10954,13 @@
               ],
               "file": "test/scenario-matrix.test.tsx",
               "caseId": "data-table"
+            },
+            {
+              "scenarios": [
+                "native-actions"
+              ],
+              "file": "test/data-table-native.test.tsx",
+              "caseId": "data-table"
             }
           ],
           "requiredScenarios": [
@@ -10961,11 +10980,10 @@
             "large-text",
             "rtl",
             "reduced-motion",
-            "accessibility"
-          ],
-          "missingScenarios": [
+            "accessibility",
             "native-actions"
-          ]
+          ],
+          "missingScenarios": []
         },
         {
           "componentId": "chart",
@@ -11000,6 +11018,13 @@
               ],
               "file": "test/scenario-matrix.test.tsx",
               "caseId": "chart"
+            },
+            {
+              "scenarios": [
+                "native-actions"
+              ],
+              "file": "test/chart.test.tsx",
+              "caseId": "chart"
             }
           ],
           "requiredScenarios": [
@@ -11017,11 +11042,10 @@
             "large-text",
             "rtl",
             "reduced-motion",
-            "accessibility"
-          ],
-          "missingScenarios": [
+            "accessibility",
             "native-actions"
-          ]
+          ],
+          "missingScenarios": []
         },
         {
           "componentId": "calendar",
