@@ -1316,6 +1316,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-list-row[data-tone="warning"] .hjm-list-row__title { color: var(--hjm-accent-warning); }
 .hjm-list-row[data-tone="success"] .hjm-list-row__title { color: var(--hjm-accent-success); }
 .hjm-list-row[data-tone="info"] .hjm-list-row__title { color: var(--hjm-accent-info); }
+.hjm-list-row[data-tone="subtle"] .hjm-list-row__title { color: var(--hjm-color-text-sub); }
 /* listRowRecipe.completed (2026-12-13): a done checklist item, after the tone rules so it wins over them. The strike
    takes the text colour (text-decoration-color: currentColor), so the lighter text-sub ink is the strike's too. */
 .hjm-list-row[data-completed] .hjm-list-row__title { color: var(--hjm-color-text-sub); text-decoration-line: line-through; }
@@ -1329,6 +1330,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-list-row__description[data-tone="success"], .hjm-list-row__trailing[data-tone="success"] { color: var(--hjm-accent-success); }
 .hjm-list-row__description[data-tone="info"], .hjm-list-row__trailing[data-tone="info"] { color: var(--hjm-accent-info); }
 .hjm-list-row__description[data-tone="brand"], .hjm-list-row__trailing[data-tone="brand"] { color: var(--hjm-color-content-brand); }
+.hjm-list-row__description[data-tone="subtle"], .hjm-list-row__trailing[data-tone="subtle"] { color: var(--hjm-color-text-sub); }
 /* listRowRecipe.textSizes.large (2026-12-18): title and description one type step up. */
 .hjm-list-row[data-text-size="large"] .hjm-list-row__title { font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); }
 .hjm-list-row[data-text-size="large"] .hjm-list-row__description { font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }

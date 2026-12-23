@@ -36,6 +36,7 @@
 `descriptionTone`·`trailingTextTone`은 제목과 따로 값 글자(`description`, Native `trailingText` / Web `trailing` 칸이 물려받는 글자)의 색을 정한다.
 값은 `danger`·`warning`·`success`·`info`·`brand`이고 `listRowRecipe.valueTones`가 Text `tone`의 같은 이름 색(`textRecipe.tones`)을 가리킨다.
 제목 `tone`에도 같은 근거로 `warning`·`success`·`info`를 더했다. 생략하면 이전 색 그대로다.
+`subtle`(2026-12-23)은 제목과 값에 모두 쓰는 회색이다. "다 읽은 책은 회색으로"에 답할 색이 없어 강조색으로 그려진 일에서 더했다. `muted`는 제목 색과 거의 같아 회색으로 보이지 않으므로 `completed`와 같은 `content.tertiary`를 쓴다.
 
 - 계기: 2026-12-20 유틸버스 QA 35회차. 제목만 색을 받아서 "안 낸 학생은 금액을 파랗게" 같은 요청에 미니앱이 금액을 `trailingText`에서 `trailing` 노드로 옮겨 칠했다. Native는 둘을 함께 주면 `trailingText`만 그리고 접근성 이름에도 `trailing` 글자를 넣지 않으므로 금액이 사라졌다.
 - 값 글자가 제자리에 남으므로 배치·접근성 이름은 바뀌지 않는다. 값 글자 자체가 조건을 말하므로 색만으로 뜻을 전하지 않는다.

@@ -776,6 +776,9 @@ export const listRowRecipe = {
     warning: { titleColor: textRecipe.tones.warning },
     success: { titleColor: textRecipe.tones.success },
     info: { titleColor: textRecipe.tones.info },
+    // subtle (2026-12-23 Utilverse QA): "다 읽은 책은 회색으로" had no grey to answer with and was drawn in the accent.
+    // Text's `muted` sits too close to the title ink to read as grey, as `completed` found, so this is the step below it.
+    subtle: { titleColor: textRecipe.tones.subtle },
   },
   /**
    * `descriptionTone` / `trailingTextTone`: the colour of the value text, apart from the title (2026-12-20 Utilverse QA
@@ -791,6 +794,7 @@ export const listRowRecipe = {
     success: textRecipe.tones.success,
     info: textRecipe.tones.info,
     brand: textRecipe.tones.brand,
+    subtle: textRecipe.tones.subtle,
   },
   density: {
     compact: {
