@@ -356,7 +356,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
   ) {
     const modalLayer = getModalLayer(modalPriority);
     validateAlertDialogRequest(request);
-    const [open, changeOpen] = useOpenState({
+    const [open, changeOpen, asks] = useOpenState({
       ...(openProp === undefined ? {} : { open: openProp }),
       ...(defaultOpen === undefined ? {} : { defaultOpen }),
       ...(onOpenChange === undefined ? {} : { onOpenChange }),
@@ -376,7 +376,10 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
     );
     const busy = phase.status === "busy";
     const closing = phase.status === "closing" || phase.status === "closed";
-    const shown = useRetained(open, { request, icon, confirmDisabled, error: phase.status === "error" ? phase.message : undefined });
+    // From confirming on, the copy stays that of the question whose action runs; before it, both follow the render.
+    const question = busy || closing ? sessionRef.current?.request ?? request : request;
+    useEffect(() => { if (open) sessionRef.current?.update(request); }, [open, phase, request]);
+    const shown = useRetained(open, { request: question, icon, confirmDisabled, error: phase.status === "error" ? phase.message : undefined });
     const { error } = shown;
     const triggerRef = useRef<HTMLElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
@@ -440,6 +443,13 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
       };
       // Mount/unmount only: later opens create their session in render or through the trigger.
     }, []);
+    const judgedAsks = useRef(0);
+    useEffect(() => {
+      if (judgedAsks.current === asks) return;
+      judgedAsks.current = asks;
+      // Its owner kept it open after the answer: ask again. Left closing, every button stayed disabled.
+      if (open && sessionRef.current?.getSnapshot().status === "closing") startSession();
+    });
     const tone: AlertDialogTone = shown.request.tone ?? "attention";
 
     return (
@@ -620,7 +630,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
   forwardedRef,
 ) {
   const modalLayer = getModalLayer(modalPriority);
-  const [open, changeOpen] = useOpenState({
+  const [open, changeOpen, asks] = useOpenState({
     ...(openProp === undefined ? {} : { open: openProp }),
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
@@ -650,6 +660,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
     dragRef.current = null;
     if (drag.moved) sheetDrag.settle(0);
   };
+  const releasedVelocity = useRef<number | null>(null);
   const finishDrag = (offset: number, at: number) => {
     const velocity = dragVelocity.velocity(at);
     const height = contentRef.current?.offsetHeight ?? 0;
@@ -658,9 +669,8 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
       return;
     }
     sheetDrag.release(velocity);
+    releasedVelocity.current = velocity;
     requestClose("swipe");
-    // An owner may refuse the close; the sheet then returns from where the finger left it.
-    queueMicrotask(() => { if (currentOpenRef.current) sheetDrag.settle(velocity); });
   };
   const finishDragRef = useRef(finishDrag);
   finishDragRef.current = finishDrag;
@@ -735,8 +745,6 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
   }, [open, canSwipe, bodyElement, sheetDrag, dragVelocity]);
   const lifecycleRef = useRef(createSheetLifecycle(open));
   const previousOpenRef = useRef(open);
-  const currentOpenRef = useRef(open);
-  currentOpenRef.current = open;
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
   const dismissReasonRef = useRef<SheetDismissReason | undefined>(undefined);
@@ -761,13 +769,6 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
     if (lifecycleRef.current.requestClose(reason, busy, policy)) {
       dismissReasonRef.current = reason;
       changeOpen(false, { reason });
-      if (openProp !== undefined) queueMicrotask(() => {
-        // Controlled owners may reject a request. Deduplicate this interaction,
-        // then allow a later attempt instead of permanently latching the sheet.
-        if (currentOpenRef.current) {
-          lifecycleRef.current = createSheetLifecycle(true);
-        }
-      });
     }
   };
   useEffect(() => {
@@ -780,6 +781,18 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
     if (visible || !previousOpenRef.current) return;
     settleDismissRef.current(dismissReasonRef.current ?? "programmatic");
   }, [open, visible]);
+  const judgedAsks = useRef(0);
+  useEffect(() => {
+    if (judgedAsks.current === asks) return;
+    judgedAsks.current = asks;
+    const velocity = releasedVelocity.current;
+    releasedVelocity.current = null;
+    if (!open) return;
+    // Its owner refused the close: allow a later attempt, and bring a dragged sheet back from where the finger left it.
+    lifecycleRef.current = createSheetLifecycle(true);
+    dismissReasonRef.current = undefined;
+    if (velocity !== null) sheetDrag.settle(velocity);
+  }, [asks, open, sheetDrag]);
   const mountEpochRef = useRef(0);
   useEffect(() => {
     const epoch = mountEpochRef.current + 1;

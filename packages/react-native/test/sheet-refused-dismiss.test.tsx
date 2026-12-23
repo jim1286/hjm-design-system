@@ -33,11 +33,9 @@ function dragPastThreshold(onOpenChange: (open: boolean) => void) {
 it("springs a refused drag-to-close back once the owner keeps the sheet open", () => {
   vi.useFakeTimers();
   const back = vi.spyOn(Animated.Value.prototype, "setValue");
-  const refuse = vi.fn();
+  const refuse = vi.fn(() => { back.mockClear(); }); // from the moment its owner is asked
   dragPastThreshold(refuse);
   expect(refuse).toHaveBeenCalledWith(false, { reason: "swipe" });
-  back.mockClear(); // still asking: the owner has until the next task to close it
-  act(() => { vi.runOnlyPendingTimers(); });
   // Reduced motion returns at once; the sheet is back at its place either way.
   expect(back).toHaveBeenCalledWith(0);
 });

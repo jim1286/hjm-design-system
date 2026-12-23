@@ -82,7 +82,5 @@ export function useOverlayGate({ open, windowOnly = false, keeps = false, busy =
     /** For the first line of an action: a touch that began before the screen changed still ends on the overlay. */
     departedRef,
     capture,
-    /** For OverlayPresenter; undefined where no scope applies, which leaves its Modal untouched. */
-    leaving: scope === null ? undefined : departed,
   } as const;
 }

@@ -6,7 +6,7 @@ import { HjmNativeProvider } from "../src/provider.js";
 import { Text } from "../src/primitives.js";
 import { Button, IconButton } from "../src/actions.js";
 import { OverlayScopeProvider, type OverlayScope } from "../src/overlay-scope.js";
-import { Dialog } from "../src/overlays.js";
+import { AlertDialog, Dialog } from "../src/overlays.js";
 import { ImageViewer, type ImageViewerImageRenderProps, type ImageViewerProps } from "../src/image-viewer.js";
 
 vi.mock("react-native-reanimated", () => import("./reanimated.stub.js"));
@@ -228,5 +228,43 @@ it("waits for a window opened from its actions when the screen leaves", async ()
     expect(shown()).toHaveLength(0);
     await act(async () => { await vi.advanceTimersByTimeAsync(500); });
     expect(tree!.root.findAllByType(Modal)).toHaveLength(0);
+  } finally { vi.useRealTimers(); Platform.OS = "android"; }
+});
+
+it("takes a question opened from its actions down first when its owner closes the viewer", async () => {
+  Platform.OS = "ios";
+  vi.useFakeTimers();
+  try {
+    const question = (open: boolean) => <AlertDialog open={open} onOpenChange={() => undefined} request={{ mode: "confirm", title: "삭제할까요",
+      description: "되돌릴 수 없어요", confirmLabel: "삭제", cancelLabel: "취소" }} />;
+    const shown = () => tree!.root.findAllByType(Modal).filter(node => node.props.visible);
+    render({ actions: question(true) });
+    act(() => shown()[0]!.props.onShow({}));
+    act(() => shown()[1]!.props.onShow({}));
+    const inner = shown()[1]!.props.onDismiss as () => void;
+    render({ open: false, actions: question(true) });
+    expect(shown()).toHaveLength(1);
+    // The closing viewer still draws what its owner says about the question.
+    render({ open: false, actions: question(false) });
+    expect(tree!.root.findByType(AlertDialog).props.open).toBe(false);
+    act(() => inner());
+    expect(shown()).toHaveLength(0);
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    expect(tree!.root.findAllByType(Modal)).toHaveLength(0);
+  } finally { vi.useRealTimers(); Platform.OS = "android"; }
+});
+
+it("does not stay up when the question inside never reports that it is gone", async () => {
+  Platform.OS = "ios";
+  vi.useFakeTimers();
+  try {
+    const actions = <Dialog open onOpenChange={() => undefined} title="신고" closeLabel="창 닫기" />;
+    const shown = () => tree!.root.findAllByType(Modal).filter(node => node.props.visible);
+    render({ actions });
+    act(() => shown()[0]!.props.onShow({}));
+    act(() => shown()[1]!.props.onShow({}));
+    render({ open: false, actions });
+    await act(async () => { await vi.advanceTimersByTimeAsync(450); });
+    expect(shown()).toHaveLength(0);
   } finally { vi.useRealTimers(); Platform.OS = "android"; }
 });

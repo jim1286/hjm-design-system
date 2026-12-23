@@ -186,6 +186,11 @@ type ReasonedOpenProps<Reason> = Readonly<{
   onOpenChange?: (open: boolean, detail: OpenChangeDetail<Reason>) => void;
 }>;
 
+/**
+ * A close asked for is refused when the commit that carries the ask still has the overlay open. The ask is state set in
+ * the same call as `onOpenChange`, so React commits it with the owner's answer. A 0 ms timer judged it before: on React
+ * Native it can run ahead of the render that closes, and a confirmed question was then reported as cancelled.
+ */
 function useReasonedOpenState<Reason>({
   open,
   defaultOpen = false,
@@ -195,20 +200,28 @@ function useReasonedOpenState<Reason>({
   const controlled = open !== undefined;
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const pendingClose = useRef(false);
+  const [asks, setAsks] = useState(0);
+  const judged = useRef(0);
+  const refused = useRef(false);
 
   if (controlledAtMount.current !== controlled) {
     throw new Error("HJM overlays cannot switch between controlled and uncontrolled state");
   }
 
   const visible = controlled ? open : internalOpen;
+  useEffect(() => {
+    const due = judged.current !== asks;
+    judged.current = asks;
+    if (due && visible && pendingClose.current) refused.current = true;
+    // Closed in an earlier commit (an external store) counts as an answer, also when it is open again by now.
+    if (due || !visible) pendingClose.current = false;
+  }, [asks, visible]);
   const changeOpen = useCallback(
     (next: boolean, detail: OpenChangeDetail<Reason>): boolean => {
       if (next === visible || (!next && pendingClose.current)) return false;
       if (!next) {
         pendingClose.current = true;
-        setTimeout(() => {
-          pendingClose.current = false;
-        }, 0);
+        setAsks((count) => count + 1);
       }
       if (!controlled) setInternalOpen(next);
       onOpenChange?.(next, detail);
@@ -216,7 +229,16 @@ function useReasonedOpenState<Reason>({
     },
     [controlled, onOpenChange, visible],
   );
-  return [visible, changeOpen] as const;
+  return [visible, changeOpen, refused] as const;
+}
+
+/** Runs after the effects declared above it, in the commit in which the owner kept the overlay open. */
+function useRefusal(refused: { current: boolean }, onRefused: () => void): void {
+  useEffect(() => {
+    if (!refused.current) return;
+    refused.current = false;
+    onRefused();
+  });
 }
 
 function focusNativeTarget(target: RefObject<ComponentRef<typeof View> | null> | undefined): void {
@@ -426,7 +448,7 @@ export function Dialog({
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
   });
-  const { shown: visible, departed, departedRef, capture, leaving } = useOverlayGate({
+  const { shown: visible, departed, departedRef, capture } = useOverlayGate({
     open: opened,
     keeps: !dismissible,
     busy,
@@ -614,7 +636,6 @@ export function Dialog({
     <InitialFocusProvider scope={focusScope}>
     <OverlayPresenter
       ground={{ raised: surface === "elevated" }}
-      leaving={leaving}
       {...modalProps}
       onHeld={onHeld}
       animationType="none"
@@ -771,7 +792,7 @@ export type AlertDialogProps = NativeModalProps &
     confirmDisabled?: boolean;
     size?: DialogSize;
     returnFocusRef?: RefObject<ComponentRef<typeof View> | null>;
-    /** The callback of the last render in which this question was open, so a later target cannot receive its answer. */
+    /** The callback rendered when the question was answered, so a later target cannot receive its answer. */
     onResult?: (result: AlertDialogResult, detail: AlertDialogResultDetail) => void;
     /** Layout-only placement; semantic size and the recipe own appearance. */
     contentStyle?: HjmCompositionStyleProp;
@@ -783,7 +804,13 @@ export type AlertDialogProps = NativeModalProps &
     surface?: "canvas" | "elevated";
   }>;
 
-type Answer = { onResult: AlertDialogProps["onResult"] | undefined; sealed: boolean; left: boolean };
+type Answer = {
+  onResult: AlertDialogProps["onResult"] | undefined;
+  sealed: boolean;
+  /** Taken when it was answered. */
+  stillHere: (() => boolean) | null;
+  left: boolean;
+};
 
 /** Contract session owns duplicate confirms, busy dismissal, error and settlement. */
 export function AlertDialog({
@@ -810,7 +837,7 @@ export function AlertDialog({
   const surfaceShadow = designProfile?.tokens.shadow.floating ?? alertDialogRecipe.content.shadow;
   // Button stacking follows the region the alert is presented in, the window outside one (as Dialog, 2026-12-08).
   const { width: viewportWidth } = useRegionViewport();
-  const [opened, changeOpen] = useReasonedOpenState({
+  const [opened, changeOpen, refused] = useReasonedOpenState({
     ...(open === undefined ? {} : { open }),
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
@@ -825,7 +852,7 @@ export function AlertDialog({
     session.getSnapshot,
     session.getSnapshot,
   );
-  const { shown: visible, departed, departedRef, moved, capture, leaving } = useOverlayGate({
+  const { shown: visible, departed, departedRef, moved, capture } = useOverlayGate({
     open: opened,
     // A confirmed session reports its own reason in the next microtask; asking in between would close it as cancelled.
     busy: phase.status === "busy" || phase.status === "closing",
@@ -863,24 +890,31 @@ export function AlertDialog({
     Array<{ session: AlertDialogSession; awaitNativeDismiss: boolean; stillHere: () => boolean }>
   >([]);
   const suppressedResults = useRef(new WeakSet<AlertDialogSession>());
-  const rearmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const exitFallbackTask = useRef<NativeModalTeardownTask | null>(null);
   const onResultRef = useRef(onResult);
   onResultRef.current = onResult;
+  /** Confirmed, or on its way out. The question on screen, its action and its `onResult` stay those that were answered. */
+  const answered = phase.status !== "idle" && phase.status !== "error";
+  const question = answered ? session.request : request;
   /** Who gets each session's answer. Sealed once the question is closed or its screen shows another target. */
   const answers = useRef(new WeakMap<AlertDialogSession, Answer>());
   const startSession = useCallback(() => {
     const next = createAlertDialogSession(requestRef.current);
-    answers.current.set(next, { onResult: onResultRef.current, sealed: false, left: false });
+    answers.current.set(next, { onResult: onResultRef.current, sealed: false, stillHere: null, left: false });
     return next;
   }, []);
   useLayoutEffect(() => {
     const answer = answers.current.get(session);
-    if (!opened || moved) { if (answer) answer.sealed = true; }
-    else if (!answer) answers.current.set(session, { onResult, sealed: false, left: false });
-    // Rendered again with the question still open: its callback may close over newer state.
-    else if (!answer.sealed) answer.onResult = onResult;
-  }, [moved, onResult, opened, session]);
+    if (!opened || moved) {
+      if (answer) answer.sealed = true;
+      return;
+    }
+    if (answered || answer?.sealed) return;
+    // Rendered again before it is answered: copy, action and callback all follow the new render.
+    if (answer) answer.onResult = onResult;
+    else answers.current.set(session, { onResult, sealed: false, stillHere: null, left: false });
+    session.update(request);
+  }, [answered, moved, onResult, opened, request, session]);
   const cancelRef = useRef<ComponentRef<typeof View>>(null);
   const confirmRef = useRef<ComponentRef<typeof View>>(null);
 
@@ -896,6 +930,8 @@ export function AlertDialog({
       );
       if (pending) {
         pending.awaitNativeDismiss ||= awaitNativeDismiss;
+        // Back and closed during the exit that hid it: focus follows the close, not the departure.
+        pending.stillHere = capture();
         return;
       }
       pendingExitSessions.current.push({ session: target, awaitNativeDismiss, stillHere: capture() });
@@ -910,13 +946,23 @@ export function AlertDialog({
     if (keptSession.current) keptSession.current = null;
     else setSession(startSession());
   }, [startSession]);
-  /** Reports the outcome. Closed by its owner before the confirmation settled: interrupted, as on Web. */
-  const settleSession = useCallback((target: AlertDialogSession, left: boolean) => {
+  /** `left` counts from the answer: a screen that left and came back before it is in front. */
+  const markAnswered = useCallback((target: AlertDialogSession) => {
     const answer = answers.current.get(target);
-    if (answer) answer.left = left;
+    if (answer) answer.stillHere = capture();
+  }, [capture]);
+  /** Closed by its owner; one already confirmed or cancelled keeps that answer. */
+  const closeSession = useCallback((target: AlertDialogSession) => {
+    if (target.getSnapshot().status !== "closing") markAnswered(target);
+    target.cancel("programmatic");
+  }, [markAnswered]);
+  /** Reports the outcome. Closed by its owner before the confirmation settled: interrupted, as on Web. */
+  const settleSession = useCallback((target: AlertDialogSession) => {
+    const answer = answers.current.get(target);
+    if (answer) answer.left = answer.stillHere === null ? departedRef.current : !answer.stillHere();
     if (target.getSnapshot().status === "busy") target.interrupt();
     else target.completeExit();
-  }, []);
+  }, [departedRef]);
 
   const completeExit = useCallback(
     (target: AlertDialogSession) => {
@@ -926,7 +972,7 @@ export function AlertDialog({
       pendingExitSessions.current = pendingExitSessions.current.filter(
         (candidate) => candidate.session !== target,
       );
-      if (keptSession.current !== target) settleSession(target, !pending.stillHere());
+      if (keptSession.current !== target) settleSession(target);
 
       if (
         visibleRef.current &&
@@ -989,14 +1035,13 @@ export function AlertDialog({
         setNativeVisible(true);
       }
     } else if (previousVisible.current && !visible) {
-      // `cancel` ignores a session that is running or already closing.
       if (openedRef.current) keptSession.current = session;
-      else session.cancel("programmatic");
+      else closeSession(session);
       ensurePendingExit(session);
       startExit(session);
     }
     previousVisible.current = visible;
-  }, [completeExit, ensurePendingExit, heldRef, popup, session, startExit, takeSession, visible]);
+  }, [closeSession, completeExit, ensurePendingExit, heldRef, popup, session, startExit, takeSession, visible]);
 
   useEffect(() => {
     const wasOpened = previousOpened.current;
@@ -1004,8 +1049,7 @@ export function AlertDialog({
     if (opened) {
       // Opened by a screen already covered. It never shows, but its result is still owed (AlertDialogQueue waits for it).
       if (!wasOpened && !visible && keptSession.current === null) {
-        // The session made on mount may hold an earlier request; the question is the one being opened.
-        const next = session.getSnapshot().status === "idle" && session.request === requestRef.current ? session : startSession();
+        const next = session.getSnapshot().status === "idle" ? session : startSession();
         keptSession.current = next;
         setSession(next);
       }
@@ -1014,10 +1058,10 @@ export function AlertDialog({
     const target = keptSession.current;
     if (target === null) return;
     keptSession.current = null;
-    target.cancel("programmatic");
+    closeSession(target);
     // Still on its way out: the end of that exit settles it.
-    if (!pendingExitSessions.current.some((candidate) => candidate.session === target)) settleSession(target, true);
-  }, [opened, session, settleSession, startSession, visible]);
+    if (!pendingExitSessions.current.some((candidate) => candidate.session === target)) settleSession(target);
+  }, [closeSession, opened, session, settleSession, startSession, visible]);
 
   useEffect(() => {
     cancelExitFallback();
@@ -1059,48 +1103,43 @@ export function AlertDialog({
       // buttons do nothing. Only a real unmount ends it, as Toast.
       queueMicrotask(() => {
         if (mountGeneration.current !== generation) return;
-        if (rearmTimer.current !== null) clearTimeout(rearmTimer.current);
         const pending = pendingExitSessions.current.map((entry) => entry.session);
         pendingExitSessions.current = [];
         for (const target of new Set([...pending, sessionRef.current])) {
-          suppressedResults.current.add(target);
-          target.interrupt();
+          const { status } = target.getSnapshot();
+          // Settled, its result is on the way.
+          if (status === "closed") continue;
+          if (status === "closing") {
+            // Answered, and taken away by the owner that heard the close: the exit that would report it never ends.
+            const answer = answers.current.get(target);
+            if (answer) answer.left = true;
+            target.completeExit();
+          } else {
+            suppressedResults.current.add(target);
+            target.interrupt();
+          }
         }
       });
     };
   }, [cancelExitFallback]);
 
-  const requestClose = (
-    target: AlertDialogSession,
-    reason: AlertDialogOpenChangeReason,
-  ) => {
-    // Back on its screen during the exit: that exit still needs its entry to finish and reopen.
-    const exiting = pendingExitSessions.current.some((candidate) => candidate.session === target);
-    // A kept session has no window left whose exit could settle it; its owner closing it does.
-    if (keptSession.current !== target) ensurePendingExit(target);
+  const requestClose = (target: AlertDialogSession, reason: AlertDialogOpenChangeReason) => {
+    markAnswered(target);
     changeOpen(false, { reason });
-    if (open !== undefined) {
-      if (rearmTimer.current !== null) clearTimeout(rearmTimer.current);
-      rearmTimer.current = setTimeout(() => {
-        rearmTimer.current = null;
-        if (!openedRef.current) return;
-        // Hidden, its window may still be on the way out and needs that entry to finish.
-        if (visibleRef.current && !exiting) {
-          pendingExitSessions.current = pendingExitSessions.current.filter(
-            (candidate) => candidate.session !== target,
-          );
-        }
-        // The owner has not closed it yet, and hidden it has no exit to settle it: the new session waits for that close.
-        const next = createAlertDialogSession(requestRef.current);
-        const answer = answers.current.get(target);
-        if (answer) answers.current.set(next, answer);
-        keptSession.current = visibleRef.current ? null : next;
-        suppressedResults.current.add(target);
-        target.interrupt();
-        setSession(next);
-      }, 0);
-    }
   };
+  // Its owner kept it open after the answer: the question is asked again. A later close is a new, programmatic one.
+  useRefusal(refused, () => {
+    // Only its screen left; nobody answered.
+    if (session.getSnapshot().status !== "closing") return;
+    const next = createAlertDialogSession(requestRef.current);
+    const answer = answers.current.get(session);
+    if (answer) answers.current.set(next, { ...answer, stillHere: null });
+    // Hidden, it has no exit to settle it: the new session waits for that close.
+    keptSession.current = visibleRef.current ? null : next;
+    suppressedResults.current.add(session);
+    session.interrupt();
+    setSession(next);
+  });
 
   const busy = phase.status === "busy";
   const error = phase.status === "error" ? phase.message : undefined;
@@ -1118,11 +1157,11 @@ export function AlertDialog({
   const focusLeastDestructive: NonNullable<ModalProps["onShow"]> = (event) => {
     nativeShownRef.current = true;
     startEnter();
-    const focus = getAlertDialogInitialFocus(request.mode) === "cancel" ? cancelRef : confirmRef;
+    const focus = getAlertDialogInitialFocus(question.mode) === "cancel" ? cancelRef : confirmRef;
     focusNativeTarget(focus);
     onShow?.(event);
   };
-  const resolvedTone = request.tone ?? alertDialogRecipe.defaults.tone;
+  const resolvedTone = question.tone ?? alertDialogRecipe.defaults.tone;
   const sizeRecipe = alertDialogRecipe.sizes[size];
   const stackActions =
     viewportWidth < alertDialogRecipe.actions.stackBelow ||
@@ -1151,7 +1190,7 @@ export function AlertDialog({
       tone={resolvedTone === "danger" ? "danger" : "primary"}
       {...(actionLayout ? { layoutStyle: actionLayout } : {})}
     >
-      {request.confirmLabel}
+      {question.confirmLabel}
     </Button>
   );
 
@@ -1159,7 +1198,6 @@ export function AlertDialog({
     <InitialFocusProvider scope={focusScope}>
     <OverlayPresenter
       ground={{ raised: surface === "elevated" }}
-      leaving={leaving}
       {...modalProps}
       onHeld={onHeld}
       animationType="none"
@@ -1189,7 +1227,7 @@ export function AlertDialog({
           <Animated.View
             ref={lifted.cardRef}
             onLayout={lifted.card.refresh}
-            accessibilityLabel={`${request.title}, ${request.description}`}
+            accessibilityLabel={`${question.title}, ${question.description}`}
             accessibilityState={{ busy }}
             role="alertdialog"
             style={[
@@ -1219,8 +1257,8 @@ export function AlertDialog({
             ]}
           >
             <DialogScrollBody gap={spacing.xs}>
-              <Text accessibilityRole="header" tone="primary" variant={alertDialogRecipe.title.textVariant} style={{ fontWeight: alertDialogRecipe.title.fontWeight }}>{request.title}</Text>
-              <Text tone="muted">{request.description}</Text>
+              <Text accessibilityRole="header" tone="primary" variant={alertDialogRecipe.title.textVariant} style={{ fontWeight: alertDialogRecipe.title.fontWeight }}>{question.title}</Text>
+              <Text tone="muted">{question.description}</Text>
               {error ? (
                 <Text
                   accessibilityLiveRegion="assertive"
@@ -1244,7 +1282,7 @@ export function AlertDialog({
                   focus-traversal order agree (recipe actions.stackedOrder). Reversing with
                   column-reverse was rejected: it would leave the reading order upside down. */}
               {stackActions ? confirmAction : null}
-              {request.mode === "confirm" ? (
+              {question.mode === "confirm" ? (
                 <Button
                   ref={cancelRef}
                   disabled={busy}
@@ -1252,7 +1290,7 @@ export function AlertDialog({
                   tone="secondary"
                   {...(actionLayout ? { layoutStyle: actionLayout } : {})}
                 >
-                  {request.cancelLabel}
+                  {question.cancelLabel}
                 </Button>
               ) : null}
               {stackActions ? null : confirmAction}
@@ -1383,12 +1421,12 @@ export function Sheet({
   const titleInHeaderRow = titleVisibility === "visible" && !description && policy.dismissible && closeVisible;
   // `opened` is the owner's word and what changeOpen compares with; `visible` is also false while another screen is in
   // front, and drives everything that shows, moves and takes input.
-  const [opened, changeOpen] = useReasonedOpenState({
+  const [opened, changeOpen, refused] = useReasonedOpenState({
     ...(open === undefined ? {} : { open }),
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
   });
-  const { shown: visible, departed, capture, leaving } = useOverlayGate({
+  const { shown: visible, departed, capture } = useOverlayGate({
     open: opened,
     // The same question a press outside asks: a sheet that a stray touch must not close is not closed by a notification.
     keeps: !canDismissSheet("outside", false, policy),
@@ -1450,7 +1488,6 @@ export function Sheet({
   >([]);
   /** Hidden, but the owner has not closed it: the completion it is still owed. */
   const owedCompletion = useRef<SheetDismissReason | null>(null);
-  const rearmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dismissFallbackTask = useRef<NativeModalTeardownTask | null>(null);
 
   const insets = {
@@ -1691,7 +1728,6 @@ export function Sheet({
   }, [cancelDismissFallback, completeDismiss, departed, held, nativeVisible]);
 
   useEffect(() => () => {
-    if (rearmTimer.current !== null) clearTimeout(rearmTimer.current);
     cancelDismissFallback();
     motionProgress.stopAnimation();
   }, [cancelDismissFallback, motionProgress]);
@@ -1701,22 +1737,18 @@ export function Sheet({
     if (!lifecycle.current.requestClose(reason, busy, policy)) return;
     pendingDismissReason.current = reason;
     changeOpen(false, { reason });
-    if (open !== undefined) {
-      if (rearmTimer.current !== null) clearTimeout(rearmTimer.current);
-      rearmTimer.current = setTimeout(() => {
-        rearmTimer.current = null;
-        if (!visibleRef.current) return;
-        lifecycle.current = createSheetLifecycle(true);
-        pendingDismissReason.current = null;
-        // The owner kept the sheet open (an unsaved-input question, 2026-12-07 Utilverse leave guard). A drag that
-        // asked to close was released where the finger left it, and the reset effect only runs when `visible`
-        // changes, so the sheet must spring back here or it stays half dragged down.
-        releaseVelocity.current = 0;
-        settleDrag();
-        releaseDragHold();
-      }, 0);
-    }
   };
+  useRefusal(refused, () => {
+    if (!visible) return;
+    lifecycle.current = createSheetLifecycle(true);
+    pendingDismissReason.current = null;
+    // The owner kept the sheet open (an unsaved-input question, 2026-12-07 Utilverse leave guard). A drag that
+    // asked to close was released where the finger left it, and the reset effect only runs when `visible`
+    // changes, so the sheet must spring back here or it stays half dragged down.
+    releaseVelocity.current = 0;
+    settleDrag();
+    releaseDragHold();
+  });
   const physicalPlacement =
     placement === "bottom"
       ? "bottom"
@@ -2040,7 +2072,6 @@ export function Sheet({
     <OverlayPresenter
       // The sheet pads its content inline itself, so a ScreenLayout inside adds no second gutter.
       ground={{ raised: surface === "elevated", padsInline: true }}
-      leaving={leaving}
       {...modalProps}
       onHeld={onHeld}
       animationType="none"
@@ -2345,7 +2376,7 @@ export function ImmersiveOverlay({ open: opened, onOpenChange, label, exitLabel,
   const { palette, environment } = useHjmNativeTheme();
   const insets = useHjmNativeSafeAreaInsets();
   const recipe = dialogRecipe.immersive;
-  const { shown: open, departed, capture, leaving } = useOverlayGate({ open: opened, windowOnly: true, notifyLeave: (detail) => onOpenChange(false, { reason: "programmatic", ...detail }) });
+  const { shown: open, departed, capture } = useOverlayGate({ open: opened, windowOnly: true, notifyLeave: (detail) => onOpenChange(false, { reason: "programmatic", ...detail }) });
   const [layered, setLayered] = useState(open);
   const [entered, setEntered] = useState(false);
   const wasOpen = useRef(open);
@@ -2372,7 +2403,6 @@ export function ImmersiveOverlay({ open: opened, onOpenChange, label, exitLabel,
     <InitialFocusProvider scope={focusScope}>
     <WindowModal
       visible={open}
-      leaving={leaving}
       onHeld={onHeld}
       // Animation "none": teardown completion is scheduled after removal, which assumes no built-in exit animation.
       animationType="none"

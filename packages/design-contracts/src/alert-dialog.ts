@@ -135,6 +135,11 @@ export type AlertDialogPhase =
 
 export type AlertDialogSession = Readonly<{
   request: AlertDialogRequest;
+  /**
+   * The question as it reads now. A retry runs the action of the copy on screen, not the one the dialog opened with.
+   * Ignored from confirming on: what runs and what is reported belong to the question that was answered.
+   */
+  update(request: AlertDialogRequest): void;
   result: Promise<AlertDialogResult>;
   getSnapshot(): AlertDialogPhase;
   subscribe(listener: () => void): () => void;
@@ -164,9 +169,11 @@ function resolveFailureMessage(
  * and settling only after the renderer reports that exit motion completed.
  */
 export function createAlertDialogSession(
-  request: AlertDialogRequest,
+  initialRequest: AlertDialogRequest,
 ): AlertDialogSession {
-  validateAlertDialogRequest(request);
+  validateAlertDialogRequest(initialRequest);
+
+  let current = initialRequest;
 
   let phase: AlertDialogPhase = { status: "idle" };
   let settleResult!: (result: AlertDialogResult) => void;
@@ -191,7 +198,12 @@ export function createAlertDialogSession(
   };
 
   const session: AlertDialogSession = {
-    request,
+    get request() { return current; },
+    update(next) {
+      if (next === current || (phase.status !== "idle" && phase.status !== "error")) return;
+      validateAlertDialogRequest(next);
+      current = next;
+    },
     result,
     getSnapshot: () => phase,
     subscribe(listener) {
@@ -200,6 +212,7 @@ export function createAlertDialogSession(
     },
     async confirm() {
       if (phase.status !== "idle" && phase.status !== "error") return false;
+      const request = current;
 
       if (request.mode === "alert" || !request.onConfirm) {
         transition({ status: "closing", result: { outcome: "confirmed" } });

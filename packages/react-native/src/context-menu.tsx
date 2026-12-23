@@ -66,7 +66,7 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   if (anchor !== undefined) place.current = anchor;
   const show = (y: number) => { if (!controlled) setAnchor(y); onOpenChange?.(true); };
   const close = () => { if (!controlled) setAnchor(undefined); onOpenChange?.(false); };
-  const { shown: open, leaving, departedRef, capture } = useOverlayGate({ open: anchor !== undefined && !disabled, windowOnly: true, notifyLeave: close });
+  const { shown: open, departedRef, capture } = useOverlayGate({ open: anchor !== undefined && !disabled, windowOnly: true, notifyLeave: close });
   const { presented, popup } = usePresentedPopup(overlayMotion.menu, open, environment.reducedMotion);
   /** Whether the screen has stayed in front since the menu came up: a row must not act over the next one. */
   const stillHere = useRef<() => boolean>(() => true);
@@ -101,7 +101,7 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   });
   return <>
     {trigger}
-    <WindowModal visible={presented} leaving={leaving} transparent statusBarTranslucent animationType="none" onRequestClose={close} onDismiss={runQueued}>
+    <WindowModal visible={presented} transparent statusBarTranslucent animationType="none" onRequestClose={close} onDismiss={runQueued}>
       <OverlayGround><View style={{ flex: 1, direction: environment.direction }} pointerEvents={open ? "auto" : "none"}>
         <Animated.View style={{ position: "absolute", inset: 0, opacity: popup.progress }}><Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) }} /></Animated.View>
         <Animated.View accessibilityViewIsModal onAccessibilityEscape={close}

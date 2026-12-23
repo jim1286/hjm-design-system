@@ -54,7 +54,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   const firstAction = useRef<ComponentRef<typeof View>>(null);
   // Android does not deliver Modal.onDismiss; restore after removing its native surface.
   const close = () => setAnchor(undefined);
-  const { shown: open, leaving, departedRef, capture } = useOverlayGate({ open: anchor !== undefined && !picker.disabled, windowOnly: true, notifyLeave: close });
+  const { shown: open, departedRef, capture } = useOverlayGate({ open: anchor !== undefined && !picker.disabled, windowOnly: true, notifyLeave: close });
   /** Whether the screen has stayed in front since the menu came up: neither focus nor a row's action belongs over the next one. */
   const stillHere = useRef<() => boolean>(() => true);
   useEffect(() => { if (open) stillHere.current = capture(); }, [capture, open]);
@@ -140,7 +140,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
         preserves reaction/reply access instead of merging the whole album into one button. */}
     {/* Match the comment menu's vertical dots (2026-10-25 user decision): the same Lucide EllipsisVertical, independent of font metrics. */}
     {interactiveContent?<IconButton label={picker.label} tone="ghost" size="small" disabled={picker.disabled??false} onPress={()=>openAt(height / 2)} accessibilityActions={replyAction&&!replyAction.disabled?[{name:"reply",label:replyAction.label}]:[]} onAccessibilityAction={event=>{if(event.nativeEvent.actionName==="reply"&&replyAction&&!replyAction.disabled)replyAction.onPress();}}><LucideGlyph icon={EllipsisVertical} size={glyph.sm} color={resolveIconButtonPresentation("ghost",palette).content}/></IconButton>:null}
-    <WindowModal visible={open} leaving={leaving} transparent statusBarTranslucent animationType={environment.reducedMotion ? "none" : "fade"}
+    <WindowModal visible={open} transparent statusBarTranslucent animationType={environment.reducedMotion ? "none" : "fade"}
       onRequestClose={close} onDismiss={() => { restore(); runQueuedAction(); }} onShow={focusPicker}>
       <OverlayGround><View style={{ flex: 1 }}>
         <Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) }} />

@@ -141,7 +141,7 @@ it("re-supplies Modal's onShow once and onDismiss once after the portal is gone"
   vi.useFakeTimers();
   const onShow = vi.fn(), onDismiss = vi.fn();
   const presenter = (visible: boolean) => (
-    <OverlayPresenter leaving={undefined} visible={visible} transparent animationType="none" onShow={onShow} onDismiss={onDismiss}>
+    <OverlayPresenter visible={visible} transparent animationType="none" onShow={onShow} onDismiss={onDismiss}>
       <View testID="layer-content" />
     </OverlayPresenter>
   );

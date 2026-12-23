@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import type { ComponentCatalogEntry } from "../src/catalog.js";
 import * as designSystem from "../src/index.js";
 import { resolveSheetDismissPolicy } from "../src/sheet.js";
@@ -1212,6 +1212,20 @@ describe("expanded cross-platform component contracts", () => {
     expect(await retry.confirm()).toBe(true);
     expect(attempts).toBe(2);
     expect(retry.completeExit()).toBe(true);
+
+    const first = vi.fn(async () => { throw new Error("signed out"); });
+    let finish!: () => void;
+    const second = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+    const updated = createAlertDialogSession({ ...request, onConfirm: first });
+    expect(await updated.confirm()).toBe(false);
+    updated.update({ ...request, title: "Now", onConfirm: second });
+    const again = updated.confirm();
+    updated.update({ ...request, title: "Later" });
+    expect(updated.request.title).toBe("Now");
+    finish();
+    expect(await again).toBe(true);
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).toHaveBeenCalledOnce();
 
     const interrupted = createAlertDialogSession({
       mode: "alert",

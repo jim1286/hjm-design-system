@@ -146,16 +146,14 @@ function presentedEvent(source: LayoutChangeEvent): NativeSyntheticEvent<null> {
 export type OverlayPresenterProps = Omit<ModalProps, "onRequestClose"> & Readonly<{
   onRequestClose?: () => void;
   ground?: OverlayGroundProps;
-  /** `useOverlayGate().leaving`: the screen that opened the overlay is gone. Undefined where no overlay scope applies. */
-  leaving: boolean | undefined;
   /** useWindowHold: the window was asked to go and stays up for one inside it. */
   onHeld?: (held: boolean) => void;
 }>;
 
 type ModalShowEvent = Parameters<NonNullable<ModalProps["onShow"]>>[0];
 
-/** Reports a window presented from inside this one, until it is down. */
-const NestedWindowContext = createContext<(() => () => void) | null>(null);
+/** For the windows presented from inside this one: `hold` keeps it up until they are down; `closing`, they go first. */
+const NestedWindowContext = createContext<Readonly<{ hold: () => () => void; closing: boolean }> | null>(null);
 
 /**
  * How long an outer window waits for the one inside it. The inner `onDismiss` normally ends the wait; it is not
@@ -179,16 +177,17 @@ export function useWindowHold() {
 }
 
 /**
- * iOS: the order in which nested windows go when their screen has left. React Native dismisses its own view controller,
- * and UIKit reads that, while another window is presented from it, as dismissing the inner one only: the outer Sheet
- * would stay over the new screen. So the outer window goes once the inner one is down. Only the native prop waits;
- * `onHeld` tells the overlay, whose dismissal is complete when the window goes and not before.
+ * iOS: the order in which nested windows go. React Native dismisses its own view controller, and UIKit reads that, while
+ * another window is presented from it, as dismissing the inner one only: the outer window would stay, empty, over the
+ * app and take every touch. So a window that is asked to go takes the ones inside it down first, whether or not their
+ * owners close them, and follows once they are down. `onHeld` tells the overlay, whose dismissal is complete when its
+ * window goes and not before.
  */
-function useNestedWindowOrder({ leaving, visible: requested = true, onShow, onDismiss, onHeld }: Pick<OverlayPresenterProps, "leaving" | "visible" | "onShow" | "onDismiss" | "onHeld">) {
-  const holdOuter = useContext(NestedWindowContext);
-  // A window inside one that takes part is counted whether or not a scope applies to itself: the outer one has to wait
-  // for whatever UIKit has presented from it, not only for the windows that leave with it.
-  const ordered = Platform.OS === "ios" && (leaving !== undefined || holdOuter !== null);
+function useNestedWindowOrder({ visible: own = true, onShow, onDismiss, onHeld }: Pick<OverlayPresenterProps, "visible" | "onShow" | "onDismiss" | "onHeld">) {
+  const outer = useContext(NestedWindowContext);
+  // Not asked by its own overlay, which still counts itself open.
+  const forced = own && outer !== null && outer.closing;
+  const requested = own && !forced;
   const [, rerender] = useState(0);
   const nested = useRef(0);
   const [hold] = useState(() => () => {
@@ -203,10 +202,19 @@ function useNestedWindowOrder({ leaving, visible: requested = true, onShow, onDi
   });
   const presented = useRef(false);
   const waiting = useRef(false);
-  const waits = ordered && !requested && presented.current && nested.current > 0 && (leaving || waiting.current);
+  const waits = !requested && presented.current && nested.current > 0;
   const visible = requested || waits;
   const callbacks = useRef({ onShow, onDismiss, onHeld });
   callbacks.current = { onShow, onDismiss, onHeld };
+  const forcedRef = useRef(forced);
+  forcedRef.current = forced;
+  /** Down before its own overlay asked: that overlay hears of it when it does, as its exit expects. */
+  const early = useRef(false);
+  useEffect(() => {
+    if (own || !early.current) return;
+    early.current = false;
+    callbacks.current.onDismiss?.();
+  }, [own]);
   const shown = useRef<ModalShowEvent | null>(null);
   const releaseOuter = useRef<(() => void) | null>(null);
   const release = () => {
@@ -228,36 +236,38 @@ function useNestedWindowOrder({ leaving, visible: requested = true, onShow, onDi
   }, [visible]);
   // Unmounted by its owner with its window up, React Native still animates the window out and reports nothing.
   useEffect(() => () => { if (releaseOuter.current) setTimeout(release, nestedTeardownLimit); }, []);
-  if (!ordered) return null;
+  const nesting = useMemo(() => ({ hold, closing: !requested }), [hold, requested]);
+  // Android removes the window with its host view, inner ones included.
+  if (Platform.OS !== "ios") return null;
   return {
-    hold,
+    nesting,
     modal: {
       visible,
       onShow: (event: ModalShowEvent) => {
         shown.current = event;
-        releaseOuter.current ??= holdOuter?.() ?? null;
+        early.current = false;
+        releaseOuter.current ??= outer?.hold() ?? null;
         callbacks.current.onShow?.(event);
       },
       onDismiss: () => {
         release();
-        callbacks.current.onDismiss?.();
+        if (forcedRef.current) early.current = true;
+        else callbacks.current.onDismiss?.();
       },
     },
   };
 }
 
 export type WindowModalProps = ModalProps & Readonly<{
-  /** `useOverlayGate().leaving`. Required, so a new window cannot forget that its screen may leave it behind. */
-  leaving: boolean | undefined;
   onHeld?: (held: boolean) => void;
 }>;
 
 /** The one place that draws a React Native `Modal`: every window of HJM takes its turn in useNestedWindowOrder. */
-export function WindowModal({ leaving, onHeld, children, ...props }: WindowModalProps) {
-  const order = useNestedWindowOrder({ leaving, visible: props.visible, onShow: props.onShow, onDismiss: props.onDismiss, ...(onHeld ? { onHeld } : {}) });
+export function WindowModal({ onHeld, children, ...props }: WindowModalProps) {
+  const order = useNestedWindowOrder({ visible: props.visible, onShow: props.onShow, onDismiss: props.onDismiss, ...(onHeld ? { onHeld } : {}) });
   return (
     <Modal {...props} {...order?.modal} supportedOrientations={props.supportedOrientations ?? appOrientations}>
-      <NestedWindowContext.Provider value={order?.hold ?? null}>{children}</NestedWindowContext.Provider>
+      <NestedWindowContext.Provider value={order?.nesting ?? null}>{children}</NestedWindowContext.Provider>
     </Modal>
   );
 }
@@ -267,7 +277,7 @@ export function WindowModal({ leaving, onHeld, children, ...props }: WindowModal
  * existing behaviour is untouched. Inside one it re-supplies the Modal signals the overlays' state machines rely on
  * (`onShow`, `onDismiss`, `onRequestClose`) in the same order, so those machines stay as they are.
  */
-export function OverlayPresenter({ ground, leaving, onHeld, ...props }: OverlayPresenterProps) {
+export function OverlayPresenter({ ground, onHeld, ...props }: OverlayPresenterProps) {
   const containment = useOverlayContainment();
   const visible = props.visible ?? true;
   // Presenting a modal overlay is a focus change: a text input under it gives up focus before it shows (2026-12-13).
@@ -281,7 +291,7 @@ export function OverlayPresenter({ ground, leaving, onHeld, ...props }: OverlayP
   }, [visible]);
   // The overlay is laid out on its own, not on the sideways row its trigger sits in.
   const children = <RailChipWidthContext.Provider value={null}><OverlayGround {...ground}>{props.children}</OverlayGround></RailChipWidthContext.Provider>;
-  if (!containment) return <WindowModal {...props} leaving={leaving} {...(onHeld ? { onHeld } : {})}><View style={layerBoundaryStyle} {...scrollResponderBoundary}>{children}</View></WindowModal>;
+  if (!containment) return <WindowModal {...props} {...(onHeld ? { onHeld } : {})}><View style={layerBoundaryStyle} {...scrollResponderBoundary}>{children}</View></WindowModal>;
   return <ContainedOverlay {...props} containment={containment}>{children}</ContainedOverlay>;
 }
 
@@ -329,7 +339,7 @@ function ContainedOverlay({
   onDismiss,
   onRequestClose,
   children,
-}: Omit<OverlayPresenterProps, "ground" | "leaving" | "onHeld"> & Readonly<{ containment: OverlayContainment }>) {
+}: Omit<OverlayPresenterProps, "ground" | "onHeld"> & Readonly<{ containment: OverlayContainment }>) {
   const { environment } = useHjmNativeTheme();
   const callbacks = useRef({ onShow, onDismiss, onRequestClose });
   callbacks.current = { onShow, onDismiss, onRequestClose };

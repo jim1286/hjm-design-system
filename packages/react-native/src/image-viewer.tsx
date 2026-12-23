@@ -119,7 +119,7 @@ function validateImageViewer(props: ImageViewerProps) {
  * (useNestedWindowOrder), and could stay over the next screen with nothing in it.
  */
 export function ImageViewer(props: ImageViewerProps) {
-  const { shown, leaving } = useOverlayGate({ open: props.open, notifyLeave: () => props.onClose() });
+  const { shown } = useOverlayGate({ open: props.open, notifyLeave: () => props.onClose() });
   if (shown) validateImageViewer(props);
   const { held, onHeld } = useWindowHold();
   const [view, setView] = useState({ up: shown, mounted: shown, visit: 0 });
@@ -127,7 +127,8 @@ export function ImageViewer(props: ImageViewerProps) {
   const current = shown && !view.up && (!view.mounted || held) ? { up: true, mounted: true, visit: view.visit + 1 }
     : !shown && view.up ? { ...view, up: false } : view;
   if (current !== view) setView(current);
-  // Owners often empty `items` as they close; the closing window keeps what it showed.
+  // Owners often empty `items` as they close; the closing window keeps the photos it showed. `actions` stays live: a
+  // question opened from it is closed by the same owner, and frozen it would never hear of it.
   const last = useRef(props);
   if (current.up) last.current = props;
   const presented = useRef(false);
@@ -143,16 +144,16 @@ export function ImageViewer(props: ImageViewerProps) {
     return () => clearTimeout(timer);
   }, [closing, down, held]);
   if (!current.mounted) return null;
-  const { onImageStatusChange, onIndexChange, ...rest } = last.current;
+  const { onImageStatusChange, onIndexChange, ...photos } = last.current;
   // A closed viewer reports nothing more to its product.
-  const session: ImageViewerProps = closing ? { ...rest, onClose: () => undefined } : last.current;
+  const session: ImageViewerProps = closing ? { ...photos, actions: props.actions, onClose: () => undefined } : last.current;
   // Structured identity avoids delimiter collisions in product IDs/URIs. A replaced
   // collection must retire image callbacks as well as reset the gesture engine.
   // Photo presentation stays black in every product and system theme (2026-10-23 shared photo viewer request). Only
   // `bg` is HJM's: `extend` keeps the product's dark roles for its controls and `actions` slot, which `replace` reset
   // to HJM defaults (2026-12-07, same cause as CircularPhotoCropper).
   return <HjmNativeProvider theme="dark" brandPalette={{ dark: { bg: "#000000" } }} brandPaletteMode="extend">
-    <ImageViewerWindow visible={!closing} leaving={leaving} onHeld={onHeld} onShow={() => { presented.current = true; }} onDismiss={down}
+    <ImageViewerWindow visible={!closing} onHeld={onHeld} onShow={() => { presented.current = true; }} onDismiss={down}
       onRequestClose={session.onClose} supportedOrientations={session.supportedOrientations}>
       <ImageViewerSession key={JSON.stringify([current.visit, session.items.map(item => [item.id, item.uri, item.width, item.height])])} {...session} closing={closing} />
     </ImageViewerWindow>
@@ -163,7 +164,7 @@ export function ImageViewer(props: ImageViewerProps) {
  * Inside an OverlayRegion the viewer fills the region (the caller passes the region's safeAreaInsets); outside it is a
  * full-screen Modal. Apart from the session, so replacing the photos does not take the window down and up again.
  */
-function ImageViewerWindow({ children, ...props }: Pick<OverlayPresenterProps, "visible" | "leaving" | "onHeld" | "onShow" | "onDismiss" | "onRequestClose" | "supportedOrientations"> & Readonly<{ children: ReactNode }>) {
+function ImageViewerWindow({ children, ...props }: Pick<OverlayPresenterProps, "visible" | "onHeld" | "onShow" | "onDismiss" | "onRequestClose" | "supportedOrientations"> & Readonly<{ children: ReactNode }>) {
   const { environment } = useHjmNativeTheme();
   return <OverlayPresenter {...props} presentationStyle="fullScreen" animationType={environment.reducedMotion ? "none" : "fade"}>{children}</OverlayPresenter>;
 }

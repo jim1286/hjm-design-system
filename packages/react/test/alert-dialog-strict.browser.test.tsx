@@ -20,3 +20,27 @@ it("confirms an AlertDialog mounted open under StrictMode", async () => {
   await act(async () => confirm.click());
   expect(change).toHaveBeenCalledWith(false, { reason: "confirm" });
 });
+
+it("retries with the action of the render on screen", async () => {
+  const signedOut = vi.fn(async () => { throw new Error("no session"); }), signedIn = vi.fn(async () => undefined);
+  const render = (onConfirm: () => Promise<void>) => act(async () => root.render(<HjmProvider><AlertDialog defaultOpen
+    request={{ mode: "confirm", title: "삭제할까요?", description: "되돌릴 수 없어요.", confirmLabel: "삭제", cancelLabel: "취소", onConfirm, fallbackErrorMessage: "지우지 못했어요." }} /></HjmProvider>));
+  const confirm = () => [...document.querySelectorAll<HTMLButtonElement>(".hjm-alert-dialog button")].find((button) => button.textContent === "삭제")!;
+  await render(signedOut);
+  await act(async () => confirm().click());
+  await render(signedIn);
+  await act(async () => confirm().click());
+  expect(signedOut).toHaveBeenCalledOnce();
+  expect(signedIn).toHaveBeenCalledOnce();
+});
+
+it("asks again when its owner refuses the close after the confirmation", async () => {
+  const change = vi.fn();
+  await act(async () => root.render(<HjmProvider><AlertDialog open onOpenChange={change}
+    request={{ mode: "confirm", title: "삭제할까요?", description: "되돌릴 수 없어요.", confirmLabel: "삭제", cancelLabel: "취소" }} /></HjmProvider>));
+  const confirm = () => [...document.querySelectorAll<HTMLButtonElement>(".hjm-alert-dialog button")].find((button) => button.textContent === "삭제")!;
+  await act(async () => confirm().click());
+  expect(confirm().disabled).toBe(false);
+  await act(async () => confirm().click());
+  expect(change).toHaveBeenCalledTimes(2);
+});

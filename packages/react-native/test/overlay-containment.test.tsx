@@ -16,7 +16,7 @@ afterEach(() => { act(() => renderer?.unmount()); renderer = undefined; });
 it("renders the same Modal with untouched props when no region is present", () => {
   const onShow = vi.fn(), onDismiss = vi.fn(), onRequestClose = vi.fn();
   act(() => {
-    renderer = create(<OverlayPresenter leaving={undefined} visible transparent statusBarTranslucent animationType="none"
+    renderer = create(<OverlayPresenter visible transparent statusBarTranslucent animationType="none"
       supportedOrientations={["portrait"]} onShow={onShow} onDismiss={onDismiss} onRequestClose={onRequestClose}>
       <View testID="content" />
     </OverlayPresenter>);

@@ -2182,7 +2182,7 @@ export function Menu<
   const opened = open ?? uncontrolledOpen;
   const openedRef = useRef(opened);
   openedRef.current = opened;
-  const { shown: visible, departed, departedRef, capture, leaving } = useOverlayGate({ open: opened, notifyLeave: () => close("programmatic") });
+  const { shown: visible, departed, departedRef, capture } = useOverlayGate({ open: opened, notifyLeave: () => close("programmatic") });
   const [uncontrolledSingle, setUncontrolledSingle] = useState<Value | null>(
     selection.mode === "single" ? selection.defaultSelectedKey ?? null : null,
   );
@@ -2439,7 +2439,6 @@ export function Menu<
       <OverlayPresenter
         {...modalProps}
         animationType="none"
-        leaving={leaving}
         onDismiss={modalDismiss.onDismiss}
         onRequestClose={() => close("escape")}
         onShow={() => {

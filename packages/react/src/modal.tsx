@@ -131,11 +131,10 @@ export function useOpenState<Detail>({
   const controlled = open !== undefined;
   const currentOpen = controlled ? open : internalOpen;
   const pendingRequestRef = useRef<boolean | undefined>(undefined);
-  useEffect(() => {
-    if (pendingRequestRef.current === currentOpen) {
-      pendingRequestRef.current = undefined;
-    }
-  }, [currentOpen]);
+  // Counted in the same call as `onOpenChange`, so React commits it with the owner's answer. A microtask judged it
+  // before, which runs ahead of a render scheduled outside a user event (a promise, a timer).
+  const [asks, setAsks] = useState(0);
+  useEffect(() => { pendingRequestRef.current = undefined; }, [asks, currentOpen]);
   const changeOpen = useCallback(
     (nextOpen: boolean, detail: Detail) => {
       if (
@@ -143,19 +142,13 @@ export function useOpenState<Detail>({
         pendingRequestRef.current === nextOpen
       ) return;
       pendingRequestRef.current = nextOpen;
-      if (!controlled) setInternalOpen(nextOpen);
+      if (controlled) setAsks((count) => count + 1);
+      else setInternalOpen(nextOpen);
       onOpenChange?.(nextOpen, detail);
-      if (controlled) {
-        queueMicrotask(() => {
-          if (pendingRequestRef.current === nextOpen) {
-            pendingRequestRef.current = undefined;
-          }
-        });
-      }
     },
     [controlled, currentOpen, onOpenChange],
   );
-  return [currentOpen, changeOpen] as const;
+  return [currentOpen, changeOpen, asks] as const;
 }
 
 const focusableSelector = [
