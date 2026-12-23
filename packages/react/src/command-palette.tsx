@@ -34,6 +34,8 @@ import {
 import { classNames, composeRefs } from "./internal.js";
 import { getModalLayer, HjmPortal, renderTrigger, useModalFocus, type OverlayTrigger } from "./modal.js";
 import { X } from "lucide";
+import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
+import { useOptionalHjmTheme } from "./provider.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 
 type ResultSection<Key extends string> = Readonly<{
@@ -136,6 +138,10 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
   const [activeId, setActiveId] = useState<Key | null>(null);
   const pendingActivation = useRef<{ itemId: Key; reason: CommandPaletteActivateReason } | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const theme = useOptionalHjmTheme();
+  const { visible, setNode: setMotionNode, scrimRef } = useOverlayMotion(open, { reduced: theme?.environment.reducedMotion });
+  // Products clear the query as they close; the leaving list must not flash back to every command.
+  const shown = useRetained(open, { query, results });
   const triggerRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const id = `${useId().replaceAll(":", "")}-command-palette`;
@@ -176,12 +182,12 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
   });
 
   useEffect(() => {
-    if (open || !pendingActivation.current) return;
+    if (visible || !pendingActivation.current) return;
     const { itemId, reason } = pendingActivation.current;
     pendingActivation.current = null;
     // A controlled owner may delay closing; wait for teardown and focus release.
     if (onActivateAfterDismiss) queueMicrotask(() => onActivateAfterDismiss(itemId, reason));
-  }, [open, onActivateAfterDismiss]);
+  }, [visible, onActivateAfterDismiss]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // IME confirmation and candidate navigation belong to the text input.
@@ -211,7 +217,7 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
       aria-label={descriptor.accessibilityLabel}
       placeholder={descriptor.searchPlaceholder}
       className="hjm-command-palette__search"
-      value={query}
+      value={shown.query}
       onChange={(event) => onQueryChange(event.target.value)}
       onKeyDown={onKeyDown}
     />
@@ -220,23 +226,26 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
   const renderedTrigger = trigger === undefined
     ? null
     : renderTrigger(trigger, triggerRef, open, id, "dialog", () => change(true, "trigger"));
-  if (!open) return renderedTrigger;
+  if (!visible) return renderedTrigger;
 
   return (
     <>
       {renderedTrigger}
       <HjmPortal {...(portalContainer === undefined ? {} : { container: portalContainer })}>
         <div
+          ref={scrimRef}
           className="hjm-overlay hjm-command-palette-positioner"
           data-kind="command-palette"
+          data-state={open ? "open" : "closed"}
           style={{ zIndex: getModalLayer(0) }}
           onMouseDown={(event) => { if (event.target === event.currentTarget) requestClose("outside"); }}
         >
           <div
-            ref={composeRefs(contentRef, forwardedRef)}
+            ref={composeRefs(contentRef, forwardedRef, setMotionNode)}
             id={id}
             role="dialog"
-            aria-modal="true"
+            aria-modal={open || undefined}
+            {...exitingProps(open)}
             aria-label={descriptor.accessibilityLabel}
             data-hjm-modal-content=""
             className={classNames("hjm-command-palette", className)}
@@ -261,17 +270,17 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
               </div>
             ) : searchInput}
             <div id={`${id}-results`} role="listbox" aria-label={descriptor.accessibilityLabel} className="hjm-command-palette__viewport">
-              {results.status === null ? null : (
+              {shown.results.status === null ? null : (
                 // Once for the whole list, never per section.
                 <p
                   className="hjm-command-palette__state"
-                  data-kind={results.status.kind}
-                  role={results.status.kind === "error" ? "alert" : "status"}
+                  data-kind={shown.results.status.kind}
+                  role={shown.results.status.kind === "error" ? "alert" : "status"}
                 >
-                  {results.status.message}
+                  {shown.results.status.message}
                 </p>
               )}
-              {results.sections.map((section) => (
+              {shown.results.sections.map((section) => (
                 <div
                   key={section.id}
                   className="hjm-command-palette__section"

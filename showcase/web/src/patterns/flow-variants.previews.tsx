@@ -62,7 +62,7 @@ export function EditorStepBackPreview() {
 export function ProfileEditInSummaryPreview() {
   const [message, setMessage] = useState("");
   return <ProfileScreen title="내 계정" editPlacement="summary" edit={{ label: "프로필 수정", onAction: () => setMessage("프로필 수정을 열어요") }}
-    summary={<Surface tone="default" radius="lg" padding="md"><ProfileSummary name="지민" avatar={<span aria-hidden="true" style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", background: "var(--hjm-color-surface)" }}>J</span>}>
+    summary={<Surface tone="default" radius="lg" padding="md"><ProfileSummary name="서연" avatar={<span aria-hidden="true" style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", background: "var(--hjm-color-surface)" }}>J</span>}>
       <Text variant="caption" tone="muted">회원 계정</Text></ProfileSummary></Surface>}>
     {message ? <Notice title={message} /> : null}
   </ProfileScreen>;

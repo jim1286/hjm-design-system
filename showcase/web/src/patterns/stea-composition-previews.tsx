@@ -3,10 +3,10 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Button } from "@hjmds/react/actions";
 import { ContentTransition } from "@hjmds/react/content-transition";
-import { Card, List, ListRow, Statistic, Timeline } from "@hjmds/react/display";
+import { Card, List, ListRow, Statistic, StatisticGroup, Timeline } from "@hjmds/react/display";
 import { Notice, Progress, Result } from "@hjmds/react/feedback";
 import { OtpField } from "@hjmds/react/forms";
-import { Stack, Text } from "@hjmds/react/layout";
+import { Section, Stack, Text } from "@hjmds/react/layout";
 import { SegmentedControl } from "@hjmds/react/selection";
 import { Steps } from "@hjmds/react/steps";
 import { StatusText } from "@hjmds/react/status-text";
@@ -26,7 +26,7 @@ export function OrderProgressRetry() {
     return () => clearTimeout(timer);
   }, [state.phase]);
   const done = isOrderDone(state);
-  return <Stack gap="lg"><Card title={orderCopy.title} description={orderCopy.description}>
+  return <Stack gap="lg"><Card title={orderCopy.title}>
     <Stack gap="lg">
       <Steps descriptor={orderStepsDescriptor(state)} statusLabels={orderCopy.statusLabels} composeAccessibleName={steaStepName} />
       <StatusText>{state.phase === "requesting" ? orderCopy.requesting : done ? orderCopy.done : ""}</StatusText>
@@ -100,7 +100,7 @@ export function OtpVerifyRecover() {
 export function ScheduleDayList() {
   const [day, setDay] = useState(scheduleDays[0]!.value);
   const items = scheduleForDay(day);
-  return <Card title={scheduleCopy.title} description={scheduleCopy.description}>
+  return <Section title={scheduleCopy.title}>
     <Stack gap="md">
       <SegmentedControl label={scheduleCopy.dayLabel} value={day} onValueChange={setDay}
         items={scheduleDays.map(entry => ({ value: entry.value, label: entry.label }))} />
@@ -112,16 +112,17 @@ export function ScheduleDayList() {
           : <Stack gap="xs"><Text emphasis="strong">{scheduleCopy.empty}</Text><Text tone="muted">{scheduleCopy.emptyHint}</Text></Stack>}
       </ContentTransition>
     </Stack>
-  </Card>;
+  </Section>;
 }
 
 export function StatChangeSummary() {
   const [period, setPeriod] = useState<StatPeriod>("week");
   const data = statsByPeriod[period];
-  return <Card title={statCopy.title} description={statCopy.description}>
+  return <Card title={statCopy.title}>
     <Stack gap="lg">
       <SegmentedControl label={statCopy.periodLabel} value={period} onValueChange={value => setPeriod(value as StatPeriod)} items={statPeriods} />
-      <Stack gap="md">{data.items.map(item => <Statistic key={item.id} descriptor={item} />)}</Stack>
+      <Statistic density="hero" descriptor={data.lead} />
+      <StatisticGroup label={statCopy.detailLabel} arrangement="bar" descriptor={{ columns: 2, items: data.items }} />
       <Progress label={statCopy.goalLabel(period)} value={data.goal} valueText={`${data.goal}%`} />
     </Stack>
   </Card>;

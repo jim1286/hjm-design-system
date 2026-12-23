@@ -84,7 +84,7 @@ describe("Web parity for the 2026-12-07 absorption", () => {
   });
 
   it("overlay surface, sheet title and filled choice rows have stylesheet rules", () => {
-    expect(css).toContain('.hjm-sheet[data-surface="elevated"] { background: var(--hjm-color-surface); }');
+    expect(css).toContain('.hjm-sheet[data-surface="elevated"] { background: var(--hjm-color-surface); --hjm-fade-background: var(--hjm-color-surface); }');
     // 2026-12-08 no grey fill (C13 H1): surface + hairline on an elevated overlay, for filled lists and QuickActions tiles.
     expect(css).toContain('[data-surface="elevated"] .hjm-list[data-appearance="filled"] { background: var(--hjm-color-surface); border: 1px solid var(--hjm-color-border); }');
     expect(css).toContain('[data-surface="elevated"] .hjm-quick-actions__tile { border-color: var(--hjm-color-border); }');

@@ -1,5 +1,7 @@
 "use client";
 
+import { control } from "@hjmds/design-contracts/foundations";
+import { fieldEndOverhang } from "./internal/field-end.js";
 import {
   fieldRecipe,
   type FieldAlign,
@@ -663,13 +665,14 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(
         }}
         trailing={
           loading ? (
-            <span className="hjm-search-field__spinner" aria-hidden="true">
+            <span className="hjm-search-field__spinner" aria-hidden="true" style={{ inlineSize: iconAppearance.size, blockSize: iconAppearance.size }}>
               {renderLoadingIndicator?.(iconAppearance)}
             </span>
           ) : canClear ? (
             <button
               type="button"
               className="hjm-search-field__clear"
+              style={fieldEndOverhang(searchFieldRecipe.sizes[size].clearDiameter, iconAppearance.size)}
               aria-label={clearLabel}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
@@ -678,7 +681,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(
                 inputRef.current?.focus();
               }}
             >
-              {renderClearIcon?.(iconAppearance) ?? <LucideGlyph node={X} />}
+              {renderClearIcon?.(iconAppearance) ?? <LucideGlyph node={X} size={iconAppearance.size} />}
             </button>
           ) : trailing
         }
@@ -780,6 +783,10 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
       <TextField
         {...props}
         ref={composeRefs(inputRef, forwardedRef)}
+        // Shown, it is a text input: a keyboard would capitalise or correct it, and a browser's spelling check may send it out.
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         autoComplete={autofillHint === "none" ? "off" : autofillHint === "current" ? "current-password" : "new-password"}
         className={classNames("hjm-password-field__input", className)}
         disabled={disabled}
@@ -800,6 +807,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
             // pressed" — two answers to one question (password-field.md, rationale 1).
             aria-label={resolved.toggleAccessibleName}
             className="hjm-password-field__toggle"
+            style={fieldEndOverhang(control.minTouchTarget, toggleAppearance.size)}
             data-revealed={revealed || undefined}
             disabled={disabled}
             onClick={() => {

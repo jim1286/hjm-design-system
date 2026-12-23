@@ -1,4 +1,5 @@
 "use client";
+import { useRetained } from "./internal/overlay-origin-motion.js";
 import { Children, Fragment, isValidElement } from "react";
 import { IdentityAction, IdentityNameAction } from "./internal/identity-action.js";
 import { ImageViewerTrigger } from "./image-viewer.js";
@@ -524,16 +525,19 @@ export function FilterSheet<F>(sheet: FilterSheetProps<F>) {
   if (sheet.open && !session) setSession({ draft: sheet.value, side: sidePlacement() });
   if (!sheet.open && session) setSession(null);
   const draft = session ? session.draft : sheet.value;
+  // The closing sheet leaves by the edge it came from.
+  const side = useRetained(sheet.open, session?.side === true);
   const setDraft = (next: F) => setSession(current => current ? { ...current, draft: next } : current);
   const count = sheet.count(draft);
   // Reset sits left of the primary action on Web (sheet.md [secondary][primary]) and is always present,
   // disabled at the default, so the primary action does not jump when the draft changes.
-  const footer = <Stack axis="inline" justify="end" gap="xs" wrap>
+  // Bare buttons: the sheet lays its own actions out (equal columns on a narrow one).
+  const footer = <>
     <Button tone="secondary" disabled={sheet.isDefault(draft)} onClick={() => setDraft(sheet.reset(draft))}>{sheet.labels.reset}</Button>
     <Button disabled={count === 0} onClick={() => { sheet.onApply(draft); sheet.onOpenChange(false); }}>{sheet.labels.apply(count)}</Button>
-  </Stack>;
+  </>;
   return <Sheet open={sheet.open} onOpenChange={open => sheet.onOpenChange(open)} title={sheet.title} closeLabel={sheet.labels.close}
-    placement={session?.side ? "end" : "bottom"} size={sheet.size ?? "large"} footer={footer}>
+    placement={side ? "end" : "bottom"} {...(sheet.size === undefined ? {} : { size: sheet.size })} footer={footer}>
     {sheet.renderContent(draft, setDraft)}
   </Sheet>;
 }
@@ -752,12 +756,12 @@ export function CommentThreadRow({ item, onLike, onReply, replyLabel, layoutStyl
  {/* A definite media width resolves percentage-sized children; the parent cap preserves narrow comment columns (Spint photo adoption). */}
  {/* Only identity and body are the hold target, so the reply action keeps its own button semantics. */}
  {(()=>{const identity=<>{item.bodyText!==undefined?(item.authorBadge?<Stack axis="inline" gap="xxs" align="center" layoutStyle={{flexWrap:"wrap"}}>{authorName(<Text emphasis="strong">{item.author}</Text>)}{item.authorBadge}<Text>{item.bodyText}</Text></Stack>:<Text>{authorName(<Text emphasis="strong">{item.author}</Text>)}{" "}{item.bodyText}</Text>):(item.author||item.authorBadge||(item.timeLabel&&!timeInActions))?<Stack axis="inline" gap="xxs" align="center" layoutStyle={{flexWrap:"wrap"}}>{item.author?authorName(<Text variant="caption" emphasis="strong">{item.author}</Text>):null}{item.authorBadge}{timeInActions?null:time}</Stack>:null}
- {item.body}{item.media?<div className="hjm-comment-row__media" style={{inlineSize:commentThreadRecipe.mediaMaxWidth,maxInlineSize:"100%",borderRadius:commentThreadRecipe.mediaRadius}}>{item.media}</div>:null}</>;return item.reactions?<MessageReactions {...item.reactions} {...((item.canReply??item.parentId===null)&&!item.replyDisabled ? {replyAction:{label:replyLabel,onPress:()=>onReply(item.id),...(item.reactions.replyIcon===undefined?{}:{icon:item.reactions.replyIcon})}} : {})} triggerClassName="hjm-comment-row__reactions">{identity}</MessageReactions>:identity;})()}
+ {typeof item.body==="string"?<Text>{item.body}</Text>:item.body}{item.media?<div className="hjm-comment-row__media" style={{inlineSize:commentThreadRecipe.mediaMaxWidth,maxInlineSize:"100%",borderRadius:commentThreadRecipe.mediaRadius}}>{item.media}</div>:null}</>;return item.reactions?<MessageReactions {...item.reactions} {...((item.canReply??item.parentId===null)&&!item.replyDisabled ? {replyAction:{label:replyLabel,onPress:()=>onReply(item.id),...(item.reactions.replyIcon===undefined?{}:{icon:item.reactions.replyIcon})}} : {})} triggerClassName="hjm-comment-row__reactions">{identity}</MessageReactions>:identity;})()}
  {item.mediaAlbum?<MediaAlbumView className="hjm-comment-row__album" album={item.mediaAlbum} index={albumIndex} onIndexChange={setAlbumIndex} width={commentThreadRecipe.mediaMaxWidth} radius={commentThreadRecipe.mediaRadius}/>:null}
  {(timeInActions&&time)||canReply||item.reactionSummary||item.textActions?.length?<Stack axis="inline" gap="sm" align="center" layoutStyle={{flexWrap:"wrap"}}>{timeInActions?time:null}{item.reactionSummary}{canReply?<CommentTextAction label={replyLabel} disabled={item.replyDisabled??false} onPress={()=>onReply(item.id)}/>:null}{item.textActions?.map(action=><CommentTextAction key={action.id} label={action.label} disabled={action.disabled??false} onPress={action.onPress}/>)}</Stack>:null}
  {/* The text column already spaces lines by lineGap; the panel adds the rest of panelGap. */}
  {item.panel!=null?<div className="hjm-comment-row__panel" style={{marginBlockStart:commentThreadRecipe.panelGap-commentThreadRecipe.lineGap}}>{item.panel}</div>:null}</div>
- <div className="hjm-comment-row__like" {...(menuItems.length||item.actions==null&&item.likeAction===undefined?{"data-edge":"end"}:{})} style={{"--hjm-comment-anchor-line":`var(--hjm-type-${item.bodyText!==undefined?commentThreadRecipe.actionAnchor.inlineTextVariant:commentThreadRecipe.actionAnchor.authorTextVariant}-line-height)`} as CSSProperties}><Stack axis="inline" style={{gap:0}} align="center" layoutStyle={{flexShrink:0}}>{item.likeAction!==undefined?item.likeAction:<IconButton label={item.likeLabel} tone="ghost" size={commentThreadRecipe.actionButtonSize} onClick={()=>onLike(item.id)}>{item.likeIcon}</IconButton>}{item.actions}{commentMenu&&menuItems.length?<CommentMenuButton item={item} menu={commentMenu} items={menuItems}/>:null}</Stack>{item.likeCountLabel?<div className="hjm-comment-row__like-count" style={{inlineSize:commentThreadRecipe.likeColumnWidth,marginBlockStart:-commentThreadRecipe.likeCountRise}}><Text variant="caption" tone="muted">{item.likeCountLabel}</Text></div>:null}</div></Stack>;
+ <div className="hjm-comment-row__like" {...(item.likeAction===undefined||(item.likeAction===null&&menuItems.length>0)?{"data-edge":"end"}:{})} style={{"--hjm-comment-anchor-line":`var(--hjm-type-${item.bodyText!==undefined?commentThreadRecipe.actionAnchor.inlineTextVariant:commentThreadRecipe.actionAnchor.authorTextVariant}-line-height)`} as CSSProperties}><Stack axis="inline" style={{gap:0}} align="center" layoutStyle={{flexShrink:0}}>{item.actions}{commentMenu&&menuItems.length?<CommentMenuButton item={item} menu={commentMenu} items={menuItems}/>:null}{item.likeAction!==undefined?item.likeAction:<IconButton label={item.likeLabel} tone="ghost" size={commentThreadRecipe.actionButtonSize} onClick={()=>onLike(item.id)}>{item.likeIcon}</IconButton>}</Stack>{item.likeCountLabel?<div className="hjm-comment-row__like-count" style={{marginBlockStart:-commentThreadRecipe.likeCountRise}}><Text variant="caption" tone="muted">{item.likeCountLabel}</Text></div>:null}</div></Stack>;
 }
 
 /** Controlled thread: server ordering, permission checks and receipt-based draft clearing belong to the product. */

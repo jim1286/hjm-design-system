@@ -4,6 +4,7 @@ import { expect, it, vi } from 'vitest';
 import { Dialog } from '../src/overlays.js';
 import { HjmProvider } from '../src/provider.js';
 import '../src/styles.css';
+import { expectLeaving, movesOf } from './overlay-motion-helpers.js';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 it('keeps one subtree through exit, cancels stale completion on reopen and restores focus after final exit', async () => {
@@ -39,13 +40,15 @@ it('keeps one subtree through exit, cancels stale completion on reopen and resto
  } finally { await act(() => root.unmount()); host.remove(); }
 });
 
-it('keeps reduced-motion Dialog immediate even with measured origin bounds', async () => {
+it('only fades a reduced-motion Dialog even with measured origin bounds', async () => {
  const host = document.createElement('div'); document.body.append(host); const root = createRoot(host);
  try {
   await act(() => root.render(<HjmProvider reducedMotion><Dialog defaultOpen trigger={<button>Static trigger</button>} title="Static" closeLabel="Close" motionOrigin={{ x: 5, y: 6, width: 100, height: 44 }}/></HjmProvider>));
   const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
-  expect(dialog.getAnimations()).toHaveLength(0);
+  expect(movesOf(dialog)).toHaveLength(0);
+  for (const fade of dialog.getAnimations()) expect(Number(fade.effect!.getComputedTiming().duration)).toBeLessThanOrEqual(120);
   await act(() => dialog.querySelector<HTMLButtonElement>('[aria-label="Close"]')!.click());
-  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expectLeaving(dialog);
+  await expect.poll(() => document.querySelector('.hjm-dialog')).toBeNull();
  } finally { await act(() => root.unmount()); host.remove(); }
 });

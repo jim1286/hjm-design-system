@@ -6,6 +6,7 @@ import { page } from "vitest/browser";
 import { HjmProvider } from "../src/provider.js";
 import { Menu } from "../src/overlays.js";
 import "../src/styles.css";
+import { settled } from "./overlay-motion-helpers.js";
 
 /** The Web Menu has a real DOM focus and keyboard model; Native proves host actions separately. */
 export const menuKeyboardCases = [{ componentId: "menu" }] as const;
@@ -49,6 +50,7 @@ it.each(["grouped", "bottom"] as const)("%s keeps modal focus, separates rows, a
   expect(document.body.style.overflow).toBe("hidden");
   const items = menu.querySelectorAll<HTMLButtonElement>('.hjm-menu__item');
   expect(getComputedStyle(items[1]!).borderTopWidth).toBe("1px");
+  await act(async () => { await settled(menu); });
   const rect = menu.getBoundingClientRect();
   expect(rect.left).toBeGreaterThanOrEqual(0);
   expect(rect.right).toBeLessThanOrEqual(window.innerWidth);
@@ -56,11 +58,12 @@ it.each(["grouped", "bottom"] as const)("%s keeps modal focus, separates rows, a
   if (presentation === "bottom") expect(rect.top).toBeGreaterThan(window.innerHeight / 2);
   await act(async () => items[1]!.click());
   await flush();
-  expect(action).toHaveBeenCalledWith("settings");
+  await expect.poll(() => action.mock.calls).toEqual([["settings"]]);
   expect(document.activeElement).toBe(trigger);
   expect(document.body.style.overflow).not.toBe("hidden");
   await act(async () => trigger.click());
   await flush();
+  expect(action).toHaveBeenCalledTimes(1);
   const dismiss = document.querySelector<HTMLButtonElement>('[role="menu"] > button')!;
   await act(async () => dismiss.click());
   await flush();

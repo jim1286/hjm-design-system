@@ -13,7 +13,7 @@ const named = (name: string) => [...(document.querySelector('[role="dialog"]') ?
 const click = (name: string) => act(async () => { const target = named(name); expect(target).toBeDefined(); target.focus(); target.click(); });
 const search = () => host.querySelector<HTMLInputElement>('input[type="search"]')!;
 const query = (value: string) => act(async () => { const input=search(); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(input,value); input.dispatchEvent(new Event("input",{bubbles:true})); });
-const close = async (name: string) => { await click(name); await act(async () => { await new Promise(resolve => setTimeout(resolve,80)); }); };
+const close = async (name: string) => { await click(name); await act(async () => { await new Promise(resolve => setTimeout(resolve,260)); }); };
 it("keeps saved records and normalized search through all display modes, including text-only records", async () => {
  expect(host.textContent).toContain("목록 중심 · 3개의 기록 · 0개 저장");
  await click("책에서 만난 한 문장 저장"); await query("  책에서   문장  "); const input=search();

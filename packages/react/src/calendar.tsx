@@ -7,8 +7,11 @@ import {
   type CalendarDescriptor, type CalendarFold, type CalendarSize, type CalendarNavigationIntent,
   type ComposeCalendarAccessibleName, type ResolvedCalendarDateCell,
 } from "@hjmds/design-contracts/components/calendar";
+import { breakpoint } from "@hjmds/design-contracts/foundations";
 import { classNames, useControllableState } from "./internal.js";
+import { CalendarHeaderEndContext } from "./internal/calendar-header.js";
 import { CalendarPaintContext } from "./internal/calendar-paint.js";
+import { colorReferenceCss } from "./internal/color-reference-css.js";
 import { Icon } from "./supplemental-display.js";
 import { useOptionalHjmTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -24,6 +27,11 @@ export type CalendarProps<Content = unknown> = Readonly<{
   /** The product owns adjacent month/date arithmetic. Call focusDate after requesting its page. */
   onNavigateBeyondGrid?: (detail: CalendarOverflow, focusDate: CalendarHandle["focusDate"]) => void;
   renderCellContent?: (cell: ResolvedCalendarDateCell<Content>) => ReactNode;
+  /**
+   * Days with a record: a dot right under the number (calendarRecipe.day.marker). It takes no room in the row and is
+   * hidden from assistive tech, so say it in `composeAccessibleName`.
+   */
+  isMarked?: (date: string) => boolean;
   size?: CalendarSize;
   /** Shows one week with a handle that unfolds the month in place (see `CalendarFold`). */
   fold?: CalendarFold;
@@ -38,7 +46,7 @@ export type CalendarProps<Content = unknown> = Readonly<{
 
 /** Inline single-date grid shared with DatePicker; month data remains product-owned. */
 export function Calendar<Content>({ descriptor, composeAccessibleName, previousMonth, nextMonth,
-  onNavigateBeyondGrid, renderCellContent, size = "medium", fold, monthLabelVisibility = "visible", autoFocus = false, className, layoutStyle, ref }: CalendarProps<Content>) {
+  onNavigateBeyondGrid, renderCellContent, isMarked, size = "medium", fold, monthLabelVisibility = "visible", autoFocus = false, className, layoutStyle, ref }: CalendarProps<Content>) {
   validateCalendarDescriptor(descriptor);
   for (const action of [previousMonth, nextMonth]) {
     if (!action) continue;
@@ -47,6 +55,7 @@ export function Calendar<Content>({ descriptor, composeAccessibleName, previousM
   }
   const theme = useOptionalHjmTheme();
   const rangePaint = useContext(CalendarPaintContext);
+  const headerEnd = useContext(CalendarHeaderEndContext);
   const [selected, setSelected] = useControllableState<string | null>({
     ...(descriptor.selectedDate === undefined ? {} : { value: descriptor.selectedDate }),
     defaultValue: descriptor.defaultSelectedDate ?? null,
@@ -82,13 +91,18 @@ export function Calendar<Content>({ descriptor, composeAccessibleName, previousM
       "--hjm-calendar-indicator-size": `${recipe.sizes[size].indicatorDiameter}px`,
       "--hjm-calendar-disabled-opacity": recipe.day.disabledOpacity,
       "--hjm-calendar-outside-opacity": recipe.day.outsideFocusedMonthOpacity, "--hjm-calendar-content-gap": `${recipe.day.contentGap}px`,
+      // The cap keeps a wide host scannable; a phone-width one is filled, or the grid ends short of the cards around it.
+      "--hjm-calendar-fill-below": `${breakpoint.medium}px`,
+      "--hjm-calendar-marker-size": `${recipe.day.marker.diameter}px`, "--hjm-calendar-marker-gap": `${recipe.day.marker.gap}px`,
+      "--hjm-calendar-marker-color": colorReferenceCss(recipe.day.marker.color), "--hjm-calendar-marker-selected": colorReferenceCss(recipe.day.marker.selectedColor),
     } as CSSProperties}>
-    <div className="hjm-calendar__header">
+    <div className="hjm-calendar__header" data-end={headerEnd ? true : undefined}>
       {previousMonth ? <button type="button" aria-label={previousMonth.label} disabled={!descriptor.onFocusedMonthChange}
         onClick={() => descriptor.onFocusedMonthChange?.(previousMonth.month, "previous")}><Icon name={recipe.header.navIcon.previous} size={recipe.sizes[size].glyph} tone="secondary" decorative /></button> : <span />}
       <strong id={titleId} aria-live="polite" aria-atomic="true" className={monthLabelVisibility === "hidden" ? "hjm-visually-hidden" : undefined}>{descriptor.monthLabel}</strong>
       {nextMonth ? <button type="button" aria-label={nextMonth.label} disabled={!descriptor.onFocusedMonthChange}
-        onClick={() => descriptor.onFocusedMonthChange?.(nextMonth.month, "next")}><Icon name={recipe.header.navIcon.next} size={recipe.sizes[size].glyph} tone="secondary" decorative /></button> : <span />}
+        onClick={() => descriptor.onFocusedMonthChange?.(nextMonth.month, "next")}><Icon name={recipe.header.navIcon.next} size={recipe.sizes[size].glyph} tone="secondary" decorative /></button> : headerEnd ? null : <span />}
+      {headerEnd}
     </div>
     <div className="hjm-calendar__viewport">
       <div role="grid" id={gridId} aria-labelledby={titleId} className="hjm-calendar__grid">
@@ -126,7 +140,7 @@ export function Calendar<Content>({ descriptor, composeAccessibleName, previousM
                 else if (target.overflow) onNavigateBeyondGrid?.({ date: cell.date, intent, overflow: target.overflow }, focusDate);
               }}>
               {range && range.band !== "none" ? <span aria-hidden="true" className="hjm-calendar__band" /> : null}
-              <span aria-hidden="true" className="hjm-calendar__day-label">{Number(cell.date.slice(-2))}</span>
+              <span aria-hidden="true" className="hjm-calendar__day-label">{Number(cell.date.slice(-2))}{isMarked?.(cell.date) ? <span className="hjm-calendar__marker" /> : null}</span>
               {renderCellContent ? <span aria-hidden="true" className="hjm-calendar__content">{renderCellContent(cell)}</span> : null}
             </button>;
             })())}

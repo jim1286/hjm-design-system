@@ -146,3 +146,22 @@ it("wheel keyboard navigation centers enabled rows and follows external updates 
   await scrollWheel("Minute", 0);
   expect(changed).not.toHaveBeenCalled();
 });
+
+it("marks the chosen time with one outline in both styles, and opens from a clock like the date's calendar", async () => {
+  await render();
+  const clock = trigger().querySelector("svg")!;
+  const frame = trigger().getBoundingClientRect();
+  expect(clock.getBoundingClientRect().left - frame.left).toBeCloseTo(17, 0);
+  expect(clock.getBoundingClientRect().width).toBe(20);
+  for (const selectionStyle of ["list", "wheel"] as const) {
+    await render({ presentation: "inline", selectionStyle });
+    const mark = selectionStyle === "wheel" ? host.querySelector<HTMLElement>(".hjm-time-picker__center")! : option("14 Hour");
+    const style = getComputedStyle(mark);
+    expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(style.borderTopWidth).toBe("1px");
+    expect(style.borderTopStyle).toBe("solid");
+    expect(mark.getBoundingClientRect().height).toBe(44);
+    expect(getComputedStyle(option("14 Hour")).fontWeight).toBe("500");
+    expect(getComputedStyle(option("14 Hour")).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  }
+});

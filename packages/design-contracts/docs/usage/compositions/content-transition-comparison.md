@@ -94,7 +94,7 @@ import { OnboardingScreen } from "@hjmds/react-native/screen-flows";
 
 | 항목 | Web | Native |
 | --- | --- | --- |
-| 표현 엔진 | optional framer-motion·높이 측정 | core Animated·높이는 opt-in JS driver |
+| 표현 엔진 | WAAPI·높이 측정 | core Animated·높이는 opt-in JS driver |
 | 전환 본문 | 키가 바뀌면 내부 subtree remount | 현재 children 하나 유지. 실기기 포커스/AT 확인 별도 |
 | 안내 배치 | 제목·설명·진행은 body scroll 위 | 안내도 body 안 scroll, footer 고정 |
 | 포커스 | 탭 동작 유지. 본문 내부 행동이 본문을 교체하면 공개 focusTarget 검토 | focusTarget 없음; 같은 동작이라고 추정하지 않음 |

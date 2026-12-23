@@ -123,7 +123,7 @@ it("lifts the menubar panel out of a clipping ancestor so every item stays tappa
   expect(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)?.closest('[role="menuitem"]')).toBe(open);
   await act(async () => tap(open));
   expect(actions).toEqual(["file:open"]);
-  expect(document.querySelector(".hjm-menubar__panel")).toBeNull();
+  await expect.poll(() => document.querySelector(".hjm-menubar__panel")).toBeNull();
   expect(document.activeElement).toBe(label);
   // Keyboard navigation still runs from the focused label into the lifted panel.
   await act(async () => { label.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })); });

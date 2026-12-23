@@ -6,7 +6,7 @@ The user requested all six candidates in the [research](plans/oss-absorption-res
 [Interaction adapters](interaction-adapters.md) records exact peers, licenses, ownership, removal and
 the conditional-export and native-availability patch for Screen Transitions 4.0.0. These are optional entries; root
 imports retain their existing native-module requirements. Motion Primitives' selected pattern uses
-the existing framer-motion runtime with a packaged MIT notice instead of introducing a second engine.
+browser WAAPI with a packaged MIT notice instead of an animation engine (framer-motion until 2026-12-23).
 Manifest/lock and central library-policy changes are justified by this adoption, not a blanket
 approval for every component from these upstream repositories. Native peer warnings on the base
 RN 0.81 fixture are not evidence of optional-host compatibility. Device testing and publication are

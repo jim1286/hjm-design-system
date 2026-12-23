@@ -35,9 +35,7 @@ import {
   categoryLabels,
   platformLabels,
   roadmapStateLabels,
-  roadmapStateTones,
   statusLabels,
-  statusTones,
   surfaceLabels,
 } from "./showcase-labels.js";
 import {
@@ -130,7 +128,6 @@ import {
   type ComponentCatalogEntry,
   type ComponentName,
   type ComponentPlatform,
-  type ComponentSurfaceStatus,
   type DesignSystemProviderValue,
   type RecipeName,
 } from "@hjmds/design-contracts";
@@ -390,7 +387,6 @@ function assertNever(value: never): never {
 }
 
 // Derive weekday placement from the shared calendar fixture; hand-written offsets put February 1, 2027 under Wednesday instead of Monday.
-const previewCalendarGrid = calendarExampleGrid(datePickerExample.month);
 
 /** Only mature, Web-supported contracts can reach this renderer. */
 function WebPreviewRenderer({ name }: { name: RecipeWebRendererComponentName }) {
@@ -477,7 +473,7 @@ function WebPreviewRenderer({ name }: { name: RecipeWebRendererComponentName }) 
     case "Tag": return <HjmStack axis="inline" gap="sm" wrap>{tagExample.map((item) => <HjmTag key={item.label} {...("tone" in item ? { tone: item.tone } : {})}>{item.label}</HjmTag>)}</HjmStack>;
     case "Accordion": return <HjmAccordion aria-label={accordionExample.label} items={accordionExample.items} />;
     case "Divider": return <HjmStack gap="sm"><HjmText>{dividerExample.above}</HjmText><HjmDivider /><HjmText>{dividerExample.below}</HjmText></HjmStack>;
-    case "Statistic": return <HjmStatistic descriptor={statisticExample} />;
+    case "Statistic": return <HjmStatistic density="hero" descriptor={statisticExample} />;
     case "Section": return <HjmSection title={sectionExample.title} description={sectionExample.description}><HjmText>{sectionExample.body}</HjmText></HjmSection>;
     case "UploadItem": return <ObservablePreview>{({ setMessage }) => <HjmUploadItem descriptor={uploadItemExample.descriptor} labels={uploadItemExample.labels} onCancel={() => setMessage(uploadItemExample.result)} />}</ObservablePreview>;
     case "Timeline": return <HjmTimeline composeAccessibleName={timelineExample.accessibleName} items={timelineExample.items} />;
@@ -891,44 +887,46 @@ export function ComponentPreview({ name }: { name: WebRendererComponentName }) {
   );
 }
 
-function StatusBadge({ surface, status }: { surface: string; status: ComponentSurfaceStatus }) {
-  return <HjmBadge tone={statusTones[status]} variant={status === "unsupported" ? "outline" : "filled"}>{surface}: {statusLabels[status]}</HjmBadge>;
+// One text line, not three filled badges: the badges outweighed the title on every page (2026-12-23 redesign audit).
+function maturityLine(entry: ShowcaseComponentEntry): string {
+  const states = [
+    { label: surfaceLabels.contract, status: entry.component.status },
+    { label: surfaceLabels.web, status: entry.surfaceMaturity.web },
+    { label: surfaceLabels.native, status: entry.surfaceMaturity.native },
+  ];
+  return states.every(({ status }) => status === states[0]!.status)
+    ? statusLabels[states[0]!.status]
+    : states.map(({ label, status }) => `${label} ${statusLabels[status]}`).join(" · ");
 }
 
 function StoryHeader({ entry }: { entry: ShowcaseComponentEntry }) {
   const { component } = entry;
   const { roadmap } = component;
   return (
-    <>
-      <p className="hjm-eyebrow">{categoryLabels[component.category]} · {platformLabels[component.platform]}</p>
+    <header>
       <h1 className="hjm-title">{storyLabels[component.name] ?? component.name}</h1>
       {/* The code name stays visible and searchable under the Korean title. */}
-      <HjmText as="p" variant="label" tone="muted"><code>{component.name}</code></HjmText>
-      <HjmStack className="hjm-meta-row" axis="inline" gap="xs" wrap>
-        <StatusBadge surface={surfaceLabels.contract} status={component.status} />
-        <StatusBadge surface={surfaceLabels.web} status={entry.surfaceMaturity.web} />
-        <StatusBadge surface={surfaceLabels.native} status={entry.surfaceMaturity.native} />
-        {component.behavior && <HjmBadge variant="outline">동작 규칙 <code>{component.behavior}</code></HjmBadge>}
-        {component.recipe && <HjmBadge variant="outline">레시피 <code>{component.recipe}</code></HjmBadge>}
-      </HjmStack>
-      {roadmap && (
-        <HjmSurface as="section" className="hjm-roadmap-callout" bordered padding="md" data-roadmap={roadmap.state} aria-label="로드맵">
-          <HjmStack gap="xs" align="start">
-            <HjmBadge tone={roadmapStateTones[roadmap.state]}>{roadmapStateLabels[roadmap.state]}</HjmBadge>
-            <HjmText as="p">{roadmap.summary}</HjmText>
-            {roadmap.targets && <HjmText as="p" variant="label" tone="muted">함께 쓰는 컴포넌트: {roadmap.targets.join(" + ")}</HjmText>}
-          </HjmStack>
-        </HjmSurface>
-      )}
-    </>
+      <p className="hjm-showcase-status"><code>{component.name}</code> · {categoryLabels[component.category]} · {platformLabels[component.platform]} · {maturityLine(entry)}</p>
+      {roadmap && <p className="hjm-showcase-roadmap" data-roadmap={roadmap.state}>
+        <strong>{roadmapStateLabels[roadmap.state]}</strong> {roadmap.summary}
+        {roadmap.targets && <> 함께 쓰는 컴포넌트: {roadmap.targets.join(" + ")}</>}
+      </p>}
+    </header>
   );
 }
 
+/** Reference facts follow the example as plain rows; only the example is allowed to look like UI. */
 function EvidenceSection({ entry, contract }: { entry: ShowcaseComponentEntry; contract: ReactNode }) {
+  const { component } = entry;
   return (
-    <section className="hjm-showcase-section" aria-labelledby={`${entry.component.name}-evidence`}>
-      <h2 className="hjm-section-title" id={`${entry.component.name}-evidence`}>확인해야 할 증거</h2>
-      <div className="hjm-showcase-grid"><article className="hjm-showcase-card"><h3>지원 표면</h3><p>{entry.requiredSurfaces.map((surface) => surfaceLabels[surface]).join(" · ")}</p></article><article className="hjm-showcase-card"><h3>필수 시나리오</h3><ul className="hjm-requirement-list">{entry.requiredScenarios.map((id) => <li key={id}>{scenarioLabels.get(id)}</li>)}</ul></article><article className="hjm-showcase-card"><h3>계약</h3><p>{contract}</p></article></div>
+    <section className="hjm-showcase-evidence" aria-labelledby={`${component.name}-evidence`}>
+      <h2 id={`${component.name}-evidence`}>확인할 것</h2>
+      <dl>
+        <div><dt>상황</dt><dd>{entry.requiredScenarios.map((id) => scenarioLabels.get(id)).join(" · ")}</dd></div>
+        <div><dt>환경</dt><dd>{entry.requiredSurfaces.map((surface) => surfaceLabels[surface]).join(" · ")}</dd></div>
+        {component.behavior && <div><dt>동작 규칙</dt><dd><code>{component.behavior}</code></dd></div>}
+        <div><dt>계약</dt><dd>{contract}</dd></div>
+      </dl>
     </section>
   );
 }
@@ -943,7 +941,7 @@ export function ContractOnlyStory({ entry }: { entry: ShowcaseComponentEntry }) 
   return (
     <main className="hjm-page" data-showcase-mode="contract-only">
       <StoryHeader entry={entry} />
-      <section className="hjm-showcase-section" aria-labelledby={`${entry.component.name}-contract`}><h2 className="hjm-section-title" id={`${entry.component.name}-contract`}>계약만 등록</h2><div className="hjm-stage"><div className="hjm-roadmap-preview"><HjmBadge variant="outline">렌더러 증거 없음</HjmBadge><strong>{entry.component.name}</strong><p>이 페이지는 범위와 승격 조건만 기록합니다. 구현된 웹 화면을 의미하지 않습니다.</p></div></div></section>
+      <section className="hjm-showcase-section" aria-labelledby={`${entry.component.name}-contract`}><h2 className="hjm-section-title" id={`${entry.component.name}-contract`}>아직 웹 화면이 없어요</h2><p>범위와 승격 조건만 기록한 페이지입니다.</p></section>
       <EvidenceSection entry={entry} contract={contract} />
     </main>
   );
@@ -953,7 +951,7 @@ export function UnsupportedWebStory({ entry }: { entry: ShowcaseComponentEntry }
   return (
     <main className="hjm-page" data-showcase-mode="web-unsupported">
       <StoryHeader entry={entry} />
-      <section className="hjm-showcase-section" aria-labelledby={`${entry.component.name}-unsupported`}><h2 className="hjm-section-title" id={`${entry.component.name}-unsupported`}>웹 렌더러 미지원</h2><div className="hjm-stage"><div className="hjm-roadmap-preview"><HjmBadge variant="outline">앱 화면</HjmBadge><strong>{entry.component.name}</strong><p>이 계약은 앱 렌더러에서 검증합니다. Showcase가 비슷한 웹 화면을 만들어 지원 범위를 과장하지 않습니다.</p></div></div></section>
+      <section className="hjm-showcase-section" aria-labelledby={`${entry.component.name}-unsupported`}><h2 className="hjm-section-title" id={`${entry.component.name}-unsupported`}>앱에서만 쓸 수 있어요</h2><p>실제 동작은 앱 쇼케이스에서 확인해 주세요.</p></section>
       <EvidenceSection entry={entry} contract="앱 렌더러 계약입니다. 웹 구현은 등록되지 않았습니다." />
     </main>
   );
@@ -967,7 +965,7 @@ function InteractiveWebStory({ entry, name }: { entry: ShowcaseComponentEntry; n
   return (
     <main className="hjm-page" data-showcase-mode="web-renderer">
       <StoryHeader entry={entry} />
-      <section className="hjm-showcase-section" aria-labelledby={`${name}-preview`}><h2 className="hjm-section-title" id={`${name}-preview`}>웹 예제</h2><div className="hjm-stage" data-inline-overlay={name === "DatePicker" ? "true" : undefined}><ComponentPreview name={name} /></div></section>
+      <section className="hjm-stage" aria-label="예제" data-inline-overlay={name === "DatePicker" ? "true" : undefined}><ComponentPreview name={name} /></section>
       <EvidenceSection entry={entry} contract={contract} />
     </main>
   );
@@ -1052,7 +1050,7 @@ function DatePickerPreview() {
   // demo appear to discard a date even though Calendar selection had changed.
   return <HjmDatePicker clearLabel={datePickerExample.clearLabel} closeLabel={datePickerExample.closeLabel}
     composeAccessibleName={datePickerExample.accessibleName}
-    descriptor={{ grid: previewCalendarGrid, displayValue: selectedDate, placeholder: datePickerExample.placeholder, label: datePickerExample.label, selectedDate, onSelectionChange: setSelectedDate }} monthLabel={datePickerExample.monthLabel} />;
+    descriptor={{ grid: calendarExampleGrid, defaultFocusedMonth: datePickerExample.month, displayValue: selectedDate, placeholder: datePickerExample.placeholder, label: datePickerExample.label, selectedDate, onSelectionChange: setSelectedDate }} monthLabel={datePickerExample.monthLabel} />;
 }
 
 // Two independent filter chips (multiple selection), as Native; the old pair coupled a single and a multiple chip.

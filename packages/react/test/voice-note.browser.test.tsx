@@ -8,7 +8,7 @@ it("keeps player state controlled and supports loading/error/retry",async()=>{
  const render=(state:"paused"|"loading"|"error"="paused")=>root.render(<HjmProvider><VoiceNote {...base} descriptor={{...base.descriptor,state}} onPlayingChange={play} onSeek={seek} onRetry={retry}/></HjmProvider>);
  try{await act(()=>render());await act(()=>host.querySelector('button')!.click());expect(play).toHaveBeenCalledWith(true);expect(host.querySelector('button')!.textContent).toContain("Play");expect(host.querySelector('input')!.value).toBe("12");
  await act(()=>host.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})));expect(seek).toHaveBeenCalled();
- await act(()=>render("loading"));expect(host.querySelector('input')!.disabled).toBe(true);expect(host.querySelector('button')!.disabled).toBe(true);
+ await act(()=>render("loading"));expect(host.querySelector('input')!.disabled).toBe(true);expect(host.querySelector('button')!.getAttribute('aria-disabled')).toBe('true');
  await act(()=>render("error"));expect(host.querySelector('[role="alert"]')!.textContent).toBe("Failed");await act(()=>host.querySelectorAll('button')[1]!.click());expect(retry).toHaveBeenCalledOnce();
  }finally{await act(()=>root.unmount());host.remove();}
 });

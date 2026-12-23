@@ -1,5 +1,7 @@
 "use client";
 
+import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
+import { useOptionalHjmTheme } from "./provider.js";
 import {
   clearsTagsInputDraft,
   removeTagAt,
@@ -91,6 +93,9 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
   const hasSuggestions = (suggestions?.length ?? 0) > 0 && draft.trim().length > 0;
   const openSuggestions = hasSuggestions && !suggestionsDismissed;
+  const theme = useOptionalHjmTheme();
+  const { visible: suggestionsVisible, setNode: setSuggestionsNode } = useOverlayMotion(openSuggestions, { kind: "menu", reduced: theme?.environment.reducedMotion });
+  const shownSuggestions = useRetained(openSuggestions, suggestions ?? []);
   const activeSuggestion = suggestions?.find((item) => item.id === activeSuggestionId && !item.disabled) ?? null;
   const inputRef = useRef<HTMLInputElement>(null);
   const id = `hjm-tags-${useId().replaceAll(":", "")}`;
@@ -213,9 +218,9 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
           onBlur={() => { if (commitKeys.includes("Blur")) commit(draft); setArmedIndex(null); }}
         />
       </div>
-      {openSuggestions ? (
-        <ul id={`${id}-suggestions`} role="listbox" aria-label={suggestionsLabel} className="hjm-tags-input__suggestions">
-          {(suggestions ?? []).map((item) => (
+      {suggestionsVisible ? (
+        <ul ref={setSuggestionsNode} {...exitingProps(openSuggestions)} id={`${id}-suggestions`} role="listbox" aria-label={suggestionsLabel} className="hjm-tags-input__suggestions">
+          {shownSuggestions.map((item) => (
             <li
               key={item.id}
               id={`${id}-suggestion-${item.id}`}

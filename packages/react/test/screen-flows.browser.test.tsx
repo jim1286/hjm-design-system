@@ -23,15 +23,15 @@ it("keeps comment overflow beside the heart with separate keyboard actions at na
   await act(async()=>root.render(<HjmProvider theme={theme} direction={direction} textScale={1}><CommentThreadScreen title="댓글" items={[{id:"one",parentId:null,author:"작성자가 긴 댓글",body:"본문을 읽은 뒤 답글을 작성할 수 있습니다.",timeLabel:"방금",likeCountLabel:"좋아요 3개",likeIcon:"♡",likeLabel:"댓글 좋아요",actions:<IconButton label="댓글 더보기" tone="ghost" onClick={more}>⋮</IconButton>}]} expandedIds={[]} onExpandedChange={()=>{}} onLike={like} onReply={()=>{}} replyLabel="답글" repliesLabel={()=>"답글 더 보기"}/></HjmProvider>));
   const heart=host.querySelector<HTMLButtonElement>('button[aria-label="댓글 좋아요"]')!,overflow=host.querySelector<HTMLButtonElement>('button[aria-label="댓글 더보기"]')!;
   expect(heart.parentElement).toBe(overflow.parentElement);
-  expect([...heart.parentElement!.children]).toEqual([heart,overflow]);
+  expect([...heart.parentElement!.children]).toEqual([overflow,heart]);
   const h=heart.getBoundingClientRect(),m=overflow.getBoundingClientRect(),bounds=host.getBoundingClientRect();
   // The heart is the recipe's 36 tool since 1c4f4ea6 while a product action keeps its own size, so they share a centre line.
   expect(Math.abs(h.y+h.height/2-m.y-m.height/2)).toBeLessThan(1);expect(h.width).toBe(36);expect(m.width).toBeGreaterThanOrEqual(44);
   expect(m.left).toBeGreaterThanOrEqual(bounds.left);expect(m.right).toBeLessThanOrEqual(bounds.right+1);
-  if(direction==="ltr")expect(m.x).toBeGreaterThan(h.x);else expect(m.x).toBeLessThan(h.x);
-  await act(async()=>heart.focus());await userEvent.keyboard("{Enter}");expect(like).toHaveBeenLastCalledWith("one");
-  await userEvent.keyboard("{Tab}");expect(document.activeElement).toBe(overflow);
-  await userEvent.keyboard("{Enter}");expect(more).toHaveBeenCalledTimes(like.mock.calls.length);
+  if(direction==="ltr")expect(h.x).toBeGreaterThan(m.x);else expect(h.x).toBeLessThan(m.x);
+  await act(async()=>overflow.focus());await userEvent.keyboard("{Enter}");expect(more).toHaveBeenCalled();
+  await userEvent.keyboard("{Tab}");expect(document.activeElement).toBe(heart);
+  await userEvent.keyboard("{Enter}");expect(like).toHaveBeenLastCalledWith("one");expect(like).toHaveBeenCalledTimes(more.mock.calls.length);
  }
 });
 it("opens the HJM comment menu from the trailing vertical-dots button with danger items last",async()=>{
@@ -42,8 +42,8 @@ it("opens the HJM comment menu from the trailing vertical-dots button with dange
   commentMenu={{label:item=>`${item.author} 댓글 더 보기`,items:item=>item.author==="jimin"?[{id:"delete",label:"삭제",tone:"danger"},{id:"reply",label:"답글 달기"}]:[],onAction}}/></HjmProvider>));
  expect(host.querySelectorAll('button[aria-label$="댓글 더 보기"]')).toHaveLength(1);
  const heart=host.querySelector<HTMLButtonElement>('button[aria-label="좋아요"]')!,more=host.querySelector<HTMLButtonElement>('button[aria-label="jimin 댓글 더 보기"]')!;
- // Same trailing row as the heart, after it.
- expect(heart.compareDocumentPosition(more)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ // Same trailing row as the heart, before it: hearts end every row.
+ expect(more.compareDocumentPosition(heart)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
  expect(Math.abs(heart.getBoundingClientRect().y-more.getBoundingClientRect().y)).toBeLessThan(1);
  expect(more.querySelectorAll("circle")).toHaveLength(3);
  await userEvent.click(more);
@@ -114,7 +114,7 @@ it("renders the host search field slot and applies the large search recipe", asy
  const input = host.querySelector<HTMLInputElement>('input[type="search"]')!;
  expect(input).not.toBeNull();
  expect(host.querySelectorAll("input")).toHaveLength(1);
- expect(getComputedStyle(input.closest(".hjm-field__control")!).minBlockSize).toBe("52px");
+ expect(getComputedStyle(input.closest(".hjm-field__control")!).minBlockSize).toBe("56px");
  expect(host.textContent).not.toContain("기본 입력");
 });
 

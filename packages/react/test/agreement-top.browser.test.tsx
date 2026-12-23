@@ -1,5 +1,6 @@
 import { act, useState } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { createRoot, hydrateRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import type { AgreementDescriptor } from "@hjmds/design-contracts/components/agreement";
@@ -208,6 +209,59 @@ it("preserves a Button's label and adornment footprint while loading", async () 
   await act(async () => root.render(<HjmProvider><Button loading leading={<span>★</span>} trailing={<span>→</span>}>저장하기</Button></HjmProvider>));
   const busyButton = host.querySelector<HTMLButtonElement>(".hjm-button")!;
   expect(Math.round(busyButton.getBoundingClientRect().width)).toBe(Math.round(idleWidth));
-  expect([...busyButton.children].filter((node) => getComputedStyle(node).opacity === "0")).toHaveLength(3);
+  // Label and adornments leave as one frame.
+  const frame = busyButton.querySelector<HTMLElement>(".hjm-button__content")!;
+  expect(frame.textContent).toBe("★저장하기→");
+  await expect.poll(() => getComputedStyle(frame).opacity).toBe("0");
   expect(busyButton.querySelector(".hjm-button__loading-indicator .hjm-button__spinner")).not.toBeNull();
+});
+
+it("places every full-text link of the group alike: all at the row's end, or all under the label's start", async () => {
+  const items = [
+    { id: "short", label: "이용약관", required: true, detail: { label: "보기" } },
+    { id: "long", label: "개인정보 수집과 이용에 대한 동의", required: true, detail: { label: "전문 보기" } },
+  ];
+  const render = (width: number) => act(async () => root.render(<HjmProvider reducedMotion><div style={{ width }}>
+    <Agreement descriptor={{ accessibilityLabel: "약관 동의", allLabel: "전체 동의", items }} requiredLabel="(필수)" optionalLabel="(선택)" />
+  </div></HjmProvider>));
+  const rows = () => [...document.querySelectorAll<HTMLElement>(".hjm-agreement__item")].map((row) => {
+    const link = row.querySelector(".hjm-agreement__detail")!, padding = parseFloat(getComputedStyle(link).paddingInlineStart);
+    return { row: row.getBoundingClientRect(), link: link.getBoundingClientRect(), text: link.getBoundingClientRect().left + padding,
+      toggle: row.querySelector(".hjm-agreement__toggle")!.getBoundingClientRect(), label: row.querySelector(".hjm-agreement__copy")!.getBoundingClientRect() };
+  });
+  await render(480);
+  for (const { row, link, toggle } of rows()) {
+    expect(link.top).toBeLessThan(toggle.bottom);
+    expect(link.right).toBeCloseTo(row.right - 16, 0);
+  }
+  // Only the long row runs out of room; the short one follows it down.
+  await render(300);
+  await expect.poll(() => rows().every(({ link, toggle }) => link.top >= toggle.bottom)).toBe(true);
+  for (const { text, label } of rows()) expect(text).toBeCloseTo(label.left, 0);
+  await render(480);
+  await expect.poll(() => rows().every(({ link, toggle }) => link.top < toggle.bottom)).toBe(true);
+});
+
+it("keeps the server markup's link placement through hydration", async () => {
+  const items = [
+    { id: "short", label: "이용약관", required: true, detail: { label: "보기" } },
+    { id: "plain", label: "소식 받기", description: "언제든 끌 수 있어요" },
+    { id: "long", label: "개인정보 수집과 이용에 대한 동의", required: true, detail: { label: "전문 보기" } },
+  ];
+  for (const [width, below] of [[300, true], [343, true], [480, false]] as const) {
+    const tree = <HjmProvider reducedMotion><Agreement descriptor={{ accessibilityLabel: "약관 동의", allLabel: "전체 동의", items }} requiredLabel="(필수)" optionalLabel="(선택)" /></HjmProvider>;
+    const frame = document.createElement("div"); frame.style.width = `${width}px`; document.body.append(frame);
+    const boxes = () => [...frame.querySelectorAll(".hjm-agreement__item > *")].map((node) => { const { left, top, width: inline, height } = node.getBoundingClientRect(); return [left, top, inline, height]; });
+    let hydrated: Root | undefined;
+    try {
+      frame.innerHTML = renderToString(tree);
+      const server = boxes();
+      for (const link of frame.querySelectorAll(".hjm-agreement__detail")) {
+        const toggle = link.parentElement!.querySelector(".hjm-agreement__toggle")!.getBoundingClientRect();
+        expect(link.getBoundingClientRect().top >= toggle.bottom).toBe(below);
+      }
+      await act(async () => { hydrated = hydrateRoot(frame, tree); });
+      expect(boxes()).toEqual(server);
+    } finally { await act(async () => hydrated?.unmount()); frame.remove(); }
+  }
 });

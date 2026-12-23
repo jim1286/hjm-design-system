@@ -36,7 +36,7 @@ it.each(["light", "dark"] as const)("shares selected surfaces across components 
       const rgb = override ? theme === "light" ? "rgb(248, 248, 250)" : "rgb(36, 40, 47)" : theme === "light" ? "rgb(240, 241, 243)" : "rgb(48, 52, 59)";
       for (const selector of [
         '.hjm-card[data-state="selected"]',
-        '.hjm-tabs[data-indicator="filled"] [data-state="selected"]',
+        '.hjm-tabs[data-indicator="filled"] .hjm-tabs__indicator',
         '.hjm-bottom-navigation[data-presentation="capsule"] [data-state="selected"]',
         '.hjm-reaction-picker__chip[data-selected]', '.hjm-toggle-group__item[aria-pressed="true"]',
         '.hjm-tabs[data-appearance="slide"] .hjm-tabs__indicator',
@@ -47,7 +47,7 @@ it.each(["light", "dark"] as const)("shares selected surfaces across components 
       expect(getComputedStyle(toggle).backgroundColor).toBe("rgba(0, 0, 0, 0)");
       expect(toggle.getAttribute("aria-pressed")).toBe("true");
       const primary = getComputedStyle(host.querySelector('.hjm-button[data-tone="primary"]')!).backgroundColor;
-      expect(getComputedStyle(host.querySelector('.hjm-tabs[data-indicator="solid"] [data-state="selected"]')!).backgroundColor).toBe(primary);
+      expect(getComputedStyle(host.querySelector('.hjm-tabs[data-indicator="solid"] .hjm-tabs__indicator')!).backgroundColor).toBe(primary);
       expect(primary).not.toBe(rgb);
       expect(host.querySelector('.hjm-reaction-picker__chip')!.getAttribute('aria-pressed')).toBe('true');
     }

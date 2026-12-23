@@ -25,7 +25,7 @@ it("gives every field the same surface interior and height on a tinted page", as
   ));
   for (const selector of [".hjm-field__control", ".hjm-time-picker__trigger", ".hjm-tags-input__frame", ".hjm-otp-field__slot"]) {
     expect(getComputedStyle(q(selector)).backgroundColor, selector).toBe("rgb(255, 255, 254)");
-    expect(q(selector).getBoundingClientRect().height, selector).toBe(44);
+    expect(q(selector).getBoundingClientRect().height, selector).toBe(48);
   }
   expect(getComputedStyle(q(".hjm-time-picker__trigger")).paddingInlineStart).toBe(getComputedStyle(q(".hjm-field__control")).paddingInlineStart);
   await act(async () => q(".hjm-otp-field__input").focus());

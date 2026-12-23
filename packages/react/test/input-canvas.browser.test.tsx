@@ -48,9 +48,9 @@ for (const theme of ["light", "dark"] as const) {
       expect(getComputedStyle(element).backgroundColor, element.className).toBe(surface);
     }
     for (const element of host.querySelectorAll(".hjm-segmented__items")) {
-      expect(getComputedStyle(element).backgroundColor, element.className).toBe(canvas);
+      expect(getComputedStyle(element).backgroundColor, element.className).toBe(surface);
     }
-    expect(getComputedStyle(host.querySelector('.hjm-button[data-tone="secondary"]')!).backgroundColor).toBe(canvas);
+    expect(getComputedStyle(host.querySelector('.hjm-button[data-tone="secondary"]')!).backgroundColor).toBe(surface);
     expect(getComputedStyle(host.querySelector('.hjm-button[data-tone="primary"]')!).backgroundColor).not.toBe(canvas);
     // The request preserves Create draft primary fills and blue focus/selection affordances.
     await page.getByRole("searchbox", { name: "Search" }).click();

@@ -2,10 +2,11 @@
 
 import { bottomCtaRecipe, actionGroupRecipe } from "@hjmds/design-contracts/recipes";
 import { isLargeTextScale } from "@hjmds/design-contracts/components/design-system-provider";
-import { forwardRef, useContext, type CSSProperties, type HTMLAttributes, type MouseEventHandler, type ReactNode, type Ref } from "react";
+import { forwardRef, useContext, useImperativeHandle, useRef, type CSSProperties, type HTMLAttributes, type MouseEventHandler, type ReactNode, type Ref } from "react";
 import { Button, type ButtonSize, type ButtonTone } from "./actions.js";
 import { classNames } from "./internal.js";
 import { useOptionalHjmTheme } from "./provider.js";
+import { useStuckAboveContent } from "./internal/content-below.js";
 import { ScreenFooterContext } from "./internal/screen-footer.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
@@ -36,6 +37,15 @@ export type BottomCTAProps = Omit<HTMLAttributes<HTMLDivElement>, "children"> & 
   primaryAction: BottomCTAAction;
   secondaryAction?: BottomCTAAction | ReactNode;
   description?: string;
+  /** Compact content above the copy and actions, for example a price line or a consent row. */
+  topAccessory?: ReactNode;
+  /** Compact content under the actions, for example a text button or a legal line. */
+  bottomAccessory?: ReactNode;
+  /**
+   * Whether content continues under the bar, which then fades into it. Omitted, a sticky bar measures it and a
+   * ScreenLayout footer follows its body; pass it only when the scroller is outside the bar's container.
+   */
+  contentBelow?: boolean;
   accessibilityLabel?: string;
   safeAreaBottom?: number;
   /** Sticky remains in document flow; fixed overlays would need a measured content spacer. */
@@ -48,7 +58,7 @@ function Action({ action, tone }: { action: BottomCTAAction; tone: ButtonTone })
   if (!action.label.trim()) throw new TypeError("BottomCTA action label must not be empty");
   const type = action.type ?? "button";
   if (type === "button" && !action.onClick) throw new TypeError("BottomCTA button action requires onClick");
-  return <Button ref={action.buttonRef} type={type} form={action.form} onClick={action.onClick} tone={action.tone ?? tone} size={action.size ?? "medium"}
+  return <Button ref={action.buttonRef} type={type} form={action.form} onClick={action.onClick} tone={action.tone ?? tone} size={action.size ?? bottomCtaRecipe.button.size}
     disabled={action.disabled} loading={action.loading ?? false} leading={action.leading} trailing={action.trailing}
     aria-label={action.loading ? action.loadingLabel ?? action.accessibilityLabel ?? action.label : action.accessibilityLabel}>
     {action.label}
@@ -61,31 +71,39 @@ function isAction(value: BottomCTAAction | ReactNode): value is BottomCTAAction 
 
 /** One primary action with optional supporting copy and a secondary action, matching Native's slots. */
 export const BottomCTA = forwardRef<HTMLDivElement, BottomCTAProps>(function BottomCTA({
-  primaryAction, secondaryAction, description, accessibilityLabel, safeAreaBottom = 0,
+  primaryAction, secondaryAction, description, topAccessory, bottomAccessory, contentBelow, accessibilityLabel, safeAreaBottom = 0,
   position = "flow", className, style, layoutStyle, ...props
 }, ref) {
   const theme = useOptionalHjmTheme();
   const inScreenFooter = useContext(ScreenFooterContext);
   if (!Number.isFinite(safeAreaBottom) || safeAreaBottom < 0) throw new RangeError("BottomCTA safeAreaBottom must be non-negative");
-  return <div {...props} ref={ref} role="group" aria-label={accessibilityLabel}
+  const rootRef = useRef<HTMLDivElement>(null);
+  useImperativeHandle(ref, () => rootRef.current!, []);
+  useStuckAboveContent(rootRef, contentBelow === undefined && position === "sticky" && !inScreenFooter);
+  return <div {...props} ref={rootRef} role="group" aria-label={accessibilityLabel}
     className={classNames("hjm-bottom-cta", className)} data-position={position}
     data-placement={inScreenFooter ? "screen-footer" : undefined}
+    // A flow bar covers nothing, so without a statement it has nothing to fade.
+    {...(contentBelow === undefined ? {} : { "data-content-below": contentBelow })}
     data-large-text={isLargeTextScale(theme?.environment.textScale ?? 1)}
     style={{
       "--hjm-bottom-cta-min-height": `${bottomCtaRecipe.minHeight}px`,
       "--hjm-bottom-cta-padding-inline": `${bottomCtaRecipe.paddingHorizontal}px`,
       "--hjm-bottom-cta-padding-top": `${bottomCtaRecipe.paddingTop}px`,
       "--hjm-bottom-cta-padding-bottom": `${bottomCtaRecipe.paddingBottom}px`,
+      "--hjm-bottom-cta-fade": `${bottomCtaRecipe.fade.height}px`,
       "--hjm-bottom-cta-gap": `${bottomCtaRecipe.gap}px`,
       "--hjm-bottom-cta-actions-gap": `${actionGroupRecipe.inlineGap}px`,
       "--hjm-bottom-cta-content-max-width": `${bottomCtaRecipe.contentMaxWidth}px`,
       "--hjm-bottom-cta-safe-area": `${safeAreaBottom}px`, ...style, ...layoutStyle,
       "--hjm-bottom-cta-parent-padding": inScreenFooter?.bottomPadding ?? "0px",
     } as CSSProperties}>
+    {topAccessory == null ? null : <div className="hjm-bottom-cta__accessory" data-placement="top">{topAccessory}</div>}
     {description ? <p className="hjm-bottom-cta__description">{description}</p> : null}
     <div className="hjm-bottom-cta__actions">
       {secondaryAction == null ? null : <div className="hjm-bottom-cta__secondary">{isAction(secondaryAction) ? <Action action={secondaryAction} tone="secondary" /> : secondaryAction}</div>}
       <div className="hjm-bottom-cta__primary"><Action action={primaryAction} tone="primary" /></div>
     </div>
+    {bottomAccessory == null ? null : <div className="hjm-bottom-cta__accessory" data-placement="bottom">{bottomAccessory}</div>}
   </div>;
 });

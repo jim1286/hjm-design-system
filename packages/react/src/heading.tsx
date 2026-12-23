@@ -56,6 +56,7 @@ export const Heading = forwardRef<HTMLHeadingElement, HeadingProps>(function Hea
         "--hjm-heading-size": `${metrics.fontSize}px`,
         "--hjm-heading-line-height": `${metrics.lineHeight}px`,
         "--hjm-heading-weight": metrics.fontWeight,
+        "--hjm-heading-letter-spacing": `${metrics.letterSpacing}px`,
       } as CSSProperties,
     },
     children,

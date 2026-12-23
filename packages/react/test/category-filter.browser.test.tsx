@@ -30,9 +30,10 @@ it.each(["light", "dark"] as const)("shares the neutral selection role and respe
    const chip=host.querySelector<HTMLElement>(".hjm-chip")!;
    const pill=host.querySelector<HTMLElement>('.hjm-segmented[data-presentation="pills"] .hjm-segmented__item[data-state="checked"]')!;
    const connected=host.querySelector<HTMLElement>('.hjm-segmented:not([data-presentation]) .hjm-segmented__item[data-state="checked"]') ?? host.querySelector<HTMLElement>('.hjm-segmented[data-presentation="connected"] .hjm-segmented__item[data-state="checked"]')!;
-   expect(getComputedStyle(chip).backgroundColor).toBe(expected);
-   expect(getComputedStyle(pill,"::before").backgroundColor).toBe(expected);
-   expect(getComputedStyle(connected).backgroundColor).toBe(expected);
+   await expect.poll(() => getComputedStyle(chip).backgroundColor).toBe(expected);
+   // The moving thumb paints the selection; the option only holds its text.
+   expect(getComputedStyle(pill.parentElement!.querySelector(".hjm-segmented__highlight")!).backgroundColor).toBe(expected);
+   expect(getComputedStyle(connected.parentElement!.querySelector(".hjm-segmented__highlight")!).backgroundColor).toBe(expected);
    expect(chip.querySelector(".hjm-chip__indicator > svg.hjm-glyph path")?.getAttribute("d")).toBe("M20 6 9 17l-5-5");
    expect(getComputedStyle(chip).color).toBe(getComputedStyle(pill).color);
  }

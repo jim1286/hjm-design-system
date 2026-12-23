@@ -37,7 +37,7 @@ export function CommandPalettePreview() {
           onActivate={(id) => setDone(commands.find((command) => command.id === id)?.label ?? id)}
           {...(items.length === 0 ? { queryState: { asyncState: { status: "empty" as const, message: "찾는 명령이 없어요" } } } : {})}
         /></Stack>
-        {done ? <Notice tone="success" title={`${done}을(를) 실행했어요`} /> : null}
+        {done ? <Notice tone="success" title={`${done} 명령을 실행했어요`} /> : null}
       </Stack>
     </Section>
   );

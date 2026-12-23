@@ -8,6 +8,8 @@ import {
   type MenubarDescriptor,
 } from "@hjmds/design-contracts/components/menubar";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
+import { useOptionalHjmTheme } from "./provider.js";
 import { classNames, useControllableState } from "./internal.js";
 import { AnchoredPortal, useAnchoredPopup } from "./portal.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -70,12 +72,19 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
   // the same portal + fixed positioning as Menu; focus stays on the bar label.
   const panelId = `${useId().replaceAll(":", "")}-menubar-panel`;
   const [panelNode, setPanelNode] = useState<HTMLDivElement | null>(null);
-  const setPanelRef = useCallback((node: HTMLDivElement | null) => setPanelNode(node), []);
+  // One panel for the whole bar: moving to the neighbouring menu changes what it shows without closing and reopening.
+  const shownId = useRetained(effectiveOpenId !== null, effectiveOpenId);
+  const shownMenu = descriptor.menus.find((menu) => menu.id === shownId);
   const openLabelRef = useMemo<RefObject<HTMLElement | null>>(
-    () => ({ get current() { return openId === null ? null : labelRefs.current.get(openId) ?? null; } }),
-    [openId],
+    () => ({ get current() { return shownId === null ? null : labelRefs.current.get(shownId) ?? null; } }),
+    [shownId],
   );
   const panelPosition = useAnchoredPopup(openLabelRef, panelNode, { gap: 0, zIndex: layer.dropdown });
+  const theme = useOptionalHjmTheme();
+  const { visible: panelVisible, setNode: setMotionNode } = useOverlayMotion(effectiveOpenId !== null, {
+    kind: "menu", reduced: theme?.environment.reducedMotion, ready: panelPosition.style.visibility === "visible",
+  });
+  const setPanelRef = useCallback((node: HTMLDivElement | null) => { setPanelNode(node); setMotionNode(node); }, [setMotionNode]);
 
   useEffect(() => {
     if (openId === null) return;
@@ -188,40 +197,40 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
             >
               {menu.label}
             </button>
-            {open ? (
-              <AnchoredPortal anchorRef={openLabelRef} ssrFallback="inline">
-              <div ref={setPanelRef} id={panelId} role="menu" aria-label={menu.label} className="hjm-menubar__panel" data-placement={panelPosition.placement} style={panelPosition.style}>
-                {menu.items.map((item) => {
-                  // Popup positioning can cause mouseenter under a stationary
-                  // cursor. Only movement should replace a keyboard choice.
-                  const index = openItems.findIndex((candidate) => candidate.id === item.id);
-                  return (
-                    <div
-                      key={item.id}
-                      role="menuitem"
-                      aria-disabled={item.disabled || undefined}
-                      data-active={index === resolvedItemIndex && item.disabled !== true ? "" : undefined}
-                      data-tone={item.tone}
-                      className="hjm-menubar__item hjm-selection-row"
-                      onMouseMove={() => { if (index >= 0) setActiveItemIndex(index); }}
-                      onClick={() => {
-                        if (item.disabled) return;
-                        onAction(item.id as Key, menu.id);
-                        setOpenId(null);
-                        focusLabel(menu.id);
-                      }}
-                    >
-                      <span>{item.label}</span>
-                      {item.shortcut ? <kbd className="hjm-menubar__shortcut">{item.shortcut}</kbd> : null}
-                    </div>
-                  );
-                })}
-              </div>
-              </AnchoredPortal>
-            ) : null}
           </div>
         );
       })}
+      {panelVisible && shownMenu ? (
+        <AnchoredPortal anchorRef={openLabelRef} ssrFallback="inline">
+        <div ref={setPanelRef} id={panelId} role="menu" {...exitingProps(effectiveOpenId !== null)} aria-label={shownMenu.label} className="hjm-menubar__panel" data-placement={panelPosition.placement} style={panelPosition.style}>
+          {shownMenu.items.map((item) => {
+            // Popup positioning can cause mouseenter under a stationary
+            // cursor. Only movement should replace a keyboard choice.
+            const index = openItems.findIndex((candidate) => candidate.id === item.id);
+            return (
+              <div
+                key={item.id}
+                role="menuitem"
+                aria-disabled={item.disabled || undefined}
+                data-active={index === resolvedItemIndex && item.disabled !== true ? "" : undefined}
+                data-tone={item.tone}
+                className="hjm-menubar__item hjm-selection-row"
+                onMouseMove={() => { if (index >= 0) setActiveItemIndex(index); }}
+                onClick={() => {
+                  if (item.disabled) return;
+                  onAction(item.id as Key, shownMenu.id);
+                  setOpenId(null);
+                  focusLabel(shownMenu.id);
+                }}
+              >
+                <span>{item.label}</span>
+                {item.shortcut ? <kbd className="hjm-menubar__shortcut">{item.shortcut}</kbd> : null}
+              </div>
+            );
+          })}
+        </div>
+        </AnchoredPortal>
+      ) : null}
     </div>
   );
 }

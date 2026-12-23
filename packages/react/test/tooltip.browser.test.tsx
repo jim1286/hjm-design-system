@@ -125,18 +125,18 @@ describe("Tooltip renderer readiness", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
 
     await act(async () => tap(trigger));
-    expect(tooltip()).toBeNull();
+    await expect.poll(() => tooltip()).toBeNull();
     expect(onClick).toHaveBeenCalledTimes(2);
 
     await act(async () => tap(trigger));
     expect(tooltip()).not.toBeNull();
     await act(async () => tap(document.getElementById("outside")!));
-    expect(tooltip()).toBeNull();
+    await expect.poll(() => tooltip()).toBeNull();
 
     await act(async () => tap(trigger));
     expect(tooltip()).not.toBeNull();
     await act(async () => userEvent.keyboard("{Escape}"));
-    expect(tooltip()).toBeNull();
+    await expect.poll(() => tooltip()).toBeNull();
   });
 });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { ButtonSizeContext } from "./internal/button-size.js";
 import {
   buttonRecipe,
   resolveButtonDepth,
@@ -12,7 +13,7 @@ import {
 } from "@hjmds/design-contracts/recipes/base";
 
 export type { ButtonAlign, ButtonEdge, ButtonShape, ButtonAppearance };
-import type { ElevationStep } from "@hjmds/design-contracts/foundations";
+import type { ElevationStep, PressMotion } from "@hjmds/design-contracts/foundations";
 import {
   iconButtonRecipe,
   linkRecipe,
@@ -37,7 +38,9 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { Check } from "lucide";
 import { DesignProfileContext, classNames } from "./internal.js";
+import { LucideGlyph } from "./internal/lucide-glyph.js";
 
 export type { ButtonSize, ButtonTone } from "@hjmds/design-contracts/recipes/base";
 export type {
@@ -63,7 +66,9 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
     /** Toggle state. Preserves tone background and sets `aria-pressed`. */
     selected?: boolean;
     loading?: boolean;
-    /** Explicit confirmed mutation result. Both text labels remain measured in every state. */
+    /** `none` answers a press by colour only: keypads, cell boards, steppers and anything tapped in quick succession. */
+    pressMotion?: PressMotion;
+    /** Explicit confirmed mutation result: a check and its label. Both labels remain measured in every state. */
     completion?: Readonly<{ confirmed: boolean; label: string }>;
     leading?: ReactNode;
     trailing?: ReactNode;
@@ -78,6 +83,11 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
 
 // Both semantic hosts use the same recipe and product profile; navigation must not
 // recreate button paint in a product or turn an anchor into a nested button.
+function useButtonSize(size: ButtonSize | undefined): ButtonSize {
+  const regionSize = useContext(ButtonSizeContext);
+  return size ?? regionSize ?? buttonRecipe.defaults.size;
+}
+
 function useButtonPaint(tone: ButtonTone, size: ButtonSize, suppliedShape?: ButtonShape, suppliedAppearance?: ButtonAppearance) {
   const profile = useContext(DesignProfileContext);
   const shape = suppliedShape ?? profile?.controls?.button?.shape ?? buttonRecipe.defaults.shape;
@@ -89,6 +99,9 @@ function useButtonPaint(tone: ButtonTone, size: ButtonSize, suppliedShape?: Butt
     "--hjm-button-depth": `${depth}px`, "--hjm-button-side": side,
     "--hjm-button-side-shade": `${buttonRecipe.raised.sideShade * 100}%`,
     "--hjm-button-face-padding": `${buttonRecipe.sizes[size].paddingHorizontal}px`,
+    "--hjm-button-progress-exit": `${buttonRecipe.progress.exit}ms`,
+    "--hjm-button-progress-enter": `${buttonRecipe.progress.enter}ms`,
+    "--hjm-button-progress-distance": `${buttonRecipe.progress.distance}px`,
     "--hjm-button-settle": `${buttonRecipe.raised.settleDuration}ms`,
   } as CSSProperties };
 }
@@ -96,7 +109,7 @@ function useButtonPaint(tone: ButtonTone, size: ButtonSize, suppliedShape?: Butt
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
     tone = buttonRecipe.defaults.tone,
-    size = buttonRecipe.defaults.size,
+    size: sizeProp,
     hitSlop,
     shape: suppliedShape,
     appearance: suppliedAppearance,
@@ -108,6 +121,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     leading,
     trailing,
     edge,
+    pressMotion = buttonRecipe.defaults.pressMotion,
     disabled,
     onClick,
     type = "button",
@@ -119,13 +133,14 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   },
   ref,
 ) {
+  const size = useButtonSize(sizeProp);
   const { shape, appearance, depth, style: paintStyle } = useButtonPaint(tone, size, suppliedShape, suppliedAppearance);
   const textParts = completion ? Children.toArray(children) : [];
   if (completion && (!completion.label.trim() || typeof completion.confirmed !== "boolean" || textParts.length === 0 || !textParts.every(part => typeof part === "string" || typeof part === "number"))) {
     throw new TypeError("Button completion requires a nonempty label, a boolean confirmed value and text-only children");
   }
   const idleLabel = completion ? textParts.join("") : children;
-  const currentLabel = completion?.confirmed && !loading ? completion.label : idleLabel;
+  const showDone = completion?.confirmed === true && !loading;
   // Preserve a focusable disabled action (e.g. a Carousel boundary).
   const ariaDisabled = props["aria-disabled"] === true || props["aria-disabled"] === "true";
   const unavailable = disabled === true || loading || ariaDisabled;
@@ -137,15 +152,18 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     }
     onClick?.(event);
   };
+  const doneLabel = completion ? <><LucideGlyph node={Check} size="1.25em" strokeWidth={2.5} />{completion.label}</> : null;
   const content = <>
+    <span className="hjm-button__content">
       {leading}
       {completion ? <span style={{ display: "inline-grid", minWidth: 0 }}>
         {/* Both labels contribute intrinsic dimensions, including wrapping/font changes. */}
         <span aria-hidden="true" className="hjm-button__label" style={{ gridArea: "1 / 1", visibility: "hidden" }}>{idleLabel}</span>
-        <span aria-hidden="true" className="hjm-button__label" style={{ gridArea: "1 / 1", visibility: "hidden" }}>{completion.label}</span>
-        <span className="hjm-button__label" style={{ gridArea: "1 / 1", alignSelf: "center" }}>{currentLabel}</span>
+        <span aria-hidden="true" className="hjm-button__label" style={{ gridArea: "1 / 1", visibility: "hidden" }}>{doneLabel}</span>
+        <span key={showDone ? "done" : "idle"} className="hjm-button__label" data-progress={showDone ? "done" : undefined} style={{ gridArea: "1 / 1", alignSelf: "center" }}>{showDone ? doneLabel : idleLabel}</span>
       </span> : <span className="hjm-button__label">{children}</span>}
       {trailing}
+    </span>
       {loading ? <span className="hjm-button__loading-indicator" aria-hidden="true"><span className="hjm-button__spinner" /></span> : null}
   </>;
   return (
@@ -163,6 +181,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       data-raised={depth > 0 || undefined}
       data-full-width={fullWidth || undefined}
       data-align={align}
+      data-press-motion={pressMotion === "none" ? "none" : undefined}
       data-edge={edge}
       {...(selected === undefined ? {} : { "data-selected": selected, "aria-pressed": selected })}
       data-state={loading ? "loading" : unavailable ? "disabled" : "idle"}
@@ -178,7 +197,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
 /** Web navigation with Button paint. Mutation/loading/toggle semantics belong to Button. */
 export type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> &
-  Pick<ButtonProps, "tone" | "size" | "shape" | "appearance" | "fullWidth" | "align" | "leading" | "trailing" | "edge" | "layoutStyle"> &
+  Pick<ButtonProps, "tone" | "size" | "shape" | "appearance" | "fullWidth" | "align" | "leading" | "trailing" | "edge" | "pressMotion" | "layoutStyle"> &
   Readonly<{
     href: string;
     disabled?: boolean;
@@ -187,18 +206,19 @@ export type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> &
   }>;
 
 export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(function ButtonLink({
-  href, disabled = false, tone = buttonRecipe.defaults.tone, size = buttonRecipe.defaults.size,
+  href, disabled = false, tone = buttonRecipe.defaults.tone, size: sizeProp,
   shape: suppliedShape, appearance: suppliedAppearance, fullWidth = false,
-  align = buttonRecipe.defaults.align, leading, trailing, edge, layoutStyle,
+  align = buttonRecipe.defaults.align, leading, trailing, edge, pressMotion = buttonRecipe.defaults.pressMotion, layoutStyle,
   children, className, style, onClick, onAuxClick, tabIndex, renderAnchor, ...props
 }, ref) {
+  const size = useButtonSize(sizeProp);
   const { shape, appearance, depth, style: paintStyle } = useButtonPaint(tone, size, suppliedShape, suppliedAppearance);
   const unavailable = disabled || props["aria-disabled"] === true || props["aria-disabled"] === "true";
   const activate = (callback: typeof onClick) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (unavailable) { event.preventDefault(); event.stopPropagation(); return; }
     callback?.(event);
   };
-  const content = <>{leading}<span className="hjm-button__label">{children}</span>{trailing}</>;
+  const content = <span className="hjm-button__content">{leading}<span className="hjm-button__label">{children}</span>{trailing}</span>;
   const anchorProps = {
     ...props,
     ref,
@@ -218,6 +238,7 @@ export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(functio
     "data-raised": depth > 0 || undefined,
     "data-full-width": fullWidth || undefined,
     "data-align": align,
+    "data-press-motion": pressMotion === "none" ? "none" : undefined,
     "data-edge": edge,
     "data-state": unavailable ? "disabled" : "idle",
     children: depth > 0 ? <span className="hjm-button__face">{content}</span> : content,
@@ -250,6 +271,8 @@ export type IconButtonProps = Omit<
      * an elevated ghost button throws.
      */
     elevation?: ElevationStep;
+    /** `none` answers a press by colour only: keypads, cell boards, steppers and anything tapped in quick succession. */
+    pressMotion?: PressMotion;
     children: ReactNode;
       /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
@@ -267,6 +290,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
       loading = false,
       edge,
       elevation = iconButtonRecipe.elevation.default,
+      pressMotion = buttonRecipe.defaults.pressMotion,
       disabled,
       onClick,
       type = "button",
@@ -301,6 +325,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
         data-size={size}
         data-shape={shape}
         data-edge={edge}
+        data-press-motion={pressMotion === "none" ? "none" : undefined}
         data-elevation={elevation === "none" ? undefined : elevation}
         {...(selected === undefined ? {} : { "data-selected": selected, "aria-pressed": selected })}
         data-state={loading ? "loading" : unavailable ? "disabled" : "idle"}
@@ -323,7 +348,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
  * Toggle, loading and mutation semantics stay on IconButton.
  */
 export type IconButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "aria-label" | "aria-current" | "children"> &
-  Pick<IconButtonProps, "label" | "tone" | "size" | "hitSlop" | "shape" | "edge" | "layoutStyle"> &
+  Pick<IconButtonProps, "label" | "tone" | "size" | "hitSlop" | "shape" | "edge" | "pressMotion" | "layoutStyle"> &
   Readonly<{
     href: string;
     /** Icon only; `label` is the accessible name. */
@@ -337,7 +362,7 @@ export type IconButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 
 
 export const IconButtonLink = forwardRef<HTMLAnchorElement, IconButtonLinkProps>(function IconButtonLink({
   href, label, tone = iconButtonRecipe.defaults.tone, size = iconButtonRecipe.defaults.size, hitSlop,
-  shape = iconButtonRecipe.defaults.shape, edge, current = false, disabled = false, layoutStyle,
+  shape = iconButtonRecipe.defaults.shape, edge, pressMotion = buttonRecipe.defaults.pressMotion, current = false, disabled = false, layoutStyle,
   children, className, style, onClick, onAuxClick, tabIndex, renderAnchor, ...props
 }, ref) {
   if (!label.trim()) throw new TypeError("IconButtonLink label must not be empty");
@@ -364,6 +389,7 @@ export const IconButtonLink = forwardRef<HTMLAnchorElement, IconButtonLinkProps>
     "data-size": size,
     "data-shape": shape,
     "data-edge": edge,
+    "data-press-motion": pressMotion === "none" ? "none" : undefined,
     "data-state": unavailable ? "disabled" : "idle",
     children,
   };

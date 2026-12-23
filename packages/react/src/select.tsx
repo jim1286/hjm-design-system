@@ -1,5 +1,8 @@
 "use client";
 
+import { fieldGlyphSize } from "./internal/field-end.js";
+import { exitingProps, useOverlayMotion } from "./internal/overlay-origin-motion.js";
+import { useOptionalHjmTheme } from "./provider.js";
 import { layer } from "@hjmds/design-contracts/foundations";
 import {
   getCollectionNavigationIntent,
@@ -25,6 +28,7 @@ import {
   selectRecipe,
   type SelectDensity,
   type SelectSize,
+  menuRecipe,
 } from "@hjmds/design-contracts/recipes";
 import {
   forwardRef,
@@ -380,10 +384,15 @@ function SelectInner<Key extends string, SectionKey extends string>(
     matchAnchorWidth: true,
     zIndex: layer.dropdown,
   });
+  const theme = useOptionalHjmTheme();
+  const { visible, setNode: setMotionNode } = useOverlayMotion(open, {
+    kind: "menu", reduced: theme?.environment.reducedMotion, ready: popupPosition.style.visibility === "visible",
+  });
   const setListboxRef = useCallback((node: HTMLDivElement | null) => {
     listboxRef.current = node;
     setListboxNode(node);
-  }, []);
+    setMotionNode(node);
+  }, [setMotionNode]);
 
   useEffect(() => {
     if (!open) {
@@ -702,10 +711,10 @@ function SelectInner<Key extends string, SectionKey extends string>(
           {busy ? (
             <span className="hjm-select__busy-overlay" aria-hidden="true"><span className="hjm-select__busy-indicator" /></span>
           ) : (
-            <span className="hjm-select__indicator" aria-hidden="true"><LucideGlyph node={ChevronDown} /></span>
+            <span className="hjm-select__indicator" aria-hidden="true"><LucideGlyph node={ChevronDown} size={fieldGlyphSize} /></span>
           )}
         </button>
-        {open ? (
+        {visible ? (
           <AnchoredPortal
             anchorRef={triggerRef}
             ssrFallback="inline"
@@ -715,13 +724,14 @@ function SelectInner<Key extends string, SectionKey extends string>(
               ref={setListboxRef}
               id={listboxId}
               role="listbox"
+              {...exitingProps(open)}
               aria-label={accessibleName}
               aria-multiselectable={multiple || undefined}
               className="hjm-select__listbox"
               data-density={density}
               data-placement={popupPosition.placement}
               data-align={popupPosition.align}
-              style={popupPosition.style}
+              style={{ ...popupPosition.style, "--hjm-anchored-row-height": `${menuRecipe.presentations.anchored.rowHeight}px` } as CSSProperties}
             >
             {asyncState.status !== "idle" ? (
               <div

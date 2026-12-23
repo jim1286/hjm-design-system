@@ -75,7 +75,7 @@ it("settles a dismissed dialog once, after the portal and focus cleanup finish",
   await act(async () => [...document.querySelectorAll("button")].find((node) => node.textContent === "상세 열기")!.click());
   await act(async () => document.querySelector<HTMLElement>(".hjm-dialog__close")!.click());
   await act(async () => undefined);
-  expect(complete.mock.calls).toEqual([[{ reason: "close-action", dialogStillMounted: false, focusRestored: true }]]);
+  await expect.poll(() => complete.mock.calls).toEqual([[{ reason: "close-action", dialogStillMounted: false, focusRestored: true }]]);
 });
 
 it("settles exactly once under StrictMode and on an unmount that closes an open dialog", async () => {

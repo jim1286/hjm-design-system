@@ -1,7 +1,7 @@
 "use client";
 
 import { resolveSwipeTabIndicator, type TabSwipePosition, resolveTabIndicator, resolveTabsAppearance, type TabsAppearance, type GooeyIndicatorRect } from "@hjmds/design-contracts/gooey-navigation";
-import { easing } from "@hjmds/design-contracts/foundations";
+import { springTiming } from "./internal/motion.js";
 export type { TabsAppearance };
 import {
   getTabNavigationIntent,
@@ -380,7 +380,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
       const previous = previousIndicator.current;
       if (animate && previous && previous.value !== value && !theme?.environment.reducedMotion && !document.hidden) {
         const recipe = resolveTabIndicator(current ?? previous.rect, rect, appearance);
-        animation = indicator.animate(recipe.input.map((offset, index) => ({ offset, left: `${recipe.x[index]}px`, width: `${recipe.width[index]}px` })), { duration: recipe.duration, easing: appearance === "slide" ? `cubic-bezier(${easing.standard.join(",")})` : "ease-out" });
+        animation = indicator.animate(recipe.input.map((offset, index) => ({ offset, left: `${recipe.x[index]}px`, width: `${recipe.width[index]}px` })), "spring" in recipe ? springTiming(recipe.spring) : { duration: recipe.duration, easing: "ease-out" });
       }
       previousIndicator.current = { value, rect };
     };
@@ -540,7 +540,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
         aria-label={label}
         aria-orientation={orientation}
       >
-        {movingIndicator ? <span ref={indicatorRef} aria-hidden="true" className={classNames("hjm-tabs__indicator", appearance === "gooey" && "hjm-tabs__gooey")} /> : null}
+        {movingIndicator ? <span ref={indicatorRef} aria-hidden="true" className={classNames("hjm-tabs__indicator", appearance === "gooey" && "hjm-tabs__gooey")} style={appearance === "gooey" ? { height: tabsRecipe.gooeyIndicatorHeight } : undefined} /> : null}
         {items.map((item) => {
           const selected = item.id === value;
           const tabId = getTabId(baseId, item.id);

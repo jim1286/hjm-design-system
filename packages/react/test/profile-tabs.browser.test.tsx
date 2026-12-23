@@ -36,7 +36,8 @@ it("inherits all ten profiles without replacing visited drafts or explicit appea
     await act(() => render(hjmDesignPresets.forest, "standard")); expect(host.querySelector(".hjm-tabs__indicator")).toBeNull();
     await act(() => render(hjmDesignPresets.paper, "gooey")); expect(host.querySelector(".hjm-tabs__gooey")).not.toBeNull();
     await act(() => render(hjmDesignPresets.forest, "slide", true)); expect(host.querySelector(".hjm-tabs__indicator")).toBeNull();
-    await act(() => render()); expect(host.querySelector(".hjm-tabs")?.getAttribute("data-appearance")).toBe("standard");
+    // Without a profile the indicator moves too (2026-12-23).
+    await act(() => render()); expect(host.querySelector(".hjm-tabs")?.getAttribute("data-appearance")).toBe("slide");
     expect(host.querySelector("input")).toBe(draft);
   } finally { await act(() => root.unmount()); host.remove(); }
 });

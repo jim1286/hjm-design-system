@@ -14,7 +14,7 @@ type Story = StoryObj<typeof meta>;
 function ActionPreview() {
   const [member,setMember]=useState<string|null>(null);
   const [opened, setOpened] = useState(false);
-  if(member)return <MemberProfilePreview name={member} avatar={<Avatar name={member} size="xlarge" decorative/>} onBack={()=>setMember(null)}/>;
+  if(member)return <MemberProfilePreview name={member} avatar={<Avatar name={member} size="large" decorative/>} onBack={()=>setMember(null)}/>;
   return <Stack gap="md">
     <NotificationRow avatarAction={{label:"서연 프로필 보기",onPress:()=>setMember("서연")}} avatar={<Text>🌱</Text>} preview="친구가 새 뚝을 올렸어요" metadata="1분 전" unread
       action={{ label: "친구가 새 뚝을 올렸어요. 1분 전", onActivate: () => setOpened(true) }} />

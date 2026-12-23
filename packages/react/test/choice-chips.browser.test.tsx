@@ -2,7 +2,9 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { userEvent } from "vitest/browser";
 import { expect, it } from "vitest";
-import { RadioGroup, CheckboxGroup } from "../src/selection.js";
+import { glyph } from "@hjmds/design-contracts/foundations";
+import { chipRecipe } from "@hjmds/design-contracts/recipes";
+import { Checkbox, CheckboxGroup, Chip, Radio, RadioGroup } from "../src/selection.js";
 import { HjmProvider } from "../src/provider.js";
 import "../src/styles.css";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -33,4 +35,28 @@ it.each(["light", "dark"] as const)("retains multiple native checkbox values and
     await act(async()=>boxes[0]!.click());expect(boxes.map(input=>input.checked)).toEqual([false,true,false]);expect(boxes[2]!.disabled).toBe(true);
     await act(async()=>root.render(ui(true)));await act(async()=>boxes[0]!.click());expect(boxes.map(input=>input.checked)).toEqual([false,true,false]);
   } finally {await act(async()=>root.unmount());host.remove();}
+});
+it("marks a chosen chip with the selected Chip's check in every selection component", async () => {
+  const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
+  const items = [{ value: "a", label: "하나" }, { value: "b", label: "둘" }];
+  const group = (indicator: "default" | "none") => <RadioGroup accessibilityLabel="고르기" presentation="chips" indicator={indicator} defaultValue="a" items={items} />;
+  const mark = (node: Element) => { const svg = node.querySelector<SVGElement>(".hjm-chip__indicator svg")!; return [svg.innerHTML, svg.getBoundingClientRect().width, getComputedStyle(svg).color]; };
+  try {
+    await act(async () => root.render(<HjmProvider>
+      <Chip label="칩" selected selectionMode="multiple" onSelectedChange={() => {}} />
+      <div data-case="radios">{group("default")}</div>
+      <div data-case="none">{group("none")}</div>
+      <div data-case="checks"><CheckboxGroup accessibilityLabel="고르기" presentation="chips" defaultValue={new Set(["a"])} items={[{ id: "a", label: "하나" }, { id: "b", label: "둘" }]} /></div>
+      <div data-case="check"><Checkbox presentation="chips" defaultChecked label="하나" /></div>
+      <div data-case="radio"><Radio presentation="chips" defaultChecked label="하나" /></div>
+    </HjmProvider>));
+    const chip = mark(host.querySelector(".hjm-chip")!);
+    expect(chip[1]).toBe(glyph[chipRecipe.selectionIndicator.glyph]);
+    for (const name of ["radios", "checks", "check", "radio"]) {
+      const scope = host.querySelector(`[data-case="${name}"]`)!;
+      expect(scope.querySelectorAll(".hjm-chip__indicator")).toHaveLength(1);
+      expect(mark(scope)).toEqual(chip);
+    }
+    expect(host.querySelector('[data-case="none"] .hjm-chip__indicator')).toBeNull();
+  } finally { await act(async () => root.unmount()); host.remove(); }
 });

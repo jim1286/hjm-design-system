@@ -56,6 +56,8 @@ describe("PasswordField", () => {
     });
     expect(input.type).toBe("password");
     expect(input.autocomplete).toBe("current-password");
+    // Kept through the reveal, where the input is a text field.
+    expect([input.getAttribute("autocapitalize"), input.getAttribute("autocorrect"), input.getAttribute("spellcheck")]).toEqual(["none", "off", "false"]);
     expect(toggle.getAttribute("aria-label")).toBe("Show password");
     // A plain action button: the name carries the next action, not a pressed state.
     expect(toggle.hasAttribute("aria-pressed")).toBe(false);

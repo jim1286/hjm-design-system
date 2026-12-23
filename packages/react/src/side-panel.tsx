@@ -28,6 +28,8 @@ import {
   type ModalOpenState,
 } from "./modal.js";
 import { X } from "lucide";
+import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
+import { useOptionalHjmTheme } from "./provider.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 
 // No `layoutStyle`: an edge-attached portal panel; only its optional trigger is in flow, and the caller places that.
@@ -91,6 +93,9 @@ export const SidePanel = forwardRef<HTMLDivElement, SidePanelProps>(function Sid
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
   });
+  const theme = useOptionalHjmTheme();
+  const { visible, setNode: setMotionNode, scrimRef } = useOverlayMotion(open, { kind: "sheet", edge, reduced: theme?.environment.reducedMotion });
+  const shown = useRetained(open, { title, description, children, footer, busy });
   const triggerRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const nonModalFocusWithin = useRef(false);
@@ -114,25 +119,22 @@ export const SidePanel = forwardRef<HTMLDivElement, SidePanelProps>(function Sid
       dismissReasonRef.current = undefined;
       return;
     }
-    if (!wasOpenRef.current) return;
-    /*
-      No `createSheetLifecycle` counterpart, per docs/side-panel.md: that counter
-      exists for Android's persistently mounted native Modal. Here the panel is
-      unmounted with the render that closed it, so "removed" is already true when
-      this effect runs — including under reduced motion, where there is no exit
-      transition to wait for. An owner that closed the panel without a user
-      gesture is reported as `programmatic`.
-    */
-    wasOpenRef.current = false;
     // A non-modal panel does not trap focus, but closing its focused subtree still needs a keyboard return point.
-    if (!modal && nonModalFocusWithin.current && document.activeElement === document.body) {
+    const active = document.activeElement;
+    if (!modal && nonModalFocusWithin.current && (active === document.body || contentRef.current?.contains(active) === true)) {
       (returnFocusRef?.current ?? triggerRef.current)?.focus();
     }
     nonModalFocusWithin.current = false;
+  }, [open]);
+  useEffect(() => {
+    // Settles once the exit has removed the panel. A panel reopened during its exit is the same visible cycle. An owner
+    // that closed it without a user gesture is reported as `programmatic`.
+    if (visible || !wasOpenRef.current) return;
+    wasOpenRef.current = false;
     const reason = dismissReasonRef.current ?? "programmatic";
     dismissReasonRef.current = undefined;
     dismissCompleteRef.current?.({ reason });
-  }, [open]);
+  }, [visible]);
 
   useModalFocus({
     // Only modal panels trap focus and lock scroll. A non-modal panel leaves the
@@ -170,15 +172,16 @@ export const SidePanel = forwardRef<HTMLDivElement, SidePanelProps>(function Sid
   } as CSSProperties;
   const panel = (
     <div
-      ref={composeRefs(contentRef, forwardedRef)}
+      ref={composeRefs(contentRef, forwardedRef, setMotionNode)}
       id={contentId}
       // A modal panel is a dialog; a non-modal one stays a complementary landmark
       // so assistive technology can move past it like any other page region.
       role={modal ? "dialog" : "complementary"}
-      aria-modal={modal || undefined}
+      aria-modal={(modal && open) || undefined}
+      {...exitingProps(open)}
       aria-labelledby={titleId}
-      aria-describedby={description ? descriptionId : undefined}
-      aria-busy={busy || undefined}
+      aria-describedby={shown.description ? descriptionId : undefined}
+      aria-busy={shown.busy || undefined}
       tabIndex={-1}
       onFocusCapture={() => { nonModalFocusWithin.current = true; }}
       onBlurCapture={(event) => {
@@ -189,28 +192,28 @@ export const SidePanel = forwardRef<HTMLDivElement, SidePanelProps>(function Sid
       data-edge={edge}
       data-size={size}
       data-modal={modal}
-      data-state={busy ? "busy" : "idle"}
+      data-state={shown.busy ? "busy" : "idle"}
       style={modal ? undefined : style}
     >
       <header className="hjm-side-panel__header">
         <div>
-          <h2 id={titleId} className="hjm-side-panel__title">{title}</h2>
-          {description ? <p id={descriptionId} className="hjm-side-panel__description">{description}</p> : null}
+          <h2 id={titleId} className="hjm-side-panel__title">{shown.title}</h2>
+          {shown.description ? <p id={descriptionId} className="hjm-side-panel__description">{shown.description}</p> : null}
         </div>
         {policy.dismissible ? (
           <button
             type="button"
             className="hjm-dialog__close"
             aria-label={closeLabel}
-            disabled={busy && !policy.dismissWhileBusy}
+            disabled={shown.busy && !policy.dismissWhileBusy}
             onClick={() => requestClose("close-action")}
           >
             <LucideGlyph node={X} />
           </button>
         ) : null}
       </header>
-      {children ? <div className="hjm-side-panel__body">{children}</div> : null}
-      {footer ? <footer className="hjm-side-panel__footer">{footer}</footer> : null}
+      {shown.children ? <div className="hjm-side-panel__body">{shown.children}</div> : null}
+      {shown.footer ? <footer className="hjm-side-panel__footer">{shown.footer}</footer> : null}
     </div>
   );
 
@@ -224,15 +227,16 @@ export const SidePanel = forwardRef<HTMLDivElement, SidePanelProps>(function Sid
         "dialog",
         () => changeOpen(true, { reason: "trigger" }),
       )}
-      {open ? (
+      {visible ? (
         <HjmPortal {...(portalContainer === undefined ? {} : { container: portalContainer })}>
           {modal ? (
             <div
+              ref={scrimRef}
               className="hjm-overlay hjm-side-panel-positioner"
               data-kind="side-panel"
               data-modal-priority={modalPriority}
               data-edge={edge}
-              data-state="open"
+              data-state={open ? "open" : "closed"}
               style={style}
               onMouseDown={(event) => {
                 if (event.target === event.currentTarget) requestClose("outside");

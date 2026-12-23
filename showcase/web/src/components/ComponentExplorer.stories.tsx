@@ -14,9 +14,8 @@ import {
   type ComponentStatus,
   type SelectItemDescriptor,
 } from "@hjmds/design-contracts";
-import { Badge as HjmBadge } from "@hjmds/react/display";
 import { SearchField as HjmSearchField, Select as HjmSelect } from "@hjmds/react/forms";
-import { Grid as HjmGrid, Stack as HjmStack, Surface as HjmSurface } from "@hjmds/react/layout";
+import { Grid as HjmGrid, Stack as HjmStack } from "@hjmds/react/layout";
 
 import {
   summarizeWebShowcaseCoverage,
@@ -26,9 +25,7 @@ import {
   platformLabels,
   relationshipLabels,
   roadmapStateLabels,
-  roadmapStateTones,
   statusLabels,
-  statusTones,
 } from "./showcase-labels.js";
 import {
   componentStoryHref,
@@ -97,13 +94,13 @@ export function ComponentExplorer({ initialCategory = "all" }: ExplorerProps) {
       <section className="hjm-explorer-summary" aria-label="탐색 요약">
         <span><strong>{showcaseCoverage.canonical}</strong> 컴포넌트</span>
         <span><strong>{showcaseCoverage.webReferences}</strong> 웹 예제</span>
-        <span><strong>{showcaseCoverage.contractOnly}</strong> 계약만 등록</span>
-        <span><strong>{showcaseCoverage.nativeOnly}</strong> 앱 전용</span>
+        {showcaseCoverage.contractOnly ? <span><strong>{showcaseCoverage.contractOnly}</strong> 계약만 등록</span> : null}
+        {showcaseCoverage.nativeOnly ? <span><strong>{showcaseCoverage.nativeOnly}</strong> 앱 전용</span> : null}
         <span><strong>{antDesignReferenceComponents.length}</strong> {antDesignReferenceSystem.name} 참고 항목</span>
         <span><strong>{filtered.length}</strong> 검색 결과</span>
       </section>
 
-      <HjmSurface as="section" className="hjm-explorer-tools" bordered padding="md" aria-label="컴포넌트 필터">
+      <section className="hjm-explorer-tools" aria-label="컴포넌트 필터">
         <HjmGrid columns={{ compact: 2, expanded: 4 }} gap={{ compact: "sm" }}>
           <HjmSearchField
             label="검색"
@@ -140,7 +137,7 @@ export function ComponentExplorer({ initialCategory = "all" }: ExplorerProps) {
             onSelectionChange={(key) => setStatus(key ?? "all")}
           />
         </HjmGrid>
-      </HjmSurface>
+      </section>
 
       {visibleCategories.length === 0 ? (
         <section className="hjm-explorer-empty" role="status">
@@ -168,9 +165,6 @@ export function ComponentExplorer({ initialCategory = "all" }: ExplorerProps) {
                   : "계약과 구현 계획 보기";
               return (
                 <article className="hjm-component-card" key={entry.name}>
-                  <div className="hjm-component-card-topline">
-                    <HjmBadge tone={statusTones[entry.status]}>{statusLabels[entry.status]}</HjmBadge>
-                  </div>
                   <h3>{storyLabels[entry.name] ?? entry.name}</h3>
                   <code>{entry.name}</code>
                   {discovery && <>
@@ -178,8 +172,8 @@ export function ComponentExplorer({ initialCategory = "all" }: ExplorerProps) {
                     <p>{discovery.choose}</p>
                     <p><strong>요청 예시: </strong>{discovery.request}</p>
                   </>}
-                  <p className="hjm-component-meta">{platformLabels[entry.platform]} · {entry.recipe ? "시각 레시피" : entry.nonVisualEvidence === "provider-adapter" ? "제공자 어댑터" : "범위 계약"}{entry.behavior ? <> · 동작 규칙 <code>{entry.behavior}</code></> : null}</p>
-                  {entry.roadmap && <div className="hjm-component-roadmap" data-roadmap={entry.roadmap.state}><HjmBadge size="small" tone={roadmapStateTones[entry.roadmap.state]}>{roadmapStateLabels[entry.roadmap.state]}</HjmBadge><p>{entry.roadmap.summary}</p></div>}
+                  <p className="hjm-component-meta">{statusLabels[entry.status]} · {platformLabels[entry.platform]} · {entry.recipe ? "시각 레시피" : entry.nonVisualEvidence === "provider-adapter" ? "제공자 어댑터" : "범위 계약"}{entry.behavior ? <> · 동작 규칙 <code>{entry.behavior}</code></> : null}</p>
+                  {entry.roadmap && <div className="hjm-component-roadmap" data-roadmap={entry.roadmap.state}><p><strong>{roadmapStateLabels[entry.roadmap.state]}</strong> · {entry.roadmap.summary}</p></div>}
                   {references.length > 0 && (
                     <div className="hjm-reference-tags" aria-label="참고 시스템 대응">
                       {references.map((reference) => (

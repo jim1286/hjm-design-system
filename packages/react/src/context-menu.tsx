@@ -19,7 +19,9 @@ import {
   type ReactNode,
 } from "react";
 import { classNames } from "./internal.js";
+import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
 import { AnchoredPortal } from "./portal.js";
+import { useOptionalHjmTheme } from "./provider.js";
 import { getModalLayer } from "./modal.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
@@ -95,15 +97,20 @@ export function ContextMenu<Key extends string = string>({
     typeahead.current = { value: "", time: 0 };
   }, [cancelLongPress]);
 
+  const theme = useOptionalHjmTheme();
+  const { visible, setNode: setMotionNode } = useOverlayMotion(anchor !== null, { kind: "menu", reduced: theme?.environment.reducedMotion });
+  const shown = useRetained(anchor !== null, { anchor, items, title });
   const setMenuRef = useCallback((node: HTMLDivElement | null) => {
     menuRef.current = node;
     setMenuMounted(node !== null);
-  }, []);
+    setMotionNode(node);
+  }, [setMotionNode]);
 
   useLayoutEffect(() => {
     if (anchor === null || !menuMounted || menuRef.current === null) return;
     menuRef.current.focus();
-    const rect = menuRef.current.getBoundingClientRect();
+    // Layout size: the menu may still be scaling in.
+    const rect = { width: menuRef.current.offsetWidth, height: menuRef.current.offsetHeight };
     const x = Math.min(Math.max(anchor.x, 0), Math.max(window.innerWidth - rect.width, 0));
     const y = Math.min(Math.max(anchor.y, 0), Math.max(window.innerHeight - rect.height, 0));
     // The contract promises viewport coordinates; post-render measurement keeps long labels onscreen, where guessed dimensions could not account for wrapping.
@@ -199,10 +206,11 @@ export function ContextMenu<Key extends string = string>({
       onPointerCancel={cancelLongPress}
     >
       {children}
-      {anchor !== null ? (
+      {visible && shown.anchor !== null ? (
         <AnchoredPortal anchorRef={hostRef}>
           <div
             role="menu"
+            {...exitingProps(anchor !== null)}
             id={menuId}
             ref={setMenuRef}
             tabIndex={-1}
@@ -210,15 +218,15 @@ export function ContextMenu<Key extends string = string>({
             aria-label={accessibilityLabel}
             className="hjm-context-menu"
             style={{
-              top: anchor.y,
-              left: anchor.x,
+              top: shown.anchor.y,
+              left: shown.anchor.x,
               zIndex: getModalLayer(0),
               minInlineSize: menuRecipe.minWidth,
             } as CSSProperties}
           >
             {/* Presentational: the menu is already named by accessibilityLabel, so the line is not read twice. */}
-            {title?.trim() ? <div role="presentation" aria-hidden="true" className="hjm-context-menu__title">{title}</div> : null}
-            {items.map((item) => {
+            {shown.title?.trim() ? <div role="presentation" aria-hidden="true" className="hjm-context-menu__title">{shown.title}</div> : null}
+            {shown.items.map((item) => {
               // A newly positioned menu can enter a stationary cursor; that
               // boundary event must not undo the user's keyboard selection.
               const index = enabled.findIndex((candidate) => candidate.id === item.id);

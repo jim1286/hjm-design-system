@@ -129,7 +129,7 @@ it("closes on activation regardless of dismiss policy and reports the reason", a
   await act(async () => root.render(<Fixture onActivate={onActivate} onOpenChange={onOpenChange} />));
   await key("Enter");
   expect(onActivate.mock.calls).toEqual([["write", "keyboard"]]);
-  expect(palette()).toBeNull();
+  await expect.poll(() => palette()).toBeNull();
   expect(onOpenChange.mock.calls).toEqual([[false, "activation"]]);
 });
 
@@ -150,14 +150,14 @@ it("dismisses on Escape and on an outside pointer, and honours a policy that for
   const onOpenChange = vi.fn();
   await act(async () => root.render(<Fixture onOpenChange={onOpenChange} />));
   await key("Escape");
-  expect(palette()).toBeNull();
+  await expect.poll(() => palette()).toBeNull();
   await act(async () => root.unmount());
   root = createRoot(host);
   await act(async () => root.render(<Fixture onOpenChange={onOpenChange} />));
   await act(async () => {
     document.querySelector<HTMLElement>(".hjm-command-palette-positioner")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
   });
-  expect(palette()).toBeNull();
+  await expect.poll(() => palette()).toBeNull();
   expect(onOpenChange.mock.calls.map(([, reason]) => reason)).toEqual(["escape", "outside"]);
 });
 
@@ -244,7 +244,7 @@ it("renders the close button only with closeLabel and closes with the close-acti
   expect(document.querySelector(".hjm-command-palette__close")).toBeNull();
   await act(async () => root.render(<SectionedFixture onOpenChange={onOpenChange} closeLabel="닫기" />));
   await act(async () => page.getByRole("button", { name: "닫기" }).click());
-  expect(palette()).toBeNull();
+  await expect.poll(() => palette()).toBeNull();
   expect(onOpenChange.mock.calls).toEqual([[false, "close-action"]]);
 });
 
@@ -270,6 +270,6 @@ it("waits for controlled dismissal before opening a follow-up surface", async ()
   expect(palette()).not.toBeNull();
   expect(onAfter).not.toHaveBeenCalled();
   await act(async () => root.render(renderPalette(false)));
-  expect(palette()).toBeNull();
+  await expect.poll(() => palette()).toBeNull();
   expect(onAfter).toHaveBeenCalledExactlyOnceWith("write", "keyboard");
 });

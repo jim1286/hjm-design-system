@@ -88,7 +88,7 @@ it("defaults heat to the dataviz red–blue pair, not the violet status accent",
   );
   const cell = (text: string) => [...document.querySelectorAll<HTMLTableCellElement>("tbody td")].find((node) => node.textContent === text)!;
   expect(cell("38").style.getPropertyValue("--hjm-data-table-heat")).toContain("#dc2626");
-  expect(cell("6").style.getPropertyValue("--hjm-data-table-heat")).toContain("#2563eb");
+  expect(cell("6").style.getPropertyValue("--hjm-data-table-heat")).toContain("#0369a1");
 });
 
 it("bounds the scroll box and keeps the header fixed while pinned columns still stick", async () => {

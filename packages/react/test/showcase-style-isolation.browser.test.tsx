@@ -34,7 +34,8 @@ describe("showcase CSS preserves shipped controls", () => {
   it("keeps BottomCTA in flow without the retired floating demo card", async () => {
     await act(async () => root.render(<HjmProvider><BottomCTA primaryAction={{ label: "저장", onClick: () => {} }} /></HjmProvider>));
     const style = getComputedStyle(container.querySelector(".hjm-bottom-cta")!);
-    expect(style.position).toBe("static");
+    // In flow; `relative` only anchors the fade above it.
+    expect(style.position).toBe("relative");
     expect(style.boxShadow).toBe("none");
     expect(style.borderRadius).toBe("0px");
   });

@@ -9,10 +9,11 @@ import {
   type AgreementDescriptor,
   type AgreementState,
 } from "@hjmds/design-contracts/components/agreement";
-import { forwardRef, useEffect, useId, useMemo, useRef } from "react";
+import { forwardRef, useEffect, useId, useMemo, useRef, type CSSProperties } from "react";
 import { classNames, useControllableState } from "./internal.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { CheckGlyph } from "./internal/lucide-glyph.js";
+import { estimateTextAdvance } from "./internal/text-advance.js";
 
 export type AgreementProps<Id extends string = string> = Readonly<{
   descriptor: AgreementDescriptor<Id>;
@@ -35,6 +36,18 @@ export type AgreementProps<Id extends string = string> = Readonly<{
 // Consent rows are multi-select, so they draw Checkbox's indicator; a 16px box with radius sm read as a radio dot.
 function Mark({ state }: { state: boolean | "mixed" }) {
   return <span aria-hidden="true" className="hjm-choice__indicator" data-kind="checkbox" data-state={state === "mixed" ? "mixed" : state ? "checked" : "unchecked"}><CheckGlyph state={state} /></span>;
+}
+
+/**
+ * Width at which every full-text link of the group fits beside its label. The stylesheet compares the list with it and
+ * puts all links at the row's end or all under their labels, so the server's markup already has the final placement;
+ * measuring in the browser moved them after hydration. Where the estimate falls short, the label wraps in its own place.
+ */
+function besideWidth<Id extends string>(descriptor: AgreementDescriptor<Id>, requiredLabel: string, optionalLabel: string): string {
+  const rows = descriptor.items.flatMap((item) => item.detail === undefined ? [] : [
+    `${estimateTextAdvance(item.label).toFixed(2)} * var(--hjm-type-body-size) + ${estimateTextAdvance((item.required ? requiredLabel : optionalLabel) + item.detail.label).toFixed(2)} * var(--hjm-type-label-size)`,
+  ]);
+  return rows.length === 0 ? "0px" : `max(${rows.join(", ")})`;
 }
 
 export const Agreement = forwardRef(function Agreement<Id extends string = string>(
@@ -107,7 +120,7 @@ export const Agreement = forwardRef(function Agreement<Id extends string = strin
         <Mark state={state.all} />
         <span>{descriptor.allLabel}</span>
       </button>
-      <div className="hjm-agreement__list">
+      <div className="hjm-agreement__list" style={{ "--hjm-agreement-beside": besideWidth(descriptor, requiredLabel, optionalLabel) } as CSSProperties}>
         {descriptor.items.map((item) => {
           const itemChecked = checked.has(item.id);
           return (

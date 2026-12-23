@@ -114,7 +114,7 @@ export function ChatMessagePreview() {
   }, { retryable: true }); };
   useEffect(() => { if (!highlight) return; const timer = setTimeout(() => setHighlight(false), 1500); return () => clearTimeout(timer); }, [highlight]);
   const delivered = state.status === "success";
-  if (profileOpen) return <MemberProfilePreview name="서연" avatar={<Avatar name="서연" size="xlarge" decorative src={SEOYEON_PHOTO}/>} onBack={()=>setProfileOpen(false)}/>;
+  if (profileOpen) return <MemberProfilePreview name="서연" avatar={<Avatar name="서연" size="large" decorative src={SEOYEON_PHOTO}/>} onBack={()=>setProfileOpen(false)}/>;
   return <Container gutter="compact"><Stack gap="lg">
     <Heading level="level3">대화 메시지</Heading>
     <Stack gap="lg">
@@ -168,7 +168,7 @@ export function NotificationItemPreview() {
     const next = [...current.value, id];
     void session.run(() => request(next), { optimisticValue: next, retryable: true });
   };
-  if(member)return <MemberProfilePreview name={member} avatar={<Avatar name={member} size="xlarge" decorative/>} onBack={()=>setMember(null)}/>;
+  if(member)return <MemberProfilePreview name={member} avatar={<Avatar name={member} size="large" decorative/>} onBack={()=>setMember(null)}/>;
   return <Container gutter="compact"><Stack gap="lg">
     <Heading level="level3">알림 항목</Heading>
     <Stack gap="sm">{notifications.map(entry => {

@@ -33,6 +33,7 @@ export function AuthProviderButtonPendingPreview() {
 export function FieldStatePreview({ state }: { state: "error" | "disabled" }) {
   const [value, setValue] = useState(state === "error" ? "" : "홍길동");
   return <Field
+    className="hjm-demo-field"
     controlId={`showcase-field-${state}`}
     label="이름"
     description="다른 사람에게 표시할 이름이에요."

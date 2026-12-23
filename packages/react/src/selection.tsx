@@ -21,8 +21,20 @@ import {
   type SwitchSize,
   type SwitchPresentation,
 } from "@hjmds/design-contracts/recipes";
-import { Check } from "lucide";
+import { Check, Minus } from "lucide";
 import { CheckGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
+
+/** A selected chip's mark: Chip and the `chips` presentation draw the same one. */
+function ChipMark({ mixed = false }: Readonly<{ mixed?: boolean }>) {
+  return <LucideGlyph node={mixed ? Minus : Check} size={iconRecipe.sizes[chipRecipe.selectionIndicator.glyph]} />;
+}
+
+function ChoiceIndicator({ kind, state, presentation }: Readonly<{ kind: "checkbox" | "radio"; state: boolean | "mixed"; presentation: string }>) {
+  if (presentation === "chips") {
+    return state ? <span className="hjm-chip__indicator" aria-hidden="true"><ChipMark mixed={state === "mixed"} /></span> : null;
+  }
+  return <span className="hjm-choice__indicator" aria-hidden="true">{kind === "checkbox" ? <CheckGlyph state={state} /> : null}</span>;
+}
 
 export type { SwitchSize, SwitchPresentation };
 import {
@@ -145,7 +157,7 @@ export const Chip = forwardRef<HTMLButtonElement, ChipProps>(function Chip(
             selected: true,
             color: "currentColor",
             size: iconRecipe.sizes[chipRecipe.selectionIndicator.glyph],
-          }) ?? <LucideGlyph node={Check} />}
+          }) ?? <ChipMark />}
         </span>
       ) : null}
       {leading === undefined ? null : <span aria-hidden="true" className="hjm-chip__leading">{leading}</span>}
@@ -240,7 +252,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
             onChange?.(event);
           }}
         />
-        <span className="hjm-choice__indicator" aria-hidden="true"><CheckGlyph state={indeterminate ? "mixed" : checked} /></span>
+        <ChoiceIndicator kind="checkbox" state={indeterminate ? "mixed" : checked} presentation={presentation} />
         {renderLeading ? (
           <span className="hjm-choice__leading" aria-hidden="true">
             {renderLeading({
@@ -346,7 +358,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
           onChange?.(event);
         }}
       />
-      <span className="hjm-choice__indicator" aria-hidden="true" />
+      <ChoiceIndicator kind="radio" state={checked} presentation={presentation} />
       {renderLeading ? (
         <span className="hjm-choice__leading" aria-hidden="true">
           {renderLeading({
@@ -532,7 +544,7 @@ function CheckboxGroupInner<Key extends string>(
                 }}
                 onClick={readOnly ? (event) => event.preventDefault() : undefined}
               />
-              <span className="hjm-choice__indicator" aria-hidden="true"><CheckGlyph state={checked} /></span>
+              <ChoiceIndicator kind="checkbox" state={checked} presentation={presentation} />
               {renderLeading ? (
                 <span className="hjm-choice__leading" aria-hidden="true">
                   {renderLeading(item, {
@@ -778,7 +790,7 @@ export const RadioGroup = forwardRef<HTMLFieldSetElement, RadioGroupProps>(
                     if (!readOnly) setValue(item.value);
                   }}
                 />
-                {indicator === "default" ? <span className="hjm-choice__indicator" aria-hidden="true" /> : null}
+                {indicator === "default" ? <ChoiceIndicator kind="radio" state={selected} presentation={presentation} /> : null}
                 {renderLeading ? (
                   <span className="hjm-choice__leading" aria-hidden="true">
                     {renderLeading(item, {
@@ -965,7 +977,7 @@ export const SegmentedControl = forwardRef<
   ref,
 ) {
   const designProfile = useDesignProfileDefaults();
-  const selectionMotion = presentation === "text" ? "none" : suppliedSelectionMotion ?? designProfile?.interactions.selectionMotion ?? "none";
+  const selectionMotion = presentation === "text" ? "none" : suppliedSelectionMotion ?? designProfile?.interactions.selectionMotion ?? segmentedControlRecipe.defaults.selectionMotion;
   validateItems("SegmentedControl", items);
   const descriptors = items.map((item) => ({
     id: item.value,

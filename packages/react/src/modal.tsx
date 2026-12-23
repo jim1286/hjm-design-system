@@ -1,5 +1,6 @@
 "use client";
 
+import { SurfaceFrameContext } from "./internal/surface-frame.js";
 import { layer } from "@hjmds/design-contracts/foundations";
 import { isLargeTextScale } from "@hjmds/design-contracts/components/design-system-provider";
 import {
@@ -68,6 +69,8 @@ export function HjmPortal({ children, container }: ModalPortalProps) {
   const theme = useOptionalHjmTheme();
   useEffect(() => setMounted(true), []);
   if (!mounted) return null;
+  // An overlay opened from a card is a ground of its own, not that card's inside.
+  const content = <SurfaceFrameContext.Provider value={null}>{children}</SurfaceFrameContext.Provider>;
   return createPortal(
     theme ? (
       <div
@@ -80,9 +83,9 @@ export function HjmPortal({ children, container }: ModalPortalProps) {
         dir={theme.environment.direction}
         style={createHjmThemeStyle(theme)}
       >
-        {children}
+        {content}
       </div>
-    ) : children,
+    ) : content,
     container ?? document.body,
   );
 }

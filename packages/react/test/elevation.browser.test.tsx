@@ -32,3 +32,13 @@ it("lifts a filled IconButton and rejects an elevated ghost", async () => {
   expect(getComputedStyle(flat!).boxShadow).toBe("none");
   expect(() => act(() => root.render(<IconButton label="x" elevation="raised">x</IconButton>))).toThrow(TypeError);
 });
+
+it("draws a raised surface's line only where its own shadow step is not visible", async () => {
+  const edge = async (theme: "light" | "dark") => {
+    await act(async () => root.render(<HjmProvider theme={theme} reducedMotion>
+      <Surface data-s="tone" tone="raised" bordered>a</Surface><Surface data-s="step" elevation="raised" bordered>b</Surface></HjmProvider>));
+    return ["tone", "step"].map(name => getComputedStyle(host.querySelector(`[data-s="${name}"]`)!).borderTopColor);
+  };
+  expect(await edge("light")).toEqual(["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"]);
+  for (const color of await edge("dark")) expect(color).not.toBe("rgba(0, 0, 0, 0)");
+});

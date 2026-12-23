@@ -12,14 +12,15 @@ afterEach(async () => { await act(async () => root.unmount()); host.remove(); })
 const render = (screen: "dashboard" | "gallery") => act(async () => root.render(<HjmProvider reducedMotion>{screen === "dashboard" ? <Dashboard/> : <Gallery/>}</HjmProvider>));
 const named = (name: string) => [...(document.querySelector('[role="dialog"]') ?? document).querySelectorAll<HTMLButtonElement | HTMLInputElement>("button,input")].find(node => (node.getAttribute("aria-label") ?? (node instanceof HTMLInputElement ? node.labels?.[0]?.textContent : node.querySelector(".hjm-chip__label")?.textContent ?? node.textContent)) === name)!;
 const click = (name: string) => act(async () => { expect(named(name)).toBeDefined(); named(name).focus(); named(name).click(); });
-const close = async () => { await click("닫기"); await act(async () => { await new Promise(resolve => setTimeout(resolve, 80)); }); };
+const close = async () => { await click("닫기"); await act(async () => { await new Promise(resolve => setTimeout(resolve, 260)); }); };
 const stats = () => [...host.querySelectorAll(".hjm-statistic__value")].map(node => node.textContent);
 it("keeps dashboard period totals, records and day views consistent through empty recovery", async () => {
  await render("dashboard"); expect(stats()).toEqual(["7","6","125"]);
- await click("최근 7일"); expect(stats()).toEqual(["4","3","80"]); expect(host.textContent).not.toContain("가을 산책"); expect(host.textContent).toContain("2026-09-24 — 2026-09-30");
- await click("날짜 목록으로 보기"); expect(host.textContent).toContain("2026-09-28 · 2개 기록");
- await click("8월"); expect(stats()).toEqual(["0","0","0"]); expect(host.textContent).toContain("아직 기록이 없는 달이에요");
- await click("9월 보기"); expect(document.activeElement).toBe(named("9월")); expect(stats()).toEqual(["7","6","125"]); expect(named("활동 달력으로 보기")).toBeDefined();
+ await click("최근 7일"); expect(stats()).toEqual(["4","3","80"]); expect(host.textContent).not.toContain("가을 산책"); expect((named("최근 7일") as HTMLInputElement).checked).toBe(true);
+ await click("목록으로 보기"); expect(host.textContent).toContain("2026-09-28 · 2개 기록");
+ await click("8월"); expect(stats()).toEqual([]); // The empty state answers; a row of zeros beside it says nothing more.
+  expect(host.textContent).toContain("아직 기록이 없는 달이에요");
+ await click("9월 보기"); expect(document.activeElement).toBe(named("9월")); expect(stats()).toEqual(["7","6","125"]); expect(named("달력으로 보기")).toBeDefined();
 });
 it("combines category and search, resets empty filters and keeps detail and card save state in sync", async () => {
  await render("gallery"); await click("최신순"); expect((named("최신순") as HTMLInputElement).checked).toBe(true); expect(host.querySelector("article")!.textContent).toContain("초록을 기록하는 하루"); await click("모바일"); expect(host.querySelectorAll("article")).toHaveLength(2);

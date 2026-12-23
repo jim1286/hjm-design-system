@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckGlyph } from "./internal/lucide-glyph.js";
 import {
   useCallback,
   useEffect,
@@ -49,6 +50,7 @@ import {
   type ChartSeries,
   type ChartTone,
   type ScatterDatum,
+  chartBarPath,
 } from "@hjmds/design-contracts/components/chart";
 import { spacing, typography } from "@hjmds/design-contracts/foundations";
 import { useOptionalHjmTheme } from "./provider.js";
@@ -160,7 +162,7 @@ type FocusProps = Readonly<{
  * An uncontrolled selection is a category, not a position: when the data changes it follows its label (and which of
  * equal labels) to the label's new index, so a re-ordered or extended bar morph keeps the reader's bar (Lucian 095).
  * When the label is gone the selection ends for good and `onFocusChange(null)` reports it, as a release does. It used
- * to stay stored while hidden, so a day picked in 7일 came back two periods later in 4주 after 13주 and 26주 had no such
+ * to stay stored while hidden, so a day picked in the 7-day view came back two periods later in 4 weeks after 13 and 26 weeks had no such
  * day (2026-12-19 Utilverse trend screen). A product whose periods reuse a label for something else (the day "12. 13."
  * and the week "12. 13.") knows that, not the chart: it controls `focusIndex`.
  */
@@ -297,24 +299,25 @@ function MotionLinePath({ points, lower, floor, curve, animate, ...rest }: Omit<
   }, [signature, animate, reducedMotion]);
   return <path {...rest} ref={node} d={path(points, floor, lower)} />;
 }
-function MotionBar({ bar, animate, vertical = true, rounded = true, ...rest }: React.SVGProps<SVGPathElement> & { bar: ChartBar; animate: boolean; vertical?: boolean; rounded?: boolean }) {
+function MotionBar({ bar, animate, vertical, layout, ...rest }: React.SVGProps<SVGPathElement> & { bar: ChartBar; animate: boolean; vertical: boolean; layout: "grouped" | "stacked" }) {
   const reducedMotion = useOptionalHjmTheme()?.environment.reducedMotion;
   const node = useRef<SVGPathElement | null>(null), previous = useRef<ChartBar | null>(null);
-  const signature = JSON.stringify([bar, vertical, rounded]);
+  const pathOf = (box: ChartBar) => chartBarPath(box, { radius: chartRecipe.bar.radius, vertical, layout, outerEnd: bar.outerEnd, negative: bar.value < 0 });
+  const signature = JSON.stringify([bar, vertical, layout]);
   useLayoutEffect(() => {
     const before = previous.current; previous.current = bar;
-    if (!animate || reducedMotion || !before || document.hidden) { node.current?.setAttribute("d", barPath(bar, vertical, bar.value < 0, rounded)); return; }
+    if (!animate || reducedMotion || !before || document.hidden) { node.current?.setAttribute("d", pathOf(bar)); return; }
     let frame = 0, start: number | undefined;
     const paint = (t: number) => {
       const value = { ...bar, x: before.x + (bar.x - before.x) * t, y: before.y + (bar.y - before.y) * t, width: before.width + (bar.width - before.width) * t, height: before.height + (bar.height - before.height) * t };
-      previous.current = value; node.current?.setAttribute("d", barPath(value, vertical, value.value < 0, rounded));
+      previous.current = value; node.current?.setAttribute("d", pathOf(value));
     };
     const tick = (now: number) => { start ??= now; const t = Math.min(1, (now - start) / 220); paint(1 - (1 - t) ** 3); if (t < 1) frame = requestAnimationFrame(tick); };
     paint(0); frame = requestAnimationFrame(tick);
     const visibility = () => { if (document.hidden) { cancelAnimationFrame(frame); paint(1); } }; document.addEventListener("visibilitychange", visibility);
     return () => { cancelAnimationFrame(frame); document.removeEventListener("visibilitychange", visibility); };
   }, [signature, animate, reducedMotion]);
-  return <path {...rest} ref={node} d={barPath(bar, vertical, bar.value < 0, rounded)} />;
+  return <path {...rest} ref={node} d={pathOf(bar)} />;
 }
 
 type SummaryData = ReturnType<typeof resolveChartSummary>;
@@ -550,18 +553,6 @@ export type BarChartProps = CartesianCommon & FocusProps & Readonly<{
   tone?: ChartTone;
 }>;
 
-/** Rounds only the value end of a bar so stacks read as one column. */
-function barPath(bar: ChartBar, vertical: boolean, negative: boolean, round: boolean): string {
-  const { x, y, width: w, height: h } = bar;
-  const r = round ? Math.min(chartRecipe.bar.radius, vertical ? w / 2 : h / 2, vertical ? h : w) : 0;
-  const n = (value: number) => Number(value.toFixed(2));
-  if (r <= 0) return `M${n(x)},${n(y)}h${n(w)}v${n(h)}h${n(-w)}Z`;
-  if (vertical && !negative) return `M${n(x)},${n(y + h)}V${n(y + r)}Q${n(x)},${n(y)} ${n(x + r)},${n(y)}H${n(x + w - r)}Q${n(x + w)},${n(y)} ${n(x + w)},${n(y + r)}V${n(y + h)}Z`;
-  if (vertical) return `M${n(x)},${n(y)}H${n(x + w)}V${n(y + h - r)}Q${n(x + w)},${n(y + h)} ${n(x + w - r)},${n(y + h)}H${n(x + r)}Q${n(x)},${n(y + h)} ${n(x)},${n(y + h - r)}Z`;
-  if (!negative) return `M${n(x)},${n(y)}H${n(x + w - r)}Q${n(x + w)},${n(y)} ${n(x + w)},${n(y + r)}V${n(y + h - r)}Q${n(x + w)},${n(y + h)} ${n(x + w - r)},${n(y + h)}H${n(x)}Z`;
-  return `M${n(x + w)},${n(y)}V${n(y + h)}H${n(x + r)}Q${n(x)},${n(y + h)} ${n(x)},${n(y + h - r)}V${n(y + r)}Q${n(x)},${n(y)} ${n(x + r)},${n(y)}Z`;
-}
-
 export function BarChart({
   categories, series, accessibilityLabel, formatValue, missingLabel, height, width: fallbackWidth = 320, orientation = "vertical",
   layout = "grouped", domain, summary, showLegend, showAxis = !!summary, showValues = false, cursorLabel, animateChanges = false, tone, className, layoutStyle, ...focusProps
@@ -595,19 +586,6 @@ export function BarChart({
     const occurrences = new Map<string, number>();
     return categories.map(label => { const occurrence = occurrences.get(label) ?? 0; occurrences.set(label, occurrence + 1); return JSON.stringify([label, occurrence]); });
   }, [categories]);
-  // Only the outermost drawn segment of each stack (per sign) gets rounded corners. A zero has no length (not drawn), so
-  // it is skipped: a zero series on top took the rounding and left the visible top segment square.
-  const outer = useMemo(() => {
-    if (layout !== "stacked") return null;
-    const stacks = stackValues(series), result = new Set<string>();
-    categories.forEach((_, i) => {
-      let positive = -1, negative = -1;
-      series.forEach((item, s) => { const v = item.values[i]; if (!isChartNumber(v) || !stacks[s]![i]) return; if (v > 0) positive = s; else if (v < 0) negative = s; });
-      if (positive >= 0) result.add(`${positive}-${i}`);
-      if (negative >= 0) result.add(`${negative}-${i}`);
-    });
-    return result;
-  }, [categories, series, layout]);
   const handlers = useScrub((x, y) => nearestChartIndex(g.centers, vertical ? x : y, available), (index) => set(index, true), () => set(focus, false), cancel);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape" && focus !== null) { event.preventDefault(); set(null, false); return; }
@@ -642,18 +620,20 @@ export function BarChart({
         {...handlers}
       >
         <svg width={width} height={resolvedHeight} viewBox={`0 0 ${width} ${resolvedHeight}`} aria-hidden="true" focusable="false">
-          {g.ticks.map((tick) => vertical
+          {/* Horizontal bars that print their values need no lines to read them by (as Native). */}
+          {endLabels ? null : g.ticks.map((tick) => vertical
             ? <line key={tick} className="hjm-chart__grid" x1={g.plot.left} x2={g.plot.right} y1={g.value(tick)} y2={g.value(tick)} />
             : <line key={tick} className="hjm-chart__grid" y1={g.plot.top} y2={g.plot.bottom} x1={g.value(tick)} x2={g.value(tick)} />)}
           {valueAxis ? g.ticks.map((tick) => <text key={`t${tick}`} className="hjm-chart__label" x={g.plot.left - chartRecipe.axis.labelGap} y={g.value(tick)} dominantBaseline="middle" textAnchor="end">{formatValue(tick)}</text>) : null}
           {g.bars.map((bar) => (
             <MotionBar
               key={`${series[bar.seriesIndex]!.id}-${categoryKeys[bar.index]}`}
-              bar={bar} animate={animateChanges && g.bars.length <= 200} vertical={vertical} rounded={outer ? outer.has(`${bar.seriesIndex}-${bar.index}`) : true}
+              bar={bar} animate={animateChanges && g.bars.length <= 200} vertical={vertical} layout={layout}
               className="hjm-chart__bar"
               data-index={bar.index}
-              fill={colorOf(series[bar.seriesIndex]!, bar.seriesIndex)}
-              opacity={focus === null || focus === bar.index ? 1 : chartRecipe.bar.restOpacity}
+              // Mixed into the ground, not transparent: the grid lines showed through a resting bar (resolveChartRestFill).
+              fill={focus === null || focus === bar.index ? colorOf(series[bar.seriesIndex]!, bar.seriesIndex)
+                : `color-mix(in srgb, ${colorOf(series[bar.seriesIndex]!, bar.seriesIndex)} ${chartRecipe.bar.restOpacity * 100}%, var(--hjm-color-bg))`}
             />
           ))}
           {showValues && layout === "grouped" ? g.bars.map((bar) => (
@@ -689,7 +669,11 @@ export function BarChart({
 // ChartLegend
 // ---------------------------------------------------------------------------------------------
 
-export type ChartLegendItem = Readonly<{ id: string; label: string; color: string; value?: string }>;
+export type ChartLegendItem = Readonly<{
+  id: string; label: string; color: string; value?: string;
+  /** A 1px edge on the swatch, for a colour that matches the page (a white segment on a white screen). None by default. */
+  outlineColor?: string;
+}>;
 export type ChartLegendProps = ChartRootProps & Readonly<{
   items: readonly ChartLegendItem[]; exclusion?: Readonly<{ excludedIds: readonly string[]; onToggle: (id: string) => void; label: (item: ChartLegendItem, included: boolean) => string }>;
   selectedId?: string | null;
@@ -711,7 +695,7 @@ export function ChartLegend({ items, selectedId, onSelect, exclusion, layout: la
       {items.map((item) => {
         const content = (
           <>
-            <span className="hjm-chart-legend__swatch" aria-hidden="true" style={{ background: item.color }} />
+            <span className="hjm-chart-legend__swatch" aria-hidden="true" style={{ background: item.color, ...(item.outlineColor === undefined ? {} : { boxShadow: `inset 0 0 0 1px ${item.outlineColor}` }) }} />
             <span className="hjm-chart-legend__label">{item.label}</span>
             {item.value !== undefined ? <span className="hjm-chart-legend__value">{item.value}</span> : null}
           </>
@@ -719,7 +703,7 @@ export function ChartLegend({ items, selectedId, onSelect, exclusion, layout: la
         const dimmed = selectedId != null && selectedId !== item.id;
         return (
           <li key={item.id} className="hjm-chart-legend__item" data-dimmed={dimmed || undefined}>
-            {exclusion ? <input type="checkbox" checked={!exclusion.excludedIds.includes(item.id)} aria-label={exclusion.label(item, !exclusion.excludedIds.includes(item.id))} onChange={() => exclusion.onToggle(item.id)} /> : null}
+            {exclusion ? <label className="hjm-chart-legend__include"><input type="checkbox" className="hjm-choice__input" checked={!exclusion.excludedIds.includes(item.id)} aria-label={exclusion.label(item, !exclusion.excludedIds.includes(item.id))} onChange={() => exclusion.onToggle(item.id)} /><span className="hjm-choice__indicator" data-kind="checkbox" data-state={exclusion.excludedIds.includes(item.id) ? "unchecked" : "checked"} aria-hidden="true"><CheckGlyph state={!exclusion.excludedIds.includes(item.id)} /></span></label> : null}
             {onSelect ? (
               <button type="button" className="hjm-chart-legend__button" aria-pressed={selectedId === item.id} onClick={() => onSelect(selectedId === item.id ? null : item.id)}>
                 {content}

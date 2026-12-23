@@ -1,6 +1,8 @@
 "use client";
 import { IdentityAction } from "./internal/identity-action.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
+import { holdPressTarget } from "./internal/press.js";
+import { SurfaceFrameContext } from "./internal/surface-frame.js";
 
 import {
   badgeRecipe,
@@ -273,7 +275,7 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
       as={onActivate && !overlay ? "button" : "article"}
       {...(onActivate && !overlay ? {
         type: "button" as const, disabled, "aria-pressed": selected,
-        "data-interactive": true, onClick: activate,
+        "data-interactive": true, onClick: activate, onPointerDown: holdPressTarget(props.onPointerDown),
       } : {})}
       {...(overlay ? { "data-activation": "overlay" } : {})}
       tone={surfaceTone}
@@ -296,7 +298,7 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
       <div
         className="hjm-card__body"
         data-slot="body"
-        style={{ padding: surfaceGeometry.paddings[padding] }}
+        style={{ padding: surfaceGeometry.paddings[padding], "--hjm-frame-inset": `${surfaceGeometry.paddings[padding]}px` } as CSSProperties}
       >
         {badges === undefined || badgesPlacement !== "body" ? null : <div className="hjm-card__badges" data-slot="badges" data-align={badgesAlign}>{badges}</div>}
         {hasHeader ? (
@@ -329,7 +331,7 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
           </div>
         ) : null}
         {children === undefined ? null : (
-          <div className="hjm-card__content" data-slot="content">{children}</div>
+          <div className="hjm-card__content" data-slot="content"><SurfaceFrameContext.Provider value={padding === "none" ? "flush" : "padded"}>{children}</SurfaceFrameContext.Provider></div>
         )}
       </div>
       {destination}
@@ -342,6 +344,7 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
           aria-pressed={selected}
           disabled={disabled}
           onClick={activate}
+          onPointerDown={holdPressTarget()}
         />
       ) : null}
       {actions ? <div className="hjm-card__actions" data-slot="actions">{actions}</div> : null}

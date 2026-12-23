@@ -32,6 +32,7 @@ import {
 } from "./components/story-factory";
 import { WebDesignSystemProvider } from "./runtime/WebDesignSystemProvider";
 import { Introduction } from "./Introduction.stories";
+import { HjmProvider } from "@hjmds/react/provider";
 import { ComponentExplorer } from "./components/ComponentExplorer.stories";
 import { designSystemProviderExample } from "../../shared/component-examples";
 
@@ -147,17 +148,16 @@ describe("web showcase coverage", () => {
 
   it("renders the current canonical surface-evidence split in Home and Explorer", () => {
     const supportedCount = componentCatalog.filter(entry => isMatureStatus(getComponentSurfaceStatus(entry, "web"))).length;
-    const homeHtml = renderToStaticMarkup(createElement(Introduction));
-    expect(homeHtml).toContain(`<strong>${supportedCount}</strong><span>웹 예제</span>`);
-    expect(homeHtml).toContain("<strong>0</strong><span>계약만 등록</span>");
-    expect(homeHtml).toContain("<strong>0</strong><span>앱 전용</span>");
+    const homeHtml = renderToStaticMarkup(createElement(HjmProvider, null, createElement(Introduction)));
+    // An empty group is left out instead of printed as 0.
+    expect(homeHtml).not.toContain("계약만 등록");
+    expect(homeHtml).not.toContain("앱 전용");
     expect(homeHtml).toContain(componentCategoryExplorerHref("input"));
     expect(homeHtml).not.toContain("args=initialCategory");
 
     const explorerHtml = renderToStaticMarkup(createElement(ComponentExplorer));
     expect(explorerHtml).toContain(`<strong>${supportedCount}</strong> 웹 예제`);
-    expect(explorerHtml).toContain("<strong>0</strong> 계약만 등록");
-    expect(explorerHtml).toContain("<strong>0</strong> 앱 전용");
+    expect(explorerHtml).not.toContain("계약만 등록");
     expect(explorerHtml).not.toContain("앱 전용 계약 보기");
     expect(explorerHtml).toContain("웹 예제 열기");
     expect(explorerHtml).toContain("components-layout--auth-screen-layout");
@@ -243,7 +243,7 @@ describe("web showcase coverage", () => {
       // QR module geometry must not be misrepresented as pixel padding in the wrapper.
       // Their real DOM layout/decoding proofs live in data-layouts.browser.test and data-layouts.test.
       const algorithmRecipes: Record<string, readonly unknown[]> = {
-        Affix: ["top", 0, "sticky", "flow"],
+        Affix: ["top", 0, "sticky", "flow", "sticky"],
         Masonry: [160, "shortest-column", "source", 12],
         VirtualList: ["fixed-row-window", 3, "source"],
         QRCode: [2, 4, "#000000", "#ffffff", 12],

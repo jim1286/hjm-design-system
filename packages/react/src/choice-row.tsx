@@ -7,6 +7,7 @@ import { List } from "./advanced-display.js";
 import { ListRow, type ListRowLeadingIcon } from "./display.js";
 import { Stack, Text } from "./layout.js";
 import { Sheet } from "./overlays.js";
+import { Icon } from "./supplemental-display.js";
 
 /**
  * A choice. `leading` is the product picture for that choice (theme artwork, flag); the sheet draws it in the
@@ -35,6 +36,7 @@ export type ChoiceRowProps<Value extends string = string> = ChoiceRowSave<Value>
    * settings rows around it (2026-12-07 Utilverse settings page). Exclusive with `leading`; item pictures stay in the sheet.
    */
   leadingIcon?: ListRowLeadingIcon;
+  /** Replaces the down arrow that says the row opens its choices; `null` leaves the end empty. */
   trailing?: ReactNode;
   /** ListRow density, so the row matches the surrounding settings rows. */
   density?: ListRowDensity;
@@ -75,7 +77,7 @@ export function ChoiceRow<Value extends string = string>(props: ChoiceRowProps<V
   const pictured = items.some((item) => item.leading != null);
   const sheetTitleText = sheetTitle ?? title;
   return <>
-    <ListRow title={title} description={valueLabel} {...(rowLeading == null ? {} : { leading: rowLeading })} {...(props.leadingIcon === undefined ? {} : { leadingIcon: props.leadingIcon })} {...(trailing === undefined ? {} : { trailing })} {...(density === undefined ? {} : { density })} disabled={disabled} loading={loading}
+    <ListRow title={title} description={valueLabel} {...(rowLeading == null ? {} : { leading: rowLeading })} {...(props.leadingIcon === undefined ? {} : { leadingIcon: props.leadingIcon })} trailing={trailing === undefined ? <Icon name="chevronDown" size="sm" tone="secondary" decorative /> : trailing} {...(density === undefined ? {} : { density })} disabled={disabled} loading={loading}
       aria-haspopup="dialog" aria-expanded={open}
       onClick={() => { setFailed(false); setOpen(true); }} />
     {/* The iOS / GitHub Mobile choice sheet, as Native (2026-12-07 Utilverse theme and language sheets): a small visible

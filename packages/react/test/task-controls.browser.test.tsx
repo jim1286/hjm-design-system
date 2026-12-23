@@ -16,7 +16,8 @@ it("changes split mode without executing and preserves the chosen mode after rea
  function Demo(){const [mode,setMode]=useState("save");return <SplitAction modes={modes} modeId={mode} onModeChange={setMode} onExecute={execute} executeLabel={m=>`${m.label} 실행`} menuLabel="실행 방식" dismissLabel="닫기" errorLabel="실행 실패"/>;}
  await act(async()=>root.render(<HjmProvider><Demo/></HjmProvider>));await click("실행 방식");
  await act(async()=>page.getByRole("menuitemradio",{name:"게시",exact:true}).click());expect(execute).not.toHaveBeenCalled();
- const button=[...host.querySelectorAll("button")].find(n=>n.textContent==="게시 실행")!;
+ // The mode applies once the menu is gone.
+ const button=await vi.waitFor(()=>{const next=[...host.querySelectorAll("button")].find(n=>n.textContent==="게시 실행");expect(next).toBeDefined();return next!;});
  await act(async()=>{button.click();button.click();});expect(execute).toHaveBeenCalledOnce();expect(execute).toHaveBeenCalledWith("publish");
  await act(async()=>reject(new Error("offline")));expect(host.textContent).toContain("실행 실패");expect(host.textContent).toContain("게시 실행");
 });
@@ -24,7 +25,7 @@ it("keeps the confirmed account while switching and restores an actionable menu 
  let reject!:(reason:Error)=>void;const change=vi.fn(()=>new Promise<void>((_,fail)=>{reject=fail;}));
  await act(async()=>root.render(<HjmProvider><AccountSwitcher accounts={[{id:"a",label:"개인"},{id:"b",label:"작업실"}]} accountId="a" label="계정 전환" dismissLabel="닫기" errorLabel="전환 실패" onSwitch={change}/></HjmProvider>));
  await click("계정 전환");await act(async()=>page.getByRole("menuitemradio",{name:"작업실",exact:true}).click());
- expect(change).toHaveBeenCalledWith("b");expect(host.textContent).toContain("개인");
+ await expect.poll(()=>change.mock.calls).toEqual([["b"]]);expect(host.textContent).toContain("개인");
  await act(async()=>reject(new Error("offline")));expect(host.textContent).toContain("전환 실패");await click("계정 전환");
  expect(document.querySelector('[role="menuitemradio"][aria-checked="true"]')?.textContent).toBe("개인");
 });

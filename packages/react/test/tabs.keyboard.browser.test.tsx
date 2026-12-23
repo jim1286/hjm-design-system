@@ -168,8 +168,8 @@ it("uses the same brand fill and contrasting content for solid tabs and pill sel
   </HjmProvider>));
   const tab=host.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')!;
   const segment=host.querySelector<HTMLElement>('.hjm-segmented__item[data-state="checked"]')!;
-  expect(getComputedStyle(tab).backgroundColor).toBe('rgb(11, 128, 69)');
+  expect(getComputedStyle(host.querySelector('.hjm-tabs__indicator')!).backgroundColor).toBe('rgb(11, 128, 69)');
   expect(getComputedStyle(tab).color).toBe('rgb(255, 255, 255)');
-  expect(getComputedStyle(segment,'::before').backgroundColor).toBe('rgb(11, 128, 69)');
+  expect(getComputedStyle(segment.parentElement!.querySelector('.hjm-segmented__highlight')!).backgroundColor).toBe('rgb(11, 128, 69)');
   expect(getComputedStyle(segment).color).toBe('rgb(255, 255, 255)');
 });

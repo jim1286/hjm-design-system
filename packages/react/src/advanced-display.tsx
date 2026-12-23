@@ -1,4 +1,6 @@
 "use client";
+import { CollapsibleMarker } from "./collapsible.js";
+import { Disclosure } from "./internal/disclosure.js";
 import { IdentityAction } from "./internal/identity-action.js";
 
 import { resolveAvatarInitials, type AvatarFallbackContext } from "@hjmds/design-contracts/avatar-fallback";
@@ -50,6 +52,7 @@ import {
   forwardRef,
   Fragment,
   isValidElement,
+  useContext,
   useId,
   useLayoutEffect,
   useMemo,
@@ -65,10 +68,11 @@ import {
   type RefAttributes,
   type TableHTMLAttributes,
 } from "react";
+import { SurfaceFrameContext } from "./internal/surface-frame.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { assignRef, classNames, useControllableState, useElementWidth } from "./internal.js";
 import { useOptionalHjmTheme } from "./provider.js";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Minus, Plus } from "lucide";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { semanticIconNodes } from "./semantic-lucide.js";
 
@@ -232,7 +236,7 @@ export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(
             >
               <span className="hjm-accordion__title">{item.title}</span>
               <span className="hjm-accordion__indicator" aria-hidden="true">
-                {renderIndicator ? renderIndicator({ value: item.id, expanded, disabled: item.disabled === true }) : <LucideGlyph node={expanded ? Minus : Plus} />}
+                {renderIndicator ? renderIndicator({ value: item.id, expanded, disabled: item.disabled === true }) : <CollapsibleMarker open={expanded} />}
               </span>
             </button>
           );
@@ -244,15 +248,15 @@ export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(
               data-state={item.disabled ? "disabled" : expanded ? "expanded" : "collapsed"}
             >
               {createElement(`h${headingLevel}`, { className: "hjm-accordion__header" }, trigger)}
-              <div
+              <Disclosure open={expanded} keepMounted>{({ hidden }) => <div
                 id={panelId}
                 role="region"
                 className="hjm-accordion__panel"
                 aria-labelledby={triggerId}
-                hidden={!expanded}
+                hidden={hidden}
               >
                 {item.panel}
-              </div>
+              </div>}</Disclosure>
             </div>
           );
         })}
@@ -390,7 +394,7 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
       {accessory ? <span className="hjm-avatar__accessory" data-placement={accessoryPlacement}>{accessory}</span> : null}
     </span>
   );
-  return action ? <IdentityAction action={action} {...(layoutStyle?{layoutStyle}:{})}>{avatarNode}</IdentityAction> : avatarNode;
+  return action ? <IdentityAction action={action} visibleSize={diameter} {...(layoutStyle?{layoutStyle}:{})}>{avatarNode}</IdentityAction> : avatarNode;
 });
 
 export type AvatarGroupProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> &
@@ -519,6 +523,7 @@ export const List = forwardRef<HTMLDivElement, ListProps>(function List(
 ) {
   if (!label.trim()) throw new TypeError("List label must not be empty");
   const items = Children.toArray(children);
+  const frame = useContext(SurfaceFrameContext);
   return (
     <div
       {...props}
@@ -526,6 +531,7 @@ export const List = forwardRef<HTMLDivElement, ListProps>(function List(
       ref={ref}
       aria-label={label}
       className={classNames("hjm-list", className)}
+      data-frame={appearance === "filled" && frame !== null ? frame : undefined}
       data-appearance={appearance}
       data-separator={separator}
       role="list"
@@ -749,7 +755,7 @@ export function StatisticGroup<Id extends string = string>({
       className={classNames("hjm-statistic-group", className)}
       role="list"
       data-arrangement={arrangement}
-      style={{ ...style, ...layoutStyle, "--hjm-statistic-columns": arrangement === "bar" ? descriptor.items.length : descriptor.columns ?? statisticRecipe.defaults.columns } as CSSProperties}
+      style={{ ...style, ...layoutStyle, "--hjm-statistic-min-width": `${statisticRecipe.group.minItemWidth}px`, "--hjm-statistic-columns": arrangement === "bar" ? descriptor.items.length : descriptor.columns ?? statisticRecipe.defaults.columns } as CSSProperties}
     >
       {descriptor.items.map((item) => {
         const valueColor = getValueColor?.(item);

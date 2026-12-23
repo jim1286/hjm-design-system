@@ -33,7 +33,7 @@ root에서는 내보내지 않는다. granular subpath로만 가져온다.
 
 | renderer | 필요한 peer(`peerDependenciesMeta` optional) |
 | --- | --- |
-| Web | `framer-motion` 13.4.4 (subpath가 직접 import 한다) |
+| Web | 없음 (브라우저 WAAPI) |
 | Native | 없음. RN `Animated`만 쓴다 |
 
 ## 최소 사용 예
@@ -92,7 +92,6 @@ const uploadStatusKey = {
 
 - 문자열은 i18n 키로 만든 최종 문구를 넘긴다. 글자 수 변화를 노린 연출용으로 쓰지 않는다.
 - 글자 모양 prop은 없다. 글자 모양은 감싸는 쪽이 정한다(아래 플랫폼 차이). Web은 `layoutStyle`로 배치만 하고, Native는 배치 prop이 없어 감싸는 쪽이 배치한다.
-- Web에서 이 subpath를 쓰려면 앱에 `framer-motion`을 설치한다. 없으면 import 시점에 실패한다.
 - 테마별 전환을 따르려면 `preset`을 생략한다. `motion="none"`과 환경의 모션 감소는 프로필보다 우선한다.
 - [Motion Text Loop 실제 검토](../../../../../docs/qa/2026-10-07-motion-reference-page-review.md)에서
   모션 감소 중에도 순환·공간 이동, exit/enter 두 문구가 동시에 읽히는 경로를 확인했다.

@@ -174,7 +174,7 @@ describe("Web core normalization", () => {
       fileURLToPath(new URL("../src/styles.css", import.meta.url)),
       "utf8",
     );
-    expect(css).toContain('.hjm-button[data-shape="pill"] { border-radius: var(--hjm-radius-full); }');
+    expect(css).toContain('.hjm-button[data-size][data-shape="pill"] { border-radius: var(--hjm-radius-full); }');
     expect(css).toMatch(
       /\.hjm-button\[data-align="leading"\] \{[^}]*justify-content: flex-start;/s,
     );
@@ -204,7 +204,7 @@ describe("Web core normalization", () => {
     // 2026-10-28 (8c02a337, button.md): selection keeps the tone's own fill and border and changes only the
     // foreground of non-filled tones; primary/danger keep their inverse content.
     const selectedRule = css.match(
-      /\.hjm-button\[data-selected="true"\]:not\(\[data-tone="primary"\]\):not\(\[data-tone="danger"\]\):not\(\[data-tone="dangerSecondary"\]\),\s*\.hjm-icon-button\[data-selected="true"\]:not\(\[data-tone="primary"\]\):not\(\[data-tone="danger"\]\),[^{]*\{([^}]*)\}/s,
+      /\.hjm-button\[data-selected="true"\]:not\(:is\(\[data-tone="primary"\], \[data-tone="danger"\], \[data-tone="dangerSecondary"\], \[data-tone="weak"\], \[data-tone="dangerWeak"\]\)\),\s*\.hjm-icon-button\[data-selected="true"\]:not\(\[data-tone="primary"\]\):not\(\[data-tone="danger"\]\),[^{]*\{([^}]*)\}/s,
     )?.[1];
     expect(selectedRule).toBeDefined();
     expect(selectedRule).toContain("color: var(--hjm-color-text);");

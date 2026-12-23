@@ -23,12 +23,16 @@ import {
   type ToastPlacement,
 } from "@hjmds/design-contracts/recipes";
 import { glyph } from "@hjmds/design-contracts/foundations";
+import { resolveSheetOverdrag, sheetDragRecipe } from "@hjmds/design-contracts/components/sheet";
+import { createVelocityTracker, cssEasing, springTiming } from "./internal/motion.js";
+import { exitingProps } from "./internal/overlay-origin-motion.js";
 import {
   createContext,
   forwardRef,
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -37,6 +41,8 @@ import {
   type FocusEvent,
   type HTMLAttributes,
   type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
@@ -101,6 +107,76 @@ function ToastProgress({ progress }: { progress: ToastProgressDescriptor }) {
   );
 }
 
+const { distance, web: { enter, exit } } = toastRecipe.transition;
+const cardMotion = {
+  "--hjm-toast-enter-duration": `${enter.duration}ms`,
+  "--hjm-toast-enter-easing": cssEasing(enter.easing),
+  "--hjm-toast-leave-duration": `${exit.duration}ms`,
+} as CSSProperties;
+
+/** Touch or pen pulls the card toward its edge to dismiss it; the other way it only gives a little. A mouse has the close button. */
+function useToastSwipe(enabled: boolean, { onDismiss, onPause, onResume }: Readonly<{ onDismiss(): void; onPause?: (() => void) | undefined; onResume?: (() => void) | undefined }>) {
+  const drag = useRef<{ id: number; x: number; y: number; edge: 1 | -1; moved: boolean } | null>(null);
+  const moved = useRef(false);
+  const velocity = useRef(createVelocityTracker()).current;
+  const settle = (node: HTMLElement) => {
+    const from = node.style.getPropertyValue("--hjm-toast-drag");
+    node.removeAttribute("data-dragging");
+    node.style.removeProperty("--hjm-toast-drag");
+    if (from && !node.closest('[data-motion="reduced"]') && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      node.animate?.([{ transform: `translateY(${from})` }, { transform: "translateY(0)" }], springTiming("settle"));
+  };
+  const end = (event: PointerEvent<HTMLElement>, released: boolean) => {
+    const held = drag.current;
+    if (held?.id !== event.pointerId) return;
+    drag.current = null;
+    if (!held.moved) return;
+    const node = event.currentTarget;
+    const travel = (event.clientY - held.y) * held.edge;
+    const speed = velocity.velocity(event.timeStamp) * held.edge;
+    if (released && enabled && travel > 0 && (travel > node.offsetHeight * sheetDragRecipe.dismissDistanceRatio || speed > sheetDragRecipe.dismissVelocity)) {
+      // The exit continues from the dragged offset, which stays on the node.
+      node.removeAttribute("data-dragging");
+      onDismiss();
+    } else settle(node);
+    onResume?.();
+  };
+  return {
+    onPointerDown(event: PointerEvent<HTMLElement>) {
+      moved.current = false;
+      if (!enabled || event.pointerType === "mouse" || drag.current) return;
+      const top = event.currentTarget.closest('.hjm-toast-viewport[data-placement^="top"]') !== null;
+      drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, edge: top ? -1 : 1, moved: false };
+      velocity.reset();
+      velocity.add(event.clientY, event.timeStamp);
+    },
+    onPointerMove(event: PointerEvent<HTMLElement>) {
+      const held = drag.current;
+      if (held?.id !== event.pointerId) return;
+      const dy = event.clientY - held.y;
+      velocity.add(event.clientY, event.timeStamp);
+      if (!held.moved) {
+        if (Math.abs(dy) < sheetDragRecipe.activationDistance || Math.abs(dy) <= Math.abs(event.clientX - held.x)) return;
+        held.moved = moved.current = true;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        event.currentTarget.setAttribute("data-dragging", "true");
+        onPause?.();
+      }
+      const travel = dy * held.edge;
+      event.currentTarget.style.setProperty("--hjm-toast-drag", `${held.edge * (travel >= 0 ? travel : -resolveSheetOverdrag(-travel))}px`);
+    },
+    onPointerUp: (event: PointerEvent<HTMLElement>) => end(event, true),
+    onPointerCancel: (event: PointerEvent<HTMLElement>) => end(event, false),
+    onClickCapture(event: MouseEvent<HTMLElement>) {
+      // The click after a drag must not press the card or its action.
+      if (!moved.current || event.detail === 0) return;
+      moved.current = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+  };
+}
+
 type ToastCardProps = Readonly<{
   descriptor: ResolvedToastDescriptor;
   phase: "visible" | "closing";
@@ -139,6 +215,7 @@ const ToastCard = forwardRef<HTMLDivElement, ToastCardProps>(function ToastCard(
   ref,
 ) {
   const baseId = useId().replaceAll(":", "");
+  const reduced = useOptionalHjmTheme()?.environment.reducedMotion;
   const titleId = `${baseId}-toast-title`;
   const descriptionId = `${baseId}-toast-description`;
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -148,14 +225,22 @@ const ToastCard = forwardRef<HTMLDivElement, ToastCardProps>(function ToastCard(
       onDismiss("escape");
     }
   };
+  const swipe = useToastSwipe(phase === "visible", { onDismiss: () => onDismiss("swipe"), onPause: onPointerPause, onResume: onPointerResume });
   return (
     <div
       {...htmlProps}
+      style={{ ...cardMotion, "--hjm-toast-distance": reduced ? "0px" : `${distance}px`, ...htmlProps?.style } as CSSProperties}
+      onPointerDown={(event) => { htmlProps?.onPointerDown?.(event); swipe.onPointerDown(event); }}
+      onPointerMove={(event) => { htmlProps?.onPointerMove?.(event); swipe.onPointerMove(event); }}
+      onPointerUp={(event) => { htmlProps?.onPointerUp?.(event); swipe.onPointerUp(event); }}
+      onPointerCancel={(event) => { htmlProps?.onPointerCancel?.(event); swipe.onPointerCancel(event); }}
+      onClickCapture={(event) => { htmlProps?.onClickCapture?.(event); swipe.onClickCapture(event); }}
       ref={ref}
       className={classNames("hjm-toast", className)}
       data-tone={descriptor.tone}
       data-summary={descriptor.title ? "true" : undefined}
       data-state={phase}
+      {...exitingProps(phase === "visible")}
       lang={locale ?? htmlProps?.lang}
       role="group"
       aria-labelledby={descriptor.title ? titleId : undefined}
@@ -438,7 +523,6 @@ export function ToastProvider({
     activeStore.getSnapshot,
     activeStore.getSnapshot,
   );
-  const theme = useOptionalHjmTheme();
   const viewportRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const viewportFocusedRef = useRef(false);
@@ -509,15 +593,21 @@ export function ToastProvider({
     .filter((entry) => entry.phase === "closing")
     .map((entry) => entry.descriptor.id)
     .join("\u0000");
+  // A closing card is inert at once, so the focus it held goes back now instead of falling to the page.
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (closingIds.length === 0 || !viewport || !document.activeElement?.closest(".hjm-toast[inert]") || !viewport.contains(document.activeElement)) return;
+    previousFocusRef.current?.focus();
+  }, [closingIds]);
   useEffect(() => {
     if (closingIds.length === 0) return;
     const ids = closingIds.split("\u0000");
     const timer = setTimeout(
       () => ids.forEach((id) => activeStore.completeExit(id)),
-      theme?.environment.reducedMotion ? 0 : 160,
+      exit.duration,
     );
     return () => clearTimeout(timer);
-  }, [activeStore, closingIds, theme?.environment.reducedMotion]);
+  }, [activeStore, closingIds]);
 
   useEffect(() => {
     const pause = () => activeStore.pauseAll("window");

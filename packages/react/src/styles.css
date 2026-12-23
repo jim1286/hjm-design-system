@@ -58,9 +58,9 @@
 .hjm-text[data-variant="label"] { font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
 .hjm-text[data-variant="body"] { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); }
 .hjm-text[data-variant="bodyLarge"] { font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
-.hjm-text[data-variant="title"] { font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); }
+.hjm-text[data-variant="title"] { font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); }
 .hjm-text[data-variant="titleLarge"] { font-size: var(--hjm-type-title-large-size); line-height: var(--hjm-type-title-large-line-height); }
-.hjm-text[data-variant="heading"] { font-size: var(--hjm-type-heading-size); line-height: var(--hjm-type-heading-line-height); }
+.hjm-text[data-variant="heading"] { font-size: var(--hjm-type-heading-size); line-height: var(--hjm-type-heading-line-height); letter-spacing: var(--hjm-type-heading-letter-spacing); }
 .hjm-text[data-emphasis="regular"] { font-weight: var(--hjm-text-emphasis-regular); }
 .hjm-text[data-emphasis="medium"] { font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-text[data-emphasis="strong"] { font-weight: var(--hjm-text-emphasis-strong); }
@@ -100,6 +100,9 @@
 .hjm-surface[data-tone="sunken"] { background: var(--hjm-color-bg); }
 .hjm-surface[data-tone="subtle"] { background: var(--hjm-color-bg); }
 .hjm-surface[data-bordered="true"] { border-color: var(--hjm-color-border); }
+/* A visible shadow already separates the surface; the line returns only where the shadow cannot be seen. */
+.hjm-surface[data-elevated="true"][data-bordered="true"]:not([data-tone="accent"], [data-tone="selected"]) { border-color: var(--hjm-overlay-edge); }
+.hjm-surface:is([data-tone="raised"]:not([data-elevation]), [data-elevation="raised"])[data-bordered="true"]:not([data-tone="accent"], [data-tone="selected"]) { border-color: var(--hjm-surface-raised-edge); }
 .hjm-surface[data-tone="accent"][data-bordered="true"] { border-color: color-mix(in srgb, var(--hjm-color-primary) 30%, transparent); }
 
 /* Whole-surface material belongs to Surface/Card; ProgressiveBlur remains an
@@ -234,7 +237,7 @@
 .hjm-link {
   font: inherit;
   font-weight: var(--hjm-text-emphasis-medium);
-  transition: background-color var(--hjm-motion-fast), color var(--hjm-motion-fast), opacity var(--hjm-motion-fast), transform var(--hjm-motion-fast);
+  transition: background-color var(--hjm-motion-fast), color var(--hjm-motion-fast), opacity var(--hjm-motion-fast), border-color var(--hjm-motion-fast), scale var(--hjm-motion-spring-release-duration) var(--hjm-motion-spring-release);
 }
 .hjm-button,
 .hjm-icon-button {
@@ -253,11 +256,12 @@
   position: relative;
   min-block-size: var(--hjm-control-button-medium);
   padding: var(--hjm-space-xs) var(--hjm-space-md);
-  border-radius: var(--hjm-radius-md);
+  border-radius: var(--hjm-button-radius-medium);
   font-size: var(--hjm-type-body-size);
   line-height: var(--hjm-type-body-line-height);
 }
 .hjm-button[data-size="small"] {
+  border-radius: var(--hjm-button-radius-small);
   min-block-size: var(--hjm-control-button-small);
   padding-inline: var(--hjm-space-sm);
   font-size: var(--hjm-type-label-size);
@@ -273,17 +277,20 @@
 }
 /* Shape and label alignment are recipe axes; a product must not override
    border-radius or justify-content on the control itself. */
-.hjm-button[data-shape="pill"] { border-radius: var(--hjm-radius-full); }
+.hjm-button[data-size][data-shape="pill"] { border-radius: var(--hjm-radius-full); }
 .hjm-button[data-align="leading"] { justify-content: flex-start; text-align: start; }
 
 .hjm-button[data-size="large"] {
   min-block-size: var(--hjm-control-button-large);
   padding-inline: var(--hjm-space-lg);
+  border-radius: var(--hjm-button-radius-large);
   font-size: var(--hjm-type-body-large-size);
   line-height: var(--hjm-type-body-large-line-height);
 }
 .hjm-button[data-tone="primary"], .hjm-icon-button[data-tone="primary"] { color: var(--hjm-color-on-primary); background: var(--hjm-color-primary); }
-.hjm-button[data-tone="secondary"], .hjm-icon-button[data-tone="secondary"] { color: var(--hjm-color-text); background: var(--hjm-color-bg); border-color: var(--hjm-color-border-control); }
+.hjm-button[data-tone="secondary"], .hjm-icon-button[data-tone="secondary"] { color: var(--hjm-color-text); background: var(--hjm-color-surface); border-color: var(--hjm-color-quiet-border); }
+.hjm-button[data-tone="weak"] { color: var(--hjm-color-weak-content); background: var(--hjm-color-weak); }
+.hjm-button[data-tone="dangerWeak"] { color: var(--hjm-color-danger); background: var(--hjm-color-danger-weak); }
 .hjm-button[data-tone="outline"], .hjm-icon-button[data-tone="outline"] { color: var(--hjm-color-text); background: var(--hjm-color-bg); border-color: var(--hjm-color-border); }
 .hjm-button[data-tone="ghost"], .hjm-icon-button[data-tone="ghost"] { color: var(--hjm-color-text-muted); background: transparent; }
 .hjm-button[data-tone="danger"], .hjm-icon-button[data-tone="danger"] { color: var(--hjm-color-on-danger); background: var(--hjm-color-danger-fill); }
@@ -294,7 +301,7 @@
 .hjm-button[data-tone="link"] { color: var(--hjm-color-content-brand); background: transparent; padding-inline: 0; }
 /* 2026-10-28: selection retains the tone's fill/border. Filled tones retain inverse content for contrast;
    ghost/secondary/link may emphasize content without adding a selection plate. Focus remains independent. */
-.hjm-button[data-selected="true"]:not([data-tone="primary"]):not([data-tone="danger"]):not([data-tone="dangerSecondary"]),
+.hjm-button[data-selected="true"]:not(:is([data-tone="primary"], [data-tone="danger"], [data-tone="dangerSecondary"], [data-tone="weak"], [data-tone="dangerWeak"])),
 .hjm-icon-button[data-selected="true"]:not([data-tone="primary"]):not([data-tone="danger"]),
 .hjm-icon-button[aria-current="page"]:not([data-tone="primary"]):not([data-tone="danger"]) { color: var(--hjm-color-text); }
 .hjm-button:active:not(:disabled):not([aria-disabled="true"]), .hjm-icon-button:active:not(:disabled):not([aria-disabled="true"]) { opacity: var(--hjm-button-pressed-opacity); }
@@ -304,16 +311,56 @@
 /* 라벨은 자르지 않고 두 줄까지 접는다(buttonRecipe.label). 잘린 행동 라벨은 무엇을 하는
    버튼인지 잃고, 무제한 줄바꿈은 하단 CTA 행 같은 남의 레이아웃을 밀어낸다. */
 .hjm-button__label { min-inline-size: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--hjm-button-label-lines, 2); overflow: hidden; }
-/* Keep the original content in layout for stable width; the sole visible busy cue sits at the frame center. */
-.hjm-button[data-state="loading"] > :not(.hjm-button__loading-indicator):not(.hjm-button__face),
-.hjm-button[data-state="loading"] > .hjm-button__face > :not(.hjm-button__loading-indicator) { opacity: 0; }
+/* Label and spinner share one frame, so it keeps the label's width. The part that leaves fades up first (progress.exit)
+   and the next one arrives after it from below (progress.enter): two marks never show at once. The state itself is
+   never held back for the animation. */
+.hjm-button__content { display: inline-flex; align-items: center; justify-content: inherit; gap: inherit; min-inline-size: 0; max-inline-size: 100%; transition: opacity var(--hjm-button-progress-enter) ease-out, translate var(--hjm-button-progress-enter) ease-out; }
+.hjm-button[data-align="leading"] .hjm-button__content { flex: 1 1 auto; }
+.hjm-button[data-state="loading"] .hjm-button__content { opacity: 0; translate: 0 calc(-1 * var(--hjm-button-progress-distance)); transition-duration: var(--hjm-button-progress-exit); }
+.hjm-button__loading-indicator { animation: hjm-button-progress-in var(--hjm-button-progress-enter) ease-out var(--hjm-button-progress-exit) backwards; }
+.hjm-button__label[data-progress="done"] { animation: hjm-button-progress-in var(--hjm-button-progress-enter) ease-out; }
+.hjm-button__label > .hjm-glyph { display: inline-block; vertical-align: -0.25em; margin-inline-end: var(--hjm-space-xxs); }
+@keyframes hjm-button-progress-in { from { opacity: 0; translate: 0 var(--hjm-button-progress-distance); } }
+@media (prefers-reduced-motion: reduce) { .hjm-button__content { translate: none !important; transition-property: opacity; } .hjm-button__loading-indicator, .hjm-button__label[data-progress] { animation: none; } }
+[data-motion="reduced"] .hjm-button__content { translate: none !important; transition-property: opacity; }
+[data-motion="reduced"] :is(.hjm-button__loading-indicator, .hjm-button__label[data-progress]) { animation: none; }
 .hjm-button__loading-indicator { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 /* 큰 글자 설정에서는 상한을 푼다 — 사용자가 키운 글자를 잘라 내용을 숨기면 WCAG 1.4.4다. */
 [data-large-text="true"] .hjm-button__label { display: block; overflow: visible; }
+/* Press ------------------------------------------------------------------
+   One press for every pressable surface (pressFeedback, pressScale). A part only names its size through
+   --hjm-press-to; new parts join by adding `data-press="icon|control|wide|surface"`. Rows, keypads, cell boards and
+   steppers are not here on purpose: they answer by colour. */
+.hjm-button, .hjm-chip, .hjm-activity-chip, .hjm-toast__action, [data-press="control"] { --hjm-press-to: var(--hjm-press-scale-control); }
+.hjm-button[data-full-width="true"], .hjm-bottom-cta__actions .hjm-button, [data-press="wide"] { --hjm-press-to: var(--hjm-press-scale-wide); }
+.hjm-icon-button, .hjm-toast__close, .hjm-calendar__header button, [data-press="icon"] { --hjm-press-to: var(--hjm-press-scale-icon); }
+.hjm-card[data-interactive="true"], .hjm-card[data-activation="overlay"], .hjm-icon-tile-action, .hjm-quick-actions__tile, .hjm-image-viewer-trigger, .hjm-shortcut-rail button, [data-press="surface"] { --hjm-press-to: var(--hjm-press-scale-surface); }
+:is(.hjm-chip, .hjm-activity-chip, .hjm-toast__action, .hjm-toast__close, .hjm-calendar__header button, .hjm-card[data-interactive="true"], .hjm-card[data-activation="overlay"], .hjm-icon-tile-action, .hjm-quick-actions__tile, .hjm-image-viewer-trigger, .hjm-shortcut-rail button, [data-press]) {
+  transition: scale var(--hjm-motion-spring-release-duration) var(--hjm-motion-spring-release), opacity var(--hjm-motion-fast), background-color var(--hjm-motion-fast), color var(--hjm-motion-fast), border-color var(--hjm-motion-fast);
+}
+:is(.hjm-button:not([data-raised="true"]), .hjm-icon-button, .hjm-chip, .hjm-activity-chip, .hjm-toast__action, .hjm-toast__close, .hjm-calendar__header button, .hjm-card[data-interactive="true"], .hjm-icon-tile-action, .hjm-quick-actions__tile, .hjm-image-viewer-trigger, .hjm-shortcut-rail button, [data-press]):active:not(:disabled, [aria-disabled="true"], [data-press-motion="none"]),
+.hjm-card[data-activation="overlay"]:has(> .hjm-card__activator:active:not(:disabled, [aria-disabled="true"])) {
+  scale: var(--hjm-press-to);
+  transition: scale var(--hjm-motion-spring-press-duration) var(--hjm-motion-spring-press), opacity var(--hjm-motion-fast), background-color var(--hjm-motion-fast);
+}
+/* Surfaces fill scrollers. The browser drops :active once a pan starts, so waiting this long keeps a scroll from flashing. */
+:is(.hjm-card, .hjm-icon-tile-action, .hjm-quick-actions__tile, .hjm-shortcut-rail button, [data-press="surface"]):active { transition-delay: var(--hjm-press-scroll-delay); }
+/* The face shrinks, the target must not: a press on the outer pixels would otherwise end outside and lose its click. */
+:is(.hjm-button:not([data-raised="true"]), .hjm-icon-button, .hjm-chip):active:not(:disabled, [aria-disabled="true"], [data-press-motion="none"])::after { content: ""; position: absolute; scale: calc(1 / var(--hjm-press-to)); }
+:is(.hjm-button, .hjm-icon-button):not([data-size="small"]):active::after { inset: calc(-1 * var(--hjm-button-frame)); }
+.hjm-chip:not([data-size="small"]):active::after { inset: -1px; }
+/* Space or Enter holds :active too; a key press answers at once. */
+:is(.hjm-button, .hjm-icon-button, .hjm-chip, .hjm-card, [data-press]):focus-visible { transition-duration: 0ms !important; transition-delay: 0ms !important; }
+@media (prefers-reduced-motion: reduce) { :is(.hjm-button, .hjm-icon-button, .hjm-chip, .hjm-activity-chip, .hjm-toast__action, .hjm-toast__close, .hjm-calendar__header button, .hjm-card, .hjm-icon-tile-action, .hjm-quick-actions__tile, .hjm-image-viewer-trigger, .hjm-shortcut-rail button, [data-press]) { scale: none !important; } }
+/* A double tap on a control is two presses, not a zoom. The platform tap flash goes only where the press above, or a
+   colour press of its own, already answers. */
+.hjm-root :where(button, a, label, summary, input, select, textarea, [role="button"], [role="menuitem"], [role="option"], [role="tab"], [role="switch"], [role="slider"]) { touch-action: manipulation; }
+:is(.hjm-button, .hjm-icon-button, .hjm-chip, .hjm-activity-chip, .hjm-toast__action, .hjm-toast__close, .hjm-card, .hjm-card__activator, .hjm-icon-tile-action, .hjm-quick-actions__tile, .hjm-image-viewer-trigger, .hjm-list-row, .hjm-bottom-navigation__item, .hjm-top-bar-action-group__action, [data-press]) { -webkit-tap-highlight-color: transparent; }
+
 /* The root stays still as the face sinks, preserving the original pointer/focus target. */
 .hjm-button[data-full-width="true"] { inline-size: 100%; }
 .hjm-button[data-tone="primary"] { --hjm-button-face-fill: var(--hjm-color-primary); }
-.hjm-button[data-tone="secondary"] { --hjm-button-face-fill: var(--hjm-color-bg); --hjm-button-face-border: var(--hjm-color-border-control); }
+.hjm-button[data-tone="secondary"] { --hjm-button-face-fill: var(--hjm-color-surface); --hjm-button-face-border: var(--hjm-color-quiet-border); }
 .hjm-button[data-tone="danger"] { --hjm-button-face-fill: var(--hjm-color-danger-fill); }
 .hjm-button[data-raised="true"] { --hjm-button-frame: 0px; padding: 0 0 var(--hjm-button-depth); border: 0; gap: 0; flex-direction: column; background: color-mix(in srgb, var(--hjm-button-side), #000 var(--hjm-button-side-shade)); }
 .hjm-button__face { position: relative; display: flex; box-sizing: border-box; inline-size: 100%; min-block-size: inherit; flex: 1; align-items: center; justify-content: inherit; gap: var(--hjm-space-xs); padding: var(--hjm-space-xs) var(--hjm-button-face-padding); border: 1px solid var(--hjm-button-face-border, transparent); border-radius: inherit; background: var(--hjm-button-face-fill); transition: transform var(--hjm-button-settle) ease-out; }
@@ -509,8 +556,8 @@
 .hjm-search-field__clear { --hjm-search-clear-slop: var(--hjm-search-field-clear-slop-medium, 4px); position: relative; flex: 0 0 auto; inline-size: var(--hjm-search-field-clear-medium, 36px); block-size: var(--hjm-search-field-clear-medium, 36px); display: inline-grid; place-items: center; border: 0; border-radius: 50%; color: inherit; background: transparent; font: inherit; cursor: pointer; }
 .hjm-search-field__clear::after { content: ""; position: absolute; inset: calc(-1 * var(--hjm-search-clear-slop)); border-radius: 50%; }
 .hjm-search-field:has(.hjm-field__input[data-size="large"]) .hjm-search-field__clear { --hjm-search-clear-slop: var(--hjm-search-field-clear-slop-large, 0px); inline-size: var(--hjm-search-field-clear-large, 44px); block-size: var(--hjm-search-field-clear-large, 44px); }
-.hjm-search-field__spinner { inline-size: 32px; block-size: 32px; display: inline-grid; place-items: center; color: var(--hjm-color-content-brand); }
-.hjm-search-field__spinner:empty::before { content: ""; inline-size: 1em; block-size: 1em; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; animation: hjm-spin 800ms linear infinite; }
+.hjm-search-field__spinner { flex: 0 0 auto; display: inline-grid; place-items: center; color: var(--hjm-color-content-brand); }
+.hjm-search-field__spinner:empty::before { content: ""; box-sizing: border-box; inline-size: 100%; block-size: 100%; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; animation: hjm-spin 800ms linear infinite; }
 .hjm-password-field--large .hjm-field__control { min-block-size: var(--hjm-control-button-large); padding-inline: var(--hjm-space-lg); }
 .hjm-password-field--large .hjm-field__input { min-block-size: calc(var(--hjm-control-button-large) - 2 * var(--hjm-field-resolved-border-width)); font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
 .hjm-password-field__toggle {
@@ -520,7 +567,6 @@
   block-size: var(--hjm-control-min-touch-target);
   display: inline-grid;
   place-items: center;
-  margin-inline-end: calc(-1 * var(--hjm-space-xs));
   padding: 0;
   border: 0;
   border-radius: var(--hjm-radius-full);
@@ -531,6 +577,8 @@
 .hjm-password-field__toggle:disabled { cursor: not-allowed; opacity: 0.6; }
 .hjm-password-field__toggle:focus-visible { outline: 2px solid var(--hjm-color-content-brand); outline-offset: -2px; }
 .hjm-otp-field__control {
+  /* otpFieldRecipe.sizes.*.slotHeight: as tall as the other fields, no wider, so six slots still fit a phone. */
+  --hjm-otp-slot-height: var(--hjm-control-field-height);
   --hjm-otp-slot-size: var(--hjm-control-min-touch-target);
   --hjm-otp-gap: var(--hjm-space-xs);
   position: relative;
@@ -543,7 +591,8 @@
   direction: ltr;
 }
 .hjm-otp-field__control[data-size="large"] {
-  --hjm-otp-slot-size: var(--hjm-control-button-large);
+  --hjm-otp-slot-height: var(--hjm-control-button-large);
+  --hjm-otp-slot-size: 52px;
   --hjm-otp-gap: var(--hjm-space-sm);
 }
 .hjm-otp-field__input {
@@ -569,7 +618,7 @@
 }
 .hjm-otp-field__slot {
   min-inline-size: 0;
-  min-block-size: var(--hjm-otp-slot-size);
+  min-block-size: var(--hjm-otp-slot-height);
   display: grid;
   place-items: center;
   padding-block: var(--hjm-space-xxs);
@@ -659,7 +708,7 @@
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.hjm-bottom-navigation__item:hover { background: var(--hjm-color-bg); }
+@media (hover: hover) and (pointer: fine) { .hjm-bottom-navigation__item:hover { background: var(--hjm-color-bg); } }
 .hjm-bottom-navigation__item:active { background: var(--hjm-bottom-navigation-pressed-background); }
 .hjm-bottom-navigation__item:focus-visible {
   outline: 2px solid var(--hjm-color-content-brand);
@@ -738,7 +787,8 @@
 .hjm-bottom-navigation li[data-prominent="true"] .hjm-bottom-navigation__indicator > :first-child { transform: none; }
 
 .hjm-number-field__control {
-  padding-inline: 0;
+  /* 44 targets with their glyphs 16 from the edge, where the text of the other fields begins. */
+  padding-inline: var(--hjm-space-xxs);
   overflow: hidden;
 }
 .hjm-number-field[data-size="large"] .hjm-number-field__control {
@@ -774,25 +824,24 @@
   min-block-size: var(--hjm-control-min-touch-target);
   padding: 0;
   border: 0;
+  border-radius: calc(var(--hjm-radius-md) - 1px);
   color: var(--hjm-color-text-muted);
   background: transparent;
   font: inherit;
   font-size: var(--hjm-type-title-size);
   cursor: pointer;
 }
-.hjm-number-field__stepper[data-direction="decrement"] {
-  border-inline-end: 1px solid var(--hjm-color-border);
-}
-.hjm-number-field__stepper[data-direction="increment"] {
-  border-inline-start: 1px solid var(--hjm-color-border);
-}
-.hjm-number-field__stepper:is(:hover, :active):not(:disabled) { background: var(--hjm-color-surface-alt); } /* numberFieldRecipe.stepper.pressedBackground */
+.hjm-number-field__stepper { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* One frame: no rules between the value and its steppers. Repeated presses answer by colour only. */
+.hjm-number-field__stepper:active:not(:disabled) { background: var(--hjm-color-interaction-pressed); }
 .hjm-number-field__stepper:disabled { cursor: not-allowed; opacity: 0.5; }
 .hjm-number-field__stepper:focus-visible {
   outline: 2px solid var(--hjm-color-content-brand);
   outline-offset: -3px;
 }
 
+/* The lift of a white thumb, shared by Slider and Switch. The hairline keeps it visible where a shadow is not. */
+.hjm-slider, .hjm-switch { --hjm-thumb-shadow: 0 1px 3px rgb(0 0 0 / 20%), 0 0 0 0.5px rgb(0 0 0 / 12%); }
 .hjm-slider {
   display: grid;
   gap: var(--hjm-space-xs);
@@ -841,8 +890,7 @@
 }
 .hjm-slider__track {
   inline-size: 100%;
-  border: 1px solid var(--hjm-color-text-muted);
-  background: var(--hjm-color-surface-alt);
+  background: var(--hjm-color-border);
 }
 .hjm-slider__filled-track {
   inline-size: var(--hjm-slider-fill);
@@ -856,15 +904,15 @@
   inset-block-start: 50%;
   inline-size: 20px;
   block-size: 20px;
-  border: 2px solid var(--hjm-color-content-brand);
   border-radius: var(--hjm-radius-full);
-  background: var(--hjm-color-bg);
+  /* White in both themes: it is an object on the track, not a hole in the page. */
+  background: #ffffff;
+  box-shadow: var(--hjm-thumb-shadow);
   transform: translate(-50%, -50%);
-  transition: box-shadow var(--hjm-motion-fast), opacity var(--hjm-motion-fast);
+  transition: box-shadow var(--hjm-motion-fast);
   pointer-events: none;
 }
 [dir="rtl"] .hjm-slider__thumb { transform: translate(50%, -50%); }
-.hjm-slider[data-interaction="pointer"] .hjm-slider__thumb { opacity: 0.64; }
 .hjm-slider__input {
   position: absolute;
   z-index: 2;
@@ -898,7 +946,7 @@
   border: 0;
 }
 .hjm-slider__interactive:has(.hjm-slider__input:focus-visible) .hjm-slider__thumb {
-  box-shadow: 0 0 0 3px var(--hjm-color-bg), 0 0 0 5px var(--hjm-color-content-brand);
+  box-shadow: var(--hjm-thumb-shadow), 0 0 0 3px var(--hjm-color-bg), 0 0 0 5px var(--hjm-color-content-brand);
 }
 .hjm-slider__input:disabled { cursor: not-allowed; }
 
@@ -967,9 +1015,8 @@
    and double-fade the calibrated38% track. Only the label fades (switchRecipe.colors). */
 .hjm-switch:disabled { cursor: not-allowed; }
 .hjm-switch:disabled .hjm-switch__label { opacity: 0.5; }
-.hjm-switch:disabled .hjm-switch__track { background: var(--hjm-color-border); box-shadow: inset 0 0 0 1px var(--hjm-color-border); }
-.hjm-switch:disabled[data-state="checked"] .hjm-switch__track { background: color-mix(in srgb, var(--hjm-color-primary) 38%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hjm-color-primary) 38%, transparent); }
-.hjm-switch:disabled .hjm-switch__thumb { box-shadow: 0 1px 3px rgb(0 0 0 / 20%), inset 0 0 0 1px var(--hjm-color-text-weak); }
+.hjm-switch:disabled .hjm-switch__track { background: color-mix(in srgb, var(--hjm-switch-track-off) 45%, transparent); }
+.hjm-switch:disabled[data-state="checked"] .hjm-switch__track { background: color-mix(in srgb, var(--hjm-color-primary) 38%, transparent); }
 /* Track and thumb geometry reads `switchRecipe.sizes`. The stylesheet used to
    carry 48/28/22/3px, which matched neither recipe size, so the size axis was
    unbound on web and consumers re-implemented it with their own variables. */
@@ -993,7 +1040,8 @@
 .hjm-choice[data-presentation="chips"] > .hjm-choice__target { padding-block: var(--hjm-space-xxs); }
 /* A chip in a group `grid` fills its cell (grid items stretch), so its label centres in it: start-aligned labels in three columns read as a ragged scatter (2026-12-09 Utilverse 단위 변환). Native passes `fillCell`. */
 .hjm-grid > .hjm-choice[data-presentation="chips"], .hjm-grid > .hjm-choice[data-presentation="chips"] > .hjm-choice__target { justify-content: center; }
-.hjm-choice[data-presentation="chips"] .hjm-choice__indicator { display: none; }
+.hjm-choice[data-presentation="chips"], .hjm-choice[data-presentation="chips"] > .hjm-choice__target { gap: var(--hjm-space-xs); }
+.hjm-choice[data-presentation="chips"][data-size="small"], .hjm-choice[data-presentation="chips"][data-size="small"] > .hjm-choice__target { gap: var(--hjm-space-xxs); }
 .hjm-choice[data-presentation="chips"] .hjm-choice__leading { color: inherit; }
 .hjm-choice[data-presentation="chips"] .hjm-choice__copy { min-inline-size: 0; overflow-wrap: anywhere; padding-block: 0; }
 .hjm-choice[data-presentation="chips"][data-state="checked"], .hjm-choice[data-presentation="chips"][data-state="mixed"] { color: var(--hjm-color-text); border-color: var(--hjm-color-border-control); background: var(--hjm-color-surface-selected); }
@@ -1012,11 +1060,21 @@
 /* Off-state hairlines paint `switchRecipe.colors.*OffBorder` (see the recipe for why).
    Inset shadow, not `border`: under `box-sizing: border-box` a border shrinks the
    padding box while `--hjm-switch-track-offset` keeps the unborrowed travel. */
-.hjm-switch__track { display: flex; align-items: center; flex: 0 0 auto; inline-size: var(--hjm-switch-track-width); block-size: var(--hjm-switch-track-height); padding: var(--hjm-switch-track-inset); border-radius: var(--hjm-radius-full); background: var(--hjm-color-surface-alt); box-shadow: inset 0 0 0 1px var(--hjm-color-text-muted); transition: background var(--hjm-motion-fast), box-shadow var(--hjm-motion-fast); }
-.hjm-switch__thumb { inline-size: var(--hjm-switch-track-thumb); block-size: var(--hjm-switch-track-thumb); border-radius: 50%; background: var(--hjm-color-bg); box-shadow: 0 1px 3px rgb(0 0 0 / 20%), inset 0 0 0 1px var(--hjm-color-text-muted); transition: transform var(--hjm-motion-fast), box-shadow var(--hjm-motion-fast); }
-.hjm-switch[data-state="checked"] .hjm-switch__track { background: var(--hjm-color-primary); box-shadow: inset 0 0 0 1px var(--hjm-color-content-brand); }
-.hjm-switch[data-state="checked"] .hjm-switch__thumb { transform: translateX(var(--hjm-switch-track-offset)); box-shadow: 0 1px 3px rgb(0 0 0 / 20%); }
+.hjm-switch__track { display: flex; align-items: center; flex: 0 0 auto; inline-size: var(--hjm-switch-track-width); block-size: var(--hjm-switch-track-height); padding: var(--hjm-switch-track-inset); border-radius: var(--hjm-radius-full); background: var(--hjm-switch-track-off); transition: background-color var(--hjm-motion-fast); }
+.hjm-switch__thumb { inline-size: var(--hjm-switch-track-thumb); block-size: var(--hjm-switch-track-thumb); border-radius: 50%; background: var(--hjm-switch-thumb-off); box-shadow: var(--hjm-thumb-shadow); transition: transform var(--hjm-motion-spring-move-duration) var(--hjm-motion-spring-move); }
+.hjm-switch[data-state="checked"] .hjm-switch__track { background: var(--hjm-color-primary); }
+.hjm-switch[data-state="checked"] .hjm-switch__thumb { background: var(--hjm-switch-thumb-on); transform: translateX(var(--hjm-switch-track-offset)); }
 [dir="rtl"] .hjm-switch[data-state="checked"] .hjm-switch__thumb { transform: translateX(calc(-1 * var(--hjm-switch-track-offset))); }
+/* Forced colours drop backgrounds and shadows; these keep the track, the thumb and the on state apart. */
+@media (forced-colors: active) {
+  .hjm-switch__track { outline: 1px solid ButtonText; outline-offset: -1px; }
+  .hjm-switch__thumb { background: ButtonText; forced-color-adjust: none; }
+  .hjm-switch[data-state="checked"] .hjm-switch__track { background: Highlight; forced-color-adjust: none; }
+  .hjm-switch[data-state="checked"] .hjm-switch__thumb { background: HighlightText; }
+  .hjm-slider__track { background: ButtonText; forced-color-adjust: none; }
+  .hjm-slider__filled-track { background: Highlight; forced-color-adjust: none; }
+  .hjm-slider__thumb { box-sizing: border-box; border: 2px solid Highlight; background: ButtonFace; }
+}
 
 /* margin: 0 resets the UA fieldset 2px inline margin (as the other HJM fieldsets do); it offset the track from the parent edges. */
 .hjm-segmented { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
@@ -1034,13 +1092,14 @@
 .hjm-segmented__scroller { min-inline-size: 0; overflow-x: auto; }
 .hjm-segmented:where(:not([data-presentation="pills"]):not([data-presentation="text"])) .hjm-segmented__scroller { --hjm-segmented-outer-slop: max(0px, (var(--hjm-control-min-touch-target) - var(--hjm-segmented-height)) / 2); padding-block: var(--hjm-segmented-outer-slop); margin-block: calc(-1 * var(--hjm-segmented-outer-slop)); }
 .hjm-segmented:where(:not([data-presentation="pills"]):not([data-presentation="text"])) .hjm-segmented__items { inline-size: max-content; min-inline-size: 100%; }
-.hjm-segmented__items { display: flex; min-inline-size: 0; gap: var(--hjm-space-xxs); padding: var(--hjm-segmented-inset); border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-lg); background: var(--hjm-color-bg); }
+.hjm-segmented__items { display: flex; min-inline-size: 0; gap: var(--hjm-space-xxs); padding: var(--hjm-segmented-inset); border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-lg); background: var(--hjm-color-surface); }
 .hjm-segmented__item { position: relative; flex: 1 1 0; min-inline-size: max-content; min-block-size: calc(var(--hjm-segmented-height) - 2 * (var(--hjm-segmented-inset) + 1px)); display: grid; place-items: center; gap: var(--hjm-space-xxs); padding: 0 var(--hjm-space-md); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-muted); font-weight: var(--hjm-text-emphasis-medium); cursor: pointer; }
 .hjm-segmented[data-size="small"]:not([data-presentation="pills"]) .hjm-segmented__item { padding-inline: var(--hjm-space-sm); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
 /* Vertical only: neighbours are 4px apart, so a horizontal slop would overlap the next option's target. */
 .hjm-segmented:where(:not([data-presentation="pills"]):not([data-presentation="text"])) .hjm-segmented__item::after { content: ""; position: absolute; inset: calc((var(--hjm-segmented-height) - 2 * (var(--hjm-segmented-inset) + 1px) - var(--hjm-control-min-touch-target)) / 2) 0; }
-.hjm-segmented__item input { position: absolute; opacity: 0; }
-.hjm-segmented__item[data-state="checked"] { box-shadow: inset 0 0 0 2px var(--hjm-color-focus); color: var(--hjm-color-text); background: var(--hjm-color-surface-selected); font-weight: var(--hjm-font-weight-semibold); }
+/* Over the whole option, above its text and target, so the radio itself takes the press. */
+.hjm-segmented__item input { position: absolute; z-index: 3; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.hjm-segmented__item[data-state="checked"] { color: var(--hjm-color-text); background: var(--hjm-color-surface-selected); font-weight: var(--hjm-font-weight-semibold); }
 .hjm-segmented__item[data-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 
 /* segmentedControlRecipe.adaptive.largeTextLayout stacks oversized labels, matching RN.
@@ -1067,7 +1126,7 @@
 .hjm-tabs[data-size="small"] .hjm-tabs__tab { min-block-size: 44px; padding-inline: var(--hjm-space-sm); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
 .hjm-tabs__leading { display: inline-flex; flex: 0 0 auto; align-items: center; margin-inline-end: var(--hjm-space-xs); }
 .hjm-tabs__tab[data-state="selected"] { color: var(--hjm-color-text); }
-.hjm-tabs__tab[data-state="selected"]::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 2px; background: var(--hjm-color-content-brand); }
+.hjm-tabs__tab[data-state="selected"]::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 2px; background: var(--hjm-color-text); }
 .hjm-tabs__tab:disabled { opacity: 0.5; cursor: not-allowed; }
 .hjm-tabs__panel { padding-block: var(--hjm-space-md); outline-offset: 2px; }
 .hjm-tabs[data-orientation="vertical"] { display: grid; grid-template-columns: minmax(8rem, auto) minmax(0, 1fr); gap: var(--hjm-space-md); }
@@ -1170,8 +1229,18 @@
    edge and the row box — focus ring, hit area — bleeds outward by the density's inline
    padding. The padding used to sit inside the container's content box, so row text started at 16 + 8 = 24 while section
    titles and result headers started at 16. Containers need that much inline room (screen gutter, card/sheet padding). */
-.hjm-list-row { --hjm-list-row-inline: var(--hjm-list-row-comfortable-padding-inline); inline-size: calc(100% + 2 * var(--hjm-list-row-inline)); margin-inline: calc(-1 * var(--hjm-list-row-inline)); display: flex; align-items: center; gap: var(--hjm-list-row-gap); min-block-size: var(--hjm-list-row-comfortable-one-line); padding-inline: var(--hjm-list-row-inline); padding-block: var(--hjm-list-row-comfortable-padding-block); border: 0; color: inherit; background: transparent; text-align: start; text-decoration: none; font: inherit; }
+.hjm-list-row { --hjm-list-row-inline: var(--hjm-list-row-comfortable-padding-inline); inline-size: calc(100% + 2 * var(--hjm-list-row-inline)); margin-inline: calc(-1 * var(--hjm-list-row-inline)); display: flex; align-items: center; gap: var(--hjm-list-row-gap); min-block-size: var(--hjm-list-row-comfortable-one-line); border-radius: var(--hjm-radius-md); padding-inline: var(--hjm-list-row-inline); padding-block: var(--hjm-list-row-comfortable-padding-block); border: 0; color: inherit; background: transparent; text-align: start; text-decoration: none; font: inherit; }
 button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
+/* A row never changes size (neighbours share an edge): only its fill answers, inside the bled row box. With a separate
+   trailing or leading action the frame is that box, and pressing the action leaves the row alone. */
+.hjm-list-row-frame { border-radius: var(--hjm-radius-md); }
+:is(button, a).hjm-list-row, .hjm-list-row-frame { transition: background-color var(--hjm-motion-fast); }
+:is(button, a).hjm-list-row:not(:disabled, [aria-disabled="true"], .hjm-list-row-frame > *):active,
+.hjm-list-row-frame:has(> :is(button, a).hjm-list-row:not(:disabled, [aria-disabled="true"]):active) { background: var(--hjm-color-interaction-pressed); transition-delay: var(--hjm-press-scroll-delay); }
+@media (hover: hover) and (pointer: fine) {
+  :is(button, a).hjm-list-row:not(:disabled, [aria-disabled="true"], :active, .hjm-list-row-frame > *):hover,
+  .hjm-list-row-frame:has(> :is(button, a).hjm-list-row:not(:disabled, [aria-disabled="true"], :active):hover) { background: var(--hjm-color-interaction-hover); }
+}
 .hjm-list-row[data-lines="two"] { min-block-size: var(--hjm-list-row-comfortable-two-line); }
 .hjm-list-row[data-density="compact"] { --hjm-list-row-inline: var(--hjm-list-row-compact-padding-inline); min-block-size: var(--hjm-list-row-compact-one-line); padding-block: var(--hjm-list-row-compact-padding-block); }
 .hjm-list-row[data-density="compact"][data-lines="two"] { min-block-size: var(--hjm-list-row-compact-two-line); }
@@ -1237,6 +1306,8 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
    takes the text colour (text-decoration-color: currentColor), so the lighter text-sub ink is the strike's too. */
 .hjm-list-row[data-completed] .hjm-list-row__title { color: var(--hjm-color-text-sub); text-decoration-line: line-through; }
 .hjm-list-row__description, .hjm-list-row__trailing { color: var(--hjm-color-text-muted); overflow-wrap: anywhere; }
+/* listRowRecipe.trailing: a value read down the column, so its digits share one width. */
+.hjm-list-row__trailing { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); font-weight: var(--hjm-text-emphasis-medium); font-variant-numeric: tabular-nums; }
 .hjm-list-row__description { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); }
 /* listRowRecipe.valueTones (2026-12-20): descriptionTone / trailingTextTone, the value text's colour, Text's tone inks. */
 .hjm-list-row__description[data-tone="danger"], .hjm-list-row__trailing[data-tone="danger"] { color: var(--hjm-color-danger); }
@@ -1245,7 +1316,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-list-row__description[data-tone="info"], .hjm-list-row__trailing[data-tone="info"] { color: var(--hjm-accent-info); }
 .hjm-list-row__description[data-tone="brand"], .hjm-list-row__trailing[data-tone="brand"] { color: var(--hjm-color-content-brand); }
 /* listRowRecipe.textSizes.large (2026-12-18): title and description one type step up. */
-.hjm-list-row[data-text-size="large"] .hjm-list-row__title { font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); }
+.hjm-list-row[data-text-size="large"] .hjm-list-row__title { font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); }
 .hjm-list-row[data-text-size="large"] .hjm-list-row__description { font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
 
 .hjm-section { display: grid; gap: var(--hjm-space-xs); min-inline-size: 0; overflow-wrap: anywhere; }
@@ -1294,8 +1365,20 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-list[data-appearance="grouped"] { overflow: hidden; padding-inline: var(--hjm-list-grouped-padding-inline); border-radius: var(--hjm-radius-lg); background: var(--hjm-color-bg); }
 /* listRecipe.appearances.filled: the grouped card painted with the `surface` role at the large radius (2026-12-07). Its
    `edge` hairline shows only where the canvas is the card's own colour (--hjm-card-edge, cardEdge, 2026-12-09). */
-.hjm-list[data-appearance="filled"] { overflow: hidden; padding: var(--hjm-space-xs) var(--hjm-space-md); border: 1px solid var(--hjm-card-edge, transparent); border-radius: var(--hjm-radius-xl); background: var(--hjm-color-surface); }
+.hjm-list[data-appearance="filled"] { overflow: hidden; padding: var(--hjm-space-xs) var(--hjm-space-md); border: 1px solid var(--hjm-card-edge, transparent); border-radius: var(--hjm-radius-lg); background: var(--hjm-color-surface); }
+/* Inside a card the card is the frame: a second face, edge and corner drew a box in a box. A padded card lends its inset
+   to the rows; an unpadded one leaves the list its own. */
+.hjm-list[data-appearance="filled"][data-frame] { overflow: visible; border: 0; border-radius: 0; background: transparent; }
+.hjm-list[data-appearance="filled"][data-frame="padded"] { padding: 0; }
 .hjm-list__item { min-inline-size: 0; }
+/* The first and last row of a list that opens or closes a card overlap their own block padding with the card's: added
+   up they were nearly three times the sides' inset (2026-12-23). The row keeps its height and target. */
+:is(.hjm-list-row, .hjm-list-row-frame) { --hjm-list-row-block: var(--hjm-list-row-comfortable-padding-block); }
+:is(.hjm-list-row, .hjm-list-row-frame)[data-density="compact"] { --hjm-list-row-block: var(--hjm-list-row-compact-padding-block); }
+:is(.hjm-list-row, .hjm-list-row-frame)[data-density="relaxed"] { --hjm-list-row-block: var(--hjm-list-row-relaxed-padding-block); }
+:is(.hjm-list-row, .hjm-list-row-frame)[data-density="spacious"] { --hjm-list-row-block: var(--hjm-list-row-spacious-padding-block); }
+:is(.hjm-surface, .hjm-card__content:first-child) > .hjm-list[data-frame="padded"]:first-child > .hjm-list__item:first-child > :is(.hjm-list-row, .hjm-list-row-frame) { margin-block-start: calc(-1 * min(var(--hjm-frame-inset, 0px), var(--hjm-list-row-block))); }
+:is(.hjm-surface, .hjm-card__content:last-child) > .hjm-list[data-frame="padded"]:last-child > .hjm-list__item:last-child > :is(.hjm-list-row, .hjm-list-row-frame) { margin-block-end: calc(-1 * min(var(--hjm-frame-inset, 0px), var(--hjm-list-row-block))); }
 .hjm-list-separator { border-block-start: 1px solid var(--hjm-color-border); flex-shrink: 0; pointer-events: none; }
 /* Indent only the divider: moving the row shifted every title after the first
    and narrowed its text column in the notification-settings composition. Insets are measured from the list content
@@ -1325,28 +1408,25 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-statistic__label { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); font-weight: var(--hjm-text-emphasis-medium); overflow-wrap: anywhere; }
 .hjm-statistic[data-density="compact"] .hjm-statistic__label { font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); }
 .hjm-statistic__value-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--hjm-space-xxs); min-inline-size: 0; }
-.hjm-statistic__value { color: var(--hjm-statistic-value-color, var(--hjm-color-text)); font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); font-weight: var(--hjm-font-weight-semibold); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hjm-statistic__value { color: var(--hjm-statistic-value-color, var(--hjm-color-text)); font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); font-weight: var(--hjm-font-weight-semibold); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .hjm-statistic[data-density="compact"] .hjm-statistic__value { font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
 .hjm-statistic__affix { color: var(--hjm-color-text-body); font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); font-weight: var(--hjm-text-emphasis-medium); }
 /* statisticRecipe.density.hero: one result number above the 24 cap (heroNumeric 44/52, 2026-12-07 user approval). */
 .hjm-statistic[data-density="hero"][data-presentation="surface"] { padding: var(--hjm-space-lg); }
 .hjm-statistic[data-density="hero"] .hjm-statistic__label { font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
-.hjm-statistic[data-density="hero"] .hjm-statistic__value { font-size: var(--hjm-type-hero-numeric-size); line-height: var(--hjm-type-hero-numeric-line-height); }
-.hjm-statistic[data-density="hero"] .hjm-statistic__affix { font-size: var(--hjm-type-heading-size); line-height: var(--hjm-type-heading-line-height); }
+.hjm-statistic[data-density="hero"] .hjm-statistic__value { font-size: var(--hjm-type-hero-numeric-size); line-height: var(--hjm-type-hero-numeric-line-height); letter-spacing: var(--hjm-type-hero-numeric-letter-spacing); }
+.hjm-statistic[data-density="hero"] .hjm-statistic__affix { font-size: var(--hjm-type-heading-size); line-height: var(--hjm-type-heading-line-height); letter-spacing: var(--hjm-type-heading-letter-spacing); }
 .hjm-statistic__hint { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); }
 .hjm-statistic__trend { display: inline-flex; align-items: center; gap: var(--hjm-space-xxs); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); font-weight: var(--hjm-text-emphasis-medium); overflow-wrap: anywhere; }
 .hjm-statistic__trend[data-tone="success"] { color: var(--hjm-accent-success); }
 .hjm-statistic__trend[data-tone="warning"] { color: var(--hjm-accent-warning); }
 .hjm-statistic__trend[data-tone="danger"] { color: var(--hjm-color-danger); }
-.hjm-statistic-group { display: grid; grid-template-columns: repeat(var(--hjm-statistic-columns), minmax(0, 1fr)); gap: var(--hjm-space-xs); min-inline-size: 0; }
-@media (max-width: 599.98px) {
-  .hjm-statistic-group { grid-template-columns: minmax(0, 1fr); }
-}
+/* Side by side while each keeps statisticRecipe.group.minItemWidth, never more than the asked columns. */
+.hjm-statistic-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--hjm-statistic-min-width), (100% - (var(--hjm-statistic-columns) - 1) * var(--hjm-space-xs)) / var(--hjm-statistic-columns) - 0.5px)), 1fr)); gap: var(--hjm-space-xs); min-inline-size: 0; }
 
 /* noticeRecipe 2026-10-25: no outline; tone lives in the tint, the leading accentBar and the icon. The bar is
    positioned in the padding so it spans the whole notice even when the action wraps to a second line. */
-.hjm-notice { --hjm-notice-accent: var(--hjm-accent-info); position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--hjm-space-sm); padding: var(--hjm-space-md); padding-inline-start: calc(var(--hjm-space-md) + 4px + var(--hjm-space-sm)); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-body); background: var(--hjm-color-surface-accent); }
-.hjm-notice[data-appearance="panel"]::before { content: ""; position: absolute; inset-block: var(--hjm-space-md); inset-inline-start: var(--hjm-space-md); inline-size: 4px; border-radius: var(--hjm-radius-full); background: var(--hjm-notice-accent); }
+.hjm-notice { --hjm-notice-accent: var(--hjm-accent-info); position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--hjm-space-sm); padding: var(--hjm-space-md); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-body); background: color-mix(in srgb, var(--hjm-color-content-brand) 10%, var(--hjm-color-bg)); }
 .hjm-notice[data-tone="success"] { --hjm-notice-accent: var(--hjm-accent-success); background: color-mix(in srgb, var(--hjm-accent-success) 10%, var(--hjm-color-bg)); }
 .hjm-notice[data-tone="warning"] { --hjm-notice-accent: var(--hjm-accent-warning); background: color-mix(in srgb, var(--hjm-accent-warning) 10%, var(--hjm-color-bg)); }
 .hjm-notice[data-tone="attention"] { --hjm-notice-accent: var(--hjm-accent-attention); background: color-mix(in srgb, var(--hjm-accent-attention) 10%, var(--hjm-color-bg)); }
@@ -1358,7 +1438,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-notice__content { flex: 1 1 60%; min-inline-size: 0; display: grid; gap: var(--hjm-space-xxs); }
 /* Center the complete copy and action within the row; a first-line offset drifts
    when the copy wraps or the button's actual height differs from its token. */
-.hjm-notice__icon { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; min-inline-size: 1.25rem; block-size: 1lh; }
+.hjm-notice__icon { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; min-inline-size: 1.25rem; block-size: 1lh; color: var(--hjm-notice-accent); }
 .hjm-notice__action { flex: 0 0 auto; max-inline-size: 100%; }
 .hjm-notice__title, .hjm-notice__description { overflow-wrap: anywhere; }
 /* noticeRecipe/emptyStateRecipe title weight; the <strong> otherwise draws the UA bold (700). */
@@ -1500,10 +1580,6 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   inline-size: min(100%, 35rem);
   min-block-size: 0;
   overflow: hidden;
-  border: 1px solid var(--hjm-color-border);
-  border-radius: var(--hjm-radius-lg);
-  background: var(--hjm-color-bg);
-  box-shadow: var(--hjm-shadow-overlay);
 }
 .hjm-command-palette__search {
   flex: 0 0 auto;
@@ -1682,7 +1758,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-chart { position: relative; display: flex; flex-direction: column; gap: var(--hjm-space-xs); inline-size: 100%; min-inline-size: 0; }
 .hjm-chart__summary { display: flex; flex-direction: column; gap: var(--hjm-space-xs); min-inline-size: 0; }
 .hjm-chart__summary-label, .hjm-chart__summary-extremes { color: var(--hjm-chart-axis-label); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); overflow-wrap: anywhere; }
-.hjm-chart__summary-value { color: var(--hjm-chart-legend-label); font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); font-weight: var(--hjm-text-emphasis-strong); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hjm-chart__summary-value { color: var(--hjm-chart-legend-label); font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); font-weight: var(--hjm-text-emphasis-strong); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .hjm-chart__summary[data-compact] .hjm-chart__summary-value { font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
 .hjm-chart__summary-extremes { display: flex; flex-wrap: wrap; gap: var(--hjm-space-xs); }
 .hjm-chart__plot {
@@ -1754,6 +1830,10 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 }
 .hjm-chart-legend__button[aria-pressed="true"] { background: var(--hjm-color-surface); }
 .hjm-chart-legend__button:focus-visible { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: var(--hjm-focus-offset); }
+/* HJM's checkbox mark in a 44 target; the target overlaps the gaps so the legend keeps its rhythm. */
+.hjm-chart-legend__include { flex: none; position: relative; display: grid; place-items: center; inline-size: var(--hjm-control-min-touch-target); block-size: var(--hjm-control-min-touch-target); margin-inline: calc((20px - var(--hjm-control-min-touch-target)) / 2); cursor: pointer; }
+.hjm-chart-legend__include > .hjm-choice__indicator { inline-size: 20px; block-size: 20px; }
+.hjm-chart-legend__include > .hjm-choice__indicator > .hjm-glyph { inline-size: 12px; block-size: 12px; }
 .hjm-chart-legend__swatch { flex: none; inline-size: 10px; block-size: 10px; border-radius: 3px; }
 .hjm-chart-legend[data-layout="stack"] .hjm-chart-legend__label { flex: 1; }
 .hjm-chart-legend[data-layout="inline"] .hjm-chart-legend__button { flex: none; }
@@ -1772,10 +1852,6 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   overscroll-behavior: contain;
   /* comboboxRecipe.popover.padding 8, like the Combobox listbox it reuses (4 until 2026-10-06). */
   padding: var(--hjm-combobox-popover-padding, var(--hjm-space-xs));
-  border: 1px solid var(--hjm-color-border);
-  border-radius: var(--hjm-radius-md);
-  background: var(--hjm-color-bg);
-  box-shadow: var(--hjm-shadow-floating);
   pointer-events: auto;
 }
 .hjm-mentions__option {
@@ -1918,7 +1994,8 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-date-range { display: grid; gap: var(--hjm-space-md); }
 .hjm-date-range .hjm-calendar__day { position: relative; isolation: isolate; }
 .hjm-date-range .hjm-calendar__day-label { position: relative; z-index: 1; pointer-events: none; }
-.hjm-calendar__band { position: absolute; inset-block-start: 0; inset-inline: 0; block-size: var(--hjm-calendar-indicator-size, var(--hjm-calendar-cell-size)); background: color-mix(in srgb, var(--hjm-color-primary) 15%, transparent); pointer-events: none; }
+.hjm-calendar__band { position: absolute; inset-block-start: calc((var(--hjm-calendar-cell-size) - var(--hjm-calendar-indicator-size, var(--hjm-calendar-cell-size))) / 2); inset-inline: 0; block-size: var(--hjm-calendar-indicator-size, var(--hjm-calendar-cell-size)); background: color-mix(in srgb, var(--hjm-color-primary) 15%, transparent); pointer-events: none; }
+.hjm-calendar__day:has(> .hjm-calendar__content) > .hjm-calendar__band { inset-block-start: 0; }
 .hjm-calendar__day[data-range-band="toEnd"] .hjm-calendar__band { inset-inline-start: 50%; }
 .hjm-calendar__day[data-range-band="toStart"] .hjm-calendar__band { inset-inline-end: 50%; }
 .hjm-calendar__day:first-child:not([data-range-band="toEnd"]) .hjm-calendar__band { border-start-start-radius: var(--hjm-radius-full); border-end-start-radius: var(--hjm-radius-full); }
@@ -2237,11 +2314,12 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-toggle-group__item {
   min-block-size: var(--hjm-toggle-min-height);
   padding-inline: var(--hjm-toggle-padding);
-  border: 1px solid var(--hjm-color-border-control);
+  border: 1px solid var(--hjm-color-border);
   border-radius: var(--hjm-toggle-radius);
   background: var(--hjm-color-bg);
   color: var(--hjm-color-text-body);
   font: inherit;
+  font-weight: var(--hjm-text-emphasis-medium);
   cursor: pointer;
 }
 /* The pressed state is announced by aria-pressed; color only reinforces it. */
@@ -2276,8 +2354,10 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   gap: var(--hjm-space-xxs);
   min-block-size: var(--hjm-tags-tag-min-height);
   padding-inline-start: var(--hjm-space-xs);
+  position: relative;
+  /* A tint, not another outline inside the field's own (tagsInputRecipe.tag). */
   border-radius: var(--hjm-radius-full);
-  background: var(--hjm-color-surface);
+  background: var(--hjm-color-surface-accent);
   color: var(--hjm-color-text-body);
   overflow-wrap: anywhere;
 }
@@ -2304,7 +2384,6 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   inset-block: var(--hjm-tags-remove-outset-block);
   inset-inline: var(--hjm-tags-remove-outset-start) var(--hjm-tags-remove-outset-end);
 }
-.hjm-tags-input__tag { position: relative; border: 1px solid var(--hjm-color-border-control); }
 .hjm-tags-input__input {
   flex: 1 1 8ch;
   min-inline-size: 8ch;
@@ -2355,6 +2434,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   font-size: calc(var(--hjm-heading-size) * var(--hjm-text-scale, 1));
   line-height: calc(var(--hjm-heading-line-height) * var(--hjm-text-scale, 1));
   font-weight: var(--hjm-heading-weight);
+  letter-spacing: var(--hjm-heading-letter-spacing);
   overflow-wrap: anywhere;
 }
 
@@ -2432,12 +2512,16 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--hjm-space-xs);
+  gap: 0 var(--hjm-space-xs);
   padding-inline: var(--hjm-space-md); /* agreementRecipe.itemLayout.paddingHorizontal: marks align with the all row */
 }
-/* agreementRecipe.itemLayout.labelBasis: details wrap before consent copy is
-   squeezed into vertical text at 2x scale (Utilverse adoption QA, 2026-10-07). */
-.hjm-agreement__toggle { flex: 1 1 70%; min-inline-size: 0; }
+/* `--hjm-agreement-beside` (agreement.tsx) is the text of the group's widest row; with the mark, gaps and paddings it is
+   the width a row needs. The three clamps below turn over together at that width, so the links of one group share one
+   place from the first paint: all at the row's end, or all under their labels (2026-12-23). */
+.hjm-agreement__item > * {
+  --hjm-agreement-short: calc((var(--hjm-agreement-beside, 0px) + 24px + var(--hjm-space-sm) + var(--hjm-space-xxs) + 3 * var(--hjm-space-xs) - 100%) * 999);
+}
+.hjm-agreement__toggle { flex: 1 1 clamp(0px, var(--hjm-agreement-short), 100%); min-inline-size: 0; font-size: var(--hjm-type-body-size); }
 .hjm-agreement__item[data-disabled] { color: var(--hjm-color-text-weak); }
 .hjm-agreement__copy { display: flex; min-inline-size: 0; flex-wrap: wrap; align-items: baseline; gap: var(--hjm-space-xxs); overflow-wrap: anywhere; }
 .hjm-agreement__required { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); }
@@ -2445,7 +2529,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-agreement__description {
   flex: 1 0 100%;
   order: 3;
-  margin: 0 0 var(--hjm-space-xs);
+  margin: clamp(0px, -1 * var(--hjm-agreement-short), var(--hjm-space-xs)) 0 var(--hjm-space-xs);
   padding-inline-start: calc(24px + var(--hjm-space-sm)); /* under the label: past the mark and its gap */
   color: var(--hjm-color-text-muted);
   font-size: var(--hjm-type-label-size);
@@ -2458,6 +2542,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   align-items: center;
   min-block-size: var(--hjm-control-min-touch-target);
   padding: 0 var(--hjm-space-xs);
+  /* Under a label, the link's text starts where the label's does: past the mark and its gap, its own padding outside. */
+  margin-inline-start: clamp(0px, var(--hjm-agreement-short), calc(24px + var(--hjm-space-sm) - var(--hjm-space-xs)));
   border: 0;
   background: transparent;
   color: var(--hjm-color-text-muted);
@@ -2541,7 +2627,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   block-size: var(--hjm-splitter-thickness);
   inline-size: 100%;
 }
-.hjm-splitter__separator:hover .hjm-splitter__handle { background: var(--hjm-color-border-control); }
+@media (hover: hover) and (pointer: fine) { .hjm-splitter__separator:hover .hjm-splitter__handle { background: var(--hjm-color-border-control); } }
 .hjm-splitter[data-dragging] .hjm-splitter__handle { background: var(--hjm-color-focus); }
 .hjm-splitter__separator:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: -2px; }
 .hjm-splitter__separator[aria-disabled="true"] { cursor: default; }
@@ -2549,6 +2635,35 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 /* Overlays ---------------------------------------------------------------- */
 .hjm-portal { color: var(--hjm-color-text); }
 .hjm-portal[inert] { visibility: hidden; pointer-events: none; }
+/* Every surface that floats over the page (floatingSurfaceContract): one shadow, and in a dark theme, where a shadow
+   does not show, one quiet line. The transparent border keeps its place in both, and forced colours paint it. */
+:is(.hjm-popover, .hjm-menu__content, .hjm-context-menu, .hjm-menubar__panel, .hjm-select__listbox, .hjm-combobox__listbox, .hjm-mentions__list, .hjm-date-picker__popover, .hjm-tour, .hjm-command-palette) {
+  border: 1px solid var(--hjm-overlay-edge, transparent);
+  border-radius: var(--hjm-radius-lg);
+  background: var(--hjm-color-bg);
+  background-clip: border-box;
+  box-shadow: var(--hjm-shadow-floating);
+}
+:is(.hjm-tour, .hjm-command-palette) { box-shadow: var(--hjm-shadow-overlay); }
+.hjm-command-palette { border-radius: var(--hjm-dialog-radius); }
+/* It grows out of the corner that touches its control (useOverlayMotion scales it). */
+:is(.hjm-popover, .hjm-menu__content, .hjm-context-menu, .hjm-menubar__panel, .hjm-select__listbox, .hjm-combobox__listbox, .hjm-mentions__list, .hjm-date-picker__popover, .hjm-tour, .hjm-tooltip__content) {
+  --hjm-origin-start: 0%;
+  --hjm-origin-end: 100%;
+  --hjm-origin-inline: var(--hjm-origin-start);
+  --hjm-origin-block: 0%;
+  transform-origin: var(--hjm-origin-inline) var(--hjm-origin-block);
+}
+:is(.hjm-popover, .hjm-menu__content, .hjm-context-menu, .hjm-menubar__panel, .hjm-select__listbox, .hjm-combobox__listbox, .hjm-mentions__list, .hjm-date-picker__popover, .hjm-tour, .hjm-tooltip__content):dir(rtl) { --hjm-origin-start: 100%; --hjm-origin-end: 0%; }
+:is(.hjm-popover, .hjm-menu__content, .hjm-tooltip__content, .hjm-select__listbox, .hjm-combobox__listbox, .hjm-mentions__list, .hjm-tour)[data-align="center"] { --hjm-origin-inline: 50%; }
+:is(.hjm-popover, .hjm-menu__content, .hjm-tooltip__content, .hjm-select__listbox, .hjm-combobox__listbox, .hjm-mentions__list, .hjm-tour)[data-align="end"] { --hjm-origin-inline: var(--hjm-origin-end); }
+:is(.hjm-popover, .hjm-menu__content, .hjm-tooltip__content, .hjm-select__listbox, .hjm-combobox__listbox, .hjm-mentions__list, .hjm-date-picker__popover, .hjm-tour)[data-placement="top"] { --hjm-origin-block: 100%; }
+/* Beside its control the block axis follows `align` and the inline one the facing edge. */
+:is(.hjm-popover, .hjm-menu__content, .hjm-tooltip__content, .hjm-tour)[data-placement="end"] { --hjm-origin-inline: var(--hjm-origin-start); }
+:is(.hjm-popover, .hjm-menu__content, .hjm-tooltip__content, .hjm-tour)[data-placement="start"] { --hjm-origin-inline: var(--hjm-origin-end); }
+:is(.hjm-popover, .hjm-menu__content, .hjm-tooltip__content, .hjm-tour):is([data-placement="start"], [data-placement="end"])[data-align="center"] { --hjm-origin-block: 50%; }
+:is(.hjm-popover, .hjm-menu__content, .hjm-tooltip__content, .hjm-tour):is([data-placement="start"], [data-placement="end"])[data-align="end"] { --hjm-origin-block: 100%; }
+@media (forced-colors: active) { :is(.hjm-dialog, .hjm-alert-dialog, .hjm-sheet, .hjm-toast) { border: 1px solid CanvasText; } }
 .hjm-overlay {
   position: fixed;
   z-index: var(--hjm-layer-modal);
@@ -2560,6 +2675,10 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   background: var(--hjm-backdrop-modal);
   overscroll-behavior: contain;
 }
+/* A closing overlay is only a picture: the page under it takes the next click. */
+:is(.hjm-overlay, .hjm-tour-backdrop)[data-state="closed"] { pointer-events: none; }
+/* The scrim fades with the part of the sheet that has been pulled away. */
+.hjm-overlay[data-dragging] { background: color-mix(in srgb, var(--hjm-backdrop-modal) calc(var(--hjm-scrim-visibility, 1) * 100%), transparent); }
 /* Dialog overlayLayer: viewport-sized, decorative, above the card (later sibling) and never a pointer target. */
 .hjm-dialog__overlay-layer {
   position: absolute;
@@ -2621,7 +2740,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
    (listRecipe.appearances.filled.edge), or its card would vanish into the sheet; no grey step (2026-12-08). */
 .hjm-dialog[data-surface="elevated"],
 .hjm-alert-dialog[data-surface="elevated"] { background: var(--hjm-color-surface); border-color: transparent; border-width: 0; }
-.hjm-sheet[data-surface="elevated"] { background: var(--hjm-color-surface); }
+.hjm-sheet[data-surface="elevated"] { background: var(--hjm-color-surface); --hjm-fade-background: var(--hjm-color-surface); }
 [data-surface="elevated"] .hjm-list[data-appearance="filled"] { background: var(--hjm-color-surface); border: 1px solid var(--hjm-color-border); }
 .hjm-dialog { inline-size: min(36rem, 100%); }
 .hjm-dialog[data-size="small"] { inline-size: min(28rem, 100%); }
@@ -2653,6 +2772,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   margin: 0;
   font-size: var(--hjm-type-title-size);
   line-height: var(--hjm-type-title-line-height);
+  letter-spacing: var(--hjm-type-title-letter-spacing);
   font-weight: var(--hjm-type-title-weight);
   overflow-wrap: anywhere;
 }
@@ -2749,13 +2869,22 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
      side and between slots, so the same sheet was 16px taller on Web. */
   gap: var(--hjm-space-md);
   padding-block: var(--hjm-space-sm);
+  --hjm-fade-background: var(--hjm-sheet-background);
 }
 .hjm-sheet__header,
 .hjm-sheet__footer { flex: 0 0 auto; }
 /* The header sits inside the drag zone (.hjm-sheet__drag, 2026-10-16), so a direct-child selector stopped matching and
    the Dialog's 20px top padding leaked in; scope by the sheet instead. */
 .hjm-sheet .hjm-sheet__header { min-block-size: var(--hjm-control-min-touch-target); gap: var(--hjm-space-sm); padding: 0 var(--hjm-space-lg); }
-.hjm-sheet > .hjm-sheet__footer { padding: var(--hjm-space-sm) var(--hjm-space-lg) 0; }
+.hjm-sheet > .hjm-sheet__footer { position: relative; padding: var(--hjm-space-sm) var(--hjm-space-lg) 0; }
+/* sheetRecipe.footer.narrow, below fillBelow 480 (a side sheet is never wider): one action spans the sheet, two share it
+   in equal columns, more stack. Only for actions that are the footer's own children, so a product layout is kept. */
+.hjm-sheet:not([data-placement="bottom"]) > .hjm-sheet__footer:has(> .hjm-button):not(:has(> :not(.hjm-button))) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.hjm-sheet:not([data-placement="bottom"]) > .hjm-sheet__footer:has(> .hjm-button:nth-child(3)):not(:has(> :not(.hjm-button))) { grid-auto-flow: row; }
+@media (max-width: 479.98px) {
+  .hjm-sheet > .hjm-sheet__footer:has(> .hjm-button):not(:has(> :not(.hjm-button))) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .hjm-sheet > .hjm-sheet__footer:has(> .hjm-button:nth-child(3)):not(:has(> :not(.hjm-button))) { grid-auto-flow: row; }
+}
 /* titleVisibility="visible": the action-sheet title (sheetRecipe.visibleTitle), small, muted, start-aligned. */
 .hjm-sheet .hjm-sheet__title { flex: 0 0 auto; margin: 0; padding: 0 var(--hjm-space-lg) var(--hjm-space-xs); color: var(--hjm-color-text-muted); font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-sheet .hjm-sheet__header > .hjm-sheet__title { flex: 1 1 auto; min-inline-size: 0; padding: 0; }
@@ -2792,21 +2921,29 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-sheet-positioner[data-placement="bottom"][data-detent="full"] { padding-block-start: env(safe-area-inset-top, 0px); }
 .hjm-sheet[data-placement="bottom"][data-detent="full"] { max-block-size: 100%; }
 /* Detent handle: a control, so it carries the shared minimum target. */
-.hjm-sheet__handle-row { display: flex; justify-content: center; flex: 0 0 auto; }
+.hjm-sheet__handle-row { display: flex; justify-content: center; flex: 0 0 auto; block-size: var(--hjm-sheet-handle-area); }
+/* With a handle the first content (title, header or body) starts handle.areaHeight + contentGap below the edge. */
+.hjm-sheet[data-handle] { padding-block-start: 0; }
+.hjm-sheet[data-handle] > .hjm-sheet__drag { display: flex; flex-direction: column; gap: var(--hjm-sheet-handle-gap); margin-block-end: calc(var(--hjm-sheet-handle-gap) - var(--hjm-space-md)); }
+.hjm-sheet[data-handle] .hjm-sheet__header { padding-block-end: var(--hjm-space-xs); }
 /* Drag-to-dismiss zone (handle + header) of bottom sheets; vertical drags must not scroll the page. */
 .hjm-sheet__drag { flex: 0 0 auto; }
 .hjm-sheet__drag[data-swipe] { touch-action: none; cursor: grab; }
-.hjm-sheet[data-dragging] { transition: none !important; }
+/* Pulled above its open height, the sheet uncovers the edge it is docked to. */
+.hjm-sheet[data-dragging][data-placement="bottom"] { box-shadow: 0 48px 0 0 var(--hjm-fade-background), var(--hjm-sheet-shadow); }
 .hjm-sheet__handle {
   display: grid;
   place-items: center;
   min-inline-size: var(--hjm-control-min-touch-target);
-  min-block-size: var(--hjm-control-min-touch-target);
+  position: relative;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
 }
+/* The target keeps its height by reaching under the content, which stays on top where the two overlap. */
+.hjm-sheet__handle::after { content: ""; position: absolute; inset-inline: 0; inset-block-start: 0; block-size: var(--hjm-control-min-touch-target); }
+:is(.hjm-sheet > .hjm-sheet__body, .hjm-sheet__drag > :is(.hjm-sheet__title, .hjm-sheet__header)) { position: relative; }
 .hjm-sheet__handle:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: -2px; border-radius: var(--hjm-radius-full); }
 .hjm-sheet__handle-bar { inline-size: var(--hjm-sheet-handle-width); block-size: var(--hjm-sheet-handle-height); border-radius: var(--hjm-radius-full); background: var(--hjm-sheet-handle-color); }
 .hjm-sheet[data-detent="small"] { block-size: var(--hjm-sheet-size-small); }
@@ -2829,7 +2966,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   block-size: 100dvh;
   min-inline-size: 0;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--hjm-color-border-control) 50%, transparent);
+  /* The shadow separates it; the line shows only where a shadow cannot (dark, no-shadow profiles). */
+  border: 1px solid var(--hjm-overlay-edge);
   border-radius: 0;
   color: var(--hjm-color-text);
   background: var(--hjm-color-bg);
@@ -2860,6 +2998,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   margin: 0;
   font-size: var(--hjm-type-title-size);
   line-height: var(--hjm-type-title-line-height);
+  letter-spacing: var(--hjm-type-title-letter-spacing);
   font-weight: var(--hjm-type-title-weight);
   overflow-wrap: anywhere;
 }
@@ -2905,15 +3044,11 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   overscroll-behavior: contain;
   box-sizing: border-box;
   padding: var(--hjm-space-md);
-  border: 1px solid color-mix(in srgb, var(--hjm-color-border-control) 50%, transparent);
-  border-radius: var(--hjm-radius-md);
   color: var(--hjm-color-text);
-  background: var(--hjm-color-bg);
-  box-shadow: var(--hjm-shadow-overlay);
   pointer-events: auto;
 }
 .hjm-tour__counter { margin: 0; color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); }
-.hjm-tour__title { margin: var(--hjm-space-xxs) 0 0; font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); font-weight: var(--hjm-type-title-weight); overflow-wrap: anywhere; }
+.hjm-tour__title { margin: var(--hjm-space-xxs) 0 0; font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); font-weight: var(--hjm-type-title-weight); overflow-wrap: anywhere; }
 .hjm-tour__description { margin: var(--hjm-space-xs) 0 0; color: var(--hjm-color-text-body); overflow-wrap: anywhere; }
 .hjm-tour__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hjm-space-xs); }
 .hjm-tour:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
@@ -2948,10 +3083,6 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   /* menuRecipe.surface (floatingSurfaceContract) padding spacing.xs 8. Until 2026-10-06 Web drew 4 here and in the
      Select/Combobox/ContextMenu popups that share the same surface contract. */
   padding: var(--hjm-menu-padding, var(--hjm-space-xs));
-  border: 1px solid color-mix(in srgb, var(--hjm-color-border-control) 50%, transparent);
-  border-radius: var(--hjm-radius-md);
-  background: var(--hjm-color-bg);
-  box-shadow: var(--hjm-shadow-floating);
 }
 .hjm-menu__item {
   inline-size: 100%;
@@ -3018,11 +3149,12 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-select__indicator { flex: 0 0 auto; display: flex; color: var(--hjm-color-text-muted); pointer-events: none; }
 .hjm-select__busy-indicator { flex: 0 0 auto; inline-size: 1em; block-size: 1em; border: 2px solid var(--hjm-color-content-brand); border-inline-end-color: transparent; border-radius: 50%; animation: hjm-spin 800ms linear infinite; }
 .hjm-select__native + .hjm-select__indicator { margin-inline-start: calc(-1 * var(--hjm-space-lg)); }
-.hjm-select__listbox { position: fixed; z-index: var(--hjm-layer-dropdown); max-inline-size: min(26.25rem, calc(100vw - (2 * var(--hjm-space-md)))); max-block-size: 22.5rem; overflow: auto; padding: var(--hjm-select-popover-padding, var(--hjm-space-xs)); /* selectRecipe.popover.padding 8 (was 4 until 2026-10-06) */ border: 1px solid color-mix(in srgb, var(--hjm-color-border-control) 50%, transparent); border-radius: var(--hjm-radius-md); background: var(--hjm-color-bg); box-shadow: var(--hjm-shadow-floating); }
+.hjm-select__listbox { position: fixed; z-index: var(--hjm-layer-dropdown); max-inline-size: min(26.25rem, calc(100vw - (2 * var(--hjm-space-md)))); max-block-size: 22.5rem; overflow: auto; padding: var(--hjm-select-popover-padding, var(--hjm-space-xs)); /* selectRecipe.popover.padding 8 (was 4 until 2026-10-06) */ }
 .hjm-select__section-label { padding: var(--hjm-space-xs) var(--hjm-space-sm); color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-select__option, .hjm-select__message { min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; gap: var(--hjm-space-sm); padding: var(--hjm-space-xs) var(--hjm-space-sm); border-radius: var(--hjm-radius-md); overflow-wrap: anywhere; }
+/* An anchored list has the menu's row, not the phone sheet's (menuRecipe.presentations.anchored.rowHeight). */
 .hjm-select[data-density="comfortable"] .hjm-select__option,
-.hjm-select__listbox[data-density="comfortable"] .hjm-select__option { min-block-size: 3.5rem; }
+.hjm-select__listbox[data-density="comfortable"] .hjm-select__option { min-block-size: var(--hjm-anchored-row-height); }
 .hjm-select__option { cursor: pointer; }
 .hjm-select__option[data-state="disabled"] { opacity: 0.5; cursor: not-allowed; }
 .hjm-select__option-copy { min-inline-size: 0; flex: 1 1 auto; display: grid; gap: var(--hjm-space-xxs); }
@@ -3045,10 +3177,6 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   max-block-size: 22.5rem;
   overflow: auto;
   padding: var(--hjm-combobox-popover-padding, var(--hjm-space-xs)); /* comboboxRecipe.popover = selectRecipe.popover, 8 (was 4 until 2026-10-06) */
-  border: 1px solid color-mix(in srgb, var(--hjm-color-border-control) 50%, transparent);
-  border-radius: var(--hjm-radius-md);
-  background: var(--hjm-color-bg);
-  box-shadow: var(--hjm-shadow-floating);
 }
 .hjm-combobox__option,
 .hjm-combobox__message {
@@ -3059,8 +3187,9 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   border-radius: var(--hjm-radius-md);
   overflow-wrap: anywhere;
 }
+/* An anchored list has the menu's row, not the phone sheet's (menuRecipe.presentations.anchored.rowHeight). */
 .hjm-combobox[data-density="comfortable"] .hjm-combobox__option,
-.hjm-combobox__listbox[data-density="comfortable"] .hjm-combobox__option { min-block-size: 3.5rem; }
+.hjm-combobox__listbox[data-density="comfortable"] .hjm-combobox__option { min-block-size: var(--hjm-anchored-row-height); }
 /* The label takes the row and the chosen check (.hjm-selection-check) sits at the end, the collection row gap apart. */
 .hjm-combobox__option { cursor: pointer; gap: var(--hjm-space-sm); }
 .hjm-combobox__option-label { flex: 1 1 auto; min-inline-size: 0; }
@@ -3134,7 +3263,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   cursor: pointer;
 }
 .hjm-accordion[data-density="compact"] .hjm-accordion__trigger { min-block-size: var(--hjm-control-min-touch-target); padding-block: var(--hjm-space-xs); }
-.hjm-accordion__trigger:hover { background: var(--hjm-color-bg); }
+@media (hover: hover) and (pointer: fine) { .hjm-accordion__trigger:hover { background: var(--hjm-color-bg); } }
 .hjm-accordion__trigger:disabled { opacity: 0.5; cursor: not-allowed; }
 .hjm-accordion__title { min-inline-size: 0; overflow-wrap: anywhere; }
 .hjm-accordion__indicator { flex: 0 0 auto; color: var(--hjm-color-text-muted); }
@@ -3153,6 +3282,9 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   border-radius: 50%;
   color: var(--hjm-color-text-muted);
   background: var(--hjm-color-bg);
+  /* Its own size: a host that sizes a glyph in the same slot (ProfileSummary) must not enlarge the initials. */
+  font-size: var(--hjm-type-body-size);
+  line-height: 1;
   font-weight: var(--hjm-text-emphasis-strong);
 }
 .hjm-avatar[data-size="xxsmall"], .hjm-avatar[data-size="xsmall"], .hjm-avatar[data-size="small"] { font-size: var(--hjm-type-label-size); }
@@ -3191,7 +3323,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-table__header { color: var(--hjm-color-text); background: var(--hjm-color-bg); }
 .hjm-table__header[data-align="center"], .hjm-table__cell[data-align="center"] { text-align: center; }
 .hjm-table__header[data-align="end"], .hjm-table__cell[data-align="end"] { text-align: end; }
-.hjm-table__row:hover { background: var(--hjm-color-bg); }
+@media (hover: hover) and (pointer: fine) { .hjm-table__row:hover { background: var(--hjm-color-bg); } }
 .hjm-table__sort { display: inline-flex; align-items: center; gap: var(--hjm-space-xxs); padding: var(--hjm-space-xxs); border: 0; color: inherit; background: transparent; font: inherit; font-weight: inherit; cursor: pointer; }
 .hjm-table__empty { padding: var(--hjm-space-xl); color: var(--hjm-color-text-muted); text-align: center; }
 
@@ -3216,7 +3348,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   border-radius: var(--hjm-radius-md);
 }
 .hjm-pagination__item { color: var(--hjm-color-text-body); background: transparent; font: inherit; cursor: pointer; }
-.hjm-pagination__item:hover:not([aria-disabled="true"]) { background: var(--hjm-color-bg); }
+@media (hover: hover) and (pointer: fine) { .hjm-pagination__item:hover:not([aria-disabled="true"]) { background: var(--hjm-color-bg); } }
 .hjm-pagination__item[data-state="current"] { border-color: var(--hjm-color-content-brand); color: var(--hjm-color-content-brand); font-weight: var(--hjm-text-emphasis-strong); }
 .hjm-pagination__item[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 .hjm-pagination__ellipsis { color: var(--hjm-color-text-muted); }
@@ -3241,9 +3373,9 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-steps__rail { display:flex; align-items:center; min-inline-size:0; }
 .hjm-steps__indicator { flex:0 0 auto; inline-size:var(--hjm-steps-indicator-size); block-size:var(--hjm-steps-indicator-size); display:grid; place-items:center; border:1px solid var(--hjm-color-border); border-radius:50%; color:var(--hjm-color-text-muted); background:var(--hjm-color-bg); font-size:var(--hjm-type-label-size); font-weight:var(--hjm-text-emphasis-medium); transition:background-color var(--hjm-steps-duration),color var(--hjm-steps-duration),border-color var(--hjm-steps-duration),transform var(--hjm-motion-fast); }
 .hjm-steps__connector { flex:1 1 auto; block-size:1px; background:var(--hjm-color-border); transition:background-color var(--hjm-steps-duration); }
-.hjm-steps__step[data-status="current"] .hjm-steps__indicator { border-color:var(--hjm-color-text); background:var(--hjm-color-text); color:var(--hjm-color-bg); box-shadow:0 0 0 3px var(--hjm-color-bg),0 0 0 4px var(--hjm-color-border); }
+.hjm-steps__step[data-status="current"] .hjm-steps__indicator { border-color:var(--hjm-color-primary); background:var(--hjm-color-primary); color:var(--hjm-color-on-primary); box-shadow:0 0 0 3px var(--hjm-color-bg),0 0 0 4px var(--hjm-color-border); }
 .hjm-steps__step[data-status="complete"] .hjm-steps__indicator { border-color:var(--hjm-color-border-control); color:var(--hjm-color-text); }
-.hjm-steps__step[data-status="complete"] .hjm-steps__connector,.hjm-steps__connector[data-reached="true"] { background:var(--hjm-color-text); }
+.hjm-steps__step[data-status="complete"] .hjm-steps__connector,.hjm-steps__connector[data-reached="true"] { background:var(--hjm-color-primary); }
 .hjm-steps__step[data-status="error"] .hjm-steps__indicator { border:2px solid var(--hjm-color-danger); color:var(--hjm-color-danger); background:color-mix(in srgb,var(--hjm-color-danger) 12%,var(--hjm-color-bg)); }
 .hjm-steps__copy { min-inline-size:0; display:grid; gap:var(--hjm-space-xxs); padding-inline-end:var(--hjm-space-sm); }
 .hjm-steps__label { color:var(--hjm-color-text); font-size:var(--hjm-type-label-size); line-height:var(--hjm-type-label-line-height); overflow-wrap:anywhere; }
@@ -3255,7 +3387,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-steps__description,.hjm-steps__status { color:var(--hjm-color-text-muted); font-size:var(--hjm-type-caption-size); overflow-wrap:anywhere; }
 .hjm-steps__press { width:100%; margin:0; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:start; cursor:pointer; }
 .hjm-steps__press:focus-visible,.hjm-steps-compact__toggle:focus-visible { outline:var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset:var(--hjm-focus-offset); border-radius:var(--hjm-radius-sm); }
-@media(hover:hover) { .hjm-steps__press:hover .hjm-steps__indicator { transform:translateY(-2px); } }
+@media (hover: hover) and (pointer: fine) { .hjm-steps__press:hover .hjm-steps__indicator { transform:translateY(-2px); } }
 .hjm-steps__press:active .hjm-steps__indicator { transform:scale(.96); }
 /* A product illustration keeps its own colors and must not disappear into the current fill. */
 .hjm-steps[data-custom-mark] .hjm-steps__indicator { background:var(--hjm-color-bg); color:var(--hjm-color-text); }
@@ -3270,7 +3402,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-steps-compact__toggle { display:flex; align-items:center; gap:var(--hjm-space-xs); flex-shrink:0; min-block-size:44px; padding:0; border:0; background:none; font:inherit; color:var(--hjm-color-text-muted); cursor:pointer; }
 .hjm-steps[data-presentation="compact"][data-expanded="false"] { display:flex; gap:var(--hjm-space-xxs); padding:0; }
 .hjm-steps[data-presentation="compact"][data-expanded="false"] .hjm-steps__step { flex:1; height:var(--hjm-steps-segment-height); background:var(--hjm-color-border); border-radius:var(--hjm-radius-full); }
-.hjm-steps[data-presentation="compact"][data-expanded="false"] .hjm-steps__step:is([data-status="complete"],[data-status="current"]) { background:var(--hjm-color-text); }
+.hjm-steps[data-presentation="compact"][data-expanded="false"] .hjm-steps__step:is([data-status="complete"],[data-status="current"]) { background:var(--hjm-color-primary); }
 .hjm-steps[data-presentation="compact"][data-expanded="false"] .hjm-steps__step[data-status="error"] { background:var(--hjm-color-danger); }
 .hjm-steps[data-presentation="compact"][data-expanded="false"] .hjm-steps__item { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); min-block-size:0; }
 @media(prefers-reduced-motion:reduce) { .hjm-steps * { transition:none!important; transform:none!important; } }
@@ -3302,7 +3434,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-date-picker { display: grid; gap: var(--hjm-space-xs); }
 .hjm-date-picker__label { color: var(--hjm-color-text-body); font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-date-picker__anchor { position: relative; display: flex; align-items: center; }
-.hjm-date-picker__trigger { inline-size: 100%; min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; gap: var(--hjm-space-sm); padding-inline: var(--hjm-space-md) 3rem; border: 1px solid var(--hjm-color-border-control); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-body); background: var(--hjm-color-surface); font: inherit; text-align: start; cursor: pointer; }
+.hjm-date-picker__trigger { inline-size: 100%; min-block-size: var(--hjm-control-field-height); display: flex; align-items: center; gap: var(--hjm-space-xs); padding-inline: var(--hjm-space-md) 3rem; border: 1px solid var(--hjm-color-border-control); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-body); background: var(--hjm-color-surface); font: inherit; text-align: start; cursor: pointer; }
 /* datePickerRecipe.sizes.large.minHeight is control.buttonHeight.large (52), as Select/NumberField large. Web drew 56 until 2026-10-06. */
 .hjm-date-picker[data-size="large"] .hjm-date-picker__trigger { min-block-size: var(--hjm-control-button-large); padding-inline-start: var(--hjm-space-lg); font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
 .hjm-date-picker[data-invalid] .hjm-date-picker__trigger { border-color: var(--hjm-color-danger); }
@@ -3310,8 +3442,10 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
    looked enabled on both platforms. datePickerRecipe has no amount, so the field default applies. */
 .hjm-date-picker[data-disabled] :is(.hjm-date-picker__label, .hjm-date-picker__anchor) { opacity: var(--hjm-field-disabled-opacity); }
 .hjm-date-picker__trigger [data-placeholder] { color: var(--hjm-color-text-muted); }
-.hjm-date-picker__clear { position: absolute; inset-inline-end: 0; }
-.hjm-date-picker__popover { position: absolute; z-index: var(--hjm-layer-dropdown); inset-block-start: calc(100% + var(--hjm-space-xs)); inset-inline-start: 0; inline-size: min(22.5rem, calc(100vw - 2rem)); padding: var(--hjm-space-sm); border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-lg); color: var(--hjm-color-text); background: var(--hjm-color-bg); box-shadow: var(--hjm-shadow-floating); }
+/* The glyph sits as far in as the calendar mark on the other side: padding + line − (target − glyph) / 2. */
+.hjm-date-picker__clear { position: absolute; inset-inline-end: calc(var(--hjm-space-md) + 1px - (var(--hjm-control-min-touch-target) - var(--hjm-date-picker-glyph)) / 2); }
+.hjm-date-picker[data-size="large"] .hjm-date-picker__clear { inset-inline-end: calc(var(--hjm-space-lg) + 1px - (var(--hjm-control-min-touch-target) - var(--hjm-date-picker-glyph)) / 2); }
+.hjm-date-picker__popover { position: absolute; z-index: var(--hjm-layer-dropdown); inset-block-start: calc(100% + var(--hjm-space-xs)); inset-inline-start: 0; inline-size: min(22.5rem, calc(100vw - 2rem)); padding: var(--hjm-space-sm); color: var(--hjm-color-text); }
 .hjm-date-picker__description { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
 .hjm-date-picker__error { color: var(--hjm-color-danger); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
 
@@ -3353,7 +3487,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-toast__title { font-weight: var(--hjm-type-title-weight); line-height: var(--hjm-toast-title-line-height, 1.35); }
 .hjm-toast__description { color: var(--hjm-toast-description-color); line-height: var(--hjm-toast-description-line-height, 1.45); }
 .hjm-toast__close { grid-column: 3; grid-row: 1; align-self: start; display: grid; place-items: center; inline-size: var(--hjm-toast-close-size); block-size: var(--hjm-toast-close-size); margin-block: calc(-1 * var(--hjm-toast-close-block-overhang)); margin-inline-end: calc(-1 * var(--hjm-toast-close-inline-overhang)); padding: 0; border: 0; border-radius: 50%; color: var(--hjm-toast-close-color); background: transparent; cursor: pointer; }
-.hjm-toast__close:hover { color: var(--hjm-toast-foreground); }
+@media (hover: hover) and (pointer: fine) { .hjm-toast__close:hover { color: var(--hjm-toast-foreground); } }
 /* 2026-10-10 panel toast: product media replaces the tone badge in the leading column (toastRecipe.media),
    and a running task shows its steps under the description (toastRecipe.progress). */
 .hjm-toast__media { grid-column: 1; grid-row: 1; align-self: start; display: grid; place-items: center; inline-size: var(--hjm-toast-media-size); block-size: var(--hjm-toast-media-size); overflow: hidden; border-radius: 50%; }
@@ -3364,9 +3498,17 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-toast__progress-step[data-state="done"] .hjm-toast__progress-dot { background: var(--hjm-toast-progress-done); }
 .hjm-toast__progress-step[data-state="current"] { color: var(--hjm-toast-progress-current-label); font-weight: var(--hjm-text-emphasis-strong); }
 .hjm-toast__progress-step[data-state="current"] .hjm-toast__progress-dot { background: var(--hjm-toast-progress-done); transform: scale(var(--hjm-toast-progress-current-scale)); }
-.hjm-toast__action { grid-column: 2 / -1; grid-row: 2; justify-self: var(--hjm-toast-action-align, start); min-block-size: var(--hjm-control-min-touch-target); max-inline-size: 100%; padding-inline: var(--hjm-space-md); border: 0; border-radius: 999px; color: var(--hjm-toast-action-color); background: var(--hjm-toast-action-background); font: inherit; font-weight: var(--hjm-text-emphasis-medium); overflow-wrap: anywhere; text-align: center; cursor: pointer; }
-.hjm-toast__action:hover { filter: brightness(0.97); }
-.hjm-toast[data-state="closing"] { opacity: 0; transform: translateY(var(--hjm-space-xs)); transition: opacity var(--hjm-toast-exit-duration) var(--hjm-toast-exit-easing), transform var(--hjm-toast-exit-duration) var(--hjm-toast-exit-easing); }
+.hjm-toast__action { grid-column: 2 / -1; grid-row: 2; justify-self: var(--hjm-toast-action-align, start); min-block-size: var(--hjm-control-min-touch-target); max-inline-size: 100%; padding-inline: 0; border: 0; border-radius: var(--hjm-radius-md); color: var(--hjm-toast-action-color); background: var(--hjm-toast-action-background); font: inherit; font-weight: var(--hjm-text-emphasis-medium); overflow-wrap: anywhere; text-align: center; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .hjm-toast__action:hover { text-decoration: underline; text-underline-offset: 0.2em; } }
+/* Enters from the edge it is anchored to and leaves the same way. A finger moves it along that axis; closing starts where
+   the finger let go. Transitions, not keyframes, so a toast closed while entering turns around in place. */
+.hjm-toast { --hjm-toast-edge: 1; transform: translateY(var(--hjm-toast-drag, 0px)); transition: opacity var(--hjm-toast-enter-duration) var(--hjm-toast-enter-easing), transform var(--hjm-toast-enter-duration) var(--hjm-toast-enter-easing); touch-action: pan-x; }
+.hjm-toast-viewport[data-placement^="top"] .hjm-toast { --hjm-toast-edge: -1; }
+@starting-style { .hjm-toast { opacity: 0; transform: translateY(calc(var(--hjm-toast-distance) * var(--hjm-toast-edge))); } }
+@media (prefers-reduced-motion: reduce) { .hjm-toast { transition-property: opacity; } }
+[data-motion="reduced"] .hjm-toast { transition-property: opacity; }
+.hjm-toast[data-dragging] { transition: none; }
+.hjm-toast[data-state="closing"] { opacity: 0; transform: translateY(calc(var(--hjm-toast-drag, 0px) + (var(--hjm-toast-distance) * var(--hjm-toast-edge)))); transition-duration: var(--hjm-toast-leave-duration); transition-timing-function: var(--hjm-toast-exit-easing); pointer-events: none; }
 
 .hjm-dialog__close:focus-visible,
 .hjm-menu__item:focus-visible,
@@ -3401,7 +3543,6 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-root[data-motion="reduced"] .hjm-load-more__spinner,
 .hjm-root[data-motion="reduced"] .hjm-search-field__spinner:empty::before,
 .hjm-root[data-motion="reduced"] .hjm-select__busy-indicator,
-.hjm-root[data-motion="reduced"] .hjm-toast,
 .hjm-root[data-motion="reduced"] .hjm-slider__thumb,
 .hjm-root[data-motion="reduced"] .hjm-bottom-navigation__indicator > :first-child {
   animation: none;
@@ -3419,7 +3560,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   .hjm-load-more__spinner,
   .hjm-search-field__spinner:empty::before,
   .hjm-select__busy-indicator { animation: none; }
-  .hjm-toast,
+  .hjm-toast { --hjm-toast-distance: 0px !important; }
   .hjm-slider__thumb,
   .hjm-bottom-navigation__indicator > :first-child { transition: none; }
 }
@@ -3454,7 +3595,15 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-top-bar-action-group__label { font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hjm-top-bar-action-group__action:disabled { opacity: 0.5; cursor: not-allowed; }
 .hjm-top-bar-action-group__action:focus-visible { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: calc(-1 * var(--hjm-focus-width)); }
-.hjm-bottom-cta { display: grid; gap: var(--hjm-bottom-cta-gap); min-block-size: var(--hjm-bottom-cta-min-height); padding: var(--hjm-bottom-cta-padding-top) var(--hjm-bottom-cta-padding-inline) max(var(--hjm-bottom-cta-padding-bottom), env(safe-area-inset-bottom, 0px), var(--hjm-bottom-cta-safe-area)); border-block-start: 1px solid var(--hjm-color-border); background: var(--hjm-color-bg); box-shadow: var(--hjm-bottom-cta-shadow, none); }
+.hjm-bottom-cta { display: grid; gap: var(--hjm-bottom-cta-gap); min-block-size: var(--hjm-bottom-cta-min-height); padding: var(--hjm-bottom-cta-padding-top) var(--hjm-bottom-cta-padding-inline) max(var(--hjm-bottom-cta-padding-bottom), env(safe-area-inset-bottom, 0px), var(--hjm-bottom-cta-safe-area)); background: var(--hjm-color-bg); }
+/* The page fades into the bar instead of meeting a line; at the end of the content there is nothing to fade. */
+:is(.hjm-bottom-cta, .hjm-screen__footer, .hjm-sheet > .hjm-sheet__footer)[data-content-below="true"]::before { content: ""; position: absolute; inset-inline: 0; inset-block-end: 100%; block-size: var(--hjm-bottom-cta-fade); background: linear-gradient(to top, var(--hjm-fade-background, var(--hjm-color-bg)), transparent); pointer-events: none; }
+/* The scroll box ends 12 above the footer: the 16 gap less its own 4 of focus-ring room. */
+.hjm-sheet > .hjm-sheet__footer[data-content-below="true"]::before { inset-block-end: calc(100% + var(--hjm-space-md) - var(--hjm-space-xxs)); }
+.hjm-bottom-cta[data-placement="screen-footer"]::before { content: none; }
+.hjm-bottom-cta { position: relative; }
+.hjm-bottom-cta__accessory { box-sizing: border-box; inline-size: 100%; min-inline-size: 0; max-inline-size: var(--hjm-bottom-cta-content-max-width); margin-inline: auto; }
+.hjm-bottom-cta__accessory[data-placement="bottom"] { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .hjm-bottom-cta[data-position="sticky"] { position: sticky; inset-block-end: 0; z-index: var(--hjm-layer-sticky); }
 /* Inside a padded ScreenLayout or Sheet footer the parent owns padding, surface and safe area; BottomCTA keeps only its copy,
    actions and an explicit safeAreaBottom (2026-10-17: the doubled bar inset the buttons twice). */
@@ -3502,23 +3651,34 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 
 /* Keep the seven-column spatial model and minimum targets; narrow hosts scroll
    the grid instead of shrinking dates or wrapping a week onto another row. */
-.hjm-calendar { display: grid; gap: var(--hjm-space-xs); min-inline-size: 0; max-inline-size: var(--hjm-calendar-max-width); }
+.hjm-calendar { display: grid; gap: var(--hjm-space-xs); min-inline-size: 0; max-inline-size: max(var(--hjm-calendar-max-width), min(100%, (var(--hjm-calendar-fill-below, 0px) - 100%) * 9999)); }
 .hjm-calendar__header { display: grid; grid-template-columns: var(--hjm-control-min-touch-target) minmax(0, 1fr) var(--hjm-control-min-touch-target); align-items: center; gap: var(--hjm-space-xs); }
-.hjm-calendar__header strong { text-align: center; overflow-wrap: anywhere; font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); font-weight: var(--hjm-type-title-weight); }
+.hjm-calendar__header strong { text-align: center; overflow-wrap: anywhere; font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); font-weight: var(--hjm-type-title-weight); }
 .hjm-calendar__header button { min-block-size: var(--hjm-control-min-touch-target); border: 0; border-radius: var(--hjm-radius-full); background: transparent; color: var(--hjm-color-text-body); font: inherit; cursor: pointer; }
-.hjm-calendar__viewport { overflow-x: auto; padding: var(--hjm-space-xxs); }
+.hjm-calendar__header[data-end] { display: flex; }
+.hjm-calendar__header[data-end] > strong { flex: 1 1 auto; min-inline-size: 0; }
+.hjm-calendar__header[data-end] > :is(button:not(.hjm-icon-button), span) { flex: none; inline-size: var(--hjm-control-min-touch-target); }
+/* 4 inside for the focus ring, given back outside so the columns end where the parent does. */
+.hjm-calendar__viewport { overflow-x: auto; padding: var(--hjm-space-xxs); margin-inline: calc(-1 * var(--hjm-space-xxs)); }
 .hjm-calendar__grid { min-inline-size: calc(7 * var(--hjm-calendar-cell-size)); }
 .hjm-calendar__week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .hjm-calendar__weekday { padding-block: var(--hjm-space-xs); text-align: center; color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); overflow-wrap: anywhere; }
-.hjm-calendar__day { display: grid; justify-items: center; align-content: start; gap: var(--hjm-calendar-content-gap, var(--hjm-space-xxs)); min-inline-size: var(--hjm-calendar-cell-size); min-block-size: var(--hjm-calendar-cell-size); padding: 0; border: 0; border-radius: var(--hjm-radius-full); background: transparent; color: var(--hjm-color-text-body); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+/* Alone, the day's circle sits in the middle of its cell; above cell content it stays at the top (as Native). */
+.hjm-calendar__day { display: grid; justify-items: center; align-content: center; gap: var(--hjm-calendar-content-gap, var(--hjm-space-xxs)); min-inline-size: var(--hjm-calendar-cell-size); min-block-size: var(--hjm-calendar-cell-size); padding: 0; border: 0; border-radius: var(--hjm-radius-full); background: transparent; color: var(--hjm-color-text-body); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.hjm-calendar__day:has(> .hjm-calendar__content) { align-content: start; }
 .hjm-calendar__day[data-today] .hjm-calendar__day-label { border-color: var(--hjm-color-focus); }
 .hjm-calendar__day[data-selected] .hjm-calendar__day-label { background: var(--hjm-color-primary); color: var(--hjm-color-on-primary); }
 .hjm-calendar__day[data-outside] { opacity: var(--hjm-calendar-outside-opacity); }
 .hjm-calendar__fold { justify-self: center; display: grid; place-items: center; min-inline-size: var(--hjm-control-min-touch-target); min-block-size: var(--hjm-control-min-touch-target); padding: 0; border: 0; border-radius: var(--hjm-radius-full); background: transparent; cursor: pointer; }
 .hjm-calendar__day[data-disabled] { opacity: var(--hjm-calendar-disabled-opacity); cursor: not-allowed; }
+.hjm-calendar__day-label { position: relative; }
+/* Under the number's own line, over the circle, so it adds nothing to the row. */
+.hjm-calendar__marker { position: absolute; inset-block-start: calc(50% + 0.5lh + var(--hjm-calendar-marker-gap)); inset-inline-start: calc(50% - var(--hjm-calendar-marker-size) / 2); inline-size: var(--hjm-calendar-marker-size); block-size: var(--hjm-calendar-marker-size); border-radius: 50%; background: var(--hjm-calendar-marker-color); }
+.hjm-calendar:not([data-size="compact"]) .hjm-calendar__day[data-selected] .hjm-calendar__marker { background: var(--hjm-calendar-marker-selected); }
+@media (forced-colors: active) { .hjm-calendar__marker { background: CanvasText; } }
 .hjm-calendar__content { max-inline-size: 100%; min-block-size: var(--hjm-type-label-line-height); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); overflow-wrap: anywhere; }
 .hjm-calendar__header button:focus-visible, .hjm-calendar__day:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
-.hjm-date-picker__calendar-close { display: flex; margin-inline-start: auto; }
+.hjm-date-picker__calendar-close { flex: none; }
 
 /* Reserve a common annotation row; dates with a dot must not sit above their neighbours. */
 .hjm-calendar__day-label { display: grid; place-items: center; inline-size: var(--hjm-calendar-indicator-size, var(--hjm-calendar-cell-size)); min-block-size: var(--hjm-calendar-indicator-size, var(--hjm-calendar-cell-size)); border: 1px solid transparent; border-radius: var(--hjm-radius-full); }
@@ -3533,7 +3693,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-anchor { min-inline-size: 0; }
 .hjm-anchor__list { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); list-style: none; margin: 0; padding: 0; }
 .hjm-anchor__link { display: flex; align-items: center; gap: var(--hjm-space-xs); min-block-size: var(--hjm-control-min-touch-target); min-inline-size: var(--hjm-control-min-touch-target); box-sizing: border-box; padding: var(--hjm-space-xs); border-inline-start: 2px solid transparent; color: var(--hjm-color-text-muted); text-decoration: none; overflow-wrap: anywhere; }
-.hjm-anchor__link:hover { text-decoration: underline; text-underline-offset: 0.18em; }
+@media (hover: hover) and (pointer: fine) { .hjm-anchor__link:hover { text-decoration: underline; text-underline-offset: 0.18em; } }
 .hjm-anchor__link[aria-current="location"] { color: var(--hjm-color-content-brand); border-color: var(--hjm-color-focus); font-weight: var(--hjm-text-emphasis-strong); }
 .hjm-anchor__link:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
 .hjm-anchor[data-orientation="horizontal"] .hjm-anchor__list { flex-direction: row; flex-wrap: wrap; }
@@ -3542,18 +3702,22 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 
 /* A contextual form uses the shared floating surface and body typography. Logical
    sizing preserves long translations and lets the positioning hook cap the viewport. */
-.hjm-popover { box-sizing: border-box; inline-size: var(--hjm-popover-max-width); overflow: auto; overscroll-behavior: contain; padding: var(--hjm-space-sm); border: var(--hjm-stroke-default) solid var(--hjm-color-border); border-radius: var(--hjm-radius-md); background: var(--hjm-color-bg); color: var(--hjm-color-text-body); pointer-events: auto; animation: hjm-popover-in var(--hjm-popover-duration) var(--hjm-popover-easing); }
-.hjm-popover[data-state="closed"] { pointer-events: none; animation-name: hjm-popover-out; }
+.hjm-popover { box-sizing: border-box; inline-size: var(--hjm-popover-max-width); overflow: auto; overscroll-behavior: contain; padding: var(--hjm-space-sm); color: var(--hjm-color-text-body); pointer-events: auto; }
 .hjm-popover__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hjm-space-xs); }
 .hjm-popover__title { flex: 1 1 50%; min-inline-size: 0; margin: 0; font-size: var(--hjm-type-body-size); font-weight: var(--hjm-type-title-weight); line-height: var(--hjm-type-body-line-height); overflow-wrap: anywhere; }
 .hjm-popover__description { margin-block: var(--hjm-space-xs) var(--hjm-space-md); color: var(--hjm-color-text-muted); overflow-wrap: anywhere; }
 .hjm-popover__body { min-inline-size: 0; padding-block-start: var(--hjm-space-xs); overflow-wrap: anywhere; }
 .hjm-popover:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
-@keyframes hjm-popover-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes hjm-popover-out { from { opacity: 1; } to { opacity: 0; } }
 
 /* Disclosure, context menu, menubar --------------------------------------- */
-.hjm-collapsible { display: grid; gap: var(--hjm-collapsible-gap); min-inline-size: 0; }
+/* One row whose track moves between 0fr and 1fr; clipped only while it moves, so focus rings and shadows show at rest. */
+.hjm-disclosure { display: grid; grid-template-rows: 1fr; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
+.hjm-disclosure__clip { min-block-size: 0; min-inline-size: 0; }
+.hjm-disclosure[data-moving] > .hjm-disclosure__clip { overflow: hidden; }
+.hjm-disclosure[inert] { pointer-events: none; }
+.hjm-collapsible { min-inline-size: 0; }
+/* The gap folds away with the content. */
+.hjm-collapsible__header:not([hidden]) + .hjm-disclosure > .hjm-disclosure__clip > .hjm-collapsible__content { margin-block-start: var(--hjm-collapsible-gap); }
 /* The untitled trigger is the disclosure's only label, so it breaks unspaced identifiers like every HJM text slot
    (root rule: keep-all for Korean, overflow-wrap: anywhere on text). Without it the label's anonymous flex item kept
    its min-content width and a long identifier pushed the button past the component (scenario-matrix long-copy). */
@@ -3568,13 +3732,17 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-collapsible__trigger:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
 /* The marker is decoration: aria-expanded carries the state, so it only needs
    to keep one box while the glyph changes. */
-.hjm-collapsible__marker { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; color: var(--hjm-color-text-muted); }
+.hjm-collapsible__marker { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; color: var(--hjm-color-text-muted); transition: rotate var(--hjm-motion-fast) var(--hjm-motion-ease-standard, cubic-bezier(0.2, 0, 0, 1)); }
+.hjm-collapsible__marker[data-state="open"] { rotate: 90deg; transition-duration: var(--hjm-motion-normal); }
+.hjm-collapsible__marker[data-state="open"]:dir(rtl) { rotate: -90deg; }
+.hjm-root[data-motion="reduced"] .hjm-collapsible__marker { transition: none; }
+@media (prefers-reduced-motion: reduce) { .hjm-collapsible__marker { transition: none; } }
 .hjm-collapsible__content { min-inline-size: 0; overflow-wrap: anywhere; }
 
 /* Both surfaces reuse the menu's floating look; only the anchor differs. */
 .hjm-context-menu-host { min-inline-size: 0; }
 .hjm-context-menu-host:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
-.hjm-context-menu { position: fixed; max-inline-size: min(24rem, 90vw); max-block-size: calc(100dvh - (2 * var(--hjm-space-md))); overflow: auto; padding: var(--hjm-menu-padding, var(--hjm-space-xs)); /* ContextMenu reads menuRecipe like Menu (was 4 until 2026-10-06) */ border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-md); background: var(--hjm-color-bg); box-shadow: var(--hjm-shadow-floating); }
+.hjm-context-menu { position: fixed; max-inline-size: min(24rem, 90vw); max-block-size: calc(100dvh - (2 * var(--hjm-space-md))); overflow: auto; padding: var(--hjm-menu-padding, var(--hjm-space-xs)); /* ContextMenu reads menuRecipe like Menu (was 4 until 2026-10-06) */ }
 .hjm-context-menu__title { padding: var(--hjm-space-xs) var(--hjm-space-sm); color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* menuRecipe.title (2026-12-18); starts with the items' text, which Web insets by sm inside the padded surface */
 .hjm-context-menu__item { min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; justify-content: space-between; gap: var(--hjm-space-sm); padding: var(--hjm-space-xs) var(--hjm-space-sm); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-body); cursor: pointer; }
 /* Wrap long labels so commands stay readable inside the viewport-bounded menu; truncation was rejected because it hides command meaning. */
@@ -3592,7 +3760,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-menubar__label[data-open] { background: var(--hjm-color-bg);  box-shadow: inset 0 0 0 1px var(--hjm-color-content-brand); }
 .hjm-menubar__label:disabled { opacity: 0.5; cursor: not-allowed; }
 .hjm-menubar__label:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
-.hjm-menubar__panel { position: absolute; inset-block-start: 100%; inset-inline-start: 0; z-index: var(--hjm-layer-dropdown); min-inline-size: 13.75rem; max-inline-size: min(24rem, 90vw); padding: var(--hjm-menu-padding, var(--hjm-space-xs)); border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-md); background: var(--hjm-color-bg); box-shadow: var(--hjm-shadow-floating); }
+.hjm-menubar__panel { position: absolute; inset-block-start: 100%; inset-inline-start: 0; z-index: var(--hjm-layer-dropdown); min-inline-size: 13.75rem; max-inline-size: min(24rem, 90vw); padding: var(--hjm-menu-padding, var(--hjm-space-xs)); }
 .hjm-menubar__item { min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; justify-content: space-between; gap: var(--hjm-space-sm); padding: var(--hjm-space-xs) var(--hjm-space-sm); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-body); cursor: pointer; }
 .hjm-menubar__item[data-tone="danger"] { color: var(--hjm-color-danger); }
 .hjm-menubar__item[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
@@ -3619,7 +3787,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-menu-morph__trigger { gap: var(--hjm-space-xs); padding-inline: var(--hjm-space-md); font-family: var(--hjm-font-family-ui, inherit); font-size: var(--hjm-type-body-size); font-weight: var(--hjm-text-emphasis-medium); line-height: var(--hjm-type-body-line-height); }
 .hjm-menu-morph [role="button"]:focus-visible, .hjm-menu-morph__item:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: -2px; }
 .hjm-menu-morph__item { display: flex; width: 100%; align-items: center; gap: var(--hjm-space-sm); min-height: var(--hjm-control-min-touch-target); padding: var(--hjm-space-sm); border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
-.hjm-menu-morph__item:hover, .hjm-menu-morph__item:focus { background: var(--hjm-color-bg); }
+.hjm-menu-morph__item:focus { background: var(--hjm-color-bg); }
 .hjm-menu-morph__item[data-tone="danger"] { color: var(--hjm-color-danger); }
 .hjm-menu-morph__item:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -3691,7 +3859,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 /* Measured elastic indicator stays beneath labels; no filter touches text or hit targets. */
 .hjm-tabs:is([data-appearance="gooey"], [data-appearance="slide"]) .hjm-tabs__list { position: relative; }
 .hjm-tabs:is([data-appearance="gooey"], [data-appearance="slide"]) .hjm-tabs__tab[data-state="selected"]::after { display: none; }
-.hjm-tabs__indicator { position: absolute; bottom: 0; height: 2px; border-radius: var(--hjm-radius-full); background: var(--hjm-color-content-brand); pointer-events: none; }
+.hjm-tabs__indicator { position: absolute; bottom: 0; height: 2px; border-radius: var(--hjm-radius-full); background: var(--hjm-color-text); pointer-events: none; }
 /* indicator="filled" (tabsRecipe.indicators.filled): a neutral selection pill behind the selected tab, no list divider.
    The moving pill spans the tab height and sits under the labels. */
 .hjm-tabs:is([data-indicator="filled"],[data-indicator="solid"]) .hjm-tabs__list { border: 0; }
@@ -3702,7 +3870,6 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-tabs:is([data-indicator="filled"],[data-indicator="solid"]) .hjm-tabs__indicator { top: 0; bottom: 0; height: auto; border-radius: var(--hjm-radius-full); background: var(--hjm-color-surface-selected); z-index: 0; }
 .hjm-tabs:is([data-indicator="filled"],[data-indicator="solid"]) .hjm-tabs__list { position: relative; }
 .hjm-tabs:is([data-indicator="filled"],[data-indicator="solid"]) .hjm-tabs__tab { z-index: 1; }
-.hjm-tabs__gooey { height: 6px; }
 
 /* Capsule destinations retain route/link semantics. At larger text sizes we show
    every label vertically instead of shrinking type to mimic the reference. */
@@ -3785,8 +3952,6 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-screen[data-content-inset="body-bleed"] > .hjm-screen__body > .hjm-screen__state { padding-inline: var(--hjm-screen-padding); }
 /* Overlay content is not in the screen body, even when rendered inside it: a bleeding rail there stays in its box. */
 .hjm-sheet, .hjm-dialog, .hjm-alert-dialog, .hjm-popover { --hjm-screen-body-inline: 0px; --hjm-bottom-navigation-inset: 0px; }
-/* contentInset="none" hands every inset to the host: no footer rule, as on Native (BottomCTA then draws its own bar). */
-.hjm-screen[data-content-inset="none"] > .hjm-screen__footer { border-block-start: 0; }
 .hjm-screen__body[data-scroll="screen"] { overflow-y: auto; }
 /* A screen-scrolled body is a Tab stop for keyboard scrolling, so reaching it by keyboard draws the HJM ring, inset
    because the body fills the screen and an outer ring would be clipped. Focus that ScreenLayout itself parks on the
@@ -3801,7 +3966,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-screen__centered-content { margin-block: auto; flex-shrink: 0; inline-size: 100%; }
 .hjm-screen__body[data-replacement="true"] { display: flex; flex-direction: column; }
 .hjm-screen__state { margin-block: auto; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: var(--hjm-screen-state-gap, var(--hjm-space-md)); padding-block: var(--hjm-screen-gap); text-align: center; }
-.hjm-screen__footer { flex: 0 0 auto; padding: var(--hjm-screen-padding); padding-block-end: max(var(--hjm-screen-padding), env(safe-area-inset-bottom), calc(var(--hjm-screen-padding) + var(--hjm-bottom-navigation-inset, 0px))); border-block-start: 1px solid var(--hjm-color-border); }
+.hjm-screen__footer { flex: 0 0 auto; padding: var(--hjm-screen-padding); padding-block-end: max(var(--hjm-screen-padding), env(safe-area-inset-bottom), calc(var(--hjm-screen-padding) + var(--hjm-bottom-navigation-inset, 0px))); position: relative; z-index: 1; }
 /* --hjm-bottom-navigation-inset (BottomNavigationInsetProvider) is the viewport bottom the fixed bar covers. The last
    region keeps its gutter above the bar; without a provider the value is 0 and the padding is unchanged. This is the
    only place the inset is applied: a scroll="content" list inside must not add it again. */
@@ -3822,6 +3987,9 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
    listRowScrollRoom(ScreenBodyInsetContext)). Outside a screen body the variable is unset and nothing moves. */
 /* Items stretch to the tallest one; a Card or Surface fills its item so neighbours end on one line. Other
    content keeps its size. */
+/* A sideways scroller holds what its items position: a visually hidden label inside an off-screen card belonged to the
+   page instead and widened it (collection-detail, 2026-12-23). */
+:where(.hjm-collection-rail__viewport, .hjm-checkbox-group__scroller, .hjm-segmented__scroller, .hjm-tabs__list, .hjm-data-table__scroll, .hjm-table-family, .hjm-table-scroll, .hjm-calendar__viewport, .hjm-color-swatches__list, .hjm-search-screen__filters, .hjm-message-composer__attachments, .hjm-reaction-picker__options, .hjm-shortcut-rail, .hjm-chat-room__selected) { position: relative; }
 [data-collection-rail-item]:has(> .hjm-surface) { display: grid; grid-template-columns: minmax(0, 1fr); }
 .hjm-collection-rail__viewport[data-bleed] { --b: var(--hjm-screen-body-inline, 0px); margin-inline: calc(-1 * var(--b)); padding-inline: var(--b); scroll-padding-inline: var(--b); }
 
@@ -3867,10 +4035,12 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 /* Logical corner radii and insets mirror the curved tail in RTL. */
 
 .hjm-chat-message__meta { display: flex; flex-shrink: 0; align-items: center; gap: var(--hjm-space-xs); }
+/* Beside an album that ends on its page buttons, the time stands on their centre line. */
+.hjm-chat-message__meta[data-beside-controls] { min-block-size: var(--hjm-control-button-small); }
 /* Reaction summary pill (sizes inline from chatMessageRecipe.reactionSummary); own reaction shows the brand border. */
 .hjm-chat-message__reaction-summary { display: inline-flex; align-items: center; box-sizing: border-box; border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-full); background: var(--hjm-color-surface); color: var(--hjm-color-text); font: inherit; line-height: 1; cursor: pointer; }
 .hjm-chat-message__reaction-summary[data-selected] { border-color: var(--hjm-color-content-brand); }
-.hjm-chat-message__reaction-summary:hover:not(:disabled) { background: var(--hjm-color-surface-alt); }
+@media (hover: hover) and (pointer: fine) { .hjm-chat-message__reaction-summary:hover:not(:disabled) { background: var(--hjm-color-surface-alt); } }
 .hjm-chat-message__reaction-summary:focus-visible { outline: 2px solid var(--hjm-color-focus, currentColor); outline-offset: 2px; }
 .hjm-chat-message__reaction-summary:disabled { opacity: 0.5; cursor: default; }
 /* Read-only counts (summary.readOnly): same slot, plain text, no pill surface or pointer affordance. */
@@ -3896,7 +4066,8 @@ button.hjm-chat-message__media-item { cursor: pointer; }
 button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm-color-focus, currentColor); outline-offset: -2px; }
 /* Paged media album (2026-10-18, mediaAlbumRecipe): one mounted page in the host's media width, counter row below. */
 .hjm-media-album { display: flex; flex-direction: column; max-inline-size: 100%; }
-.hjm-media-album__page { position: relative; display: block; inline-size: 100%; overflow: hidden; padding: 0; border: 0; background: var(--hjm-color-surface-alt); }
+.hjm-media-album__page { position: relative; display: block; inline-size: 100%; overflow: hidden; padding: 0; border: 0; background: transparent; }
+.hjm-media-album__page[data-status] { box-sizing: border-box; border-style: solid; }
 /* The page wrapper fills the frame in every state; the open action is a sibling overlay so a page status inside stays reachable. */
 .hjm-media-album__content { inline-size: 100%; block-size: 100%; }
 .hjm-media-album__content > img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
@@ -3923,6 +4094,20 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 /* Screen exit (2026-10-17): back chevron follows reading direction. */
 .hjm-screen__exit-glyph[data-kind="back"]:dir(rtl) { transform: scaleX(-1); }
 
+/* ShareSheet recipients: no plate behind a person (shareSheetRecipe.recipient). */
+.hjm-share-recipients { display: grid; grid-template-columns: repeat(auto-fill, var(--hjm-share-column)); justify-content: space-between; column-gap: var(--hjm-space-xs); row-gap: var(--hjm-space-md); }
+.hjm-share-recipients__person { display: flex; flex-direction: column; align-items: center; gap: var(--hjm-share-label-gap); min-inline-size: 0; padding: 0; border: 0; border-radius: var(--hjm-radius-md); color: inherit; background: transparent; font: inherit; text-align: center; cursor: pointer; }
+.hjm-share-recipients__person:disabled { cursor: default; }
+.hjm-share-recipients__person:disabled:not([data-locked]) { opacity: 0.5; }
+.hjm-share-recipients__person:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
+.hjm-share-recipients__avatar { position: relative; flex: none; inline-size: var(--hjm-share-avatar); block-size: var(--hjm-share-avatar); }
+.hjm-share-recipients__image { box-sizing: border-box; display: grid; place-items: center; inline-size: 100%; block-size: 100%; overflow: hidden; border: 1px solid color-mix(in srgb, var(--hjm-color-border-control) 50%, transparent); border-radius: 50%; }
+/* An Avatar brings the frame itself. */
+.hjm-share-recipients__image:has(> .hjm-avatar) { border: 0; }
+.hjm-share-recipients__image > :is(img, .hjm-avatar) { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.hjm-share-recipients__check { position: absolute; inset-inline-end: calc(-1 * var(--hjm-share-check-ring)); inset-block-end: calc(-1 * var(--hjm-share-check-ring)); display: grid; place-items: center; box-sizing: content-box; inline-size: var(--hjm-share-check); block-size: var(--hjm-share-check); border: var(--hjm-share-check-ring) solid var(--hjm-share-check-ring-color); border-radius: 50%; color: var(--hjm-share-check-content); background: var(--hjm-share-check-background); }
+.hjm-share-recipients__name { display: -webkit-box; -webkit-box-orient: vertical; max-inline-size: 100%; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
+.hjm-share-recipients__status { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hjm-image-choice { display: flex; flex-direction: column; gap: var(--hjm-space-xs); }
 .hjm-image-choice__label { font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-image-choice__tiles { display: grid; grid-template-columns: repeat(auto-fill, calc(var(--hjm-image-choice-size) + (var(--hjm-image-choice-ring) + var(--hjm-image-choice-offset)) * 2)); justify-content: space-between; gap: var(--hjm-image-choice-gap); }
@@ -3946,11 +4131,11 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-image-choice__image { display: flex; align-items: center; justify-content: center; inline-size: 100%; block-size: 100%; overflow: hidden; border-radius: var(--hjm-image-choice-radius); background: var(--hjm-color-surface); }
 .hjm-image-choice__image > img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
 .hjm-image-choice__check { position: absolute; inset-block-start: 0; inset-inline-end: 0; inline-size: var(--hjm-image-choice-check); block-size: var(--hjm-image-choice-check); border-radius: 50%; background: var(--hjm-color-content-brand); color: var(--hjm-color-on-primary); font-size: 12px; display: grid; place-items: center; }
-.hjm-message-composer__leading { flex: 0 0 auto; align-self: center; display: inline-flex; }
+.hjm-message-composer__leading { margin-inline-end: calc(var(--hjm-message-composer-leading-gap) - var(--hjm-message-composer-gap)); flex: 0 0 auto; align-self: center; display: inline-flex; }
 .hjm-message-composer__quick { display: flex; justify-content: space-between; gap: var(--hjm-space-xs); }
 /* Items share the composer width (max 44px) so eight emoji fit beside a host avatar. */
 .hjm-message-composer__quick-item { flex: 1 1 0; min-inline-size: 0; max-inline-size: var(--hjm-quick-size); block-size: var(--hjm-quick-size); border: 0; border-radius: 50%; background: none; font-size: var(--hjm-quick-emoji); line-height: 1; cursor: pointer; }
-.hjm-message-composer__quick-item:hover:not(:disabled) { background: var(--hjm-color-surface); }
+@media (hover: hover) and (pointer: fine) { .hjm-message-composer__quick-item:hover:not(:disabled) { background: var(--hjm-color-surface); } }
 .hjm-message-composer__quick-item:focus-visible { outline: 2px solid var(--hjm-color-focus, currentColor); outline-offset: 2px; }
 .hjm-message-composer__quick-item:disabled { opacity: 0.5; cursor: default; }
 .hjm-message-composer__trailing { display: inline-grid; place-items: center; }
@@ -3966,7 +4151,7 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-message-menu__title { padding: var(--hjm-space-xs) var(--hjm-space-md); }
 .hjm-message-menu__item { min-block-size: 44px; display: flex; align-items: center; gap: var(--hjm-space-sm); padding-inline: var(--hjm-space-md); border: 0; background: none; color: var(--hjm-color-text); font: inherit; text-align: start; cursor: pointer; border-radius: var(--hjm-radius-sm); }
 /* The shared active treatment, as Menu rows: `surface` is the popover's own white in light themes, so hover showed nothing. */
-.hjm-message-menu__item:hover:not(:disabled) { background: var(--hjm-selection-active-background); box-shadow: var(--hjm-selection-active-ring); }
+@media (hover: hover) and (pointer: fine) { .hjm-message-menu__item:hover:not(:disabled) { background: var(--hjm-selection-active-background); box-shadow: var(--hjm-selection-active-ring); } }
 .hjm-message-menu__item:focus-visible { outline: 2px solid var(--hjm-color-focus, currentColor); outline-offset: -2px; }
 .hjm-message-menu__item:disabled { opacity: 0.5; cursor: default; }
 .hjm-message-menu__item[data-tone="danger"] { color: var(--hjm-color-danger); }
@@ -3995,11 +4180,13 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-comment-row__panel { min-inline-size: 0; }
 /* commentThreadRecipe.actionAnchor (2026-10-17 measured audit): the 44 targets centre on the identity's first line
    (--hjm-comment-anchor-line, set per row), so like/more glyphs share the author line's centre instead of sitting
-   12px below it. When HJM's own like/more is the last control (data-edge), the whole column takes the IconButton edge
-   overhang: the 44-wide like count under the heart shares the column, so a margin on the button alone was absorbed. */
-.hjm-comment-row__like { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; margin-block-start: calc((var(--hjm-comment-anchor-line) - var(--hjm-control-button-small)) / 2); }
-.hjm-comment-row__like[data-edge="end"] { margin-inline-end: calc(-1 * var(--hjm-icon-button-edge-small)); }
-.hjm-comment-row__like-count { text-align: center; }
+   12px below it. The like is always the last control, so hearts line up whatever else a row offers (2026-12-23). When HJM's own
+   like/more ends the row (data-edge), the whole column takes the IconButton edge overhang. */
+.hjm-comment-row__like { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; margin-block-start: calc((var(--hjm-comment-anchor-line) - var(--hjm-control-button-small)) / 2); }
+.hjm-comment-row__like[data-edge="end"] { --hjm-comment-edge: var(--hjm-icon-button-edge-small); margin-inline-end: calc(-1 * var(--hjm-comment-edge)); }
+/* One line under the heart; a longer count grows toward the text, not past the edge. */
+.hjm-comment-row__like-count { min-inline-size: calc(var(--hjm-control-button-small) - 2 * var(--hjm-comment-edge, 0px)); margin-inline-end: var(--hjm-comment-edge, 0px); display: flex; justify-content: flex-end; white-space: nowrap; }
+.hjm-comment-row__like-count > * { flex: none; margin-inline: auto; }
 .hjm-comment-row__action { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--hjm-color-text-muted); font: inherit; font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); font-weight: var(--hjm-text-emphasis-medium); cursor: pointer; }
 .hjm-comment-row__action:disabled { opacity: 0.5; cursor: default; }
 .hjm-comment-row__action:focus-visible { outline: 2px solid var(--hjm-color-focus, currentColor); outline-offset: 2px; border-radius: var(--hjm-radius-sm); }
@@ -4083,18 +4270,17 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-segmented[data-presentation="pills"] .hjm-segmented__item:focus-within { outline:2px solid var(--hjm-color-focus); outline-offset:2px; }
 
 /* Reference rating: real radios preserve browser keyboard and form behavior. */
-.hjm-rating__option { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: var(--hjm-control-min-touch-target); min-height: var(--hjm-control-min-touch-target); cursor: pointer; border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-sm); }
+.hjm-rating__option { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: var(--hjm-control-min-touch-target); min-height: var(--hjm-control-min-touch-target); cursor: pointer; border-radius: var(--hjm-radius-sm); }
 .hjm-rating__option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
 .hjm-rating__option:has(input:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
-.hjm-rating__option:has(input:checked) { border-color: currentColor; }
 .hjm-rating__option:has(input:disabled) { opacity: .5; cursor: default; }
 
 /* Selection artwork moves independently; radios, labels and focus stay in place.
    An opt-in avoids changing existing connected/pill consumers before review. */
 .hjm-segmented__items:has(> .hjm-segmented__highlight) { position: relative; isolation: isolate; }
-.hjm-segmented__highlight { position: absolute; pointer-events: none; z-index: 1; border-radius: var(--hjm-radius-md); background: var(--hjm-color-surface-selected); box-shadow: inset 0 0 0 2px var(--hjm-color-focus); }
-/* easing.standard (0.2,0,0,1), as Native: ease-out was outside the easing tokens (2026-12-08 HJM extension design §3-2-5). */
-.hjm-segmented__highlight[data-moving="true"] { transition: left var(--hjm-motion-normal) cubic-bezier(0.2, 0, 0, 1), top var(--hjm-motion-normal) cubic-bezier(0.2, 0, 0, 1), width var(--hjm-motion-normal) cubic-bezier(0.2, 0, 0, 1), height var(--hjm-motion-normal) cubic-bezier(0.2, 0, 0, 1); }
+.hjm-segmented__highlight { position: absolute; pointer-events: none; z-index: 1; border-radius: var(--hjm-radius-md); background: var(--hjm-color-surface-selected); }
+/* segmentedControlRecipe.indicatorSpring. A transition restarts from where the thumb is, so quick changes do not jump. */
+.hjm-segmented__highlight[data-moving="true"] { transition: left var(--hjm-motion-spring-move-duration) var(--hjm-motion-spring-move), top var(--hjm-motion-spring-move-duration) var(--hjm-motion-spring-move), width var(--hjm-motion-spring-move-duration) var(--hjm-motion-spring-move), height var(--hjm-motion-spring-move-duration) var(--hjm-motion-spring-move); }
 .hjm-segmented__items[data-highlight-ready="true"] > .hjm-segmented__item[data-state="checked"] { background: transparent; box-shadow: none; }
 .hjm-segmented__items[data-highlight-ready="true"] > .hjm-segmented__item > span { position: relative; z-index: 2; pointer-events: none; }
 .hjm-segmented[data-presentation="pills"] .hjm-segmented__highlight { border-radius: var(--hjm-radius-full); background: var(--hjm-color-surface-selected); box-shadow: none; }
@@ -4211,7 +4397,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-statistic[data-arrangement="bar"] .hjm-statistic__value-row { justify-content: center; align-items: center; }
 .hjm-statistic[data-arrangement="bar"] :is(.hjm-statistic__trend, .hjm-statistic__hint) { order: 2; }
 
-.hjm-quote-card__mark { display: inline-flex; align-items: center; color: var(--hjm-color-content-brand); font-size: var(--hjm-type-heading-size); line-height: var(--hjm-type-heading-line-height); }
+.hjm-quote-card__mark { display: inline-flex; align-items: center; color: var(--hjm-color-content-brand); font-size: var(--hjm-type-heading-size); line-height: var(--hjm-type-heading-line-height); letter-spacing: var(--hjm-type-heading-letter-spacing); }
 .hjm-quote-card__body { display: grid; gap: var(--hjm-space-xs); margin: 0; min-inline-size: 0; }
 
 /* NotificationRow's optional command owns focus and feedback; its passive preview owns all geometry. */
@@ -4266,7 +4452,8 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 /* fieldRecipe.disabledScope: the description says why it is locked, so it keeps its contrast. */
 .hjm-time-picker[data-disabled] > :not(.hjm-time-picker__description, .hjm-time-picker__error) { opacity: var(--hjm-field-disabled-opacity); }
 .hjm-time-picker__label { color: var(--hjm-color-text-body); font-weight: var(--hjm-text-emphasis-medium); }
-.hjm-time-picker__trigger { display:flex; align-items:center; gap:var(--hjm-space-xs); inline-size:100%; min-block-size:44px; padding-inline:var(--hjm-space-md); border:1px solid var(--hjm-color-border-control); border-radius:var(--hjm-radius-md); background:var(--hjm-color-surface); color:var(--hjm-color-text); font:inherit; font-variant-numeric:tabular-nums; cursor:pointer; }
+.hjm-time-picker__trigger { display:flex; align-items:center; gap:var(--hjm-space-xs); inline-size:100%; min-block-size:var(--hjm-control-field-height); padding-inline:var(--hjm-space-md); border:1px solid var(--hjm-color-border-control); border-radius:var(--hjm-radius-md); background:var(--hjm-color-surface); color:var(--hjm-color-text); font:inherit; font-variant-numeric:tabular-nums; cursor:pointer; }
+.hjm-time-picker__trigger > .hjm-glyph { color:var(--hjm-color-text-muted); }
 .hjm-time-picker__trigger[aria-invalid=true] { border-color:var(--hjm-color-danger); }
 .hjm-time-picker__trigger:disabled { cursor:default; }
 .hjm-time-picker__panel { display:grid; gap:var(--hjm-space-md); inline-size:100%; min-inline-size:0; }
@@ -4276,19 +4463,19 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-time-picker__columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--hjm-space-sm); }
 .hjm-time-picker__caption { text-align:center; color:var(--hjm-color-text-muted); margin-block-end:var(--hjm-space-xs); }
 .hjm-time-picker__list { position:relative; block-size:var(--hjm-time-height); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
-.hjm-time-picker__list button { display:block; inline-size:100%; min-block-size:var(--hjm-time-row); border:0; border-radius:var(--hjm-radius-md); background:transparent; color:var(--hjm-color-text); font:inherit; font-variant-numeric:tabular-nums; cursor:pointer; }
-/* The wheel row is a value cursor, not a list choice: it keeps its fill and weight 500 (documented exception) and only borrows the `current` fill reference. */
-.hjm-time-picker__list button[aria-selected=true] { background:var(--hjm-selection-current-background); color:var(--hjm-color-text); font-weight:500; }
+.hjm-time-picker__list button { display:block; inline-size:100%; min-block-size:var(--hjm-time-row); border:var(--hjm-stroke-default) solid transparent; border-radius:var(--hjm-radius-md); background:transparent; color:var(--hjm-color-text); font:inherit; font-variant-numeric:tabular-nums; cursor:pointer; }
+/* The wheel's centre frame, drawn by the row itself: one selection mark for both styles, no fill (2026-12-10). */
+.hjm-time-picker__list button[aria-selected=true] { border-color:var(--hjm-color-border-control); color:var(--hjm-color-text); font-weight:500; }
 .hjm-time-picker__list button:disabled { opacity:.4; cursor:default; }
 .hjm-time-picker__list button:focus-visible { outline:2px solid var(--hjm-color-content-brand); outline-offset:-2px; }
 .hjm-time-picker__description { color:var(--hjm-color-text-muted); font-size:var(--hjm-type-label-size); line-height:var(--hjm-type-label-line-height); }
 .hjm-time-picker__error { color:var(--hjm-color-danger); font-size:var(--hjm-type-label-size); line-height:var(--hjm-type-label-line-height); }
 .hjm-time-picker__viewport { position:relative; }
-.hjm-time-picker__center { position:absolute; inset-inline:0; inset-block-start:calc((var(--hjm-time-height) - var(--hjm-time-row)) / 2); block-size:var(--hjm-time-row); border:var(--hjm-stroke-default) solid var(--hjm-color-border-control); border-radius:var(--hjm-radius-md); pointer-events:none; z-index:1; }
+.hjm-time-picker__center { position:absolute; inset-inline:0; inset-block-start:calc((var(--hjm-time-height) - var(--hjm-time-row)) / 2); block-size:var(--hjm-time-row); box-sizing:border-box; border:var(--hjm-stroke-default) solid var(--hjm-color-border-control); border-radius:var(--hjm-radius-md); pointer-events:none; z-index:1; }
 .hjm-time-picker__list[data-wheel] { box-sizing:border-box; padding-block:calc((var(--hjm-time-height) - var(--hjm-time-row)) / 2); scroll-snap-type:y mandatory; overflow-anchor:none; scrollbar-width:none; }
 .hjm-time-picker__list[data-wheel] button { block-size:var(--hjm-time-row); scroll-snap-align:center; }
 /* The centre frame marks the wheel's chosen row; no selection fill under it (2026-12-10, same as Native). */
-.hjm-time-picker__list[data-wheel] button[aria-selected=true] { background:transparent; }
+.hjm-time-picker__list[data-wheel] button[aria-selected=true] { border-color:transparent; }
 .hjm-time-picker__list[data-wheel][aria-disabled=true] { overflow-y:hidden; }
 
 /* IconTile's own target keeps the full artwork width; Button's face padding would squeeze narrow grid cells. */
@@ -4343,7 +4530,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-image-viewer__stage { flex: 1; min-block-size: 0; overflow: hidden; position: relative; touch-action: none; }
 /* Circular profile-photo framing (2026-10-29): the mask's huge box-shadow dims everything outside the circle. */
 .hjm-photo-cropper__title { justify-content: center; }
-.hjm-photo-cropper__title h2 { margin: 0; font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); }
+.hjm-photo-cropper__title h2 { margin: 0; font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); }
 .hjm-photo-cropper__stage { cursor: grab; }
 .hjm-photo-cropper__image { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; max-inline-size: none; user-select: none; pointer-events: none; }
 .hjm-photo-cropper__mask { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid rgba(255,255,255,0.7); box-shadow: 0 0 0 9999px var(--hjm-photo-cropper-mask); pointer-events: none; }
@@ -4384,6 +4571,13 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 /* Narrow pager placement without shrinking the vertical tap target or overlapping adjacent buttons. */
 .hjm-page-indicator[data-density="compact"][data-interactive="true"], .hjm-carousel__dots[data-density="compact"] { gap: 0; }
 :is(.hjm-page-indicator, .hjm-carousel__dots)[data-density="compact"] :is(.hjm-page-indicator__dot, .hjm-carousel__dot) { min-inline-size: var(--hjm-space-lg); inline-size: var(--hjm-space-lg); padding-inline: 0; }
+
+/* Takes its place at once and is seen after the wait (skeletonRecipe.timing); a fast load never shows it. */
+.hjm-loading-placeholder { animation: hjm-placeholder-in var(--hjm-placeholder-fade) var(--hjm-placeholder-delay) both; }
+.hjm-screen__body[data-replacement="true"] > .hjm-loading-placeholder { flex: 1 0 auto; }
+.hjm-loading-placeholder[data-leaving] { position: absolute; overflow: hidden; pointer-events: none; animation: hjm-placeholder-out var(--hjm-placeholder-fade) both; }
+@keyframes hjm-placeholder-in { from { opacity: 0; } }
+@keyframes hjm-placeholder-out { to { opacity: 0; } }
 
 /* Identity navigation preserves small avatar geometry while exposing a keyboard/touch target. */
 .hjm-identity-action { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-inline-size: var(--hjm-identity-target); min-block-size: var(--hjm-identity-target); margin: 0; padding: 0; border: 0; border-radius: var(--hjm-radius-full, 9999px); background: transparent; color: inherit; cursor: pointer; }
@@ -4428,6 +4622,10 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
   border-color: var(--hjm-color-primary);
   color: var(--hjm-color-on-primary);
 }
+/* The mark swaps the two colours: on the filled card its own brand face would vanish. */
+.hjm-choice[data-selection-tone="brand"][data-state="checked"] .hjm-choice__indicator { border-color: var(--hjm-color-on-primary); background: var(--hjm-color-on-primary); }
+.hjm-choice[data-selection-tone="brand"][data-state="checked"] .hjm-choice__indicator::after { background: var(--hjm-color-primary); }
+.hjm-choice[data-selection-tone="brand"][data-state="checked"] .hjm-choice__indicator > .hjm-glyph { color: var(--hjm-color-primary); }
 .hjm-choice[data-selection-tone="brand"][data-state="checked"] :is(.hjm-choice__copy, .hjm-choice__description, .hjm-choice__leading) {
   color: var(--hjm-color-on-primary);
 }
@@ -4468,7 +4666,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-item-summary__artwork { display: inline-flex; flex: 0 0 auto; }
 .hjm-item-summary__title-block { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; }
 .hjm-item-summary__title-row { display: flex; align-items: center; gap: var(--hjm-space-xs); min-inline-size: 0; }
-.hjm-item-summary__title { display: -webkit-box; margin: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--hjm-color-text); font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); font-weight: var(--hjm-text-emphasis-strong); overflow-wrap: anywhere; }
+.hjm-item-summary__title { display: -webkit-box; margin: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--hjm-color-text); font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); font-weight: var(--hjm-text-emphasis-strong); overflow-wrap: anywhere; }
 .hjm-item-summary__description { margin: 0; color: var(--hjm-color-text-muted); font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); }
 .hjm-item-summary__origin { position: relative; display: inline-flex; align-self: flex-start; align-items: center; gap: var(--hjm-space-xxs); max-inline-size: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--hjm-color-text-muted); font: inherit; cursor: pointer; }
 .hjm-item-summary__origin::after { content: ""; position: absolute; inset-inline: 0; inset-block: calc(-1 * var(--hjm-space-sm)); }
@@ -4488,8 +4686,8 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-selection-check .hjm-icon { color: inherit; }
 /* Menu tracks the pointer with CSS, not state, so its hover is listed here: pointer hover inside a popup is the same
    keyboard position as roving focus (one highlight model, as Select's mousemove). */
-.hjm-selection-row[data-active],
-.hjm-menu__item.hjm-selection-row:hover { background: var(--hjm-selection-active-background); box-shadow: var(--hjm-selection-active-ring); }
+.hjm-selection-row[data-active] { background: var(--hjm-selection-active-background); box-shadow: var(--hjm-selection-active-ring); }
+@media (hover: hover) and (pointer: fine) { .hjm-menu__item.hjm-selection-row:hover { background: var(--hjm-selection-active-background); box-shadow: var(--hjm-selection-active-ring); } }
 .hjm-selection-row[data-selection="current"] { background: var(--hjm-selection-current-background); }
 /* A full-width table row paints its cells (square; the rounded container clips the corners). */
 .hjm-selection-row[data-selection="current"] > :is(td, th) { background-color: var(--hjm-selection-current-background); }
@@ -4501,6 +4699,54 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
      It takes a real outline at the focus ring's width (focusIndicatorContract), drawn inside the row so it never
      overlaps a neighbour. The 2px ring stays distinct from current's 1px one; on a row that is both, this later rule
      wins the single outline and current is still read from its 600 weight, as the ring wins in the unforced picture. */
-  .hjm-selection-row[data-active],
-  .hjm-menu__item.hjm-selection-row:hover { outline: var(--hjm-focus-width) solid Highlight; outline-offset: calc(-1 * var(--hjm-focus-width)); }
+  .hjm-selection-row[data-active] { outline: var(--hjm-focus-width) solid Highlight; outline-offset: calc(-1 * var(--hjm-focus-width)); }
+  @media (hover: hover) and (pointer: fine) { .hjm-menu__item.hjm-selection-row:hover { outline: var(--hjm-focus-width) solid Highlight; outline-offset: calc(-1 * var(--hjm-focus-width)); } }
 }
+
+/* redesign additions */
+.hjm-proportion-bar { display: flex; flex-direction: column; min-inline-size: 0; }
+.hjm-proportion-bar__track { display: flex; box-sizing: border-box; overflow: hidden; }
+.hjm-proportion-bar__segment { container-type: inline-size; display: flex; flex-basis: 0; flex-shrink: 1; align-items: center; justify-content: center; }
+.hjm-proportion-bar__content { display: none; }
+/* proportionBarRecipe.content.minSegmentWidth; a container query cannot read a custom property (proportion-bar.browser.test.tsx compares them). */
+@container (min-width: 22px) { .hjm-proportion-bar__content { display: inline-flex; } }
+
+.hjm-journey { display: flex; flex-direction: column; min-inline-size: 0; }
+.hjm-journey__rail { block-size: var(--hjm-journey-marker); padding-inline: calc(var(--hjm-journey-marker) / 2); }
+.hjm-journey__track { position: relative; block-size: 100%; }
+.hjm-journey__line, .hjm-journey__clip { position: absolute; inset-inline: 0; inset-block-start: calc(50% - var(--hjm-journey-line) / 2); block-size: var(--hjm-journey-line); }
+.hjm-journey__line { background: var(--hjm-journey-rest); }
+/* The travelled part slides out from under a clip, so its dashes keep their length and only a transform moves. */
+.hjm-journey__clip { overflow: hidden; }
+.hjm-journey__travelled { position: absolute; inset: 0; background: var(--hjm-journey-ink); }
+.hjm-journey__travelled[data-line="dashed"] { background: repeating-linear-gradient(to right, var(--hjm-journey-ink) 0 var(--hjm-journey-dash), transparent var(--hjm-journey-dash) var(--hjm-journey-dash-step)); }
+.hjm-journey__travelled, .hjm-journey__carrier { transition: transform var(--hjm-motion-slow) var(--hjm-journey-easing); }
+.hjm-journey__carrier { position: absolute; inset: 0; pointer-events: none; }
+.hjm-journey__marker, .hjm-journey__stop { position: absolute; inset-block-start: 0; display: flex; align-items: center; justify-content: center; inline-size: var(--hjm-journey-marker); block-size: var(--hjm-journey-marker); margin-inline-start: calc(var(--hjm-journey-marker) / -2); }
+.hjm-journey__marker { inset-inline-start: 0; }
+.hjm-journey__dot { --hjm-journey-dot: var(--hjm-journey-endpoint); position: absolute; box-sizing: border-box; inset-block-start: calc(50% - var(--hjm-journey-dot) / 2); inline-size: var(--hjm-journey-dot); block-size: var(--hjm-journey-dot); margin-inline-start: calc(var(--hjm-journey-dot) / -2); border: var(--hjm-journey-dot-border) solid var(--hjm-journey-rest); border-radius: var(--hjm-radius-full); background: var(--hjm-journey-ground); }
+.hjm-journey__dot[data-kind="waypoint"] { --hjm-journey-dot: var(--hjm-journey-waypoint); }
+.hjm-journey__dot[data-reached] { border-color: var(--hjm-journey-ink); background: var(--hjm-journey-ink); }
+.hjm-journey__value { display: flex; }
+.hjm-journey__value > :first-child, .hjm-journey__value > :last-child { flex-basis: 0; }
+.hjm-journey__ends { display: flex; justify-content: space-between; }
+.hjm-journey__end { display: flex; flex: 1 1 0; flex-direction: column; min-inline-size: 0; overflow-wrap: anywhere; }
+.hjm-journey__end:last-child { text-align: end; }
+
+.hjm-refreshing-content { transition: opacity var(--hjm-motion-fast) var(--hjm-refreshing-easing); }
+.hjm-refreshing-content[data-waiting] { opacity: var(--hjm-refreshing-opacity); }
+
+/* Script moves focus here when the step changes; the title is not a control, so it draws no ring. */
+.hjm-sheet-steps__title { flex: 1 1 auto; min-inline-size: 0; margin: 0; }
+.hjm-sheet-steps__title:focus { outline: none; }
+
+.hjm-completion-screen { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; block-size: 100%; min-block-size: 0; }
+.hjm-completion-screen__celebration { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+
+.hjm-icon-transition { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.hjm-icon-transition__glyph { display: inline-flex; }
+.hjm-icon-transition__glyph[data-entering] { animation: hjm-icon-transition-enter var(--hjm-motion-fast) var(--hjm-icon-transition-easing); }
+.hjm-icon-transition__glyph[data-leaving] { position: absolute; inset: 0; align-items: center; justify-content: center; pointer-events: none; animation: hjm-icon-transition-enter var(--hjm-motion-fast) var(--hjm-icon-transition-easing) reverse forwards; }
+@keyframes hjm-icon-transition-enter { from { opacity: 0; transform: scale(var(--hjm-icon-transition-scale)); } }
+
+.hjm-list-motion { position: relative; }

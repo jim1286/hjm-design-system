@@ -107,7 +107,9 @@ describe("anchored portal popups", () => {
       value: () => rect(0, 0, 180, 200),
     });
     Object.defineProperty(menu, "scrollHeight", { configurable: true, value: 200 });
+    Object.defineProperty(menu, "offsetHeight", { configurable: true, value: 200 });
     Object.defineProperty(menu, "scrollWidth", { configurable: true, value: 180 });
+    Object.defineProperty(menu, "offsetWidth", { configurable: true, value: 180 });
     await act(async () => window.dispatchEvent(new Event("resize")));
     await flush();
 
@@ -145,7 +147,7 @@ describe("anchored portal popups", () => {
     expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
     await act(async () => container.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
     await flush();
-    expect(document.body.querySelector('[role="menu"]')).toBeNull();
+    await expect.poll(() => document.body.querySelector('[role="menu"]')).toBeNull();
   });
 
   it("portals Select without losing field styling or inside/outside detection", async () => {
@@ -173,7 +175,7 @@ describe("anchored portal popups", () => {
     expect(field.contains(listbox)).toBe(false);
     expect(listbox.closest(".hjm-portal")?.parentElement).toBe(document.body);
     expect(listbox.dataset.density).toBe("comfortable");
-    expect(getComputedStyle(option).minBlockSize).toBe("56px");
+    expect(getComputedStyle(option).minBlockSize).toBe("48px");
 
     const viewportWidth = window.visualViewport?.width ?? window.innerWidth;
     Object.defineProperty(trigger, "getBoundingClientRect", {
@@ -201,7 +203,7 @@ describe("anchored portal popups", () => {
     expect(document.body.querySelector('[role="listbox"]')).not.toBeNull();
     await act(async () => container.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
     await flush();
-    expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+    await expect.poll(() => document.body.querySelector('[role="listbox"]')).toBeNull();
   });
 
   it("portals Combobox and preserves option selection and input focus", async () => {
@@ -228,8 +230,9 @@ describe("anchored portal popups", () => {
     expect(listbox.closest(".hjm-portal")?.parentElement).toBe(document.body);
     expect(listbox.dataset.density).toBe("comfortable");
     expect(getComputedStyle(listbox.querySelector<HTMLElement>('[role="option"]')!).minBlockSize)
-      .toBe("56px");
-    Object.defineProperty(input, "getBoundingClientRect", {
+      .toBe("48px");
+    // Placed on the field frame, not on the bare input inside it.
+    Object.defineProperty(container.querySelector(".hjm-combobox__control")!, "getBoundingClientRect", {
       configurable: true,
       value: () => rect(24, window.innerHeight - 44, 160, 24),
     });
@@ -238,7 +241,9 @@ describe("anchored portal popups", () => {
       value: () => rect(0, 0, 200, 180),
     });
     Object.defineProperty(listbox, "scrollHeight", { configurable: true, value: 180 });
+    Object.defineProperty(listbox, "offsetHeight", { configurable: true, value: 180 });
     Object.defineProperty(listbox, "scrollWidth", { configurable: true, value: 200 });
+    Object.defineProperty(listbox, "offsetWidth", { configurable: true, value: 200 });
     await act(async () => window.dispatchEvent(new Event("resize")));
     await flush();
     expect(listbox.dataset.placement).toBe("top");
@@ -246,7 +251,7 @@ describe("anchored portal popups", () => {
     await act(async () => listbox.querySelector<HTMLElement>('[role="option"]')!.click());
     await flush();
     expect(onValueChange).toHaveBeenCalledWith("one");
-    expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+    await expect.poll(() => document.body.querySelector('[role="listbox"]')).toBeNull();
     expect(document.activeElement).toBe(input);
   });
 
@@ -289,7 +294,7 @@ describe("anchored portal popups", () => {
         .dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     });
     await flush();
-    expect(document.body.querySelector('[role="menu"]')).toBeNull();
+    await expect.poll(() => document.body.querySelector('[role="menu"]')).toBeNull();
     expect(document.body.querySelector('[role="dialog"]')).toBe(dialog);
   });
 
@@ -417,7 +422,9 @@ describe("anchored portal popups", () => {
       value: () => rect(0, 0, 160, 48),
     });
     Object.defineProperty(tooltip, "scrollHeight", { configurable: true, value: 48 });
+    Object.defineProperty(tooltip, "offsetHeight", { configurable: true, value: 48 });
     Object.defineProperty(tooltip, "scrollWidth", { configurable: true, value: 160 });
+    Object.defineProperty(tooltip, "offsetWidth", { configurable: true, value: 160 });
     await act(async () => window.dispatchEvent(new Event("resize")));
     await flush();
     expect(container.querySelector('[role="tooltip"]')).toBeNull();
@@ -445,7 +452,7 @@ describe("anchored portal popups", () => {
         relatedTarget: document.body,
       }));
     });
-    expect(document.body.querySelector('[role="tooltip"]')).toBeNull();
+    await expect.poll(() => document.body.querySelector('[role="tooltip"]')).toBeNull();
   });
 });
 

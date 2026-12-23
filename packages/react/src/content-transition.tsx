@@ -1,10 +1,10 @@
 "use client";
 
 import { resolveContentTransition, type ContentTransitionPreset } from "@hjmds/design-contracts/content-transition";
-import { motion } from "framer-motion";
 import { useCallback, useRef, useLayoutEffect, type ReactNode, type RefObject } from "react";
-import { easing, motion as timing } from "@hjmds/design-contracts/foundations";
+import { motion as timing } from "@hjmds/design-contracts/foundations";
 import { useHjmTheme } from "./provider.js";
+import { cssEasing } from "./internal/motion.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
 export type ContentTransitionProps = {
@@ -44,7 +44,7 @@ export function ContentTransition({ stateKey, children, motion: preference = "sy
       // text or duplicate input subtrees. WAAPI affects only the surrounding height.
       outer.style.height = `${next}px`; outer.style.overflow = "hidden";
       try {
-        const current = outer.animate([{ height: `${fromHeight}px` }, { height: `${next}px` }], { duration: timing.normal, easing: `cubic-bezier(${easing.enter.join(",")})` });
+        const current = outer.animate([{ height: `${fromHeight}px` }, { height: `${next}px` }], { duration: timing.normal, easing: cssEasing("enter") });
         animation = current;
         current.onfinish = () => { if (animation === current) settle(); };
       } catch { settle(); }
@@ -54,7 +54,10 @@ export function ContentTransition({ stateKey, children, motion: preference = "sy
     document.addEventListener("visibilitychange", visibility);
     return () => { observer.disconnect(); document.removeEventListener("visibilitychange", visibility); settle(); };
   }, [animateHeight, enabled]);
-  const first = useRef(true);
+  const placed = useRef<string | null>(enterOnMount ? null : stateKey);
+  const cut = useRef<string | null>(null);
+  const entrance = useRef(from);
+  entrance.current = from;
   const host = useRef<HTMLDivElement>(null);
   const restore = useRef(false);
   const capturePanel = useCallback((node: HTMLDivElement | null) => {
@@ -66,15 +69,31 @@ export function ContentTransition({ stateKey, children, motion: preference = "sy
   useLayoutEffect(() => {
     if (restore.current) focusTarget?.current?.focus();
     restore.current = false;
-    first.current = false;
   }, [stateKey, focusTarget]);
+  useLayoutEffect(() => {
+    if (placed.current === stateKey && cut.current !== stateKey) return;
+    placed.current = stateKey;
+    cut.current = null;
+    const node = host.current;
+    if (!node || !enabled || document.hidden || typeof node.animate !== "function") return;
+    const { opacity, translateX, translateY, scale } = entrance.current;
+    const animation = node.animate(
+      [{ opacity, transform: `translate(${translateX}px, ${translateY}px) scale(${scale})` }, { opacity: 1, transform: "none" }],
+      { duration: timing.normal, easing: cssEasing("enter") },
+    );
+    return () => {
+      // Strict Mode runs effects twice: an entrance cut short there has not been shown yet.
+      if (animation.playState !== "finished") cut.current = stateKey;
+      animation.cancel();
+    };
+  }, [stateKey, enabled]);
   // Caller placement stays on a separate stable wrapper so measuring and
   // animating the inner flow does not include the product margin or flex placement.
-  return <div style={layoutStyle}><div ref={frame}><div ref={measure} style={{ display: "flow-root" }}><motion.div ref={capturePanel} key={stateKey} initial={enabled && (enterOnMount || !first.current) ? { opacity: from.opacity, x: from.translateX, y: from.translateY, scale: from.scale } : false}
-    animate={{ opacity: 1, x: 0, y: 0, scale: 1 }} transition={{ duration: enabled ? timing.normal / 1000 : 0, ease: [...easing.enter] }}>{children}</motion.div></div></div></div>;
+  return <div style={layoutStyle}><div ref={frame}><div ref={measure} style={{ display: "flow-root" }}><div ref={capturePanel} key={stateKey}>{children}</div></div></div></div>;
 }
 export type TextTransitionProps = { preset?: ContentTransitionPreset; text: string; motion?: "system" | "none"; layoutStyle?: HjmCompositionStyleProp };
 /** Whole-text fade preserves graphemes, text wrapping, selection and a single spoken value. */
 export function TextTransition({ text, motion: preference, preset, layoutStyle }: TextTransitionProps) {
   return <ContentTransition stateKey={text} {...(preset ? { preset } : {})} {...(preference ? { motion: preference } : {})} {...(layoutStyle ? { layoutStyle } : {})}>{text}</ContentTransition>;
 }
+export { IconTransition, type IconTransitionProps } from "./icon-transition.js";

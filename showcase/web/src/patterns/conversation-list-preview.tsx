@@ -26,7 +26,7 @@ export function ConversationListPreview({ tools = false }: { tools?: boolean }) 
   // keep demo controls out of the default canvas (2026-10-17 review). The product's notice slot holds search.
   // ConversationRow owns its 16pt inline inset, so the body uses while header and search keep
   // the screen gutter: rows start 16 from the edge like Instagram DM instead of 32 (review S5#9).
-  if(member)return <MemberProfilePreview name={member.name} avatar={<Avatar name={member.name} size="xlarge" decorative src={member.photo}/>} onBack={()=>setMember(null)}/>;
+  if(member)return <MemberProfilePreview name={member.name} avatar={<Avatar name={member.name} size="large" decorative src={member.photo}/>} onBack={()=>setMember(null)}/>;
   if(creating)return <ChatRoomPreview initialMode="create" onClose={()=>setCreating(false)}/>;
   return <PreviewRoute before={tools ? <PreviewTools><Text tone="muted" role="status">{status}</Text></PreviewTools> : null}>
       <ConversationListScreen title={copy.title} as="section" scroll="content"

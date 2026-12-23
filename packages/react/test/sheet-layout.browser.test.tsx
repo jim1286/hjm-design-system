@@ -193,7 +193,9 @@ async function draggableSideSheet(props: { busy?: boolean } = {}) {
 it('offers downward handle dismissal on an opted-in side sheet without duplicating its close action', async () => {
   const { sheet, pointer, onOpenChange } = await draggableSideSheet();
   expect(sheet.dataset.placement).toBe('end');
-  expect(sheet.querySelector<HTMLElement>('.hjm-sheet__handle')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  expect(sheet.querySelector<HTMLElement>('.hjm-sheet__handle')!.getBoundingClientRect().height).toBe(20);
+  // The strip is short; the target reaches down over it.
+  expect(parseFloat(getComputedStyle(sheet.querySelector('.hjm-sheet__handle')!, '::after').height)).toBeGreaterThanOrEqual(44);
   expect(sheet.querySelectorAll('button[aria-label="Close letter"]')).toHaveLength(1);
   expect(sheet.querySelector('.hjm-dialog__close')).toBeNull();
   await pointer('pointerdown', 1, 100, 0);

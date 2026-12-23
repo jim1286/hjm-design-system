@@ -27,10 +27,10 @@ it("updates open popover and footer elevation across profiles without replacing 
       const surface = document.querySelector<HTMLElement>(".hjm-popover")!;
       const footer = host.querySelector<HTMLElement>(".hjm-bottom-cta")!;
       expect(getComputedStyle(surface).boxShadow).toContain(`0px ${token.offsetY}px ${token.radius}px`);
-      expect(getComputedStyle(footer).boxShadow).toContain(`0px ${-Math.abs(token.offsetY)}px ${token.radius}px`);
+      // The action area fades the content under it instead of casting a shadow (bottomCtaRecipe, 2026-12-23).
+      expect(getComputedStyle(footer).boxShadow).toBe("none");
       if (profile === custom) {
         expect(getComputedStyle(surface).boxShadow).toContain("rgba(18, 52, 86, 0.21)");
-        expect(getComputedStyle(footer).boxShadow).toContain("rgba(18, 52, 86, 0.21)");
       }
       expect(surface.getAttribute("aria-modal")).toBeNull();
       expect(getComputedStyle(footer).paddingBottom).toBe("24px");

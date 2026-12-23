@@ -17,6 +17,9 @@ import { Bell, ChevronLeft, ChevronRight, Globe2, HelpCircle, ShieldCheck, Volum
 import { resolveChatMessageGroups, type ScreenContentState } from "@hjmds/design-contracts/screen-patterns";
 import { ListRow } from "@hjmds/react/display";
 import { BottomCTA } from "@hjmds/react/bottom-cta";
+import { ConversationPane } from "./conversation-pane.js";
+import { GroupChatPreview } from "./group-chat-preview.js";
+import { useExpanded } from "../runtime/use-expanded.js";
 import { screenShellExample } from "../../../shared/component-examples.js";
 
 const extraReactions = [{"id": "smile", "emoji": "😀", "label": "웃는 얼굴"}, {"id": "grin", "emoji": "😁", "label": "활짝 웃음"}, {"id": "wink", "emoji": "😉", "label": "윙크"}, {"id": "love", "emoji": "😍", "label": "반한 얼굴"}, {"id": "kiss", "emoji": "😘", "label": "입맞춤"}, {"id": "cool", "emoji": "😎", "label": "멋진 얼굴"}, {"id": "think", "emoji": "🤔", "label": "생각 중"}, {"id": "party", "emoji": "🥳", "label": "축하"}, {"id": "please", "emoji": "🥺", "label": "부탁"}, {"id": "sleep", "emoji": "😴", "label": "졸려요"}, {"id": "angry", "emoji": "😡", "label": "화나요"}, {"id": "sick", "emoji": "🤒", "label": "아파요"}, {"id": "clap", "emoji": "👏", "label": "박수"}, {"id": "thumb", "emoji": "👍", "label": "최고"}, {"id": "thanks", "emoji": "🙏", "label": "감사"}, {"id": "wave", "emoji": "👋", "label": "인사"}, {"id": "strong", "emoji": "💪", "label": "힘내요"}, {"id": "ok", "emoji": "👌", "label": "좋아요 표시"}, {"id": "sparkles", "emoji": "✨", "label": "반짝임"}, {"id": "star", "emoji": "⭐", "label": "별"}, {"id": "hundred", "emoji": "💯", "label": "백 점"}, {"id": "confetti", "emoji": "🎉", "label": "축하 꽃가루"}, {"id": "flower", "emoji": "🌸", "label": "벚꽃"}, {"id": "sun", "emoji": "☀️", "label": "해"}, {"id": "moon", "emoji": "🌙", "label": "달"}, {"id": "rainbow", "emoji": "🌈", "label": "무지개"}, {"id": "coffee", "emoji": "☕", "label": "커피"}, {"id": "cake", "emoji": "🎂", "label": "케이크"}, {"id": "pizza", "emoji": "🍕", "label": "피자"}, {"id": "gift", "emoji": "🎁", "label": "선물"}, {"id": "cat", "emoji": "🐱", "label": "고양이"}, {"id": "dog", "emoji": "🐶", "label": "강아지"}];
@@ -31,7 +34,7 @@ const states = {
 export type ScreenPreviewOptions = { stateKind?: keyof typeof states; tools?: boolean };
 const glyphs = { bell: Bell, back: ChevronLeft, next: ChevronRight, language: Globe2, help: HelpCircle, shield: ShieldCheck, sound: Volume2, spark: Sparkles, more: MoreHorizontal, check: CheckCheck, chat: MessageCircle, heart: Heart, palette: Palette, settings: Settings2 };
 function Glyph({ name }: { name: keyof typeof glyphs }) { const GlyphIcon = glyphs[name];  return <GlyphIcon size={20} color={"currentColor"} strokeWidth={1.8} />; }
-function Person({ name, size = "small" }: { name: string; size?: "small" | "xlarge" }) { return <Avatar name={name} size={size} decorative />; }
+function Person({ name, size = "small" }: { name: string; size?: "small" | "large" }) { return <Avatar name={name} size={size} decorative />; }
 type ReplyTarget = {id:string; author:string; text:string};
 type DemoMessage = ReplyTarget & {direction:"incoming"|"outgoing"; timestamp:string; replyTo?:ReplyTarget; photos?:number};
 const initialMessages: DemoMessage[] = [
@@ -42,12 +45,19 @@ const initialMessages: DemoMessage[] = [
  {id:"fifth",author:"서연",direction:"incoming",timestamp:"오후 2:35",text:"토요일 괜찮아요. 천천히 걸으면서 이야기해요."},
  {id:"sixth",author:"나",direction:"outgoing",timestamp:"오후 2:36",text:"그럼 입구에서 만나요!",replyTo:{id:"first",author:"서연",text:"지난번 이야기한 산책길, 가 보셨어요?"}},
 ];
+const minjunMessages: DemoMessage[] = [
+ {id:"first",author:"민준",direction:"incoming",timestamp:"어제 오후 6:10",text:"보내준 사진 봤어요. 색이 정말 예뻐요!"},
+ {id:"second",author:"나",direction:"outgoing",timestamp:"어제 오후 6:12",text:"원본도 보내 드릴게요."},
+ {id:"third",author:"민준",direction:"incoming",timestamp:"어제 오후 6:13",text:"사진 고마워요!"},
+];
 // 2026-10-06: composer/message/notification-item kinds moved to conversation-previews (구성 항목) and were removed here.
 type Kind = "login" | "settings" | "notifications" | "chat" | "shell";
 // Demo failure toggle copy per screen (product: kind → i18n key). Login and shell have no toggle: login has its own failure story.
 const failToggleCopy = { chat: ["다음 전송 실패", "전송 실패 예약됨"], notifications: ["다음 읽음 저장 실패", "읽음 저장 실패 예약됨"] } as const;
 const loginDelay = 600;
-function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }: ScreenPreviewOptions & { kind: Kind }) {
+// `pane`: the chat is the detail beside its conversation list, so leaving it is the list's job and it draws no exit.
+function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false, partner = "서연", pane = false }: ScreenPreviewOptions & { kind: Kind; partner?: string; pane?: boolean }) {
+  const history = partner === "민준" ? minjunMessages : initialMessages;
   const [kind, setKind] = useState<Kind>(initialKind);
   const [memberProfile, setMemberProfile] = useState<string | null>(null);
   const [atHome, setAtHome] = useState(false);
@@ -147,9 +157,9 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }
   const notificationState = state.kind === "ready" && visibleEntries.length === 0 ? states.empty : state;
   const groups = [{ title: "오늘", items: visibleEntries.filter(entry => entry.id !== 4) }, { title: "이번 주", items: visibleEntries.filter(entry => entry.id === 4) }].filter(group => group.items.length > 0);
   // Group positions own the gaps between messages (resolveChatMessageGroups).
-  const groupPositions = resolveChatMessageGroups([...initialMessages,...messages].map(message => ({id:message.id,authorId:message.author,timestamp:message.timestamp})));
+  const groupPositions = resolveChatMessageGroups([...history,...messages].map(message => ({id:message.id,authorId:message.author,timestamp:message.timestamp})));
   let screen;
-  if (memberProfile) screen = <MemberProfilePreview backLabel={kind==="chat"?"대화로 돌아가기":"알림으로 돌아가기"} name={memberProfile} avatar={<Person name={memberProfile} size="xlarge"/>} onBack={()=>setMemberProfile(null)}/>;
+  if (memberProfile) screen = <MemberProfilePreview backLabel={kind==="chat"?"대화로 돌아가기":"알림으로 돌아가기"} name={memberProfile} avatar={<Person name={memberProfile} size="large"/>} onBack={()=>setMemberProfile(null)}/>;
   else if (kind === "settings") screen = <SettingsPagePreview exit={back} state={state} stateAction={retry} />;
   else if (kind === "notifications") screen = <NotificationInboxScreen title="알림" exit={back} state={notificationState} stateAction={retry} notice={readError ? notice : null}
     filters={<Stack axis="inline" gap="xs" wrap role="radiogroup" aria-label="알림 필터">{["전체","답글","읽지 않음"].map(value=><Chip ref={notificationTab === value ? notificationFilter : undefined} key={value} label={value} selectionMode="single" selected={notificationTab===value} onSelectedChange={()=>setNotificationTab(value)} />)}</Stack>}
@@ -158,18 +168,18 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }
       leading={<Person name={entry.name} />} {...(entry.id!==4?{leadingAction:{label:`${entry.name} 프로필 보기`,onPress:()=>setMemberProfile(entry.name)}}:{})} trailing={<Glyph name={entry.icon} />} read={readIds.includes(entry.id) || entry.id === 4} statusLabel={readIds.includes(entry.id) || entry.id === 4 ? "확인함" : "새 알림"} timestamp={entry.time}
       onClick={() => { if (failNext === "notifications") { setFailNext(null); setReadError("item"); return; } setReadError(null); setReadIds(ids => ids.includes(entry.id) ? ids : [...ids, entry.id]); setNotificationDetailId(entry.id); setDetail(entry.description); }} />)}</Stack>)}</Stack>
   </NotificationInboxScreen>;
-  else if (kind === "chat") screen = <ChatScreen title="서연" exit={back} avatar={<Person name="서연"/>} avatarAction={{label:"서연 프로필 보기",onPress:()=>setMemberProfile("서연")}} state={state} stateAction={retry} scroll="screen" composer={composer}
-    actions={<IconButton edge="end" label="대화 정보" tone="ghost" onClick={() => setDetail("서연님과 나누는 대화예요.")}><Glyph name="more" /></IconButton>}>
+  else if (kind === "chat") screen = <ChatScreen title={partner} {...(pane ? { as: "section" as const } : { exit: back })} avatar={<Person name={partner}/>} avatarAction={{label:`${partner} 프로필 보기`,onPress:()=>setMemberProfile(partner)}} state={state} stateAction={retry} scroll="screen" composer={composer}
+    actions={<IconButton edge="end" label="대화 정보" tone="ghost" onClick={() => setDetail(`${partner}님과 나누는 대화예요.`)}><Glyph name="more" /></IconButton>}>
     {/* The first message group already carries its own top gap. */}
-    <div><Stack align="center"><Text variant="caption" tone="muted">10월 5일 월요일</Text></Stack>
+    <div><Stack align="center"><Text variant="caption" tone="muted">{partner === "민준" ? "10월 4일 일요일" : "10월 5일 월요일"}</Text></Stack>
       {/* Group positions own the gaps between messages, so this wrapper adds none. */}
-      <div>{[...initialMessages,...messages].map(message => <div tabIndex={-1} key={message.id} ref={node => {if(node) messageNodes.current.set(message.id,node); else messageNodes.current.delete(message.id);}} style={{outline:highlight===message.id ? "2px solid var(--hjm-color-content-brand)" : undefined,borderRadius:"var(--hjm-radius-md)"}}>
+      <div>{[...history,...messages].map(message => <div tabIndex={-1} key={message.id} ref={node => {if(node) messageNodes.current.set(message.id,node); else messageNodes.current.delete(message.id);}} style={{outline:highlight===message.id ? "2px solid var(--hjm-color-content-brand)" : undefined,borderRadius:"var(--hjm-radius-md)"}}>
         <ChatMessage direction={message.direction} author={message.author} timestamp={message.timestamp} groupPosition={groupPositions.get(message.id) ?? "single"}
           {...(message.direction === "incoming" ? {avatar:<Person name={message.author}/>,avatarAction:{label:`${message.author} 프로필 보기`,onPress:()=>setMemberProfile(message.author)}} : {})}
           {...(message.photos ? {media:Array.from({length:message.photos},(_,index) => ({id:`${message.id}-${index}`,label:`보낸 사진 ${index + 1}`,preview:<img src={riverPhoto} alt="" style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}} />}))} : {})}
           replyAction={{label:"답장",icon:<Reply size={20}/>,onPress:() => setReplyTarget(message)}}
           {...(message.replyTo ? {replyQuote:{title:`${message.replyTo.author}에게 답장`,excerpt:message.replyTo.text},replyLink:{label:"원문 메시지로 이동",onPress:() => jump(message.replyTo!.id)}} : {})}
-          {...(message.id === "first" ? {reactions:{label:"메시지에 반응",closeLabel:"반응 닫기",menuActions:[{id:"delete-mine",label:"내 계정에서 삭제",icon:<Trash2 size={20}/>,onPress:() => setDetail("내 계정에서 메시지를 삭제했어요.")}],reportAction:{label:"신고",icon:<MessageSquareWarning size={20} color="var(--hjm-color-danger)"/>,onPress:() => setDetail("서연님의 메시지 신고를 접수했어요.")},value:reaction,onValueChange:setReaction,more:{label:"더 많은 이모지",options:extraReactions},options:[{id:"heart",emoji:"❤️",label:"좋아요"},{id:"laugh",emoji:"😂",label:"웃겨요"},{id:"wow",emoji:"😮",label:"놀라워요"},{id:"sad",emoji:"😢",label:"슬퍼요"},{id:"fire",emoji:"🔥",label:"멋져요"}]}} : {})}
+          {...(message.id === "first" ? {reactions:{label:"메시지에 반응",closeLabel:"반응 닫기",menuActions:[{id:"delete-mine",label:"내 계정에서 삭제",icon:<Trash2 size={20}/>,onPress:() => setDetail("내 계정에서 메시지를 삭제했어요.")}],reportAction:{label:"신고",icon:<MessageSquareWarning size={20} color="var(--hjm-color-danger)"/>,onPress:() => setDetail(`${partner}님의 메시지 신고를 접수했어요.`)},value:reaction,onValueChange:setReaction,more:{label:"더 많은 이모지",options:extraReactions},options:[{id:"heart",emoji:"❤️",label:"좋아요"},{id:"laugh",emoji:"😂",label:"웃겨요"},{id:"wow",emoji:"😮",label:"놀라워요"},{id:"sad",emoji:"😢",label:"슬퍼요"},{id:"fire",emoji:"🔥",label:"멋져요"}]}} : {})}
           actions={message.id === "first" && reaction ? <Text>{({heart:"❤️",laugh:"😂",wow:"😮",sad:"😢",fire:"🔥"} as Record<string,string>)[reaction] ?? extraReactions.find(item => item.id === reaction)?.emoji}</Text> : null}>
           {message.text ? <Text>{message.text}</Text> : null}
         </ChatMessage></div>)}</div>
@@ -202,7 +212,16 @@ export function SettingsScreenPreview(props: ScreenPreviewOptions) { return <Scr
 
 export function NotificationScreenPreview(props: ScreenPreviewOptions) { return <ScreenPreview kind="notifications" {...props} />; }
 
-export function ChatScreenPreview(props: ScreenPreviewOptions) { return <ScreenPreview kind="chat" {...props} />; }
+export function ChatScreenPreview(props: ScreenPreviewOptions) {
+  const expanded = useExpanded();
+  const [selected, setSelected] = useState("seoyeon");
+  const partner = selected === "minjun" ? "민준" : "서연";
+  // One tree for both widths: crossing the breakpoint keeps the open conversation and its draft.
+  return <div {...(expanded ? { className: "hjm-showcase-split" } : {})}>
+    {expanded ? <ConversationPane selected={selected} onSelect={setSelected} /> : null}
+    <div key="detail">{expanded && selected === "walk" ? <GroupChatPreview pane /> : <ScreenPreview key={partner} kind="chat" partner={partner} pane={expanded} {...props} />}</div>
+  </div>;
+}
 
 export function ScreenLayoutPreview(props: ScreenPreviewOptions) { return <ScreenPreview kind="shell" {...props} />; }
 

@@ -9,14 +9,14 @@ function Demo() {
   const [locked, setLocked] = useState(false);
   const [failed, setFailed] = useState(false);
   const [reverse, setReverse] = useState(false);
-  const fields = [{ id: "street", label: "도로명 주소", description: "건물 번호까지 입력하세요." },
-    { id: "city", label: "도시" }, { id: "country", label: "국가", disabled: true }];
+  const fields = [{ id: "street", autoComplete: "address-line1", label: "도로명 주소", description: "건물 번호까지 입력하세요." },
+    { id: "city", autoComplete: "address-level2", label: "도시" }, { id: "country", autoComplete: "country-name", label: "국가", disabled: true }];
   const missing = fields.filter(field => !values[field.id]?.trim()).map(field => field.id);
   return <Stack gap="md">
     <FieldGroup descriptor={{ label: "배송지", description: "실제 주소 대신 예시를 입력하세요.", disabled: locked,
       fields: reverse ? [...fields].reverse() : fields,
       ...(failed ? { error: { message: missing.length ? "도로명 주소와 도시를 입력하세요." : "저장 실패 예제입니다. 입력은 유지됩니다.", fieldIds: missing } } : {}) }}
-      renderField={({ id, controlProps, guardChange }) => <TextField {...controlProps} value={values[id] ?? ""}
+      renderField={({ id, controlProps, guardChange }) => <TextField {...controlProps} autoComplete={fields.find(field => field.id === id)!.autoComplete} value={values[id] ?? ""}
         onValueChange={guardChange((value: string) => { setValues(previous => ({ ...previous, [id]: value })); setFailed(false); })} />} />
     <PreviewTools>
       <PreviewToolButton selected={failed} onClick={() => setFailed(!failed)}>실패 상태</PreviewToolButton>

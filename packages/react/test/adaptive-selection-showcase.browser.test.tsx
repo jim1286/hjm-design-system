@@ -44,8 +44,8 @@ it("keeps the toolbar draft and choice through keyboard selection and pointer cl
   expect(checked("기록 표현")).toBe("인용"); expect(host.textContent).toContain("선택한 표현: 인용");
   const trigger = host.querySelector<HTMLButtonElement>('.hjm-collapsible__trigger')!;
   await act(async () => page.getByRole("button", { name: /표현 도구/ }).click());
-  expect(host.querySelector("fieldset")).toBeNull();
   expect(document.activeElement).toBe(trigger);
+  await expect.poll(() => host.querySelector("fieldset")).toBeNull();
   await act(async () => userEvent.keyboard("{Enter}"));
   expect(checked("기록 표현")).toBe("인용"); expect(memo()).toBe(original); expect(memo().value).toBe("작성 중인 초안");
 });

@@ -1,5 +1,10 @@
 "use client";
 
+import { iconRecipe } from "@hjmds/design-contracts/recipes";
+import type { CSSProperties } from "react";
+import { CalendarHeaderEndContext } from "./internal/calendar-header.js";
+import { exitingProps, useOverlayMotion } from "./internal/overlay-origin-motion.js";
+import { useOptionalHjmTheme } from "./provider.js";
 import {
   shiftCalendarDate,
   type CalendarMonthChangeReason,
@@ -130,6 +135,12 @@ export function DatePicker<Content>({
     if (reason === "clear") triggerRef.current?.focus();
   };
 
+  const theme = useOptionalHjmTheme();
+  const { visible, setNode: setMotionNode } = useOverlayMotion(open, { kind: "menu", reduced: theme?.environment.reducedMotion });
+  const popoverRefs = useCallback((node: HTMLDivElement | null) => { dialogRef.current = node; setMotionNode(node); }, [setMotionNode]);
+  // Each opening is a new calendar (it focuses the committed date as it mounts), also when it interrupts the exit.
+  const opening = useRef({ open, count: 0 });
+  if (opening.current.open !== open) opening.current = { open, count: opening.current.count + (open ? 1 : 0) };
   const wasOpenRef = useRef(open);
   useEffect(() => {
     const wasOpen = wasOpenRef.current;
@@ -170,10 +181,12 @@ export function DatePicker<Content>({
       popover.style.insetInlineStart = shift === 0 ? "" : `${logical}px`;
       popover.style.insetBlockStart = "";
       popover.style.insetBlockEnd = "";
+      popover.dataset.placement = "bottom";
       const box = popover.getBoundingClientRect();
       const bottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) - popoverViewportInset;
       const anchor = popover.parentElement?.getBoundingClientRect();
       if (anchor && box.bottom > bottom && anchor.top - box.height - popoverViewportInset >= (viewport?.offsetTop ?? 0)) {
+        popover.dataset.placement = "top";
         popover.style.insetBlockStart = "auto";
         popover.style.insetBlockEnd = "calc(100% + var(--hjm-space-xs))";
       }
@@ -223,7 +236,7 @@ export function DatePicker<Content>({
   const label = descriptor.label ?? descriptor.accessibilityLabel;
   const triggerText = resolveDatePickerTriggerText(descriptor);
   return (
-    <div style={layoutStyle} className={classNames("hjm-date-picker", className)} onBlur={(event) => {
+    <div style={{ "--hjm-date-picker-glyph": `${iconRecipe.sizes[datePickerRecipe.sizes[size].glyph]}px`, ...layoutStyle } as CSSProperties} className={classNames("hjm-date-picker", className)} onBlur={(event) => {
       const field = event.currentTarget;
       queueMicrotask(() => {
         if (open && dialogRef.current && !field.contains(document.activeElement)) requestOpen(false, "blur");
@@ -246,14 +259,15 @@ export function DatePicker<Content>({
           <span data-placeholder={descriptor.displayValue === null || undefined}>{triggerText}</span>
         </button>
         {selectedDate === null ? null : (
-          <IconButton label={clearLabel} tone="ghost" className="hjm-date-picker__clear" disabled={descriptor.disabled || descriptor.readOnly} onClick={() => commit(null, "clear")}><Icon name="close" /></IconButton>
+          <IconButton label={clearLabel} tone="ghost" className="hjm-date-picker__clear" disabled={descriptor.disabled || descriptor.readOnly} onClick={() => commit(null, "clear")}><Icon name="close" size={datePickerRecipe.sizes[size].glyph} /></IconButton>
         )}
-        {open ? (
-          <div aria-label={label} className="hjm-date-picker__popover" id={dialogId} ref={dialogRef} role="dialog" onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); requestOpen(false, "escape"); } }}>
-            <IconButton label={closeLabel} tone="ghost" className="hjm-date-picker__calendar-close" onClick={() => requestOpen(false, "trigger")}><Icon name="close" /></IconButton>
-            <Calendar descriptor={{ ...pagedDescriptor, grid: calendarGrid, monthLabel: page.monthLabel, selectedDate, onSelectionChange: (date) => commit(date, "activate") }}
+        {visible ? (
+          <div {...exitingProps(open)} aria-label={label} className="hjm-date-picker__popover" id={dialogId} ref={popoverRefs} role="dialog" onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); requestOpen(false, "escape"); } }}>
+            <CalendarHeaderEndContext.Provider value={<IconButton label={closeLabel} tone="ghost" className="hjm-date-picker__calendar-close" onClick={() => requestOpen(false, "trigger")}><Icon name="close" /></IconButton>}>
+            <Calendar key={opening.current.count} descriptor={{ ...pagedDescriptor, grid: calendarGrid, monthLabel: page.monthLabel, selectedDate, onSelectionChange: (date) => commit(date, "activate") }}
               composeAccessibleName={composeAccessibleName} size={size} autoFocus {...monthActions}
               {...(renderCellContent ? { renderCellContent } : {})} {...(navigateBeyondGrid ? { onNavigateBeyondGrid: navigateBeyondGrid } : {})} />
+            </CalendarHeaderEndContext.Provider>
           </div>
         ) : null}
       </div>

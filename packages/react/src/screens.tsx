@@ -1,4 +1,5 @@
 "use client";
+import { useLoadingPlaceholder } from "./internal/loading-placeholder.js";
 import { IdentityAction } from "./internal/identity-action.js";
 
 import { cornerAccessoryPlacements, type CornerAccessoryPlacement } from "@hjmds/design-contracts/recipes";
@@ -10,7 +11,7 @@ import { Progress } from "./feedback.js";
 import { resolveDesignProfileScreen, type DesignProfileScreenPresentation } from "@hjmds/design-contracts/design-profile-layout";
 import { MessageReactions, ReactionSummaryButton, ReactionSummaryText, omitReactionSummary, type MessageMenuAction, type MessageReactionsHandle } from "./internal/message-reactions.js";
 import { MediaAlbumView, useMediaAlbumIndex, type MediaAlbum } from "./internal/media-album.js";
-import { validateMediaSetChoice } from "@hjmds/design-contracts/screen-patterns";
+import { commentThreadRecipe, validateMediaSetChoice } from "@hjmds/design-contracts/screen-patterns";
 import { X } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 export type { MediaAlbum, MediaAlbumPageStatusProps } from "./internal/media-album.js";
@@ -24,9 +25,11 @@ import { useId, useLayoutEffect, useRef, useState, type Ref, type ReactNode } fr
 import { isReplySwipe, timestampRevealOffset, shouldSubmitMessageKey, canSubmitMessage, validateMessageAttachments, type MessageAttachmentDescriptor, resolveScreenContentState, resolveCompositionStateMinHeight, type CompositionStateHeight, screenPatternRecipe, chatMessageRecipe, composerQuickInsertRecipe, resolveChatMessageGroupDisplay, resolveChatMediaColumns, resolveChatReactionSummary, type ChatReactionSummary, typingIndicatorRecipe, chatDateSeparatorRecipe, screenHeaderRecipe, validateScreenExit, type ChatMessageDescriptor, type MessageComposerDescriptor, type ScreenContentState, type ScreenContentInset } from "@hjmds/design-contracts/screen-patterns";
 import { Heading } from "./heading.js";
 import { Spinner } from "./internal/spinner.js";
-import { topBarRecipe } from "@hjmds/design-contracts/recipes";
+import { bottomCtaRecipe, topBarRecipe } from "@hjmds/design-contracts/recipes";
 import { ScreenExitButton, type ScreenExit } from "./internal/screen-exit.js";
+import { useContentBelow } from "./internal/content-below.js";
 import { ScreenFooterContext } from "./internal/screen-footer.js";
+import { SurfaceFrameContext } from "./internal/surface-frame.js";
 import { Section, Stack, Text, VisuallyHidden } from "./layout.js";
 import { ListRow, type ListRowProps } from "./display.js";
 import { classNames, useDesignProfileDefaults } from "./internal.js";
@@ -104,14 +107,19 @@ export type ScreenLayoutProps = Readonly<{
   initialFocus?: ScreenInitialFocus;
 }>;
 
-/** Shared screen shell. Routing, data, permission checks and mutation state remain product-owned. */
-/** One busy announcement around a decorative placeholder, shared by ScreenLayout and CompositionLayout. */
-function LoadingPlaceholder({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
-  return <div role="status" aria-busy="true" aria-label={label}><div aria-hidden="true">{children}</div></div>;
+function placeholderOptions(state: ScreenContentState, children: ReactNode) {
+  return {
+    loading: resolveScreenContentState(state).busy && children != null,
+    ready: state.kind === "ready",
+    label: state.kind === "ready" ? "" : [state.title, state.description].filter(Boolean).join(". "),
+    children,
+  };
 }
 
+/** Shared screen shell. Routing, data, permission checks and mutation state remain product-owned. */
 export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility = "visible", headerAlignment = "center", header, contentInset = "default", contentAlignment = "start", surface = "default", presentation: suppliedPresentation, exit, actions, notice, footer, state = { kind: "ready" }, stateAction, loadingIndicator, loadingPlaceholder, children, scroll = "screen", as: Element = "main", className, layoutStyle, initialFocus = initialFocusDefaults.screen }: ScreenLayoutProps) {
   const id = useId();
+  const placeholder = useLoadingPlaceholder(placeholderOptions(state, loadingPlaceholder));
   if (exit) validateScreenExit(exit, false);
   const leading = exit ? <ScreenExitButton {...exit} /> : null;
   const hasMark = titleLeading !== undefined && titleLeading !== null && titleLeading !== false;
@@ -132,6 +140,9 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   // a virtual list. Use the rendered mode for keyboard access as well as CSS.
   const bodyScroll = resolved.replacesContent ? "screen" : scroll;
   const bodyRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
+  // A transparent screen shows the host's wallpaper, which a fade to the page colour would smear.
+  useContentBelow(bodyRef, footerRef, Boolean(footer) && surface !== "transparent" && !designProfile?.material.canvas);
   const lastBodyFocus = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     // Replacing a focused retry/input removes its DOM node. Keep keyboard users
@@ -158,11 +169,11 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
       : <Heading level={level} semanticLevel={1} id={id}>{title}</Heading>}{titleBadge}</Stack>
     : mark ? <div role="heading" aria-level={1} aria-label={title} style={{ display: "flex", justifyContent: justify === "center" ? "center" : "flex-start" }}>{mark}</div> : null;
   return <Element aria-labelledby={header || titleVisibility === "hidden" ? undefined : id} aria-label={header || titleVisibility === "hidden" ? title : undefined} data-content-inset={contentInset} data-presentation={presentation} className={classNames("hjm-screen", className)}
-    style={{ backgroundColor: surface === "transparent" || designProfile?.material.canvas ? "transparent" : undefined, "--hjm-screen-width": `${profileLayout?.maxWidth ?? recipe.maxWidth}px`, "--hjm-screen-padding": `${contentInset === "none" ? 0 : recipe.padding}px`, "--hjm-screen-gap": `${profileLayout?.gap ?? recipe.sectionGap}px`, "--hjm-screen-item-gap": `${recipe.itemGap}px`, "--hjm-screen-state-gap": `${recipe.stateGap}px`, "--hjm-screen-header-min": `${recipe.headerMinWidth}px`, ...layoutStyle } as React.CSSProperties}><InitialFocusScope mode={initialFocus}>
+    style={{ backgroundColor: surface === "transparent" || designProfile?.material.canvas ? "transparent" : undefined, "--hjm-screen-width": `${profileLayout?.maxWidth ?? recipe.maxWidth}px`, "--hjm-screen-padding": `${contentInset === "none" ? 0 : recipe.padding}px`, "--hjm-screen-gap": `${profileLayout?.gap ?? recipe.sectionGap}px`, "--hjm-screen-item-gap": `${recipe.itemGap}px`, "--hjm-screen-state-gap": `${recipe.stateGap}px`, "--hjm-screen-header-min": `${recipe.headerMinWidth}px`, ...layoutStyle } as React.CSSProperties}><SurfaceFrameContext.Provider value={null}><InitialFocusScope mode={initialFocus}>
     {header ?? (showHeader ? headerAlignment === "center" ? <header className="hjm-screen__header" style={{ display: "grid", gridTemplateColumns: "minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr)", alignItems: "start", boxSizing: "border-box", minBlockSize: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, paddingBlock: compactHeader ? screenHeaderRecipe.compactPaddingVertical : screenHeaderRecipe.paddingVertical }}>
       {/* Equal side columns sized by their controls and a title-size (18) heading, matching Native's measured
           centered header (2026-10-17: the fixed 1:2:1 split with a level3 heading wrapped short titles). Controls keep
-          their full width and the title wraps: a long title used to squeeze "건너뛰기" onto two lines (2026-12-23). */}
+          their full width and the title wraps: a long title used to squeeze a "Skip" label onto two lines (2026-12-23). */}
       <div style={{ display: "flex", alignItems: "center", minBlockSize: headerBand }}>{leading}</div><div className="hjm-screen__heading" style={{ display: "flex", flexDirection: "column", justifyContent: "center", minBlockSize: headerBand, textAlign: "center", minWidth: 0 }}>
         {titleRow(screenHeaderRecipe.centeredTitleLevel, "center")}
         </div><div style={{ justifySelf: "end", display: "flex", alignItems: "center", minBlockSize: headerBand, gap: topBarRecipe.gap }}>{actions}</div>
@@ -184,7 +195,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
         }
       }}
       className="hjm-screen__body" data-content-alignment={contentAlignment} data-scroll={bodyScroll} data-replacement={resolved.replacesContent || undefined} aria-busy={resolved.busy || undefined}>
-      {state.kind === "ready" ? (contentAlignment === "center" ? <div className="hjm-screen__centered-content">{children}</div> : children) : resolved.busy && loadingPlaceholder != null ? <LoadingPlaceholder label={[state.title, state.description].filter(Boolean).join(". ")}>{loadingPlaceholder}</LoadingPlaceholder> : <div className="hjm-screen__state">
+      {placeholder.held ?? (state.kind === "ready" ? (contentAlignment === "center" ? <div className="hjm-screen__centered-content">{children}</div> : children) : <div className="hjm-screen__state">
         {/* Loading copy is an accessible name; visible copy beside the spinner
             contradicts the shared spinner-only loading contract. */}
         {/* The live role wraps only the copy: an alert around the retry action announced the button too (2026-10-17). */}
@@ -193,11 +204,12 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
             {state.description ? <Text tone="muted">{state.description}</Text> : null}</Stack>
         </div>}
         {stateAction}
-      </div>}
+      </div>)}
+      {placeholder.leaving}
     </div>
     {/* Same rule as Native: with contentInset="none" the host owns the insets, so BottomCTA keeps its own bar. */}
-    {footer ? <footer className="hjm-screen__footer"><ScreenFooterContext.Provider value={contentInset === "none" ? null : { bottomPadding: "max(var(--hjm-screen-padding), env(safe-area-inset-bottom, 0px))" }}><BottomEntryFocusBoundary>{footer}</BottomEntryFocusBoundary></ScreenFooterContext.Provider></footer> : null}
-    </InitialFocusScope>
+    {footer ? <footer ref={footerRef} className="hjm-screen__footer" style={{ "--hjm-bottom-cta-fade": `${bottomCtaRecipe.fade.height}px` } as React.CSSProperties}><ScreenFooterContext.Provider value={contentInset === "none" ? null : { bottomPadding: "max(var(--hjm-screen-padding), env(safe-area-inset-bottom, 0px))" }}><BottomEntryFocusBoundary>{footer}</BottomEntryFocusBoundary></ScreenFooterContext.Provider></footer> : null}
+    </InitialFocusScope></SurfaceFrameContext.Provider>
   </Element>;
 }
 
@@ -342,7 +354,7 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
     {quickInserts.items.map(item => <button key={item.id} type="button" className="hjm-message-composer__quick-item" aria-label={item.label} disabled={locked} onClick={() => onValueChange(value + item.emoji)}>{item.emoji}</button>)}
   </div> : null;
   // The error is announced by TextArea's shared Field error region (internal/field-error.tsx); no composer-only copy.
-  return <div className="hjm-message-composer" data-send-presentation={sendPresentation} data-description-align={descriptionAlign} style={{"--hjm-message-composer-gap": `${screenPatternRecipe.itemGap}px`, "--hjm-attachment-size": `${screenPatternRecipe.attachmentSize}px`, "--hjm-attachment-remove-size": `${screenPatternRecipe.attachmentRemoveSize}px`, ...layoutStyle} as React.CSSProperties}>{context}{quickRow}{/* Replying wraps target, attachments and input in one card (2026-10-16 reference). */}{/* One stable wrapper whether or not replying, so the textarea is never remounted (focus stays). */}<div className="hjm-message-composer__reply-card" data-replying={target ? true : undefined}>{target ? <div className="hjm-message-composer__reply"><div className="hjm-message-composer__reply-text"><Text emphasis="strong">{target.author}</Text><Text variant="caption" tone="muted" className="hjm-message-composer__reply-excerpt">{target.excerpt}</Text></div>{/* Plain small X like the other dismiss controls, not a ringed circle (2026-12-18 user direction). */}<IconButton label={target.cancelLabel} tone="ghost" size="small" disabled={locked} onClick={target.onCancel}><LucideGlyph node={X} /></IconButton></div> : null}{composerBody}</div>{lengthFeedback && limit?.near ? <Progress shape="circular" label={lengthFeedback.label} value={Math.min(limit.used, limit.max)} max={limit.max} valueText={lengthFeedback.formatCount(limit.used, limit.max)}><Text variant="caption">{lengthFeedback.formatCount(limit.used, limit.max)}</Text></Progress> : null}</div>;
+  return <div className="hjm-message-composer" data-send-presentation={sendPresentation} data-description-align={descriptionAlign} style={{"--hjm-message-composer-gap": `${screenPatternRecipe.itemGap}px`, "--hjm-message-composer-leading-gap": `${commentThreadRecipe.avatarGap}px`, "--hjm-attachment-size": `${screenPatternRecipe.attachmentSize}px`, "--hjm-attachment-remove-size": `${screenPatternRecipe.attachmentRemoveSize}px`, ...layoutStyle} as React.CSSProperties}>{context}{quickRow}{/* Replying wraps target, attachments and input in one card (2026-10-16 reference). */}{/* One stable wrapper whether or not replying, so the textarea is never remounted (focus stays). */}<div className="hjm-message-composer__reply-card" data-replying={target ? true : undefined}>{target ? <div className="hjm-message-composer__reply"><div className="hjm-message-composer__reply-text"><Text emphasis="strong">{target.author}</Text><Text variant="caption" tone="muted" className="hjm-message-composer__reply-excerpt">{target.excerpt}</Text></div>{/* Plain small X like the other dismiss controls, not a ringed circle (2026-12-18 user direction). */}<IconButton label={target.cancelLabel} tone="ghost" size="small" disabled={locked} onClick={target.onCancel}><LucideGlyph node={X} /></IconButton></div> : null}{composerBody}</div>{lengthFeedback && limit?.near ? <Progress shape="circular" label={lengthFeedback.label} value={Math.min(limit.used, limit.max)} max={limit.max} valueText={lengthFeedback.formatCount(limit.used, limit.max)}><Text variant="caption">{lengthFeedback.formatCount(limit.used, limit.max)}</Text></Progress> : null}</div>;
 }
 
 export type ChatMessageProps = ChatMessageDescriptor & Readonly<{ children: ReactNode; interactiveContent?: boolean; /**
@@ -406,7 +418,7 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
       {/* Time and delivery sit beside the bubble's bottom edge, on the side facing the open space. */}
       <div className="hjm-chat-message__body">
       {reactionMenu ? <MessageReactions {...reactionMenu} menuRef={menu} interactiveContent={interactiveContent || mediaAlbum !== undefined} {...(timestamp ? { menuTitle: timestamp } : {})} {...(replyAction && !replyAction.disabled ? {replyAction} : {})}>{quoteBlock}{mediaBlock}{photoOnly ? null : children}</MessageReactions> : <div className="hjm-chat-message__bubble" data-photo-only={photoOnly || undefined}>{quoteBlock}{mediaBlock}{photoOnly ? null : children}</div>}
-      {(!revealTime && visibleTime)||deliveryLabel||actions||summaryButton?<div className="hjm-chat-message__meta">{summaryButton}{(!revealTime && visibleTime)||deliveryLabel?<Text variant="caption" tone="muted">{[revealTime ? "" : visibleTime, deliveryLabel].filter(Boolean).join(" · ")}</Text>:null}{actions}</div>:null}
+      {(!revealTime && visibleTime)||deliveryLabel||actions||summaryButton?<div className="hjm-chat-message__meta" data-beside-controls={(photoOnly && mediaAlbum !== undefined && mediaAlbum.count > 1) || undefined}>{summaryButton}{(!revealTime && visibleTime)||deliveryLabel?<Text variant="caption" tone="muted">{[revealTime ? "" : visibleTime, deliveryLabel].filter(Boolean).join(" · ")}</Text>:null}{actions}</div>:null}
       </div>
     </div>
     </div>
@@ -448,6 +460,7 @@ export type CompositionLayoutProps = Readonly<{
 }>;
 export function CompositionLayout({title, titleSize = "default", headingLevel = 3, description, badge, leading, actions, notice, children, footer, aside, footerAside, state = {kind: "ready"}, stateAction, stateHeight = "fit", loadingIndicator, loadingPlaceholder, layoutStyle}: CompositionLayoutProps) {
   const resolved = resolveScreenContentState(state);
+  const placeholder = useLoadingPlaceholder(placeholderOptions(state, loadingPlaceholder));
   const stateMinHeight = resolveCompositionStateMinHeight(stateHeight);
   // The floor sits on a host around the state group: layoutStyle is placement-only and excludes sizes.
   const stateGroup = state.kind === "ready" ? null : <Stack gap="sm" align="center" justify="center" layoutStyle={{flex: 1}}>
@@ -472,7 +485,8 @@ export function CompositionLayout({title, titleSize = "default", headingLevel = 
       {actions ? <div style={{marginInlineStart: "auto", maxInlineSize: "100%"}}>{actions}</div> : null}
     </Stack> : null}
     {notice}
-    {state.kind === "ready" ? children : resolved.busy && loadingPlaceholder != null ? <LoadingPlaceholder label={[state.title, state.description].filter(Boolean).join(". ")}>{loadingPlaceholder}</LoadingPlaceholder> : stateMinHeight === null ? stateGroup : <div data-hjm-state-height={stateHeight} style={{display: "flex", flexDirection: "column", flex: stateHeight === "fill" ? "1 0 auto" : 1, minHeight: stateMinHeight}}>{stateGroup}</div>}
+    {placeholder.held ?? (state.kind === "ready" ? children : stateMinHeight === null ? stateGroup : <div data-hjm-state-height={stateHeight} style={{display: "flex", flexDirection: "column", flex: stateHeight === "fill" ? "1 0 auto" : 1, minHeight: stateMinHeight}}>{stateGroup}</div>)}
+    {placeholder.leaving}
   </>;
   // Supporting art spans the heading and body, so a long title cannot push it into a separate row.
   // Diairy postcard cards (2026-10-20) exposed the misuse of header actions for this passive content.

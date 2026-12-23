@@ -9,22 +9,22 @@ const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 
 describe("Web filled surface and hero number", () => {
   // 2026-12-09: the filled card's border is drawn only on a ground of its own colour (--hjm-card-edge from cardEdge).
-  it("marks a filled Surface with its xl corner and a ground-matched edge, and paints it with the surface role", () => {
+  it("marks a filled Surface with its lg corner and a ground-matched edge, and paints it with the surface role", () => {
     const markup = renderToStaticMarkup(<Surface tone="filled">본문</Surface>);
     expect(markup).toContain('data-tone="filled"');
     expect(markup).toContain('data-bordered="matching-ground"');
     expect(renderToStaticMarkup(<Surface tone="filled" bordered={false}>본문</Surface>)).toContain('data-bordered="false"');
     expect(css).toContain('.hjm-surface[data-bordered="matching-ground"] { border-color: var(--hjm-card-edge, transparent); }');
-    expect(markup).toContain("border-radius:var(--hjm-radius-xl)");
+    expect(markup).toContain("border-radius:var(--hjm-radius-lg)");
     expect(css).toMatch(/\.hjm-surface\[data-tone="filled"\] \{ background: var\(--hjm-color-surface\); \}/);
     // Other tones keep the lg corner when radius is omitted.
     expect(renderToStaticMarkup(<Surface>본문</Surface>)).toContain("border-radius:var(--hjm-radius-lg)");
   });
 
-  it("marks a filled List and paints its card with the surface role at the xl radius", () => {
+  it("marks a filled List and paints its card with the surface role at the lg radius", () => {
     const markup = renderToStaticMarkup(<List label="목록" appearance="filled"><ListRow title="하나" /></List>);
     expect(markup).toContain('data-appearance="filled"');
-    expect(css).toMatch(/\.hjm-list\[data-appearance="filled"\] \{[^}]*border-radius: var\(--hjm-radius-xl\);[^}]*background: var\(--hjm-color-surface\);/);
+    expect(css).toMatch(/\.hjm-list\[data-appearance="filled"\] \{[^}]*border-radius: var\(--hjm-radius-lg\);[^}]*background: var\(--hjm-color-surface\);/);
   });
 
   it("sizes the hero value from the heroNumeric variable and rejects it in a group", () => {

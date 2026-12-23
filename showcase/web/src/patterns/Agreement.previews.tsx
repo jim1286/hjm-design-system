@@ -25,7 +25,7 @@ export function AgreementPreview() {
   return (
     <Stack gap="md">
       <Top descriptor={agreement.top} />
-      <TextField label={agreement.emailLabel} value={email} onChange={(event) => setEmail(event.target.value)} />
+      <TextField type="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} label={agreement.emailLabel} value={email} onChange={(event) => setEmail(event.target.value)} />
       <Agreement
         descriptor={{ accessibilityLabel: agreement.accessibilityLabel, allLabel: agreement.allLabel, items: agreement.items }}
         checkedIds={checked}

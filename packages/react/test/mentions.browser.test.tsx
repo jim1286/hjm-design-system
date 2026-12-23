@@ -59,7 +59,7 @@ it("opens on a trigger that starts a token and stays closed when it follows othe
   expect(executedScenarioRegistry.executions.find(({ proofFile }) => proofFile === "test/mentions.browser.test.tsx")?.scenarios.map(({ id }) => id)).toContain("keyboard");
   await act(async () => root.render(<Fixture />));
   await type("오늘 ");
-  expect(list()).toBeNull();
+  await expect.poll(() => list()).toBeNull();
   await type("오늘 @");
   expect(list()).not.toBeNull();
   expect(field().getAttribute("aria-expanded")).toBe("true");
@@ -69,11 +69,11 @@ it("opens on a trigger that starts a token and stays closed when it follows othe
   expect(options()).toEqual(["미나같이 걷는 사람"]);
   // A space after the trigger ends the token without committing anything.
   await type("오늘 @미 ");
-  expect(list()).toBeNull();
+  await expect.poll(() => list()).toBeNull();
   expect(field().value).toBe("오늘 @미 ");
   // A trigger glued to a previous word is not a mention.
   await type("오늘 hello@");
-  expect(list()).toBeNull();
+  await expect.poll(() => list()).toBeNull();
 });
 
 it("commits with Enter, inserting the trigger exactly once and replacing only the token", async () => {
@@ -89,7 +89,7 @@ it("commits with Enter, inserting the trigger exactly once and replacing only th
   // Only the trigger-through-caret range is replaced; the text after the caret
   // is untouched, and the trailing space lets typing continue.
   expect(field().value).toBe("어제 @민수 와 저녁");
-  expect(list()).toBeNull();
+  await expect.poll(() => list()).toBeNull();
   await expect.poll(() => field().selectionStart).toBe(7);
 });
 
@@ -106,7 +106,7 @@ it("moves the active option with the arrow keys and leaves the text alone on Esc
   expect(active()).toContain("준");
   expect(field().getAttribute("aria-activedescendant")).toContain("jun");
   await key("Escape");
-  expect(list()).toBeNull();
+  await expect.poll(() => list()).toBeNull();
   expect(field().value).toBe("@");
 });
 
@@ -118,7 +118,7 @@ it("commits a pointer choice without losing the caret the insertion depends on",
     option.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
   });
   expect(field().value).toBe("사진은 @준 ");
-  expect(list()).toBeNull();
+  await expect.poll(() => list()).toBeNull();
 });
 
 it("shows the localized empty message instead of an empty popup", async () => {

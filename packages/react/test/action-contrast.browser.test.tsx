@@ -83,17 +83,8 @@ describe("standalone link touch target", () => {
   });
 });
 
-/** Pulls the inset hairline colour out of a computed `box-shadow` list. */
-function insetHairline(boxShadow: string): string {
-  const inset = boxShadow.split(/,(?![^(]*\))/).find((layer) => layer.includes("inset"));
-  return inset?.match(/rgba?\([^)]*\)/)?.[0] ?? "";
-}
-
 describe("visible switch off state", () => {
-  // 꺼짐 스위치는 채도 없는 두 면(트랙 surfaceAlt · 손잡이 bg)으로만 이루어져 있어서,
-  // 다크 팔레트에서는 둘 다 카드와 1.2:1 아래로 붙어 컨트롤이 통째로 사라졌다.
-  // `switchRecipe.colors`의 trackOffBorder·thumbOffBorder가 그 경계를 이미 계약하고 있었고
-  // 이 테스트가 웹 렌더러에서 그 계약이 다시 빠지는 것을 막는다.
+  // 꺼짐 스위치의 두 면이 배경에 묻히면 컨트롤이 통째로 사라진다. 다크 팔레트에서 실제로 그랬다.
   it.each(["light", "dark"] as const)("keeps the off track and thumb legible in %s mode", async (theme) => {
     await act(async () => root.render(
       <HjmProvider theme={theme}>
@@ -108,13 +99,9 @@ describe("visible switch off state", () => {
     const thumb = getComputedStyle(container.querySelector(".hjm-switch__thumb")!);
     const canvas = getComputedStyle(container.querySelector("[data-testid=\"card\"]")!).backgroundColor;
 
-    for (const [surface, style] of [[track.backgroundColor, track], [thumb.backgroundColor, thumb]] as const) {
-      const hairline = insetHairline(style.boxShadow);
-      expect(hairline).not.toBe("");
-      // 경계선은 자기가 감싼 면에서도, 뒤에 깔린 캔버스에서도 보여야 한다 (WCAG 1.4.11).
-      expect(contrast(hairline, surface)).toBeGreaterThanOrEqual(3);
-      expect(contrast(hairline, canvas)).toBeGreaterThanOrEqual(3);
-    }
+    // 2026-12-23: 테두리 대신 중간 톤 트랙과 흰 손잡이가 직접 보인다 (WCAG 1.4.11).
+    expect(contrast(track.backgroundColor, canvas)).toBeGreaterThanOrEqual(3);
+    expect(contrast(thumb.backgroundColor, track.backgroundColor)).toBeGreaterThanOrEqual(3);
   });
 });
 

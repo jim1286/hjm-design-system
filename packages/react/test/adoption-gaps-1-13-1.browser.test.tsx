@@ -102,6 +102,6 @@ it("checks no pill for a controlled null value and still reports a pick (2026-11
   const radios = Array.from(host.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
   expect(radios.map(radio => radio.checked)).toEqual([false, false]);
   expect(host.querySelector('[data-state="checked"]')).toBeNull();
-  await userEvent.click(page.getByText("2018"));
+  await userEvent.click(page.getByRole("radio", { name: "2018" }));
   expect(picked).toEqual(["2018"]);
 });

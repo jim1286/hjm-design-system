@@ -18,11 +18,11 @@ it.each(["Saved", "Your changes have been saved successfully"])("reserves idle, 
   expect(button.getBoundingClientRect().width).toBeCloseTo(width);
   expect(button.getBoundingClientRect().height).toBeCloseTo(height);
   expect(button.getAttribute("aria-busy")).toBe("true");
-  expect(button.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3);
+  expect(button.querySelectorAll('[aria-hidden="true"]')).toHaveLength(4);
   await act(async () => render(false, true));
   expect(button.getBoundingClientRect().width).toBeCloseTo(width);
   expect(button.getBoundingClientRect().height).toBeCloseTo(height);
-  expect(button.querySelector('span:not([aria-hidden]) > span:last-child')?.textContent).toBe(label);
+  expect(button.querySelector('.hjm-button__label:not([aria-hidden])')?.textContent).toBe(label);
 });
 it("requires actual mutation confirmation, preserves edited draft and serializes repeated requests", async () => {
   let resolve!: (value: string) => void, reject!: (reason: Error) => void;

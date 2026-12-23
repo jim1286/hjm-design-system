@@ -88,7 +88,7 @@ Native의 전체 동의 프레임 `md`와 선택 표시 `sm`은 Provider의 `tok
 | --- | --- | --- |
 | 크기 | 폭을 꽉 채운다. 전체 동의 줄 최소 44(`control.minTouchTarget`), 항목 줄 최소 44, [전문 보기] 높이 44, 체크 표시 16×16(`spacing.md`) | `agreementRecipe`, `collectionItemContract`, `.hjm-agreement__mark` |
 | 간격 | 전체 동의 ↔ 목록 `spacing.xs` 8. 전체 동의 안쪽 위아래 `spacing.sm` 12 · 좌우 `spacing.md` 16, 배경 `canvas`, 모서리 `radius.md` 12. 항목 좌우 `spacing.sm` 12, 체크↔라벨 `spacing.sm` 12, [전문 보기] 좌우 `spacing.xs` 8 | `agreementRecipe`, `.hjm-agreement*` |
-| 순서·정렬 | 가입·결제 화면에서 입력 필드 아래, 제출 버튼 바로 위. 안쪽은 [전체 동의] → 항목 목록, 항목은 체크·라벨이 시작 쪽, [전문 보기]가 뒤쪽에 놓인다. 모든 행의 라벨과 전문 버튼이 한 줄에 들어가면 끝 쪽에, 하나라도 안 들어가면 모든 전문 버튼을 라벨 아래(라벨 글자와 같은 시작선)에 둔다(2026-12-23. 행마다 따로 줄을 바꿔 한 묶음의 배치가 달랐다). 설명은 라벨 아래 줄이고 라벨 글자와 같은 시작선에 맞춘다(체크 24 + 간격 12). 스토리는 Top → TextField → Agreement → 남은 필수 항목 안내(`role="status"`) → Button을 `Stack gap="md"`(16)로 쌓는다 | `showcase/web/src/patterns/Agreement.stories.tsx` |
+| 순서·정렬 | 가입·결제 화면에서 입력 필드 아래, 제출 버튼 바로 위. 안쪽은 [전체 동의] → 항목 목록, 항목은 체크·라벨이 시작 쪽, [전문 보기]가 뒤쪽에 놓인다. 모든 행의 라벨과 전문 버튼이 한 줄에 들어가면 끝 쪽에, 하나라도 안 들어갈 폭이면 모든 전문 버튼을 라벨 아래(라벨 글자와 같은 시작선)에 둔다(2026-12-23. 행마다 따로 줄을 바꿔 한 묶음의 배치가 달랐다. Web은 글자 수로 넉넉히 계산한 폭과 목록 폭을 CSS가 비교해 서버가 그린 첫 화면부터 자리가 정해진다). 설명은 라벨 아래 줄이고 라벨 글자와 같은 시작선에 맞춘다(체크 24 + 간격 12). 스토리는 Top → TextField → Agreement → 남은 필수 항목 안내(`role="status"`) → Button을 `Stack gap="md"`(16)로 쌓는다 | `showcase/web/src/patterns/Agreement.stories.tsx` |
 | 고정·스크롤 | Agreement는 스크롤 본문에 둔다. 하단에 고정할 제출 버튼은 [BottomCTA](bottom-cta.md)로 두고 `satisfied`가 `false`면 비활성 | 같은 스토리 |
 | 좁은 폭·큰 글자 | 라벨이 줄바꿈되고(`overflow-wrap: anywhere`) [전문 보기]는 위 순서·정렬처럼 묶음 전체가 함께 내려간다 | `.hjm-agreement__copy` |
 

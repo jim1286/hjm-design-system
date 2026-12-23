@@ -34,7 +34,7 @@ it('fills a black viewport, preserves image ratio, resets zoom on page changes a
   expect(dialog.querySelector<HTMLButtonElement>('[aria-label="Next"]')!.disabled).toBe(true);
   await act(async () => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
   await act(async () => { await Promise.resolve(); });
-  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
   expect(document.activeElement).toBe(opener);
 });
 
@@ -62,5 +62,5 @@ it('closes on a long downward touch pull, springs back from a short one and igno
   await drag('mouse', 100, 400, 400);
   expect(document.querySelector('[role="dialog"]')).not.toBeNull();
   await drag('touch', 100, 300, 400);
-  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
 });

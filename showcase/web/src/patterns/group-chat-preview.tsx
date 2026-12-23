@@ -29,7 +29,7 @@ const initial: GroupMessage[] = [
 ];
 const emoji: Record<string, string> = { heart: "❤️", laugh: "😂", wow: "😮", sad: "😢", thumbs: "👍" };
 
-export function GroupChatPreview() {
+export function GroupChatPreview({ pane = false }: { pane?: boolean } = {}) {
   const [memberId, setMemberId] = useState<string | null>(null);
   const [messages, setMessages] = useState(initial);
   const [draft, setDraft] = useState("");
@@ -44,9 +44,9 @@ export function GroupChatPreview() {
     setDraft(""); setReplyTarget(null); setTyping(false);
   };
   const summaryOf = (id: string) => { const value = reactions[id]; return value ? { summary: { label: `반응 ${emoji[value]} 1개. 반응 메뉴 열기`, items: [{ id: value, emoji: emoji[value]!, count: 1 }] } } : {}; };
-  if (memberId) { const member = members[memberId]!; return <MemberProfilePreview backLabel="대화로 돌아가기" name={member.name} avatar={<Avatar name={member.name} size="xlarge" decorative src={member.photo}/>} onBack={()=>setMemberId(null)}/>; }
-  return <div style={{ height: 720 }}>
-    <ChatScreen title="산책 모임" as="section" titleBadge={<Text tone="muted">4</Text>} exit={{ kind: "back", label: "뒤로", onClick: () => setStatus("목록으로 돌아가요.") }}
+  if (memberId) { const member = members[memberId]!; return <MemberProfilePreview backLabel="대화로 돌아가기" name={member.name} avatar={<Avatar name={member.name} size="large" decorative src={member.photo}/>} onBack={()=>setMemberId(null)}/>; }
+  return <div style={{ height: pane ? "100%" : 720 }}>
+    <ChatScreen title="산책 모임" as="section" titleBadge={<Text tone="muted">4</Text>} {...(pane ? {} : { exit: { kind: "back" as const, label: "뒤로", onClick: () => setStatus("목록으로 돌아가요.") } })}
       avatar={<Avatar name="산책 모임" size="small" src={members.seoyeon!.photo} alt="" />}
       notice={status ? <Text tone="muted">{status}</Text> : null}
       composer={<MessageComposer value={draft} onValueChange={setDraft} label="메시지 보내기" sendLabel="전송" onSend={send} sendPresentation="circle" sendIcon={<ArrowUp size={20} strokeWidth={2} color="var(--hjm-color-on-primary)" />}

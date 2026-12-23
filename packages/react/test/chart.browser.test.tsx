@@ -1,3 +1,4 @@
+import { datavizSeriesPalette } from "@hjmds/design-contracts/dataviz";
 import { contrastRatio } from "@hjmds/design-contracts/palette-contrast";
 import { act } from "react";
 import { page } from "vitest/browser";
@@ -82,8 +83,11 @@ it("dims unfocused bars and starts without a focus", async () => {
   expect(slider().getAttribute("aria-valuetext")).toBe("월별 홈런");
   await press("ArrowRight");
   expect(slider().getAttribute("aria-valuetext")).toBe("3월 2");
-  const opacities = [...host.querySelectorAll(".hjm-chart__bar")].map((bar) => bar.getAttribute("opacity"));
-  expect(opacities).toEqual(["1", "0.4", "0.4"]);
+  // Resting bars step back by colour and stay opaque, so no grid line shows through them.
+  const bars = [...host.querySelectorAll(".hjm-chart__bar")].map((bar) => getComputedStyle(bar));
+  expect(bars.map((style) => style.opacity)).toEqual(["1", "1", "1"]);
+  expect(bars[1]!.fill).toBe(bars[2]!.fill);
+  expect(bars[1]!.fill).not.toBe(bars[0]!.fill);
   await press("Escape");
   expect(slider().getAttribute("aria-valuetext")).toBe("월별 홈런");
 });
@@ -164,7 +168,7 @@ it("draws no area for zero values and rounds the stack's top drawn segment", asy
     expect(bars).toHaveLength(6);
     expect(bars.filter(bar => bar.getBBox().height > 0)).toHaveLength(2);
     // The stack's visible segment carries the rounded value end (a quadratic curve), not the zero series above it.
-    for (const bar of bars) expect(bar.getAttribute("d")!.includes("Q")).toBe(bar.getBBox().height > 0);
+    for (const bar of bars) expect(/[QA]/.test(bar.getAttribute("d")!)).toBe(bar.getBBox().height > 0);
   }
 });
 
@@ -299,7 +303,7 @@ it("renders a standalone legend with labels next to every swatch", async () => {
 
 it("uses the dark dataviz palette under a dark provider", async () => {
   await act(async () => root.render(<HjmProvider theme="dark"><Sparkline values={[1, 2]} /></HjmProvider>));
-  expect(host.querySelector(".hjm-chart__line")!.getAttribute("stroke")).toBe("#60a5fa");
+  expect(host.querySelector(".hjm-chart__line")!.getAttribute("stroke")).toBe(datavizSeriesPalette.dark[0]);
 });
 
 it.each(["light", "dark"] as const)("keeps percentage labels on a readable plate over custom pie colors (%s)", async theme => {
@@ -387,9 +391,9 @@ it("tone=\"brand\" paints a single series in the provider's brand ink and keeps 
   await branded(<LineChart tone="brand" categories={months} series={ops} accessibilityLabel="월별 OPS" formatValue={format} missingLabel="기록 없음" />);
   expect(new Set(lineStrokes())).toEqual(new Set(["rgb(0, 117, 74)"]));
   await branded(<LineChart categories={months} series={ops} accessibilityLabel="월별 OPS" formatValue={format} missingLabel="기록 없음" />);
-  expect(new Set(lineStrokes())).toEqual(new Set(["rgb(37, 99, 235)"]));
+  expect(new Set(lineStrokes())).toEqual(new Set(["rgb(3, 105, 161)"]));
   await branded(<LineChart tone="brand" categories={months} series={[...ops, { id: "avg", label: "평균", values: [0.7, 0.75, 0.72, 0.8] }]} accessibilityLabel="월별 OPS" formatValue={format} missingLabel="기록 없음" />);
-  expect(new Set(lineStrokes())).toEqual(new Set(["rgb(37, 99, 235)", "rgb(219, 39, 119)"]));
+  expect(new Set(lineStrokes())).toEqual(new Set(["rgb(3, 105, 161)", "rgb(219, 39, 119)"]));
   await branded(<Sparkline tone="brand" values={[1, 3, 2]} />);
   expect(new Set(lineStrokes())).toEqual(new Set(["rgb(0, 117, 74)"]));
   await branded(<BarChart tone="brand" categories={months} series={ops} accessibilityLabel="월별 OPS" formatValue={format} missingLabel="기록 없음" />);

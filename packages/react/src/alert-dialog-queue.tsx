@@ -87,22 +87,30 @@ export function AlertDialogQueueProvider({ children, scope, modalPriority, porta
   const context = useMemo<QueueContext>(() => ({ open, scope }), [open, scope]);
   const head = entries[0];
   const visible = head !== undefined && head.scope === scope ? head : undefined;
+  // A settled question leaves the queue at once but stays rendered, closed, until its exit has played.
+  const current = useRef(visible);
+  const leaving = useRef<typeof visible>(undefined);
+  if (current.current?.id !== visible?.id) {
+    leaving.current = current.current ?? leaving.current;
+    current.current = visible;
+  }
+  const shown = [leaving.current, visible].filter((entry) => entry !== undefined);
   return (
     <AlertDialogQueueContext.Provider value={context}>
       {children}
-      {visible ? (
+      {shown.map((entry) => (
         <AlertDialog
-          key={visible.id}
-          open
-          request={visible.request}
+          key={entry.id}
+          open={entry === visible}
+          request={entry.request}
           returnFocusRef={returnFocusRef}
-          {...(visible.options.icon === undefined ? {} : { icon: visible.options.icon })}
-          {...(visible.options.size === undefined ? {} : { size: visible.options.size })}
+          {...(entry.options.icon === undefined ? {} : { icon: entry.options.icon })}
+          {...(entry.options.size === undefined ? {} : { size: entry.options.size })}
           {...(modalPriority === undefined ? {} : { modalPriority })}
           {...(portalContainer === undefined ? {} : { portalContainer })}
-          onOpenChange={(next, { reason }) => { if (!next) queue.settle(visible.id, resultOf(reason)); }}
+          onOpenChange={(next, { reason }) => { if (!next) queue.settle(entry.id, resultOf(reason)); }}
         />
-      ) : null}
+      ))}
     </AlertDialogQueueContext.Provider>
   );
 }

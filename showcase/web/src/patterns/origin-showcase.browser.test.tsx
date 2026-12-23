@@ -13,7 +13,7 @@ const button=(label:string)=>[...document.querySelectorAll<HTMLButtonElement>('b
 const click=(label:string)=>act(async()=>{const target=button(label);target.focus();target.click();});
 const input=()=>document.querySelector<HTMLInputElement>('input')!;
 const fill=(value:string)=>act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input(),value);input().dispatchEvent(new Event('input',{bubbles:true}));});
-const settle=()=>act(async()=>{await new Promise(r=>setTimeout(r,90));});
+const settle=()=>act(async()=>{await new Promise(r=>setTimeout(r,260));});
 for(const [name,Preview] of [['dialog',OriginDialogPreview],['popover',OriginPopoverPreview]] as const){
  it(`retains ${name} draft through failure and closing, then saves from the reopened editor and returns to its opener`,async()=>{
   await render(<Preview/>);await click('다음 저장 실패시키기');await click('메모 편집');await fill('수정한 여행 메모');await click('저장');expect(document.body.textContent).toContain('저장하지 못했어요.');expect(input().value).toBe('수정한 여행 메모');await click('편집 닫기');await settle();expect(document.activeElement).toBe(button('메모 편집'));await click('메모 편집');expect(input().value).toBe('수정한 여행 메모');await click('저장');await settle();expect(document.querySelector('input')).toBeNull();expect(document.activeElement).toBe(button('메모 편집'));expect(host.querySelector('[role=status]')?.textContent).toContain('수정한 여행 메모');

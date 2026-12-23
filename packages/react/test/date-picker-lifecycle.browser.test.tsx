@@ -20,7 +20,7 @@ it.each(["readOnly","disabled"] as const)("closes an open picker when %s becomes
  const changed=vi.fn();const opened=vi.fn();
  await render(picker({...base,defaultOpen:true,onSelectionChange:changed,onOpenChange:opened}));
  await render(picker({...base,defaultOpen:true,onSelectionChange:changed,onOpenChange:opened,[state]:true}));
- expect(host.querySelector('[role="dialog"]')).toBeNull();expect(changed).not.toHaveBeenCalled();expect(opened).toHaveBeenLastCalledWith(false,"programmatic");
+ await expect.poll(() => host.querySelector('[role="dialog"]')).toBeNull();expect(changed).not.toHaveBeenCalled();expect(opened).toHaveBeenLastCalledWith(false,"programmatic");
 });
 it("uses the latest controlled dismissal callback while open",async()=>{
  const old=vi.fn();const latest=vi.fn();
@@ -31,7 +31,7 @@ it("uses the latest controlled dismissal callback while open",async()=>{
 it("closes on keyboard focus leaving the popup without taking focus back",async()=>{
  await render(<>{picker({...base,defaultOpen:true})}<button id="outside">Outside</button></>);
  await act(async()=>host.querySelector<HTMLButtonElement>("#outside")!.focus());
- expect(host.querySelector('[role="dialog"]')).toBeNull();expect(document.activeElement).toBe(host.querySelector("#outside"));
+ await expect.poll(() => host.querySelector('[role="dialog"]')).toBeNull();expect(document.activeElement).toBe(host.querySelector("#outside"));
 });
 it("returns focus when clearing a closed picker and keeps a stable field name",async()=>{
  const changed=vi.fn();await render(picker({...base,defaultSelectedDate:"2026-10-01",displayValue:"October 1",onSelectionChange:changed}));
@@ -56,7 +56,7 @@ it("keeps the outside click target focused after dismissal",async()=>{
  // This regression checks that dismissing the picker preserves that native focus.
  await render(<>{picker({...base,defaultOpen:true})}<input id="target" aria-label="Outside"/></>);
  await act(async()=>userEvent.click(host.querySelector<HTMLInputElement>("#target")!));
- expect(host.querySelector('[role="dialog"]')).toBeNull();expect(document.activeElement).toBe(host.querySelector("#target"));
+ await expect.poll(() => host.querySelector('[role="dialog"]')).toBeNull();expect(document.activeElement).toBe(host.querySelector("#target"));
 });
 
 // 2026-12-13: a month-building grid without a controlled month pages itself, by button and by arrow keys past the page.

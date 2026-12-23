@@ -60,7 +60,7 @@ it('keeps reduced-motion dismissal immediate and restores trigger focus on Escap
   const panel = document.querySelector<HTMLElement>('[data-hjm-popover-content]')!;
   expect(panel.getAnimations().some(a => a.effect instanceof KeyframeEffect && a.effect.getKeyframes().some(frame => frame.transform))).toBe(false);
   await act(() => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
-  expect(document.querySelector('[data-hjm-popover-content]')).toBeNull();
+  await expect.poll(() => document.querySelector('[data-hjm-popover-content]')).toBeNull();
   expect(document.activeElement).toBe(trigger);
  } finally { await act(() => root.unmount()); host.remove(); }
 });

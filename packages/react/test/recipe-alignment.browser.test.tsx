@@ -4,7 +4,7 @@ import { resolveColorReference } from "@hjmds/design-contracts/color-references"
 import { resolveDesignSystemProviderValue } from "@hjmds/design-contracts/components/design-system-provider";
 import { layer, radius, shadow as shadowTokens } from "@hjmds/design-contracts/foundations";
 import { buttonRecipe, fieldRecipe } from "@hjmds/design-contracts/recipes/base";
-import { dialogRecipe, sheetRecipe, toastRecipe } from "@hjmds/design-contracts/recipes";
+import { dialogRecipe, resolveToastMaterial, sheetRecipe, toastRecipe } from "@hjmds/design-contracts/recipes";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Button, IconButton, Dialog, HjmProvider, Menu, Sheet, Surface, TextField, ToastProvider, useToast } from "../src/index.js";
 import "../src/styles.css";
@@ -133,7 +133,7 @@ describe.each(["light", "dark"] as const)("Web renderer follows the recipes in %
     // The 2026-10-20 approved notification material (c8d103f3, usage/components/toast.md) replaced the semantic surface
     // colours: renderers paint toastRecipe.material for the theme, and Web glass fills it at `material.opacity` behind a
     // real backdrop blur when the browser supports one (Chromium does).
-    const material = toastRecipe.material[theme];
+    const material = resolveToastMaterial(theme, palette);
     const probe = document.createElement("span");
     probe.style.color = `color-mix(in srgb, ${material.background} ${toastRecipe.material.opacity * 100}%, transparent)`;
     document.body.append(probe);

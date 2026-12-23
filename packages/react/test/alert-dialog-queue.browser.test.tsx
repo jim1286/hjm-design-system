@@ -31,10 +31,10 @@ it("shows queued questions one at a time in order, resolves each with its outcom
   expect(dialog()!.textContent).toContain("첫째");
   await act(async () => button("확인").click());
   expect(first.result).toEqual({ outcome: "confirmed" });
-  expect(dialog()!.textContent).toContain("둘째");
+  await expect.poll(() => dialog()?.textContent).toContain("둘째");
   await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
   expect(second.result).toEqual({ outcome: "cancelled", reason: "escape" });
-  expect(dialog()).toBeNull();
+  await expect.poll(() => dialog()).toBeNull();
   await act(async () => { await Promise.resolve(); });
   expect(document.activeElement?.id).toBe("trigger");
 });
@@ -53,7 +53,7 @@ it("keeps an async confirmation open and busy, then open with its error, and res
   expect(dialog()!.getAttribute("aria-busy")).toBe("true");
   await act(async () => finish());
   expect(pending.result).toEqual({ outcome: "confirmed" });
-  expect(dialog()).toBeNull();
+  await expect.poll(() => dialog()).toBeNull();
 });
 
 it("interrupts the questions of a departed scope and a late call made from it", async () => {
@@ -63,11 +63,11 @@ it("interrupts the questions of a departed scope and a late call made from it", 
   const stale = api;
   await act(async () => root.render(tree("/b")));
   expect(asked.result).toEqual({ outcome: "cancelled", reason: "interrupted" });
-  expect(dialog()).toBeNull();
+  await expect.poll(() => dialog()).toBeNull();
   let late!: ReturnType<typeof track>;
   await act(async () => { late = track(stale.open(ask("늦은 호출"))); });
   expect(late.result).toEqual({ outcome: "cancelled", reason: "interrupted" });
-  expect(dialog()).toBeNull();
+  await expect.poll(() => dialog()).toBeNull();
   let current!: ReturnType<typeof track>;
   await act(async () => { current = track(api.open({ mode: "alert", title: "현재 화면", description: "설명", confirmLabel: "확인" })); });
   expect(dialog()!.textContent).toContain("현재 화면");

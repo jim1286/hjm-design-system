@@ -118,7 +118,8 @@ export function createWebThemeStyle(
   for (const [name, value] of Object.entries(glyph)) {
     variables[`--hjm-glyph-${kebabCase(name)}`] = px(value);
   }
-  for (const [name, value] of Object.entries(motion)) {
+  for (const name of ["fast", "normal", "slow"] as const) {
+    const value = motion[name];
     variables[`--hjm-motion-${kebabCase(name)}`] = ms(value);
   }
   for (const [name, value] of Object.entries(easing)) {

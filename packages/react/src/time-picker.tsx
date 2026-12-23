@@ -1,4 +1,8 @@
 "use client";
+import { Clock } from "lucide";
+import { datePickerRecipe } from "@hjmds/design-contracts/components/date-picker";
+import { iconRecipe } from "@hjmds/design-contracts/recipes";
+import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, validateTimePicker, timePickerRecipe, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
 import { Button } from "./actions.js";
@@ -44,7 +48,7 @@ export function TimePicker(props: TimePickerProps) {
   </div>;
   return <div className={`hjm-time-picker ${className ?? ""}`} style={layoutStyle} data-disabled={disabled || undefined}>
     {presentation === "inline" ? panel : <><span className="hjm-time-picker__label">{labels.label}</span><Popover title={labels.label} closeLabel={labels.cancel} closeIcon={<Icon name="close" />} open={open} onOpenChange={setOpen} initialFocusRef={firstRef}
-      trigger={<button type="button" className="hjm-time-picker__trigger" disabled={locked} aria-label={`${labels.label}, ${value ?? labels.placeholder}`} aria-invalid={!!error}><span>{value ?? labels.placeholder}</span></button>}>{panel}</Popover></>}
+      trigger={<button type="button" className="hjm-time-picker__trigger" disabled={locked} aria-label={`${labels.label}, ${value ?? labels.placeholder}`} aria-invalid={!!error}><LucideGlyph node={Clock} size={iconRecipe.sizes[datePickerRecipe.sizes.medium.glyph]} /><span>{value ?? labels.placeholder}</span></button>}>{panel}</Popover></>}
     {description ? <span className="hjm-time-picker__description">{description}</span> : null}
     {error ? <span role="alert" className="hjm-time-picker__error">{error}</span> : null}
   </div>;

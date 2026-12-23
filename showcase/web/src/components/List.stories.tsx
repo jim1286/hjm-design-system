@@ -1,6 +1,7 @@
 import { ListSeparator } from "@hjmds/react/display";
 import { Text } from "@hjmds/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { CardListPreview } from "./component-context-previews";
 import { ContractStory } from "./preview-registry";
 
 // Individual List item (2026-10-06, docs/STORYBOOK_NAVIGATION.md §1.7). The registry preview is the interactive default;
@@ -9,6 +10,7 @@ const meta = { id: "components-data-display-list", title: "배포/컴포넌트/�
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본" };
+export const InCard: Story = { name: "카드 안 목록", render: () => <CardListPreview /> };
 export const StandaloneSeparators: Story = {
   name: "독립 구분선",
   render: () => <div style={{ padding: 16, display: "grid", gap: 16 }}>

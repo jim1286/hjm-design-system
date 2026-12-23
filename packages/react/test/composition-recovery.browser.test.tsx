@@ -36,7 +36,7 @@ it("retains the sheet draft through failure, dismissal and retry, closing only a
   await click("닫기"); await settle(); await click("기록 이름 입력");
   expect(document.querySelector<HTMLInputElement>("input")!.value).toBe("남길 이름");
   await click("다시 저장"); await settle();
-  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
   expect(host.textContent).toContain("저장된 이름: 남길 이름");
 });
 
@@ -50,7 +50,7 @@ it("resumes an unfinished drawer and resets its step only after confirmed comple
   await click("닫기"); await settle(); await click("공간 설정하기");
   expect(button("다시 저장")).toBeDefined();
   await click("다시 저장"); await settle();
-  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
   expect(host.textContent).toContain("설정을 마쳤어요.");
   await click("공간 설정하기");
   expect(button("이전").disabled).toBe(true);

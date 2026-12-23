@@ -19,5 +19,5 @@ it("TagsInput remove target is 44 and stays off the tag text and the next tag", 
   expect(parseFloat(after.height)).toBeCloseTo(44, 0);
   expect(box.left + parseFloat(after.left)).toBeGreaterThanOrEqual(text.right - 0.5);
   expect(box.left + parseFloat(after.left) + parseFloat(after.width)).toBeLessThanOrEqual(second!.getBoundingClientRect().left + 0.5);
-  expect(host.querySelector(".hjm-tags-input__frame")!.getBoundingClientRect().height).toBeCloseTo(44, 0);
+  expect(host.querySelector(".hjm-tags-input__frame")!.getBoundingClientRect().height).toBeCloseTo(48, 0);
 });

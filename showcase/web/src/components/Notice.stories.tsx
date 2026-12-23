@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { NoticeTonesPreview } from "./component-context-previews";
 import { ContractStory } from "./preview-registry";
 
 // Individual Notice item (2026-10-06, docs/STORYBOOK_NAVIGATION.md §1.7). The registry preview is the interactive default;
@@ -7,5 +8,6 @@ const meta = { id: "components-feedback-notice", title: "배포/컴포넌트/상
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본" };
+export const Tones: Story = { name: "톤별 아이콘", render: () => <NoticeTonesPreview /> };
 export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" } };
 export const LargeText: Story = { name: "큰 글자", globals: { textScale: "2" } };

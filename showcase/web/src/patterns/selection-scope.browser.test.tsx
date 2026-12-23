@@ -20,7 +20,7 @@ it("preserves scope through failure and retry, keeps keyboard focus and clears o
   await act(async () => host.querySelector<HTMLInputElement>('input:checked')!.focus());
   await act(async () => userEvent.keyboard("{ArrowRight}"));
   expect(checked()).toBe("group"); expect(action().textContent).toBe("3개 공유 대상으로 정하기");
-  await click("다음 적용 실패시키기"); const apply = action();
+  await act(async () => page.getByRole("checkbox", { name: "다음 적용 실패시키기", exact: true }).click()); const apply = action();
   await act(async () => { apply.focus(); apply.click(); apply.click(); });
   expect(status()).toBe("3개 공유 대상을 확인하고 있어요.");
   expect(apply.getAttribute("aria-disabled")).toBe("true"); expect(document.activeElement).toBe(apply);

@@ -1,10 +1,10 @@
 "use client";
 
-import { cloneElement, createContext, forwardRef, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { cloneElement, createContext, forwardRef, useCallback, useContext, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { canDismissPopover, popoverBehaviorDefaults, popoverHoverDelay, popoverRecipe, resolvePopoverDescriptor, validatePopoverOpenState, type PopoverDescriptor, type PopoverDismissPolicy, type PopoverDismissReason, type PopoverOpenChangeDetails, type PopoverOpenOn, type PopoverOpenState } from "@hjmds/design-contracts/components/popover";
-import { easing, layer } from "@hjmds/design-contracts/foundations";
+import { layer } from "@hjmds/design-contracts/foundations";
 import type { TransitionRect } from "@hjmds/design-contracts/content-transition";
-import { useOverlayOriginMotion } from "./internal/overlay-origin-motion.js";
+import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
 import { Button, IconButton } from "./actions.js";
 import { classNames, composeRefs } from "./internal.js";
 import { AnchoredPortal, getPopoverOwner, useAnchoredPopup } from "./portal.js";
@@ -39,13 +39,6 @@ export type PopoverProps = PopoverOpenState & Readonly<{
   className?: string;
 }>;
 const ParentPopoverOpen = createContext(true);
-const motionQuery = "(prefers-reduced-motion: reduce)";
-function subscribeSystemMotion(notify: () => void) {
-  const media = window.matchMedia(motionQuery); media.addEventListener("change", notify);
-  return () => media.removeEventListener("change", notify);
-}
-const readSystemMotion = () => window.matchMedia(motionQuery).matches;
-const readServerMotion = () => false;
 const focusable = 'a[href],button,input,select,textarea,[tabindex]';
 function tabStops(container: HTMLElement): HTMLElement[] {
   return [...container.querySelectorAll<HTMLElement>(focusable)].filter((node) =>
@@ -83,9 +76,6 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(function Popover
     previousParentOpen.current = parentOpen;
   }, [parentOpen, controlledOpen, internalOpen, onOpenChange]);
   const theme = useOptionalHjmTheme();
-  const systemReduced = useSyncExternalStore(subscribeSystemMotion, readSystemMotion, readServerMotion);
-  const reduced = theme?.environment.reducedMotion ?? systemReduced;
-  const [present, setPresent] = useState(open);
   const [node, setNode] = useState<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLElement>(null);
   const closeReason = useRef<PopoverDismissReason | undefined>(undefined);
@@ -105,25 +95,16 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(function Popover
     if (current.controlledOpen === undefined) setInternalOpen(next);
     current.onOpenChange?.(next, { reason });
   }, []);
-  useEffect(() => {
-    if (open) { setPresent(true); return; }
-    if (!present) return;
-    // Keep only the exit surface briefly; inert/aria-hidden exclude it immediately.
-    // A parent context closes nested popovers in the same render, including their portals.
-    if (reduced) { setPresent(false); return; }
-    const timeout = setTimeout(() => setPresent(false), popoverRecipe.transition.exit.duration);
-    return () => clearTimeout(timeout);
-  }, [open, present, reduced]);
-  const position = useAnchoredPopup(triggerRef, open || present ? node : null, {
+  const position = useAnchoredPopup(triggerRef, node, {
     placement: resolved.placement, align: resolved.align, gap: popoverRecipe.sideOffset,
     // Contextual forms share the dropdown tier with menus (DOM order puts a popover opened
     // from a menu above it) and stay below tooltips; a modal owner supplies its own layer
     // through the shared positioning helper.
-    viewportPadding: popoverRecipe.collisionPadding, zIndex: layer.dropdown, fallbackAxis: true, layoutDimensions: motionOrigin !== undefined,
+    viewportPadding: popoverRecipe.collisionPadding, zIndex: layer.dropdown, fallbackAxis: true,
   });
-  const motion = useOverlayOriginMotion(open, motionOrigin, reduced, {
-    ready: position.style.visibility === "visible", transition: popoverRecipe.transition,
-  });
+  // A parent context closes nested popovers in the same render, including their portals.
+  const motion = useOverlayMotion(open, { kind: "menu", origin: motionOrigin, reduced: theme?.environment.reducedMotion, ready: position.style.visibility === "visible" });
+  const shown = useRetained(open, { title, description, children });
   const setContent = useCallback((value: HTMLDivElement | null) => { setNode(value); }, []);
   const contentRef = useCallback(composeRefs(setContent, ref, motion.setNode), [setContent, ref, motion.setNode]);
   useEffect(() => {
@@ -208,22 +189,19 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(function Popover
     },
   });
   const style = { ...position.style, "--hjm-popover-max-width": `${popoverRecipe.maxWidth}px`,
-    "--hjm-popover-duration": `${open ? popoverRecipe.transition.enter.duration : reduced ? 0 : popoverRecipe.transition.exit.duration}ms`,
-    "--hjm-popover-easing": `cubic-bezier(${easing[open ? popoverRecipe.transition.enter.easing : popoverRecipe.transition.exit.easing].join(", ")})`,
     minWidth: Math.min(popoverRecipe.minWidth, Number(position.style.maxWidth ?? popoverRecipe.minWidth)),
     // Keep the legacy recipe without a profile; portal context variables follow
     // the nearest provider so an open editor cannot retain neutral elevation.
     boxShadow: theme?.designProfile ? "var(--hjm-shadow-floating)" : `0 ${popoverRecipe.surface.shadow.offsetY}px ${popoverRecipe.surface.shadow.radius}px ${popoverRecipe.surface.shadow.color}${Math.round(popoverRecipe.surface.shadow.opacity * 255).toString(16).padStart(2, "0")}`,
 
   } as CSSProperties;
-  return <>{renderedTrigger}{open || present || motion.visible ? <AnchoredPortal anchorRef={triggerRef} ssrFallback="inline" {...(portalContainer ? { container: portalContainer } : {})}>
+  return <>{renderedTrigger}{motion.visible ? <AnchoredPortal anchorRef={triggerRef} ssrFallback="inline" {...(portalContainer ? { container: portalContainer } : {})}>
     <ParentPopoverOpen.Provider value={open}><div ref={contentRef} id={id} role="dialog" tabIndex={-1} data-hjm-popover-content="" data-state={open ? "open" : "closed"}
-      aria-hidden={!open || undefined} inert={!open || undefined} aria-label={resolved.accessibilityLabel} aria-labelledby={resolved.accessibilityLabel ? undefined : `${id}-title`} aria-describedby={description ? `${id}-description` : undefined}
-      className={classNames("hjm-popover", className)} style={style} data-placement={position.placement} data-align={position.align} {...hoverHandlers}
-      onAnimationEnd={(event) => { if (!open && event.target === event.currentTarget) setPresent(false); }}>
-      <div className="hjm-popover__header"><h2 id={`${id}-title`} className="hjm-popover__title">{title}</h2>{closeIcon === undefined ? <Button tone="ghost" onClick={() => change(false, "close-action")}>{closeLabel}</Button> : <IconButton label={closeLabel} tone="ghost" onClick={() => change(false, "close-action")}>{closeIcon}</IconButton>}</div>
-      {description ? <p id={`${id}-description`} className="hjm-popover__description">{description}</p> : null}
-      <div data-hjm-popover-body="" className="hjm-popover__body">{typeof children === "function" ? children({ close: () => change(false, "close-action") }) : children}</div>
+      {...exitingProps(open)} aria-label={resolved.accessibilityLabel} aria-labelledby={resolved.accessibilityLabel ? undefined : `${id}-title`} aria-describedby={shown.description ? `${id}-description` : undefined}
+      className={classNames("hjm-popover", className)} style={style} data-placement={position.placement} data-align={position.align} {...hoverHandlers}>
+      <div className="hjm-popover__header"><h2 id={`${id}-title`} className="hjm-popover__title">{shown.title}</h2>{closeIcon === undefined ? <Button tone="ghost" onClick={() => change(false, "close-action")}>{closeLabel}</Button> : <IconButton label={closeLabel} tone="ghost" onClick={() => change(false, "close-action")}>{closeIcon}</IconButton>}</div>
+      {shown.description ? <p id={`${id}-description`} className="hjm-popover__description">{shown.description}</p> : null}
+      <div data-hjm-popover-body="" className="hjm-popover__body">{typeof shown.children === "function" ? shown.children({ close: () => change(false, "close-action") }) : shown.children}</div>
     </div></ParentPopoverOpen.Provider>
   </AnchoredPortal> : null}</>;
 });

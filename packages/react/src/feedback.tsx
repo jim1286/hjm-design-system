@@ -1,5 +1,8 @@
 "use client";
 
+import { glyph } from "@hjmds/design-contracts/foundations";
+import { Bell, Check, Info, OctagonAlert, TriangleAlert, type IconNode } from "lucide";
+import { LucideGlyph } from "./internal/lucide-glyph.js";
 import {
   emptyStateRecipe,
   noticeRecipe,
@@ -40,6 +43,7 @@ export type NoticeProps = Omit<HTMLAttributes<HTMLElement>, "title"> &
     title: ReactNode;
     description?: ReactNode;
     action?: ReactNode;
+    /** Replaces the tone's own mark; `null` draws none. The `status` appearance has no default mark. */
     icon?: ReactNode;
     tone?: NoticeTone;
     /** Unframed status beside the result; shares Notice live-region semantics. */
@@ -47,6 +51,8 @@ export type NoticeProps = Omit<HTMLAttributes<HTMLElement>, "title"> &
     /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
   }>;
+
+const noticeGlyphs: Record<NoticeTone, IconNode> = { info: Info, success: Check, warning: TriangleAlert, attention: Bell, danger: OctagonAlert };
 
 export const Notice = forwardRef<HTMLElement, NoticeProps>(function Notice(
   {
@@ -63,6 +69,7 @@ export const Notice = forwardRef<HTMLElement, NoticeProps>(function Notice(
   ref,
 ) {
   const urgent = tone === "danger";
+  const mark = icon === undefined && appearance === "panel" ? <LucideGlyph node={noticeGlyphs[tone]} size={glyph[noticeRecipe.iconSize]} /> : icon;
   return (
     <section
       {...props}
@@ -76,7 +83,7 @@ export const Notice = forwardRef<HTMLElement, NoticeProps>(function Notice(
       // public HTML live-region override instead of forcing every danger to interrupt.
       aria-live={props["aria-live"] ?? (urgent ? "assertive" : "polite")}
     >
-      {icon ? <div className="hjm-notice__icon" aria-hidden="true">{icon}</div> : null}
+      {mark ? <div className="hjm-notice__icon" aria-hidden="true">{mark}</div> : null}
       <div className="hjm-notice__content">
         {appearance === "status" ? <Badge tone={tone} size="small">{title}</Badge> : <strong className="hjm-notice__title">{title}</strong>}
         {description ? <div className="hjm-notice__description">{description}</div> : null}

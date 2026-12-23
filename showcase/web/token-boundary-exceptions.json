@@ -12,14 +12,6 @@
     {
       "file": "src/showcase.css",
       "rule": "raw-length",
-      "selector": ".hjm-showcase-grid",
-      "property": "grid-template-columns",
-      "value": "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
-      "reason": "Showcase editorial composition geometry, not a product spacing or sizing contract."
-    },
-    {
-      "file": "src/showcase.css",
-      "rule": "raw-length",
       "selector": ".hjm-showcase-table",
       "property": "min-width",
       "value": "760px",
@@ -356,14 +348,6 @@
     {
       "file": "src/showcase.css",
       "rule": "raw-length",
-      "selector": ".hjm-home-hero",
-      "property": "min-height",
-      "value": "590px",
-      "reason": "Showcase editorial composition geometry, not a product spacing or sizing contract."
-    },
-    {
-      "file": "src/showcase.css",
-      "rule": "raw-length",
       "selector": ".hjm-home-copy .hjm-title",
       "property": "max-width",
       "value": "820px",
@@ -372,57 +356,9 @@
     {
       "file": "src/showcase.css",
       "rule": "raw-length",
-      "selector": ".hjm-home-composition::before",
-      "property": "inset",
-      "value": "-100px auto auto -80px",
-      "reason": "Showcase editorial composition geometry, not a product spacing or sizing contract."
-    },
-    {
-      "file": "src/showcase.css",
-      "rule": "raw-length",
-      "selector": ".hjm-home-composition::before",
-      "property": "width",
-      "value": "260px",
-      "reason": "Showcase editorial composition geometry, not a product spacing or sizing contract."
-    },
-    {
-      "file": "src/showcase.css",
-      "rule": "raw-length",
-      "selector": ".hjm-home-composition::before",
-      "property": "height",
-      "value": "260px",
-      "reason": "Showcase editorial composition geometry, not a product spacing or sizing contract."
-    },
-    {
-      "file": "src/showcase.css",
-      "rule": "raw-length",
-      "selector": ".hjm-home-mini-chart",
-      "property": "height",
-      "value": "88px",
-      "reason": "Showcase editorial composition geometry, not a product spacing or sizing contract."
-    },
-    {
-      "file": "src/showcase.css",
-      "rule": "raw-length",
       "selector": ".hjm-feature-preview",
       "property": "min-height",
       "value": "160px",
-      "reason": "Showcase editorial composition geometry, not a product spacing or sizing contract."
-    },
-    {
-      "file": "src/showcase.css",
-      "rule": "raw-length",
-      "selector": ".hjm-home-field-demo, .hjm-home-surface-demo, .hjm-home-empty-demo",
-      "property": "width",
-      "value": "min(100%, 260px)",
-      "reason": "Showcase editorial composition geometry, not a product spacing or sizing contract."
-    },
-    {
-      "file": "src/showcase.css",
-      "rule": "raw-length",
-      "selector": ".hjm-reference-section",
-      "property": "grid-template-columns",
-      "value": "minmax(0, 1fr) minmax(340px, .7fr)",
       "reason": "Showcase editorial composition geometry, not a product spacing or sizing contract."
     },
     {
@@ -439,14 +375,6 @@
       "selector": ".hjm-component-card",
       "property": "min-height",
       "value": "248px",
-      "reason": "Showcase editorial composition geometry, not a product spacing or sizing contract."
-    },
-    {
-      "file": "src/showcase.css",
-      "rule": "raw-length",
-      "selector": ".hjm-home-composition",
-      "property": "max-width",
-      "value": "540px",
       "reason": "Showcase editorial composition geometry, not a product spacing or sizing contract."
     },
     {

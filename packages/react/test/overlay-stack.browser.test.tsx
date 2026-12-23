@@ -46,7 +46,7 @@ it("opens a dialog imperatively and resolves only after it is gone", async () =>
   await act(async () => document.querySelector<HTMLElement>(".hjm-dialog__close")!.click());
   await act(async () => undefined);
   await act(async () => undefined);
-  expect(order).toEqual(["dialog-closed:gone"]);
+  await expect.poll(() => order).toEqual(["dialog-closed:gone"]);
   // The follow-up sheet opened after the dialog's own completion signal.
   await expect.poll(() => document.querySelector(".hjm-sheet")).not.toBeNull();
 });
@@ -70,7 +70,7 @@ it("closes from the returned handle without the call site owning open state", as
   expect(document.querySelector(".hjm-dialog")).not.toBeNull();
   // The call site never held open state; it only kept the handle.
   await act(async () => close?.());
-  expect(document.querySelector(".hjm-dialog")).toBeNull();
+  await expect.poll(() => document.querySelector(".hjm-dialog")).toBeNull();
 });
 
 it("refuses to be used outside its provider instead of silently doing nothing", async () => {

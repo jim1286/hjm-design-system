@@ -1,6 +1,9 @@
 "use client";
 
-import { forwardRef, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode, type PointerEvent } from "react";
+import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
+import { useOptionalHjmTheme } from "./provider.js";
+import { composeRefs } from "./internal.js";
+import { forwardRef, useCallback, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode, type PointerEvent } from "react";
 import { circularPhotoCoverScale, circularPhotoCropRecipe, clampCircularPhotoCrop, imageViewerTriggerRecipe, resolveCircularPhotoCrop, validateImageViewerTriggerLabel, type CircularPhotoCropRect, type CircularPhotoCropState } from "@hjmds/design-contracts/components/image";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { classNames } from "./internal.js";
@@ -49,7 +52,21 @@ export const ImageViewerTrigger = forwardRef<HTMLButtonElement, ImageViewerTrigg
 
 /** Full viewport photo presentation; shares modal isolation, focus return and Escape with Dialog. */
 export function ImageViewer(props: ImageViewerProps) {
-  if (!props.open) return null;
+  const viewer = useViewerCycle(props);
+  if (!viewer.visible) return null;
+  return <OpenImageViewer key={viewer.cycle} {...viewer.shown} open={props.open} surfaceRef={viewer.setNode} />;
+}
+/** Keeps the last open content through the exit; every opening is a new session with its own start photo and zoom. */
+function useViewerCycle<Props extends Readonly<{ open: boolean }>>(props: Props) {
+  const theme = useOptionalHjmTheme();
+  const { visible, setNode } = useOverlayMotion(props.open, { kind: "fade", reduced: theme?.environment.reducedMotion });
+  const shown = useRetained(props.open, props);
+  const opening = useRef({ open: props.open, count: 0 });
+  if (opening.current.open !== props.open) opening.current = { open: props.open, count: opening.current.count + (props.open ? 1 : 0) };
+  return { visible, setNode, shown, cycle: opening.current.count };
+}
+type SurfaceRef = Readonly<{ surfaceRef: (node: HTMLElement | null) => void }>;
+function OpenImageViewer(props: ImageViewerProps & SurfaceRef) {
   if (!props.items.length || new Set(props.items.map(item => item.id)).size !== props.items.length ||
     props.items.some(item => !item.id.trim() || !item.uri.trim() || !item.label.trim()) ||
     [props.closeLabel, props.previousLabel, props.nextLabel, props.loadingLabel, props.errorLabel, props.retryLabel].some(label => !label.trim()) ||
@@ -64,8 +81,9 @@ export function ImageViewer(props: ImageViewerProps) {
 const PULL_CLOSE_DISTANCE = 120;
 const PULL_CLOSE_VELOCITY = 0.9; // px per ms
 
-function ViewerSession(props: ImageViewerProps) {
+function ViewerSession(props: ImageViewerProps & SurfaceRef) {
   const contentRef = useRef<HTMLDivElement>(null), closeRef = useRef<HTMLButtonElement>(null);
+  const surfaceRefs = useCallback(composeRefs(contentRef, props.surfaceRef), [props.surfaceRef]);
   const [index, setIndex] = useState(props.initialIndex ?? 0);
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -73,7 +91,7 @@ function ViewerSession(props: ImageViewerProps) {
   const [pull, setPull] = useState(0);
   const [settling, setSettling] = useState(false);
   const item = props.items[index]!;
-  useModalFocus({ active: true, contentRef, initialFocusRef: closeRef, onEscape: props.onClose });
+  useModalFocus({ active: props.open, contentRef, initialFocusRef: closeRef, onEscape: props.onClose });
   const move = (next: number) => { pointers.current.clear(); setView({ scale: 1, x: 0, y: 0 }); setIndex(next); props.onIndexChange?.(next); };
   const clamp = (scale: number, x = view.x, y = view.y) => {
     const bounds = contentRef.current?.querySelector(".hjm-image-viewer__stage")?.getBoundingClientRect();
@@ -100,8 +118,8 @@ function ViewerSession(props: ImageViewerProps) {
       if (before > 0) clamp(Math.max(1, Math.min(4, view.scale * Math.hypot(event.clientX - other.x, event.clientY - other.y) / before)));
     } else if (view.scale > 1) clamp(view.scale, view.x + event.clientX - old.x, view.y + event.clientY - old.y);
   };
-  return <HjmPortal><div className="hjm-image-viewer" style={{ zIndex: getModalLayer(0) }} ref={contentRef}
-    role="dialog" aria-modal="true" aria-label={item.label} data-hjm-modal-content="" tabIndex={-1}>
+  return <HjmPortal><div className="hjm-image-viewer" style={{ zIndex: getModalLayer(0) }} ref={surfaceRefs}
+    role="dialog" aria-modal={props.open || undefined} {...exitingProps(props.open)} aria-label={item.label} data-hjm-modal-content="" tabIndex={-1}>
     <div className="hjm-image-viewer__header" style={{ opacity: 1 - 0.8 * Math.min(1, pull / PULL_CLOSE_DISTANCE) }}><IconButton ref={closeRef} label={props.closeLabel} tone="ghost" onClick={props.onClose}><LucideGlyph node={X} /></IconButton>{props.actions ? <div className="hjm-image-viewer__actions">{props.actions}</div> : null}</div>
     <div className="hjm-image-viewer__stage" onDoubleClick={() => clamp(view.scale === 1 ? 2 : 1, 0, 0)}
       onPointerDown={event => {
@@ -177,21 +195,26 @@ export type CircularPhotoCropperProps = Readonly<{
  * pinch to zoom inside a circular mask on the black photo surface. Same geometry as Native (contract functions).
  */
 export function CircularPhotoCropper(props: CircularPhotoCropperProps) {
-  if (!props.open) return null;
+  const cropper = useViewerCycle(props);
+  if (!cropper.visible) return null;
+  return <OpenPhotoCropper key={cropper.cycle} {...cropper.shown} open={props.open} surfaceRef={cropper.setNode} />;
+}
+function OpenPhotoCropper(props: CircularPhotoCropperProps & SurfaceRef) {
   if ([props.title, props.confirmLabel, props.cancelLabel].some(label => !label.trim()) || !props.source.uri.trim() ||
     !(props.source.width > 0 && props.source.height > 0)) throw new TypeError("CircularPhotoCropper needs labels and a sized source");
   return <CropSession key={props.source.uri} {...props} />;
 }
-function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = false, onCancel, onConfirm }: CircularPhotoCropperProps) {
+function CropSession({ open, surfaceRef, source, title, hint, confirmLabel, cancelLabel, busy = false, onCancel, onConfirm }: CircularPhotoCropperProps & SurfaceRef) {
   const contentRef = useRef<HTMLDivElement>(null), cancelRef = useRef<HTMLButtonElement>(null);
   const [viewport, setViewport] = useState(0);
   const [state, setState] = useState<CircularPhotoCropState>({ zoom: 1, x: 0, y: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
-  useModalFocus({ active: true, contentRef, initialFocusRef: cancelRef, onEscape: () => { if (!busy) onCancel(); } });
+  const surfaceRefs = useCallback(composeRefs(contentRef, surfaceRef), [surfaceRef]);
+  useModalFocus({ active: open, contentRef, initialFocusRef: cancelRef, onEscape: () => { if (!busy) onCancel(); } });
   const update = (next: CircularPhotoCropState) => { if (viewport > 0) setState(clampCircularPhotoCrop(next, source.width, source.height, viewport)); };
   const cover = viewport > 0 ? circularPhotoCoverScale(source.width, source.height, viewport) : 0;
-  return <HjmPortal><div className="hjm-image-viewer hjm-photo-cropper" style={{ zIndex: getModalLayer(0) }} ref={contentRef}
-    role="dialog" aria-modal="true" aria-label={title} data-hjm-modal-content="" tabIndex={-1}>
+  return <HjmPortal><div className="hjm-image-viewer hjm-photo-cropper" style={{ zIndex: getModalLayer(0) }} ref={surfaceRefs}
+    role="dialog" aria-modal={open || undefined} {...exitingProps(open)} aria-label={title} data-hjm-modal-content="" tabIndex={-1}>
     <div className="hjm-image-viewer__header hjm-photo-cropper__title"><h2>{title}</h2></div>
     <div className="hjm-image-viewer__stage hjm-photo-cropper__stage" aria-label={hint ?? title}
       ref={node => { if (node && !viewport) { const box = node.getBoundingClientRect(); setViewport(Math.max(1, Math.min(box.width - circularPhotoCropRecipe.gutter * 2, box.height - circularPhotoCropRecipe.gutter * 2))); } }}

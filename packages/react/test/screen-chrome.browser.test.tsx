@@ -196,7 +196,8 @@ describe("screen chrome layout", () => {
     expect(getComputedStyle(host.querySelector<HTMLElement>(".hjm-screen__footer")!).borderTopWidth).toBe("0px");
     const cta = host.querySelector<HTMLElement>(".hjm-bottom-cta")!;
     expect(cta.dataset.placement).not.toBe("screen-footer");
-    expect(getComputedStyle(cta).borderTopWidth).not.toBe("0px");
+    expect(parseFloat(getComputedStyle(cta).paddingInlineStart)).toBeGreaterThan(0);
+    expect(parseFloat(getComputedStyle(cta).paddingBlockEnd)).toBeGreaterThan(0);
   });
   it("draws BottomCTA bare inside ScreenLayout footer, which owns the bar border and padding", async () => {
     await page.viewport(402, 844);

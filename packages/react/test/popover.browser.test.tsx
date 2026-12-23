@@ -23,12 +23,12 @@ const fixture = (extra: PopoverOpenState & Pick<PopoverProps, "dismissPolicy"> =
 it("opens on activation, names a non-modal dialog, enters its body and restores on Escape", async () => {
   const changes = vi.fn(); await act(async () => root.render(fixture({ onOpenChange: changes })));
   await act(async () => button("필터").dispatchEvent(new PointerEvent("pointerenter", { bubbles: true })));
-  expect(dialog()).toBeNull(); await click("필터");
+  await expect.poll(() => dialog()).toBeNull(); await click("필터");
   await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("주제");
   expect(dialog()?.hasAttribute("aria-modal")).toBe(false); expect(dialog()?.getAttribute("aria-labelledby")).toBeTruthy();
   expect(button("필터").getAttribute("aria-expanded")).toBe("true");
   await key("Escape"); await expect.poll(() => document.activeElement).toBe(button("필터"));
-  expect(dialog()).toBeNull(); expect(changes.mock.calls.map((call) => call[1].reason)).toEqual(["trigger", "escape"]);
+  await expect.poll(() => dialog()).toBeNull(); expect(changes.mock.calls.map((call) => call[1].reason)).toEqual(["trigger", "escape"]);
 });
 it("closes once and preserves an outside pointer's focus and click", async () => {
   const changes = vi.fn(); const outside = vi.fn();
@@ -38,19 +38,19 @@ it("closes once and preserves an outside pointer's focus and click", async () =>
 });
 it("continues Tab after the trigger and Shift+Tab back to it without a focus trap", async () => {
   await act(async () => root.render(fixture())); await click("필터");
-  await act(async () => button("적용").focus()); await key("Tab"); expect(document.activeElement).toBe(button("다음 입력")); expect(dialog()).toBeNull();
-  await click("필터"); await act(async () => button("닫기").focus()); await key("Tab", true); expect(document.activeElement).toBe(button("필터")); expect(dialog()).toBeNull();
+  await act(async () => button("적용").focus()); await key("Tab"); expect(document.activeElement).toBe(button("다음 입력")); await expect.poll(() => dialog()).toBeNull();
+  await click("필터"); await act(async () => button("닫기").focus()); await key("Tab", true); expect(document.activeElement).toBe(button("필터")); await expect.poll(() => dialog()).toBeNull();
 });
 it("permits later controlled dismissal attempts after an owner rejects one", async () => {
   const change = vi.fn(); await act(async () => root.render(fixture({ open: true, onOpenChange: change })));
   await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("주제");
   await key("Escape"); expect(dialog()).not.toBeNull(); await key("Escape"); expect(change).toHaveBeenCalledTimes(2);
-  await act(async () => root.render(fixture({ open: false, onOpenChange: change }))); expect(dialog()).toBeNull();
+  await act(async () => root.render(fixture({ open: false, onOpenChange: change }))); await expect.poll(() => dialog()).toBeNull();
 });
 it("respects dismissal policy and always accepts an owner's programmatic close", async () => {
   const change = vi.fn(); const props = { open: true, onOpenChange: change, dismissPolicy: { dismissible: false } };
   await act(async () => root.render(fixture(props))); await click("닫기"); await key("Escape"); expect(change).not.toHaveBeenCalled();
-  await act(async () => root.render(fixture({ ...props, open: false }))); expect(dialog()).toBeNull();
+  await act(async () => root.render(fixture({ ...props, open: false }))); await expect.poll(() => dialog()).toBeNull();
 });
 it("keeps nested portal menus inside and sends Escape to the child popover before its Dialog", async () => {
   function Nested() { return <HjmProvider reducedMotion><Dialog defaultOpen title="상위 설정" closeLabel="모달 닫기" trigger={<button>설정</button>}>
@@ -58,13 +58,13 @@ it("keeps nested portal menus inside and sends Escape to the child popover befor
   </Dialog></HjmProvider>; }
   await act(async () => root.render(<Nested />)); await click("세부 설정"); await click("정렬");
   await expect.poll(() => document.querySelector('[role="menu"]')).not.toBeNull(); expect(dialog()).not.toBeNull();
-  await key("Escape"); expect(dialog()).not.toBeNull(); expect(document.querySelector('[role="menu"]')).toBeNull();
-  await key("Escape"); expect(dialog()).toBeNull(); expect(document.querySelector('[data-hjm-modal-content]')).not.toBeNull();
+  await key("Escape"); expect(dialog()).not.toBeNull(); await expect.poll(() => document.querySelector('[role="menu"]')).toBeNull();
+  await key("Escape"); await expect.poll(() => dialog()).toBeNull(); expect(document.querySelector('[data-hjm-modal-content]')).not.toBeNull();
 });
 it("uses an explicit initial focus target and prevents an aria-disabled trigger from opening", async () => {
   function Content() { const second = useRef<HTMLInputElement>(null); const [disabled, setDisabled] = useState(true); return <HjmProvider reducedMotion>
     <Popover title="세부 입력" closeLabel="닫기" initialFocusRef={second} trigger={<button aria-disabled={disabled}>열기</button>}><input aria-label="첫째" /><input ref={second} aria-label="둘째" /></Popover><button onClick={() => setDisabled(false)}>사용</button></HjmProvider>; }
-  await act(async () => root.render(<Content />)); await click("열기"); expect(dialog()).toBeNull(); await click("사용"); await click("열기");
+  await act(async () => root.render(<Content />)); await click("열기"); await expect.poll(() => dialog()).toBeNull(); await click("사용"); await click("열기");
   await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("둘째");
 });
 // Historical maximum-text regression is excluded by the 2026-10-07 user scope.
@@ -78,9 +78,10 @@ it.skip.each(["ltr", "rtl"] as const)("keeps long content inside 320px at 2x tex
 it("makes an exiting surface immediately inert and removes it after the exit animation", async () => {
   await act(async () => root.render(<HjmProvider reducedMotion={false}><Popover defaultOpen title="정리" closeLabel="닫기" trigger={<button>열기</button>}>{({ close }) => <button onClick={close}>완료</button>}</Popover></HjmProvider>));
   await expect.poll(() => dialog()?.style.visibility).toBe("visible"); const surface = dialog()!;
-  const exited = new Promise<void>((resolve) => surface.addEventListener("animationend", (event) => { if (event.animationName === "hjm-popover-out") resolve(); }));
+  // An earlier key press would make this exit immediate, as it should.
+  window.dispatchEvent(new PointerEvent("pointerdown"));
   await click("완료");
-  expect(surface.inert).toBe(true); expect(surface.getAttribute("aria-hidden")).toBe("true"); await act(async () => { await exited; }); expect(surface.isConnected).toBe(false);
+  expect(surface.inert).toBe(true); expect(surface.getAttribute("aria-hidden")).toBe("true"); expect(surface.getAnimations().length).toBeGreaterThan(0); await expect.poll(() => surface.isConnected).toBe(false);
 });
 it("ends a controlled child session when its parent closes", async () => {
   const changes = vi.fn();
@@ -105,7 +106,7 @@ it("opens on hover only after the delay and survives the trip to the panel", asy
   const trigger = button("요약");
   await over(trigger);
   // A pass-through must not flash the panel; the open delay is what prevents it.
-  expect(dialog()).toBeNull();
+  await expect.poll(() => dialog()).toBeNull();
   await settle(popoverHoverDelay.open + 50);
   const panel = dialog()!;
   expect(panel).not.toBeNull();
@@ -117,7 +118,7 @@ it("opens on hover only after the delay and survives the trip to the panel", asy
   expect(dialog()).not.toBeNull();
   await out(panel);
   await settle(popoverHoverDelay.close + 50);
-  expect(dialog()).toBeNull();
+  await expect.poll(() => dialog()).toBeNull();
 });
 
 it("keeps the click path when hover is configured, because touch has no hover", async () => {
@@ -126,7 +127,7 @@ it("keeps the click path when hover is configured, because touch has no hover", 
   </HjmProvider>));
   const trigger = button("요약");
   await over(trigger, "touch");
-  expect(dialog()).toBeNull();
+  await expect.poll(() => dialog()).toBeNull();
   await click("요약");
   expect(dialog()).not.toBeNull();
   await key("Escape");

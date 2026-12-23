@@ -5,6 +5,7 @@ import {expect,it} from "vitest";
 import {HjmProvider} from "../src/provider.js";
 import {PhotoSourceSheet} from "../src/screen-flows.js";
 import "../src/styles.css";
+import { settled } from "./overlay-motion-helpers.js";
 // Narrow phone + large text exposed clipped media controls in the native audit.
 // This check keeps every source action and Close inside the viewport at those sizes.
 it.each([{name:"light",theme:"light" as const,scale:1 as const},{name:"dark",theme:"dark" as const,scale:1 as const},{name:"large",theme:"light" as const,scale:2 as const}])("keeps photo choices visible on a phone: $name",async({name,theme,scale})=>{
@@ -15,6 +16,7 @@ it.each([{name:"light",theme:"light" as const,scale:1 as const},{name:"dark",the
  try{
  await act(async()=>root.render(<Fixture/>));
  await expect.element(page.getByRole("button",{name:"사진 촬영",exact:true})).toBeVisible();
+ await act(async()=>{await settled(document.querySelector(".hjm-sheet")!);});
  for(const label of ["앨범에서 선택","사진 촬영","취소"]){
  const button=Array.from(document.querySelectorAll("button")).find(node=>node.textContent===label||node.getAttribute("aria-label")===label)!;
  const rect=button.getBoundingClientRect();expect(rect.left).toBeGreaterThanOrEqual(0);expect(rect.right).toBeLessThanOrEqual(390);expect(rect.bottom).toBeLessThanOrEqual(844);

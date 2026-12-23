@@ -1,5 +1,7 @@
 "use client";
 
+import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
+import { useOptionalHjmTheme } from "./provider.js";
 import { layer } from "@hjmds/design-contracts/foundations";
 import { comboboxRecipe } from "@hjmds/design-contracts/recipes";
 import {
@@ -17,6 +19,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
 } from "react";
 import { TextArea, type TextAreaProps } from "./forms.js";
 import { classNames, composeRefs } from "./internal.js";
@@ -121,13 +124,18 @@ export const Mentions = forwardRef(function Mentions<TriggerId extends string = 
     }
   };
 
-  const position = useAnchoredPopup(inputRef, open ? list : null, {
+  const position = useAnchoredPopup(inputRef, list, {
     placement: "bottom", align: "start", matchAnchorWidth: true, zIndex: layer.dropdown,
     // The candidate list is Combobox's popover contract verbatim (mentions.ts), so its offset and edge padding are
     // comboboxRecipe.popover's 8/8. Until 2026-10-06 the helper defaults (8 and 16) applied, a Web-only 16 edge.
     gap: comboboxRecipe.popover.sideOffset,
     viewportPadding: comboboxRecipe.popover.collisionPadding,
   });
+
+  const theme = useOptionalHjmTheme();
+  const { visible, setNode: setMotionNode } = useOverlayMotion(open, { kind: "menu", reduced: theme?.environment.reducedMotion, ready: position.style.visibility === "visible" });
+  const listRef = useCallback((node: HTMLDivElement | null) => { setList(node); setMotionNode(node); }, [setMotionNode]);
+  const shownCandidates = useRetained(open, candidates);
 
   return (
     <div className={classNames("hjm-mentions", className)} style={layoutStyle}>
@@ -163,19 +171,22 @@ export const Mentions = forwardRef(function Mentions<TriggerId extends string = 
         onBlur={(event) => { textAreaProps.onBlur?.(event); setMatch(null); }}
         onKeyDown={(event) => { textAreaProps.onKeyDown?.(event); onKeyDown(event); }}
       />
-      {open ? (
+      {visible ? (
         <AnchoredPortal anchorRef={inputRef}>
           <div
-            ref={setList}
+            ref={listRef}
             id={id}
             role="listbox"
             aria-label={listLabel}
+            {...exitingProps(open)}
+            data-placement={position.placement}
+            data-align={position.align}
             className="hjm-mentions__list"
             style={position.style as CSSProperties}
           >
-            {candidates.length === 0 ? (
+            {shownCandidates.length === 0 ? (
               <p className="hjm-mentions__empty" role="status">{emptyMessage}</p>
-            ) : candidates.map((candidate, index) => (
+            ) : shownCandidates.map((candidate, index) => (
               <div
                 key={candidate.id}
                 id={`${id}-${candidate.id}`}

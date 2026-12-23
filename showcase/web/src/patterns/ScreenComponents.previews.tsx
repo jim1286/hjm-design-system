@@ -1,46 +1,48 @@
+import { Heart } from "lucide-react";
 // 2026-10-17 screen compositions registered. Minimal previews for the screen composition catalog rows; the richer flows stay in the
 // 화면 stories. Products use the same public subpaths; nothing here is showcase-only API.
 import { ChatDateSeparator, ChatMessage, ChatScreen, CompositionLayout, IconTile, MediaAlbumPageStatus, MessageComposer, NotificationInboxScreen, NotificationItem, NotificationRow, ScreenLayout, SettingsScreen, TypingIndicator } from "@hjmds/react/screens";
 import { CommentThreadRow, CommentThreadScreen, EditorScreen, ListDetailScreen, MediaSelectionScreen, ModerationScreen, OnboardingScreen, PermissionScreen, PhotoSourceSheet, ProfileScreen, ProfileSummary, SearchScreen } from "@hjmds/react/screen-flows";
 import { Stack, Text } from "@hjmds/react/layout";
 import { Button } from "@hjmds/react/actions";
-import { Avatar } from "@hjmds/react/display";
+import { Avatar, List, ListRow } from "@hjmds/react/display";
+import { TextArea } from "@hjmds/react/forms";
 import { MediaSelectionCell, type MediaSelectionItem } from "@hjmds/react/screen-flows";
 import { useState } from "react";
 import { PreviewPhoto } from "./reference-screen-parts";
 
 const noop = () => {};
 const action = (label: string) => ({ label, onAction: noop });
-const discard = { mode: "confirm" as const, title: "초안을 버릴까요?", description: "입력이 사라집니다", confirmLabel: "버리기", cancelLabel: "계속 작성", fallbackErrorMessage: "실패" };
+const discard = { mode: "confirm" as const, title: "초안을 버릴까요?", description: "적은 내용이 사라져요.", confirmLabel: "버리기", cancelLabel: "계속 작성", fallbackErrorMessage: "버리지 못했어요" };
 const uploadLabels = { pending: "대기 중", uploading: "업로드 중", success: "완료", cancel: "취소", retry: "다시 시도" };
 const photoLabels = { title: "사진 가져오기", library: "앨범에서 선택", camera: "카메라로 촬영", cancel: "취소" };
-const comments = [{ id: "c1", parentId: null, author: "서연", body: <Text as="span">첫 댓글이에요</Text>, timeLabel: "방금", likeCountLabel: "좋아요 3개", likeIcon: <span aria-hidden="true">♡</span>, likeLabel: "좋아요" }];
+const comments = [{ id: "c1", parentId: null, author: "서연", body: <Text as="span">첫 댓글이에요</Text>, timeLabel: "방금", likeCountLabel: "3", likeIcon: <Heart aria-hidden="true" size={16} />, likeLabel: "좋아요" }];
 
 // Stand-in product artwork for the header mark and the brand loader (2026-10-18 titleLeading / loadingIndicator).
 const previewMark = <span style={{ display: "block", inlineSize: 28, blockSize: 28, borderRadius: 8, background: "var(--hjm-color-content-brand)" }} />;
 export function ScreenLayoutPreview() {
   return <Stack gap="lg">
-    <div style={{ blockSize: 200 }}><ScreenLayout as="section" title="화면" titleLeading={previewMark}><Text as="p">본문</Text></ScreenLayout></div>
-    <div style={{ blockSize: 200 }}><ScreenLayout as="section" title="브랜드 로딩" state={{ kind: "loading", title: "불러오는 중" }} loadingIndicator={<span style={{ fontSize: 32 }}>🌼</span>} /></div>
+    <div style={{ blockSize: 200 }}><ScreenLayout as="section" title="산책 기록" titleLeading={previewMark}><Text as="p">강변을 따라 40분 걸었어요.</Text></ScreenLayout></div>
+    <div style={{ blockSize: 200 }}><ScreenLayout as="section" title="산책 기록" state={{ kind: "loading", title: "불러오는 중" }} loadingIndicator={<span style={{ fontSize: 32 }}>🌼</span>} /></div>
     {/* 1.32.0 contentInset="body-bleed": a map stand-in meets the header and footer and both screen edges. */}
-    <div style={{ blockSize: 260 }}><ScreenLayout as="section" title="지도" scroll="content" contentInset="body-bleed" footer={<Button tone="primary">이 위치 사용</Button>}><div aria-hidden="true" style={{ flex: 1, background: "var(--hjm-color-surface-alt)" }} /></ScreenLayout></div>
+    <div style={{ blockSize: 260 }}><ScreenLayout as="section" title="지도" scroll="content" contentInset="body-bleed" footer={<Button tone="primary">이 위치 사용</Button>}><div aria-hidden="true" style={{ flex: 1, background: "var(--hjm-color-surface-accent)" }} /></ScreenLayout></div>
   </Stack>;
 }
 
 export function CompositionLayoutPreview() {
-  return <CompositionLayout title="구성" description="설명"><Text as="p">본문</Text></CompositionLayout>;
+  return <CompositionLayout title="이번 주 산책" description="월요일부터 오늘까지"><Text as="p">네 번 걸었고, 목요일에 가장 오래 걸었어요.</Text></CompositionLayout>;
 }
 
 export function SettingsScreenPreview() {
-  return <SettingsScreen title="설정" sections={[{ id: "account", title: "계정", children: <Text as="p">이메일</Text> }]} />;
+  return <SettingsScreen title="설정" sections={[{ id: "account", title: "계정", children: <ListRow title="이메일" trailing="seoyeon@example.com" /> }]} />;
 }
 
 export function SearchScreenPreview() {
-  return <SearchScreen title="검색" queryLabel="검색어" queryClearLabel="지우기" query="" onQueryChange={noop} onSearch={noop}><Text as="p">결과</Text></SearchScreen>;
+  return <SearchScreen title="검색" queryLabel="검색어" queryClearLabel="지우기" query="산책" onQueryChange={noop} onSearch={noop}><List label="검색 결과"><ListRow title="강변 산책" description="10월 18일" /><ListRow title="비 온 뒤 산책" description="10월 11일" /></List></SearchScreen>;
 }
 
 export function EditorScreenPreview() {
-  return <EditorScreen title="작성" dirty={false} submit={action("저장")} cancel={action("닫기")} discard={discard}><Text as="p">본문</Text></EditorScreen>;
+  return <EditorScreen title="작성" dirty={false} submit={action("저장")} cancel={action("닫기")} discard={discard}><TextArea label="오늘의 기록" defaultValue="강변을 따라 걸었어요." /></EditorScreen>;
 }
 
 export function PermissionScreenPreview() {
@@ -48,19 +50,19 @@ export function PermissionScreenPreview() {
 }
 
 export function OnboardingScreenPreview() {
-  return <OnboardingScreen steps={[{ id: "one", title: "시작", description: "안내", content: <Text as="p">내용</Text> }]} index={0} onIndexChange={noop} nextLabel="다음" backLabel="이전" complete={action("완료")} progressLabel={(index, total) => `${index}/${total}`} />;
+  return <OnboardingScreen steps={[{ id: "one", title: "하루 한 줄이면 충분해요", description: "떠오른 순간을 짧게 남겨 보세요.", content: <Text as="p">적은 기록은 날짜별로 모여요.</Text> }]} index={0} onIndexChange={noop} nextLabel="다음" backLabel="이전" complete={action("완료")} progressLabel={(index, total) => `${index}/${total}`} />;
 }
 
 export function ModerationScreenPreview() {
-  return <ModerationScreen title="신고" reasons={[{ value: "spam", label: "스팸" }]} reason={null} onReasonChange={noop} reasonLabel="사유" submit={action("보내기")} />;
+  return <ModerationScreen title="신고" reasons={[{ value: "spam", label: "광고나 도배예요" }, { value: "abuse", label: "욕설이나 비하가 있어요" }]} reason={null} onReasonChange={noop} reasonLabel="사유" submit={action("보내기")} />;
 }
 
 export function ChatScreenPreview() {
-  return <ChatScreen title="대화" composer={<Text as="p">작성창</Text>} />;
+  return <ChatScreen title="서연" composer={<MessageComposerPreview />}><ChatMessage direction="incoming" author="서연" timestamp="오후 3:01">곧 도착해요</ChatMessage></ChatScreen>;
 }
 
 export function NotificationInboxScreenPreview() {
-  return <NotificationInboxScreen title="알림"><Text as="p">알림 목록</Text></NotificationInboxScreen>;
+  return <NotificationInboxScreen title="알림"><NotificationItem title="서연님이 답글을 남겼어요" read={false} statusLabel="읽지 않음" timestamp="방금" /></NotificationInboxScreen>;
 }
 
 export function CommentThreadScreenPreview() {
@@ -68,7 +70,7 @@ export function CommentThreadScreenPreview() {
 }
 
 export function ListDetailScreenPreview() {
-  return <ListDetailScreen title="목록" list={<Text as="p">목록</Text>} back={action("뒤로")} />;
+  return <ListDetailScreen title="산책 기록" list={<List label="산책 기록"><ListRow title="강변 산책" description="10월 18일" /><ListRow title="비 온 뒤 산책" description="10월 11일" /></List>} back={action("뒤로")} />;
 }
 
 const mediaItemActions = { labels: uploadLabels, actionLabels: { remove: "제거", moveUp: "위로", moveDown: "아래로" }, removeLabel: (item: MediaSelectionItem) => `${item.descriptor.name} 제거`, moveUpLabel: (item: MediaSelectionItem) => `${item.descriptor.name} 위로`, moveDownLabel: (item: MediaSelectionItem) => `${item.descriptor.name} 아래로`, onRemove: noop, onMove: noop, onRetry: noop, onCancel: noop };
@@ -85,7 +87,7 @@ export function MediaSelectionScreenPreview() {
 }
 
 export function ProfileScreenPreview() {
-  return <ProfileScreen title="프로필" summary={<Text as="p">요약</Text>} edit={action("편집")} />;
+  return <ProfileScreen title="프로필" summary={<ProfileSummaryPreview />} edit={action("편집")} />;
 }
 
 export function ChatMessagePreview() {
@@ -161,7 +163,7 @@ export function MessageComposerPreview() {
 export function PhotoSourceSheetPreview() {
   const [open, setOpen] = useState(false);
   return <>
-    <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>사진 가져오기</button>
+    <Button tone="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>사진 가져오기</Button>
     <PhotoSourceSheet open={open} onOpenChange={setOpen} onSelect={() => setOpen(false)} labels={photoLabels} />
   </>;
 }

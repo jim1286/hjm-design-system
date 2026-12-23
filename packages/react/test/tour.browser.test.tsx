@@ -110,7 +110,7 @@ it("treats Previous on the first step as a no-op and finishes the last step as c
   // The last step's primary action carries the done label and completes.
   expect(button("다 봤어요")).toBeTruthy();
   await click("다 봤어요");
-  expect(card()).toBeNull();
+  await expect.poll(() => card()).toBeNull();
   expect(changes.mock.calls.map(([, detail]) => detail.reason)).toEqual(["complete"]);
 });
 
@@ -136,14 +136,14 @@ it("always exits on Escape and on Skip, whichever step is showing", async () => 
   await act(async () => root.render(<Fixture onOpenChange={changes} />));
   await expect.poll(() => card()).not.toBeNull();
   await key("Escape");
-  expect(card()).toBeNull();
+  await expect.poll(() => card()).toBeNull();
   await act(async () => root.unmount());
   root = createRoot(host);
   await act(async () => root.render(<Fixture onOpenChange={changes} />));
   await expect.poll(() => card()).not.toBeNull();
   await click("다음");
   await click("그만 보기");
-  expect(card()).toBeNull();
+  await expect.poll(() => card()).toBeNull();
   expect(changes.mock.calls.map(([, detail]) => detail.reason)).toEqual(["escape", "skip"]);
 });
 
@@ -166,7 +166,7 @@ it("lets a controlled owner close the tour and keeps the card inside a narrow vi
   expect(Math.round(box.left)).toBeGreaterThanOrEqual(0);
   expect(Math.round(box.right)).toBeLessThanOrEqual(320);
   await key("Escape");
-  expect(card()).toBeNull();
+  await expect.poll(() => card()).toBeNull();
   expect(changes.mock.calls.map(([open, detail]) => [open, detail.reason])).toEqual([[false, "escape"]]);
 });
 
@@ -210,5 +210,5 @@ it("refreshes a removed and replaced anchor without requiring the tour owner to 
   } finally { await act(async () => parent.append(target)); }
   await expect.poll(() => document.querySelector(".hjm-tour-highlight")).not.toBeNull();
   await key("Escape");
-  expect(card()).toBeNull();
+  await expect.poll(() => card()).toBeNull();
 });

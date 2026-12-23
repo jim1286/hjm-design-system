@@ -773,8 +773,8 @@ describe("supplemental active renderers", () => {
     });
     expect(action).toHaveBeenCalledOnce();
     await flush();
-    expect(onDismiss).toHaveBeenCalledWith("action");
-    expect(document.body.querySelector('.hjm-toast')).toBeNull();
+    await expect.poll(() => onDismiss.mock.calls).toContainEqual(["action"]);
+    await expect.poll(() => document.body.querySelector('.hjm-toast')).toBeNull();
   });
 
   it("keeps an owned Toast store live through StrictMode and captures locale and viewport adapters", async () => {

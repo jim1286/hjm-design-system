@@ -5,6 +5,7 @@ import { mediaAlbumRecipe, resolveMediaAlbumIndex, validateMediaAlbum, validateM
 import { Button, IconButton } from "../actions.js";
 import { Text } from "../layout.js";
 import { Icon } from "../supplemental-display.js";
+import { colorReferenceCss } from "./color-reference-css.js";
 import { Spinner } from "./spinner.js";
 
 type MediaAlbumBase = Readonly<{
@@ -96,7 +97,7 @@ export function MediaAlbumView({ album, index, onIndexChange, width, radius, cla
   // The frame element and the page wrapper stay the same elements in every state, so the product's page (which owns
   // the fetch) is never remounted when its status comes and goes. Only roles and the open overlay change.
   return <div className={["hjm-media-album", className].filter(Boolean).join(" ")} style={{ inlineSize: width, gap: mediaAlbumRecipe.controlGap }}>
-    <div className="hjm-media-album__page" style={frame} role={statusShown || album.onPress ? undefined : "img"} aria-label={statusShown || album.onPress ? undefined : label}>
+    <div className="hjm-media-album__page" data-status={statusShown || undefined} style={{ ...frame, ...(statusShown ? { borderWidth: mediaAlbumRecipe.pageStatus.borderWidth, borderColor: colorReferenceCss(mediaAlbumRecipe.pageStatus.border) } : {}) }} role={statusShown || album.onPress ? undefined : "img"} aria-label={statusShown || album.onPress ? undefined : label}>
       <div className="hjm-media-album__content" aria-hidden={opens || undefined}>
         <MediaAlbumPageContext.Provider value={setStatusShown}>{page}</MediaAlbumPageContext.Provider>
       </div>

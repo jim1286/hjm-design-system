@@ -46,6 +46,7 @@ import { numeric as numericVariants, resolveTextFontRole, typography, validateEl
 import {
   createElement,
   forwardRef,
+  useContext,
   useId,
   useRef,
   type AnchorHTMLAttributes,
@@ -55,6 +56,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
+import { SurfaceFrameContext } from "./internal/surface-frame.js";
 import {
   classNames,
   composeRefs,
@@ -405,6 +407,7 @@ export const Surface = forwardRef<HTMLElement, SurfaceProps>(function Surface(
     className,
     layoutStyle,
     style,
+    children,
     ...props
   },
   ref,
@@ -414,14 +417,19 @@ export const Surface = forwardRef<HTMLElement, SurfaceProps>(function Surface(
   const radius = radiusProp ?? contract.radius;
   if (elevation !== undefined) validateElevationStep(elevation, "Surface");
   const lifted = elevation === undefined ? contract.elevated : elevation !== "none";
+  // Canvas framing is the default; preserve the caller's explicit border opt-out. A `filled` card draws its hairline
+  // only on a ground of its own colour (`matching-ground`, surfaceRecipe.filled `edgeOnMatchingGround`, cardEdge).
+  const edge = bordered ?? (surfaceDefaults.bordered || contract.borderAlways || ("edgeOnMatchingGround" in contract ? "matching-ground" : false));
+  const outerFrame = useContext(SurfaceFrameContext);
+  // A surface that draws nothing is only a box; its content still sits on whatever is around it.
+  const frame = edge !== false || lifted || tone === "filled" ? padding === "none" ? "flush" : "padded" : outerFrame;
   return createElement(as, {
     ...props,
+    children: createElement(SurfaceFrameContext.Provider, { value: frame }, children),
     ref,
     className: classNames("hjm-surface", className),
     "data-tone": tone,
-    // Canvas framing is the default; preserve the caller's explicit border opt-out. A `filled` card draws its hairline
-    // only on a ground of its own colour (`matching-ground`, surfaceRecipe.filled `edgeOnMatchingGround`, cardEdge).
-    "data-bordered": bordered ?? (surfaceDefaults.bordered || contract.borderAlways || ("edgeOnMatchingGround" in contract ? "matching-ground" : false)),
+    "data-bordered": edge,
     "data-elevated": lifted,
     "data-elevation": elevation,
     "data-clips": contract.clipsContent && !lifted,
@@ -429,6 +437,7 @@ export const Surface = forwardRef<HTMLElement, SurfaceProps>(function Surface(
     "data-radius": radius,
     style: {
       padding: surfaceGeometry.paddings[padding],
+      "--hjm-frame-inset": `${surfaceGeometry.paddings[padding]}px`,
       borderRadius: `var(--hjm-radius-${radius})`,
       ...style,
       ...layoutStyle,

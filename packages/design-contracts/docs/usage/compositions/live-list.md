@@ -101,7 +101,7 @@ import { ContentTransition } from "@hjmds/react-native/content-transition";
 
 | 항목 | Web | Native |
 | --- | --- | --- |
-| 등장 | 기존 framer-motion optional peer | 기존 RN Animated native driver |
+| 등장 | 브라우저 WAAPI | 기존 RN Animated native driver |
 | 높이 | ResizeObserver + WAAPI | onLayout + JS driver |
 | 변경 알림 | status | 공개 StatusText: Android polite live region + iOS active 변경 알림 |
 | 접근성 | 기존 입력 초점·list 의미 | 기존 입력과 Native list 의미 |

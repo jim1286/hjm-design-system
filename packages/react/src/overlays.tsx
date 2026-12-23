@@ -4,7 +4,10 @@ import { InitialFocusProvider, useInitialFocusScope, type ModalLayerRef } from "
 import { ScreenFooterContext } from "./internal/screen-footer.js";
 import { initialFocusDefaults, type InitialFocusMode } from "@hjmds/design-contracts/screen-patterns";
 import type { TransitionRect } from "@hjmds/design-contracts/content-transition";
-import { useOverlayOriginMotion } from "./internal/overlay-origin-motion.js";
+import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
+import { createVelocityTracker } from "./internal/motion.js";
+import { ButtonSizeContext } from "./internal/button-size.js";
+import { useContentBelow } from "./internal/content-below.js";
 import { layer } from "@hjmds/design-contracts/foundations";
 import { resolveMenuTypeahead } from "./menu-typeahead.js";
 import {
@@ -37,6 +40,7 @@ import {
 import {
   dialogRecipe,
   menuRecipe,
+  bottomCtaRecipe,
   sheetRecipe,
   tooltipRecipe,
   type AlertDialogTone,
@@ -57,6 +61,7 @@ import {
   useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  type CSSProperties,
 } from "react";
 import { Button } from "./actions.js";
 import { classNames, composeRefs, useControllableState } from "./internal.js";
@@ -174,7 +179,8 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
   });
   const theme = useOptionalHjmTheme();
-  const { visible, setNode: setMotionNode } = useOverlayOriginMotion(open, motionOrigin, theme?.environment.reducedMotion);
+  const { visible, setNode: setMotionNode, scrimRef } = useOverlayMotion(open, { origin: motionOrigin, reduced: theme?.environment.reducedMotion });
+  const shown = useRetained(open, { title, description, children, footer, overlayLayer, busy });
   const triggerRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const mergedContentRef = composeRefs(contentRef, forwardedRef, setMotionNode);
@@ -223,9 +229,10 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
     };
   }, []);
   const focusLayer = useRef<ModalLayerRef["current"]>(null);
-  const focusScope = useInitialFocusScope({ mode: initialFocus, active: visible, layer: focusLayer });
+  const focusScope = useInitialFocusScope({ mode: initialFocus, active: open, layer: focusLayer });
   useModalFocus({
-    active: visible,
+    // From `open`, not `visible`: the page and its focus come back with the close request, not after the exit.
+    active: open,
     priority: modalPriority,
     contentRef,
     ...(initialFocusRef === undefined ? {} : { initialFocusRef }),
@@ -249,10 +256,11 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
       {visible ? (
         <HjmPortal {...(portalContainer === undefined ? {} : { container: portalContainer })}>
           <div
+            ref={scrimRef}
             className="hjm-overlay"
             data-kind="dialog"
             data-modal-priority={modalPriority}
-            data-state="open"
+            data-state={open ? "open" : "closed"}
             style={{ zIndex: modalLayer }}
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) {
@@ -267,41 +275,40 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
               ref={mergedContentRef}
               id={contentId}
               role="dialog"
-              aria-modal="true"
+              aria-modal={open || undefined}
               aria-labelledby={titleId}
-              aria-describedby={description ? descriptionId : undefined}
-              aria-busy={busy || undefined}
-              inert={!open}
-              aria-hidden={!open || undefined}
+              aria-describedby={shown.description ? descriptionId : undefined}
+              aria-busy={shown.busy || undefined}
+              {...exitingProps(open)}
               tabIndex={-1}
               className={classNames("hjm-dialog", className)}
               data-hjm-modal-content=""
               data-surface={surface === "elevated" ? "elevated" : undefined}
               data-size={size}
-              data-state={busy ? "busy" : "idle"}
+              data-state={shown.busy ? "busy" : "idle"}
               data-scroll={scrollEnabled ? undefined : "locked"}
             >
               <header className="hjm-dialog__header">
-                <h2 id={titleId} className="hjm-dialog__title">{title}</h2>
+                <h2 id={titleId} className="hjm-dialog__title">{shown.title}</h2>
                 {dismissible ? (
                   <button
                     type="button"
                     className="hjm-dialog__close"
                     aria-label={closeLabel}
-                    disabled={busy}
+                    disabled={shown.busy}
                     onClick={() => requestClose("close-action")}
                   >
                     <LucideGlyph node={X} />
                   </button>
                 ) : null}
               </header>
-              {description ? <p id={descriptionId} className="hjm-dialog__description">{description}</p> : null}
-              {children ? <div className="hjm-dialog__body"><InitialFocusProvider scope={focusScope}>{children}</InitialFocusProvider></div> : null}
-              {footer ? <footer className="hjm-dialog__footer">{footer}</footer> : null}
+              {shown.description ? <p id={descriptionId} className="hjm-dialog__description">{shown.description}</p> : null}
+              {shown.children ? <div className="hjm-dialog__body"><InitialFocusProvider scope={focusScope}>{shown.children}</InitialFocusProvider></div> : null}
+              {shown.footer ? <footer className="hjm-dialog__footer">{shown.footer}</footer> : null}
             </div>
             {/* A sibling of the card, not a child: the card scrolls, clips and runs the origin transform, any of
                 which would trap or offset viewport-positioned content (BurnTok folder drag ghost, 2026-10-18). */}
-            {overlayLayer ? <div className="hjm-dialog__overlay-layer" aria-hidden="true" inert>{overlayLayer}</div> : null}
+            {shown.overlayLayer ? <div className="hjm-dialog__overlay-layer" aria-hidden="true" inert>{shown.overlayLayer}</div> : null}
           </div>
         </HjmPortal>
       ) : null}
@@ -355,6 +362,8 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
       ...(onOpenChange === undefined ? {} : { onOpenChange }),
     });
     const sessionRef = useRef<AlertDialogSession | null>(null);
+    const theme = useOptionalHjmTheme();
+    const { visible, setNode: setMotionNode, scrimRef } = useOverlayMotion(open, { reduced: theme?.environment.reducedMotion });
     const [sessionGeneration, setSessionGeneration] = useState(0);
     if (open && sessionRef.current === null) {
       sessionRef.current = createAlertDialogSession(request);
@@ -367,7 +376,8 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
     );
     const busy = phase.status === "busy";
     const closing = phase.status === "closing" || phase.status === "closed";
-    const error = phase.status === "error" ? phase.message : undefined;
+    const shown = useRetained(open, { request, icon, confirmDisabled, error: phase.status === "error" ? phase.message : undefined });
+    const { error } = shown;
     const triggerRef = useRef<HTMLElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
     const cancelRef = useRef<HTMLButtonElement>(null);
@@ -430,7 +440,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
       };
       // Mount/unmount only: later opens create their session in render or through the trigger.
     }, []);
-    const tone: AlertDialogTone = request.tone ?? "attention";
+    const tone: AlertDialogTone = shown.request.tone ?? "attention";
 
     return (
       <>
@@ -445,20 +455,22 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
             changeOpen(true, { reason: "trigger" });
           },
         )}
-        {open ? (
+        {visible ? (
           <HjmPortal {...(portalContainer === undefined ? {} : { container: portalContainer })}>
             <div
+              ref={scrimRef}
               className="hjm-overlay"
               data-kind="alert-dialog"
               data-modal-priority={modalPriority}
-              data-state="open"
+              data-state={open ? "open" : "closed"}
               style={{ zIndex: modalLayer }}
             >
               <div
-                ref={composeRefs(contentRef, forwardedRef)}
+                ref={composeRefs(contentRef, forwardedRef, setMotionNode)}
                 id={contentId}
                 role="alertdialog"
-                aria-modal="true"
+                aria-modal={open || undefined}
+                {...exitingProps(open)}
                 aria-labelledby={titleId}
                 aria-describedby={`${descriptionId}${error ? ` ${errorId}` : ""}`}
                 aria-busy={busy || undefined}
@@ -470,29 +482,29 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
                 data-tone={tone}
                 data-state={busy ? "busy" : error ? "error" : "idle"}
               >
-                {icon ? <div className="hjm-alert-dialog__icon" aria-hidden="true">{icon}</div> : null}
-                <h2 id={titleId} className="hjm-alert-dialog__title">{request.title}</h2>
-                <p id={descriptionId} className="hjm-alert-dialog__description">{request.description}</p>
+                {shown.icon ? <div className="hjm-alert-dialog__icon" aria-hidden="true">{shown.icon}</div> : null}
+                <h2 id={titleId} className="hjm-alert-dialog__title">{shown.request.title}</h2>
+                <p id={descriptionId} className="hjm-alert-dialog__description">{shown.request.description}</p>
                 {error ? <p id={errorId} className="hjm-alert-dialog__error" role="alert">{error}</p> : null}
                 <div className="hjm-alert-dialog__actions">
-                  {request.mode === "confirm" ? (
+                  {shown.request.mode === "confirm" ? (
                     <Button
                       ref={cancelRef}
                       tone="secondary"
                       disabled={busy || closing}
                       onClick={() => cancel("cancel-action")}
                     >
-                      {request.cancelLabel}
+                      {shown.request.cancelLabel}
                     </Button>
                   ) : null}
                   <Button
                     ref={confirmRef}
                     tone={tone === "danger" ? "danger" : "primary"}
                     loading={busy}
-                    disabled={closing || confirmDisabled}
+                    disabled={closing || shown.confirmDisabled}
                     onClick={() => void confirm()}
                   >
-                    {request.confirmLabel}
+                    {shown.request.confirmLabel}
                   </Button>
                 </div>
               </div>
@@ -507,6 +519,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
 export type SheetPlacement = "bottom" | "start" | "end";
 
 export type SheetSize = keyof typeof sheetRecipe.sizes;
+export type SheetMinSize = keyof typeof sheetRecipe.minSizes;
 
 // No `layoutStyle`: an edge-attached modal portal; its geometry is the recipe's.
 export type SheetProps = ModalOpenState<SheetOpenChangeDetails> &
@@ -523,6 +536,11 @@ export type SheetProps = ModalOpenState<SheetOpenChangeDetails> &
      * when both are given.
      */
     size?: SheetSize;
+    /**
+     * Least height of a content-sized sheet (`sheetRecipe.minSizes`), for a body whose height changes while it is open,
+     * such as filtered results: the sheet does not jump under the finger. Without it a sheet is as tall as its content.
+     */
+    minSize?: SheetMinSize;
     /**
      * Heights the user may step between while the sheet is open, smallest
      * first. `sheetRecipe.sizes` is what the *product* opens at; this is what
@@ -576,6 +594,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
     footer,
     placement = sheetRecipe.defaults.placement,
     size = sheetRecipe.defaults.size,
+    minSize,
     detents,
     activeDetent,
     onDetentChange,
@@ -616,25 +635,45 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
   const showHandle = (placement === "bottom" || swipeDirection === "down") && policy.dismissible && policy.swipeDismiss;
   const closeBlocked = busy && !policy.dismissWhileBusy;
   const canSwipe = showHandle && !closeBlocked;
-  const dragRef = useRef<{ pointerId: number; x: number; y: number; t: number; moved: boolean } | null>(null);
-  const [dragY, setDragY] = useState(0);
+  const theme = useOptionalHjmTheme();
+  const { visible, setNode: setMotionNode, scrimRef, drag: sheetDrag } = useOverlayMotion(open, {
+    kind: "sheet", edge: placement, reduced: theme?.environment.reducedMotion,
+  });
+  const shown = useRetained(open, { title, description, children, footer, busy });
+  const dragRef = useRef<{ pointerId: number; x: number; y: number; moved: boolean; offset: number } | null>(null);
+  const [dragVelocity] = useState(createVelocityTracker);
   const suppressDragClick = useRef(false);
   const cancelDrag = (pointerId: number) => {
-    if (dragRef.current?.pointerId !== pointerId) return;
-    suppressDragClick.current = dragRef.current.moved;
+    const drag = dragRef.current;
+    if (drag?.pointerId !== pointerId) return;
+    suppressDragClick.current = drag.moved;
     dragRef.current = null;
-    setDragY(0);
+    if (drag.moved) sheetDrag.settle(0);
   };
+  const finishDrag = (offset: number, at: number) => {
+    const velocity = dragVelocity.velocity(at);
+    const height = contentRef.current?.offsetHeight ?? 0;
+    if (offset <= height * sheetDragRecipe.dismissDistanceRatio && velocity <= sheetDragRecipe.dismissVelocity) {
+      sheetDrag.settle(velocity);
+      return;
+    }
+    sheetDrag.release(velocity);
+    requestClose("swipe");
+    // An owner may refuse the close; the sheet then returns from where the finger left it.
+    queueMicrotask(() => { if (currentOpenRef.current) sheetDrag.settle(velocity); });
+  };
+  const finishDragRef = useRef(finishDrag);
+  finishDragRef.current = finishDrag;
   useEffect(() => {
     // Retire a held gesture when its modal closes or becomes busy/non-dismissible.
     if (open && canSwipe) return;
+    const held = dragRef.current?.moved === true;
     dragRef.current = null;
     suppressDragClick.current = false;
-    setDragY(0);
-  }, [open, canSwipe]);
+    if (open && held) sheetDrag.settle(0);
+  }, [open, canSwipe, sheetDrag]);
   // State, not a ref: the portal mounts the body after this component's first commit.
   const [bodyElement, setBodyElement] = useState<HTMLDivElement | null>(null);
-  const requestCloseRef = useRef<(reason: SheetDismissReason) => void>(() => undefined);
   useEffect(() => {
     // Body drag-to-dismiss (2026-10-27 user decision): a touch pull-down on the body closes like the handle,
     // but only while the body, and any scroller between the finger and it, is already at the top. Otherwise
@@ -642,7 +681,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
     // Native listeners because React's touch handlers are passive and cannot stop the browser's own pan.
     const body = bodyElement;
     if (!open || !canSwipe || !body) return undefined;
-    let drag: { x: number; y: number; t: number; state: "pending" | "dragging" | "rejected" } | null = null;
+    let drag: { x: number; y: number; offset: number; state: "pending" | "dragging" | "rejected" } | null = null;
     const atTop = (target: EventTarget | null) => {
       for (let node = target instanceof Element ? target : null; node && body.contains(node); node = node.parentElement) {
         if (node.scrollTop > 0) return false;
@@ -655,7 +694,9 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
       const editable = event.target instanceof Element && event.target.closest("input,textarea,select,[contenteditable]:not([contenteditable='false'])");
       drag = event.touches.length !== 1 || !touch || editable || !atTop(event.target)
         ? null
-        : { x: touch.clientX, y: touch.clientY, t: event.timeStamp, state: "pending" };
+        : { x: touch.clientX, y: touch.clientY, offset: 0, state: "pending" };
+      dragVelocity.reset();
+      if (drag && touch) dragVelocity.add(touch.clientY, event.timeStamp);
     };
     const onMove = (event: TouchEvent) => {
       const touch = event.touches[0];
@@ -671,19 +712,15 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
         drag.state = "dragging";
       }
       if (event.cancelable) event.preventDefault();
-      setDragY(Math.max(0, dy));
+      dragVelocity.add(touch.clientY, event.timeStamp);
+      drag.offset = sheetDrag.move(Math.max(0, dy));
     };
     const onEnd = (event: TouchEvent) => {
       const current = drag;
       drag = null;
       if (current?.state !== "dragging") return;
-      setDragY(0);
-      const touch = event.changedTouches[0];
-      if (event.type === "touchcancel" || !touch) return;
-      const dy = touch.clientY - current.y;
-      const velocity = dy / Math.max(1, event.timeStamp - current.t);
-      const height = contentRef.current?.getBoundingClientRect().height ?? 0;
-      if (dy > height * sheetDragRecipe.dismissDistanceRatio || velocity > sheetDragRecipe.dismissVelocity) requestCloseRef.current("swipe");
+      if (event.type === "touchcancel") { sheetDrag.settle(0); return; }
+      finishDragRef.current(current.offset, event.timeStamp);
     };
     body.addEventListener("touchstart", onStart, { passive: true });
     body.addEventListener("touchmove", onMove, { passive: false });
@@ -695,11 +732,13 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
       body.removeEventListener("touchend", onEnd);
       body.removeEventListener("touchcancel", onEnd);
     };
-  }, [open, canSwipe, bodyElement]);
+  }, [open, canSwipe, bodyElement, sheetDrag, dragVelocity]);
   const lifecycleRef = useRef(createSheetLifecycle(open));
   const previousOpenRef = useRef(open);
   const currentOpenRef = useRef(open);
   currentOpenRef.current = open;
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
   const dismissReasonRef = useRef<SheetDismissReason | undefined>(undefined);
   const dismissCompleteRef = useRef(onDismissComplete);
   dismissCompleteRef.current = onDismissComplete;
@@ -731,7 +770,6 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
       });
     }
   };
-  requestCloseRef.current = requestClose;
   useEffect(() => {
     if (open) {
       lifecycleRef.current.open();
@@ -739,9 +777,9 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
       dismissReasonRef.current = undefined;
       return;
     }
-    if (!previousOpenRef.current) return;
+    if (visible || !previousOpenRef.current) return;
     settleDismissRef.current(dismissReasonRef.current ?? "programmatic");
-  }, [open]);
+  }, [open, visible]);
   const mountEpochRef = useRef(0);
   useEffect(() => {
     const epoch = mountEpochRef.current + 1;
@@ -751,7 +789,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
         // React StrictMode immediately runs the setup again after its probe
         // cleanup. A real unmount has no later epoch and is settled here,
         // after the portal and focus-lock cleanups have completed.
-        if (mountEpochRef.current !== epoch || !currentOpenRef.current) return;
+        if (mountEpochRef.current !== epoch || !visibleRef.current) return;
         settleDismissRef.current(dismissReasonRef.current ?? "programmatic");
       });
     };
@@ -771,6 +809,11 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
     onEscape: () => requestClose("escape"),
   });
 
+  const bodyRef = useRef<HTMLElement | null>(null);
+  bodyRef.current = bodyElement;
+  const footerRef = useRef<HTMLElement>(null);
+  useContentBelow(bodyRef, footerRef, bodyElement !== null && Boolean(shown.footer));
+
   return (
     <>
       {trigger === undefined ? null : renderTrigger(
@@ -781,16 +824,17 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
         "dialog",
         () => changeOpen(true, { reason: "trigger" }),
       )}
-      {open ? (
+      {visible ? (
         <HjmPortal {...(portalContainer === undefined ? {} : { container: portalContainer })}>
           <div
+            ref={scrimRef}
             className="hjm-overlay hjm-sheet-positioner"
             data-kind="sheet"
             data-modal-priority={modalPriority}
             data-placement={placement}
             // Mirrors the content's detent so a `full` sheet can drop the positioner's top gutter (sheetRecipe.sizes.full).
             data-detent={activeDetent ?? (size === "auto" ? undefined : size)}
-            data-state="open"
+            data-state={open ? "open" : "closed"}
             style={{ zIndex: modalLayer }}
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) {
@@ -802,27 +846,33 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
             }}
           >
             <div
-              ref={composeRefs(contentRef, forwardedRef)}
+              ref={composeRefs(contentRef, forwardedRef, setMotionNode)}
               id={contentId}
               role="dialog"
-              aria-modal="true"
+              aria-modal={open || undefined}
+              {...exitingProps(open)}
               aria-labelledby={titleId}
-              aria-describedby={description ? descriptionId : undefined}
-              aria-busy={busy || undefined}
+              aria-describedby={shown.description ? descriptionId : undefined}
+              aria-busy={shown.busy || undefined}
               tabIndex={-1}
               className={classNames("hjm-sheet", className)}
               data-hjm-modal-content=""
               data-surface={surface === "elevated" ? "elevated" : undefined}
               data-placement={placement}
               data-detent={activeDetent ?? (size === "auto" ? undefined : size)}
-              data-has-footer={footer ? true : undefined}
-              data-state={busy ? "busy" : "idle"}
-              data-dragging={dragY > 0 || undefined}
-              style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
+              data-has-footer={shown.footer ? true : undefined}
+              data-state={shown.busy ? "busy" : "idle"}
+              data-min-size={minSize}
+              data-handle={(detents && detentLabels && activeDetent) || showHandle ? true : undefined}
+              style={{
+                "--hjm-sheet-handle-area": `${sheetRecipe.handle.areaHeight}px`,
+                "--hjm-sheet-handle-gap": `${sheetRecipe.handle.contentGap}px`,
+                ...(minSize ? { minBlockSize: `min(${sheetRecipe.minSizes[minSize] * 100}dvh, var(--hjm-sheet-max-height))` } : {}),
+              } as CSSProperties}
             >
               {/* 2026-10-17 user decision: sheets show no visible title line. The title stays the dialog's
                   accessible name (aria-labelledby) and a screen-reader heading. */}
-              {titleVisibility === "visible" ? null : <h2 id={titleId} className="hjm-visually-hidden">{title}</h2>}
+              {titleVisibility === "visible" ? null : <h2 id={titleId} className="hjm-visually-hidden">{shown.title}</h2>}
               {/*
                 The handle is a real control, not a drag-only affordance: a
                 keyboard or switch user must be able to change the height too.
@@ -832,7 +882,9 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
                 onPointerDown={(event) => {
                   if (!canSwipe || dragRef.current || event.button !== 0 || (event.target as HTMLElement).closest("a,input,textarea,select,.hjm-dialog__close")) return;
                   suppressDragClick.current = false;
-                  dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, t: event.timeStamp, moved: false };
+                  dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false, offset: 0 };
+                  dragVelocity.reset();
+                  dragVelocity.add(event.clientY, event.timeStamp);
                   // Capture from the start so a release outside cannot strand ownership. Preserve the
                   // originating handle button as the click target for tap/keyboard/detent behavior.
                   ((event.target as HTMLElement).closest<HTMLElement>("button") ?? event.currentTarget).setPointerCapture(event.pointerId);
@@ -841,21 +893,21 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
                   const drag = dragRef.current;
                   if (!canSwipe || !drag || drag.pointerId !== event.pointerId) return;
                   const dy = event.clientY - drag.y;
-                  if (!drag.moved && (dy < sheetDragRecipe.activationDistance || dy <= Math.abs(event.clientX - drag.x))) return;
+                  // Upward too: a sheet already at its height answers with resistance instead of nothing.
+                  if (!drag.moved && (Math.abs(dy) < sheetDragRecipe.activationDistance || Math.abs(dy) <= Math.abs(event.clientX - drag.x))) return;
                   drag.moved = true;
-                  setDragY(Math.max(0, dy));
+                  dragVelocity.add(event.clientY, event.timeStamp);
+                  drag.offset = sheetDrag.move(dy);
                 }}
                 onPointerUp={(event) => {
                   const drag = dragRef.current;
                   if (!drag || drag.pointerId !== event.pointerId) return;
                   dragRef.current = null;
                   suppressDragClick.current = drag.moved;
-                  setDragY(0);
-                  if (!canSwipe || !drag.moved) return;
-                  const dy = event.clientY - drag.y;
-                  const velocity = dy / Math.max(1, event.timeStamp - drag.t);
-                  const height = contentRef.current?.getBoundingClientRect().height ?? 0;
-                  if (dy > height * sheetDragRecipe.dismissDistanceRatio || velocity > sheetDragRecipe.dismissVelocity) requestClose("swipe");
+                  if (!drag.moved) return;
+                  if (canSwipe) drag.offset = sheetDrag.move(event.clientY - drag.y);
+                  if (canSwipe) finishDrag(drag.offset, event.timeStamp);
+                  else sheetDrag.settle(0);
                 }}
                 onPointerCancel={(event) => cancelDrag(event.pointerId)}
                 onLostPointerCapture={(event) => cancelDrag(event.pointerId)}
@@ -901,16 +953,16 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
                 </div>
               ) : null}
               {/* The action-sheet title comes first under the handle, then the header row's description and ×. */}
-              {titleVisibility === "visible" && !titleInHeaderRow ? <h2 id={titleId} className="hjm-sheet__title">{title}</h2> : null}
-              {description || (policy.dismissible && closeVisible) ? <header className="hjm-sheet__header">
-                {titleInHeaderRow ? <h2 id={titleId} className="hjm-sheet__title">{title}</h2> : null}
-                {description ? <div><p id={descriptionId} className="hjm-sheet__description">{description}</p></div> : null}
+              {titleVisibility === "visible" && !titleInHeaderRow ? <h2 id={titleId} className="hjm-sheet__title">{shown.title}</h2> : null}
+              {shown.description || (policy.dismissible && closeVisible) ? <header className="hjm-sheet__header">
+                {titleInHeaderRow ? <h2 id={titleId} className="hjm-sheet__title">{shown.title}</h2> : null}
+                {shown.description ? <div><p id={descriptionId} className="hjm-sheet__description">{shown.description}</p></div> : null}
                 {policy.dismissible && closeVisible ? (
                   <button
                     type="button"
                     className="hjm-dialog__close"
                     aria-label={closeLabel}
-                    disabled={busy && !policy.dismissWhileBusy}
+                    disabled={shown.busy && !policy.dismissWhileBusy}
                     onClick={() => requestClose("close-action")}
                   >
                     <LucideGlyph node={X} />
@@ -918,9 +970,9 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
                 ) : null}
               </header> : null}
               </div>
-              {children ? <div ref={setBodyElement} className="hjm-sheet__body"><ScreenFooterContext.Provider value={null}><InitialFocusProvider scope={focusScope}>{children}</InitialFocusProvider></ScreenFooterContext.Provider></div> : null}
+              {shown.children ? <div ref={setBodyElement} className="hjm-sheet__body"><ScreenFooterContext.Provider value={null}><InitialFocusProvider scope={focusScope}>{shown.children}</InitialFocusProvider></ScreenFooterContext.Provider></div> : null}
               {/* The Sheet owns the footer inset. A nested BottomCTA must not draw a second bar (Choose Window, 2026-10-20). */}
-              {footer ? <footer className="hjm-sheet__footer"><ScreenFooterContext.Provider value={{ bottomPadding: placement === "bottom" ? "calc(var(--hjm-space-sm) + env(safe-area-inset-bottom, 0px))" : "var(--hjm-space-sm)" }}><InitialFocusProvider scope={focusScope}>{footer}</InitialFocusProvider></ScreenFooterContext.Provider></footer> : null}
+              {shown.footer ? <footer ref={footerRef} className="hjm-sheet__footer" style={{ "--hjm-bottom-cta-fade": `${bottomCtaRecipe.fade.height}px` } as CSSProperties}><ScreenFooterContext.Provider value={{ bottomPadding: placement === "bottom" ? "calc(var(--hjm-space-sm) + env(safe-area-inset-bottom, 0px))" : "var(--hjm-space-sm)" }}><ButtonSizeContext.Provider value={sheetRecipe.footer.button.size}><InitialFocusProvider scope={focusScope}>{shown.footer}</InitialFocusProvider></ButtonSizeContext.Provider></ScreenFooterContext.Provider></footer> : null}
             </div>
           </div>
         </HjmPortal>
@@ -960,6 +1012,7 @@ export const Tooltip = forwardRef<HTMLSpanElement, TooltipProps>(function Toolti
   },
   ref,
 ) {
+  const theme = useOptionalHjmTheme();
   const descriptor = resolveTooltipDescriptor({
     content,
     ...(placement === undefined ? {} : { placement }),
@@ -1112,9 +1165,13 @@ export const Tooltip = forwardRef<HTMLSpanElement, TooltipProps>(function Toolti
     viewportPadding: tooltipRecipe.positioning.collisionPadding,
     zIndex: layer.tooltip,
   });
+  const { visible: mounted, setNode: setMotionNode } = useOverlayMotion(visible, {
+    kind: "tooltip", reduced: theme?.environment.reducedMotion, ready: popupPosition.style.visibility === "visible",
+  });
   const setTooltipRef = useCallback((node: HTMLSpanElement | null) => {
     setTooltipNode(node);
-  }, []);
+    setMotionNode(node);
+  }, [setMotionNode]);
 
   return (
     <span
@@ -1138,7 +1195,7 @@ export const Tooltip = forwardRef<HTMLSpanElement, TooltipProps>(function Toolti
       }}
     >
       {renderedTrigger}
-      {visible ? (
+      {mounted ? (
         <AnchoredPortal
           anchorRef={triggerRef}
           ssrFallback="inline"
@@ -1148,6 +1205,7 @@ export const Tooltip = forwardRef<HTMLSpanElement, TooltipProps>(function Toolti
             ref={setTooltipRef}
             id={id}
             role="tooltip"
+            {...exitingProps(visible)}
             className="hjm-tooltip__content"
             data-placement={popupPosition.placement}
             data-align={popupPosition.align}
@@ -1413,18 +1471,26 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
   const [contentNode, setContentNode] = useState<HTMLDivElement | null>(null);
   const restoreFocusRef = useRef(false);
   const afterDismissIdRef = useRef<string | undefined>(undefined);
+  const leavingRef = useRef(false);
   const typeaheadRef = useRef({ value: "", time: 0 });
   const id = `${useId().replaceAll(":", "")}-menu`;
   // menuRecipe offset/edge padding (2026-10-06 follow-up; helper default edge padding was 16).
   const popupPosition = useAnchoredPopup(triggerRef, presentation === "anchored" ? contentNode : null, {
     align, gap: menuRecipe.sideOffset, viewportPadding: menuRecipe.collisionPadding, zIndex: layer.dropdown,
   });
+  const theme = useOptionalHjmTheme();
+  const { visible, setNode: setMotionNode, scrimRef } = useOverlayMotion(open, {
+    kind: presentation === "bottom" ? "sheet" : presentation === "grouped" ? "dialog" : "menu",
+    reduced: theme?.environment.reducedMotion,
+    ready: presentation !== "anchored" || popupPosition.style.visibility === "visible",
+  });
   const setMenuContentRef = useCallback((node: HTMLDivElement | null) => {
     contentRef.current = node;
     setContentNode(node);
+    setMotionNode(node);
     if (typeof ref === "function") ref(node);
     else if (ref) ref.current = node;
-  }, [ref]);
+  }, [ref, setMotionNode]);
 
   useEffect(() => {
     if (!open) {
@@ -1432,17 +1498,25 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
         restoreFocusRef.current = false;
         queueMicrotask(() => triggerRef.current?.focus());
       }
-      const completedId = afterDismissIdRef.current;
-      if (completedId !== undefined) {
-        afterDismissIdRef.current = undefined;
-        queueMicrotask(() => onActionAfterDismiss?.(completedId));
-      }
       return;
     }
     const item = itemRefs.current.get(focusIndex);
     if (item && !item.disabled) item.focus();
     else contentRef.current?.focus();
-  }, [contentNode, focusIndex, onActionAfterDismiss, open]);
+  }, [contentNode, focusIndex, open]);
+
+  // The chosen action waits for the exit: it may open a Dialog or leave the page. Reopening ends that wait too, so a
+  // choice is never dropped.
+  useEffect(() => {
+    const leaving = !open && contentNode !== null;
+    const reopened = open && leavingRef.current;
+    leavingRef.current = leaving;
+    if (leaving || (open && !reopened)) return;
+    const completedId = afterDismissIdRef.current;
+    if (completedId === undefined) return;
+    afterDismissIdRef.current = undefined;
+    queueMicrotask(() => onActionAfterDismiss?.(completedId));
+  }, [contentNode, onActionAfterDismiss, open]);
 
   const itemIsDisabled = (item: MenuItem) =>
     disabled || asyncState.status === "loading" || Boolean(item.disabled);
@@ -1591,6 +1665,7 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
             id={id}
             role="menu"
             aria-label={label}
+            {...exitingProps(open)}
             className={classNames("hjm-menu__content", className)}
             data-presentation={presentation}
             data-dismiss-placement={dismissPlacement}
@@ -1673,14 +1748,14 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
   return (
     <span ref={wrapperRef} className="hjm-menu" style={layoutStyle} data-state={open ? "open" : "closed"}>
       {renderedTrigger}
-      {open ? presentation === "anchored" ? (
+      {visible ? presentation === "anchored" ? (
         <AnchoredPortal anchorRef={triggerRef} ssrFallback="inline"
           {...(portalContainer === undefined ? {} : { container: portalContainer })}>
           {content}
         </AnchoredPortal>
       ) : (
         <HjmPortal {...(portalContainer === undefined ? {} : { container: portalContainer })}>
-          <div className="hjm-overlay hjm-menu-positioner" data-presentation={presentation} style={{ zIndex: getModalLayer(0) }}
+          <div ref={scrimRef} className="hjm-overlay hjm-menu-positioner" data-state={open ? "open" : "closed"} data-presentation={presentation} style={{ zIndex: getModalLayer(0) }}
             onPointerDown={event => { if (event.target === event.currentTarget) close("outside", true); }}>
             {content}
           </div>
@@ -1791,15 +1866,19 @@ export const ImmersiveOverlay = forwardRef<HTMLDivElement, ImmersiveOverlayProps
     ...(returnFocusRef === undefined ? {} : { returnFocusRef }),
     onEscape: () => onOpenChangeRef.current(false, { reason: "escape" }),
   });
+  const theme = useOptionalHjmTheme();
+  const { visible, setNode: setMotionNode, scrimRef } = useOverlayMotion(open, { kind: "fade", reduced: theme?.environment.reducedMotion });
+  const shown = useRetained(open, { children, tools, status });
   const { controls } = dialogRecipe.immersive;
-  if (!open) return null;
+  if (!visible) return null;
   return (
     <HjmPortal {...(portalContainer === undefined ? {} : { container: portalContainer })}>
-      <div className="hjm-overlay hjm-immersive-positioner" data-kind="immersive" data-modal-priority={modalPriority} data-state="open" style={{ zIndex: getModalLayer(modalPriority) }}>
+      <div ref={scrimRef} className="hjm-overlay hjm-immersive-positioner" data-kind="immersive" data-modal-priority={modalPriority} data-state={open ? "open" : "closed"} style={{ zIndex: getModalLayer(modalPriority) }}>
         <div
-          ref={composeRefs(contentRef, forwardedRef)}
+          ref={composeRefs(contentRef, forwardedRef, setMotionNode)}
           role="dialog"
-          aria-modal="true"
+          aria-modal={open || undefined}
+          {...exitingProps(open)}
           aria-label={label}
           tabIndex={-1}
           className={classNames("hjm-immersive", className)}
@@ -1810,11 +1889,11 @@ export const ImmersiveOverlay = forwardRef<HTMLDivElement, ImmersiveOverlayProps
             "--hjm-immersive-action-gap": `${controls.actionGap}px`,
           } as React.CSSProperties}
         >
-          <div className="hjm-immersive__stage"><InitialFocusProvider scope={focusScope}>{children}</InitialFocusProvider></div>
+          <div className="hjm-immersive__stage"><InitialFocusProvider scope={focusScope}>{shown.children}</InitialFocusProvider></div>
           <div className="hjm-immersive__controls">
-            {status ? <div className="hjm-immersive__status">{status}</div> : null}
+            {shown.status ? <div className="hjm-immersive__status">{shown.status}</div> : null}
             <div className="hjm-immersive__actions">
-              {tools}
+              {shown.tools}
               <Button ref={exitRef} size="large" layoutStyle={{ flex: 1 }} onClick={() => onOpenChange(false, { reason: "exit-action" })}>{exitLabel}</Button>
             </div>
           </div>

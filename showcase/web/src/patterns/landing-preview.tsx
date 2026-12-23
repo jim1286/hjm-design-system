@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Container, Stack, Surface, Text } from "@hjmds/react/layout";
+import { Container, Grid, Stack, Surface, Text } from "@hjmds/react/layout";
 import { Heading } from "@hjmds/react/heading";
 import { Button } from "@hjmds/react/actions";
 import { TextField } from "@hjmds/react/forms";
@@ -23,10 +23,10 @@ export function LandingPreview(){
   catch{setError(true);input.current?.focus();}
  };
  // Hero 24 → sections 20 → features 18: the display sizes (40/32) were removed on 2026-10-17 ("글자 너무 커").
- return <main><Container><Stack gap="xl"><EffectSurface descriptor={{layers:["mesh","grain"],seed:"landing",active:false}}><Surface padding="xl"><Stack gap="lg" align="start"><Text tone="muted">{copy.eyebrow}</Text><Heading level="level3" semanticLevel={1}>{copy.title}</Heading><Text>{copy.intro}</Text><Button onClick={event=>start(event.currentTarget)}>{copy.cta}</Button></Stack></Surface></EffectSurface>
- <Surface padding="lg"><Stack gap="md"><Heading level="level4" semanticLevel={2}>{copy.preview}</Heading>{saved?<Text role="status">{copy.saved}</Text>:null}<List label={copy.preview}>{notes.map(note=><ListRow key={note.id} title={note.text}/>)}</List></Stack></Surface>
- <Heading level="level4" semanticLevel={2}>{copy.featureTitle}</Heading>{copy.features.map(feature=><Surface key={feature.title} padding="lg"><Stack gap="sm"><Heading level="level5" semanticLevel={3}>{feature.title}</Heading><Text>{feature.body}</Text></Stack></Surface>)}
- <Heading level="level4" semanticLevel={2}>{copy.faqTitle}</Heading>{copy.faqs.map(item=><Collapsible key={item.id} trigger={item.question}><Text>{item.answer}</Text></Collapsible>)}
+ return <main><Container><Stack gap="xxl"><EffectSurface descriptor={{layers:["mesh","grain"],seed:"landing",active:false}}><Surface padding="xl"><Stack gap="lg" align="start"><Text tone="muted">{copy.eyebrow}</Text><Heading level="level3" semanticLevel={1}>{copy.title}</Heading><Text>{copy.intro}</Text><Button onClick={event=>start(event.currentTarget)}>{copy.cta}</Button></Stack></Surface></EffectSurface>
+ <Stack gap="md"><Heading level="level4" semanticLevel={2}>{copy.preview}</Heading>{saved?<Text role="status">{copy.saved}</Text>:null}<List label={copy.preview}>{notes.map(note=><ListRow key={note.id} title={note.text}/>)}</List></Stack>
+ <Stack gap="lg"><Heading level="level4" semanticLevel={2}>{copy.featureTitle}</Heading><Grid columns={{compact:1,medium:3}} gap={{compact:"lg"}}>{copy.features.map(feature=><Stack key={feature.title} gap="xs"><Heading level="level5" semanticLevel={3}>{feature.title}</Heading><Text>{feature.body}</Text></Stack>)}</Grid></Stack>
+ <Stack gap="sm"><Heading level="level4" semanticLevel={2}>{copy.faqTitle}</Heading>{copy.faqs.map(item=><Collapsible key={item.id} trigger={item.question}><Text>{item.answer}</Text></Collapsible>)}</Stack>
  {/* Start alignment keeps both CTAs at their content width; a stretching Stack widened them to the 1200 container. */}
  <Stack gap="xl" align="start"><Button tone="secondary" onClick={event=>start(event.currentTarget)}>{copy.cta}</Button><Text tone="muted">{copy.scope}</Text></Stack>
  <Sheet title={copy.sheetTitle} closeLabel={copy.close} open={open} onOpenChange={changeOpen} initialFocusRef={input} returnFocusRef={returnFocus} footer={<Button onClick={submit}>{copy.submit}</Button>}><Stack gap="lg"><TextField ref={input} onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing&&event.keyCode!==229){event.preventDefault();submit();}}} label={copy.field} value={draft} onValueChange={value=>{setDraft(value);setError(false);}} {...(error?{error:copy.error}:{})}/></Stack></Sheet>

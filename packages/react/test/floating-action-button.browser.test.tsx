@@ -60,7 +60,7 @@ describe("FloatingActionButton", () => {
     const move = async (top: number) => { await act(async () => { scroll.scrollTop = top; scroll.dispatchEvent(new Event("scroll")); }); };
     await move(3); expect(button.dataset.mode).toBe("expanded");
     await move(12); expect(button.dataset.mode).toBe("collapsed");
-    expect(button.getAttribute("aria-label")).toBe("새 기록"); expect(button.getBoundingClientRect().width).toBe(52);
+    expect(button.getAttribute("aria-label")).toBe("새 기록"); expect(button.getBoundingClientRect().width).toBe(56);
     expect(document.activeElement).toBe(button); expect(host.querySelector(".hjm-fab")).toBe(button);
     await move(12); expect(button.dataset.mode).toBe("collapsed");
     await move(2); expect(button.dataset.mode).toBe("expanded");

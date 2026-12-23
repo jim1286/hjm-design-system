@@ -2,6 +2,7 @@ import { Play } from "lucide-react";
 import { useRef, useState } from "react";
 import { BottomCTA, Dialog, Text } from "@hjmds/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { BottomCtaContextPreview } from "./component-context-previews";
 import { ContractStory } from "./preview-registry";
 
 // Individual BottomCTA item (2026-10-06, docs/STORYBOOK_NAVIGATION.md §1.7). The registry preview is the interactive default;
@@ -10,6 +11,7 @@ const meta = { id: "components-actions-bottom-cta", title: "배포/컴포넌트/
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본" };
+export const WithContext: Story = { name: "위아래 안내가 있는 막대", render: () => <BottomCtaContextPreview /> };
 
 function FocusReturnPreview() {
   const [open, setOpen] = useState(false);

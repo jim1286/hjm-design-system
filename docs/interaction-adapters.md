@@ -12,14 +12,14 @@ The user requested all six proposals from [the research](plans/oss-absorption-re
 | --- | --- | --- |
 | `sortable` | `@dnd-kit/react@0.5.0`, `@dnd-kit/dom@0.5.0` | `react-native-sortables@1.10.1` |
 | `swipe-actions` | none (explicit action buttons) | existing `react-native-gesture-handler@2.32.0` + Reanimated |
-| `content-transition` | existing `framer-motion@13.4.4` | RN Animated; no new engine |
+| `content-transition` | none; browser WAAPI (2026-12-23) | RN Animated; no new engine |
 | `carousel-motion` | `embla-carousel-react@8.6.0` | `react-native-reanimated-carousel@5.1.1` |
 | `celebration` | `canvas-confetti@1.9.4` | `react-native-fast-confetti@2.0.2` |
 | `screen-transition` | unsupported; use the product router | `react-native-screen-transitions@4.0.0`, `@react-navigation/native@7.4.1`, safe-area-context 5.7.0 |
 
 The current development fixture uses React 19.3.0, Expo 58 / RN 0.88.0, Reanimated 4.7.1, Worklets 0.13.0 and Gesture Handler 3.3.x. Celebration uses Skia 2.14.0. These peers are the 1.47.0 SDK 58 train. The 2026-10-26 support promotion is a subsequent source change and does not itself publish another npm version or migrate a product. The base RN 0.81 fixture does not prove support for these effects. Install the named optional entries' peers in the consuming app; importing an optional entry without its peer is not an automatic fallback. Base entries stay usable without them.
 
-All new upstream packages above are MIT except canvas-confetti (ISC); licenses remain in upstream packages. The web ContentTransition adapts Motion Primitives' keyed panel pattern at commit `120f64f6ca60348e251f929e9c81f11ccbe45eda`; its full MIT notice is included in the React package. It uses the existing framer-motion peer instead of installing a second Motion runtime. TextTransition uses whole-text fade to preserve complex graphemes and text wrapping. No upstream website styles or full UI kits were copied.
+All new upstream packages above are MIT except canvas-confetti (ISC); licenses remain in upstream packages. The web ContentTransition adapts Motion Primitives' keyed panel pattern at commit `120f64f6ca60348e251f929e9c81f11ccbe45eda`; its full MIT notice is included in the React package. It runs on WAAPI, so a base entry such as `sheet-steps` can use it without an animation peer (2026-12-23). TextTransition uses whole-text fade to preserve complex graphemes and text wrapping. No upstream website styles or full UI kits were copied.
 
 ### SDK 58 Native Showcase build blocker (2026-10-23)
 

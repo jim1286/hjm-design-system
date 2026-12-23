@@ -1,5 +1,6 @@
 "use client";
 
+import { Disclosure } from "./internal/disclosure.js";
 import {
   collapsibleRecipe,
   validateCollapsibleOpenState,
@@ -99,9 +100,9 @@ export const Collapsible = forwardRef<HTMLDivElement, CollapsibleProps>(function
       </div>
       {/* Optional persistence keeps theme changes and closing tools from erasing local
           drafts. The HTML hidden boundary removes closed content from focus and speech. */}
-      {contentOpen || keepMounted ? (
-        <div ref={content} onFocusCapture={() => { focusedContent.current = true; }} onBlurCapture={event => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) focusedContent.current = false; }} hidden={!contentOpen} id={`${id}-content`} role="region" className="hjm-collapsible__content">{children}</div>
-      ) : null}
+      <Disclosure open={contentOpen} keepMounted={keepMounted}>{({ hidden }) =>
+        <div ref={content} onFocusCapture={() => { focusedContent.current = true; }} onBlurCapture={event => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) focusedContent.current = false; }} hidden={hidden} id={`${id}-content`} role="region" className="hjm-collapsible__content">{children}</div>
+      }</Disclosure>
     </div>
   );
 });
@@ -109,6 +110,6 @@ export const Collapsible = forwardRef<HTMLDivElement, CollapsibleProps>(function
 /** The decorative open/closed mark; the expanded state itself travels through the trigger's aria-expanded. */
 export function CollapsibleMarker({ open }: Readonly<{ open: boolean }>) {
   // The shared chevron at glyph.sm: the text "▸" rendered about 8px and read as static text (2026-10-17 review).
-  // `chevronEnd` is a logical icon, so Icon mirrors it in RTL.
-  return <span aria-hidden="true" className="hjm-collapsible__marker" data-state={open ? "open" : "closed"}><Icon name={open ? "chevronDown" : "chevronEnd"} size="sm" tone="secondary" decorative /></span>;
+  // `chevronEnd` is a logical icon, so Icon mirrors it in RTL. One chevron turns down instead of swapping glyphs.
+  return <span aria-hidden="true" className="hjm-collapsible__marker" data-state={open ? "open" : "closed"}><Icon name="chevronEnd" size="sm" tone="secondary" decorative /></span>;
 }

@@ -32,7 +32,7 @@
 | `IconTransition` | 동반 — 글리프 교체 전환, [별도 지침](icon-transition.md). 베타 | 없음 | `/content-transition` |
 | `RevealText` | 동반 — 뽑기 결과 공개(후보 깜빡임 뒤 결과), [별도 지침](reveal-text.md). 베타 | 없음 | `/content-transition` |
 
-root에서 export되지 않고 granular subpath로만 import 된다. Web은 optional peer `framer-motion`이 필요하다.
+root에서 export되지 않고 granular subpath로만 import 된다. Web은 브라우저 애니메이션(WAAPI)으로 움직이며 별도 패키지가 필요 없다(2026-12-23부터 `framer-motion`을 쓰지 않는다).
 Native는 React Native `Animated`만 써서 추가 peer가 없다.
 
 ## 최소 사용 예

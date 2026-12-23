@@ -109,6 +109,7 @@ const claimExtras: Readonly<Record<string, ClaimExtras>> = {
   "load-more": keyboard("test/load-more.interactions.browser.test.tsx"),
   carousel: keyboard("test/carousel.browser.test.tsx"),
   "floating-action-button": keyboard(),
+  chart: keyboard("test/chart.keyboard.browser.test.tsx"),
   accordion: keyboard("test/accordion.keyboard.browser.test.tsx"),
   "upload-item": keyboard("test/upload-item.browser.test.tsx"),
   // ThinkingOrb runs its whole environment matrix in its own file (canvas timing), not in scenario-matrix.

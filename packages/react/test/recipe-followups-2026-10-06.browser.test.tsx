@@ -55,7 +55,9 @@ it("Sheet size=full fills the viewport and the body uses sheetRecipe spacing", a
   const sheet = document.body.querySelector<HTMLElement>(".hjm-sheet")!;
   // Before: max-block-size 90dvh capped `full`.
   expect(sheet.getBoundingClientRect().height).toBeGreaterThan(window.innerHeight * 0.95);
-  expect(css(sheet).paddingTop).toBe(px(sheetRecipe.content.paddingTop));
+  // The handle strip and its gap take the place of the top padding.
+  expect(css(sheet).paddingTop).toBe("0px");
+  expect(sheet.querySelector(".hjm-sheet__header")!.getBoundingClientRect().top - sheet.getBoundingClientRect().top).toBeCloseTo(sheetRecipe.handle.areaHeight + sheetRecipe.handle.contentGap, 0);
   expect(css(sheet).rowGap).toBe(px(sheetRecipe.body.gap));
   expect(css(sheet.querySelector(".hjm-sheet__header")!).paddingInlineStart).toBe(px(sheetRecipe.content.paddingHorizontal));
   expect(css(sheet.querySelector(".hjm-sheet__header")!).paddingTop).toBe("0px");
@@ -97,6 +99,10 @@ it("Tooltip and Menu use their recipe offset and viewport padding", async () => 
   Object.defineProperty(menuTrigger!, "getBoundingClientRect", { configurable: true, value: () => rect(window.innerWidth - 10, 200, 24, 24) });
   Object.defineProperty(menu, "getBoundingClientRect", { configurable: true, value: () => rect(0, 0, 180, 100) });
   Object.defineProperty(menu, "scrollWidth", { configurable: true, value: 180 });
+  Object.defineProperty(menu, "offsetWidth", { configurable: true, value: 180 });
+  Object.defineProperty(menu, "offsetHeight", { configurable: true, value: 100 });
+  Object.defineProperty(tooltip, "offsetWidth", { configurable: true, value: 100 });
+  Object.defineProperty(tooltip, "offsetHeight", { configurable: true, value: 30 });
   Object.defineProperty(menu, "scrollHeight", { configurable: true, value: 100 });
   Object.defineProperty(tooltip, "scrollWidth", { configurable: true, value: 100 });
   Object.defineProperty(tooltip, "scrollHeight", { configurable: true, value: 30 });

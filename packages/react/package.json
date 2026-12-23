@@ -643,6 +643,41 @@
       "types": "./dist/drawing-editor.d.ts",
       "import": "./dist/drawing-editor.js",
       "default": "./dist/drawing-editor.js"
+    },
+    "./proportion-bar": {
+      "types": "./dist/proportion-bar.d.ts",
+      "import": "./dist/proportion-bar.js",
+      "default": "./dist/proportion-bar.js"
+    },
+    "./journey-progress": {
+      "types": "./dist/journey-progress.d.ts",
+      "import": "./dist/journey-progress.js",
+      "default": "./dist/journey-progress.js"
+    },
+    "./refreshing-content": {
+      "types": "./dist/refreshing-content.d.ts",
+      "import": "./dist/refreshing-content.js",
+      "default": "./dist/refreshing-content.js"
+    },
+    "./sheet-steps": {
+      "types": "./dist/sheet-steps.d.ts",
+      "import": "./dist/sheet-steps.js",
+      "default": "./dist/sheet-steps.js"
+    },
+    "./completion-screen": {
+      "types": "./dist/completion-screen.d.ts",
+      "import": "./dist/completion-screen.js",
+      "default": "./dist/completion-screen.js"
+    },
+    "./list-motion": {
+      "types": "./dist/list-motion.d.ts",
+      "import": "./dist/list-motion.js",
+      "default": "./dist/list-motion.js"
+    },
+    "./icon-transition": {
+      "types": "./dist/icon-transition.d.ts",
+      "import": "./dist/icon-transition.js",
+      "default": "./dist/icon-transition.js"
     }
   },
   "files": [

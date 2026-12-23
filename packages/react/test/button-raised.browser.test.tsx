@@ -34,7 +34,7 @@ it('keeps the real button, width, focus and painted face while busy blocks the a
   expect(button.getAttribute('aria-busy')).toBe('true');
   expect(button.getBoundingClientRect().width).toBeCloseTo(width);
   expect(getComputedStyle(button.querySelector('.hjm-button__face')!).opacity).toBe('1');
-  expect(getComputedStyle(button.querySelector('.hjm-button__label')!).opacity).toBe('0');
+  await expect.poll(() => getComputedStyle(button.querySelector('.hjm-button__content')!).opacity).toBe('0');
   await act(async () => button.click()); expect(click).not.toHaveBeenCalled();
   await render({ onClick: click }); await act(async () => button.click()); expect(click).toHaveBeenCalledOnce();
 });

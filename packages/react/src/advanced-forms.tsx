@@ -1,11 +1,16 @@
 "use client";
 
+import { fieldGlyphSize } from "./internal/field-end.js";
+import type { CSSProperties } from "react";
+import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
+import { useOptionalHjmTheme } from "./provider.js";
 import { layer } from "@hjmds/design-contracts/foundations";
 import {
   comboboxRecipe,
   selectRecipe,
   type SelectDensity,
   type SelectSize,
+  menuRecipe,
 } from "@hjmds/design-contracts/recipes";
 import {
   formRecipe,
@@ -165,7 +170,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
               </option>
             ))}
           </select>
-          <span className="hjm-select__indicator" aria-hidden="true"><LucideGlyph node={ChevronDown} /></span>
+          <span className="hjm-select__indicator" aria-hidden="true"><LucideGlyph node={ChevronDown} size={fieldGlyphSize} /></span>
         </div>
       )}
     </Field>
@@ -285,10 +290,12 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
     const listboxId = `${controlId}-listbox`;
     const rootRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+    // The list belongs to the whole field: anchored to the text inside, it was inset and narrower by the padding and arrow.
+    const controlRef = useRef<HTMLDivElement>(null);
     const suppressFocusOpenRef = useRef(false);
     const listboxRef = useRef<HTMLDivElement>(null);
     const [listboxNode, setListboxNode] = useState<HTMLDivElement | null>(null);
-    const popupPosition = useAnchoredPopup(inputRef, listboxNode, {
+    const popupPosition = useAnchoredPopup(controlRef, listboxNode, {
       align,
       // comboboxRecipe.popover (= selectRecipe.popover), same correction as Select (2026-10-06).
       gap: comboboxRecipe.popover.sideOffset,
@@ -296,10 +303,6 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
       matchAnchorWidth: true,
       zIndex: layer.dropdown,
     });
-    const setListboxRef = useCallback((node: HTMLDivElement | null) => {
-      listboxRef.current = node;
-      setListboxNode(node);
-    }, []);
     const [selectedValue, setSelectedValue] = useControllableState({
       ...(valueProp === undefined ? {} : { value: valueProp }),
       defaultValue,
@@ -323,6 +326,15 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
       ...(openProp === undefined ? {} : { value: openProp }),
       defaultValue: defaultOpen,
     });
+    const theme = useOptionalHjmTheme();
+    const { visible, setNode: setMotionNode } = useOverlayMotion(open, {
+      kind: "menu", reduced: theme?.environment.reducedMotion, ready: popupPosition.style.visibility === "visible",
+    });
+    const setListboxRef = useCallback((node: HTMLDivElement | null) => {
+      listboxRef.current = node;
+      setListboxNode(node);
+      setMotionNode(node);
+    }, [setMotionNode]);
     const [activeIndex, setActiveIndex] = useState(-1);
     useEffect(() => {
       inputRef.current?.setCustomValidity(
@@ -341,6 +353,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
         }),
       [items, normalizedQuery],
     );
+    // Choosing writes the label into the query; the leaving list keeps the results that were chosen from.
+    const shownItems = useRetained(open, filteredItems);
 
     const setOpen = (next: boolean, reason: ComboboxOpenChangeReason) => {
       if (next === open) return;
@@ -436,7 +450,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
               ) setOpen(false, "blur");
             }}
           >
-            <div className="hjm-field__control hjm-combobox__control">
+            <div ref={controlRef} className="hjm-field__control hjm-combobox__control">
               <input
                 {...props}
                 {...controlProps}
@@ -471,12 +485,12 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
                 onKeyDown={handleKeyDown}
               />
               {loading ? <span className="hjm-combobox__spinner" aria-hidden="true" /> : null}
-              <span className="hjm-select__indicator" aria-hidden="true"><LucideGlyph node={ChevronDown} /></span>
+              <span className="hjm-select__indicator" aria-hidden="true"><LucideGlyph node={ChevronDown} size={fieldGlyphSize} /></span>
             </div>
             {name ? <input type="hidden" name={name} value={selectedValue} /> : null}
-            {open ? (
+            {visible ? (
               <AnchoredPortal
-                anchorRef={inputRef}
+                anchorRef={controlRef}
                 ssrFallback="inline"
                 {...(portalContainer === undefined ? {} : { container: portalContainer })}
               >
@@ -484,20 +498,21 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
                   ref={setListboxRef}
                   id={listboxId}
                   role="listbox"
+                  {...exitingProps(open)}
                   className="hjm-combobox__listbox"
                   data-density={density}
                   aria-label={typeof label === "string" ? label : undefined}
                   aria-busy={loading || undefined}
                   data-placement={popupPosition.placement}
                   data-align={popupPosition.align}
-                  style={popupPosition.style}
+                  style={{ ...popupPosition.style, "--hjm-anchored-row-height": `${menuRecipe.presentations.anchored.rowHeight}px` } as CSSProperties}
                 >
                 {loading ? (
                   <div className="hjm-combobox__message" role="status"><span className="hjm-visually-hidden">{loadingMessage}</span></div>
-                ) : filteredItems.length === 0 ? (
+                ) : shownItems.length === 0 ? (
                   <div className="hjm-combobox__message">{emptyMessage}</div>
                 ) : (
-                  filteredItems.map((item, index) => (
+                  shownItems.map((item, index) => (
                     <div
                       key={item.value}
                       id={`${controlId}-option-${index}`}

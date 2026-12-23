@@ -43,7 +43,9 @@ function ActivityStatusScreen({ initial = "idle", panelFocus }: ActivityStatusPr
     // An initially open panel has no prior trigger focus for ToastProvider to
     // restore. Recover only focus removed with the panel; preserve outside work.
     queueMicrotask(() => {
-      if (previous && panelFocus.current === previous && !previous.isConnected && document.activeElement === document.body) {
+      // A closing card is inert before it is gone.
+      const removed = previous !== null && (!previous.isConnected || previous.closest("[inert]") !== null);
+      if (removed && panelFocus.current === previous && (document.activeElement === document.body || document.activeElement === previous)) {
         chipRef.current?.focus();
       }
     });
@@ -123,7 +125,7 @@ export function ActivityStatusPreview(props: ActivityStatusProps) {
       // Portal focus bubbles through this React owner but lies outside its DOM.
       // Track only actual panel focus; an explicit blur relinquishes ownership.
       onFocusCapture={event => { panelFocus.current = event.currentTarget.contains(event.target) ? null : event.target; }}
-      onBlurCapture={event => { if (panelFocus.current === event.target && event.target.isConnected) panelFocus.current = null; }}
+      onBlurCapture={event => { if (panelFocus.current === event.target && event.target.isConnected && event.target.closest("[inert]") === null) panelFocus.current = null; }}
     >
       <ToastProvider label={copy.region} placement="top">
         <ActivityStatusScreen {...props} panelFocus={panelFocus} />

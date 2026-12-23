@@ -198,6 +198,9 @@ export const publicExportEntries = {
   ComparisonTable: [
     "./data-table"
   ],
+  CompletionScreen: [
+    "./completion-screen"
+  ],
   CompositionLayout: [
     "./screens"
   ],
@@ -335,6 +338,10 @@ export const publicExportEntries = {
   IconTile: [
     "./screens"
   ],
+  IconTransition: [
+    "./icon-transition",
+    "./content-transition"
+  ],
   IdentityLink: [
     "./identity-link"
   ],
@@ -368,6 +375,9 @@ export const publicExportEntries = {
   ItemSummary: [
     "./item-summary"
   ],
+  JourneyProgress: [
+    "./journey-progress"
+  ],
   Layout: [
     "./layout"
   ],
@@ -385,6 +395,12 @@ export const publicExportEntries = {
   ],
   ListDetailScreen: [
     "./screen-flows"
+  ],
+  ListMotion: [
+    "./list-motion"
+  ],
+  ListMotionRow: [
+    "./list-motion"
   ],
   ListRow: [
     "./display"
@@ -519,6 +535,9 @@ export const publicExportEntries = {
   ProgressiveBlur: [
     "./progressive-blur"
   ],
+  ProportionBar: [
+    "./proportion-bar"
+  ],
   QRCode: [
     "./qr-code"
   ],
@@ -542,6 +561,9 @@ export const publicExportEntries = {
   ],
   ReactionPicker: [
     "./reaction-picker"
+  ],
+  RefreshingContent: [
+    "./refreshing-content"
   ],
   RepeatableFieldGroup: [
     "./collection-editing"
@@ -593,6 +615,9 @@ export const publicExportEntries = {
   ],
   Sheet: [
     "./overlays"
+  ],
+  SheetSteps: [
+    "./sheet-steps"
   ],
   ShortcutRail: [
     "./shortcut-rail"

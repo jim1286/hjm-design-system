@@ -1,10 +1,12 @@
 "use client";
 
+import { fieldGlyphSize } from "./internal/field-end.js";
 import {
   commitNumberFieldInput,
   editGroupedNumberFieldText,
   groupNumberFieldDraft,
   numberFieldRecipe,
+  resolveNumberFieldHoldInterval,
   parseNumberFieldInput,
   resolveNumberFieldDescriptor,
   resolveNumberFieldInputStepperState,
@@ -26,6 +28,7 @@ import {
   type FocusEvent,
   type InputHTMLAttributes,
   type KeyboardEvent,
+  type PointerEvent,
   type ReactNode,
 } from "react";
 
@@ -249,6 +252,33 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       inputRef.current?.focus({ preventScroll: true });
     };
 
+    // Holding a stepper repeats it. The release still clicks, so a hold that already stepped swallows that click.
+    const latestStep = useRef(stepValue);
+    latestStep.current = stepValue;
+    const holdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const held = useRef(false);
+    const endHold = () => { clearTimeout(holdTimer.current); holdTimer.current = undefined; };
+    useEffect(() => endHold, []);
+    const holdProps = (direction: "increment" | "decrement") => ({
+      onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
+        endHold();
+        held.current = false;
+        if (event.button !== 0) return;
+        const button = event.currentTarget;
+        const repeat = (count: number) => {
+          if (button.disabled || !button.isConnected) { endHold(); return; }
+          held.current = true;
+          latestStep.current(direction);
+          holdTimer.current = setTimeout(() => repeat(count + 1), resolveNumberFieldHoldInterval(count));
+        };
+        holdTimer.current = setTimeout(() => repeat(0), numberFieldRecipe.stepper.hold.delay);
+      },
+      onPointerUp: endHold,
+      onPointerLeave: endHold,
+      onPointerCancel: endHold,
+      onClick: () => { endHold(); if (held.current) held.current = false; else stepValue(direction); },
+    });
+
     const handleFocus = (event: FocusEvent<HTMLInputElement>) => {
       setFocused(true);
       onFocus?.(event);
@@ -318,11 +348,11 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
             className="hjm-number-field__stepper"
             data-direction="decrement"
             disabled={unavailable || stepper.decrementDisabled}
-            onClick={() => stepValue("decrement")}
+            {...holdProps("decrement")}
             onMouseDown={(event) => event.preventDefault()}
             tabIndex={-1}
           >
-            <LucideGlyph node={Minus} />
+            <LucideGlyph node={Minus} size={fieldGlyphSize} />
           </button> : null}
           <input
             {...inputProps}
@@ -363,11 +393,11 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
             className="hjm-number-field__stepper"
             data-direction="increment"
             disabled={unavailable || stepper.incrementDisabled}
-            onClick={() => stepValue("increment")}
+            {...holdProps("increment")}
             onMouseDown={(event) => event.preventDefault()}
             tabIndex={-1}
           >
-            <LucideGlyph node={Plus} />
+            <LucideGlyph node={Plus} size={fieldGlyphSize} />
           </button> : null}
         </div>
         {/* The hint stays beside an error, as Field does. */}
