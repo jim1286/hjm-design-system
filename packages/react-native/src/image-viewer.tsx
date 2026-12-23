@@ -7,6 +7,7 @@ import { Gallery, type VerticalPullOptions } from "react-native-zoom-toolkit";
 import { containerDefaults, containerRecipe } from "@hjmds/design-contracts/components/container";
 import { Spinner } from "./internal/spinner.js";
 import { OverlayPresenter, type OverlayPresenterProps } from "./internal/overlay-containment.js";
+import { ParkedQuestionsContext, useParkedQuestions } from "./internal/overlay-nesting.js";
 import { useOverlayGate } from "./internal/overlay-gate.js";
 import { Button, IconButton } from "./actions.js";
 import { SegmentedControl } from "./inputs.js";
@@ -131,6 +132,8 @@ export function ImageViewer(props: ImageViewerProps) {
   if (current.up) last.current = props;
   const down = useCallback(() => setView(previous => previous.up ? previous : { ...previous, mounted: false }), []);
   const closing = current.mounted && !current.up;
+  // Kept here, not by the window: that one goes with the viewer, and a question opened from `actions` may outlive it.
+  const parked = useParkedQuestions();
   if (!current.mounted) return null;
   const { onImageStatusChange, onIndexChange, ...photos } = last.current;
   // A closed viewer reports nothing more to its product.
@@ -140,12 +143,12 @@ export function ImageViewer(props: ImageViewerProps) {
   // Photo presentation stays black in every product and system theme (2026-10-23 shared photo viewer request). Only
   // `bg` is HJM's: `extend` keeps the product's dark roles for its controls and `actions` slot, which `replace` reset
   // to HJM defaults (2026-12-07, same cause as CircularPhotoCropper).
-  return <HjmNativeProvider theme="dark" brandPalette={{ dark: { bg: "#000000" } }} brandPaletteMode="extend">
+  return <ParkedQuestionsContext.Provider value={parked}><HjmNativeProvider theme="dark" brandPalette={{ dark: { bg: "#000000" } }} brandPaletteMode="extend">
     <ImageViewerWindow visible={!closing} onDismiss={down}
       onRequestClose={session.onClose} supportedOrientations={session.supportedOrientations}>
       <ImageViewerSession key={JSON.stringify([current.visit, session.items.map(item => [item.id, item.uri, item.width, item.height])])} {...session} closing={closing} />
     </ImageViewerWindow>
-  </HjmNativeProvider>;
+  </HjmNativeProvider></ParkedQuestionsContext.Provider>;
 }
 
 /**

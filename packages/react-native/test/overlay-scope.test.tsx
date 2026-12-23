@@ -15,6 +15,7 @@ import { Menu } from "../src/navigation.js";
 import { createRouteOverlayScope, OverlayScopeProvider, type OverlayScope } from "../src/overlay-scope.js";
 import { AlertDialog, Dialog, ImmersiveOverlay, Sheet } from "../src/overlays.js";
 import { HjmNativeProvider } from "../src/provider.js";
+import { driveAnimations } from "./driven-animations.js";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -695,4 +696,73 @@ it("takes the running question over when the sheet around it is back first", asy
   await settle();
   expect(onAsk).toHaveBeenCalledExactlyOnceWith(false, { reason: "confirm" });
   expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "confirmed" }, {});
+});
+
+it("takes a running question over from a sheet raised again in the turn its window went", async () => {
+  Platform.OS = "ios";
+  const running = work(), action = vi.fn(() => running.promise), onAsk = vi.fn(), onResult = vi.fn();
+  const ui = <SheetQuestion request={confirmRequest(action)} onAsk={onAsk} onResult={onResult} />;
+  render(ui);
+  for (const window of shownWindows()) act(() => window.props.onShow({}));
+  press("삭제");
+  const [outer, inner] = shownWindows();
+  // No turn of the microtask queue from here to the new dialog.
+  render(ui, covered);
+  act(() => inner!.props.onDismiss());
+  render(ui, front);
+  act(() => outer!.props.onDismiss());
+  expect(shownWindows()).toHaveLength(2);
+  running.resolve();
+  await settle();
+  expect(action).toHaveBeenCalledOnce();
+  expect(onAsk).toHaveBeenCalledExactlyOnceWith(false, { reason: "confirm" });
+  expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "confirmed" }, expect.anything());
+});
+
+it.each(["at once", "after it was covered"])("asks to close a running question left behind by a sheet whose target changed %s", async (when) => {
+  const running = work(), action = vi.fn(() => running.promise), onAsk = vi.fn(), onResult = vi.fn();
+  const ui = <SheetQuestion request={confirmRequest(action)} onAsk={onAsk} onResult={onResult} />;
+  render(ui);
+  await settle();
+  press("삭제");
+  if (when !== "at once") { render(ui, covered); await settle(); expect(onAsk).not.toHaveBeenCalled(); }
+  render(ui, { active: true, id: "letter-2" });
+  await settle();
+  expect(onAsk).toHaveBeenCalledExactlyOnceWith(false, { reason: "programmatic", moved: true });
+  running.reject(new Error("offline"));
+  await settle();
+  expect(onAsk).toHaveBeenCalledOnce();
+  expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "cancelled", reason: "programmatic" }, { left: true });
+  expect(action).toHaveBeenCalledOnce();
+});
+
+// --- A window reported up late ---------------------------------------------------------------------------------------
+
+it.each([
+  ["Sheet", (open: boolean, onShow: () => void) => <Sheet open={open} onOpenChange={() => undefined} onShow={onShow} title="시트" closeLabel="닫기" />],
+  ["Dialog", (open: boolean, onShow: () => void) => <Dialog open={open} onOpenChange={() => undefined} onShow={onShow} title="창" closeLabel="닫기" />],
+  ["AlertDialog", (open: boolean, onShow: () => void) => <AlertDialog open={open} onOpenChange={() => undefined} onShow={onShow} request={confirmRequest(async () => undefined)} />],
+] as const)("goes down when the %s is reported up after its exit began", async (_name, ui) => {
+  const motion = driveAnimations(), onShow = vi.fn();
+  render(ui(true, onShow), null);
+  render(ui(false, onShow));
+  act(() => shownWindows()[0]!.props.onShow({}));
+  expect(onShow).not.toHaveBeenCalled();
+  motion.finish();
+  expect(shownWindows()).toHaveLength(0);
+});
+
+it("asks a new question when it is opened again before its window was reported up", async () => {
+  const motion = driveAnimations(), action = vi.fn(async () => undefined);
+  const ui = (open: boolean) => <AlertDialog open={open} onOpenChange={() => undefined} request={confirmRequest(action)} />;
+  render(ui(true), null);
+  render(ui(false));
+  render(ui(true));
+  act(() => shownWindows()[0]!.props.onShow({}));
+  motion.finish();
+  await settle();
+  expect(shownWindows()).toHaveLength(1);
+  press("삭제");
+  await settle();
+  expect(action).toHaveBeenCalledOnce();
 });

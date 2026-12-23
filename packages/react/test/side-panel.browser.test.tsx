@@ -186,3 +186,12 @@ it("retries controlled closing and preserves external focus for a non-modal owne
   expect(document.activeElement).toBe(button("페이지 버튼"));
   expect(complete).toHaveBeenCalledOnce();
 });
+
+it("reports the owner's own close after a refused one as programmatic", async () => {
+  const complete = vi.fn();
+  const view = (open: boolean) => fixture({ open, onOpenChange: () => undefined, onDismissComplete: complete });
+  await act(async () => root.render(view(true)));
+  await key("Escape");
+  await act(async () => root.render(view(false)));
+  await vi.waitFor(() => expect(complete).toHaveBeenCalledExactlyOnceWith({ reason: "programmatic" }));
+});

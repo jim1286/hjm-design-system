@@ -71,7 +71,7 @@ import {
 import { Button, IconButton, type ButtonTone } from "./actions.js";
 import { isDevelopment } from "./internal/diagnostics.js";
 import { OverlayPresenter, WindowModal, useOverlayKeyboardViewport, useOverlaySafeAreaInsets } from "./internal/overlay-containment.js";
-import { OverlayNestingContext } from "./internal/overlay-nesting.js";
+import { OverlayNestingContext, ParkedQuestionsContext, type ParkedQuestions } from "./internal/overlay-nesting.js";
 import { useRegionViewport } from "./internal/overlay-region-context.js";
 import X from "lucide-react-native/icons/x";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
@@ -608,7 +608,10 @@ export function Dialog({
       }}
       onRequestClose={() => requestClose("back")}
       onShow={(event) => {
-        startEnter();
+        // Reported after the close began: entering now would cut off the exit, and the window would never go.
+        if (!visibleRef.current) return;
+        // Opened again meanwhile, the end of that exit starts the entrance.
+        if (!pendingExitRef.current) startEnter();
         setEntered(true);
         onShow?.(event);
       }}
@@ -780,12 +783,36 @@ type Answer = {
   done: boolean;
 };
 
-/** Who gets each question's answer. Outside the component, as a question can outlive its dialog (OverlayNesting.parked). */
+/** Who gets each question's answer. Outside the component, as a question can outlive its dialog (ParkedQuestions). */
 const answers = new WeakMap<AlertDialogSession, Answer>();
 
+/**
+ * Keeps a question whose dialog went with the window around it (ParkedQuestions). The work goes on and its answer is
+ * still owed; an owner that must not be left with it open is asked to close it while the dialog is not there to ask.
+ */
+function parkQuestion(parked: ParkedQuestions, session: AlertDialogSession, answer: Answer, askClose: (reason: "confirm" | "programmatic", moved?: true) => void) {
+  const giveUp = (ask: boolean) => {
+    if (!parked.delete(session)) return;
+    answer.sealed = answer.closed = true;
+    // Nobody is left to read the error of work that fails.
+    const endFailed = () => { if (session.getSnapshot().status === "error" && session.cancel("programmatic")) session.completeExit(); };
+    session.subscribe(endFailed);
+    if (ask) askClose("programmatic", true);
+    endFailed();
+  };
+  answer.left = true;
+  answer.confirmed = () => {
+    if (parked.delete(session)) askClose("confirm");
+    session.completeExit();
+  };
+  parked.set(session, giveUp);
+  // Its screen already showed another target while the work kept the gate from asking.
+  if (answer.sealed) giveUp(true);
+}
+
 /** The question this dialog was asking when the window around it went, with its work still running or its error unseen. */
-function findParkedQuestion(parked: ReadonlySet<AlertDialogSession> | undefined, request: AlertDialogRequest): AlertDialogSession | undefined {
-  return [...parked ?? []].find((session) => {
+function findParkedQuestion(parked: ParkedQuestions | null, request: AlertDialogRequest): AlertDialogSession | undefined {
+  return [...parked?.keys() ?? []].find((session) => {
     const { mode, title, description, confirmLabel } = session.request;
     return !answers.get(session)?.sealed && mode === request.mode && title === request.title
       && description === request.description && confirmLabel === request.confirmLabel;
@@ -827,8 +854,9 @@ export function AlertDialog({
   const nesting = useContext(OverlayNestingContext);
   const nestingRef = useRef(nesting);
   nestingRef.current = nesting;
+  const parked = useContext(ParkedQuestionsContext);
   const [session, setSession] = useState<AlertDialogSession>(() =>
-    (opened ? findParkedQuestion(nesting?.parked, request) : undefined) ?? createAlertDialogSession(request),
+    (opened ? findParkedQuestion(parked, request) : undefined) ?? createAlertDialogSession(request),
   );
   const phase = useSyncExternalStore(
     session.subscribe,
@@ -880,9 +908,9 @@ export function AlertDialog({
   }, []);
   const startSession = useCallback(() => {
     // A question left behind by another opening has no dialog to close any more.
-    nestingRef.current?.parked.clear();
+    for (const giveUp of [...parked?.values() ?? []]) giveUp(false);
     return track(createAlertDialogSession(requestRef.current));
-  }, [track]);
+  }, [parked, track]);
   useLayoutEffect(() => {
     const answer = answers.get(session);
     if (!opened || moved) {
@@ -1012,8 +1040,8 @@ export function AlertDialog({
   useEffect(() => {
     const generation = ++mountGeneration.current;
     if (openedRef.current) {
-      // Taken over while rendering, or replaced by this one.
-      nestingRef.current?.parked.clear();
+      // Replaced by this one; the question it took over is no longer among them.
+      for (const giveUp of [...parked?.values() ?? []]) giveUp(false);
       if (sessionRef.current.getSnapshot().status === "closed") {
         // Back from a hidden Activity, whose cleanup is that of an unmount: the question is asked again.
         const next = startSession();
@@ -1022,28 +1050,31 @@ export function AlertDialog({
       }
     }
     return () => {
+      const nested = nestingRef.current;
+      const left: AlertDialogSession[] = [];
+      for (const target of new Set([pendingExit.current?.session, sessionRef.current])) {
+        if (!target) continue;
+        const { status } = target.getSnapshot();
+        const answer = answers.get(target);
+        // Not its owner but the window around it took it away. Parked here and not in the microtask below: a window
+        // raised again in the same turn mounts the next dialog first, which must find it.
+        if (parked && answer && !answer.closed && (status === "busy" || status === "error") && nested?.gone()) {
+          parkQuestion(parked, target, answer, (reason, moved) => onOpenChangeRef.current?.(false, { reason, ...(moved ? { moved } : {}) }));
+        } else left.push(target);
+      }
       // StrictMode replays this cleanup and keeps the state: an interrupted session would leave an open dialog whose
       // buttons do nothing. Only a real unmount ends it, as Toast.
       queueMicrotask(() => {
         if (mountGeneration.current !== generation) return;
-        const nested = nestingRef.current;
-        for (const target of new Set([pendingExit.current?.session, sessionRef.current])) {
-          const status = target?.getSnapshot().status;
+        for (const target of left) {
+          const { status } = target.getSnapshot();
           // Settled, its result is on the way.
-          if (!target || status === "closed") continue;
+          if (status === "closed") continue;
           const answer = answers.get(target);
           if (status === "closing") {
             // Answered, and taken away by the owner that heard the close: the exit that would report it never ends.
             if (answer) answer.left = true;
             target.completeExit();
-          } else if (answer && !answer.closed && status !== "idle" && nested?.gone()) {
-            // Not its owner but the window around it took it away: the work goes on, and its answer is still owed.
-            answer.left = true;
-            answer.confirmed = () => {
-              if (nested.parked.delete(target)) onOpenChangeRef.current?.(false, { reason: "confirm" });
-              target.completeExit();
-            };
-            nested.parked.add(target);
           } else {
             if (answer) answer.done = true;
             target.interrupt();
@@ -1051,7 +1082,7 @@ export function AlertDialog({
         }
       });
     };
-  }, [startSession]);
+  }, [parked, startSession]);
 
   const requestClose = (reason: AlertDialogOpenChangeReason) => {
     markAnswered(session);
@@ -1059,7 +1090,10 @@ export function AlertDialog({
   };
   useLayoutEffect(() => {
     const answer = answers.get(session);
-    if (answer) answer.confirmed = () => requestClose("confirm");
+    if (!answer) return;
+    answer.confirmed = () => requestClose("confirm");
+    // Its own again, when it was taken over.
+    parked?.delete(session);
   });
   // Its owner kept it open after the answer: the question is asked again. A later close is a new, programmatic one.
   useRefusal(refused, () => {
@@ -1090,11 +1124,14 @@ export function AlertDialog({
       if (closing) answers.get(session)?.confirmed();
     });
   };
-  const focusLeastDestructive: NonNullable<ModalProps["onShow"]> = (event) => {
-    startEnter();
+  const enterShown: NonNullable<ModalProps["onShow"]> = (event) => {
+    // As Dialog.
+    if (!visibleRef.current) return;
+    if (!pendingExit.current) startEnter();
     const focus = getAlertDialogInitialFocus(question.mode) === "cancel" ? cancelRef : confirmRef;
     focusNativeTarget(focus);
     onShow?.(event);
+    setEntered(true);
   };
   const resolvedTone = question.tone ?? alertDialogRecipe.defaults.tone;
   const sizeRecipe = alertDialogRecipe.sizes[size];
@@ -1137,7 +1174,7 @@ export function AlertDialog({
       animationType="none"
       onDismiss={completeExit}
       onRequestClose={() => cancel("back")}
-      onShow={(event) => { focusLeastDestructive(event); setEntered(true); }}
+      onShow={enterShown}
       statusBarTranslucent
       transparent
       visible={nativeVisible}
@@ -1965,6 +2002,8 @@ export function Sheet({
       }}
       onRequestClose={() => requestClose("back")}
       onShow={(event) => {
+        // As Dialog. Opened again meanwhile, it has already dropped that exit and entered.
+        if (!visibleRef.current) return;
         startEnter();
         setEntered(true);
         onShow?.(event);
@@ -2284,7 +2323,7 @@ export function ImmersiveOverlay({ open: opened, onOpenChange, label, exitLabel,
       supportedOrientations={[...recipe.orientations]}
       statusBarTranslucent
       onRequestClose={() => onOpenChange(false, { reason: "back" })}
-      onShow={(event) => { setEntered(true); onShow?.(event); }}
+      onShow={(event) => { if (!open) return; setEntered(true); onShow?.(event); }}
       onDismiss={() => pendingDismiss.current?.()}
     >
       <OverlayGround><StatusBar hidden={recipe.statusBarHidden} />

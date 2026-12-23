@@ -31,13 +31,12 @@ import {
   type ModalProps,
   type NativeSyntheticEvent,
 } from "react-native";
-import type { AlertDialogSession } from "@hjmds/design-contracts/components/alert-dialog";
 import { easing, motionPreset } from "@hjmds/design-contracts/foundations";
 
 import { focusAccessibleHost } from "./accessible-focus.js";
 import { keyboardTimingOf, type KeyboardTiming } from "./keyboard-glide.js";
 import { scheduleAfterNativeModalTeardown } from "./modal-lifecycle.js";
-import { OverlayNestingContext, type OverlayNesting } from "./overlay-nesting.js";
+import { OverlayNestingContext, ParkedQuestionsContext, useParkedQuestions, type OverlayNesting } from "./overlay-nesting.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme, type HjmNativeSafeAreaInsets } from "../provider.js";
 import { OverlayGround, type OverlayGroundProps } from "./overlay-ground.js";
 import { useOverlayContainment, type OverlayContainment, type OverlayContainmentEntry } from "./overlay-region-context.js";
@@ -217,13 +216,13 @@ function useOverlayWindow({ visible: requested, onDismiss, native }: Readonly<{ 
       return () => setInside((count) => count - 1);
     },
     gone: () => !visibleRef.current,
-    parked: new Set<AlertDialogSession>(),
   }));
-  const parked = outer?.parked ?? own.parked;
-  const nesting = useMemo<OverlayNesting>(() => ({ ...own, parked, closing: !requested }), [own, parked, requested]);
+  const parked = useParkedQuestions();
+  const nesting = useMemo<OverlayNesting>(() => ({ ...own, closing: !requested }), [own, requested]);
   return {
     visible,
     nesting,
+    parked,
     onDismiss: () => {
       // Taken down by the system while it should be up: passed on, but its life has not ended.
       if (visibleRef.current) callback.current?.();
@@ -234,10 +233,10 @@ function useOverlayWindow({ visible: requested, onDismiss, native }: Readonly<{ 
 
 /** The one place that draws a React Native `Modal`: every window of HJM takes its turn in useOverlayWindow. */
 export function WindowModal({ children, ...props }: ModalProps) {
-  const { nesting, ...life } = useOverlayWindow({ visible: props.visible ?? true, onDismiss: props.onDismiss, native: true });
+  const { nesting, parked, ...life } = useOverlayWindow({ visible: props.visible ?? true, onDismiss: props.onDismiss, native: true });
   return (
     <Modal {...props} {...life} supportedOrientations={props.supportedOrientations ?? appOrientations}>
-      <OverlayNestingContext.Provider value={nesting}>{children}</OverlayNestingContext.Provider>
+      <ParkedQuestionsContext.Provider value={parked}><OverlayNestingContext.Provider value={nesting}>{children}</OverlayNestingContext.Provider></ParkedQuestionsContext.Provider>
     </Modal>
   );
 }
@@ -312,7 +311,7 @@ function ContainedOverlay({
 }: Omit<OverlayPresenterProps, "ground"> & Readonly<{ containment: OverlayContainment }>) {
   const { environment } = useHjmNativeTheme();
   // Its content is a React child of the portal and goes with it, so the same turn-taking applies as between windows.
-  const { visible, nesting } = useOverlayWindow({ visible: requested, onDismiss, native: false });
+  const { visible, nesting, parked } = useOverlayWindow({ visible: requested, onDismiss, native: false });
   const callbacks = useRef({ onShow, onRequestClose });
   callbacks.current = { onShow, onRequestClose };
   const [entry] = useState<OverlayContainmentEntry>(() => ({ requestClose: () => callbacks.current.onRequestClose?.() }));
@@ -382,7 +381,7 @@ function ContainedOverlay({
         style={{ bottom: 0, left: 0, opacity, position: "absolute", right: 0, top: 0 }}
         {...scrollResponderBoundary}
       >
-        <ContainingOverlayContext.Provider value={containing}><OverlayNestingContext.Provider value={nesting}>{children}</OverlayNestingContext.Provider></ContainingOverlayContext.Provider>
+        <ContainingOverlayContext.Provider value={containing}><ParkedQuestionsContext.Provider value={parked}><OverlayNestingContext.Provider value={nesting}>{children}</OverlayNestingContext.Provider></ParkedQuestionsContext.Provider></ContainingOverlayContext.Provider>
       </Animated.View>
     </Portal>
   );

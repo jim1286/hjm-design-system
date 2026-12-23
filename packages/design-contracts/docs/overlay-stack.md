@@ -121,6 +121,8 @@ HJM은 라우터를 import하지 않는다. expo-router와 `@react-navigation`�
   - 안쪽 창은 `visible`이 커밋될 때부터 센다. `onShow`는 등장 애니메이션이 끝나야 와서 늦다.
   - 창이 내려간 사실은 `internal/overlay-containment.tsx`의 `useOverlayWindow` 한 곳이 `onDismiss`로 한 번 알린다. Android에서도 같다. iOS가 알려 주지 않으면 400ms 뒤에 알린다. 다른 오버레이는 자기 대기 타이머를 두지 않는다.
   - **처리 중인 확인:** RN `Modal`은 투명해도 떠 있는 동안 모든 터치를 받는다. 그래서 처리 중이라고 바깥 창을 붙잡지 않는다. 확인창은 언마운트하고, 그 질문은 가장 바깥 창의 컴포넌트가 보관한다. 다시 마운트된 확인창이 이어받고, 그전에 성공하면 `onOpenChange(false, confirm)`과 `onResult`(`left: true`)를 보낸다.
+    화면의 대상이 바뀌거나 바깥 오버레이가 언마운트되면 이어받을 자리가 없다. 작업이 끝나기를 기다리지 않고 바로 `onOpenChange(false, { reason: "programmatic", moved: true })`로 닫기를 요청한다. 늦추면 새 대상에서 연 시트에 묻지 않은 확인창이 뜬다.
+  - **늦은 `onShow`:** 닫기 시작한 뒤에 온 `onShow`는 등장·초점·제품 `onShow`를 모두 건너뛴다. 퇴장 애니메이션을 끊으면 창이 남아 터치를 막는다.
   - `ImageViewer`도 바로 언마운트하지 않고 `visible`을 먼저 내려 이 순서를 따른다. 닫히는 동안 사진은 닫기 직전 것을, `actions`는 최신 것을 그린다.
   - 소유자가 바깥 창을 통째로 언마운트하면(`{open ? <ImageViewer open /> : null}`) 기다릴 창이 없어 순서를 지키지 못한다. 관문을 거치지 않는 창이 하나라도 있으면 이 순서가 깨진다.
 - **시스템 창(iOS, 네이티브 수정 필요):** 시트에서 연 공유 창·사진 선택기·카메라는 HJM이 세지 못한다. 그 상태에서 화면을 떠나면

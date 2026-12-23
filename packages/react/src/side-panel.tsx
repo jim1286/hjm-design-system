@@ -89,7 +89,7 @@ export const SidePanel = forwardRef<HTMLDivElement, SidePanelProps>(function Sid
 ) {
   const policy = dismissPolicy;
   const modal = policy.modal;
-  const [open, changeOpen] = useOpenState<SidePanelOpenChangeDetails>({
+  const [open, changeOpen, asks] = useOpenState<SidePanelOpenChangeDetails>({
     ...(openProp === undefined ? {} : { open: openProp }),
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
@@ -126,7 +126,8 @@ export const SidePanel = forwardRef<HTMLDivElement, SidePanelProps>(function Sid
       (returnFocusRef?.current ?? triggerRef.current)?.focus();
     }
     nonModalFocusWithin.current = false;
-  }, [open]);
+    // `asks`: still open when a close asked for commits, its owner refused, and that reason is not the next close's.
+  }, [asks, open]);
   useEffect(() => {
     // Settles once the exit has removed the panel. A panel reopened during its exit is the same visible cycle. An owner
     // that closed it without a user gesture is reported as `programmatic`.

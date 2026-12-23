@@ -3,6 +3,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HjmNativeProvider } from "../src/provider.js";
 import { Menu } from "../src/navigation.js";
+import { driveAnimations } from "./driven-animations.js";
 import * as modalLifecycle from "../src/internal/modal-lifecycle.js";
 
 let renderer: ReactTestRenderer;
@@ -35,6 +36,17 @@ it("discards a previous dismissal when the owner reopens before teardown", async
   act(() => renderer.update(view(false, action)));
   await act(async () => stale());
   expect(action).not.toHaveBeenCalled();
+  await act(async () => complete());
+  expect(action).toHaveBeenCalledOnce();
+});
+
+it("keeps the chosen action when Android back arrives while the menu closes", async () => {
+  const motion = driveAnimations(), action = vi.fn();
+  act(() => { renderer = create(view(true, action)); });
+  act(press);
+  act(() => renderer.update(view(false, action)));
+  act(() => renderer.root.findByType(Modal).props.onRequestClose());
+  motion.finish();
   await act(async () => complete());
   expect(action).toHaveBeenCalledOnce();
 });

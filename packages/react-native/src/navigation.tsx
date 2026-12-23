@@ -2208,6 +2208,8 @@ export function Menu<
     if (!opened) onDismiss?.(reason);
   }, [onDismiss, opened, visible]);
   const close = useCallback((reason: MenuOpenChangeReason, after?: null | (() => void | Promise<void>)) => {
+    // Already closing: Android back still reaches the window, and the first close owns the reason and what follows it.
+    if (!openedRef.current) return;
     const stillHere = capture();
     modalDismiss.queue(async () => {
       // The screen changed after the choice: a "block this person?" dialog must not open over someone else's letter,
@@ -2390,6 +2392,8 @@ export function Menu<
         onDismiss={modalDismiss.onDismiss}
         onRequestClose={() => close("escape")}
         onShow={() => {
+          // Chosen from or closed before the window was reported up.
+          if (!visible) return;
           measureAnchor();
           focusFirstItem();
         }}
