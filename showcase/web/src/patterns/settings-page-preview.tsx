@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { ScreenLayout, SettingsScreen, type ScreenLayoutProps } from "@hjmds/react/screens";
-import { Button } from "@hjmds/react/actions";
+import { Button, IconButton } from "@hjmds/react/actions";
 import { Stack, Text } from "@hjmds/react/layout";
 import { Avatar, ListRow } from "@hjmds/react/display";
 import { Sheet } from "@hjmds/react/overlays";
-import { Bell, ChevronRight, Globe2, HelpCircle, Info, ShieldCheck, Volume2, Palette, UserRound } from "lucide-react";
+import { Bell, ChevronLeft, ChevronRight, Globe2, HelpCircle, Info, ShieldCheck, Volume2, Palette, UserRound } from "lucide-react";
 import type { ScreenContentState } from "@hjmds/design-contracts/screen-patterns";
 import { HjmProvider } from "@hjmds/react/provider";
 import { Switch } from "@hjmds/react/selection";
@@ -14,7 +14,7 @@ import { Heading } from "@hjmds/react/heading";
 import { Sidebar } from "@hjmds/react/sidebar";
 import { useExpanded } from "../runtime/use-expanded.js";
 
-const icons = { bell: Bell, next: ChevronRight, language: Globe2, help: HelpCircle, shield: ShieldCheck, sound: Volume2, palette: Palette, user: UserRound, info: Info };
+const icons = { bell: Bell, back: ChevronLeft, next: ChevronRight, language: Globe2, help: HelpCircle, shield: ShieldCheck, sound: Volume2, palette: Palette, user: UserRound, info: Info };
 const sectionIcons: Readonly<Record<string, keyof typeof icons>> = { account: "user", display: "palette", sound: "sound", notifications: "bell", privacy: "shield", support: "help" };
 function Icon({ name }: { name: keyof typeof icons }) {
   const Component = icons[name];
@@ -65,7 +65,8 @@ export function SettingsPagePreview({ exit, state, stateAction }: Props) {
   return <HjmProvider {...themeOverride} host="contents">{wide
     ? <div className="hjm-showcase-split" data-list="menu">
         <Sidebar descriptor={{ accessibilityLabel: "설정 항목", currentId: current.id, groups: [{ id: "settings", items: sections.map(({ id, title }) => ({ id, label: title })) }] }}
-          header={<Heading level="level4" semanticLevel={1}>설정</Heading>} renderIcon={item => <Icon name={sectionIcons[item.id] ?? "info"} />} onNavigate={setSectionId} />
+          // The split has no top bar, so the way back stands with the list's title.
+          header={<Stack axis="inline" gap="xs" align="center"><IconButton label={exit.label} tone="ghost" size="small" edge="start" onClick={exit.onClick}><Icon name="back" /></IconButton><Heading level="level4" semanticLevel={1}>설정</Heading></Stack>} renderIcon={item => <Icon name={sectionIcons[item.id] ?? "info"} />} onNavigate={setSectionId} />
         <ScreenLayout as="section" title={current.title} headerAlignment="start"><Stack gap="xl">{current.id === "account" ? profile : null}{current.children}</Stack></ScreenLayout>
       </div>
     : <SettingsScreen title="설정" exit={exit} state={state} stateAction={stateAction} profile={profile} sections={sections} />}
