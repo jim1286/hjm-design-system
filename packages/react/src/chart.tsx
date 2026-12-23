@@ -58,6 +58,7 @@ import { classNames } from "./internal.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { ArrowRight, ArrowUp } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { isolateValue } from "./internal/isolate-value.js";
 
 /*
  * Web chart renderers (2026-10-14). Geometry, domains, stacking, gaps and the text alternative come
@@ -246,7 +247,7 @@ function keyStep(event: KeyboardEvent, available: readonly number[], focus: numb
 function CursorBubble({ x, width, text }: Readonly<{ x: number; width: number; text: string }>) {
   // Clamped like the Native bubble so the label never leaves the plot.
   const half = 44, center = Math.min(width - half, Math.max(half, x));
-  return <span className="hjm-chart__bubble" aria-hidden="true" style={{ left: center }}>{text}</span>;
+  return <span className="hjm-chart__bubble" aria-hidden="true" style={{ left: center }}>{isolateValue(text)}</span>;
 }
 
 type ChartRootProps = Readonly<{
@@ -324,14 +325,14 @@ type SummaryData = ReturnType<typeof resolveChartSummary>;
 function FixedChartSummary({ data, colorOf, format, missingLabel, compact }: { compact?: boolean | undefined; data: SummaryData; colorOf: (series: ChartSeries, index: number) => string; format(value: number): string; missingLabel: string }) {
   return <div className="hjm-chart__summary" data-compact={compact || undefined}>
     <span className="hjm-chart__summary-label">{data.label}{data.category === null ? "" : ` · ${data.category}`}</span>
-    <span className="hjm-chart__summary-value">{data.value === null ? missingLabel : format(data.value)}</span>
+    <span className="hjm-chart__summary-value">{isolateValue(data.value === null ? missingLabel : format(data.value))}</span>
     {data.items.length > 1 && <ChartLegend layout="stack" items={data.items.map(item => ({ id: item.series.id, label: item.series.label, color: colorOf(item.series, item.index), value: item.value === null ? missingLabel : format(item.value) }))} />}
   </div>;
 }
 function FixedChartExtremes({ data, labels, format }: { data: SummaryData; labels: { high: string; low: string }; format(value: number): string }) {
   return <div className="hjm-chart__summary-extremes">
-    {data.high && <span>{`${data.primary.label} · ${labels.high} ${data.high.category} ${format(data.high.value)}`}</span>}
-    {data.low && <span>{`${data.primary.label} · ${labels.low} ${data.low.category} ${format(data.low.value)}`}</span>}
+    {data.high && <span>{`${data.primary.label} · ${labels.high} ${data.high.category} `}{isolateValue(format(data.high.value))}</span>}
+    {data.low && <span>{`${data.primary.label} · ${labels.low} ${data.low.category} `}{isolateValue(format(data.low.value))}</span>}
   </div>;
 }
 
@@ -700,7 +701,7 @@ export function ChartLegend({ items, selectedId, onSelect, exclusion, layout: la
           <>
             <span className="hjm-chart-legend__swatch" aria-hidden="true" style={{ background: item.color, ...(item.outlineColor === undefined ? {} : { boxShadow: `inset 0 0 0 1px ${item.outlineColor}` }) }} />
             <span className="hjm-chart-legend__label">{item.label}</span>
-            {item.value !== undefined ? <span className="hjm-chart-legend__value">{item.value}</span> : null}
+            {item.value !== undefined ? <span className="hjm-chart-legend__value">{isolateValue(item.value)}</span> : null}
           </>
         );
         const dimmed = selectedId != null && selectedId !== item.id;
@@ -852,15 +853,20 @@ export function RadarChart({
 }: RadarChartProps) {
   validateChartSeries(categories, series);
   const colorOf = useSeriesColor(), id = useSvgId(), descriptionId = `${id}-description`;
-  // Room around the polygon for axis labels (same reservation as Native).
-  const pad = 44, center = size / 2;
-  const g = resolveRadarGeometry({ categories, series, cx: center, cy: center, radius: center - pad, levels, ...(domain ? { domain } : {}) });
+  // `size` is the height, the polygon and the width the chart asks of its parent; the names may use all the width it is
+  // given (same rule as Native). The spacer asks for `size`, so drawing wider never changes the layout around it.
+  const [measure, width] = useMeasuredWidth(size);
+  const pad = 44, center = width / 2, middle = size / 2, labelFontSize = useChartLabelFontSize();
+  const single = series.length === 1 ? series[0] : undefined;
+  const g = resolveRadarGeometry({ categories, series, cx: center, cy: middle, radius: middle - pad, levels, ...(domain ? { domain } : {}),
+    axisLabels: { width, fontSize: labelFontSize, ...(single ? { values: single.values.map((value) => isChartNumber(value) ? formatValue(value) : missingLabel) } : {}) } });
   return (
     <div className={classNames("hjm-chart", "hjm-chart--radar", className)} style={{ ...chromeStyle, ...layoutStyle }}>
-      <div className="hjm-chart__radar" role="img" aria-label={accessibilityLabel} aria-describedby={descriptionId} style={{ inlineSize: size, blockSize: size }}>
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" focusable="false">
+      <div ref={measure} className="hjm-chart__radar" role="img" aria-label={accessibilityLabel} aria-describedby={descriptionId}>
+        <div className="hjm-chart__radar-space" style={{ inlineSize: size, blockSize: size }} />
+        <svg width={width} height={size} viewBox={`0 0 ${width} ${size}`} aria-hidden="true" focusable="false">
           {g.rings.map((ring, i) => <path key={i} className="hjm-chart__grid" d={ring} fill="none" />)}
-          {g.axes.map((axis) => <line key={axis.index} className="hjm-chart__grid" x1={center} y1={center} x2={axis.end.x} y2={axis.end.y} />)}
+          {g.axes.map((axis) => <line key={axis.index} className="hjm-chart__grid" x1={center} y1={middle} x2={axis.end.x} y2={axis.end.y} />)}
           {g.polygons.map((polygon) => {
             const color = colorOf(series[polygon.seriesIndex]!, polygon.seriesIndex);
             return (
@@ -874,9 +880,9 @@ export function RadarChart({
             const first = series[0]?.values[axis.index];
             return (
               <g key={`l${axis.index}`}>
-                <text className="hjm-chart__label hjm-chart__axis-name" x={axis.labelAt.x} y={axis.labelAt.y} dominantBaseline="middle" textAnchor={axis.anchor}>{axis.label}</text>
+                <text className="hjm-chart__label hjm-chart__axis-name" x={axis.labelAt.x} y={axis.labelAt.y} dominantBaseline="middle" textAnchor={axis.anchor}>{axis.drawnLabel}</text>
                 {series.length === 1 ? (
-                  <text className="hjm-chart__label" x={axis.labelAt.x} y={axis.labelAt.y + 14} dominantBaseline="middle" textAnchor={axis.anchor}>{isChartNumber(first) ? formatValue(first) : missingLabel}</text>
+                  <text className="hjm-chart__label" x={axis.labelAt.x} y={axis.labelAt.y + chartRecipe.radar.valueLine} dominantBaseline="middle" textAnchor={axis.anchor}>{isChartNumber(first) ? formatValue(first) : missingLabel}</text>
                 ) : null}
               </g>
             );

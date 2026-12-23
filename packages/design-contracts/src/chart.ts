@@ -348,7 +348,7 @@ export const chartRecipe = {
   // `stackGap`: the split between the pieces of one stack, taken from the inner piece so the stack keeps its length.
   bar: { stackGap: 1, radius: radius.sm / 2, maxWidth: 28, bandPadding: 0.36, groupGap: 2, restOpacity: 0.4, valueGap: 4, categoryGap: spacing.sm, categoryMaxRatio: 1 / 3 },
   pie: { donutRatio: 0.62, padAngle: 0.012, minLabelPercent: 4 },
-  radar: { levels: 4, strokeWidth: 2, fillOpacity: 0.22, labelOffset: spacing.sm },
+  radar: { levels: 4, strokeWidth: 2, fillOpacity: 0.22, labelOffset: spacing.sm, minRadiusRatio: 0.6, valueLine: 14 },
   scatter: { radius: 5, focusRadius: 8 },
   sparkline: { width: 72, height: 28, strokeWidth: 1.8, padding: 2 },
   cursor: { strokeWidth: stroke.subtle, dash: [2, 3] as const },
@@ -799,21 +799,45 @@ export function resolvePieGeometry(values: readonly ChartValue[], { cx, cy, radi
   return slices;
 }
 
-export type RadarAxis = Readonly<{ index: number; label: string; angle: number; end: XY; labelAt: XY; anchor: "start" | "middle" | "end" }>;
+/** `drawnLabel` is `label`, shortened when `axisLabels` leaves it no room. */
+export type RadarAxis = Readonly<{ index: number; label: string; drawnLabel: string; angle: number; end: XY; labelAt: XY; anchor: "start" | "middle" | "end" }>;
 export type RadarGeometry = Readonly<{ axes: readonly RadarAxis[]; rings: readonly string[]; polygons: readonly Readonly<{ seriesIndex: number; path: string; points: readonly (XY & { index: number; value: number | null })[] }>[] }>;
 /**
  * Radar (spider) chart. All axes share one domain (0..max by default) because the products'
  * ratings are on one 0–100 scale; per-axis scales would make the polygon area meaningless.
+ *
+ * `axisLabels` keeps the labels inside a drawing `width` wide (the width the chart is given, not the polygon's square): `radius` shrinks until each axis name (and its line in
+ * `values`) fits beside the polygon, down to `chartRecipe.radar.minRadiusRatio` of it, and a name still too long is cut.
+ * `values` are drawn `chartRecipe.radar.valueLine` under the name; the name over the top axis moves up by that much, or its
+ * value would lie on the polygon.
  */
-export function resolveRadarGeometry({ categories, series, cx, cy, radius: outer, domain, levels = chartRecipe.radar.levels, labelOffset = chartRecipe.radar.labelOffset }: Readonly<{ categories: readonly string[]; series: readonly ChartSeries[]; cx: number; cy: number; radius: number; domain?: readonly [number, number]; levels?: number; labelOffset?: number }>): RadarGeometry {
+export function resolveRadarGeometry({ categories, series, cx, cy, radius, domain, levels = chartRecipe.radar.levels, labelOffset = chartRecipe.radar.labelOffset, axisLabels }: Readonly<{ categories: readonly string[]; series: readonly ChartSeries[]; cx: number; cy: number; radius: number; domain?: readonly [number, number]; levels?: number; labelOffset?: number; axisLabels?: Readonly<{ width: number; fontSize: number; values?: readonly string[] }> | undefined }>): RadarGeometry {
   validateChartSeries(categories, series);
   if (categories.length < 3) throw new RangeError("Radar chart needs at least three axes");
   const [min, max] = domain ?? [0, Math.max(...series.flatMap(item => item.values.filter(isChartNumber)), 1)];
   const step = Math.PI * 2 / categories.length;
+  const anchorOf = (sin: number) => Math.abs(sin) < 0.2 ? "middle" as const : sin > 0 ? "start" as const : "end" as const;
+  // From the centre to the edge the label grows towards; a centred label has to clear the nearer edge.
+  const roomOf = (sin: number, width: number) => anchorOf(sin) === "middle" ? Math.min(cx, width - cx) : sin > 0 ? width - cx : cx;
+  let outer = radius;
+  if (axisLabels) {
+    const { width, fontSize, values } = axisLabels;
+    categories.forEach((label, index) => {
+      const sin = Math.sin(index * step), reach = Math.abs(sin);
+      if (reach < 1e-6) return;
+      const drawn = Math.max(estimateChartLabelWidth(label, fontSize), estimateChartLabelWidth(values?.[index] ?? "", fontSize));
+      const beside = anchorOf(sin) === "middle" ? drawn / 2 : drawn;
+      outer = Math.min(outer, (roomOf(sin, width) - beside) / reach - labelOffset);
+    });
+    outer = Math.max(outer, radius * chartRecipe.radar.minRadiusRatio);
+  }
   const axes = categories.map((label, index) => {
     const angle = index * step, end = polar(cx, cy, outer, angle), labelAt = polar(cx, cy, outer + labelOffset, angle);
-    const sin = Math.sin(angle);
-    return { index, label, angle, end, labelAt, anchor: Math.abs(sin) < 0.2 ? "middle" as const : sin > 0 ? "start" as const : "end" as const };
+    const sin = Math.sin(angle), anchor = anchorOf(sin);
+    // The hundredth absorbs rounding: the label that set the radius fills its room exactly.
+    const room = axisLabels ? (roomOf(sin, axisLabels.width) - Math.abs(sin) * (outer + labelOffset)) * (anchor === "middle" ? 2 : 1) + 0.01 : 0;
+    const lift = axisLabels?.values && anchor === "middle" && Math.cos(angle) > 0 ? chartRecipe.radar.valueLine : 0;
+    return { index, label, drawnLabel: axisLabels ? fitChartLabel(label, axisLabels.fontSize, room) : label, angle, end, labelAt: { x: labelAt.x, y: labelAt.y - lift }, anchor };
   });
   const rings = Array.from({ length: levels }, (_, level) => {
     const r = outer * (level + 1) / levels;

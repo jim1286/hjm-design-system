@@ -54,6 +54,9 @@ export const ratingSeries = [
   { id: "a", label: "선수 A", values: [84, 92, 78, 81, 70, 66] },
   { id: "b", label: "선수 B", values: [79, 71, 88, 76, 85, 82] },
 ];
+/** Names too long to stand beside a full-size polygon: it shrinks for them, and the longest is cut. */
+export const longRatingAxes = ["장타 생산력", "수비 범위와 송구", "선구안", "클러치 상황 집중력", "주루 판단력"];
+export const longRatingSeries = [{ id: "a", label: "선수 A", values: [84, 92, 78, 81, 70] }];
 export const scatterPoints = [
   { id: "1", label: "구자욱", x: 0.361, y: 28 }, { id: "2", label: "레이예스", x: 0.351, y: 19 },
   { id: "3", label: "오스틴", x: 0.34, y: 36 }, { id: "4", label: "최원준", x: 0.339, y: 12 },

@@ -1552,6 +1552,12 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
     queueMicrotask(() => itemRefs.current.get(index)?.focus());
   };
   const moveFocus = (step: 1 | -1) => {
+    // From the close button or the panel itself the list is entered at its near end, not one past the roving item.
+    if (itemRefs.current.get(focusIndex) !== document.activeElement) {
+      const entry = step === 1 ? firstEnabled() : lastEnabled();
+      if (entry >= 0) focusAt(entry);
+      return;
+    }
     for (let offset = 1; offset <= items.length; offset += 1) {
       const next = (focusIndex + step * offset + items.length) % items.length;
       if (items[next] && !itemIsDisabled(items[next]!)) {
@@ -1680,7 +1686,13 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
   };
 
   useModalFocus({ active: open && presentation !== "anchored", contentRef,
-    fallbackReturnRef: triggerRef, onEscape: () => close("escape", true) });
+    fallbackReturnRef: triggerRef, onEscape: () => close("escape", true),
+    // A menu opens on its item. The modal default is the first control, which is the close button when that is in the
+    // header; it stays the answer when no item can take focus (loading, empty, error).
+    resolveInitialFocus: () => {
+      const item = itemRefs.current.get(focusIndex);
+      return item && !item.disabled ? item : null;
+    } });
   const showItems = asyncState.status !== "empty" && asyncState.status !== "error";
 
   const hasHeading = presentation !== "anchored" && Boolean(title || description);
@@ -1814,7 +1826,9 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
             itemRefs.current.set(index, node);
             if (open && !itemDisabled && index === focusIndex) {
               queueMicrotask(() => {
-                if (node.isConnected && open) node.focus();
+                // Every render comes through here: focus on the menu's own close button is not taken back.
+                const focused = document.activeElement, panel = contentRef.current;
+                if (node.isConnected && open && !(focused !== panel && panel?.contains(focused))) node.focus();
               });
             }
           } else itemRefs.current.delete(index);

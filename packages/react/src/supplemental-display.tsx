@@ -40,6 +40,7 @@ import {
 } from "react";
 import { classNames } from "./internal.js";
 import { HeldPictureContext } from "./internal/held-picture.js";
+import { isolateValue } from "./internal/isolate-value.js";
 import { renderLucideNodes, semanticIconNodes } from "./semantic-lucide.js";
 import { useOptionalHjmTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -373,7 +374,7 @@ export const CounterBadge = forwardRef<HTMLSpanElement, CounterBadgeProps>(
         role={accessibilityLabel === undefined ? undefined : "img"}
         aria-label={accessibilityLabel}
       >
-        {dot ? null : label}
+        {dot ? null : isolateValue(label)}
       </span>
     );
   },

@@ -7,7 +7,7 @@ import { DataTable } from "@hjmds/react/data-table";
 import { Section, Stack, Text } from "@hjmds/react/layout";
 import {
   chartCopy as copy, comparisonSeries, formatCount, formatRate, hitMixSeries, homeRunComparisonSeries, homeRunSeries, months, opsSeries, pitchMix,
-  ratingAxes, ratingSeries, scatterPoints, tableColumns, tableRows, teamHomeRuns, teams,
+  longRatingAxes, longRatingSeries, ratingAxes, ratingSeries, scatterPoints, tableColumns, tableRows, teamHomeRuns, teams,
 } from "../../../shared/chart-examples";
 
 // Web chart showcase (2026-10-14). Data and copy come from the Web/Native shared fixtures so both
@@ -70,6 +70,7 @@ export function ChartGalleryPreview({ only }: Readonly<{ only?: ChartKind }>) {
         {show("stacked") ? <Example title={copy.stacked}><BarChart categories={months} series={hitMixSeries} layout="stacked" showAxis accessibilityLabel={copy.stacked} formatValue={formatCount} missingLabel={copy.missing} /></Example> : null}
         {show("pie") ? <Example title={copy.pie}><PieExample /></Example> : null}
         {show("radar") ? <Example title={copy.radar}><RadarChart categories={ratingAxes} series={ratingSeries} domain={[0, 100]} accessibilityLabel={copy.radar} formatValue={formatCount} missingLabel={copy.missing} /></Example> : null}
+        {only === "radar" ? <Example title={`${copy.radar} · 긴 이름`}><RadarChart categories={longRatingAxes} series={longRatingSeries} domain={[0, 100]} accessibilityLabel={copy.radar} formatValue={formatCount} missingLabel={copy.missing} /></Example> : null}
         {show("scatter") ? <Example title={copy.scatter}><ScatterChart points={scatterPoints} xLabel={copy.x} yLabel={copy.y} formatX={formatRate} formatY={formatCount} accessibilityLabel={copy.scatter} /></Example> : null}
         {show("sparkline") ? (
           <Example title={copy.sparkline}>

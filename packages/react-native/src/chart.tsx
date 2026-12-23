@@ -637,23 +637,29 @@ export type RadarChartProps = Readonly<{
 export function RadarChart({ categories, series, accessibilityLabel, formatValue, missingLabel, domain, levels = chartRecipe.radar.levels, size = 240, showLegend }: RadarChartProps) {
   const palette = useChartPalette();
   validateChartSeries(categories, series);
-  // Reserve room around the polygon for axis labels.
-  const pad = 44, radius = size / 2 - pad;
-  const g = resolveRadarGeometry({ categories, series, cx: size / 2, cy: size / 2, radius, levels, ...(domain ? { domain } : {}) });
+  // `size` is the height, the polygon and the width the chart asks of its parent; the names may use all the width it is
+  // given (same rule as Web). The spacer asks for `size`, so drawing wider never changes the layout around it.
+  const { width: placed, onLayout, chartRef } = useWidth();
+  const width = placed || size, center = width / 2;
+  const pad = 44, radius = size / 2 - pad, labelFontSize = useChartLabelFontSize();
+  const single = series.length === 1 ? series[0] : undefined;
+  const g = resolveRadarGeometry({ categories, series, cx: center, cy: size / 2, radius, levels, ...(domain ? { domain } : {}),
+    axisLabels: { width, fontSize: labelFontSize, ...(single ? { values: single.values.map(value => isChartNumber(value) ? formatValue(value) : missingLabel) } : {}) } });
   return <View style={{ gap: spacing.sm }}>
-    <View accessible accessibilityRole="image" accessibilityLabel={`${accessibilityLabel}. ${describeChart(categories, series, formatValue, missingLabel)}`} style={{ width: size, height: size, alignSelf: "center" }}>
-      <Svg width={size} height={size} {...decorativeSvgAccessibility}>
+    <View ref={chartRef} onLayout={onLayout} accessible accessibilityRole="image" accessibilityLabel={`${accessibilityLabel}. ${describeChart(categories, series, formatValue, missingLabel)}`} style={{ height: size }}>
+      <View style={{ width: size, maxWidth: "100%", height: size }} />
+      {placed > 0 && <Svg width={width} height={size} style={{ position: "absolute", top: 0, left: 0 }} {...decorativeSvgAccessibility}>
         {g.rings.map((ring, i) => <Path key={i} d={ring} fill="none" stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} />)}
-        {g.axes.map(axis => <Line key={axis.index} x1={size / 2} y1={size / 2} x2={axis.end.x} y2={axis.end.y} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} />)}
+        {g.axes.map(axis => <Line key={axis.index} x1={center} y1={size / 2} x2={axis.end.x} y2={axis.end.y} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} />)}
         {g.polygons.map(polygon => { const color = palette.seriesColor(series[polygon.seriesIndex]!, polygon.seriesIndex); return <G key={polygon.seriesIndex}>
           <Path d={polygon.path} fill={color} fillOpacity={chartRecipe.radar.fillOpacity} stroke={color} strokeWidth={chartRecipe.radar.strokeWidth} strokeLinejoin="round" />
           {polygon.points.map(p => p.value !== null && <Circle key={p.index} cx={p.x} cy={p.y} r={3} fill={color} />)}
         </G>; })}
         {g.axes.map(axis => { const first = series[0]?.values[axis.index]; return <G key={`l${axis.index}`}>
-          <ChartLabel x={axis.labelAt.x} y={axis.labelAt.y} fontWeight={textRecipe.emphasis.medium} fill={palette.legend} textAnchor={axis.anchor}>{axis.label}</ChartLabel>
-          {series.length === 1 && <ChartLabel x={axis.labelAt.x} y={axis.labelAt.y + 14} fill={palette.label} textAnchor={axis.anchor}>{isChartNumber(first) ? formatValue(first) : missingLabel}</ChartLabel>}
+          <ChartLabel x={axis.labelAt.x} y={axis.labelAt.y} fontWeight={textRecipe.emphasis.medium} fill={palette.legend} textAnchor={axis.anchor}>{axis.drawnLabel}</ChartLabel>
+          {series.length === 1 && <ChartLabel x={axis.labelAt.x} y={axis.labelAt.y + chartRecipe.radar.valueLine} fill={palette.label} textAnchor={axis.anchor}>{isChartNumber(first) ? formatValue(first) : missingLabel}</ChartLabel>}
         </G>; })}
-      </Svg>
+      </Svg>}
     </View>
     {(showLegend ?? series.length > 1) && <ChartLegend items={series.map((item, s) => ({ id: item.id, label: item.label, color: palette.seriesColor(item, s) }))} />}
   </View>;

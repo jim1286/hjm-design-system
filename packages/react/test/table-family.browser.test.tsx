@@ -173,3 +173,17 @@ it("hides duplicate comparison headings and keeps both season names accessible",
   expect(document.querySelector(".hjm-visually-hidden")!.textContent).toBe("타율 구자욱 2026 .371, 구자욱 2024 .343");
   expect(getComputedStyle(document.querySelector(".hjm-comparison-table__row")!).borderTopWidth).toBe("0px");
 });
+
+// 2026-12-24: ".371" read "371." in an RTL page.
+it("keeps a value's sign and point in place in RTL without moving the value", async () => {
+  await render(<div dir="rtl"><ComparisonTable accessibilityLabel="선수 비교" sides={[{ name: "A", color: "#1769db" }, { name: "B", color: "#8B95A1" }]}
+    rows={[{ id: "avg", label: "타율", values: [0.371, 0.343], display: [".371", "-3"] }]} /></div>);
+  const values = [...document.querySelectorAll<HTMLElement>(".hjm-comparison-table__values bdi")];
+  expect(values.map((node) => node.textContent)).toEqual([".371", "-3"]);
+  for (const node of values) {
+    const at = (index: number) => { const range = document.createRange(); range.setStart(node.firstChild!, index); range.setEnd(node.firstChild!, index + 1); return range.getBoundingClientRect().left; };
+    expect(at(0)).toBeLessThan(at(1));
+  }
+  const first = values[0]!, cell = first.parentElement!;
+  expect(first.getBoundingClientRect().right).toBeCloseTo(cell.getBoundingClientRect().right, 0);
+});

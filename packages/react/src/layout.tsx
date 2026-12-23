@@ -3,6 +3,7 @@
 // Layout renderers read profile context; declaring this granular entry keeps server-owned guide text outside the client graph.
 // Root-barrel marking would also move unrelated exports; see docs/qa/2026-10-07-rsc-profile-boundary.md.
 import { useDesignProfileDefaults } from "./internal.js";
+import { isolateValue } from "./internal/isolate-value.js";
 import {
   resolveGridLayout,
   type GridDescriptor,
@@ -374,6 +375,7 @@ export const Text = forwardRef<HTMLElement, TextProps>(function Text(
       ...style,
       ...layoutStyle,
     },
+    ...(numeric === undefined ? {} : { children: isolateValue(props.children) }),
   });
 });
 

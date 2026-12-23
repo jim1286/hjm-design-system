@@ -1,5 +1,6 @@
 "use client";
 import { IdentityAction } from "./internal/identity-action.js";
+import { isolateValue } from "./internal/isolate-value.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
 import { holdPressTarget } from "./internal/press.js";
 import { SurfaceFrameContext } from "./internal/surface-frame.js";
@@ -600,7 +601,7 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
         <span className="hjm-list-row__description" data-tone={descriptionTone} style={lineClamp(descriptionLines)}>{description}</span>
       ) : null}
     </span>,
-    trailing ? <span className="hjm-list-row__trailing" data-tone={trailingTextTone}>{trailing}</span> : null,
+    trailing ? <span className="hjm-list-row__trailing" data-tone={trailingTextTone}>{isolateValue(trailing)}</span> : null,
     // The check is decorative: the row's aria-pressed / aria-current already carries the selected state.
     selectionMark ? <ChosenMark selected={selected === true} className="hjm-list-row__selection" /> : null,
     accessory

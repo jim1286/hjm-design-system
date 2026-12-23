@@ -47,7 +47,7 @@ describe("Slider server rendering", () => {
     expect(markup).toContain('aria-orientation="horizontal"');
     expect(markup).toContain('aria-valuenow="0.35"');
     expect(markup).toContain('aria-valuetext="35퍼센트"');
-    expect(markup).toContain(">35퍼센트</output>");
+    expect(markup).toContain("><bdi>35퍼센트</bdi></output>");
     expect(markup).toContain("--hjm-slider-fill:35%");
     expect(markup.match(/type="range"/g)).toHaveLength(1);
   });

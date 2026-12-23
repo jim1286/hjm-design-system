@@ -177,3 +177,43 @@ it.each(["footer", "header"] as const)("outlines the floating plate of a bottom 
     expect([drawn(panel), drawn(list)]).toEqual(theme === "light" ? [false, false] : dismissPlacement === "header" ? [true, false] : [false, true]);
   }
 });
+
+// 2026-12-24: the header close took the first focus, so two controls looked active and ArrowDown skipped the first item.
+it.each([["grouped", "Enter"], ["grouped", "click"], ["bottom", "Enter"], ["bottom", "click"]] as const)("a header close does not take the first focus (%s, %s)", async (presentation, how) => {
+  await render(<HjmProvider><Menu presentation={presentation} dismissPlacement="header" dismissLabel="닫기" label="더보기" trigger={<button>Open</button>}
+    items={[{ id: "save", label: "저장" }, { id: "share", label: "공유" }]} /></HjmProvider>);
+  const trigger = host.querySelector<HTMLButtonElement>("button")!;
+  trigger.focus();
+  await act(async () => how === "click" ? trigger.click() : key(trigger, how));
+  await flush();
+  const menu = document.querySelector<HTMLElement>('[role="menu"]')!, close = menu.querySelector<HTMLButtonElement>('[aria-label="닫기"]')!;
+  const [save, share] = [...menu.querySelectorAll<HTMLButtonElement>(".hjm-menu__item")];
+  expect(document.activeElement).toBe(save);
+  await act(async () => key(save!, "ArrowDown"));
+  await flush();
+  expect(document.activeElement).toBe(share);
+  await act(async () => close.focus());
+  expect(getComputedStyle(share!).boxShadow).toBe("none");
+  await act(async () => key(close, "ArrowDown"));
+  await flush();
+  expect(document.activeElement).toBe(save);
+  await act(async () => close.focus());
+  await act(async () => key(close, "ArrowUp"));
+  await flush();
+  expect(document.activeElement).toBe(share);
+});
+
+it("a header close keeps focus through a render, and has the first focus when no item can take it", async () => {
+  const view = (status: "idle" | "loading") => <HjmProvider><Menu key={status} defaultOpen presentation="bottom" dismissPlacement="header" dismissLabel="닫기" label="더보기" trigger={<button>Open</button>}
+    asyncState={status === "idle" ? { status } : { status, message: "불러오는 중" }} items={[{ id: "save", label: "저장" }]} /></HjmProvider>;
+  const close = () => document.querySelector<HTMLButtonElement>('[aria-label="닫기"]')!;
+  await render(view("loading"));
+  await flush();
+  expect(document.activeElement).toBe(close());
+  await render(view("idle"));
+  await flush();
+  await act(async () => close().focus());
+  await render(view("idle"));
+  await flush();
+  expect(document.activeElement).toBe(close());
+});

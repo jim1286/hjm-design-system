@@ -30,6 +30,7 @@ import {
 import { forwardRef, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useHjmDensityDefault } from "./provider.js";
 import { classNames } from "./internal.js";
+import { isolateValue } from "./internal/isolate-value.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { tableCellEmphasis, useTableHeatColors, type TableHeatColors } from "./table-family.js";
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide";
@@ -353,7 +354,7 @@ export const DataTable = forwardRef(function DataTable<
                       ...sticky.style,
                     } as CSSProperties}
                   >
-                    {renderCell(row.id, column.id)}
+                    {isolateValue(renderCell(row.id, column.id))}
                   </td>
                 );
               })}
@@ -369,7 +370,7 @@ export const DataTable = forwardRef(function DataTable<
                 const sticky = columnSticky(columnIndex);
                 return (
                   <td key={column.id} className={sticky.className} style={{ textAlign: column.align ?? dataTableColumnDefaults.align, ...sticky.style } as CSSProperties}>
-                    {summaryRow(column.id)}
+                    {isolateValue(summaryRow(column.id))}
                   </td>
                 );
               })}

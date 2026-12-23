@@ -5,6 +5,7 @@ import { useId, useRef, type CSSProperties } from "react";
 import { ratingRecipe, resolveRating, resolveRatingSize, type RatingDescriptor, type RatingSize, type RatingValueLabelVisibility } from "@hjmds/design-contracts/reference-controls";
 import { control } from "@hjmds/design-contracts/foundations";
 import { Button } from "./actions.js";
+import { isolateValue } from "./internal/isolate-value.js";
 import { Star as StarNode } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 
@@ -42,7 +43,7 @@ export function Rating(props: RatingProps) {
   const row: CSSProperties = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: `var(--hjm-space-${metrics.gapToken})` };
   if (readOnly) return <div role="img" aria-label={`${label}: ${valueLabel}`} data-size={size} style={{ ...row, ...layoutStyle }}>
     {fractions.map((fraction, index) => <Star key={index} fraction={fraction} size={metrics.star} />)}
-    {showValue ? <span aria-hidden="true" style={size === "small" ? { fontSize: "var(--hjm-type-caption-size)", lineHeight: "var(--hjm-type-caption-line-height)" } : undefined}>{valueLabel}</span> : null}
+    {showValue ? <span aria-hidden="true" style={size === "small" ? { fontSize: "var(--hjm-type-caption-size)", lineHeight: "var(--hjm-type-caption-line-height)" } : undefined}>{isolateValue(valueLabel)}</span> : null}
   </div>;
   return <fieldset className="hjm-rating-control" disabled={disabled} style={{ border: 0, margin: 0, padding: 0, minWidth: 0, ...layoutStyle }}>
     <legend>{label}</legend>
@@ -56,7 +57,7 @@ export function Rating(props: RatingProps) {
         <Star fraction={fractions[index]!} size={metrics.star} />
       </label>;
     })}</div>
-    {showValue ? <div role="status">{valueLabel}</div> : null}
+    {showValue ? <div role="status">{isolateValue(valueLabel)}</div> : null}
     {clearLabel ? <Button tone="ghost" disabled={disabled || value === null} onClick={() => {
       // Clearing disables this button. Move focus before the controlled update so
       // keyboard users can choose again instead of losing their place to body.

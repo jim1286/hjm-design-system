@@ -41,7 +41,7 @@ describe("Web BottomNavigation", () => {
     expect(markup).toContain('href="/home"');
     expect(markup).toContain('aria-current="page"');
     expect(markup).toContain('aria-label="검색, 읽지 않은 검색 알림 3개"');
-    expect(markup).toContain('aria-hidden="true" class="hjm-bottom-navigation__badge">3</span>');
+    expect(markup).toContain('aria-hidden="true" class="hjm-bottom-navigation__badge"><bdi>3</bdi></span>');
     expect(markup).toContain('aria-disabled="true"');
     expect(markup).not.toContain('href="/profile"');
   });

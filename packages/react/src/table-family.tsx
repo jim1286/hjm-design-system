@@ -8,6 +8,7 @@ import {
 } from "@hjmds/design-contracts/components/data-table";
 import { resolveDatavizDivergingColors } from "@hjmds/design-contracts/dataviz";
 import { classNames } from "./internal.js";
+import { isolateValue } from "./internal/isolate-value.js";
 import { useOptionalHjmTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
@@ -124,10 +125,10 @@ export function LineScore({ teams, totals, currentPeriod = null, minPeriods, ren
               </th>
               {periods.map((column, index) => {
                 const value = team.periods[index];
-                return <td key={column.id} className="hjm-line-score__period" data-current={score.currentPeriod === index + 1 || undefined} data-scored={typeof value === "number" && value > 0 || undefined}>{formatLineScoreCell(value)}</td>;
+                return <td key={column.id} className="hjm-line-score__period" data-current={score.currentPeriod === index + 1 || undefined} data-scored={typeof value === "number" && value > 0 || undefined}>{isolateValue(formatLineScoreCell(value))}</td>;
               })}
               {totalColumns.map((column, index) => (
-                <td key={column.id} className={classNames("hjm-line-score__total", index === 0 && "hjm-line-score__total-edge")} style={totalOffset(totalColumns.length, index)}>{team.totals[column.header] ?? "—"}</td>
+                <td key={column.id} className={classNames("hjm-line-score__total", index === 0 && "hjm-line-score__total-edge")} style={totalOffset(totalColumns.length, index)}>{isolateValue(team.totals[column.header] ?? "—")}</td>
               ))}
             </tr>
           ))}
@@ -174,7 +175,7 @@ export function MatrixTable<Key extends string = string>({ ids, labelOf, getCell
                   // The diagonal is a team against itself: blank and hidden, not "no record".
                   if (cell === "self") return <td key={ids[columnIndex]} className="hjm-matrix-table__self" aria-hidden="true" />;
                   const emphasis = tableCellEmphasis(cell, heatBase);
-                  return <td key={ids[columnIndex]} className={emphasis.heat ? "hjm-table-family__heat" : undefined} style={emphasis.style} data-tone={emphasis.tone} data-heat={emphasis.heat}>{cell?.label ?? "—"}</td>;
+                  return <td key={ids[columnIndex]} className={emphasis.heat ? "hjm-table-family__heat" : undefined} style={emphasis.style} data-tone={emphasis.tone} data-heat={emphasis.heat}>{isolateValue(cell?.label ?? "—")}</td>;
                 })}
               </tr>
             );
@@ -213,9 +214,9 @@ export function ComparisonTable({ rows, sides, showSideNames = true, accessibili
               {/* One sentence for assistive tech; the visual grid and bars are decoration. */}
               <span className="hjm-visually-hidden">{`${row.label} ${sides[0].name} ${shown[0]}, ${sides[1].name} ${shown[1]}`}</span>
               <div className="hjm-comparison-table__values" aria-hidden="true">
-                <span data-win={winner === 0 || undefined}>{shown[0]}</span>
+                <span data-win={winner === 0 || undefined}>{isolateValue(shown[0])}</span>
                 <span className="hjm-comparison-table__label">{row.label}</span>
-                <span data-win={winner === 1 || undefined}>{shown[1]}</span>
+                <span data-win={winner === 1 || undefined}>{isolateValue(shown[1])}</span>
               </div>
               <div className="hjm-comparison-table__bars" aria-hidden="true">
                 {([0, 1] as const).map((index) => (

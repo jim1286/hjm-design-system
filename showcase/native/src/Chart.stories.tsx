@@ -6,7 +6,7 @@ import { BarChart, LineChart, PieChart, RadarChart, ScatterChart, Sparkline } fr
 import { Section, Stack, Text } from "@hjmds/react-native/primitives";
 import {
   chartCopy as copy, comparisonSeries, formatCount, formatRate, hitMixSeries, homeRunComparisonSeries, homeRunSeries, months, opsSeries, pitchMix,
-  ratingAxes, ratingSeries, scatterPoints, teamHomeRuns, teams,
+  longRatingAxes, longRatingSeries, ratingAxes, ratingSeries, scatterPoints, teamHomeRuns, teams,
 } from "../../shared/chart-examples";
 
 function Example({ title, children }: { title: string; children: React.ReactNode }) {
@@ -51,6 +51,7 @@ function Gallery({ only }: { only?: "line" | "bar" | "horizontal" | "stacked" | 
     {show("stacked") && <Example title={copy.stacked}><BarChart categories={months} series={hitMixSeries} layout="stacked" showAxis accessibilityLabel={copy.stacked} formatValue={formatCount} missingLabel={copy.missing} /></Example>}
     {show("pie") && <Example title={copy.pie}><PieExample /></Example>}
     {show("radar") && <Example title={copy.radar}><RadarChart categories={ratingAxes} series={ratingSeries} domain={[0, 100]} accessibilityLabel={copy.radar} formatValue={formatCount} missingLabel={copy.missing} /></Example>}
+    {only === "radar" && <Example title={`${copy.radar} · 긴 이름`}><RadarChart categories={longRatingAxes} series={longRatingSeries} domain={[0, 100]} accessibilityLabel={copy.radar} formatValue={formatCount} missingLabel={copy.missing} /></Example>}
     {show("scatter") && <Example title={copy.scatter}><ScatterChart points={scatterPoints} xLabel={copy.x} yLabel={copy.y} formatX={formatRate} formatY={formatCount} accessibilityLabel={copy.scatter} /></Example>}
     {show("sparkline") && <Example title={copy.sparkline}><Stack axis="inline" gap="md" align="center"><Sparkline values={opsSeries[0]!.values} /><Text>{formatRate(0.934)}</Text></Stack></Example>}
   </Stack></Section></ScrollView>;

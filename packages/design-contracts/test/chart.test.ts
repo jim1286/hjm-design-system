@@ -342,6 +342,23 @@ describe("polar geometry", () => {
     expect(g.rings).toHaveLength(4);
     expect(g.polygons[0]!.points[0]!.y).toBeCloseTo(10);
     expect(g.polygons[0]!.points[2]!.value).toBeNull();
+    // Short names change nothing; long ones shrink the polygon to a floor, and past it the name is cut, not the value.
+    const input = { series: [{ id: "p", label: "P", values: [1, 2, 3, 4] }], cx: 120, cy: 120, radius: 76 };
+    const reach = (names: string[]) => { const geometry = resolveRadarGeometry({ ...input, categories: names, axisLabels: { width: 240, fontSize: 11 } }); return { names: geometry.axes.map(axis => axis.drawnLabel), radius: 120 - geometry.axes[0]!.end.y }; };
+    expect(reach(["위", "힘", "아래", "발"])).toEqual({ names: ["위", "힘", "아래", "발"], radius: 76 });
+    const shrunk = reach(["위", "수비범위", "아래", "발"]);
+    expect(shrunk.names[1]).toBe("수비범위");
+    expect(shrunk.radius).toBeLessThan(76);
+    const cut = reach(["위", "클러치 상황 집중력", "아래", "발"]);
+    expect(cut.names[1]).toMatch(/^클러치.*\u2026$/);
+    expect(cut.radius).toBeCloseTo(76 * chartRecipe.radar.minRadiusRatio);
+    // The room is the width the chart is given: the same names keep the full polygon and stay whole in a wider drawing.
+    const wide = resolveRadarGeometry({ ...input, cx: 200, categories: ["위", "클러치 상황 집중력", "아래", "발"], axisLabels: { width: 400, fontSize: 11 } });
+    expect(wide.axes[1]!.drawnLabel).toBe("클러치 상황 집중력");
+    expect(wide.axes[1]!.end.x - 200).toBeCloseTo(76);
+    // The value under the top name stays off the polygon.
+    const top = resolveRadarGeometry({ ...input, categories: ["위", "힘", "아래", "발"], axisLabels: { width: 240, fontSize: 11, values: ["1", "2", "3", "4"] } }).axes[0]!;
+    expect(top.labelAt.y + chartRecipe.radar.valueLine).toBeLessThan(top.end.y - 11 / 2);
     expect(() => resolveRadarGeometry({ categories: ["a", "b"], series: [{ id: "p", label: "P", values: [1, 2] }], cx: 0, cy: 0, radius: 1 })).toThrow(RangeError);
   });
 });

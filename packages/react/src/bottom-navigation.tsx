@@ -1,5 +1,6 @@
 "use client";
 
+import { isolateValue } from "./internal/isolate-value.js";
 import {
   resolveBottomNavigationActivation,
   resolveBottomNavigationConfiguration,
@@ -353,7 +354,7 @@ function BottomNavigationInner<
                       data-dot={item.badge.dot ? "" : undefined}
                       style={item.badge.dot ? { "--hjm-counter-dot-size": `${counterBadgeRecipe.dotSize}px` } as CSSProperties : undefined}
                     >
-                      {item.badge.dot ? null : item.badge.visibleLabel}
+                      {item.badge.dot ? null : isolateValue(item.badge.visibleLabel)}
                     </span>
                   ) : null}
                 </span>

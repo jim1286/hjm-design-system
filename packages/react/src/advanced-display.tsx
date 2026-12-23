@@ -2,6 +2,7 @@
 import { CollapsibleMarker } from "./collapsible.js";
 import { Disclosure } from "./internal/disclosure.js";
 import { IdentityAction } from "./internal/identity-action.js";
+import { isolateValue } from "./internal/isolate-value.js";
 
 import { resolveAvatarInitials, type AvatarFallbackContext } from "@hjmds/design-contracts/avatar-fallback";
 import { TableSortButton } from "./table-sort-button.js";
@@ -630,7 +631,7 @@ function StatisticView<Id extends string = string>({
       <span aria-hidden="true" className="hjm-statistic__value-row" data-leading={leading === undefined ? undefined : ""}>
         {leading === undefined ? null : <span className="hjm-statistic__leading">{leading}</span>}
         {resolved.prefix ? <span className="hjm-statistic__affix">{resolved.prefix}</span> : null}
-        <strong className="hjm-statistic__value">{renderValue?.(resolved.value) ?? resolved.value}</strong>
+        <strong className="hjm-statistic__value">{isolateValue(renderValue?.(resolved.value) ?? resolved.value)}</strong>
         {resolved.suffix ? <span className="hjm-statistic__affix">{resolved.suffix}</span> : null}
       </span>
       {resolved.trend ? (
@@ -640,7 +641,7 @@ function StatisticView<Id extends string = string>({
               <LucideGlyph node={semanticIconNodes[trendName!]} size={16} />
             )}
           </span>
-          {resolved.trend.label}
+          {isolateValue(resolved.trend.label)}
         </span>
       ) : null}
       {resolved.hint ? <span aria-hidden="true" className="hjm-statistic__hint">{resolved.hint}</span> : null}
@@ -732,7 +733,7 @@ export function StatisticGroup<Id extends string = string>({
           const valueColor = getValueColor?.(item);
           const content = <>
             {renderLeading ? <span className="hjm-statistic-inline__icon" aria-hidden="true">{renderLeading(item, { color: "currentColor", size: inline.iconSize })}</span> : null}
-            <span className="hjm-statistic-inline__value" aria-hidden="true" style={valueColor ? { color: valueColor } : undefined}>{valueCopy}</span>
+            <span className="hjm-statistic-inline__value" aria-hidden="true" style={valueColor ? { color: valueColor } : undefined}>{isolateValue(valueCopy)}</span>
             <span className="hjm-statistic-inline__label" aria-hidden="true">{resolved.label}</span>
           </>;
           return (
@@ -824,7 +825,7 @@ function DescriptionListInner<Id extends string>(
       {descriptor.items.map((item) => (
         <div key={item.id} className="hjm-description-list__item">
           <dt className="hjm-description-list__label">{item.label}</dt>
-          <dd className="hjm-description-list__value">{item.value}</dd>
+          <dd className="hjm-description-list__value">{isolateValue(item.value)}</dd>
         </div>
       ))}
     </dl>
@@ -941,7 +942,7 @@ function TableInner<Row>(
                     className="hjm-table__cell"
                     data-align={column.align ?? dataTableColumnDefaults.align}
                   >
-                    {column.cell(row, rowIndex)}
+                    {isolateValue(column.cell(row, rowIndex))}
                   </td>
                 ))}
               </tr>

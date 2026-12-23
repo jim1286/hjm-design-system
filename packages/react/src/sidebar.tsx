@@ -1,5 +1,6 @@
 "use client";
 
+import { isolateValue } from "./internal/isolate-value.js";
 import {
   sidebarDefaults,
   sidebarRecipe,
@@ -158,7 +159,7 @@ export const Sidebar = forwardRef(function Sidebar<Id extends string = string, G
                   {renderIcon ? <span aria-hidden="true" className="hjm-sidebar__icon">{renderIcon(item)}</span> : null}
                   <span className="hjm-sidebar__label hjm-selection-label">{item.label}</span>
                   {item.badgeCount !== undefined ? (
-                    <span className="hjm-sidebar__badge">{renderBadge?.(item.badgeCount, item) ?? item.badgeCount}</span>
+                    <span className="hjm-sidebar__badge">{isolateValue(renderBadge?.(item.badgeCount, item) ?? item.badgeCount)}</span>
                   ) : null}
                 </>
               );

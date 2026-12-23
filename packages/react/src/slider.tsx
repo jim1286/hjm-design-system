@@ -21,6 +21,7 @@ import {
 } from "react";
 
 import { classNames, useControllableState } from "./internal.js";
+import { isolateValue } from "./internal/isolate-value.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
 type NativeSliderInputProps = Omit<
@@ -235,7 +236,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
       <div className="hjm-slider__header">
         <label className="hjm-slider__label" id={labelId} htmlFor={controlId}>{label}</label>
         <output className="hjm-slider__value" id={valueId} htmlFor={controlId}>
-          {visibleValue}
+          {isolateValue(visibleValue)}
         </output>
       </div>
       <div className="hjm-slider__control">

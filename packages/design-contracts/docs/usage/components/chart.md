@@ -197,6 +197,7 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 - 8개월 선 차트는 plot 258px부터 모든 달을, 그보다 좁으면 넷을 보인다(값 축 칸 28px, caption 11 기준).
 - 라벨 폭 어림: SVG 글자는 Native에서 그리기 전에 잴 수 없어 `estimateChartLabelWidth(label, fontSize)`가 글자 종류별 폭(`chartRecipe.axis.labelAdvance`, em)을 더한다. 각 값은 Pretendard와 Pretendard 없이 그리는 글꼴(SF, Apple SD Gothic Neo, Noto Sans CJK KR, Helvetica, Arial)의 보통·중간 굵기에서 가장 넓은 글자를 올림한 값이고, 고정폭 UI 글꼴(`terminal` 프로필)로 센 합과 비교해 큰 쪽을 쓴다. 잘리거나 겹치지 않도록 실제보다 넓은 쪽으로만 어긋난다. 값 축 칸, 가로 막대의 값·이름 칸, 이름 줄임도 같은 함수를 쓴다.
 - 그림과 그 안의 라벨 위치는 RTL 화면에서도 왼쪽에서 오른쪽 좌표다. 라벨 안의 읽는 순서는 그 라벨의 첫 글자를 따르고, 범례·말풍선·요약은 화면 방향을 따른다. 산점도 축 이름은 자리만 축을 따르고(세로축 이름 왼쪽) 글자는 이름마다 첫 글자의 방향으로 읽힌다.
+- Web 요약·범례·말풍선의 값 글자는 RTL 화면에서도 값 자신의 방향으로 읽힌다(`.934`가 `934.`로 보이지 않는다). 표·통계·`Text numeric`도 같다. 제품이 노드로 직접 그린 값은 `Text numeric`이나 `<bdi>`로 감싼다.
 - `fontSize`는 렌더러가 실제로 그리는 라벨 크기(프로필 글자 크기 × 글자 배율)다. 생략하면 계약 caption 11이다.
 - 가로 막대는 줄이지 않는다. 높이를 주지 않으면 범주마다 36씩 늘어나 모든 이름이 한 줄씩 나온다.
 - 숨은 범주도 누르면 말풍선(`cursorLabel`)과 텍스트 대안에서 읽힌다.
@@ -226,11 +227,11 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `categories` | `readonly string[]` (3개 이상) | — (필수) | 축 이름 |
+| `categories` | `readonly string[]` (3개 이상) | — (필수) | 축 이름. 이름은 그래프가 놓인 폭 전체를 쓴다. 그 폭에 다 들어가지 않을 때만 도형을 줄이고(`chartRecipe.radar.minRadiusRatio` 0.6까지), 그래도 모자라면 이름을 `…`로 줄인다. 화면 읽기 설명은 전체 이름을 읽는다 |
 | `series`·`accessibilityLabel`·`formatValue`·`missingLabel` | LineChart와 같음 | — (필수) | — |
 | `domain` | `readonly [number, number]` | `[0, 모든 계열 최댓값]` | 모든 축이 같은 범위 |
 | `levels` | `number` | `chartRecipe.radar.levels` 4 | 격자 고리 수 |
-| `size` | `number` | 240 | 정사각 지름 |
+| `size` | `number` | 240 | 높이와 도형의 기준, 부모에게 요구하는 폭. 놓인 폭이 더 넓으면 이름만 그 폭까지 쓴다. 가로 줄이나 내용 폭 부모에서는 `size`가 놓인 폭이다 |
 | `showLegend` | `boolean` | 계열이 둘 이상이면 `true` | — |
 
 ### ScatterChart

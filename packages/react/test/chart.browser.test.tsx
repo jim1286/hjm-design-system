@@ -447,3 +447,22 @@ it("tone=\"brand\" paints a single series in the provider's brand ink and keeps 
   expect(barFills.length).toBeGreaterThan(0);
   expect(new Set(barFills)).toEqual(new Set(["rgb(0, 117, 74)"]));
 });
+
+// 2026-12-24: a long axis name ran 12px out of the chart on a 320px screen.
+it("keeps long radar axis names inside the width the chart is given, whole where they fit", async () => {
+  const axes = ["장타 생산력", "수비 범위와 송구", "선구안", "클러치 상황 집중력", "주루 판단력"];
+  await render(<RadarChart categories={axes} series={[{ id: "a", label: "A", values: [84, 92, 78, 81, 70] }]} domain={[0, 100]} accessibilityLabel="능력치" formatValue={String} missingLabel="없음" />);
+  const box = host.getBoundingClientRect();
+  expect([...host.querySelectorAll(".hjm-chart__axis-name")].map((node) => node.textContent)).toEqual(axes);
+  for (const label of host.querySelectorAll(".hjm-chart__radar text")) {
+    const rect = label.getBoundingClientRect();
+    expect(rect.left).toBeGreaterThanOrEqual(box.left - 0.5);
+    expect(rect.right).toBeLessThanOrEqual(box.right + 0.5);
+  }
+  expect(host.querySelector(".hjm-chart--radar > .hjm-visually-hidden")!.textContent).toContain("클러치 상황 집중력 81");
+});
+
+it("asks its parent for the radar's size only, however wide it draws", async () => {
+  await render(<div style={{ width: "max-content" }}><RadarChart categories={["장타 생산력", "수비 범위와 송구", "클러치 상황 집중력"]} series={[{ id: "a", label: "A", values: [84, 92, 81] }]} accessibilityLabel="능력치" formatValue={String} missingLabel="없음" /></div>);
+  expect(host.querySelector(".hjm-chart--radar")!.getBoundingClientRect().width).toBe(240);
+});
