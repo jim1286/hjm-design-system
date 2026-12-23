@@ -95,8 +95,8 @@ import { ColorPicker, ColorSwatchPicker } from "@hjmds/react-native/color-picker
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 부모 폭을 채운다. 영역 4:3(`area.aspectRatio`)이며 높이는 280(`area.maxHeight`)에서 멈추고 그 뒤로는 폭만 늘어난다, 영역 손잡이 24(흰 테두리 3), 막대 높이 24·손잡이 28, 미리보기 원 44, 견본 누름 영역 44·원 32·선택 고리 2(간격 2) | `colorPickerRecipe` |
-| 넓은 폭 | 안쪽 폭이 616(`columns.minWidth` 300 × 2 + 간격 16) 이상이면 영역 옆에 막대·HEX·프리셋이 같은 폭의 둘째 열로 선다. 폰 가로에서 영역이 화면 높이를 다 차지해 색조 막대에 닿기 어렵던 문제를 고쳤다(2026-12-24, 미게시) | `resolveColorPickerLayout` |
-| 바깥 폭 | Native 카드는 자식을 늘리지 않는 부모(`alignItems: 'center'` 등)에서도 가능한 폭을 채우고 `layoutStyle`의 가로 여백은 그 안에서 뺀다. 가로 줄에서 형제와 나눌 때는 `layoutStyle`에 `flex: 1`을 준다. Web은 그런 부모에서 CSS대로 내용 폭이 된다 | `layoutStyle` |
+| 넓은 폭 | 안쪽 폭이 616(`columns.minWidth` 300 × 2 + 간격 16) 이상이면 영역 옆에 막대·HEX·프리셋이 같은 폭의 둘째 열로 선다. 폰 가로에서 영역이 화면 높이를 다 차지해 색조 막대에 닿기 어렵던 문제를 고쳤다(2026-12-24, 미게시) | `colorPickerRecipe.columns` |
+| 바깥 폭 | Native 카드는 자식을 늘리지 않는 부모(`alignItems: 'center'` 등)에서도 가능한 폭을 채우고 `layoutStyle`의 가로 여백은 그 안에서 뺀다. 가로 줄(가로 ScrollView 포함)에서 형제와 나눌 때는 `layoutStyle`에 `flex: 1`을 준다. 주지 않으면 형제 폭만큼 넘친다. 폭 제한이 없는 가로 ScrollView 안에서는 두 열(안쪽 폭 616)로 선다. Web은 그런 부모에서 CSS대로 내용 폭이 된다 | `layoutStyle` |
 | 테두리 | 영역·막대·미리보기·견본의 안쪽 선은 테마 글자색 50%(`edge`)다. 손잡이는 흰 테두리 바깥에 검정 50% 선(`thumb`)을 더해 흰색·검정·투명 체크 어디서나 보인다(2026-12-24, 미게시) | `colorPickerRecipe` |
 | 간격 | 묶음 안쪽 16, 부품 사이 `spacing.md`, 견본 사이 2(Web 0.25rem·Native `spacing.xxs`) | `.hjm-color-picker*`, Native `color-picker.tsx` |
 | 순서·정렬 | 위→아래 [label] → [채도·밝기 영역] → [색조 막대] → [불투명도 막대(`alpha`)] → [미리보기 원][HEX 입력][불투명도 %] → [오류] → [프리셋 견본] | `react/src/color-picker.tsx`, `react-native/src/color-picker.tsx` |

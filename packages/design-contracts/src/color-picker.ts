@@ -84,11 +84,9 @@ export const colorPickerRecipe = {
   preview: { size: 44 },
 } as const;
 
-/** Arrangement of the picker inside its padding, for renderers that place it from a measured width (Web wraps in CSS). */
-export function resolveColorPickerLayout(width: number): Readonly<{ columns: 1 | 2; areaHeight: number }> {
-  const { area, columns: { minWidth, gap } } = colorPickerRecipe;
-  const columns = width >= minWidth * 2 + gap ? 2 : 1;
-  return { columns, areaHeight: Math.min(area.maxHeight, (columns === 2 ? (width - gap) / 2 : width) / area.aspectRatio) };
+/** Height of the area at its own width, for renderers whose layout cannot cap a ratio's height and keep its width (Yoga). */
+export function resolveColorPickerAreaHeight(width: number): number {
+  return Math.min(colorPickerRecipe.area.maxHeight, width / colorPickerRecipe.area.aspectRatio);
 }
 
 /**

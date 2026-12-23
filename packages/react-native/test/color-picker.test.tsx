@@ -98,35 +98,31 @@ it('keeps a Sheet from pulling while the area is touched', () => {
   act(() => tree.unmount());
 });
 // 2026-12-24: a landscape phone gave the area its full 4:3 height, and a white handle on a white bar had no visible rim.
-it('caps the area, places the controls beside it when both fit, and outlines every handle', () => {
-  const change = vi.fn(); let tree!: ReactTestRenderer;
-  act(() => { tree = create(<HjmNativeProvider><ColorPicker label="색상" labels={labels} value="#ffffffff" alpha onValueChange={change} /></HjmNativeProvider>); });
-  const body = () => { let node = area(tree).parent; while (node && node.props.style?.flexDirection === undefined) node = node.parent; return node!; };
-  for (const [width, direction, height] of [[324, 'column', 243], [500, 'column', 280], [778, 'row', 280]] as const) {
-    act(() => body().props.onLayout({ nativeEvent: { layout: { width } } }));
-    expect(body().props.style.flexDirection).toBe(direction);
+it('caps the area height and outlines every handle', () => {
+  let tree!: ReactTestRenderer;
+  act(() => { tree = create(<HjmNativeProvider><ColorPicker label="색상" labels={labels} value="#ffffffff" alpha onValueChange={() => undefined} /></HjmNativeProvider>); });
+  for (const [width, height] of [[324, 243], [500, 280], [381, 280]] as const) {
+    act(() => area(tree).props.onLayout({ nativeEvent: { layout: { width, height } } }));
     expect(area(tree).props.style.height).toBe(height);
   }
   const outlines = tree.root.findAll(node => typeof node.type === 'string' && node.props.style?.borderColor === colorPickerRecipe.thumb.outlineColor);
   expect(outlines).toHaveLength(3);
   act(() => tree.unmount());
 });
-// 2026-12-24 review: Yoga itself is not run here, so this holds the styles whose sizes were computed with it.
-it('asks its parent for a width that does not depend on the arrangement, and places bar handles without a measured width', () => {
+// 2026-12-24 reviews: columns chosen from a measured width switched without end. Yoga is not run here, so this holds that
+// a measured width reaches the area's height and nothing else.
+it('changes only the area height with the measured width', () => {
   let tree!: ReactTestRenderer;
   act(() => { tree = create(<HjmNativeProvider><ColorPicker label="색상" labels={labels} value="#0000ff80" alpha onValueChange={() => undefined} /></HjmNativeProvider>); });
-  const body = () => { let node = area(tree).parent; while (node && node.props.style?.flexDirection === undefined) node = node.parent; return node!; };
-  const fillers = () => tree.root.findAll(node => typeof node.type === 'string' && node.props.style?.width === '100%' && node.props.style?.aspectRatio > 1000);
-  const handles = () => tree.root.findAll(node => typeof node.type === 'string' && node.props.style?.width === colorPickerRecipe.bar.thumbDiameter && typeof node.props.style?.left === 'string')
-    .map(node => ({ left: Number.parseFloat(node.props.style.left), marginLeft: node.props.style.marginLeft }));
-  const before = handles();
-  expect(before).toHaveLength(2);
-  expect(before[0]!.left).toBeCloseTo(100 * 240 / 360); expect(before[0]!.marginLeft).toBeCloseTo(-colorPickerRecipe.bar.thumbDiameter * 240 / 360);
-  for (const width of [324, 778]) {
-    act(() => body().props.onLayout({ nativeEvent: { layout: { width } } }));
-    expect(fillers()).toHaveLength(1);
-    expect(handles()).toEqual(before);
+  const styles = () => tree.root.findAll(node => typeof node.type === 'string').map(node => node.props.accessibilityLabel === `${labels.brightness}, ${labels.saturation}` ? { ...node.props.style, height: undefined } : node.props.style);
+  const before = styles();
+  for (const width of [254, 397, 615.99994, 616]) {
+    act(() => area(tree).props.onLayout({ nativeEvent: { layout: { width, height: 200 } } }));
+    expect(styles()).toEqual(before);
   }
-  expect(area(tree).props.style).toMatchObject({ width: colorPickerRecipe.columns.minWidth, flexGrow: 1, flexShrink: 1, minWidth: 0 });
+  const handles = tree.root.findAll(node => typeof node.type === 'string' && node.props.style?.width === colorPickerRecipe.bar.thumbDiameter && typeof node.props.style?.left === 'string');
+  expect(handles).toHaveLength(2);
+  expect(Number.parseFloat(handles[0]!.props.style.left)).toBeCloseTo(100 * 240 / 360);
+  expect(handles[0]!.props.style.marginLeft).toBeCloseTo(-colorPickerRecipe.bar.thumbDiameter * 240 / 360);
   act(() => tree.unmount());
 });

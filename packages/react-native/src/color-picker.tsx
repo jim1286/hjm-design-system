@@ -2,7 +2,7 @@ import { useContext, useEffect, useId, useMemo, useRef, useState, type Component
 import { PanResponder, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Pattern, Rect, Stop } from 'react-native-svg';
 import {
-  colorPickerRecipe, normalizePickerColor, pickerHexFromHsv, pickerHsv, pickerHueColor, pickerHueStops, pickerOpacity, resolveColorPickerLayout, resolveColorSwatchPitch, withPickerOpacity,
+  colorPickerRecipe, normalizePickerColor, pickerHexFromHsv, pickerHsv, pickerHueColor, pickerHueStops, pickerOpacity, resolveColorPickerAreaHeight, resolveColorSwatchPitch, withPickerOpacity,
   type PickerHsv,
 } from '@hjmds/design-contracts/components/color-picker';
 import { withAlpha } from '@hjmds/design-contracts/colors';
@@ -151,12 +151,12 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
   const bar = colorPickerRecipe.bar;
   const opacity = pickerOpacity(color);
   const edgeColor = withAlpha(colors[colorPickerRecipe.edge.color], colorPickerRecipe.edge.opacity);
-  const bodyRef = useRef<ComponentRef<typeof View>>(null);
-  const { width: bodyWidth, onWidthLayout } = useContainerWidth(bodyRef, undefined);
-  const arrangement = bodyWidth === null ? null : resolveColorPickerLayout(bodyWidth);
-  // Two columns ask for the width that chose them: with `flex: 1` (basis 0) they asked for none, and a parent that follows
-  // its content switched between one and two columns without end (2026-12-24).
-  const column = arrangement?.columns === 2 ? { width: colorPickerRecipe.columns.minWidth, flexGrow: 1, flexShrink: 1, minWidth: 0 } as const : null;
+  const areaRef = useRef<ComponentRef<typeof View>>(null);
+  const { width: areaWidth, onWidthLayout } = useContainerWidth(areaRef, undefined);
+  const { columns } = colorPickerRecipe;
+  // Wrapping decides the columns, as on Web. Chosen here from a measured width, they changed the width they were chosen
+  // from, and a device pixel of rounding switched them without end in a horizontal scroll (2026-12-24).
+  const column = { width: columns.minWidth, maxWidth: '100%', minWidth: 0, flexGrow: 1, flexShrink: 1 } as const;
 
   return <View style={[{ gap: spacing.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, opacity: disabled ? 0.5 : 1 }, layoutStyle]}>
     <View>
@@ -165,10 +165,9 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
           asked for it through its ratio until its height was capped; `width: '100%'` on the card would add its margins on top. */}
       <View style={{ width: '100%', aspectRatio: 10000 }} />
     </View>
-    {/* One tree for both arrangements, so turning the phone keeps the HEX text being typed. */}
-    <View ref={bodyRef} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)} style={{ flexDirection: column ? 'row' : 'column', alignItems: column ? 'flex-start' : 'stretch', gap: colorPickerRecipe.columns.gap }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: columns.gap }}>
       {/* Colour space geometry is not reading order: saturation grows rightward in RTL too, as in every colour tool. */}
-      <View {...responder.panHandlers} onTouchStartCapture={() => sheet?.keepScroll()}
+      <View ref={areaRef} {...responder.panHandlers} onTouchStartCapture={() => sheet?.keepScroll()}
         accessible accessibilityRole="adjustable"
         accessibilityLabel={`${labels.brightness}, ${labels.saturation}`}
         accessibilityValue={{ text: `${labels.brightness} ${Math.round(hsv.brightness)}%, ${labels.saturation} ${Math.round(hsv.saturation)}%` }}
@@ -184,8 +183,8 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
           if (action === 'saturationIncrement') nudge('saturation', largeStep);
           if (action === 'saturationDecrement') nudge('saturation', -largeStep);
         }}
-        onLayout={(event: LayoutChangeEvent) => { const { width, height } = event.nativeEvent.layout; area.current = { width, height }; }}
-        style={{ ...(column ?? { width: '100%' }), ...(arrangement ? { height: arrangement.areaHeight } : { aspectRatio: colorPickerRecipe.area.aspectRatio }), borderRadius: radius[colorPickerRecipe.area.radius], direction: 'ltr' }}>
+        onLayout={(event: LayoutChangeEvent) => { const { width, height } = event.nativeEvent.layout; area.current = { width, height }; onWidthLayout(width); }}
+        style={{ ...column, height: resolveColorPickerAreaHeight(areaWidth ?? columns.minWidth), borderRadius: radius[colorPickerRecipe.area.radius], direction: 'ltr' }}>
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius[colorPickerRecipe.area.radius], overflow: 'hidden' }}>
           <Svg width="100%" height="100%">
             <Defs>
