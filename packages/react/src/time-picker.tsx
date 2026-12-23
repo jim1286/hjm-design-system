@@ -44,6 +44,8 @@ export function TimePicker({ ref, ...props }: TimePickerProps) {
     const echo = emitted.current.indexOf(value);
     if (presentation === "inline" && echo >= 0) { emitted.current.splice(0, echo + 1); return; }
     emitted.current = [];
+    // A time set from outside is not the one a waiting confirmation was pressed for.
+    motion.cancel();
     const start = value === null && open && presentation === "field" && props.selectionStyle === "wheel" ? resolveTimePickerStart(clockTime(), props) : value;
     update(timePickerDraft(start));
   }, [value, open, presentation]);
@@ -170,11 +172,16 @@ function TimeColumn({ motion, part, draft, latest, options, locked, firstRef, on
             if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
             else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
           }} onKeyDown={e => {
-            if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+            // The browser's own page scroll would move the wheel's rows under the frame without choosing one.
+            const page = wheel && (e.key === "PageDown" || e.key === "PageUp");
+            if (!page && !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
             e.preventDefault();
             const enabled = items.map((entry, index) => ({ ...entry, index })).filter(entry => !entry.disabled);
             const position = enabled.findIndex(entry => entry.value === item.value);
-            const target = e.key === "Home" ? enabled[0] : e.key === "End" ? enabled.at(-1) : enabled[position + (e.key === "ArrowDown" ? 1 : -1)];
+            const target = page ? (e.key === "PageDown"
+              ? enabled.find(entry => entry.index >= itemIndex + timePickerRecipe.visibleRows) ?? enabled.at(-1)
+              : enabled.filter(entry => entry.index <= itemIndex - timePickerRecipe.visibleRows).at(-1) ?? enabled[0])
+              : e.key === "Home" ? enabled[0] : e.key === "End" ? enabled.at(-1) : enabled[position + (e.key === "ArrowDown" ? 1 : -1)];
             if (target) {
               listRef.current?.querySelectorAll<HTMLButtonElement>("button")[target.index]?.focus({ preventScroll: wheel });
               choose(target.index);

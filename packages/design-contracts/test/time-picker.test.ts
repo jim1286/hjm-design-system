@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { validateTimePicker, timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, moveTimePickerWheelIndex, resolveTimePickerStart, resolveTimePickerRestIndex, createTimePickerMotion, timePickerRecipe } from "../src/time-picker.js";
+import { validateTimePicker, timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, moveTimePickerWheelIndex, resolveTimePickerStart, resolveTimePickerRestIndex, createTimePickerMotion, resolveTimePickerLanding, timePickerRecipe } from "../src/time-picker.js";
 const labels = { label: "Time", hour: "Hour", minute: "Minute", placeholder: "Choose", confirm: "Confirm", cancel: "Cancel" };
 it("preserves midnight and requires both segments without a Date/timezone conversion", () => {
   expect(timePickerDraft("00:00")).toEqual({ hour: "00", minute: "00" });
@@ -59,4 +59,16 @@ it("answers one confirmation, once every column has stopped", () => {
   motion.rest("minute"); motion.rest("minute");
   motion.turn("hour"); settle("cancelled"); motion.cancel(); motion.rest("hour");
   expect(answers.slice(2)).toEqual([["first", true], ["cancelled", false]]);
+});
+
+it("lands an iOS glide on the row native snapping picks, from a target read before or after it", () => {
+  const items = Array.from({ length: 60 }, (_, index) => ({ disabled: index > 50 })), row = timePickerRecipe.rowHeight;
+  const landing = (from: number, target: number, velocity: number) => resolveTimePickerLanding(items, from * row, target * row, velocity) / row;
+  expect(landing(10.01, 10.01, 0.1)).toBe(11);
+  expect(landing(9.99, 9.99, -0.1)).toBe(9);
+  expect(landing(10.4, 10.4, 0)).toBe(10);
+  for (const velocity of [1, 0, -1]) expect(landing(3, 12, velocity)).toBe(12);
+  // Rows past 50 cannot be chosen: a glide from inside stops at 50, one already past it scrolls freely to the end.
+  expect(landing(45, 57, 1)).toBe(50);
+  expect(landing(52, 70, 1)).toBe(59);
 });

@@ -222,3 +222,16 @@ it("settle gives a form the row its inline wheel stops on, and nothing once it i
   await expect(touched!).resolves.toBeNull();
   await expect(stopped!).resolves.toBe("14:46");
 });
+
+it("moves a wheel by its visible rows with PageUp and PageDown, stopping at the ends", async () => {
+  const changed = vi.fn();
+  await render({ presentation: "inline", selectionStyle: "wheel", onValueChange: changed });
+  await act(async () => option("30 Minute").focus());
+  await act(async () => userEvent.keyboard("{PageDown}"));
+  expect(changed).toHaveBeenLastCalledWith("14:35");
+  await act(async () => userEvent.keyboard("{PageUp}"));
+  expect(changed).toHaveBeenLastCalledWith("14:30");
+  await act(async () => option("22 Hour").focus());
+  await act(async () => userEvent.keyboard("{PageDown}"));
+  expect(changed).toHaveBeenLastCalledWith("23:30");
+});

@@ -212,6 +212,7 @@ it("waits for both columns when they turn in the same batch", () => {
   expect(changed).toHaveBeenCalledExactlyOnceWith("09:46");
 });
 
+const finger = { nativeEvent: { touches: [{}] } };
 const inline = (props: Partial<TimePickerProps> = {}) => {
   const handle = createRef<TimePickerHandle>(), scrollTo = vi.fn();
   const element = (more: Partial<TimePickerProps> = {}) => <HjmNativeProvider><TimePicker ref={handle} presentation="inline" value="14:30" labels={labels} onValueChange={() => {}} {...props} {...more} /></HjmNativeProvider>;
@@ -237,7 +238,7 @@ it("settle gives nothing once the wheel is touched again, locked or removed", as
   const turn = () => { act(() => minutes().props.onScrollBeginDrag()); act(() => minutes().props.onScrollEndDrag(release(33, 43.4))); };
   turn();
   const touched = handle.current!.settle();
-  act(() => minutes().props.onTouchStart());
+  act(() => minutes().props.onTouchStart(finger));
   await expect(touched).resolves.toBeNull();
   turn();
   const locked = handle.current!.settle();
@@ -263,7 +264,7 @@ it("sends a glide a finger caught between rows on to the nearest one before it c
   act(() => minutes().props.onScrollBeginDrag());
   act(() => minutes().props.onScrollEndDrag(release(33, 43.4)));
   act(() => minutes().props.onScroll(release(37.3)));
-  act(() => minutes().props.onTouchStart());
+  act(() => minutes().props.onTouchStart(finger));
   act(() => minutes().props.onTouchEnd());
   expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ y: 37 * 44, animated: true });
   const settled = vi.fn(), waiting = handle.current!.settle().then(settled);
@@ -273,4 +274,37 @@ it("sends a glide a finger caught between rows on to the nearest one before it c
   act(() => minutes().props.onMomentumScrollEnd(release(37)));
   await waiting;
   expect(settled).toHaveBeenCalledExactlyOnceWith("14:37");
+});
+
+it("does not end a new drag on the end the previous glide reports late", async () => {
+  const { handle, minutes } = inline();
+  act(() => minutes().props.onScrollBeginDrag());
+  act(() => minutes().props.onScrollEndDrag(release(33)));
+  act(() => minutes().props.onScroll(release(36)));
+  act(() => minutes().props.onScrollBeginDrag());
+  act(() => minutes().props.onMomentumScrollEnd(release(36)));
+  act(() => minutes().props.onScroll(release(39)));
+  act(() => minutes().props.onScrollEndDrag(release(39)));
+  const settled = handle.current!.settle();
+  act(() => minutes().props.onMomentumScrollEnd(release(41)));
+  await expect(settled).resolves.toBe("14:41");
+});
+
+it("waits for the next row when a slow release beside a row reports the target before snapping", async () => {
+  const { handle, minutes } = inline();
+  act(() => minutes().props.onScrollBeginDrag());
+  act(() => minutes().props.onScrollEndDrag(release(33.01, 33.01, 0.1)));
+  const settled = handle.current!.settle();
+  act(() => minutes().props.onMomentumScrollEnd(release(34)));
+  await expect(settled).resolves.toBe("14:34");
+});
+
+it("drops a waiting confirmation when the time is set from outside", async () => {
+  const { handle, minutes, update } = inline();
+  act(() => minutes().props.onScrollBeginDrag());
+  act(() => minutes().props.onScrollEndDrag(release(33, 43.4)));
+  const settled = handle.current!.settle();
+  update({ value: "09:15" });
+  await expect(settled).resolves.toBeNull();
+  await expect(handle.current!.settle()).resolves.toBe("09:15");
 });

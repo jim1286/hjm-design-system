@@ -11,15 +11,15 @@
 - 2026-10-23 휠 피커 도입 요청: `selectionStyle="list"`는 기존 탭 목록, `"wheel"`은 관성 스크롤과 중앙 스냅이다. 별도의 WheelPicker를 만들지 않고 같은 초안·확정 계약을 확장했다. 추가 Native peer는 없다. 이 옵션은 개발 소스의 미게시 변경이다.
 - 2026-12-23 기본값: iOS·Android는 `wheel`, Web은 `list`다. 목록이 휠과 똑같이 보여 돌려 놓고 이전 시각이 저장되는 일이 있었다. 목록에 다른 모양을 주는 안은 손가락으로 돌리는 습관을 그대로 두므로 고르지 않았다.
 - 휠의 양 끝에 두 행씩 여백을 두어 첫 값·마지막 값도 중앙에 놓인다. 가장 가까운 사용 가능 행으로 스냅하고, 같은 거리이면 앞 행을 선택한다. 초기 배치·외부 값 갱신·프로그램 정렬은 선택 이벤트가 아니다. 빈 `inline` 값은 첫 행을 보여도 선택하지 않고 중앙 테두리도 그리지 않으며, 빈 `field`는 지금 시각의 초안으로 연다(`resolveTimePickerStart`). 간격 밖 값은 바로 앞 행에 테두리 없이 놓고, 기존 off-grid·불가한 조합을 자동으로 고치지 않는다.
-- 사용자 스크롤이 지나는 사용 가능 값은 초안에 반영한다. 확인은 도는 중에도 누를 수 있고, 두 열이 스스로 멈춘 뒤 그 행을 보낸다. 누른 순간의 행을 쓰지 않는 이유는 JS가 화면보다 한두 행 늦어, 어느 행을 골라도 사람이 본 행과 어긋나기 때문이다(2026-12-23 선택의창 출발 시각이 1~2분 뒤처져 저장됐다). 멈출 행을 예측하지도 않는다. iOS `onScrollEndDrag`의 `targetContentOffset`은 RN 내부 delegate 순서(순서 없는 `NSHashTable`)에 따라 행 맞춤 전 값일 수 있어, 더 움직일지 여부에만 쓴다.
-- 멈춤은 시간 제한 없이 이벤트로 판정한다(`createTimePickerMotion`). Native는 `onMomentumScrollEnd`이고, 관성이 없어 iOS가 그 이벤트를 보내지 않는 놓기(속도 0, 양 끝, 감속률 0)는 `onScrollEndDrag`에서 바로 멈춘 것으로 본다. 활강 중인 휠을 끌지 않고 손가락으로 세웠다 떼면 `onTouchEnd`가 끝이다. 행 사이에 서면 가장 가까운 행으로 보내고 그 스크롤이 끝나야 멈춘 것이다. Web은 `scrollend`다.
-- `ref`의 `settle(): Promise<string | null>`(`TimePickerHandle`)이 같은 기다림을 바깥 버튼에 준다. field의 확인도 이 길을 쓴다. 멈춰 있으면 바로 끝나고, 끝날 때는 `onValueChange`가 그 값을 이미 전달한 뒤다. 기다리는 동안 휠을 다시 만지거나, 비활성·읽기 전용이 되거나, 닫히거나 사라지면 `null`이다. 이미 기다리는 중이면 새 호출이 `null`을 받아 두 번 눌러도 한 번만 확정된다.
+- 사용자 스크롤이 지나는 사용 가능 값은 초안에 반영한다. 확인은 도는 중에도 누를 수 있고, 두 열이 스스로 멈춘 뒤 그 행을 보낸다. 누른 순간의 행을 쓰지 않는 이유는 JS가 화면보다 한두 행 늦어, 어느 행을 골라도 사람이 본 행과 어긋나기 때문이다(2026-12-23 선택의창 출발 시각이 1~2분 뒤처져 저장됐다). 멈출 행을 예측하지도 않는다. iOS `onScrollEndDrag`의 `targetContentOffset`은 RN 내부 delegate 순서(순서 없는 `NSHashTable`)에 따라 행 맞춤 전 값일 수 있다. 그래서 네이티브와 같은 맞춤 규칙을 한 번 더 적용한 자리(`resolveTimePickerLanding`)로 더 움직일지만 판정한다. 이미 맞춘 값에 다시 적용해도 같다.
+- 멈춤은 시간 제한 없이 이벤트로 판정한다(`createTimePickerMotion`). Native는 `onMomentumScrollEnd`이고, 관성이 없어 iOS가 그 이벤트를 보내지 않는 놓기(속도 0, 양 끝, 감속률 0)는 `onScrollEndDrag`에서 바로 멈춘 것으로 본다. 활강 중인 휠을 끌지 않고 손가락으로 세웠다 떼면 `onTouchEnd`가 끝이다. 손가락이 끄는 동안 늦게 온 이전 활강의 끝 보고(Android)는 무시한다. 행 사이에 서면 가장 가까운 행으로 보내고 그 스크롤이 끝나야 멈춘 것이다. Web은 `scrollend`다.
+- `ref`의 `settle(): Promise<string | null>`(`TimePickerHandle`)이 같은 기다림을 바깥 버튼에 준다. field의 확인도 이 길을 쓴다. 멈춰 있으면 바로 끝나고, 끝날 때는 `onValueChange`가 그 값을 이미 전달한 뒤다. 기다리는 동안 휠을 다시 만지거나, 바깥에서 값이 바뀌거나(프리셋 등), 비활성·읽기 전용이 되거나, 닫히거나 사라지면 `null`이다. 이미 기다리는 중이면 새 호출이 `null`을 받아 두 번 눌러도 한 번만 확정된다.
 - inline의 각 값 변경은 바깥 폼의 초안이며 최종 확정은 바깥 폼이 소유한다. 시 변경으로 선택한 분이 불가능해져도 분을 임의로 바꾸지 않는다.
 - 값은 `HH:mm | null`, 날짜·시간대·서머타임·현재 시각 계산은 제품 소유. 자정 `00:00`도 유효하다.
 - `minuteStep` 기본 1. 60의 양의 정수 약수만 허용한다. 기존 값이 간격과 맞지 않아도 자동 반올림하지 않는다.
 - `isTimeUnavailable(time)`은 제품이 제공한다. 시는 사용 가능한 분이 하나라도 있으면 선택할 수 있다. 선택한 분을 몰래 바꾸지 않으며, 그 조합이 불가하면 확인할 수 없다.
 - 외부 `value` 변경은 초안에 반영한다. 비활성·읽기 전용으로 전환하면 열린 선택기를 닫고 확정하지 않는다.
-- Web: 열마다 roving focus, 방향키·Home·End가 비활성 항목을 건너뛰며 선택한다. Enter/Space는 버튼 기본 동작. Popover가 초점·Escape·바깥/blur dismiss·복귀를 소유한다.
+- Web: 열마다 roving focus, 방향키·Home·End가 비활성 항목을 건너뛰며 선택한다. 휠의 PageUp·PageDown은 보이는 줄 수(5)만큼 옮겨 고르고 끝에서 멈춘다. Enter/Space는 버튼 기본 동작. Popover가 초점·Escape·바깥/blur dismiss·복귀를 소유한다.
 - Native: 각 값은 이름·checked/disabled 상태를 가진 radio이며 host 활성화를 사용한다. Sheet가 back·dismiss·safe area·복귀를 소유한다. 실제 VoiceOver/TalkBack 기기 검증과 host action 검사는 구분한다.
 - 휠의 Web 표현은 기존 listbox·option·roving keyboard를 유지하고 CSS scroll snap과 [scrollend](https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollend_event)로 멈춤을 판정한다. scrollend 지원 브라우저가 필요하며 오래된 브라우저 대상은 기존 list를 선택한다. Native는 [ScrollView의 snapToOffsets](https://reactnative.dev/docs/scrollview#snaptooffsets)와 drag/momentum 이벤트를 사용한다. 열마다 adjustable 역할과 increment/decrement로 불가한 행을 건너뛴다. 내부 radio들은 휠에서 보조기술에 중복 노출하지 않는다.
 - 동작 줄이기는 Provider 설정을 따른다. 값 정렬을 즉시 수행하며 Native 감속률은 0으로 설정한다. 스크롤 선택과 확정·취소 의미는 유지한다.

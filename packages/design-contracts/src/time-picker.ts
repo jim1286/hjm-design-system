@@ -67,6 +67,26 @@ export function resolveTimePickerWheelIndex(items: readonly Readonly<{ disabled:
   return nearest;
 }
 
+/**
+ * Where an iOS glide ends: React Native's own row snapping (RCTEnhancedScrollView, `snapToStart`/`snapToEnd` off) applied
+ * to the target a released drag reports. That target can be read before or after the native snapping, and snapping it
+ * again changes nothing, so the answer is the same either way.
+ */
+export function resolveTimePickerLanding(items: readonly Readonly<{ disabled: boolean }>[], from: number, target: number, velocity: number): number {
+  const rows = items.flatMap((item, index) => item.disabled ? [] : [index * timePickerRecipe.rowHeight]);
+  const end = Math.max(0, (items.length - 1) * timePickerRecipe.rowHeight);
+  const first = rows[0], last = rows.at(-1);
+  let landing = target;
+  if (first !== undefined && last !== undefined) {
+    const before = rows.filter(row => row <= target).at(-1) ?? first, after = rows.find(row => row >= target) ?? last;
+    // Past the outermost available row the wheel scrolls freely, unless it comes from inside.
+    if (target >= last) landing = from >= last ? target : last;
+    else if (target <= first) landing = from <= first ? target : first;
+    else landing = velocity > 0 ? after : velocity < 0 ? before : target - before < after - target ? before : after;
+  }
+  return Math.min(Math.max(0, landing), end);
+}
+
 /** Keyboard and native adjustable actions use the same available slots, without wrapping. */
 export function moveTimePickerWheelIndex(items: readonly Readonly<{ disabled: boolean }>[], from: number, direction: 1 | -1): number | null {
   for (let index = from < 0 ? (direction === 1 ? 0 : items.length - 1) : from + direction; index >= 0 && index < items.length; index += direction) {
@@ -146,7 +166,7 @@ export function isTimePickerRow(offset: number, index: number): boolean {
 export const timePickerBehavior = {
   controlled: ["value", "onValueChange"], inputs: ["labels", "minuteStep", "isTimeUnavailable", "presentation", "selectionStyle"],
   stateAxes: { availability: ["enabled", "disabled", "readOnly"], value: ["empty", "partial", "selected"], interaction: ["closed", "editing"] },
-  web: { roles: ["button", "dialog", "listbox", "option"], keyboard: ["Tab", "Enter", "Space", "Escape", "ArrowUp", "ArrowDown", "Home", "End"], focus: "roving", dismiss: ["action", "escape", "outside", "blur"] },
+  web: { roles: ["button", "dialog", "listbox", "option"], keyboard: ["Tab", "Enter", "Space", "Escape", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"], focus: "roving", dismiss: ["action", "escape", "outside", "blur"] },
   native: { roles: ["button", "dialog", "radio", "adjustable"], states: ["disabled", "expanded", "checked"], actions: ["activate", "dismiss", "increment", "decrement"], dismiss: ["action", "back", "outside"] },
   scenarios: ["two-columns-share-one-draft-and-overlay", "column-selection-never-dismisses", "confirm-commits-a-complete-available-HH:mm", "cancel-discards-edits", "external-value-reconciles-draft", "inline-parent-owns-confirmation", "unavailable-options-never-activate", "midnight-is-a-valid-value", "wheel-centers-available-slots-without-initial-commit", "wheel-adjustment-preserves-confirm-and-cancel", "confirm-waits-for-both-columns-to-stop"],
 } as const satisfies BehaviorContract;
