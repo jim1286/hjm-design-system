@@ -2,6 +2,7 @@
 // header band, step-back editor with pressable steps, edit action inside the profile summary, operator review and the
 // chrome-less report form. Only public subpaths are used; the copy is example data, never renderer defaults.
 import { Avatar } from "@hjmds/react-native/data-display";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { AuthProviderButton } from "@hjmds/react-native/provider-button";
@@ -33,6 +34,20 @@ export function AuthScreenHeaderPreview() {
     main={<Stack gap="xs">{auth.providers.slice(0, 2).map(provider => <AuthProviderButton key={provider.id} descriptor={{ provider: provider.id, label: provider.label }}
       logo={<ProviderMark provider={provider.id}>{provider.mark}</ProviderMark>} onPress={() => setMessage(`${provider.label}로 계속해요`)} />)}</Stack>}
     footer={<AuthScreenFooter links={auth.policyLinks.map(label => ({ label, onPress: () => setMessage(`${label} 화면을 열어요`), accessibilityHint: "브라우저에서 열려요" }))} />} /></Fill>;
+}
+
+/** AuthScreenLayout `arrangement="question"`: one field, and the action that stays at the bottom and goes up with the keyboard. */
+export function AuthScreenQuestionPreview() {
+  const insets = useSafeAreaInsets();
+  const [name, setName] = useState("");
+  const [greeted, setGreeted] = useState(false);
+  const trimmed = name.trim();
+  const ready = trimmed.length >= 2;
+  return <Fill><AuthScreenLayout arrangement="question" safeAreaBottom={insets.bottom}
+    {...(greeted ? { exit: { kind: "back" as const, label: "이름 다시 쓰기", onPress: () => setGreeted(false) } } : {})}
+    hero={greeted ? <AuthScreenHero title={`${trimmed}님, 반가워요`} description="이름은 프로필에서 언제든 바꿀 수 있어요." /> : <AuthScreenHero title="어떻게 불러 드릴까요?" />}
+    main={greeted ? null : <TextField label="이름" description="2자에서 12자까지 쓸 수 있어요." value={name} maxLength={12} onValueChange={setName} />}
+    actions={greeted ? <Button size="large" onPress={() => { setName(""); setGreeted(false); }}>처음부터 다시</Button> : <Button size="large" disabled={!ready} onPress={() => setGreeted(true)}>다음</Button>} /></Fill>;
 }
 
 /** Steps `onStepPress`: completed steps are buttons back to that step; the current and later steps stay static. */
