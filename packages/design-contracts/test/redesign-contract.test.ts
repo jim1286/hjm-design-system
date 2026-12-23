@@ -8,13 +8,31 @@ import { contrastRatio } from "../src/palette-contrast.js";
 import { resolveButtonColors, resolveButtonDepth, resolveButtonRadius, resolveSurfaceEdge } from "../src/base-recipes.js";
 import { resolveSwitchThumbColor, switchRecipe } from "../src/component-recipes.js";
 import { resolveNumberFieldHoldInterval } from "../src/number-field.js";
-import { resolveSheetOverdrag, sheetDragRecipe } from "../src/sheet.js";
+import * as contracts from "../src/index.js";
+import { resolveSheetOverdrag, sheetDragRecipe, sheetPanelBehavior } from "../src/sheet.js";
 
 const themes = ["light", "dark"] as const;
 const paletteOf = (theme: "light" | "dark", colors = THEMES[theme]) =>
   ({ theme: colors, statusAccents: ACCENTS[theme], statusAccentFills: accentFill });
 
+/** Every spring a contract hands to a renderer, found by its numbers. */
+function springsIn(value: unknown, path: string, seen = new Set<object>()): ReadonlyArray<readonly [string, Record<string, unknown>]> {
+  if (typeof value !== "object" || value === null || seen.has(value)) return [];
+  seen.add(value);
+  const record = value as Record<string, unknown>;
+  if ("stiffness" in record || "damping" in record) return [[path, record]];
+  return Object.entries(record).flatMap(([key, child]) => springsIn(child, `${path}.${key}`, seen));
+}
+
 describe("spring sampling", () => {
+  it("names stiffness, damping and mass in every contract spring, so no driver fills one in", () => {
+    const found = [...springsIn(contracts, "contracts"), ...springsIn(sheetPanelBehavior, "sheetPanelBehavior")];
+    expect(found.length).toBeGreaterThan(Object.keys(spring).length);
+    for (const [path, config] of found) {
+      for (const key of ["stiffness", "damping", "mass"]) expect(config[key], `${path}.${key}`).toBeGreaterThan(0);
+    }
+    expect(sheetPanelBehavior.spring).toEqual({ ...spring.sheet, overshootClamping: true });
+  });
   it("agrees with a numerical integration in every damping regime, including a released velocity", () => {
     for (const config of [spring.press, spring.sheet, { stiffness: 400, damping: 40, mass: 1 }, { stiffness: 100, damping: 8, mass: 2 }]) {
       let position = 300;

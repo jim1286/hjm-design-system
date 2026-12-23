@@ -96,7 +96,8 @@ Web에서 JS로 직접 움직일 때는 `useHjmTheme().environment.reducedMotion
 
 - 손을 놓은 뒤의 복귀·붙기는 `spring.responsive`(감쇠비 약 0.94, 사실상 튀지 않음)에 `overshootClamping`을 준다.
 - `spring.expressive`(감쇠비 약 0.83, 살짝 넘침)는 위 표의 "드물게"에서만 쓴다.
-- 새 컴포넌트는 스프링 값을 직접 적지 않고 토큰을 쓴다. 시트 패널의 자체 값(`sheetPanelBehavior.spring`)은 토큰과 다르지만 넘침을 막고 있어 규칙을 어기지 않는다. 느낌이 바뀌므로 맞추지 않고 불일치로 둔다.
+- 새 컴포넌트는 스프링 값을 직접 적지 않고 토큰을 쓴다. 시트 패널(`sheetPanelBehavior.spring`)도 하단 시트를 놓았을 때와 같은 `spring.sheet`에 `overshootClamping`을 준 값이다.
+- **앱이 `withSpring`·`springify()`에 값을 직접 넣을 때는 `stiffness`·`damping`·`mass`를 모두 적는다.** Reanimated 4는 빠진 값을 자기 기본값(damping 120 · stiffness 900 · mass 4)에서 채운다. Reanimated 3의 기본 `mass`는 1이었으므로 예전 예제의 `{ damping, stiffness }`를 옮기면 네 배 무거운 스프링이 되어 크게 넘치고 오래 흔들린다. `withSpring(1, spring.settle)`처럼 토큰을 통째로 넘기고, 제품 고유 값이 필요하면 상수에 `satisfies SpringConfig`를 붙인다. `springify()`는 `.stiffness().damping().mass()`를 모두 부른다. `duration`·`dampingRatio`로 정하는 스프링은 별개이며 두 방식을 섞지 않는다.
 
 ## 하지 말 것
 
@@ -124,4 +125,5 @@ Web에서 JS로 직접 움직일 때는 `useHjmTheme().environment.reducedMotion
 
 ## 근거
 
+- 스프링 값 셋을 모두 적는 규칙: 2026-12-23 다에리 말풍선이 `mass`를 적지 않아 1.53배까지 커졌다가 0.72로 줄며 흔들렸다. `SheetPanel`도 같은 이유로 의도와 다르게 `mass` 4로 움직이고 있었다. 천천히 출발해 끝에서 빠른 채로 멈췄다(90% 지점 약 275ms). `spring.sheet`는 약 193ms에 90%에 이르고 끝에서 부드럽게 멎는다.
 - 빈도·스프링 규칙과 `stagger`: 2026-12-08 HJM 확장 설계 §3-2-3·10·11. 자주 일어나는 조작에 진입 모션을 붙이면 반복될수록 기다림이 되고, 문서에 빈도 기준이 없어 컴포넌트마다 판단이 달랐다.

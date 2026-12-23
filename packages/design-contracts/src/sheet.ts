@@ -1,3 +1,5 @@
+import { spring, type SpringConfig } from "./foundations.js";
+
 /** Why an open Sheet is being asked to close. */
 export type SheetDismissReason =
   | "close-action"
@@ -81,6 +83,12 @@ export function resolveSheetOverdrag(distance: number): number {
 }
 
 /**
+ * The panel lands as a released bottom Sheet does. Its own numbers named no mass, so Reanimated 4 used 4: a slow start,
+ * then a stop at full speed on the clamp (2026-12-23). The clamp stays, or the edge would show the map below the panel.
+ */
+const sheetPanelSpring = { ...spring[sheetDragRecipe.releaseSpring], overshootClamping: true } as const satisfies SpringConfig & Readonly<{ overshootClamping: true }>;
+
+/**
  * A persistent map panel folds to its handle instead of dismissing. Preserve the
  * 14pt reading/paging arbitration observed in Diairy: taking a drag after native
  * scrolling starts makes both the panel and its text move (2026-10-05 recording).
@@ -89,7 +97,7 @@ export const sheetPanelBehavior = {
   activationDistance: 14,
   collapseDistanceRatio: 0.5,
   collapseVelocity: 500,
-  spring: { damping: 18, stiffness: 180, overshootClamping: true },
+  spring: sheetPanelSpring,
 } as const;
 
 /**

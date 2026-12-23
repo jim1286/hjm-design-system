@@ -223,9 +223,13 @@ export const spring = {
   move: { stiffness: 420, damping: 40, mass: 1 },
   settle: { stiffness: 300, damping: 33, mass: 1 },
   sheet: { stiffness: 380, damping: 38, mass: 1 },
-} as const;
+} as const satisfies Readonly<Record<string, SpringConfig>>;
 
 export type SpringName = keyof typeof spring;
+/**
+ * All three are required. Reanimated 4 fills a missing one from its own default (damping 120, stiffness 900, mass 4), so
+ * a spring written without its mass moves four times as heavy as it reads (2026-12-23 `SheetPanel`, Diairy bubbles).
+ */
 export type SpringConfig = Readonly<{ stiffness: number; damping: number; mass: number }>;
 
 export const motion = {
