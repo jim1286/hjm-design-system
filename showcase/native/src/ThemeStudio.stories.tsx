@@ -13,7 +13,7 @@ import { ScrollView, Share } from "react-native";
 import { spacing } from "@hjmds/design-contracts/foundations";
 function Editor({theme,role,value,onApply}:{theme:ResolvedTheme;role:typeof studioRoles[number];value:string;onApply:(color:string)=>void}){
  const[draft,setDraft]=useState(value);const[error,setError]=useState<string>();
- return <Stack gap="sm"><TextField label={`${theme} · ${role.label}`} value={draft} onValueChange={setDraft} {...(error?{error}: {})}/><Button tone="ghost" onPress={()=>{try{onApply(draft);setError(undefined);}catch(error){setError("#으로 시작하는 여섯 자리 색상 코드를 입력해 주세요.");}}}>{copy.apply}</Button></Stack>;
+ return <Stack gap="sm"><TextField autoCapitalize="none" autoCorrect={false} label={`${theme} · ${role.label}`} value={draft} onValueChange={setDraft} {...(error?{error}: {})}/><Button tone="ghost" onPress={()=>{try{onApply(draft);setError(undefined);}catch(error){setError("#으로 시작하는 여섯 자리 색상 코드를 입력해 주세요.");}}}>{copy.apply}</Button></Stack>;
 }
 function ThemeStudio(){
  const[palette,setPalette]=useState<StudioPalette>({});const[revision,setRevision]=useState(0);const[exportError,setExportError]=useState(false);

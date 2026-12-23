@@ -19,7 +19,7 @@ export function parseExampleDate(draft: DateEntryDraft): DateEntryParseResult {
   return { status: "valid", value: `${year}-${String(monthNumber).padStart(2, "0")}-${String(d).padStart(2, "0")}` };
 }
 export function dateEntryIssueText(issue: DateEntryIssue): string {
-  if (issue.kind === "missing") return `${issue.fields.map(part => dateEntryLabels[part]).join("·")}을 입력해 주세요.`;
+  if (issue.kind === "missing") return `${issue.fields.map(part => dateEntryLabels[part]).join("·")} 값을 입력해 주세요.`;
   const messages: Record<string, string> = { year: "연도는 네 자리로 입력해 주세요.", month: "1~12 사이의 월을 입력해 주세요.", day: "1~31 사이의 일을 입력해 주세요.", calendar: "실제로 존재하는 날짜를 입력해 주세요." };
   return messages[issue.code] ?? "날짜를 확인해 주세요.";
 }

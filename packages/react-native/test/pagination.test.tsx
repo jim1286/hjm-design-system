@@ -5,6 +5,8 @@ import { HjmNativeProvider } from '../src/provider.js';
 import { Pagination } from '../src/pagination.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+export const paginationNativeActionCases = [{ componentId: "pagination" }] as const;
+
 let renderer: ReactTestRenderer;
 afterEach(() => { if (renderer) act(() => renderer.unmount()); });
 it('keeps pages controlled, guards boundaries and pending requests, and reports reasons', () => {
@@ -56,4 +58,39 @@ it('drops sibling pages instead of wrapping Next onto a second row', () => {
   expect(names()).toEqual(['Previous', 'Go 1', 'Go 4', 'Go 16', 'Next']);
   layout(700);
   expect(names()).toEqual(['Previous', 'Go 1', 'Go 2', 'Go 3', 'Go 4', 'Go 5', 'Go 16', 'Next']);
+});
+
+// React Native delivers a screen reader's activate on a Pressable as its click, which runs onPress unless the
+// Pressable is disabled. The contract's activate action therefore needs each control to be its own named,
+// focusable button carrying that handler; the host dispatch itself is not simulated here.
+it('exposes every step and page as a named button whose activation changes the page', () => {
+  const change = vi.fn();
+  const render = (page: number, disabled = false) => <HjmNativeProvider><Pagination label="Pages"
+    descriptor={{ currentPage: page, totalPages: 3 }} labels={{ previous: 'Previous', next: 'Next' }}
+    composeAccessibleName={({ page }) => `Go ${page}`} disabled={disabled} onPageChange={change} /></HjmNativeProvider>;
+  act(() => { renderer = create(render(2)); });
+  const controls = () => renderer.root.findAllByType(Pressable);
+  const activate = () => controls().map(node => {
+    expect(node.props.accessibilityRole).toBe('button');
+    expect(node.props.accessible).not.toBe(false);
+    expect(node.props.accessibilityState.disabled).toBe(Boolean(node.props.disabled));
+    change.mockClear();
+    if (!node.props.disabled) act(() => node.props.onPress());
+    return [node.props.accessibilityLabel, node.props.accessibilityState.selected, change.mock.calls[0] ?? null];
+  });
+  expect(activate()).toEqual([
+    ['Previous', false, [1, 'previous']],
+    ['Go 1', false, [1, 'page']],
+    ['Go 2', true, null],
+    ['Go 3', false, [3, 'page']],
+    ['Next', false, [3, 'next']],
+  ]);
+  // An accessible ancestor would swallow the buttons into one focus target and leave nothing to activate.
+  for (const node of controls()) {
+    for (let parent = node.parent; parent; parent = parent.parent) expect(parent.props.accessible).not.toBe(true);
+  }
+  act(() => renderer.update(render(1)));
+  expect(controls()[0]!.props.disabled).toBe(true);
+  act(() => renderer.update(render(2, true)));
+  expect(controls().every(node => node.props.disabled === true && node.props.accessibilityState.disabled === true)).toBe(true);
 });

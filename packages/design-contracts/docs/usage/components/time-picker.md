@@ -72,7 +72,7 @@ import { TimePicker } from '@hjmds/react/time-picker';
 
 ```text
 시간 필드 → 하나의 Popover / Sheet
-  헤더: 제목 · 닫기
+  (Web 헤더: 제목 · 닫기 / Native: 손잡이만)
   선택한 시각  14 : 30
        시          분
        13          29
@@ -104,6 +104,7 @@ import { TimePicker } from '@hjmds/react/time-picker';
 - `HH:mm | null`을 사용한다. `00:00`도 유효하며 날짜·시간대 변환은 제품이 담당한다.
 - `minuteStep`은 60의 양의 정수 약수. 기존 값을 자동 반올림하거나 불가한 분을 몰래 교체하지 않는다.
 - 빈 값은 `--:--`. 두 부분을 고르기 전에는 확정하지 않는다. 닫기는 초안을 취소한다.
+- Native 시트는 [DatePicker](date-picker.md)와 같이 × 줄 없이 손잡이로 시작한다. 끌어내리기·배경·뒤로 가기로 닫고, 보조기술에는 손잡이와 배경이 `labels.cancel` 이름의 버튼이다(2026-12-23, × 하나만 있는 줄이 고른 시각 위를 비웠다).
 - 휠의 초기 정렬은 선택이 아니다. 스크롤 중에는 초안만 바뀌며 field 확인은 멈춘 뒤 가능하다. 간격 밖 외부 값은 자동 반올림하지 않는다.
 - Web 휠은 scrollend 지원 브라우저를 대상으로 한다. 방향키·Home·End와 탭 선택도 지원한다. Native 휠은 열마다 adjustable 증감 액션을 제공한다. 동작 줄이기는 Provider에서 설정한다.
 - inline은 완전하고 사용 가능한 값만 문자열, 미완성·불가한 조합은 null을 전달한다. 바깥 확인 버튼은 null을 확정하지 않는다.

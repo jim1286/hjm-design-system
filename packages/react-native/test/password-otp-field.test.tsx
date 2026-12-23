@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { StyleSheet, TextInput } from "react-native";
+import { Platform, StyleSheet, TextInput } from "react-native";
 import { describe, expect, it, vi } from "vitest";
 
 import { HjmNativeProvider, OtpField, PasswordField } from "../src/index.js";
@@ -101,4 +101,39 @@ it('keeps a non-account secret masked without requesting OS credential autofill'
   expect(input.props.importantForAutofill).toBe('no');
   expect(input.props.secureTextEntry).toBe(true);
   act(() => renderer.unmount());
+});
+
+it("keeps one Latin keyboard on iOS whether the password is hidden or shown, unless the product names another", () => {
+  const os = Platform.OS;
+  const field = (props: object = {}) => <PasswordField autofillHint="new" label="Password" defaultValue="secret" revealLabel="Show" concealLabel="Hide" {...props} />;
+  const keyboard = (renderer: ReactTestRenderer) => renderer.root.findByType(TextInput).props.keyboardType;
+  try {
+    Platform.OS = "ios";
+    const own = render(field());
+    const input = own.root.findByType(TextInput);
+    expect(keyboard(own)).toBe("ascii-capable");
+    act(() => byLabel(own, "Show").props.onPress());
+    expect(own.root.findByType(TextInput)).toBe(input);
+    expect([input.props.keyboardType, input.props.secureTextEntry, input.props.value]).toEqual(["ascii-capable", false, "secret"]);
+    const product = render(field({ keyboardType: "number-pad" }));
+    expect(keyboard(product)).toBe("number-pad");
+    Platform.OS = "android";
+    const android = render(field({ defaultRevealed: true }));
+    expect(keyboard(android)).toBeUndefined();
+    for (const renderer of [own, product, android]) act(() => renderer.unmount());
+  } finally { Platform.OS = os; }
+});
+
+it("puts the caret back where it was after the password is shown", () => {
+  vi.useFakeTimers();
+  try {
+    const setNativeProps = vi.fn();
+    let renderer!: ReactTestRenderer;
+    act(() => { renderer = create(<HjmNativeProvider><PasswordField autofillHint="new" label="Password" defaultValue="secret" revealLabel="Show" concealLabel="Hide" /></HjmNativeProvider>, { createNodeMock: () => ({ setNativeProps }) }); });
+    act(() => renderer.root.findByType(TextInput).props.onSelectionChange({ nativeEvent: { selection: { start: 2, end: 2 } } }));
+    act(() => byLabel(renderer, "Show").props.onPress());
+    act(() => { vi.runAllTimers(); });
+    expect(setNativeProps).toHaveBeenLastCalledWith({ selection: { start: 2, end: 2 } });
+    act(() => renderer.unmount());
+  } finally { vi.useRealTimers(); }
 });

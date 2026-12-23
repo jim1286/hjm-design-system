@@ -13,6 +13,8 @@ import { chartRecipe, estimateChartLabelWidth } from "@hjmds/design-contracts/co
 import { spacing } from "@hjmds/design-contracts/foundations";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+export const chartNativeActionCases = [{ componentId: "chart" }] as const;
+
 const categories = ["3월", "4월", "5월"];
 const series = [{ id: "ops", label: "OPS", values: [0.8, null, 0.9] }];
 const fmt = (v: number) => v.toFixed(3);

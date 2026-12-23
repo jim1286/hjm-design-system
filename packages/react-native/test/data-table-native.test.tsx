@@ -10,6 +10,8 @@ import { View } from "react-native";
 import { useState } from "react";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+export const dataTableNativeActionCases = [{ componentId: "data-table" }] as const;
+
 const data: Record<string, Record<string, string>> = { a: { name: "구자욱", avg: ".361" }, b: { name: "레이예스", avg: ".351" }, c: { name: "신인", avg: "—" } };
 const columns = [{ id: "name", header: "선수", pinned: "start" as const }, { id: "avg", header: "타율", align: "end" as const, sortable: true, sortDescFirst: true }];
 

@@ -989,6 +989,9 @@ export function Combobox<
   const [sheetInputFocused, setSheetInputFocused] = useState(false);
   const sheetFrame = useFieldControlFrame({ focused: sheetInputFocused, minHeight: sizeContract.minHeight, paddingHorizontal: sizeContract.paddingHorizontal });
   const frame = useFieldControlFrame({ focused: inputFocused && !disabled, invalid: Boolean(error), minHeight: sizeContract.minHeight, paddingHorizontal: sizeContract.paddingHorizontal });
+  // The options stand under the sheet's own field, so their text starts where its text does: inside its stroke and inset.
+  // Select has no field in its sheet and keeps the collection inset.
+  const optionInset = sizeContract.paddingHorizontal + fieldRecipe.borderWidth;
   const close = useCallback((reason: SelectOpenChangeReason, after?: PendingDismissAction) => {
     // Closing ends the edit. iOS hands first responder back to the field when the modal dismisses, which reopened the
     // keyboard over the committed value (2026-09-30 audit) and, through onFocus, the sheet itself. Blur now and again
@@ -1131,7 +1134,7 @@ export function Combobox<
             gap: densityContract.gap,
             minHeight: densityContract.minHeight,
             opacity: itemDisabled ? comboboxRecipe.states.disabledOpacity : 1,
-            paddingHorizontal: densityContract.paddingHorizontal,
+            paddingHorizontal: optionInset,
           },
         ]}
       >
@@ -1191,7 +1194,7 @@ export function Combobox<
           <Text
             style={{
               color: resolveColorReference(comboboxRecipe.sectionLabel.color, theme.palette),
-              paddingHorizontal: comboboxRecipe.sectionLabel.paddingHorizontal,
+              paddingHorizontal: optionInset,
               paddingVertical: comboboxRecipe.sectionLabel.paddingVertical,
             }}
             variant={comboboxRecipe.sectionLabel.textVariant}
@@ -1280,7 +1283,7 @@ export function Combobox<
         onDismissComplete={modalDismiss.onDismiss}
         onShow={focusOpenedSheet}
       >
-          <View style={{ ...sheetFrame.style, flexShrink: 0, marginBottom: spacing.xs }}>
+          <View style={{ ...sheetFrame.style, flexShrink: 0 }}>
             <TextInput
               keyboardAppearance={theme.environment.theme}
               {...fieldCaretProps(colors)}

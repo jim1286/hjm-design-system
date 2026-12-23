@@ -1738,6 +1738,8 @@ export function Sheet({
     palette,
   );
   const contentBorderWidth = resolveOverlayEdgeWidth(sheetRecipe.content, environment.theme, surfaceShadow.opacity > 0, surface === "elevated");
+  // A side panel too, while the keyboard cuts its lower end.
+  const continuesBelow = !side || keyboardInset > 0;
   const contentBorder = resolveColorReference(
     sheetRecipe.content.border,
     palette,
@@ -1821,14 +1823,12 @@ export function Sheet({
                 backgroundColor: contentBackground,
                 borderColor: contentBorder,
                 borderRadius: tokens.radius[sheetRecipe.content.radius],
-                borderBottomLeftRadius:
-                  physicalPlacement === "bottom" ? 0 : tokens.radius[sheetRecipe.content.radius],
-                borderBottomRightRadius:
-                  physicalPlacement === "bottom" ? 0 : tokens.radius[sheetRecipe.content.radius],
+                borderBottomLeftRadius: continuesBelow ? 0 : tokens.radius[sheetRecipe.content.radius],
+                borderBottomRightRadius: continuesBelow ? 0 : tokens.radius[sheetRecipe.content.radius],
                 borderWidth: contentBorderWidth,
                 // A bottom sheet continues into the screen/keyboard edge; closing its outline there
                 // leaves a clipped-looking horizontal rule (Utilverse calendar report, 2026-10-23).
-                borderBottomWidth: physicalPlacement === "bottom" ? 0 : contentBorderWidth,
+                borderBottomWidth: continuesBelow ? 0 : contentBorderWidth,
                 ...resolveNativeShadowElevation(surfaceShadow, designProfile !== undefined, 8),
                 gap: sheetRecipe.body.gap,
                 // A fixed size ratio drives the height; `auto` lets the content decide
@@ -1873,9 +1873,12 @@ export function Sheet({
             {/* 2026-10-17 user decision: sheets show no visible title line. The title remains the dialog's
                 accessible name (accessibilityLabel above) and this off-layout header is the screen reader's first
                 stop, as Web's visually hidden h2. Absolute, so it adds no height or gap. */}
-            {/* What shows under a panel stretched upwards. */}
-            {canSwipe && !side ? <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-              style={{ position: "absolute", top: "100%", left: 0, right: 0, height: sheetDragRecipe.overdrag.max, backgroundColor: contentBackground }} /> : null}
+            {/* What shows under the panel: when it is stretched upwards, and behind the keyboard. The panel ends where the
+                keyboard's frame starts, but an iOS keyboard has rounded top corners that showed the scrim beside them
+                (2026-12-23), and it is still rising when the panel is already lifted. The face therefore goes on to the
+                bottom of the layer; absolute, so the panel's height, footer and drag distance stay what they were. */}
+            {(canSwipe && !side) || keyboardInset > 0 ? <View testID="hjm-sheet-underlay" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+              style={{ position: "absolute", top: "100%", left: -contentBorderWidth, right: -contentBorderWidth, height: keyboardInset + (side ? 0 : sheetDragRecipe.overdrag.max), backgroundColor: contentBackground }} /> : null}
             {titleVisibility === "hidden" ? (
               <View accessible accessibilityRole="header" accessibilityLabel={accessibleTitle}
                 style={{ position: "absolute", top: 0, start: 0, width: 1, height: 1, overflow: "hidden" }} />

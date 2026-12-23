@@ -63,7 +63,7 @@ export function TimePicker(props: TimePickerProps) {
         <Text fontRole="ui" style={{ flex: 1, minWidth: 0, color: value === null ? colors.textMuted : colors.textBody, fontVariant: ["tabular-nums"] }}>{value ?? labels.placeholder}</Text>
         {frame.ring}
       </Pressable>
-      <Sheet open={open} onOpenChange={setOpen} title={labels.label} closeLabel={labels.cancel} showClose scrollable returnFocusRef={triggerRef} footer={confirm} {...(safeAreaInsets ? { safeAreaInsets } : {})}>{panel}</Sheet>
+      <Sheet open={open} onOpenChange={setOpen} title={labels.label} closeLabel={labels.cancel} scrollable returnFocusRef={triggerRef} footer={confirm} {...(safeAreaInsets ? { safeAreaInsets } : {})}>{panel}</Sheet>
     </>}
     <FieldMessage {...(error === undefined ? {} : { error })} {...(description === undefined ? {} : { supportText: description })} />
   </View>;

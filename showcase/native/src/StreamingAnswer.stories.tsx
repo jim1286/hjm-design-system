@@ -8,7 +8,7 @@ import {answerLabels,readTextAnswer,streamingExampleCopy} from "../../shared/str
 function Preview(){
  const [endpoint,setEndpoint]=useState(""),[busy,setBusy]=useState(false),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
- return <Stack gap="md"><TextField label={streamingExampleCopy.endpoint} placeholder="https://…" value={endpoint} onValueChange={setEndpoint} disabled={busy}/>
+ return <Stack gap="md"><TextField keyboardType="url" autoCapitalize="none" autoCorrect={false} label={streamingExampleCopy.endpoint} placeholder="https://…" value={endpoint} onValueChange={setEndpoint} disabled={busy}/>
  <StreamingAnswer answerId="plain-stream" label="스트림 응답" labels={answerLabels} disabled={!endpoint.trim()} onGenerate={context=>(async function*(){
   if(mounted.current)setBusy(true);
   try{const response=await fetch(endpoint,{signal:context.signal});yield* readTextAnswer(response,context);}finally{if(mounted.current)setBusy(false);}

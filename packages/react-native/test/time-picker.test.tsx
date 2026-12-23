@@ -118,3 +118,15 @@ it("a fast wheel keeps following when the next value is sent before the last ech
   expect(changed).toHaveBeenLastCalledWith("14:37");
   expect(option("37 Minute").props.accessibilityState.checked).toBe(true);
 });
+it("time-picker opens with the handle alone, as DatePicker, and stays closable by a screen reader", () => {
+  vi.useFakeTimers(); render();
+  // The backdrop and the handle are both buttons named by the cancel label.
+  for (const index of [0, 1]) {
+    press("Time, 14:30");
+    expect(tree!.root.findByType(Sheet).props.showClose).toBeUndefined();
+    const close = tree!.root.findAllByType(Pressable).filter(n => n.props.accessibilityLabel === "Cancel");
+    expect(close.map(n => n.props.accessibilityRole)).toEqual(["button", "button"]);
+    act(() => close[index]!.props.onPress()); expect(tree!.root.findByType(Sheet).props.open).toBe(false);
+    act(() => { vi.runAllTimers(); });
+  }
+});

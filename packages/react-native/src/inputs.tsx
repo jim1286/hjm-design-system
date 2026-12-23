@@ -807,6 +807,11 @@ export const PasswordField: ReturnType<typeof forwardRef<ComponentRef<typeof Tex
 
   return (
     <FieldRenderer
+      // iOS picks a Latin keyboard only while the entry is secure, so revealing switched to the last used one and Hangul
+      // went into the password (2026-12-23). The same type in both states also keeps the keyboard from changing on toggle.
+      // Android's counterpart, `visible-password`, stays out: React Native merges it and `secureTextEntry` into one flag
+      // set in an unspecified order, and one order leaves an input type of 0, a field without a soft keyboard.
+      {...(Platform.OS === "ios" ? { keyboardType: "ascii-capable" as const } : {})}
       {...props}
       ref={inputRef}
       autoComplete={autofillHint === "none" ? "off" : autofillHint === "current" ? "current-password" : "new-password"}

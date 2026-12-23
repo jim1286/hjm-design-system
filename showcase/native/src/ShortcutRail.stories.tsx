@@ -22,7 +22,7 @@ function WrappedPreview() {
  const [opened,setOpened]=useState("");
  return <Stack gap="sm"><ShortcutRail label="설정 바로가기" layout="wrap" size="medium"
    items={[{id:"profile",label:"내 프로필"},{id:"sound",label:"소리"},{id:"language",label:"언어와 지역별 표시 설정"}]}
-   onAction={item=>setOpened(item.label)}/><Text>{opened ? `${opened}으로 이동` : "바로가기를 골라보세요"}</Text></Stack>;
+   onAction={item=>setOpened(item.label)}/><Text>{opened ? `${opened} 화면으로 이동했어요` : "바로가기를 골라보세요"}</Text></Stack>;
 }
 export const Wrapped: Story = { name: "줄바꿈 바로가기", render: () => <WrappedPreview/> };
 

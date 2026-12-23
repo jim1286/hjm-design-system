@@ -41,7 +41,7 @@ function TypographyStudio() {
     <Button disabled={status === "loading"} onPress={() => void load()}>서체 불러오기</Button>
     <PatternStatus>{copy[status]}</PatternStatus>
     <TextField label={copy.source} value={source} onValueChange={setSource}/>
-    <TextField label={copy.license} value={license} onValueChange={setLicense}/>
+    <TextField keyboardType="url" autoCapitalize="none" autoCorrect={false} label={copy.license} value={license} onValueChange={setLicense}/>
     {([false, true] as const).map(candidate => <Surface key={String(candidate)} padding="lg"><Stack gap="md">
       <Text emphasis="strong">{candidate ? copy.candidate : copy.fallback}</Text>
       <Text variant="heading" style={candidate && family ? { fontFamily: family } : undefined}>{copy.sample}</Text>

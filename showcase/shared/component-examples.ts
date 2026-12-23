@@ -131,7 +131,7 @@ export const imageChoiceExample = {
   label: "프로필 사진",
   items: [0, 1, 2].map(index => ({ id: String(index), photo: index, label: `예제 사진 ${index + 1}` })),
   initial: "0",
-  result: (label: string) => `${label}을 골랐어요`,
+  result: (label: string) => `고른 사진: ${label}`,
   // 2026-10-18 showItemLabels: a recipient picker shows names under the faces (BurnTok share sheet).
   recipients: {
     label: "보낼 사람",
@@ -328,7 +328,7 @@ export const tagsInputExample = {
   initial: ["산책"],
   maxTags: 5,
   removeLabel: (tag: string) => `${tag} 지우기`,
-  duplicate: (tag: string) => `${tag}은(는) 이미 있어요`,
+  duplicate: (tag: string) => `이미 있는 태그예요: ${tag}`,
   limit: "태그는 5개까지 넣을 수 있어요",
 } as const;
 
@@ -378,7 +378,7 @@ export const transferListExample = {
   // Direction is drawn by TransferList (it depends on the panel layout), so the labels carry no arrows.
   labels: { source: "전체 기록", target: "모아둔 기록", toTarget: "담기", toSource: "빼기", selectAll: "모두 선택", empty: "여기에는 아직 없어요" },
   moved: (labels: readonly string[], direction: "toTarget" | "toSource") =>
-    `${labels.join(", ")}${direction === "toTarget" ? "을(를) 담았어요" : "을(를) 뺐어요"}`,
+    `기록 ${labels.length}개를 ${direction === "toTarget" ? "담았어요" : "뺐어요"}`,
 } as const;
 
 export const agreementExample = {
@@ -391,7 +391,7 @@ export const agreementExample = {
   items: [
     { id: "terms", label: "서비스 이용약관", required: true, detail: { label: "전문 보기", href: "#terms" } },
     { id: "privacy", label: "개인정보 처리방침", required: true, detail: { label: "전문 보기", href: "#privacy" } },
-    { id: "age", label: "만 14세 이상입니다", required: true },
+    { id: "age", label: "만 14세 이상 확인", required: true },
     { id: "marketing", label: "마케팅 정보 수신", description: "새 소식과 이벤트를 알려드려요. 언제든 끌 수 있어요.", detail: { label: "전문 보기" } },
   ],
   missing: (labels: readonly string[]) => `${labels.join(", ")}에 동의해 주세요`,
@@ -440,7 +440,7 @@ export const menuExample = {
   label: "선수 작업",
   dismissLabel: "닫기",
   items: [{ id: "rename", label: "이름 바꾸기" }, { id: "share", label: "공유하기" }, { id: "delete", label: "삭제", tone: "danger" }],
-  result: (label: string) => `${label}을(를) 골랐어요`,
+  result: (label: string) => `고른 작업: ${label}`,
 } as const;
 
 export const bottomNavigationExample = {

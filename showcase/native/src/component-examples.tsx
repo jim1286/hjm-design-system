@@ -351,7 +351,7 @@ const [email, setEmail] = useState("");
 const labelOf = (id: string) => copy.items.find((item) => item.id === id)?.label ?? id;
 return (<StoryFrame><Stack gap="md">
   <Top descriptor={copy.top} />
-  <TextField label={copy.emailLabel} value={email} onValueChange={setEmail} />
+  <TextField keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" autoCorrect={false} label={copy.emailLabel} value={email} onValueChange={setEmail} />
   <Agreement
     descriptor={{ accessibilityLabel: copy.accessibilityLabel, allLabel: copy.allLabel, items: copy.items }}
     checkedIds={checked}

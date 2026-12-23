@@ -445,6 +445,45 @@
           "reducedMotion": false
         }
       ]
+    },
+    {
+      "proofFile": "test/pagination.test.tsx",
+      "coverageMode": "all-cases",
+      "scenarios": [
+        {
+          "id": "native-actions",
+          "theme": "light",
+          "direction": "ltr",
+          "textScale": 1,
+          "reducedMotion": false
+        }
+      ]
+    },
+    {
+      "proofFile": "test/data-table-native.test.tsx",
+      "coverageMode": "all-cases",
+      "scenarios": [
+        {
+          "id": "native-actions",
+          "theme": "light",
+          "direction": "ltr",
+          "textScale": 1,
+          "reducedMotion": false
+        }
+      ]
+    },
+    {
+      "proofFile": "test/chart.test.tsx",
+      "coverageMode": "all-cases",
+      "scenarios": [
+        {
+          "id": "native-actions",
+          "theme": "light",
+          "direction": "ltr",
+          "textScale": 1,
+          "reducedMotion": false
+        }
+      ]
     }
   ]
 }

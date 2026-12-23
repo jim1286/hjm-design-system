@@ -30,7 +30,7 @@ export function AuthScreenHeaderPreview() {
     hero={<AuthScreenHero {...(message ? { eyebrow: message } : {})} title={auth.hero.title} description={auth.hero.description} />}
     main={<Stack gap="xs">{auth.providers.slice(0, 2).map(provider => <AuthProviderButton key={provider.id} descriptor={{ provider: provider.id, label: provider.label }}
       logo={<Text>{provider.mark}</Text>} onPress={() => setMessage(`${provider.label}로 계속해요`)} />)}</Stack>}
-    footer={<AuthScreenFooter links={auth.policyLinks.map(label => ({ label, onPress: () => setMessage(`${label}를 열어요`), accessibilityHint: "브라우저에서 열려요" }))} />} /></Fill>;
+    footer={<AuthScreenFooter links={auth.policyLinks.map(label => ({ label, onPress: () => setMessage(`${label} 화면을 열어요`), accessibilityHint: "브라우저에서 열려요" }))} />} /></Fill>;
 }
 
 /** Steps `onStepPress`: completed steps are buttons back to that step; the current and later steps stay static. */

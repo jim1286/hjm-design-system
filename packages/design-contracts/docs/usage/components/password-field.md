@@ -116,6 +116,8 @@ Native `large`는 프로필의 `typography.bodyLarge`를 읽고 그 줄 높이�
 ## 꼭 지킬 것
 
 - `revealLabel`(가려져 있을 때 = 누르면 보임)과 `concealLabel`(보일 때 = 누르면 숨김)은 **행동** 문구로 지역화한다. “숨겨짐” 같은 상태 문구를 넣지 않는다.
+- iOS는 가린 상태와 보이는 상태 모두 `keyboardType="ascii-capable"`이다. 보기를 눌러도 한글 키보드로 바뀌지 않는다(2026-12-23, 전에는 가렸을 때만 영문이었다). 제품이 준 `keyboardType`이 우선한다. [PasswordRulesField](password-rules-field.md)도 같은 칸을 쓴다.
+  Android는 아직 적용하지 않았다. RN 0.88은 `visible-password`와 `secureTextEntry`를 순서가 정해지지 않은 한 플래그로 합치며, 순서에 따라 소프트 키보드가 뜨지 않는 입력 종류(0)가 될 수 있다. 기기에서 확인한 뒤 넣는다.
 - `autofillHint`는 화면 목적에 맞게 제품이 정한다. 로그인 화면에 `new`를 주면 OS·브라우저 자동 채움이 깨진다.
 - `type`·`autoComplete`(Web), `secureTextEntry`·`textContentType`(Native)은 Props에서 제외돼 있다. 직접 넘기지 않는다.
 - 비밀번호 규칙 문구는 `description`, 검증 실패는 `error`에 지역화해 넣는다. 규칙 자체는 제품 소유다.
