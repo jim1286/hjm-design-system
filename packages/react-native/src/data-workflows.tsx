@@ -87,7 +87,7 @@ export function CorrelationMatrix(props: CorrelationMatrixProps) {
 export type TargetSummaryProps = Readonly<{ label: string; actual: number; target: number; formatActual: (actual: number) => string; summaryLabel: (summary: ReturnType<typeof resolveTarget>) => string }>;
 export function TargetSummary(props: TargetSummaryProps) {
   const summary = resolveTarget(props.actual, props.target), label = props.summaryLabel(summary);
-  return <Stack gap="sm"><Statistic descriptor={{ id: "target-summary", label: props.label, value: props.formatActual(summary.actual), hint: label }} />
+  return <Stack gap="sm"><Statistic density="hero" descriptor={{ id: "target-summary", label: props.label, value: props.formatActual(summary.actual), hint: label }} />
     {/* Statistic already prints the label and summary; the bar carries them only as its accessible name and value. */}
     {summary.progress === null ? null : <Progress accessibilityLabel={props.label} value={summary.progress} max={1} valueText={label} />}
   </Stack>;

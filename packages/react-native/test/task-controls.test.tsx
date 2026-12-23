@@ -29,5 +29,7 @@ it("reuses PasswordField and passes the supplied satisfaction count to Progress"
 it("continues with the actual selected annual product without initiating checkout on radio selection",async()=>{
  const choose=vi.fn(),proceed=vi.fn();const price={id:"year",label:"연간",amountMinor:80000,currency:"KRW",interval:"year" as const,intervalCount:1,benefits:["기록"]};
  act(()=>{tree=create(<HjmNativeProvider><PricingChoice label="요금" options={[price]} selectedId="year" onSelectionChange={choose} formatPrice={p=>String(p.amountMinor)} continueLabel="계속" errorLabel="실패" onContinue={proceed}/></HjmNativeProvider>);});
+ // The surrounding Card is the only frame.
+ expect(tree!.root.findByType(RadioGroup).props.presentation).toBe("plain");
  act(()=>tree!.root.findByType(RadioGroup).props.onValueChange("year"));expect(proceed).not.toHaveBeenCalled();await act(async()=>button("계속").props.onPress());expect(proceed).toHaveBeenCalledWith(price);expect(Object.isFrozen(proceed.mock.calls[0]![0].benefits)).toBe(true);
 });

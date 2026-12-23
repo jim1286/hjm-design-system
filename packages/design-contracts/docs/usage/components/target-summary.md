@@ -62,7 +62,7 @@ import { TargetSummary } from "@hjmds/react-native/data-workflows";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | [Statistic](statistic.md) 기본(`comfortable`), [Progress](progress.md) 기본 `medium` 두께 8 | `data-workflows.tsx` |
+| 크기 | [Statistic](statistic.md) `hero`(2026-12-23, 화면의 결과 숫자. Native는 미게시), [Progress](progress.md) 기본 `medium` 두께 8 | `data-workflows.tsx` |
 | 간격 | 수치와 막대 사이 `spacing.sm` 12 | `Stack gap="sm"` |
 | 순서·정렬 | 수치(라벨·값·`summaryLabel` hint) → 달성률 막대 | 양 renderer |
 | 고정·스크롤 | 없음. 카드·대시보드 격자가 정한다 | — |

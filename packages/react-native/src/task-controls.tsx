@@ -81,7 +81,8 @@ export type PricingChoiceProps = Readonly<{
 export function PricingChoice(props: PricingChoiceProps) {
   const option = resolvePriceOption(props.options, props.selectedId), action = useCompositionAction(props.disabled);
   const locked = props.disabled === true || action.pending;
-  return <Card title={props.label}><Stack gap="md"><RadioGroup accessibilityLabel={props.label} presentation="card" value={option.id} disabled={locked}
+  // The Card is the frame: options drawn as cards put a box in a box. Same as Web.
+  return <Card title={props.label}><Stack gap="md"><RadioGroup accessibilityLabel={props.label} presentation="plain" value={option.id} disabled={locked}
     items={props.options.map(price => ({ value: price.id, label: price.label, description: props.formatPrice(price), disabled: price.disabled === true }))}
     onValueChange={id => { if (id !== null && !locked && !resolveTaskChoice(props.options, id).disabled) props.onSelectionChange(id); }} />
     <Text emphasis="strong">{props.formatPrice(option)}</Text>

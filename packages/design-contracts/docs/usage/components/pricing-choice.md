@@ -68,11 +68,11 @@ import { PricingChoice } from "@hjmds/react-native/task-controls";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | Card 하나 안에 RadioGroup `presentation="card"`, 계속 Button 기본 크기 | 양 renderer `PricingChoice` |
+| 크기 | Card 하나 안에 RadioGroup(`presentation="plain"`, 2026-12-23: 카드 안에 카드를 겹치지 않는다. Native는 미게시), 계속 Button 기본 크기 | 양 renderer `PricingChoice` |
 | 간격 | Card 안 `Stack gap="md"`(16) | 같은 구현, `foundations.ts` space.md |
-| 순서·정렬 | Card 제목 → 주기별 라디오 카드 → 선택한 가격(strong) → 혜택 줄 → [계속] → 실패 문구(가운데 정렬) | 렌더 순서 |
+| 순서·정렬 | Card 제목 → 주기별 라디오 → 선택한 가격(strong) → 혜택 줄 → [계속] → 실패 문구(가운데 정렬) | 렌더 순서 |
 | 고정·스크롤 | 자체 고정·스크롤 없음 | 별도 scroller 없음 |
-| 좁은 폭·큰 글자 | 라디오 카드·혜택 Text는 줄바꿈되고 버튼은 Card 폭 안에 머문다 | 양 renderer |
+| 좁은 폭·큰 글자 | 라디오·혜택 Text는 줄바꿈되고 버튼은 Card 폭 안에 머문다 | 양 renderer |
 
 ## 꼭 지킬 것
 

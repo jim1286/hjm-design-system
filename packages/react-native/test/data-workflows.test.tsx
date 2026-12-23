@@ -4,6 +4,7 @@ import { CohortRetentionTable, CorrelationMatrix, ImportFieldMapping, TargetSumm
 import { Select } from "../src/forms.js";
 import { Button } from "../src/actions.js";
 import { DataTable } from "../src/data-table.js";
+import { Statistic } from "../src/data-display.js";
 import { Progress } from "../src/feedback.js";
 import { HjmNativeProvider } from "../src/provider.js";
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -31,4 +32,6 @@ it("passes all cohort periods and correlation diagonals to a rectangular DataTab
   expect(tables[0]!.props.renderCell("a", "p-0")).toBe("100%"); expect(tables[0]!.props.renderCell("a", "p-1")).toBe("0%"); expect(tables[0]!.props.renderCell("a", "p-2")).toBe("미관측");
   expect(tables[1]!.props.renderCell("a", "v-0")).toBe("1"); expect(tables[1]!.props.renderCell("b", "v-1")).toBe("1");
   expect(tree!.root.findAllByType(Progress)).toHaveLength(0);
+  // The achieved figure is the result of the block, as on Web.
+  expect(tree!.root.findByType(Statistic).props.density).toBe("hero");
 });
