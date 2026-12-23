@@ -1,6 +1,6 @@
 import type { ComponentRef } from "react";
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
-import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, View, findNodeHandle, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions } from "react-native";
 import { control, glyph, resolveScrim } from "@hjmds/design-contracts/foundations";
 import { chatMessageRecipe, holdMenuRecipe, screenPatternRecipe, type ChatReactionSummaryItem } from "@hjmds/design-contracts/screen-patterns";
 import { resolveIconButtonPresentation, type MenuItemTone } from "@hjmds/design-contracts/recipes";
@@ -40,8 +40,13 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   ];
   const { colors, tokens, environment, palette } = useHjmNativeTheme();
   const insets = useHjmNativeSafeAreaInsets();
-  const { height } = useWindowDimensions();
-  const [anchor, setAnchor] = useState<number>();
+  const { width: windowWidth, height } = useWindowDimensions();
+  /** The pressed content in the window. The horizontal frame is absent only where the host cannot measure. */
+  const [anchor, setAnchor] = useState<Readonly<{ y: number; x?: number; width?: number }>>();
+  // The closing fade still draws the menu, where it was.
+  const lastAnchor = useRef(anchor);
+  if (anchor) lastAnchor.current = anchor;
+  const frame = anchor ?? lastAnchor.current;
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const asDeclared = useDeclaredLook();
   const firstAction = useRef<ComponentRef<typeof View>>(null);
@@ -72,17 +77,34 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   const [contentHeight, setContentHeight] = useState(0);
   const upper = (insets.top ?? 0) + tokens.spacing.sm;
   const lower = height - (insets.bottom ?? 0) - tokens.spacing.sm;
-  const at = (anchor ?? height / 2) - stripOffset;
-  const menuAbove = anchor !== undefined && menuHeight > 0 && contentHeight > 0 && at + contentHeight > lower && at - menuHeight - holdMenuRecipe.gap >= upper;
+  // The comment preview's own surface goes around the text, which stays where it was.
+  const surfacePadding = previewSurface ? tokens.spacing.sm : 0;
+  const at = (frame?.y ?? height / 2) - surfacePadding - stripOffset;
+  const menuAbove = frame !== undefined && menuHeight > 0 && contentHeight > 0 && at + contentHeight > lower && at - menuHeight - holdMenuRecipe.gap >= upper;
   const top = menuAbove ? at - menuHeight - holdMenuRecipe.gap : Math.max(upper, Math.min(at, lower - contentHeight));
+  // Sideways too the preview covers the pressed content: laid out from the menu's own edge it sat over the avatar column,
+  // with the original showing beside it (2026-12-23 Utilverse DM). Measured in window coordinates, placed from the reading
+  // start, so avatars, own messages, tails and RTL need no cases of their own.
+  const heldWidth = frame?.width;
+  const heldStart = frame?.x === undefined || heldWidth === undefined ? undefined
+    : (environment.direction === "rtl" ? windowWidth - frame.x - heldWidth : frame.x);
+  // The original's width, not its content's: a bubble that shares its row with a time wraps earlier. One device pixel
+  // more is allowed because the measured frame is rounded to pixels and a hair less room would wrap the last word.
+  const previewPlace = heldStart === undefined || heldWidth === undefined
+    ? { alignSelf: align === "end" ? "flex-end" as const : "flex-start" as const, marginHorizontal: holdMenuRecipe.inset, maxWidth: screenPatternRecipe.messageMaxWidth }
+    : { alignSelf: "flex-start" as const, marginStart: Math.max(0, heldStart - surfacePadding), minWidth: heldWidth + surfacePadding * 2, maxWidth: heldWidth + surfacePadding * 2 + StyleSheet.hairlineWidth };
+  const menuPlace = heldStart === undefined || heldWidth === undefined
+    ? { alignSelf: align === "end" ? "flex-end" as const : "flex-start" as const, marginHorizontal: holdMenuRecipe.inset }
+    : { alignSelf: "flex-start" as const, marginStart: Math.max(holdMenuRecipe.inset, Math.min(windowWidth - holdMenuRecipe.inset - holdMenuRecipe.actionWidth,
+        align === "end" ? heldStart + heldWidth + surfacePadding - holdMenuRecipe.actionWidth : heldStart - surfacePadding)) };
   const openAt = (fallbackY: number) => {
     const node = trigger.current;
-    if (node && typeof node.measureInWindow === "function") node.measureInWindow((_x, y) => setAnchor(y));
-    else setAnchor(fallbackY);
+    if (node && typeof node.measureInWindow === "function") node.measureInWindow((x, y, width) => setAnchor({ x, y, width }));
+    else setAnchor({ y: fallbackY });
   };
   // Opened from the summary, the menu still anchors on the pressed bubble so the preview stays in place.
   useImperativeHandle(menuRef, () => ({ open: () => { if (!picker.disabled) openAt(height / 2); } }), [picker.disabled, height]);
-  const menu = menuTitle || rows.length ? <View onLayout={event => { const next = event.nativeEvent.layout.height; setMenuHeight(previous => previous === next ? previous : next); }} style={{ alignSelf: align === "end" ? "flex-end" : "flex-start", width: holdMenuRecipe.actionWidth, maxWidth: "100%", backgroundColor: colors.bg, borderRadius: holdMenuRecipe.actionRadius, paddingVertical: tokens.spacing.xs, overflow: "hidden" }}>
+  const menu = menuTitle || rows.length ? <View onLayout={event => { const next = event.nativeEvent.layout.height; setMenuHeight(previous => previous === next ? previous : next); }} style={{ ...menuPlace, width: holdMenuRecipe.actionWidth, backgroundColor: colors.bg, borderRadius: holdMenuRecipe.actionRadius, paddingVertical: tokens.spacing.xs, overflow: "hidden" }}>
             {menuTitle ? <View style={{ paddingHorizontal: tokens.spacing.md, paddingVertical: tokens.spacing.xs }}><Text variant="caption" tone="muted">{menuTitle}</Text></View> : null}
             {/* Queue the action until the modal is gone: iOS cannot present a product sheet over it. */}
             {rows.map(row => <Pressable key={row.id} accessibilityRole="button" accessibilityLabel={row.label} accessibilityState={{ disabled: row.disabled ?? false }} disabled={row.disabled ?? false}
@@ -101,16 +123,16 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
       accessibilityState={{ disabled: picker.disabled ?? false }} delayLongPress={screenPatternRecipe.reactionHoldMs}
       onLongPress={event => openAt(event.nativeEvent.pageY)}
       accessibilityActions={[{ name: "activate", label: picker.label }, ...(replyAction && !replyAction.disabled ? [{name:"reply",label:replyAction.label}] : [])]}
-      onAccessibilityAction={event => { if(event.nativeEvent.actionName === "reply") { if(replyAction && !replyAction.disabled) replyAction.onPress(); } else if (!picker.disabled) setAnchor(height / 2); }}>{children}</Pressable>
+      onAccessibilityAction={event => { if(event.nativeEvent.actionName === "reply") { if(replyAction && !replyAction.disabled) replyAction.onPress(); } else if (!picker.disabled) openAt(height / 2); }}>{children}</Pressable>
     {/* An interactive album must keep its own page buttons in the AX tree. A separate menu target
         preserves reaction/reply access instead of merging the whole album into one button. */}
     {/* Match the comment menu's vertical dots (2026-10-25 user decision): the same Lucide EllipsisVertical, independent of font metrics. */}
-    {interactiveContent?<IconButton label={picker.label} tone="ghost" size="small" disabled={picker.disabled??false} onPress={()=>setAnchor(height / 2)} accessibilityActions={replyAction&&!replyAction.disabled?[{name:"reply",label:replyAction.label}]:[]} onAccessibilityAction={event=>{if(event.nativeEvent.actionName==="reply"&&replyAction&&!replyAction.disabled)replyAction.onPress();}}><LucideGlyph icon={EllipsisVertical} size={glyph.sm} color={resolveIconButtonPresentation("ghost",palette).content}/></IconButton>:null}
+    {interactiveContent?<IconButton label={picker.label} tone="ghost" size="small" disabled={picker.disabled??false} onPress={()=>openAt(height / 2)} accessibilityActions={replyAction&&!replyAction.disabled?[{name:"reply",label:replyAction.label}]:[]} onAccessibilityAction={event=>{if(event.nativeEvent.actionName==="reply"&&replyAction&&!replyAction.disabled)replyAction.onPress();}}><LucideGlyph icon={EllipsisVertical} size={glyph.sm} color={resolveIconButtonPresentation("ghost",palette).content}/></IconButton>:null}
     <Modal visible={open} transparent statusBarTranslucent animationType={environment.reducedMotion ? "none" : "fade"}
       onRequestClose={close} onDismiss={() => { restore(); runQueuedAction(); }} onShow={focusPicker}>
       <OverlayGround><View style={{ flex: 1 }}>
         <Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) }} />
-        <View pointerEvents="box-none" accessibilityViewIsModal onAccessibilityEscape={close} style={{ position: "absolute", top, left: holdMenuRecipe.inset, right: holdMenuRecipe.inset, maxHeight: Math.max(0,height-top-(insets.bottom??0)-tokens.spacing.sm) }}>
+        <View pointerEvents="box-none" accessibilityViewIsModal onAccessibilityEscape={close} style={{ position: "absolute", top, left: 0, right: 0, direction: environment.direction, maxHeight: Math.max(0,height-top-(insets.bottom??0)-tokens.spacing.sm) }}>
           {/* A full album can exceed the menu reservation. Scroll its content while keeping Close
               pinned inside the safe area; the device audit found Close clipped below the screen. */}
           <ScrollView style={{flexShrink:1}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -120,11 +142,11 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
           <View pointerEvents="box-none" style={{gap:holdMenuRecipe.gap}} onLayout={event => { const next = event.nativeEvent.layout.height; setContentHeight(previous => previous === next ? previous : next); }}>
           {menuAbove ? menu : null}
           {/* Action-only menus (comments, 2026-10-16 reference) pass no options and show no strip. */}
-          {picker.options.length ? <View style={{ backgroundColor: colors.bg, borderRadius: picker.more ? tokens.radius.lg : tokens.radius.full, minHeight: holdMenuRecipe.stripHeight, justifyContent: "center", paddingHorizontal: tokens.spacing.xs }}>
+          {picker.options.length ? <View style={{ marginHorizontal: holdMenuRecipe.inset, backgroundColor: colors.bg, borderRadius: picker.more ? tokens.radius.lg : tokens.radius.full, minHeight: holdMenuRecipe.stripHeight, justifyContent: "center", paddingHorizontal: tokens.spacing.xs }}>
             <ReactionPicker {...picker} layout="strip" onValueChange={value => { picker.onValueChange(value); close(); }} />
           </View> : null}
-          {/* The pressed bubble itself is the preview, kept on its own side like the timeline. */}
-          <View style={[{ alignSelf: align === "end" ? "flex-end" : "flex-start", maxWidth: screenPatternRecipe.messageMaxWidth }, previewSurface ? { backgroundColor: colors.bg, borderRadius: tokens.radius.lg, padding: tokens.spacing.sm } : null]}>
+          {/* The pressed bubble itself is the preview, over the original. */}
+          <View style={[previewPlace, previewSurface ? { backgroundColor: colors.bg, borderRadius: tokens.radius.lg, padding: surfacePadding } : null]}>
             {/* On a surface of its own the preview stands on the page colour, whatever the thread itself stood on. */}
             {asDeclared(previewSurface ? <RaisedSurfaceContext.Provider value={false}>{children}</RaisedSurfaceContext.Provider> : children)}
           </View>

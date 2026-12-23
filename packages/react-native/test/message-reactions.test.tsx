@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Modal, Pressable, ScrollView } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { expect, it, vi } from "vitest";
 import { HjmNativeProvider } from "../src/provider.js";
 import { MessageReactions } from "../src/internal/message-reactions.js";
@@ -51,4 +51,31 @@ it("keeps the pressed bubble in place, its actions under it while they fit and o
   expect(top()).toBe(500 - 110 - holdMenuRecipe.gap);
   expect(menuFirst()).toBe(true);
   act(() => tree.unmount());
+});
+
+// 2026-12-23 Utilverse DM: the preview lay at the menu's own edge, over the avatar column, with the original beside it.
+it("draws the preview over the pressed bubble and lines the actions up with it", () => {
+  // The mock window is 800 wide.
+  const windowWidth = 800;
+  const place = (frame: { x: number; y: number; width: number }, props: { align?: "start" | "end"; previewSurface?: boolean } = {}, direction: "ltr" | "rtl" = "ltr") => {
+    let tree!: ReactTestRenderer;
+    act(() => { tree = create(<HjmNativeProvider direction={direction}><MessageReactions label="반응" closeLabel="닫기" options={[]} value={null} onValueChange={() => undefined} menuTitle="오후 6:05" {...props}><Text>메시지</Text></MessageReactions></HjmNativeProvider>,
+      { createNodeMock: () => ({ measureInWindow: (read: (...box: number[]) => void) => read(frame.x, frame.y, frame.width, 32) }) }); });
+    act(() => tree.root.findAllByType(Pressable).find(node => node.props.onLongPress)!.props.onLongPress({ nativeEvent: { pageY: 0 } }));
+    const scroll = tree.root.findByType(ScrollView);
+    const styles = scroll.findAllByType(View).map(node => StyleSheet.flatten(node.props.style) ?? {});
+    const preview = styles.find(style => typeof style.minWidth === "number" && style.minWidth >= frame.width)!;
+    const menu = styles.find(style => style.width === holdMenuRecipe.actionWidth)!;
+    const top = scroll.parent!.props.style.top as number;
+    act(() => tree.unmount());
+    return { top, preview: [preview.marginStart, preview.minWidth], menu: menu.marginStart };
+  };
+  // A later bubble of a run, past the avatar column.
+  expect(place({ x: 50, y: 200, width: 190 })).toEqual({ top: 200, preview: [50, 190], menu: 50 });
+  const own = { x: windowWidth - 60, y: 200, width: 50 };
+  expect(place(own, { align: "end" })).toEqual({ top: 200, preview: [own.x, 50], menu: windowWidth - 10 - holdMenuRecipe.actionWidth });
+  // RTL mirrors the measured box: the same distance from the reading start.
+  expect(place({ x: windowWidth - 50 - 190, y: 200, width: 190 }, {}, "rtl")).toEqual({ top: 200, preview: [50, 190], menu: 50 });
+  // A comment's surface goes around the text, which stays in place.
+  expect(place({ x: 60, y: 200, width: 280 }, { previewSurface: true })).toEqual({ top: 188, preview: [48, 304], menu: 48 });
 });

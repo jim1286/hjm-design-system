@@ -139,6 +139,7 @@ export const Easing = {
   linear: (value: number) => value,
 };
 export const StyleSheet = {
+  hairlineWidth: 0.5,
   absoluteFill: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
   create: <Styles extends Readonly<Record<string, unknown>>>(styles: Styles) => styles,
   // Merge nested arrays like RN; the identity stub hid style-composition logic from tests (2026-10-17).
