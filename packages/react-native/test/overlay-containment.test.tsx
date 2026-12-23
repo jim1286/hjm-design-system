@@ -38,6 +38,8 @@ it("keeps Dialog, AlertDialog, Sheet and Menu on window-level Modals outside a r
   });
   const modals = renderer!.root.findAllByType(Modal);
   expect(modals).toHaveLength(4);
+  // Without it an iPhone Modal is portrait only and turns a landscape screen.
+  for (const modal of modals) expect(modal.props.supportedOrientations).toContain("landscape");
   for (const modal of modals.slice(0, 3)) {
     expect(modal.props).toMatchObject({ transparent: true, statusBarTranslucent: true, animationType: "none", visible: true });
   }

@@ -4,6 +4,7 @@
 // region's layer instead of a window. Without a region nothing changes: the presenter renders the same Modal.
 // This file never imports a portal library: the region injects the mechanism, so apps without it are unaffected.
 import { RailChipWidthContext } from "./rail-chip.js";
+import { appOrientations } from "./modal-orientations.js";
 import {
   createContext,
   useContext,
@@ -162,7 +163,7 @@ export function OverlayPresenter({ ground, ...props }: OverlayPresenterProps) {
   }, [visible]);
   // The overlay is laid out on its own, not on the sideways row its trigger sits in.
   const children = <RailChipWidthContext.Provider value={null}><OverlayGround {...ground}>{props.children}</OverlayGround></RailChipWidthContext.Provider>;
-  if (!containment) return <Modal {...props}><View style={layerBoundaryStyle} {...scrollResponderBoundary}>{children}</View></Modal>;
+  if (!containment) return <Modal {...props} supportedOrientations={props.supportedOrientations ?? appOrientations}><View style={layerBoundaryStyle} {...scrollResponderBoundary}>{children}</View></Modal>;
   return <ContainedOverlay {...props} containment={containment}>{children}</ContainedOverlay>;
 }
 

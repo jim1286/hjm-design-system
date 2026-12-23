@@ -9,6 +9,7 @@ import { Button } from "../actions.js";
 import { Stack, Text } from "../primitives.js";
 import { panCircularPhoto, pinchCircularPhoto, type PhotoPanReading, type PhotoPinchStart } from "./circular-photo-gesture.js";
 import { OverlayGround } from "./overlay-ground.js";
+import { appOrientations } from "./modal-orientations.js";
 import { HjmNativeProvider } from "../provider.js";
 
 export type CircularPhotoCropperProps = Readonly<{
@@ -88,7 +89,7 @@ function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = fa
   // A ring this wide covers the stage around the circle; its inner edge is the circle (no SVG peer needed).
   const ring = Math.max(width, height);
 
-  return <Modal visible transparent={false} animationType="fade" onRequestClose={() => { if (!busy) onCancel(); }} statusBarTranslucent>
+  return <Modal visible transparent={false} supportedOrientations={appOrientations} animationType="fade" onRequestClose={() => { if (!busy) onCancel(); }} statusBarTranslucent>
     <OverlayGround><GestureHandlerRootView style={{ flex: 1, backgroundColor: "#000000" }}>
       <View style={{ flex: 1, paddingTop: safeAreaInsets.top, paddingBottom: safeAreaInsets.bottom }}>
         <View style={{ paddingHorizontal: circularPhotoCropRecipe.gutter, paddingVertical: 12 }}>

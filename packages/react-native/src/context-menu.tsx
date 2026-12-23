@@ -9,6 +9,7 @@ import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import { Text } from "./primitives.js";
 import { resolveOverlayEdgeWidth, usePresentedPopup } from "./internal/overlay-motion.js";
 import { OverlayGround } from "./internal/overlay-ground.js";
+import { appOrientations } from "./internal/modal-orientations.js";
 
 export type NativeCanonicalContextMenuItem = Pick<ContextMenuItemDescriptor, "id" | "label" | "disabled" | "tone"> & Readonly<{ icon?: ReactNode }>;
 type HostProps = Readonly<{
@@ -95,7 +96,7 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   });
   return <>
     {trigger}
-    <Modal visible={presented} transparent statusBarTranslucent animationType="none" onRequestClose={close} onDismiss={runQueued}>
+    <Modal visible={presented} transparent statusBarTranslucent supportedOrientations={appOrientations} animationType="none" onRequestClose={close} onDismiss={runQueued}>
       <OverlayGround><View style={{ flex: 1 }} pointerEvents={open ? "auto" : "none"}>
         <Animated.View style={{ position: "absolute", inset: 0, opacity: popup.progress }}><Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) }} /></Animated.View>
         <Animated.View accessibilityViewIsModal onAccessibilityEscape={close}

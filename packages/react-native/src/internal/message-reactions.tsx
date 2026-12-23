@@ -10,6 +10,7 @@ import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical";
 import { OverlayGround, useDeclaredLook } from "./overlay-ground.js";
 import { RaisedSurfaceContext } from "./raised-surface.js";
 import { ChevronGlyph, LucideGlyph } from "./lucide-glyph.js";
+import { appOrientations } from "./modal-orientations.js";
 import { Text } from "../primitives.js";
 import { ReactionPicker, type ReactionPickerProps } from "../reaction-picker.js";
 
@@ -42,7 +43,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   const insets = useHjmNativeSafeAreaInsets();
   const { width: windowWidth, height } = useWindowDimensions();
   /** The pressed content in the window. The horizontal frame is absent only where the host cannot measure. */
-  const [anchor, setAnchor] = useState<Readonly<{ y: number; x?: number; width?: number }>>();
+  const [anchor, setAnchor] = useState<Readonly<{ y: number; x?: number; width?: number; windowWidth?: number }>>();
   // The closing fade still draws the menu, where it was.
   const lastAnchor = useRef(anchor);
   if (anchor) lastAnchor.current = anchor;
@@ -85,7 +86,9 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   // Sideways too the preview covers the pressed content: laid out from the menu's own edge it sat over the avatar column,
   // with the original showing beside it (2026-12-23 Utilverse DM). Measured in window coordinates, placed from the reading
   // start, so avatars, own messages, tails and RTL need no cases of their own.
-  const heldWidth = frame?.width;
+  // A window that changed width since (rotation, split view) laid the original out anew, so the old frame says nothing
+  // about it: the preview and the actions both go back to the message's own side.
+  const heldWidth = frame?.windowWidth === windowWidth ? frame.width : undefined;
   const heldStart = frame?.x === undefined || heldWidth === undefined ? undefined
     : (environment.direction === "rtl" ? windowWidth - frame.x - heldWidth : frame.x);
   // The original's width, not its content's: a bubble that shares its row with a time wraps earlier. One device pixel
@@ -99,11 +102,11 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
         align === "end" ? heldStart + heldWidth + surfacePadding - holdMenuRecipe.actionWidth : heldStart - surfacePadding)) };
   const openAt = (fallbackY: number) => {
     const node = trigger.current;
-    if (node && typeof node.measureInWindow === "function") node.measureInWindow((x, y, width) => setAnchor({ x, y, width }));
+    if (node && typeof node.measureInWindow === "function") node.measureInWindow((x, y, width) => setAnchor({ x, y, width, windowWidth }));
     else setAnchor({ y: fallbackY });
   };
   // Opened from the summary, the menu still anchors on the pressed bubble so the preview stays in place.
-  useImperativeHandle(menuRef, () => ({ open: () => { if (!picker.disabled) openAt(height / 2); } }), [picker.disabled, height]);
+  useImperativeHandle(menuRef, () => ({ open: () => { if (!picker.disabled) openAt(height / 2); } }), [picker.disabled, height, windowWidth]);
   const menu = menuTitle || rows.length ? <View onLayout={event => { const next = event.nativeEvent.layout.height; setMenuHeight(previous => previous === next ? previous : next); }} style={{ ...menuPlace, width: holdMenuRecipe.actionWidth, backgroundColor: colors.bg, borderRadius: holdMenuRecipe.actionRadius, paddingVertical: tokens.spacing.xs, overflow: "hidden" }}>
             {menuTitle ? <View style={{ paddingHorizontal: tokens.spacing.md, paddingVertical: tokens.spacing.xs }}><Text variant="caption" tone="muted">{menuTitle}</Text></View> : null}
             {/* Queue the action until the modal is gone: iOS cannot present a product sheet over it. */}
@@ -128,7 +131,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
         preserves reaction/reply access instead of merging the whole album into one button. */}
     {/* Match the comment menu's vertical dots (2026-10-25 user decision): the same Lucide EllipsisVertical, independent of font metrics. */}
     {interactiveContent?<IconButton label={picker.label} tone="ghost" size="small" disabled={picker.disabled??false} onPress={()=>openAt(height / 2)} accessibilityActions={replyAction&&!replyAction.disabled?[{name:"reply",label:replyAction.label}]:[]} onAccessibilityAction={event=>{if(event.nativeEvent.actionName==="reply"&&replyAction&&!replyAction.disabled)replyAction.onPress();}}><LucideGlyph icon={EllipsisVertical} size={glyph.sm} color={resolveIconButtonPresentation("ghost",palette).content}/></IconButton>:null}
-    <Modal visible={open} transparent statusBarTranslucent animationType={environment.reducedMotion ? "none" : "fade"}
+    <Modal visible={open} transparent statusBarTranslucent supportedOrientations={appOrientations} animationType={environment.reducedMotion ? "none" : "fade"}
       onRequestClose={close} onDismiss={() => { restore(); runQueuedAction(); }} onShow={focusPicker}>
       <OverlayGround><View style={{ flex: 1 }}>
         <Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) }} />

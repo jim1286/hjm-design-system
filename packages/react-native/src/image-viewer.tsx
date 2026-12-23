@@ -51,7 +51,7 @@ export type ImageViewerProps = {
   onClose: () => void;
   onIndexChange?: (index: number) => void;
   safeAreaInsets: { top: number; bottom: number; left?: number; right?: number };
-  /** Allowed orientations still depend on the product manifest and OS rotation lock. */
+  /** Default: every orientation the app allows. Allowed orientations still depend on the product manifest and OS rotation lock. */
   supportedOrientations?: ModalProps["supportedOrientations"];
   closeLabel: string;
   previousLabel: string;

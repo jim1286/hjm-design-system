@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { expect, it, vi } from "vitest";
 import { HjmNativeProvider } from "../src/provider.js";
 import { MessageReactions } from "../src/internal/message-reactions.js";
+import { __setWindowDimensions } from "./react-native.mock.js";
 import { Text } from "../src/primitives.js";
 import { holdMenuRecipe } from "@hjmds/design-contracts/screen-patterns";
 
@@ -78,4 +79,24 @@ it("draws the preview over the pressed bubble and lines the actions up with it",
   expect(place({ x: windowWidth - 50 - 190, y: 200, width: 190 }, {}, "rtl")).toEqual({ top: 200, preview: [50, 190], menu: 50 });
   // A comment's surface goes around the text, which stays in place.
   expect(place({ x: 60, y: 200, width: 280 }, { previewSurface: true })).toEqual({ top: 188, preview: [48, 304], menu: 48 });
+});
+
+it("goes back to the message's own side when the window changes width while open, in every orientation of the app", () => {
+  const render = () => <HjmNativeProvider><MessageReactions label="반응" closeLabel="닫기" options={[]} value={null} onValueChange={() => undefined} menuTitle="오후 6:05" align="end"><Text>메시지</Text></MessageReactions></HjmNativeProvider>;
+  let tree!: ReactTestRenderer;
+  act(() => { tree = create(render(), { createNodeMock: () => ({ measureInWindow: (read: (...box: number[]) => void) => read(740, 200, 50, 32) }) }); });
+  act(() => tree.root.findAllByType(Pressable).find(node => node.props.onLongPress)!.props.onLongPress({ nativeEvent: { pageY: 0 } }));
+  expect(tree.root.findByType(Modal).props.supportedOrientations).toEqual(["portrait", "portrait-upside-down", "landscape"]);
+  const styles = () => tree.root.findByType(ScrollView).findAllByType(View).map(node => StyleSheet.flatten(node.props.style) ?? {});
+  expect(styles().some(style => style.marginStart === 740)).toBe(true);
+  try {
+    __setWindowDimensions({ width: 390, height: 800, scale: 2, fontScale: 1 });
+    act(() => tree.update(render()));
+    expect(styles().filter(style => style.marginStart !== undefined)).toEqual([]);
+    // The preview and the actions, together.
+    expect(styles().filter(style => style.alignSelf === "flex-end" && style.marginHorizontal === holdMenuRecipe.inset)).toHaveLength(2);
+  } finally {
+    __setWindowDimensions({ width: 800, height: 600, scale: 2, fontScale: 1 });
+    act(() => tree.unmount());
+  }
 });
