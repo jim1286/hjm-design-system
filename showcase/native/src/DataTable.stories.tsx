@@ -41,7 +41,7 @@ function RowGroups() {
 /** A pinned column narrower than the group names, a selected row, and a button in a scrolling cell, with and without a fixed header. */
 function PinnedGroups() {
   const byId = new Map(lineup.map(row => [row.id, row]));
-  const columns = [...lineupColumns.map(column => column.id === "order" ? { ...column, width: 40, pinned: "start" as const } : column), { id: "detail", header: family.detail, width: 96 }];
+  const columns = [...lineupColumns.map(column => column.id === "order" ? { ...column, width: 40, pinned: "start" as const } : column), { id: "detail", header: family.detail, width: 200 }]; // Wider than a phone, so a swipe can start on a group name.
   const text = (row: string, column: string) => column === "detail" ? family.detail : String(byId.get(row)![column as keyof typeof lineup[number]] ?? "");
   return <ScrollView><Stack gap="lg">{[undefined, 240].map(maxBodyHeight => <DataTable key={String(maxBodyHeight)} columns={columns} rowGroups={lineupGroups.map(group => ({ ...group, label: family.longGroup(group.label) }))}
     rows={lineup.map(({ id }) => ({ id }))} labels={labels(family.lineup)} getCellText={text} selectedRowId="l2" {...(maxBodyHeight ? { maxBodyHeight } : {})}
