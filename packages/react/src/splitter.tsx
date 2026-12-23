@@ -195,7 +195,9 @@ export const Splitter = forwardRef<HTMLDivElement, SplitterProps>(function Split
       data-dragging={dragging || undefined}
       style={{ ...style, ...layoutStyle, "--hjm-splitter-primary": `${fraction * 100}%` } as CSSProperties}
     >
-      <div ref={primaryPaneRef} className="hjm-splitter__pane" tabIndex={primaryScrollable ? 0 : undefined} data-pane="primary">{primaryPane}</div>
+      <div className="hjm-splitter__frame">
+        <div ref={primaryPaneRef} className="hjm-splitter__pane" tabIndex={primaryScrollable ? 0 : undefined} data-pane="primary">{primaryPane}</div>
+      </div>
       <div
         role="separator"
         // Perpendicular by contract: side-by-side panes have a vertical bar.
@@ -218,7 +220,9 @@ export const Splitter = forwardRef<HTMLDivElement, SplitterProps>(function Split
       >
         <span className="hjm-splitter__handle" aria-hidden="true" />
       </div>
-      <div ref={secondaryPaneRef} className="hjm-splitter__pane" tabIndex={secondaryScrollable ? 0 : undefined} data-pane="secondary">{secondaryPane}</div>
+      <div className="hjm-splitter__frame">
+        <div ref={secondaryPaneRef} className="hjm-splitter__pane" tabIndex={secondaryScrollable ? 0 : undefined} data-pane="secondary">{secondaryPane}</div>
+      </div>
     </div>
   );
 });

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { Button } from "../src/actions.js";
 import { CodeBlock } from "../src/code-block.js";
+import { CollectionRail } from "../src/collection-rail.js";
 import { ColorSwatchPicker } from "../src/color-picker.js";
 import { ListRow } from "../src/display.js";
 import { EmptyState } from "../src/feedback.js";
@@ -12,6 +13,7 @@ import { ReactionPicker } from "../src/reaction-picker.js";
 import { Form } from "../src/advanced-forms.js";
 import { Checkbox, CheckboxGroup, RadioGroup, SegmentedControl, Switch } from "../src/selection.js";
 import { ShortcutRail } from "../src/shortcut-rail.js";
+import { Splitter } from "../src/splitter.js";
 import "../src/styles.css";
 
 let container: HTMLDivElement;
@@ -140,5 +142,46 @@ describe("ListRow value beside its title", () => {
     const label = container.querySelector(".hjm-button")!;
     expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
     expect(label.getBoundingClientRect().height).toBeLessThan(50);
+  });
+});
+
+describe("a box that scrolls content edge to edge", () => {
+  const fill = (inlineSize: string) => <div style={{ position: "relative", blockSize: 600, inlineSize, background: "#dde" }} />;
+  const ringBox = (box: HTMLElement) => {
+    const frame = box.parentElement!, ring = getComputedStyle(frame, "::after"), at = frame.getBoundingClientRect();
+    return [ring.outlineStyle, at.left + parseFloat(ring.left), at.top + parseFloat(ring.top), parseFloat(ring.width), parseFloat(ring.height)];
+  };
+  const expectRingHeld = async (box: HTMLElement) => {
+    const at = box.getBoundingClientRect(), whole = ["solid", at.left, at.top, at.width, at.height];
+    expect(ringBox(box)).toEqual(whole);
+    await act(async () => { box.scrollTo({ left: 60, top: 60, behavior: "instant" }); });
+    expect(box.scrollLeft + box.scrollTop).toBeGreaterThan(0);
+    expect(ringBox(box)).toEqual(whole);
+  };
+
+  it("holds a Splitter pane's ring still over its content", async () => {
+    await show(<Splitter label="폭" min={20} max={80} value={40} onValueChange={() => {}} getValueText={value => `${value}%`} style={{ blockSize: 200 }}
+      primaryPane={fill("100%")} secondaryPane={fill("100%")} />);
+    await userEvent.tab();
+    const pane = container.querySelector<HTMLElement>('[data-pane="primary"]')!;
+    expect(document.activeElement).toBe(pane);
+    await expectRingHeld(pane);
+  });
+
+  it("holds a CollectionRail's ring still over its cards", async () => {
+    await show(<CollectionRail label="줄" density="compact" items={["a", "b", "c", "d", "e", "f"].map(id => ({ id, label: id }))}
+      labels={{ previous: "이전", next: "다음", navigation: "이동" }} renderItem={() => fill("100%")} />);
+    await userEvent.tab();
+    const viewport = container.querySelector<HTMLElement>("[data-collection-rail-viewport]")!;
+    expect(document.activeElement).toBe(viewport);
+    await expectRingHeld(viewport);
+  });
+});
+
+describe("raised Button face", () => {
+  it("paints the outline tone's flat background over its side", async () => {
+    await show(<><Button tone="outline" appearance="flat">평면</Button><Button tone="outline" appearance="raised">입체</Button></>);
+    const flat = getComputedStyle(container.querySelector(".hjm-button:not([data-raised])")!), face = getComputedStyle(container.querySelector('[data-raised="true"] > .hjm-button__face')!);
+    expect([face.backgroundColor, face.borderTopColor]).toEqual([flat.backgroundColor, flat.borderTopColor]);
   });
 });

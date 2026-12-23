@@ -127,30 +127,32 @@ export function CollectionRail<Item extends CollectionRailItem = CollectionRailI
       const intent = getCollectionRailKeyboardIntent(event.key, direction);
       if (intent) { event.preventDefault(); navigate(intent); }
     }}>
-    <div ref={viewportRef} role="list" aria-label={label} tabIndex={0} data-collection-rail-viewport data-bleed={bleed || undefined}
-      className="hjm-collection-rail__viewport"
-      style={{ overflowX: "auto", overscrollBehaviorX: "contain", minWidth: 0 }}
-      onPointerDown={() => { pendingOffset.current = null; }} onWheel={() => { pendingOffset.current = null; }}
-      onScroll={event => {
-        const offset = direction === "rtl" ? -event.currentTarget.scrollLeft : event.currentTarget.scrollLeft;
-        if (pendingOffset.current !== null && Math.abs(offset - pendingOffset.current) <= 0.5) pendingOffset.current = null;
-        publish(current.current.layout, offset);
-      }}>
-      <div style={{ display: "flex", gap, width: "max-content", minWidth: "100%", paddingBlock: "var(--hjm-space-xs)" }}>
-        {items.map((item, index) => <div key={item.id} role="listitem" data-collection-rail-item={item.id}
-          ref={node => {
-            if (!node) return;
-            return () => {
-              const active = node.ownerDocument.activeElement;
-              if (active instanceof HTMLElement && node.contains(active)) detachedFocus.current = active;
-            };
-          }}
-          style={{ flex: "0 0 auto", width: position.layout.itemWidth || "auto", minWidth: 0 }}
-          onFocusCapture={() => scrollToOffset(getCollectionRailRevealOffset(current.current.layout, current.current.offset, index), false)}>
-          {renderItem(item)}
-        </div>)}
+    <div className="hjm-collection-rail__frame">
+      <div ref={viewportRef} role="list" aria-label={label} tabIndex={0} data-collection-rail-viewport data-bleed={bleed || undefined}
+        className="hjm-collection-rail__viewport"
+        style={{ overflowX: "auto", overscrollBehaviorX: "contain", minWidth: 0 }}
+        onPointerDown={() => { pendingOffset.current = null; }} onWheel={() => { pendingOffset.current = null; }}
+        onScroll={event => {
+          const offset = direction === "rtl" ? -event.currentTarget.scrollLeft : event.currentTarget.scrollLeft;
+          if (pendingOffset.current !== null && Math.abs(offset - pendingOffset.current) <= 0.5) pendingOffset.current = null;
+          publish(current.current.layout, offset);
+        }}>
+        <div style={{ display: "flex", gap, width: "max-content", minWidth: "100%", paddingBlock: "var(--hjm-space-xs)" }}>
+          {items.map((item, index) => <div key={item.id} role="listitem" data-collection-rail-item={item.id}
+            ref={node => {
+              if (!node) return;
+              return () => {
+                const active = node.ownerDocument.activeElement;
+                if (active instanceof HTMLElement && node.contains(active)) detachedFocus.current = active;
+              };
+            }}
+            style={{ flex: "0 0 auto", width: position.layout.itemWidth || "auto", minWidth: 0 }}
+            onFocusCapture={() => scrollToOffset(getCollectionRailRevealOffset(current.current.layout, current.current.offset, index), false)}>
+            {renderItem(item)}
+          </div>)}
+        </div>
+        {items.length === 0 ? emptyContent : null}
       </div>
-      {items.length === 0 ? emptyContent : null}
     </div>
     {showNavigation && <div data-collection-rail-controls role="group" aria-label={labels.navigation}
       style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "var(--hjm-space-xs)", marginBlockStart: "var(--hjm-space-sm)" }}>

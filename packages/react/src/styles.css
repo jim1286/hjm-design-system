@@ -368,6 +368,7 @@
 .hjm-button[data-full-width="true"] { inline-size: 100%; }
 .hjm-button[data-tone="primary"] { --hjm-button-face-fill: var(--hjm-color-primary); }
 .hjm-button[data-tone="secondary"] { --hjm-button-face-fill: var(--hjm-color-surface); --hjm-button-face-border: var(--hjm-color-quiet-border); }
+.hjm-button[data-tone="outline"] { --hjm-button-face-fill: var(--hjm-color-bg); --hjm-button-face-border: var(--hjm-color-border); }
 .hjm-button[data-tone="danger"] { --hjm-button-face-fill: var(--hjm-color-danger-fill); }
 .hjm-button[data-raised="true"] { --hjm-button-frame: 0px; padding: 0 0 var(--hjm-button-depth); border: 0; gap: 0; flex-direction: column; background: color-mix(in srgb, var(--hjm-button-side), #000 var(--hjm-button-side-shade)); }
 .hjm-button__face { position: relative; display: flex; box-sizing: border-box; inline-size: 100%; min-block-size: inherit; flex: 1; align-items: center; justify-content: inherit; gap: var(--hjm-space-xs); padding: var(--hjm-space-xs) var(--hjm-button-face-padding); border: 1px solid var(--hjm-button-face-border, transparent); border-radius: inherit; background: var(--hjm-button-face-fill); transition: transform var(--hjm-button-settle) ease-out; }
@@ -451,9 +452,7 @@
 .hjm-tabs__panel:focus-visible,
 .hjm-data-table__scroll:focus-visible,
 .hjm-table-family:focus-visible,
-.hjm-collection-rail__viewport:focus-visible,
-.hjm-splitter__pane:focus-visible,
-.hjm-carousel__track:has(> .hjm-carousel__slide:focus-visible)::after,
+:is(.hjm-carousel__track, .hjm-splitter__frame, .hjm-collection-rail__frame):has(> :is(.hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport):focus-visible)::after,
 .hjm-code-block__source:focus-visible,
 .hjm-activity-heatmap:focus-visible,
 .hjm-menubar:focus-visible,
@@ -463,18 +462,19 @@
   outline-offset: var(--hjm-focus-offset);
 }
 /* These fill, or stand flush against, a box that clips: an outer ring lost the sides on that edge (2026-12-24 web sweep). */
-:is(.hjm-tabs__tab, .hjm-search-field__clear, .hjm-tags-input__remove, .hjm-collection-rail__viewport, .hjm-splitter__pane, .hjm-code-block__source, .hjm-context-menu):focus-visible,
-.hjm-carousel__track:has(> .hjm-carousel__slide:focus-visible)::after,
+:is(.hjm-tabs__tab, .hjm-search-field__clear, .hjm-tags-input__remove, .hjm-code-block__source, .hjm-context-menu):focus-visible,
+:is(.hjm-carousel__track, .hjm-splitter__frame, .hjm-collection-rail__frame):has(> :is(.hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport):focus-visible)::after,
 :is(.hjm-virtual-list__row, .hjm-chat-message__row):focus-visible::after { outline-offset: calc(-1 * var(--hjm-focus-width)); }
 /* Their own box is the wrong place for a line: a ListRow's text starts on the row's edge and its surface reaches past it by
    the bleed, and a photo is painted over the outline of the box it fills. On a photo the ring is a white line and a black one,
    so one of them shows on any picture. */
-:is(.hjm-virtual-list__row, .hjm-chat-message__row, .hjm-carousel__slide, .hjm-image-viewer__stage, .hjm-card__media-action, .hjm-card__background-interaction > :first-child):focus-visible { outline: none; }
-/* A bubble or an avatar lies over a ring drawn inside its own row, and a picture over the ring of the slide it scrolls in;
-   the track holds that one still. */
-:is(.hjm-chat-message__row:focus-visible, .hjm-carousel__track:has(> .hjm-carousel__slide:focus-visible)) { position: relative; }
-.hjm-carousel__track:has(> .hjm-carousel__slide:focus-visible)::after,
+:is(.hjm-virtual-list__row, .hjm-chat-message__row, .hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport, .hjm-image-viewer__stage, .hjm-card__media-action, .hjm-card__background-interaction > :first-child):focus-visible { outline: none; }
+/* A bubble or an avatar lies over a ring drawn inside its own row, and a picture or a card over the ring of the box it scrolls
+   in; the frame round that box holds the ring still. */
+:is(.hjm-chat-message__row:focus-visible, :is(.hjm-carousel__track, .hjm-splitter__frame, .hjm-collection-rail__frame):has(> :is(.hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport):focus-visible)) { position: relative; }
+:is(.hjm-carousel__track, .hjm-splitter__frame, .hjm-collection-rail__frame):has(> :is(.hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport):focus-visible)::after,
 .hjm-chat-message__row:focus-visible::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.hjm-collection-rail__frame:has(> [data-bleed]:focus-visible)::after { inset-inline: calc(-1 * var(--hjm-screen-body-inline, 0px)); }
 .hjm-virtual-list__row:focus-visible::after { content: ""; position: absolute; inset-block: 0; inset-inline: calc(-1 * var(--hjm-list-row-surface-bleed, 0px)); border-radius: var(--hjm-radius-md); pointer-events: none; }
 :is(.hjm-image-viewer__stage, .hjm-card__media-action):focus-visible::after,
 .hjm-card__background-interaction:has(> :first-child:focus-visible)::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; outline: var(--hjm-focus-width) solid #fff; outline-offset: calc(-1 * var(--hjm-focus-width)); box-shadow: inset 0 0 0 var(--hjm-focus-width) #fff, inset 0 0 0 calc(2 * var(--hjm-focus-width)) #000, 0 0 0 1px #fff; /* white to the edge and 1 past it: the picture showed in the corners, by the card's border */ pointer-events: none; }
@@ -2713,8 +2713,9 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-splitter { display: flex; min-inline-size: 0; min-block-size: 0; }
 .hjm-splitter[data-axis="vertical"] { flex-direction: column; }
 .hjm-splitter__pane { min-inline-size: 0; min-block-size: 0; overflow: auto; }
-.hjm-splitter__pane[data-pane="primary"] { flex: 0 0 var(--hjm-splitter-primary); }
-.hjm-splitter__pane[data-pane="secondary"] { flex: 1 1 0; }
+.hjm-splitter__frame { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-inline-size: 0; min-block-size: 0; }
+.hjm-splitter__frame:first-child { flex: 0 0 var(--hjm-splitter-primary); }
+.hjm-splitter__frame:last-child { flex: 1 1 0; }
 .hjm-splitter__separator {
   display: flex;
   flex: 0 0 auto;
