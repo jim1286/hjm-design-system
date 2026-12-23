@@ -206,6 +206,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [SortableCollection](components/sortable-collection.md) | 입력 | 작은 목록의 순서를 사용자가 바꾸고, 그 순서를 제품이 저장할 때 쓴다(즐겨찾기 순서, 할 일 순서 등). 드래그와 함께 각 행에 "앞으로/뒤로" 버튼과 키보드·접근성 action이 항상 붙는다. | 1.12.1 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Spinner](components/spinner.md) | 상태와 알림 | 진행량을 모르고 도착할 내용의 모양도 정해지지 않은 **짧은 대기**를 한 자리에서 알릴 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [SpinWheel](components/spin-wheel.md) | — | 사람이 적은 항목(벌칙·메뉴·차례)을 **돌림판**으로 뽑을 때 쓴다. | 미게시(2.9.0 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [LaunchScene](components/launch-scene.md) | — | 앱을 켤 때 시스템 시작 화면을 이어받아 **브랜드 장면**을 한 번 보여 줄 때 쓴다. | 미게시(2.9.0 이후) | Native | 개별 API 계약 참조 | 개발 |
 | [SplitAction](components/split-action.md) | 구성/입력과 작성 | 실행 버튼 하나와 실행 방식 선택 메뉴를 나란히 둔다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Splitter](components/splitter.md) | 레이아웃 | 넓은 Web 화면에서 두 영역의 경계를 사용자가 드래그나 키보드로 옮겨 크기를 정할 때 쓴다. | 1.12.1 | Web | Web stable / Native unsupported | 배포 |
 | [Stack](components/stack.md) | 레이아웃 | 자식들을 한 방향으로 늘어놓고 사이 간격을 토큰으로 맞출 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |

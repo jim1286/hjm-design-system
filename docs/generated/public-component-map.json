@@ -3689,6 +3689,15 @@
         "role": "supplemental"
       },
       {
+        "name": "LaunchScene",
+        "source": "packages/react-native/src/launch-scene.tsx",
+        "entries": [
+          "./launch-scene"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "Layout",
         "source": "packages/react-native/src/primitives.tsx",
         "entries": [

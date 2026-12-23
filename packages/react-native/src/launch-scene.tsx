@@ -1,0 +1,128 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import Animated, { Easing, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
+import { useHjmNativeTheme } from "./provider.js";
+
+/**
+ * The launch animation's shell. The system splash can only be a still picture, so an app keeps it up, draws the same
+ * picture here, and this takes over: one clock, a touch to skip, a way out once the app is ready, reduced motion.
+ * What moves is the app's own (its icon character); HJM stays free of expo-splash-screen, so the app hides the system
+ * splash in `onStart`. The numbers come from Utilverse's launch (2026-12-22), which the user chose as the model.
+ */
+export const launchTiming = {
+  /** The scene has been told by here: it leaves as soon as the app is ready. */
+  hold: 1350,
+  /** How long leaving takes. */
+  leave: 360,
+  /** It leaves by here even if the app never reports ready. */
+  cap: 4000,
+  /** If the first picture never reports back, the system splash still goes away after this long. */
+  pictureLimit: 1000,
+} as const;
+
+/** How far `t` is through `from`..`to`, held to 0..1. */
+export function launchPart(t: number, from: number, to: number): number {
+  "worklet";
+  return Math.min(1, Math.max(0, (t - from) / (to - from)));
+}
+/** Up and back down once over `from`..`to`: 0 at both ends, 1 in the middle. */
+export function launchBump(t: number, from: number, to: number): number {
+  "worklet";
+  return Math.sin(Math.PI * launchPart(t, from, to));
+}
+/** Ease-out that runs a little past 1 and settles back on it. */
+export function launchOvershoot(p: number): number {
+  "worklet";
+  return 1 + 2.5 * (p - 1) ** 3 + 1.5 * (p - 1) ** 2;
+}
+/** Whether to leave now: the scene is told (or was touched away) and the app is ready, or time is up. */
+export function launchShouldLeave(t: number, ready: boolean, skipped: boolean): boolean {
+  "worklet";
+  return t >= launchTiming.cap || (ready && (skipped || t >= launchTiming.hold));
+}
+
+export type LaunchClock = Readonly<{
+  /** Milliseconds since the system splash was hidden. 0 must draw exactly the system splash's picture. */
+  t: SharedValue<number>;
+  /** 0 to 1 while leaving. The scene fades or moves its own parts away; the ground clears by itself. */
+  leave: SharedValue<number>;
+  /** Call once every picture of the first frame is decoded (`Image.onLoadEnd`). Until then the system splash stays. */
+  pictureReady: () => void;
+}>;
+export type LaunchSceneProps = Readonly<{
+  /** The app underneath can be seen. Never wait for the network here. */
+  ready: boolean;
+  /** The system splash's background colour. It is the splash's, not the theme's: both must be the same picture. */
+  ground: string;
+  /** The first frame is on screen: hide the system splash now, without a fade. */
+  onStart: () => void;
+  onDone?: () => void;
+  children: (clock: LaunchClock) => ReactNode;
+}>;
+
+// Once per process: Android can rebuild the activity, and with it this tree, while the app keeps running.
+let played = false;
+
+/** Mount beside the app, after it, inside `HjmNativeProvider`; the app mounts and loads underneath. */
+export function LaunchScene(props: LaunchSceneProps) {
+  const [shown, setShown] = useState(!played);
+  const { onStart, onDone } = props;
+  const latest = useRef({ onStart, onDone });
+  latest.current = { onStart, onDone };
+  const start = useCallback(() => latest.current.onStart(), []);
+  const done = useCallback(() => { played = true; setShown(false); latest.current.onDone?.(); }, []);
+  // A rebuilt tree has nothing to play, but its new system splash still has to go.
+  useEffect(() => { if (played) start(); }, [start]);
+  return shown ? <Stage {...props} onStart={start} onDone={done} /> : null;
+}
+
+function Stage({ ready, ground, onStart, onDone, children }: LaunchSceneProps & { onDone: () => void }) {
+  const reduced = useHjmNativeTheme().environment.reducedMotion;
+  const [started, setStarted] = useState(false);
+  const begun = useRef(false);
+  const t = useSharedValue(0);
+  const leave = useSharedValue(0);
+  const appReady = useSharedValue(false);
+  const skipped = useSharedValue(false);
+  const pictureReady = useCallback(() => {
+    if (begun.current) return;
+    begun.current = true;
+    onStart();
+    setStarted(true);
+  }, [onStart]);
+
+  useEffect(() => {
+    const limit = setTimeout(pictureReady, launchTiming.pictureLimit);
+    return () => clearTimeout(limit);
+  }, [pictureReady]);
+  useEffect(() => { appReady.value = ready; }, [appReady, ready]);
+  useEffect(() => {
+    if (!started) return;
+    // One linear clock in milliseconds; the app's scene owns every curve.
+    if (!reduced) { t.value = withTiming(launchTiming.cap, { duration: launchTiming.cap, easing: Easing.linear }); return; }
+    // Reduced motion: the still picture until the app is ready, then a cut.
+    if (ready) { onDone(); return; }
+    const limit = setTimeout(onDone, launchTiming.cap);
+    return () => clearTimeout(limit);
+  }, [onDone, ready, reduced, started, t]);
+
+  useAnimatedReaction(() => launchShouldLeave(t.value, appReady.value, skipped.value), (go, was) => {
+    if (!go || was) return;
+    leave.value = withTiming(1, { duration: launchTiming.leave, easing: Easing.in(Easing.quad) }, () => { scheduleOnRN(onDone); });
+  });
+
+  const clock = useMemo(() => ({ t, leave, pictureReady }), [t, leave, pictureReady]);
+  const clearing = useAnimatedStyle(() => ({ opacity: 1 - launchPart(leave.value, 0.15, 1) }));
+  // Decoration: hidden from screen readers, which read the app at once. Any touch, from the moment it lands, must not
+  // reach the app hidden underneath, and cuts the scene short.
+  return <View style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+    onStartShouldSetResponder={() => true} onResponderGrant={() => { skipped.value = true; }}>
+    <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: ground }, clearing]} />
+    <View style={styles.stage} pointerEvents="none">{children(clock)}</View>
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  stage: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" },
+});

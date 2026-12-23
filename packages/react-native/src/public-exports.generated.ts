@@ -397,6 +397,9 @@ export const publicExportEntries = {
   KeyboardMotionProvider: [
     "./keyboard-controller"
   ],
+  LaunchScene: [
+    "./launch-scene"
+  ],
   Layout: [
     "./primitives"
   ],

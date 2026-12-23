@@ -804,6 +804,8 @@ async function checkRenderer(renderer) {
       : {
         "./sheet-panel": ["react-native-reanimated", "react-native-worklets", "react-native-gesture-handler"],
         "./swipe-deck": ["react-native-reanimated", "react-native-worklets", "react-native-gesture-handler"],
+        // The launch clock runs on the UI thread while the app mounts underneath (2026-12-23).
+        "./launch-scene": ["react-native-reanimated", "react-native-worklets"],
         // Their touch has to beat a scroll view's, which only a native recognizer can (internal/owned-touch.tsx, 2026-12-22).
         "./swipe-area": ["react-native-gesture-handler"],
         "./drawing-pad": ["react-native-gesture-handler"],

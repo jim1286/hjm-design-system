@@ -76,6 +76,12 @@
       "import": "./dist/drawing-pad.js",
       "default": "./dist/drawing-pad.js"
     },
+    "./launch-scene": {
+      "types": "./dist/launch-scene.d.ts",
+      "react-native": "./dist/launch-scene.js",
+      "import": "./dist/launch-scene.js",
+      "default": "./dist/launch-scene.js"
+    },
     "./swipe-deck": {
       "types": "./dist/swipe-deck.d.ts",
       "react-native": "./dist/swipe-deck.js",

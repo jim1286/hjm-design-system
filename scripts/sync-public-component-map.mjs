@@ -79,6 +79,9 @@ const supplemental = new Set([
   // axes), JourneyProgress (a traveller on a line, guessed or observed), RefreshingContent, and the compositions SheetSteps,
   // CompletionScreen and ListMotion/ListMotionRow (SortableCollection owns dragging).
   "ProportionBar", "JourneyProgress", "RefreshingContent", "SheetSteps", "CompletionScreen", "ListMotion", "ListMotionRow",
+  // 2026-12-23 LaunchScene, Native Beta, own subpath: the shell every app's launch animation shares (clock, touch to skip,
+  // leaving, reduced motion). It draws only its ground; the scene is the app's brand.
+  "LaunchScene",
 ]);
 const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z])([A-Z][a-z])/g, "$1-$2").toLowerCase();
 // A part of a supplemental component, documented in that component's own guide.

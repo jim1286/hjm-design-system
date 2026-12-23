@@ -270,7 +270,7 @@
 
 ## @hjmds/react-native
 
-고유 공개 컴포넌트 및 provider 이름 262개. 재노출된 이름은 한 번만 센다.
+고유 공개 컴포넌트 및 provider 이름 263개. 재노출된 이름은 한 번만 센다.
 
 | 공개 API | 계약 | 역할 | import 경로 |
 | --- | --- | --- | --- |
@@ -403,6 +403,7 @@
 | KeyboardDock | 별도 보조 기능 | supplemental | ./keyboard-controller |
 | KeyboardFormScrollView | 별도 보조 기능 | supplemental | ./keyboard-controller |
 | KeyboardMotionProvider | 별도 보조 기능 | supplemental | ./keyboard-controller |
+| LaunchScene | 별도 보조 기능 | supplemental | ./launch-scene |
 | Layout | Layout | canonical | root, ./primitives |
 | LineChart | Chart | companion-or-alternative | ./chart |
 | LineScore | DataTable | companion-or-alternative | ./data-table |
