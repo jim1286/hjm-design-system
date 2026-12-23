@@ -1,9 +1,9 @@
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 import type { ComponentRef } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import Clock from "lucide-react-native/icons/clock";
 import { Pressable, ScrollView, View, type NativeSyntheticEvent, type NativeScrollEvent } from "react-native";
-import { timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, moveTimePickerWheelIndex, resolveTimePickerRestIndex, resolveTimePickerStart, validateTimePicker, timePickerRecipe, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
+import { timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, moveTimePickerWheelIndex, resolveTimePickerRestIndex, resolveTimePickerStart, validateTimePicker, timePickerRecipe, type TimePickerDraft, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { datePickerRecipe } from "@hjmds/design-contracts/components/date-picker";
 import { glyph, opacity as opacityToken, spacing } from "@hjmds/design-contracts/foundations";
@@ -18,6 +18,9 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 
 export type TimePickerProps = TimePickerOptions & Readonly<{ layoutStyle?: HjmCompositionStyleProp; safeAreaInsets?: SheetProps["safeAreaInsets"] }>;
 
+/** Holds a turning wheel on its chosen row. */
+type WheelHandle = Readonly<{ stop(): void }>;
+
 const clockTime = () => { const now = new Date(); return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`; };
 // React Native Web reports no drag for a mouse, so a wheel there would turn without choosing.
 const defaultSelectionStyle = isWebRenderer ? timePickerRecipe.defaults.selectionStyle : timePickerRecipe.defaults.nativeSelectionStyle;
@@ -28,36 +31,46 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ...given }:
   const { value, onValueChange, labels, disabled, readOnly, description, error, presentation = "field", layoutStyle, safeAreaInsets } = props;
   const { colors, environment } = useHjmNativeTheme();
   const [open, setOpen] = useState(false), [draft, setDraft] = useState(() => timePickerDraft(value));
+  /** The draft as of the last scroll event. A press can be handled before that event's render, and must not take an older row. */
+  const latest = useRef(draft);
+  const update = (next: TimePickerDraft) => { latest.current = next; setDraft(next); };
+  const hourWheel = useRef<WheelHandle>(null), minuteWheel = useRef<WheelHandle>(null);
   const triggerRef = useRef<ComponentRef<typeof View>>(null);
   const locked = !!(disabled || readOnly);
   const frame = useFieldControlFrame({ invalid: Boolean(error) });
   // Every value sent and not yet echoed: a fast wheel sends several before the first echo returns, and remembering only
   // the last one took the earlier echoes for outside changes (2026-12-22 Unairplane wheel QA).
   const emitted = useRef<(string | null)[]>([]);
-  const [moving, setMoving] = useState({ hour: false, minute: false });
   useEffect(() => {
     // Preserve an incomplete inline draft when the parent echoes its null validity value.
     const echo = emitted.current.indexOf(value);
     if (presentation === "inline" && echo >= 0) { emitted.current.splice(0, echo + 1); return; }
     emitted.current = [];
     const start = value === null && open && presentation === "field" && selectionStyle === "wheel" ? resolveTimePickerStart(clockTime(), props) : value;
-    setDraft(timePickerDraft(start));
+    update(timePickerDraft(start));
   }, [value, open, presentation]);
   useEffect(() => { if (locked) setOpen(false); }, [locked]);
   const resolved = resolveTimePickerValue(draft, props);
   function select(part: TimePickerPart, next: string) {
     if (locked) return;
-    const updated = { ...draft, [part]: next }; setDraft(updated);
+    const updated = { ...latest.current, [part]: next }; update(updated);
     const result = resolveTimePickerValue(updated, props);
     if (presentation === "inline") { emitted.current.push(result); onValueChange(result); }
   }
   const dimmed = { opacity: disabled ? fieldRecipe.disabledOpacity : 1 };
-  const confirm = <Button disabled={locked || resolved === null || moving.hour || moving.minute} onPress={() => { const current = resolveTimePickerValue(draft, props); if (!locked && current !== null) { onValueChange(current); setOpen(false); } }}>{labels.confirm}</Button>;
+  function commit() {
+    const current = resolveTimePickerValue(latest.current, props);
+    if (locked || current === null) return;
+    // Stop the glide on the time being sent instead of predicting its end: iOS reports the target before or after row
+    // snapping depending on the native delegate order, so a prediction could send a row the wheel then rolls past.
+    hourWheel.current?.stop(); minuteWheel.current?.stop();
+    onValueChange(current); setOpen(false);
+  }
+  const confirm = <Button disabled={locked || resolved === null} onPress={commit}>{labels.confirm}</Button>;
   const panel = <View style={{ gap: timePickerRecipe.sectionGap, direction: environment.direction }}>
     <Text fontRole="ui" accessibilityLiveRegion="polite" accessibilityLabel={`${draft.hour ?? "--"}:${draft.minute ?? "--"}`} style={{ textAlign: "center", fontSize: timePickerRecipe.readoutSize, lineHeight: timePickerRecipe.readoutLineHeight, fontVariant: ["tabular-nums"], fontWeight: "500" }}>{draft.hour ?? "--"}:{draft.minute ?? "--"}</Text>
     <View style={{ flexDirection: "row", gap: timePickerRecipe.gap }}>
-      {(["hour", "minute"] as const).map(part => <TimeColumn key={part} part={part} label={labels[part]} draft={draft} options={props} locked={locked} onSelect={next => select(part, next)}
-        onMoving={next => setMoving(current => current[part] === next ? current : { ...current, [part]: next })} />)}
+      {(["hour", "minute"] as const).map(part => <TimeColumn key={part} ref={part === "hour" ? hourWheel : minuteWheel} part={part} label={labels[part]} draft={draft} latest={latest} options={props} locked={locked} onSelect={next => select(part, next)} />)}
     </View>
   </View>;
   return <View style={[{ gap: fieldRecipe.label.gap }, layoutStyle]}>
@@ -77,14 +90,12 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ...given }:
   </View>;
 }
 
-function TimeColumn({ part, label, draft, options, locked, onSelect, onMoving }: {
-  part: TimePickerPart; label: string; draft: ReturnType<typeof timePickerDraft>; options: TimePickerOptions; locked: boolean; onSelect(value: string): void; onMoving(moving: boolean): void;
+function TimeColumn({ ref, part, label, draft, latest, options, locked, onSelect }: {
+  ref: Ref<WheelHandle>; part: TimePickerPart; label: string; draft: TimePickerDraft; latest: Readonly<{ current: TimePickerDraft }>; options: TimePickerOptions; locked: boolean; onSelect(value: string): void;
 }) {
   const { colors, tokens, environment } = useHjmNativeTheme();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const interacting = useRef(false);
-  /** The finger is up and the row the glide will stop on is already chosen. */
-  const landing = useRef(false);
   const emitted = useRef<string[]>([]);
   const wheel = options.selectionStyle === "wheel";
   const items = timePickerItems(part, draft, options);
@@ -96,37 +107,34 @@ function TimeColumn({ part, label, draft, options, locked, onSelect, onMoving }:
     const echo = draft[part] === null ? -1 : emitted.current.indexOf(draft[part]);
     if (wheel && echo >= 0) { emitted.current.splice(0, echo + 1); return; }
     emitted.current = [];
-    interacting.current = landing.current = false;
-    onMoving(false);
+    interacting.current = false;
     reveal();
   }, [index, wheel, locked, options.minuteStep]);
   function emit(target: number) {
     const item = items[target];
-    if (locked || !item || item.disabled || (wheel && item.value === draft[part])) return;
+    if (locked || !item || item.disabled || (wheel && item.value === latest.current[part])) return;
     if (wheel) emitted.current.push(item.value);
     onSelect(item.value);
   }
   function choose(target: number) {
-    interacting.current = landing.current = false;
-    onMoving(false);
+    interacting.current = false;
     emit(target);
     if (wheel) scroll.current?.scrollTo({ y: target * rowHeight, animated: !environment.reducedMotion });
   }
   function settle(offset: number) {
     if (!interacting.current || locked) return;
     const target = resolveTimePickerWheelIndex(items, offset);
-    interacting.current = landing.current = false;
-    onMoving(false);
+    interacting.current = false;
     if (target !== null) choose(target);
   }
-  /** Choose the row the glide will stop on as the finger lifts, so a button pressed during the glide takes that time. */
-  function land(offset: number) {
-    if (!interacting.current || locked) return;
-    landing.current = true;
-    onMoving(false);
-    const target = resolveTimePickerWheelIndex(items, offset);
-    if (target !== null) emit(target);
-  }
+  useImperativeHandle(ref, () => ({
+    stop() {
+      if (!interacting.current) return;
+      // Scroll events still on their way from the glide must not choose again.
+      interacting.current = false;
+      scroll.current?.scrollTo({ y: resolveTimePickerRestIndex(items, latest.current[part]) * rowHeight, animated: false });
+    },
+  }));
   return <View style={{ flex: 1, minWidth: 0, gap: tokens.spacing.xs }}>
     <Text variant="label" tone="muted" style={{ textAlign: "center" }}>{label}</Text>
     <View accessible={wheel} {...(wheel ? {
@@ -152,10 +160,10 @@ function TimeColumn({ part, label, draft, options, locked, onSelect, onMoving }:
         scrollEnabled: !locked && items.some(item => !item.disabled),
         showsVerticalScrollIndicator: false,
         accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const,
-        onScrollBeginDrag: () => { if (!locked) { interacting.current = true; landing.current = false; onMoving(true); } },
-        onMomentumScrollBegin: () => { if (interacting.current && !landing.current) onMoving(true); },
+        onScrollBeginDrag: () => { if (!locked) interacting.current = true; },
+        // The time follows the row in the frame, during a glide too, so the readout never names one the wheel is not on.
         onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-          if (!interacting.current || landing.current || locked) return;
+          if (!interacting.current || locked) return;
           const target = resolveTimePickerWheelIndex(items, event.nativeEvent.contentOffset.y);
           if (target !== null) emit(target);
         },
@@ -163,10 +171,8 @@ function TimeColumn({ part, label, draft, options, locked, onSelect, onMoving }:
         // Zero velocity ends a drag without momentum. Otherwise native snapping owns the glide.
         // https://reactnative.dev/docs/scrollview#onscrollenddrag
         onScrollEndDrag: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-          const { velocity, contentOffset, targetContentOffset } = event.nativeEvent;
+          const { velocity, contentOffset } = event.nativeEvent;
           if (velocity?.y === 0) settle(contentOffset.y);
-          // Only iOS reports where the snapped glide will stop. Android keeps choosing each row as it passes the frame.
-          else if (targetContentOffset) land(targetContentOffset.y);
         },
         onMomentumScrollEnd: (event: NativeSyntheticEvent<NativeScrollEvent>) => settle(event.nativeEvent.contentOffset.y),
       } : {})}>

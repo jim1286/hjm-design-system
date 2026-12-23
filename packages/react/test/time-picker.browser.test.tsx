@@ -179,3 +179,43 @@ it("opens an empty wheel field on a real time, frames only chosen columns, and l
   expect(document.querySelectorAll(".hjm-time-picker__center")).toHaveLength(2);
   expect(changed).not.toHaveBeenCalled();
 });
+
+it("confirms a turning wheel by stopping it on the time it sends", async () => {
+  const changed = vi.fn();
+  await render({ selectionStyle: "wheel", onValueChange: changed });
+  await click(trigger());
+  const list = document.querySelector<HTMLElement>('[role="listbox"][aria-label="Hour"]')!;
+  const confirm = [...document.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "Confirm")!;
+  // Scroll events by hand hold the wheel mid-turn: a real one would snap before the press.
+  list.style.scrollSnapType = "none";
+  await act(async () => {
+    list.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 1 }));
+    list.scrollTop = 8.3 * 44;
+    list.dispatchEvent(new Event("scroll"));
+    expect(confirm.disabled).toBe(false);
+    confirm.click();
+    expect(list.scrollTop).toBe(8 * 44);
+  });
+  expect(changed).toHaveBeenCalledExactlyOnceWith("08:30");
+});
+
+it("stops a turning inline wheel as the form's own button is pressed", async () => {
+  const saved = vi.fn();
+  function Consumer() {
+    const [value, setValue] = useState<string | null>("14:30");
+    return <><TimePicker presentation="inline" selectionStyle="wheel" value={value} labels={labels} onValueChange={setValue} /><button type="button" id="save" onClick={() => saved(value)}>Save</button></>;
+  }
+  await act(async () => root.render(<HjmProvider reducedMotion><Consumer /></HjmProvider>));
+  const list = host.querySelector<HTMLElement>('[role="listbox"][aria-label="Minute"]')!;
+  const save = host.querySelector<HTMLButtonElement>("#save")!;
+  list.style.scrollSnapType = "none";
+  await act(async () => {
+    list.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 1 }));
+    list.scrollTop = 45.3 * 44;
+    list.dispatchEvent(new Event("scroll"));
+    save.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(list.scrollTop).toBe(45 * 44);
+  });
+  await click(save);
+  expect(saved).toHaveBeenCalledExactlyOnceWith("14:45");
+});

@@ -89,7 +89,6 @@ it("wheel keeps native momentum active through draft echoes and settles before c
   act(() => hours().props.onScrollBeginDrag());
   act(() => hours().props.onScroll({ nativeEvent: { contentOffset: { y: 23 * 44 } } }));
   expect(option("23 Hour").props.accessibilityState.checked).toBe(true);
-  expect(tree!.root.findAllByType(Button).find(node => node.props.children === "Confirm")!.props.disabled).toBe(true);
   act(() => hours().props.onScrollEndDrag({ nativeEvent: { contentOffset: { y: 23 * 44 }, velocity: { y: 1 } } }));
   expect(changed).not.toHaveBeenCalled();
   act(() => hours().props.onMomentumScrollEnd({ nativeEvent: { contentOffset: { y: 23 * 44 } } }));
@@ -165,43 +164,54 @@ it("frames a column only once it holds a time", () => {
   expect(centres()).toHaveLength(1);
 });
 
-it("chooses the row a glide will stop on as the finger lifts, so finishing early keeps it", () => {
+it("names the row in the frame through a glide, whatever target the drag reported", () => {
   const changed = vi.fn();
   function Consumer() { const [value, setValue] = useState<string | null>("14:30"); return <TimePicker presentation="inline" value={value} labels={labels} onValueChange={next => { changed(next); setValue(next); }} />; }
   act(() => { tree = create(<HjmNativeProvider><Consumer /></HjmNativeProvider>, { createNodeMock: createHostNodeMock }); });
   const minutes = () => tree!.root.findAllByType(ScrollView)[1]!;
   act(() => minutes().props.onScrollBeginDrag());
-  act(() => minutes().props.onScroll(release(32)));
-  act(() => minutes().props.onScrollEndDrag(release(33, 45)));
-  expect(changed).toHaveBeenLastCalledWith("14:45");
-  changed.mockClear();
-  // Rows passing under the frame no longer replace it, and the stop confirms it.
-  act(() => minutes().props.onMomentumScrollBegin());
-  act(() => minutes().props.onScroll(release(38)));
-  act(() => minutes().props.onMomentumScrollEnd(release(45)));
-  expect(changed).not.toHaveBeenCalled();
-  // Catching the wheel mid-glide hands the choice back to the finger.
-  act(() => minutes().props.onScrollBeginDrag());
-  act(() => minutes().props.onScrollEndDrag(release(44, 10)));
-  act(() => minutes().props.onScrollBeginDrag());
-  act(() => minutes().props.onScroll(release(20)));
-  expect(changed).toHaveBeenLastCalledWith("14:20");
-  act(() => minutes().props.onScrollEndDrag(release(20, undefined, 0)));
-  expect(option("20 Minute").props.accessibilityState.checked).toBe(true);
+  act(() => minutes().props.onScroll(release(33)));
+  // iOS may report the target before it snaps: 43.4 rounds to 43, but a glide this way stops on the next row, 44.
+  act(() => minutes().props.onScrollEndDrag(release(33, 43.4)));
+  expect(changed).toHaveBeenLastCalledWith("14:33");
+  act(() => minutes().props.onScroll(release(40)));
+  expect(changed).toHaveBeenLastCalledWith("14:40");
+  act(() => minutes().props.onScroll(release(43.8)));
+  act(() => minutes().props.onMomentumScrollEnd(release(44)));
+  expect(changed.mock.calls.map(([time]) => time)).toEqual(["14:33", "14:40", "14:44"]);
+  expect(option("44 Minute").props.accessibilityState.checked).toBe(true);
 });
 
-it("lets a field confirm during the glide once the stop is known, and waits where it is not", () => {
-  const changed = vi.fn();
-  render({ onValueChange: changed }); press("Time, 14:30");
+it("confirms during a glide by stopping the wheel on the time it sends", () => {
+  const changed = vi.fn(), scrollTo = vi.fn();
+  act(() => { tree = create(<HjmNativeProvider><TimePicker value="14:30" labels={labels} onValueChange={changed} /></HjmNativeProvider>, {
+    createNodeMock: element => String(element.type) === "ScrollView" ? { ...createHostNodeMock(element), scrollTo } : createHostNodeMock(element),
+  }); });
+  press("Time, 14:30");
   const hours = () => tree!.root.findAllByType(ScrollView)[0]!;
   act(() => hours().props.onScrollBeginDrag());
-  expect(confirmButton().props.disabled).toBe(true);
-  act(() => hours().props.onScrollEndDrag(release(15)));
-  expect(confirmButton().props.disabled).toBe(true);
-  act(() => hours().props.onScrollBeginDrag());
-  act(() => hours().props.onScrollEndDrag(release(15, 20)));
-  act(() => hours().props.onMomentumScrollBegin());
-  expect(confirmButton().props.disabled).toBe(false);
+  act(() => hours().props.onScrollEndDrag(release(12, 6.6, -2)));
+  scrollTo.mockClear();
+  act(() => {
+    // The press is handled in the same batch as the last scroll event, before its render.
+    const confirm = confirmButton();
+    hours().props.onScroll(release(8.2));
+    confirm.props.onPress();
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ y: 8 * 44, animated: false });
+    // Events the glide had already sent do not move the time again.
+    hours().props.onScroll(release(7));
+    hours().props.onMomentumScrollEnd(release(6));
+  });
+  expect(changed).toHaveBeenCalledExactlyOnceWith("08:30");
+});
+
+it("keeps both columns when they turn in the same batch", () => {
+  const changed = vi.fn(); render({ onValueChange: changed }); press("Time, 14:30");
+  const columns = tree!.root.findAllByType(ScrollView);
+  act(() => {
+    columns[0]!.props.onScrollBeginDrag(); columns[1]!.props.onScrollBeginDrag();
+    columns[0]!.props.onScroll(release(9)); columns[1]!.props.onScroll(release(45));
+  });
   act(() => confirmButton().props.onPress());
-  expect(changed).toHaveBeenCalledExactlyOnceWith("20:30");
+  expect(changed).toHaveBeenCalledExactlyOnceWith("09:45");
 });
