@@ -815,6 +815,7 @@ return (<StoryFrame><Section title={bottomInfoExample.title} description={bottom
 
 function SheetExample({ variant }: { variant: PreviewVariant }) {
 const [sheetOpen, setSheetOpen] = useState(false);
+const [photosOnly, setPhotosOnly] = useState(false);
 return (<StoryFrame><Button tone="secondary" onPress={() => setSheetOpen(true)} layoutStyle={{ alignSelf: "flex-start" }}>{sheetExample.trigger}</Button><Sheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}
@@ -822,7 +823,7 @@ return (<StoryFrame><Button tone="secondary" onPress={() => setSheetOpen(true)} 
         description={sheetExample.description}
         closeLabel={sheetExample.closeLabel}
         footer={<Button onPress={() => setSheetOpen(false)}>{sheetExample.apply}</Button>}
-      ><Text>{sheetExample.body}</Text></Sheet></StoryFrame>);
+      ><Checkbox label={sheetExample.body} checked={photosOnly} onCheckedChange={setPhotosOnly} /></Sheet></StoryFrame>);
 }
 
 function FloatingActionButtonExample() {

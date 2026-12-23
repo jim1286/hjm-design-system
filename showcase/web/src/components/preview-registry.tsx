@@ -214,6 +214,15 @@ import mountainPhoto from "../../../shared/photos/mountain.jpg";
 // The old empty-state button had no handler. Keep creation and search recovery observable
 // without adding a second data-state engine; this is a local, disposable fixture.
 
+// The choice survives closing, and "apply" closes the sheet as the Native example does (2026-12-24).
+function SheetPreview() {
+  const [open, setOpen] = useState(false);
+  const [photosOnly, setPhotosOnly] = useState(false);
+  return <HjmSheet open={open} onOpenChange={next => setOpen(next)} trigger={<HjmButton tone="secondary">{sheetExample.trigger}</HjmButton>} title={sheetExample.title} closeLabel={sheetExample.closeLabel} description={sheetExample.description} footer={<HjmButton onClick={() => setOpen(false)}>{sheetExample.apply}</HjmButton>}>
+    <HjmCheckbox label={sheetExample.body} checked={photosOnly} onCheckedChange={setPhotosOnly} />
+  </HjmSheet>;
+}
+
 // Same cases as the Native preview (shared skeletonExample): shapes, list-row and card placeholders under one busy label.
 function SkeletonPreview() {
   const { sections, textLines, rowLines, rowCount, cardLines, buttonWidth } = skeletonExample;
@@ -497,7 +506,7 @@ function WebPreviewRenderer({ name }: { name: RecipeWebRendererComponentName }) 
     case "Dialog": return <DialogPreview />;
     // Keep the information tone beside destructive confirmation for comparison.
     case "AlertDialog": return <AlertDialogPreview />;
-    case "Sheet": return <HjmSheet trigger={<HjmButton tone="secondary">{sheetExample.trigger}</HjmButton>} title={sheetExample.title} closeLabel={sheetExample.closeLabel} description={sheetExample.description} footer={<HjmButton>{sheetExample.apply}</HjmButton>}><HjmText as="p">{sheetExample.body}</HjmText></HjmSheet>;
+    case "Sheet": return <SheetPreview />;
     case "Tooltip": return <HjmStack gap="xs" align="start"><HjmTooltip trigger={<HjmIconButton label={tooltipExample.label} tone="ghost"><HjmIcon name="help" /></HjmIconButton>} content={tooltipExample.content} /><HjmText as="p" variant="label" tone="muted">{tooltipExample.hint}</HjmText></HjmStack>;
     case "VisuallyHidden": return <VisuallyHiddenPreview />;
     case "ScreenLayout": return <ScreenLayoutPreview />;
