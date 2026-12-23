@@ -136,6 +136,7 @@ import {
   showcaseScenarios,
   type ShowcaseComponentEntry,
 } from "@hjmds/design-contracts/showcase";
+import { layoutRecipe } from "@hjmds/design-contracts/components/layout";
 
 import { useWebDesignSystemEnvironment } from "../runtime/WebDesignSystemProvider";
 import { ImageChoicePreview } from "../patterns/image-choice-preview.js";
@@ -371,7 +372,7 @@ function ProviderValuePreview({
         <div><dt>{designSystemProviderExample.textScale}</dt><dd>{environment.textScale}</dd></div>
         <div><dt>{designSystemProviderExample.reducedMotion}</dt><dd>{String(environment.reducedMotion)}</dd></div>
       </dl>
-      <div className="hjm-preview-row" aria-label={designSystemProviderExample.palette}>
+      <div className="hjm-preview-row" style={{ marginBlockStart: "var(--hjm-space-md)" }} aria-label={designSystemProviderExample.palette}>
         {Object.entries(palette.statusAccents).map(([tone, color]) => (
           <span className="hjm-pill" key={tone} style={{ borderColor: color }}>
             {tone}: {color}
@@ -399,7 +400,7 @@ function WebPreviewRenderer({ name }: { name: RecipeWebRendererComponentName }) 
     case "Container": return <HjmContainer size="reading"><HjmSurface bordered padding="md"><HjmText>{containerExample}</HjmText></HjmSurface></HjmContainer>;
     case "AspectRatio": return <HjmContainer size="reading"><HjmAspectRatio ratio="wide"><HjmSurface bordered tone="subtle" padding="md"><HjmText tone="muted">{aspectRatioExample}</HjmText></HjmSurface></HjmAspectRatio></HjmContainer>;
     case "Grid": return <HjmGrid columns={{ compact: 1, medium: 2, expanded: 3 }} gap={{ compact: "md" }}>{gridExample.map((item) => <HjmCard key={item.id} title={item.title}>{item.body}</HjmCard>)}</HjmGrid>;
-    case "Layout": return <HjmLayout header={<HjmText as="strong">{layoutExample.header}</HjmText>} skipLinkLabel={layoutExample.skipLink}><HjmSurface as="section" bordered padding="md"><HjmText>{layoutExample.body}</HjmText></HjmSurface></HjmLayout>;
+    case "Layout": return <HjmLayout headerProps={{ style: { paddingInline: layoutRecipe.main.paddingHorizontal, paddingBlockEnd: "var(--hjm-space-sm)" } }} header={<HjmText as="strong">{layoutExample.header}</HjmText>} skipLinkLabel={layoutExample.skipLink}><HjmSurface as="section" bordered padding="md"><HjmText>{layoutExample.body}</HjmText></HjmSurface></HjmLayout>;
     case "Button": return <ObservablePreview>{({ setMessage }) => <HjmStack axis="inline" gap="xs" wrap><HjmButton onClick={() => setMessage(buttonExample.primary.result)}>{buttonExample.primary.label}</HjmButton><HjmButton tone="secondary" onClick={() => setMessage(buttonExample.secondary.result)}>{buttonExample.secondary.label}</HjmButton><HjmButton disabled>{buttonExample.disabled}</HjmButton></HjmStack>}</ObservablePreview>;
     case "IconButton": return <ObservablePreview>{({ setMessage }) => <HjmStack axis="inline" gap="xs">{iconButtonExample.map((item) => <HjmIconButton key={item.icon} label={item.label} tone={item.tone} onClick={() => setMessage(item.result)}><HjmIcon name={item.icon} /></HjmIconButton>)}</HjmStack>}</ObservablePreview>;
     case "Link": return <HjmLink href={`#${linkExample.href.slice(1)}`}>{linkExample.label}</HjmLink>;

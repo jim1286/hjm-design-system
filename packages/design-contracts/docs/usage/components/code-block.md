@@ -84,7 +84,7 @@ Native 코드 제목은 `tokens.fontFamily.ui`, 선택 가능한 원문과 그 t
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 부모 폭을 채우고 높이는 코드 줄 수가 정한다. 모서리 `radius.lg` 16, 배경 `surface-alt` | `react/src/code-block.tsx`, `react-native/src/code-block.tsx` |
+| 크기 | 부모 폭을 채우고 높이는 코드 줄 수가 정한다. 모서리 `radius.lg` 16, 배경 `bg`와 1px `border` 테두리(2026-12-08 사용자 지시에 따라 회색 채움을 없앰) | `react/src/code-block.tsx`, `react-native/src/code-block.tsx` |
 | 간격 | 머리 줄 안쪽 `spacing.md` 16, 언어 이름↔복사 버튼 `spacing.sm` 12, 코드 영역 안쪽 `spacing.md` 16 | 같은 파일 |
 | 순서·정렬 | 위→아래 [언어(또는 label) — 시작 쪽 · `copyAction` — 끝 쪽] → [코드]. 본문 문단 사이에 블록으로 둔다 | 같은 파일 |
 | 고정·스크롤 | `wrap` 기본 `false`면 코드 영역만 가로 스크롤한다(Web `pre` `overflow-x: auto`, Native `ScrollView horizontal`). 세로 스크롤 영역은 만들지 않는다 | 같은 파일 |

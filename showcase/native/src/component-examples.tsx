@@ -15,7 +15,7 @@ import { Top } from "@hjmds/react-native/top";
 import { useRef, useState, type ReactNode } from "react";
 import { FlatList, ScrollView, StyleSheet, TextInput, View, Text as RNText } from "react-native";
 import { ArrowUp, Heart } from "lucide-react-native";
-import { glyph } from "@hjmds/design-contracts/foundations";
+import { glyph, spacing } from "@hjmds/design-contracts/foundations";
 import { KeyboardAvoiding } from "@hjmds/react-native/keyboard";
 import { chatScreenExample as chatCopy, commentScreenExample, walkPlaces } from "../../shared/screen-examples";
 import { MemberProfilePreview } from "./member-profile-preview";
@@ -264,7 +264,7 @@ return (<StoryFrame><Grid columns={{ compact: 1, medium: 2, expanded: 3 }} gap={
 }
 
 function LayoutExample({ variant }: { variant: PreviewVariant }) {
-return (<StoryFrame><Layout header={<Text emphasis="strong">{layoutExample.header}</Text>}><Surface bordered padding="md"><Text>{layoutExample.body}</Text></Surface></Layout></StoryFrame>);
+return (<StoryFrame><Layout headerProps={{ style: { paddingBottom: spacing.sm } }} header={<Text emphasis="strong">{layoutExample.header}</Text>}><Surface bordered padding="md"><Text>{layoutExample.body}</Text></Surface></Layout></StoryFrame>);
 }
 
 function IconExample({ variant }: { variant: PreviewVariant }) {
@@ -860,7 +860,7 @@ function ScreenLayoutExample({ variant: _variant }: { variant: PreviewVariant })
   </StoryFrame>);
 }
 function CompositionLayoutExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><CompositionLayout title="구성" description="설명"><RNText>본문</RNText></CompositionLayout></StoryFrame>);
+  return (<StoryFrame><CompositionLayout title="구성" description="설명"><Text>본문</Text></CompositionLayout></StoryFrame>);
 }
 function SettingsScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
   return <SettingsScreen title="설정" sections={[
@@ -966,20 +966,20 @@ function ProfileScreenExample({ variant: _variant }: { variant: PreviewVariant }
 }
 const screenPhotoAlbum = { count: 3, renderPage: (index: number) => <PreviewPhoto index={index} square rounded={false} label="" />, pageLabel: (index: number, count: number) => `사진 ${index + 1}/${count}`, previousLabel: "이전 사진", nextLabel: "다음 사진" };
 function ChatMessageExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><ChatMessage direction="incoming" author="서연" timestamp="지금"><RNText>안녕하세요</RNText></ChatMessage>
+  return (<StoryFrame><ChatMessage direction="incoming" author="서연" timestamp="지금"><Text>안녕하세요</Text></ChatMessage>
     {/* 2026-10-18 mediaAlbum: renderPage runs only for the shown photo, so a product can fetch one image at a time. */}
     <ChatMessage direction="incoming" author="서연" timestamp="지금" mediaAlbum={screenPhotoAlbum}>{null}</ChatMessage>
     {/* 2026-10-18 page status: a page that failed shows the failure and retry as reachable content, not inside one image. */}
     <ChatMessage direction="incoming" author="서연" timestamp="지금" mediaAlbum={{ ...screenPhotoAlbum, renderPage: (index: number) => <ScreenRetryPage index={index} /> }}>{null}</ChatMessage>
     {/* 2026-10-18 summary.readOnly: a guest who cannot react sees the counts as text in the same place. */}
-    <ChatMessage direction="incoming" author="서연" timestamp="지금" reactions={{ label: "메시지에 반응", closeLabel: "닫기", value: null, onValueChange: screenNoop, options: [{ id: "heart", emoji: "❤️", label: "좋아요", disabled: true }], summary: { label: "반응 ❤️ 2개", readOnly: true, items: [{ id: "heart", emoji: "❤️", count: 2 }] } }}><RNText>둘러보기만 하는 중이에요</RNText></ChatMessage></StoryFrame>);
+    <ChatMessage direction="incoming" author="서연" timestamp="지금" reactions={{ label: "메시지에 반응", closeLabel: "닫기", value: null, onValueChange: screenNoop, options: [{ id: "heart", emoji: "❤️", label: "좋아요", disabled: true }], summary: { label: "반응 ❤️ 2개", readOnly: true, items: [{ id: "heart", emoji: "❤️", count: 2 }] } }}><Text>둘러보기만 하는 중이에요</Text></ChatMessage></StoryFrame>);
 }
 function ScreenRetryPage({ index }: { index: number }) {
   const [loaded, setLoaded] = useState(false);
   return loaded ? <PreviewPhoto index={index} square rounded={false} label="" /> : <MediaAlbumPageStatus kind="error" label="사진을 불러오지 못했어요" retry={{ label: "다시 시도", onPress: () => setLoaded(true) }} />;
 }
 function NotificationRowExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><NotificationRow preview={<RNText>새 답글이 달렸어요</RNText>} metadata="방금" avatar={<Avatar name="서연" size="touch" decorative />} /></StoryFrame>);
+  return (<StoryFrame><NotificationRow preview={<Text>새 답글이 달렸어요</Text>} metadata="방금" avatar={<Avatar name="서연" size="touch" decorative />} /></StoryFrame>);
 }
 function NotificationItemExample({ variant: _variant }: { variant: PreviewVariant }) {
   return (<StoryFrame><NotificationItem title="답글" read={false} statusLabel="읽지 않음" timestamp="방금" /></StoryFrame>);
@@ -1005,19 +1005,19 @@ function IconTileExample({ variant: _variant }: { variant: PreviewVariant }) {
   const { colors } = useHjmNativeTheme();
   // Default frame, then the 2026-10-18 frame options: complete artwork without a frame, a theme shape, a filling icon.
   return (<StoryFrame><View style={{ flexDirection: "row", gap: 12 }}>
-    <View style={{ width: 76 }}><IconTile icon={<RNText>★</RNText>} label="도구" /></View>
+    <View style={{ width: 76 }}><IconTile icon={<Text>★</Text>} label="도구" /></View>
     <View style={{ width: 76 }}><IconTile frame="none" icon={<View style={{ width: 64, height: 64, borderRadius: 14, backgroundColor: colors.contentBrand, alignItems: "center", justifyContent: "center" }}><RNText style={{ color: colors.onPrimary }}>★</RNText></View>} label="틀 없음" /></View>
-    <View style={{ width: 76 }}><IconTile shape="square" icon={<RNText>■</RNText>} label="사각형" /></View>
-    <View style={{ width: 76 }}><IconTile shape="circle" size="fill" icon={<RNText>●</RNText>} label="칸 채움" /></View>
+    <View style={{ width: 76 }}><IconTile shape="square" icon={<Text>■</Text>} label="사각형" /></View>
+    <View style={{ width: 76 }}><IconTile shape="circle" size="fill" icon={<Text>●</Text>} label="칸 채움" /></View>
     {/* 1.32.0: fixed-size artwork sizes itself from the edge the filling tile measured. */}
     <View style={{ width: 60 }}><IconTile frame="none" shape="circle" size="fill" icon={({ edge }) => <View style={{ width: edge, height: edge, borderRadius: edge / 2, backgroundColor: colors.contentBrand, alignItems: "center", justifyContent: "center" }}><RNText style={{ color: colors.onPrimary }}>{Math.round(edge)}</RNText></View>} label="이미지 채움" /></View>
   </View></StoryFrame>);
 }
 function TypingIndicatorExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><ChatMessage direction="incoming" author="서연" timestamp="오후 3:01"><RNText>곧 도착해요</RNText></ChatMessage><TypingIndicator label="서연님이 입력 중" /></StoryFrame>);
+  return (<StoryFrame><ChatMessage direction="incoming" author="서연" timestamp="오후 3:01"><Text>곧 도착해요</Text></ChatMessage><TypingIndicator label="서연님이 입력 중" /></StoryFrame>);
 }
 function ChatDateSeparatorExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><View><ChatDateSeparator label="10월 18일 토요일" /><ChatMessage direction="incoming" author="서연" timestamp="오전 9:12"><RNText>좋은 아침이에요</RNText></ChatMessage></View></StoryFrame>);
+  return (<StoryFrame><View><ChatDateSeparator label="10월 18일 토요일" /><ChatMessage direction="incoming" author="서연" timestamp="오전 9:12"><Text>좋은 아침이에요</Text></ChatMessage></View></StoryFrame>);
 }
 function MessageComposerExample({ variant: _variant }: { variant: PreviewVariant }) {
   const [value, setValue] = useState("");

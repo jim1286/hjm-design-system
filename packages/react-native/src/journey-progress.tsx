@@ -60,7 +60,8 @@ export function JourneyProgress({ label, progress, certainty, valueText, stopped
   // transforms move.
   const side = (part: "travelled" | "ahead", content: ReactNode) => {
     const [from, to] = part === "travelled" ? [-width, -box] as const : [box, width] as const;
-    return <Animated.View testID={`hjm-journey-${part}-side`} style={{ position: "absolute", top: 0, start: 0, width, height: box, overflow: "hidden", transform: [{ translateX: along(from, to) }] }}>
+    // The window's box reaches past the rail; without this it would take touches meant for a neighbour (as Web).
+    return <Animated.View testID={`hjm-journey-${part}-side`} pointerEvents="none" style={{ position: "absolute", top: 0, start: 0, width, height: box, overflow: "hidden", transform: [{ translateX: along(from, to) }] }}>
       <Animated.View style={{ width, height: box, transform: [{ translateX: along(-from, -to) }] }}>{content}</Animated.View>
     </Animated.View>;
   };

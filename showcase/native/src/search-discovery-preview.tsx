@@ -4,7 +4,7 @@ import { ChevronDown, History, Search, SlidersHorizontal, X } from "lucide-react
 import { SearchScreen } from "@hjmds/react-native/screen-flows";
 import { ScreenLayout } from "@hjmds/react-native/screens";
 import { Stack, Text } from "@hjmds/react-native/primitives";
-import { PreviewRoute } from "./preview-tools";
+import { PreviewRoute, PreviewToolButton, PreviewTools } from "./preview-tools";
 import { Button } from "@hjmds/react-native/actions";
 import { Chip, Switch } from "@hjmds/react-native/inputs";
 import { ListRow, List } from "@hjmds/react-native/data-display";
@@ -100,7 +100,7 @@ export function SearchDiscoveryPreview({ view = "idle", tools = false }: SearchD
     </Stack> : null}
   </Stack>;
 
-  return <PreviewRoute before={tools ? <Button tone="ghost" onPress={() => { failRef.current = !failNext; setFailNext(!failNext); }}>{failNext ? copy.failNextArmed : copy.failNext}</Button> : null}>
+  return <PreviewRoute before={tools ? <PreviewTools><PreviewToolButton selected={failNext} onPress={() => { failRef.current = !failNext; setFailNext(!failNext); }}>{copy.failNext}</PreviewToolButton></PreviewTools> : null}>
       {/* Keep the search mounted behind detail so query, conditions and sort survive the round trip. */}
       <View style={{ flex: 1, display: detail || home ? "none" : "flex" }}>
         <SearchScreen title={copy.screenTitle} queryLabel={copy.queryLabel} queryClearLabel={copy.clear}

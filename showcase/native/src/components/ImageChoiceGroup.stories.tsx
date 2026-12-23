@@ -12,7 +12,7 @@ export const Default: Story = { name: "기본",};
 // Initial-letter face so the example needs no photo assets; products pass their own avatar or image.
 function Face({ name }: { name: string }) {
   const { colors } = useHjmNativeTheme();
-  return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceAlt }}><Text variant="title">{name.slice(0, 1)}</Text></View>;
+  return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceAccent }}><Text variant="title">{name.slice(0, 1)}</Text></View>;
 }
 
 function DescriptionPreview() {

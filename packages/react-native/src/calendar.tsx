@@ -182,7 +182,8 @@ export function CalendarFoldHeader({ monthLabel, expanded, selectedDate, focused
     onPress={() => step(direction)} style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center" }]}>
     <ChevronGlyph direction={direction < 0 ? "start" : "end"} size={glyph[recipe.sizes.medium.glyph]} color={resolveColorReference(recipe.header.navButton.color, palette)} />
   </PressableSurface>;
-  return <View style={[{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: recipe.header.gap, direction: environment.direction }, layoutStyle]}>
+  // The grid stops at maxWidth, so the header does too and its month stays over the grid's middle.
+  return <View style={[{ maxWidth: recipe.maxWidth, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: recipe.header.gap, direction: environment.direction }, layoutStyle]}>
     {arrow(-1)}
     <Text accessibilityRole="header" accessibilityLiveRegion="polite" variant={recipe.header.monthLabel.textVariant} emphasis="strong" align="center">{monthLabel}</Text>
     {arrow(1)}

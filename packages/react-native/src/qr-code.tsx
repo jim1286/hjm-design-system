@@ -17,5 +17,5 @@ export function QRCode({ value, label, size = 192, level = "M", fallback, layout
     <Svg width={actualSize} height={actualSize} viewBox={`0 0 ${modules} ${modules}`} accessible={false}>
       <Rect width={modules} height={modules} fill={qrCodeRecipe.background} /><Path d={qrPath(matrix)} fill={qrCodeRecipe.foreground} />
     </Svg>
-  </View>{fallback}</View>;
+  </View>{/* Controls start-align themselves (Link, Button), so the slot centres, not its content. */}<View style={{ maxWidth: "100%" }}>{fallback}</View></View>;
 }

@@ -52,15 +52,19 @@ function Interactions() {
       <Text>{copy.currentOrder(items.map(item => item.label))}</Text>
     </Section>
     <Section title={copy.sections.note}>
-      <SwipeActions rowId="note" label={copy.noteRow} actionsLabel={copy.noteShowActions} openRowId={openRow} onOpenRowChange={setOpenRow}
-        actions={[{ id: "archive", label: copy.archive }, { id: "delete", label: copy.remove, intent: "danger", disabled: true }]} onAction={() => setNote("archived")} onError={() => setNote("failed")}>
-        <ListRow title={copy.noteRow} /></SwipeActions>
-      <StatusText>{interactionNoteStatus[note]}</StatusText>
+      <LayoutStack gap="sm">
+        <SwipeActions rowId="note" label={copy.noteRow} actionsLabel={copy.noteShowActions} openRowId={openRow} onOpenRowChange={setOpenRow}
+          actions={[{ id: "archive", label: copy.archive }, { id: "delete", label: copy.remove, intent: "danger", disabled: true }]} onAction={() => setNote("archived")} onError={() => setNote("failed")}>
+          <ListRow title={copy.noteRow} /></SwipeActions>
+        <StatusText>{interactionNoteStatus[note]}</StatusText>
+      </LayoutStack>
     </Section>
     <Section title={copy.sections.transition}>
-      <Button tone="secondary" onPress={() => setStep(value => value + 1)}>{copy.nextState}</Button>
-      <ContentTransition stateKey={record}><Heading level="level4">{copy.record[record]}</Heading></ContentTransition>
-      <TextTransition text={copy.textTransition[record]} />
+      <LayoutStack gap="sm">
+        <Button tone="secondary" onPress={() => setStep(value => value + 1)}>{copy.nextState}</Button>
+        <ContentTransition stateKey={record}><Heading level="level4">{copy.record[record]}</Heading></ContentTransition>
+        <TextTransition text={copy.textTransition[record]} />
+      </LayoutStack>
     </Section>
     <Section title={copy.sections.cards}>
       <View onLayout={e => setWidth(e.nativeEvent.layout.width)}><CarouselMotion width={width} height={slideHeight} slides={seed} currentKey={slide} onCurrentKeyChange={setSlide}
@@ -69,8 +73,10 @@ function Interactions() {
           <LayoutStack align="center"><Heading level="level4">{item.label}</Heading></LayoutStack></Surface>} /></View>
     </Section>
     <Section title={copy.sections.goal}>
-      <Button tone="secondary" onPress={() => setEvent(value => value + 1)}>{copy.celebrate}</Button>
-      {event > 0 ? <StatusText announceOnMount>{copy.celebrated(event)}</StatusText> : null}
+      <LayoutStack gap="sm">
+        <Button tone="secondary" onPress={() => setEvent(value => value + 1)}>{copy.celebrate}</Button>
+        {event > 0 ? <StatusText announceOnMount>{copy.celebrated(event)}</StatusText> : null}
+      </LayoutStack>
     </Section>
   </LayoutStack></Container></ScrollView>
     {/* A viewport overlay stays visible after scrolling; a content child starts offscreen. */}

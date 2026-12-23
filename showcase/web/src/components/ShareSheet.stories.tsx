@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "@hjmds/react/actions";
+import { Avatar } from "@hjmds/react/display";
 import { Stack, Text } from "@hjmds/react/layout";
 import { ShareSheet, type ShareSheetRecipientStatus } from "@hjmds/react/share-sheet";
 
@@ -11,15 +12,13 @@ const recipientLabels = {
   empty: "아직 보낼 사람이 없어요", noResults: "검색 결과가 없어요", sent: "보냄", sendFailed: "보내지 못했어요", send: (count: number) => `${count}명에게 보내기`,
 };
 const people = ["서연", "민준", "아주 긴 닉네임의 지우", "하린", "도윤", "수아"].map((name, index) => ({ id: `p${index}`, label: name }));
-// Initial-letter face so the example needs no photo assets; products pass their own avatar.
-const Face = ({ name }: { name: string }) => <span style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", background: "var(--hjm-color-surface-alt)" }}><Text variant="title">{name.slice(0, 1)}</Text></span>;
 
 type PreviewProps = Readonly<{ state?: ShareSheetRecipientStatus | "external" }>;
 function Preview({ state = "ready" }: PreviewProps) {
   const [open, setOpen] = useState(true);
   const [log, setLog] = useState("");
   const recipients = state === "external" ? undefined : {
-    items: people.map(person => ({ ...person, image: <Face name={person.label} /> })),
+    items: people.map(person => ({ ...person, image: <Avatar name={person.label} decorative /> })),
     labels: recipientLabels,
     status: state,
     sentIds: ["p0"],

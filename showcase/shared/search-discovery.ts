@@ -130,7 +130,6 @@ export const discoveryCopy = {
   login: "로그인",
   railLabel: "검색 조건",
   failNext: "다음 검색 실패",
-  failNextArmed: "다음 검색 실패 예약됨",
   detailTitle: "기록",
   home: "이야기",
   reopen: "검색 다시 열기",

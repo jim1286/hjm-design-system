@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { View } from "react-native";
 import type { Meta, StoryObj } from "@storybook/react-native";
 import { Button } from "@hjmds/react-native/actions";
+import { Avatar } from "@hjmds/react-native/data-display";
 import { renderSemanticGlyph } from "@hjmds/react-native/icon-svg";
 import { Icon, Stack, Text } from "@hjmds/react-native/primitives";
 import { ShareSheet, type ShareSheetRecipientStatus } from "@hjmds/react-native/share-sheet";
@@ -13,7 +13,6 @@ const recipientLabels = {
   empty: "아직 보낼 사람이 없어요", noResults: "검색 결과가 없어요", sent: "보냄", sendFailed: "보내지 못했어요", send: (count: number) => `${count}명에게 보내기`,
 };
 const people = ["서연", "민준", "아주 긴 닉네임의 지우", "하린", "도윤", "수아"].map((name, index) => ({ id: `p${index}`, label: name }));
-const Face = ({ name }: { name: string }) => <View style={{ flex: 1, alignSelf: "stretch", alignItems: "center", justifyContent: "center" }}><Text variant="title">{name.slice(0, 1)}</Text></View>;
 const icons = {
   copyLink: <Icon descriptor={{ name: "copy", decorative: true }} renderGlyph={renderSemanticGlyph} />,
   systemShare: <Icon descriptor={{ name: "share", decorative: true }} renderGlyph={renderSemanticGlyph} />,
@@ -24,7 +23,7 @@ function Preview({ state = "ready" }: PreviewProps) {
   const [open, setOpen] = useState(true);
   const [log, setLog] = useState("");
   const recipients = state === "external" ? undefined : {
-    items: people.map(person => ({ ...person, image: <Face name={person.label} /> })),
+    items: people.map(person => ({ ...person, image: <Avatar name={person.label} decorative /> })),
     labels: recipientLabels,
     status: state,
     sentIds: ["p0"],

@@ -10,7 +10,7 @@ import { Heading } from "@hjmds/react/heading";
 import { Notice } from "@hjmds/react/feedback";
 import { LoadMore } from "@hjmds/react/navigation";
 import { PreviewPhoto } from "./reference-screen-parts";
-import { PreviewRoute } from "./preview-tools";
+import { PreviewRoute, PreviewToolButton, PreviewTools } from "./preview-tools";
 import {
   appliedFilterChips, commitRecentSearch, countDiscovery, discoveryCopy as copy, discoveryKinds,
   discoveryPageSize, discoveryPeriods, discoverySeed, discoverySorts, discoveryTopics, entryDescription, highlightRange,
@@ -117,7 +117,7 @@ export function SearchDiscoveryPreview({ view = "idle", tools = false }: SearchD
     </Stack> : null}
   </Stack>;
 
-  return <PreviewRoute before={tools ? <Button tone="ghost" onClick={() => { failRef.current = !failNext; setFailNext(!failNext); }}>{failNext ? copy.failNextArmed : copy.failNext}</Button> : null}>
+  return <PreviewRoute before={tools ? <PreviewTools><PreviewToolButton selected={failNext} onClick={() => { failRef.current = !failNext; setFailNext(!failNext); }}>{copy.failNext}</PreviewToolButton></PreviewTools> : null}>
       {/* Keep the search mounted behind detail so query, conditions, sort and scroll survive the round trip. */}
       <div ref={searchHost} hidden={!!detail || home} style={{ height: "100%" }}>
         <SearchScreen title={copy.screenTitle} queryLabel={copy.queryLabel} queryClearLabel={copy.clear}

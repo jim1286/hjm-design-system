@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import {
-  colorPickerRecipe, normalizePickerColor, pickerHexFromHsv, pickerHsv, pickerHueColor, pickerHueStops, pickerOpacity, withPickerOpacity,
+  colorPickerRecipe, normalizePickerColor, pickerHexFromHsv, pickerHsv, pickerHueColor, pickerHueStops, pickerOpacity, resolveColorSwatchPitch, withPickerOpacity,
   type PickerHsv,
 } from "@hjmds/design-contracts/components/color-picker";
 
@@ -165,10 +165,22 @@ export function ColorSwatchPicker({ label, colors, value, onValueChange, alpha =
   const swatches = [...new Set(colors.map(color => normalizePickerColor(color, alpha)))];
   const selected = value === null ? null : normalizePickerColor(value, alpha);
   const { swatch } = colorPickerRecipe;
+  const list = useRef<HTMLDivElement>(null);
+  const [pitch, setPitch] = useState<number>(swatch.target);
+  const count = swatches.length;
+  useLayoutEffect(() => {
+    const row = list.current;
+    if (layout !== "scroll" || !row) return;
+    const measure = () => setPitch(resolveColorSwatchPitch(row.clientWidth, count));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure); observer.observe(row);
+    return () => observer.disconnect();
+  }, [layout, count]);
   return <fieldset className="hjm-color-swatches" data-layout={layout} disabled={disabled}
-    style={{ ...layoutStyle, "--hjm-color-swatch-target": `${swatch.target}px`, "--hjm-color-swatch-size": `${swatch.diameter}px`, "--hjm-color-swatch-ring": `${swatch.ringWidth}px`, "--hjm-color-swatch-gap": `${swatch.ringGap}px` } as CSSProperties}>
+    style={{ ...layoutStyle, "--hjm-color-swatch-target": `${swatch.target}px`, "--hjm-color-swatch-size": `${swatch.diameter}px`, "--hjm-color-swatch-ring": `${swatch.ringWidth}px`, "--hjm-color-swatch-gap": `${swatch.ringGap}px`, "--hjm-color-swatch-pitch": `${pitch}px` } as CSSProperties}>
     <legend className={labelVisibility === "hidden" ? "hjm-visually-hidden" : undefined}>{label}</legend>
-    <div className="hjm-color-swatches__list">
+    <div className="hjm-color-swatches__list" ref={list}>
       {swatches.map(color => <label key={color} className="hjm-color-swatches__item">
         <input type="radio" className="hjm-visually-hidden" name={name} value={color} checked={color === selected}
           aria-label={getColorLabel?.(color) ?? color} onChange={() => { if (!disabled && color !== selected) onValueChange(color); }} />

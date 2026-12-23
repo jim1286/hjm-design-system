@@ -19,7 +19,7 @@ export function FollowProfilePreview() {
 export function EventAttendancePreview() {
  const [member,setMember]=useState<string|null>(null);
  const [state, setState] = useState<{ responseId: string | null; count: number }>({ responseId: null, count: 2 }), [fail, setFail] = useState(false);
- if(member)return <MemberProfilePreview name={member} avatar={<Avatar name={member} size="large" decorative/>} onBack={()=>setMember(null)}/>;
+ if(member)return <MemberProfilePreview self={member==="나"} name={member} avatar={<Avatar name={member} size="large" decorative/>} onBack={()=>setMember(null)}/>;
  return <Stack gap="md"><EventAttendanceCard eventId="walk" title="함께 걷고 기록하는 토요일" description="동네 산책 후 마음에 남은 장면을 나눠요." dateLabel="10월 24일 토요일 · 오전 10시" locale="ko-KR" state={state} choices={choices}
    participants={[{id:"a",name:"민수"},{id:"b",name:"수진"},...(state.responseId==="yes"?[{id:"me",name:"나"}]:[])].map(person=>({...person,avatarAction:{label:`${person.name} 프로필 보기`,onPress:()=>setMember(person.name)}}))}
    labels={{ response: "참석 여부", pending: "처리 중", count: "참석자", calendar: "캘린더 연결 확인", calendarAdded: "예시 캘린더 연결 완료", error: "처리하지 못했어요. 같은 행동으로 다시 시도하세요." }}

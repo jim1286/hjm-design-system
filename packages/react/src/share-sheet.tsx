@@ -256,7 +256,7 @@ export function ShareSheet({
         <div ref={listRef} style={searching ? { minBlockSize: restingHeight } : undefined}>
         {status === "error" ? <Notice tone="danger" title={recipients.labels.loadFailed} action={recipients.onRetry ?
           <IconButton label={recipients.labels.retry} tone="secondary" size="small" loading={recipients.retrying === true} onClick={recipients.onRetry}><Icon name="refresh" /></IconButton> : undefined} />
-          : status === "loading" ? <Spinner label={recipients.labels.loading} />
+          : status === "loading" ? <div className="hjm-share-sheet__loading"><Spinner label={recipients.labels.loading} /></div>
           : visible.length === 0 ? <EmptyState density="compact" title={query.trim() ? recipients.labels.noResults : recipients.labels.empty} />
           : <RecipientGrid label={recipients.labels.group} items={visible} chosen={new Set(pending)} sent={sent} sentLabel={recipients.labels.sent} disabled={sending}
             onToggle={id => setSelected(previous => resolveImageChoiceToggle("multiple", previous, id))} />}

@@ -7,10 +7,10 @@ import { memberProfileCopy as copy } from "../../../shared/member-profile.js";
 
 // The avatar is the summary's own portrait size (Avatar "large"); a larger one is cut by its frame and loses its border.
 // Story navigation uses the selected member identity; consumers supply their actual member route.
-export function MemberProfilePreview({ name, avatar, onBack, backLabel = copy.back }: { name: string; avatar: ReactNode; onBack(): void; backLabel?: string }) {
+export function MemberProfilePreview({ name, avatar, onBack, backLabel = copy.back, self = false }: { /** The signed-in member's own page: nobody follows themselves. */ self?: boolean; name: string; avatar: ReactNode; onBack(): void; backLabel?: string }) {
   const [following, setFollowing] = useState(false);
   return <ScreenLayout title={name} titleVisibility="hidden" exit={{kind:"back",label:backLabel,onClick:onBack}}>
     <ProfileSummary headingLevel={1} name={name} avatar={avatar} stats={copy.stats} actionsLayout="equal"
-      actions={<Button size="small" tone={following ? "secondary" : "primary"} onClick={() => setFollowing(value => !value)}>{following ? copy.following : copy.follow}</Button>}><Text>{copy.bio}</Text></ProfileSummary>
+      {...(self ? {} : { actions: <Button size="small" tone={following ? "secondary" : "primary"} onClick={() => setFollowing(value => !value)}>{following ? copy.following : copy.follow}</Button> })}><Text>{copy.bio}</Text></ProfileSummary>
   </ScreenLayout>;
 }

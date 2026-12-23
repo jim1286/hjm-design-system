@@ -15,6 +15,7 @@ import {
   type SelectItemDescriptor,
 } from "@hjmds/design-contracts";
 import { SearchField as HjmSearchField, Select as HjmSelect } from "@hjmds/react/forms";
+import { Link as HjmLink } from "@hjmds/react/actions";
 import { Grid as HjmGrid, Stack as HjmStack } from "@hjmds/react/layout";
 
 import {
@@ -89,7 +90,7 @@ export function ComponentExplorer({ initialCategory = "all" }: ExplorerProps) {
         컴포넌트의 역할과 지원 환경을 비교하고 예제를 열어 보세요.
         이름·API뿐 아니라 “아래에서 올라오는 판”, “밀면 나오는 삭제 버튼” 같은 쉬운 말로 검색할 수 있습니다.
       </p>
-      <p><a href="https://github.com/jim1286/hjm-design-system/blob/main/packages/design-contracts/docs/usage/FINDING.md" target="_blank" rel="noreferrer">비슷한 UI 선택 기준과 요청 예시</a></p>
+      <p><HjmLink href="https://github.com/jim1286/hjm-design-system/blob/main/packages/design-contracts/docs/usage/FINDING.md" target="_blank" rel="noreferrer">비슷한 UI 선택 기준과 요청 예시</HjmLink></p>
 
       <section className="hjm-explorer-summary" aria-label="탐색 요약">
         <span><strong>{showcaseCoverage.canonical}</strong> 컴포넌트</span>
@@ -182,9 +183,9 @@ export function ComponentExplorer({ initialCategory = "all" }: ExplorerProps) {
                     </div>
                   )}
                   <HjmStack axis="inline" gap="xs" wrap className="hjm-component-card-footer">
-                    <a href={componentStoryHref(entry)}>{storyLinkLabel} <span aria-hidden>→</span></a>
-                    {discovery && <a href={`https://github.com/jim1286/hjm-design-system/blob/main/packages/design-contracts/docs/usage/${discovery.guide}`} target="_blank" rel="noreferrer">사용 지침</a>}
-                    {discovery?.relatedExample && <a href={`?path=/story/${discovery.relatedExample.story}`}>{discovery.relatedExample.label}</a>}
+                    <HjmLink href={componentStoryHref(entry)}>{storyLinkLabel} <span aria-hidden>→</span></HjmLink>
+                    {discovery && <HjmLink href={`https://github.com/jim1286/hjm-design-system/blob/main/packages/design-contracts/docs/usage/${discovery.guide}`} target="_blank" rel="noreferrer">사용 지침</HjmLink>}
+                    {discovery?.relatedExample && <HjmLink href={`?path=/story/${discovery.relatedExample.story}`}>{discovery.relatedExample.label}</HjmLink>}
                   </HjmStack>
                 </article>
               );

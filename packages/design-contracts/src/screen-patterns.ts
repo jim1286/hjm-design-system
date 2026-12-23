@@ -420,6 +420,8 @@ export const chatRoomRecipe = {
   // Corner marks on avatars: edit on the room photo (KakaoTalk camera mark), remove on a selected person.
   badgeSize: 24,
   removeBadgeSize: 20,
+  /** Outward shift of that badge from the portrait's corner box, so it does not cover the end of two Latin initials. */
+  removeBadgeOverhang: spacing.xxs,
   // The invite row's leading circle lines up with member avatars.
   addLeadingSize: avatarRecipe.sizes.medium,
   // Room screens render inside ScreenLayout: header placement and the screen gutter are the shared shell's, like every

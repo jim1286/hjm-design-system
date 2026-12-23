@@ -1199,7 +1199,7 @@
 .hjm-icon[data-tone="inverse"] { color: var(--hjm-color-on-primary); }
 /* An Icon given no tone takes the content colour of the control slot it is drawn in, as Native's useGlyphAppearance; a
    stated tone stays. The default secondary ink was near invisible on a primary FAB and kept a selected tab grey (2026-12-23). */
-:is(.hjm-button, .hjm-icon-button, .hjm-bottom-navigation__indicator, .hjm-badge__icon) .hjm-icon[data-tone-default] { color: inherit; }
+:is(.hjm-button, .hjm-icon-button, .hjm-bottom-navigation__indicator, .hjm-badge__icon, .hjm-chat-room__badge, .hjm-chat-room__add) .hjm-icon[data-tone-default] { color: inherit; }
 /* Counts must not flex-shrink below their text and padding in narrow rows. */
 .hjm-counter-badge { flex-shrink: 0; display: inline-grid; place-items: center; min-inline-size: 20px; block-size: 20px; padding-inline: var(--hjm-space-xs); border-radius: var(--hjm-radius-full); color: var(--hjm-color-bg); background: var(--hjm-color-text); font-size: var(--hjm-type-caption-size); line-height: 1; font-weight: var(--hjm-text-emphasis-medium); font-variant-numeric: tabular-nums; }
 .hjm-counter-badge[data-size="small"] { min-inline-size: 16px; block-size: 16px; padding-inline: var(--hjm-space-xxs); }
@@ -1593,7 +1593,10 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   color: var(--hjm-color-text);
   font: inherit;
 }
-.hjm-command-palette__search:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: -2px; }
+/* The strip meets the palette's rounded top, which clips it: the inset stroke follows those corners (the palette's own
+   radius less its 1px edge) and uses the field focus stroke. A halo would be clipped, so it has none. */
+.hjm-command-palette__search { border-start-start-radius: calc(var(--hjm-dialog-radius) - 1px); border-start-end-radius: calc(var(--hjm-dialog-radius) - 1px); }
+.hjm-command-palette__search:focus-visible { outline: var(--hjm-field-focus-border-width) solid var(--hjm-color-content-brand); outline-offset: calc(-1 * var(--hjm-field-focus-border-width)); }
 .hjm-command-palette__viewport { flex: 1 1 auto; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: var(--hjm-space-xxs); }
 .hjm-command-palette__section-label { margin: 0; padding: var(--hjm-space-xs) var(--hjm-space-sm); color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); }
 .hjm-command-palette__item {
@@ -1611,7 +1614,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-command-palette__shortcut { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); }
 .hjm-command-palette__state { margin: 0; padding: var(--hjm-space-md); color: var(--hjm-color-text-muted); }
 .hjm-command-palette__search-row { display: flex; border-block-end: 1px solid var(--hjm-color-border); }
-.hjm-command-palette__search-row > input { flex: 1; min-inline-size: 0; border: 0; }
+.hjm-command-palette__search-row > input { flex: 1; min-inline-size: 0; border: 0; border-start-end-radius: 0; }
 .hjm-command-palette__search-row > button { margin: 0; }
 
 /* DataTable --------------------------------------------------------------- */
@@ -1802,6 +1805,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-chart__slice:focus-visible { outline: none; stroke: var(--hjm-color-focus); stroke-width: var(--hjm-focus-width); }
 .hjm-chart__slice-label { fill: var(--hjm-chart-label-content); font-family: inherit; font-size: var(--hjm-type-caption-size); font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-chart__axis-titles { display: flex; justify-content: space-between; color: var(--hjm-chart-axis-label); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); }
+.hjm-chart__axis-titles > span { display: inline-flex; align-items: center; gap: var(--hjm-space-xxs); }
 .hjm-chart-legend {
   display: flex;
   flex-wrap: wrap;
@@ -3654,14 +3658,17 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 /* Keep the seven-column spatial model and minimum targets; narrow hosts scroll
    the grid instead of shrinking dates or wrapping a week onto another row. */
 .hjm-calendar { display: grid; gap: var(--hjm-space-xs); min-inline-size: 0; max-inline-size: max(var(--hjm-calendar-max-width), min(100%, (var(--hjm-calendar-fill-below, 0px) - 100%) * 9999)); }
+/* The standalone fold header ends where the grid under it does, by the same rule as .hjm-calendar. */
+.hjm-calendar-fold-header { max-inline-size: max(var(--hjm-calendar-max-width), min(100%, (var(--hjm-calendar-fill-below, 0px) - 100%) * 9999)); }
 .hjm-calendar__header { display: grid; grid-template-columns: var(--hjm-control-min-touch-target) minmax(0, 1fr) var(--hjm-control-min-touch-target); align-items: center; gap: var(--hjm-space-xs); }
 .hjm-calendar__header strong { text-align: center; overflow-wrap: anywhere; font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); font-weight: var(--hjm-type-title-weight); }
 .hjm-calendar__header button { min-block-size: var(--hjm-control-min-touch-target); border: 0; border-radius: var(--hjm-radius-full); background: transparent; color: var(--hjm-color-text-body); font: inherit; cursor: pointer; }
 .hjm-calendar__header[data-end] { display: flex; }
 .hjm-calendar__header[data-end] > strong { flex: 1 1 auto; min-inline-size: 0; }
 .hjm-calendar__header[data-end] > :is(button:not(.hjm-icon-button), span) { flex: none; inline-size: var(--hjm-control-min-touch-target); }
-/* 4 inside for the focus ring, given back outside so the columns end where the parent does. */
-.hjm-calendar__viewport { overflow-x: auto; padding: var(--hjm-space-xxs); margin-inline: calc(-1 * var(--hjm-space-xxs)); }
+/* No side bleed: a calendar as wide as the page made the page scroll sideways (2026-12-23). The focus ring is drawn
+   inside the date's circle instead, so this scroller cannot cut it. */
+.hjm-calendar__viewport { overflow-x: auto; padding-block: var(--hjm-space-xxs); }
 .hjm-calendar__grid { min-inline-size: calc(7 * var(--hjm-calendar-cell-size)); }
 .hjm-calendar__week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .hjm-calendar__weekday { padding-block: var(--hjm-space-xs); text-align: center; color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); overflow-wrap: anywhere; }
@@ -3679,7 +3686,10 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-calendar:not([data-size="compact"]) .hjm-calendar__day[data-selected] .hjm-calendar__marker { background: var(--hjm-calendar-marker-selected); }
 @media (forced-colors: active) { .hjm-calendar__marker { background: CanvasText; } }
 .hjm-calendar__content { max-inline-size: 100%; min-block-size: var(--hjm-type-label-line-height); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); overflow-wrap: anywhere; }
-.hjm-calendar__header button:focus-visible, .hjm-calendar__day:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
+.hjm-calendar__header button:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
+.hjm-calendar__day:focus-visible { outline: none; }
+/* The canvas gap keeps the ring apart from a chosen date's fill. */
+.hjm-calendar__day:focus-visible > .hjm-calendar__day-label { outline: 2px solid var(--hjm-color-focus); outline-offset: -2px; box-shadow: inset 0 0 0 3px var(--hjm-color-bg); }
 .hjm-date-picker__calendar-close { flex: none; }
 
 /* Reserve a common annotation row; dates with a dot must not sit above their neighbours. */
@@ -3796,7 +3806,9 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 /* Selected colors are user data; control surfaces keep the same canvas tokens as other inputs. The 2026-10-25 redesign
    edits HSV: a saturation/brightness area over the hue colour, then hue and opacity bars (Figma/Procreate Classic). */
 .hjm-color-picker { --hjm-color-picker-checker: repeating-conic-gradient(#d6d6d6 0% 25%, #ffffff 0% 50%) 0 0 / 12px 12px; display: grid; gap: var(--hjm-space-md); border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-md); background: var(--hjm-color-bg); color: var(--hjm-color-text); padding: 1rem; margin: 0; min-inline-size: 0; overflow-wrap: anywhere; }
-.hjm-color-picker legend { max-inline-size: 100%; overflow-wrap: anywhere; padding-inline: 0.25rem; }
+/* Floated, so it is not the fieldset's rendered legend (which straddles the frame line): it is the first grid row inside
+   the frame, as on Native. */
+.hjm-color-picker > legend { float: left; padding: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
 .hjm-color-picker__area { position: relative; aspect-ratio: var(--hjm-color-picker-area-ratio); border-radius: var(--hjm-radius-md); background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), var(--hjm-color-picker-hue); touch-action: none; cursor: crosshair; user-select: none; }
 .hjm-color-picker__area[data-disabled] { cursor: not-allowed; }
 .hjm-color-picker__area:focus-within { outline: var(--hjm-focus-width, 2px) solid var(--hjm-color-focus); outline-offset: 2px; }
@@ -3822,7 +3834,9 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-color-swatches { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .hjm-color-swatches legend { padding: 0; margin-block-end: 0.5rem; }
 .hjm-color-swatches__list { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-.hjm-color-swatches[data-layout="scroll"] .hjm-color-swatches__list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+/* The pitch comes from resolveColorSwatchPitch: whole swatches fill the row, and scrolling rests on a whole one. */
+.hjm-color-swatches[data-layout="scroll"] .hjm-color-swatches__item { inline-size: var(--hjm-color-swatch-pitch, var(--hjm-color-swatch-target)); scroll-snap-align: start; }
+.hjm-color-swatches[data-layout="scroll"] .hjm-color-swatches__list { gap: 0; scroll-snap-type: x mandatory; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .hjm-color-swatches__item { position: relative; display: inline-grid; place-items: center; flex-shrink: 0; inline-size: var(--hjm-color-swatch-target); block-size: var(--hjm-color-swatch-target); cursor: pointer; }
 .hjm-color-swatches__swatch { inline-size: var(--hjm-color-swatch-size); block-size: var(--hjm-color-swatch-size); border-radius: 50%; background: linear-gradient(var(--hjm-color-swatch), var(--hjm-color-swatch)), repeating-conic-gradient(#d6d6d6 0% 25%, #ffffff 0% 50%) 0 0 / 10px 10px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
 .hjm-color-swatches__item input:checked + .hjm-color-swatches__swatch { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15), 0 0 0 var(--hjm-color-swatch-gap) var(--hjm-color-bg), 0 0 0 calc(var(--hjm-color-swatch-gap) + var(--hjm-color-swatch-ring)) var(--hjm-color-text); }
@@ -3954,7 +3968,9 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-screen[data-content-inset="body-bleed"] > .hjm-screen__body > .hjm-screen__state { padding-inline: var(--hjm-screen-padding); }
 /* Overlay content is not in the screen body, even when rendered inside it: a bleeding rail there stays in its box. */
 .hjm-sheet, .hjm-dialog, .hjm-alert-dialog, .hjm-popover { --hjm-screen-body-inline: 0px; --hjm-bottom-navigation-inset: 0px; }
-.hjm-screen__body[data-scroll="screen"] { overflow-y: auto; }
+/* Positioned, so an absolute child (a visually hidden input or label) scrolls with the body instead of adding height to
+   the page behind it (2026-12-23: a settings screen gained an empty strip under it). */
+.hjm-screen__body[data-scroll="screen"] { position: relative; overflow-y: auto; }
 /* A screen-scrolled body is a Tab stop for keyboard scrolling, so reaching it by keyboard draws the HJM ring, inset
    because the body fills the screen and an outer ring would be clipped. Focus that ScreenLayout itself parks on the
    body after the focused node was removed (data-focus-landing) is a landing, not a control, and draws none, like
@@ -4285,6 +4301,12 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-segmented__highlight[data-moving="true"] { transition: left var(--hjm-motion-spring-move-duration) var(--hjm-motion-spring-move), top var(--hjm-motion-spring-move-duration) var(--hjm-motion-spring-move), width var(--hjm-motion-spring-move-duration) var(--hjm-motion-spring-move), height var(--hjm-motion-spring-move-duration) var(--hjm-motion-spring-move); }
 .hjm-segmented__items[data-highlight-ready="true"] > .hjm-segmented__item[data-state="checked"] { background: transparent; box-shadow: none; }
 .hjm-segmented__items[data-highlight-ready="true"] > .hjm-segmented__item > span { position: relative; z-index: 2; pointer-events: none; }
+/* Opacity on a disabled option makes it a stacking context, which drops its label (z 2) under the highlight (z 1) and
+   leaves an empty mark. Fade the option's parts instead; the highlight takes its own opacity inline (2026-12-23). */
+.hjm-segmented__items[data-highlight-ready="true"] > .hjm-segmented__item[data-disabled="true"] { opacity: 1; }
+.hjm-segmented__items[data-highlight-ready="true"] > .hjm-segmented__item[data-disabled="true"] > span,
+.hjm-segmented__items[data-highlight-ready="true"] > .hjm-segmented__item[data-disabled="true"]::before,
+.hjm-segmented__items[data-highlight-ready="true"] > .hjm-segmented__item[data-disabled="true"]::after { opacity: 0.5; }
 .hjm-segmented[data-presentation="pills"] .hjm-segmented__highlight { border-radius: var(--hjm-radius-full); background: var(--hjm-color-surface-selected); box-shadow: none; }
 .hjm-segmented[data-presentation="pills"] .hjm-segmented__items[data-highlight-ready="true"] > .hjm-segmented__item[data-state="checked"]::before { background: transparent; }
 [data-motion="reduced"] .hjm-segmented__highlight { transition: none; }
@@ -4398,6 +4420,9 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-statistic[data-arrangement="bar"] .hjm-statistic__label { order: 1; }
 .hjm-statistic[data-arrangement="bar"] .hjm-statistic__value-row { justify-content: center; align-items: center; }
 .hjm-statistic[data-arrangement="bar"] :is(.hjm-statistic__trend, .hjm-statistic__hint) { order: 2; }
+/* The mark leads its label as one centred pair; a label on two lines starts beside the mark (as Native). */
+.hjm-statistic[data-arrangement="bar"] .hjm-statistic__trend { justify-self: center; text-align: start; }
+.hjm-statistic__trend-mark { display: inline-flex; flex: none; }
 
 .hjm-quote-card__mark { display: inline-flex; align-items: center; color: var(--hjm-color-content-brand); font-size: var(--hjm-type-heading-size); line-height: var(--hjm-type-heading-line-height); letter-spacing: var(--hjm-type-heading-letter-spacing); }
 .hjm-quote-card__body { display: grid; gap: var(--hjm-space-xs); margin: 0; min-inline-size: 0; }
@@ -4561,7 +4586,8 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-chat-room__add { display:inline-flex; align-items:center; justify-content:center; inline-size:40px; block-size:40px; border-radius:50%; background:color-mix(in srgb,var(--hjm-color-content-brand) 12%,transparent); color:var(--hjm-color-content-brand); }
 .hjm-chat-room__photo { display:block; padding:0; border:0; background:transparent; border-radius:50%; cursor:pointer; color:inherit; }
 .hjm-chat-room__badge { display:inline-flex; align-items:center; justify-content:center; inline-size:24px; block-size:24px; border-radius:50%; background:var(--hjm-color-primary); color:var(--hjm-color-on-primary); box-shadow:0 0 0 2px var(--hjm-color-bg); }
-.hjm-chat-room__badge[data-tone="neutral"] { inline-size:20px; block-size:20px; background:var(--hjm-color-text-muted); }
+/* chatRoomRecipe.removeBadgeOverhang: on a 48 portrait a badge inside the corner covers the end of two Latin initials. */
+.hjm-chat-room__badge[data-tone="neutral"] { inline-size:20px; block-size:20px; margin-inline-end:-4px; margin-block-end:-4px; background:var(--hjm-color-text-muted); }
 .hjm-chat-room__selected { display:flex; gap:var(--hjm-space-sm); margin:0; padding:var(--hjm-space-xxs) 0; list-style:none; overflow-x:auto; scrollbar-width:none; }
 .hjm-chat-room__selected-item { display:flex; flex-direction:column; align-items:center; gap:var(--hjm-space-xxs); inline-size:64px; padding:0; border:0; border-radius:var(--hjm-radius-md); background:transparent; color:inherit; cursor:pointer; }
 .hjm-chat-room__selected-name { max-inline-size:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -4714,7 +4740,9 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 @container (min-width: 22px) { .hjm-proportion-bar__content { display: inline-flex; } }
 
 .hjm-journey { display: flex; flex-direction: column; min-inline-size: 0; }
-.hjm-journey__rail { block-size: var(--hjm-journey-marker); padding-inline: calc(var(--hjm-journey-marker) / 2); }
+/* The side windows and the carrier travel by their own width, so their boxes leave the rail and widened the page
+   (2026-12-23). The rail includes half a marker at each end, so clipping it sideways cuts nothing that is drawn. */
+.hjm-journey__rail { block-size: var(--hjm-journey-marker); padding-inline: calc(var(--hjm-journey-marker) / 2); overflow-x: clip; }
 .hjm-journey__track { position: relative; block-size: 100%; }
 /* Two windows, each as wide as the rail, meet the marker's box and leave the road open under it (journey-progress.tsx). */
 .hjm-journey__side { position: absolute; inset-block: 0; inset-inline: calc(var(--hjm-journey-marker) / -2); overflow: hidden; pointer-events: none; }
@@ -4754,3 +4782,5 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 @keyframes hjm-icon-transition-enter { from { opacity: 0; transform: scale(var(--hjm-icon-transition-scale)); } }
 
 .hjm-list-motion { position: relative; }
+
+.hjm-share-sheet__loading { display: flex; justify-content: center; }

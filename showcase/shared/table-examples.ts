@@ -182,10 +182,12 @@ export function headToHeadCell(row: KboTeam, column: KboTeam) {
 
 /* ---------------------------------------------- Comparison rows -------------------------------- */
 
-export const comparisonSides = [
-  { name: "LG 임찬규", color: "#C30452" },
-  { name: "KIA 양현종", color: "#EA0029" },
-] as const;
+/** The table draws side names in the given colour as is (Text `color` rule: the product checks contrast), so the
+ * product supplies a team colour per theme; the light ones read 2.9 and 3.7 on the dark surface (2026-12-23). */
+export const comparisonSides = {
+  light: [{ name: "LG 임찬규", color: "#C30452" }, { name: "KIA 양현종", color: "#EA0029" }],
+  dark: [{ name: "LG 임찬규", color: "#ff5c8f" }, { name: "KIA 양현종", color: "#ff6b7a" }],
+} as const;
 
 export const pitcherComparison = [
   { id: "era", label: "평균자책", values: [3.83, 4.10] as const, lowerIsBetter: true, display: ["3.83", "4.10"] as const },

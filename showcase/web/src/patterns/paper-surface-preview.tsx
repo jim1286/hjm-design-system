@@ -22,7 +22,7 @@ export function PaperSurfacePreview() {
   // SegmentedControl names its group only for assistive technology; the visible
   // name sits above it (segmented-control usage). The theme picker is a preview
   // tool so it does not compete with the screen's own primary action.
-  return <HjmProvider designProfile={profile}><Stack gap="lg"><Stack gap="xs"><Text>{copy.intro}</Text><Text variant="caption" tone="muted">{copy.scope}</Text></Stack>
+  return <HjmProvider designProfile={profile} style={{ padding: "var(--hjm-space-md)" }}><Stack gap="lg"><Stack gap="xs"><Text>{copy.intro}</Text><Text variant="caption" tone="muted">{copy.scope}</Text></Stack>
     <Stack gap="xs"><Text variant="label">{copy.mode}</Text>
       <SegmentedControl label={copy.mode} items={paperSurfaceModes} value={mode} onValueChange={value => { if (value === "theme" || value === "plain" || value === "ruled") setMode(value); }} /></Stack>
     <Stack gap="xs"><Text variant="label">{copy.interval}</Text>

@@ -1,3 +1,4 @@
+import { spacing } from "./foundations.js";
 /** sRGB hex is the interchange format; the HSV editor below converts at the edge without changing stored values. */
 export function normalizePickerColor(value: string, alpha = false): string {
   const hex = value.trim().replace(/^#/, "");
@@ -69,6 +70,18 @@ export const colorPickerRecipe = {
   /** Area keyboard / accessibility step in percent. */
   step: 1,
   largeStep: 10,
-  swatch: { target: 44, diameter: 32, ringWidth: 2, ringGap: 2 },
+  swatch: { target: 44, diameter: 32, ringWidth: 2, ringGap: 2, gap: spacing.xxs },
   preview: { size: 44 },
 } as const;
+
+/**
+ * Width of one target in a `layout="scroll"` row. The row shows whole swatches only: when the colours do not fit, the
+ * targets share the width of the ones that do, so the last visible swatch keeps the same distance to the control beside
+ * the row instead of being cut against it. Rows with room to spare keep the wrapped layout's pitch.
+ */
+export function resolveColorSwatchPitch(width: number, count: number): number {
+  const { target, gap } = colorPickerRecipe.swatch;
+  if (!(width >= target) || count < 1) return target;
+  const fit = Math.floor(width / target);
+  return count <= fit ? Math.min(target + gap, width / count) : width / fit;
+}

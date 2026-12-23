@@ -11,7 +11,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본" };
 
 // Initial-letter face so the example needs no photo assets; products pass their own avatar or image.
-const Face = ({ name }: { name: string }) => <span style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", background: "var(--hjm-color-surface-alt)" }}><Text variant="title">{name.slice(0, 1)}</Text></span>;
+const Face = ({ name }: { name: string }) => <span style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", background: "var(--hjm-color-surface-accent)" }}><Text variant="title">{name.slice(0, 1)}</Text></span>;
 
 function DescriptionPreview() {
   const sent = new Set(["seoyeon"]);

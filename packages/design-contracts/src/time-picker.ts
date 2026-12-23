@@ -30,7 +30,7 @@ export const timePickerRecipe = {
   /** The field trigger is the shared field frame: a time beside a date starts its text on the same inset. */
   frame: fieldFrameContract,
   rowHeight: control.minTouchTarget, visibleRows: 5, gap: spacing.sm, sectionGap: spacing.md,
-  radius: "md", readoutSize: typography.titleLarge.fontSize, readoutLineHeight: typography.titleLarge.lineHeight, panelWidth: 304,
+  radius: "md", readoutSize: typography.titleLarge.fontSize, readoutLineHeight: typography.titleLarge.lineHeight, panelWidth: 360,
   selectionStroke: stroke.default,
   defaults: { presentation: "field", selectionStyle: "list", minuteStep: 1 },
 } as const;

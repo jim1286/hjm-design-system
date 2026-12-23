@@ -32,7 +32,7 @@ export function MediaPickerPreview({stateKind="ready",tools=false}:Props){
  // RN Image seeds its style with the bundled asset's width/height (600×600pt here), and an explicit width wins over
  // absoluteFill's left/right/top/bottom, so photos drew at asset size and showed a zoomed corner. Every photo therefore
  // sits in a sized square box and sets width/height 100% itself, replacing the asset size.
- return <MediaSelectionScreen title={finished?copy.title.finished:reviewing?copy.title.review:copy.title.selecting} state={finished?{kind:"ready"}:state} stateAction={<Button onPress={()=>setRecovered(true)}>{copy.retry}</Button>}
+ return <MediaSelectionScreen title={finished?copy.title.finished:reviewing?copy.title.review:copy.title.selecting} state={finished?{kind:"ready"}:state} stateAction={state.kind==="error"||state.kind==="restricted"?<Button onPress={()=>setRecovered(true)}>{copy.retry}</Button>:null}
  {...(finished?{}:{exit:reviewing?{kind:"back" as const,label:copy.exit.review,onPress:example.back}:{kind:"close" as const,label:copy.exit.selecting,onPress:example.reset}})}
  done={{label:finished?copy.done.finished:reviewing?uploading?copy.done.uploading:copy.done.review(selected.length):copy.done.selecting(selected.length),disabled:finished?false:state.kind!=="ready"||(reviewing?!canFinish:!selected.length),onAction:()=>{if(finished)example.reset();else if(state.kind==="ready")example.done();}}}
  items={reviewing?model.entries.map(entry=>({descriptor:{id:entry.id,name:library.find(item=>item.id===entry.id)!.name,state:entry.upload},preview:<View style={{width:"100%",aspectRatio:1}}><Image source={photos[Number(entry.id)]} resizeMode="cover" style={fill}/></View>})):[]}

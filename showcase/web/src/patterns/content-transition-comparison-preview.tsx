@@ -60,7 +60,7 @@ export function ContentTransitionComparison({ mode = "tabs" }: ContentTransition
     index={index} onIndexChange={setIndex} nextLabel={copy.next} backLabel={copy.back}
     complete={{ label: copy.complete, onAction: complete }}
     progressLabel={(current, total) => `${current} / ${total}`} />;
-  return <HjmProvider designProfile={hjmDesignPresets[profile.id]}><Stack gap="lg">
+  return <HjmProvider designProfile={hjmDesignPresets[profile.id]} style={{ padding: "var(--hjm-space-md)" }}><Stack gap="lg">
     <Heading level="level4" semanticLevel={2}>{copy.title}</Heading><Text>{copy.intro}</Text>
     {/* 2026-10-17 composition review: the theme and failure toggles are comparison tools, not
         product actions; one theme out of ten is a single choice, not a "next" button. */}

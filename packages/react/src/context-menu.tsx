@@ -111,8 +111,9 @@ export function ContextMenu<Key extends string = string>({
     menuRef.current.focus();
     // Layout size: the menu may still be scaling in.
     const rect = { width: menuRef.current.offsetWidth, height: menuRef.current.offsetHeight };
-    const x = Math.min(Math.max(anchor.x, 0), Math.max(window.innerWidth - rect.width, 0));
-    const y = Math.min(Math.max(anchor.y, 0), Math.max(window.innerHeight - rect.height, 0));
+    const edge = menuRecipe.collisionPadding;
+    const x = Math.max(edge, Math.min(anchor.x, window.innerWidth - rect.width - edge));
+    const y = Math.max(edge, Math.min(anchor.y, window.innerHeight - rect.height - edge));
     // The contract promises viewport coordinates; post-render measurement keeps long labels onscreen, where guessed dimensions could not account for wrapping.
     if (x !== anchor.x || y !== anchor.y) setAnchor({ x, y });
   }, [anchor, menuMounted]);

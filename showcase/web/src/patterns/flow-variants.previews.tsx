@@ -1,6 +1,7 @@
 // HJM 1.31 screen-flow variants from the 2026-10-18 app audit: auth header band, step-back editor with pressable
 // steps, edit action inside the profile summary, operator review and the chrome-less report form. Each preview uses
 // only the public subpaths a product imports; the copy is example data, never renderer defaults.
+import { Avatar } from "@hjmds/react/display";
 import { useState } from "react";
 import { AuthProviderButton } from "@hjmds/react/provider-button";
 import { AuthScreenFooter, AuthScreenHero, AuthScreenLayout } from "@hjmds/react/auth-screen";
@@ -62,7 +63,7 @@ export function EditorStepBackPreview() {
 export function ProfileEditInSummaryPreview() {
   const [message, setMessage] = useState("");
   return <ProfileScreen title="내 계정" editPlacement="summary" edit={{ label: "프로필 수정", onAction: () => setMessage("프로필 수정을 열어요") }}
-    summary={<Surface tone="default" radius="lg" padding="md"><ProfileSummary name="서연" avatar={<span aria-hidden="true" style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", background: "var(--hjm-color-surface)" }}>J</span>}>
+    summary={<Surface tone="default" radius="lg" padding="md"><ProfileSummary name="서연" avatar={<Avatar name="서연" size="large" decorative />}>
       <Text variant="caption" tone="muted">회원 계정</Text></ProfileSummary></Surface>}>
     {message ? <Notice title={message} /> : null}
   </ProfileScreen>;

@@ -91,9 +91,9 @@ export function ExpandableSearch<T>(props:ExpandableSearchProps<T>){
 */
 type Exit=Readonly<{label:string;onPress:()=>void}>;
 const photoOf=(url?:string|null)=>url?{source:{uri:url}}:{};
-function CornerBadge({size,tone,children}:{size:number;tone:"brand"|"neutral";children:(color:string,size:number)=>ReactNode}){
+function CornerBadge({size,tone,overhang=0,children}:{size:number;tone:"brand"|"neutral";overhang?:number;children:(color:string,size:number)=>ReactNode}){
  const {colors}=useHjmNativeTheme();const mark=Math.round(size*.6);
- return <View style={{width:size,height:size,borderRadius:size/2,alignItems:"center",justifyContent:"center",backgroundColor:tone==="brand"?colors.primary:colors.textMuted,borderWidth:2,borderColor:colors.bg}}>{children(colors.onPrimary,mark)}</View>;
+ return <View style={{width:size,height:size,marginEnd:-overhang,marginBottom:-overhang,borderRadius:size/2,alignItems:"center",justifyContent:"center",backgroundColor:tone==="brand"?colors.primary:colors.textMuted,borderWidth:2,borderColor:colors.bg}}>{children(colors.onPrimary,mark)}</View>;
 }
 
 export type ChatRoomProfileProps = Readonly<{
@@ -167,7 +167,7 @@ function SelectedMembers({members,labels,onRemove,disabled}:{members:readonly Ch
  if(members.length===0)return null;
  return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={labels.count(members.length)} contentContainerStyle={{gap:chatRoomRecipe.selectedGap,paddingVertical:spacing.xxs}}>{members.map(member=>
  <Pressable key={member.id} accessibilityRole="button" accessibilityLabel={labels.remove(member)} accessibilityState={{disabled}} disabled={disabled} onPress={()=>onRemove(member.id)} style={({pressed})=>({width:chatRoomRecipe.selectedItemWidth,alignItems:"center",gap:spacing.xxs,borderRadius:radius.md,opacity:pressed?.7:1})}>
- <Avatar size={chatRoomRecipe.selectedAvatar} {...photoOf(member.photoUrl)} name={member.name} decorative accessory={<CornerBadge size={chatRoomRecipe.removeBadgeSize} tone="neutral">{(color,size)=><LucideGlyph icon={X} size={size} color={color} strokeWidth={1.5}/>}</CornerBadge>}/>
+ <Avatar size={chatRoomRecipe.selectedAvatar} {...photoOf(member.photoUrl)} name={member.name} decorative accessory={<CornerBadge size={chatRoomRecipe.removeBadgeSize} overhang={chatRoomRecipe.removeBadgeOverhang} tone="neutral">{(color,size)=><LucideGlyph icon={X} size={size} color={color} strokeWidth={1.5}/>}</CornerBadge>}/>
  <Text variant="caption" numberOfLines={1}>{member.name}</Text></Pressable>)}</ScrollView>;
 }
 type MemberPickerProps=Readonly<{members:readonly ChatRoomMember[];title:string;emptyLabel:string;search:ChatRoomMemberSearch;selection:ChatRoomSelectionLabels;onSelectionChange:(id:string,selected:boolean)=>void;disabled:boolean}>;

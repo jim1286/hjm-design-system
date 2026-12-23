@@ -26,22 +26,28 @@ function Demo() {
       <Text>{copy.currentOrder(items.map(item => item.label))}</Text>
     </Section>
     <Section title={copy.sections.note}>
-      <SwipeActions label={copy.noteActions} actions={[{ id: "archive", label: copy.archive }, { id: "delete", label: copy.remove, intent: "danger", disabled: true }]}
-        onAction={() => setNote("archived")} onError={() => setNote("failed")}><ListRow title={copy.noteRow} /></SwipeActions>
-      <StatusText>{interactionNoteStatus[note]}</StatusText>
+      <Stack gap="sm">
+        <SwipeActions label={copy.noteActions} actions={[{ id: "archive", label: copy.archive }, { id: "delete", label: copy.remove, intent: "danger", disabled: true }]}
+          onAction={() => setNote("archived")} onError={() => setNote("failed")}><ListRow title={copy.noteRow} /></SwipeActions>
+        <StatusText>{interactionNoteStatus[note]}</StatusText>
+      </Stack>
     </Section>
     <Section title={copy.sections.transition}>
-      <Button tone="secondary" onClick={() => setStep(value => value + 1)}>{copy.nextState}</Button>
-      <ContentTransition stateKey={record}><Heading level="level4">{copy.record[record]}</Heading></ContentTransition>
-      <TextTransition text={copy.textTransition[record]} />
+      <Stack gap="sm">
+        <Button tone="secondary" layoutStyle={{ alignSelf: "flex-start" }} onClick={() => setStep(value => value + 1)}>{copy.nextState}</Button>
+        <ContentTransition stateKey={record}><Heading level="level4">{copy.record[record]}</Heading></ContentTransition>
+        <TextTransition text={copy.textTransition[record]} />
+      </Stack>
     </Section>
     <Section title={copy.sections.cards}>
       <CarouselMotion slides={seed} currentKey={slide} onCurrentKeyChange={setSlide} label={copy.places} previousLabel={copy.previousPlace} nextLabel={copy.nextPlace}
         renderSlide={item => <Surface padding="lg"><Stack align="center"><Heading level="level4">{item.label}</Heading></Stack></Surface>} />
     </Section>
     <Section title={copy.sections.goal}>
-      <Button tone="secondary" onClick={() => setEvent(value => value + 1)}>{copy.celebrate}</Button>
-      {event > 0 ? <><StatusText>{copy.celebrated(event)}</StatusText><Celebration eventId={`record-${event}`} /></> : null}
+      <Stack gap="sm">
+        <Button tone="secondary" layoutStyle={{ alignSelf: "flex-start" }} onClick={() => setEvent(value => value + 1)}>{copy.celebrate}</Button>
+        {event > 0 ? <><StatusText>{copy.celebrated(event)}</StatusText><Celebration eventId={`record-${event}`} /></> : null}
+      </Stack>
     </Section>
   </Stack></Container>;
 }

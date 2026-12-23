@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { percentileHeat, percentileRank } from "@hjmds/design-contracts/components/data-table";
 import { ComparisonTable, DataTable, LineScore, MatrixTable } from "@hjmds/react/data-table";
 import { Section, Stack } from "@hjmds/react/layout";
+import { useHjmTheme } from "@hjmds/react/provider";
 import {
   comparisonSides, finalGame, headToHeadCell, heatColumns, hitterCell, hitterColumnGroups, hitterColumns, hitters, kboTeamNames, kboTeams,
   leagueHitters, lineScoreTotals, lineup, lineupColumns, lineupGroups, liveGame, liveGamePeriod, lowerIsBetterColumns, pitcherComparison,
@@ -85,9 +86,10 @@ export function MatrixPreview() {
 }
 
 export function ComparisonPreview() {
+  const { environment } = useHjmTheme();
   return (
     <Section title={copy.comparison} description={copy.comparisonDescription}>
-      <ComparisonTable rows={pitcherComparison} sides={comparisonSides} accessibilityLabel={copy.comparison} />
+      <ComparisonTable rows={pitcherComparison} sides={comparisonSides[environment.theme]} accessibilityLabel={copy.comparison} />
     </Section>
   );
 }

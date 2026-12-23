@@ -25,7 +25,7 @@ export function referenceNavigationPalette(reference: NavigationBarReference) {
  // as in the reference; their surrounding Storybook canvas still follows the OS.
  if (reference.id === "finance" || reference.id === "video") {
   const finance = reference.id === "finance";
-  const ink = { bg: finance ? "#124c43" : "#352246", surface: finance ? "#276c60" : "#443057", surfaceAlt: finance ? "#276c60" : "#443057", surfaceAccent: finance ? "#408577" : "#16101e", border: finance ? "#71aa9e" : "#947ca5", text: "#ffffff", textBody: "#f5f5f5", textMuted: "#e6e6e6", textSub: "#e6e6e6", contentBrand: "#ffffff", primary: "#ffffff", onPrimary: finance ? "#124c43" : "#352246" };
+  const ink = { bg: finance ? "#124c43" : "#352246", surface: finance ? "#276c60" : "#443057", surfaceAlt: finance ? "#276c60" : "#443057", surfaceAccent: finance ? "#408577" : "#16101e", surfaceSelected: finance ? "#124c43" : "#241532", border: finance ? "#71aa9e" : "#947ca5", text: "#ffffff", textBody: "#f5f5f5", textMuted: "#e6e6e6", textSub: "#e6e6e6", contentBrand: "#ffffff", primary: "#ffffff", onPrimary: finance ? "#124c43" : "#352246" };
   return { light: ink, dark: { ...ink, bg: finance ? "#0d352f" : "#23172d" } };
  }
  // The raised plank reads its surface from surfaceAlt and its edge from borderControl (Spint, 2026-10-13).

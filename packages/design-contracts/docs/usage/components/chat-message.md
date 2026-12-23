@@ -178,6 +178,6 @@ import { Text } from "@hjmds/react-native/primitives";
 
 `avatarAction={{ label: t("profile.open"), onPress: () => openMember(message.authorId) }}`로 사진·이니셜을
 해당 회원의 프로필로 연결한다(Web·Native 동일). Avatar는 표시를 담당하고 ChatMessage가 이름 있는 버튼과
-44px/pt 누르기 영역을 소유한다. 사진은 기존 32px/pt를 유지하고 이동 버튼이 있으면 아바타 열에 44px/pt를 확보한다. 묶음 뒤 메시지는 같은 열 폭을 비우고 중복 버튼을 만들지 않는다.
+44px/pt 누르기 영역을 소유한다. 아바타 열은 이동 버튼이 있어도 사진 크기인 32px/pt이고 누르기 영역만 사방 6px/pt 넓힌다. 그래서 `TypingIndicator` 줄과 시작선이 같다(2026-12-23 Web 열 44를 앱과 같게 맞춤). 묶음 뒤 메시지는 같은 열 폭을 비우고 중복 버튼을 만들지 않는다.
 제품이 작성자 ID와 프로필 경로를 결정한다. 동작을 생략하면 기존 장식 아바타를 유지한다.
 사진 확대·답장·반응과 프로필 이동을 섞지 않으며 프로필 누르기는 말풍선 제스처를 시작하지 않는다.

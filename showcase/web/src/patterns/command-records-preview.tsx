@@ -24,7 +24,7 @@ export function CommandRecordsPreview(props: CommandRecordsProps) {
   const busy = phase === "pending";
   const refreshRef = useRef<HTMLButtonElement>(null);
   const copyRef = useRef<HTMLButtonElement>(null);
-  return <HjmProvider designProfile={hjmDesignPresets[profile.id]}><Container size="reading" gutter="compact"><Section title={copy.title} description={copy.description}><Stack gap="md">
+  return <HjmProvider designProfile={hjmDesignPresets[profile.id]} style={{ paddingBlock: "var(--hjm-space-lg)" }}><Container size="reading" gutter="compact"><Section title={copy.title} description={copy.description}><Stack gap="md">
     <SegmentedControl label={copy.display} presentation="pills" value={display} onValueChange={setDisplay} items={[{ value: "wrap", label: copy.wrap }, { value: "scroll", label: copy.scroll }]} />
     <Tabs id={id} label={copy.panels} items={commandRecords} value={selected} onValueChange={value => { setSelected(value); setCopyError(false); }} renderPanels={false} panelMode="dynamic" activationMode="manual" />
     {/* Keep the source/copy action mounted across tab changes: a transition key

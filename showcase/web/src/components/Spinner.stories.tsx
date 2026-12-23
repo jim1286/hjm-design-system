@@ -15,8 +15,9 @@ import { useState } from "react";
 import { PendingContent } from "@hjmds/react/feedback";
 import { Button } from "@hjmds/react/actions";
 import { TextField } from "@hjmds/react/forms";
+import { Stack } from "@hjmds/react/layout";
 function PendingRegionExample() {
   const [pending, setPending] = useState(false);
-  return <><Button onClick={() => setPending(!pending)}>{pending ? "대기 취소" : "대기 시작"}</Button>
-    <PendingContent pending={pending} label="연결 중"><TextField label="보존할 초안" defaultValue="작성 중인 내용" /></PendingContent></>;
+  return <Stack gap="md"><Button layoutStyle={{ alignSelf: "flex-start" }} onClick={() => setPending(!pending)}>{pending ? "대기 취소" : "대기 시작"}</Button>
+    <PendingContent pending={pending} label="연결 중"><TextField label="보존할 초안" defaultValue="작성 중인 내용" /></PendingContent></Stack>;
 }

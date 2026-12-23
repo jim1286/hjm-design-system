@@ -86,7 +86,7 @@ import { ColorPicker, ColorSwatchPicker } from "@hjmds/react-native/color-picker
 | `label` | `string` | 필수 | 묶음 이름 |
 | `colors` | `readonly string[]`(HEX) | 필수 | 정규화 후 중복 제거 |
 | `value` + `onValueChange` | HEX 또는 `null` | 필수 | 현재 색이 견본에 없으면 `null`(아무 견본도 선택 표시 안 함). 이미 선택된 견본을 누르면 부르지 않는다 |
-| `layout` | `"wrap"` \| `"scroll"` | `"wrap"` | `scroll`은 가로 한 줄 스크롤(도구 막대) |
+| `layout` | `"wrap"` \| `"scroll"` | `"wrap"` | `scroll`은 가로 한 줄 스크롤(도구 막대). 다 들어가지 않으면 온전히 보이는 색만큼 폭을 나눠, 옆 버튼 앞에서 색이 잘리지 않는다(`resolveColorSwatchPitch`) |
 | `labelVisibility` | `"visible"` \| `"hidden"` | `"visible"` | `hidden`이면 보조기술에만 묶음 이름을 준다 |
 | `alpha`, `disabled`, `getColorLabel`, `layoutStyle` | — | — | `ColorPicker`와 같은 뜻 |
 

@@ -170,7 +170,8 @@ export function CalendarFoldHeader({ monthLabel, expanded, selectedDate, focused
     const next = calendarFoldStep({ expanded, selectedDate, focusedMonth }, direction);
     if ("selectedDate" in next) onSelectedDateChange(next.selectedDate); else onFocusedMonthChange(next.focusedMonth);
   };
-  return <div className={classNames("hjm-calendar__header hjm-calendar-fold-header", className)} style={layoutStyle}>
+  return <div className={classNames("hjm-calendar__header hjm-calendar-fold-header", className)}
+    style={{ "--hjm-calendar-max-width": `${recipe.maxWidth}px`, "--hjm-calendar-fill-below": `${breakpoint.medium}px`, ...layoutStyle } as CSSProperties}>
     <button type="button" aria-label={expanded ? labels.previousMonth : labels.previousWeek} onClick={() => step(-1)}><Icon name={recipe.header.navIcon.previous} size={recipe.sizes.medium.glyph} tone="secondary" decorative /></button>
     <strong aria-live="polite" aria-atomic="true">{monthLabel}</strong>
     <button type="button" aria-label={expanded ? labels.nextMonth : labels.nextWeek} onClick={() => step(1)}><Icon name={recipe.header.navIcon.next} size={recipe.sizes.medium.glyph} tone="secondary" decorative /></button>

@@ -15,6 +15,7 @@ import {
   DRAWING_BACKGROUND_COLORS, DRAWING_INK_COLORS, DRAWING_PAPER, DRAWING_TRANSPARENT, drawingEraseRuns, drawingInkPath, drawingReducer, emptyDrawing, drawingHasContent,
   drawingQuickColors, drawingStrokeColor, drawingEditorRecipe, type DrawingStroke, type DrawingEditorProps,
 } from '@hjmds/design-contracts/components/drawing-editor';
+import { spacing } from '@hjmds/design-contracts/foundations';
 import PaintBucket from 'lucide-react-native/icons/paint-bucket';
 import Palette from 'lucide-react-native/icons/palette';
 import Redo2 from 'lucide-react-native/icons/redo-2';
@@ -181,7 +182,7 @@ export function DrawingEditor({ labels, onSave, onCancel, cropPreview = 'none', 
       ]} />
       <Slider label={labels.width} min={drawingEditorRecipe.brush.min} max={drawingEditorRecipe.brush.max} step={drawingEditorRecipe.brush.step} value={brushWidth}
         onValueChange={showSize} onValueChangeEnd={hideSize} disabled={busy} decrementLabel={`${labels.width} −`} incrementLabel={`${labels.width} +`} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
         <ColorSwatchPicker label={labels.penColor} labelVisibility="hidden" layout="scroll" layoutStyle={{ flex: 1 }}
           colors={quickColors} value={tool === 'pen' && quickColors.includes(color) ? color : null} onValueChange={pickColor} disabled={busy} />
         <IconButton label={labels.moreColors} tone="secondary" disabled={busy} onPress={() => setColorOpen(true)}>{glyph('palette')}</IconButton>

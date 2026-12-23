@@ -1,11 +1,15 @@
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Bus, Clock, Footprints, TrainFront } from "lucide-react";
 import { ProportionBar } from "@hjmds/react/proportion-bar";
 import { Stack } from "@hjmds/react/layout";
 import { proportionBarExample as copy } from "../../../shared/redesign-parts";
 
-const marks: Readonly<Record<string, string>> = { walk: "걷", bus: "버", subway: "철", wait: "기" };
-const renderGlyph = (segment: Readonly<{ id: string }>): ReactNode => <small>{marks[segment.id]}</small>;
+const glyphs = { walk: Footprints, bus: Bus, subway: TrainFront, wait: Clock } as const;
+const renderGlyph = (segment: Readonly<{ id: string }>, appearance: Readonly<{ color: string; size: number }>): ReactNode => {
+  const Glyph = glyphs[segment.id as keyof typeof glyphs];
+  return <Glyph aria-hidden {...appearance} />;
+};
 // The large bar carries a glyph only where the segment is wide enough; the short wait keeps its colour and its name.
 function ProportionPreview() {
   return <Stack gap="xl">

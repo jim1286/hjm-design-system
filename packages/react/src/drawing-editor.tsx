@@ -13,6 +13,7 @@ import {
   DRAWING_BACKGROUND_COLORS, DRAWING_INK_COLORS, DRAWING_PAPER, DRAWING_TRANSPARENT, drawingEraseRuns, drawingInkPath, drawingReducer, emptyDrawing, drawingHasContent,
   drawingQuickColors, drawingStrokeColor, drawingEditorRecipe, type DrawingStroke, type DrawingEditorProps as DrawingEditorContractProps,
 } from '@hjmds/design-contracts/components/drawing-editor';
+import { spacing } from '@hjmds/design-contracts/foundations';
 import type { HjmCompositionStyleProp } from './composition-style.js';
 export type { DrawingEditorLabels, DrawingImage } from '@hjmds/design-contracts/components/drawing-editor';
 
@@ -150,7 +151,7 @@ export function DrawingEditor({ labels, onSave, onCancel, cropPreview = 'none', 
       <SegmentedControl value={tool} onValueChange={setTool} disabled={busy} label={labels.pen}
         items={[{ value: 'pen', label: labels.pen }, { value: 'eraser', label: labels.eraser }]} />
       <Slider label={labels.width} min={drawingEditorRecipe.brush.min} max={drawingEditorRecipe.brush.max} step={drawingEditorRecipe.brush.step} value={brushWidth} onValueChange={showSize} onValueChangeEnd={hideSize} disabled={busy} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: spacing.xs }}>
         <ColorSwatchPicker label={labels.penColor} labelVisibility="hidden" layout="scroll" layoutStyle={{ flex: 1, minWidth: 0 }}
           colors={quickColors} value={tool === 'pen' && quickColors.includes(color) ? color : null} onValueChange={pickColor} disabled={busy} />
         <IconButton label={labels.moreColors} tone="secondary" disabled={busy} onClick={() => setColorOpen(true)}><Palette aria-hidden size={20} /></IconButton>

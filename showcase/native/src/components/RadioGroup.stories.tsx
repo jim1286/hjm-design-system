@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CheckboxGroup, RadioGroup } from "@hjmds/react-native/inputs";
 import { Stack, Text } from "@hjmds/react-native/primitives";
+import { useHjmNativeTheme } from "@hjmds/react-native/provider";
 import { Text as PreviewText } from "react-native";
 import type { Meta, StoryObj } from "@storybook/react-native";
 import { NativeComponentPreview } from "../component-examples";
@@ -15,10 +16,11 @@ export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" 
 export const LargeText: Story = { name: "큰 글자", globals: { textScale: "2" } };
 
 function OptionActionsPreview() {
+  const { colors } = useHjmNativeTheme();
   const [value, setValue] = useState<string | null>("default"), [managed, setManaged] = useState(false);
   return <Stack gap="sm"><RadioGroup label="글씨체" value={value} onValueChange={setValue}
     items={[{value:"default",label:"기본"}, {value:"personal",label:"나의 글씨", action:{label:"이름 변경",onAction:()=>setManaged(true)}}]}
-    renderLabel={item => <PreviewText style={{fontFamily:"Georgia"}}>{item.label}</PreviewText>} />
+    renderLabel={item => <PreviewText style={{fontFamily:"Georgia",color:colors.text}}>{item.label}</PreviewText>} />
     <Text>{managed ? "선택을 바꾸지 않고 이름 변경을 열었습니다." : "보조 행동과 선택을 따로 사용할 수 있습니다."}</Text>
   </Stack>;
 }

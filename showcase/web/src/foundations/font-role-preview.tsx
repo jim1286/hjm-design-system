@@ -18,7 +18,7 @@ export function FontRolePreview({ initialMode = "separated" }: FontRolePreviewPr
   const [draft, setDraft] = useState<string>(copy.initial);
   const design = defineHjmDesignProfile(fontRolePreviewInput(profileOptions[index]!.id, mode, families));
   const nextTheme = () => setIndex(current => (current + 1) % profileOptions.length);
-  return <HjmProvider designProfile={design}><Container size="reading" gutter="compact"><Stack gap="lg">
+  return <HjmProvider designProfile={design} style={{ paddingBlock: "var(--hjm-space-lg)" }}><Container size="reading" gutter="compact"><Stack gap="lg">
     <Heading level="level3">{copy.title}</Heading><Text>{copy.intro}</Text>
     <SegmentedControl label={copy.choose} items={fontRoleModes} value={mode} onValueChange={value => { if (value === "inherited" || value === "separated") setMode(value); }} />
     <Text variant="caption">{profileOptions[index]!.label}</Text><Button tone="secondary" onClick={nextTheme}>{copy.nextTheme}</Button>

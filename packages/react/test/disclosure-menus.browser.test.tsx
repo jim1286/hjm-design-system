@@ -39,9 +39,10 @@ it("opens a context menu from the keyboard and anchors it to the focused box", a
   const actions: string[] = [];
   await act(async () => root.render(
     <HjmProvider reducedMotion>
-      <ContextMenu accessibilityLabel="기록 메뉴" items={contextItems} onAction={(id) => actions.push(id)}>
+      {/* Clear of the screen edge, where the menu keeps its collision padding instead of the anchor. */}
+      <div style={{ padding: 40 }}><ContextMenu accessibilityLabel="기록 메뉴" items={contextItems} onAction={(id) => actions.push(id)}>
         <p>기록 한 줄</p>
-      </ContextMenu>
+      </ContextMenu></div>
     </HjmProvider>,
   ));
   const region = document.querySelector<HTMLElement>(".hjm-context-menu-host")!;
