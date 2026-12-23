@@ -62,6 +62,7 @@ it("leaves once the scene is told and the app is ready, then plays no more in th
   scene.again();
   expect(clock).toBeUndefined();
   expect(scene.onStart).toHaveBeenCalledTimes(2);
+  expect(scene.onDone).toHaveBeenCalledTimes(2);
 });
 it("a touch cuts the scene short only when the app is ready; the cap leaves regardless", async () => {
   const scene = await mount();

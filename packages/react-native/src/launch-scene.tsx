@@ -58,6 +58,8 @@ export type LaunchSceneProps = Readonly<{
   statusBar?: "dark-content" | "light-content";
   /** The first frame is on screen: hide the system splash now, without a fade. */
   onStart: () => void;
+  /** Nothing covers the app any more. Open launch-time sheets and permission prompts from here: a native modal draws
+   * over the scene. Also called when the scene does not play again, so an app can wait for it safely. */
   onDone?: () => void;
   children: (clock: LaunchClock) => ReactNode;
 }>;
@@ -73,8 +75,8 @@ export function LaunchScene(props: LaunchSceneProps) {
   latest.current = { onStart, onDone };
   const start = useCallback(() => latest.current.onStart(), []);
   const done = useCallback(() => { played = true; setShown(false); latest.current.onDone?.(); }, []);
-  // A rebuilt tree has nothing to play, but its new system splash still has to go.
-  useEffect(() => { if (played) start(); }, [start]);
+  // A rebuilt tree has nothing to play, but its new system splash still has to go and the app must not wait for a scene.
+  useEffect(() => { if (played) { start(); latest.current.onDone?.(); } }, [start]);
   return shown ? <Stage {...props} onStart={start} onDone={done} /> : null;
 }
 
