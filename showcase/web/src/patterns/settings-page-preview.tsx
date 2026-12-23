@@ -66,7 +66,7 @@ export function SettingsPagePreview({ exit, state, stateAction }: Props) {
     ? <div className="hjm-showcase-split" data-list="menu">
         <Sidebar descriptor={{ accessibilityLabel: "설정 항목", currentId: current.id, groups: [{ id: "settings", items: sections.map(({ id, title }) => ({ id, label: title })) }] }}
           // The split has no top bar, so the way back stands with the list's title.
-          header={<Stack axis="inline" gap="xs" align="center"><IconButton label={exit.label} tone="ghost" size="small" edge="start" onClick={exit.onClick}><Icon name="back" /></IconButton><Heading level="level4" semanticLevel={1}>설정</Heading></Stack>} renderIcon={item => <Icon name={sectionIcons[item.id] ?? "info"} />} onNavigate={setSectionId} />
+          header={<Stack axis="inline" gap="xxs" align="center"><IconButton label={exit.label} tone="ghost" size="small" edge="start" onClick={exit.onClick}><Icon name="back" /></IconButton><Heading level="level4" semanticLevel={1}>설정</Heading></Stack>} renderIcon={item => <Icon name={sectionIcons[item.id] ?? "info"} />} onNavigate={setSectionId} />
         <ScreenLayout as="section" title={current.title} headerAlignment="start"><Stack gap="xl">{current.id === "account" ? profile : null}{current.children}</Stack></ScreenLayout>
       </div>
     : <SettingsScreen title="설정" exit={exit} state={state} stateAction={stateAction} profile={profile} sections={sections} />}
