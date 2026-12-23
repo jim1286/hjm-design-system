@@ -134,6 +134,7 @@ import { minimumTargetStyle, resolveNativeShadowElevation } from "./internal/sty
 import { Text } from "./primitives.js";
 import { resolveNativeMenuPosition } from "./internal/menu-position.js";
 import { HjmNativeProvider, useHjmNativeTheme } from "./provider.js";
+import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 import { OverlayPresenter, useOverlaySafeAreaInsets } from "./internal/overlay-containment.js";
 import X from "lucide-react-native/icons/x";
 import { PressableSurface } from "./internal/pressable-surface.js";
@@ -538,11 +539,10 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
             // The filled pill keeps tabsRecipe.gap between tabs so neighbouring pills never touch.
             gap: filled ? tabsRecipe.gap : undefined,
             direction,
-            flexGrow: fitted ? 1 : 0,
+            // Growing in the scroll view's row spans the viewport like Web .hjm-tabs__list, so the divider does not end
+            // after the last tab (2026-10-17 review N7). A measured minimum width drew it short first (2026-12-23).
+            flexGrow: fitted || orientation === "horizontal" ? 1 : 0,
             flexDirection: orientation === "vertical" ? "column" : "row",
-            // The divider lives on the content container, so it must span the viewport like Web .hjm-tabs__list;
-            // content-width containers cut it off after the last tab (2026-10-17 review N7).
-            minWidth: orientation === "horizontal" ? tabViewport : undefined,
           },
         ]}
       >
@@ -969,7 +969,10 @@ export function BottomNavigation<
   const overlay = placement === "overlay";
   const reportInset = useContext(BottomNavigationInsetReporterContext);
   const [measuredHeight, setMeasuredHeight] = useState(0);
-  useEffect(() => {
+  // Read and reported before the first paint: from onLayout alone a footer stood under the bar and then rose (2026-12-23).
+  const barRef = useRef<ComponentRef<typeof View>>(null);
+  useMeasureBeforePaint(barRef, overlay && measuredHeight === 0, ({ height }) => setMeasuredHeight(height));
+  useLayoutEffect(() => {
     if (!reportInset || !overlay) return;
     reportInset(hiddenForKeyboard || measuredHeight === 0 ? 0 : measuredHeight + prominentOverflow);
     return () => reportInset(0);
@@ -979,6 +982,7 @@ export function BottomNavigation<
 
   return (
     <View
+      ref={barRef}
       pointerEvents={overlay ? "box-none" : undefined}
       onLayout={overlay ? (event) => setMeasuredHeight(event.nativeEvent.layout.height) : undefined}
       style={[

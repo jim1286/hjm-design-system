@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, type ComponentRef, type ReactNode } from "react";
 import { FlatList, View } from "react-native";
 import {
   imageChoiceRecipe, resolveImageChoiceCaptionLines, resolveImageChoiceColumns, resolveImageChoiceOuterSize, resolveImageChoiceTileHeight,
@@ -7,6 +7,7 @@ import {
 import { resolveVirtualWindow, virtualListRecipe } from "@hjmds/design-contracts/components/virtual-list";
 import { opacity as opacityToken, glyph } from "@hjmds/design-contracts/foundations";
 import { PressableSurface } from "./internal/pressable-surface.js";
+import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { Text } from "./primitives.js";
 import Check from "lucide-react-native/icons/check";
@@ -53,7 +54,10 @@ export function ImageChoiceGroup(props: ImageChoiceGroupProps) {
   validateImageChoiceItems(items);
   validateImageChoiceItemLabelLines(itemLabelLines);
   const { colors, textScaling, tokens } = useHjmNativeTheme();
-  const [width, setWidth] = useState(0);
+  // Read before the first paint: from onLayout alone the tiles were missing for several frames (2026-12-23).
+  const tilesRef = useRef<ComponentRef<typeof View>>(null);
+  const { width: measuredWidth, onWidthLayout } = useContainerWidth(tilesRef, undefined);
+  const width = measuredWidth ?? 0;
   const recipe = imageChoiceRecipe;
   const isSelected = (id: string) => props.selectionMode === "single" ? props.value === id : props.value.includes(id);
   const choose = (id: string) => {
@@ -103,7 +107,7 @@ export function ImageChoiceGroup(props: ImageChoiceGroupProps) {
     // radiogroup/list that names its radio/checkbox tiles. Row height is fixed, so getItemLayout skips measuring.
     return <View style={{ gap: tokens.spacing.xs }}>
       {showLabel ? <Text variant="label">{label}</Text> : null}
-      <View style={{ height: virtualized.height }} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
+      <View ref={tilesRef} style={{ height: virtualized.height }} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)}>
         {columns ? <FlatList data={rows} keyExtractor={(row) => row[0]!.id} accessibilityLabel={label} accessibilityRole={groupRole}
           style={{ height: virtualized.height, flexGrow: 0 }} initialNumToRender={Math.ceil(virtualized.height / stride) + overscan}
           getItemLayout={(_data, index) => ({ length: stride, offset: index * stride, index })}
@@ -113,7 +117,7 @@ export function ImageChoiceGroup(props: ImageChoiceGroupProps) {
   }
   return <View style={{ gap: tokens.spacing.xs }}>
     {showLabel ? <Text variant="label">{label}</Text> : null}
-    <View accessibilityLabel={label} accessibilityRole={groupRole} onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ gap: recipe.gap }}>
+    <View ref={tilesRef} accessibilityLabel={label} accessibilityRole={groupRole} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)} style={{ gap: recipe.gap }}>
       {rows.map(row => <View key={row[0]!.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: recipe.gap }}>{renderRow(row)}</View>)}
     </View>
   </View>;

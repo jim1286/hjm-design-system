@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Platform, Share, View } from "react-native";
 import type { SheetOpenChangeDetails } from "@hjmds/design-contracts/components/sheet";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
@@ -14,6 +14,7 @@ import { Button, IconButton } from "./actions.js";
 import { EmptyState, Notice } from "./feedback.js";
 import { AvatarSlotContext } from "./internal/avatar-slot.js";
 import { PressableSurface } from "./internal/pressable-surface.js";
+import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 import { SearchField } from "./inputs.js";
 import Check from "lucide-react-native/icons/check";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
@@ -104,14 +105,17 @@ function RecipientGrid({ label, items, chosen, sent, sentLabel, disabled, onTogg
   label: string; items: readonly ShareSheetRecipient[]; chosen: ReadonlySet<string>; sent: ReadonlySet<string>; sentLabel: string; disabled: boolean; onToggle: (id: string) => void;
 }>) {
   const { palette } = useHjmNativeTheme();
-  const [width, setWidth] = useState(0);
+  // Read before the first paint: from onLayout alone the people were missing for several frames (2026-12-23).
+  const gridRef = useRef<ComponentRef<typeof View>>(null);
+  const { width: measuredWidth, onWidthLayout } = useContainerWidth(gridRef, undefined);
+  const width = measuredWidth ?? 0;
   const { recipient, picker } = shareSheetRecipe;
   const { check } = recipient;
   const frame = avatarRecipe.frames.outlined;
   const tileWidth = resolveImageChoiceOuterSize();
   const columns = width > 0 ? resolveImageChoiceColumns(width) : 0;
   const markSize = check.diameter + check.ring.width * 2;
-  return <View accessibilityLabel={label} accessibilityRole="list" onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ gap: spacing.md }}>
+  return <View ref={gridRef} accessibilityLabel={label} accessibilityRole="list" onLayout={event => onWidthLayout(event.nativeEvent.layout.width)} style={{ gap: spacing.md }}>
     {Array.from({ length: columns ? Math.ceil(items.length / columns) : 0 }, (_, row) => items.slice(row * columns, (row + 1) * columns)).map(people =>
       <View key={people[0]!.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: imageChoiceRecipe.gap }}>
         {people.map(person => {

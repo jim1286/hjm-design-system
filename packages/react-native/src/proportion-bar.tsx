@@ -1,11 +1,12 @@
 import { proportionBarRecipe, resolveProportionBar, type ProportionBarDescriptor, type ProportionBarSize, type ProportionSegment } from "@hjmds/design-contracts/components/proportion-bar";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
-import { useState, type ReactNode } from "react";
+import { useRef, type ComponentRef, type ReactNode } from "react";
 import { View } from "react-native";
 import { ChartLegend } from "./chart.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 
 export type { ProportionBarSize, ProportionSegment } from "@hjmds/design-contracts/components/proportion-bar";
 export type ProportionBarProps = ProportionBarDescriptor & Readonly<{
@@ -50,9 +51,12 @@ export function ProportionBar({ label, segments, emptyLabel, size = proportionBa
 }
 
 function Segment({ share, color, children }: Readonly<{ share: number; color: string; children: ReactNode }>) {
-  const [width, setWidth] = useState(0);
+  // Read before the first paint: from onLayout alone the glyphs came in after the bar (2026-12-23).
+  const segmentRef = useRef<ComponentRef<typeof View>>(null);
+  const { width: measuredWidth, onWidthLayout } = useContainerWidth(segmentRef, undefined);
+  const width = measuredWidth ?? 0;
   return (
-    <View {...(children == null ? {} : { onLayout: (event) => setWidth(event.nativeEvent.layout.width) })}
+    <View {...(children == null ? {} : { ref: segmentRef, onLayout: (event) => onWidthLayout(event.nativeEvent.layout.width) })}
       style={{ flexGrow: share, flexShrink: 1, flexBasis: 0, minWidth: proportionBarRecipe.minSegmentWidth, backgroundColor: color, alignItems: "center", justifyContent: "center" }}>
       {width >= proportionBarRecipe.content.minSegmentWidth ? children : null}
     </View>

@@ -1,5 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
+import { useMeasureBeforePaint } from "./use-measure-before-paint.js";
 import { ResumableZoom, type ResumableZoomRefType } from "react-native-zoom-toolkit";
 import { resolveImageInspectionGeometry, type ImageInspectionMode } from "@hjmds/design-contracts/components/image";
 import { spacing } from "@hjmds/design-contracts/foundations";
@@ -27,6 +28,9 @@ export function ImageInspection({ imageSize, config, controlsInset, feedbackLabe
 }) {
   const ref = useRef<ResumableZoomRefType>(null);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
+  // Read before the first paint, so the image is there with its controls (2026-12-23).
+  const stageRef = useRef<ComponentRef<typeof View>>(null);
+  useMeasureBeforePaint(stageRef, viewport.width === 0, ({ width, height }) => { if (height > 0) setViewport({ width, height }); });
   const [attempt, setAttempt] = useState(0);
   const geometry = viewport.width > 0 && viewport.height > 0
     ? resolveImageInspectionGeometry(imageSize, viewport, config.mode) : null;
@@ -70,9 +74,10 @@ export function ImageInspection({ imageSize, config, controlsInset, feedbackLabe
     maxX: geometry?.panBounds.x ?? 0, maxY: geometry?.panBounds.y ?? 0 });
   if (!positionText.trim()) throw new TypeError("Image inspection position text must not be empty");
   return <View style={{ flex: 1, minHeight: 0 }}>
-    <View style={{ flex: 1, minHeight: 0, overflow: "hidden" }} onLayout={event => {
+    <View ref={stageRef} style={{ flex: 1, minHeight: 0, overflow: "hidden" }} onLayout={event => {
       const { width, height } = event.nativeEvent.layout;
-      if (width >= 0 && height >= 0) setViewport({ width, height });
+      // The same size keeps its object, and 0 is a hidden parent's answer.
+      if (width > 0 && height > 0) setViewport(previous => previous.width === width && previous.height === height ? previous : { width, height });
     }}>
       {geometry ? <ResumableZoom ref={ref} key={key} style={{ flex: 1 }} minScale={1} maxScale={1}
         pinchEnabled={false} tapsEnabled={false} panEnabled={ready} panMode="clamp"

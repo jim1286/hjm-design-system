@@ -1,6 +1,6 @@
 import { resolveDensityDefault } from "@hjmds/design-contracts/components/design-system-provider";
 import type { ComponentRef } from "react";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text as NativeText, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import {
@@ -14,6 +14,7 @@ import { textRecipe } from "@hjmds/design-contracts/recipes";
 import { Text } from "./primitives.js";
 import { resolveDatavizDivergingColors } from "@hjmds/design-contracts/dataviz";
 import { useHjmNativeTheme } from "./provider.js";
+import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import ArrowDown from "lucide-react-native/icons/arrow-down";
@@ -92,7 +93,12 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   const density = suppliedDensity ?? resolveDensityDefault(theme.environment.density, { comfortable: dataTableRecipe.defaults.density, compact: "compact" } as const);
   const direction = theme.environment.direction;
   const color = (reference: Parameters<typeof resolveColorReference>[0]) => resolveColorReference(reference, theme.palette);
-  const [width, setWidth] = useState(0), [atEnd, setAtEnd] = useState(false), [pressed, setPressed] = useState<RowKey | null>(null);
+  // The table and its texts are read before the first paint: from onLayout alone the columns were drawn at their default
+  // widths and then moved (2026-12-23).
+  const rootRef = useRef<ComponentRef<typeof View>>(null), tableRef = useRef<ComponentRef<typeof View>>(null);
+  const { width: tableWidth, onWidthLayout } = useContainerWidth(tableRef, undefined);
+  const width = tableWidth ?? 0;
+  const [atEnd, setAtEnd] = useState(false), [pressed, setPressed] = useState<RowKey | null>(null);
   const [textWidths, setTextWidths] = useState<Record<string, number>>({});
   // A row can become `current` (selectionTreatmentContract.current) only when the product states `selectedRowId`.
   const selectedRowId = selectedRowIdProp ?? null, selectable = selectedRowIdProp !== undefined;
@@ -103,6 +109,27 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   // Measure with the native font in an unconstrained horizontal rail, independent of the
   // visible column width, so truncation cannot feed a smaller width back into sizing.
   const measure = (key: string, measured: number) => setTextWidths(previous => previous[key] === measured ? previous : { ...previous, [key]: measured });
+  const columnTexts = columns.map(column => ({
+    // A hidden header reserves no width; its cells alone size the column.
+    header: column.headerVisibility === "hidden" ? "" : column.header,
+    body: [...rows.map(row => renderCell(row.id, column.id)), summaryRow?.(column.id)]
+      .filter((value): value is string | number => typeof value === "string" || typeof value === "number").join("\n"),
+  }));
+  const textHosts = useRef(new Map<string, ComponentRef<typeof NativeText>>()), measuredTexts = useRef(new Map<string, string>());
+  const textHost = (key: string) => (host: ComponentRef<typeof NativeText> | null) => { if (host) textHosts.current.set(key, host); else textHosts.current.delete(key); };
+  // Only texts that changed, so sorting, pressing and scrolling measure nothing. `measureLayout` leaves out the
+  // transforms around the table: rows can arrive while its screen is still moving.
+  useLayoutEffect(() => {
+    const changed = columns.flatMap((column, index) => [[`${column.id}:header`, columnTexts[index]!.header], [`${column.id}:body`, columnTexts[index]!.body]] as const)
+      .filter(([key, text]) => measuredTexts.current.get(key) !== text);
+    const root = rootRef.current;
+    if (changed.length === 0 || !root) return;
+    // In a hidden table every width is 0; onLayout brings them when it is shown.
+    let shownWidth = 0;
+    tableRef.current?.measureLayout?.(root, (_x, _y, measuredTable) => { shownWidth = measuredTable; });
+    if (shownWidth <= 0) return;
+    for (const [key, text] of changed) textHosts.current.get(key)?.measureLayout?.(root, (_x, _y, measured) => { measuredTexts.current.set(key, text); measure(key, measured); });
+  });
   // A sortable header reserves the Lucide sort arrow and its gap, so sorting never changes the column width.
   const sortMarkWidth = spacing.xxs + glyph.xs;
   const textNeed = (column: DataTableColumnDescriptor<ColumnKey>) =>
@@ -251,20 +278,17 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
       </View>}
     </View>
   </View>;
-  return <View style={[{ gap: spacing.sm, direction }, layoutStyle]}>
+  return <View ref={rootRef} style={[{ gap: spacing.sm, direction }, layoutStyle]}>
     <ScrollView horizontal scrollEnabled={false} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", left: 0, right: 0, top: 0, height: 0, opacity: 0 }}>
-      <View style={{ flexDirection: "row" }}>{columns.map(column => {
-        const values = [...rows.map(row => renderCell(row.id, column.id)), summaryRow?.(column.id)]
-          .filter((value): value is string | number => typeof value === "string" || typeof value === "number");
+      <View style={{ flexDirection: "row" }}>{columns.map((column, index) => {
         return <View key={column.id} style={{ flexShrink: 0 }}>
-          {/* A hidden header reserves no width; its cells alone size the column. */}
-          <NativeText onLayout={event => measure(`${column.id}:header`, event.nativeEvent.layout.width)} style={{ fontSize: 12, fontWeight: dataTableRecipe.header.fontWeight, flexShrink: 0 }}>{column.headerVisibility === "hidden" ? "" : column.header}</NativeText>
+          <NativeText ref={textHost(`${column.id}:header`)} onLayout={event => measure(`${column.id}:header`, event.nativeEvent.layout.width)} style={{ fontSize: 12, fontWeight: dataTableRecipe.header.fontWeight, flexShrink: 0 }}>{columnTexts[index]!.header}</NativeText>
           {/* A selectable table measures its name column at the `current` weight, so selecting a row never wraps it. */}
-          <NativeText onLayout={event => measure(`${column.id}:body`, event.nativeEvent.layout.width)} style={{ fontSize: 14, fontWeight: selectable && column === columns[0] ? selectionTreatmentContract.current.labelFontWeight : dataTableFamilyRecipe.tone.leader.fontWeight, fontVariant: ["tabular-nums"], flexShrink: 0 }}>{values.join("\n")}</NativeText>
+          <NativeText ref={textHost(`${column.id}:body`)} onLayout={event => measure(`${column.id}:body`, event.nativeEvent.layout.width)} style={{ fontSize: 14, fontWeight: selectable && column === columns[0] ? selectionTreatmentContract.current.labelFontWeight : dataTableFamilyRecipe.tone.leader.fontWeight, fontVariant: ["tabular-nums"], flexShrink: 0 }}>{columnTexts[index]!.body}</NativeText>
         </View>;
       })}</View>
     </ScrollView>
-    <View accessibilityLabel={labels.table} onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ borderRadius: 12, overflow: "hidden", backgroundColor: colors.surface }}>
+    <View ref={tableRef} accessibilityLabel={labels.table} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)} style={{ borderRadius: 12, overflow: "hidden", backgroundColor: colors.surface }}>
       {bodyMessage
         ? <View style={{ minHeight: 120, alignItems: "center", justifyContent: "center", padding: spacing.md }}><Text tone={status === "error" ? "danger" : "muted"} align="center">{bodyMessage}</Text></View>
         : <>

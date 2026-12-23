@@ -789,7 +789,14 @@ export function ListRow({
     if (!reportLeading) return;
     const width = event.nativeEvent.layout.width;
     if (Number.isFinite(width) && width >= 0) setLeadingWidth(current => current === width ? current : width);
+    leadingMeasured.current = true;
   };
+  // Before the first paint, so the separator beside a leading wider than the default does not move after it (2026-12-23).
+  const leadingRef = useRef<ComponentRef<typeof View>>(null), leadingMeasured = useRef(false);
+  useMeasureBeforePaint(leadingRef, () => reportLeading !== null && !leadingMeasured.current, ({ width }) => {
+    leadingMeasured.current = true;
+    setLeadingWidth(width);
+  });
   useLayoutEffect(() => {
     if (!reportLeading) return undefined;
     // Ranking rows may compose rank + portrait in a wider public leading slot (2026-10-19).
@@ -873,8 +880,8 @@ export function ListRow({
         gap: listRowRecipe.gap, minHeight: visualState.minHeight, marginHorizontal: -metrics.paddingHorizontal,
         paddingHorizontal: metrics.paddingHorizontal, paddingVertical: metrics.paddingVertical, opacity: loadingOpacity, ...frameOverlap }, layoutStyle]}>
       {leading ? loadingLeading != null
-        ? <View onLayout={measureLeading} style={[leadingFrameStyle, { borderRadius: 0, overflow: "visible" }, leadingStyle]}>{loadingLeading}</View>
-        : <View onLayout={measureLeading} style={[placeholder, leadingFrameStyle, leadingStyle]} /> : null}
+        ? <View ref={leadingRef} onLayout={measureLeading} style={[leadingFrameStyle, { borderRadius: 0, overflow: "visible" }, leadingStyle]}>{loadingLeading}</View>
+        : <View ref={leadingRef} onLayout={measureLeading} style={[placeholder, leadingFrameStyle, leadingStyle]} /> : null}
       <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
         {line(textVariants.title, `${listRowRecipe.loading.titleWidthPercent}%`)}
         {description ? line(textVariants.description, `${listRowRecipe.loading.descriptionWidthPercent}%`) : null}
@@ -891,6 +898,7 @@ export function ListRow({
       {leading && !leadingAction ? (
         <GlyphAppearanceProvider color={leadingInk} size={listRowRecipe.leadingIcon.glyph.size}>
         <View
+          ref={leadingRef}
           onLayout={measureLeading}
           accessible={interactive ? false : undefined}
           importantForAccessibility={interactive ? "no-hide-descendants" : "auto"}
@@ -1079,7 +1087,7 @@ export function ListRow({
         layoutStyle,
       ]}
     >
-      {leadingAction && leading ? <GlyphAppearanceProvider color={leadingInk} size={listRowRecipe.leadingIcon.glyph.size}><View style={{ paddingStart: metrics.paddingHorizontal, flexShrink: 0 }}><View onLayout={measureLeading}><IdentityAction action={leadingAction} visibleSize={leadingFrameSize}>{leading}</IdentityAction></View></View></GlyphAppearanceProvider> : null}
+      {leadingAction && leading ? <GlyphAppearanceProvider color={leadingInk} size={listRowRecipe.leadingIcon.glyph.size}><View style={{ paddingStart: metrics.paddingHorizontal, flexShrink: 0 }}><View ref={leadingRef} onLayout={measureLeading}><IdentityAction action={leadingAction} visibleSize={leadingFrameSize}>{leading}</IdentityAction></View></View></GlyphAppearanceProvider> : null}
       {main}
       {trailingAction ? <View
         style={[
@@ -1265,9 +1273,13 @@ export function Divider({ orientation = "horizontal", inset = 0, lineStyle = div
   // line is drawn as recipe-sized segments across the measured length — no optional SVG peer in this entry.
   const [length, setLength] = useState(0);
   const dashed = lineStyle === "dashed" ? dividerRecipe.lineStyles.dashed : null;
+  // Before the first paint: from onLayout alone the dashes came in late (2026-12-23).
+  const lineRef = useRef<ComponentRef<typeof View>>(null);
+  useMeasureBeforePaint(lineRef, dashed !== null && length === 0, ({ width, height }) => setLength(horizontal ? width : height));
   const segments = dashed && length > 0 ? Math.ceil(length / (dashed.dash + dashed.gap)) : 0;
   return (
     <View
+      ref={lineRef}
       accessible={false}
       {...(dashed ? { onLayout: (event: LayoutChangeEvent) => {
         const next = horizontal ? event.nativeEvent.layout.width : event.nativeEvent.layout.height;

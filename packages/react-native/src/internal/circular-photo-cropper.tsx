@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { Image, Modal, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -11,6 +11,7 @@ import { panCircularPhoto, pinchCircularPhoto, type PhotoPanReading, type PhotoP
 import { OverlayGround } from "./overlay-ground.js";
 import { appOrientations } from "./modal-orientations.js";
 import { HjmNativeProvider } from "../provider.js";
+import { useMeasureBeforePaint } from "./use-measure-before-paint.js";
 
 export type CircularPhotoCropperProps = Readonly<{
   open: boolean;
@@ -55,6 +56,9 @@ function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = fa
   // The drag's last event and the pinch's start while each is active; null when it is not.
   const panned = useSharedValue<PhotoPanReading | null>(null), pinched = useSharedValue<PhotoPinchStart | null>(null);
   const [measuredStage, setStage] = useState(false);
+  // Before the first paint: from onLayout alone the photo was drawn unmasked first (2026-12-23).
+  const stageRef = useRef<ComponentRef<typeof View>>(null);
+  useMeasureBeforePaint(stageRef, !measuredStage, () => setStage(true));
 
   // Worklet copy of clampCircularPhotoCrop (the contract function is plain JS and cannot run on the UI thread).
   const settle = () => {
@@ -101,7 +105,7 @@ function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = fa
           <Text variant="title" align="center" accessibilityRole="header">{title}</Text>
         </View>
         <GestureDetector gesture={Gesture.Simultaneous(pan, pinch)}>
-          <View style={{ flex: 1, alignItems: "center", justifyContent: "center", overflow: "hidden" }} onLayout={() => setStage(true)}
+          <View ref={stageRef} style={{ flex: 1, alignItems: "center", justifyContent: "center", overflow: "hidden" }} onLayout={() => setStage(true)}
             accessible accessibilityLabel={hint ?? title}>
             <Animated.View style={[{ width: displayW, height: displayH }, photoStyle]} pointerEvents="none">
               <Image source={{ uri: source.uri }} style={{ width: displayW, height: displayH }} accessible={false} />

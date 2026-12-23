@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Image, Platform, View, useWindowDimensions, type ModalProps } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -21,6 +21,7 @@ import { ChevronGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
 import { glyph } from "@hjmds/design-contracts/foundations";
 import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
 import { HjmNativeProvider, useHjmNativeTheme } from "./provider.js";
+import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 
 export type ImageViewerItem = { id: string; uri: string; label: string; width?: number; height?: number };
 export type ImageViewerImageStatus = "loading" | "ready" | "error";
@@ -138,6 +139,14 @@ function ImageViewerSession(props: ImageViewerProps) {
   const { width, height } = useWindowDimensions();
   // Measure remaining space after controls and safe areas; a screen-height ratio clips large text.
   const [viewport, setViewport] = useState({ width, height: height * 0.6 });
+  // Before the first paint: from onLayout alone the photo was drawn for 60% of the window and then changed size (2026-12-23).
+  const stageRef = useRef<ComponentRef<typeof View>>(null), stageMeasured = useRef(false);
+  const fitStage = (stage: Readonly<{ width: number; height: number }>) => {
+    if (stage.width <= 0 || stage.height <= 0) return;
+    stageMeasured.current = true;
+    setViewport(previous => previous.width === stage.width && previous.height === stage.height ? previous : { width: stage.width, height: stage.height });
+  };
+  useMeasureBeforePaint(stageRef, () => !stageMeasured.current, fitStage);
   const [index, setIndex] = useState(props.initialIndex ?? 0);
   const [galleryKey, setGalleryKey] = useState(0);
   const [statuses, setStatuses] = useState<ReadonlyMap<string, ImageViewerImageStatus>>(new Map());
@@ -189,7 +198,7 @@ function ImageViewerSession(props: ImageViewerProps) {
           imageSize={{ width: props.items[currentIndex]!.width!, height: props.items[currentIndex]!.height! }} controlsInset={controlInsets}
           feedbackLabels={{ loading: props.loadingLabel, error: props.errorLabel, retry: props.retryLabel }}
           renderImage={(width, height, report) => <ViewerImage item={props.items[currentIndex]!} width={width} height={height}
-            renderImage={props.renderImage} onImageStatusChange={event => { report(event.status); reportImageStatus(event); }} />} /> : <View style={{ flex: 1 }} onLayout={event => { const { width: measuredWidth, height: measuredHeight } = event.nativeEvent.layout; if (measuredWidth > 0 && measuredHeight > 0) setViewport({ width: measuredWidth, height: measuredHeight }); }}>
+            renderImage={props.renderImage} onImageStatusChange={event => { report(event.status); reportImageStatus(event); }} />} /> : <View ref={stageRef} style={{ flex: 1 }} onLayout={event => fitStage(event.nativeEvent.layout)}>
           <Animated.View style={[{ flex: 1 }, photoStyle]}><Gallery key={galleryKey} data={[...props.items]} initialIndex={currentIndex} keyExtractor={item => item.id}
             rtl={theme.environment.direction === "rtl"} onIndexChange={change} onVerticalPull={onVerticalPull}
             snapTimingConfig={{ duration: theme.environment.reducedMotion ? 0 : 250 }}

@@ -33,6 +33,7 @@ import {
 } from "react-native";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useContainerWidth, useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 
 export type AuthScreenLayoutProps = AuthScreenDescriptor &
   Readonly<{
@@ -103,11 +104,14 @@ function AuthActionCard({ children, style, onLayout }: { children?: ReactNode; s
 
 /** The ScreenLayout centered header band: equal side columns keep the title centered beside the exit. */
 function AuthScreenHeader({ title, exit, paddingInline = screenPatternRecipe.padding }: { title: string | undefined; exit: ScreenExit | undefined; paddingInline?: number }) {
-  const [sideWidth, setSideWidth] = useState(0);
+  // Before the first paint, as ScreenLayout: a long title was first wrapped without the side columns (2026-12-23).
+  const exitRef = useRef<ComponentRef<typeof View>>(null);
+  const { width: exitWidth, onWidthLayout } = useContainerWidth(exitRef, undefined);
+  const sideWidth = exit ? exitWidth ?? 0 : 0;
   return <View style={{ minHeight: screenHeaderRecipe.minHeight, paddingHorizontal: paddingInline, paddingVertical: screenHeaderRecipe.paddingVertical, flexDirection: "row", alignItems: "center", gap: screenPatternRecipe.itemGap }}>
     <View style={{ width: sideWidth, flexShrink: 0, alignItems: "flex-start" }}>
       {/* Measure the intrinsic control, never a box constrained by its own last measurement (ScreenLayout rule). */}
-      <View onLayout={event => setSideWidth(event.nativeEvent.layout.width)} style={{ alignSelf: "flex-start", flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{exit ? <ScreenExitButton {...exit} /> : null}</View>
+      <View ref={exitRef} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)} style={{ alignSelf: "flex-start", flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{exit ? <ScreenExitButton {...exit} /> : null}</View>
     </View>
     <View style={{ flex: 1, minWidth: 0, alignItems: "center" }}>
       {title === undefined ? null : <Heading level={screenHeaderRecipe.centeredTitleLevel} semanticLevel={1} align="center">{title}</Heading>}
@@ -198,6 +202,13 @@ export function AuthScreenLayout({
   const focusScope = useInitialFocusScope({ mode: initialFocus });
   const hasNotice = notice !== undefined && notice !== null && notice !== false;
   const [noticeHeight, setNoticeHeight] = useState(0);
+  // Once per mounted notice and before its first paint: from onLayout alone the centred block jumped up and came back.
+  const noticeRef = useRef<ComponentRef<typeof View>>(null);
+  const measuredNotice = useRef<unknown>(null);
+  useMeasureBeforePaint(noticeRef, () => hasNotice && measuredNotice.current !== noticeRef.current, ({ height }) => {
+    measuredNotice.current = noticeRef.current;
+    setNoticeHeight(height);
+  });
   const scene = backdrop === undefined || backdrop === null ? null : (
     <View
       pointerEvents="none"
@@ -295,7 +306,7 @@ export function AuthScreenLayout({
         <MainContainer onLayout={focusedInputReveal.onLayoutChange} style={{ width: "100%" }}>
           <PendingContent pending={pending} label={pendingLabel ?? ""}>{main}</PendingContent>
         </MainContainer>
-        {hasNotice ? <View style={{ width: "100%" }} onLayout={event => setNoticeHeight(event.nativeEvent.layout.height)}>{notice}</View> : null}
+        {hasNotice ? <View ref={noticeRef} style={{ width: "100%" }} onLayout={event => setNoticeHeight(event.nativeEvent.layout.height)}>{notice}</View> : null}
       </View>
       {showFooter ? (
         <View

@@ -1,4 +1,4 @@
-import { useContext, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { useContext, useImperativeHandle, useRef, useState, type ComponentRef, type ReactNode, type Ref } from "react";
 import { FlatList, RefreshControl, View, type LayoutChangeEvent, type RefreshControlProps, type ScrollEvent } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
@@ -9,6 +9,7 @@ import { ScreenBodyInsetContext, ScreenBodyScrollContext } from "./internal/scre
 import { ContentBelowReporterContext, useContentBelowTracker } from "./internal/scroll-edge-fade.js";
 import { SheetBodyContext, SheetScrollOwnershipContext } from "./internal/sheet-body-scroll.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 
 export type { VirtualListHandle, VirtualListRowHeight } from "@hjmds/design-contracts/components/virtual-list";
@@ -67,8 +68,14 @@ export function VirtualList<T>({ items, keyExtractor, renderItem, rowHeight: row
   if (onRefresh && bodyScroll === "screen") throw new TypeError("VirtualList onRefresh needs ScreenLayout scroll=\"content\"; a scrolling screen refreshes through its own onRefresh");
   validateListKeys(items.map(keyExtractor), label);
   const viewport = fill ? measured : height;
-  // The first screenful is sized from the slot's first layout, so the fill list mounts after that layout.
-  if (viewport === null) return <View style={{ flex: 1, minHeight: 0 }} onLayout={event => setMeasured(event.nativeEvent.layout.height)} />;
+  // The first screenful is sized from the slot, so the fill list mounts once the slot is measured: before the first
+  // paint, or from the first layout where the slot was hidden. Only onLayout may say the slot has no height; a parent
+  // that is still measuring itself can answer 0 before the paint.
+  const slotRef = useRef<ComponentRef<typeof View>>(null);
+  useMeasureBeforePaint(slotRef, viewport === null, (frame) => { if (frame.height > 0) setMeasured(frame.height); });
+  // A hidden slot (`display: none`) is 0 wide too; that is not an unbounded slot.
+  const measureSlot = ({ width, height: next }: Readonly<{ width: number; height: number }>) => { if (width === 0 && next === 0) return false; setMeasured(next); return true; };
+  if (viewport === null) return <View ref={slotRef} style={{ flex: 1, minHeight: 0 }} onLayout={event => { measureSlot(event.nativeEvent.layout); }} />;
   resolveVirtualWindow(items.length, rowHeight, viewport, 0, overscan);
   // FlatList clips its rows, so it keeps the shared ListRow bleed room (row text on the host's content edge, the row
   // fill not cut; 2026-10-17, as Web). Filling a `scroll="content"` body, it reaches across the body gutter as
@@ -81,7 +88,7 @@ export function VirtualList<T>({ items, keyExtractor, renderItem, rowHeight: row
     // Empty guidance occupies the viewport, not a zero-height first row.
     contentContainerStyle={[room.content, items.length === 0 ? { flexGrow: 1, justifyContent: "center", alignItems: "center" } : undefined]}
     initialNumToRender={Math.ceil(viewport / rowHeight) + overscan} ListEmptyComponent={<View>{empty}</View>}
-    {...(fill ? { onLayout: (event: LayoutChangeEvent) => { const { height: next } = event.nativeEvent.layout; setMeasured(next); below.onViewport(next); } } : {})}
+    {...(fill ? { onLayout: (event: LayoutChangeEvent) => { if (measureSlot(event.nativeEvent.layout)) below.onViewport(event.nativeEvent.layout.height); } } : {})}
     {...(reports ? { onContentSizeChange: (_width: number, next: number) => below.onContent(next), onScroll: (event: ScrollEvent) => below.onOffset(event.nativeEvent.contentOffset.y), scrollEventThrottle: 16 } : {})}
     {...(onRefresh ? { refreshControl: <ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} accessibilityLabel={refreshLabel} /> } : {})}
     // Inside a Sheet the list is the sheet's scroller: SheetScrollView lends its offset to pull-to-dismiss (or keeps

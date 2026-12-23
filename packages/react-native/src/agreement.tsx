@@ -11,13 +11,17 @@ import {
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { selectionControlRecipe } from "@hjmds/design-contracts/recipes";
 import { opacity as opacityToken, spacing } from "@hjmds/design-contracts/foundations";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Pressable, View } from "react-native";
 import { mixedCheckboxState } from "./internal/state.js";
 import { SelectionMark } from "./internal/selection-mark.js";
 import { Text } from "./primitives.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useMeasureSlotBeforePaint } from "./internal/use-measure-before-paint.js";
+
+/** What a text and a pressable host share. */
+type MeasuredHost = Pick<ComponentRef<typeof View>, "measure">;
 
 export type AgreementProps<Id extends string = string> = Readonly<{
   descriptor: AgreementDescriptor<Id>;
@@ -95,6 +99,20 @@ export function Agreement<Id extends string = string>({
   const [textWidths, setTextWidths] = useState<Readonly<Record<string, Readonly<{ label?: number; detail?: number }>>>>({});
   const measured = (id: Id, part: "label" | "detail", width: number) =>
     setTextWidths((current) => current[id]?.[part] === width ? current : { ...current, [id]: { ...current[id], [part]: width } });
+  // The same widths before the first paint: from the events alone the links were drawn beside their labels and then moved
+  // under them (2026-12-23). Lines are only reported by an event, so a wrapped label is told by its height.
+  const rowRef = useRef<ComponentRef<typeof View>>(null);
+  const textHosts = useRef(new Map<string, MeasuredHost>());
+  const textHost = (key: string) => (host: MeasuredHost | null) => { if (host) textHosts.current.set(key, host); else textHosts.current.delete(key); };
+  const labelLineHeight = theme.tokens.typography[agreementRecipe.item.label.textVariant].lineHeight * theme.textScaling.scale;
+  const markRowLaidOut = useMeasureSlotBeforePaint(rowRef, descriptor.items.some((item) => item.detail !== undefined), (row) => {
+    setRowWidth(row.width);
+    for (const { id, detail } of descriptor.items) {
+      if (!detail) continue;
+      textHosts.current.get(`${id}:label`)?.measure((_x, _y, width, height) => measured(id, "label", height > labelLineHeight * 1.5 ? Infinity : Math.ceil(width) + 1));
+      textHosts.current.get(`${id}:detail`)?.measure((_x, _y, width) => measured(id, "detail", width));
+    }
+  });
   const stacked = rowWidth !== null && descriptor.items.some((item) => {
     const { label, detail } = textWidths[item.id] ?? {};
     return item.detail !== undefined && label !== undefined && detail !== undefined
@@ -131,9 +149,10 @@ export function Agreement<Id extends string = string>({
         <Text
               fontRole="ui" style={{ flex: 1 }} variant={agreementRecipe.all.textVariant}>{descriptor.allLabel}</Text>
       </Pressable>
-      {descriptor.items.map((item) => (
+      {descriptor.items.map((item, index) => (
         <View key={item.id} style={{ gap: spacing.xxs, paddingHorizontal: agreementRecipe.itemLayout.paddingHorizontal }}>
-          <View onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}
+          <View ref={index === 0 ? rowRef : undefined}
+            onLayout={({ nativeEvent: { layout } }) => { if (layout.width <= 0) return; markRowLaidOut(); setRowWidth(layout.width); }}
             style={stacked ? { flexDirection: "column" } : { alignItems: "center", flexDirection: "row", gap: spacing.xs }}>
             <Pressable
               // Named explicitly so the check glyph never leaks into the name ("✓, Terms").
@@ -153,7 +172,9 @@ export function Agreement<Id extends string = string>({
             >
               {mark(checked.has(item.id))}
               <Text
-              fontRole="ui" style={{ flex: 1 }} variant={agreementRecipe.item.label.textVariant}
+              // As wide as its own words up to the room, so its frame says what it needs beside the link.
+              ref={textHost(`${item.id}:label`)}
+              fontRole="ui" style={{ flexShrink: 1, minWidth: 0 }} variant={agreementRecipe.item.label.textVariant}
                 // A wrapped label fits beside nothing. Rounded up, so a label that just fits does not wrap back.
                 onTextLayout={({ nativeEvent: { lines } }) => measured(item.id, "label", lines.length > 1 ? Infinity : Math.ceil(lines[0]?.width ?? 0) + 1)}>
                 {`${item.label} ${item.required === true ? requiredLabel : optionalLabel}`}
@@ -166,6 +187,7 @@ export function Agreement<Id extends string = string>({
             */}
             {item.detail ? (
               <Pressable
+                ref={textHost(`${item.id}:detail`)}
                 accessibilityRole="button"
                 onPress={() => onDetail?.(item.id)}
                 onLayout={(event) => measured(item.id, "detail", event.nativeEvent.layout.width)}

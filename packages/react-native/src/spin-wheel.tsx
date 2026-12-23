@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from "react";
 import { Animated, AppState, Easing, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import Triangle from "lucide-react-native/icons/triangle";
@@ -8,6 +8,7 @@ import { resolveSpinWheelRest, resolveSpinWheelSlices, resolveSpinWheelTarget, s
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 
 export type { SpinWheelItem };
 export type SpinWheelProps = Readonly<{
@@ -35,7 +36,10 @@ export function SpinWheel({ label, items, resultId, spinKey, onSettle, motion = 
   const { colors, environment } = useHjmNativeTheme();
   const slices = resolveSpinWheelSlices(items);
   const rest = resolveSpinWheelRest(slices, resultId, spinKey);
-  const [size, setSize] = useState(0);
+  // Read before the first paint: from onLayout alone only the pointer was drawn at first (2026-12-23).
+  const wheelRef = useRef<ComponentRef<typeof View>>(null);
+  const { width: measuredSize, onWidthLayout } = useContainerWidth(wheelRef, undefined);
+  const size = measuredSize ?? 0;
   // Degrees, never wrapped while turning; the interpolation below extrapolates past one turn.
   const [rotation] = useState(() => new Animated.Value(rest ?? 0));
   const resting = useRef(rest ?? 0);
@@ -92,7 +96,7 @@ export function SpinWheel({ label, items, resultId, spinKey, onSettle, motion = 
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label}
       style={[{ alignSelf: "center", width: "100%", maxWidth: spinWheelRecipe.maxSize, paddingTop: spinWheelRecipe.pointer / 2 }, layoutStyle]}>
-      <View style={{ width: "100%", aspectRatio: 1 }} onLayout={(event) => setSize(event.nativeEvent.layout.width)}>
+      <View ref={wheelRef} style={{ width: "100%", aspectRatio: 1 }} onLayout={(event) => onWidthLayout(event.nativeEvent.layout.width)}>
         {size > 0 ? (
           // Labels stand at computed physical places over the drawn slices, which do not mirror (PhysicalLayer).
           <Animated.View pointerEvents="none" style={{ width: size, height: size, direction: "ltr", transform: [{ rotate }] }}>

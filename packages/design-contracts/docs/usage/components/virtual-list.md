@@ -105,7 +105,7 @@ list.current?.scrollToOffset({ offset: 0 });
 | 높이가 묶인 다른 자리(flex 자식, 높이를 준 상자) | 그 높이를 채운다 |
 | 높이가 묶이지 않은 자리(잰 높이 0) | `TypeError("VirtualList without height needs a bounded slot")` |
 
-- Native는 첫 `onLayout` 높이를 잰 뒤 `FlatList`(`flex: 1`, `minHeight: 0`)를 그린다. 첫 화면 줄 수는 `ceil(잰 높이 / 행 높이) + overscan`.
+- Native는 첫 화면을 그리기 전에 자리 높이를 재서 `FlatList`(`flex: 1`, `minHeight: 0`)를 그린다. 첫 화면 줄 수는 `ceil(잰 높이 / 행 높이) + overscan`.
 - Web은 목록 창을 `height: 100%`로 두고 `ResizeObserver`로 잰 높이를 창 계산에 넣는다. 크기가 바뀌면 다시 계산한다.
   조상이 `hidden`이어서 상자가 없을 때(예: 상세가 열린 ListDetailScreen의 목록)는 마지막 높이를 유지하고 다시 보일 때 잰다.
 - 숫자 `height`를 준 목록은 `scroll="screen"` 안에서도 지금처럼 그린다(묶인 높이의 중첩 스크롤).
@@ -158,6 +158,6 @@ list.current?.scrollToOffset({ offset: 0 });
 | `overscan` | 창 앞뒤 마운트 행 수 | 첫 렌더 행 수(`initialNumToRender`)에만 더함 |
 | `label` | 목록의 `aria-label` | `FlatList`의 `accessibilityLabel` |
 | `layoutStyle` | 있음 | 없음 |
-| 자리 채움 측정 | `ResizeObserver`, 크기가 바뀌면 다시 계산 | 첫 `onLayout` 뒤 `FlatList`를 그리고 `FlatList`가 이후 크기를 따른다 |
+| 자리 채움 측정 | `ResizeObserver`, 크기가 바뀌면 다시 계산 | 첫 화면을 그리기 전에 재서 `FlatList`를 그리고(숨은 자리면 보일 때) `FlatList`가 이후 크기를 따른다 |
 | `scrollRef` | 목록 창의 `scrollTo`. `animated`(기본 true)는 `behavior: "smooth"`, 동작 줄이기면 즉시 | `FlatList`의 `scrollToOffset`·`scrollToIndex`·`scrollToEnd` |
 | 시트 안 | 해당 없음 | `SheetScrollView`로 스크롤 |

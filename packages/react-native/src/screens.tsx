@@ -58,6 +58,7 @@ import { ListRow, type ListRowProps } from "./data-display.js";
 import type { ListRowPrivateProps } from "./internal/list-row-private.js";
 import type { FieldPrivateProps } from "./internal/field-private.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
+import { useMeasureBeforePaint, useMeasureSlotBeforePaint } from "./internal/use-measure-before-paint.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
 /** Internal: lets ChatScreen narrow only the timeline gutter without a public spacing escape hatch. */
@@ -339,6 +340,8 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   };
   // The screen-scrolled body's viewport height, for what must fit on screen inside it (ScreenBodyViewportContext).
   const [bodyViewportHeight, setBodyViewportHeight] = useState<number | null>(null);
+  // Before the first paint too, so that content is not drawn a few frames after the screen (SwipeDeck, 2026-12-23).
+  useMeasureBeforePaint(bodyScroll, bodyViewportHeight === null, ({ height }) => { if (height > 0) setBodyViewportHeight(height); });
   const [leadingWidth, setLeadingWidth] = useState(0), [actionsWidth, setActionsWidth] = useState(0);
   const sideWidth = Math.max(leadingWidth, actionsWidth);
   const centeredHeader = !overlayHeader && header == null && showHeader && headerAlignment === "center";
@@ -1061,12 +1064,15 @@ export function IconTile({icon, label, overlay, labelLines = 1, labelHeight = "r
   // are not relied on across the supported RN versions).
   const [fillEdge, setFillEdge] = useState<number>(() => fillWidth === undefined ? r.fillMinSize : resolveIconTileFillEdge(fillWidth));
   const edge = size === "fill" ? fillEdge : r.iconSize;
+  // Without `fillWidth` too the box is read before the first paint; from onLayout alone the icon grew after it (2026-12-23).
+  const tileRef = useRef<ComponentRef<typeof View>>(null);
+  const markTileLaidOut = useMeasureSlotBeforePaint(tileRef, size === "fill" && fillWidth === undefined, ({ width }) => setFillEdge(resolveIconTileFillEdge(width)));
   const framed = frame === "surface";
   // A filling icon is an explicit square sized from the measured cell width. Percent width + maxWidth + aspectRatio let
   // Yoga derive the height from the unclamped width (2026-12-07: a 68pt icon in an 84pt cell was 84pt tall), so every
   // launcher row carried ~16pt of empty frame and fewer rows fit.
   const dimensions = {width: edge, height: edge};
-  const content = <View onLayout={size === "fill" ? event => setFillEdge(resolveIconTileFillEdge(event.nativeEvent.layout.width)) : undefined} style={[{position: "relative", alignItems: "center", gap: r.gap, minWidth: 0, width: "100%", overflow: "visible"}, onActivate ? undefined : layoutStyle]}>
+  const content = <View ref={tileRef} onLayout={size === "fill" ? ({nativeEvent: {layout}}) => { if (layout.width <= 0) return; markTileLaidOut(); setFillEdge(resolveIconTileFillEdge(layout.width)); } : undefined} style={[{position: "relative", alignItems: "center", gap: r.gap, minWidth: 0, width: "100%", overflow: "visible"}, onActivate ? undefined : layoutStyle]}>
     <View style={{position: "relative", alignItems: "center", justifyContent: "center", ...dimensions, borderRadius: edge * r.shapes[shape], backgroundColor: framed ? resolveColorReference(r.frameBackground, palette) : "transparent", borderWidth: framed || ghost ? 1 : 0, borderStyle: ghost ? "dashed" : "solid", opacity: dim, borderColor: colors.border}}>{typeof icon === "function" ? icon({edge}) : icon}{overlay}</View>
     {/* A box laid over the frame (centered, measured edge) holds the accessory so dimming the frame never dims it. */}
     {accessory ? <View pointerEvents="none" accessibilityElementsHidden={onActivate ? true : undefined} importantForAccessibility={onActivate ? "no-hide-descendants" : undefined}

@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Defs, G, Mask, Path, Pattern, Rect } from 'react-native-svg';
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode } from 'react';
 import { EditorScreen } from './screen-flows.js';
 import { SegmentedControl } from './inputs.js';
 import { Sheet } from './overlays.js';
@@ -11,6 +11,7 @@ import { Notice } from './feedback.js';
 import { IconButton } from './actions.js';
 import { Icon } from './primitives.js';
 import { useHjmNativeTheme } from './provider.js';
+import { useMeasureBeforePaint } from './internal/use-measure-before-paint.js';
 import {
   DRAWING_BACKGROUND_COLORS, DRAWING_INK_COLORS, DRAWING_PAPER, DRAWING_TRANSPARENT, drawingEraseRuns, drawingInkPath, drawingReducer, emptyDrawing, drawingHasContent,
   drawingQuickColors, drawingStrokeColor, drawingEditorRecipe, type DrawingStroke, type DrawingEditorProps,
@@ -53,6 +54,10 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, c
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [canvas, setCanvas] = useState(0);
+  // Read before the first paint: from onLayout alone the paper came in after its tools (2026-12-23).
+  const deskRef = useRef<ComponentRef<typeof View>>(null);
+  const fitCanvas = ({ width, height }: Readonly<{ width: number; height: number }>) => { if (width > 0) setCanvas(Math.floor(Math.min(width, height, MAX_CANVAS))); };
+  useMeasureBeforePaint(deskRef, canvas === 0, fitCanvas);
   const active = useRef<DrawingStroke | null>(null);
   const activeTouch = useRef<string | number | null>(null);
   const svg = useRef<Svg>(null);
@@ -141,8 +146,8 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, c
           <IconButton label={labels.clear} tone="ghost" disabled={busy || !!draft || !strokes.length} onPress={() => dispatch({ type: 'clear' })}>{glyph('clear')}</IconButton>
         </View>
       </View>
-      <View style={{ flex: 1, minHeight: drawingEditorRecipe.minCanvas, alignItems: 'center', justifyContent: 'center' }}
-        onLayout={event => { const { width, height } = event.nativeEvent.layout; setCanvas(Math.floor(Math.min(width, height, MAX_CANVAS))); }}>
+      <View ref={deskRef} style={{ flex: 1, minHeight: drawingEditorRecipe.minCanvas, alignItems: 'center', justifyContent: 'center' }}
+        onLayout={event => fitCanvas(event.nativeEvent.layout)}>
         {canvas ? <View testID={`${testID}-canvas`} accessibilityLabel={labels.title}
           style={{ width: canvas, height: canvas, borderRadius: drawingEditorRecipe.radius, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}
           onStartShouldSetResponder={() => !busy} onMoveShouldSetResponder={() => !busy}

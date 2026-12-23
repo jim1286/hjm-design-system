@@ -1,5 +1,5 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, AppState, Easing, View, type LayoutChangeEvent } from "react-native";
+import { memo, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { AccessibilityInfo, Animated, AppState, Easing, View } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import {
   splitTimerValue,
@@ -16,6 +16,7 @@ import {
 } from "@hjmds/design-contracts/components/timer";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { ProgressRing } from "./internal/progress-ring.js";
+import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 
@@ -236,13 +237,13 @@ function TimerRing({ size, strokeWidth, trackColor, color, snapshot, durationMs,
   // capped by a genuinely narrower slot. It used to take min(recipe, the timer's measured width), but a content-sized
   // parent takes its width from the timer, so the ring followed its own contents: 24pt before start (only the phase
   // dots) and 110pt after (the digits). The measured square is only read back to draw the arc at the size laid out.
-  const [diameter, setDiameter] = useState(0);
-  const measure = (event: LayoutChangeEvent) => setDiameter(event.nativeEvent.layout.width);
+  const squareRef = useRef<ComponentRef<typeof View>>(null);
+  const { width: diameter, onWidthLayout } = useContainerWidth(squareRef, undefined);
   return (
     <View style={{ flexDirection: "row", maxWidth: "100%" }}>
-      <View onLayout={measure} style={{ width: size, flexShrink: 1, aspectRatio: 1, alignItems: "center", justifyContent: "center" }}>
-        {/* Drawn once laid out, so a narrowed square never shows one frame of a full-size arc. */}
-        {diameter > 0 ? (
+      <View ref={squareRef} onLayout={(event) => onWidthLayout(event.nativeEvent.layout.width)} style={{ width: size, flexShrink: 1, aspectRatio: 1, alignItems: "center", justifyContent: "center" }}>
+        {/* Drawn at the size laid out, read before the paint, so a narrowed square never shows one frame of a full-size arc. */}
+        {diameter !== null ? (
           <ProgressRing diameter={diameter} strokeWidth={strokeWidth} fraction={startFraction} trackColor={trackColor} color={color}
             linecap={timerRecipe.ring.linecap} driver={driver} />
         ) : null}

@@ -2281,7 +2281,6 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
   // max-content), spare width is shared, and an over-wide row scrolls instead of breaking labels mid-word
   // (2026-10-17 review N6). Labels are not truncated; the horizontal scroll content leaves them unconstrained.
   const scrollRow = overflow === "scroll" || (!stacked && !pills && !textOnly);
-  const [trackWidth, setTrackWidth] = useState(0);
   const rail = useChipRail(scrollRow, { selected, order: resolvedItems.map(item => item.value).join("\n"), inset: 0, waitsForContent: false });
   const hostRailWidth = useContext(RailChipWidthContext);
   const pillRailWidth = !pills ? null : scrollRow ? chipRecipe.railMaxWidth : hostRailWidth;
@@ -2450,9 +2449,10 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
         onContentSizeChange={rail.onContentSizeChange}
         scrollEventThrottle={16}
         showsHorizontalScrollIndicator={false}
-        onLayout={event => { setTrackWidth(event.nativeEvent.layout.width); rail.onViewportLayout(event); }}
+        onLayout={rail.onViewportLayout}
         style={{ direction: "ltr", flexGrow: 0, marginVertical: pills || textOnly ? 0 : -outerSlop }}
-        contentContainerStyle={{ minWidth: pills || textOnly ? undefined : trackWidth, paddingVertical: pills || textOnly ? 0 : outerSlop }}
+        // Grows to the viewport by layout alone: with a measured minimum width the segments were drawn narrow first (2026-12-23).
+        contentContainerStyle={{ flexGrow: pills || textOnly ? 0 : 1, paddingVertical: pills || textOnly ? 0 : outerSlop }}
       >
         <View style={[containerStyle, rowStyle, { flexGrow: 1 }]}>{content}</View>
       </ScrollView>

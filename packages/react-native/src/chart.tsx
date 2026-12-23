@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AppState, Platform, PanResponder, Pressable, View, type GestureResponderEvent, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from "react-native-svg";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
@@ -20,6 +20,7 @@ import { SurfaceFrameContext } from "./internal/surface-frame.js";
 import { selectionControlRecipe, textRecipe } from "@hjmds/design-contracts/recipes";
 import { Text, useHjmTextFace } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useContainerWidth, useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
@@ -67,9 +68,15 @@ function useChartPalette(tone: ChartTone = chartRecipe.defaults.tone, seriesCoun
   };
 }
 
-function useWidth(initial = 0): [number, (event: LayoutChangeEvent) => void] {
-  const [width, setWidth] = useState(initial);
-  return [width, useCallback((event: LayoutChangeEvent) => setWidth(Math.round(event.nativeEvent.layout.width)), [])];
+/**
+ * The chart's own width, read before the first paint: from onLayout alone the plot was empty for several frames
+ * (2026-12-23). Until onLayout answers (`settled`) that width can still change, and such a change is not new data.
+ */
+function useWidth() {
+  const chartRef = useRef<ComponentRef<typeof View>>(null);
+  const { width, settled, onWidthLayout } = useContainerWidth(chartRef, undefined);
+  const onLayout = useCallback((event: LayoutChangeEvent) => onWidthLayout(event.nativeEvent.layout.width), [onWidthLayout]);
+  return { width: Math.round(width ?? 0), settled, onLayout, chartRef };
 }
 
 /**
@@ -168,12 +175,15 @@ function useScrub(pick: (x: number, y: number) => number | null, onScrub: (index
 function CursorBubble({ x, width, text, surface, color }: { x: number; width: number; text: string; surface: string; color: string }) {
   const { tokens } = useHjmNativeTheme();
   const [box, setBox] = useState<number | null>(null);
+  const copyRef = useRef<ComponentRef<typeof View>>(null);
+  const fit = (measured: number) => setBox(Math.min(width, Math.ceil(measured)));
+  useMeasureBeforePaint(copyRef, box === null, (frame) => fit(frame.width));
   const bubble = <View style={{ paddingHorizontal: spacing.xs, paddingVertical: spacing.xxs, borderRadius: tokens.radius.sm, backgroundColor: surface }}>
     <Text variant="caption" fontRole="ui" emphasis="medium" numberOfLines={1} style={{ color }}>{text}</Text>
   </View>;
   const hidden = { pointerEvents: "none", importantForAccessibility: "no-hide-descendants", accessibilityElementsHidden: true } as const;
   return <PhysicalLayer>
-    <View {...hidden} onLayout={event => setBox(Math.min(width, Math.ceil(event.nativeEvent.layout.width)))} style={{ position: "absolute", top: 0, left: 0, maxWidth: width, opacity: 0 }}>{bubble}</View>
+    <View ref={copyRef} {...hidden} onLayout={event => fit(event.nativeEvent.layout.width)} style={{ position: "absolute", top: 0, left: 0, maxWidth: width, opacity: 0 }}>{bubble}</View>
     {box !== null && <View {...hidden} style={{ position: "absolute", top: 0, left: Math.min(width - box, Math.max(0, x - box / 2)), width: box }}>{bubble}</View>}
   </PhysicalLayer>;
 }
@@ -209,7 +219,7 @@ function AxisLabels({ ticks, y, plotLeft, color, format }: { ticks: readonly num
  * after a period change the bars stood where the previous period had them, or 94% of the way, until a bar was pressed.
  * React props are now the only writer; the frame cost stays bounded by the 200-bar and 1,024-point limits below.
  */
-function useChartMotion<T>(target: T, signature: string, animate: boolean, prepare: (from: T, to: T) => ((t: number) => T) | null): T {
+function useChartMotion<T>(target: T, signature: string, animate: boolean, settled: boolean, prepare: (from: T, to: T) => ((t: number) => T) | null): T {
   const reducedMotion = useHjmNativeTheme().environment.reducedMotion;
   const [frame, setFrame] = useState<Readonly<{ signature: string; value: T }> | null>(null);
   // A frame of an earlier move is never drawn over newer data: until this commit's effect starts the next move, the new
@@ -230,13 +240,14 @@ function useChartMotion<T>(target: T, signature: string, animate: boolean, prepa
     const subscription = AppState.addEventListener("change", state => { if (state !== "active") { cancelAnimationFrame(id); paint(1); } });
     return () => { cancelAnimationFrame(id); subscription.remove(); };
   }, [signature, animate, reducedMotion]);
-  useLayoutEffect(() => { drawn.current = shown; });
+  // A shape drawn for a width that onLayout has not confirmed is not one to move from: the chart would open mid-morph.
+  useLayoutEffect(() => { drawn.current = settled ? shown : null; });
   return shown;
 }
 
 type LineShape = Readonly<{ points: readonly { x: number; y: number }[]; lower?: readonly { x: number; y: number }[] | undefined; floor?: number | undefined }>;
-function MotionLinePath({ points, lower, floor, curve, animate, ...rest }: React.ComponentProps<typeof Path> & { points: readonly { x: number; y: number }[]; lower?: readonly { x: number; y: number }[] | undefined; floor?: number | undefined; curve: ChartCurve; animate: boolean }) {
-  const shape = useChartMotion<LineShape>({ points, lower, floor }, JSON.stringify([points, lower, floor, curve]), animate, (before, target) => {
+function MotionLinePath({ points, lower, floor, curve, animate, settled, ...rest }: React.ComponentProps<typeof Path> & { settled: boolean; points: readonly { x: number; y: number }[]; lower?: readonly { x: number; y: number }[] | undefined; floor?: number | undefined; curve: ChartCurve; animate: boolean }) {
+  const shape = useChartMotion<LineShape>({ points, lower, floor }, JSON.stringify([points, lower, floor, curve]), animate, settled, (before, target) => {
     // A bounded morph avoids multiplying frame work for dense historical datasets.
     if (target.points.length + before.points.length > 1024) return null;
     const morph = prepareChartLineMorph(before.points, target.points);
@@ -248,8 +259,8 @@ function MotionLinePath({ points, lower, floor, curve, animate, ...rest }: React
   const d = shape.floor === undefined ? linePath(shape.points, curve) : areaPath(shape.points, shape.floor, curve, shape.lower);
   return <Path {...rest} d={d} />;
 }
-function MotionBar({ bar, animate, vertical, layout, ...rest }: { bar: ChartBar; animate: boolean; vertical: boolean; layout: ChartBarLayout; fill: string; opacity: number }) {
-  const box = useChartMotion({ x: bar.x, y: bar.y, width: bar.width, height: bar.height }, `${bar.x},${bar.y},${bar.width},${bar.height}`, animate, (before, target) =>
+function MotionBar({ bar, animate, settled, vertical, layout, ...rest }: { settled: boolean; bar: ChartBar; animate: boolean; vertical: boolean; layout: ChartBarLayout; fill: string; opacity: number }) {
+  const box = useChartMotion({ x: bar.x, y: bar.y, width: bar.width, height: bar.height }, `${bar.x},${bar.y},${bar.width},${bar.height}`, animate, settled, (before, target) =>
     before.x === target.x && before.y === target.y && before.width === target.width && before.height === target.height ? null
       : t => ({ x: before.x + (target.x - before.x) * t, y: before.y + (target.y - before.y) * t, width: before.width + (target.width - before.width) * t, height: before.height + (target.height - before.height) * t }));
   return <Path {...rest} d={chartBarPath(box, { radius: chartRecipe.bar.radius, vertical, layout, outerEnd: bar.outerEnd, negative: bar.value < 0 })} />;
@@ -319,7 +330,7 @@ export type LineChartProps = Readonly<{
 
 export function LineChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height = chartRecipe.heights.regular, curve = "linear", missingConnection = "none", area, stacked = false, invert = false, domain, includeZero, referenceValue, extremes, summary, showLegend, showAxis = !!summary, valueAxis = false, ticks: tickOverride, cursorLabel, animateChanges = false, scrubEmphasis, tone, ...focusProps }: LineChartProps) {
   const palette = useChartPalette(tone, series.length), id = useId().replace(/[^a-zA-Z0-9]/g, ""), labelFontSize = useChartLabelFontSize();
-  const [width, onLayout] = useWidth();
+  const { width, settled, onLayout, chartRef } = useWidth();
   const available = useMemo(() => observedIndices(series), [series]);
   const { focus, scrubbing, set, release, cancel } = useFocus({ ...focusProps, holdOnRelease: focusProps.holdOnRelease ?? !!summary }, available.at(-1) ?? null, categories);
   // The persistent cursor bubble occupies the top row. Reserve it in the geometry,
@@ -344,7 +355,7 @@ export function LineChart({ categories, series, accessibilityLabel, formatValue,
   const plot = <View accessible accessibilityRole="adjustable" accessibilityLabel={accessibilityLabel} accessibilityHint={describeChart(categories, series, formatValue, missingLabel)}
     accessibilityValue={{ text: focus === null ? missingLabel : `${categories[focus]} ${series.map(item => { const v = item.values[focus]; return isChartNumber(v) ? formatValue(v) : missingLabel; }).join(", ")}` }}
     accessibilityActions={[{ name: "increment" }, { name: "decrement" }]} onAccessibilityAction={event => set(stepChartIndex(available, focus, event.nativeEvent.actionName === "increment" ? 1 : -1), false)}
-    onLayout={onLayout} style={{ height }} {...handlers}>
+    ref={chartRef} onLayout={onLayout} style={{ height }} {...handlers}>
     {g && <Svg width={width} height={height} {...decorativeSvgAccessibility}>
       <Defs>{scrubEmphasis && <ClipPath id={`hjmScrub${id}`}><Rect x={scrubEmphasis === "after" && focus !== null ? g.xs[focus] ?? g.plot.left : g.plot.left} y={0} width={focus === null ? width : scrubEmphasis === "after" ? g.plot.right - (g.xs[focus] ?? g.plot.left) : (g.xs[focus] ?? g.plot.right) - g.plot.left} height={height} /></ClipPath>}{series.map((item, s) => <LinearGradient key={item.id} id={`hjmArea${id}${s}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={palette.seriesColor(item, s)} stopOpacity={chartRecipe.area.topOpacity} /><Stop offset="1" stopColor={palette.seriesColor(item, s)} stopOpacity={chartRecipe.area.bottomOpacity} /></LinearGradient>)}</Defs>
       {(tickOverride ?? g.ticks).map(tick => <Line key={tick} x1={g.plot.left} x2={g.plot.right} y1={g.y(tick)} y2={g.y(tick)} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} />)}
@@ -368,10 +379,10 @@ export function LineChart({ categories, series, accessibilityLabel, formatValue,
             const before = segments[index]!.at(-1)!, after = segment[0]!;
             return <Line key={`bridge${index}`} x1={before.x} y1={before.y} x2={after.x} y2={after.y} stroke={color} strokeWidth={chartRecipe.line.strokeWidth} strokeDasharray={[...chartRecipe.line.missingDash]} strokeLinecap="round" opacity={chartRecipe.line.missingOpacity} />;
           })}
-          {(showArea || stacked) && !context && segments.map((segment, i) => <MotionLinePath animate={animateChanges} points={segment} floor={g.plot.bottom} curve={curve} lower={lowerSegments?.[i]} key={`a${i}`} fill={`url(#hjmArea${id}${s})`} />)}
+          {(showArea || stacked) && !context && segments.map((segment, i) => <MotionLinePath animate={animateChanges} settled={settled} points={segment} floor={g.plot.bottom} curve={curve} lower={lowerSegments?.[i]} key={`a${i}`} fill={`url(#hjmArea${id}${s})`} />)}
           {segments.map((segment, i) => <G key={`l${i}`}>
-            <MotionLinePath animate={animateChanges} points={segment} curve={curve} stroke={scrubEmphasis && focus !== null ? palette.label : color} strokeWidth={lineWidth} fill="none" strokeLinejoin="round" strokeLinecap="round" {...dash} />
-            {scrubEmphasis && focus !== null && <G clipPath={`url(#hjmScrub${id})`}><MotionLinePath animate={animateChanges} points={segment} curve={curve} stroke={color} strokeWidth={lineWidth} fill="none" strokeLinejoin="round" strokeLinecap="round" {...dash} /></G>}
+            <MotionLinePath animate={animateChanges} settled={settled} points={segment} curve={curve} stroke={scrubEmphasis && focus !== null ? palette.label : color} strokeWidth={lineWidth} fill="none" strokeLinejoin="round" strokeLinecap="round" {...dash} />
+            {scrubEmphasis && focus !== null && <G clipPath={`url(#hjmScrub${id})`}><MotionLinePath animate={animateChanges} settled={settled} points={segment} curve={curve} stroke={color} strokeWidth={lineWidth} fill="none" strokeLinejoin="round" strokeLinecap="round" {...dash} /></G>}
           </G>)}
           {segments.filter(segment => segment.length === 1).map(segment => <Circle key={`d${segment[0]!.index}`} cx={segment[0]!.x} cy={segment[0]!.y} r={3} fill={color} />)}
           {g.lowSample[s]!.map(point => point && <Circle key={`s${point.index}`} cx={point.x} cy={point.y} r={chartRecipe.line.lowSampleRadius} fill={palette.background} stroke={color} strokeWidth={chartRecipe.line.lowSampleStrokeWidth} />)}
@@ -444,7 +455,7 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
   // What the bars stand on: a card's or sheet's surface, or the canvas.
   const raised = useContext(RaisedSurfaceContext), framed = useContext(SurfaceFrameContext) !== null;
   const ground = raised || framed ? palette.theme.colors.surface : palette.background;
-  const [width, onLayout] = useWidth();
+  const { width, settled, onLayout, chartRef } = useWidth();
   const vertical = orientation === "vertical";
   // Horizontal bars grow with the category count so labels never overlap (gifted-charts horizontal mode).
   const resolvedHeight = height ?? (vertical ? chartRecipe.heights.regular : Math.max(chartRecipe.heights.compact, categories.length * 36 + spacing.lg));
@@ -479,14 +490,14 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
   const plot = <View accessible accessibilityRole="adjustable" accessibilityLabel={accessibilityLabel} accessibilityHint={describeChart(categories, series, formatValue, missingLabel)}
     accessibilityValue={{ text: focus === null ? "" : `${categories[focus]} ${series.map(item => { const v = item.values[focus]; return isChartNumber(v) ? formatValue(v) : missingLabel; }).join(", ")}` }}
     accessibilityActions={[{ name: "increment" }, { name: "decrement" }]} onAccessibilityAction={event => set(stepChartIndex(available, focus, event.nativeEvent.actionName === "increment" ? 1 : -1), false)}
-    onLayout={onLayout} style={{ height: resolvedHeight }} {...handlers}>
+    ref={chartRef} onLayout={onLayout} style={{ height: resolvedHeight }} {...handlers}>
     {g && <Svg width={width} height={resolvedHeight} {...decorativeSvgAccessibility}>
       {/* Horizontal bars have no tick labels, so beside printed values the lines say nothing and run through the figures. */}
       {!endLabels && g.ticks.map(tick => vertical
         ? <Line key={tick} x1={g.plot.left} x2={g.plot.right} y1={g.value(tick)} y2={g.value(tick)} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} />
         : <Line key={tick} y1={g.plot.top} y2={g.plot.bottom} x1={g.value(tick)} x2={g.value(tick)} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} />)}
       {valueAxis && <AxisLabels ticks={g.ticks} y={g.value} plotLeft={g.plot.left} color={palette.label} format={formatValue} />}
-      {g.bars.map(bar => <MotionBar key={`${series[bar.seriesIndex]!.id}-${categoryKeys[bar.index]}`} bar={bar} animate={animateChanges && g.bars.length <= 200} vertical={vertical} layout={layout} {...barPaint(palette.seriesColor(series[bar.seriesIndex]!, bar.seriesIndex), focus === null || focus === bar.index)} />)}
+      {g.bars.map(bar => <MotionBar key={`${series[bar.seriesIndex]!.id}-${categoryKeys[bar.index]}`} bar={bar} animate={animateChanges && g.bars.length <= 200} settled={settled} vertical={vertical} layout={layout} {...barPaint(palette.seriesColor(series[bar.seriesIndex]!, bar.seriesIndex), focus === null || focus === bar.index)} />)}
       {showValues && layout === "grouped" && g.bars.map(bar => <ChartLabel key={`v${bar.seriesIndex}-${bar.index}`} x={vertical ? bar.x + bar.width / 2 : bar.x + bar.width + chartRecipe.bar.valueGap} y={vertical ? bar.y - 4 : bar.y + bar.height / 2 + 4} fontWeight={textRecipe.emphasis.medium} fill={palette.legend} textAnchor={vertical ? "middle" : "start"}>{formatValue(bar.value)}</ChartLabel>)}
       {/* Stack totals, as on Web: showValues on a stacked bar labels each stack's total at its end (Native drew none). */}
       {showValues && layout === "stacked" && categories.map((_, i) => {
@@ -658,7 +669,7 @@ export type ScatterChartProps = Readonly<{
 }>;
 export function ScatterChart({ points, accessibilityLabel, xLabel, yLabel, formatX, formatY, height = chartRecipe.heights.tall, seriesLabels, focusId, onFocusChange }: ScatterChartProps) {
   const palette = useChartPalette(), labelFontSize = useChartLabelFontSize();
-  const [width, onLayout] = useWidth();
+  const { width, onLayout, chartRef } = useWidth();
   const [own, setOwn] = useState<string | null>(null);
   const focused = focusId !== undefined ? focusId : own;
   const choose = (id: string | null) => { if (focusId === undefined) setOwn(id); onFocusChange?.(id); };
@@ -674,7 +685,7 @@ export function ScatterChart({ points, accessibilityLabel, xLabel, yLabel, forma
       accessibilityActions={[{ name: "increment" }, { name: "decrement" }]} onAccessibilityAction={event => {
         const at = ordered.findIndex(p => p.id === focused), next = ordered[Math.min(ordered.length - 1, Math.max(0, (at < 0 ? -1 : at) + (event.nativeEvent.actionName === "increment" ? 1 : -1)))];
         if (next) choose(next.id);
-      }} onLayout={onLayout} style={{ height }} {...handlers}>
+      }} ref={chartRef} onLayout={onLayout} style={{ height }} {...handlers}>
       {g && <Svg width={width} height={height} {...decorativeSvgAccessibility}>
         {g.yTicks.map(tick => { const y = g.plot.bottom - (tick - g.yDomain[0]) / ((g.yDomain[1] - g.yDomain[0]) || 1) * (g.plot.bottom - g.plot.top); return <G key={`y${tick}`}><Line x1={g.plot.left} x2={g.plot.right} y1={y} y2={y} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} /><ChartLabel x={g.plot.left - chartRecipe.axis.labelGap} y={y + 4} fill={palette.label} textAnchor="end">{formatY(tick)}</ChartLabel></G>; })}
         {g.xTicks.map(tick => { const x = g.plot.left + (tick - g.xDomain[0]) / ((g.xDomain[1] - g.xDomain[0]) || 1) * (g.plot.right - g.plot.left); return <ChartLabel key={`x${tick}`} x={x} y={height - 4} fill={palette.label} textAnchor="middle">{formatX(tick)}</ChartLabel>; })}

@@ -1,11 +1,12 @@
 import { journeyProgressRecipe, resolveJourneyProgress, validateJourneyWaypoints, type JourneyEnd, type JourneyMarkerSize, type JourneyProgressDescriptor } from "@hjmds/design-contracts/components/journey-progress";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ComponentRef, type ReactNode } from "react";
 import { Animated, AppState, View } from "react-native";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { motionCurve } from "./internal/overlay-motion.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 
 export type { JourneyCertainty, JourneyEnd, JourneyMarkerSize } from "@hjmds/design-contracts/components/journey-progress";
 export type JourneyProgressProps = JourneyProgressDescriptor & Readonly<{
@@ -29,8 +30,11 @@ export function JourneyProgress({ label, progress, certainty, valueText, stopped
   const theme = useHjmNativeTheme();
   const journey = resolveJourneyProgress({ label, progress, certainty, ...(valueText === undefined ? {} : { valueText }) });
   validateJourneyWaypoints(waypoints);
-  const [width, setWidth] = useState(0);
-  const [valueWidth, setValueWidth] = useState<number | null>(null);
+  // Both are read before the first paint: from onLayout alone the road and the value came in late (2026-12-23).
+  const railRef = useRef<ComponentRef<typeof View>>(null), valueRef = useRef<ComponentRef<typeof View>>(null);
+  const { width: railWidth, onWidthLayout } = useContainerWidth(railRef, undefined);
+  const { width: valueWidth, onWidthLayout: onValueLayout } = useContainerWidth(valueRef, undefined);
+  const width = railWidth ?? 0;
   const box = recipe.marker[markerSize];
   const track = Math.max(0, width - box);
   const rtl = theme.environment.direction === "rtl";
@@ -68,9 +72,9 @@ export function JourneyProgress({ label, progress, certainty, valueText, stopped
   };
   return (
     <View style={[{ gap: recipe.gap, direction: theme.environment.direction }, layoutStyle]}>
-      <View accessible accessibilityRole="progressbar" accessibilityLabel={label}
+      <View ref={railRef} accessible accessibilityRole="progressbar" accessibilityLabel={label}
         accessibilityValue={journey.valueNow === null ? { text: journey.valueText } : { min: 0, max: 100, now: journey.valueNow, text: journey.valueText }}
-        onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ height: box }}>
+        onLayout={(event) => onWidthLayout(event.nativeEvent.layout.width)} style={{ height: box }}>
         {width > 0 ? <>
           {side("travelled", <>
             {line(rest)}
@@ -99,7 +103,7 @@ export function JourneyProgress({ label, progress, certainty, valueText, stopped
         // The text crosses the width it leaves free on the marker's own value, so both move together and it never leaves
         // either edge. Until it is measured that width is unknown, and it waits unseen like the rail.
         <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row" }}>
-          <Animated.View testID="hjm-journey-value" onLayout={(event) => setValueWidth(event.nativeEvent.layout.width)}
+          <Animated.View ref={valueRef} testID="hjm-journey-value" onLayout={(event) => onValueLayout(event.nativeEvent.layout.width)}
             style={{ flexShrink: 1, opacity: width > 0 && valueWidth !== null ? 1 : 0, transform: [{ translateX: along(0, Math.max(0, width - (valueWidth ?? 0))) }] }}>
             <Text variant={recipe.value.textVariant} color={color(recipe.value.color)} numeric="tabular">{valueLabel}</Text>
           </Animated.View>

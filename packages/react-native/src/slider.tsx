@@ -12,6 +12,7 @@ import {
   forwardRef,
   type ReactNode,
   useEffect,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
@@ -28,6 +29,7 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useControllableState } from "./internal/state.js";
 import { logicalTextAlign, resolveNativeFontStyle, resolveNativeTextScaleProps, resolveNativeThumbStyle } from "./internal/styles.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 
 type NativeSliderViewProps = Omit<
   ViewProps,
@@ -120,7 +122,11 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
   });
   const recipe = sliderRecipe.sizes.medium;
   const thumbDiameter = hjmColorTrack?.thumbDiameter ?? recipe.thumbDiameter;
-  const [layoutWidth, setLayoutWidth] = useState(0);
+  // Read before the first paint: from onLayout alone the thumb stood at the start and then jumped (2026-12-23).
+  const hostRef = useRef<ComponentRef<typeof View>>(null);
+  useImperativeHandle(forwardedRef, () => hostRef.current!, []);
+  const { width: measuredWidth, onWidthLayout } = useContainerWidth(hostRef, undefined);
+  const layoutWidth = measuredWidth ?? 0;
   const [dragging, setDragging] = useState(false);
   const [focused, setFocused] = useState(false);
   const activeGestureRef = useRef(false);
@@ -309,7 +315,7 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
         {...viewProps}
         {...panResponder.panHandlers}
         {...actionProps}
-        ref={forwardedRef}
+        ref={hostRef}
         accessible
         accessibilityLabel={label}
         accessibilityRole="adjustable"
@@ -329,7 +335,7 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
           onFocus?.(event);
         }}
         onLayout={(event) => {
-          setLayoutWidth(event.nativeEvent.layout.width);
+          onWidthLayout(event.nativeEvent.layout.width);
           onLayout?.(event);
         }}
         style={[

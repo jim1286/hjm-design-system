@@ -1,20 +1,22 @@
-import { useState, type ReactNode } from "react";
+import { useRef, type ComponentRef, type ReactNode } from "react";
 import { resolveMasonryColumns, resolveMasonryLayout } from "@hjmds/design-contracts/components/masonry";
 import { validateListKeys } from "@hjmds/design-contracts/components/virtual-list";
 import { View } from "react-native";
 import { useHjmNativeTheme } from "./provider.js";
+import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 export type MasonryProps<T> = { items: readonly T[]; keyExtractor: (item: T) => string; renderItem: (item: T, index: number) => ReactNode; getItemHeight: (item: T, itemWidth: number) => number;
-  /** Slot width. Omit it and Masonry measures its own slot with onLayout; before the first measurement nothing is drawn. */
+  /** Slot width. Omit it and Masonry measures its own slot, before the first paint; in a hidden slot nothing is drawn until it is shown. */
   width?: number;
   /** Fixed column count. Omit it and the count follows the width (`masonryRecipe.minItemWidth`). */
   columns?: number; gap?: number; label: string; empty?: ReactNode; layoutStyle?: HjmCompositionStyleProp };
 export function Masonry<T>(props: MasonryProps<T>) {
-  const [measured, setMeasured] = useState(0);
+  const slotRef = useRef<ComponentRef<typeof View>>(null);
+  const { width: measured, onWidthLayout } = useContainerWidth(slotRef, props.width);
   if (props.width !== undefined) return <MasonryFrame {...props} width={props.width} />;
   const { layoutStyle, ...frame } = props;
-  return <View style={[{ alignSelf: "stretch" }, layoutStyle]} onLayout={event => setMeasured(event.nativeEvent.layout.width)}>
-    {measured > 0 ? <MasonryFrame {...frame} width={measured} /> : null}
+  return <View ref={slotRef} style={[{ alignSelf: "stretch" }, layoutStyle]} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)}>
+    {measured !== null ? <MasonryFrame {...frame} width={measured} /> : null}
   </View>;
 }
 function MasonryFrame<T>({ items, keyExtractor, renderItem, getItemHeight, width, columns: suppliedColumns, gap = 12, label, empty, layoutStyle }: MasonryProps<T> & { width: number }) {

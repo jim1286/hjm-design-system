@@ -62,7 +62,7 @@ import { Masonry } from "@hjmds/react-native/masonry";
 | `keyExtractor` | `(item: T) => string` | 필수 | 유일한 키. 중복이면 `TypeError` |
 | `renderItem` | `(item: T, index: number) => ReactNode` | 필수 | 열 폭은 넘기지 않는다. 항목 틀은 `getItemHeight` 높이·열 폭으로 고정된 세로 flex 상자(두 플랫폼 같음)라, 카드가 틀을 채우려면 Surface 등에 `layoutStyle={{ flex: 1 }}`만 준다. 감싸는 div를 만들거나 layoutStyle에 height를 넣지 않는다 |
 | `getItemHeight` | `(item: T, itemWidth: number) => number` | 필수 | 그 열 폭에서 항목의 확정 높이(양의 유한수). 루트 높이는 가장 긴 열로 정해진다 |
-| `width` | 숫자(> 0) | — | 생략하면 Masonry가 자기 자리 폭을 측정한다(Web ResizeObserver, Native `onLayout`). 측정 전에는 아무것도 그리지 않는다. 화면이 이미 폭을 알면 넘긴다 |
+| `width` | 숫자(> 0) | — | 생략하면 Masonry가 자기 자리 폭을 측정한다(Web ResizeObserver, Native는 첫 화면을 그리기 전에 재고 이후는 `onLayout`). 숨은 자리처럼 폭이 0이면 보일 때까지 아무것도 그리지 않는다. 화면이 이미 폭을 알면 넘긴다 |
 | `columns` | 1~12 정수 | 폭에서 계산 | 생략하면 `resolveMasonryColumns(width, gap)` = 열 폭이 `masonryRecipe.minItemWidth` 160 이상인 최대 열 수(1~12). 375 폰 본문 2열, 데스크톱 1168 슬롯 6열 |
 | `gap` | 0 이상 숫자 | 12 | 가로·세로 간격 |
 | `label` | 문자열 | 필수 | 현지화 |

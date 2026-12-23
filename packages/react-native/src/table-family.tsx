@@ -1,5 +1,5 @@
 import type { ComponentRef } from "react";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { ScrollView, Text as NativeText, View } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import {
@@ -147,15 +147,13 @@ export type ComparisonTableProps = Readonly<{
 
 export function ComparisonTable({ rows, sides, showSideNames = true, accessibilityLabel, layoutStyle }: ComparisonTableProps) {
   const { colors, color } = usePalette();
-  const [width, setWidth] = useState(0);
-  return <View accessibilityLabel={accessibilityLabel} onLayout={event => setWidth(event.nativeEvent.layout.width)} style={[{ borderRadius: 12, backgroundColor: colors.surface, paddingVertical: spacing.xs }, layoutStyle]}>
+  return <View accessibilityLabel={accessibilityLabel} style={[{ borderRadius: 12, backgroundColor: colors.surface, paddingVertical: spacing.xs }, layoutStyle]}>
     {showSideNames && <View style={{ flexDirection: "row", gap: spacing.sm, justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.xs }}>
       {sides.map((side, index) => <NativeText key={index} numberOfLines={1} style={{ flexShrink: 1, color: side.color, fontSize: 13, fontWeight: textRecipe.emphasis.medium }}>{side.name}</NativeText>)}
     </View>}
     {rows.map((row, rowIndex) => {
       const { winner, shares } = resolveComparisonRow(row);
       const shown = row.display ?? [row.values[0] === null ? "—" : String(row.values[0]), row.values[1] === null ? "—" : String(row.values[1])];
-      const half = Math.max(0, width / 2 - spacing.md - spacing.sm / 2);
       return <View key={row.id} accessible accessibilityLabel={`${row.label} ${sides[0].name} ${shown[0]}, ${sides[1].name} ${shown[1]}`} style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: rowIndex === 0 && !showSideNames ? 0 : 1, borderColor: color(dataTableRecipe.row.borderBottom), gap: spacing.xs }}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <NativeText style={{ flex: 1, color: winner === 0 ? colors.text : colors.textSub, fontSize: 16, fontWeight: winner === 0 ? textRecipe.emphasis.medium : textRecipe.emphasis.regular, ...num }}>{shown[0]}</NativeText>
@@ -164,7 +162,8 @@ export function ComparisonTable({ rows, sides, showSideNames = true, accessibili
         </View>
         <View style={{ flexDirection: "row", gap: spacing.sm, height: 5 }}>
           {[0, 1].map(index => <View key={index} style={{ flex: 1, flexDirection: index === 0 ? "row-reverse" : "row", backgroundColor: colors.surfaceAlt, borderRadius: 2 }}>
-            <View style={{ width: half * shares[index as 0 | 1], borderRadius: 2, backgroundColor: sides[index as 0 | 1].color, opacity: winner === null || winner === index ? 1 : 0.6 }} />
+            {/* A share of its half: sized from a measured table, the bars were missing on the first frames (2026-12-23). */}
+            <View style={{ width: `${shares[index as 0 | 1] * 100}%`, borderRadius: 2, backgroundColor: sides[index as 0 | 1].color, opacity: winner === null || winner === index ? 1 : 0.6 }} />
           </View>)}
         </View>
       </View>;

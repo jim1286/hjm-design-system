@@ -11,6 +11,7 @@ import { glyph } from "@hjmds/design-contracts/foundations";
 import { resolveIconButtonPresentation } from "@hjmds/design-contracts/recipes";
 import { ChevronGlyph } from "./internal/lucide-glyph.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 import { FilledSlotContext } from "./internal/filled-slot.js";
 import { ScreenBodyInsetContext } from "./internal/screen-body-inset.js";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
@@ -45,7 +46,10 @@ export function CollectionRail<Item extends CollectionRailItem = CollectionRailI
   const bodyInset = useContext(ScreenBodyInsetContext);
   const room = listRowScrollRoom(bleed ? bodyInset : 0);
   const outset = room.content.paddingHorizontal;
-  const [width, setWidth] = useState(0), [offset, setOffset] = useState(0);
+  // Read before the first paint: from onLayout alone the items were drawn without a width (2026-12-23).
+  const { width: viewportWidth, onWidthLayout } = useContainerWidth(scroll, undefined);
+  const width = Math.max(0, (viewportWidth ?? 0) - outset * 2);
+  const [offset, setOffset] = useState(0);
   const gap = tokens.spacing[collectionRailRecipe.gapSteps[density]];
   const layout = resolveCollectionRailLayout(items.length, width, density, gap);
   const geometry = useRef(layout); geometry.current = layout;
@@ -89,7 +93,7 @@ export function CollectionRail<Item extends CollectionRailItem = CollectionRailI
   const contentWidth = useRef(0);
   return <View testID={testID} style={[{ direction, minWidth: 0 }, layoutStyle]}>
     <ScrollView ref={scroll} horizontal accessibilityRole="list" accessibilityLabel={label}
-      onLayout={event => setWidth(Math.max(0, event.nativeEvent.layout.width - outset * 2))}
+      onLayout={event => onWidthLayout(event.nativeEvent.layout.width)}
       onContentSizeChange={nextWidth => {
         // The physical scroll range exists after content layout. Re-align only
         // for width changes; an edited card's height must not reset touch scroll.

@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 import { spacing } from "@hjmds/design-contracts/foundations";
 import { createFieldGroupEditSession, resolveFieldGroup, fieldGroupRecipe, type FieldGroupLayout, type FieldGroupDescriptor } from "@hjmds/design-contracts/field-group";
 import { useHjmNativeTheme } from "./provider.js";
 import { Text } from "./primitives.js";
+import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
 export type FieldGroupBinding = Readonly<{
@@ -25,7 +26,9 @@ export function FieldGroup({ descriptor, renderField, layout = fieldGroupRecipe.
   const session = useRef(createFieldGroupEditSession(resolved.fields));
   // fieldGroupRecipe.inline.wrap "all-or-none": parts share one row (each up to maxWidth) only when all fit,
   // otherwise each takes the full row — the same breakpoint as Web's flex-basis rule.
-  const [rowWidth, setRowWidth] = useState<number | null>(null);
+  // Read before the first paint: from onLayout alone the parts were drawn at other widths and then moved (2026-12-23).
+  const rowRef = useRef<ComponentRef<typeof View>>(null);
+  const { width: rowWidth, onWidthLayout } = useContainerWidth(rowRef, undefined);
   const gap = spacing[recipe.gap];
   const count = resolved.fields.length;
   const minWidth = recipe.inline.minWidth * environment.textScale;
@@ -42,7 +45,7 @@ export function FieldGroup({ descriptor, renderField, layout = fieldGroupRecipe.
     <Text variant={recipe.heading.textVariant} emphasis={recipe.heading.emphasis}>{resolved.label}</Text>
     {resolved.description ? <Text>{resolved.description}</Text> : null}
     {resolved.error ? <Text tone="danger" accessibilityLiveRegion="assertive">{resolved.error}</Text> : null}
-    <View onLayout={layout === "inline" ? event => setRowWidth(event.nativeEvent.layout.width) : undefined}
+    <View ref={layout === "inline" ? rowRef : undefined} onLayout={layout === "inline" ? event => onWidthLayout(event.nativeEvent.layout.width) : undefined}
       style={{ gap, ...(layout === "inline" ? { flexDirection: "row", flexWrap: "wrap" } as const : {}) }}>
       {resolved.fields.map(field => {
         const hint = field.support.map(message => message.text).join("\n");

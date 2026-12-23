@@ -1,9 +1,10 @@
 import { computePaginationItems, isPaginationOpenEndedDescriptor, resolvePaginationDescriptor, resolvePaginationOpenEndedDescriptor, paginationRecipe as recipe, type ComposePaginationAccessibleName, type ComposePaginationCurrentPageLabel, type PaginationChangeHandler, type PaginationDescriptor, type PaginationLabels, type PaginationOpenEndedDescriptor } from '@hjmds/design-contracts/components/pagination';
 import { resolveColorReference } from '@hjmds/design-contracts/color-references';
 import { glyph, spacing, typography } from '@hjmds/design-contracts/foundations';
-import { useState, type ReactNode } from 'react';
+import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { ChevronGlyph } from './internal/lucide-glyph.js';
+import { useContainerWidth } from './internal/use-measure-before-paint.js';
 import { Text } from './primitives.js';
 import { useHjmNativeTheme } from './provider.js';
 import type { HjmCompositionStyleProp } from './composition-style.js';
@@ -44,7 +45,10 @@ function fittingDescriptor(descriptor: PaginationDescriptor, width: number): Pag
 /** Bounded Native archives need the same page window and validation as Web; feeds still use LoadMore. */
 export function Pagination({ label, descriptor, labels, composeAccessibleName, composeCurrentPageLabel, onPageChange, disabled = false, testID, layoutStyle }: PaginationProps) {
   const theme = useHjmNativeTheme();
-  const [width, setWidth] = useState(0);
+  // Read before the first paint: from onLayout alone the widest page window was drawn first and wrapped on a phone (2026-12-23).
+  const rowRef = useRef<ComponentRef<typeof View>>(null);
+  const { width: measuredWidth, onWidthLayout } = useContainerWidth(rowRef, undefined);
+  const width = measuredWidth ?? 0;
   if (!label.trim()) throw new TypeError('Pagination label must not be empty');
   // The resolvers validate that the matching composer is a function, so a mismatched pair fails loudly.
   const openEnded = isPaginationOpenEndedDescriptor(descriptor)
@@ -67,7 +71,7 @@ export function Pagination({ label, descriptor, labels, composeAccessibleName, c
       {content}
     </Pressable>
   );
-  return <View accessibilityLabel={label} testID={testID} onLayout={event => setWidth(event.nativeEvent.layout.width)} style={[{ flexDirection: rtl ? 'row-reverse' : 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: recipe.gap }, layoutStyle]}>
+  return <View ref={rowRef} accessibilityLabel={label} testID={testID} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)} style={[{ flexDirection: rtl ? 'row-reverse' : 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: recipe.gap }, layoutStyle]}>
     {button('previous', <ChevronGlyph direction="start" size={glyph.sm} color={itemColor(false)} />, resolved.labels.previous, !resolved.hasPrevious, false, () => onPageChange(resolved.currentPage - 1, 'previous'))}
     {openEnded ? (
       // Plain text, not a button: it is the only page the control can address. `selected` mirrors the bounded

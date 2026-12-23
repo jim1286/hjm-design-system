@@ -29,6 +29,7 @@ import { Surface, Text } from "./primitives.js";
 import { GlyphAppearanceProvider, useGlyphAppearance } from "./internal/glyph-appearance.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useContainerWidth, useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 import { ScreenBodyScrollContext, ScreenBodyViewportContext } from "./internal/screen-body-inset.js";
 
 export type { SwipeDeckActionTone, SwipeDeckDirection, SwipeDeckUndoPresentation };
@@ -169,7 +170,8 @@ export function SwipeDeck<T>({
   const rootRef = useRef<ComponentRef<typeof View>>(null);
   const [deckTop, setDeckTop] = useState<number | null>(null);
   const [buttonsHeight, setButtonsHeight] = useState<number | null>(null);
-  const [undoWidth, setUndoWidth] = useState(0);
+  const areaRef = useRef<ComponentRef<typeof View>>(null), buttonsRef = useRef<ComponentRef<typeof View>>(null), undoRef = useRef<ComponentRef<typeof View>>(null);
+  const { width: undoWidth, onWidthLayout: onUndoLayout } = useContainerWidth(undoRef, undefined);
 
   // The leaving card is drawn above the others until it lands, so the deck leaves its key out of the rest; the next card
   // is grabbable at once.
@@ -238,10 +240,17 @@ export function SwipeDeck<T>({
   const width = size?.width ?? 0;
   const height = size?.height ?? 0;
   const draggable = !reduced && !disabled && active && top !== undefined && width > 0;
-  const measure = (event: LayoutChangeEvent) => {
-    const next = { width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height };
-    setSize((previous) => (previous && previous.width === next.width && previous.height === next.height ? previous : next));
+  const measure = (next: Size) => {
+    // A hidden parent lays the deck out at 0; the cards keep the size they had.
+    if (next.width <= 0) return;
+    setSize((previous) => (previous && previous.width === next.width && previous.height === next.height ? previous : { width: next.width, height: next.height }));
   };
+  // The size, the place and the button row are read before the first paint: from onLayout alone the deck was empty for
+  // several frames (2026-12-23). The area is read after every commit until onLayout answers, because the room the others
+  // leave (`cardRoom`) changes it.
+  const laidOut = useRef(false);
+  useMeasureBeforePaint(areaRef, () => !laidOut.current, measure);
+  useMeasureBeforePaint(buttonsRef, viewport !== null && buttonsHeight === null, (frame) => setButtonsHeight(frame.height));
   // Where the deck starts in the body's scroll content, read again when the viewport changes (a keyboard, a host that
   // resized the body) and when the deck itself lays out.
   const placeInBody = useCallback(() => {
@@ -249,7 +258,7 @@ export function SwipeDeck<T>({
     if (!content || !rootRef.current) return;
     rootRef.current.measureLayout(content, (_x, y) => setDeckTop((previous) => (previous === y ? previous : y)));
   }, [viewport]);
-  useEffect(placeInBody, [placeInBody]);
+  useLayoutEffect(placeInBody, [placeInBody]);
   const cardRoom = viewport && viewport.visibleBottom !== null && deckTop !== null && buttonsHeight !== null
     ? Math.max(swipeDeckRecipe.card.minHeight, viewport.visibleBottom - deckTop - swipeDeckRecipe.gap - buttonsHeight)
     : null;
@@ -301,7 +310,8 @@ export function SwipeDeck<T>({
     // axis from the ratio after flexing) and centres. A screen body's room caps it the same way (`maxHeight`).
     <View ref={rootRef} onLayout={viewport ? placeInBody : undefined} accessibilityLabel={label}
       style={[{ alignSelf: "stretch", flexShrink: 1, gap: swipeDeckRecipe.gap }, layoutStyle]}>
-      <View onLayout={measure} style={{ width: "100%", aspectRatio: ratio, flexShrink: 1, alignSelf: "center", ...(cardRoom === null ? {} : { maxHeight: cardRoom }) }}>
+      <View ref={areaRef} onLayout={({ nativeEvent: { layout } }: LayoutChangeEvent) => { if (layout.width > 0) laidOut.current = true; measure(layout); }}
+        style={{ width: "100%", aspectRatio: ratio, flexShrink: 1, alignSelf: "center", ...(cardRoom === null ? {} : { maxHeight: cardRoom }) }}>
         {size && placed ? (
           <>
             {/* The empty state takes the card area once the last card is committed, under the one still flying away. */}
@@ -320,9 +330,9 @@ export function SwipeDeck<T>({
         ) : null}
       </View>
       {/* Fixed left-to-right: the buttons stand where the matching swipe goes, which RTL does not mirror. */}
-      <View onLayout={viewport ? (event) => setButtonsHeight(event.nativeEvent.layout.height) : undefined}
+      <View ref={buttonsRef} onLayout={viewport ? (event) => setButtonsHeight(event.nativeEvent.layout.height) : undefined}
         style={{ flexDirection: "row", direction: "ltr", alignItems: "center", justifyContent: "center", gap: swipeDeckRecipe.buttons.gap }}>
-        {undo ? <View testID="hjm-swipe-deck-undo" onLayout={(event) => setUndoWidth(event.nativeEvent.layout.width)}>{undo}</View> : null}
+        {undo ? <View ref={undoRef} testID="hjm-swipe-deck-undo" onLayout={(event) => onUndoLayout(event.nativeEvent.layout.width)}>{undo}</View> : null}
         {order.map((direction) => {
           const action = actions[direction]!;
           return (
@@ -334,7 +344,7 @@ export function SwipeDeck<T>({
         })}
         {/* The undo's width again on the far side, so the direction buttons stand in the middle of the deck. It takes the
             row's gap into itself and gives way first where the row is short. */}
-        {undo ? <View testID="hjm-swipe-deck-balance" style={{ flexShrink: 1, width: undoWidth + swipeDeckRecipe.buttons.gap, marginLeft: -swipeDeckRecipe.buttons.gap }} /> : null}
+        {undo ? <View testID="hjm-swipe-deck-balance" style={{ flexShrink: 1, width: (undoWidth ?? 0) + swipeDeckRecipe.buttons.gap, marginLeft: -swipeDeckRecipe.buttons.gap }} /> : null}
       </View>
     </View>
   );

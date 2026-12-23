@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { PanResponder, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Pattern, Rect, Stop } from 'react-native-svg';
 import {
@@ -11,6 +11,7 @@ import { Slider, type SliderPrivateProps } from './slider.js';
 import { FieldMessage } from './internal/field-frame.js';
 import { Text } from './primitives.js';
 import { PressableSurface } from './internal/pressable-surface.js';
+import { useContainerWidth } from './internal/use-measure-before-paint.js';
 import { useHjmNativeTheme } from './provider.js';
 import { SheetScrollOwnershipContext } from './internal/sheet-body-scroll.js';
 import type { HjmCompositionStyleProp } from './composition-style.js';
@@ -120,7 +121,6 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
   // so a downward drag here closed the sheet (2026-12-22 Utilverse QA round 38).
   const sheet = useContext(SheetScrollOwnershipContext);
   const area = useRef({ width: 0, height: 0 });
-  const [areaSize, setAreaSize] = useState({ width: 0, height: 0 });
   const disabledRef = useRef(disabled);
   disabledRef.current = disabled;
   // Every direction is meaningful in a 2D area, so it claims the touch at once and never yields to a parent scroll:
@@ -169,7 +169,7 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
         if (action === 'saturationIncrement') nudge('saturation', largeStep);
         if (action === 'saturationDecrement') nudge('saturation', -largeStep);
       }}
-      onLayout={(event: LayoutChangeEvent) => { const { width, height } = event.nativeEvent.layout; area.current = { width, height }; setAreaSize({ width, height }); }}
+      onLayout={(event: LayoutChangeEvent) => { const { width, height } = event.nativeEvent.layout; area.current = { width, height }; }}
       style={{ width: '100%', aspectRatio: colorPickerRecipe.area.aspectRatio, borderRadius: radius[colorPickerRecipe.area.radius], direction: 'ltr' }}>
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius[colorPickerRecipe.area.radius], overflow: 'hidden' }}>
         <Svg width="100%" height="100%">
@@ -182,8 +182,9 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
           <Rect width="100%" height="100%" fill={`url(#hjmBlack${id})`} />
         </Svg>
       </View>
+      {/* Percentages of the area: placed from its measured size, the thumb stood in the corner first (2026-12-23). */}
       <View pointerEvents="none" style={{ position: 'absolute', width: thumb, height: thumb, borderRadius: thumb / 2, borderWidth: colorPickerRecipe.area.thumbBorder, borderColor: '#ffffff', backgroundColor: opaque,
-        left: hsv.saturation / 100 * areaSize.width - thumb / 2, top: (1 - hsv.brightness / 100) * areaSize.height - thumb / 2, ...thumbShadow }} />
+        left: `${hsv.saturation}%`, top: `${100 - hsv.brightness}%`, marginLeft: -thumb / 2, marginTop: -thumb / 2, ...thumbShadow }} />
     </View>
     <ColorBar label={labels.hue} min={0} max={360} step={step} value={Math.round(hsv.hue)} disabled={disabled}
       decrementLabel={`${labels.hue} −`} incrementLabel={`${labels.hue} +`} getValueText={next => `${next}°`}
@@ -239,8 +240,10 @@ export function ColorSwatchPicker({ label, colors: swatchColors, value, onValueC
   const swatches = [...new Set(swatchColors.map(color => normalizePickerColor(color, alpha)))];
   const selected = value === null ? null : normalizePickerColor(value, alpha);
   const { swatch } = colorPickerRecipe;
-  const [rowWidth, setRowWidth] = useState(0);
-  const pitch = layout === 'scroll' ? resolveColorSwatchPitch(rowWidth, swatches.length) : swatch.target;
+  // Read before the first paint: the swatches are spread over it and otherwise moved apart after it (2026-12-23).
+  const rowRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { width: rowWidth, onWidthLayout } = useContainerWidth(rowRef, undefined);
+  const pitch = layout === 'scroll' ? resolveColorSwatchPitch(rowWidth ?? 0, swatches.length) : swatch.target;
   const items = swatches.map(color => {
     const checked = color === selected;
     return <PressableSurface press="icon" key={color} accessibilityRole="radio" accessibilityLabel={getColorLabel?.(color) ?? color} accessibilityState={{ checked, disabled }}
@@ -256,7 +259,7 @@ export function ColorSwatchPicker({ label, colors: swatchColors, value, onValueC
     {labelVisibility === 'visible' ? <Text variant="label" accessibilityElementsHidden importantForAccessibility="no">{label}</Text> : null}
     {/* Whole swatches fill the row and scrolling rests on a whole one, so none is cut beside the next control (as Web). */}
     {layout === 'scroll'
-      ? <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" snapToInterval={pitch} decelerationRate="fast" onLayout={event => setRowWidth(event.nativeEvent.layout.width)}>{items}</ScrollView>
+      ? <ScrollView ref={rowRef} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" snapToInterval={pitch} decelerationRate="fast" onLayout={event => onWidthLayout(event.nativeEvent.layout.width)}>{items}</ScrollView>
       : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xxs }}>{items}</View>}
   </View>;
 }
