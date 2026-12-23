@@ -405,7 +405,7 @@ export function LineChart({ categories, series, accessibilityLabel, formatValue,
         const above = index === (invert ? marks.min : marks.max);
         return p ? <ChartLabel key={label} x={Math.min(g.plot.right - 4, Math.max(g.plot.left + 4, p.x))} y={Math.max(10, Math.min(height - 2, p.y + (above ? -10 : 16)))} fontWeight={textRecipe.emphasis.medium} fill={palette.label} textAnchor={p.x < width * 0.2 ? "start" : p.x > width * 0.8 ? "end" : "middle"}>{`${label} ${formatValue(p.value)}`}</ChartLabel> : null;
       })}
-      {showAxis && resolveChartCategoryLabels(categories, g.xs, [g.plot.left, g.plot.right], labelFontSize).map(({ index, x }) => <ChartLabel key={index} x={x} y={height - 4} fill={palette.label} textAnchor="middle">{categories[index]}</ChartLabel>)}
+      {showAxis && resolveChartCategoryLabels(categories, g.xs, [0, width], labelFontSize).map(({ index, x }) => <ChartLabel key={index} x={x} y={height - 4} fill={palette.label} textAnchor="middle">{categories[index]}</ChartLabel>)}
     </Svg>}
     {g && !summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && <CursorBubble x={g.xs[focus]!} width={width} text={cursorLabel?.(focus) ?? categories[focus]!} surface={palette.surface} color={palette.legend} />}
   </View>;

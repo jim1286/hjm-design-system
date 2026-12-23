@@ -517,7 +517,7 @@ export function LineChart({
                   textAnchor={p.x < width * 0.2 ? "start" : p.x > width * 0.8 ? "end" : "middle"}>{`${label} ${formatValue(p.value)}`}</text>
               );
             }) : null}
-          {showAxis && resolveChartCategoryLabels(categories, g.xs, [g.plot.left, g.plot.right], labelFontSize).map(({ index, x }) => <text key={index} className="hjm-chart__label" x={x} y={height - 4} textAnchor="middle">{categories[index]}</text>)}
+          {showAxis && resolveChartCategoryLabels(categories, g.xs, [0, width], labelFontSize).map(({ index, x }) => <text key={index} className="hjm-chart__label" x={x} y={height - 4} textAnchor="middle">{categories[index]}</text>)}
         </svg>
         {!summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && g.xs[focus] !== undefined ? <CursorBubble x={g.xs[focus]!} width={width} text={cursorLabel?.(focus) ?? categories[focus]!} /> : null}
       </div>

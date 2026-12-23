@@ -109,7 +109,7 @@ it("prefers labels the same number of categories apart", () => {
   expect(resolveChartCategoryLabels(days(28), positions(28, 290), [0, 330]).map(label => label.index)).toEqual([0, 9, 18, 27]);
 });
 
-it("puts LineChart's end labels on the plot edges, as its start/end anchoring did", () => {
+it("centres an end label where the chart has room and pulls it in only as far as the bound", () => {
   const months = Array.from({ length: 8 }, (_, i) => `${i + 3}월`);
   const plot = [40, 340] as const, positions = months.map((_, i) => plot[0] + i * (plot[1] - plot[0]) / 7);
   const labels = resolveChartCategoryLabels(months, positions, plot);
@@ -117,6 +117,10 @@ it("puts LineChart's end labels on the plot edges, as its start/end anchoring di
   expect(labels[0]!.x - estimateChartLabelWidth("3월", 11) / 2).toBe(plot[0]);
   expect(labels.at(-1)!.x + estimateChartLabelWidth("10월", 11) / 2).toBe(plot[1]);
   expect(labels[3]!.x).toBe(positions[3]);
+  // LineChart's own bounds: the value-axis gutter holds the first label, and the narrow right margin moves the last a little.
+  const wide = resolveChartCategoryLabels(months, positions, [0, 348]);
+  expect(wide[0]!.x).toBe(plot[0]);
+  expect(wide.at(-1)!.x).toBe(348 - estimateChartLabelWidth("10월", 11) / 2);
   // Tight widths drop labels instead of letting a pulled-in end label crowd its neighbour; two that cannot keep the
   // gap leave the first alone, and no room or no categories draws none.
   const tight = resolveChartCategoryLabels(months, months.map((_, i) => i * 270 / 7), [0, 270]);

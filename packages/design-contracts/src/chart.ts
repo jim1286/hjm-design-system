@@ -135,13 +135,14 @@ export type ChartCategoryLabel = Readonly<{ index: number; x: number }>;
 
 /**
  * The category labels drawn under a Cartesian plot, and where. `positions` is each category's x (LineChart points, or
- * vertical BarChart band centres); `bounds` is the horizontal room the labels may use. LineChart passes the plot's
- * left and right edges; vertical BarChart passes the chart's whole width, its geometry having narrowed the plot so the
- * end labels fit there centred (`resolveBarGeometry` `categoryLabels`). `fontSize` is the label size the renderer draws.
+ * vertical BarChart band centres); `bounds` is the horizontal room the labels may use. Both charts pass the chart's
+ * whole width; vertical BarChart's geometry has narrowed the plot so the end labels fit there centred
+ * (`resolveBarGeometry` `categoryLabels`). `fontSize` is the label size the renderer draws.
  *
  * Each label is centred on its category unless that would cross a bound; then it is pulled in just far enough to touch
- * it. This is LineChart's start/end anchoring, made general: its end points sit on the plot edges, so its end labels
- * start and end at their points. Bars must not rely on the pull: with 28 narrow bands a pulled-in "12/19" stood over the
+ * it. LineChart's end points sit on the plot edges. It used to pass those edges, so "2021" began at its point although
+ * the value-axis gutter left room to centre it (2026-12-24 Yajalal player OPS); now only a label the chart would cut
+ * moves. Bars must not rely on the pull: with 28 narrow bands a pulled-in "12/19" stood over the
  * 12/18 bar (2026-12-19 Utilverse trend screen, QA round 30), so their geometry leaves the room instead.
  *
  * Which labels show: the smallest whole stride (both ends included) whose neighbours pass two checks. Their categories
