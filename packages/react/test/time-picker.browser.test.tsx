@@ -283,3 +283,36 @@ it("keeps the rest of a turn out of every time set from outside until the pointe
     expect(changed).toHaveBeenCalledExactlyOnceWith("20:20");
   });
 });
+
+it("takes the next turn after a time set from outside with the pointer still over the wheel", async () => {
+  const changed = vi.fn();
+  const props = { presentation: "inline", selectionStyle: "wheel", onValueChange: changed } as const;
+  await render(props);
+  const minute = host.querySelector<HTMLElement>('[role="listbox"][aria-label="Minute"]')!;
+  const over = vi.spyOn(minute, "matches").mockReturnValue(true);
+  const preset = (value: string) => flushSync(() => root.render(<HjmProvider reducedMotion><TimePicker {...props} value={value} labels={labels} /></HjmProvider>));
+  await act(async () => {
+    turnTo(minute, 40);
+    preset("19:30");
+    changed.mockClear();
+    // One end reports both our move and the turn's.
+    minute.dispatchEvent(new Event("scrollend"));
+    turnTo(minute, 45);
+    expect(changed).toHaveBeenCalledExactlyOnceWith("19:45");
+  });
+  over.mockRestore();
+});
+
+it("puts a wheel back that snaps off its row after the pointer has come over it", async () => {
+  const props = { presentation: "inline", selectionStyle: "wheel" } as const;
+  await render(props);
+  const minute = host.querySelector<HTMLElement>('[role="listbox"][aria-label="Minute"]')!;
+  await act(async () => {
+    turnTo(minute, 40);
+    flushSync(() => root.render(<HjmProvider reducedMotion><TimePicker {...props} value="19:30" onValueChange={() => {}} labels={labels} /></HjmProvider>));
+    minute.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    minute.scrollTop = 30 * 44 + 3;
+    minute.dispatchEvent(new Event("scrollend"));
+    expect(minute.scrollTop).toBe(30 * 44);
+  });
+});
