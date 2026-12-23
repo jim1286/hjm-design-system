@@ -33,3 +33,13 @@ it("grows into the height left when the state fills, without stretching ready co
   act(() => tree!.update(view(true)));
   expect(growing()).toHaveLength(0);
 });
+
+it("keeps a placement given as an array, with and without a filling state", () => {
+  const view = (ready: boolean) => <HjmNativeProvider><CompositionLayout stateHeight="fill" layoutStyle={[{ flex: 1 }, undefined]}
+    state={ready ? { kind: "ready" } : { kind: "empty", title: "결과 없음" }}><Text>목록</Text></CompositionLayout></HjmNativeProvider>;
+  const placed = () => tree!.root.findAll(node => typeof node.type === "string" && flat(node.props.style).gap !== undefined)[0]!;
+  act(() => { tree = create(view(true)); });
+  expect(flat(placed().props.style)).toMatchObject({ flex: 1 });
+  act(() => tree!.update(view(false)));
+  expect(flat(placed().props.style)).toMatchObject({ flex: 1, flexGrow: 1 });
+});

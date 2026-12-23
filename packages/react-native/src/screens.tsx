@@ -950,7 +950,9 @@ export function CompositionLayout({title, titleSize = "default", headingLevel = 
   // Supporting art spans the heading and body, so a long title cannot push it into a separate row.
   // Diairy postcard cards (2026-10-20) exposed the misuse of header actions for this passive content.
   const fills = stateGroup !== null && stateHeight === "fill";
-  return <Stack gap="md" {...(layoutStyle === undefined && !fills ? {} : {layoutStyle: {...(fills ? {flexGrow: 1} : {}), ...layoutStyle}})}>
+  // An array, not a spread: `layoutStyle` may itself be an array, and spreading one drops it. The search inside a Sheet
+  // passes one; its results stood in a body 0pt high (2026-12-23 Spint city sheet).
+  return <Stack gap="md" {...(layoutStyle === undefined && !fills ? {} : {layoutStyle: [fills ? {flexGrow: 1} : undefined, layoutStyle]})}>
     {aside ? <Stack axis="inline" gap="md" align="start">
       <Stack gap="md" layoutStyle={{flex: 1, minWidth: 0}}>{content}</Stack>
       <Stack layoutStyle={{flexShrink: 0, maxWidth: "40%"}}>{aside}</Stack>
