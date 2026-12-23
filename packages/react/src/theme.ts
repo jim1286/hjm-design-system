@@ -167,6 +167,9 @@ export function createHjmThemeStyle(
   style["--hjm-overlay-edge"] = overlayEdge ? palette.theme.border : "transparent";
   // The two steps differ: a profile can drop the raised shadow and keep the floating one (editorial).
   style["--hjm-surface-raised-edge"] = edgeFor("raised") ? palette.theme.border : "transparent";
+  const cardLine = style["--hjm-card-edge"];
+  style["--hjm-card-overlay-edge"] = overlayEdge ? cardLine : "transparent";
+  style["--hjm-card-raised-edge"] = edgeFor("raised") ? cardLine : "transparent";
   style["--hjm-press-scroll-delay"] = `${pressFeedback.scrollDelay}ms`;
   style["--hjm-switch-thumb-on"] = resolveSwitchThumbColor(true, palette);
   style["--hjm-switch-thumb-off"] = resolveSwitchThumbColor(false, palette);

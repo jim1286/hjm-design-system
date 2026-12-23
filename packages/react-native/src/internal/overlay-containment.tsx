@@ -33,6 +33,7 @@ import { easing, motionPreset } from "@hjmds/design-contracts/foundations";
 import { focusAccessibleHost } from "./accessible-focus.js";
 import { scheduleAfterNativeModalTeardown, type NativeModalTeardownTask } from "./modal-lifecycle.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme, type HjmNativeSafeAreaInsets } from "../provider.js";
+import { OverlayGround, type OverlayGroundProps } from "./overlay-ground.js";
 import { useOverlayContainment, type OverlayContainment, type OverlayContainmentEntry } from "./overlay-region-context.js";
 
 // The contained overlay whose content this is, with its region's `register` as that region's identity (the context
@@ -127,14 +128,14 @@ function presentedEvent(source: LayoutChangeEvent): NativeSyntheticEvent<null> {
 }
 
 // Every HJM overlay ignores the close request's event, and a region's back press or escape has no native one to give.
-export type OverlayPresenterProps = Omit<ModalProps, "onRequestClose"> & Readonly<{ onRequestClose?: () => void }>;
+export type OverlayPresenterProps = Omit<ModalProps, "onRequestClose"> & Readonly<{ onRequestClose?: () => void; ground?: OverlayGroundProps }>;
 
 /**
  * Where an HJM overlay presents. Outside a region it is the very same React Native `Modal` with the same props, so
  * existing behaviour is untouched. Inside one it re-supplies the Modal signals the overlays' state machines rely on
  * (`onShow`, `onDismiss`, `onRequestClose`) in the same order, so those machines stay as they are.
  */
-export function OverlayPresenter(props: OverlayPresenterProps) {
+export function OverlayPresenter({ ground, ...props }: OverlayPresenterProps) {
   const containment = useOverlayContainment();
   const visible = props.visible ?? true;
   // Presenting a modal overlay is a focus change: a text input under it gives up focus before it shows (2026-12-13).
@@ -146,8 +147,9 @@ export function OverlayPresenter(props: OverlayPresenterProps) {
   useLayoutEffect(() => {
     if (visible) Keyboard.dismiss();
   }, [visible]);
-  if (!containment) return <Modal {...props}><View style={layerBoundaryStyle} {...scrollResponderBoundary}>{props.children}</View></Modal>;
-  return <ContainedOverlay {...props} containment={containment} />;
+  const children = <OverlayGround {...ground}>{props.children}</OverlayGround>;
+  if (!containment) return <Modal {...props}><View style={layerBoundaryStyle} {...scrollResponderBoundary}>{children}</View></Modal>;
+  return <ContainedOverlay {...props} containment={containment}>{children}</ContainedOverlay>;
 }
 
 /**
@@ -194,7 +196,7 @@ function ContainedOverlay({
   onDismiss,
   onRequestClose,
   children,
-}: OverlayPresenterProps & Readonly<{ containment: OverlayContainment }>) {
+}: Omit<OverlayPresenterProps, "ground"> & Readonly<{ containment: OverlayContainment }>) {
   const { environment } = useHjmNativeTheme();
   const callbacks = useRef({ onShow, onDismiss, onRequestClose });
   callbacks.current = { onShow, onDismiss, onRequestClose };

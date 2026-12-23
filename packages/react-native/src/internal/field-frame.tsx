@@ -2,8 +2,9 @@ import type { ComponentRef } from "react";
 import { withAlpha, type ThemeColors } from "@hjmds/design-contracts/colors";
 import { easing, motion, radius as radiusTokens } from "@hjmds/design-contracts/foundations";
 import { fieldRecipe, resolveFieldFrameState, type FieldFrameState } from "@hjmds/design-contracts/recipes/base";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { FieldInvalidContext } from "./slot-contexts.js";
 import { webOnly } from "./web-a11y.js";
 import { Text } from "../primitives.js";
 import { useHjmNativeTheme } from "../provider.js";
@@ -124,9 +125,6 @@ export function FieldStateRing({ color, state, restWidth, radius, offset }: Read
 export function singleLineEditorLineHeight(lineHeight: number): TextStyle {
   return Platform.OS === "ios" ? {} : { lineHeight };
 }
-
-/** `Field` with an `error` marks the HJM control it wraps, so message and border never disagree. */
-export const FieldInvalidContext = createContext(false);
 
 type FieldControlFrameInput = Readonly<{
   /** A text editor inside holds focus. Touch triggers (Select, DatePicker, TimePicker) leave it out. */

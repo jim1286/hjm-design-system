@@ -62,7 +62,7 @@ it("stands the marker on its position in both directions and keeps the label ins
     const frame = query(".hjm-journey").getBoundingClientRect();
     const along = half + (frame.width - half * 2) * progress;
     expect(centre(query(".hjm-journey__marker"))).toBeCloseTo(direction === "ltr" ? frame.left + along : frame.right - along, 0);
-    const value = query(".hjm-journey__value").children[1]!.getBoundingClientRect();
+    const value = query(".hjm-journey__value-text").getBoundingClientRect();
     expect(value.left).toBeGreaterThanOrEqual(frame.left - 0.5);
     expect(value.right).toBeLessThanOrEqual(frame.right + 0.5);
   }

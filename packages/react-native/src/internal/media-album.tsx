@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from "react";
+import { useContext, useLayoutEffect, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { mediaAlbumRecipe, resolveMediaAlbumIndex, validateMediaAlbum, validateMediaAlbumPageStatus } from "@hjmds/design-contracts/screen-patterns";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
@@ -7,6 +7,7 @@ import { Button, IconButton } from "../actions.js";
 import { Text } from "../primitives.js";
 import { useHjmNativeTheme } from "../provider.js";
 import { ChevronGlyph } from "./lucide-glyph.js";
+import { MediaAlbumPageContext } from "./slot-contexts.js";
 import { Spinner } from "./spinner.js";
 
 type MediaAlbumBase = Readonly<{
@@ -55,9 +56,6 @@ export function useMediaAlbumIndex(album: MediaAlbum | undefined): readonly [num
   const current = resolveMediaAlbumIndex(album.count, own);
   return [current, (next: number) => { setOwn(next); album.onIndexChange?.(next); }];
 }
-
-/** Lets a page's status tell its frame that the page is not an image yet. */
-const MediaAlbumPageContext = createContext<((shown: boolean) => void) | null>(null);
 
 export type MediaAlbumPageStatusProps =
   | Readonly<{ kind: "loading"; /** Localized name of what is loading, e.g. "Loading photo". */ label: string }>

@@ -4083,6 +4083,102 @@
       }
     },
     {
+      "subpath": "./launch-scene",
+      "name": "launchBump",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./launch-scene",
+      "name": "launchOvershoot",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./launch-scene",
+      "name": "launchPart",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./launch-scene",
+      "name": "LaunchScene",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./launch-scene",
+      "name": "launchShouldLeave",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./launch-scene",
+      "name": "launchTiming",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./list-motion",
       "name": "ListMotion",
       "presentation": "none",

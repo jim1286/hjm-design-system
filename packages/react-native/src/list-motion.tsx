@@ -4,6 +4,7 @@ import { Animated, AppState, View } from "react-native";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { motionCurve } from "./internal/overlay-motion.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { PhysicalLayer } from "./internal/physical-layer.js";
 
 type Host = ComponentRef<typeof View>;
 type Place = Readonly<{ x: number; y: number; width: number; height: number }>;
@@ -94,10 +95,12 @@ export function ListMotion({ ids, children, motion = "system", layoutStyle }: Li
     <Animated.View ref={container} onLayout={() => { if (!holding.current) places.current = measure(); }} style={[layoutStyle, { minHeight: height }]}>
       <RowsContext.Provider value={rows}>{children}</RowsContext.Provider>
       {leaving ? (
-        <Animated.View key={leaving.id} testID="hjm-list-motion-leaving" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-          style={{ position: "absolute", left: leaving.place.x, top: leaving.place.y, width: leaving.place.width, height: leaving.place.height, opacity: leaving.fade }}>
+        <PhysicalLayer key={leaving.id}>
+        <Animated.View testID="hjm-list-motion-leaving" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+          style={{ direction: environment.direction, position: "absolute", left: leaving.place.x, top: leaving.place.y, width: leaving.place.width, height: leaving.place.height, opacity: leaving.fade }}>
           {leaving.element}
         </Animated.View>
+        </PhysicalLayer>
       ) : null}
     </Animated.View>
   );

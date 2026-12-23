@@ -5,17 +5,16 @@ import {
   resolveAuthScreenDescriptor,
   validateAuthScreenHeroDescriptor,
   validateAuthScreenPolicyLinks,
-  type AuthScreenArrangement,
-  type AuthScreenDensity,
   type AuthScreenDescriptor,
   type AuthScreenHeroDescriptor,
   type AuthScreenPolicyLinkDescriptor,
 } from "@hjmds/design-contracts/components/auth-screen";
 import { initialFocusDefaults, screenHeaderRecipe, screenPatternRecipe, validateScreenExit, type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
-import { createContext, Fragment, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { ScreenExitButton, type ScreenExit } from "./internal/screen-exit.js";
 import { Heading } from "./heading.js";
 import { InitialFocusProvider, useInitialFocusScope } from "./internal/initial-focus.js";
+import { AuthScreenHeroContext } from "./internal/slot-contexts.js";
 import { InheritedTextAlignContext } from "./internal/text-align.js";
 import { resolveScreenBottomPadding } from "./internal/screen-footer.js";
 import { KeyboardAvoidanceContext, NestedKeyboardOwnersContext, useInsideKeyboardAvoidance, useKeyboardAvoidanceHost, useKeyboardOverlap, useScrollFocusedInputIntoView } from "./keyboard.js";
@@ -88,9 +87,6 @@ export type AuthScreenLayoutProps = AuthScreenDescriptor &
     testID?: string;
     layoutStyle?: HjmCompositionStyleProp;
   }>;
-
-// The hero follows the layout's density and arrangement without the product passing them twice (same as Web).
-const AuthScreenHeroContext = createContext<Readonly<{ density?: AuthScreenDensity; arrangement?: AuthScreenArrangement }>>({});
 
 function AuthActionCard({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }) {
   const theme = useHjmNativeTheme();

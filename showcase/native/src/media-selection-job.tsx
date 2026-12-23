@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Image, View } from "react-native";
 import { MediaSelectionScreen, type MediaSelectionItem } from "@hjmds/react-native/screen-flows";
 import { Text } from "@hjmds/react-native/primitives";
+import { radius } from "@hjmds/design-contracts/foundations";
 import { mediaPickerCopy as copy } from "../../shared/media-picker-example";
 
 // HJM 1.32 `disabled` on MediaSelectionScreen/MediaSelectionCell (2026-10-18, Utilverse photo-to-PDF): while the host
@@ -29,7 +30,7 @@ export function MediaSelectionJobPreview({ running: initiallyRunning = false }: 
   // RN Image seeds its size from the bundled asset, so the photo sits in a sized square and fills it (media-picker-preview).
   const items: MediaSelectionItem[] = list.map(photo => ({
     descriptor: { id: photo.id, name: photo.name, state: { status: "success" } },
-    preview: <View style={{ width: "100%", aspectRatio: 1 }}><Image source={photo.src} resizeMode="cover" style={{ width: "100%", height: "100%", transform: [{ rotate: `${photo.rotation}deg` }] }} /></View>,
+    preview: <View style={{ width: "100%", aspectRatio: 1, borderRadius: radius.sm, overflow: "hidden" }}><Image source={photo.src} resizeMode="cover" style={{ width: "100%", height: "100%", transform: [{ rotate: `${photo.rotation}deg` }] }} /></View>,
   }));
   return <MediaSelectionScreen title="사진으로 PDF 만들기" items={items} disabled={running}
     done={{ label: running ? "PDF 만드는 중" : "PDF 만들기", pending: running, disabled: !list.length, onAction: build }}

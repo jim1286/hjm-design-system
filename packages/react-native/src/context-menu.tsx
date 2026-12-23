@@ -8,7 +8,7 @@ import type { ContextMenuItemDescriptor } from "@hjmds/design-contracts/componen
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import { Text } from "./primitives.js";
 import { resolveOverlayEdgeWidth, usePresentedPopup } from "./internal/overlay-motion.js";
-import { SurfaceFrameContext } from "./internal/surface-frame.js";
+import { OverlayGround } from "./internal/overlay-ground.js";
 
 export type NativeCanonicalContextMenuItem = Pick<ContextMenuItemDescriptor, "id" | "label" | "disabled" | "tone"> & Readonly<{ icon?: ReactNode }>;
 type HostProps = Readonly<{
@@ -96,7 +96,7 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   return <>
     {trigger}
     <Modal visible={presented} transparent statusBarTranslucent animationType="none" onRequestClose={close} onDismiss={runQueued}>
-      <SurfaceFrameContext.Provider value={null}><View style={{ flex: 1 }} pointerEvents={open ? "auto" : "none"}>
+      <OverlayGround><View style={{ flex: 1 }} pointerEvents={open ? "auto" : "none"}>
         <Animated.View style={{ position: "absolute", inset: 0, opacity: popup.progress }}><Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) }} /></Animated.View>
         <Animated.View accessibilityViewIsModal onAccessibilityEscape={close}
           style={{ position: "absolute", top, start: tokens.spacing.md, width: menuWidth,
@@ -114,7 +114,7 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
             <Text tone={item.tone === "danger" ? "danger" : "body"}>{item.label}</Text>
           </Pressable>)}
         </Animated.View>
-      </View></SurfaceFrameContext.Provider>
+      </View></OverlayGround>
     </Modal>
   </>;
 }

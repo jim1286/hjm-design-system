@@ -11,7 +11,7 @@ export type GlyphAppearance = Readonly<{ color: string; size: number }>;
 // `size` was rejected (2026-12-08 Utilverse dark-mode audit): a wrapper such as Utilverse's ShellIcon reads `size` as a
 // glyph token, so a numeric size crashed HJM Icon's descriptor check. Nothing is pushed into existing children; a glyph
 // adapter that wants the slot's look reads it with `useGlyphAppearance`.
-const GlyphAppearanceContext = createContext<GlyphAppearance | null>(null);
+export const GlyphAppearanceContext = createContext<GlyphAppearance | null>(null);
 
 export function GlyphAppearanceProvider({ color, size, children }: Readonly<GlyphAppearance & { children?: ReactNode }>) {
   const value = useMemo(() => ({ color, size }), [color, size]);
@@ -20,7 +20,7 @@ export function GlyphAppearanceProvider({ color, size, children }: Readonly<Glyp
 
 // An HJM Icon with no stated tone follows only slots whose fill it must contrast with (Button, IconButton, Badge,
 // BottomNavigation), as on Web. ListRow's leading slot stays out: a toneless Icon there keeps its secondary grey.
-const IconInkContext = createContext<string | null>(null);
+export const IconInkContext = createContext<string | null>(null);
 
 export function IconInkProvider({ color, children }: Readonly<{ color: string; children?: ReactNode }>) {
   return <IconInkContext.Provider value={color}>{children}</IconInkContext.Provider>;

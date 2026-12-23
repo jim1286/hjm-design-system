@@ -27,7 +27,7 @@ type SelectionIndicator = Readonly<{
   measured: boolean;
   /** Whether the item's copy takes the selected colour: it follows the mark, not the tap, so ink never precedes its fill. */
   isPainted: (id: string) => boolean;
-  /** Position and size of the mark; spread into an `Animated.View` together with its paint. */
+  /** Position and size of the mark; spread into an `Animated.View` inside a `PhysicalLayer`, together with its paint. */
   style: Readonly<{ position: "absolute"; left: Animated.Value; top: Animated.Value; width: Animated.Value; height: Animated.Value }>;
 }>;
 

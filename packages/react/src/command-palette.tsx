@@ -137,6 +137,7 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
   const enabled = results.current ? results.items.filter((item) => !item.disabled) : [];
   const [activeId, setActiveId] = useState<Key | null>(null);
   const pendingActivation = useRef<{ itemId: Key; reason: CommandPaletteActivateReason } | null>(null);
+  const leaving = useRef(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const theme = useOptionalHjmTheme();
   const { visible, setNode: setMotionNode, scrimRef } = useOverlayMotion(open, { reduced: theme?.environment.reducedMotion });
@@ -182,12 +183,15 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
   });
 
   useEffect(() => {
-    if (visible || !pendingActivation.current) return;
+    // Reopening ends the wait for the exit too, as Menu's does: the choice belongs to the opening it was made in.
+    const reopened = open && leaving.current;
+    leaving.current = !open && visible;
+    if ((visible && !reopened) || !pendingActivation.current) return;
     const { itemId, reason } = pendingActivation.current;
     pendingActivation.current = null;
     // A controlled owner may delay closing; wait for teardown and focus release.
     if (onActivateAfterDismiss) queueMicrotask(() => onActivateAfterDismiss(itemId, reason));
-  }, [visible, onActivateAfterDismiss]);
+  }, [open, visible, onActivateAfterDismiss]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // IME confirmation and candidate navigation belong to the text input.

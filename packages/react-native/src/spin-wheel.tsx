@@ -94,8 +94,10 @@ export function SpinWheel({ label, items, resultId, spinKey, onSettle, motion = 
       style={[{ alignSelf: "center", width: "100%", maxWidth: spinWheelRecipe.maxSize, paddingTop: spinWheelRecipe.pointer / 2 }, layoutStyle]}>
       <View style={{ width: "100%", aspectRatio: 1 }} onLayout={(event) => setSize(event.nativeEvent.layout.width)}>
         {size > 0 ? (
-          <Animated.View pointerEvents="none" style={{ width: size, height: size, transform: [{ rotate }] }}>
-            <Svg width={size} height={size}>
+          // Labels stand at computed physical places over the drawn slices, which do not mirror (PhysicalLayer).
+          <Animated.View pointerEvents="none" style={{ width: size, height: size, direction: "ltr", transform: [{ rotate }] }}>
+            {/* Percentages: react-native-svg cuts a numeric size to an integer, and the slices' edge reaches the measured one. */}
+            <Svg width="100%" height="100%">
               {slices.map((slice) => (
                 <Path key={slice.id} d={arcPath(radius, radius, radius - 1, 0, slice.startAngle * Math.PI / 180, slice.endAngle * Math.PI / 180)}
                   fill={resolveCellGridCategoryColors(slice.tone, environment.theme, colors).background} stroke={colors.surface} strokeWidth={2} />

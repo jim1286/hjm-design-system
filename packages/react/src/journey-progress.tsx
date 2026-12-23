@@ -77,7 +77,8 @@ export function JourneyProgress({ label, progress, certainty, valueText, stopped
           {side("ahead", <>
             <span className="hjm-journey__line" />
             {stops(false)}
-            {showEndpoints ? <span {...dot(1, journey.arrived, "endpoint")} data-destination="" /> : null}
+            {/* Always open: on arrival the marker stands over it, so a fill could only show before the marker gets there. */}
+            {showEndpoints ? <span {...dot(1, false, "endpoint")} data-destination="" /> : null}
           </>)}
           {waypoints.map((waypoint) => waypoint.content === undefined ? null
             : <span key={waypoint.id} className="hjm-journey__stop" style={{ insetInlineStart: `${waypoint.progress * 100}%` }}>{waypoint.content}</span>)}
@@ -85,11 +86,14 @@ export function JourneyProgress({ label, progress, certainty, valueText, stopped
         </div>
       </div>
       {valueLabel === undefined ? null : (
-        // Spacers share the free width by the position, so the text follows the marker and never leaves either edge.
+        // Forward by the row's width and back by the text's own, each times the position: the text travels with the
+        // marker, on the same transition, and never leaves either edge.
         <div className="hjm-journey__value" aria-hidden="true">
-          <span style={{ flexGrow: journey.position }} />
-          <Text variant={recipe.value.textVariant} color={colorReferenceCss(recipe.value.color)} numeric="tabular">{valueLabel}</Text>
-          <span style={{ flexGrow: 1 - journey.position }} />
+          <div className="hjm-journey__value-carrier" style={{ transform: `translateX(${sign * journey.position * 100}%)` }}>
+            <div className="hjm-journey__value-text" style={{ transform: `translateX(${-sign * journey.position * 100}%)` }}>
+              <Text variant={recipe.value.textVariant} color={colorReferenceCss(recipe.value.color)} numeric="tabular">{valueLabel}</Text>
+            </div>
+          </div>
         </div>
       )}
       {start || end ? (

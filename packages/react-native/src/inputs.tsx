@@ -5,6 +5,7 @@ import { setInputVisibilityFrame } from "./internal/field-visibility.js";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
 import { InheritedTextColorContext } from "./internal/text-colors.js";
 import { SelectionMark } from "./internal/selection-mark.js";
+import { PhysicalLayer } from "./internal/physical-layer.js";
 import { useSelectionIndicator, type SelectionRect } from "./internal/selection-indicator.js";
 import { PressableSurface, resolvePressTarget, type PressMotion } from "./internal/pressable-surface.js";
 import {
@@ -1109,6 +1110,8 @@ type ChoiceRowProps = ChoiceVisualProps & Readonly<{
    * each chip at the start of a wider cell, so three columns read as a ragged scatter (2026-12-09 Utilverse 단위 변환).
    */
   fillCell?: boolean;
+  /** The row sits beside others on a wrapping line, so its width is its content's. */
+  inFlow?: boolean;
   selectionTone?: "neutral" | "brand" | "brand-outline";
   kind: "checkbox" | "radio";
   label: string;
@@ -1164,6 +1167,7 @@ function ChoiceRow({
   onRailLayout,
   onRailFocus,
   fillCell = false,
+  inFlow = false,
 }: ChoiceRowProps) {
   const theme = useHjmNativeTheme();
   const metrics = selectionControlRecipe.sizes[size];
@@ -1259,7 +1263,7 @@ function ChoiceRow({
           paddingHorizontal: chips ? chipMetrics.paddingHorizontal : plate.useSizePadding ? metrics.paddingHorizontal : 0,
           paddingVertical: chips ? chipMetrics.paddingVertical : plate.useSizePadding ? metrics.paddingVertical : 0,
         },
-        action ? { flex: 1, minWidth: 0, backgroundColor: "transparent", borderWidth: 0, borderRadius: 0, opacity: pressed && !readOnly && !disabled ? opacityToken.pressed : 1 } : null,
+        action ? { ...(inFlow ? { flexShrink: 1 } : { flex: 1 }), minWidth: 0, backgroundColor: "transparent", borderWidth: 0, borderRadius: 0, opacity: pressed && !readOnly && !disabled ? opacityToken.pressed : 1 } : null,
       ]}
     >
       {chips && indicator === "default" && renderIndicator ? (
@@ -1285,9 +1289,11 @@ function ChoiceRow({
         </View>
       ) : null}
       {/* Keep an intrinsic basis: basis 0 collapsed horizontal labels (2026-10-17 review).
-          Chip copy must also stop growing, or it expands each content-sized chip to the entire group width. */}
+          Chip copy must also stop growing, or it expands each content-sized chip to the entire group width. So must copy
+          on a wrapping line: Yoga sized the group while each label filled a line of its own, and left that height empty
+          under the options (2026-12-23 event attendance). */}
       <InheritedTextColorContext.Provider value={selectedContent}>
-      <View style={[{ flexGrow: chips ? 0 : 1, flexShrink: 1, gap: spacing.xxs, minWidth: 0 }]}>
+      <View style={[{ flexGrow: chips || inFlow ? 0 : 1, flexShrink: 1, gap: spacing.xxs, minWidth: 0 }]}>
         {labelContent != null && typeof labelContent !== "string" && typeof labelContent !== "number" ? labelContent : <Text
               fontRole="ui"
           style={[
@@ -1794,6 +1800,7 @@ export function RadioGroup<Value extends string = string>(props: RadioGroupProps
             invalidLabel={invalidLabel ?? error}
             kind="radio"
             fillCell={grid !== undefined}
+            inFlow={orientation === "horizontal" && grid === undefined && overflow !== "scroll"}
             selectionTone={selectionTone}
             label={item.label}
             labelContent={renderLabel?.(item)}
@@ -1910,6 +1917,7 @@ export function CheckboxGroup<Value extends string = string>({
             invalidLabel={invalidLabel ?? error}
             kind="checkbox"
             fillCell={grid !== undefined}
+            inFlow={orientation === "horizontal" && grid === undefined && overflow !== "scroll"}
             label={item.label}
             onActivate={() => setSelected(toggleCheckboxSelection(items, selected, item.id))}
             presentation={presentation}
@@ -2252,12 +2260,12 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
   // below the mark instead of inside their options.
   const plateBelow = (id: string) => pills && indicator.measured && indicator.rects[id] !== undefined;
   const content = (<>
+      {indicator.measured ? <PhysicalLayer>
       {resolvedItems.map((item) => {
         if (!plateBelow(item.value)) return null;
         const { x, y, width, height } = resolvePillRect(indicator.rects[item.value]!);
         return <View key={`plate-${item.value}`} pointerEvents="none" accessible={false} style={{ ...pillPlate(false), left: x, top: y, width, height, opacity: disabled || item.disabled === true ? segmentedControlRecipe.item.disabledOpacity : 1 }} />;
       })}
-      {indicator.measured ? (
         <Animated.View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
           ...indicator.style,
           backgroundColor: selectedBackground,
@@ -2266,7 +2274,7 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
           borderWidth: connectedRing,
           opacity: disabled ? segmentedControlRecipe.item.disabledOpacity : 1,
         }} />
-      ) : null}
+      </PhysicalLayer> : null}
       {resolvedItems.map((item) => {
         const isSelected = item.value === selected;
         const optionDisabled = disabled || item.disabled === true;

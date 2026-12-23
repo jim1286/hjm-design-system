@@ -25,7 +25,7 @@ export type ResolvedJourneyProgress = Readonly<{
   /** Where the marker stands, 0–1. */
   position: number;
   line: "none" | "solid" | "dashed";
-  /** Only an observed arrival fills the destination. */
+  /** Only an observed position at the end is an arrival. */
   arrived: boolean;
   valueText: string;
   /** Whole percent for assistive tech; null when it would state a guess as a fact. */

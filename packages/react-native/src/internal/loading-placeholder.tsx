@@ -1,7 +1,9 @@
 import { skeletonRecipe } from "@hjmds/design-contracts/recipes";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, View, type LayoutRectangle, type ViewStyle } from "react-native";
+import { useHjmNativeTheme } from "../provider.js";
 import { motionCurve } from "./overlay-motion.js";
+import { PhysicalLayer } from "./physical-layer.js";
 
 type LoadingPlaceholderOptions = Readonly<{
   /** The region is loading and has a placeholder. */
@@ -30,6 +32,7 @@ type LoadingPlaceholderOptions = Readonly<{
  */
 export function useLoadingPlaceholder({ loading, ready, label, fill = false, children }: LoadingPlaceholderOptions): Readonly<{ held: ReactNode; leaving: ReactNode }> {
   const { delay, minimum, crossfade } = skeletonRecipe.timing;
+  const { environment } = useHjmNativeTheme();
   const [phase, setPhase] = useState<"hidden" | "shown" | "leaving">("hidden");
   const [opacity] = useState(() => new Animated.Value(0));
   const shownAt = useRef(0);
@@ -70,6 +73,6 @@ export function useLoadingPlaceholder({ loading, ready, label, fill = false, chi
       onLayout={event => { box.current = event.nativeEvent.layout; }} style={[stretch, { opacity }]}>{drawing}</Animated.View> };
   }
   const place = box.current;
-  return { held: null, leaving: phase === "leaving" && place ? <Animated.View testID="hjm-placeholder-leaving" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-    style={{ position: "absolute", left: place.x, top: place.y, width: place.width, height: place.height, overflow: "hidden", opacity }}>{drawing}</Animated.View> : null };
+  return { held: null, leaving: phase === "leaving" && place ? <PhysicalLayer><Animated.View testID="hjm-placeholder-leaving" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+    style={{ direction: environment.direction, position: "absolute", left: place.x, top: place.y, width: place.width, height: place.height, overflow: "hidden", opacity }}>{drawing}</Animated.View></PhysicalLayer> : null };
 }

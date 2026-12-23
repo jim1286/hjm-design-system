@@ -337,7 +337,9 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
             justifyContent: "center",
             minHeight: recipe.hitTarget,
             minWidth: recipe.hitTarget,
-            direction: trackDirection,
+            // Every part stands at a physical `left` or `right` (`visualFraction` already mirrors the value), which a
+            // right-to-left device would mirror again in a right-to-left track (PhysicalLayer).
+            direction: "ltr",
           },
         ]}
       >

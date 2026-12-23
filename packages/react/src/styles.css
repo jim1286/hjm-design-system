@@ -129,6 +129,11 @@
 /* surfaceRecipe.filled `edgeOnMatchingGround`: the hairline only where the ground is the card's own colour (cardEdge). */
 .hjm-surface[data-bordered="matching-ground"] { border-color: var(--hjm-card-edge, transparent); }
 [data-surface="elevated"] .hjm-surface[data-bordered="matching-ground"] { border-color: var(--hjm-color-border); }
+/* A lifted one keeps that hairline only where its shadow cannot be seen, as the lines above. */
+.hjm-surface[data-elevation="raised"][data-bordered="matching-ground"] { border-color: var(--hjm-card-raised-edge, transparent); }
+.hjm-surface:is([data-elevation="floating"], [data-elevation="overlay"])[data-bordered="matching-ground"] { border-color: var(--hjm-card-overlay-edge, transparent); }
+[data-surface="elevated"] .hjm-surface[data-elevation="raised"][data-bordered="matching-ground"] { border-color: var(--hjm-surface-raised-edge); }
+[data-surface="elevated"] .hjm-surface:is([data-elevation="floating"], [data-elevation="overlay"])[data-bordered="matching-ground"] { border-color: var(--hjm-overlay-edge); }
 
 .hjm-stack,
 .hjm-grid { min-inline-size: 0; }
@@ -3715,8 +3720,9 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 /* A contextual form uses the shared floating surface and body typography. Logical
    sizing preserves long translations and lets the positioning hook cap the viewport. */
 .hjm-popover { box-sizing: border-box; inline-size: var(--hjm-popover-max-width); overflow: auto; overscroll-behavior: contain; padding: var(--hjm-space-sm); color: var(--hjm-color-text-body); pointer-events: auto; }
-.hjm-popover__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hjm-space-xs); }
-.hjm-popover__title { flex: 1 1 50%; min-inline-size: 0; margin: 0; font-size: var(--hjm-type-body-size); font-weight: var(--hjm-type-title-weight); line-height: var(--hjm-type-body-line-height); overflow-wrap: anywhere; }
+/* The first title line shares the close target's centre, however many lines follow (as Dialog). */
+.hjm-popover__header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--hjm-space-xs); }
+.hjm-popover__title { flex: 1 1 50%; min-inline-size: 0; margin: 0; padding-block-start: calc((var(--hjm-control-min-touch-target) - var(--hjm-type-body-line-height)) / 2); font-size: var(--hjm-type-body-size); font-weight: var(--hjm-type-title-weight); line-height: var(--hjm-type-body-line-height); overflow-wrap: anywhere; }
 .hjm-popover__description { margin-block: var(--hjm-space-xs) var(--hjm-space-md); color: var(--hjm-color-text-muted); overflow-wrap: anywhere; }
 .hjm-popover__body { min-inline-size: 0; padding-block-start: var(--hjm-space-xs); overflow-wrap: anywhere; }
 .hjm-popover:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
@@ -4078,7 +4084,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-chat-message__quote:focus-visible { outline: 2px solid var(--hjm-color-focus, currentColor); outline-offset: 2px; border-radius: var(--hjm-radius-sm); }
 .hjm-chat-message__quote-excerpt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hjm-chat-message__media { display: grid; border-radius: 14px; overflow: hidden; max-inline-size: 100%; }
-.hjm-chat-message__media-item { display: block; overflow: hidden; padding: 0; border: 0; background: var(--hjm-color-surface-alt); }
+.hjm-chat-message__media-item { display: block; overflow: hidden; padding: 0; border: 0; background: none; }
 .hjm-chat-message__media-item > img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
 button.hjm-chat-message__media-item { cursor: pointer; }
 button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm-color-focus, currentColor); outline-offset: -2px; }
@@ -4160,8 +4166,11 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-message-composer__trailing > * { grid-area: 1 / 1; }
 
 .hjm-message-composer__reply-card { display: flex; flex-direction: column; gap: var(--hjm-space-sm); }
-.hjm-message-composer__reply-card[data-replying] { padding: var(--hjm-space-sm); border-radius: var(--hjm-radius-xl); background: var(--hjm-color-surface); }
-.hjm-message-composer__reply { display: flex; align-items: flex-start; gap: var(--hjm-space-sm); }
+/* The card grows outward from the input, which keeps the width it had before the reply (2026-12-23). A spread shadow,
+   because a wider box would scroll the page where the composer has no gutter. Together: padding 12, radius xl. */
+.hjm-message-composer__reply-card[data-replying] { margin-block: var(--hjm-space-sm); border-radius: calc(var(--hjm-radius-xl) - var(--hjm-space-sm)); background: var(--hjm-color-surface); box-shadow: 0 0 0 var(--hjm-space-sm) var(--hjm-color-surface); }
+/* The end inset holds the part of the small close button's 44 target that overhangs it. */
+.hjm-message-composer__reply { display: flex; align-items: flex-start; gap: var(--hjm-space-sm); padding-inline-end: var(--hjm-space-xxs); }
 .hjm-message-composer__reply-text { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; }
 .hjm-message-composer__reply-excerpt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Hold menu below the reaction strip: time header, then reply → product actions → report (danger). */
@@ -4752,15 +4761,16 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-journey__line { background: var(--hjm-journey-rest); }
 .hjm-journey__travelled { background: var(--hjm-journey-ink); }
 .hjm-journey__travelled[data-line="dashed"] { background: repeating-linear-gradient(to right, var(--hjm-journey-ink) 0 var(--hjm-journey-dash), transparent var(--hjm-journey-dash) var(--hjm-journey-dash-step)); }
-.hjm-journey__side, .hjm-journey__road, .hjm-journey__carrier { transition: transform var(--hjm-motion-slow) var(--hjm-journey-easing); }
+.hjm-journey__side, .hjm-journey__road, .hjm-journey__carrier, .hjm-journey__value-carrier, .hjm-journey__value-text { transition: transform var(--hjm-motion-slow) var(--hjm-journey-easing); }
 .hjm-journey__carrier { position: absolute; inset: 0; pointer-events: none; }
 .hjm-journey__marker, .hjm-journey__stop { position: absolute; inset-block-start: 0; display: flex; align-items: center; justify-content: center; inline-size: var(--hjm-journey-marker); block-size: var(--hjm-journey-marker); margin-inline-start: calc(var(--hjm-journey-marker) / -2); }
 .hjm-journey__marker { inset-inline-start: 0; }
 .hjm-journey__dot { --hjm-journey-dot: var(--hjm-journey-endpoint); position: absolute; box-sizing: border-box; inset-block-start: calc(50% - var(--hjm-journey-dot) / 2); inline-size: var(--hjm-journey-dot); block-size: var(--hjm-journey-dot); margin-inline-start: calc(var(--hjm-journey-dot) / -2); border: var(--hjm-journey-dot-border) solid var(--hjm-journey-rest); border-radius: var(--hjm-radius-full); background: var(--hjm-journey-ground); }
 .hjm-journey__dot[data-kind="waypoint"] { --hjm-journey-dot: var(--hjm-journey-waypoint); }
 .hjm-journey__dot[data-reached] { border-color: var(--hjm-journey-ink); background: var(--hjm-journey-ink); }
-.hjm-journey__value { display: flex; }
-.hjm-journey__value > :first-child, .hjm-journey__value > :last-child { flex-basis: 0; }
+/* The carrier is as wide as the row and moves past its end, as the rail's windows do. */
+.hjm-journey__value { overflow-x: clip; }
+.hjm-journey__value-text { inline-size: fit-content; max-inline-size: 100%; }
 .hjm-journey__ends { display: flex; justify-content: space-between; }
 .hjm-journey__end { display: flex; flex: 1 1 0; flex-direction: column; min-inline-size: 0; overflow-wrap: anywhere; }
 .hjm-journey__end:last-child { text-align: end; }

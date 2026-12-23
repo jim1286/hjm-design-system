@@ -6,25 +6,19 @@ import {
   resolveAuthScreenDescriptor,
   validateAuthScreenHeroDescriptor,
   validateAuthScreenPolicyLinks,
-  type AuthScreenArrangement,
-  type AuthScreenDensity,
   type AuthScreenDescriptor,
   type AuthScreenHeroDescriptor,
   type AuthScreenPolicyLinkDescriptor,
 } from "@hjmds/design-contracts/components/auth-screen";
 import { typography, type TextVariant } from "@hjmds/design-contracts/foundations";
-import { createContext, createElement, forwardRef, Fragment, useContext, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributeAnchorTarget, type HTMLAttributes, type ReactNode, useId } from "react";
+import { createElement, forwardRef, Fragment, useContext, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributeAnchorTarget, type HTMLAttributes, type ReactNode, useId } from "react";
 import { initialFocusDefaults, screenHeaderRecipe, screenPatternRecipe, validateScreenExit, type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
 import { classNames, useDesignProfileDefaults } from "./internal.js";
 import { InitialFocusScope } from "./internal/initial-focus.js";
+import { AuthScreenHeroContext, AuthScreenTitledContext } from "./internal/slot-contexts.js";
 import { ScreenExitButton, type ScreenExit } from "./internal/screen-exit.js";
 import { Heading } from "./heading.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
-
-// The hero follows the layout's density and arrangement without the product passing them twice.
-const AuthScreenHeroContext = createContext<Readonly<{ density?: AuthScreenDensity; arrangement?: AuthScreenArrangement }>>({});
-// With a header title the route name is the page heading (h1), so the hero tagline steps down to h2 by default.
-const AuthScreenTitledContext = createContext(false);
 
 export type AuthScreenLayoutProps = Omit<HTMLAttributes<HTMLElement>, "children" | "title"> &
   AuthScreenDescriptor &

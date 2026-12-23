@@ -68,7 +68,7 @@ Native: 없음.
 | `descriptor` | `{ accessibilityLabel: string; searchPlaceholder: string; emptyMessage?: string; closeLabel?: string }` | 필수 | 앞의 둘은 비면 `TypeError`. `emptyMessage`는 보이는 결과가 없을 때 한 번 알린다. `closeLabel`을 주면 검색 입력 옆에 닫기 버튼이 생긴다(`reason: "close-action"`) |
 | `source` | `{ items }` 또는 `{ sections: { id; label?; accessibilityLabel?; items }[] }` | 필수 | 섹션은 `label`·`accessibilityLabel` 중 하나가 필수. `accessibilityLabel`이 있으면 그룹 이름으로 먼저 쓴다 |
 | `query` + `onQueryChange` | `string` + `(query: string) => void` | 필수 | 검색어는 항상 제품이 들고 있다 |
-| `onActivate` · `onActivateAfterDismiss` | `(itemId: Key, reason: "pointer" \| "keyboard") => void` | `onActivate` 필수 | 실행하면 팔레트가 닫힌다. 다른 오버레이를 여는 명령은 `onActivateAfterDismiss`에서 연다 |
+| `onActivate` · `onActivateAfterDismiss` | `(itemId: Key, reason: "pointer" \| "keyboard") => void` | `onActivate` 필수 | 실행하면 팔레트가 닫힌다. 다른 오버레이를 여는 명령은 `onActivateAfterDismiss`에서 연다. 닫히는 도중 다시 열리면 그때 한 번 실행한다(Menu와 같다) |
 | `queryState` | `{ filtering?: "local"; asyncState? }` · `{ filtering: "external"; asyncState; queryValue: string; resultQuery?: string }` | 로컬 필터링 | `external`이면 renderer가 거르지 않는다. `resultQuery`가 `queryValue`와 다르면 결과는 보이되 실행되지 않는다(늦게 온 응답 보호) |
 | `queryState.asyncState` | `{ status: "idle" }` · `{ status: "loading" \| "loadingMore" \| "empty" \| "error"; message: string }` | `idle` | 목록 위에 한 번 알린다(`error`는 alert, 나머지는 status). `descriptor.emptyMessage`보다 우선한다 |
 | `open` · `defaultOpen` + `onOpenChange` | `boolean` + `(open: boolean, details: { reason }) => void` | `defaultOpen` `false` | reason: `"trigger" \| "close-action" \| "outside" \| "escape" \| "activation" \| "programmatic"` |

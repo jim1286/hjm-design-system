@@ -28,7 +28,7 @@ export function EntryFocusBoundary({ children }: Readonly<{ children: ReactNode 
 import type { ReactionPickerProps } from "./reaction-picker.js";
 import { Button, IconButton } from "./actions.js";
 import { TextArea } from "./inputs.js";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Keyboard, PanResponder, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, type AccessibilityActionEvent, type RefreshControlProps, type ScrollViewProps } from "react-native";
 import { PressableSurface } from "./internal/pressable-surface.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
@@ -48,6 +48,7 @@ import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { useScreenPullDismiss } from "./internal/screen-dismiss.js";
 import { commentThreadRecipe, isReplySwipe, timestampRevealOffset, canSubmitMessage, validateMessageAttachments, type MessageAttachmentDescriptor, resolveScreenContentState, resolveCompositionStateMinHeight, type CompositionStateHeight, screenPatternRecipe, chatMessageRecipe, composerQuickInsertRecipe, resolveChatMessageGroupDisplay, resolveChatMediaColumns, resolveChatReactionSummary, type ChatReactionSummary, typingIndicatorRecipe, chatDateSeparatorRecipe, screenHeaderRecipe, validateScreenExit, resolveScreenHostInsets, screenHostDefaults, type ScreenHostEdge, type ScreenHostSurface, type ChatMessageDescriptor, type MessageComposerDescriptor, type ScreenContentState, type ScreenContentInset, initialFocusDefaults, type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
 import { glyph, motion } from "@hjmds/design-contracts/foundations";
+import { ScreenRefreshContext, type ScreenRefreshState } from "./internal/slot-contexts.js";
 import { InheritedTextColorContext } from "./internal/text-colors.js";
 import { Stack, Text } from "./primitives.js";
 import { Heading } from "./heading.js";
@@ -64,8 +65,6 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
  * (2026-12-09, Diairy onboarding: step 1 had no header row, so its title sat higher and jumped on the next step).
  */
 type ScreenLayoutPrivateProps = Readonly<{ hjmBodyInlinePadding?: number; hjmExitSlot?: boolean }>;
-type ScreenRefreshState = Readonly<{ refreshing: boolean; onRefresh: () => void; productIndicator: boolean; progressViewOffset: number; pull: Animated.Value; trackPull: (offsetY: number) => void }>;
-const ScreenRefreshContext = createContext<ScreenRefreshState | null>(null);
 
 export type ScreenRefreshPull = Readonly<{
   /** How far the body is dragged below its top (pt, 0 at rest). iOS only: Android's control does not move the body, so it stays 0. */
@@ -322,6 +321,15 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   // What the footer's fade answers to: the layout's own scroller, or the one inside a `scroll="content"` body.
   const [contentBelow, setContentBelow] = useState(false);
   const belowTracker = useContentBelowTracker(setContentBelow);
+  // The screen's scroller is gone once its loading state gives way to a body that scrolls itself; its last answer goes
+  // with it, before the body's own scroller reports.
+  // Compared with the last commit, not left to an effect cleanup: Suspense runs that one too when it hides a screen, and
+  // a screen shown again at the same size is not measured again.
+  const screenScrolled = useRef(screenScrolls);
+  useLayoutEffect(() => {
+    if (screenScrolled.current && !screenScrolls) belowTracker.leave();
+    screenScrolled.current = screenScrolls;
+  }, [belowTracker, screenScrolls]);
   const { colors, environment, designProfile } = useHjmNativeTheme();
   const presentation = suppliedPresentation ?? designProfile?.screens.overview;
   const profileLayout = presentation === undefined ? undefined : resolveDesignProfileScreen(presentation);
@@ -622,7 +630,7 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
       <FixedGlyph fontSize={composerQuickInsertRecipe.emojiSize} lineHeight={composerQuickInsertRecipe.emojiSize + 6}>{item.emoji}</FixedGlyph>
     </Pressable>)}
   </View> : null;
-  return <Stack gap="sm">{context}{quickRow}{/* Replying wraps target, attachments and input in one card (2026-10-16 reference). */}{/* One stable wrapper whether or not replying, so the input is never remounted (focus stays). */}<View style={[{ gap: tokens.spacing.sm }, target ? { backgroundColor: colors.surface, borderRadius: tokens.radius.xl, padding: tokens.spacing.sm } : null]}>{target ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: tokens.spacing.sm }}><View style={{ flex: 1, minWidth: 0, gap: 2 }}><Text emphasis="strong">{target.author}</Text><Text variant="caption" tone="muted" numberOfLines={1}>{target.excerpt}</Text></View>{/* Plain small X like the other dismiss controls, not a ringed circle (2026-12-18 user direction). */}<IconButton label={target.cancelLabel} tone="ghost" size="small" disabled={locked} onPress={target.onCancel}><LucideGlyph icon={X} size={glyph.sm} color={colors.text} /></IconButton></View> : null}{composerBody}</View>{lengthFeedback && limit?.near ? <Progress shape="circular" label={lengthFeedback.label} value={Math.min(limit.used, limit.max)} max={limit.max} valueText={lengthFeedback.formatCount(limit.used, limit.max)}><Text variant="caption">{lengthFeedback.formatCount(limit.used, limit.max)}</Text></Progress> : null}</Stack>;
+  return <Stack gap="sm">{context}{quickRow}{/* Replying wraps target, attachments and input in one card (2026-10-16 reference). */}{/* One stable wrapper whether or not replying, so the input is never remounted (focus stays). */}<View style={[{ gap: tokens.spacing.sm }, target ? { paddingVertical: tokens.spacing.sm } : null]}>{/* The card grows outward from the input, which keeps the width it had before the reply (2026-12-23). */}{target ? <View testID="hjm-composer-reply-card" pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, start: -tokens.spacing.sm, end: -tokens.spacing.sm, backgroundColor: colors.surface, borderRadius: tokens.radius.xl }} /> : null}{target ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: tokens.spacing.sm, paddingEnd: tokens.spacing.xxs /* the part of the small close button's 44 target that overhangs it */ }}><View style={{ flex: 1, minWidth: 0, gap: 2 }}><Text emphasis="strong">{target.author}</Text><Text variant="caption" tone="muted" numberOfLines={1}>{target.excerpt}</Text></View>{/* Plain small X like the other dismiss controls, not a ringed circle (2026-12-18 user direction). */}<IconButton label={target.cancelLabel} tone="ghost" size="small" disabled={locked} onPress={target.onCancel}><LucideGlyph icon={X} size={glyph.sm} color={colors.text} /></IconButton></View> : null}{composerBody}</View>{lengthFeedback && limit?.near ? <Progress shape="circular" label={lengthFeedback.label} value={Math.min(limit.used, limit.max)} max={limit.max} valueText={lengthFeedback.formatCount(limit.used, limit.max)}><Text variant="caption">{lengthFeedback.formatCount(limit.used, limit.max)}</Text></Progress> : null}</Stack>;
 }
 
 export type ChatMessageProps = ChatMessageDescriptor & Readonly<{ children: ReactNode; interactiveContent?: boolean; /**

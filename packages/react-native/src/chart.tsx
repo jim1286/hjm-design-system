@@ -14,6 +14,7 @@ import {
 } from "@hjmds/design-contracts/components/chart";
 import { control, spacing, glyph, stroke } from "@hjmds/design-contracts/foundations";
 import { RaisedSurfaceContext } from "./internal/raised-surface.js";
+import { PhysicalLayer } from "./internal/physical-layer.js";
 import { SurfaceFrameContext } from "./internal/surface-frame.js";
 // Chart labels and values use the text emphasis scale, the same weight the Web `.hjm-chart__*` rules read.
 import { selectionControlRecipe, textRecipe } from "@hjmds/design-contracts/recipes";
@@ -171,10 +172,10 @@ function CursorBubble({ x, width, text, surface, color }: { x: number; width: nu
     <Text variant="caption" fontRole="ui" emphasis="medium" numberOfLines={1} style={{ color }}>{text}</Text>
   </View>;
   const hidden = { pointerEvents: "none", importantForAccessibility: "no-hide-descendants", accessibilityElementsHidden: true } as const;
-  return <>
+  return <PhysicalLayer>
     <View {...hidden} onLayout={event => setBox(Math.min(width, Math.ceil(event.nativeEvent.layout.width)))} style={{ position: "absolute", top: 0, left: 0, maxWidth: width, opacity: 0 }}>{bubble}</View>
     {box !== null && <View {...hidden} style={{ position: "absolute", top: 0, left: Math.min(width - box, Math.max(0, x - box / 2)), width: box }}>{bubble}</View>}
-  </>;
+  </PhysicalLayer>;
 }
 
 /** The font size ChartLabel draws; geometry reserves value-axis room from it (profile typography and text scale included). */

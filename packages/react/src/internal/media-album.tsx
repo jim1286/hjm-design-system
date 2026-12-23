@@ -1,11 +1,12 @@
 "use client";
 
-import { createContext, useContext, useLayoutEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useContext, useLayoutEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { mediaAlbumRecipe, resolveMediaAlbumIndex, validateMediaAlbum, validateMediaAlbumPageStatus } from "@hjmds/design-contracts/screen-patterns";
 import { Button, IconButton } from "../actions.js";
 import { Text } from "../layout.js";
 import { Icon } from "../supplemental-display.js";
 import { colorReferenceCss } from "./color-reference-css.js";
+import { MediaAlbumPageContext } from "./slot-contexts.js";
 import { Spinner } from "./spinner.js";
 
 type MediaAlbumBase = Readonly<{
@@ -54,9 +55,6 @@ export function useMediaAlbumIndex(album: MediaAlbum | undefined): readonly [num
   const current = resolveMediaAlbumIndex(album.count, own);
   return [current, (next: number) => { setOwn(next); album.onIndexChange?.(next); }];
 }
-
-/** Lets a page's status tell its frame that the page is not an image yet. */
-const MediaAlbumPageContext = createContext<((shown: boolean) => void) | null>(null);
 
 export type MediaAlbumPageStatusProps =
   | Readonly<{ kind: "loading"; /** Localized name of what is loading, e.g. "Loading photo". */ label: string }>

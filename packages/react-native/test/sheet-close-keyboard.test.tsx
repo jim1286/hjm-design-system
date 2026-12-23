@@ -21,7 +21,7 @@ afterEach(() => {
   delete (TextInput as unknown as { State?: unknown }).State;
   vi.restoreAllMocks(); vi.useRealTimers();
 });
-type Props = Partial<Pick<ComponentProps<typeof Sheet>, "open" | "defaultOpen" | "onOpenChange" | "dismissPolicy" | "busy">>;
+type Props = Partial<Pick<ComponentProps<typeof Sheet>, "open" | "defaultOpen" | "onOpenChange" | "dismissPolicy" | "busy" | "showClose">>;
 const view = (props: Props) => <HjmNativeProvider reducedMotion={false}><Sheet title="메모" closeLabel="닫기" {...props}><Text>본문</Text></Sheet></HjmNativeProvider>;
 const flat = (style: unknown) => (StyleSheet.flatten(style as never) ?? {}) as Record<string, any>;
 const dialog = () => tree!.root.findAllByType(Animated.View).find(node => node.props.role === "dialog")!;
@@ -98,4 +98,28 @@ it("leaves from where it stood while the keyboard falls, and travels past the ke
   act(() => tree!.update(view({ open: true })));
   expect(lift()).toBe(0);
   expect((started.find(item => item.toValue === 260)!.value as unknown as { current: number }).current).toBe(0);
+});
+
+it("puts the keyboard away before the panel starts to leave, whichever way it closes", () => {
+  const order: string[] = [];
+  dismiss.mockImplementation(() => { focused = null; order.push("keyboard"); });
+  vi.spyOn(Animated, "timing").mockImplementation(((_value: unknown, config: { toValue: number }) => {
+    if (config.toValue === 0) order.push("exit");
+    return { start: () => undefined, stop: () => undefined };
+  }) as never);
+  const cross = () => act(() => tree!.root.findAllByType(Pressable).filter(node => node.props.accessibilityLabel === "닫기").at(-1)!.props.onPress());
+  const ways: [string, Props & { showClose?: boolean }, () => void][] = [
+    ["drag", {}, () => drag(300)],
+    ["backdrop", {}, outsidePress],
+    ["back", {}, back],
+    ["close button", { showClose: true }, cross],
+    // A footer button closes through the product's own state.
+    ["product", { open: true }, () => act(() => tree!.update(view({ open: false })))],
+  ];
+  for (const [name, props, close] of ways) {
+    show(props); type(); order.length = 0;
+    close();
+    expect(order.slice(0, 2), name).toEqual(["keyboard", "exit"]);
+    act(() => tree!.unmount());
+  }
 });

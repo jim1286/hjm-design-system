@@ -24,6 +24,7 @@ import {
 } from "@hjmds/design-contracts/recipes";
 import { glyph } from "@hjmds/design-contracts/foundations";
 import { resolveSheetOverdrag, sheetDragRecipe } from "@hjmds/design-contracts/components/sheet";
+import { PortalGround } from "./internal/portal-ground.js";
 import { createVelocityTracker, cssEasing, springTiming } from "./internal/motion.js";
 import { exitingProps } from "./internal/overlay-origin-motion.js";
 import {
@@ -413,6 +414,7 @@ function ToastPortal({ children, container }: ToastPortalProps) {
   const theme = useOptionalHjmTheme();
   useEffect(() => setMounted(true), []);
   if (!mounted) return null;
+  children = <PortalGround>{children}</PortalGround>;
   return createPortal(
     theme ? (
       <div

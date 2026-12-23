@@ -3,6 +3,7 @@ import { IdentityAction } from "./internal/identity-action.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
 import { FilledSlotContext } from "./internal/filled-slot.js";
 import { PressableSurface, resolvePressTarget, type PressMotion } from "./internal/pressable-surface.js";
+import { ListItemLeadingContext } from "./internal/slot-contexts.js";
 import { FrameContentContext, noFrameEdges, resolveFrameContent, resolveFrameEdges, RowFrameEdgesContext, SurfaceFrameContext, type FrameEdges } from "./internal/surface-frame.js";
 import { DisclosureMark, DisclosurePanel } from "./internal/disclosure.js";
 import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
@@ -93,7 +94,6 @@ import {
 } from "@hjmds/design-contracts/recipes";
 import {
   Children,
-  createContext,
   isValidElement,
   useContext,
   useEffect,
@@ -589,14 +589,6 @@ export function QuoteCard({ children, attribution, renderMark, ...props }: Quote
     </View>
   </Card>;
 }
-
-/**
- * A List item hands its rows this reporter so the indented separator drawn after the item follows the row's text
- * column: measured leading width + gap when the row has a leading frame, the content edge when it has none (2026-10-17 user
- * report: a fixed 52 cut the line off midway under rows without leading). Web reads the same fact from the ListRow
- * root's `data-leading` attribute in CSS.
- */
-const ListItemLeadingContext = createContext<((contentInset: number) => void) | null>(null);
 
 export type ListRowLeadingIconRenderProps = Readonly<{ color: string; size: number; strokeWidth: number }>;
 
@@ -1173,6 +1165,12 @@ export function Avatar({
   // content rather than object identity, since hosts commonly inline { uri }.
   const failed = failedSource === sourceKey;
   useEffect(() => setFailedSource(null), [sourceKey]);
+  // The default host reports its load, so the fallback fills the frame until then and leaves before artwork with
+  // transparent areas could show it. A product host (renderImage) already receives the fallback and decides itself.
+  const [loadedGeneration, setLoadedGeneration] = useState<object | null>(null);
+  const loadImage = () => {
+    if (currentGeneration.current === sourceGeneration) setLoadedGeneration(sourceGeneration);
+  };
   // A decorative avatar without a name or initials shows only its frame (or the product fallback).
   const fallback = decorative && !name?.trim() && !initials?.trim() ? null : resolveAvatarInitials(name ?? "", initials);
   const mediaAccessibility = decorative
@@ -1210,8 +1208,16 @@ export function Avatar({
               {renderImage({ source, size: imageSize, onError: failImage, fallback: fallbackNode })}
             </View>
           ) : (
-            <NativeImage accessible={false} onError={failImage} source={source} resizeMode={imageFit}
-              style={[{ height: imageSize, width: imageSize }]} />
+            <>
+              {loadedGeneration === sourceGeneration || fallbackNode === null ? null : (
+                <View testID="hjm-avatar-loading" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+                  style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
+                  {fallbackNode}
+                </View>
+              )}
+              <NativeImage accessible={false} onError={failImage} onLoad={loadImage} source={source} resizeMode={imageFit}
+                style={[{ height: imageSize, width: imageSize }]} />
+            </>
           )
         ) : (
           <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -1973,8 +1979,9 @@ export function List(listProps: ListProps) {
   const frame = useContext(SurfaceFrameContext);
   const frameContent = useContext(FrameContentContext);
   // `grouped` keeps a card of its own inside another, so its rows stand against that one.
+  const nested = frame !== null && appearance in listRecipe.nestedAppearance;
   const touching = frame !== null && appearance !== "grouped" ? resolveFrameEdges(frameContent, listProps) : noFrameEdges;
-  const edge = card && frame === null
+  const edge = card && !nested
     ? cardEdge(colors[raised ? card.raisedBackground : card.background], raised ? colors.surface : colors.bg, card.edge === null ? null : colors[card.edge])
     : null;
   return (
@@ -1988,7 +1995,7 @@ export function List(listProps: ListProps) {
           // A grouped or filled list clips to its rounded card, so it keeps at least the row surface bleed as inline
           // padding (listRecipe.appearances); a plain list lets rows bleed into the host's inset (2026-10-17).
           // Inside a card the list has no frame of its own; only a host without padding still needs its insets.
-          ...(card && frame !== null
+          ...(card && nested
             ? {
                 paddingHorizontal: Math.max(0, card.paddingInline - frame),
                 paddingVertical: frame === 0 ? card.paddingBlock : 0,

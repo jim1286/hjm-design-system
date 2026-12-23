@@ -186,13 +186,13 @@ const checks: Readonly<Record<Exclude<ReactNativeRendererEvidenceScenario, "defa
       const after = flatStyle(rtl[index]!.props.style);
       for (const [start, end] of physicalPairs) {
         if (before[start] === before[end]) continue;
+        if (start === "left" && item.componentId in positionMirroredByComputation) continue;
         // Explicit coordinate systems (HSV, for example) retain their geometry;
         // reading-direction inheritance must not reverse an LTR subtree.
         if (node.explicitDirection && node.explicitDirection === rtl[index]!.explicitDirection) {
           expect([after[start], after[end]], `${node.type} fixed direction geometry changed`).toEqual([before[start], before[end]]);
           continue;
         }
-        if (start === "left" && item.componentId in positionMirroredByComputation) continue;
         expect([after[start], after[end]], `${node.type} ${start}/${end} is not mirrored`).toEqual([before[end], before[start]]);
       }
       if (before.textAlign === "left" || before.textAlign === "right") {

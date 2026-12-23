@@ -7,6 +7,7 @@ import { resolveIconButtonPresentation, type MenuItemTone } from "@hjmds/design-
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "../provider.js";
 import { IconButton } from "../actions.js";
 import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical";
+import { OverlayGround } from "./overlay-ground.js";
 import { ChevronGlyph, LucideGlyph } from "./lucide-glyph.js";
 import { Text } from "../primitives.js";
 import { ReactionPicker, type ReactionPickerProps } from "../reaction-picker.js";
@@ -105,7 +106,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
     {interactiveContent?<IconButton label={picker.label} tone="ghost" size="small" disabled={picker.disabled??false} onPress={()=>setAnchor(height / 2)} accessibilityActions={replyAction&&!replyAction.disabled?[{name:"reply",label:replyAction.label}]:[]} onAccessibilityAction={event=>{if(event.nativeEvent.actionName==="reply"&&replyAction&&!replyAction.disabled)replyAction.onPress();}}><LucideGlyph icon={EllipsisVertical} size={glyph.sm} color={resolveIconButtonPresentation("ghost",palette).content}/></IconButton>:null}
     <Modal visible={open} transparent statusBarTranslucent animationType={environment.reducedMotion ? "none" : "fade"}
       onRequestClose={close} onDismiss={() => { restore(); runQueuedAction(); }} onShow={focusPicker}>
-      <View style={{ flex: 1 }}>
+      <OverlayGround><View style={{ flex: 1 }}>
         <Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) }} />
         <View pointerEvents="box-none" accessibilityViewIsModal onAccessibilityEscape={close} style={{ position: "absolute", top, left: holdMenuRecipe.inset, right: holdMenuRecipe.inset, maxHeight: Math.max(0,height-top-(insets.bottom??0)-tokens.spacing.sm) }}>
           {/* A full album can exceed the menu reservation. Scroll its content while keeping Close
@@ -133,7 +134,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
             accessibilityActions={[{ name: "activate" }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === "activate") close(); }}
             style={{ position: "absolute", top: 0, start: 0, width: 1, height: 1, overflow: "hidden" }} />
         </View>
-      </View>
+      </View></OverlayGround>
     </Modal>
   </>;
 }

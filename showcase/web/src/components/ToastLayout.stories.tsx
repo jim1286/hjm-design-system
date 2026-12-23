@@ -10,7 +10,6 @@ const meta = { includeStories: ["Default","LiquidHintFallback","LongCopyWithActi
     descriptor: examples.compact,
     onDismissRequest: () => {},
   },
-  parameters: { layout: "padded" },
 } satisfies Meta<typeof Toast>;
 
 export default meta;

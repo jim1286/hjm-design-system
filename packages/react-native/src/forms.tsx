@@ -1,7 +1,7 @@
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 import type { ComponentRef } from "react";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
-import { fieldActionOverhang, FieldLabel, FieldMessage, NativeFieldFrame, fieldCaretProps, FieldInvalidContext, singleLineEditorLineHeight, useFieldControlFrame, webEditorOutlineReset } from "./internal/field-frame.js";
+import { fieldActionOverhang, FieldLabel, FieldMessage, NativeFieldFrame, fieldCaretProps, singleLineEditorLineHeight, useFieldControlFrame, webEditorOutlineReset } from "./internal/field-frame.js";
 import { focusAccessibleHost } from "./internal/accessible-focus.js";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import {
@@ -75,6 +75,7 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 import X from "lucide-react-native/icons/x";
 import { ChevronGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
+import { FieldInvalidContext } from "./internal/slot-contexts.js";
 import { resolveActiveRowStyle } from "./internal/selection-treatment.js";
 
 type NativeCollectionLeadingRenderProps = Readonly<{
@@ -88,8 +89,10 @@ type NativeCollectionLeadingRenderProps = Readonly<{
 type PendingDismissAction = null | (() => void | Promise<void>);
 
 // Sheet owns native teardown. Commit locale/navigation changes only after its exit completes.
-function useAfterSheetDismiss() {
+function useAfterSheetDismiss(visible: boolean) {
   const pendingRef = useRef<PendingDismissAction>(null);
+  // Reopened while closing: as Menu's, the choice that was closing it must not run under the open sheet or its next exit.
+  useLayoutEffect(() => { if (visible) pendingRef.current = null; }, [visible]);
   return {
     queue(action: PendingDismissAction) { pendingRef.current = action; },
     onDismiss() {
@@ -504,7 +507,7 @@ export function Select<
     viewport.positioned = false;
     viewport.measuring = false;
   }, [visible]);
-  const modalDismiss = useAfterSheetDismiss();
+  const modalDismiss = useAfterSheetDismiss(visible);
   const sizeContract = selectRecipe.sizes[size];
   const densityContract = selectRecipe.density[density];
   const close = useCallback((reason: SelectOpenChangeReason, after?: PendingDismissAction) => {
@@ -953,7 +956,7 @@ export function Combobox<
     if (refocusGuardTimer.current !== null) clearTimeout(refocusGuardTimer.current);
   }, []);
   const optionRefs = useRef(new Map<Key, ComponentRef<typeof View>>());
-  const modalDismiss = useAfterSheetDismiss();
+  const modalDismiss = useAfterSheetDismiss(visible);
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const resultsAreCurrent = filtering !== "external" ||
     isComboboxResultCurrent(queryValue ?? query, resultQuery ?? query);
@@ -1002,11 +1005,6 @@ export function Combobox<
     inputRef.current?.blur?.();
     modalDismiss.queue(async () => {
       inputRef.current?.blur?.();
-      if (refocusGuardTimer.current !== null) clearTimeout(refocusGuardTimer.current);
-      refocusGuardTimer.current = setTimeout(() => {
-        refocusGuardRef.current = false;
-        refocusGuardTimer.current = null;
-      }, comboboxRefocusGuardMs);
       focusAccessibleHost(inputRef.current);
       onDismiss?.(reason);
       await after?.();
@@ -1014,6 +1012,18 @@ export function Combobox<
     requestOpen(false, reason);
     setActiveIndex(-1);
   }, [modalDismiss, onDismiss, requestOpen]);
+  // Every exit lets the guard go, also one that forgot its choice (useAfterSheetDismiss): released with the choice, a
+  // sheet reopened while it closed and then closed by the product left the field unable to open it again.
+  const onSheetGone = () => {
+    if (refocusGuardRef.current) {
+      if (refocusGuardTimer.current !== null) clearTimeout(refocusGuardTimer.current);
+      refocusGuardTimer.current = setTimeout(() => {
+        refocusGuardRef.current = false;
+        refocusGuardTimer.current = null;
+      }, comboboxRefocusGuardMs);
+    }
+    modalDismiss.onDismiss();
+  };
   useEffect(() => {
     if (visible && (disabled || readOnly)) close("programmatic");
   }, [close, disabled, readOnly, visible]);
@@ -1280,7 +1290,7 @@ export function Combobox<
         title={sheetTitle ?? label ?? accessibleName}
         closeLabel={dismissLabel}
         onOpenChange={(next, detail) => { if (!next) dismiss(collectionDismissReason(detail.reason)); }}
-        onDismissComplete={modalDismiss.onDismiss}
+        onDismissComplete={onSheetGone}
         onShow={focusOpenedSheet}
       >
           <View style={{ ...sheetFrame.style, flexShrink: 0 }}>

@@ -44,6 +44,10 @@ it("presents a window-level Modal only from the presenter and the window-only li
   expect(sites).toEqual(Object.fromEntries(Object.keys(allowedSites).map((file) => [file, 1])));
 });
 
+it("gives the content of every Modal a ground of its own", () => {
+  for (const file of Object.keys(allowedSites)) expect(readFileSync(join(sourceRoot, file), "utf8"), file).toMatch(/<OverlayGround[\s>]/);
+});
+
 it("keeps the one Modal in overlays.tsx inside ImmersiveOverlay", () => {
   const source = readFileSync(join(sourceRoot, "overlays.tsx"), "utf8");
   const start = source.indexOf("export function ImmersiveOverlay(");

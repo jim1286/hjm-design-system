@@ -7,6 +7,7 @@ import {
 } from "@hjmds/design-contracts/components/image";
 import { Button } from "../actions.js";
 import { Stack, Text } from "../primitives.js";
+import { OverlayGround } from "./overlay-ground.js";
 import { HjmNativeProvider } from "../provider.js";
 
 export type CircularPhotoCropperProps = Readonly<{
@@ -77,7 +78,7 @@ function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = fa
   const ring = Math.max(width, height);
 
   return <Modal visible transparent={false} animationType="fade" onRequestClose={() => { if (!busy) onCancel(); }} statusBarTranslucent>
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#000000" }}>
+    <OverlayGround><GestureHandlerRootView style={{ flex: 1, backgroundColor: "#000000" }}>
       <View style={{ flex: 1, paddingTop: safeAreaInsets.top, paddingBottom: safeAreaInsets.bottom }}>
         <View style={{ paddingHorizontal: circularPhotoCropRecipe.gutter, paddingVertical: 12 }}>
           <Text variant="title" align="center" accessibilityRole="header">{title}</Text>
@@ -107,6 +108,6 @@ function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = fa
           </Stack>
         </Stack></View>
       </View>
-    </GestureHandlerRootView>
+    </GestureHandlerRootView></OverlayGround>
   </Modal>;
 }

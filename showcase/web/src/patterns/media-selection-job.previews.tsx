@@ -26,7 +26,7 @@ export function MediaSelectionJobPreview({ running: initiallyRunning = false }: 
   });
   const items: MediaSelectionItem[] = list.map(photo => ({
     descriptor: { id: photo.id, name: photo.name, state: { status: "success" } },
-    preview: <img src={photo.src} alt="" style={{ width: "100%", aspectRatio: 1, objectFit: "cover", transform: `rotate(${photo.rotation}deg)` }} />,
+    preview: <img src={photo.src} alt="" style={{ width: "100%", aspectRatio: 1, objectFit: "cover", borderRadius: "var(--hjm-radius-sm)", transform: `rotate(${photo.rotation}deg)` }} />,
   }));
   return <div style={{ height: "100dvh" }}><MediaSelectionScreen title="사진으로 PDF 만들기" items={items} disabled={running}
     done={{ label: running ? "PDF 만드는 중" : "PDF 만들기", pending: running, disabled: !list.length, onAction: build }}

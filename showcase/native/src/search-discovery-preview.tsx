@@ -127,7 +127,7 @@ export function SearchDiscoveryPreview({ view = "idle", tools = false }: SearchD
           appliedFilters={{ items: appliedFilterChips(applied), removeLabel: copy.removeFilter, onRemove: key => applyFilters(removeDiscoveryFilter(applied, key as AppliedFilterKey)),
             clearAllLabel: copy.clearFilters, onClearAll: () => applyFilters(resetDiscoveryFilters(applied, "all")), removeIcon: <X {...icon} size={14} /> }}
           filterSheet={{ open: sheetOpen, onOpenChange: open => { if (open) setScope("all"); setSheetOpen(open); },
-            title: scope === "kind" ? copy.kindTitle : scope === "period" ? copy.periodTitle : copy.filter, size: scope === "all" ? "large" : "auto",
+            title: scope === "kind" ? copy.kindTitle : scope === "period" ? copy.periodTitle : copy.filter,
             value: applied, onApply: applyFilters, count: draft => countDiscovery(committed, draft),
             reset: draft => resetDiscoveryFilters(draft, scope), isDefault: draft => isDiscoveryFilterDefault(draft, scope), renderContent: sheetContent,
             labels: { close: copy.close, reset: copy.sheetReset, apply: count => copy.sheetApply(count ?? 0) },

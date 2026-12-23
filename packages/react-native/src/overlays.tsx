@@ -1,10 +1,8 @@
 import type { ComponentRef } from "react";
-import { HostInlineInsetContext, ScreenBodyInsetContext, ScreenBodyScrollContext } from "./internal/screen-body-inset.js";
+import { OverlayGround } from "./internal/overlay-ground.js";
 // An overlay is not part of the page under it: a header inside it must not move that page's top toasts.
-import { ScreenFooterContext, ScreenHeaderEdgeReporterContext } from "./internal/screen-footer.js";
+import { ScreenFooterContext } from "./internal/screen-footer.js";
 // Overlays cover the bottom bar, so screens inside them must not pad for it.
-import { BottomNavigationInsetContext } from "./internal/bottom-navigation-inset.js";
-import { RaisedSurfaceContext } from "./internal/raised-surface.js";
 import { InitialFocusProvider, useInitialFocusScope, useOverlayLayer } from "./internal/initial-focus.js";
 import { initialFocusDefaults, type InitialFocusMode } from "@hjmds/design-contracts/screen-patterns";
 import { resolveOriginTransition, type TransitionRect } from "@hjmds/design-contracts/content-transition";
@@ -89,7 +87,6 @@ import { Text } from "./primitives.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import { resolveNativeShadowElevation } from "./internal/styles.js";
 import { motionCurve, releaseEasing, resolveOverlayEdgeWidth, usePopupMotion } from "./internal/overlay-motion.js";
-import { SurfaceFrameContext } from "./internal/surface-frame.js";
 import { ScrollEdgeFade } from "./internal/scroll-edge-fade.js";
 import { SheetFooterActions } from "./internal/sheet-footer-actions.js";
 
@@ -564,10 +561,10 @@ export function Dialog({
   const contentBorderWidth = resolveOverlayEdgeWidth(dialogRecipe.content, environment.theme, surfaceShadow.opacity > 0, surface === "elevated");
   const stackActions = environment.textScale >= 1.6 || viewportWidth < 480;
 
-  // Overlay content is not in the screen body: a bleeding rail inside must not reach for the screen gutter.
   return (
-    <ScreenBodyInsetContext.Provider value={0}><ScreenBodyScrollContext.Provider value={null}><BottomNavigationInsetContext.Provider value={0}><ScreenHeaderEdgeReporterContext.Provider value={null}><RaisedSurfaceContext.Provider value={surface === "elevated"}><SurfaceFrameContext.Provider value={null}><InitialFocusProvider scope={focusScope}>
+    <InitialFocusProvider scope={focusScope}>
     <OverlayPresenter
+      ground={{ raised: surface === "elevated" }}
       {...modalProps}
       animationType="none"
       onDismiss={() => {
@@ -663,17 +660,21 @@ export function Dialog({
                   gap: spacing.sm,
                 }}
               >
-                <View style={{ flex: 1 }}>
+                {/* The close target overhangs the row by xs on every side, as on Web, so the title's first line shares
+                    its centre; a one-line title is centred on what is left of it. */}
+                <View style={{ flex: 1, ...(dismissible ? { minHeight: control.minTouchTarget - spacing.xs * 2, justifyContent: "center" as const } : {}) }}>
                   <Text accessibilityRole="header" tone="primary" variant={dialogRecipe.title.textVariant} style={{ fontWeight: dialogRecipe.title.fontWeight }}>{title}</Text>
                 </View>
                 {dismissible ? (
-                  <IconButton
-                    disabled={busy}
-                    label={closeLabel}
-                    onPress={() => requestClose("close-action")}
-                  >
-                    <CloseGlyph />
-                  </IconButton>
+                  <View style={{ margin: -spacing.xs }}>
+                    <IconButton
+                      disabled={busy}
+                      label={closeLabel}
+                      onPress={() => requestClose("close-action")}
+                    >
+                      <CloseGlyph />
+                    </IconButton>
+                  </View>
                 ) : null}
               </View>
               {description || children ? (
@@ -703,7 +704,7 @@ export function Dialog({
         >{overlayLayer}</Animated.View> : null}
       </ModalInteractionBoundary>
     </OverlayPresenter>
-    </InitialFocusProvider></SurfaceFrameContext.Provider></RaisedSurfaceContext.Provider></ScreenHeaderEdgeReporterContext.Provider></BottomNavigationInsetContext.Provider></ScreenBodyScrollContext.Provider></ScreenBodyInsetContext.Provider>
+    </InitialFocusProvider>
   );
 }
 
@@ -1005,10 +1006,10 @@ export function AlertDialog({
     </Button>
   );
 
-  // Overlay content is not in the screen body: a bleeding rail inside must not reach for the screen gutter.
   return (
-    <ScreenBodyInsetContext.Provider value={0}><ScreenBodyScrollContext.Provider value={null}><BottomNavigationInsetContext.Provider value={0}><ScreenHeaderEdgeReporterContext.Provider value={null}><RaisedSurfaceContext.Provider value={surface === "elevated"}><SurfaceFrameContext.Provider value={null}><InitialFocusProvider scope={focusScope}>
+    <InitialFocusProvider scope={focusScope}>
     <OverlayPresenter
+      ground={{ raised: surface === "elevated" }}
       {...modalProps}
       animationType="none"
       onDismiss={() => {
@@ -1111,7 +1112,7 @@ export function AlertDialog({
         </Animated.View>
       </ModalInteractionBoundary>
     </OverlayPresenter>
-    </InitialFocusProvider></SurfaceFrameContext.Provider></RaisedSurfaceContext.Provider></ScreenHeaderEdgeReporterContext.Provider></BottomNavigationInsetContext.Provider></ScreenBodyScrollContext.Provider></ScreenBodyInsetContext.Provider>
+    </InitialFocusProvider>
   );
 }
 
@@ -1785,11 +1786,11 @@ export function Sheet({
   const handleArea = { alignSelf: "center", minWidth: control.minTouchTarget, height: sheetRecipe.handle.areaHeight, alignItems: "center", justifyContent: "center" } as const;
   const handleReach = Math.max(0, (control.minTouchTarget - sheetRecipe.handle.areaHeight) / 2);
 
-  // Overlay content is not in the screen body: a bleeding rail inside must not reach for the screen gutter.
-  // The sheet pads its content inline itself, so a ScreenLayout inside adds no second gutter (HostInlineInsetContext).
   return (
-    <ScreenBodyInsetContext.Provider value={0}><ScreenBodyScrollContext.Provider value={null}><BottomNavigationInsetContext.Provider value={0}><ScreenHeaderEdgeReporterContext.Provider value={null}><RaisedSurfaceContext.Provider value={surface === "elevated"}><SurfaceFrameContext.Provider value={null}><InitialFocusProvider scope={focusScope}><HostInlineInsetContext.Provider value>
+    <InitialFocusProvider scope={focusScope}>
     <OverlayPresenter
+      // The sheet pads its content inline itself, so a ScreenLayout inside adds no second gutter.
+      ground={{ raised: surface === "elevated", padsInline: true }}
       {...modalProps}
       animationType="none"
       onDismiss={() => {
@@ -2013,11 +2014,11 @@ export function Sheet({
               >
                 <Animated.View style={{ flexGrow: 1, gap: sheetRecipe.body.gap, transform: [{ translateY: bodyPull.pin }] }}>
                 {/* The body already scrolls; a scroller nested in it must not adopt the sheet's pull a second time. */}
-                <SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={null}><ScreenFooterContext.Provider value={null}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></ScreenFooterContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider>
+                <SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={null}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider>
                 </Animated.View>
               </Animated.ScrollView>
               </View>
-            ) : <View {...(canSwipe ? dragResponders.body.panHandlers : {})} style={{ gap: sheetRecipe.body.gap, flexShrink: 1, ...bodyFill }}><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={nestedBodyScroll}><ScreenFooterContext.Provider value={null}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></ScreenFooterContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider></View>}
+            ) : <View {...(canSwipe ? dragResponders.body.panHandlers : {})} style={{ gap: sheetRecipe.body.gap, flexShrink: 1, ...bodyFill }}><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={nestedBodyScroll}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider></View>}
             {footer ? (
               <View
                 style={{
@@ -2038,7 +2039,7 @@ export function Sheet({
         </Animated.View>
       </ModalInteractionBoundary>
     </OverlayPresenter>
-    </HostInlineInsetContext.Provider></InitialFocusProvider></SurfaceFrameContext.Provider></RaisedSurfaceContext.Provider></ScreenHeaderEdgeReporterContext.Provider></BottomNavigationInsetContext.Provider></ScreenBodyScrollContext.Provider></ScreenBodyInsetContext.Provider>
+    </InitialFocusProvider>
   );
 }
 
@@ -2088,9 +2089,8 @@ export function ImmersiveOverlay({ open, onOpenChange, label, exitLabel, childre
     return () => task.cancel();
   }, [open, returnFocusRef]);
   const background = resolveColorReference(recipe.background, palette);
-  // The stage is not in a screen body: a bleeding rail inside must not reach for the screen gutter.
   return (
-    <ScreenBodyInsetContext.Provider value={0}><ScreenBodyScrollContext.Provider value={null}><InitialFocusProvider scope={focusScope}>
+    <InitialFocusProvider scope={focusScope}>
     <Modal
       visible={open}
       // Animation "none": teardown completion is scheduled after removal, which assumes no built-in exit animation.
@@ -2102,7 +2102,7 @@ export function ImmersiveOverlay({ open, onOpenChange, label, exitLabel, childre
       onShow={(event) => { shown.current = true; setEntered(true); onShow?.(event); }}
       onDismiss={() => { shown.current = false; pendingDismiss.current?.(); }}
     >
-      <StatusBar hidden={recipe.statusBarHidden} />
+      <OverlayGround><StatusBar hidden={recipe.statusBarHidden} />
       <View
         onTouchStart={focusScope.onTouchStart}
         accessibilityViewIsModal
@@ -2126,9 +2126,9 @@ export function ImmersiveOverlay({ open, onOpenChange, label, exitLabel, childre
             <Button size="large" growWithContent layoutStyle={{ flex: 1 }} onPress={() => onOpenChange(false, { reason: "exit-action" })}>{exitLabel}</Button>
           </View>
         </View>
-      </View>
+      </View></OverlayGround>
     </Modal>
-    </InitialFocusProvider></ScreenBodyScrollContext.Provider></ScreenBodyInsetContext.Provider>
+    </InitialFocusProvider>
   );
 }
 

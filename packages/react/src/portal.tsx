@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { PortalGround } from "./internal/portal-ground.js";
 
 export type PortalProps = Readonly<{
   anchorRef: RefObject<HTMLElement | null>;
@@ -112,10 +113,10 @@ export function AnchoredPortal({
     });
     return () => observer.disconnect();
   }, [anchorRef, mounted]);
-  if (!mounted) return ssrFallback === "inline" ? children : null;
+  if (!mounted) return ssrFallback === "inline" ? <PortalGround>{children}</PortalGround> : null;
   return createPortal(
     <div ref={setHostRef} className="hjm-root hjm-portal" data-hjm-portal="">
-      {children}
+      <PortalGround>{children}</PortalGround>
     </div>,
     container ?? document.body,
   );

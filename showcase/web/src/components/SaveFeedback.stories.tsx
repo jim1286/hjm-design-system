@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SaveFeedbackPreview } from "./save-feedback-preview";
 
-const meta = { id: "compositions-feedback-save-feedback", title: "배포/구성/피드백과 복구/저장 결과", component: SaveFeedbackPreview, args: { variant: "compact" }, parameters: { layout: "padded" } } satisfies Meta<typeof SaveFeedbackPreview>;
+const meta = { id: "compositions-feedback-save-feedback", title: "배포/구성/피드백과 복구/저장 결과", component: SaveFeedbackPreview, args: { variant: "compact" } } satisfies Meta<typeof SaveFeedbackPreview>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본" };

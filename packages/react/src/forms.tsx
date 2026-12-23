@@ -35,7 +35,6 @@ import {
   type CharacterCountStatus,
 } from "@hjmds/design-contracts/character-count";
 import {
-  createContext,
   forwardRef,
   useContext,
   useEffect,
@@ -50,6 +49,7 @@ import {
   type ReactNode,
   type TextareaHTMLAttributes,
 } from "react";
+import { FieldDisabledOpacityContext } from "./internal/slot-contexts.js";
 import { composeRefs, classNames, isAriaInvalid, useControllableState } from "./internal.js";
 import { useInitialFocusTarget } from "./internal/initial-focus.js";
 import { Icon } from "./supplemental-display.js";
@@ -83,14 +83,6 @@ type FieldFrameProps = HTMLAttributes<HTMLDivElement> &
     /** Canonical layout-only placement on the field frame (`.hjm-field`), not the input. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
   }>;
-
-/*
-  How far a disabled field fades its label and control (fieldRecipe.disabledScope). The
-  frame defaults to fieldRecipe.disabledOpacity; SearchField and PasswordField render
-  through the public TextField, so they hand their own recipe value down this
-  module-private context instead of widening TextField's public props.
-*/
-const FieldDisabledOpacityContext = createContext<number | undefined>(undefined);
 
 function FieldFrame({
   controlId,

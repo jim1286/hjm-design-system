@@ -417,9 +417,10 @@ export const Surface = forwardRef<HTMLElement, SurfaceProps>(function Surface(
   const radius = radiusProp ?? contract.radius;
   if (elevation !== undefined) validateElevationStep(elevation, "Surface");
   const lifted = elevation === undefined ? contract.elevated : elevation !== "none";
+  // A raised surface is always marked: the stylesheet draws its line only where no shadow separates it.
   // Canvas framing is the default; preserve the caller's explicit border opt-out. A `filled` card draws its hairline
   // only on a ground of its own colour (`matching-ground`, surfaceRecipe.filled `edgeOnMatchingGround`, cardEdge).
-  const edge = bordered ?? (surfaceDefaults.bordered || contract.borderAlways || ("edgeOnMatchingGround" in contract ? "matching-ground" : false));
+  const edge = bordered ?? (surfaceDefaults.bordered || contract.borderAlways || contract.elevated || ("edgeOnMatchingGround" in contract ? "matching-ground" : false));
   const outerFrame = useContext(SurfaceFrameContext);
   // A surface that draws nothing is only a box; its content still sits on whatever is around it.
   const frame = edge !== false || lifted || tone === "filled" ? padding === "none" ? "flush" : "padded" : outerFrame;

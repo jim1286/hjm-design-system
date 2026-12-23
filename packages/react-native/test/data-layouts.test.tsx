@@ -23,7 +23,9 @@ it("mirrors masonry placement under RTL while preserving source order", async ()
   let tree!: ReturnType<typeof create>;
   await act(async()=>{ tree=create(<HjmNativeProvider direction="rtl"><Masonry items={[100,50,80]} keyExtractor={String} label="Cards" width={210} columns={2} gap={10} getItemHeight={item=>item} renderItem={item=><Text>{item}</Text>} /></HjmNativeProvider>); });
   const cells=tree.root.findAllByType(View).filter(node=>node.props.style?.position==="absolute");
-  expect(cells.map(node=>node.props.style.right)).toEqual([0,110,110]);
+  // Placed from the start of a container that carries the product's direction, so a right-to-left device agrees.
+  expect(cells.map(node=>node.props.style.start)).toEqual([0,110,110]);
+  expect(StyleSheet.flatten(tree.root.findAllByType(View).find(node=>node.props.accessibilityLabel==="Cards")!.props.style).direction).toBe("rtl");
   expect(cells.map(node=>node.props.style.top)).toEqual([0,0,60]);
   act(()=>tree.unmount());
 });

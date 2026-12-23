@@ -19,6 +19,8 @@ export type ContentBelowTracker = Readonly<{
   onViewport: (height: number) => void;
   onContent: (height: number) => void;
   onOffset: (y: number) => void;
+  /** The scroller is gone: nothing continues under the bar, and the next scroller is measured from scratch. */
+  leave: () => void;
 }>;
 
 /** Follows one vertical scroller and calls `report` only when the answer changes. */
@@ -38,7 +40,7 @@ export function useContentBelowTracker(report: ((below: boolean) => void) | null
       onViewport: (height: number) => { viewport = height; update(); },
       onContent: (height: number) => { content = height; update(); },
       onOffset: (y: number) => { offset = y; update(); },
-      leave: () => { if (last) latest.current?.(false); last = false; },
+      leave: () => { viewport = 0; content = 0; offset = 0; update(); },
     };
   });
   useEffect(() => tracker.leave, [tracker]);

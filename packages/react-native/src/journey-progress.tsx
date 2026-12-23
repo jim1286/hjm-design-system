@@ -30,6 +30,7 @@ export function JourneyProgress({ label, progress, certainty, valueText, stopped
   const journey = resolveJourneyProgress({ label, progress, certainty, ...(valueText === undefined ? {} : { valueText }) });
   validateJourneyWaypoints(waypoints);
   const [width, setWidth] = useState(0);
+  const [valueWidth, setValueWidth] = useState<number | null>(null);
   const box = recipe.marker[markerSize];
   const track = Math.max(0, width - box);
   const rtl = theme.environment.direction === "rtl";
@@ -86,7 +87,8 @@ export function JourneyProgress({ label, progress, certainty, valueText, stopped
           {side("ahead", <>
             {line(rest)}
             {stops(false)}
-            {showEndpoints ? <View testID="hjm-journey-destination" style={dot(1, recipe.endpoint.size, journey.arrived)} /> : null}
+            {/* Always open: on arrival the marker stands over it, so a fill could only show before the marker gets there. */}
+            {showEndpoints ? <View testID="hjm-journey-destination" style={dot(1, recipe.endpoint.size, false)} /> : null}
           </>)}
           {waypoints.map((waypoint) => waypoint.content === undefined ? null
             : <View key={waypoint.id} style={{ position: "absolute", top: 0, start: track * waypoint.progress, width: box, height: box, alignItems: "center", justifyContent: "center" }}>{waypoint.content}</View>)}
@@ -94,11 +96,13 @@ export function JourneyProgress({ label, progress, certainty, valueText, stopped
         </> : null}
       </View>
       {valueLabel === undefined ? null : (
-        // Spacers share the free width by the position, so the text follows the marker and never leaves either edge.
+        // The text crosses the width it leaves free on the marker's own value, so both move together and it never leaves
+        // either edge. Until it is measured that width is unknown, and it waits unseen like the rail.
         <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row" }}>
-          <View style={{ flexGrow: journey.position, flexBasis: 0 }} />
-          <Text variant={recipe.value.textVariant} color={color(recipe.value.color)} numeric="tabular" layoutStyle={{ flexShrink: 1 }}>{valueLabel}</Text>
-          <View style={{ flexGrow: 1 - journey.position, flexBasis: 0 }} />
+          <Animated.View testID="hjm-journey-value" onLayout={(event) => setValueWidth(event.nativeEvent.layout.width)}
+            style={{ flexShrink: 1, opacity: width > 0 && valueWidth !== null ? 1 : 0, transform: [{ translateX: along(0, Math.max(0, width - (valueWidth ?? 0))) }] }}>
+            <Text variant={recipe.value.textVariant} color={color(recipe.value.color)} numeric="tabular">{valueLabel}</Text>
+          </Animated.View>
         </View>
       )}
       {start || end ? (

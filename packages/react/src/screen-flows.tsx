@@ -5,7 +5,8 @@ import { IdentityAction, IdentityNameAction } from "./internal/identity-action.j
 import { ImageViewerTrigger } from "./image-viewer.js";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from "react";
-import { createContext, useContext } from "react";
+import { useContext } from "react";
+import { ProfileEditContext } from "./internal/slot-contexts.js";
 import { TextArea } from "./forms.js";
 import { CompositionLayout, ScreenLayout, type ScreenLayoutProps } from "./screens.js";
 import { ScreenExitButton } from "./internal/screen-exit.js";
@@ -106,8 +107,6 @@ export type ProfileScreenProps = Base & {summary:ReactNode;
   * of the ProfileSummary inside `summary` (2026-10-15 utilverse account decision: the edit action belongs inside the
   * profile card). With `summary`, the slot must contain a ProfileSummary, or the edit action is not drawn. */
  editPlacement?:"below-summary"|"summary"};
-// Hands ProfileScreen's edit action to the ProfileSummary inside its summary slot, wherever the product nests it.
-const ProfileEditContext=createContext<ScreenFlowAction|undefined>(undefined);
 export function ProfileScreen({summary,edit,children,accountActions,editPlacement="below-summary",...screen}:ProfileScreenProps){return <ScreenLayout {...screen}><Stack gap="xl">{editPlacement==="summary"?<ProfileEditContext.Provider value={edit}>{summary}</ProfileEditContext.Provider>:(edit?<CompositionLayout footer={<Action action={edit} secondary/>}>{summary}</CompositionLayout>:summary)}{children}{accountActions}</Stack></ScreenLayout>;}
 
 /** Operator decision on a report (dismiss, hide, uphold, overturn…). Labels are product copy; ids are product keys.

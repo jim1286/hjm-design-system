@@ -66,7 +66,7 @@ import { Surface } from "@hjmds/react-native/primitives";
 | `padding` | `none` 또는 spacing 토큰(`xxs`~`xxxl`) | `none` | — |
 | `radius` | `sm` · `md` · `lg` · `xl` · `full` | `lg`(16) | `surfaceRecipe[tone].radius`. 직접 주면 그 값 |
 | `elevation` | `none` · `raised` · `floating` · `overlay` | tone이 정함(`raised` tone → `raised`, 나머지 `none`) | 그림자 토큰 단계([그림자와 투명도](../tokens/elevation-opacity.md)). `none`은 raised tone의 그림자도 뺀다. 그림자가 있는 면은 내용을 자르지 않는다(Native `overflow: visible`). 떠 있는 안내·받침에 쓰고 className `shadow-*`나 감싸는 View로 그림자를 주지 않는다(미게시, 2026-10-23) |
-| `bordered` | `boolean` | 생략 시 테두리 그림(`filled`는 바탕이 같은 색일 때만) | `filled`·`raised`를 뺀 tone은 `borderAlways`라 `bordered={false}`로만 끈다. `filled`는 `bordered`로 강제로 켜거나 끈다 |
+| `bordered` | `boolean` | 생략 시 테두리 그림(`filled`는 바탕이 같은 색일 때만, `raised`와 `elevation`으로 띄운 면은 그림자가 보이지 않는 dark·그림자 없는 프로필에서만) | `filled`·`raised`를 뺀 tone은 `borderAlways`라 `bordered={false}`로만 끈다. `filled`는 `bordered`로 강제로 켜거나 끈다 |
 | 자식 자르기 | — | `raised` 외 자름 | `raised`를 뺀 tone은 둥근 모서리 밖으로 넘친 자식을 자른다. `raised`는 그림자가 잘리지 않게 자르지 않는다 |
 | `as`(Web) | `div` · `section` · `article` | `div` | — |
 | `layoutStyle` | `HjmCompositionStyleProp` | — | Surface 자신의 바깥 여백·폭·flex·`alignSelf`. Web·Native 모두 |

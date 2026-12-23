@@ -99,7 +99,7 @@ import { NativeSelect } from "@hjmds/react/forms";
 | `density` | `compact` · `comfortable` | `comfortable` | 선택지 행 44 · Web 48, Native 56 |
 | `selectedKey` · `defaultSelectedKey` | 키 · `null` | 비제어 `null` | 제어하면 Web은 `onSelectionChange` 필수 |
 | `onSelectionChange` | `(key: Key \| null) => void` | — | 선택 해제 허용이 기본이라 `null`이 올 수 있다 |
-| `onSelectionAfterDismiss`(Native) | `(value: Key) => void \| Promise<void>` | — | sheet가 실제로 닫힌 뒤. 화면 이동·다른 modal은 여기서 |
+| `onSelectionAfterDismiss`(Native) | `(value: Key) => void \| Promise<void>` | — | sheet가 실제로 닫힌 뒤. 화면 이동·다른 modal은 여기서. 닫히는 도중 다시 열리면 실행하지 않는다 |
 | `disallowEmptySelection` | `boolean` | `false` | — |
 | `asyncState` | `{ status: "idle" }` · `{ status: "loading" \| "loadingMore" \| "empty" \| "error", message: string }` | `{ status: "idle" }` | 비동기 상태를 그린다. 목록이 아직 없는 동안 선택된 항목은 `selectedItem` |
 | `open` · `defaultOpen` | `boolean` | 비제어 `false` | 제어하면 Web은 `onOpenChange` 필수 |

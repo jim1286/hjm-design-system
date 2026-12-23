@@ -83,7 +83,7 @@ import { Button } from "@hjmds/react-native/actions";
 | `tone` | `default` · `raised` · `accent` · `sunken` · `subtle` · `selected` · `filled`(Surface tone) | `default` | 가는 테두리의 평면 카드. 떠 있는 카드만 `raised`(그림자)를 지정. `filled`는 회색 바탕 위 테두리 없는 흰 카드([Surface `filled`](surface.md#filled-회색-바탕-위-흰-카드-미게시-2026-12-07-사용자-승인), 미게시 2026-12-07) |
 | `badgesPlacement` | `body` · `corner` | `body` | 개발 소스·미게시. `corner`는 짧은 비상호작용 배지를 카드 우상단 8px에 12도 기울여 겹친다. 본문 높이를 늘리지 않는다. 다에리 NEW 배지 유무로 카드 높이가 달라진 문제를 해결하며 기존 `mediaBadges`의 배경 그림 전용 분류와 구분한다 |
 | `badgesAlign` | `start` · `center` | `start` | 미게시. 들판 대표 카드처럼 그림 아래의 배지 묶음을 가운데 배치할 때 `center` 사용. 줄바꿈된 행에도 적용 |
-| `bordered` | `boolean` | `true`(`filled`는 `false`) | Surface 기본 `false`와 다르다. `filled` tone은 생략하면 테두리를 그리지 않는다 |
+| `bordered` | `boolean` | 생략 시 Surface가 tone에 맞게 정함 | [Surface `bordered`](surface.md)와 같다 |
 | `padding` | spacing 이름 | `md`(16) | — |
 | `radius` | radius 이름 | tone이 정함: `filled`를 포함해 `lg`(foundation 16) | 선택한 designProfile의 같은 radius 역할로 frame과 media clip을 함께 변경 |
 | `selected` | `boolean` | `false` | `true`면 tone이 `selected`로 바뀐다(`cardRecipe.selectedTone`) |

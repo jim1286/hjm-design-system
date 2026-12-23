@@ -34,7 +34,6 @@ import {
 } from "@hjmds/design-contracts/components/card";
 import {
   surfaceGeometry,
-  surfaceRecipe,
   type SurfacePadding,
   type SurfaceRadius,
   type SurfaceTone,
@@ -230,7 +229,7 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
     onActivate, href, renderLink,
     disabled = false,
     tone = cardRecipe.defaults.tone,
-    bordered: borderedProp,
+    bordered,
     padding = cardRecipe.defaults.padding,
     radius,
     className,
@@ -247,13 +246,8 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
   if (mediaAction && (onActivate || href !== undefined || !media || !mediaAction.label.trim())) throw new TypeError("Card mediaAction requires passive media, a label, and no whole-card activation");
   if (backgroundMedia && (media || mediaAction || onActivate || href !== undefined)) throw new TypeError("Card backgroundMedia is decorative and cannot combine with media, mediaAction, onActivate or href");
   if ((backgroundInteraction !== undefined || mediaBadges !== undefined) && !backgroundMedia) throw new TypeError("Card backgroundInteraction/mediaBadges require backgroundMedia");
-  // The grouped `filled` tone (2026-12-07) keeps its own frame (xl corner from Surface, and a border only where its
-  // ground is its own colour, which Surface decides: surfaceRecipe.filled `edgeOnMatchingGround`, 2026-12-09) unless
-  // the caller asks. Every other tone draws its border, so `cardRecipe.defaults.bordered` still applies to them.
+  // Surface decides the line of an unasked card, for every tone, as Native's does.
   const surfaceTone = selected ? cardRecipe.selectedTone : tone;
-  const toneContract = surfaceRecipe[surfaceTone];
-  const bordered = borderedProp
-    ?? ("edgeOnMatchingGround" in toneContract ? undefined : toneContract.borderAlways && cardRecipe.defaults.bordered);
   const hasHeader =
     leading !== undefined || title !== undefined || description !== undefined || headerActions !== undefined;
   // Whole-card open plus separate commands (2026-10-18 unairplane journey card: open + delete). A root button cannot
@@ -265,6 +259,7 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
   const linkProps: React.ComponentPropsWithRef<"a"> = {
     href: disabled ? undefined : href, role: "link", className: "hjm-card__activator",
     "aria-label": activationLabel, "aria-disabled": disabled || undefined, tabIndex: disabled ? -1 : undefined,
+    ...(disabled ? {} : { onPointerDown: holdPressTarget<HTMLAnchorElement>() }),
   };
   // Link activation belongs to the shared card; a product-owned stretched link was its own second layout (Diairy).
   const destination = href === undefined ? null : !disabled && renderLink ? renderLink(linkProps) : <a {...linkProps} />;

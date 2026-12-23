@@ -18,7 +18,6 @@ import {
   iconRecipe,
 } from "@hjmds/design-contracts/recipes";
 import {
-  createContext,
   forwardRef,
   Fragment,
   useContext,
@@ -35,20 +34,12 @@ import {
   type ReactNode,
   type RefAttributes,
 } from "react";
+import { BottomNavigationInsetContext, BottomNavigationInsetReporterContext } from "./internal/slot-contexts.js";
 import { assignRef, classNames } from "./internal.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useOptionalHjmTheme } from "./provider.js";
 
 const virtualKeyboardMinimumOcclusion = 120;
-
-/**
- * Height of the viewport bottom covered by the fixed bar (safe area and a raised center circle included); 0 when
- * there is no bar or it is hidden for the keyboard. The provider also exposes it as `--hjm-bottom-navigation-inset`,
- * which ScreenLayout's last region adds to its bottom padding, so products stop hand-keeping a bottom spacer
- * (2026-10-18; Native shares the same API for its `placement="overlay"` bar).
- */
-const BottomNavigationInsetContext = createContext(0);
-const BottomNavigationInsetReporterContext = createContext<((height: number) => void) | null>(null);
 
 export type BottomNavigationInsetProviderProps = Readonly<{ children: ReactNode }>;
 

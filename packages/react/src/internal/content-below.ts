@@ -39,8 +39,16 @@ export function useContentBelow(body: RefObject<HTMLElement | null>, bar: RefObj
     host.addEventListener("scroll", schedule, { capture: true, passive: true });
     const sizes = new ResizeObserver(schedule);
     sizes.observe(host);
-    for (const child of host.children) sizes.observe(child);
-    const content = new MutationObserver(schedule);
+    // A child that arrives later (loading giving way to content) can still grow on its own, as an image does.
+    let watched = new Set<Element>();
+    const watchChildren = () => {
+      const children = new Set(host.children);
+      for (const child of watched) if (!children.has(child)) sizes.unobserve(child);
+      for (const child of children) if (!watched.has(child)) sizes.observe(child);
+      watched = children;
+    };
+    watchChildren();
+    const content = new MutationObserver(() => { watchChildren(); schedule(); });
     content.observe(host, { childList: true, subtree: true });
     return () => {
       if (frame) cancelAnimationFrame(frame);

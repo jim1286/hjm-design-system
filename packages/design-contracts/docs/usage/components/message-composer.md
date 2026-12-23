@@ -110,7 +110,7 @@ import { Image } from "react-native";
 | 작성자 아바타 | 미게시: `leading`은 입력칸 밖, 입력 줄 시작 쪽에 놓는다(세로 가운데). 이모지 빠른 입력 줄은 그 위에서 작성창 전체 폭을 쓴다. 아바타를 작성창 바깥 Stack으로 감싸지 않는다 | Web `.hjm-message-composer__leading`, Native `MessageComposer` |
 | 이모지 빠른 입력 | 미게시: `quickInserts={ label, items: [{ id, emoji, label }] }`를 주면 입력 줄 위에 44 원형 칸(이모지 26)을 고르게 펼친다. 누르면 초안 끝에 이모지를 붙인다(인스타그램 댓글 시트 실측). 댓글처럼 길게 누르기 반응이 없는 화면에서 쓴다 | `composerQuickInsertRecipe` |
 | 높이 고정 | 미게시: 아이콘 전송 모드에서 전송 버튼 자리를 항상 확보(보이지 않고 보조기술에서도 숨김)해 첫 글자를 입력할 때 입력칸 높이가 바뀌지 않는다 | Web `.hjm-message-composer__trailing`, Native `MessageComposer` |
-| 답장 중 | 미게시: `replyTo`가 있으면 답장 대상(제목 굵게 + 원문 한 줄 말줄임 + 원형 × `IconButton size="small"` secondary)·첨부·입력 줄을 `surface` 배경, radius `radius.xl` 24, 안쪽 `spacing.sm` 12 카드 하나로 감싼다. `replyTo.author`에는 "소희에게 답장"처럼 완성된 문구를 넘긴다 | Web·Native `MessageComposer` |
+| 답장 중 | 미게시: `replyTo`가 있으면 답장 대상(제목 굵게 + 원문 한 줄 말줄임 + 원형 × `IconButton size="small"` secondary)·첨부·입력 줄을 `surface` 배경, radius `radius.xl` 24, 안쪽 `spacing.sm` 12 카드 하나로 감싼다. 카드는 입력 바깥으로 12 넓어지므로 입력창 폭은 답장 전과 같다. 작성창 좌우에 12 이상의 여백을 둔다. `replyTo.author`에는 "소희에게 답장"처럼 완성된 문구를 넘긴다 | Web·Native `MessageComposer` |
 | 고정·스크롤 | 자체 고정 없음: 화면 composer 슬롯(footer)에 넣는다; 첨부는 가로 스크롤; 키보드 adapter는 host 하나만 | ChatScreen·CommentThreadScreen `composer` |
 | 좁은 폭·큰 글자 | 입력이 남은 폭을 채우고(`flex: 1`, 최소 폭 0) 전송 버튼은 줄지 않는다; 큰 글자에서도 5줄 상한 뒤 입력 안 스크롤로 기록을 가리지 않는다 | Web `.hjm-message-composer__row`, Native `layoutStyle={{ flex: 1 }}` |
 

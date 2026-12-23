@@ -25,7 +25,7 @@ function MasonryFrame<T>({ items, keyExtractor, renderItem, getItemHeight, width
   const { environment } = useHjmNativeTheme();
   // The empty collection keeps its measured width and centers within host-allocated space.
   if (!items.length) return <View accessibilityLabel={label} style={[layoutStyle, { width, alignItems: "center", justifyContent: "center" }]}>{empty}</View>;
-  return <View accessibilityLabel={label} style={[layoutStyle, { width, height: layout.height }]}>
-    {items.map((item, index) => { const frame = layout.items[index]!; return <View key={keys[index]} style={{ position: "absolute", top: frame.top, width: frame.width, height: frame.height, ...(environment.direction === "rtl" ? { right: frame.left } : { left: frame.left }) }}>{renderItem(item, index)}</View>; })}
+  return <View accessibilityLabel={label} style={[layoutStyle, { direction: environment.direction, width, height: layout.height }]}>
+    {items.map((item, index) => { const frame = layout.items[index]!; return <View key={keys[index]} style={{ position: "absolute", top: frame.top, width: frame.width, height: frame.height, start: frame.left }}>{renderItem(item, index)}</View>; })}
   </View>;
 }

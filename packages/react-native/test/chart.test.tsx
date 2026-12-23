@@ -368,7 +368,8 @@ it("BarChart's bubble takes its text's width in a row reserved above the bars", 
     cursorLabel={() => text} accessibilityLabel="일별" formatValue={String} missingLabel="—" />);
   try {
     layout(tree, 300);
-    const bubbles = () => tree.root.findAll(n => typeof n.type === "string" && n.props.pointerEvents === "none" && n.props.style?.position === "absolute");
+    // `direction` marks the PhysicalLayer the bubble stands on.
+    const bubbles = () => tree.root.findAll(n => typeof n.type === "string" && n.props.pointerEvents === "none" && n.props.style?.position === "absolute" && n.props.style.direction === undefined);
     // Before its width is known only the unseen copy is laid out, at the left edge with the whole width free.
     expect(bubbles()).toHaveLength(1);
     expect(bubbles()[0]!.props.style).toMatchObject({ left: 0, opacity: 0, maxWidth: 300 });

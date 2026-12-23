@@ -137,10 +137,10 @@ import { HjmNativeProvider, useHjmNativeTheme } from "./provider.js";
 import { OverlayPresenter, useOverlaySafeAreaInsets } from "./internal/overlay-containment.js";
 import X from "lucide-react-native/icons/x";
 import { PressableSurface } from "./internal/pressable-surface.js";
+import { PhysicalLayer } from "./internal/physical-layer.js";
 import { useSelectionIndicator } from "./internal/selection-indicator.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { resolveOverlayEdgeWidth, usePresentedPopup } from "./internal/overlay-motion.js";
-import { SurfaceFrameContext } from "./internal/surface-frame.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
 import { IconInkProvider } from "./internal/glyph-appearance.js";
 import { resolveActiveRowStyle } from "./internal/selection-treatment.js";
@@ -378,13 +378,22 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
   const [tabContentWidth, setTabContentWidth] = useState(0);
   const destination = indicatorRects[selected];
   const scrolledTo = useRef<Value | null>(null);
+  // Where the row is, and where a choice is taking it until it arrives, a finger takes over or the system stops it.
+  const tabOffset = useRef(0);
+  const scrollTarget = useRef<number | null>(null);
   useLayoutEffect(() => {
     if (orientation !== "horizontal" || !scrollable || fitted || !destination || !tabViewport) return;
     // Physical RTL offset keeps selected labels visible at 200% scale (iOS showcase).
     const x = Math.max(0, Math.min(destination.x + destination.width / 2 - tabViewport / 2, tabContentWidth - tabViewport));
-    // Only a new choice travels; the first placement and relayouts are already in view.
-    const travels = scrolledTo.current !== null && scrolledTo.current !== selected && !environment.reducedMotion;
+    // Only a new choice travels; the first placement and relayouts are already in view. The heavier selected label changes
+    // the tab's width right after the tap, so a row on its way takes the new target instead of jumping to it.
+    const chosen = scrolledTo.current !== null && scrolledTo.current !== selected;
+    const travels = (chosen || scrollTarget.current !== null) && !environment.reducedMotion;
     scrolledTo.current = selected;
+    if (travels && scrollTarget.current !== null && Math.abs(scrollTarget.current - x) < 1) return;
+    scrollTarget.current = travels && Math.abs(tabOffset.current - x) >= 1 ? x : null;
+    // A jump may send no scroll event: the first placement on a right-to-left iOS row does not.
+    if (!travels) tabOffset.current = x;
     tabScroll.current?.scrollTo({ x, animated: travels });
   }, [selected, destination, tabViewport, tabContentWidth, direction, orientation, scrollable, fitted, environment.reducedMotion]);
   const previousIndicator = useRef<{ value: Value; rect: GooeyIndicatorRect } | null>(null);
@@ -496,6 +505,13 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
         ref={tabScroll}
         onLayout={event => setTabViewport(event.nativeEvent.layout.width)}
         onContentSizeChange={width => setTabContentWidth(width)}
+        scrollEventThrottle={16}
+        onScroll={event => {
+          tabOffset.current = event.nativeEvent.contentOffset.x;
+          if (scrollTarget.current !== null && Math.abs(tabOffset.current - scrollTarget.current) < 1) scrollTarget.current = null;
+        }}
+        onScrollBeginDrag={() => { scrollTarget.current = null; }}
+        onMomentumScrollEnd={() => { scrollTarget.current = null; }}
         nativeID={id}
         accessibilityLabel={label}
         accessibilityRole="tablist"
@@ -531,20 +547,20 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
           },
         ]}
       >
-        {slidingMark.measured ? <Animated.View testID="hjm-tabs-mark" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
+        {slidingMark.measured ? <PhysicalLayer><Animated.View testID="hjm-tabs-mark" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
           ...slidingMark.style,
           ...(filled && mark.background
             ? { borderRadius: theme.tokens.radius[mark.radius], backgroundColor: resolveColorReference(mark.background, theme.palette) }
             : { backgroundColor: resolveColorReference(tabsRecipe.colors.indicator, theme.palette) }),
-        }} /> : null}
-        {indicatorRecipe || swiped ? <Animated.View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
+        }} /></PhysicalLayer> : null}
+        {indicatorRecipe || swiped ? <PhysicalLayer><Animated.View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
           // The filled pill spans the tab height and moves behind the labels (rendered before the tabs).
           ...(filled && mark.background
             ? { position: "absolute", top: 0, bottom: 0, borderRadius: theme.tokens.radius[mark.radius], backgroundColor: resolveColorReference(mark.background, theme.palette) }
             : { position: "absolute", bottom: 0, height: appearance === "gooey" ? tabsRecipe.gooeyIndicatorHeight : tabsRecipe.indicatorHeight, borderRadius: theme.tokens.radius.full, backgroundColor: resolveColorReference(tabsRecipe.colors.indicator, theme.palette) }),
           left: swipePosition ? swipeX : progress.interpolate({ inputRange: [...indicatorRecipe!.input], outputRange: [...indicatorRecipe!.x] }),
           width: swipePosition ? swipeWidth : progress.interpolate({ inputRange: [...indicatorRecipe!.input], outputRange: [...indicatorRecipe!.width] }),
-        }} /> : null}
+        }} /></PhysicalLayer> : null}
         {tabItems.map((item) => {
           const active = selected === item.id;
           // Ink on a pill waits for the pill; ink over a line changes with the choice.
@@ -1059,12 +1075,12 @@ export function BottomNavigation<
             },
           ]}
         >
-          {travellingMark.measured && markFill ? <Animated.View testID="hjm-bottom-navigation-mark" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
+          {travellingMark.measured && markFill ? <PhysicalLayer><Animated.View testID="hjm-bottom-navigation-mark" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
             ...travellingMark.style,
             backgroundColor: resolveColorReference(markFill, theme.palette),
             borderRadius: tile ? theme.tokens.radius[tileRecipe.radius] : radius.full,
             ...(raised ? { borderBottomWidth: raisedRecipe.selectedDepth, borderBottomColor: selectedDepthColor } : {}),
-          }} /> : null}
+          }} /></PhysicalLayer> : null}
           {resolved.items.map((item, index) => {
             const selected = item.id === resolved.selectedKey;
             // Ink over a filled mark changes when the mark arrives.
@@ -2395,9 +2411,10 @@ export function Menu<
         transparent
         visible={presented}
       >
-        <SurfaceFrameContext.Provider value={null}>
         <View ref={rootRef} collapsable={false} onLayout={measureAnchor} pointerEvents={visible ? "auto" : "none"}
-          style={{ flex: 1, justifyContent: presentation === "bottom" ? "flex-end" : "center",
+          // The anchored panel stands at a measured `left`, which a right-to-left device mirrors in any other direction
+          // (PhysicalLayer); the panel itself reads in the product's direction.
+          style={{ direction: "ltr", flex: 1, justifyContent: presentation === "bottom" ? "flex-end" : "center",
             paddingTop: (insets.top ?? 0) + spacing.md, paddingBottom: (insets.bottom ?? 0) + spacing.md,
             paddingLeft: (insets.left ?? 0) + spacing.md, paddingRight: (insets.right ?? 0) + spacing.md }}>
           <Animated.View style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, opacity: popup.progress }}>
@@ -2422,6 +2439,7 @@ export function Menu<
             accessibilityViewIsModal
             onAccessibilityEscape={() => close("escape")}
             style={{
+              direction: environment.direction,
               alignSelf: "center",
               backgroundColor: presentation === "bottom" && dismissPlacement === "footer" ? "transparent" : colors.bg,
               borderRadius: theme.tokens.radius[menuRecipe.surface.radius],
@@ -2478,7 +2496,6 @@ export function Menu<
             {presentation !== "anchored" && dismissPlacement === "footer" ? <Button onPress={() => close("programmatic")} tone="secondary">{dismissLabel}</Button> : null}
           </Animated.View>
         </View>
-        </SurfaceFrameContext.Provider>
       </OverlayPresenter>
     </View>
   );
