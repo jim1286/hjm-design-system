@@ -37,7 +37,7 @@ import {
 } from "@hjmds/design-contracts/components/tag";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import type { ListRowPrivateProps } from "./internal/list-row-private.js";
-import { cardRecipe } from "@hjmds/design-contracts/components/card";
+import { cardRecipe, type CardTextSize } from "@hjmds/design-contracts/components/card";
 import {
   imageRecipe,
   nativeResizeModes,
@@ -331,6 +331,13 @@ export type CardProps = Omit<SurfaceProps, "children" | "padding"> &
     children?: ReactNode;
     title?: ReactNode;
     description?: ReactNode;
+    /**
+     * Most lines the title takes before ending in an ellipsis, as ListRow's. A `title` is drawn inside HJM's own text, so
+     * a line limit on a Text passed as the title does nothing. Omit to wrap freely.
+     */
+    titleLines?: number;
+    /** `large`: title and description one type step up (cardRecipe.textSizes). Default `regular`. */
+    textSize?: CardTextSize;
     leading?: ReactNode;
     /** Independent identity destination, outside the card activation host. */
     leadingAction?: Readonly<{label:string;onPress():void; disabled?: boolean }>;
@@ -370,6 +377,8 @@ export function Card({
   children,
   title,
   description,
+  titleLines,
+  textSize = cardRecipe.defaults.textSize,
   leading,
   leadingAction,
   media,
@@ -499,13 +508,14 @@ export function Card({
                     emphasis={cardRecipe.title.emphasis}
                     tone="primary"
                     {...(backgroundMedia ? { color: cardRecipe.backgroundMedia.foreground } : {})}
-                    variant={cardRecipe.title.variant}
+                    variant={cardRecipe.textSizes[textSize].title}
+                    {...(titleLines === undefined ? {} : { numberOfLines: titleLines })}
                   >
                     {title}
                   </Text>
                 )}
                 {description === undefined ? null : (
-                  <Text emphasis="regular" tone="muted" {...(backgroundMedia ? { color: cardRecipe.backgroundMedia.foreground } : {})} variant="body">
+                  <Text emphasis="regular" tone="muted" {...(backgroundMedia ? { color: cardRecipe.backgroundMedia.foreground } : {})} variant={cardRecipe.textSizes[textSize].description}>
                     {description}
                   </Text>
                 )}

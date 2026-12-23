@@ -31,6 +31,7 @@ import {
 import {
   cardRecipe,
   type CardHeadingLevel,
+  type CardTextSize,
 } from "@hjmds/design-contracts/components/card";
 import {
   surfaceGeometry,
@@ -167,6 +168,13 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> &
   Readonly<{
     title?: ReactNode;
     description?: ReactNode;
+    /**
+     * Most lines the title takes before ending in an ellipsis, as ListRow's. A `title` is drawn inside HJM's own text, so
+     * a line limit on a Text passed as the title does nothing. Omit to wrap freely.
+     */
+    titleLines?: number;
+    /** `large`: title and description one type step up (cardRecipe.textSizes). Default `regular`. */
+    textSize?: CardTextSize;
     leading?: ReactNode;
     /** Independent identity destination, outside the card activation host. */
     leadingAction?: Readonly<{label:string;onPress():void; disabled?: boolean }>;
@@ -211,6 +219,8 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
   {
     title,
     description,
+    titleLines,
+    textSize = cardRecipe.defaults.textSize,
     leading,
     leadingAction,
     media,
@@ -308,13 +318,14 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
                 ? null
                 : createElement(
                     `h${headingLevel}`,
-                    { className: "hjm-card__title", "data-slot": "title" },
+                    { className: "hjm-card__title", "data-slot": "title", "data-text-size": textSize, style: lineClamp(titleLines) },
                     title,
                   )}
               {description === undefined ? null : (
                 <Text
                   as="p"
                   tone="muted"
+                  variant={cardRecipe.textSizes[textSize].description}
                   className="hjm-card__description"
                   data-slot="description"
                 >

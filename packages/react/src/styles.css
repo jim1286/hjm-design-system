@@ -1231,6 +1231,8 @@
 .hjm-card__copy { flex: 1 1 auto; min-inline-size: 0; display: grid; gap: var(--hjm-space-xs); }
 /* Follow cardRecipe.title: native headings must not fall back to the UA bold weight. */
 .hjm-card__title { margin: 0; color: var(--hjm-color-text); font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); font-weight: var(--hjm-text-emphasis-medium); overflow-wrap: anywhere; }
+/* cardRecipe.textSizes.large (2026-12-23): the title one type step up; the description takes its Text variant. */
+.hjm-card__title[data-text-size="large"] { font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); }
 .hjm-card__description { margin: 0; overflow-wrap: anywhere; }
 .hjm-card__actions { display: flex; flex-wrap: wrap; gap: var(--hjm-space-xs); padding: 0 var(--hjm-space-md) var(--hjm-space-md); }
 /* Row rhythm reads the recipe density variables so the stylesheet does not

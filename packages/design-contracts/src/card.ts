@@ -1,4 +1,4 @@
-import { control, glyph, spacing, type PressScale } from "./foundations.js";
+import { control, glyph, spacing, type PressScale, type TextVariant } from "./foundations.js";
 import {
   buttonRecipe,
   type SurfacePadding,
@@ -6,6 +6,8 @@ import {
 } from "./base-recipes.js";
 
 export type CardHeadingLevel = 2 | 3 | 4;
+/** `large`: title and description one type step up (cardRecipe.textSizes), as ListRow's. */
+export type CardTextSize = "regular" | "large";
 
 /**
  * Shared Card anatomy. Renderers own their host nodes (`article` on Web,
@@ -38,6 +40,7 @@ export const cardRecipe = {
     badgesAlign: "start",
     badgesPlacement: "body",
     padding: "md",
+    textSize: "regular",
   },
   selectedTone: "selected",
   // BurnTok's compact 3-column picker (2026-10-10) needs the whole card to activate.
@@ -71,6 +74,14 @@ export const cardRecipe = {
     tone: "muted",
     emphasis: "regular",
   },
+  /**
+   * `textSize`: `regular` is the `title` / `description` variants above, `large` one step up each. A Utilverse "글씨 크게"
+   * raised every Text but the card titles, the names people read, because only this recipe set them (2026-12-23).
+   */
+  textSizes: {
+    regular: { title: "bodyLarge", description: "body" },
+    large: { title: "title", description: "bodyLarge" },
+  },
   actions: {
     // Button groups share the 8px actionGroupRecipe contract in both renderers (2026-10-21 audit).
     gap: spacing.xs,
@@ -102,6 +113,7 @@ export const cardRecipe = {
     badgesAlign: "start" | "center";
     badgesPlacement: "body" | "corner";
     padding: SurfacePadding;
+    textSize: CardTextSize;
   };
   selectedTone: SurfaceTone;
   interaction: { disabledOpacity: number; pressedOpacity: number; pressScale: PressScale };
@@ -121,5 +133,6 @@ export const cardRecipe = {
     tone: "muted";
     emphasis: "regular";
   };
+  textSizes: Record<CardTextSize, Record<"title" | "description", TextVariant>>;
   actions: { gap: number; paddingHorizontal: number; paddingBottom: number };
 };

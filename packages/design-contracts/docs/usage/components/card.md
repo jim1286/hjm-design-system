@@ -89,6 +89,8 @@ import { Button } from "@hjmds/react-native/actions";
 | `selected` | `boolean` | `false` | `true`면 tone이 `selected`로 바뀐다(`cardRecipe.selectedTone`) |
 | `headingLevel`(Web만) | `2` · `3` · `4` | `3` | 제목이 `h3`로 렌더되므로 문서 위계에 맞춰 고른다 |
 | `title` · `description` · `leading` · `media` · `badges` · `actions` · `children` | `ReactNode` | — | 슬롯. 순서는 HJM이 고정한다 |
+| `titleLines` | `number` | 없음 | 미게시. 제목이 넘으면 그 줄 수에서 말줄임으로 끝난다. 제목으로 넘긴 `Text`의 줄 제한은 먹지 않는다 |
+| `textSize` | `"regular" \| "large"` | `"regular"` | 미게시. `large`는 제목·설명을 한 단계씩 키운다(`cardRecipe.textSizes`) |
 | `headerActions` | `ReactNode` | 없음 | 미게시. 제목 줄 끝의 배지·독립 명령. 카드 열기와 별도 대상으로 남으며 HJM이 위치와 제목 여유 폭을 소유한다 |
 | `onActivate` | `() => void` | — | 카드 전체가 하나의 행동일 때 사용(미게시). Web `aria-label`, Native `accessibilityLabel` 필수. `actions`와 함께 쓰면 행동은 별도 대상으로 남는다(1.31.0 추가) |
 | `href` · `renderLink` (Web) | 문자열 목적지 · anchor props 렌더러 | 없음 | 미게시. 전체 카드 링크. `aria-label` 필수, onActivate/mediaAction/backgroundMedia와 배타. Next 등 라우팅·제품 부수 효과는 renderLink로 연결한다. 비활성은 href 제거·tab 제외로 차단한다 |

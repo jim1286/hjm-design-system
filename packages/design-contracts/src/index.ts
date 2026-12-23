@@ -432,6 +432,7 @@ export {
   type ButtonSize,
   type ButtonTone,
   type CardHeadingLevel,
+  type CardTextSize,
   type ChipSize,
   type SelectDensity,
   type SelectSize,

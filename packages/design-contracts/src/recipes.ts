@@ -159,7 +159,7 @@ export {
 export { breadcrumbRecipe } from "./breadcrumb.js";
 export { aspectRatioRecipe } from "./aspect-ratio.js";
 export { containerRecipe } from "./container.js";
-export { cardRecipe, type CardHeadingLevel } from "./card.js";
+export { cardRecipe, type CardHeadingLevel, type CardTextSize } from "./card.js";
 export { calendarRecipe } from "./calendar.js";
 export { dateRangeRecipe } from "./date-range.js";
 export { carouselRecipe } from "./carousel.js";
