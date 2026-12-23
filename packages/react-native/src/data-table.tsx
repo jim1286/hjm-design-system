@@ -1,6 +1,6 @@
 import { resolveDensityDefault } from "@hjmds/design-contracts/components/design-system-provider";
 import type { ComponentRef } from "react";
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Children, isValidElement, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Pressable, ScrollView, Text as NativeText, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import {
@@ -76,6 +76,13 @@ export type DataTableProps<ColumnKey extends string = string, RowKey extends str
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 
+/** The words of a cell drawn as one HJM `Text` of plain words, e.g. a number in a tone; null for any other element. */
+function textCellWords(node: ReactNode): string | null {
+  if (!isValidElement<{ children?: ReactNode }>(node) || node.type !== Text) return null;
+  const parts = Children.toArray(node.props.children);
+  return parts.every(part => typeof part === "string" || typeof part === "number") ? parts.join("") : null;
+}
+
 const DEFAULT_WIDTH = 72, PINNED_WIDTH = 96;
 // React Native textAlign has no logical start/end; mirror through the provider direction so RTL tables read
 // from the right like the Web renderer's logical alignment (2026-10-18 scenario-matrix rtl proof).
@@ -110,18 +117,26 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   // Measure with the native font in an unconstrained horizontal rail, independent of the
   // visible column width, so truncation cannot feed a smaller width back into sizing.
   const measure = (key: string, measured: number) => setTextWidths(previous => previous[key] === measured ? previous : { ...previous, [key]: measured });
-  const columnTexts = columns.map(column => ({
-    // A hidden header reserves no width; its cells alone size the column.
-    header: column.headerVisibility === "hidden" ? "" : column.header,
-    body: [...rows.map(row => renderCell(row.id, column.id)), summaryRow?.(column.id)]
-      .filter((value): value is string | number => typeof value === "string" || typeof value === "number").join("\n"),
-  }));
-  const textHosts = useRef(new Map<string, ComponentRef<typeof NativeText>>()), measuredTexts = useRef(new Map<string, string>());
-  const textHost = (key: string) => (host: ComponentRef<typeof NativeText> | null) => { if (host) textHosts.current.set(key, host); else textHosts.current.delete(key); };
+  const columnTexts = columns.map(column => {
+    const values = [...rows.map(row => renderCell(row.id, column.id)), summaryRow?.(column.id)];
+    // A `Text` cell is measured as it is drawn: its size and weight are the product's.
+    const drawn = values.filter((value): value is ReactElement => textCellWords(value) !== null);
+    return {
+      // A hidden header reserves no width; its cells alone size the column.
+      header: column.headerVisibility === "hidden" ? "" : column.header,
+      body: values.filter((value): value is string | number => typeof value === "string" || typeof value === "number").join("\n"),
+      drawn, drawnWords: drawn.map(textCellWords).join("\n"),
+      textOnly: values.every(value => value === undefined || value === null || typeof value === "string" || typeof value === "number" || textCellWords(value) !== null),
+    };
+  });
+  const textsOf = new Map(columns.map((column, index) => [column.id, columnTexts[index]!]));
+  const textHosts = useRef(new Map<string, ComponentRef<typeof NativeText> | ComponentRef<typeof View>>()), measuredTexts = useRef(new Map<string, string>());
+  const textHost = (key: string) => (host: ComponentRef<typeof NativeText> | ComponentRef<typeof View> | null) => { if (host) textHosts.current.set(key, host); else textHosts.current.delete(key); };
   // Only texts that changed, so sorting, pressing and scrolling measure nothing. `measureLayout` leaves out the
   // transforms around the table: rows can arrive while its screen is still moving.
   useLayoutEffect(() => {
-    const changed = columns.flatMap((column, index) => [[`${column.id}:header`, columnTexts[index]!.header], [`${column.id}:body`, columnTexts[index]!.body]] as const)
+    const changed = columns.flatMap((column, index) => [[`${column.id}:header`, columnTexts[index]!.header], [`${column.id}:body`, columnTexts[index]!.body],
+      ...(columnTexts[index]!.drawn.length > 0 ? [[`${column.id}:drawn`, columnTexts[index]!.drawnWords] as const] : [])] as const)
       .filter(([key, text]) => measuredTexts.current.get(key) !== text);
     const root = rootRef.current;
     if (changed.length === 0 || !root) return;
@@ -134,15 +149,17 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   // A sortable header reserves the Lucide sort arrow and its gap, so sorting never changes the column width.
   const sortMarkWidth = spacing.xxs + glyph.xs;
   const textNeed = (column: DataTableColumnDescriptor<ColumnKey>) =>
-    Math.ceil(Math.max((textWidths[`${column.id}:header`] ?? 0) + (column.sortable ? sortMarkWidth : 0), textWidths[`${column.id}:body`] ?? 0)) + pad.paddingHorizontal;
+    Math.ceil(Math.max((textWidths[`${column.id}:header`] ?? 0) + (column.sortable ? sortMarkWidth : 0), textWidths[`${column.id}:body`] ?? 0, textsOf.get(column.id)!.drawn.length > 0 ? textWidths[`${column.id}:drawn`] ?? 0 : 0)) + pad.paddingHorizontal;
   const roomyWidth = (column: DataTableColumnDescriptor<ColumnKey>, pinnedColumn: boolean) => Math.max(column.width ?? (pinnedColumn ? PINNED_WIDTH : DEFAULT_WIDTH), textNeed(column));
   // The default widths are room, not a need: 96 + 72 × 4 = 384 cut the last column of a five-column score table on a
   // 370 card although every text fitted (2026-12-22 Utilverse 성적표). Columns without a declared width give that room
   // back down to their measured text when the whole table then fits; a table that still would not fit keeps it and scrolls.
   const tightWidth = (column: DataTableColumnDescriptor<ColumnKey>, pinnedColumn: boolean) => {
-    const measured = textWidths[`${column.id}:header`] !== undefined && textWidths[`${column.id}:body`] !== undefined;
-    // A cell the product draws as an element has no measured text.
-    const textOnly = [...rows.map(row => renderCell(row.id, column.id)), summaryRow?.(column.id)].every(value => value === undefined || value === null || typeof value === "string" || typeof value === "number");
+    const measured = textWidths[`${column.id}:header`] !== undefined && textWidths[`${column.id}:body`] !== undefined
+      && (textsOf.get(column.id)!.drawn.length === 0 || textWidths[`${column.id}:drawn`] !== undefined);
+    // Any other element (an icon, a badge) has no measured text. One toned number used to keep its column at the default
+    // width too, so a score table with one coloured rule cut its last columns (2026-12-23 Utilverse 볼링 점수표).
+    const { textOnly } = textsOf.get(column.id)!;
     return column.width === undefined && measured && textOnly ? textNeed(column) : roomyWidth(column, pinnedColumn);
   };
   const total = (of: typeof roomyWidth) => pinned.reduce((sum, column) => sum + of(column, true), 0) + scrolling.reduce((sum, column) => sum + of(column, false), 0);
@@ -282,10 +299,15 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   return <View ref={rootRef} style={[{ gap: spacing.sm, direction }, layoutStyle]}>
     <ScrollView horizontal scrollEnabled={false} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", left: 0, right: 0, top: 0, height: 0, opacity: 0 }}>
       <View style={{ flexDirection: "row" }}>{columns.map((column, index) => {
-        return <View key={column.id} style={{ flexShrink: 0 }}>
+        // Each text at its own width: a header stretched to its cells had the sort mark's room added to the cells' width, and
+        // a five-column score table missed its card by 3 (2026-12-23 Utilverse 볼링 점수표).
+        return <View key={column.id} style={{ flexShrink: 0, alignItems: "flex-start" }}>
           <NativeText ref={textHost(`${column.id}:header`)} onLayout={event => measure(`${column.id}:header`, event.nativeEvent.layout.width)} style={{ fontSize: 12, fontWeight: dataTableRecipe.header.fontWeight, flexShrink: 0 }}>{columnTexts[index]!.header}</NativeText>
           {/* A selectable table measures its name column at the `current` weight, so selecting a row never wraps it. */}
           <NativeText ref={textHost(`${column.id}:body`)} onLayout={event => measure(`${column.id}:body`, event.nativeEvent.layout.width)} style={{ fontSize: 14, fontWeight: selectable && column === columns[0] ? selectionTreatmentContract.current.labelFontWeight : dataTableFamilyRecipe.tone.leader.fontWeight, fontVariant: ["tabular-nums"], flexShrink: 0 }}>{columnTexts[index]!.body}</NativeText>
+          {columnTexts[index]!.drawn.length > 0 && <View ref={textHost(`${column.id}:drawn`)} onLayout={event => measure(`${column.id}:drawn`, event.nativeEvent.layout.width)} style={{ flexShrink: 0 }}>
+            {columnTexts[index]!.drawn.map((node, at) => <View key={at} style={{ flexDirection: "row" }}>{node}</View>)}
+          </View>}
         </View>;
       })}</View>
     </ScrollView>

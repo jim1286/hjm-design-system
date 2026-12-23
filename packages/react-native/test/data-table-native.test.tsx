@@ -2,6 +2,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { expect, it } from "vitest";
 import { sortDataTableRows, toDataTableSortValue, type DataTableSortState } from "@hjmds/design-contracts/components/data-table";
 import { DataTable } from "../src/data-table.js";
+import { Text } from "../src/primitives.js";
 import { LucideGlyph } from "../src/internal/lucide-glyph.js";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import { HjmNativeProvider } from "../src/provider.js";
@@ -157,5 +158,26 @@ it.each([
       return box.props.style.width as number;
     });
     expect(widths.reduce((sum, one) => sum + one, 0)).toBeCloseTo(expected, 3);
+  } finally { act(() => tree.unmount()); }
+});
+
+it("measures a toned Text cell like the plain one, so a coloured number keeps the last column on the card", () => {
+  let tree!: ReactTestRenderer;
+  const names = ["이름", "1게임", "2게임", "3게임", "합계", "평균"];
+  act(() => { tree = create(<HjmNativeProvider><DataTable labels={{ table: "점수표", sortColumn: header => header }} rows={[{ id: "a" }]}
+    renderCell={(_row, column) => column === "1게임" ? <Text tone="brand">1게임값</Text> : `${column}값`}
+    columns={names.map((header, index) => ({ id: header, header, ...(index === 0 ? { pinned: "start" as const } : {}) }))} /></HjmNativeProvider>); });
+  try {
+    act(() => tree.root.findAllByType(View).find(n => n.props.accessibilityLabel === "점수표")!.props.onLayout({ nativeEvent: { layout: { width: 370 } } }));
+    const measured = (text: string) => tree.root.findAll(n => typeof n.props.onLayout === "function" && n.props.children === text)[0]!;
+    const toned = tree.root.findAll(n => typeof n.props.onLayout === "function" && n.props.style?.flexShrink === 0 && n.findAllByType(Text).some(one => one.props.children === "1게임값"))[0]!;
+    const report = (node: { props: Record<string, any> }) => node.props.onLayout({ nativeEvent: { layout: { width: 30 } } });
+    act(() => { for (const name of names) for (const text of [name, name === "1게임" ? "" : `${name}값`]) report(measured(text)); report(toned); });
+    const widths = names.map(name => {
+      let box = tree.root.findAll(n => typeof n.type === "string" && n.props.children === name && n.props.onLayout === undefined)[0]!;
+      while (typeof box.props.style?.width !== "number") box = box.parent!;
+      return box.props.style.width as number;
+    });
+    expect(widths.reduce((sum, one) => sum + one, 0)).toBeCloseTo(370, 3);
   } finally { act(() => tree.unmount()); }
 });
