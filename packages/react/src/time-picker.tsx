@@ -33,13 +33,23 @@ export function TimePicker({ ref, ...props }: TimePickerProps) {
   live.current = props;
   // Closing or removing the picker drops a confirmation that is still waiting.
   useEffect(() => () => motion.cancel(), [open, motion]);
+  const columns = { hour: useRef<ColumnHandle>(null), minute: useRef<ColumnHandle>(null) };
+  function place() {
+    columns.hour.current?.place();
+    columns.minute.current?.place();
+  }
   /** The time both columns stand on, once they do; null when there is nothing to confirm. */
-  const whenSettled = (done: (time: string | null) => void) => motion.settle(settled => done(settled ? resolveTimePickerValue(latest.current, live.current) : null));
+  const whenSettled = (done: (time: string | null) => void) => motion.settle(settled => {
+    const time = settled ? resolveTimePickerValue(latest.current, live.current) : null;
+    // Chromium also reports scrollend between two events of one turn, whenever a step lands on a row. The confirmation is
+    // answered there, and the rest of that turn must not move the time it was given (2026-12-23: 14:42 saved, 14:51 shown).
+    if (time !== null) place();
+    done(time);
+  });
   useImperativeHandle(ref, () => ({ settle: () => new Promise<string | null>(whenSettled) }));
   // Every value sent and not yet echoed: a fast wheel sends several before the first echo returns, and remembering only
   // the last one took the earlier echoes for outside changes (2026-12-22 Unairplane wheel QA).
   const emitted = useRef<(string | null)[]>([]);
-  const columns = { hour: useRef<ColumnHandle>(null), minute: useRef<ColumnHandle>(null) };
   useLayoutEffect(() => {
     // Preserve an incomplete inline draft when the parent echoes its null validity value.
     const echo = emitted.current.indexOf(value);
@@ -51,8 +61,7 @@ export function TimePicker({ ref, ...props }: TimePickerProps) {
     motion.cancel();
     const start = value === null && open && presentation === "field" && props.selectionStyle === "wheel" ? resolveTimePickerStart(clockTime(), props) : value;
     update(timePickerDraft(start));
-    columns.hour.current?.place();
-    columns.minute.current?.place();
+    place();
   }, [value, open, presentation]);
   useEffect(() => { if (locked) setOpen(false); }, [locked]);
   const resolved = resolveTimePickerValue(draft, props);
@@ -105,7 +114,7 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
   const listRef = useRef<HTMLDivElement>(null);
   const interacting = useRef(false);
   /**
-   * The time was set from outside. Until a new turn begins (a press, a key or a wheel event after `WHEEL_TURN_GAP`),
+   * The time was set from outside or confirmed. Until a new turn begins (a press, a key or a wheel event after `WHEEL_TURN_GAP`),
    * what is left of the old one, trackpad inertia included, chooses nothing and the wheel stays on that time.
    */
   const taken = useRef(false);

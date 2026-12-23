@@ -227,6 +227,26 @@ it("settle gives a form the row its inline wheel stops on, and nothing once it i
   await expect(stopped!).resolves.toBe("14:46");
 });
 
+// 2026-12-23 Chromium: a scrollend between two events of one turn answered 14:42, and the wheel went on to 14:51.
+it("keeps a confirmed time through the rest of its turn, and takes the next turn when the form stays", async () => {
+  const changed = vi.fn(), handle = createRef<TimePickerHandle>();
+  await render({ ref: handle, presentation: "inline", selectionStyle: "wheel", onValueChange: changed });
+  const minute = host.querySelector<HTMLElement>('[role="listbox"][aria-label="Minute"]')!;
+  let settled: Promise<string | null>;
+  await act(async () => {
+    turnTo(minute, 42, 1000);
+    settled = handle.current!.settle();
+    minute.dispatchEvent(new Event("scrollend"));
+    changed.mockClear();
+    turnTo(minute, 45, 1100);
+    expect(minute.scrollTop).toBe(42 * 44);
+    expect(changed).not.toHaveBeenCalled();
+    turnTo(minute, 47, 1400);
+    expect(changed).toHaveBeenCalledExactlyOnceWith("14:47");
+  });
+  await expect(settled!).resolves.toBe("14:42");
+});
+
 it("moves a wheel by its visible rows with PageUp and PageDown, stopping at the ends", async () => {
   const changed = vi.fn();
   await render({ presentation: "inline", selectionStyle: "wheel", onValueChange: changed });
