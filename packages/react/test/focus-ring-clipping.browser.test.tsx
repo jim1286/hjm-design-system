@@ -10,7 +10,7 @@ import { EmptyState } from "../src/feedback.js";
 import { HjmProvider } from "../src/provider.js";
 import { ReactionPicker } from "../src/reaction-picker.js";
 import { Form } from "../src/advanced-forms.js";
-import { Checkbox, CheckboxGroup, RadioGroup, SegmentedControl } from "../src/selection.js";
+import { Checkbox, CheckboxGroup, RadioGroup, SegmentedControl, Switch } from "../src/selection.js";
 import { ShortcutRail } from "../src/shortcut-rail.js";
 import "../src/styles.css";
 
@@ -69,6 +69,14 @@ describe("focus ring inside a clipping box (2026-12-24 web sweep)", () => {
     expect(style.outlineColor).toBe(style.color);
   });
 
+  it("draws the ring of a raised button on the face that covers the button", async () => {
+    await show(<ShortcutRail label="바로가기" leading={<Button appearance="raised">필터</Button>} items={[{ id: "a", label: "서울" }]} onAction={() => {}} />);
+    await act(async () => userEvent.tab());
+    const face = getComputedStyle(document.activeElement!.querySelector(".hjm-button__face")!);
+    expect([getComputedStyle(document.activeElement!).outlineStyle, face.outlineStyle, face.outlineOffset]).toEqual(["none", "solid", "-4px"]);
+    expect(face.outlineColor).toBe(face.color);
+  });
+
   it("draws the HJM ring inside a scrolling code sample", async () => {
     await show(<CodeBlock label="예시" code="const a = 1;" language="ts" />);
     const source = container.querySelector<HTMLElement>("pre")!;
@@ -90,6 +98,21 @@ describe("a label beside a long text", () => {
     expect(container.querySelector(".hjm-choice__copy")!.getBoundingClientRect().height).toBeLessThan(30);
     await beside(<EmptyState title="기록이 없어요" density="compact" />);
     expect(container.querySelector(".hjm-empty-state__title")!.getBoundingClientRect().height).toBeLessThan(50);
+  });
+
+  it("keeps the words of a label given as a node and of a group title", async () => {
+    await beside(<Checkbox label={<>알림 <b>받기</b></>} checked onCheckedChange={() => {}} />);
+    expect(container.querySelector(".hjm-choice__copy")!.getBoundingClientRect().width).toBeGreaterThan(20);
+    await beside(<RadioGroup label="메일" items={[{ value: "a", label: "a" }]} renderLabel={() => <b>프리미엄</b>} value="a" onValueChange={() => {}} />);
+    expect(container.querySelector(".hjm-choice__copy")!.getBoundingClientRect().height).toBeLessThan(30);
+    await beside(<RadioGroup label="Notifications" presentation="plain" items={[{ value: "a", label: "앱" }]} value="a" onValueChange={() => {}} />);
+    expect(container.querySelector("legend")!.getBoundingClientRect().height).toBeLessThan(30);
+  });
+
+  it("leaves the first baseline to the drawn text", async () => {
+    await show(<div style={{ display: "flex", alignItems: "baseline" }}><span data-beside="">켜기</span><Switch label="켜기" checked onCheckedChange={() => {}} /></div>);
+    const line = (selector: string) => { const range = document.createRange(); range.selectNodeContents(container.querySelector(selector)!); return range.getBoundingClientRect().bottom; };
+    expect(Math.abs(line("[data-beside]") - line(".hjm-switch__label"))).toBeLessThanOrEqual(1);
   });
 
   it("breaks an address in a form or a row instead of widening the page", async () => {

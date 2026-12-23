@@ -447,13 +447,13 @@
 .hjm-calendar__fold:focus-visible,
 .hjm-swipe-actions__tile:focus-visible,
 .hjm-chat-message__bubble:focus-visible,
-.hjm-chat-message__row:focus-visible,
+.hjm-chat-message__row:focus-visible::after,
 .hjm-tabs__panel:focus-visible,
 .hjm-data-table__scroll:focus-visible,
 .hjm-table-family:focus-visible,
 .hjm-collection-rail__viewport:focus-visible,
 .hjm-splitter__pane:focus-visible,
-.hjm-carousel__slide:focus-visible,
+.hjm-carousel__track:has(> .hjm-carousel__slide:focus-visible)::after,
 .hjm-code-block__source:focus-visible,
 .hjm-activity-heatmap:focus-visible,
 .hjm-menubar:focus-visible,
@@ -463,12 +463,18 @@
   outline-offset: var(--hjm-focus-offset);
 }
 /* These fill, or stand flush against, a box that clips: an outer ring lost the sides on that edge (2026-12-24 web sweep). */
-:is(.hjm-tabs__tab, .hjm-search-field__clear, .hjm-tags-input__remove, .hjm-chat-message__row, .hjm-collection-rail__viewport, .hjm-splitter__pane, .hjm-carousel__slide, .hjm-code-block__source, .hjm-context-menu):focus-visible,
-.hjm-virtual-list__row:focus-visible::after { outline-offset: calc(-1 * var(--hjm-focus-width)); }
+:is(.hjm-tabs__tab, .hjm-search-field__clear, .hjm-tags-input__remove, .hjm-collection-rail__viewport, .hjm-splitter__pane, .hjm-code-block__source, .hjm-context-menu):focus-visible,
+.hjm-carousel__track:has(> .hjm-carousel__slide:focus-visible)::after,
+:is(.hjm-virtual-list__row, .hjm-chat-message__row):focus-visible::after { outline-offset: calc(-1 * var(--hjm-focus-width)); }
 /* Their own box is the wrong place for a line: a ListRow's text starts on the row's edge and its surface reaches past it by
    the bleed, and a photo is painted over the outline of the box it fills. On a photo the ring is a white line and a black one,
    so one of them shows on any picture. */
-:is(.hjm-virtual-list__row, .hjm-image-viewer__stage, .hjm-card__media-action, .hjm-card__background-interaction > :first-child):focus-visible { outline: none; }
+:is(.hjm-virtual-list__row, .hjm-chat-message__row, .hjm-carousel__slide, .hjm-image-viewer__stage, .hjm-card__media-action, .hjm-card__background-interaction > :first-child):focus-visible { outline: none; }
+/* A bubble or an avatar lies over a ring drawn inside its own row, and a picture over the ring of the slide it scrolls in;
+   the track holds that one still. */
+:is(.hjm-chat-message__row:focus-visible, .hjm-carousel__track:has(> .hjm-carousel__slide:focus-visible)) { position: relative; }
+.hjm-carousel__track:has(> .hjm-carousel__slide:focus-visible)::after,
+.hjm-chat-message__row:focus-visible::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .hjm-virtual-list__row:focus-visible::after { content: ""; position: absolute; inset-block: 0; inset-inline: calc(-1 * var(--hjm-list-row-surface-bleed, 0px)); border-radius: var(--hjm-radius-md); pointer-events: none; }
 :is(.hjm-image-viewer__stage, .hjm-card__media-action):focus-visible::after,
 .hjm-card__background-interaction:has(> :first-child:focus-visible)::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; outline: var(--hjm-focus-width) solid #fff; outline-offset: calc(-1 * var(--hjm-focus-width)); box-shadow: inset 0 0 0 var(--hjm-focus-width) #fff, inset 0 0 0 calc(2 * var(--hjm-focus-width)) #000, 0 0 0 1px #fff; /* white to the edge and 1 past it: the picture showed in the corners, by the card's border */ pointer-events: none; }
@@ -493,6 +499,12 @@
 /* An edge-aligned control overhangs into the container padding, where an outer ring can be clipped by the container's
    overflow (lists, cards); draw the ring inside its own box instead, as the Toast close does. */
 :is(.hjm-icon-button, .hjm-button)[data-edge]:focus-visible, .hjm-notification-bell[data-edge] > .hjm-icon-button:focus-visible { outline-offset: calc(-1 * var(--hjm-focus-width)); }
+
+/* A raised button's face lies over a ring drawn inside the button and left only the strip under it, so there the face draws it. */
+:is(:is(.hjm-shortcut-rail, .hjm-message-composer__attachments, .hjm-reaction-picker:is([data-layout="strip"], [data-expanded])) .hjm-button, .hjm-button[data-edge], .hjm-menu__content[data-presentation="bottom"] > .hjm-button)[data-raised="true"]:focus-visible {
+  outline: none; --hjm-button-face-ring: var(--hjm-focus-width) solid var(--hjm-button-face-ring-ink, var(--hjm-color-focus)); }
+.hjm-button[data-raised="true"]:is([data-tone="primary"], [data-tone="danger"]) { --hjm-button-face-ring-ink: currentColor; --hjm-button-face-ring-inset: calc(var(--hjm-focus-width) + var(--hjm-focus-offset)); }
+.hjm-button__face { outline: var(--hjm-button-face-ring, none); outline-offset: calc(-1 * var(--hjm-button-face-ring-inset, var(--hjm-focus-width))); }
 
 /* Input interiors are the theme `surface` (fieldFrameContract.background), whatever the page behind them is. */
 .hjm-field {
@@ -1033,15 +1045,17 @@
 .hjm-choice[data-size="small"] .hjm-choice__indicator > .hjm-glyph { inline-size: 12px; block-size: 12px; }
 .hjm-choice[data-kind="radio"][data-state="checked"] .hjm-choice__indicator::after { content: ""; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--hjm-color-on-primary); }
 /* The floor of a text that may break anywhere: its longest word, up to 6em (internal/word-floor.ts). `visibility` also keeps
-   the copy out of the accessible name. */
-[data-hjm-words]::before { content: attr(data-hjm-words); display: block; block-size: 0; max-inline-size: 6em; overflow: hidden; visibility: hidden; white-space: normal; overflow-wrap: normal; word-break: keep-all; }
-.hjm-choice__copy { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; padding-block: 2px; overflow-wrap: anywhere; }
+   the copy out of the accessible name, and a layout-contained box has no baseline (css-contain-2), so a row aligned on
+   baselines still finds the text's own. */
+[data-hjm-words] { overflow-wrap: anywhere; }
+/* `.hjm-text` breaks anywhere on its own, so a label given as a node with Text in it would still stand one letter wide. */
+:is(.hjm-choice__copy, .hjm-radio-group > legend, .hjm-checkbox-group > legend, .hjm-switch__copy, .hjm-empty-state__title, .hjm-empty-state__description) .hjm-text:not([data-hjm-words]) { overflow-wrap: break-word; }
+[data-hjm-words]::before { contain: layout; content: attr(data-hjm-words); display: block; block-size: 0; max-inline-size: 6em; overflow: hidden; visibility: hidden; white-space: normal; overflow-wrap: normal; word-break: keep-all; }
+.hjm-choice__copy { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; padding-block: 2px; overflow-wrap: break-word; }
 .hjm-choice[data-state="checked"] .hjm-choice__copy > :first-child,
 .hjm-choice[data-state="mixed"] .hjm-choice__copy > :first-child { font-weight: var(--hjm-font-weight-semibold); }
 /* Native groups have no outer inset; remove the browser fieldset margin so sibling content shares one edge. `auto`: a block
-   still narrows below its options, and a group in a row does not shrink to nothing under its neighbour. Its legend breaks
-   anywhere, so an address there does not widen it either. */
-:is(.hjm-radio-group, .hjm-checkbox-group) > legend { overflow-wrap: anywhere; }
+   still narrows below its options, and a group in a row does not shrink to nothing under its neighbour. */
 .hjm-radio-group { margin: 0; min-inline-size: auto; padding: 0; border: 0; }
 .hjm-radio-group legend { padding: 0; margin-block-end: var(--hjm-space-xs); font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-radio-group__items { display: flex; flex-direction: column; gap: var(--hjm-space-xs); }
@@ -1083,7 +1097,7 @@
 /* Track and thumb geometry reads `switchRecipe.sizes`. The stylesheet used to
    carry 48/28/22/3px, which matched neither recipe size, so the size axis was
    unbound on web and consumers re-implemented it with their own variables. */
-.hjm-switch__copy { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; text-align: start; overflow-wrap: anywhere; }
+.hjm-switch__copy { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; text-align: start; overflow-wrap: break-word; }
 .hjm-switch__description { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); }
 .hjm-switch[data-presentation="row"] { display: flex; inline-size: 100%; justify-content: space-between; }
 /* Chip collections retain their native radio/checkbox inputs, including nullable and multi-select values. */
@@ -1527,7 +1541,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 /* emptyStateRecipe.density.regular paddingVertical xxxl 40 (2026-10-06; Web had xxl 32, Native read the recipe). */
 /* Like Native, a regular empty state fills the rest of a flex host and centers in it; compact (cards, sheets) stays content-high. */
 /* Empty copy uses body size even inside a title-sized host (2026-10-18 user rule). */
-.hjm-empty-state { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); display: flex; flex-direction: column; flex-grow: 1; justify-content: center; align-items: center; gap: var(--hjm-space-xs); padding: var(--hjm-space-xxxl) var(--hjm-space-xl); color: var(--hjm-color-text-muted); text-align: center; overflow-wrap: anywhere; }
+.hjm-empty-state { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); display: flex; flex-direction: column; flex-grow: 1; justify-content: center; align-items: center; gap: var(--hjm-space-xs); padding: var(--hjm-space-xxxl) var(--hjm-space-xl); color: var(--hjm-color-text-muted); text-align: center; overflow-wrap: break-word; }
 .hjm-empty-state > * { flex: none; max-inline-size: 100%; }
 .hjm-empty-state[data-density="compact"] { flex-grow: 0; padding-block: var(--hjm-space-xl); }
 .hjm-empty-state__title { color: var(--hjm-color-text); font-weight: var(--hjm-type-title-weight); }

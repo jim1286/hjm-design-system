@@ -80,7 +80,7 @@ import { Checkbox } from "@hjmds/react-native/inputs";
 
 ## 꼭 지킬 것
 
-- `label`(필수)과 `description`은 i18n 키로 넣는다. Native는 둘 다 `string`만 받는다.
+- `label`(필수)과 `description`은 i18n 키로 넣는다. Native는 둘 다 `string`만 받는다. Web에서 긴 주소를 넣는 노드는 제품이 `overflow-wrap`을 정한다(문자열은 HJM이 끊는다).
 - 선택 아이콘을 바꾸려면 `renderLeading`(Native는 `renderIndicator`도)을 쓴다. 색·테두리를 직접 칠하지 않는다.
 - 배치는 `layoutStyle`로 한다. Native의 `style`·`controlStyle`·`indicatorStyle`·`leadingStyle`·`contentStyle`·
   `labelStyle`·`descriptionStyle`은 제거된 속성 — `layoutStyle` 또는 `presentation`·`size`·`renderIndicator`를 쓴다

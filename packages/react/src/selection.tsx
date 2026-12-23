@@ -499,7 +499,7 @@ function CheckboxGroupInner<Key extends string>(
       aria-required={required || undefined}
       aria-readonly={readOnly || undefined}
     >
-      <legend className={label === undefined ? "hjm-visually-hidden" : undefined}>
+      <legend className={label === undefined ? "hjm-visually-hidden" : undefined} {...wordFloor(label)}>
         {label ?? resolvedLabel}
       </legend>
       {/* The hint stays beside an error, as Field does: removing the line above moved every option up. */}
@@ -742,13 +742,14 @@ export const RadioGroup = forwardRef<HTMLFieldSetElement, RadioGroupProps>(
         aria-describedby={[description ? descriptionId : undefined, error ? errorId : undefined].filter(Boolean).join(" ") || undefined}
         aria-readonly={readOnly || undefined}
       >
-        <legend className={label == null ? "hjm-visually-hidden" : undefined}>
+        <legend className={label == null ? "hjm-visually-hidden" : undefined} {...wordFloor(label)}>
           {resolvedLabel}
         </legend>
         {description ? <div id={descriptionId} className="hjm-field__description">{description}</div> : null}
         {wrapChipScroller(overflow === "scroll", scrollerRef, <ChoiceItems grid={grid} className="hjm-radio-group__items">
           {items.map((item) => {
             const selected = item.value === value;
+            const drawnLabel = renderLabel?.(item) ?? item.label;
             const choice = (
               <label
                 key={item.value}
@@ -787,7 +788,7 @@ export const RadioGroup = forwardRef<HTMLFieldSetElement, RadioGroupProps>(
                   </span>
                 ) : null}
                 <span className="hjm-choice__copy">
-                  <span {...(renderLabel ? {} : wordFloor(item.label))}>{renderLabel?.(item) ?? item.label}</span>
+                  <span {...wordFloor(drawnLabel)}>{drawnLabel}</span>
                   {item.description ? (
                     <span className="hjm-choice__description" {...wordFloor(item.description)}>{item.description}</span>
                   ) : null}
