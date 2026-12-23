@@ -926,8 +926,8 @@ export const listRowRecipe = {
 } as const satisfies {
   slots: readonly string[];
   defaults: { density: ListRowDensity; selected: boolean; tone: "default" | "danger"; trailingAccessory: ListRowTrailingAccessory; textSize: ListRowTextSize };
-  tones: Record<"default" | "danger" | "brand" | "warning" | "success" | "info", { titleColor: ColorReference }>;
-  valueTones: Record<"danger" | "warning" | "success" | "info" | "brand", ColorReference>;
+  tones: Record<"default" | "danger" | "brand" | "warning" | "success" | "info" | "subtle", { titleColor: ColorReference }>;
+  valueTones: Record<"danger" | "warning" | "success" | "info" | "brand" | "subtle", ColorReference>;
   density: Record<ListRowDensity, {
     oneLineMinHeight: number;
     twoLineMinHeight: number;
