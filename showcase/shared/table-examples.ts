@@ -15,6 +15,8 @@ export const tableFamilyCopy = {
   running: "주루",
   starters: "선발",
   substitutes: "교체",
+  longGroup: (label: string) => `${label} 선수 명단과 오늘 경기 기록`,
+  detail: "자세히",
   // Section copy both Storybooks show above LineScore / MatrixTable / ComparisonTable; Native used the accessibility
   // names ("LG 대 KIA 경기 점수") as visible titles and showed no description (2026-10-17 review N3).
   lineScoreTitle: "라인스코어",

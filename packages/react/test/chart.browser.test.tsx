@@ -131,6 +131,11 @@ it("keeps chart labels at the same x in a right-to-left page and leaves the lege
   expect(getComputedStyle(host.querySelector(".hjm-chart-legend")!).direction).toBe("rtl");
   // Each label keeps the reading order of its own first letter.
   expect(getComputedStyle(host.querySelector(".hjm-chart__label")!).unicodeBidi).toBe("plaintext");
+  // The axis names stay on their axes' sides, and a unit in Latin letters still follows its Arabic name.
+  await render(<div dir="rtl"><ScatterChart points={[{ id: "a", label: "A", x: 1, y: 10 }]} accessibilityLabel="산점도" xLabel="السعر (USD)" yLabel="Y" formatX={String} formatY={String} /></div>);
+  const axisNames = [...host.querySelectorAll<HTMLElement>(".hjm-chart__axis-titles [dir=auto]")];
+  expect(axisNames.map(name => getComputedStyle(name).direction)).toEqual(["ltr", "rtl"]);
+  expect(axisNames[0]!.getBoundingClientRect().left).toBeLessThan(axisNames[1]!.getBoundingClientRect().left);
 });
 
 // 2026-12-19 Utilverse trend screen: 26 and 28 daily bars at about 300px drew 9–10 category labels into each other,

@@ -972,7 +972,7 @@ export function ScatterChart({
         </svg>
         {focusPoint ? <CursorBubble x={focusPoint.px} width={width} text={`${focusPoint.label} · ${formatX(focusPoint.x)} / ${formatY(focusPoint.y)}`} /> : null}
       </div>
-      <div className="hjm-chart__axis-titles" aria-hidden="true"><span>{yLabel}<LucideGlyph node={ArrowUp} size={glyph.xs} /></span><span>{xLabel}<LucideGlyph node={ArrowRight} size={glyph.xs} /></span></div>
+      <div className="hjm-chart__axis-titles" aria-hidden="true"><span><span dir="auto">{yLabel}</span><LucideGlyph node={ArrowUp} size={glyph.xs} /></span><span><span dir="auto">{xLabel}</span><LucideGlyph node={ArrowRight} size={glyph.xs} /></span></div>
       {seriesLabels && seriesLabels.length > 1 ? <ChartLegend items={seriesLabels.map((label, i) => ({ id: String(i), label, color: colorOf({}, i) }))} /> : null}
       <p id={descriptionId} className="hjm-visually-hidden">{points.map(describe).join(". ")}</p>
     </div>

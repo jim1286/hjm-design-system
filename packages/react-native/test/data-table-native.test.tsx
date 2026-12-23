@@ -7,7 +7,7 @@ import { LucideGlyph } from "../src/internal/lucide-glyph.js";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import { HjmNativeProvider } from "../src/provider.js";
 import { THEMES } from "@hjmds/design-contracts/colors";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useState } from "react";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -113,6 +113,42 @@ it.each([undefined, 200])("reads every header before the first row and each row 
       const hidden = tree.root.findAll(n => typeof n.type === "string" && n.props["aria-hidden"] === true && n.props.style?.borderTopWidth === 1);
       expect(hidden).toHaveLength(3);
     }
+  } finally { act(() => tree.unmount()); }
+});
+
+// 2026-12-24: a group name longer than the pinned columns widened the absolute pinned rows over the first scrolling column.
+it.each([undefined, 200])("keeps the pinned rows as wide as the pinned header under a long group name (maxBodyHeight=%s)", maxBodyHeight => {
+  let tree!: ReactTestRenderer;
+  act(() => { tree = create(<HjmNativeProvider><DataTable columns={[{ ...columns[0]!, width: 40 }, { id: "avg", header: "타율", width: 400 }]} rows={[{ id: "a" }]} rowGroups={[{ id: "bench", label: "교체 선수 명단", rows: ["a"] }]}
+    labels={{ table: "타율", sortColumn: header => header }} renderCell={(row, column) => data[row]![column]!} {...(maxBodyHeight ? { maxBodyHeight } : {})} /></HjmNativeProvider>); });
+  try {
+    act(() => tree.root.findAllByType(View).find(n => n.props.accessibilityLabel === "타율")!.props.onLayout({ nativeEvent: { layout: { width: 320 } } }));
+    const flat = (node: { props: Record<string, any> }) => Object.assign({}, ...[node.props.style].flat(Infinity).filter(Boolean)) as Record<string, any>;
+    const above = (node: ReactTestRenderer["root"]) => { const styles: Record<string, any>[] = []; for (let at = node.parent; at; at = at.parent) if (typeof at.type === "string") styles.push(flat(at)); return styles; };
+    const header = tree.root.find(n => typeof n.type === "string" && n.props.accessibilityLabel === "선수" && n.props.accessibilityRole === "header");
+    const label = tree.root.find(n => typeof n.type === "string" && n.props.children === "교체 선수 명단");
+    // 40 of column and 1 of edge; the name has the table's width, out of the flow and out of the way of touches.
+    expect(above(header).find(style => style.borderEndWidth === 1)!.width).toBe(41);
+    expect(above(label).filter(style => style.position === "absolute").map(style => style.width)).toEqual([320, 41]);
+    expect(tree.root.findAll(n => typeof n.type === "string" && n.props.pointerEvents === "none" && flat(n).width === 320)).toHaveLength(1);
+  } finally { act(() => tree.unmount()); }
+});
+
+// 2026-12-24: `getCellText` for a button cell hid the whole scrolling half, button included.
+it.each([["static", true], ["static", false], ["disabled", true]] as const)("keeps a button cell reachable beside silenced words (%s row, pinned=%s)", (kind, pinned) => {
+  let tree!: ReactTestRenderer;
+  const three = [{ id: "name", header: "선수", ...(pinned ? { pinned: "start" as const } : {}) }, { id: "avg", header: "타율" }, { id: "more", header: "관리" }];
+  act(() => { tree = create(<HjmNativeProvider><DataTable columns={three} rows={[{ id: "a", disabled: kind === "disabled" }]} labels={{ table: "타율", sortColumn: header => header }}
+    {...(kind === "disabled" ? { onRowPress: () => {} } : {})} getCellText={(row, column) => column === "more" ? "상세" : data[row]![column]}
+    renderCell={(row, column) => column === "more" ? <Pressable accessibilityRole="button" accessibilityLabel="상세 보기" /> : data[row]![column]!} /></HjmNativeProvider>); });
+  try {
+    const blocked = (node: ReactTestRenderer["root"]) => { for (let at = node.parent; at; at = at.parent) if (at.props["aria-hidden"] === true || at.props.accessible === true) return true; return false; };
+    expect(tree.root.findAllByType(Pressable).filter(n => n.props.accessibilityLabel === "상세 보기").map(blocked)).toEqual([false]);
+    // The words are said once, by the row's name.
+    expect(tree.root.findAll(n => typeof n.type === "string" && n.props.accessible === true && n.props.accessibilityLabel === "선수 구자욱, 타율 .361, 관리 상세")).toHaveLength(1);
+    const words = tree.root.findAll(n => typeof n.type === "string" && n.props.children === ".361" && n.props.onLayout === undefined);
+    expect(words.length).toBeGreaterThan(0);
+    for (const word of words) expect(blocked(word)).toBe(true);
   } finally { act(() => tree.unmount()); }
 });
 

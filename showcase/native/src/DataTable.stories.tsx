@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ScrollView } from "react-native";
 import type { Meta, StoryObj } from "@storybook/react-native";
+import { Button } from "@hjmds/react-native/actions";
 import { DataTable } from "@hjmds/react-native/data-table";
 import { Stack, Text } from "@hjmds/react-native/primitives";
 import { sortDataTableRows, toDataTableSortValue, type DataTableSortState } from "@hjmds/design-contracts/components/data-table";
@@ -37,6 +38,15 @@ function RowGroups() {
   const byId = new Map(lineup.map(row => [row.id, row]));
   return <DataTable columns={lineupColumns} rowGroups={lineupGroups} rows={lineup.map(({ id, depth }) => ({ id, ...(depth ? { depth } : {}) }))} labels={labels(family.lineup)} renderCell={(row, column) => String(byId.get(row)![column as keyof typeof lineup[number]] ?? "")} />;
 }
+/** A pinned column narrower than the group names, a selected row, and a button in a scrolling cell, with and without a fixed header. */
+function PinnedGroups() {
+  const byId = new Map(lineup.map(row => [row.id, row]));
+  const columns = [...lineupColumns.map(column => column.id === "order" ? { ...column, width: 40, pinned: "start" as const } : column), { id: "detail", header: family.detail, width: 96 }];
+  const text = (row: string, column: string) => column === "detail" ? family.detail : String(byId.get(row)![column as keyof typeof lineup[number]] ?? "");
+  return <ScrollView><Stack gap="lg">{[undefined, 240].map(maxBodyHeight => <DataTable key={String(maxBodyHeight)} columns={columns} rowGroups={lineupGroups.map(group => ({ ...group, label: family.longGroup(group.label) }))}
+    rows={lineup.map(({ id }) => ({ id }))} labels={labels(family.lineup)} getCellText={text} selectedRowId="l2" {...(maxBodyHeight ? { maxBodyHeight } : {})}
+    renderCell={(row, column) => column === "detail" ? <Button size="small" tone="ghost" onPress={() => {}} accessibilityLabel={`${byId.get(row)!.name} ${family.detail}`}>{family.detail}</Button> : text(row, column)} />)}</Stack></ScrollView>;
+}
 /** Savant-style percentile heat within the shown rows; the single best value gets the leader tone. */
 function Percentile() {
   const byId = hitterById(hitters);
@@ -61,6 +71,7 @@ export const Default: Story = { name: "기본" };
 export const Empty: Story = { name: "비어 있음", args: { state: "empty" } };
 export const HeaderBandsStory: Story = { name: "묶음 머리글", render: () => <HeaderBands /> };
 export const RowGroupsStory: Story = { name: "행 묶음과 들여쓰기", render: () => <RowGroups /> };
+export const PinnedGroupsStory: Story = { name: "고정 열과 긴 묶음 이름", render: () => <PinnedGroups /> };
 export const PercentileStory: Story = { name: "백분위 색", render: () => <Percentile /> };
 export const FixedHeaderStory: Story = { name: "고정 머리글", render: () => <FixedHeader /> };
 export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" } };

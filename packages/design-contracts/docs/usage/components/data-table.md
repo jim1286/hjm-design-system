@@ -190,7 +190,7 @@ const sorted = sortDataTableRows(players, sort, (player, columnId) => toDataTabl
 | 요약 행 | `summaryRow` → `tfoot` | `summaryRow` → 본문 아래 행 |
 | 접근성 | `role="table"`, 머리 칸 안 정렬 버튼 + `aria-sort` | 정렬 머리 칸 `button`, 머리 행 `header`, 선택 행 `selected` |
 | companion | `Table` | 없음 |
-| 묶음 머리글·행 묶음 | 머리 행 하나 더(`colgroup`) · 묶음마다 `tbody` + `rowgroup` 머리 칸(바탕은 `canvas`, 회색 면 없음) | 머리 띠 · 묶음 이름 행(`header`, 같은 바탕) |
+| 묶음 머리글·행 묶음 | 머리 행 하나 더(`colgroup`) · 묶음마다 `tbody` + `rowgroup` 머리 칸(바탕은 `canvas`, 회색 면 없음) | 머리 띠 · 묶음 이름 행(`header`, 같은 바탕). 두 플랫폼 모두 이름이 고정 열보다 길면 표 전체 폭까지 이어지고 가로로 밀어도 남는다 |
 | 높이 제한 | 스크롤 상자 + `thead` sticky | 머리글 분리 + 본문 세로 `ScrollView` |
 | `LineScore`·`MatrixTable` | `<table>`, 진행 중 회 머리 칸 `aria-current="true"`, 대각선 칸 `aria-hidden` | 팀 행마다 합계를 읽는 접근성 이름, 셀 단위 이름 |
 | `ComparisonTable` | `section` + `role="list"`, 행마다 화면 읽기 문장 하나 | 행마다 접근성 이름 하나 |
@@ -224,7 +224,8 @@ ReactNode에서 자식 텍스트나 이미지 prop을 추측하지 않는다. We
 Native는 고정 열의 행 target 하나만 이름을 갖고, 고정 열이 없는 표도 같은 행 이름을 갖는다.
 `onRowPress`를 쓰는 분할 행의 스크롤 영역은 터치·포인터로 같은 행을 열지만 별도 접근성·키보드 대상은 아니다.
 개발 브라우저에서도 이 구분을 유지하며, 고정 행 이름에는 스크롤 열의 값까지 포함한다.
-행 누름이 없는 표와 요약 행도 한 번만 읽는다. 글자가 아닌 셀은 `getCellText`를 줘야 이름에 들어가며, 주지 않으면 그 행의 스크롤 셀은 따로 읽힌다.
+행 누름이 없는 행(`disabled` 행 포함)과 요약 행도 글자는 한 번만 읽는다. 문자열·숫자·글자만 담은 HJM `Text` 셀은 행 이름이 대신 읽는다. 그 밖의 셀은 버튼·링크가 있을 수 있어
+고정 여부와 관계없이 따로 닿으며, `getCellText`를 줘도 숨기지 않는다(그 값은 행 이름에 들어가 셀 내용과 두 번 읽힐 수 있다). 행 누름이 있는 행은 행 전체가 버튼 하나라 셀 안의 버튼에 화면 읽기로 닿지 못한다. 셀에 버튼을 두는 표에는 `onRowPress`를 주지 않는다.
 읽기·키보드 순서는 모든 머리글(정렬 버튼 포함) 다음에 행이다(2026-12-24, 개발 소스, 미게시).
 
 2026-10-26 사용자 요청: LineScore 현재 이닝은 카테고리 선택과 같은 `selection.background`/`selection.content`를 쓴다. MatrixTable의 내 팀 강조는 기존 브랜드 역할을 유지한다. 개발 소스, 미게시.

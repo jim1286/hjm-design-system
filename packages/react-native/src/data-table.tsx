@@ -188,6 +188,8 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   const stretch = fill && width > 0 && natural > 0 && natural < width - pinnedWidth ? (width - pinnedWidth) / natural : 1;
   const widthOf = (column: DataTableColumnDescriptor<ColumnKey>, pinnedColumn: boolean) => naturalWidth(column) * (pinnedColumn ? 1 : stretch);
   const overflow = width > 0 && pinnedWidth + natural > width + 1;
+  // The pinned header and the pinned rows are two views, so both take this one width and the scrolling part starts at it.
+  const pinnedPartWidth = pinnedWidth + (overflow ? 1 : 0);
 
   function header(column: DataTableColumnDescriptor<ColumnKey>, pinnedColumn: boolean) {
     const sortable = column.sortable ?? dataTableColumnDefaults.sortable;
@@ -207,11 +209,11 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   }
   // Product colors, else the theme's dataviz diverging pair: the recipe `info` was violet, not the documented blue (2026-11-06).
   const heatBase = heatColors ?? resolveDatavizDivergingColors(theme.environment.theme);
-  function cell(node: ReactNode, column: DataTableColumnDescriptor<ColumnKey>, pinnedColumn: boolean, emphasis: boolean, key: string, decoration: Readonly<{ tone?: DataTableCellTone | null; heat?: DataTableCellHeat | null }> | null = null, indent = 0, current = false) {
+  function cell(node: ReactNode, column: DataTableColumnDescriptor<ColumnKey>, pinnedColumn: boolean, emphasis: boolean, key: string, decoration: Readonly<{ tone?: DataTableCellTone | null; heat?: DataTableCellHeat | null }> | null = null, indent = 0, current = false, hidden = false) {
     const logicalAlign = column.align ?? dataTableColumnDefaults.align, align = alignOf(logicalAlign, direction);
     const tone = decoration?.tone ? dataTableFamilyRecipe.tone[decoration.tone] : null, heat = decoration?.heat ?? null;
     // Yoga inherits the table direction: start/end alignment and indentation stay logical.
-    return <View key={key} style={{ width: widthOf(column, pinnedColumn), flexShrink: 0, height: rowHeight - 1, paddingHorizontal: pad.paddingHorizontal / 2, paddingStart: pad.paddingHorizontal / 2 + indent, // The column default applies to non-text cells too; Yoga's flex-start/end are already logical (direction-aware).
+    return <View key={key} {...hiddenFromReader(hidden)} style={{ width: widthOf(column, pinnedColumn), flexShrink: 0, height: rowHeight - 1, paddingHorizontal: pad.paddingHorizontal / 2, paddingStart: pad.paddingHorizontal / 2 + indent, // The column default applies to non-text cells too; Yoga's flex-start/end are already logical (direction-aware).
       justifyContent: "center", alignItems: logicalAlign === "end" ? "flex-end" : logicalAlign === "center" ? "center" : "flex-start" }}>
       {heat && <View pointerEvents="none" style={{ position: "absolute", left: 2, right: 2, top: 4, bottom: 4, borderRadius: 6, backgroundColor: heatBase[heat.side], opacity: dataTableFamilyRecipe.heatAlpha[heat.strength] }} />}
       {typeof node === "string" || typeof node === "number"
@@ -235,26 +237,32 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
     // (portrait identity) is not restyled; its row keeps the fill and the `selected` state.
     const nameCell = (index: number) => index === 0 && (part === "pinned" || pinned.length === 0);
     const current = selectedRowId === rowDescriptor.id;
-    const cells = <View style={{ flexDirection: "row" }}>{list.map((column, index) => cell(renderCell(rowDescriptor.id, column.id), column, part === "pinned", part === "pinned" || sortState?.columnId === column.id, `${rowDescriptor.id}-${column.id}`, cellStyle?.(rowDescriptor.id, column.id) ?? null, nameCell(index) ? (rowDescriptor.depth ?? 0) * dataTableFamilyRecipe.depthIndent : 0, current && nameCell(index)))}</View>;
-    const style = { height: rowHeight, borderTopWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom), backgroundColor: rowBackground(rowDescriptor.id), opacity: rowDescriptor.disabled ? 0.5 : 1 };
+    const nodes = list.map(column => renderCell(rowDescriptor.id, column.id)), words = nodes.map(cellWords);
+    // A row that opens nothing is read once by its name too, but only cells known to be plain words may be silenced:
+    // `getCellText` says what a cell reads as, not that it holds no button. Any other cell stays reachable, even read twice.
+    const pressable = onRowPress !== undefined && !rowDescriptor.disabled, wordsOnly = words.every(text => text !== null);
+    const cells = <View style={{ flexDirection: "row" }}>{list.map((column, index) => cell(nodes[index], column, part === "pinned", part === "pinned" || sortState?.columnId === column.id, `${rowDescriptor.id}-${column.id}`, cellStyle?.(rowDescriptor.id, column.id) ?? null, nameCell(index) ? (rowDescriptor.depth ?? 0) * dataTableFamilyRecipe.depthIndent : 0, current && nameCell(index), !pressable && !wordsOnly && words[index] !== null))}</View>;
+    const style = { ...(part === "pinned" ? { width: pinnedWidth } : {}), height: rowHeight, borderTopWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom), backgroundColor: rowBackground(rowDescriptor.id), opacity: rowDescriptor.disabled ? 0.5 : 1 };
     // Only the pinned half carries the accessible row so a row is announced once.
     // Rich cells may contain portraits or other components whose text cannot be
     // safely inferred. The product supplies their readable value instead of a
     // recursive React-node guess (Today Baseball player identities, 2026-10-19).
     const ownsRowAccessibility = part === "pinned" || pinned.length === 0;
-    const words = (column: DataTableColumnDescriptor<ColumnKey>) => getCellText?.(rowDescriptor.id, column.id) ?? cellWords(renderCell(rowDescriptor.id, column.id));
-    const name = ownsRowAccessibility ? columns.map(column => { const text = words(column); return text ? `${column.header} ${text}` : column.header; }).join(", ") : undefined;
-    // A row that opens nothing is read once too, unless a scrolling cell holds something its name cannot say.
-    const saidByName = !ownsRowAccessibility && scrolling.every(column => words(column) !== null);
-    return onRowPress && !rowDescriptor.disabled
+    const name = ownsRowAccessibility ? columns.map(column => { const text = getCellText?.(rowDescriptor.id, column.id) ?? cellWords(renderCell(rowDescriptor.id, column.id)); return text ? `${column.header} ${text}` : column.header; }).join(", ") : undefined;
+    // An accessible row swallows what is inside it, so beside a reachable cell the name is an element of its own.
+    if (!pressable && !wordsOnly) return <View key={rowDescriptor.id} style={style}>
+      {ownsRowAccessibility && <View accessible accessibilityLabel={name} pointerEvents="none" style={{ position: "absolute", start: 0, end: 0, top: 0, bottom: 0 }} />}
+      {cells}
+    </View>;
+    return pressable
       // accessible=false alone does not remove RN Web's role or default tab stop. The
       // pinned target already names every column; its visual scrolling half remains pointer-active only.
       ? <Pressable key={rowDescriptor.id} accessible={ownsRowAccessibility} accessibilityRole={ownsRowAccessibility ? "button" : undefined}
           aria-hidden={!ownsRowAccessibility} accessibilityElementsHidden={!ownsRowAccessibility}
           importantForAccessibility={ownsRowAccessibility ? "auto" : "no-hide-descendants"} tabIndex={ownsRowAccessibility ? 0 : -1}
           accessibilityState={{ selected: selectedRowId === rowDescriptor.id }} accessibilityLabel={name}
-          onPressIn={() => setPressed(rowDescriptor.id)} onPressOut={() => setPressed(null)} onPress={() => onRowPress(rowDescriptor.id)} style={style}>{cells}</Pressable>
-      : <View key={rowDescriptor.id} accessible={ownsRowAccessibility} accessibilityLabel={name} {...hiddenFromReader(saidByName)} style={style}>{cells}</View>;
+          onPressIn={() => setPressed(rowDescriptor.id)} onPressOut={() => setPressed(null)} onPress={() => onRowPress?.(rowDescriptor.id)} style={style}>{cells}</Pressable>
+      : <View key={rowDescriptor.id} accessible={ownsRowAccessibility} accessibilityLabel={name} {...hiddenFromReader(!ownsRowAccessibility)} style={style}>{cells}</View>;
   }
   // Read once as a row is, with its values: the scrolling half comes before the pinned rows in the reading order.
   const summaryWords = summaryRow ? columns.map(column => cellWords(summaryRow(column.id))) : [];
@@ -264,7 +272,7 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
     if (!summaryRow) return null;
     const owns = part === "pinned" || pinned.length === 0;
     return <View {...(summaryReadable && owns ? { accessible: true, accessibilityLabel: summaryName } : hiddenFromReader(summaryReadable))}
-      style={{ flexDirection: "row", height: rowHeight, borderTopWidth: 1, borderColor: color(dataTableRecipe.header.borderBottom), backgroundColor: color(dataTableRecipe.header.background) }}>
+      style={{ ...(part === "pinned" ? { width: pinnedWidth } : {}), flexDirection: "row", height: rowHeight, borderTopWidth: 1, borderColor: color(dataTableRecipe.header.borderBottom), backgroundColor: color(dataTableRecipe.header.background) }}>
       {list.map(column => cell(summaryRow(column.id), column, part === "pinned", true, `summary-${column.id}`))}
     </View>;
   };
@@ -303,8 +311,12 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   }
   function groupRow(id: string, label: string, part: "pinned" | "scrolling") {
     const showLabel = part === "pinned" || pinned.length === 0;
-    return <View key={`group-${id}`} accessibilityRole={showLabel ? "header" : undefined} style={{ height: 30, justifyContent: "center", paddingHorizontal: pad.paddingHorizontal / 2, borderTopWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom), backgroundColor: color(dataTableFamilyRecipe.groupRow.background) }}>
-      {showLabel && <NativeText numberOfLines={1} style={{ color: color(dataTableFamilyRecipe.groupRow.color), fontSize: 12, fontWeight: textRecipe.emphasis.medium }}>{label}</NativeText>}
+    return <View key={`group-${id}`} accessibilityRole={showLabel ? "header" : undefined} style={{ height: 30, borderTopWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom), backgroundColor: color(dataTableFamilyRecipe.groupRow.background) }}>
+      {/* The name spans the table, as Web's `colSpan` cell does, out of flow so it widens no column. Past the pinned part it
+          lies over the empty scrolling half of its own row, which keeps the touches. */}
+      {showLabel && <View pointerEvents="none" style={{ position: "absolute", start: 0, top: 0, bottom: 0, ...(width > 0 ? { width } : {}), justifyContent: "center", paddingHorizontal: pad.paddingHorizontal / 2 }}>
+        <NativeText numberOfLines={1} style={{ color: color(dataTableFamilyRecipe.groupRow.color), fontSize: 12, fontWeight: textRecipe.emphasis.medium }}>{label}</NativeText>
+      </View>}
     </View>;
   }
   const bodyRows = (part: "pinned" | "scrolling") => body.map(item => item.kind === "group" ? groupRow(item.id, item.label, part) : row(rowById.get(item.id)!, part));
@@ -318,14 +330,20 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   // outside, to stay while the rows scroll vertically; there it follows the body.
   const fixedHeader = maxBodyHeight !== undefined && maxBodyHeight > 0;
   const headerSpace = fixedHeader ? 0 : headerHeight + (columnGroups.length > 0 ? bandHeight : 0);
-  const pinnedEdge = { borderEndWidth: overflow ? 1 : 0, borderColor: color(dataTableRecipe.row.borderBottom) };
-  const pinnedRows = pinned.length > 0 && <View collapsable={false} style={[pinnedEdge, fixedHeader ? null : { position: "absolute", start: 0, top: headerSpace }]}>{bodyRows("pinned")}{summary(pinned, "pinned")}</View>;
+  const pinnedEdge = { width: pinnedPartWidth, borderEndWidth: overflow ? 1 : 0, borderColor: color(dataTableRecipe.row.borderBottom) };
+  // The edge is a line under the rows, not a border: iOS draws a border over children, through a group name that crosses it.
+  // Rows stop short of the line and a group row covers it, as on Web.
+  const pinnedRows = pinned.length > 0 && <View collapsable={false} style={{ position: "absolute", start: 0, top: headerSpace, width: pinnedPartWidth }}>
+    {overflow && <View pointerEvents="none" style={{ position: "absolute", end: 0, top: 0, bottom: 0, width: 1, backgroundColor: color(dataTableRecipe.row.borderBottom) }} />}
+    {bodyRows("pinned")}{summary(pinned, "pinned")}
+  </View>;
   // Every header is read and focused before the first row. TalkBack orders siblings by their leading edge and then their
   // top, and VoiceOver and the browser take a whole group at a time, so the pinned rows, which carry the row buttons,
   // stand after and below a full-width part that holds the headers. That part must stay a real view (`collapsable`).
+  // Under a fixed header they stand there too, so a group name is drawn over the scrolling half in both.
   const columnsBody = <><View collapsable={false} style={{ flexDirection: "row" }}>
     {!fixedHeader && <View pointerEvents="none" style={{ position: "absolute", start: 0, end: 0, top: 0, height: headerSpace, backgroundColor: headerBackground }} />}
-    {fixedHeader ? pinnedRows : pinned.length > 0 && <View style={[pinnedEdge, { alignSelf: "flex-start" }]}>{headerRow(pinned, "pinned")}</View>}
+    {pinned.length > 0 && (fixedHeader ? <View style={{ width: pinnedPartWidth }} /> : <View style={[pinnedEdge, { alignSelf: "flex-start" }]}>{headerRow(pinned, "pinned")}</View>)}
     <View style={{ flex: 1 }}>
       <ScrollView ref={bodyScroll} horizontal showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
         <View>{!fixedHeader && headerRow(scrolling, "scrolling")}{bodyRows("scrolling")}{summary(scrolling, "scrolling")}</View>
@@ -334,7 +352,7 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
         {[0.15, 0.35, 0.55, 0.8].map(alpha => <View key={alpha} style={{ flex: 1, backgroundColor: colors.surface, opacity: alpha }} />)}
       </View>}
     </View>
-  </View>{!fixedHeader && pinnedRows}</>;
+  </View>{pinnedRows}</>;
   return <View ref={rootRef} style={[{ gap: spacing.sm, direction }, layoutStyle]}>
     <ScrollView horizontal scrollEnabled={false} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", left: 0, right: 0, top: 0, height: 0, opacity: 0 }}>
       <View style={{ flexDirection: "row" }}>{columns.map((column, index) => {
