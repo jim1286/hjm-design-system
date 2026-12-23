@@ -3181,6 +3181,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-menu__content[data-presentation="grouped"][data-density="comfortable"] .hjm-menu__item { min-block-size: 3.25rem; }
 .hjm-menu__content[data-presentation="grouped"] > .hjm-button,
 .hjm-menu__content[data-presentation="bottom"] > .hjm-button { flex-shrink: 0; inline-size: 100%; }
+/* Bottom: the button is as wide as the surface, which scrolls and so cuts an outer ring on three sides. */
+.hjm-menu__content[data-presentation="bottom"] > .hjm-button:focus-visible { outline-offset: calc(-1 * var(--hjm-focus-width)); }
 
 /* Advanced forms --------------------------------------------------------- */
 .hjm-select__native { appearance: none; padding-inline-end: calc(var(--hjm-space-lg) + var(--hjm-space-sm)); cursor: pointer; }
