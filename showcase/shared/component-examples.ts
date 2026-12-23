@@ -678,3 +678,25 @@ export const screenShellExample = {
     { id: "follow", title: "지우님이 회원님을 구독하기 시작했어요", description: "어제" },
   ],
 } as const;
+
+/** A title longer than the card, cut at `titleLines` and drawn in each `textSize`. */
+export const cardTitleLinesExample = {
+  title: "해 질 무렵 강변을 따라 천천히 걸으며 만난 작은 가게와 오래된 다리 이야기",
+  cards: [
+    { titleLines: 1, textSize: "regular", description: "제목 한 줄 · 기본 글자" },
+    { titleLines: 2, textSize: "regular", description: "제목 두 줄 · 기본 글자" },
+    { titleLines: 2, textSize: "large", description: "제목 두 줄 · 큰 글자" },
+  ],
+} as const;
+
+/** `subtle` lowers a finished row, or only one of its texts, beside a row in the usual ink. */
+export const listRowSubtleExample = {
+  label: "읽은 책",
+  rows: [
+    { title: "여름의 책장", description: "읽는 중", trailing: "120쪽" },
+    { title: "바다의 기분", description: "다 읽었어요", trailing: "240쪽", tone: "subtle", descriptionTone: "subtle", trailingTextTone: "subtle" },
+    { title: "작은 산책", description: "제목만 흐리게", trailing: "88쪽", tone: "subtle" },
+    { title: "겨울 편지", description: "설명만 흐리게", trailing: "152쪽", descriptionTone: "subtle" },
+    { title: "느린 기차", description: "뒤 값만 흐리게", trailing: "310쪽", trailingTextTone: "subtle" },
+  ],
+} as const;

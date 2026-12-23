@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Badge, Button, Card, Icon, IconButton, Text } from "@hjmds/react";
+import { Badge, Button, Card, Icon, IconButton, Stack, Text } from "@hjmds/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ContractStory } from "./preview-registry";
+import { cardTitleLinesExample } from "../../../shared/component-examples.js";
 
 // Individual Card item (2026-10-06, docs/STORYBOOK_NAVIGATION.md §1.7). The registry preview is the interactive default;
 // the role overview page components-data-display--card keeps the same preview for old links.
@@ -34,6 +35,9 @@ function BackgroundMediaPreview() {
 export const BackgroundMedia: Story = { name: "배경 그림과 독립 행동", render: () => <BackgroundMediaPreview /> };
 export const DestinationLink: Story = { name: "목적지 링크 · 미게시", render: () => <DestinationCardPreview /> };
 export const CornerBadge: Story = { name: "우상단 NEW 배지 · 미게시", render: () => <Card title="바다거북" description="1번 만남" badgesPlacement="corner" badges={<Badge tone="success">NEW</Badge>} /> };
+export const TitleLines: Story = { name: "제목 줄 수와 글자 단계", render: () => <div style={{ maxWidth: 360 }}><Stack gap="md">
+  {cardTitleLinesExample.cards.map(card => <Card key={card.description} title={cardTitleLinesExample.title} {...card} />)}
+</Stack></div> };
 export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" } };
 export const LargeText: Story = { name: "큰 글자", globals: { textScale: "2" } };
 

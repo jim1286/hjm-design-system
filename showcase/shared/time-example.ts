@@ -12,3 +12,14 @@ export const timePickerWheelExample = {
   // An unavailable hour and minute make the skip behavior directly explorable.
   isTimeUnavailable: (value: string) => value.startsWith("03:") || value === "14:35",
 } as const;
+
+/**
+ * A form around an inline wheel: it owns the save button (`settle()`) and shortcuts that set the time from outside.
+ * Counted from the example's 14:30, so every visit shows the same times. The hour-long one keeps the minute.
+ */
+export const timePickerFormExample = {
+  picker: { ...timePickerWheelExample, minuteStep: 1 },
+  presets: [{ label: "30분 뒤", value: "15:00" }, { label: "1시간 뒤", value: "15:30" }],
+  confirm: "완료",
+  saved: (time: string | null) => time === null ? "아직 저장하지 않았어요" : `저장한 시각 ${time}`,
+} as const;

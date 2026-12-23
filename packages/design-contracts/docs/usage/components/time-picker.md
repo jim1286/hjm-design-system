@@ -78,7 +78,7 @@ const save = async () => {
 <TimePicker ref={picker} presentation="inline" selectionStyle="wheel" value={time} onValueChange={setTime} labels={labels} />
 ```
 
-실행 예제: Web·Native의 `TimePicker.stories.tsx`에 `Wheel`(필드), `WheelInline`(본문),
+실행 예제: Web·Native의 `TimePicker.stories.tsx`에 `Wheel`(필드), `WheelInline`(본문 안 휠, 바깥 프리셋과 `settle()` 완료 버튼), `Empty`(같은 화면을 빈 값으로 시작),
 `WheelReducedMotion`(동작 줄이기)이 있다. [Web 휠](https://storybook.jmstudioapps.com/?path=/story/components-inputs-time-picker--wheel)은 공개 사이트 반영 후 이용할 수 있다.
 
 실행되는 원본은 [Web preview](https://github.com/jim1286/hjm-design-system/blob/main/showcase/web/src/components/preview-registry.tsx)의 `TimePickerPreview`,

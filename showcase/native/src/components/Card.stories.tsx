@@ -1,9 +1,10 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { useState } from "react";
-import { Badge, Button, Card, Icon, IconButton, Text } from "@hjmds/react-native";
+import { Badge, Button, Card, Icon, IconButton, Stack, Text } from "@hjmds/react-native";
 import { renderSemanticGlyph } from "@hjmds/react-native/icon-svg";
 import type { Meta, StoryObj } from "@storybook/react-native";
 import { NativeComponentPreview } from "../component-examples";
+import { cardTitleLinesExample } from "../../../shared/component-examples";
 const meta = { title: "배포/컴포넌트/데이터 표시/카드", component: NativeComponentPreview, args: { componentId: "card", variant: "default" }, parameters: { hjm: { componentIds: ["card"] }, controls: { exclude: ["componentId", "variant"] } } } satisfies Meta<typeof NativeComponentPreview>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -32,5 +33,8 @@ function BackgroundMediaPreview() {
 }
 export const BackgroundMedia: Story = { name: "배경 그림과 독립 행동", render: () => <BackgroundMediaPreview /> };
 export const CornerBadge: Story = { name: "우상단 NEW 배지 · 미게시", render: () => <Card title="바다거북" description="1번 만남" badgesPlacement="corner" badges={<Badge label="NEW" tone="success" />} /> };
+export const TitleLines: Story = { name: "제목 줄 수와 글자 단계", render: () => <Stack gap="md">
+  {cardTitleLinesExample.cards.map(card => <Card key={card.description} title={cardTitleLinesExample.title} {...card} />)}
+</Stack> };
 export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" } };
 export const LargeText: Story = { name: "큰 글자", globals: { textScale: "2" } };

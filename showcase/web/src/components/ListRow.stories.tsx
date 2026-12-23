@@ -12,7 +12,11 @@ export const Disclosure: Story = { name: '이동 표시', render: () => <div sty
   <ListRow title="알림 설정" href="#notifications" trailingAccessory="disclosure" />
   <ListRow title="앱 버전" description="최신 버전을 사용 중입니다" href="#version" trailing="1.2.0" trailingAccessory="disclosure" />
 </div> };
+export const Subtle: Story = { name: "흐리게 낮춘 줄", render: () => <div style={{ paddingInline: 16 }}><List label={listRowSubtleExample.label}>
+  {listRowSubtleExample.rows.map(row => <ListRow key={row.title} {...row} />)}
+</List></div> };
 export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" } };
 export const LargeText: Story = { name: "큰 글자", globals: { textScale: "2" } };
 
-import { ListRow } from '@hjmds/react/display';
+import { List, ListRow } from '@hjmds/react/display';
+import { listRowSubtleExample } from '../../../shared/component-examples.js';

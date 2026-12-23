@@ -3,7 +3,7 @@ import { Calendar, CalendarFoldHeader } from "@hjmds/react/calendar";
 import { calendarVisibleDateRange } from "@hjmds/design-contracts/components/calendar";
 import { Stack, Section, Text } from "@hjmds/react/layout";
 import { List, ListRow } from "@hjmds/react/display";
-import { calendarExampleGrid, calendarExampleMarked, calendarExampleName, calendarExampleOverflowDate, calendarFoldExampleGrid, calendarPlainGrid, shiftCalendarMonth } from "../../../shared/calendar-example.js";
+import { calendarExampleGrid, calendarExampleMarked, calendarExampleName, calendarExampleOverflowDate, calendarFoldExampleBounds, calendarFoldExampleGrid, calendarFoldExampleNote, calendarPlainGrid, shiftCalendarMonth } from "../../../shared/calendar-example.js";
 const dayName = (date: string) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일`;
 export function CalendarPreview({ records = false }: { records?: boolean }) {
   const [month, setMonth] = useState("2026-09"); const [selected, setSelected] = useState<string | null>(records ? "2026-09-15" : "2026-09-16");
@@ -28,11 +28,11 @@ export function CalendarFoldPreview() {
   const range = calendarVisibleDateRange(grid.cells, { expanded, selectedDate: selected, todayDate: grid.todayDate });
   const label = `${month.slice(0, 4)}년 ${Number(month.slice(-2))}월`;
   return <Stack gap="md">
-    <CalendarFoldHeader monthLabel={label} expanded={expanded} selectedDate={selected} focusedMonth={month}
+    <CalendarFoldHeader monthLabel={label} expanded={expanded} selectedDate={selected} focusedMonth={month} bounds={calendarFoldExampleBounds}
       labels={{ previousWeek: "이전 주", nextWeek: "다음 주", previousMonth: "이전 달", nextMonth: "다음 달" }} onSelectedDateChange={setSelected} onFocusedMonthChange={setPaged} />
     <Calendar monthLabelVisibility="hidden" fold={{ expanded, onExpandedChange: next => { setPaged(null); setExpanded(next); }, label: expanded ? "달력 접기" : "달력 펼치기" }}
       descriptor={{ grid, monthLabel: label, focusedMonth: month, onFocusedMonthChange: setPaged, selectedDate: selected, onSelectionChange: date => { if (date) { setSelected(date); setExpanded(false); } } }}
       composeAccessibleName={calendarExampleName} isMarked={(date) => calendarExampleMarked(grid, date)} />
-    <div className="hjm-showcase-calendar-copy"><List label="불러올 날짜"><ListRow title={range ? `${range.from} – ${range.to}` : "—"} description="화면에 그려진 날짜만 불러와요." /></List></div>
+    <div className="hjm-showcase-calendar-copy"><List label="불러올 날짜"><ListRow title={range ? `${range.from} – ${range.to}` : "—"} description={`화면에 그려진 날짜만 불러와요. ${calendarFoldExampleNote}`} /></List></div>
   </Stack>;
 }

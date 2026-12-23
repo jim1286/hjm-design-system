@@ -5,7 +5,7 @@ import { calendarVisibleDateRange } from "@hjmds/design-contracts/components/cal
 import { List, ListRow } from "@hjmds/react-native/data-display";
 import { Section, Stack, Text } from "@hjmds/react-native/primitives";
 // Metro resolves the shared TypeScript source by extension; a literal .js path has no file.
-import { calendarExampleGrid, calendarExampleMarked, calendarExampleName, calendarFoldExampleGrid, calendarPlainGrid, shiftCalendarMonth } from "../../shared/calendar-example";
+import { calendarExampleGrid, calendarExampleMarked, calendarExampleName, calendarFoldExampleBounds, calendarFoldExampleGrid, calendarFoldExampleNote, calendarPlainGrid, shiftCalendarMonth } from "../../shared/calendar-example";
 const monthName = (month: string) => `${month.slice(0, 4)}년 ${Number(month.slice(-2))}월`;
 const dayName = (date: string) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일`;
 function CalendarPreview({ records = false }: { records?: boolean }) {
@@ -29,12 +29,13 @@ function CalendarFoldPreview() {
   const range = calendarVisibleDateRange(grid.cells, { expanded, selectedDate: selected, todayDate: grid.todayDate });
   const label = `${month.slice(0, 4)}년 ${Number(month.slice(-2))}월`;
   return <Stack gap="md">
-    <CalendarFoldHeader monthLabel={label} expanded={expanded} selectedDate={selected} focusedMonth={month}
+    <CalendarFoldHeader monthLabel={label} expanded={expanded} selectedDate={selected} focusedMonth={month} bounds={calendarFoldExampleBounds}
       labels={{ previousWeek: "이전 주", nextWeek: "다음 주", previousMonth: "이전 달", nextMonth: "다음 달" }} onSelectedDateChange={setSelected} onFocusedMonthChange={setPaged} />
     <Calendar monthLabelVisibility="hidden" fold={{ expanded, onExpandedChange: (next) => { setPaged(null); setExpanded(next); }, label: expanded ? "달력 접기" : "달력 펼치기" }}
       descriptor={{ grid, monthLabel: label, focusedMonth: month, onFocusedMonthChange: setPaged, selectedDate: selected, onSelectionChange: (date) => { if (date) { setSelected(date); setExpanded(false); } } }}
       composeAccessibleName={calendarExampleName} isMarked={(date) => calendarExampleMarked(grid, date)} />
     <Text tone="muted">불러올 날짜 {range ? `${range.from} – ${range.to}` : "—"}</Text>
+    <Text tone="muted">{calendarFoldExampleNote}</Text>
   </Stack>;
 }
 const meta = { title: "배포/컴포넌트/데이터 표시/달력", parameters: { hjm: { componentIds: ["calendar"] } }, component: CalendarPreview } satisfies Meta<typeof CalendarPreview>;
