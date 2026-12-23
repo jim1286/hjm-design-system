@@ -2170,7 +2170,6 @@ export function Menu<
   const rootRef = useRef<ComponentRef<typeof View>>(null);
   const [rootBounds, setRootBounds] = useState({ x: 0, y: 0, width: window.width, height: window.height });
   const [menuHeight, setMenuHeight] = useState(0);
-  const [headingHeight, setHeadingHeight] = useState(0);
   const measureAnchor = useCallback(() => {
     if (!presented || presentation !== "anchored") return;
     rootRef.current?.measureInWindow((rootX, rootY, width, height) => {
@@ -2192,8 +2191,17 @@ export function Menu<
   const menuShadow = theme.designProfile?.tokens.shadow.floating ?? shadow.floating;
   const edgeWidth = resolveOverlayEdgeWidth(menuRecipe.surface, environment.theme, menuShadow.opacity > 0);
   const edge = edgeWidth ? { borderWidth: edgeWidth, borderColor: resolveColorReference(menuRecipe.surface.border, theme.palette) } : undefined;
-  // Beside a footer button that is a card of its own, the list is the floating plate and takes the edge.
+  // A heading, or the header close, insets the panel it stands on. An anchored menu stands by its control, so its title
+  // is only its accessible name (as Web).
+  const headerClose = presentation !== "anchored" && dismissPlacement === "header";
+  const hasHeading = presentation !== "anchored" && Boolean(title.trim() || description);
+  const panelPadding = headerClose || hasHeading ? spacing.sm : presentationRecipe.padding;
+  // Beside a footer button that is a card of its own, the list's card is the floating plate and takes the edge. The
+  // heading stands on it too: on the transparent panel it was drawn on the scrim (2026-12-24).
   const listIsPlate = presentation === "bottom" && dismissPlacement === "footer";
+  const onPlate = (list: ReactElement) => listIsPlate
+    ? <View style={{ flexShrink: 1, gap: presentationRecipe.gap, padding: panelPadding, borderRadius: theme.tokens.radius.md, backgroundColor: colors.bg, ...edge }}>{list}</View>
+    : list;
   const requestOpen = useCallback((next: boolean, reason: MenuOpenChangeReason) => {
     if (next === opened) return;
     if (open === undefined) setUncontrolledOpen(next);
@@ -2338,8 +2346,14 @@ export function Menu<
       </Pressable>
     );
   };
-  const collection = source.sections ? source.sections.map((section) => (
+  // A section without items is nothing to choose from: neither its label nor a line is drawn (Web rejects one).
+  const collection = source.sections ? source.sections.filter((section) => section.items.length > 0).map((section, sectionIndex) => (
     <View key={section.id} accessibilityLabel={section.accessibilityLabel ?? section.label}>
+      {/* The only edge a section without a visible label has. */}
+      {sectionIndex > 0 ? (
+        <View testID="hjm-menu-separator" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+          style={{ height: 1, marginVertical: spacing.xxs, marginHorizontal: spacing.xs, backgroundColor: resolveColorReference(menuRecipe.separator, theme.palette) }} />
+      ) : null}
       {section.label ? (
         <Text
           style={{
@@ -2442,7 +2456,7 @@ export function Menu<
               ...(anchor && anchorPosition ? { transformOrigin: [anchor.x + anchor.width / 2 - anchorPosition.left, anchorPosition.placement === "bottom" ? "0%" : "100%", 0] } : {}),
               maxHeight: "75%",
               maxWidth: presentationRecipe.maxWidth,
-              padding: dismissPlacement === "header" && presentation !== "anchored" ? spacing.sm : presentationRecipe.padding,
+              padding: listIsPlate ? 0 : panelPadding,
               width: "100%",
               ...(presentation === "bottom" ? {} : resolveNativeShadowElevation(menuShadow, theme.designProfile !== undefined, 8)),
               ...(presentation === "anchored" ? {
@@ -2452,21 +2466,22 @@ export function Menu<
               } : {}),
             }}
           >
+            {onPlate(<>
             {/* Empty titles intentionally hide the heading; rendering an empty Text still reserves a line box. */}
-            {dismissPlacement === "header" && presentation !== "anchored" ? (
-              <View onLayout={event => setHeadingHeight(event.nativeEvent.layout.height)} style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 0 }}>
-                {/* The heading starts on the row labels' line. */}
+            {hasHeading || headerClose ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 0 }}>
+                {/* The heading starts where a row's content does: its icon, or its label without one (as Web). */}
                 <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs, paddingStart: densityContract.paddingHorizontal }}>
                   {title.trim() ? <Text variant="body" emphasis="strong" accessibilityRole="header">{title}</Text> : null}
                   {description ? <Text tone="muted" variant="label" numberOfLines={1}>{description}</Text> : null}
                 </View>
-                <IconButton label={dismissLabel} onPress={() => close("programmatic")}><LucideGlyph icon={X} size={glyph.sm} color={theme.colors.text} /></IconButton>
+                {headerClose ? <IconButton label={dismissLabel} onPress={() => close("programmatic")}><LucideGlyph icon={X} size={glyph.sm} color={theme.colors.text} /></IconButton> : null}
               </View>
-            ) : title.trim() ? <View onLayout={event => setHeadingHeight(event.nativeEvent.layout.height)}><Text tone="muted" variant="label" align="center">{title}</Text>{description ? <Text tone="muted" variant="label">{description}</Text> : null}</View> : null}
+            ) : null}
             {/* A short action list must size to its content; ScrollView's default growth left empty modal space. */}
-            <ScrollView onContentSizeChange={(_width, height) => setMenuHeight(height + presentationRecipe.padding * 2 + (title.trim() ? headingHeight + presentationRecipe.gap : 0))}
+            <ScrollView onContentSizeChange={(_width, height) => setMenuHeight(height + presentationRecipe.padding * 2)}
               style={{ flexGrow: 0, flexShrink: 1, borderRadius: theme.tokens.radius.md,
-              backgroundColor: presentation === "grouped" ? colors.surface : presentation === "bottom" ? colors.bg : "transparent", ...(listIsPlate ? edge : undefined) }}>
+              backgroundColor: presentation === "grouped" ? colors.surface : presentation === "bottom" ? colors.bg : "transparent" }}>
               {asyncState.status === "loading" || asyncState.status === "error" || asyncState.status === "empty" ? (
                 <View style={{ gap: spacing.sm, justifyContent: "center", minHeight: densityContract.minHeight, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs }}>
                   {asyncState.status === "loading" ? <Spinner label={asyncState.message} /> : (
@@ -2485,6 +2500,7 @@ export function Menu<
               ) : collection}
               {asyncState.status === "loadingMore" ? <Spinner label={asyncState.message} /> : null}
             </ScrollView>
+            </>)}
             {presentation !== "anchored" && dismissPlacement === "footer" ? <Button onPress={() => close("programmatic")} tone="secondary">{dismissLabel}</Button> : null}
           </Animated.View>
         </View>

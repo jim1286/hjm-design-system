@@ -1037,6 +1037,8 @@ export const menuRecipe = {
   presentations: {
     grouped: { maxWidth: 288, padding: spacing.sm, gap: spacing.xs, rowHeight: 52 },
     anchored: { maxWidth: 280, padding: spacing.xs, gap: spacing.xs, rowHeight: 48 },
+    // `padding` is a card without a heading. A title or subtitle stands on the same card as the items, never on the
+    // scrim, and insets it by `spacing.sm`; the footer close is a card of its own `gap` below.
     bottom: { maxWidth: 420, padding: 0, gap: spacing.xs, rowHeight: 56 },
   },
   surface: floatingSurfaceContract,

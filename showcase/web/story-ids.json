@@ -709,6 +709,7 @@
     "components-navigation-load-more--large-text",
     "components-navigation-menu--anchored",
     "components-navigation-menu--bottom",
+    "components-navigation-menu--bottom-footer",
     "components-navigation-menu--dark",
     "components-navigation-menu--default",
     "components-navigation-menu--grouped",

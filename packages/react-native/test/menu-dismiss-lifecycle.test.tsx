@@ -3,6 +3,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HjmNativeProvider } from "../src/provider.js";
 import { Menu } from "../src/navigation.js";
+import { Text } from "../src/primitives.js";
 import { driveAnimations } from "./driven-animations.js";
 import * as modalLifecycle from "../src/internal/modal-lifecycle.js";
 
@@ -120,13 +121,47 @@ it("header close dismisses a bottom menu without dispatching an item action", ()
   expect(action).not.toHaveBeenCalled();
 });
 
+it.each([["bottom", "footer"], ["bottom", "none"], ["bottom", "header"], ["grouped", "footer"]] as const)("starts the heading on the items' line (%s, %s close)", (presentation, dismissPlacement) => {
+  for (const title of ["Manage", ""]) {
+    act(() => { renderer = create(<HjmNativeProvider><Menu defaultOpen presentation={presentation} title={title} description="Packing · v2" dismissPlacement={dismissPlacement} triggerLabel="Menu" dismissLabel="Close" items={[{ id: "edit", label: "Edit" }]} /></HjmNativeProvider>); });
+    const text = (value: string) => renderer.root.findAllByType(Text).filter(node => node.props.children === value);
+    const subtitle = text("Packing · v2")[0]!;
+    expect(subtitle.props.numberOfLines).toBe(1);
+    expect(subtitle.props.align).toBeUndefined();
+    expect((StyleSheet.flatten(subtitle.parent!.props.style) as { paddingStart?: number }).paddingStart).toBe(12);
+    expect(text("Manage").map(node => [node.props.accessibilityRole, node.props.emphasis, node.props.align])).toEqual(title ? [["header", "strong", undefined]] : []);
+    act(() => renderer.unmount());
+  }
+});
+
+it("keeps an anchored menu's title as its name only", () => {
+  act(() => { renderer = create(<HjmNativeProvider><Menu defaultOpen presentation="bottom" title="Sort" triggerLabel="Sort: newest" dismissLabel="Close" items={[{ id: "new", label: "Newest" }]} /></HjmNativeProvider>); });
+  const shown = () => renderer.root.findAllByType(Text).filter(node => node.props.children === "Sort").length;
+  expect(shown()).toBe(1);
+  act(() => renderer.update(<HjmNativeProvider><Menu defaultOpen presentation="anchored" title="Sort" triggerLabel="Sort: newest" dismissLabel="Close" items={[{ id: "new", label: "Newest" }]} /></HjmNativeProvider>));
+  expect(shown()).toBe(0);
+  expect(renderer.root.findAll(node => node.props.accessibilityRole === "menu" && node.props.accessibilityLabel === "Sort").length).toBeGreaterThan(0);
+});
+
+it("draws a silent line between sections, none before the first or for an empty one", () => {
+  const item = (id: string) => ({ id, label: id, textValue: id });
+  act(() => { renderer = create(<HjmNativeProvider><Menu defaultOpen triggerLabel="Menu" dismissLabel="Close" sections={[
+    { id: "empty-first", label: "Nothing", items: [] }, { id: "a", label: "A", items: [item("one")] },
+    { id: "empty", accessibilityLabel: "Empty", items: [] }, { id: "b", accessibilityLabel: "B", items: [item("two")] }]} /></HjmNativeProvider>); });
+  const lines = renderer.root.findAll(node => typeof node.type === "string" && node.props.testID === "hjm-menu-separator");
+  expect(lines).toHaveLength(1);
+  expect(lines[0]!.props).toMatchObject({ accessible: false, importantForAccessibility: "no-hide-descendants" });
+  expect(renderer.root.findAllByType(Text).some(node => node.props.children === "Nothing")).toBe(false);
+});
+
 it.each(["footer", "header", "none"] as const)("outlines the floating plate of a bottom menu on a dark theme only (%s)", dismissPlacement => {
   for (const theme of ["light", "dark"] as const) {
     act(() => { renderer = create(<HjmNativeProvider theme={theme}><Menu defaultOpen presentation="bottom" title="" dismissPlacement={dismissPlacement} triggerLabel="Menu" dismissLabel="Close" items={[{ id: "edit", label: "Edit" }]} /></HjmNativeProvider>); });
     const width = (node: { props: Record<string, unknown> }) => (StyleSheet.flatten(node.props.style as never) as { borderWidth?: number }).borderWidth ?? 0;
     const panel = renderer.root.findAll(node => node.props.accessibilityRole === "menu" && node.props.style)[0]!, list = panel.findByType(ScrollView);
+    const plate = list.parent!;
     const drawn = theme === "dark" ? 1 : 0;
-    expect([width(panel), width(list)]).toEqual(dismissPlacement === "footer" ? [0, drawn] : [drawn, 0]);
+    expect([width(panel), dismissPlacement === "footer" ? width(plate) : 0, width(list)]).toEqual(dismissPlacement === "footer" ? [0, drawn, 0] : [drawn, 0, 0]);
     act(() => renderer.unmount());
   }
 });

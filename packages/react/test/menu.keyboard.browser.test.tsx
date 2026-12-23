@@ -158,11 +158,21 @@ it("header close dismisses a bottom menu and returns focus without dispatching a
   expect(action).not.toHaveBeenCalled();
 });
 
+it.each(["footer", "none"] as const)("keeps a bottom menu's heading on the list's card, on the item labels' line (%s)", async dismissPlacement => {
+  await render(<HjmProvider><Menu defaultOpen presentation="bottom" title="Manage" description="Packing · v2" dismissPlacement={dismissPlacement} dismissLabel="Close menu" label="More" trigger={<button>Open</button>} items={[{ id: "edit", label: "Edit" }]} /></HjmProvider>);
+  await flush();
+  const menu = document.querySelector<HTMLElement>('[role="menu"]')!, card = menu.querySelector<HTMLElement>(".hjm-menu__card")!;
+  const title = card.querySelector<HTMLElement>(".hjm-menu__title")!, item = card.querySelector<HTMLElement>(".hjm-menu__item")!;
+  expect(title.getBoundingClientRect().left).toBeCloseTo(item.getBoundingClientRect().left + parseFloat(getComputedStyle(item).paddingInlineStart), 0);
+  expect(document.getElementById(menu.getAttribute("aria-labelledby")!)).toBe(title);
+  expect(document.getElementById(menu.getAttribute("aria-describedby")!)?.textContent).toBe("Packing · v2");
+});
+
 it.each(["footer", "header"] as const)("outlines the floating plate of a bottom menu on a dark theme only (%s)", async dismissPlacement => {
   for (const theme of ["light", "dark"] as const) {
     await render(<HjmProvider theme={theme}><Menu key={theme} defaultOpen presentation="bottom" dismissPlacement={dismissPlacement} dismissLabel="Close menu" label="Manage" trigger={<button>Open</button>} items={[{ id: "edit", label: "Edit" }]} /></HjmProvider>);
     await flush();
-    const panel = document.querySelector<HTMLElement>(".hjm-menu__content")!, list = panel.querySelector(".hjm-menu__viewport")!;
+    const panel = document.querySelector<HTMLElement>(".hjm-menu__content")!, list = panel.querySelector(".hjm-menu__card") ?? panel.querySelector(".hjm-menu__viewport")!;
     const drawn = (node: Element) => { const style = getComputedStyle(node); return style.borderTopWidth === "1px" && style.borderTopColor !== "rgba(0, 0, 0, 0)"; };
     expect([drawn(panel), drawn(list)]).toEqual(theme === "light" ? [false, false] : dismissPlacement === "header" ? [true, false] : [false, true]);
   }

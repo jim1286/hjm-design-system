@@ -1791,7 +1791,10 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   outline: none;
 }
 .hjm-chart__plot:focus-visible { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: var(--hjm-focus-offset); }
-.hjm-chart svg, .hjm-sparkline { display: block; overflow: visible; }
+/* Charts compute x left to right in every locale, and `text-anchor` start/end follow `direction`: inherited rtl put the
+   value labels over the plot. `plaintext` keeps each label's own reading order, as react-native-svg does. */
+.hjm-chart svg, .hjm-sparkline { display: block; overflow: visible; direction: ltr; }
+.hjm-chart svg text { unicode-bidi: plaintext; }
 .hjm-chart__grid { stroke: var(--hjm-chart-grid-line); stroke-width: var(--hjm-chart-grid-width); }
 .hjm-chart__reference { stroke: var(--hjm-chart-axis-label); stroke-width: 1; }
 .hjm-chart__cursor { stroke: var(--hjm-chart-axis-label); }
@@ -3156,8 +3159,12 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   border-radius: var(--hjm-radius-lg);
 }
 .hjm-menu__content[data-presentation="bottom"] { inline-size: min(26.25rem, 100%); padding: 0; border: 0; background: transparent; box-shadow: none; }
-/* The list is the floating plate, so it carries the edge; with a header the whole panel is. */
-.hjm-menu__content[data-presentation="bottom"]:not([data-dismiss-placement="header"]) .hjm-menu__viewport { border: 1px solid var(--hjm-overlay-edge); }
+/* The card is the floating plate, so it carries the edge; with a header close the whole panel is. A heading gives it the
+   inset of that panel, and stays put while the list scrolls. */
+.hjm-menu__card { display: flex; flex-direction: column; gap: var(--hjm-space-xs); min-block-size: 0; border: 1px solid var(--hjm-overlay-edge); border-radius: var(--hjm-radius-md); background: var(--hjm-color-bg); }
+.hjm-menu__card[data-titled] { padding: var(--hjm-space-sm); }
+/* An empty or failed menu says so above a list with nothing in it. */
+.hjm-menu__card > .hjm-menu__viewport:empty { display: none; }
 .hjm-menu__content[data-presentation="bottom"] .hjm-menu__viewport { background: var(--hjm-color-bg); }
 .hjm-menu__content[data-presentation="grouped"] .hjm-menu__viewport,
 .hjm-menu__content[data-presentation="bottom"] .hjm-menu__viewport { min-block-size: 0; overflow: auto; border-radius: var(--hjm-radius-md); }

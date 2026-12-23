@@ -25,11 +25,11 @@
 | --- | --- | --- |
 | `grouped` | 화면 전체의 보조 행동·명확히 구분된 목록 | 중앙 패널, 연한 목록 면·행 사이 선, 분리된 닫기 버튼. 폭 상한 288, 안쪽 12, 목록–닫기 간격 8, 기본 행 높이 52 |
 | `anchored` | 댓글 ⋮·항목 관리처럼 트리거 대상과의 연결이 중요 | 트리거의 논리적 끝에 맞추고 아래 공간이 부족하면 위로 배치. Native 폭 상한 280, 안쪽 8, 기본 행 높이 48. 별도 닫기 행 없이 바깥 누름·Escape/back으로 닫기 |
-| `bottom` | 사진·파일·공유 등 모바일에서 아래쪽으로 접근하는 행동 목록 | 하단에서 목록 면과 닫기 버튼을 별도 표면으로 분리. 어두운 테마의 가는 선은 목록 면에, `dismissPlacement="header"`면 패널 전체에 그린다. 폭 상한 420, 바깥 패널 padding 0·행 좌우 12, 목록–닫기 간격 8, 기본 행 높이 56. 하단 safe area 포함 |
+| `bottom` | 사진·파일·공유 등 모바일에서 아래쪽으로 접근하는 행동 목록 | 하단에서 목록 면과 닫기 버튼을 별도 표면으로 분리. 제목·보조 설명은 목록과 같은 카드 맨 위에 놓고 가림막 위에 두지 않는다. 어두운 테마의 가는 선은 그 카드에, `dismissPlacement="header"`면 패널 전체에 그린다. 폭 상한 420, 카드 안쪽은 제목·보조 설명이나 ✕가 있으면 12·없으면 0, 행 좌우 12, 목록–닫기 간격 8, 기본 행 높이 56. 하단 safe area 포함 |
 
 값은 `menuRecipe.presentations`가 소유한다(Native pt, Web CSS px/rem 대응). `density="compact"`는 기존 최소 터치 높이 44를 유지한다.
 Web의 기존 앵커 메뉴 폭·충돌 해소 계약은 유지한다. Native 기본은 `grouped`, Web 기본은 `anchored`다.
-일반적인 ‘더 보기’는 제목 줄을 반복하지 않는다. Native `title`은 기본 생략하며 명시한 대상 제목만 표시하고 접근성 이름은 `triggerLabel`로 유지한다.
+일반적인 ‘더 보기’는 제목 줄을 반복하지 않는다. Native `title`은 기본 생략하며 명시한 대상 제목만 표시하며, 제목이 없으면 접근성 이름은 `triggerLabel`이다.
 Web의 `grouped`/`bottom`에는 지역화한 `dismissLabel`을 반드시 전달한다.
 
 공통 화면이 상황에 맞는 기본값을 정한다. 댓글의 `commentMenu.presentation`은 양 renderer에서 `anchored`가 기본이며
@@ -60,6 +60,10 @@ commentMenu={{ presentation: "anchored", label: commentMenuLabel,
 기본은 기존 `footer`다. `header`는 grouped/bottom에서 제목 옆에 지역화한
 `dismissLabel`의 ✕를 두고 하단 닫기 버튼을 생략한다. 바깥 누름·Escape/back과
 닫힌 후 실행 계약은 유지한다. `anchored`에는 헤더를 표시하지 않는다.
+제목·보조 설명은 항목과 같은 면 위에 놓인다. `grouped`·`bottom`에서는 닫기 자리와 플랫폼에 관계없이 행 내용의 시작선(아이콘이 있는 행은 아이콘, 없으면 글)에 맞춘다. 제목은 본문 크기 강조, 보조 설명은 옅은 작은 글자 한 줄이며 제목 없이 보조 설명만 줄 수도 있다. Native의 가운데 제목은 닫기 자리만 바꿔도 정렬이 달라져 2026-12-24에 없앴다.
+항목이 많으면 제목과 닫기는 고정이고 목록만 스크롤한다. 보이는 제목은 메뉴의 접근성 이름이 되고(Web `aria-labelledby`, 없으면 `label`) Web은 보조 설명을 `aria-describedby`로 잇는다.
+`anchored`의 `title`은 접근성 이름으로만 쓰고 보이지 않는다. 트리거가 대상을 이미 보여 주므로 뜻은 트리거와 항목 문구로 전한다(Native는 2026-12-24부터).
+2026-12-24 하단형 `footer`의 제목이 가림막 위에 그려져 밝은 테마에서 보조 설명 대비가 2.50:1이던 결함을 이 구조로 고쳤다.
 보조 설명은 대상 이름·현재 버전 등 짧은 맥락에 쓰며 한 줄 넘침은 말줄임한다.
 분기 이력은 기록 화면, 현재 설정값은 trailing, 실행 결과가 불명확한 행동만 description으로 전달한다.
 행·아이콘·본문·안전 영역과 스크롤은 기존 Menu가 소유한다.
@@ -144,7 +148,7 @@ Native popover와 항목 모서리는 Provider token에서 recipe 역할을 해�
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 항목 높이 `comfortable` 56(`layout.rowHeight.singleLine`) · `compact` 44(`control.minTouchTarget`). Web 표면 폭 `13.75rem`~`min(24rem, 90vw)`, 높이 최대 `100dvh − 2 × spacing.md`. Native 폭은 `menuRecipe.presentations`의 상한과 가용 폭 중 작은 값, 그룹/하단 높이 최대 75%, 앵커 높이는 위·아래 가용 공간 | `menuRecipe.density`, `.hjm-menu__content`, `react-native/src/navigation.tsx` |
-| 간격 | 항목·비동기 상태 문구 좌우 `spacing.sm` 12 · 위아래 `spacing.xs` 8(한 줄이면 최소 높이가 정하고, 여러 줄일 때 구분선과의 간격이 된다), leading·문구·단축키 사이 12. 섹션 제목 좌우 12 · 위아래 `spacing.xs` 8. Web: 트리거와 8(`menuRecipe.sideOffset`), 화면 가장자리 8(`collisionPadding`), 안쪽 `spacing.xs` 8(`menuRecipe.surface.padding`; 2026-10-06까지 4, 1.13.0 변경), 표면 `radius.lg` 16·항목 `radius.md` 12, 구분선 위아래 4 · 좌우 8. Native: safe area 바깥 여백 `spacing.md` 16, 표현별 안쪽 여백은 `presentations.padding`, 영역 사이 `spacing.xs` 8, radius `radius.lg` 16 | `collectionItemContract`, `menuRecipe.sectionLabel`·`surface`, `.hjm-menu__*`, `useAnchoredPopup` |
+| 간격 | 항목·비동기 상태 문구 좌우 `spacing.sm` 12 · 위아래 `spacing.xs` 8(한 줄이면 최소 높이가 정하고, 여러 줄일 때 구분선과의 간격이 된다), leading·문구·단축키 사이 12. 섹션 제목 좌우 12 · 위아래 `spacing.xs` 8. Web: 트리거와 8(`menuRecipe.sideOffset`), 화면 가장자리 8(`collisionPadding`), 안쪽 `spacing.xs` 8(`menuRecipe.surface.padding`; 2026-10-06까지 4, 1.13.0 변경), 표면 `radius.lg` 16·항목 `radius.md` 12, 묶음 사이 구분선 1 · 위아래 4 · 좌우 8(Web·Native 같음, 첫 묶음 앞에는 없음). Native: safe area 바깥 여백 `spacing.md` 16, 표현별 안쪽 여백은 `presentations.padding`, 영역 사이 `spacing.xs` 8, radius `radius.lg` 16 | `collectionItemContract`, `menuRecipe.sectionLabel`·`surface`, `.hjm-menu__*`, `useAnchoredPopup` |
 | 순서·정렬 | 일반 행동을 위에, `danger` 행동은 맨 아래. Web `align="start"`(기본)는 트리거 시작 끝, `end`는 끝 끝에 맞춘다(행 끝 ⋯은 `end`). Native는 선택한 presentation에 따라 항목 → 분리된 닫기(앵커형은 생략). 명시한 대상 제목만 앞에 표시 | `menuRecipe`, `src/overlays.tsx` |
 | 선택 표현 | `single`·`multiple` 선택 항목은 `chosen`: 행 끝(단축키·trailing 뒤 `spacing.xs` 8) 브랜드색 `check`(`glyph.sm` 20, 굵기 2.5). 선택 메뉴의 모든 항목이 같은 빈 상자를 둔다. 면·굵기 변화 없음. 키보드 위치·호버는 `active`(Web 캔버스 면 + 브랜드 1px 안쪽 테두리, Native 누름 면). 2026-12-08 사용자 결정 | `selectionTreatmentContract`, `menuRecipe.indicator`, `.hjm-selection-check`·`.hjm-selection-row` |
 | 고정·스크롤 | Web: 트리거에 붙는 portal(z-index `layer.dropdown` 400), 아래가 모자라면 위로 뒤집고 가로는 화면 안으로 민다. 넘치면 표면 안 스크롤. Native: `Modal` 안의 중앙/트리거 옆/하단 배치. 가림막을 누르면 닫히며 항목 목록만 스크롤. Web 모달 표현도 HJM 공통 포커스 격리·배경 스크롤 잠금을 사용 | `useAnchoredPopup`, `react-native/src/navigation.tsx`(`Menu`) |
@@ -183,6 +187,9 @@ Native popover와 항목 모서리는 Provider token에서 recipe 역할을 해�
 | 선택 후 실행 | 없음 | `onSelectionAfterDismiss` |
 | 상태 | `disabled` | `disabled`, `readOnly`(+`readOnlyLabel`), `busy`, `onRetry`/`retryLabel` |
 | 표면 | 앵커형 `AnchoredPortal`, 그룹/하단형 `HjmPortal` (`portalContainer`) | 세 표현 모두 하나의 `Modal` |
+| 묶음 구분선 | `role="separator"` | 화면 읽기에 노출하지 않는 선. 이름 없는 묶음도 경계가 보인다 |
+| 항목이 없는 묶음 | `TypeError` | 이름과 구분선까지 그리지 않는다 |
+| `danger` 표시 | 붉은 글자 + 앞에 경고 아이콘을 자동으로 그린다 | 붉은 글자만. 앱이 `renderLeading`으로 자기 아이콘을 넣는 메뉴가 많아 자동 아이콘이 겹치므로, 분명한 동사나 자기 아이콘으로 위험을 전한다 |
 | 항목 label | `ReactNode`(+`textValue`) | `string` |
 | 배치 | `className`, `layoutStyle` | `layoutStyle`(`style`은 제거된 속성) |
 

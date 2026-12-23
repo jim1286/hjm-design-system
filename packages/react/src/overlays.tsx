@@ -1683,32 +1683,17 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
     fallbackReturnRef: triggerRef, onEscape: () => close("escape", true) });
   const showItems = asyncState.status !== "empty" && asyncState.status !== "error";
 
-  const content = (
-          <div
-            ref={setMenuContentRef}
-            id={id}
-            role="menu"
-            aria-label={label}
-            {...exitingProps(open)}
-            className={classNames("hjm-menu__content", className)}
-            data-presentation={presentation}
-            data-dismiss-placement={dismissPlacement}
-            data-density={density}
-            data-async-state={asyncState.status}
-            data-placement={popupPosition.placement}
-            data-align={popupPosition.align}
-            aria-busy={
-              asyncState.status === "loading" || asyncState.status === "loadingMore" || undefined
-            }
-            style={presentation === "anchored" ? popupPosition.style : undefined}
-            tabIndex={-1}
-            onKeyDown={handleMenuKeyDown}
-          >
-            {presentation !== "anchored" && (title || description || dismissPlacement === "header") ? (
+  const hasHeading = presentation !== "anchored" && Boolean(title || description);
+  // Without a header close the bottom panel is only the frame around the list and its close button. Everything the menu
+  // says stands on the list's card: a heading left on the frame was drawn on the scrim (2026-12-24, 2.50:1).
+  const cardIsPlate = presentation === "bottom" && dismissPlacement !== "header";
+  const list = (
+          <>
+            {presentation !== "anchored" && (hasHeading || dismissPlacement === "header") ? (
               <div className="hjm-menu__header">
                 <div className="hjm-menu__heading">
-                  {title ? <div className="hjm-menu__title">{title}</div> : null}
-                  {description ? <div className="hjm-menu__subtitle">{description}</div> : null}
+                  {title ? <div id={`${id}-title`} className="hjm-menu__title">{title}</div> : null}
+                  {description ? <div id={`${id}-description`} className="hjm-menu__subtitle">{description}</div> : null}
                 </div>
                 {dismissPlacement === "header" ? <button type="button" className="hjm-dialog__close" aria-label={dismissLabel} onClick={() => close("programmatic", true)}><LucideGlyph node={X} /></button> : null}
               </div>
@@ -1766,6 +1751,32 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
               );
             })) : null}
             </div>
+          </>
+  );
+
+  const content = (
+          <div
+            ref={setMenuContentRef}
+            id={id}
+            role="menu"
+            {...(hasHeading && title ? { "aria-labelledby": `${id}-title` } : { "aria-label": label })}
+            aria-describedby={hasHeading && description ? `${id}-description` : undefined}
+            {...exitingProps(open)}
+            className={classNames("hjm-menu__content", className)}
+            data-presentation={presentation}
+            data-dismiss-placement={dismissPlacement}
+            data-density={density}
+            data-async-state={asyncState.status}
+            data-placement={popupPosition.placement}
+            data-align={popupPosition.align}
+            aria-busy={
+              asyncState.status === "loading" || asyncState.status === "loadingMore" || undefined
+            }
+            style={presentation === "anchored" ? popupPosition.style : undefined}
+            tabIndex={-1}
+            onKeyDown={handleMenuKeyDown}
+          >
+            {cardIsPlate ? <div className="hjm-menu__card" data-titled={hasHeading || undefined}>{list}</div> : list}
             {presentation !== "anchored" && dismissPlacement === "footer" ? <Button tone="secondary" role="menuitem" onClick={() => close("programmatic", true)}>{dismissLabel}</Button> : null}
           </div>
   );
