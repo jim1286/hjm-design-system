@@ -226,7 +226,7 @@ Native 입력 본문의 키보드 회피는 Dialog가 이미 맡는다(위 키�
 | `modalPriority`·`portalContainer`·`className`(Web) | — | — | Dialog와 같다 |
 | `onShow`(Native) | RN `Modal` `onShow` | — | 표시 완료 |
 
-- Native는 `presentationStyle="fullScreen"` Modal에서 상태 표시줄을 숨기고 세로·가로 회전을 허용한다(`dialogRecipe.immersive.orientations`, 앱이 세로 고정이어도 이 표현은 회전한다). 무대는 화면 끝까지 그려지므로 읽어야 할 내용은 가운데 두거나 `useHjmNativeSafeAreaInsets`로 가장자리 절개를 피한다.
+- Native는 `presentationStyle="fullScreen"` Modal에서 상태 표시줄을 숨기고 앱이 허용한 범위 안에서 세로·가로 회전을 따른다(`dialogRecipe.immersive.orientations`와 앱 Info.plist의 교집합. 앱이 세로만 허용하면 이 표현도 세로다). 무대는 화면 끝까지 그려지므로 읽어야 할 내용은 가운데 두거나 `useHjmNativeSafeAreaInsets`로 가장자리 절개를 피한다.
 - Web은 viewport 전체를 덮는 고정 층이다. 브라우저 Fullscreen API는 요청하지 않는다. 새 사용자 활성화가 필요하고, 그 Escape는 페이지가 받기 전에 전체 화면만 끝내 오버레이가 창 안에 남으며, iOS Safari는 요소 전체 화면을 지원하지 않는다.
 - 행동 줄 간격: 안쪽 `spacing.md` 16(아래·좌우는 safe area와 큰 값), 상태–행동 `spacing.xs` 8, 행동 사이 `spacing.xs` 8. 나가기 버튼은 `size="large"`로 남은 폭을 채운다.
 - 화면 꺼짐 방지·움직임 같은 무대 동작은 제품 소유다.

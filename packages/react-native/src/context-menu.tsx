@@ -80,7 +80,9 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   const titleHeight = heading ? tokens.typography[menuRecipe.title.textVariant].lineHeight + menuRecipe.title.paddingVertical * 2 : 0;
   const menuHeight = titleHeight + items.length * rowHeight + tokens.spacing.xs * 2;
   const top = Math.max((insets.top ?? 0) + tokens.spacing.sm, Math.min(place.current + tokens.spacing.xs, height - (insets.bottom ?? 0) - tokens.spacing.sm - menuHeight));
-  const menuWidth = Math.min(width - tokens.spacing.md * 2, 280);
+  // Beside a landscape camera the menu starts inside the safe area.
+  const start = tokens.spacing.md + ((environment.direction === "rtl" ? insets.right : insets.left) ?? 0);
+  const menuWidth = Math.min(width - tokens.spacing.md * 2 - (insets.left ?? 0) - (insets.right ?? 0), 280);
   const edgeWidth = resolveOverlayEdgeWidth(menuRecipe.surface, environment.theme, tokens.shadow.floating.opacity > 0);
   const host = children.props;
   const trigger = cloneElement(children, {
@@ -97,10 +99,10 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   return <>
     {trigger}
     <Modal visible={presented} transparent statusBarTranslucent supportedOrientations={appOrientations} animationType="none" onRequestClose={close} onDismiss={runQueued}>
-      <OverlayGround><View style={{ flex: 1 }} pointerEvents={open ? "auto" : "none"}>
+      <OverlayGround><View style={{ flex: 1, direction: environment.direction }} pointerEvents={open ? "auto" : "none"}>
         <Animated.View style={{ position: "absolute", inset: 0, opacity: popup.progress }}><Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) }} /></Animated.View>
         <Animated.View accessibilityViewIsModal onAccessibilityEscape={close}
-          style={{ position: "absolute", top, start: tokens.spacing.md, width: menuWidth,
+          style={{ position: "absolute", top, start, width: menuWidth,
             opacity: popup.progress, transform: [{ scale: popup.scale }],
             // Out of the held row: the edge it starts from, at the height of the finger.
             transformOrigin: [environment.direction === "rtl" ? menuWidth : 0, Math.max(0, Math.min(place.current - top, menuHeight)), 0],

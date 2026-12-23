@@ -92,11 +92,51 @@ it("goes back to the message's own side when the window changes width while open
   try {
     __setWindowDimensions({ width: 390, height: 800, scale: 2, fontScale: 1 });
     act(() => tree.update(render()));
-    expect(styles().filter(style => style.marginStart !== undefined)).toEqual([]);
+    expect(styles().some(style => style.marginStart === 740)).toBe(false);
     // The preview and the actions, together.
-    expect(styles().filter(style => style.alignSelf === "flex-end" && style.marginHorizontal === holdMenuRecipe.inset)).toHaveLength(2);
+    expect(styles().filter(style => style.alignSelf === "flex-end" && style.marginEnd === holdMenuRecipe.inset)).toHaveLength(2);
   } finally {
     __setWindowDimensions({ width: 800, height: 600, scale: 2, fontScale: 1 });
+    act(() => tree.unmount());
+  }
+});
+
+it("stays on screen when the window gets shorter under a menu opened near the bottom", () => {
+  const render = () => <HjmNativeProvider><MessageReactions label="반응" closeLabel="닫기" options={[]} value={null} onValueChange={() => undefined} menuTitle="오후 6:05"><Text>메시지</Text></MessageReactions></HjmNativeProvider>;
+  let tree!: ReactTestRenderer;
+  __setWindowDimensions({ width: 390, height: 844, scale: 3, fontScale: 1 });
+  try {
+    act(() => { tree = create(render(), { createNodeMock: () => ({ measureInWindow: (read: (...box: number[]) => void) => read(50, 600, 190, 40) }) }); });
+    act(() => tree.root.findAllByType(Pressable).find(node => node.props.onLongPress)!.props.onLongPress({ nativeEvent: { pageY: 0 } }));
+    const layoutOf = (pick: (style: Record<string, unknown>) => boolean) => tree.root.findByType(ScrollView).findAll(node => typeof node.props.onLayout === "function" && pick(node.props.style ?? {}))[0]!;
+    act(() => {
+      layoutOf(style => style.width === holdMenuRecipe.actionWidth).props.onLayout({ nativeEvent: { layout: { height: 206 } } });
+      layoutOf(style => style.gap === holdMenuRecipe.gap).props.onLayout({ nativeEvent: { layout: { height: 254 } } });
+    });
+    const top = () => tree.root.findByType(ScrollView).parent!.props.style.top as number;
+    expect(top()).toBe(600 - 206 - holdMenuRecipe.gap);
+    // Turned to landscape, then a split view that keeps the width.
+    for (const size of [{ width: 844, height: 390 }, { width: 390, height: 400 }]) {
+      __setWindowDimensions({ ...size, scale: 3, fontScale: 1 });
+      act(() => tree.update(render()));
+      expect(top()).toBeGreaterThan(0);
+      expect(top() + 254).toBeLessThan(size.height);
+    }
+  } finally {
+    __setWindowDimensions({ width: 800, height: 600, scale: 2, fontScale: 1 });
+    act(() => tree?.unmount());
+  }
+});
+
+it("keeps the strip and the actions out of a landscape camera, on the reading side", () => {
+  for (const [direction, start, end] of [["ltr", 59, 20], ["rtl", 20, 59]] as const) {
+    let tree!: ReactTestRenderer;
+    act(() => { tree = create(<HjmNativeProvider direction={direction} safeAreaInsets={{ left: 59, right: 20 }}><MessageReactions label="반응" closeLabel="닫기" options={[{ id: "heart", emoji: "❤️", label: "좋아요" }]} value={null} onValueChange={() => undefined} menuTitle="오후 6:05"><Text>메시지</Text></MessageReactions></HjmNativeProvider>,
+      { createNodeMock: () => ({ measureInWindow: (read: (...box: number[]) => void) => read(direction === "rtl" ? 800 - 12 - 100 : 12, 200, 100, 32) }) }); });
+    act(() => tree.root.findAllByType(Pressable).find(node => node.props.onLongPress)!.props.onLongPress({ nativeEvent: { pageY: 0 } }));
+    const styles = tree.root.findByType(ScrollView).findAllByType(View).map(node => StyleSheet.flatten(node.props.style) ?? {});
+    expect(styles.find(style => style.minHeight === holdMenuRecipe.stripHeight)).toMatchObject({ marginStart: holdMenuRecipe.inset + start, marginEnd: holdMenuRecipe.inset + end });
+    expect(styles.find(style => style.width === holdMenuRecipe.actionWidth)).toMatchObject({ marginStart: holdMenuRecipe.inset + start });
     act(() => tree.unmount());
   }
 });

@@ -43,7 +43,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   const insets = useHjmNativeSafeAreaInsets();
   const { width: windowWidth, height } = useWindowDimensions();
   /** The pressed content in the window. The horizontal frame is absent only where the host cannot measure. */
-  const [anchor, setAnchor] = useState<Readonly<{ y: number; x?: number; width?: number; windowWidth?: number }>>();
+  const [anchor, setAnchor] = useState<Readonly<{ y: number; x?: number; width?: number; windowWidth: number; windowHeight: number }>>();
   // The closing fade still draws the menu, where it was.
   const lastAnchor = useRef(anchor);
   if (anchor) lastAnchor.current = anchor;
@@ -80,30 +80,35 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   const lower = height - (insets.bottom ?? 0) - tokens.spacing.sm;
   // The comment preview's own surface goes around the text, which stays where it was.
   const surfacePadding = previewSurface ? tokens.spacing.sm : 0;
-  const at = (frame?.y ?? height / 2) - surfacePadding - stripOffset;
-  const menuAbove = frame !== undefined && menuHeight > 0 && contentHeight > 0 && at + contentHeight > lower && at - menuHeight - holdMenuRecipe.gap >= upper;
-  const top = menuAbove ? at - menuHeight - holdMenuRecipe.gap : Math.max(upper, Math.min(at, lower - contentHeight));
+  // A window of another size (rotation, split view) laid the original out anew, so the old frame says nothing about it:
+  // the menu opens from the middle, and by the message's own side.
+  const heldY = frame?.windowWidth === windowWidth && frame.windowHeight === height ? frame.y : undefined;
+  const at = (heldY ?? height / 2) - surfacePadding - stripOffset;
+  const menuAbove = heldY !== undefined && menuHeight > 0 && contentHeight > 0 && at + contentHeight > lower && at - menuHeight - holdMenuRecipe.gap >= upper;
+  const top = Math.max(upper, Math.min(menuAbove ? at - menuHeight - holdMenuRecipe.gap : at, lower - contentHeight));
   // Sideways too the preview covers the pressed content: laid out from the menu's own edge it sat over the avatar column,
   // with the original showing beside it (2026-12-23 Utilverse DM). Measured in window coordinates, placed from the reading
   // start, so avatars, own messages, tails and RTL need no cases of their own.
-  // A window that changed width since (rotation, split view) laid the original out anew, so the old frame says nothing
-  // about it: the preview and the actions both go back to the message's own side.
   const heldWidth = frame?.windowWidth === windowWidth ? frame.width : undefined;
   const heldStart = frame?.x === undefined || heldWidth === undefined ? undefined
     : (environment.direction === "rtl" ? windowWidth - frame.x - heldWidth : frame.x);
+  // Beside a landscape camera the menu's own edge is the safe area's.
+  const rtl = environment.direction === "rtl";
+  const startInset = holdMenuRecipe.inset + ((rtl ? insets.right : insets.left) ?? 0), endInset = holdMenuRecipe.inset + ((rtl ? insets.left : insets.right) ?? 0);
+  const ownSide = { alignSelf: align === "end" ? "flex-end" as const : "flex-start" as const, marginStart: startInset, marginEnd: endInset };
   // The original's width, not its content's: a bubble that shares its row with a time wraps earlier. One device pixel
   // more is allowed because the measured frame is rounded to pixels and a hair less room would wrap the last word.
   const previewPlace = heldStart === undefined || heldWidth === undefined
-    ? { alignSelf: align === "end" ? "flex-end" as const : "flex-start" as const, marginHorizontal: holdMenuRecipe.inset, maxWidth: screenPatternRecipe.messageMaxWidth }
+    ? { ...ownSide, maxWidth: screenPatternRecipe.messageMaxWidth }
     : { alignSelf: "flex-start" as const, marginStart: Math.max(0, heldStart - surfacePadding), minWidth: heldWidth + surfacePadding * 2, maxWidth: heldWidth + surfacePadding * 2 + StyleSheet.hairlineWidth };
   const menuPlace = heldStart === undefined || heldWidth === undefined
-    ? { alignSelf: align === "end" ? "flex-end" as const : "flex-start" as const, marginHorizontal: holdMenuRecipe.inset }
-    : { alignSelf: "flex-start" as const, marginStart: Math.max(holdMenuRecipe.inset, Math.min(windowWidth - holdMenuRecipe.inset - holdMenuRecipe.actionWidth,
+    ? ownSide
+    : { alignSelf: "flex-start" as const, marginStart: Math.max(startInset, Math.min(windowWidth - endInset - holdMenuRecipe.actionWidth,
         align === "end" ? heldStart + heldWidth + surfacePadding - holdMenuRecipe.actionWidth : heldStart - surfacePadding)) };
   const openAt = (fallbackY: number) => {
     const node = trigger.current;
-    if (node && typeof node.measureInWindow === "function") node.measureInWindow((x, y, width) => setAnchor({ x, y, width, windowWidth }));
-    else setAnchor({ y: fallbackY });
+    if (node && typeof node.measureInWindow === "function") node.measureInWindow((x, y, width) => setAnchor({ x, y, width, windowWidth, windowHeight: height }));
+    else setAnchor({ y: fallbackY, windowWidth, windowHeight: height });
   };
   // Opened from the summary, the menu still anchors on the pressed bubble so the preview stays in place.
   useImperativeHandle(menuRef, () => ({ open: () => { if (!picker.disabled) openAt(height / 2); } }), [picker.disabled, height, windowWidth]);
@@ -145,7 +150,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
           <View pointerEvents="box-none" style={{gap:holdMenuRecipe.gap}} onLayout={event => { const next = event.nativeEvent.layout.height; setContentHeight(previous => previous === next ? previous : next); }}>
           {menuAbove ? menu : null}
           {/* Action-only menus (comments, 2026-10-16 reference) pass no options and show no strip. */}
-          {picker.options.length ? <View style={{ marginHorizontal: holdMenuRecipe.inset, backgroundColor: colors.bg, borderRadius: picker.more ? tokens.radius.lg : tokens.radius.full, minHeight: holdMenuRecipe.stripHeight, justifyContent: "center", paddingHorizontal: tokens.spacing.xs }}>
+          {picker.options.length ? <View style={{ marginStart: startInset, marginEnd: endInset, backgroundColor: colors.bg, borderRadius: picker.more ? tokens.radius.lg : tokens.radius.full, minHeight: holdMenuRecipe.stripHeight, justifyContent: "center", paddingHorizontal: tokens.spacing.xs }}>
             <ReactionPicker {...picker} layout="strip" onValueChange={value => { picker.onValueChange(value); close(); }} />
           </View> : null}
           {/* The pressed bubble itself is the preview, over the original. */}

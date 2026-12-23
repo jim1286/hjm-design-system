@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HjmNativeProvider } from "../src/provider.js";
 import { CircularPhotoCropper } from "../src/internal/circular-photo-cropper.js";
 import { panCircularPhoto, pinchCircularPhoto, type PhotoPanReading } from "../src/internal/circular-photo-gesture.js";
+import { __setWindowDimensions } from "./react-native.mock.js";
+import { Button } from "../src/actions.js";
 
 type Handlers = Record<string, (event: Record<string, number>, success?: boolean) => void>;
 const native = vi.hoisted(() => ({ pan: {} as Handlers, pinch: {} as Handlers, style: undefined as undefined | (() => { transform: Record<string, number>[] }) }));
@@ -57,7 +59,9 @@ beforeEach(() => {
     confirmLabel="바꾸기" cancelLabel="취소" safeAreaInsets={{ top: 0, bottom: 0 }} onCancel={() => undefined} onConfirm={() => undefined} /></HjmNativeProvider>); });
 });
 afterEach(() => { act(() => tree!.unmount()); tree = undefined; });
-const photo = () => { const [x, y, scale] = native.style!().transform; return { x: x!.translateX!, y: y!.translateY!, zoom: scale!.scale! }; };
+// The place is kept in circle widths, so a point can come back a rounding error away.
+const near = (value: number) => Math.round(value * 1e6) / 1e6 || 0;
+const photo = () => { const [x, y, scale] = native.style!().transform; return { x: near(x!.translateX!), y: near(y!.translateY!), zoom: scale!.scale! }; };
 const drag = (translationX: number, numberOfPointers = 1) => ({ translationX, translationY: 0, numberOfPointers });
 
 it("adds a drag once when a pinch starts during it, and keeps the zoom when the drag starts late", () => {
@@ -97,4 +101,25 @@ it("returns to the starting zoom when the fingers do, also after passing a limit
     native.pinch.onUpdate!({ scale }); expect(photo().zoom).toBe(scale > 1 ? 4.8 : 0.8);
     native.pinch.onUpdate!({ scale: 1 }); expect(photo()).toEqual({ x: expect.closeTo(10), y: 0, zoom: 1 });
   }
+});
+
+it("keeps the framing when the window turns", () => {
+  const confirm = vi.fn();
+  const element = () => <HjmNativeProvider theme="light"><CircularPhotoCropper open source={{ uri: "file:///wide.jpg", width: 1500, height: 1000 }} title="사진 맞추기"
+    confirmLabel="바꾸기" cancelLabel="취소" safeAreaInsets={{ top: 0, bottom: 0 }} onCancel={() => undefined} onConfirm={confirm} /></HjmNativeProvider>;
+  const press = () => act(() => tree!.root.findAllByType(Button).find(node => node.props.children === "바꾸기")!.props.onPress());
+  try {
+    __setWindowDimensions({ width: 390, height: 844, scale: 3, fontScale: 1 });
+    act(() => tree!.update(element()));
+    native.pan.onStart!(drag(0)); native.pan.onUpdate!(drag(200)); native.pan.onEnd!(drag(200), true);
+    // The circle is 342 wide and the photo 513: its edge is at the circle's.
+    expect(photo()).toEqual({ x: 85.5, y: 0, zoom: 1 });
+    press();
+    __setWindowDimensions({ width: 844, height: 390, scale: 3, fontScale: 1 });
+    act(() => tree!.update(element()));
+    // Now 214.5 wide.
+    expect(photo()).toEqual({ x: 53.625, y: 0, zoom: 1 });
+    press();
+    expect(confirm.mock.calls[1]).toEqual(confirm.mock.calls[0]);
+  } finally { __setWindowDimensions({ width: 800, height: 600, scale: 2, fontScale: 1 }); }
 });

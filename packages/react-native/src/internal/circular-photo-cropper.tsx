@@ -50,6 +50,7 @@ function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = fa
   const cover = circularPhotoCoverScale(source.width, source.height, viewport);
   const displayW = source.width * cover, displayH = source.height * cover;
   const maxZoom = circularPhotoCropRecipe.maxZoom;
+  // The place is kept in circle widths, not points: a rotation changes the circle's size, and the photo scales with it.
   const zoom = useSharedValue(1), x = useSharedValue(0), y = useSharedValue(0);
   // The drag's last event and the pinch's start while each is active; null when it is not.
   const panned = useSharedValue<PhotoPanReading | null>(null), pinched = useSharedValue<PhotoPinchStart | null>(null);
@@ -61,20 +62,24 @@ function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = fa
     // The gesture that ends first leaves the photo to the other one; its end settles both.
     if (panned.value !== null || pinched.value !== null) return;
     const z = Math.min(maxZoom, Math.max(1, zoom.value));
-    const limitX = Math.max(0, (displayW * z - viewport) / 2), limitY = Math.max(0, (displayH * z - viewport) / 2);
+    const limitX = Math.max(0, (displayW * z / viewport - 1) / 2), limitY = Math.max(0, (displayH * z / viewport - 1) / 2);
     zoom.value = withTiming(z);
     x.value = withTiming(Math.min(limitX, Math.max(-limitX, x.value)));
     y.value = withTiming(Math.min(limitY, Math.max(-limitY, y.value)));
   };
   const place = (photo: CircularPhotoCropState) => {
     "worklet";
-    zoom.value = photo.zoom; x.value = photo.x; y.value = photo.y;
+    zoom.value = photo.zoom; x.value = photo.x / viewport; y.value = photo.y / viewport;
+  };
+  const placed = (): CircularPhotoCropState => {
+    "worklet";
+    return { zoom: zoom.value, x: x.value * viewport, y: y.value * viewport };
   };
   const pan = Gesture.Pan()
     .onStart(event => { panned.value = { x: event.translationX, y: event.translationY, pointers: event.numberOfPointers }; })
     .onUpdate(event => {
       const next = { x: event.translationX, y: event.translationY, pointers: event.numberOfPointers };
-      place(panCircularPhoto({ zoom: zoom.value, x: x.value, y: y.value }, panned.value ?? next, next));
+      place(panCircularPhoto(placed(), panned.value ?? next, next));
       panned.value = next;
     })
     .onEnd(() => { panned.value = null; settle(); });
@@ -82,10 +87,10 @@ function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = fa
     .onStart(event => { pinched.value = { zoom: zoom.value, scale: event.scale }; })
     .onUpdate(event => {
       if (pinched.value === null) return;
-      place(pinchCircularPhoto({ zoom: zoom.value, x: x.value, y: y.value }, pinched.value, event.scale, maxZoom));
+      place(pinchCircularPhoto(placed(), pinched.value, event.scale, maxZoom));
     })
     .onEnd(() => { pinched.value = null; settle(); });
-  const photoStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }, { scale: zoom.value }] }));
+  const photoStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * viewport }, { translateY: y.value * viewport }, { scale: zoom.value }] }));
   // A ring this wide covers the stage around the circle; its inner edge is the circle (no SVG peer needed).
   const ring = Math.max(width, height);
 
@@ -114,7 +119,7 @@ function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = fa
           <Stack axis="inline" gap="sm">
             <View style={{ flex: 1 }}><Button tone="secondary" fullWidth disabled={busy} onPress={onCancel}>{cancelLabel}</Button></View>
             <View style={{ flex: 1 }}><Button tone="primary" fullWidth loading={busy} disabled={busy}
-              onPress={() => onConfirm(resolveCircularPhotoCrop({ zoom: zoom.value, x: x.value, y: y.value }, source.width, source.height, viewport))}>
+              onPress={() => onConfirm(resolveCircularPhotoCrop(placed(), source.width, source.height, viewport))}>
               {confirmLabel}
             </Button></View>
           </Stack>

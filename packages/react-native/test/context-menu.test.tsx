@@ -72,3 +72,13 @@ it("draws the title as a header above the items that runs nothing", () => {
   expect(JSON.stringify(header[0]!.props.children)).toContain("계산기");
   act(() => tree!.unmount());
 });
+
+it("opens beside a landscape camera, not under it, on the reading side", () => {
+  for (const [direction, inset] of [["ltr", 59], ["rtl", 20]] as const) {
+    let tree!: ReactTestRenderer;
+    act(() => { tree = create(<HjmNativeProvider direction={direction} safeAreaInsets={{ left: 59, right: 20 }}><ContextMenu accessibilityLabel="메뉴" onAction={() => undefined} open items={[{ id: "a", label: "가" }]}><Pressable><Text>타일</Text></Pressable></ContextMenu></HjmNativeProvider>); });
+    const menu = tree.root.findByType(Modal).findAll(node => node.props.accessibilityViewIsModal === true)[0]!;
+    expect(menu.props.style.start).toBe(16 + inset);
+    act(() => tree.unmount());
+  }
+});
