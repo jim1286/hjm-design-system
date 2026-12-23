@@ -439,6 +439,10 @@ export type BarChartProps = Readonly<{
   layout?: ChartBarLayout;
   domain?: readonly [number, number];
   showAxis?: boolean;
+  /**
+   * Value label at each bar end (the stack total for stacked bars). Vertical bars side by side draw none when any would
+   * lie on another bar or value (`valueLabelsFit`); the bubble, the summary and the description still say them.
+   */
   showValues?: boolean;
   /**
    * Bubble text above the pressed vertical bar, as LineChart's `cursorLabel`. Defaults to the category and its values
@@ -474,10 +478,10 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
   const endLabels = showValues && !vertical;
   const g = useMemo(() => width > 0 ? resolveBarGeometry({ categories, series, width, height: resolvedHeight, insets, orientation, layout, domain,
     valueLabels: valueAxis ? { format: formatValue, fontSize: labelFontSize } : undefined,
-    barValueLabels: endLabels ? { format: formatValue, fontSize: labelFontSize } : undefined,
+    barValueLabels: showValues ? { format: formatValue, fontSize: labelFontSize } : undefined,
     // Vertical: room for the end labels to sit centred on their bars; horizontal: the left gutter for the names.
     categoryLabels: { fontSize: labelFontSize },
-  }) : null, [categories, series, width, resolvedHeight, insets, orientation, layout, domain, valueAxis, endLabels, formatValue, labelFontSize]);
+  }) : null, [categories, series, width, resolvedHeight, insets, orientation, layout, domain, valueAxis, showValues, formatValue, labelFontSize]);
   const categoryKeys = useMemo(() => {
     const occurrences = new Map<string, number>();
     return categories.map(label => { const occurrence = occurrences.get(label) ?? 0; occurrences.set(label, occurrence + 1); return JSON.stringify([label, occurrence]); });
@@ -498,7 +502,7 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
         : <Line key={tick} y1={g.plot.top} y2={g.plot.bottom} x1={g.value(tick)} x2={g.value(tick)} stroke={palette.grid} strokeWidth={chartRecipe.chrome.gridWidth} />)}
       {valueAxis && <AxisLabels ticks={g.ticks} y={g.value} plotLeft={g.plot.left} color={palette.label} format={formatValue} />}
       {g.bars.map(bar => <MotionBar key={`${series[bar.seriesIndex]!.id}-${categoryKeys[bar.index]}`} bar={bar} animate={animateChanges && g.bars.length <= 200} settled={settled} vertical={vertical} layout={layout} {...barPaint(palette.seriesColor(series[bar.seriesIndex]!, bar.seriesIndex), focus === null || focus === bar.index)} />)}
-      {showValues && layout === "grouped" && g.bars.map(bar => <ChartLabel key={`v${bar.seriesIndex}-${bar.index}`} x={vertical ? bar.x + bar.width / 2 : bar.x + bar.width + chartRecipe.bar.valueGap} y={vertical ? bar.y - 4 : bar.y + bar.height / 2 + 4} fontWeight={textRecipe.emphasis.medium} fill={palette.legend} textAnchor={vertical ? "middle" : "start"}>{formatValue(bar.value)}</ChartLabel>)}
+      {showValues && layout === "grouped" && g.valueLabelsFit && g.bars.map(bar => <ChartLabel key={`v${bar.seriesIndex}-${bar.index}`} x={vertical ? bar.x + bar.width / 2 : bar.x + bar.width + chartRecipe.bar.valueGap} y={vertical ? bar.y - chartRecipe.bar.valueGap : bar.y + bar.height / 2 + 4} fontWeight={textRecipe.emphasis.medium} fill={palette.legend} textAnchor={vertical ? "middle" : "start"}>{formatValue(bar.value)}</ChartLabel>)}
       {/* Stack totals, as on Web: showValues on a stacked bar labels each stack's total at its end (Native drew none). */}
       {showValues && layout === "stacked" && categories.map((_, i) => {
         if (!available.includes(i)) return null;

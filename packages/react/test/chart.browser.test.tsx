@@ -235,6 +235,19 @@ it("stacks bars and labels the stack total", async () => {
   expect(slider().getAttribute("aria-orientation")).toBe("vertical");
 });
 
+// 2026-12-24: at 320px "60점" lay on the taller bar beside it.
+it("draws grouped vertical values only when all of them stay clear of the other bars", async () => {
+  const chart = (count: number) => render(<BarChart categories={["1", "2", "3", "4", "5"].slice(0, count)} showValues accessibilityLabel="점수" formatValue={(value) => `${value}점`} missingLabel="—"
+    series={[{ id: "a", label: "A", values: [60, 66, 76, 70, 65].slice(0, count) }, { id: "b", label: "B", values: [76, 72, 70, 78, 74].slice(0, count) }]} />);
+  host.style.width = "300px";
+  await chart(2);
+  expect([...host.querySelectorAll(".hjm-chart__value")].map((node) => node.textContent)).toEqual(["60점", "66점", "76점", "72점"]);
+  await chart(5);
+  expect(host.querySelectorAll(".hjm-chart__bar")).toHaveLength(10);
+  expect(host.querySelectorAll(".hjm-chart__value")).toHaveLength(0);
+  expect(document.getElementById(slider().getAttribute("aria-describedby")!)!.textContent).toContain("60점");
+});
+
 it("horizontal bars give the names the room they need and keep them inside the chart", async () => {
   const plotStart = async (names: readonly string[]) => {
     await render(<BarChart categories={names} orientation="horizontal" series={[{ id: "n", label: "점수", values: [80, 90] }]} accessibilityLabel="과목" formatValue={String} missingLabel="—" />);

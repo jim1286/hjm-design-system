@@ -181,7 +181,7 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 | `layout` | `grouped` · `stacked` | `grouped` | 범위는 항상 0을 포함. 두 배치 모두 값이 0인 막대·조각은 그리지 않는다(길이 0). 0이 아닌 값은 최소 1px. 2026-12-19 Utilverse 「추세」에서 모든 값의 1px 하한이 빈 날의 바닥과 쌓은 막대 꼭대기(0인 계열)에 색 선을 그렸다. 0과 `null`은 말풍선·텍스트 대안·`showValues` 글자로 구분한다. 개발 소스·미게시 |
 | `domain` | `readonly [number, number]` | 0을 포함한 관측 범위. 세로 막대는 끝을 눈금에 맞춰 올림(최대 39 → 40) | 주면 그대로 쓴다 |
 | `showAxis` | `boolean` | `false` | — |
-| `showValues` | `boolean` | `false` | 막대 끝 값 글자. 가로 막대는 가장 긴 값 글자만큼 오른쪽 자리를 둔다(2026-12-14, 고정 48px이 "1시간 30분"을 잘랐다) |
+| `showValues` | `boolean` | `false` | 막대 끝 값 글자. 가로 막대는 가장 긴 값 글자만큼 오른쪽 자리를 둔다(2026-12-14, 고정 48px이 "1시간 30분"을 잘랐다). 두 계열 이상을 나란히 세운 세로 막대는 값 글자가 하나라도 다른 막대나 다른 값 글자에 겹치면 그 그래프의 값 글자를 모두 그리지 않는다. 그때 값은 누를 때의 말풍선·`summary`·화면 읽기 설명으로 읽는다(2026-12-24, 320px에서 "60점"이 옆 막대 위에 놓였다) |
 | `focusIndex`·`defaultFocusIndex`·`onFocusChange` | LineChart와 같음 | — | 누름·끌기로 범주 선택, 나머지 막대는 `chartRecipe.bar.restOpacity` 0.4로 흐려진다. Native는 바탕과 섞은 불투명 색(`resolveChartRestFill`, 미게시)이라 격자선이 비치지 않으며, `#rrggbb`가 아닌 계열색만 투명도로 그린다 |
 | `showFocusLabel`·`holdOnRelease` | LineChart와 같음 | `false` | 손을 뗀 뒤에도 고른 막대의 말풍선 유지. 세로 막대는 plot 위에 말풍선 줄을 둔다(LineChart와 같음, 2026-12-19 막대를 덮던 말풍선). Native 말풍선은 글자 폭만큼 넓다. 개발 소스·미게시 |
 | `cursorLabel` | `(index: number) => string` | 범주 + 값(Native `"3월 12 · 4"`, Web은 slider 값 문구와 같음) | 누른 세로 막대 위 말풍선 문구. LineChart의 `cursorLabel`과 같은 시그니처다. 날짜 전체·단위처럼 제품 문구가 필요하면 준다(2026-12-19 Utilverse 「추세」). 가로 막대는 말풍선이 없다. 개발 소스·미게시 |

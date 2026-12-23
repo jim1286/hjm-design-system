@@ -30,6 +30,11 @@ export const comparisonSeries = [
   { id: "b", label: "선수 B", values: [0.745, 0.802, 0.866, 0.83, 0.912, 0.951, 0.903] },
 ];
 export const homeRunSeries = [{ id: "hr", label: "홈런", values: [2, 6, 4, 7, 5, 8, 4] }];
+/** Two players side by side: with `showValues`, seven months are too narrow on a phone for the values, three are not. */
+export const homeRunComparisonSeries = [
+  { id: "a", label: "선수 A", values: [12, 16, 14, 17, 15, 18, 14] },
+  { id: "b", label: "선수 B", values: [15, 13, 19, 12, 16, 11, 17] },
+];
 export const hitMixSeries = [
   { id: "single", label: "단타", values: [18, 22, 20, 25, 19, 23, 21] },
   { id: "double", label: "2루타", values: [4, 6, 5, 7, 3, 6, 5] },

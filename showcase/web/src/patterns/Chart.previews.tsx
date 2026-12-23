@@ -6,7 +6,7 @@ import { BarChart, LineChart, PieChart, RadarChart, ScatterChart, Sparkline } fr
 import { DataTable } from "@hjmds/react/data-table";
 import { Section, Stack, Text } from "@hjmds/react/layout";
 import {
-  chartCopy as copy, comparisonSeries, formatCount, formatRate, hitMixSeries, homeRunSeries, months, opsSeries, pitchMix,
+  chartCopy as copy, comparisonSeries, formatCount, formatRate, hitMixSeries, homeRunComparisonSeries, homeRunSeries, months, opsSeries, pitchMix,
   ratingAxes, ratingSeries, scatterPoints, tableColumns, tableRows, teamHomeRuns, teams,
 } from "../../../shared/chart-examples";
 
@@ -61,6 +61,11 @@ export function ChartGalleryPreview({ only }: Readonly<{ only?: ChartKind }>) {
           </Example>
         ) : null}
         {show("bar") ? <BarExample /> : null}
+        {only === "bar" ? [months, months.slice(-3)].map((categories) => (
+          <Example key={categories.length} title={`${copy.bar} · 비교 · ${categories.length}개월`}>
+            <BarChart categories={categories} series={homeRunComparisonSeries.map(item => ({ ...item, values: item.values.slice(-categories.length) }))} showValues showFocusLabel accessibilityLabel={copy.bar} formatValue={(value) => `${value}개`} missingLabel={copy.missing} />
+          </Example>
+        )) : null}
         {show("horizontal") ? <Example title={copy.horizontal}><BarChart categories={teams} series={teamHomeRuns} orientation="horizontal" showValues accessibilityLabel={copy.horizontal} formatValue={formatCount} missingLabel={copy.missing} /></Example> : null}
         {show("stacked") ? <Example title={copy.stacked}><BarChart categories={months} series={hitMixSeries} layout="stacked" showAxis accessibilityLabel={copy.stacked} formatValue={formatCount} missingLabel={copy.missing} /></Example> : null}
         {show("pie") ? <Example title={copy.pie}><PieExample /></Example> : null}

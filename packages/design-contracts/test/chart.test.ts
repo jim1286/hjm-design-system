@@ -251,6 +251,21 @@ describe("scales and ticks", () => {
     // Vertical bars label above each bar, not in a right gutter.
     expect(resolveBarGeometry({ ...input, orientation: "vertical", barValueLabels: { format: duration, fontSize } }).plot.right).toBe(width - margin);
   });
+  // 2026-12-24: at 320px "60점" lay on the taller bar beside it.
+  it("draws no value above grouped vertical bars when one would lie on another bar or value", () => {
+    const score = (value: number) => `${value}점`;
+    const two = [{ id: "a", label: "A", values: [60, 70] }, { id: "b", label: "B", values: [76, 65] }];
+    const input = { categories: ["1", "2"], series: two, height: 180, barValueLabels: { format: score, fontSize: 11 } };
+    const five = { ...input, width: 320, categories: ["1", "2", "3", "4", "5"], series: two.map(item => ({ ...item, values: [60, 66, 76, 70, 65] })) };
+    expect(resolveBarGeometry({ ...input, width: 100 }).valueLabelsFit).toBe(false);
+    expect(resolveBarGeometry(five).valueLabelsFit).toBe(false);
+    expect(resolveBarGeometry({ ...input, width: 320 }).valueLabelsFit).toBe(true);
+    // Labelling changes nothing else, and the rule leaves the other arrangements alone.
+    expect(resolveBarGeometry(five).bars).toEqual(resolveBarGeometry({ ...five, barValueLabels: undefined }).bars);
+    expect(resolveBarGeometry({ ...input, width: 100, series: [two[0]!] }).valueLabelsFit).toBe(true);
+    expect(resolveBarGeometry({ ...input, width: 100, layout: "stacked" }).valueLabelsFit).toBe(true);
+    expect(resolveBarGeometry({ ...input, width: 100, orientation: "horizontal" }).valueLabelsFit).toBe(true);
+  });
   // 2026-12-16 Utilverse QA: a fixed 72px left inset left empty room beside "수학" and cut longer category names.
   it("sizes a horizontal bar chart's left gutter to the widest category label, up to its share of the width", () => {
     const fontSize = 11, margin = 4, width = 320;

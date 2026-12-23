@@ -483,3 +483,17 @@ it("BarChart rounds only the outer end of a stack and draws no grid line under h
     expect(gridLines(plain)).toBeGreaterThan(0);
   } finally { for (const tree of [stacked, grouped, values, plain]) act(() => tree.unmount()); }
 });
+
+// 2026-12-24: values wider than their bars lay on the taller bar beside them.
+it("BarChart draws grouped vertical values only when all of them stay clear of the other bars", () => {
+  const two = [{ id: "a", label: "A", values: [60, 70] }, { id: "b", label: "B", values: [76, 65] }];
+  const tree = render(<BarChart categories={["1", "2"]} series={two} showLegend={false} showValues accessibilityLabel="점수" formatValue={v => `${v}점`} missingLabel="—" />);
+  const values = () => tree.root.findAll(n => typeof n.type === "string" && typeof n.props.children === "string" && n.props.children.endsWith("점")).length;
+  try {
+    layout(tree, 320);
+    expect(values()).toBeGreaterThan(0);
+    layout(tree, 100);
+    expect(values()).toBe(0);
+    expect(adjustable(tree).props.accessibilityHint).toContain("60점");
+  } finally { act(() => tree.unmount()); }
+});

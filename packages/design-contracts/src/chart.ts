@@ -638,6 +638,8 @@ export type BarGeometryInput = Readonly<{
   /**
    * Horizontal bars with `showValues`: the labels drawn `chartRecipe.bar.valueGap` past each bar's end (each value, or
    * each stack's total when stacked). The right gutter follows the widest one; `insets.right` is the margin outside it.
+   * Vertical grouped bars: the labels drawn centred `chartRecipe.bar.valueGap` above each bar. They take no room; the
+   * result says in `valueLabelsFit` whether to draw them.
    */
   barValueLabels?: Omit<ChartValueLabels, "ticks"> | undefined;
   /**
@@ -662,8 +664,27 @@ export type BarGeometry = Readonly<{
   centers: readonly number[];
   /** Horizontal bars with `categoryLabels`: the width a category label may take; draw it through `fitChartLabel`. 0 otherwise. */
   categoryLabelWidth: number;
+  /**
+   * False when the `barValueLabels` of vertical grouped bars with two or more series would lie on another bar or on each
+   * other: draw none of them then. Always true for one series, stacked and horizontal bars.
+   */
+  valueLabelsFit: boolean;
   value(value: number): number;
 }>;
+
+/**
+ * Whether every value above vertical grouped bars stays clear of the other bars and values. One answer for the whole
+ * chart: dropping only the crossing ones would read as missing data (2026-12-24: "60점" lay on the taller bar beside it).
+ */
+function groupedValueLabelsFit(bars: readonly ChartBar[], labels: Omit<ChartValueLabels, "ticks">): boolean {
+  const boxes = bars.map(bar => {
+    const half = estimateChartLabelWidth(labels.format(bar.value), labels.fontSize) / 2, center = bar.x + bar.width / 2;
+    return { x: center - half, y: bar.y - chartRecipe.bar.valueGap - labels.fontSize, width: half * 2, height: labels.fontSize };
+  });
+  type Box = Pick<ChartBar, "x" | "y" | "width" | "height">;
+  const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  return boxes.every((box, i) => bars.every((bar, j) => i === j || (!overlaps(box, bar) && !overlaps(box, boxes[j]!))));
+}
 
 export function resolveBarGeometry({ categories, series, width, height, insets = chartRecipe.insets.plot, orientation = "vertical", layout = "grouped", valueLabels, barValueLabels, categoryLabels, ...domainOptions }: BarGeometryInput): BarGeometry {
   validateChartSeries(categories, series);
@@ -713,7 +734,8 @@ export function resolveBarGeometry({ categories, series, width, height, insets =
       : { index: i, seriesIndex: s, value, x: start, y: offset, width: drawn, height: each, outerEnd });
   }));
   const categoryLabelWidth = !vertical && categoryLabels ? Math.max(0, gutter - chartRecipe.bar.categoryGap) : 0;
-  return { plot, domain, ticks, bars, centers: categories.map((_, i) => band.center(i)), categoryLabelWidth, value: valueScale };
+  const valueLabelsFit = !vertical || layout === "stacked" || series.length < 2 || !barValueLabels || groupedValueLabelsFit(bars, barValueLabels);
+  return { plot, domain, ticks, bars, centers: categories.map((_, i) => band.center(i)), categoryLabelWidth, valueLabelsFit, value: valueScale };
 }
 
 /**

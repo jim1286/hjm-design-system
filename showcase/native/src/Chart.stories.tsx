@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-native";
 import { BarChart, LineChart, PieChart, RadarChart, ScatterChart, Sparkline } from "@hjmds/react-native/chart";
 import { Section, Stack, Text } from "@hjmds/react-native/primitives";
 import {
-  chartCopy as copy, comparisonSeries, formatCount, formatRate, hitMixSeries, homeRunSeries, months, opsSeries, pitchMix,
+  chartCopy as copy, comparisonSeries, formatCount, formatRate, hitMixSeries, homeRunComparisonSeries, homeRunSeries, months, opsSeries, pitchMix,
   ratingAxes, ratingSeries, scatterPoints, teamHomeRuns, teams,
 } from "../../shared/chart-examples";
 
@@ -46,6 +46,7 @@ function Gallery({ only }: { only?: "line" | "bar" | "horizontal" | "stacked" | 
     {show("line") && <LineExample />}
     {show("line") && only === "line" && <Example title={`${copy.line} · 비교`}><LineChart categories={months} series={comparisonSeries} summary={{ label: copy.line }} curve="monotone" accessibilityLabel={copy.line} formatValue={formatRate} missingLabel={copy.missing} /></Example>}
     {show("bar") && <BarExample />}
+    {only === "bar" && [months, months.slice(-3)].map(categories => <Example key={categories.length} title={`${copy.bar} · 비교 · ${categories.length}개월`}><BarChart categories={categories} series={homeRunComparisonSeries.map(item => ({ ...item, values: item.values.slice(-categories.length) }))} showValues showFocusLabel accessibilityLabel={copy.bar} formatValue={(value) => `${value}개`} missingLabel={copy.missing} /></Example>)}
     {show("horizontal") && <Example title={copy.horizontal}><BarChart categories={teams} series={teamHomeRuns} orientation="horizontal" showValues accessibilityLabel={copy.horizontal} formatValue={formatCount} missingLabel={copy.missing} /></Example>}
     {show("stacked") && <Example title={copy.stacked}><BarChart categories={months} series={hitMixSeries} layout="stacked" showAxis accessibilityLabel={copy.stacked} formatValue={formatCount} missingLabel={copy.missing} /></Example>}
     {show("pie") && <Example title={copy.pie}><PieExample /></Example>}

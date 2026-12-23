@@ -541,7 +541,10 @@ export type BarChartProps = CartesianCommon & FocusProps & Readonly<{
   showLegend?: boolean;
   orientation?: ChartOrientation;
   layout?: ChartBarLayout;
-  /** Value label at each bar end (the stack total for stacked bars). */
+  /**
+   * Value label at each bar end (the stack total for stacked bars). Vertical bars side by side draw none when any would
+   * lie on another bar or value (`valueLabelsFit`); the bubble, the summary and the description still say them.
+   */
   showValues?: boolean;
   /**
    * Bubble text above the pressed vertical bar, as LineChart's `cursorLabel`. Defaults to the category and its values
@@ -578,10 +581,10 @@ export function BarChart({
   const endLabels = showValues && !vertical;
   const g = useMemo(() => resolveBarGeometry({ categories, series, width, height: resolvedHeight, insets, orientation, layout, ...(domain ? { domain } : {}),
     ...(valueAxis ? { valueLabels: { format: formatValue, fontSize: labelFontSize } } : {}),
-    ...(endLabels ? { barValueLabels: { format: formatValue, fontSize: labelFontSize } } : {}),
+    ...(showValues ? { barValueLabels: { format: formatValue, fontSize: labelFontSize } } : {}),
     // Vertical: room for the end labels to sit centred on their bars; horizontal: the start gutter for the names.
     categoryLabels: { fontSize: labelFontSize } }),
-    [categories, series, width, resolvedHeight, insets, orientation, layout, domain, valueAxis, endLabels, formatValue, labelFontSize]);
+    [categories, series, width, resolvedHeight, insets, orientation, layout, domain, valueAxis, showValues, formatValue, labelFontSize]);
   const categoryKeys = useMemo(() => {
     const occurrences = new Map<string, number>();
     return categories.map(label => { const occurrence = occurrences.get(label) ?? 0; occurrences.set(label, occurrence + 1); return JSON.stringify([label, occurrence]); });
@@ -636,9 +639,9 @@ export function BarChart({
                 : `color-mix(in srgb, ${colorOf(series[bar.seriesIndex]!, bar.seriesIndex)} ${chartRecipe.bar.restOpacity * 100}%, var(--hjm-color-bg))`}
             />
           ))}
-          {showValues && layout === "grouped" ? g.bars.map((bar) => (
+          {showValues && layout === "grouped" && g.valueLabelsFit ? g.bars.map((bar) => (
             <text key={`v${bar.seriesIndex}-${bar.index}`} className="hjm-chart__label hjm-chart__value"
-              x={vertical ? bar.x + bar.width / 2 : bar.x + bar.width + chartRecipe.bar.valueGap} y={vertical ? bar.y - 4 : bar.y + bar.height / 2}
+              x={vertical ? bar.x + bar.width / 2 : bar.x + bar.width + chartRecipe.bar.valueGap} y={vertical ? bar.y - chartRecipe.bar.valueGap : bar.y + bar.height / 2}
               dominantBaseline={vertical ? undefined : "middle"} textAnchor={vertical ? "middle" : "start"}>{formatValue(bar.value)}</text>
           )) : null}
           {totals ? totals.map((total, i) => {
