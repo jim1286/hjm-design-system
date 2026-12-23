@@ -1711,7 +1711,8 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
   });
 
   const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Tab" || event.key === "Home" || event.key === "End" || event.key.startsWith("Arrow")) parkedRef.current = null;
+    // An arrow with no item to go to moves nothing, so only a move of focus (onFocus) or Tab ends the parked place.
+    if (event.key === "Tab") parkedRef.current = null;
     if (event.key === "ArrowDown") {
       event.preventDefault();
       moveFocus(1);
@@ -1842,7 +1843,10 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
             tabIndex={-1}
             onKeyDown={handleMenuKeyDown}
             onPointerDown={() => { parkedRef.current = null; }}
-            onFocus={(event) => { if (!event.target.classList.contains("hjm-menu__item")) focusOnItemRef.current = false; }}
+            onFocus={(event) => {
+              if (event.target !== parkedRef.current) parkedRef.current = null;
+              if (!event.target.classList.contains("hjm-menu__item")) focusOnItemRef.current = false;
+            }}
           >
             {cardIsPlate ? <div className="hjm-menu__card" data-titled={hasHeading || undefined}>{list}</div> : list}
             {presentation !== "anchored" && dismissPlacement === "footer" ? <Button tone="secondary" role="menuitem" onClick={() => close("programmatic", true)}>{dismissLabel}</Button> : null}

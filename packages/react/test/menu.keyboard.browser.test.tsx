@@ -251,6 +251,19 @@ it("leaves focus on the close button when the reader moved while the items were 
   expect(document.activeElement?.getAttribute("aria-label")).toBe("닫기");
 });
 
+// 2026-12-24 review of c8a83cf2: an arrow pressed while every item was disabled dropped the way back to the item.
+it.each(["ArrowDown", "End"])("goes back to its item after a reload, even when %s was pressed meanwhile", async (value) => {
+  await render(listMenu({ presentation: "bottom" }));
+  await openWith("ArrowDown");
+  await pressed("ArrowDown");
+  await render(listMenu({ presentation: "bottom", asyncState: { status: "loading", message: "불러오는 중" } }));
+  await flush();
+  await pressed(value);
+  await render(listMenu({ presentation: "bottom" }));
+  await flush();
+  expect(focusedText()).toBe("B");
+});
+
 // The position used to be an index: an item added above split the mark from the focus and ArrowDown went to the first item.
 it.each(["bottom", "anchored"] as const)("the roving focus follows its item, then the nearest one (%s)", async (presentation) => {
   const show = async (items: readonly { id: string; label: string; disabled?: boolean }[]) => { await render(listMenu({ presentation, items })); await flush(); };
