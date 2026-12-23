@@ -57,6 +57,12 @@ export type FocusedInputRevealHost = Readonly<{
   onLayoutChange(): void;
   /** The keyboard has started to rise: scroll along with it, to where the field has to be once the viewport is cut. */
   onRise(): void;
+  /**
+   * The content now starts `shift` further down than it did, before a scroller whose own edge moved with it, and the last
+   * offset it can stand at is `end`. Keeps the offset, less what would hide a field that was in view behind the edge. For
+   * the layout effect of that commit: the platform bounds the offset while it still has the old size of one of the two.
+   */
+  carryOver(shift: number, end: number): void;
   /** Undoes a scroll past the content's end, meant for a shorter viewport than the one that came; false if there was none. */
   returnToContent(animated: boolean): boolean;
 }>;
@@ -168,6 +174,17 @@ export function useFocusedInputReveal(
       if (endShown && (topShown || was.bottom - was.top > was.room - 2 * margin)) bringIn(now, false, true);
     });
   }, [bringIn, margin, measure, mode]);
+  const carryOver = useCallback((shift: number, end: number) => {
+    const was = place.current;
+    let y = Math.min(offset.current, Math.max(0, end));
+    if (was) {
+      place.current = { ...was, top: was.top + shift, bottom: was.bottom + shift };
+      if (was.bottom > offset.current && was.top < offset.current + was.room) y = Math.min(y, Math.max(0, was.top + shift - margin));
+    }
+    scrollTo(y, false);
+    // What is measured next counts from here; the event of this scroll comes later.
+    offset.current = y;
+  }, [margin, scrollTo]);
   const returnToContent = useCallback((animated: boolean) => {
     const view = scroll.current as unknown as ComponentRef<typeof View> | null;
     const inner = scroll.current?.getInnerViewRef?.() ?? null;
@@ -217,8 +234,9 @@ export function useFocusedInputReveal(
     onViewportChange: () => reveal(false),
     onLayoutChange: follow,
     onRise: () => reveal(true),
+    carryOver,
     returnToContent,
-  }), [follow, measure, mode, returnToContent, reveal, systemReveals]);
+  }), [carryOver, follow, measure, mode, returnToContent, reveal, systemReveals]);
 }
 
 /**

@@ -50,7 +50,6 @@ export const KeyboardAvoidanceContext = createContext(false);
 export type NestedKeyboardOwners = Readonly<{ claim(key: object, focused: boolean, holds?: () => boolean): void }>;
 export const NestedKeyboardOwnersContext = createContext<NestedKeyboardOwners | null>(null);
 
-const noLift = { overlap: 0, timing: null } as const;
 const liftOf = (overlap: number): KeyboardLift => ({ inset: overlap, docked: overlap > 0 });
 
 /**
@@ -64,15 +63,22 @@ const liftOf = (overlap: number): KeyboardLift => ({ inset: overlap, docked: ove
  * `onHostLayout` and a shown keyboard is measured again against the new frame.
  */
 export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeof View>, "measureInWindow"> | null>, enabled = true, roomLost?: KeyboardGlideScope["roomLost"]): { overlap: number; glide: KeyboardGlide; nestedOwners: NestedKeyboardOwners; onHostLayout: () => void } {
-  const [{ overlap, timing }, setLift] = useState<Readonly<{ overlap: number; timing: KeyboardTiming }>>(noLift);
+  const [{ overlap, timing, event }, setLift] = useState<Readonly<{ overlap: number; timing: KeyboardTiming; event: number }>>({ overlap: 0, timing: null, event: 0 });
   // Inside an OverlayRegion that sits in an avoiding layout, only the region's own keyboard is this host's to meet.
   const region = useContext(RegionKeyboardOwnershipContext);
   // The overlap last set, read by the keyboard listeners without re-subscribing.
   const current = useRef(0);
   const claims = useRef(new Map<object, () => boolean>());
   const target = useMemo(() => liftOf(overlap), [overlap]);
-  const glide = useKeyboardGlide({ target, timing, ...(roomLost ? { roomLost } : {}) });
+  const glide = useKeyboardGlide({ target, timing, event, ...(roomLost ? { roomLost } : {}) });
   const { meet: meetGlide } = glide;
+  // `timing` null: the keyboard did not move, only what it means to this host (a region took it, the frame changed).
+  const apply = useCallback((next: number, timing: KeyboardTiming) => {
+    const value = Math.max(0, next);
+    if (value === current.current) return;
+    current.current = value;
+    setLift({ overlap: value, timing, event: meetGlide(liftOf(value), timing) });
+  }, [meetGlide]);
   // Measures the shown keyboard against the host's current frame; set by the listeners below.
   const remeasure = useRef<() => void>(() => {});
   const nestedOwners = useMemo<NestedKeyboardOwners>(() => ({
@@ -80,26 +86,16 @@ export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeo
       if (focused) {
         claims.current.set(key, holds);
         // Focus moved from a field of the host's into the region: the host's lift goes at once.
-        current.current = 0;
-        meetGlide(liftOf(0), null);
-        setLift(noLift);
+        apply(0, null);
       } else claims.current.delete(key);
     },
-  }), [meetGlide]);
+  }), [apply]);
   useEffect(() => {
-    if (!enabled) { current.current = 0; meetGlide(liftOf(0), null); setLift(noLift); return; }
+    if (!enabled) { apply(0, null); return; }
     // iOS reports the frame before the animation, Android only after it ends;
     // subscribing to both keeps one code path for the measured height.
     const showEvent = Platform.OS === "ios" ? "keyboardWillChangeFrame" : "keyboardDidShow";
     const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
-    // `timing` null: the keyboard did not move, only what it means to this host (a region took it, the frame changed).
-    const apply = (next: number, timing: KeyboardTiming) => {
-      const value = Math.max(0, next);
-      if (value === current.current) return;
-      current.current = value;
-      meetGlide(liftOf(value), timing);
-      setLift({ overlap: value, timing });
-    };
     // The keyboard on screen, kept until it hides: a region field whose focus arrives after the keyboard event (iOS
     // posts it before a text view's begin-editing) is met when the region takes the keyboard.
     let shown: KeyboardEvent | null = null;
@@ -132,7 +128,7 @@ export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeo
     // its footer under the keyboard once the frame grew back (2026-12-18 Utilverse QA round 17, a draft's 후보 input).
     remeasure.current = () => { if (shown) meet(null); };
     return () => { remeasure.current = () => {}; show.remove(); hide.remove(); unsubscribe?.(); };
-  }, [enabled, host, meetGlide, region]);
+  }, [apply, enabled, host, region]);
   const onHostLayout = useCallback(() => remeasure.current(), []);
   return { overlap, glide, nestedOwners, onHostLayout };
 }

@@ -186,8 +186,10 @@ class GlideEngine {
   private readonly clock = new GlidePart();
   goal: KeyboardLift;
   layout: KeyboardLift;
-  /** The target the last render was given. `goal` can be ahead of it (`meet`). */
-  asked: KeyboardLift;
+  /** Counts the events `meet` was told of. */
+  private events = 0;
+  /** The event `goal` was taken from ahead of its render. */
+  ahead = 0;
   timing: KeyboardTiming = null;
   held: () => boolean = () => false;
   room: KeyboardGlideScope["roomLost"] = (from, to) => to.inset - from.inset;
@@ -198,7 +200,6 @@ class GlideEngine {
 
   constructor(lift: KeyboardLift, viewport: number) {
     this.goal = lift;
-    this.asked = lift;
     this.layout = lift;
     this.placed = { layout: lift, viewport, held: false };
     this.clock.reset(lift.inset);
@@ -219,16 +220,17 @@ class GlideEngine {
 
   /**
    * The keyboard event, ahead of the render it asks for. Only what leaves the layout alone can start here; a fall makes
-   * the layout grow back, which is the render's to do.
+   * the layout grow back, which is the render's to do, and so is all that goes without motion.
    */
-  readonly meet = (lift: KeyboardLift, timing: KeyboardTiming) => {
-    if (this.held() || lift.inset < this.layout.inset || sameLift(lift, this.goal)) return;
-    const instant = timing === null || this.reducedMotion || this.parts.size === 0;
-    // Without motion the render does it all. It will not see a goal of ours that is taken back before it ran.
-    if (instant && !sameLift(lift, this.asked)) return;
+  readonly meet = (lift: KeyboardLift, timing: KeyboardTiming): number => {
+    const event = ++this.events;
+    if (this.held() || lift.inset < this.layout.inset || sameLift(lift, this.goal)) return event;
+    if (timing === null || this.reducedMotion || this.parts.size === 0) return event;
     this.goal = lift;
     this.timing = timing;
-    this.settle(instant);
+    this.ahead = event;
+    this.settle(false);
+    return event;
   };
 
   settle(instant: boolean) {
@@ -275,8 +277,8 @@ export type KeyboardGlide = Readonly<{
   /** The keyboard has come up further than the layout has been cut. */
   rising: boolean;
   scope: KeyboardGlideScope;
-  /** Call from the keyboard event, beside the state update that brings the same lift here as `target`. */
-  meet(lift: KeyboardLift, timing: KeyboardTiming): void;
+  /** Call from the keyboard event. The state update that brings it here as `target` takes the answer along, as `event`. */
+  meet(lift: KeyboardLift, timing: KeyboardTiming): number;
   /** `measured(from, to)` while a rise has not been cut into the layout yet, else 0. */
   pending(measured: (from: KeyboardLift, to: KeyboardLift) => number): number;
   distanceOut(part: GlidePart): number;
@@ -289,12 +291,14 @@ export type KeyboardGlide = Readonly<{
  * The layout that meets the keyboard owns one of these; the parts it moves register with `useGlidePart`.
  * `held` keeps the keyboard's changes away from the surface (a finger holds it, or it is closing). It is a function read
  * when an event or a completion arrives, because either can come before a render has seen the change.
+ * `event` is what `meet` answered for the event `target` comes from, 0 before the first.
  * `viewport` is the height of the owner's layer: a window resized for the keyboard moves the surface by layout alone,
  * which a held surface must not follow either.
  */
-export function useKeyboardGlide({ target, timing, viewport = 0, held = neverHeld, roomLost }: Readonly<{
+export function useKeyboardGlide({ target, timing, event, viewport = 0, held = neverHeld, roomLost }: Readonly<{
   target: KeyboardLift;
   timing: KeyboardTiming;
+  event: number;
   viewport?: number;
   held?: () => boolean;
   roomLost?: KeyboardGlideScope["roomLost"];
@@ -305,15 +309,14 @@ export function useKeyboardGlide({ target, timing, viewport = 0, held = neverHel
   engine.commit = setLayout;
   if (roomLost) engine.room = roomLost;
   const isHeld = held();
-  // Compared with the target last rendered, not with the goal: a render of something else (the field's focus) can come
-  // between the event and its state update, and would take the goal back. A release meets whatever came meanwhile.
-  if (!isHeld && (engine.placed.held || !sameLift(engine.asked, target))) {
-    engine.asked = target;
-    if (!sameLift(engine.goal, target)) {
-      engine.goal = target;
-      // What a held surface has left to do once it is let go is its own motion; the keyboard's is over.
-      engine.timing = timing !== null && engine.placed.held ? { ...timing, at: performance.now() } : timing;
-    }
+  // A render of something else (the field's focus) can come between the event and its state update, and would take the goal
+  // back; it still carries an older event. Any other render is right, whatever `meet` made of the same event: it knows the
+  // size the layer has by now. Told apart by the target's value, a keyboard that changed together with the window left a
+  // sheet 360pt too high (2026-12-24 review: an iPad turned with its shortcut bar up).
+  if (!isHeld && event >= engine.ahead && !sameLift(engine.goal, target)) {
+    engine.goal = target;
+    // What a held surface has left to do once it is let go is its own motion; the keyboard's is over.
+    engine.timing = timing !== null && engine.placed.held ? { ...timing, at: performance.now() } : timing;
   }
   // A window that resized itself has nothing to move, nor has a layout nobody registered a part with (KeyboardAvoiding
   // around children it cannot know). A layout that only has to be cut late registers a part that stays (`stillPart`).
@@ -329,7 +332,8 @@ export function useKeyboardGlide({ target, timing, viewport = 0, held = neverHel
     engine.placed = { layout: next, viewport, held: isHeld };
     if (placed.layout !== next ? !instant : isHeld && placed.viewport !== viewport) for (const part of engine.parts) part.absorb();
     engine.settle(instant);
-  }, [engine, goal, instant, isHeld, next, viewport]);
+    // `event`: a goal of `meet` that was taken back before any render saw it leaves everything else here as it was.
+  }, [engine, event, goal, instant, isHeld, next, viewport]);
   useLayoutEffect(() => () => engine.halt(), [engine]);
   const [api] = useState(() => ({
     scope: engine.scope,

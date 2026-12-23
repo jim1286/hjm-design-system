@@ -58,8 +58,8 @@ export function useOverlaySafeAreaInsets(): HjmNativeSafeAreaInsets {
   return useOverlayContainment()?.safeAreaInsets ?? windowInsets;
 }
 
-type OverlayKeyboard = Readonly<{ frame: KeyboardMetrics | null; timing: KeyboardTiming }>;
-const noKeyboard: OverlayKeyboard = { frame: null, timing: null };
+type OverlayKeyboard = Readonly<{ frame: KeyboardMetrics | null; timing: KeyboardTiming; event: number }>;
+const noKeyboard: OverlayKeyboard = { frame: null, timing: null, event: 0 };
 const sameFrame = (a: KeyboardMetrics | null, b: KeyboardMetrics) =>
   a !== null && a.screenX === b.screenX && a.screenY === b.screenY && a.width === b.width && a.height === b.height;
 
@@ -72,17 +72,18 @@ export function useOverlayKeyboardViewport(active: boolean, glide: RefObject<Pic
   const containment = useOverlayContainment();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [layerHeight, setLayerHeight] = useState<number | null>(null);
-  const [{ frame: keyboardFrame, timing: keyboardTiming }, setKeyboard] = useState<OverlayKeyboard>(noKeyboard);
+  const [{ frame: keyboardFrame, timing: keyboardTiming, event: keyboardEvent }, setKeyboard] = useState<OverlayKeyboard>(noKeyboard);
   const liftAt = useRef<(frame: KeyboardMetrics | null) => KeyboardLift>(() => ({ inset: 0, docked: false }));
   useEffect(() => {
     let shown: KeyboardMetrics | null = null;
-    const meet = (next: OverlayKeyboard) => {
-      shown = next.frame;
-      glide.current?.meet(liftAt.current(next.frame), next.timing);
-      setKeyboard(next);
+    const meet = (frame: KeyboardMetrics | null, timing: KeyboardTiming) => {
+      shown = frame;
+      const event = glide.current?.meet(liftAt.current(frame), timing) ?? 0;
+      // Nothing to render for an overlay that opens or closes without a keyboard.
+      setKeyboard(previous => frame === null && previous.frame === null ? previous : { frame, timing, event });
     };
     if (!active || !enabled) {
-      meet(noKeyboard);
+      meet(null, null);
       return;
     }
     // A modal may open over a keyboard React Native cannot blur (a WebView field; a TextInput under the overlay is
@@ -90,11 +91,11 @@ export function useOverlayKeyboardViewport(active: boolean, glide: RefObject<Pic
     // RN Web has no metrics() API; its keyboard events can still update the frame.
     // It already stands there, so the overlay opens on it without a motion of its own (timing null).
     const open = Keyboard.metrics?.() ?? null;
-    meet(open === null ? noKeyboard : { frame: open, timing: null });
+    meet(open, null);
     // On iOS the Will events carry the motion. The Did event of the same frame keeps the state it finds, or it would
     // start that motion over.
-    const change = (event: KeyboardEvent) => { if (!sameFrame(shown, event.endCoordinates)) meet({ frame: event.endCoordinates, timing: keyboardTimingOf(event) }); };
-    const hide = (event: KeyboardEvent) => { if (shown !== null) meet({ frame: null, timing: keyboardTimingOf(event) }); };
+    const change = (event: KeyboardEvent) => { if (!sameFrame(shown, event.endCoordinates)) meet(event.endCoordinates, keyboardTimingOf(event)); };
+    const hide = (event: KeyboardEvent) => { if (shown !== null) meet(null, keyboardTimingOf(event)); };
     const subscriptions = [
       Keyboard.addListener("keyboardDidShow", change),
       Keyboard.addListener("keyboardDidHide", hide),
@@ -122,7 +123,7 @@ export function useOverlayKeyboardViewport(active: boolean, glide: RefObject<Pic
   };
   liftAt.current = lift;
   const { inset: keyboardInset, docked: dockedKeyboard } = lift(keyboardFrame);
-  return { viewportHeight, keyboardInset, dockedKeyboard, keyboardTiming, setLayerHeight };
+  return { viewportHeight, keyboardInset, dockedKeyboard, keyboardTiming, keyboardEvent, setLayerHeight };
 }
 
 /**

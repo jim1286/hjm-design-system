@@ -127,9 +127,9 @@ const fillLayer = { bottom: 0, left: 0, position: "absolute", right: 0, top: 0 }
  */
 function useDialogKeyboard(active: boolean, viewportPadding: Readonly<{ paddingTop: number; paddingBottom: number }>) {
   const keyboardGlide = useRef<KeyboardGlide>(null);
-  const { viewportHeight, keyboardInset, dockedKeyboard, keyboardTiming, setLayerHeight } = useOverlayKeyboardViewport(active, keyboardGlide);
+  const { viewportHeight, keyboardInset, dockedKeyboard, keyboardTiming, keyboardEvent, setLayerHeight } = useOverlayKeyboardViewport(active, keyboardGlide);
   const target = useMemo<KeyboardLift>(() => ({ inset: keyboardInset, docked: dockedKeyboard }), [dockedKeyboard, keyboardInset]);
-  const glide = useKeyboardGlide({ target, timing: keyboardTiming, viewport: viewportHeight });
+  const glide = useKeyboardGlide({ target, timing: keyboardTiming, event: keyboardEvent, viewport: viewportHeight });
   keyboardGlide.current = glide;
   const layerRef = useRef<ComponentRef<typeof View>>(null);
   const cardRef = useRef<ComponentRef<typeof View>>(null);
@@ -466,7 +466,9 @@ export function Dialog({
   const motionProgress = popup.progress;
   const reducedMotionRef = useRef(environment.reducedMotion);
   reducedMotionRef.current = environment.reducedMotion;
-  const originContentRef = useRef<ComponentRef<typeof View>>(null);
+  // One ref for both: a callback that set two was a new one each render, and React empties such a ref until the effects
+  // inside the card have run, so they could not measure against it.
+  const originContentRef = lifted.cardRef;
   const signInput = () => signOverlayInput(focusedInput(), originContentRef.current);
   const originLayout = useRef<{ width: number; height: number } | null>(null);
   const originRef = useRef(motionOrigin); originRef.current = motionOrigin;
@@ -640,7 +642,7 @@ export function Dialog({
           <View pointerEvents="box-none" collapsable={false} accessibilityViewIsModal importantForAccessibility="yes" style={[fillLayer, lifted.card.fixedStyle]}>
           <Animated.View testID="hjm-dialog-viewport" pointerEvents="box-none" collapsable={false}
             style={{ ...fillLayer, justifyContent: "center", ...viewportPadding, paddingBottom: lifted.paddingBottom, transform: [{ translateY: lifted.card.value }] }}>
-          <Animated.View ref={(node) => { originContentRef.current = node; lifted.cardRef.current = node; }}
+          <Animated.View ref={lifted.cardRef}
             onFocus={signInput}
             onLayout={(event) => {
               lifted.card.refresh();
@@ -685,7 +687,6 @@ export function Dialog({
                 keeps title->description at spacing.xs and title->body at the recipe gap. */}
             <DialogFrame
               {...lifted.frame}
-              reducedMotion={environment.reducedMotion}
               scrollEnabled={scrollEnabled}
               padding={sizeRecipe.padding}
               gap={dialogRecipe.content.gap}
@@ -723,7 +724,7 @@ export function Dialog({
                 {/* The body always scrolls, so a footer nested in it is content and is not lifted on its own. */}
                 <KeyboardGlideContext.Provider value={null}><KeyboardAvoidanceContext.Provider value>{children}</KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider>
               </> : null}
-              actions={
+              actions={primaryAction || secondaryAction ? (
                 <OverlayActions
                   busy={busy}
                   onAction={runAction}
@@ -732,7 +733,7 @@ export function Dialog({
                   {...(primaryAction === undefined ? {} : { primaryAction })}
                   {...(secondaryAction === undefined ? {} : { secondaryAction })}
                 />
-              }
+              ) : null}
             />
           </Animated.View>
           </Animated.View>
@@ -1226,7 +1227,6 @@ export function AlertDialog({
           >
             <DialogFrame
               {...lifted.frame}
-              reducedMotion={environment.reducedMotion}
               padding={sizeRecipe.padding}
               gap={alertDialogRecipe.content.gap}
               bodyGap={spacing.xs}
@@ -1425,7 +1425,7 @@ export function Sheet({
   useEffect(() => { if (!visible) setEntered(false); else setLayered(true); }, [visible]);
   const focusScope = useInitialFocusScope({ mode: initialFocus, active: visible && entered, layer: useOverlayLayer(layered), enabled: placement !== "bottom" });
   const keyboardGlide = useRef<KeyboardGlide>(null);
-  const { viewportHeight, keyboardInset, dockedKeyboard, keyboardTiming, setLayerHeight } = useOverlayKeyboardViewport(nativeVisible, keyboardGlide, keyboardAvoidance);
+  const { viewportHeight, keyboardInset, dockedKeyboard, keyboardTiming, keyboardEvent, setLayerHeight } = useOverlayKeyboardViewport(nativeVisible, keyboardGlide, keyboardAvoidance);
   /** The field inside this sheet that last took focus; only its keyboard is the sheet's to put away. */
   const sheetField = useRef<unknown>(null);
   const dockedKeyboardRef = useRef(dockedKeyboard);
@@ -1515,7 +1515,7 @@ export function Sheet({
   /** What that takes from the body, and so how far everything under it moves up inside the panel. */
   const bodyRoomLost: KeyboardGlideScope["roomLost"] = (from, to) => -panelHeightChange(from, to) - (bottomInsetAt(from) - bottomInsetAt(to));
   const keyboardLift = useMemo<KeyboardLift>(() => ({ inset: keyboardInset, docked: dockedKeyboard }), [dockedKeyboard, keyboardInset]);
-  const glide = useKeyboardGlide({ target: keyboardLift, timing: keyboardTiming, viewport: viewportHeight, held: () => dragHoldRef.current || !visibleRef.current, roomLost: bodyRoomLost });
+  const glide = useKeyboardGlide({ target: keyboardLift, timing: keyboardTiming, event: keyboardEvent, viewport: viewportHeight, held: () => dragHoldRef.current || !visibleRef.current, roomLost: bodyRoomLost });
   keyboardGlide.current = glide;
   const { layout: laidOut, reset: resetGlide, leave: leaveWithGlide, distanceOut } = glide;
   const panel = useGlidePart(glide.scope, {

@@ -302,6 +302,26 @@ it("joins the keyboard where it is when the motion can only start with the rende
   motion.started.forEach((_, at) => expect(progress(at, 0)).toBeCloseTo(keyboardAt(40 + FRAME), 6));
 });
 
+it("takes the place the render knows when the window changes together with the keyboard", () => {
+  // 2026-12-24 review: an iPad turned with its shortcut bar up. The event still sees the old height and ran ahead to 415.
+  setWindow({ ...defaults, width: 820, height: 1180 });
+  const layer = () => hosts(props => flat(props.style).flex === 1 && typeof props.onLayout === "function")[0]!;
+  const size = (height: number) => layer().props.onLayout({ nativeEvent: { layout: { height } } });
+  mount(<Dialog open title="Name" closeLabel="Close"><TextInput /></Dialog>, props => props.role === "dialog" ? { y: 100, height: 300 } : null);
+  const padding = () => flat(byId("hjm-dialog-viewport").props.style).paddingBottom;
+  act(() => size(1180));
+  act(() => keyboard.__emit("keyboardWillChangeFrame", 55, { screenY: 1125 }));
+  motion.finish();
+  expect(padding()).toBe(55 + spacing.md);
+  act(() => {
+    keyboard.__emit("keyboardWillChangeFrame", 55, { screenY: 765, width: 1180 });
+    setWindow({ ...defaults, width: 1180, height: 820 });
+    size(820);
+  });
+  motion.finish();
+  expect(padding()).toBe(55 + spacing.md);
+});
+
 it("takes a second event as another motion of the keyboard", () => {
   const now = vi.spyOn(performance, "now").mockReturnValue(1000);
   showForm();
