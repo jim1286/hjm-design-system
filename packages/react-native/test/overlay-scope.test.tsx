@@ -10,6 +10,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { AlertDialogQueueProvider, useAlertDialogQueue } from "../src/alert-dialog-queue.js";
 import { ContextMenu } from "../src/context-menu.js";
+import { ImageViewer } from "../src/image-viewer.js";
 import { useOverlayGate } from "../src/internal/overlay-gate.js";
 import { OverlayNestingContext, ParkedQuestionsContext, useParkedQuestions, type ParkedQuestions } from "../src/internal/overlay-nesting.js";
 import { Menu } from "../src/navigation.js";
@@ -746,7 +747,7 @@ it("asks to close a running question when the sheet around it is unmounted on it
   // Stands in for React Native, which keeps the content of an iOS Modal until UIKit reports it gone.
   const parked: { current: ParkedQuestions | null } = { current: null };
   function Owner({ children }: Readonly<{ children: ReactNode }>) {
-    const own = useParkedQuestions();
+    const own = useParkedQuestions(true);
     parked.current = own;
     return <ParkedQuestionsContext.Provider value={own}><OverlayNestingContext.Provider value={goneWindow}>{children}</OverlayNestingContext.Provider></ParkedQuestionsContext.Provider>;
   }
@@ -755,7 +756,7 @@ it("asks to close a running question when the sheet around it is unmounted on it
   press("삭제");
   render(null);
   expect(onAsk).toHaveBeenCalledExactlyOnceWith(false, { reason: "programmatic", moved: true });
-  expect(parked.current!.store.questions.size).toBe(0);
+  expect(parked.current!.questions.size).toBe(0);
   running.reject(new Error("offline"));
   await settle();
   expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "cancelled", reason: "programmatic" }, { left: true });
@@ -778,6 +779,74 @@ it("keeps a question left behind by an inner sheet when another one opens beside
   await settle();
   running.resolve();
   await settle();
+  expect(onAsk).toHaveBeenCalledExactlyOnceWith(false, { reason: "confirm" });
+});
+
+it("does not close the next question with the success of one whose inner sheet went with the outer one", async () => {
+  const running = work(), onResult = vi.fn();
+  const remove = confirmRequest(() => running.promise);
+  let show!: (next: { sheets: boolean; title: string | null }) => void;
+  const onAsk = vi.fn();
+  function Owner() {
+    const [state, setState] = useState<{ sheets: boolean; title: string | null }>({ sheets: true, title: "가를 삭제할까요" });
+    show = setState;
+    return <Sheet open={state.sheets} onOpenChange={() => undefined} title="바깥" closeLabel="닫기">
+      <Sheet open onOpenChange={() => undefined} title="안쪽" closeLabel="닫기">
+        <AlertDialog open={state.title !== null} request={{ ...remove, title: state.title ?? "없음" }} onResult={onResult}
+          onOpenChange={(next, detail) => { onAsk(next, detail); if (!next) setState((now) => ({ ...now, title: null })); }} />
+      </Sheet>
+    </Sheet>;
+  }
+  render(<Owner />, null);
+  await settle();
+  press("삭제");
+  act(() => show({ sheets: false, title: "가를 삭제할까요" }));
+  await settle();
+  expect(onAsk).toHaveBeenCalledExactlyOnceWith(false, { reason: "programmatic", moved: true });
+  act(() => show({ sheets: true, title: "나를 삭제할까요" }));
+  await settle();
+  running.resolve();
+  await settle();
+  expect(onAsk).toHaveBeenCalledOnce();
+  expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "confirmed" }, { left: true });
+  expect(renderer!.root.findAll((node) => node.props.children === "나를 삭제할까요").length).toBeGreaterThan(0);
+  expect(shownWindows()).toHaveLength(3);
+});
+
+it("asks to close a running question when its sheet is back without the dialog", async () => {
+  const running = work(), onAsk = vi.fn();
+  const ui = (open: boolean, dialog: boolean) => <Sheet open={open} onOpenChange={() => undefined} title="시트" closeLabel="닫기">
+    {dialog ? <AlertDialog open onOpenChange={onAsk} request={confirmRequest(() => running.promise)} /> : null}
+  </Sheet>;
+  render(ui(true, true), null);
+  await settle();
+  press("삭제");
+  render(ui(false, true));
+  await settle();
+  expect(onAsk).not.toHaveBeenCalled();
+  render(ui(true, false));
+  await settle();
+  running.resolve();
+  await settle();
+  expect(onAsk).toHaveBeenCalledExactlyOnceWith(false, { reason: "programmatic", moved: true });
+});
+
+it("shows the photo viewer's running question again when the viewer is back", async () => {
+  const running = work(), action = vi.fn(() => running.promise), onAsk = vi.fn();
+  const ui = (open: boolean) => <ImageViewer open={open} items={[{ id: "a", uri: "file:///A.png", label: "사진" }]} onClose={() => undefined}
+    safeAreaInsets={{ top: 0, bottom: 0 }} closeLabel="닫기" previousLabel="이전" nextLabel="다음" loadingLabel="불러오는 중" errorLabel="표시 실패" retryLabel="재시도"
+    actions={<AlertDialog open onOpenChange={onAsk} request={confirmRequest(action)} />} />;
+  render(ui(true), null);
+  await settle();
+  press("삭제");
+  render(ui(false));
+  await settle();
+  render(ui(true));
+  await settle();
+  expect(onAsk).not.toHaveBeenCalled();
+  running.resolve();
+  await settle();
+  expect(action).toHaveBeenCalledOnce();
   expect(onAsk).toHaveBeenCalledExactlyOnceWith(false, { reason: "confirm" });
 });
 

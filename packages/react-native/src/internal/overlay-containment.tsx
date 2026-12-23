@@ -219,7 +219,7 @@ function useOverlayWindow({ visible: requested, onDismiss, parked: kept, native 
     },
     gone: () => !visibleRef.current,
   }));
-  const windowParked = useParkedQuestions();
+  const windowParked = useParkedQuestions(visible);
   const parked = kept ?? windowParked;
   const nesting = useMemo<OverlayNesting>(() => ({ ...own, closing: !requested }), [own, requested]);
   return {

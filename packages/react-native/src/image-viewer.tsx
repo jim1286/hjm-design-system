@@ -133,7 +133,7 @@ export function ImageViewer(props: ImageViewerProps) {
   const down = useCallback(() => setView(previous => previous.up ? previous : { ...previous, mounted: false }), []);
   const closing = current.mounted && !current.up;
   // Kept here, not by the window: that one goes with the viewer, and a question opened from `actions` may outlive it.
-  const parked = useParkedQuestions();
+  const parked = useParkedQuestions(current.up);
   if (!current.mounted) return null;
   const { onImageStatusChange, onIndexChange, ...photos } = last.current;
   // A closed viewer reports nothing more to its product.

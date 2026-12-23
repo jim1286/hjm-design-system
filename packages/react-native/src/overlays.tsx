@@ -790,9 +790,9 @@ const answers = new WeakMap<AlertDialogSession, Answer>();
  * Keeps a question whose dialog went with the window around it (ParkedQuestions). The work goes on and its answer is
  * still owed; an owner that must not be left with it open is asked to close it while the dialog is not there to ask.
  */
-function parkQuestion({ store, place }: ParkedQuestions, session: AlertDialogSession, answer: Answer, askClose: (reason: "confirm" | "programmatic", moved?: true) => void) {
-  const giveUp = (ask: boolean) => {
-    if (!store.questions.delete(session)) return;
+function parkQuestion(parked: ParkedQuestions, session: AlertDialogSession, answer: Answer, askClose: (reason: "confirm" | "programmatic", moved?: true) => void) {
+  const end = (ask: boolean) => {
+    if (!parked.questions.delete(session)) return;
     answer.sealed = answer.closed = true;
     // Nobody is left to read the error of work that fails.
     const endFailed = () => { if (session.getSnapshot().status === "error" && session.cancel("programmatic")) session.completeExit(); };
@@ -802,22 +802,17 @@ function parkQuestion({ store, place }: ParkedQuestions, session: AlertDialogSes
   };
   answer.left = true;
   answer.confirmed = () => {
-    if (store.questions.delete(session)) askClose("confirm");
+    if (parked.questions.delete(session)) askClose("confirm");
     session.completeExit();
   };
-  store.questions.set(session, { place, giveUp });
+  parked.questions.set(session, end);
   // Its screen already showed another target while the work kept the gate from asking, or no dialog can come back.
-  if (answer.sealed || store.closed) giveUp(true);
-}
-
-/** A new question in the same overlay: one still left behind there has no dialog to close any more. */
-function replaceParkedQuestions(parked: ParkedQuestions | null) {
-  for (const { place, giveUp } of [...parked?.store.questions.values() ?? []]) if (place === parked?.place) giveUp(false);
+  if (answer.sealed || parked.closed) end(true);
 }
 
 /** The question this dialog was asking when the window around it went, with its work still running or its error unseen. */
 function findParkedQuestion(parked: ParkedQuestions | null, request: AlertDialogRequest): AlertDialogSession | undefined {
-  return [...parked?.store.questions.keys() ?? []].find((session) => {
+  return [...parked?.questions.keys() ?? []].find((session) => {
     const { mode, title, description, confirmLabel } = session.request;
     return !answers.get(session)?.sealed && mode === request.mode && title === request.title
       && description === request.description && confirmLabel === request.confirmLabel;
@@ -911,10 +906,7 @@ export function AlertDialog({
     answers.set(target, { onResult: onResultRef.current, sealed: false, closed: false, stillHere: null, left: false, confirmed: () => undefined, done: false });
     return target;
   }, []);
-  const startSession = useCallback(() => {
-    replaceParkedQuestions(parked);
-    return track(createAlertDialogSession(requestRef.current));
-  }, [parked, track]);
+  const startSession = useCallback(() => track(createAlertDialogSession(requestRef.current)), [track]);
   useLayoutEffect(() => {
     const answer = answers.get(session);
     if (!opened || moved) {
@@ -1044,8 +1036,8 @@ export function AlertDialog({
   useEffect(() => {
     const generation = ++mountGeneration.current;
     if (openedRef.current) {
-      // Replaced by this one; the question it took over is no longer among them.
-      replaceParkedQuestions(parked);
+      // Back with another question than the ones left behind here. Not asked to close: their owner has this one open.
+      for (const end of [...parked?.questions.values() ?? []]) end(false);
       if (sessionRef.current.getSnapshot().status === "closed") {
         // Back from a hidden Activity, whose cleanup is that of an unmount: the question is asked again.
         const next = startSession();
@@ -1097,7 +1089,7 @@ export function AlertDialog({
     if (!answer) return;
     answer.confirmed = () => requestClose("confirm");
     // Its own again, when it was taken over.
-    parked?.store.questions.delete(session);
+    parked?.questions.delete(session);
   });
   // Its owner kept it open after the answer: the question is asked again. A later close is a new, programmatic one.
   useRefusal(refused, () => {
