@@ -1,3 +1,4 @@
+import { ChatPhoto } from "./chat-photo.js";
 import { ChatTimeline, type ChatTimelineHandle } from "./chat-timeline.js";
 import { MemberProfilePreview } from "./member-profile-preview.js";
 import riverPhoto from "../../../shared/photos/river.jpg";
@@ -33,6 +34,7 @@ const emoji: Record<string, string> = { heart: "❤️", laugh: "😂", wow: "�
 export function GroupChatPreview({ pane = false }: { pane?: boolean } = {}) {
   const [memberId, setMemberId] = useState<string | null>(null);
   const [messages, setMessages] = useState(initial);
+  const [failedPhotos, setFailedPhotos] = useState<readonly string[]>([]);
   const [draft, setDraft] = useState("");
   const [replyTarget, setReplyTarget] = useState<GroupMessage | null>(null);
   const [reactions, setReactions] = useState<Record<string, string | null>>({});
@@ -59,7 +61,7 @@ export function GroupChatPreview({ pane = false }: { pane?: boolean } = {}) {
           {...(member ? { avatar: <Avatar name={member.name} size="small" src={member.photo} alt="" />, avatarAction: {label: `${member.name} 프로필 보기`, onPress: () => setMemberId(message.authorId)} } : {})}
           replyAction={{ label: "답장", onPress: () => setReplyTarget(message) }}
           {...(message.replyTo ? { replyQuote: { title: `${message.replyTo.author}에게 답장`, excerpt: message.replyTo.text } } : {})}
-          {...(message.photos ? { media: Array.from({ length: message.photos }, (_, index) => ({ id: `${message.id}-${index}`, label: "산책길 사진", aspectRatio: 4 / 3, preview: <img src={riverPhoto} alt="" /> })) } : {})}
+          {...(message.photos ? { media: Array.from({ length: message.photos }, (_, index) => { const id = `${message.id}-${index}`; return { id, label: failedPhotos.includes(id) ? "산책길 사진, 불러오지 못했어요" : "산책길 사진", aspectRatio: 4 / 3, preview: <ChatPhoto src={riverPhoto} onFail={() => setFailedPhotos(ids => [...ids, id])} /> }; }) } : {})}
           reactions={{ label: "메시지에 반응", closeLabel: "닫기", value: reactions[message.id] ?? null, onValueChange: value => setReactions(current => ({ ...current, [message.id]: value })),
             options: Object.entries(emoji).map(([id, value]) => ({ id, emoji: value, label: id })),
             ...summaryOf(message.id),

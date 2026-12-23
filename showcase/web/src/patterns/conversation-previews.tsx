@@ -5,8 +5,8 @@ import { MemberProfilePreview } from "./member-profile-preview.js";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Plus, RefreshCw, Check, Pencil, Trash2 } from "lucide-react";
 import { HjmProvider } from "@hjmds/react/provider";
-import { AlertDialog } from "@hjmds/react/overlays";
-import { IconButton } from "@hjmds/react/actions";
+import { AlertDialog, Dialog } from "@hjmds/react/overlays";
+import { Button, IconButton } from "@hjmds/react/actions";
 import { Heading } from "@hjmds/react/heading";
 import { Container, Stack, Surface, Text } from "@hjmds/react/layout";
 import { Avatar } from "@hjmds/react/display";
@@ -14,6 +14,8 @@ import { ChatMessage, MessageComposer, NotificationItem } from "@hjmds/react/scr
 import { resolveChatMessageGroups } from "@hjmds/design-contracts/screen-patterns";
 import { compositionBrandFixtures } from "../../../shared/composition-brand-fixtures.js";
 import { useDemoAction } from "./action-recovery-previews.js";
+import { ChatPhoto } from "./chat-photo.js";
+import riverPhoto from "../../../shared/photos/river.jpg";
 import { PreviewPhoto } from "./reference-screen-parts.js";
 import { PreviewToolButton, PreviewTools } from "./preview-tools.js";
 import { composerCopy, composerEndPendingLabel, composerPreviewNote, type ComposerPurpose } from "../../../shared/composer-copy.js";
@@ -231,4 +233,30 @@ function GroupReadPreview() {
       <PreviewToolButton onClick={() => setUnread(2)}>읽음 상태 초기화</PreviewToolButton>
     </PreviewTools>
   </Stack>;
+}
+
+const notebookArt = new URL("../../../shared/assets/reference-icons/notebook.png", import.meta.url).href;
+
+export function UnfilledPhotoPreview() {
+  const notebook = { id: "notebook", label: "배경이 투명한 공책 그림", preview: <ChatPhoto src={notebookArt} fit="contain" /> };
+  // The photo is square and its cell is not, so the cell shows on both sides.
+  const river = { id: "river", label: "자르지 않은 산책길 사진", aspectRatio: 16 / 9, preview: <ChatPhoto src={riverPhoto} fit="contain" /> };
+  return <Container gutter="compact"><Stack gap="lg">
+    <Heading level="level3">칸을 덜 채우는 그림</Heading>
+    <ChatMessage direction="incoming" author="서연" timestamp="오후 2:30" media={[notebook]}>{null}</ChatMessage>
+    <ChatMessage direction="outgoing" author="" timestamp="오후 2:31" media={[river]}>{null}</ChatMessage>
+    <ChatMessage direction="outgoing" author="" timestamp="오후 2:32" media={[river]}><Text>글과 함께 보낸 그림이에요.</Text></ChatMessage>
+  </Stack></Container>;
+}
+
+export function MessageDialogPreview() {
+  return <Container gutter="compact"><Stack gap="lg">
+    <Heading level="level3">말풍선에서 여는 대화상자</Heading>
+    <ChatMessage direction="outgoing" author="" timestamp="오후 2:32" interactiveContent>
+      <Stack gap="xs"><Text>토요일 오후 3시, 공원 입구</Text>
+        <Dialog title="약속 자세히" description="보낸 약속을 확인해요." closeLabel="닫기" trigger={<Button size="small" tone="secondary">약속 보기</Button>}>
+          <Stack gap="xs"><Text>토요일 오후 3시</Text><Text tone="muted">공원 입구에서 만나요.</Text></Stack>
+        </Dialog></Stack>
+    </ChatMessage>
+  </Stack></Container>;
 }

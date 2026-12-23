@@ -5,7 +5,7 @@ import { BottomNavigation, BottomNavigationInsetProvider } from "@hjmds/react-na
 import { Stack, Text } from "@hjmds/react-native/primitives";
 import { ScreenLayout } from "@hjmds/react-native/screens";
 import { useHjmNativeTheme } from "@hjmds/react-native/provider";
-import { appIconDockExample, dockShapeExamples, overlayInsetExample, prominentDestinationExample } from "../../../shared/navigation-layout-examples";
+import { appIconDockExample, dockShapeExamples, fiveDestinationsExample, overlayInsetExample, prominentDestinationExample } from "../../../shared/navigation-layout-examples";
 import { NativeComponentPreview } from "../component-examples";
 import { semanticGlyph } from "../semantic-glyphs";
 const meta = { title: "배포/컴포넌트/탐색/하단 탐색", component: NativeComponentPreview, args: { componentId: "bottom-navigation", variant: "default" }, parameters: { hjm: { componentIds: ["bottom-navigation"], edgeToEdge: true }, controls: { exclude: ["componentId", "variant"] } } } satisfies Meta<typeof NativeComponentPreview>;
@@ -19,6 +19,7 @@ export const OverlayInset: Story = { name: "떠 있는 막대와 화면 여백",
 export const NeutralTiles: Story = { name: "중립 배경 타일", render: () => <NeutralTilesPreview /> };
 export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" } };
 export const LargeText: Story = { name: "큰 글자", globals: { textScale: "2" } };
+export const Rtl: Story = { name: "오른쪽에서 왼쪽", globals: { direction: "rtl" }, render: () => <FiveDestinationsPreview /> };
 export const NeutralTilesDark: Story = { name: "중립 배경 타일 · 어두운 테마", globals: { theme: "dark" }, render: () => <NeutralTilesPreview /> };
 
 function ProminentDestinationPreview() {
@@ -90,5 +91,13 @@ function NeutralTilesPreview() {
         { id: "search", label: "검색", icon: { name: "search" } },
         { id: "settings", label: "설정", icon: { name: "settings" } },
       ] }} onActivate={({ key }) => setSelected(key)} renderIcon={semanticGlyph} />
+  </View>;
+}
+
+function FiveDestinationsPreview() {
+  const [selected, setSelected] = useState<string>(fiveDestinationsExample.initial);
+  return <View style={{ flex: 1, justifyContent: "flex-end" }}>
+    <BottomNavigation descriptor={{ accessibilityLabel: fiveDestinationsExample.label, selectedKey: selected, items: fiveDestinationsExample.items }}
+      onActivate={({ key }) => setSelected(key)} renderIcon={semanticGlyph} />
   </View>;
 }

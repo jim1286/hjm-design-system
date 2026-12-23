@@ -26,7 +26,7 @@ const SIZE_PREVIEW_MS = drawingEditorRecipe.sizePreviewMs;
 /** Shared paint editor extracted from Diairy and Spint (2026-10-27).
  * Tools, history, crop preview and failed-save draft preservation have one owner per renderer.
  * The product supplies localized labels, upload and navigation; SVG/lucide stay optional entry peers. */
-export function DrawingEditor({ labels, onSave, onCancel, cropPreview = 'none', ground = 'paper', testID = 'drawing-editor', layoutStyle }: DrawingEditorProps) {
+export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, cropPreview = 'none', ground = 'paper', testID = 'drawing-editor', layoutStyle }: DrawingEditorProps) {
   const [history, dispatch] = useReducer(drawingReducer, emptyDrawing);
   const [draft, setDraft] = useState<DrawingStroke | null>(null);
   const strokes = draft ? [...history.present, draft] : history.present;
@@ -45,7 +45,7 @@ export function DrawingEditor({ labels, onSave, onCancel, cropPreview = 'none', 
   const [tool, setTool] = useState('pen');
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const active = useRef<{ pointer: number; stroke: DrawingStroke } | null>(null);
   const svg = useRef<SVGSVGElement>(null);
   const hasInk = drawingHasContent(strokes, background);
@@ -76,9 +76,15 @@ export function DrawingEditor({ labels, onSave, onCancel, cropPreview = 'none', 
           </mask></defs>{layer}</g>]
       : [...layer, ...run.strokes.map((stroke, i) => inkPath(stroke, `${runIndex}-${i}`))], [])
     : strokes.map((stroke, index) => inkPath(stroke, index));
+  // The same rule as AlertDialog's and Form's `resolveErrorMessage`: the product's copy, never the raw error.
+  const failureMessage = (error: unknown) => {
+    try { return resolveErrorMessage?.(error)?.trim() || labels.failed; } catch { return labels.failed; }
+  };
   const store = async () => {
     if (saving.current || busy || draft || !svg.current || !hasInk) return;
-    saving.current = true; setBusy(true); setFailed(false);
+    saving.current = true; setBusy(true); setFailure(null);
+    // Only the product's own failure is the product's to explain; a drawing that could not be exported never reached it.
+    let explain = (_error: unknown) => labels.failed;
     try {
       const markup = new XMLSerializer().serializeToString(svg.current);
       const url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }));
@@ -92,8 +98,9 @@ export function DrawingEditor({ labels, onSave, onCancel, cropPreview = 'none', 
         // JPEG has no alpha: a transparent ground must stay PNG or the cut-out turns black.
         photo = (transparent ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.9)).split(',')[1]!;
       } finally { URL.revokeObjectURL(url); }
+      explain = failureMessage;
       await onSave({ base64: photo, mimeType: transparent ? 'image/png' : 'image/jpeg' });
-    } catch { setFailed(true); } finally { saving.current = false; setBusy(false); }
+    } catch (error) { setFailure(explain(error)); } finally { saving.current = false; setBusy(false); }
   };
   const showSize = (width: number) => { setBrushWidth(width); setSizePreview(true); if (sizeTimer.current) clearTimeout(sizeTimer.current); };
   const hideSize = () => { if (sizeTimer.current) clearTimeout(sizeTimer.current); sizeTimer.current = setTimeout(() => setSizePreview(false), SIZE_PREVIEW_MS); };
@@ -103,7 +110,7 @@ export function DrawingEditor({ labels, onSave, onCancel, cropPreview = 'none', 
     cancel={{ label: labels.close, disabled: busy, onAction: onCancel }}
     discard={{ mode: 'confirm', title: labels.discardTitle, description: labels.discardBody, confirmLabel: labels.discardConfirm,
       cancelLabel: labels.cancel, fallbackErrorMessage: labels.failed }}
-    notice={failed ? <Notice tone="danger" title={labels.failed} /> : undefined}>
+    notice={failure ? <Notice tone="danger" title={failure} /> : undefined}>
     {/* marginInline, not alignSelf: the editor body is a block box, where alignSelf is ignored and the canvas column sat
         on the start edge while the save footer spanned the screen (2026-10-30 Diairy desktop web report). */}
     <Stack gap="md" layoutStyle={{ width: '100%', maxWidth: drawingEditorRecipe.maxCanvas, marginInline: 'auto' }}>

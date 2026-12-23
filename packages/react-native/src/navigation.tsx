@@ -390,7 +390,8 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
     const chosen = scrolledTo.current !== null && scrolledTo.current !== selected;
     const travels = (chosen || scrollTarget.current !== null) && !environment.reducedMotion;
     scrolledTo.current = selected;
-    if (travels && scrollTarget.current !== null && Math.abs(scrollTarget.current - x) < 1) return;
+    // A new choice always asks again: a finger may have kept the row from an earlier target without the system saying so.
+    if (!chosen && travels && scrollTarget.current !== null && Math.abs(scrollTarget.current - x) < 1) return;
     scrollTarget.current = travels && Math.abs(tabOffset.current - x) >= 1 ? x : null;
     // A jump may send no scroll event: the first placement on a right-to-left iOS row does not.
     if (!travels) tabOffset.current = x;
@@ -511,6 +512,7 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
           if (scrollTarget.current !== null && Math.abs(tabOffset.current - scrollTarget.current) < 1) scrollTarget.current = null;
         }}
         onScrollBeginDrag={() => { scrollTarget.current = null; }}
+        onScrollEndDrag={() => { scrollTarget.current = null; }}
         onMomentumScrollEnd={() => { scrollTarget.current = null; }}
         nativeID={id}
         accessibilityLabel={label}
@@ -2223,8 +2225,10 @@ export function Menu<
     left: (insets.left ?? 0), right: (insets.right ?? 0),
   }, menuHeight, environment.direction, presentationRecipe.maxWidth) : null;
   const menuShadow = theme.designProfile?.tokens.shadow.floating ?? shadow.floating;
-  // The action list whose footer button is a card of its own paints no plate here, so it has no edge either.
-  const edgeWidth = presentation === "bottom" ? 0 : resolveOverlayEdgeWidth(menuRecipe.surface, environment.theme, menuShadow.opacity > 0);
+  const edgeWidth = resolveOverlayEdgeWidth(menuRecipe.surface, environment.theme, menuShadow.opacity > 0);
+  const edge = edgeWidth ? { borderWidth: edgeWidth, borderColor: resolveColorReference(menuRecipe.surface.border, theme.palette) } : undefined;
+  // Beside a footer button that is a card of its own, the list is the floating plate and takes the edge.
+  const listIsPlate = presentation === "bottom" && dismissPlacement === "footer";
   const requestOpen = useCallback((next: boolean, reason: MenuOpenChangeReason) => {
     if (next === visible) return;
     if (open === undefined) setUncontrolledOpen(next);
@@ -2441,9 +2445,9 @@ export function Menu<
             style={{
               direction: environment.direction,
               alignSelf: "center",
-              backgroundColor: presentation === "bottom" && dismissPlacement === "footer" ? "transparent" : colors.bg,
+              backgroundColor: listIsPlate ? "transparent" : colors.bg,
               borderRadius: theme.tokens.radius[menuRecipe.surface.radius],
-              ...(edgeWidth ? { borderWidth: edgeWidth, borderColor: resolveColorReference(menuRecipe.surface.border, theme.palette) } : {}),
+              ...(listIsPlate ? undefined : edge),
               gap: presentationRecipe.gap,
               opacity: presentation === "anchored" && !anchorPosition ? 0 : popup.progress,
               transform: [{ scale: popup.scale }],
@@ -2474,7 +2478,7 @@ export function Menu<
             {/* A short action list must size to its content; ScrollView's default growth left empty modal space. */}
             <ScrollView onContentSizeChange={(_width, height) => setMenuHeight(height + presentationRecipe.padding * 2 + (title.trim() ? headingHeight + presentationRecipe.gap : 0))}
               style={{ flexGrow: 0, flexShrink: 1, borderRadius: theme.tokens.radius.md,
-              backgroundColor: presentation === "grouped" ? colors.surface : presentation === "bottom" ? colors.bg : "transparent" }}>
+              backgroundColor: presentation === "grouped" ? colors.surface : presentation === "bottom" ? colors.bg : "transparent", ...(listIsPlate ? edge : undefined) }}>
               {asyncState.status === "loading" || asyncState.status === "error" || asyncState.status === "empty" ? (
                 <View style={{ gap: spacing.sm, justifyContent: "center", minHeight: densityContract.minHeight, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs }}>
                   {asyncState.status === "loading" ? <Spinner label={asyncState.message} /> : (

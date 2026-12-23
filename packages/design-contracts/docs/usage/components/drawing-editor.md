@@ -68,6 +68,7 @@ import { DrawingEditor } from '@hjmds/react/drawing-editor';
 | --- | --- | --- | --- |
 | labels | `DrawingEditorLabels` | 필수 | 모든 도구·오류·닫기 확인 문구 |
 | onSave | `(image: DrawingImage) => Promise<void>` | 필수 | 이미지 업로드 성공/실패를 제품이 확정 |
+| resolveErrorMessage | `(error: unknown) => string` | — | 미게시. `onSave`가 거절한 오류를 제품 문구로 바꾼다(Web·Native 같음). AlertDialog·Form과 같은 규칙으로, 없거나 빈 문구이거나 예외를 던지면 `labels.failed`를 보인다. 원래 오류 문장은 화면에 나오지 않는다. 그림을 이미지로 바꾸지 못한 실패는 `onSave`에 닿지 않았으므로 넘기지 않고 `labels.failed`를 보인다 |
 | onCancel | `() => void` | 필수 | 변경 취소 확인 후 나가기 |
 | cropPreview | `circle`, `none` | `none` | 출력에 포함하지 않는 원형 잘림 안내 |
 | ground | `paper`, `transparent` | `paper` | 투명 스티커는 `transparent`: 배경 선택을 숨기고 투명 PNG로 내보내며 지우개가 잉크를 지운다. 격자 배경은 화면에만 표시한다 |
@@ -103,7 +104,7 @@ EditorScreen: 저장 footer + 아래 안전 영역
 ## 상태와 제품 경계
 
 `labels`는 모든 문구를 요구한다. 제품은 번역·계정·업로드·형식 변환·성공 후 탐색만 연결한다.
-`onSave`가 reject되면 오류를 보이고 그림과 이력을 보존한다. 성공을 HJM이 추정해 화면을 닫지 않는다.
+`onSave`가 reject되면 `resolveErrorMessage`의 문구나 `labels.failed`를 보이고 그림과 이력을 보존한다. 성공을 HJM이 추정해 화면을 닫지 않는다.
 저장 중 반복 저장과 편집을 막으며 비어 있는 기본 배경은 저장할 수 없다. 배경만 바꾼 그림은 저장 가능하다.
 이미지는 Native SVG의 PNG 또는 Web Canvas의 JPEG base64와 실제 `mimeType`으로 전달된다. 크기·압축·업로드 한도는 제품 계약에 맞춘다.
 계정이 바뀌는 동안 이미지 추출이 끝날 수 있으므로 소비자는 렌더 시점의 계정 세대를 캡처해 업로드 전에 다시 검증한다.

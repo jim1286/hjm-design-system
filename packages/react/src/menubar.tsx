@@ -1,5 +1,6 @@
 "use client";
 
+import { useActiveRowInView } from "./internal/reveal-in-scroller.js";
 import { layer } from "@hjmds/design-contracts/foundations";
 import {
   menubarRecipe,
@@ -80,6 +81,12 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
     [shownId],
   );
   const panelPosition = useAnchoredPopup(openLabelRef, panelNode, { gap: 0, zIndex: layer.dropdown });
+  const itemId = (index: number) => `${panelId}-${shownId}-item-${index}`;
+  const activeItemId = effectiveOpenId !== null && openItems.length > 0 ? itemId(resolvedItemIndex) : undefined;
+  const placed = panelPosition.style.visibility === "visible";
+  // One panel serves every menu: the next one starts at its own top.
+  useLayoutEffect(() => { if (panelNode) panelNode.scrollTop = 0; }, [panelNode, shownId]);
+  const pointedRow = useActiveRowInView(activeItemId, placed);
   const theme = useOptionalHjmTheme();
   const { visible: panelVisible, setNode: setMotionNode } = useOverlayMotion(effectiveOpenId !== null, {
     kind: "menu", reduced: theme?.environment.reducedMotion, ready: panelPosition.style.visibility === "visible",
@@ -96,17 +103,34 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [openId, panelNode, setOpenId]);
 
-  const focusLabel = (id: MenuKey) => {
+  const focusLabel = (id: MenuKey, options?: FocusOptions) => {
     setFocusedId(id);
-    labelRefs.current.get(id)?.focus();
+    labelRefs.current.get(id)?.focus(options);
   };
-  const move = (direction: "next" | "previous") => {
-    const next = resolveMenubarNavigation(descriptor, resolvedFocusedId ?? focusedId, direction);
-    focusLabel(next);
+  // Screen readers follow focus, and a label cannot carry `aria-activedescendant`: while a menu is open its panel holds
+  // focus and names the chosen item, as ContextMenu's does. Focus elsewhere on the page is never taken.
+  useLayoutEffect(() => {
+    if (!panelNode) return;
+    if (effectiveOpenId !== null) {
+      if (placed && rootRef.current?.contains(document.activeElement)) panelNode.focus({ preventScroll: true });
+      return;
+    }
+    if (!panelNode.contains(document.activeElement)) return;
+    const origin = enabledMenus.some((menu) => menu.id === shownId) ? shownId : resolvedFocusedId;
+    // Closed from outside: the reader may have scrolled the bar away, and a page that jumps back to it moves the press
+    // that closed the menu off its target. The keys below bring the label into view themselves.
+    if (origin === undefined || origin === null) rootRef.current?.focus({ preventScroll: true });
+    else focusLabel(origin, { preventScroll: true });
+  }, [panelNode, placed, effectiveOpenId]);
+  const goTo = (id: MenuKey) => {
+    if (effectiveOpenId === null) { focusLabel(id); return; }
     // Left/right while a menu is open moves to the neighbour already open, which
     // is the whole reason this is a bar and not three independent Menus.
-    if (effectiveOpenId !== null) { setOpenId(next); setActiveItemIndex(0); }
+    setFocusedId(id);
+    setOpenId(id);
+    setActiveItemIndex(0);
   };
+  const move = (direction: "next" | "previous") => goTo(resolveMenubarNavigation(descriptor, effectiveOpenId ?? resolvedFocusedId ?? focusedId, direction));
 
   return (
     <div
@@ -131,13 +155,20 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
         if (event.key === "Home" || event.key === "End") {
           event.preventDefault();
           const target = (event.key === "Home" ? enabledMenus[0] : enabledMenus.at(-1))?.id;
-          if (target !== undefined) { focusLabel(target); if (effectiveOpenId !== null) { setOpenId(target); setActiveItemIndex(0); } }
+          if (target !== undefined) goTo(target);
           return;
         }
         if (event.key === "Escape" && effectiveOpenId !== null) {
           event.preventDefault();
           setOpenId(null);
-          focusLabel(resolvedFocusedId);
+          focusLabel(effectiveOpenId);
+          return;
+        }
+        if (event.key === "Tab" && effectiveOpenId !== null) {
+          // The panel is portalled to the end of the page; the browser takes the step from the bar instead.
+          // A modal at its last or first stop has already taken it.
+          if (!event.defaultPrevented) focusLabel(effectiveOpenId);
+          setOpenId(null);
           return;
         }
         if (effectiveOpenId === null) {
@@ -184,7 +215,9 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
               onFocus={(event) => { focusedNode.current = event.currentTarget; setFocusedId(menu.id); }}
               data-open={open || undefined}
               className="hjm-menubar__label"
-              onClick={() => {
+              onClick={(event) => {
+                // Safari does not focus a clicked button; the panel takes focus from the bar.
+                event.currentTarget.focus();
                 setFocusedId(menu.id);
                 setOpenId(open ? null : menu.id);
                 setActiveItemIndex(0);
@@ -202,7 +235,7 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
       })}
       {panelVisible && shownMenu ? (
         <AnchoredPortal anchorRef={openLabelRef} ssrFallback="inline">
-        <div ref={setPanelRef} id={panelId} role="menu" {...exitingProps(effectiveOpenId !== null)} aria-label={shownMenu.label} className="hjm-menubar__panel" data-placement={panelPosition.placement} style={panelPosition.style}>
+        <div ref={setPanelRef} id={panelId} role="menu" tabIndex={-1} aria-activedescendant={activeItemId} {...exitingProps(effectiveOpenId !== null)} aria-label={shownMenu.label} className="hjm-menubar__panel" data-placement={panelPosition.placement} style={panelPosition.style}>
           {shownMenu.items.map((item) => {
             // Popup positioning can cause mouseenter under a stationary
             // cursor. Only movement should replace a keyboard choice.
@@ -210,12 +243,13 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
             return (
               <div
                 key={item.id}
+                id={index >= 0 ? itemId(index) : undefined}
                 role="menuitem"
                 aria-disabled={item.disabled || undefined}
                 data-active={index === resolvedItemIndex && item.disabled !== true ? "" : undefined}
                 data-tone={item.tone}
                 className="hjm-menubar__item hjm-selection-row"
-                onMouseMove={() => { if (index >= 0) setActiveItemIndex(index); }}
+                onMouseMove={() => { if (index >= 0) { pointedRow.current = itemId(index); setActiveItemIndex(index); } }}
                 onClick={() => {
                   if (item.disabled) return;
                   onAction(item.id as Key, shownMenu.id);

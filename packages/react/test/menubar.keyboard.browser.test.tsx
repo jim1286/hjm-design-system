@@ -6,7 +6,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { Menubar } from "../src/menubar.js";
 import { Dialog } from "../src/overlays.js";
+import { Popover } from "../src/popover.js";
 import { HjmProvider } from "../src/provider.js";
+import { tap } from "./touch-tap.js";
 import "../src/styles.css";
 
 let host: HTMLDivElement;
@@ -177,12 +179,74 @@ it("mirrors horizontal arrow navigation in RTL while Home and End keep logical e
   const labels = [...host.querySelectorAll<HTMLButtonElement>(".hjm-menubar__label")];
   await act(async () => labels[0]!.focus());
   await act(async () => userEvent.keyboard("{ArrowDown}{ArrowLeft}"));
-  expect(document.activeElement).toBe(labels[1]);
-  expect(labels[1]!.getAttribute("aria-expanded")).toBe("true");
+  // While a menu is open its panel holds focus and names the chosen item; the open label is the place in the bar.
+  const expectOpen = (index: number) => {
+    expect(labels.map(label => label.getAttribute("aria-expanded"))).toEqual(labels.map((_, at) => String(at === index)));
+    const panel = document.querySelector<HTMLElement>('[role="menu"]')!;
+    expect(document.activeElement).toBe(panel);
+    expect(document.getElementById(panel.getAttribute("aria-activedescendant")!)?.textContent).toContain(rtlMenus[index]!.items[0]!.label);
+  };
+  expectOpen(1);
   await act(async () => userEvent.keyboard("{ArrowRight}"));
-  expect(document.activeElement).toBe(labels[0]);
+  expectOpen(0);
   await act(async () => userEvent.keyboard("{End}"));
-  expect(document.activeElement).toBe(labels[2]);
+  expectOpen(2);
   await act(async () => userEvent.keyboard("{Home}"));
-  expect(document.activeElement).toBe(labels[0]);
+  expectOpen(0);
+  await act(async () => userEvent.keyboard("{Escape}{ArrowLeft}"));
+  expect(document.activeElement).toBe(labels[1]);
+});
+
+it.each(["mouse", "touch"] as const)("closes for a %s press on a page scrolled past the bar without moving the page or losing the press", async pointer => {
+  const pressed = vi.fn();
+  await act(async () => root.render(<HjmProvider reducedMotion><Menubar descriptor={{ accessibilityLabel: "메뉴", menus }} onAction={() => {}} /><div style={{ paddingTop: 1300, height: 3000 }}><button id="body" type="button" onClick={pressed}>본문</button></div></HjmProvider>));
+  await act(async () => host.querySelector<HTMLButtonElement>(".hjm-menubar__label")!.click());
+  await vi.waitFor(() => expect(document.activeElement!.getAttribute("role")).toBe("menu"));
+  const body = document.getElementById("body")!;
+  await act(async () => { window.scrollTo(0, 1000); await new Promise(resolve => setTimeout(resolve, 50)); });
+  expect(window.scrollY).toBe(1000);
+  await act(async () => { await (pointer === "mouse" ? userEvent.click(body) : tap(body)); });
+  await vi.waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+  expect(window.scrollY).toBe(1000);
+  expect(pressed).toHaveBeenCalledOnce();
+  // The keys still bring the bar back into view.
+  await act(async () => { host.querySelector<HTMLButtonElement>(".hjm-menubar__label")!.click(); });
+  await vi.waitFor(() => expect(document.activeElement!.getAttribute("role")).toBe("menu"));
+  await act(async () => { window.scrollTo(0, 1000); });
+  await act(async () => userEvent.keyboard("{Escape}"));
+  expect(window.scrollY).toBeLessThan(100);
+  window.scrollTo(0, 0);
+});
+
+it.each(["last", "first"] as const)("keeps Tab inside a Dialog whose %s stop is a Menubar with an open menu", async place => {
+  const bar = <Menubar descriptor={{ accessibilityLabel: "메뉴", menus }} onAction={() => {}} />, field = <input aria-label="이름" />;
+  await act(async () => root.render(<HjmProvider reducedMotion><Dialog defaultOpen trigger={<button>부모 열기</button>} title="부모" closeLabel="닫기">{place === "last" ? <>{field}{bar}</> : <>{bar}{field}</>}</Dialog></HjmProvider>));
+  const label = document.querySelector<HTMLButtonElement>(".hjm-menubar__label")!, close = document.querySelector<HTMLButtonElement>('.hjm-dialog [aria-label="닫기"]')!, name = document.querySelector<HTMLElement>('[aria-label="이름"]')!;
+  if (place === "first") close.disabled = true;
+  const open = async () => {
+    await act(async () => label.focus()); await act(async () => userEvent.keyboard("{ArrowDown}"));
+    await vi.waitFor(() => expect(document.activeElement!.getAttribute("role")).toBe("menu"));
+  };
+  for (const [keys, target] of [["{Tab}", place === "last" ? close : name], ["{Shift>}{Tab}{/Shift}", name]] as const) {
+    await open();
+    await act(async () => userEvent.keyboard(keys));
+    expect(document.activeElement).toBe(target);
+    await vi.waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+    expect(document.activeElement).toBe(target);
+  }
+});
+
+it.each(["last", "first"] as const)("walks a Popover's own buttons inside a Dialog whose %s stop is the Popover's trigger", async place => {
+  const popover = <Popover trigger={<button>필터</button>} title="필터" closeLabel="필터 닫기"><button>하나</button><button>둘</button><button>셋</button></Popover>, field = <input aria-label="이름" />;
+  await act(async () => root.render(<HjmProvider reducedMotion><Dialog defaultOpen trigger={<button>부모 열기</button>} title="부모" closeLabel="닫기">{place === "last" ? <>{field}{popover}</> : <>{popover}{field}</>}</Dialog></HjmProvider>));
+  const named = (text: string) => [...document.querySelectorAll("button")].find(button => button.textContent === text)!;
+  const close = document.querySelector<HTMLButtonElement>('.hjm-dialog [aria-label="닫기"]')!;
+  if (place === "first") close.disabled = true;
+  await act(async () => named("필터").click());
+  await vi.waitFor(() => expect(document.querySelector('[data-hjm-popover-content][data-state="open"]')).not.toBeNull());
+  const press = async (from: string, keys: string) => { await act(async () => named(from).focus()); await act(async () => userEvent.keyboard(keys)); return document.activeElement; };
+  expect(await press("둘", "{Shift>}{Tab}{/Shift}")).toBe(named("하나"));
+  expect(await press("셋", "{Shift>}{Tab}{/Shift}")).toBe(named("둘"));
+  expect(await press("하나", "{Tab}")).toBe(named("둘"));
+  expect(await press("셋", "{Tab}")).toBe(place === "last" ? close : named("필터"));
 });

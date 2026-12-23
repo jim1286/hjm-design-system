@@ -723,7 +723,7 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
   // Web bubbles accept plain text children; RN needs a Text host, so the public children contract matches.
   const body = typeof children === "string" || typeof children === "number" ? <Text>{children}</Text> : children;
   // The rounded quote box clips a straight rail; borderStartWidth with a radius tapers at both ends.
-  const quoteColor = outgoing ? colors.onPrimary : colors.contentBrand;
+  const quoteColor = outgoing && !bare ? colors.onPrimary : colors.contentBrand;
   const bubbleContent = <InheritedTextColorContext.Provider value={outgoing && !bare ? colors.onPrimary : undefined}>{tail}{quote ? <View style={{ overflow: "hidden", padding: chatMessageRecipe.quoteInset, paddingStart: chatMessageRecipe.quoteRailWidth + chatMessageRecipe.quoteInset, borderRadius: tokens.radius.sm, backgroundColor: withAlpha(quoteColor, chatMessageRecipe.quoteSurfaceOpacity) }}><View style={{ position: "absolute", top: 0, bottom: 0, start: 0, width: chatMessageRecipe.quoteRailWidth, backgroundColor: quoteColor }} />{replyLink ? <Pressable accessibilityRole="link" accessibilityLabel={replyLink.label} onPress={replyLink.onPress}>{quote}</Pressable> : quote}</View> : null}{mediaBlock}{photoOnly ? null : body}</InheritedTextColorContext.Provider>;
   // Later bubbles of a run keep the avatar column so their edges line up under the first bubble. The column is the
   // avatar's own size and its profile action reaches the 44 target by hitSlop: a 44 box made the run's first row taller

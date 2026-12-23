@@ -9,11 +9,12 @@ import { BottomInfo } from "@hjmds/react-native/bottom-info";
 import { Collapsible } from "@hjmds/react-native/collapsible";
 import { Asset, AssetGroup } from "@hjmds/react-native/asset";
 import { AuthProviderButton } from "@hjmds/react-native/provider-button";
+import { ProviderMark } from "./provider-logo";
 import { AuthScreenFooter, AuthScreenHero, AuthScreenLayout } from "@hjmds/react-native/auth-screen";
 import { Carousel } from "@hjmds/react-native/carousel";
 import { Top } from "@hjmds/react-native/top";
 import { useRef, useState, type ReactNode } from "react";
-import { FlatList, ScrollView, StyleSheet, TextInput, View, Text as RNText } from "react-native";
+import { FlatList, Image as NativeImage, ScrollView, StyleSheet, TextInput, View, Text as RNText } from "react-native";
 import { ArrowUp, Heart } from "lucide-react-native";
 import { glyph, spacing } from "@hjmds/design-contracts/foundations";
 import { KeyboardAvoiding } from "@hjmds/react-native/keyboard";
@@ -291,7 +292,7 @@ return (<StoryFrame><Stack gap="md">{headingExample.map(item => <Heading key={it
 
 function ProviderButtons({ busyId, onPress }: { busyId: string | null; onPress(id: string): void }) {
 return <Stack gap="xs">{authExample.providers.map(item => <AuthProviderButton key={item.id}
-  descriptor={{ provider: item.id, label: item.label, busy: busyId === item.id }} logo={<Text>{item.mark}</Text>} onPress={() => onPress(item.id)} />)}</Stack>;
+  descriptor={{ provider: item.id, label: item.label, busy: busyId === item.id }} logo={<ProviderMark provider={item.id}>{item.mark}</ProviderMark>} onPress={() => onPress(item.id)} />)}</Stack>;
 }
 
 function useAuthPending() {
@@ -686,8 +687,10 @@ function DescriptionListExample({ variant }: { variant: PreviewVariant }) {
 return (<StoryFrame><DescriptionList label={descriptionListExample.label} descriptor={{ items: descriptionListExample.items }} /></StoryFrame>);
 }
 
+// HJM Image takes an address. A bundled photo is a number until RN resolves it, and `require` is `any`, so nothing says so.
+const mountainPhoto = NativeImage.resolveAssetSource(require("../../shared/photos/mountain.jpg"))!.uri;
 function ImageExample({ variant }: { variant: PreviewVariant }) {
-return (<StoryFrame><Image accessibilityLabel={imageExample.label} decorative={false} fit="cover" width={imageExample.width} height={imageExample.height} src={require("../../shared/photos/mountain.jpg")} /></StoryFrame>);
+return (<StoryFrame><Image accessibilityLabel={imageExample.label} decorative={false} fit="cover" width={imageExample.width} height={imageExample.height} src={mountainPhoto} /></StoryFrame>);
 }
 
 // Floating on the bell's top-end corner (the NotificationBell placement) and inline at a row's end, as Web.

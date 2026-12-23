@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { expect, it, vi } from "vitest";
 import { SegmentedControl } from "../src/inputs.js";
 import { Button } from "../src/actions.js";
@@ -46,4 +46,33 @@ it("selects no pill for a controlled null value and still reports a press (2026-
     expect(() => act(() => { wrong = create(<HjmNativeProvider><SegmentedControl label="View" value={null} items={items} /></HjmNativeProvider>); })).toThrow(/only for pills/);
     wrong?.unmount(); consoleError.mockRestore();
   } finally { act(() => tree.unmount()); }
+});
+
+it.each(["pills", "connected", "text"] as const)("keeps the %s ScrollView and its offset when actions come and go", presentation => {
+  const scrollTo = vi.fn(), mounted = vi.fn(); let tree!: ReactTestRenderer;
+  const items = Array.from({ length: 8 }, (_, index) => ({ value: String(index), label: String(index) }));
+  const ui = (actions: boolean) => <HjmNativeProvider><SegmentedControl testID="rail" label="Place" presentation={presentation} overflow="scroll" value="4" onValueChange={() => {}} items={items} layoutStyle={{ marginTop: 12 }}
+    actions={actions ? <Button onPress={() => {}}>Add</Button> : undefined} /></HjmNativeProvider>;
+  const rail = () => tree.root.findByType(ScrollView).props;
+  const viewport = (width: number) => act(() => rail().onLayout({ nativeEvent: { layout: { x: 0, y: 0, width, height: 44 } } }));
+  const frame = () => tree.root.findAllByType(View).find(node => node.props.testID === "rail")!;
+  const group = () => tree.root.findAllByType(View).filter(node => node.props.accessibilityRole === "radiogroup");
+  act(() => { tree = create(ui(false), { createNodeMock: node => { if (node.type !== "ScrollView") return {}; mounted(); return { scrollTo }; } }); });
+  viewport(390);
+  tree.root.findAllByType(Pressable).forEach((option, index) => act(() => option.props.onLayout({ nativeEvent: { layout: { x: index * 100, y: 0, width: 92, height: 44 } } })));
+  act(() => rail().onScroll({ nativeEvent: { contentOffset: { x: 102 } } }));
+  // Alone, the radio group itself carries the test id and the product's layout.
+  expect(group()).toEqual([frame()]);
+  expect(StyleSheet.flatten(frame().props.style)).toEqual({ flexGrow: 0, marginTop: 12 });
+  scrollTo.mockClear();
+  act(() => tree.update(ui(true)));
+  expect(mounted).toHaveBeenCalledOnce();
+  expect(group()).toHaveLength(1); expect(group()[0]).not.toBe(frame());
+  expect(StyleSheet.flatten(frame().props.style)).toMatchObject({ flexDirection: "row", marginTop: 12 });
+  // The actions narrow the row; the chosen one was whole, so it follows.
+  viewport(338);
+  expect(scrollTo).toHaveBeenLastCalledWith({ x: 154, animated: false });
+  act(() => tree.update(ui(false)));
+  expect(mounted).toHaveBeenCalledOnce();
+  act(() => tree.unmount());
 });

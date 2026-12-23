@@ -44,3 +44,17 @@ it("wraps by default and rejects scroll outside chips", () => {
   act(() => tree!.unmount()); tree = undefined;
   expect(() => act(() => { tree = create(<HjmNativeProvider><CheckboxGroup label="팀" overflow="scroll" items={teams} /></HjmNativeProvider>); })).toThrow(TypeError);
 });
+
+it.each(["ltr", "rtl"] as const)("rests a chip wider than its rail on its reading start in %s, however often it is asked", direction => {
+  const scrolls: number[] = [];
+  act(() => { tree = create(<HjmNativeProvider direction={direction}>
+    <CheckboxGroup label="팀" presentation="chips" size="small" overflow="scroll" items={teams} />
+  </HjmNativeProvider>, { createNodeMock: () => ({ scrollTo: ({ x }: { x: number }) => scrolls.push(x) }) }); });
+  const inset = selectionGroupRecipe.overflow.scrollInset;
+  const rail = tree!.root.findByType(ScrollView);
+  const chip = tree!.root.findAllByType(Pressable).filter(node => node.props.accessibilityRole === "checkbox")[2]!;
+  act(() => rail.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 44 } } }));
+  act(() => chip.props.onLayout({ nativeEvent: { layout: { x: 500, y: 0, width: 400, height: 44 } } }));
+  for (let turn = 0; turn < 3; turn += 1) act(() => chip.props.onFocus({ nativeEvent: {} }));
+  expect(scrolls).toEqual([direction === "ltr" ? 500 : 500 + inset + 400 + inset - 300]);
+});

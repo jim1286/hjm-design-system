@@ -80,8 +80,8 @@ import { SegmentedControl } from "@hjmds/react-native/inputs";
 | `onValueChange` | Web `(value: string) => void` · Native `(value: Value) => void` | — | 다른 항목을 고를 때. `null`은 오지 않는다 |
 | `label` | `string` | 필수 | 화면에 보이지 않는 접근성 이름. 보이는 제목은 바깥에 둔다 |
 | `disabled` | `boolean` | `false` | 전체 비활성(Web은 fieldset 속성) |
-| `overflow` | `wrap` · `scroll` | `wrap` | 미게시. pills는 기본 줄바꿈, scroll은 유한 가로 목록으로 배치한다. connected의 기존 내부 스크롤은 유지한다. 선택/포커스 항목을 최소 이동으로 노출한다 |
-| `actions` | `ReactNode` | 없음 | 미게시. 스크롤 밖 끝 쪽 고정 행동. radio 그룹과 형제이며 선택 값에 포함하지 않는다. 도구는 IconButton으로 연결한다 |
+| `overflow` | `wrap` · `scroll` | `wrap` | 미게시. pills는 기본 줄바꿈, scroll은 유한 가로 목록으로 배치한다. connected와 text(Web)는 기본값에서도 넘치면 한 줄로 스크롤한다. 스크롤되는 줄은 선택/포커스 항목을 최소 이동으로 노출하고, 보이는 폭보다 넓은 항목은 읽기 시작 쪽에 맞춘다. 이름이나 폭만 바뀌면 직전에 온전히 보이던 선택 항목만 다시 드러내고, 사용자가 민 위치는 그대로 둔다 |
+| `actions` | `ReactNode` | 없음 | 미게시. 스크롤 밖 끝 쪽 고정 행동. radio 그룹과 형제이며 선택 값에 포함하지 않는다. 나타나거나 사라져도 스크롤되는 줄의 위치와 초점은 그대로다. 도구는 IconButton으로 연결한다 |
 | `layoutStyle` | 배치 전용 style 객체 | — | 바깥 배치 |
 
 `connected`는 글자 크기 160% 이상(`stackAtFontScale`)에서 항목을 세로로 쌓는다. `pills`는 쌓지 않는다(`pills.largeTextLayout` `wrap`, 1.13.1 변경).
@@ -178,6 +178,7 @@ Web은 항목과 바깥 선택 영역의 크기를 함께 관찰한다. 2026-10-
 기본 strong이며 조용한 관계 목록은 regular다. 기존 `items/value/onValueChange`와 키보드·disabled 계약을 유지한다.
 글자 탭의 radio 의미를 제품에서 재구현하던 문제를 없애기 위해 추가했다(2026-10-15 BurnTok 전사 이관).
 선택 표시는 16×2, 목표 높이는 44, 항목 간격은 md이며 text 모드는 slide artwork를 사용하지 않는다.
+키보드 초점 고리(Web)는 글자에서 좌우로 4 떨어진다. 첫 글자는 다른 본문과 같은 선에서 시작하므로, 좌우 여백이 0이고 그 선에서 잘리는 본문(Sheet 안 `ScreenLayout`, `contentInset`의 `body-edge`·`body-bleed`)에 바로 두면 첫 항목 고리의 시작 쪽 변이 보이지 않고 나머지 세 변만 보인다.
 
 ## 가로 필터와 고정 행동
 

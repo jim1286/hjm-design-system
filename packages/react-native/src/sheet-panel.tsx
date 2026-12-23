@@ -8,6 +8,7 @@ import { sheetRecipe } from "@hjmds/design-contracts/recipes";
 import { sheetPanelBehavior } from "@hjmds/design-contracts/components/sheet";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { useHjmNativeTheme } from "./provider.js";
+import { resolveOverlayEdgeWidth } from "./internal/overlay-motion.js";
 import { resolveNativeShadowElevation } from "./internal/styles.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
@@ -104,11 +105,12 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
   useEffect(() => () => cancelAnimation(translateY), [translateY]);
   const shadow = designProfile?.tokens.shadow.floating ?? sheetRecipe.content.shadow;
   const radius = tokens.radius[sheetRecipe.content.radius];
+  const edgeWidth = resolveOverlayEdgeWidth(sheetRecipe.content, environment.theme, shadow.opacity > 0);
   // Re-measured panels keep their snap: folded stays folded at the new distance, open stays open.
   const refold = () => {
     const previous = collapsedBy.get();
     const wasCollapsed = previous > 0 && translateY.get() > previous / 2;
-    const next = Math.max(0, measured.current.panel - control.minTouchTarget - measured.current.peek - safeAreaBottom);
+    const next = Math.max(0, measured.current.panel - edgeWidth - control.minTouchTarget - measured.current.peek - safeAreaBottom);
     cancelAnimation(translateY);
     collapsedBy.set(next); translateY.set(wasCollapsed ? next : 0); setExpanded(!wasCollapsed);
   };
@@ -120,6 +122,8 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
   };
   return <Animated.View testID={testID} style={[{ flexShrink: 1, maxHeight: maximumHeight ?? "100%", height,
     borderTopLeftRadius: radius, borderTopRightRadius: radius,
+    // As the modal bottom Sheet: the panel runs into the screen's bottom edge, so no line closes it there.
+    ...(edgeWidth ? { borderWidth: edgeWidth, borderBottomWidth: 0, borderColor: resolveColorReference(sheetRecipe.content.border, palette) } : {}),
     backgroundColor: resolveColorReference(sheetRecipe.content.background, palette),
     shadowColor: shadow.color, shadowOpacity: shadow.opacity, shadowRadius: shadow.radius,
     shadowOffset: { width: 0, height: shadow.offsetY }, ...resolveNativeShadowElevation(shadow, designProfile !== undefined, 8),

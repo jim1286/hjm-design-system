@@ -25,5 +25,11 @@ export function useSheetBodyScroll(): SheetBodyScroll | null {
   return useContext(SheetBodyScrollContext);
 }
 
+/**
+ * True where the nearest ground is a Sheet's body, so a scroller there is one the sheet's pull to dismiss answers to. An
+ * overlay opened from the sheet ends it, unlike SheetScrollOwnershipContext, which only says whom a touch must hold.
+ */
+export const SheetBodyContext = createContext(false);
+
 /** Present even below a scrollable Sheet: an inner input must prevent its outer body from dragging. */
 export const SheetScrollOwnershipContext = createContext<Readonly<{ keepScroll(): void }> | null>(null);

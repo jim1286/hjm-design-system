@@ -388,7 +388,7 @@ export function useModalFocus({
           // nested menu) handle it before dismissing the containing modal.
           if (event.target instanceof Node && (getPopoverOwner(event.target) ||
             getOwnedPopupHosts(modal).some((host) => host.contains(event.target as Node)))) return;
-          // Menubar keeps focus on its expanded trigger while its menu is portaled.
+          // Focus can still be on an expanded trigger whose menu is portaled (Menubar, before its panel is placed).
           const trigger = event.target instanceof Element
             ? event.target.closest<HTMLElement>('[aria-expanded="true"][aria-controls]') : null;
           const popup = trigger ? document.getElementById(trigger.getAttribute("aria-controls")!) : null;
@@ -409,7 +409,11 @@ export function useModalFocus({
         }
         const first = focusable[0]!;
         const last = focusable.at(-1)!;
-        const current = document.activeElement;
+        // A menu panel that holds focus itself (Menubar) is portaled past the modal and has no stops of its own; its step in
+        // the Tab order is the trigger that opened it. A Popover's fields and buttons are stops themselves, already in the list.
+        const held = document.activeElement;
+        const menu = held?.id && held.getAttribute("role") === "menu" && getOwnedPopupHosts(modal).some((host) => host.contains(held));
+        const current = menu ? content.querySelector(`[aria-expanded="true"][aria-controls="${CSS.escape(held.id)}"]`) ?? held : held;
         if (event.shiftKey && (current === first || !(current instanceof Node) || !modalContainsNode(modal, current))) {
           event.preventDefault();
           last.focus();
@@ -485,4 +489,3 @@ export function renderTrigger(
     },
   });
 }
-

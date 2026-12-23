@@ -1,5 +1,6 @@
 "use client";
 
+import { revealInScroller, useChosenInRail } from "./internal/reveal-in-scroller.js";
 import { Grid } from "./layout.js";
 import type { GridDescriptor } from "@hjmds/design-contracts/grid";
 import { Button } from "./actions.js";
@@ -376,17 +377,6 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
   );
 });
 
-/**
- * Minimal horizontal scroll that shows `option` inside `viewport` with `inset` room around it. Shared by
- * SegmentedControl and CheckboxGroup `overflow="scroll"`; rect deltas work in both reading directions.
- */
-function revealInScroller(viewport: HTMLElement, option: Element, inset = 0): void {
-  const frame = viewport.getBoundingClientRect(), bounds = option.getBoundingClientRect();
-  const delta = bounds.left - inset < frame.left ? bounds.left - inset - frame.left
-    : bounds.right + inset > frame.right ? bounds.right + inset - frame.right : 0;
-  if (delta) viewport.scrollBy({ left: delta, behavior: "instant" });
-}
-
 function ChoiceItems({ grid, className, children }: Readonly<{ grid: GridDescriptor | undefined; className: string; children: ReactNode }>) {
   return grid ? <Grid {...grid}>{children}</Grid> : <div className={className}>{children}</div>;
 }
@@ -498,7 +488,7 @@ function CheckboxGroupInner<Key extends string>(
       onFocusCapture={(event) => {
         props.onFocusCapture?.(event);
         const option = (event.target as HTMLElement).closest(".hjm-choice");
-        if (overflow === "scroll" && scrollerRef.current && option) revealInScroller(scrollerRef.current, option, selectionGroupRecipe.overflow.scrollInset);
+        if (overflow === "scroll" && scrollerRef.current && option) revealInScroller(scrollerRef.current, option, "inline");
       }}
       data-size={size}
       data-state={error ? "invalid" : disabled ? "disabled" : "idle"}
@@ -727,11 +717,7 @@ export const RadioGroup = forwardRef<HTMLFieldSetElement, RadioGroupProps>(
     }
     if (groupedSurface !== undefined && presentation !== "grouped") throw new TypeError('groupedSurface requires presentation="grouped"');
     const scrollerRef = useRef<HTMLDivElement>(null);
-    useLayoutEffect(() => {
-      const scroller = scrollerRef.current;
-      const option = scroller?.querySelector('[data-state="checked"]');
-      if (overflow === "scroll" && scroller && option) revealInScroller(scroller, option, selectionGroupRecipe.overflow.scrollInset);
-    }, [value, items, overflow]);
+    const revealOption = useChosenInRail(scrollerRef, overflow === "scroll", value, items);
     const descriptionId = `${generatedName}-radio-description`;
     const errorId = `${generatedName}-radio-error`;
     return (
@@ -744,8 +730,7 @@ export const RadioGroup = forwardRef<HTMLFieldSetElement, RadioGroupProps>(
         data-overflow={overflow}
         onFocusCapture={event => {
           props.onFocusCapture?.(event);
-          const option = (event.target as HTMLElement).closest(".hjm-choice");
-          if (overflow === "scroll" && scrollerRef.current && option) revealInScroller(scrollerRef.current, option, selectionGroupRecipe.overflow.scrollInset);
+          revealOption((event.target as HTMLElement).closest(".hjm-choice"));
         }}
         data-presentation={presentation}
         data-grouped-surface={presentation === "grouped" ? groupedSurface ?? "card" : undefined}
@@ -1044,12 +1029,9 @@ export const SegmentedControl = forwardRef<
     document.addEventListener("visibilitychange", visibility);
     return () => { observer?.disconnect(); document.removeEventListener("visibilitychange", visibility); };
   }, [value, items, presentation, selectionMotion, disabled]);
-  const revealOption = (option: Element | null) => {
-    if (overflow !== "scroll" || !option) return;
-    const viewport = trackRef.current?.parentElement;
-    if (viewport) revealInScroller(viewport, option);
-  };
-  useLayoutEffect(() => { revealOption(trackRef.current?.querySelector('[data-state="checked"]') ?? null); }, [value, items, overflow]);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  // Only wrapping pills never scroll: `connected` and `text` keep one line and scroll it when it does not fit.
+  const revealOption = useChosenInRail(scrollerRef, overflow === "scroll" || presentation !== "pills", value, items);
   const group = (
     <fieldset
       {...props}
@@ -1068,7 +1050,7 @@ export const SegmentedControl = forwardRef<
       <legend className="hjm-visually-hidden">{label}</legend>
       {/* The scroller is separate from the drawn track so a small track's options can extend their hit area past
           the track edge; a scrolling track would clip it (segmentedControlRecipe.sizes, 2026-10-17). */}
-      <div className="hjm-segmented__scroller">
+      <div className="hjm-segmented__scroller" ref={scrollerRef}>
       <div className="hjm-segmented__items" ref={trackRef}>
         {selectionMotion === "slide" ? <span ref={highlightRef} className="hjm-segmented__highlight" aria-hidden="true" /> : null}
         {items.map((item) => (
@@ -1097,5 +1079,7 @@ export const SegmentedControl = forwardRef<
       </div>
     </fieldset>
   );
-  return actions == null ? group : <div className="hjm-segmented-rail" style={layoutStyle}>{group}{actions}</div>;
+  // One tree with and without actions: a remounted row would lose its scroll, its focus and what watches its size. Without
+  // them the frame has no box (display: contents), so the fieldset takes `layoutStyle` as the parent's own child.
+  return <div className="hjm-segmented-rail" data-actions={actions == null ? undefined : "true"} style={actions == null ? undefined : layoutStyle}>{group}{actions}</div>;
 });

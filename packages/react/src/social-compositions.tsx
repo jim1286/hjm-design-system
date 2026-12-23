@@ -61,7 +61,7 @@ function EventAttendanceBody(props: EventAttendanceCardProps) {
   return <Card title={props.title} description={props.description}><Stack gap="md">
     <Text>{props.dateLabel}</Text>
     <AnimatedStatistic descriptor={{ id: "social-count", label: props.labels.count }} value={displayed.count} locale={props.locale} />
-    <Stack axis="inline" gap="xs" wrap>{props.participants.map(person => <Stack key={person.id} axis="inline" gap="xs" align="center">{person.avatarAction?<IdentityAction action={person.avatarAction}>{person.avatar ?? <Avatar name={person.name} aria-hidden />}</IdentityAction>:person.avatar ?? <Avatar name={person.name} aria-hidden />}<Text>{person.name}</Text></Stack>)}</Stack>
+    <Stack axis="inline" gap="lg" wrap>{props.participants.map(person => <Stack key={person.id} axis="inline" gap="xs" align="center">{person.avatarAction?<IdentityAction action={person.avatarAction}>{person.avatar ?? <Avatar name={person.name} aria-hidden />}</IdentityAction>:person.avatar ?? <Avatar name={person.name} aria-hidden />}<Text>{person.name}</Text></Stack>)}</Stack>
     {/* One answer out of several is a radio choice; selected primary Buttons gave the card three primaries.
         RadioGroup (not SegmentedControl) keeps the "no answer yet" state that responseId=null needs; plain keeps
         three short answers on one line inside the card. */}

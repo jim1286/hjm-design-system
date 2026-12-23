@@ -1,4 +1,4 @@
-import type { Context, ReactNode } from "react";
+import { useContext, type Context, type ReactNode } from "react";
 
 import { KeyboardAvoidanceContext } from "../keyboard.js";
 import { AvatarSlotContext } from "./avatar-slot.js";
@@ -11,7 +11,7 @@ import { RaisedSurfaceContext } from "./raised-surface.js";
 import { HostInlineInsetContext, ScreenBodyInsetContext, ScreenBodyScrollContext, ScreenBodyViewportContext } from "./screen-body-inset.js";
 import { ScreenFooterContext, ScreenHeaderEdgeReporterContext } from "./screen-footer.js";
 import { ContentBelowContext, ContentBelowReporterContext } from "./scroll-edge-fade.js";
-import { SheetBodyScrollContext } from "./sheet-body-scroll.js";
+import { SheetBodyContext, SheetBodyScrollContext } from "./sheet-body-scroll.js";
 import { AuthScreenHeroContext, FieldInvalidContext, ListItemLeadingContext, MediaAlbumPageContext, ProfileEditContext, ScreenRefreshContext } from "./slot-contexts.js";
 import { FrameContentContext, noFrameEdges, RowFrameEdgesContext, SurfaceFrameContext } from "./surface-frame.js";
 import { InheritedTextAlignContext } from "./text-align.js";
@@ -43,7 +43,7 @@ const cuts: readonly Cut[] = [
   cut(ScreenFooterContext, null), cut(ScreenHeaderEdgeReporterContext, null), cut(ScreenRefreshContext, null),
   cut(ContentBelowContext, undefined), cut(ContentBelowReporterContext, null),
   cut(BottomNavigationInsetContext, 0), cut(BottomNavigationInsetReporterContext, null),
-  cut(SheetBodyScrollContext, null), cut(HiddenPaneContext, false),
+  cut(SheetBodyContext, false), cut(SheetBodyScrollContext, null), cut(HiddenPaneContext, false),
   // A layout around it does not lift the overlay above the keyboard; one that lifts itself says so to its own body.
   cut(KeyboardAvoidanceContext, false),
 ];
@@ -63,4 +63,22 @@ export function OverlayGround({ raised = false, padsInline = false, children }: 
   return <RaisedSurfaceContext.Provider value={raised}><HostInlineInsetContext.Provider value={padsInline}>
     {cuts.reduceRight<ReactNode>((content, apply) => apply(content), children)}
   </HostInlineInsetContext.Provider></RaisedSurfaceContext.Provider>;
+}
+
+// What decides how content looks where it stands. Nothing here reports back to that place or measures it.
+const look = <T,>(Target: Context<T>) => (): Cut => cut(Target, useContext(Target));
+const looks: readonly (() => Cut)[] = [
+  look(SurfaceFrameContext), look(FrameContentContext), look(RowFrameEdgesContext), look(AvatarSlotContext),
+  look(InheritedTextColorContext), look(InheritedTextAlignContext), look(GlyphAppearanceContext), look(IconInkContext),
+  look(FieldInvalidContext), look(CalendarPaintContext), look(AuthScreenHeroContext), look(ProfileEditContext),
+  look(RaisedSurfaceContext),
+];
+
+/**
+ * For an overlay that draws the content of the place it was opened from once more (the hold menu's preview): called
+ * where the overlay is declared, it dresses that one copy as the original is, inside an OverlayGround that ends the rest.
+ */
+export function useDeclaredLook(): (children: ReactNode) => ReactNode {
+  const worn = looks.map(read => read());
+  return children => worn.reduceRight<ReactNode>((content, apply) => apply(content), children);
 }

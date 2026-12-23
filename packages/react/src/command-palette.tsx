@@ -1,5 +1,6 @@
 "use client";
 
+import { useActiveRowInView } from "./internal/reveal-in-scroller.js";
 import {
   canDismissCommandPalette,
   commandPaletteBehaviorDefaults,
@@ -136,6 +137,8 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
   // Stale external rows stay visible but inert, as in the Native Combobox.
   const enabled = results.current ? results.items.filter((item) => !item.disabled) : [];
   const [activeId, setActiveId] = useState<Key | null>(null);
+  // The portal mounts the rows a commit after `open`.
+  const [list, setList] = useState<HTMLDivElement | null>(null);
   const pendingActivation = useRef<{ itemId: Key; reason: CommandPaletteActivateReason } | null>(null);
   const leaving = useRef(false);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -157,6 +160,10 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
     // already falls back to the first enabled row through `active` above.
     setActiveId(null);
   }, [query]);
+  // Without a query to change, the command chosen last time stayed active out of sight and Enter ran it.
+  useEffect(() => { if (open) setActiveId(null); }, [open]);
+
+  const pointedRow = useActiveRowInView(open && active ? `${id}-${active.id}` : undefined, list !== null, active ? enabled.indexOf(active) : -1);
 
   const change = (next: boolean, reason: CommandPaletteOpenChangeDetails["reason"]) => {
     if (openProp === undefined) setInternalOpen(next);
@@ -222,7 +229,7 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
       placeholder={descriptor.searchPlaceholder}
       className="hjm-command-palette__search"
       value={shown.query}
-      onChange={(event) => onQueryChange(event.target.value)}
+      onChange={(event) => { if (list) list.scrollTop = 0; onQueryChange(event.target.value); }}
       onKeyDown={onKeyDown}
     />
   );
@@ -273,7 +280,7 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
                 </button>
               </div>
             ) : searchInput}
-            <div id={`${id}-results`} role="listbox" aria-label={descriptor.accessibilityLabel} className="hjm-command-palette__viewport">
+            <div ref={setList} id={`${id}-results`} role="listbox" aria-label={descriptor.accessibilityLabel} className="hjm-command-palette__viewport">
               {shown.results.status === null ? null : (
                 // Once for the whole list, never per section.
                 <p
@@ -309,7 +316,7 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
                         event.preventDefault();
                         if (!inert) activate(item.id as Key, "pointer");
                       }}
-                      onMouseMove={() => { if (!inert) setActiveId(item.id as Key); }}
+                      onMouseMove={() => { if (!inert) { pointedRow.current = `${id}-${item.id}`; setActiveId(item.id as Key); } }}
                     >
                       {renderLeading?.(item.id as Key)}
                       <span className="hjm-command-palette__copy">

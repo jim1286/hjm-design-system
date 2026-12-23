@@ -15,3 +15,13 @@ it("keeps the chip rail inset and scrolls the least distance that shows an item"
   // Without an inset this is SegmentedControl's previous rule.
   expect(resolveScrollRevealOffset(0, 300, 280, 80)).toBe(60);
 });
+
+it("rests an item wider than the viewport on its reading start, however often it is asked", () => {
+  for (const offset of [0, 500, 600, 900]) {
+    expect(resolveScrollRevealOffset(offset, 300, 500, 400)).toBe(500);
+    expect(resolveScrollRevealOffset(offset, 300, 500, 400, 4)).toBe(496);
+    expect(resolveScrollRevealOffset(offset, 300, 500, 400, 4, "rtl")).toBe(604);
+  }
+  // Direction changes nothing for an item that fits.
+  expect(resolveScrollRevealOffset(0, 300, 280, 80, 4, "rtl")).toBe(64);
+});

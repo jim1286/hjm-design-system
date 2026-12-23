@@ -1,5 +1,6 @@
 "use client";
 
+import { useActiveRowInView } from "./internal/reveal-in-scroller.js";
 import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
 import { useOptionalHjmTheme } from "./provider.js";
 import { layer } from "@hjmds/design-contracts/foundations";
@@ -132,6 +133,7 @@ export const Mentions = forwardRef(function Mentions<TriggerId extends string = 
     viewportPadding: comboboxRecipe.popover.collisionPadding,
   });
 
+  const pointedRow = useActiveRowInView(open && activeCandidate ? `${id}-${activeCandidate.id}` : undefined, position.style.visibility === "visible", activeIndex);
   const theme = useOptionalHjmTheme();
   const { visible, setNode: setMotionNode } = useOverlayMotion(open, { kind: "menu", reduced: theme?.environment.reducedMotion, ready: position.style.visibility === "visible" });
   const listRef = useCallback((node: HTMLDivElement | null) => { setList(node); setMotionNode(node); }, [setMotionNode]);
@@ -197,7 +199,8 @@ export const Mentions = forwardRef(function Mentions<TriggerId extends string = 
                 // Pointer commit must not blur the textarea first, or the caret
                 // position the insertion depends on would already be gone.
                 onMouseDown={(event) => { event.preventDefault(); commit(candidate); }}
-                onMouseEnter={() => setActiveIndex(index)}
+                // Scrolling the list can bring a row under a resting cursor; only a moving one picks.
+                onMouseMove={() => { pointedRow.current = `${id}-${candidate.id}`; setActiveIndex(index); }}
               >
                 {renderCandidate?.(candidate) ?? (
                   <>

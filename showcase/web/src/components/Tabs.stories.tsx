@@ -2,7 +2,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import { useHjmTheme } from "@hjmds/react/provider";
 import { Tabs, getTabId, getTabPanelId } from "@hjmds/react/navigation";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { filledTabsExample } from "../../../shared/navigation-layout-examples";
+import { filledTabsExample, overflowingChoicesExample } from "../../../shared/navigation-layout-examples";
 import { ContractStory } from "./preview-registry";
 
 // Individual Tabs item (2026-10-06, docs/STORYBOOK_NAVIGATION.md §1.7). The registry preview is the interactive default;
@@ -15,6 +15,7 @@ export const SwipePager: Story = { name: "스와이프와 이어지는 밑줄", 
 export const FilledIndicator: Story = { name: "채운 선택 표시", render: () => <FilledIndicatorPreview /> };
 export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" } };
 export const LargeText: Story = { name: "큰 글자", globals: { textScale: "2" } };
+export const Rtl: Story = { name: "오른쪽에서 왼쪽", globals: { direction: "rtl" }, render: () => <OverflowPreview /> };
 
 function SwipePagerPreview() {
   const [selected, setSelected] = useState("one"), id = useId();
@@ -35,4 +36,9 @@ function FilledIndicatorPreview() {
   const [selected, setSelected] = useState<string>(filledTabsExample.initial);
   return <Tabs label={filledTabsExample.label} indicator="filled" layout="fitted" value={selected} onValueChange={setSelected}
     items={filledTabsExample.items.map(item => ({ id: item.id, label: item.label, panel: <p>{filledTabsExample.panel(item.label)}</p> }))} />;
+}
+
+function OverflowPreview() {
+  const [selected, setSelected] = useState<string>(overflowingChoicesExample.initial);
+  return <Tabs label={overflowingChoicesExample.label} items={overflowingChoicesExample.items} value={selected} onValueChange={setSelected} renderPanels={false} />;
 }

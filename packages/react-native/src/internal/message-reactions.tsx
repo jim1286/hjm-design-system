@@ -7,7 +7,8 @@ import { resolveIconButtonPresentation, type MenuItemTone } from "@hjmds/design-
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "../provider.js";
 import { IconButton } from "../actions.js";
 import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical";
-import { OverlayGround } from "./overlay-ground.js";
+import { OverlayGround, useDeclaredLook } from "./overlay-ground.js";
+import { RaisedSurfaceContext } from "./raised-surface.js";
 import { ChevronGlyph, LucideGlyph } from "./lucide-glyph.js";
 import { Text } from "../primitives.js";
 import { ReactionPicker, type ReactionPickerProps } from "../reaction-picker.js";
@@ -42,6 +43,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   const { height } = useWindowDimensions();
   const [anchor, setAnchor] = useState<number>();
   const trigger = useRef<ComponentRef<typeof View>>(null);
+  const asDeclared = useDeclaredLook();
   const firstAction = useRef<ComponentRef<typeof View>>(null);
   const open = anchor !== undefined && !picker.disabled;
   // Android does not deliver Modal.onDismiss; restore after removing its native surface.
@@ -122,7 +124,10 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
             <ReactionPicker {...picker} layout="strip" onValueChange={value => { picker.onValueChange(value); close(); }} />
           </View> : null}
           {/* The pressed bubble itself is the preview, kept on its own side like the timeline. */}
-          <View style={[{ alignSelf: align === "end" ? "flex-end" : "flex-start", maxWidth: screenPatternRecipe.messageMaxWidth }, previewSurface ? { backgroundColor: colors.bg, borderRadius: tokens.radius.lg, padding: tokens.spacing.sm } : null]}>{children}</View>
+          <View style={[{ alignSelf: align === "end" ? "flex-end" : "flex-start", maxWidth: screenPatternRecipe.messageMaxWidth }, previewSurface ? { backgroundColor: colors.bg, borderRadius: tokens.radius.lg, padding: tokens.spacing.sm } : null]}>
+            {/* On a surface of its own the preview stands on the page colour, whatever the thread itself stood on. */}
+            {asDeclared(previewSurface ? <RaisedSurfaceContext.Provider value={false}>{children}</RaisedSurfaceContext.Provider> : children)}
+          </View>
           {menuAbove ? null : menu}
           </View>
           </ScrollView>

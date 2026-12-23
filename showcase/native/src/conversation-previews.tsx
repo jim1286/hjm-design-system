@@ -3,12 +3,12 @@ import { MemberProfilePreview } from "./member-profile-preview";
 // The full chat/inbox screens (common-screen-previews) own screen states; these previews
 // show the item interactions those screens repeat, so the two stories no longer duplicate.
 import { useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Image, ScrollView, View } from "react-native";
 import { ArrowUp, Plus, RefreshCw, Check, Pencil, Trash2 } from "lucide-react-native";
 import { spacing, radius } from "@hjmds/design-contracts/foundations";
 import { HjmNativeProvider, useHjmNativeTheme } from "@hjmds/react-native/provider";
-import { AlertDialog } from "@hjmds/react-native/overlays";
-import { IconButton } from "@hjmds/react-native/actions";
+import { AlertDialog, Dialog } from "@hjmds/react-native/overlays";
+import { Button, IconButton } from "@hjmds/react-native/actions";
 import { Heading } from "@hjmds/react-native/heading";
 import { Container, Stack, Surface, Text } from "@hjmds/react-native/primitives";
 import { Avatar } from "@hjmds/react-native/data-display";
@@ -231,4 +231,32 @@ function GroupReadPreview() {
       <PreviewToolButton onPress={() => setUnread(2)}>읽음 상태 초기화</PreviewToolButton>
     </PreviewTools>
   </Stack>;
+}
+
+const cellPicture = { width: "100%", height: "100%" } as const;
+
+export function UnfilledPhotoPreview() {
+  const notebook = { id: "notebook", label: "배경이 투명한 공책 그림", preview: <Image source={require("../../shared/assets/reference-icons/notebook.png")} resizeMode="contain" style={cellPicture} /> };
+  // The photo is square and its cell is not, so the cell shows on both sides.
+  const river = { id: "river", label: "자르지 않은 산책길 사진", aspectRatio: 16 / 9, preview: <Image source={require("../../shared/photos/river.jpg")} resizeMode="contain" style={cellPicture} /> };
+  return <ScrollView contentContainerStyle={{ paddingVertical: spacing.md }}><Container gutter="compact"><Stack gap="lg">
+    <Heading level="level3">칸을 덜 채우는 그림</Heading>
+    <ChatMessage direction="incoming" author="서연" timestamp="오후 2:30" media={[notebook]}>{null}</ChatMessage>
+    <ChatMessage direction="outgoing" author="" timestamp="오후 2:31" media={[river]}>{null}</ChatMessage>
+    <ChatMessage direction="outgoing" author="" timestamp="오후 2:32" media={[river]}><Text>글과 함께 보낸 그림이에요.</Text></ChatMessage>
+  </Stack></Container></ScrollView>;
+}
+
+export function MessageDialogPreview() {
+  const [open, setOpen] = useState(false);
+  return <ScrollView contentContainerStyle={{ paddingVertical: spacing.md }}><Container gutter="compact"><Stack gap="lg">
+    <Heading level="level3">말풍선에서 여는 대화상자</Heading>
+    <ChatMessage direction="outgoing" author="" timestamp="오후 2:32" interactiveContent>
+      <Stack gap="xs"><Text>토요일 오후 3시, 공원 입구</Text>
+        <Button size="small" tone="secondary" onPress={() => setOpen(true)}>약속 보기</Button>
+        <Dialog open={open} onOpenChange={setOpen} title="약속 자세히" description="보낸 약속을 확인해요." closeLabel="닫기">
+          <Stack gap="xs"><Text>토요일 오후 3시</Text><Text tone="muted">공원 입구에서 만나요.</Text></Stack>
+        </Dialog></Stack>
+    </ChatMessage>
+  </Stack></Container></ScrollView>;
 }

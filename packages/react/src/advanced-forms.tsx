@@ -1,5 +1,6 @@
 "use client";
 
+import { useActiveRowInView } from "./internal/reveal-in-scroller.js";
 import { fieldGlyphSize } from "./internal/field-end.js";
 import type { CSSProperties } from "react";
 import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
@@ -424,6 +425,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
       }
     };
     const activeItem = activeIndex >= 0 ? filteredItems[activeIndex] : undefined;
+    const pointedRow = useActiveRowInView(open && activeItem ? `${controlId}-option-${activeIndex}` : undefined, popupPosition.style.visibility === "visible", loading);
 
     return (
       <Field
@@ -477,6 +479,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
                 onBlur={onBlur}
                 onChange={(event) => {
                   if (disabled || readOnly) return;
+                  // New results are read from the top. Choosing also writes the query, but its list is leaving as it stands.
+                  if (listboxRef.current) listboxRef.current.scrollTop = 0;
                   setQuery(event.target.value);
                   setSelectedValue("");
                   setOpen(true, "input");
@@ -534,7 +538,9 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
                       }
                       onMouseDown={(event) => event.preventDefault()}
                       onMouseMove={() => {
-                        if (!item.disabled) setActiveIndex(index);
+                        if (item.disabled) return;
+                        pointedRow.current = `${controlId}-option-${index}`;
+                        setActiveIndex(index);
                       }}
                       onClick={() => selectItem(item)}
                     >

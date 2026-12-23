@@ -8,3 +8,9 @@ import { createContext } from "react";
  * is not in that card.
  */
 export const SurfaceFrameContext = createContext<"padded" | "flush" | null>(null);
+
+/**
+ * Set by a composition whose Surface is only a place to hold content (OverviewScreen `rows`): it paints nothing, so a ruled
+ * or grained canvas continues behind it. The Surface that reads it ends it for what it holds.
+ */
+export const OpenGroundContext = createContext(false);

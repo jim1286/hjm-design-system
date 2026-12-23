@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ChatMessagePreview } from "./conversation-previews";
+import { ChatMessagePreview, MessageDialogPreview, UnfilledPhotoPreview } from "./conversation-previews";
 const meta = { id: "common-screen-message", title: "배포/구성/정보 표시/대화 메시지", component: ChatMessagePreview } satisfies Meta<typeof ChatMessagePreview>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본" };
+// Nothing is painted behind a photo cell, so a transparent or uncropped picture stands on the page itself.
+export const UnfilledPhotos: Story = { name: "칸을 덜 채우는 그림", render: () => <UnfilledPhotoPreview /> };
+// An overlay opened from the filled bubble keeps its own ink, not the bubble's.
+export const DialogInBubble: Story = { name: "말풍선에서 여는 대화상자", render: () => <MessageDialogPreview /> };
 export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" } };
 export const LargeText: Story = { name: "큰 글자", globals: { textScale: "2" } };

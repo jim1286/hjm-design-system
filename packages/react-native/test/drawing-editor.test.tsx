@@ -1,9 +1,10 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { expect, it, vi } from 'vitest';
+const svg = vi.hoisted(() => ({ broken: false }));
 vi.mock('react-native-svg', async (importOriginal) => {
   const { createElement, forwardRef, useImperativeHandle } = await import('react');
   const Svg = forwardRef((props: Record<string, unknown>, ref) => {
-    useImperativeHandle(ref, () => ({ toDataURL: (done: (base64: string) => void) => done('cG5n') }));
+    useImperativeHandle(ref, () => ({ toDataURL: (done: (base64: string) => void) => { if (svg.broken) throw new Error('native_export'); done('cG5n'); } }));
     return createElement('Svg', props, props.children as never);
   });
   const shape = (name: string) => (props: Record<string, unknown>) => createElement(name, props, props.children as never);
@@ -81,5 +82,44 @@ it('exposes named actions and keeps undo usable in a dark RTL reduced-motion hos
   expect(undo.props.accessibilityState?.disabled).not.toBe(true);
   act(() => undo.props.onPress());
   expect(ink(tree)).toHaveLength(0);
+  act(() => tree.unmount());
+});
+
+it('says why a save failed in the product\'s words, falls back to the shared copy and keeps the drawing', async () => {
+  const save = vi.fn(async (_image: DrawingImage) => { throw new Error('too_large'); });
+  const ui = (resolve?: (error: unknown) => string) => <HjmNativeProvider><DrawingEditor labels={labels} onSave={save} onCancel={() => {}} {...(resolve ? { resolveErrorMessage: resolve } : {})} /></HjmNativeProvider>;
+  let tree!: ReactTestRenderer;
+  act(() => { tree = create(ui()); });
+  const stage = tree.root.find(node => node.props.style?.minHeight === 160 && !!node.props.onLayout);
+  act(() => stage.props.onLayout({ nativeEvent: { layout: { width: 320, height: 320 } } }));
+  draw(tree);
+  const cases: [(error: unknown) => string, string][] = [[error => (error as Error).message === 'too_large' ? 'Too large' : '', 'Too large'], [() => ' ', labels.failed], [() => { throw new Error('x'); }, labels.failed]];
+  for (const [resolve, copy] of cases) {
+    act(() => tree.update(ui(resolve)));
+    await act(async () => tree.root.findByType(EditorScreen).props.submit.onAction());
+    expect(tree.root.findByType(EditorScreen).props.notice.props.title).toBe(copy);
+    expect(ink(tree)).toHaveLength(1);
+  }
+  act(() => tree.unmount());
+});
+
+it('keeps its own export failure to the shared copy, hands only onSave\'s to the product and saves again after either', async () => {
+  const save = vi.fn((_image: DrawingImage): Promise<void> => { throw new Error('sync'); }), resolve = vi.fn(() => 'Check network');
+  let tree!: ReactTestRenderer;
+  act(() => { tree = create(<HjmNativeProvider><DrawingEditor labels={labels} onSave={save} onCancel={() => {}} resolveErrorMessage={resolve} /></HjmNativeProvider>); });
+  const stage = tree.root.find(node => node.props.style?.minHeight === 160 && !!node.props.onLayout);
+  act(() => stage.props.onLayout({ nativeEvent: { layout: { width: 320, height: 320 } } }));
+  draw(tree);
+  const editor = () => tree.root.findByType(EditorScreen).props;
+  svg.broken = true;
+  try { await act(async () => editor().submit.onAction()); } finally { svg.broken = false; }
+  expect(editor().notice.props.title).toBe(labels.failed);
+  expect(save).not.toHaveBeenCalled(); expect(resolve).not.toHaveBeenCalled();
+  expect(editor().submit.pending).toBe(false);
+  await act(async () => editor().submit.onAction());
+  expect(editor().notice.props.title).toBe('Check network');
+  expect(save).toHaveBeenCalledOnce(); expect(resolve).toHaveBeenCalledOnce();
+  expect(editor().submit.pending).toBe(false);
+  expect(ink(tree)).toHaveLength(1);
   act(() => tree.unmount());
 });

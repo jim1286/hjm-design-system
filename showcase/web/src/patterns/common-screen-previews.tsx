@@ -1,3 +1,4 @@
+import { ChatPhoto } from "./chat-photo.js";
 import { MemberProfilePreview } from "./member-profile-preview.js";
 import riverPhoto from "../../../shared/photos/river.jpg";
 import { ProviderLogo } from "./provider-logo.js";
@@ -54,6 +55,7 @@ const loginDelay = 600;
 function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false, partner = "서연", pane = false }: ScreenPreviewOptions & { kind: Kind; partner?: string; pane?: boolean }) {
   const history = stateKind === "empty" ? [] : partner === "민준" ? minjunMessages : initialMessages;
   const [kind, setKind] = useState<Kind>(initialKind);
+  const [failedPhotos, setFailedPhotos] = useState<readonly string[]>([]);
   const [memberProfile, setMemberProfile] = useState<string | null>(null);
   const [atHome, setAtHome] = useState(false);
   const [recovered, setRecovered] = useState(false);
@@ -174,7 +176,7 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false, 
       <div>{[...history,...messages].map(message => <div tabIndex={-1} key={message.id} ref={node => {if(node) messageNodes.current.set(message.id,node); else messageNodes.current.delete(message.id);}} style={{outline:highlight===message.id ? "2px solid var(--hjm-color-content-brand)" : undefined,borderRadius:"var(--hjm-radius-md)"}}>
         <ChatMessage direction={message.direction} author={message.author} timestamp={message.timestamp} groupPosition={groupPositions.get(message.id) ?? "single"}
           {...(message.direction === "incoming" ? {avatar:<Person name={message.author}/>,avatarAction:{label:`${message.author} 프로필 보기`,onPress:()=>setMemberProfile(message.author)}} : {})}
-          {...(message.photos ? {media:Array.from({length:message.photos},(_,index) => ({id:`${message.id}-${index}`,label:`보낸 사진 ${index + 1}`,preview:<img src={riverPhoto} alt="" style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}} />}))} : {})}
+          {...(message.photos ? {media:Array.from({length:message.photos},(_,index) => { const id=`${message.id}-${index}`; return {id,label:`보낸 사진 ${index + 1}${failedPhotos.includes(id) ? ", 불러오지 못했어요" : ""}`,preview:<ChatPhoto src={riverPhoto} onFail={() => setFailedPhotos(ids => [...ids,id])} />}; })} : {})}
           replyAction={{label:"답장",icon:<Reply size={20}/>,onPress:() => setReplyTarget(message)}}
           {...(message.replyTo ? {replyQuote:{title:`${message.replyTo.author}에게 답장`,excerpt:message.replyTo.text},replyLink:{label:"원문 메시지로 이동",onPress:() => jump(message.replyTo!.id)}} : {})}
           {...(message.id === "first" ? {reactions:{label:"메시지에 반응",closeLabel:"반응 닫기",menuActions:[{id:"delete-mine",label:"내 계정에서 삭제",icon:<Trash2 size={20}/>,onPress:() => setDetail("내 계정에서 메시지를 삭제했어요.")}],reportAction:{label:"신고",icon:<MessageSquareWarning size={20} color="var(--hjm-color-danger)"/>,onPress:() => setDetail(`${partner}님의 메시지 신고를 접수했어요.`)},value:reaction,onValueChange:setReaction,more:{label:"더 많은 이모지",options:extraReactions},options:[{id:"heart",emoji:"❤️",label:"좋아요"},{id:"laugh",emoji:"😂",label:"웃겨요"},{id:"wow",emoji:"😮",label:"놀라워요"},{id:"sad",emoji:"😢",label:"슬퍼요"},{id:"fire",emoji:"🔥",label:"멋져요"}]}} : {})}

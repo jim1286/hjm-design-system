@@ -28,10 +28,10 @@ export function useContentBelowTracker(report: ((below: boolean) => void) | null
   const latest = useRef(report);
   latest.current = report;
   const [tracker] = useState(() => {
-    let viewport = 0, content = 0, offset = 0, last = false;
+    let viewport = 0, content = 0, offset = 0, last = false, present = true;
     const update = () => {
       // Under a point of rounding is not content.
-      const next = viewport > 0 && content - offset - viewport > 1;
+      const next = present && viewport > 0 && content - offset - viewport > 1;
       if (next === last) return;
       last = next;
       latest.current?.(next);
@@ -41,9 +41,12 @@ export function useContentBelowTracker(report: ((below: boolean) => void) | null
       onContent: (height: number) => { content = height; update(); },
       onOffset: (y: number) => { offset = y; update(); },
       leave: () => { viewport = 0; content = 0; offset = 0; update(); },
+      attend: (attending: boolean) => { present = attending; update(); },
     };
   });
-  useEffect(() => tracker.leave, [tracker]);
+  // Going away answers "nothing below" but keeps the sizes: an Activity runs the same cleanup when it only hides the
+  // screen, and a screen shown again at the same size is not measured again.
+  useEffect(() => { tracker.attend(true); return () => tracker.attend(false); }, [tracker]);
   return tracker;
 }
 

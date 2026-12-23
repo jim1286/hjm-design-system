@@ -1,8 +1,10 @@
+import { hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
+import { OverviewScreen } from "../src/design-profile.js";
 // Third review round of the redesign on real screens (2026-12-23), the Web half.
-import { act, useContext, type Context, type ReactNode } from "react";
+import { act, useContext, useLayoutEffect, useRef, type Context, type CSSProperties, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cdp, page } from "vitest/browser";
+import { cdp, page, userEvent } from "vitest/browser";
 import { Button } from "../src/actions.js";
 import { CommandPalette } from "../src/command-palette.js";
 import { Card } from "../src/display.js";
@@ -12,7 +14,7 @@ import { CalendarHeaderEndContext } from "../src/internal/calendar-header.js";
 import { CalendarPaintContext } from "../src/internal/calendar-paint.js";
 import { ScreenFooterContext } from "../src/internal/screen-footer.js";
 import { SurfaceFrameContext } from "../src/internal/surface-frame.js";
-import { Surface } from "../src/layout.js";
+import { Surface, Text } from "../src/layout.js";
 import { AnchoredPortal } from "../src/portal.js";
 import { ImageChoiceGroup } from "../src/image-choice.js";
 import { JourneyProgress } from "../src/journey-progress.js";
@@ -20,6 +22,8 @@ import { Dialog, Sheet } from "../src/overlays.js";
 import { Popover } from "../src/popover.js";
 import { HjmProvider } from "../src/provider.js";
 import { ChatMessage, MessageComposer, ScreenLayout } from "../src/screens.js";
+import { CheckboxGroup, RadioGroup, SegmentedControl } from "../src/selection.js";
+import { EventAttendanceCard } from "../src/social-compositions.js";
 import { SidePanel } from "../src/side-panel.js";
 import "../src/styles.css";
 
@@ -189,4 +193,99 @@ it("hears a later child of the body grow", async () => {
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
   document.getElementById("late")!.style.blockSize = "1200px";
   await expect.poll(below).toBe("true");
+});
+
+it.each(["sheet", "side-panel"] as const)("leaves no room for a covered bottom bar in a %s mounted inside the app shell", async kind => {
+  const container = document.createElement("div");
+  const Shell = () => { const slot = useRef<HTMLDivElement>(null); useLayoutEffect(() => { slot.current!.append(container); }, []); return <div ref={slot} style={{ "--hjm-bottom-navigation-inset": "80px" } as CSSProperties} />; };
+  const props = { open: true, onOpenChange: () => {}, title: "T", closeLabel: "Close", portalContainer: container };
+  await render(<><Shell />{kind === "sheet" ? <Sheet {...props}>x</Sheet> : <SidePanel {...props}>x</SidePanel>}</>);
+  await expect.poll(() => container.querySelector(`.hjm-${kind}`)).not.toBeNull();
+  expect(getComputedStyle(container.querySelector(`.hjm-${kind}`)!).getPropertyValue("--hjm-bottom-navigation-inset")).toBe("0px");
+});
+
+it("writes on the filled bubble's ink only where a sent message draws one", async () => {
+  const note = <Text tone="muted">Note</Text>;
+  const ink = async (ui: ReactNode) => { await render(ui); return getComputedStyle([...document.querySelectorAll(".hjm-text")].find(node => node.textContent === "Note")!).color; };
+  const page = await ink(note);
+  const sent = { direction: "outgoing", author: "", timestamp: "3:02" } as const;
+  expect(await ink(<ChatMessage {...sent} media={[{ id: "p", label: "Path", preview: note }]}>{null}</ChatMessage>)).toBe(page);
+  expect(await ink(<ChatMessage {...sent} contentSurface="none">{note}</ChatMessage>)).toBe(page);
+  expect(await ink(<ChatMessage {...sent}>{note}</ChatMessage>)).not.toBe(page);
+});
+
+it.each([undefined, "glass"] as const)("lets the canvas show behind OverviewScreen rows only; every Surface and Card paints its ground (%s)", async preset => {
+  const style = async (ui: ReactNode, index = 0) => { await render(preset ? <HjmProvider designProfile={hjmDesignPresets[preset]}>{ui}</HjmProvider> : ui); const { backgroundColor, backdropFilter, boxShadow } = getComputedStyle(document.querySelectorAll(".hjm-surface")[index]!); return { backgroundColor, backdropFilter, boxShadow }; };
+  const open = { backgroundColor: "rgba(0, 0, 0, 0)", backdropFilter: "none", boxShadow: "none" };
+  const overview = (collection: "rows" | "cards", children: ReactNode) => <OverviewScreen title="N" toolbarLabel="T" collection={collection} items={[{ id: "a", children }]} />;
+  expect(await style(overview("rows", "A"))).toEqual(open);
+  const bare = <Surface bordered={false}>A</Surface>;
+  // A Surface inside a row, and one a row opens over the page, are their own.
+  for (const [kept, index] of [[bare, 0], [<Surface bordered={false} style={{ position: "sticky", top: 0 }}>A</Surface>, 0], [<Card title="A" bordered={false} padding="none" />, 0], [overview("cards", "A"), 0], [overview("rows", bare), 1],
+    [overview("rows", <Dialog open onOpenChange={() => {}} title="D" closeLabel="Close">{bare}</Dialog>), 1]] as const) expect((await style(kept, index)).backgroundColor).not.toBe(open.backgroundColor);
+});
+
+it.each(["ltr", "rtl"] as const)("adds nothing to the width of a body without side padding that holds a SegmentedControl (%s)", async direction => {
+  const items = [{ value: "a", label: "A" }, { value: "b", label: "B" }];
+  for (const presentation of ["connected", "text"] as const) for (const size of ["medium", "small"] as const) {
+    const control = <SegmentedControl label="View" presentation={presentation} size={size} defaultValue="a" items={items} />;
+    for (const ui of [<Sheet key="s" open onOpenChange={() => {}} title="S" closeLabel="Close"><ScreenLayout title="T">{control}</ScreenLayout></Sheet>, <ScreenLayout key="e" title="T" contentInset="body-edge">{control}</ScreenLayout>, <div key="d" style={{ overflowY: "auto", inlineSize: 300 }}>{control}</div>]) {
+      await render(ui, { direction, reducedMotion: true });
+      let clipped = 0;
+      for (let node = document.querySelector<HTMLElement>(".hjm-segmented__scroller"); node && node !== document.documentElement; node = node.parentElement) {
+        if (getComputedStyle(node).overflowX !== "visible") { clipped += 1; expect(node.scrollWidth - node.clientWidth, `${presentation} ${size} ${node.className}`).toBe(0); }
+      }
+      expect(clipped).toBeGreaterThan(1);
+    }
+  }
+});
+
+it("draws a sent message's quote in the page's brand colour when it has no bubble", async () => {
+  const rail = async (contentSurface: "bubble" | "none", direction: "incoming" | "outgoing") => {
+    await render(<ChatMessage direction={direction} author="A" timestamp="3:02" contentSurface={contentSurface} replyQuote={{ title: "To B", excerpt: "Original" }}>Body</ChatMessage>);
+    const quote = document.querySelector(".hjm-chat-message__reply")!;
+    return [getComputedStyle(quote).backgroundColor, getComputedStyle(quote, "::before").backgroundColor];
+  };
+  const brand = await rail("none", "incoming");
+  expect(await rail("none", "outgoing")).toEqual(brand);
+  expect(await rail("bubble", "outgoing")).not.toEqual(brand);
+});
+
+it.each(["RadioGroup", "CheckboxGroup"] as const)("stands the plain options of a horizontal %s further apart than a mark and its own name, and wraps", async kind => {
+  const items = ["Going", "Maybe later", "Not going", "Undecided"].map(label => ({ id: label, value: label, label }));
+  for (const size of ["medium", "small"] as const) {
+    await render(<div style={{ inlineSize: 300 }}>{kind === "RadioGroup" ? <RadioGroup label="Q" orientation="horizontal" presentation="plain" size={size} items={items} /> : <CheckboxGroup label="Q" orientation="horizontal" presentation="plain" size={size} items={items} />}</div>);
+    const options = [...document.querySelectorAll(".hjm-choice")].map(node => node.getBoundingClientRect());
+    const inside = parseFloat(getComputedStyle(document.querySelector(".hjm-choice")!).columnGap);
+    expect(options[1]!.left - options[0]!.right).toBeGreaterThanOrEqual(2 * inside);
+    expect(options.at(-1)!.top).toBeGreaterThan(options[0]!.top);
+    for (const option of options) expect(option.right).toBeLessThanOrEqual(300);
+  }
+});
+
+it("tells each attendee's picture and name from the next one's, inside a 390 screen", async () => {
+  const people = ["Min", "Soo", "Haneul", "Jisoo", "Seoyeon"].map(name => ({ id: name, name }));
+  await render(<EventAttendanceCard eventId="e" title="Walk" dateLabel="Sat" locale="en" state={{ responseId: null, count: 5 }} participants={people} choices={["Going", "Maybe", "No"].map(label => ({ id: label, label, attending: label === "Going" }))}
+    labels={{ response: "Answer", pending: "P", count: "People", calendar: "Add", calendarAdded: "Added", error: "E" }} onResponseChange={() => {}} onAddToCalendar={() => {}} />);
+  const names = people.map(({ name }) => [...document.querySelectorAll<HTMLElement>(".hjm-text")].find(node => node.textContent === name)!.parentElement!);
+  const [first, second] = names.map(node => node.getBoundingClientRect());
+  expect(second!.left - first!.right).toBeGreaterThanOrEqual(2 * parseFloat(getComputedStyle(names[0]!).columnGap));
+  expect(document.documentElement.scrollWidth).toBe(390);
+});
+
+it.each(["ltr", "rtl"] as const)("keeps a text row's words on the column edge and all of its first ring but the start side in a body that clips there (%s)", async direction => {
+  const control = <><p data-line style={{ margin: 0 }}>Line</p><SegmentedControl label="View" presentation="text" defaultValue="a" items={[{ value: "a", label: "Alpha" }, { value: "b", label: "Beta" }]} /></>;
+  for (const ui of [<Sheet key="s" open onOpenChange={() => {}} title="S" closeLabel="Close"><ScreenLayout title="T">{control}</ScreenLayout></Sheet>, <ScreenLayout key="e" title="T" contentInset="body-edge">{control}</ScreenLayout>, <ScreenLayout key="p" title="T">{control}</ScreenLayout>]) {
+    await render(ui, { direction, reducedMotion: true });
+    const input = document.querySelector<HTMLElement>('.hjm-segmented input[value="a"]')!, item = input.closest("label")!;
+    await act(async () => { await userEvent.keyboard("{Tab}"); input.focus(); });
+    const ring = getComputedStyle(item, "::before"), body = item.closest(".hjm-screen__body")!, bounds = item.getBoundingClientRect(), clip = body.getBoundingClientRect(), line = document.querySelector("[data-line]")!.getBoundingClientRect();
+    expect(ring.outlineStyle).toBe("solid");
+    const reach = -parseFloat(ring.left), rtl = direction === "rtl";
+    expect(Math.abs(rtl ? bounds.right - line.right : bounds.left - line.left)).toBeLessThan(0.5);
+    const startRoom = rtl ? clip.right - bounds.right : bounds.left - clip.left, endRoom = rtl ? bounds.left - clip.left : clip.right - bounds.right;
+    if (ui.key === "p") expect(startRoom).toBeGreaterThanOrEqual(reach); else expect(startRoom).toBeCloseTo(0, 0);
+    expect(endRoom).toBeGreaterThan(reach);
+    expect(bounds.top).toBeGreaterThanOrEqual(clip.top); expect(bounds.bottom).toBeLessThanOrEqual(clip.bottom);
+  }
 });

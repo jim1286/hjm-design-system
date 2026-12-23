@@ -1,5 +1,6 @@
 "use client";
 
+import { useActiveRowInView } from "./internal/reveal-in-scroller.js";
 import { resolveMenuTypeahead } from "./menu-typeahead.js";
 import {
   resolveContextMenuAnchor,
@@ -105,6 +106,8 @@ export function ContextMenu<Key extends string = string>({
     setMenuMounted(node !== null);
     setMotionNode(node);
   }, [setMotionNode]);
+
+  const pointedRow = useActiveRowInView(anchor !== null && enabled.length > 0 ? `${menuId}-item-${resolvedActiveIndex}` : undefined, menuMounted);
 
   useLayoutEffect(() => {
     if (anchor === null || !menuMounted || menuRef.current === null) return;
@@ -240,7 +243,7 @@ export function ContextMenu<Key extends string = string>({
                   data-active={index === resolvedActiveIndex && !item.disabled ? "" : undefined}
                   data-tone={item.tone}
                   className="hjm-context-menu__item hjm-selection-row"
-                  onMouseMove={() => { if (index >= 0) setActiveIndex(index); }}
+                  onMouseMove={() => { if (index >= 0) { pointedRow.current = `${menuId}-item-${index}`; setActiveIndex(index); } }}
                   onClick={() => {
                     if (item.disabled) return;
                     onAction(item.id as Key);

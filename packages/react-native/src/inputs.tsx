@@ -1540,29 +1540,53 @@ type ChipRail = Readonly<{
   reveal: (id: string) => void;
 }>;
 
-/** Measures chips in the rail and scrolls the least distance that shows a focused chip (resolveScrollRevealOffset). */
-function useChipRail(enabled: boolean, selected?: string | null): ChipRail | undefined {
+type ChipRailOptions = Readonly<{
+  selected?: string | null;
+  /** The options' values in order. */
+  order?: string;
+  /** Padding of the scroll content around the options. */
+  inset?: number;
+  /** Wait for the content's size: a scrollTo before it is clamped. */
+  waitsForContent?: boolean;
+}>;
+
+/**
+ * Measures a sideways row's options and scrolls the least distance that shows one (resolveScrollRevealOffset). The selected
+ * one is brought in when the choice or the options change. When only sizes change (a longer name, a count, a narrower
+ * screen) it stays in view only if it was before, so the reader's own scroll is kept. Web: useChosenInRail.
+ */
+function useChipRail(enabled: boolean, { selected, order, inset = selectionGroupRecipe.overflow.scrollInset, waitsForContent = true }: ChipRailOptions = {}): ChipRail | undefined {
+  const { environment } = useHjmNativeTheme();
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const offset = useRef(0);
   const viewport = useRef(0);
   const contentWidth = useRef(0);
   const rects = useRef<Record<string, Readonly<{ x: number; width: number }>>>({});
-  useEffect(() => { if (enabled && selected) rail?.reveal(selected); }, [enabled, selected]);
+  const inView = useRef(true);
+  useEffect(() => { inView.current = true; if (enabled && selected) rail?.reveal(selected); }, [enabled, selected, order]);
   if (!enabled) return undefined;
+  const target = (id: string) => {
+    const rect = rects.current[id];
+    if (!rect || viewport.current <= 0) return undefined;
+    // Layout x is inside the padded content row; the scroll offset counts the content padding too.
+    return resolveScrollRevealOffset(offset.current, viewport.current, rect.x + inset, rect.width, inset, environment.direction);
+  };
+  const note = () => {
+    const next = selected ? target(selected) : undefined;
+    if (next !== undefined) inView.current = Math.abs(next - offset.current) < 1;
+  };
+  const follow = () => { if (!selected) return; if (inView.current) rail.reveal(selected); else note(); };
   const rail: ChipRail = {
     ref,
-    onScroll: event => { offset.current = event.nativeEvent.contentOffset.x; },
-    onViewportLayout: event => { viewport.current = event.nativeEvent.layout.width; if (selected) rail.reveal(selected); },
-    onContentSizeChange: width => { contentWidth.current = width; if (selected) rail.reveal(selected); },
-    itemLayout: id => event => { const { x, width } = event.nativeEvent.layout; rects.current[id] = { x, width }; if (id === selected) rail.reveal(id); },
+    onScroll: event => { offset.current = event.nativeEvent.contentOffset.x; note(); },
+    onViewportLayout: event => { viewport.current = event.nativeEvent.layout.width; follow(); },
+    onContentSizeChange: width => { contentWidth.current = width; follow(); },
+    itemLayout: id => event => { const { x, width } = event.nativeEvent.layout; if (width <= 0) return; rects.current[id] = { x, width }; if (id === selected) follow(); },
     reveal: id => {
-      const rect = rects.current[id];
-      // Wait for the scroll content before revealing a controlled selection; early scrollTo gets clamped.
-      if (!rect || viewport.current <= 0 || (selected && contentWidth.current <= 0)) return;
-      // Layout x is inside the padded content row; the scroll offset counts the content padding too.
-      const inset = selectionGroupRecipe.overflow.scrollInset;
-      const next = resolveScrollRevealOffset(offset.current, viewport.current, rect.x + inset, rect.width, inset);
+      const next = target(id);
+      if (next === undefined || (waitsForContent && selected && contentWidth.current <= 0)) return;
       if (next !== offset.current) { offset.current = next; ref.current?.scrollTo({ x: next, animated: false }); }
+      if (id !== selected) note();
     },
   };
   return rail;
@@ -1679,6 +1703,7 @@ function ChoiceGroupFrame({
           // A row wraps, as Web; without it options past the width were cut off.
           flexWrap: presentation === "chips" || !vertical ? "wrap" : undefined,
           gap,
+          rowGap: selectionGroupRecipe.orientations.vertical.gap[presentation],
           ...(groupedCard ? {
             overflow: "hidden" as const,
             backgroundColor: resolveColorReference(groupedCard.background, theme.palette),
@@ -1760,7 +1785,7 @@ export function RadioGroup<Value extends string = string>(props: RadioGroupProps
   if (overflow === "scroll" && (grid || !["card", "chips"].includes(presentation))) {
     throw new TypeError('RadioGroup overflow="scroll" requires card or chips without grid');
   }
-  const rail = useChipRail(overflow === "scroll", selected);
+  const rail = useChipRail(overflow === "scroll", { selected, order: items.map(item => item.value).join("\n") });
   const hasError = invalid || error !== undefined;
   return (
     <ChoiceGroupFrame
@@ -2210,21 +2235,12 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
   }, [collectionFallback, controlled, setSelected, storedValueValid]);
   const selectionMotion = textOnly ? "none" : suppliedSelectionMotion ?? theme.designProfile?.interactions.selectionMotion ?? segmentedControlRecipe.defaults.selectionMotion;
   const indicator = useSelectionIndicator({ selected, motion: selectionMotion, ...(pills ? { resolveRect: resolvePillRect } : {}) });
-  const selectedRect = selected === null ? undefined : indicator.rects[selected];
   // Connected rows follow Web .hjm-segmented__items: items never shrink below their label (min-inline-size:
   // max-content), spare width is shared, and an over-wide row scrolls instead of breaking labels mid-word
   // (2026-10-17 review N6). Labels are not truncated; the horizontal scroll content leaves them unconstrained.
   const scrollRow = overflow === "scroll" || (!stacked && !pills && !textOnly);
   const [trackWidth, setTrackWidth] = useState(0);
-  const railRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const railOffset = useRef(0);
-  const reveal = (rect: SelectionRect | undefined) => {
-    if (!scrollRow || !rect || trackWidth <= 0) return;
-    const offset = railOffset.current;
-    const next = resolveScrollRevealOffset(offset, trackWidth, rect.x, rect.width);
-    if (next !== offset) { railOffset.current = next; railRef.current?.scrollTo({ x: next, animated: false }); }
-  };
-  useEffect(() => { reveal(selectedRect); }, [selectedRect, trackWidth, scrollRow]);
+  const rail = useChipRail(scrollRow, { selected, order: resolvedItems.map(item => item.value).join("\n"), inset: 0, waitsForContent: false });
   const borderWidth = pills || textOnly ? 0 : segmentedControlRecipe.container.borderWidth;
   const containerStyle = {
           backgroundColor: pills || textOnly ? "transparent" : resolveColorReference(
@@ -2293,8 +2309,8 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
         return (
           <Pressable
             key={item.value}
-            onFocus={() => reveal(indicator.rects[item.value])}
-            onLayout={selectionMotion === "slide" || scrollRow ? indicator.onItemLayout(item.value) : undefined}
+            onFocus={() => rail?.reveal(item.value)}
+            onLayout={selectionMotion === "slide" || rail ? event => { indicator.onItemLayout(item.value)(event); rail?.itemLayout(item.value)(event); } : undefined}
             accessibilityLabel={item.accessibilityLabel ?? item.label}
             accessibilityRole="radio"
             accessibilityState={{ checked: isSelected, disabled: optionDisabled }}
@@ -2373,29 +2389,38 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
   // margin, no layout growth) and the options' vertical slop can complete the 44 target like Chip's hitSlop.
   // An explicit flexGrow:0 overrides Yoga's flex:1 shorthand. Apply it only without actions,
   // otherwise the radio rail collapses to zero while its fixed actions remain visible.
-  const group = scrollRow ? (
-    <View accessibilityLabel={label} accessibilityRole="radiogroup" testID={actions == null ? testID : undefined} style={[actions == null ? { flexGrow: 0 } : { flex: 1, minWidth: 0 }, actions == null ? layoutStyle : undefined]}>
+  const alone = actions == null;
+  const frameStyle = [{ flexDirection: "row", direction: environment.direction, alignItems: "center", gap: spacing.xs }, layoutStyle] as const;
+  // One tree with and without actions: a remounted ScrollView starts at 0 while the rail still remembers the old offset.
+  // The outer view is the radio group itself until there are actions to stand beside it.
+  if (rail) return (
+    <View {...(alone ? { accessibilityLabel: label, accessibilityRole: "radiogroup" as const } : {})} testID={testID} style={alone ? [{ flexGrow: 0 }, layoutStyle] : frameStyle}>
+    <View collapsable={false} {...(alone ? {} : { accessibilityLabel: label, accessibilityRole: "radiogroup" as const })} style={alone ? { flexShrink: 1 } : { flex: 1, minWidth: 0 }}>
       <ScrollView
-        ref={railRef}
+        ref={rail.ref}
         horizontal
         keyboardShouldPersistTaps="handled"
-        onScroll={event => { railOffset.current = event.nativeEvent.contentOffset.x; }}
+        onScroll={rail.onScroll}
+        onContentSizeChange={rail.onContentSizeChange}
         scrollEventThrottle={16}
         showsHorizontalScrollIndicator={false}
-        onLayout={event => setTrackWidth(event.nativeEvent.layout.width)}
+        onLayout={event => { setTrackWidth(event.nativeEvent.layout.width); rail.onViewportLayout(event); }}
         style={{ direction: "ltr", flexGrow: 0, marginVertical: pills || textOnly ? 0 : -outerSlop }}
         contentContainerStyle={{ minWidth: pills || textOnly ? undefined : trackWidth, paddingVertical: pills || textOnly ? 0 : outerSlop }}
       >
         <View style={[containerStyle, rowStyle, { flexGrow: 1 }]}>{content}</View>
       </ScrollView>
     </View>
-  ) : (
-    <View accessibilityLabel={label} accessibilityRole="radiogroup" testID={actions == null ? testID : undefined} style={[containerStyle, rowStyle, actions == null ? layoutStyle : { flex: 1, minWidth: 0 }]}>
+    {actions}
+    </View>
+  );
+  const group = (
+    <View accessibilityLabel={label} accessibilityRole="radiogroup" testID={alone ? testID : undefined} style={[containerStyle, rowStyle, alone ? layoutStyle : { flex: 1, minWidth: 0 }]}>
       {content}
     </View>
   );
   // Actions are siblings, not radio options, and stay visible while the filter row scrolls (Spint spot rail).
-  return actions == null ? group : <View testID={testID} style={[{ flexDirection: "row", direction: environment.direction, alignItems: "center", gap: spacing.xs }, layoutStyle]}>{group}{actions}</View>;
+  return alone ? group : <View testID={testID} style={frameStyle}>{group}{actions}</View>;
 }
 
 type ChipBaseProps = Readonly<{

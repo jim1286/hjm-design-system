@@ -72,6 +72,10 @@ The same semantic grouping applies to the Web showcase. Registration and initial
 
 See [Storybook navigation](../../docs/STORYBOOK_NAVIGATION.md) for the shared category definitions and moved entries. Web retains explicit CSF IDs. Native 10.4.4 uses the new title-derived IDs because its runtime index ignores meta.id; select the renamed entry from the menu if an old saved selection is missing.
 
+## 방향 확인
+
+이야기의 `globals.direction: "rtl"`이나 도구 막대의 「글 읽는 방향」이면 충분하고 기기 언어를 바꿀 필요가 없다. HJM이 이 값을 배치 방향으로 넘기고, iOS·Android의 가로 스크롤도 기기 설정이 아니라 그 배치 방향을 따른다(RN 0.88 소스 확인, 2026-12-23). 기기 설정에서 방향을 알아내는 동작만 볼 때는 기기 언어를 아랍어로 바꾸고 앱을 다시 연다.
+
 ## SDK 58 host compatibility
 
 A binary built with older Worklets cannot run the current JS dependencies. Rebuild the development host

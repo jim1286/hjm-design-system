@@ -45,6 +45,8 @@ it("folds to its handle, keeps the map nonmodal, and preserves the snap when hei
   try {
     for (const theme of ["light", "dark"] as const) {
       state.values = [];
+      // The dark outline sits above the handle, whose own 44 stays on screen.
+      const edge = theme === "dark" ? sheetRecipe.content.darkBorderWidth : 0;
       act(() => { tree = create(<HjmNativeProvider theme={theme} designProfile={profile} reducedMotion>
         <Pressable accessibilityLabel="Map marker" onPress={mapAction} />
         <SheetPanel testID="panel" handleLabel="Journey panel" maximumHeight={320} height={260} onHeightChange={measured}
@@ -68,10 +70,10 @@ it("folds to its handle, keeps the map nonmodal, and preserves the snap when hei
       const artwork = tree.root.findByProps({ testID: "stamp" }).parent!;
       expect(StyleSheet.flatten(artwork.props.style)).toMatchObject({ position: "absolute", top: 0, bottom: 0, opacity: 0 });
       expect(artwork.props.pointerEvents).toBe("none");
-      expect(StyleSheet.flatten(shell().props.style).transform).toEqual([{ translateY: 216 }]);
+      expect(StyleSheet.flatten(shell().props.style).transform).toEqual([{ translateY: 216 - edge }]);
       act(() => shell().props.onLayout({ nativeEvent: { layout: { height: 320 } } }));
       // The native animated style subscribes to this value; the drawing mock does not.
-      expect(state.values[0]!.get()).toBe(276);
+      expect(state.values[0]!.get()).toBe(276 - edge);
       act(() => handle().props.onAccessibilityAction({ nativeEvent: { actionName: "increment" } }));
       expect(next).toHaveBeenCalled();
       act(() => handle().props.onAccessibilityAction({ nativeEvent: { actionName: "activate" } }));
@@ -123,4 +125,20 @@ it("keeps the peek summary visible and accessible when folded, measuring it into
   act(() => peek.props.onLayout({ nativeEvent: { layout: { height: 80 } } }));
   expect(state.values[0]!.get()).toBe(156);
   act(() => tree.unmount());
+});
+
+it("outlines its top and sides as a bottom Sheet does, only where the shadow cannot separate it, and keeps the handle's 44 when folded", () => {
+  for (const theme of ["light", "dark"] as const) {
+    state.values = [];
+    let tree!: ReactTestRenderer;
+    act(() => { tree = create(<HjmNativeProvider theme={theme} reducedMotion><SheetPanel testID="panel" handleLabel="Panel"><View /></SheetPanel></HjmNativeProvider>); });
+    const panel = () => tree.root.findAllByType(View).find(node => node.props.testID === "panel")!;
+    const { borderWidth, borderBottomWidth, borderColor } = StyleSheet.flatten(panel().props.style);
+    const edge = theme === "dark" ? sheetRecipe.content.darkBorderWidth : 0;
+    if (edge) { expect([borderWidth, borderBottomWidth]).toEqual([edge, 0]); expect(borderColor).toBeTruthy(); } else expect(borderWidth).toBeUndefined();
+    act(() => panel().props.onLayout({ nativeEvent: { layout: { height: 300 } } }));
+    act(() => tree.root.findAllByType(Pressable).find(node => node.props.testID === "panel-handle")!.props.onPress());
+    expect(state.values[0]!.value).toBe(300 - 44 - edge);
+    act(() => tree.unmount());
+  }
 });

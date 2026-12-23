@@ -5,6 +5,7 @@ import { Avatar } from "@hjmds/react-native/data-display";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { AuthProviderButton } from "@hjmds/react-native/provider-button";
+import { ProviderMark } from "./provider-logo";
 import { AuthScreenFooter, AuthScreenHero, AuthScreenLayout } from "@hjmds/react-native/auth-screen";
 import { EditorScreen, ModerationForm, ModerationScreen, ProfileScreen, ProfileSummary } from "@hjmds/react-native/screen-flows";
 import { Steps } from "@hjmds/react-native/steps";
@@ -30,7 +31,7 @@ export function AuthScreenHeaderPreview() {
   return <Fill><AuthScreenLayout mainCard title="로그인" exit={{ kind: "close", label: "닫기", onPress: () => setMessage("닫기를 눌렀어요") }}
     hero={<AuthScreenHero {...(message ? { eyebrow: message } : {})} title={auth.hero.title} description={auth.hero.description} />}
     main={<Stack gap="xs">{auth.providers.slice(0, 2).map(provider => <AuthProviderButton key={provider.id} descriptor={{ provider: provider.id, label: provider.label }}
-      logo={<Text>{provider.mark}</Text>} onPress={() => setMessage(`${provider.label}로 계속해요`)} />)}</Stack>}
+      logo={<ProviderMark provider={provider.id}>{provider.mark}</ProviderMark>} onPress={() => setMessage(`${provider.label}로 계속해요`)} />)}</Stack>}
     footer={<AuthScreenFooter links={auth.policyLinks.map(label => ({ label, onPress: () => setMessage(`${label} 화면을 열어요`), accessibilityHint: "브라우저에서 열려요" }))} />} /></Fill>;
 }
 

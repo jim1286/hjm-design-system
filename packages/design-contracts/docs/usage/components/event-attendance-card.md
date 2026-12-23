@@ -77,7 +77,7 @@ import { EventAttendanceCard } from "@hjmds/react-native/social-compositions";
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 부모 폭을 채우는 Card, 높이는 내용 | [Card](card.md) |
-| 간격 | 본문 요소 사이 `spacing.md` 16, 참석자 사이·아바타–이름·응답 버튼 사이 `spacing.xs` 8 | `Stack gap="md"`, `Stack axis="inline" gap="xs"` |
+| 간격 | 본문 요소 사이 `spacing.md` 16, 참석자 사이 `spacing.lg` 20 · 아바타–이름 `spacing.xs` 8, 응답 항목 사이 `spacing.xl` 24([RadioGroup](radio-group.md) 가로 `plain`) | `Stack gap="md"`, `Stack axis="inline"` |
 | 순서·정렬 | Card 제목·설명 → 일정 → 참석자 수 → 참석자 목록 → 응답 제목(strong) → 응답 버튼 행 → 캘린더 버튼(secondary) → 실패 문구(중앙) | 양 renderer |
 | 고정·스크롤 | 자체 스크롤 없음. 카드 목록 스크롤은 부모 | [Card](card.md) |
 | 좁은 폭·큰 글자 | 참석자 목록과 응답 버튼 행은 줄바꿈(`wrap`) | `Stack wrap` |

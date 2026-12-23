@@ -153,7 +153,7 @@ plain Text로, 파일 저장은 별도 workflow로, 인증·retry·back 같은 c
 선택 행 전체가 하나의 target이며 내부에 또 다른 button/link를 넣지 않습니다. `plain`과
 `card`는 승인된 표현만 고르고, 선택 여부는 색뿐 아니라 checkbox check/dash 또는 radio dot으로
 항상 드러냅니다. 항목 간격은 임의 합성하지 않고 `vertical/plain=4`, `vertical/card=8`,
-`horizontal/plain=12`, `horizontal/card=16`의 orientation×presentation 계약을 그대로 씁니다.
+`horizontal/plain=24`(줄바꿈한 줄 사이 4), `horizontal/card=8`의 orientation×presentation 계약을 그대로 씁니다.
 
 `keyed` Tabs의 mount policy는 `active`(활성 panel만), `visited`(방문한 panel 상태 보존),
 `always`(모두 mount하되 비활성 panel은 hidden·inert)로 제한합니다. `dynamic` mode는 하나의

@@ -56,7 +56,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { SurfaceFrameContext } from "./internal/surface-frame.js";
+import { OpenGroundContext, SurfaceFrameContext } from "./internal/surface-frame.js";
 import {
   classNames,
   composeRefs,
@@ -421,16 +421,18 @@ export const Surface = forwardRef<HTMLElement, SurfaceProps>(function Surface(
   // Canvas framing is the default; preserve the caller's explicit border opt-out. A `filled` card draws its hairline
   // only on a ground of its own colour (`matching-ground`, surfaceRecipe.filled `edgeOnMatchingGround`, cardEdge).
   const edge = bordered ?? (surfaceDefaults.bordered || contract.borderAlways || contract.elevated || ("edgeOnMatchingGround" in contract ? "matching-ground" : false));
+  const openGround = useContext(OpenGroundContext);
   const outerFrame = useContext(SurfaceFrameContext);
   // A surface that draws nothing is only a box; its content still sits on whatever is around it.
   const frame = edge !== false || lifted || tone === "filled" ? padding === "none" ? "flush" : "padded" : outerFrame;
   return createElement(as, {
     ...props,
-    children: createElement(SurfaceFrameContext.Provider, { value: frame }, children),
+    children: createElement(SurfaceFrameContext.Provider, { value: frame }, createElement(OpenGroundContext.Provider, { value: false }, children)),
     ref,
     className: classNames("hjm-surface", className),
     "data-tone": tone,
     "data-bordered": edge,
+    "data-open-ground": openGround || undefined,
     "data-elevated": lifted,
     "data-elevation": elevation,
     "data-clips": contract.clipsContent && !lifted,

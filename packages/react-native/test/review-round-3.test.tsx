@@ -1,8 +1,9 @@
 // Third review round of the redesign on real screens (2026-12-23), the Native half.
-import { Suspense, useContext, type Context, type ReactNode } from "react";
+import { Activity, Suspense, useContext, useState, type Context, type ReactNode } from "react";
 import { act, create, type ReactTestInstance } from "react-test-renderer";
-import { Animated, I18nManager, Image, Modal, Pressable, ScrollView, StyleSheet, Text as NativeText, TextInput, View } from "react-native";
+import { Animated, FlatList, I18nManager, Image, Modal, Pressable, ScrollView, StyleSheet, Text as NativeText, TextInput, View } from "react-native";
 import { expect, it, vi } from "vitest";
+import { chatMessageRecipe } from "@hjmds/design-contracts/screen-patterns";
 import { control, spacing } from "@hjmds/design-contracts/foundations";
 import { IconButton } from "../src/actions.js";
 import { JourneyProgress } from "../src/journey-progress.js";
@@ -19,6 +20,10 @@ import { SpinWheel } from "../src/spin-wheel.js";
 import Svg, { Path } from "react-native-svg";
 import { AvatarSlotContext } from "../src/internal/avatar-slot.js";
 import { BottomNavigationInsetContext, BottomNavigationInsetReporterContext } from "../src/internal/bottom-navigation-inset.js";
+import { OverviewScreen } from "../src/design-profile.js";
+import { MessageReactions } from "../src/internal/message-reactions.js";
+import { RaisedSurfaceContext } from "../src/internal/raised-surface.js";
+import { VirtualList } from "../src/virtual-list.js";
 import { FilledSlotContext } from "../src/internal/filled-slot.js";
 import { HiddenPaneContext } from "../src/internal/hidden-pane.js";
 import { ScreenBodyInsetContext, ScreenBodyScrollContext, ScreenBodyViewportContext } from "../src/internal/screen-body-inset.js";
@@ -28,7 +33,7 @@ import { SheetBodyScrollContext } from "../src/internal/sheet-body-scroll.js";
 import { noFrameEdges, RowFrameEdgesContext, SurfaceFrameContext } from "../src/internal/surface-frame.js";
 import { InheritedTextAlignContext } from "../src/internal/text-align.js";
 import { InheritedTextColorContext } from "../src/internal/text-colors.js";
-import { Text } from "../src/primitives.js";
+import { Text, Surface } from "../src/primitives.js";
 import { HjmNativeProvider, useHjmNativeTheme } from "../src/provider.js";
 import { CodeBlock } from "../src/code-block.js";
 import { Avatar, List, ListRow } from "../src/data-display.js";
@@ -364,5 +369,185 @@ it("draws the wheel in all of a fractional frame, which react-native-svg would c
   const drawing = tree.root.findAllByType(Svg)[0]!;
   expect([frame(drawing.props.width), frame(drawing.props.height)]).toEqual([252.67, 252.67]);
   expect(tree.root.findAllByType(Path)[0]!.props.d).toContain("M126.33,126.33L");
+  act(() => tree.unmount());
+});
+
+it("lets a list in an overlay opened from a sheet refresh and answer its own footer, and still hold the sheet", () => {
+  const list = <VirtualList items={["a"]} keyExtractor={item => item} renderItem={() => null} rowHeight={44} height={200} label="Rows" empty={null} onRefresh={noop} refreshLabel="Refresh" />;
+  const filling = <ScreenLayout title="T" scroll="content" footer={<View />}><VirtualList items={["a"]} keyExtractor={item => item} renderItem={() => null} rowHeight={44} label="Fill" empty={null} /></ScreenLayout>;
+  const inSheet = (body: ReactNode) => <Sheet open onOpenChange={noop} title="S" closeLabel="Close">{body}</Sheet>;
+  vi.spyOn(console, "error").mockImplementation(noop);
+  expect(() => mount(inSheet(list))).toThrow(/pull to dismiss/);
+  vi.mocked(console.error).mockRestore();
+  const tree = mount(inSheet(<ImmersiveOverlay open onOpenChange={noop} label="I" exitLabel="Exit">{list}{filling}</ImmersiveOverlay>));
+  act(() => tree.root.findByProps({ label: "Fill" }).findAll(node => node.type === View && typeof node.props.onLayout === "function")[0]!.props.onLayout({ nativeEvent: { layout: { height: 300 } } }));
+  const lists = tree.root.findAllByType(FlatList);
+  expect(lists.map(node => typeof node.props.renderScrollComponent)).toEqual(["function", "function"]);
+  expect(typeof lists[1]!.props.onContentSizeChange).toBe("function");
+  act(() => tree.unmount());
+});
+
+it("dresses the hold menu's preview as the held message, on the ground the preview has", () => {
+  const seen = new Map<string, unknown[]>();
+  const Probe = ({ id }: { id: string }) => { seen.set(id, [useContext(SurfaceFrameContext), useContext(InheritedTextColorContext), useContext(InheritedTextAlignContext), useContext(RaisedSurfaceContext), useContext(ScreenBodyInsetContext)]); return null; };
+  const menu = (previewSurface: boolean) => <ScreenBodyInsetContext.Provider value={16}><RaisedSurfaceContext.Provider value><SurfaceFrameContext.Provider value={16}><InheritedTextColorContext.Provider value="#123456"><InheritedTextAlignContext.Provider value="center">
+    <MessageReactions label="React" closeLabel="Close" options={[]} value={null} onValueChange={noop} previewSurface={previewSurface} menuActions={[{ id: "x", label: "X", icon: <Probe id="menu" />, onPress: noop }]}><Probe id="message" /></MessageReactions>
+  </InheritedTextAlignContext.Provider></InheritedTextColorContext.Provider></SurfaceFrameContext.Provider></RaisedSurfaceContext.Provider></ScreenBodyInsetContext.Provider>;
+  for (const previewSurface of [true, false]) {
+    const tree = mount(menu(previewSurface));
+    expect(seen.get("message")).toEqual([16, "#123456", "center", true, 16]);
+    act(() => tree.root.findAllByType(Pressable)[0]!.props.onLongPress({ nativeEvent: { pageY: 100 } }));
+    // The menu's copy renders after the message itself.
+    expect(seen.get("message")).toEqual([16, "#123456", "center", !previewSurface, 0]);
+    expect(seen.get("menu")).toEqual([null, undefined, undefined, false, 0]);
+    act(() => tree.unmount());
+  }
+});
+
+it("scrolls to a new choice even when a finger kept the row from the same target", () => {
+  const scrollTo = vi.fn();
+  const items = ["a", "b", "c", "d"].map(id => ({ id, label: id }));
+  const ui = (value: string) => <HjmNativeProvider reducedMotion={false}><Tabs label="t" items={items} value={value} onValueChange={() => {}} /></HjmNativeProvider>;
+  let tree!: ReturnType<typeof create>;
+  act(() => { tree = create(ui("d"), { createNodeMock: () => ({ scrollTo }) }); });
+  const scroll = () => tree.root.findByType(ScrollView).props;
+  act(() => { scroll().onLayout({ nativeEvent: { layout: { width: 300 } } }); scroll().onContentSizeChange(400, 44); });
+  act(() => tree.root.findAllByType(Pressable).forEach((tab, index) => tab.props.onLayout({ nativeEvent: { layout: { x: index * 100, y: 0, width: 100, height: 44 } } })));
+  act(() => { scroll().onScroll({ nativeEvent: { contentOffset: { x: 100, y: 0 } } }); scroll().onScrollBeginDrag(); });
+  act(() => tree.update(ui("b")));
+  expect(scrollTo).toHaveBeenLastCalledWith({ x: 0, animated: true });
+  scrollTo.mockClear();
+  // The finger won and lifted without momentum: no event says the row stopped short.
+  act(() => tree.update(ui("a")));
+  expect(scrollTo).toHaveBeenLastCalledWith({ x: 0, animated: true });
+  act(() => tree.unmount());
+});
+
+it("keeps the footer's fade through an Activity that hides the screen", () => {
+  const ui = (mode: "visible" | "hidden") => wrap(<Activity mode={mode}><ScreenLayout title="Feed" footer={<View />}><View /></ScreenLayout></Activity>);
+  let tree!: ReturnType<typeof create>;
+  act(() => { tree = create(ui("visible")); });
+  const below = () => tree.root.findAll(node => node.props.testID === "hjm-screen-footer-fade" && "visible" in node.props)[0]!.props.visible;
+  const scroller = tree.root.findAll(node => typeof node.props.onContentSizeChange === "function" && typeof node.props.onLayout === "function")[0]!;
+  act(() => { scroller.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 300 } } }); scroller.props.onContentSizeChange(390, 900); });
+  expect(below()).toBe(true);
+  act(() => tree.update(ui("hidden")));
+  act(() => tree.update(ui("visible")));
+  expect(below()).toBe(true);
+  act(() => tree.unmount());
+});
+
+it("lets the canvas show behind OverviewScreen rows only; every Surface and Card paints its ground", () => {
+  const fill = (ui: ReactNode, index = 0) => { const tree = mount(ui); const color = flat(tree.root.findAllByType(Surface)[index]!.findAllByType(View)[0]!).backgroundColor; act(() => tree.unmount()); return color; };
+  const overview = (collection: "rows" | "cards", children: ReactNode) => <OverviewScreen title="N" toolbarLabel="T" collection={collection} items={[{ id: "a", children }]} />;
+  const bare = <Surface bordered={false}><View /></Surface>;
+  expect(fill(overview("rows", <View />))).toBe("transparent");
+  for (const [kept, index] of [[bare, 0], [<Card title="A" bordered={false} padding="none" />, 0], [overview("cards", <View />), 0], [overview("rows", bare), 1]] as const) expect(fill(kept, index)).not.toBe("transparent");
+});
+
+it.each(["RadioGroup", "SegmentedControl"] as const)("keeps a %s rail where the reader scrolled it, and its chosen option in view when only sizes change", kind => {
+  const scrollTo = vi.fn();
+  const ui = (value: string, order = "abcdef") => {
+    const items = [...order].map(id => ({ value: id, label: id }));
+    return wrap(kind === "RadioGroup" ? <RadioGroup accessibilityLabel="P" presentation="chips" overflow="scroll" items={items} value={value} onValueChange={noop} />
+      : <SegmentedControl label="P" presentation="pills" overflow="scroll" items={items} value={value} onValueChange={noop} />);
+  };
+  let tree!: ReturnType<typeof create>;
+  act(() => { tree = create(ui("c"), { createNodeMock: () => ({ scrollTo }) }); });
+  const rail = () => tree.root.findByType(ScrollView).props;
+  const options = () => tree.root.findAllByType(Pressable).filter(node => node.props.accessibilityRole === "radio");
+  const layOut = (width: number) => { options().forEach((option, index) => act(() => option.props.onLayout({ nativeEvent: { layout: { x: index * width, y: 0, width: width - 8, height: 44 } } }))); act(() => rail().onContentSizeChange(6 * width, 44)); };
+  const scrolled = (x: number) => act(() => rail().onScroll({ nativeEvent: { contentOffset: { x } } }));
+  act(() => rail().onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 44 } } }));
+  layOut(60);
+  expect(scrollTo).not.toHaveBeenCalled();
+  // Names grow and push the chosen one out: it was in view, so it is brought back.
+  layOut(120);
+  const shown = scrollTo.mock.lastCall![0].x as number;
+  expect(shown).toBeGreaterThan(0);
+  scrolled(shown); scrolled(0); scrollTo.mockClear();
+  // The reader moved away: new arrays and new sizes leave the row alone.
+  act(() => tree.update(ui("c"))); layOut(121); layOut(122);
+  expect(scrollTo).not.toHaveBeenCalled();
+  act(() => tree.update(ui("f")));
+  expect(scrollTo).toHaveBeenCalledOnce();
+  scrolled(scrollTo.mock.lastCall![0].x); scrolled(0); scrollTo.mockClear();
+  act(() => tree.update(ui("f", "bacdef")));
+  expect(scrollTo).toHaveBeenCalledOnce();
+  act(() => tree.unmount());
+});
+
+it.each(["RadioGroup", "CheckboxGroup"] as const)("stands the plain options of a horizontal %s further apart than a mark and its own name", kind => {
+  const items = ["a", "b"].map(id => ({ id, value: id, label: id }));
+  const tree = mount(kind === "RadioGroup" ? <RadioGroup label="Q" orientation="horizontal" presentation="plain" items={items} value={null} /> : <CheckboxGroup label="Q" orientation="horizontal" presentation="plain" items={items} />);
+  const row = tree.root.findAllByType(View).map(flat).find(style => style?.flexWrap === "wrap")!;
+  expect(row.gap).toBeGreaterThanOrEqual(2 * spacing.sm);
+  expect(row.rowGap).toBe(4);
+  act(() => tree.unmount());
+});
+
+it("keeps what a card holds mounted while its padding changes", () => {
+  const born = vi.fn();
+  const Held = () => { useState(() => born()); return <TextInput />; };
+  for (const activation of [{}, { accessibilityLabel: "A", onActivate: noop }]) {
+    born.mockClear();
+    const ui = (padding: "none" | "md") => wrap(<Card title="A" padding={padding} {...activation}><Held /></Card>);
+    let tree!: ReturnType<typeof create>;
+    act(() => { tree = create(ui("none")); });
+    act(() => tree.update(ui("md")));
+    act(() => tree.update(ui("none")));
+    expect(born).toHaveBeenCalledTimes(1);
+    act(() => tree.unmount());
+  }
+});
+
+it("draws a sent message's quote in the page's brand colour when it has no bubble", () => {
+  let colors!: ReturnType<typeof useHjmNativeTheme>["colors"];
+  const Read = () => { colors = useHjmNativeTheme().colors; return null; };
+  const rail = (contentSurface: "bubble" | "none", direction: "incoming" | "outgoing") => {
+    const tree = mount(<><Read /><ChatMessage direction={direction} author="A" timestamp="3:02" contentSurface={contentSurface} replyQuote={{ title: "To B", excerpt: "Original" }}>Body</ChatMessage></>);
+    const color = flat(tree.root.findAll(node => node.type === View && flat(node)?.width === chatMessageRecipe.quoteRailWidth)[0]!).backgroundColor;
+    act(() => tree.unmount());
+    return color;
+  };
+  expect(rail("none", "outgoing")).toBe(colors.contentBrand);
+  expect(rail("none", "incoming")).toBe(colors.contentBrand);
+  expect(rail("bubble", "outgoing")).toBe(colors.onPrimary);
+});
+
+it("answers the footer of a screen inside a sheet, never the one the sheet covers", () => {
+  const list = <VirtualList items={["a", "b"]} keyExtractor={item => item} renderItem={() => null} rowHeight={44} label="Fill" empty={null} />;
+  const covered = vi.fn();
+  const inSheet = (body: ReactNode) => mount(<ContentBelowReporterContext.Provider value={covered}><Sheet open onOpenChange={noop} title="S" closeLabel="Close" scrollable={false}>{body}</Sheet></ContentBelowReporterContext.Provider>);
+  const layOut = (tree: ReturnType<typeof create>) => {
+    act(() => tree.root.findByProps({ label: "Fill" }).findAll(node => node.type === View && typeof node.props.onLayout === "function")[0]!.props.onLayout({ nativeEvent: { layout: { height: 300 } } }));
+    return tree.root.findByType(FlatList).props;
+  };
+  const tree = inSheet(<ScreenLayout title="T" scroll="content" footer={<View />}>{list}</ScreenLayout>);
+  const props = layOut(tree);
+  act(() => { props.onLayout({ nativeEvent: { layout: { height: 300 } } }); props.onContentSizeChange(390, 900); });
+  expect(tree.root.findAll(node => node.props.testID === "hjm-screen-footer-fade" && "visible" in node.props)[0]!.props.visible).toBe(true);
+  act(() => tree.unmount());
+  const bare = inSheet(list);
+  expect(layOut(bare).onContentSizeChange).toBeUndefined();
+  expect(covered).not.toHaveBeenCalled();
+  act(() => bare.unmount());
+});
+
+it("forgets a choice's target when the finger lifts without momentum, so the next layout brings the tab back", () => {
+  const scrollTo = vi.fn();
+  const items = ["a", "b", "c", "d"].map(id => ({ id, label: id }));
+  const ui = (value: string) => <HjmNativeProvider reducedMotion={false}><Tabs label="t" items={items} value={value} onValueChange={() => {}} /></HjmNativeProvider>;
+  let tree!: ReturnType<typeof create>;
+  act(() => { tree = create(ui("d"), { createNodeMock: () => ({ scrollTo }) }); });
+  const scroll = () => tree.root.findByType(ScrollView).props;
+  act(() => { scroll().onLayout({ nativeEvent: { layout: { width: 300 } } }); scroll().onContentSizeChange(400, 44); });
+  act(() => tree.root.findAllByType(Pressable).forEach((tab, index) => tab.props.onLayout({ nativeEvent: { layout: { x: index * 100, y: 0, width: 100, height: 44 } } })));
+  act(() => { scroll().onScroll({ nativeEvent: { contentOffset: { x: 100, y: 0 } } }); scroll().onScrollBeginDrag(); });
+  act(() => tree.update(ui("b")));
+  act(() => scroll().onScrollEndDrag());
+  scrollTo.mockClear();
+  act(() => scroll().onContentSizeChange(410, 44));
+  expect(scrollTo).toHaveBeenLastCalledWith({ x: 0, animated: false });
   act(() => tree.unmount());
 });

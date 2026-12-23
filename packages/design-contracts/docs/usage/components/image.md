@@ -105,6 +105,7 @@ import { ImageViewer, ImageViewerTrigger } from "@hjmds/react-native/image-viewe
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `src`, `width`, `height` | 필수, 양의 유한수 | — | 비율로 자리를 예약하고 루트 폭 기본값은 `width`다 |
+| Native `src`의 번들 사진 | 주소 문자열 | — | `src`는 주소만 받는다. `require(...)`는 숫자라 그대로 넘기면 렌더 중 `TypeError`가 나고 타입 검사도 잡지 못한다. RN의 `Image.resolveAssetSource(require("./photo.jpg")).uri`를 넘긴다 |
 | `fit` | `cover` · `contain` · `fill` | `cover` | `fill`은 Native `stretch`로 번역 |
 | `decorative` | `true` · `false` | `true` | 기본은 장식이다. 이미지만으로 정보를 전하면 `decorative: false`와 현지화된 `accessibilityLabel`을 함께 준다 |
 | `accessibilityLabel` | 현지화 문구 | — | `decorative={false}`일 때만, 필수. Web은 `<img alt>`(실패 대체는 `aria-label`)로 간다. Web도 `alt` prop은 받지 않는다 |

@@ -7,7 +7,7 @@ import { listRowRecipe } from "@hjmds/design-contracts/recipes";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { ScreenBodyInsetContext, ScreenBodyScrollContext } from "./internal/screen-body-inset.js";
 import { ContentBelowReporterContext, useContentBelowTracker } from "./internal/scroll-edge-fade.js";
-import { SheetScrollOwnershipContext } from "./internal/sheet-body-scroll.js";
+import { SheetBodyContext, SheetScrollOwnershipContext } from "./internal/sheet-body-scroll.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 
@@ -40,7 +40,10 @@ export function VirtualList<T>({ items, keyExtractor, renderItem, rowHeight: row
   const rowHeight = resolveVirtualListRowHeight(rowHeightProp);
   const bodyScroll = useContext(ScreenBodyScrollContext);
   const bodyInset = useContext(ScreenBodyInsetContext);
-  const inSheet = useContext(SheetScrollOwnershipContext) !== null;
+  // Two questions: whether a pull here is the sheet's, and whether a touch here must hold a sheet around it, which is
+  // also so in an overlay opened from that sheet.
+  const inSheetBody = useContext(SheetBodyContext);
+  const holdsSheet = useContext(SheetScrollOwnershipContext) !== null;
   const list = useRef<FlatList<T>>(null);
   const [measured, setMeasured] = useState<number | null>(null);
   useImperativeHandle(scrollRef, () => ({
@@ -49,10 +52,10 @@ export function VirtualList<T>({ items, keyExtractor, renderItem, rowHeight: row
     scrollToEnd: options => list.current?.scrollToEnd(options),
   }), []);
   const fill = height === undefined;
-  // Only the list that fills the screen body says whether content continues under the footer; a fixed-height one or a
-  // sheet's list is not what the footer covers.
+  // Only the list that fills the screen body says whether content continues under the footer; a fixed-height one is not
+  // what the footer covers. The reporter is the nearest screen's, also inside a sheet: an overlay drops the covered one's.
   const reportBelow = useContext(ContentBelowReporterContext);
-  const reports = fill && !inSheet && reportBelow !== null;
+  const reports = fill && reportBelow !== null;
   const below = useContentBelowTracker(reports ? reportBelow : null);
   // A screen-scrolled body wraps its children in an unbounded ScrollView: a filling list there gets no height and
   // would neither bound nor virtualise (2026-12-08 HJM extension design 2 §3). A fixed-height list stays allowed.
@@ -60,7 +63,7 @@ export function VirtualList<T>({ items, keyExtractor, renderItem, rowHeight: row
   if (fill && measured === 0) throw new TypeError("VirtualList without height needs a bounded slot");
   if (onRefresh && !refreshLabel?.trim()) throw new TypeError("VirtualList onRefresh requires a localized refreshLabel");
   // Both would answer the same downward pull.
-  if (onRefresh && inSheet) throw new TypeError("VirtualList onRefresh conflicts with a Sheet's pull to dismiss");
+  if (onRefresh && inSheetBody) throw new TypeError("VirtualList onRefresh conflicts with a Sheet's pull to dismiss");
   if (onRefresh && bodyScroll === "screen") throw new TypeError("VirtualList onRefresh needs ScreenLayout scroll=\"content\"; a scrolling screen refreshes through its own onRefresh");
   validateListKeys(items.map(keyExtractor), label);
   const viewport = fill ? measured : height;
@@ -83,7 +86,7 @@ export function VirtualList<T>({ items, keyExtractor, renderItem, rowHeight: row
     {...(onRefresh ? { refreshControl: <ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} accessibilityLabel={refreshLabel} /> } : {})}
     // Inside a Sheet the list is the sheet's scroller: SheetScrollView lends its offset to pull-to-dismiss (or keeps
     // the gesture in a scrollable sheet), the wiring products used to add by hand (2026-11-06 sheet scroll audit).
-    {...(inSheet ? { renderScrollComponent: props => <SheetScrollView {...props} /> } : {})}
+    {...(holdsSheet ? { renderScrollComponent: props => <SheetScrollView {...props} /> } : {})}
     renderItem={({ item, index }) => <View style={{ height: rowHeight }}>{renderItem(item, index)}</View>} />;
 }
 

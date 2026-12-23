@@ -310,7 +310,9 @@ export const selectionGroupRecipe = {
       direction: "row",
       // A horizontal card rail (오늘야구 일자 카드) read as scattered cards at 16; it now matches the vertical card gap
       // (2026-11-04 user request).
-      gap: { plain: spacing.sm, card: spacing.xs, grouped: 0, chips: spacing.xs },
+      // A plain option has no frame, so the space between options has to outweigh the 12 inside one, or a mark reads as the
+      // previous name's (2026-12-23). Options that wrap sit as far apart as stacked ones (`vertical.gap`).
+      gap: { plain: spacing.xl, card: spacing.xs, grouped: 0, chips: spacing.xs },
     },
   },
   label: formSupportContract.label,

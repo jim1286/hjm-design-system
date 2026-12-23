@@ -1,4 +1,4 @@
-import { Modal, Platform, Pressable } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet } from "react-native";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HjmNativeProvider } from "../src/provider.js";
@@ -95,4 +95,15 @@ it("header close dismisses a bottom menu without dispatching an item action", ()
   act(() => closeButtons.at(-1)!.props.onPress());
   expect(renderer.root.findByType(Modal).props.visible).toBe(false);
   expect(action).not.toHaveBeenCalled();
+});
+
+it.each(["footer", "header", "none"] as const)("outlines the floating plate of a bottom menu on a dark theme only (%s)", dismissPlacement => {
+  for (const theme of ["light", "dark"] as const) {
+    act(() => { renderer = create(<HjmNativeProvider theme={theme}><Menu defaultOpen presentation="bottom" title="" dismissPlacement={dismissPlacement} triggerLabel="Menu" dismissLabel="Close" items={[{ id: "edit", label: "Edit" }]} /></HjmNativeProvider>); });
+    const width = (node: { props: Record<string, unknown> }) => (StyleSheet.flatten(node.props.style as never) as { borderWidth?: number }).borderWidth ?? 0;
+    const panel = renderer.root.findAll(node => node.props.accessibilityRole === "menu" && node.props.style)[0]!, list = panel.findByType(ScrollView);
+    const drawn = theme === "dark" ? 1 : 0;
+    expect([width(panel), width(list)]).toEqual(dismissPlacement === "footer" ? [0, drawn] : [drawn, 0]);
+    act(() => renderer.unmount());
+  }
 });

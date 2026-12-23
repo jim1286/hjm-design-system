@@ -59,7 +59,7 @@ import {
   type TextTone as ContractTextTone,
 } from "@hjmds/design-contracts/recipes";
 import { FilledSlotContext } from "./internal/filled-slot.js";
-import { drawsSurfaceEdge, FrameContentContext, resolveFrameContent, shadowSeparates, SurfaceFrameContext } from "./internal/surface-frame.js";
+import { drawsSurfaceEdge, FrameContentContext, OpenGroundContext, resolveFrameContent, shadowSeparates, SurfaceFrameContext } from "./internal/surface-frame.js";
 import { RaisedSurfaceContext } from "./internal/raised-surface.js";
 import {
   Children,
@@ -372,9 +372,10 @@ export function Surface({
     meaningful: contract.border !== surfaceRecipe.default.border,
     shadowVisible,
   });
+  const openGround = useContext(OpenGroundContext);
   // A card inside this one keeps its own edge only when it is asked for; a `filled` List does not (SurfaceFrameContext).
   const outerFrame = useContext(SurfaceFrameContext);
-  const framed = shouldDrawBorder || shadowVisible || resolveThemeColor(colors, contract.background) !== (raised ? colors.surface : colors.bg);
+  const framed = !openGround && (shouldDrawBorder || shadowVisible || resolveThemeColor(colors, contract.background) !== (raised ? colors.surface : colors.bg));
   const innerFrame = framed ? surfaceGeometry.paddings[padding] : outerFrame;
   const elevatedStyle = resolveNativeElevationStyle(step, tokens.shadow, designProfile !== undefined);
   return (
@@ -382,7 +383,7 @@ export function Surface({
       {...props}
       style={[
         {
-          backgroundColor: renderBackdrop ? "transparent" : resolveThemeColor(colors, contract.background),
+          backgroundColor: openGround || renderBackdrop ? "transparent" : resolveThemeColor(colors, contract.background),
           borderColor: shouldDrawBorder
             ? contract.borderAlpha === 1
               ? borderColor
@@ -396,19 +397,19 @@ export function Surface({
           padding: surfaceGeometry.paddings[padding],
         },
         elevatedStyle,
-        insetStyle,
+        openGround ? null : insetStyle,
         fillsSlot ? { flexGrow: 1 } : null,
         layoutStyle,
       ]}
     >
-      {renderBackdrop && material ? <View key="material" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+      {renderBackdrop && material && !openGround ? <View key="material" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
         style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: tokens.radius[radiusValue], overflow: "hidden" }}>
         <SurfaceBackdropBoundary key={`${designProfile?.id}:${material.blurStrength}:${material.fillOpacity}`} renderBackdrop={renderBackdrop} background={colors.bg}>
           <SurfaceBackdrop renderBackdrop={renderBackdrop} strength={material.blurStrength} theme={environment.theme} opacity={material.fillOpacity} background={colors.bg} />
         </SurfaceBackdropBoundary>
       </View> : null}
       {/* Stable keyed content remains a sibling of optional decoration. */}
-      <Fragment key="content"><SurfaceFrameContext.Provider value={innerFrame}><FrameContentContext.Provider value={framed ? resolveFrameContent(children, surfaceGeometry.paddings[padding]) : null}>{fillsSlot ? <FilledSlotContext.Provider value={false}>{children}</FilledSlotContext.Provider> : children}</FrameContentContext.Provider></SurfaceFrameContext.Provider></Fragment>
+      <Fragment key="content"><SurfaceFrameContext.Provider value={innerFrame}><FrameContentContext.Provider value={framed ? resolveFrameContent(children, surfaceGeometry.paddings[padding]) : null}><OpenGroundContext.Provider value={false}>{fillsSlot ? <FilledSlotContext.Provider value={false}>{children}</FilledSlotContext.Provider> : children}</OpenGroundContext.Provider></FrameContentContext.Provider></SurfaceFrameContext.Provider></Fragment>
     </View>
   );
 }

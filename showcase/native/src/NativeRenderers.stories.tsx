@@ -6,6 +6,7 @@ import { BottomInfo } from "@hjmds/react-native/bottom-info";
 import { Collapsible } from "@hjmds/react-native/collapsible";
 import { Asset } from "@hjmds/react-native/asset";
 import { AuthProviderButton } from "@hjmds/react-native/provider-button";
+import { ProviderMark } from "./provider-logo";
 import { AuthScreenLayout } from "@hjmds/react-native/auth-screen";
 import { Carousel } from "@hjmds/react-native/carousel";
 import { Top } from "@hjmds/react-native/top";
@@ -188,7 +189,7 @@ function ActionsPreview() {
       />
       <AuthProviderButton
         descriptor={{ label: "Google", provider: "google" }}
-        logo={<Text>G</Text>}
+        logo={<ProviderMark provider="google">G</ProviderMark>}
         onPress={() => setAction("Provider login requested")}
       />
       {/* 로그인 화면 골격 — 슬롯만 받고 배치를 소유한다. 높이가 화면 전체라 미리보기에서는
@@ -200,7 +201,7 @@ function ActionsPreview() {
         main={
           <AuthProviderButton
             descriptor={{ label: "Google", provider: "google" }}
-            logo={<Text>G</Text>}
+            logo={<ProviderMark provider="google">G</ProviderMark>}
             // Showcase completion delay; product adapters use the actual authentication result.
             onPress={() => { setAuthPending(true); setTimeout(() => setAuthPending(false), 1200); }}
           />

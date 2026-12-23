@@ -56,6 +56,33 @@ export const filledTabsExample = {
   panel: (label: string) => `${label} 목록이 여기에 나옵니다.`,
 } as const;
 
+// More choices than a phone fits, opened on the last one: in either reading direction the row has to scroll to show it.
+export const overflowingChoicesExample = {
+  label: "기록 분류",
+  initial: "wish",
+  items: [
+    { id: "all", label: "모든 기록" },
+    { id: "walk", label: "산책길" },
+    { id: "food", label: "맛있는 식탁" },
+    { id: "book", label: "읽은 책" },
+    { id: "music", label: "듣던 음악" },
+    { id: "trip", label: "짧은 여행" },
+    { id: "wish", label: "가고 싶은 곳" },
+  ],
+} as const;
+
+export const fiveDestinationsExample = {
+  label: "주요 탐색",
+  initial: "account",
+  items: [
+    { id: "home", label: "홈", icon: { name: "home" } },
+    { id: "search", label: "검색", icon: { name: "search" } },
+    { id: "alerts", label: "알림", icon: { name: "notifications" } },
+    { id: "saved", label: "저장한 기록", icon: { name: "favorite" } },
+    { id: "account", label: "내 정보", icon: { name: "user" } },
+  ],
+} as const;
+
 export const pageIndicatorExample = {
   label: "홈 화면 페이지",
   count: 4,

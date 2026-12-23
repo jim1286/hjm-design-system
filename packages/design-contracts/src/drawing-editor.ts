@@ -87,6 +87,9 @@ export type DrawingEditorLabels = Readonly<{
 export type DrawingEditorProps = Readonly<{
   labels: DrawingEditorLabels;
   onSave(image: DrawingImage): Promise<void>;
+  /** Localized copy for a rejected `onSave`, as AlertDialog and Form take it. Absent, empty or throwing:
+   * `labels.failed`, which a drawing that could not be exported shows too. */
+  resolveErrorMessage?: (error: unknown) => string;
   onCancel(): void;
   cropPreview?: 'circle' | 'none';
   /** `transparent` for cut-out art such as stickers: PNG with alpha, no background control. Default `paper`. */

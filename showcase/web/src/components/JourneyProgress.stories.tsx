@@ -2,12 +2,14 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Plane } from "lucide-react";
 import { Button } from "@hjmds/react/actions";
+import { useHjmTheme } from "@hjmds/react/provider";
 import { JourneyProgress, type JourneyProgressProps } from "@hjmds/react/journey-progress";
 import { Stack } from "@hjmds/react/layout";
 import { journeyProgressExample as copy } from "../../../shared/redesign-parts";
 
 // Filled: the line runs under the marker and shows through an outlined one. Its colour is the travelled line's.
-function Marker({ stopped = false }: Readonly<{ stopped?: boolean }>) { return <Plane size={24} color={stopped ? "var(--hjm-color-text-sub)" : "var(--hjm-color-content-brand)"} fill="currentColor" aria-hidden />; }
+// A plane has a nose, so it turns with the direction of travel.
+function Marker({ stopped = false }: Readonly<{ stopped?: boolean }>) { const { environment } = useHjmTheme(); return <Plane size={24} style={environment.direction === "rtl" ? { transform: "scaleX(-1)" } : undefined} color={stopped ? "var(--hjm-color-text-sub)" : "var(--hjm-color-content-brand)"} fill="currentColor" aria-hidden />; }
 const Journey = (props: Omit<JourneyProgressProps, "label" | "marker">) => <JourneyProgress label={copy.label} marker={<Marker stopped={props.stopped ?? false} />} start={copy.start} end={copy.end} {...props} />;
 function JourneyPreview() {
   const [progress, setProgress] = useState<number>(copy.initial);

@@ -87,7 +87,7 @@ import { RadioGroup } from "@hjmds/react-native/inputs";
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 행 최소 높이 `medium` 56 · `small` 44. 행 안쪽은 [Radio](radio.md#배치)와 같다. `grouped`는 그룹이 테두리 1·모서리 `radius.lg` 16을 갖는다 | `layout.rowHeight.singleLine`, `control.minTouchTarget`, `.hjm-radio-group[data-presentation="grouped"]` |
-| 간격 | 항목 사이 세로 `plain` `spacing.xxs` 4 · `card` `spacing.xs` 8 · `grouped` 0, 가로 `plain` `spacing.sm` 12 · `card` `spacing.md` 16 · `grouped` 0. 제목·항목·설명·오류 사이 `spacing.xs` 8 | `selectionGroupRecipe.orientations`·`supportGap` |
+| 간격 | 항목 사이 세로 `plain` `spacing.xxs` 4 · `card` `spacing.xs` 8 · `grouped` 0, 가로 `plain` `spacing.xl` 24(표시와 제 이름 사이 12의 두 배라 어느 이름의 표시인지 구분된다, 줄바꿈한 줄 사이 4) · `card` `spacing.xs` 8 · `grouped` 0. 제목·항목·설명·오류 사이 `spacing.xs` 8 | `selectionGroupRecipe.orientations`·`supportGap` |
 | 순서·정렬 | 제목 맨 위. 설명은 항목 **위**(`selectionGroupRecipe.slots` 순서, 두 플랫폼). 오류는 항목 아래이고, 설명은 오류가 있어도 남는다([Field](field.md)와 같음. 2026-12-23까지는 설명이 사라져 항목이 위로 튀었다). 폼 저장 버튼은 그룹 아래 | `selection.tsx`(RadioGroup), Native `inputs.tsx` |
 | 고정·스크롤 | 고정되지 않는다. 폼·화면 본문 스크롤 안에 둔다 | — |
 | 좁은 폭·큰 글자 | 가로 배치는 넘치면 다음 줄로 감긴다(두 플랫폼. Native는 2026-12-23부터). Native는 글자 크기 160% 이상에서 세로로 바뀐다. 가로 배치는 짧은 선택지 2~3개에만 쓴다 | `.hjm-radio-group[data-orientation="horizontal"]`, `largeTextThreshold` 1.6 |
@@ -167,7 +167,7 @@ Chip/직접 wrap으로 조립하고 있었다. `presentation="chips"`는 기존 
 
 ### 가로 스크롤 카드 (2026-10-28 개발 소스)
 
-오늘야구의 일자 카드 요청으로 `overflow="scroll"`을 Web/Native RadioGroup에 추가했다.
+오늘야구의 일자 카드 요청으로 `overflow="scroll"`을 Web/Native RadioGroup에 추가했다. 고른 값이나 항목 순서가 바뀌면 선택 항목을 드러낸다. 이름이나 폭만 바뀌면 직전에 온전히 보이던 선택 항목만 다시 드러내고, 사용자가 민 위치는 그대로 둔다.
 `presentation="card"` 또는 `"chips"`에서 `grid` 없이 사용하며 기본 `wrap` 동작은 유지한다.
 공통 레일이 가로 스크롤과 선택 항목 노출을 소유한다. 제품은 `renderLabel`로 요일·일자 등
 콘텐츠만 공급한다. 비활성인 선택 날짜도 표시할 수 있다. 조회 실패를 비활성 날짜로 바꾸지 않는다.

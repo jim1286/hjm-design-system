@@ -53,6 +53,7 @@ import {
   type AnchoredPopupAlign,
 } from "./portal.js";
 import { FieldError } from "./internal/field-error.js";
+import { useActiveRowInView } from "./internal/reveal-in-scroller.js";
 import { ChevronDown } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
@@ -347,7 +348,6 @@ function SelectInner<Key extends string, SectionKey extends string>(
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const listboxRef = useRef<HTMLDivElement | null>(null);
   const [listboxNode, setListboxNode] = useState<HTMLDivElement | null>(null);
-  const optionRefs = useRef(new Map<SelectHighlightKey<Key>, HTMLDivElement>());
   const typeaheadRef = useRef({ value: "", time: 0 });
   const restoreFocusRef = useRef(false);
   const showOptions = asyncState.status === "idle" || asyncState.status === "loadingMore";
@@ -404,11 +404,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
     }
     if (activeKey === null && showOptions) setHighlightedKey(initialHighlight);
   }, [activeKey, initialHighlight, open, showOptions]);
-  useEffect(() => {
-    if (open && activeKey !== null) {
-      optionRefs.current.get(activeKey)?.scrollIntoView({ block: "nearest" });
-    }
-  }, [activeKey, open]);
+  const pointedRow = useActiveRowInView(open ? activeOptionId : undefined, popupPosition.style.visibility === "visible", showOptions);
   useEffect(() => {
     if (!open) return;
     const handlePointerDown = (event: PointerEvent) => {
@@ -601,10 +597,6 @@ function SelectInner<Key extends string, SectionKey extends string>(
     return (
       <div
         key={item.id}
-        ref={(node) => {
-          if (node) optionRefs.current.set(item.id, node);
-          else optionRefs.current.delete(item.id);
-        }}
         id={optionId(item.id)}
         role="option"
         // Shared selection treatments (selectionTreatmentContract): the chosen option is the trailing check only, and
@@ -616,7 +608,9 @@ function SelectInner<Key extends string, SectionKey extends string>(
         data-active={active || undefined}
         onMouseDown={(event) => event.preventDefault()}
         onMouseMove={() => {
-          if (!item.disabled) setHighlightedKey(item.id);
+          if (item.disabled) return;
+          pointedRow.current = optionId(item.id);
+          setHighlightedKey(item.id);
         }}
         onClick={() => commit(item.id)}
       >
@@ -747,10 +741,6 @@ function SelectInner<Key extends string, SectionKey extends string>(
                 moveHighlight follows this DOM order. */}
             {emptySelectionAvailable ? (
               <div
-                ref={(node) => {
-                  if (node) optionRefs.current.set(emptySelectionKey, node);
-                  else optionRefs.current.delete(emptySelectionKey);
-                }}
                 id={`${controlId}-option-empty`}
                 role="option"
                 className="hjm-select__option hjm-select__option--empty"
@@ -758,7 +748,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
                 data-state={reconciledSelectedKey === null ? "selected" : "idle"}
                 data-active={activeKey === emptySelectionKey || undefined}
                 onMouseDown={(event) => event.preventDefault()}
-                onMouseMove={() => setHighlightedKey(emptySelectionKey)}
+                onMouseMove={() => { pointedRow.current = `${controlId}-option-empty`; setHighlightedKey(emptySelectionKey); }}
                 onClick={() => commit(emptySelectionKey)}
               >
                 {emptySelectionLabel}

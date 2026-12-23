@@ -41,8 +41,8 @@ Web은 기존 AnimatedStatistic과 같은 `@number-flow/react` peer가 필요하
 | 프로필 header | Avatar · Card title/description | 상단 leading → 이름·소개 | 기존 Card와 Avatar 기본 크기 |
 | 본문 | AnimatedStatistic · Button · Text | 수치 → 주요 행동 → 오류 | Stack gap=md (`spacing.md`, 16px) |
 | 행사 | Text · AnimatedStatistic · Avatar · RadioGroup · Button | 날짜 → 인원 → 참가자 → 응답 → 캘린더(secondary) → 오류 | Stack gap=md (`spacing.md`, 16px) |
-| 참가자 행 | Stack | inline, 폭이 모자라면 wrap. Avatar와 이름은 세로 가운데 정렬 | gap=xs (`spacing.xs`, 8px) |
-| 응답 | RadioGroup | 가로 plain, 그룹 라벨 = 응답 제목. 아직 응답하지 않았으면 선택 없음 | `selectionGroupRecipe` horizontal plain gap `spacing.sm` 12 |
+| 참가자 행 | Stack | inline, 폭이 모자라면 wrap. Avatar와 이름은 세로 가운데 정렬 | 참가자 사이 `spacing.lg` 20, Avatar와 이름 사이 `spacing.xs` 8 |
+| 응답 | RadioGroup | 가로 plain, 그룹 라벨 = 응답 제목. 아직 응답하지 않았으면 선택 없음 | `selectionGroupRecipe` horizontal plain gap `spacing.xl` 24, 줄바꿈한 줄 사이 4 |
 | 오류 | Text | 자신의 안내 영역 가로·세로 중앙 | 임의 상단 margin 없음 |
 
 ## 흐름과 상태

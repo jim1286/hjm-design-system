@@ -72,3 +72,35 @@ it('exposes named controls and retains drawing in a dark RTL reduced-motion host
   await act(async () => button(labels.undo).click());
   expect(canvas().querySelectorAll('path')).toHaveLength(0);
 });
+
+it('says why a save failed in the product\'s words, falls back to the shared copy and keeps the drawing', async () => {
+  const save = vi.fn(async (_image: DrawingImage) => { throw new Error('too_large'); });
+  const render = (resolve?: (error: unknown) => string) => act(async () => root.render(<HjmProvider><DrawingEditor labels={labels} onSave={save} onCancel={() => {}} {...(resolve ? { resolveErrorMessage: resolve } : {})} /></HjmProvider>));
+  await render(); await draw();
+  const cases: [(error: unknown) => string, string][] = [[error => (error as Error).message === 'too_large' ? 'Too large' : '', 'Too large'], [() => ' ', labels.failed], [() => { throw new Error('x'); }, labels.failed]];
+  for (const [resolve, copy] of cases) {
+    await render(resolve);
+    const calls = save.mock.calls.length;
+    await act(async () => button(labels.save).click());
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(calls + 1));
+    await vi.waitFor(() => expect(host.textContent).toContain(copy));
+    expect(host.textContent).not.toContain('too_large');
+    expect(canvas().querySelectorAll('path')).toHaveLength(1);
+  }
+});
+
+it('keeps its own export failure to the shared copy, hands only onSave\'s to the product and saves again after either', async () => {
+  const save = vi.fn((_image: DrawingImage): Promise<void> => { throw new Error('sync'); }), resolve = vi.fn(() => 'Check network');
+  await act(async () => root.render(<HjmProvider><DrawingEditor labels={labels} onSave={save} onCancel={() => {}} resolveErrorMessage={resolve} /></HjmProvider>));
+  await draw();
+  const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  await act(async () => button(labels.save).click());
+  await vi.waitFor(() => expect(host.textContent).toContain(labels.failed));
+  expect(save).not.toHaveBeenCalled(); expect(resolve).not.toHaveBeenCalled();
+  context.mockRestore();
+  await act(async () => button(labels.save).click());
+  await vi.waitFor(() => expect(host.textContent).toContain('Check network'));
+  expect(save).toHaveBeenCalledOnce(); expect(resolve).toHaveBeenCalledOnce();
+  expect(button(labels.save).disabled).toBe(false);
+  expect(canvas().querySelectorAll('path')).toHaveLength(1);
+});

@@ -4,6 +4,7 @@ import { Plane } from "lucide-react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { glyph } from "@hjmds/design-contracts/foundations";
 import { journeyProgressRecipe } from "@hjmds/design-contracts/components/journey-progress";
+import { View } from "react-native";
 import { useHjmNativeTheme } from "@hjmds/react-native";
 import { Button } from "@hjmds/react-native/actions";
 import { JourneyProgress, type JourneyProgressProps } from "@hjmds/react-native/journey-progress";
@@ -12,9 +13,10 @@ import { journeyProgressExample as copy } from "../../shared/redesign-parts";
 
 // Filled, or the line behind shows through the plane; in the ink of the line it leaves behind, stopped or not.
 function Marker({ stopped = false, size = 24 }: Readonly<{ stopped?: boolean; size?: number }>) {
-  const { palette } = useHjmNativeTheme();
+  const { palette, environment } = useHjmNativeTheme();
   const ink = resolveColorReference(stopped ? journeyProgressRecipe.line.stopped : journeyProgressRecipe.line.travelled, palette);
-  return <Plane size={size} color={ink} fill={ink} />;
+  // The marker is the product's drawing: a plane has a nose, so it turns with the direction of travel.
+  return <View style={{ transform: [{ scaleX: environment.direction === "rtl" ? -1 : 1 }] }}><Plane size={size} color={ink} fill={ink} /></View>;
 }
 const Journey = (props: Omit<JourneyProgressProps, "label" | "marker">) => <JourneyProgress label={copy.label} marker={<Marker stopped={props.stopped === true} />} start={copy.start} end={copy.end} {...props} />;
 function JourneyPreview() {

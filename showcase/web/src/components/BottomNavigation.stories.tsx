@@ -4,7 +4,7 @@ import { BottomNavigation, BottomNavigationInsetProvider } from "@hjmds/react/na
 import { Icon } from "@hjmds/react/display";
 import { Stack, Text } from "@hjmds/react/layout";
 import { ScreenLayout } from "@hjmds/react/screens";
-import { appIconDockExample, dockShapeExamples, overlayInsetExample, prominentDestinationExample } from "../../../shared/navigation-layout-examples";
+import { appIconDockExample, dockShapeExamples, fiveDestinationsExample, overlayInsetExample, prominentDestinationExample } from "../../../shared/navigation-layout-examples";
 import { ContractStory } from "./preview-registry";
 
 // Individual BottomNavigation item (2026-10-06, docs/STORYBOOK_NAVIGATION.md §1.7). The registry preview is the interactive default;
@@ -20,6 +20,7 @@ export const OverlayInset: Story = { name: "떠 있는 막대와 화면 여백",
 export const NeutralTiles: Story = { name: "중립 배경 타일", render: () => <NeutralTilesPreview /> };
 export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" } };
 export const LargeText: Story = { name: "큰 글자", globals: { textScale: "2" } };
+export const Rtl: Story = { name: "오른쪽에서 왼쪽", globals: { direction: "rtl" }, render: () => <FiveDestinationsPreview /> };
 export const NeutralTilesDark: Story = { name: "중립 배경 타일 · 어두운 테마", globals: { theme: "dark" }, render: () => <NeutralTilesPreview /> };
 
 // BottomNavigation is position: fixed; a transformed phone-width stage owns its containing block (as the registry preview).
@@ -95,5 +96,13 @@ function NeutralTilesPreview() {
         { id: "search", label: "검색", icon: { name: "search" } },
         { id: "settings", label: "설정", icon: { name: "settings" } },
       ] }} getHref={({ id }) => `#${id}`} onActivate={({ key }) => setSelected(key)} renderIcon={({ name }) => <Icon name={name} />} />
+  </Stage>;
+}
+
+function FiveDestinationsPreview() {
+  const [selected, setSelected] = useState<string>(fiveDestinationsExample.initial);
+  return <Stage height={200}>
+    <BottomNavigation descriptor={{ accessibilityLabel: fiveDestinationsExample.label, selectedKey: selected, items: fiveDestinationsExample.items }}
+      getHref={({ id }) => `#${id}`} onActivate={({ key }) => setSelected(key)} renderIcon={({ name }) => <Icon name={name} />} />
   </Stage>;
 }
