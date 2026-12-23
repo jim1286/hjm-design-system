@@ -154,10 +154,17 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
   const bodyRef = useRef<ComponentRef<typeof View>>(null);
   const { width: bodyWidth, onWidthLayout } = useContainerWidth(bodyRef, undefined);
   const arrangement = bodyWidth === null ? null : resolveColorPickerLayout(bodyWidth);
-  const column = arrangement?.columns === 2 ? { flex: 1, minWidth: 0 } as const : null;
+  // Two columns ask for the width that chose them: with `flex: 1` (basis 0) they asked for none, and a parent that follows
+  // its content switched between one and two columns without end (2026-12-24).
+  const column = arrangement?.columns === 2 ? { width: colorPickerRecipe.columns.minWidth, flexGrow: 1, flexShrink: 1, minWidth: 0 } as const : null;
 
   return <View style={[{ gap: spacing.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, opacity: disabled ? 0.5 : 1 }, layoutStyle]}>
-    <Text variant="label">{label}</Text>
+    <View>
+      <Text variant="label">{label}</Text>
+      {/* Takes no height and asks for all the width on offer, so the card fills a parent that does not stretch it. The area
+          asked for it through its ratio until its height was capped; `width: '100%'` on the card would add its margins on top. */}
+      <View style={{ width: '100%', aspectRatio: 10000 }} />
+    </View>
     {/* One tree for both arrangements, so turning the phone keeps the HEX text being typed. */}
     <View ref={bodyRef} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)} style={{ flexDirection: column ? 'row' : 'column', alignItems: column ? 'flex-start' : 'stretch', gap: colorPickerRecipe.columns.gap }}>
       {/* Colour space geometry is not reading order: saturation grows rightward in RTL too, as in every colour tool. */}

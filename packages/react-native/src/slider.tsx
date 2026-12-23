@@ -370,7 +370,9 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
               border={hjmColorTrack.thumbBorder}
               diameter={thumbDiameter}
               {...(focused ? { ring: colors.contentBrand } : {})}
-              style={{ left: thumbLeft, zIndex: 2 }}
+              // A share of the track, not `thumbLeft`: the ColorPicker narrows the track into a column after the slider has
+              // measured itself, and the handle stood outside it until `onLayout` (2026-12-24).
+              style={{ left: `${visualFraction * 100}%`, marginLeft: -thumbDiameter * visualFraction, zIndex: 2 }}
             >
               {hjmColorTrack.thumbFill}
             </ColorThumb>

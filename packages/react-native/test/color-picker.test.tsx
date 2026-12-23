@@ -111,3 +111,22 @@ it('caps the area, places the controls beside it when both fit, and outlines eve
   expect(outlines).toHaveLength(3);
   act(() => tree.unmount());
 });
+// 2026-12-24 review: Yoga itself is not run here, so this holds the styles whose sizes were computed with it.
+it('asks its parent for a width that does not depend on the arrangement, and places bar handles without a measured width', () => {
+  let tree!: ReactTestRenderer;
+  act(() => { tree = create(<HjmNativeProvider><ColorPicker label="색상" labels={labels} value="#0000ff80" alpha onValueChange={() => undefined} /></HjmNativeProvider>); });
+  const body = () => { let node = area(tree).parent; while (node && node.props.style?.flexDirection === undefined) node = node.parent; return node!; };
+  const fillers = () => tree.root.findAll(node => typeof node.type === 'string' && node.props.style?.width === '100%' && node.props.style?.aspectRatio > 1000);
+  const handles = () => tree.root.findAll(node => typeof node.type === 'string' && node.props.style?.width === colorPickerRecipe.bar.thumbDiameter && typeof node.props.style?.left === 'string')
+    .map(node => ({ left: Number.parseFloat(node.props.style.left), marginLeft: node.props.style.marginLeft }));
+  const before = handles();
+  expect(before).toHaveLength(2);
+  expect(before[0]!.left).toBeCloseTo(100 * 240 / 360); expect(before[0]!.marginLeft).toBeCloseTo(-colorPickerRecipe.bar.thumbDiameter * 240 / 360);
+  for (const width of [324, 778]) {
+    act(() => body().props.onLayout({ nativeEvent: { layout: { width } } }));
+    expect(fillers()).toHaveLength(1);
+    expect(handles()).toEqual(before);
+  }
+  expect(area(tree).props.style).toMatchObject({ width: colorPickerRecipe.columns.minWidth, flexGrow: 1, flexShrink: 1, minWidth: 0 });
+  act(() => tree.unmount());
+});
