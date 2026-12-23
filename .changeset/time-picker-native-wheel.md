@@ -11,3 +11,5 @@ Native `TimePicker`의 기본 `selectionStyle`을 `list`에서 `wheel`로 바꿨
 `ref`로 받는 `TimePickerHandle.settle()`을 더했다. `inline` 휠을 자기 버튼으로 확정하는 폼이 휠이 멈춘 시각을 기다려 받는다. 다시 만지거나 바깥에서 값이 바뀌거나 잠기거나 사라지면 `null`이다.
 
 Web 휠에서 PageUp·PageDown이 화면만 옮기고 값은 그대로 두던 것을 고쳤다. 보이는 줄 수만큼 옮겨 고른다.
+
+휠이 도는 중에 바깥에서 값을 바꾸면(프리셋 등) 두 열이 바로 그 시각에 선다. 지나가던 분이 새 시에 섞이거나, 분이 우연히 같은 열이 계속 구르던 것을 고쳤다.

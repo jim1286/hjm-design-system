@@ -1,4 +1,5 @@
 import { act, createRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -234,4 +235,25 @@ it("moves a wheel by its visible rows with PageUp and PageDown, stopping at the 
   await act(async () => option("22 Hour").focus());
   await act(async () => userEvent.keyboard("{PageDown}"));
   expect(changed).toHaveBeenLastCalledWith("23:30");
+});
+
+it("puts both turning columns on a time set from outside, without mixing in a passing row", async () => {
+  const changed = vi.fn();
+  const list = (label: string) => host.querySelector<HTMLElement>(`[role="listbox"][aria-label="${label}"]`)!;
+  const props = { presentation: "inline", selectionStyle: "wheel", onValueChange: changed } as const;
+  await render(props);
+  // One task: a real scrollend in between would finish the turns before the preset.
+  await act(async () => {
+    turnTo(list("Hour"), 12); turnTo(list("Minute"), 40);
+    // The minute's draft is back on 30, which the preset keeps, so only the preset itself can stop that column.
+    turnTo(list("Minute"), 30);
+    changed.mockClear();
+    flushSync(() => root.render(<HjmProvider reducedMotion><TimePicker {...props} value="19:30" labels={labels} /></HjmProvider>));
+    turnTo(list("Minute"), 45);
+  });
+  await expect.poll(() => list("Minute").scrollTop).toBe(30 * 44);
+  expect(list("Hour").scrollTop).toBe(19 * 44);
+  expect(changed).not.toHaveBeenCalled();
+  expect(option("19 Hour").getAttribute("aria-selected")).toBe("true");
+  expect(option("30 Minute").getAttribute("aria-selected")).toBe("true");
 });

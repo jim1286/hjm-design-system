@@ -1,6 +1,6 @@
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 import type { ComponentRef } from "react";
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
 import Clock from "lucide-react-native/icons/clock";
 import { Pressable, ScrollView, View, type GestureResponderEvent, type NativeSyntheticEvent, type NativeScrollEvent } from "react-native";
 import { timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, resolveTimePickerLanding, moveTimePickerWheelIndex, resolveTimePickerRestIndex, resolveTimePickerStart, validateTimePicker, createTimePickerMotion, isTimePickerRow, timePickerRecipe, type TimePickerDraft, type TimePickerHandle, type TimePickerMotion, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
@@ -48,15 +48,20 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...giv
   // Every value sent and not yet echoed: a fast wheel sends several before the first echo returns, and remembering only
   // the last one took the earlier echoes for outside changes (2026-12-22 Unairplane wheel QA).
   const emitted = useRef<(string | null)[]>([]);
-  useEffect(() => {
+  const columns = { hour: useRef<ColumnHandle>(null), minute: useRef<ColumnHandle>(null) };
+  useLayoutEffect(() => {
     // Preserve an incomplete inline draft when the parent echoes its null validity value.
     const echo = emitted.current.indexOf(value);
     if (presentation === "inline" && echo >= 0) { emitted.current.splice(0, echo + 1); return; }
     emitted.current = [];
-    // A time set from outside is not the one a waiting confirmation was pressed for.
+    // A time set from outside is not the one a waiting confirmation was pressed for. It ends both turns here, before
+    // another scroll event: left to a later render, a row still passing by joined the new time (2026-12-23 Choose Window:
+    // a 19:08 preset became 19:45), and a column whose value happened to match was never stopped.
     motion.cancel();
     const start = value === null && open && presentation === "field" && selectionStyle === "wheel" ? resolveTimePickerStart(clockTime(), props) : value;
     update(timePickerDraft(start));
+    columns.hour.current?.place();
+    columns.minute.current?.place();
   }, [value, open, presentation]);
   useEffect(() => { if (locked) setOpen(false); }, [locked]);
   const resolved = resolveTimePickerValue(draft, props);
@@ -75,7 +80,7 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...giv
   const panel = <View style={{ gap: timePickerRecipe.sectionGap, direction: environment.direction }}>
     <Text fontRole="ui" accessibilityLiveRegion="polite" accessibilityLabel={`${draft.hour ?? "--"}:${draft.minute ?? "--"}`} style={{ textAlign: "center", fontSize: timePickerRecipe.readoutSize, lineHeight: timePickerRecipe.readoutLineHeight, fontVariant: ["tabular-nums"], fontWeight: "500" }}>{draft.hour ?? "--"}:{draft.minute ?? "--"}</Text>
     <View style={{ flexDirection: "row", gap: timePickerRecipe.gap }}>
-      {(["hour", "minute"] as const).map(part => <TimeColumn key={part} motion={motion} part={part} label={labels[part]} draft={draft} latest={latest} options={props} locked={locked} onSelect={next => select(part, next)} />)}
+      {(["hour", "minute"] as const).map(part => <TimeColumn key={part} ref={columns[part]} motion={motion} part={part} label={labels[part]} draft={draft} latest={latest} options={props} locked={locked} onSelect={next => select(part, next)} />)}
     </View>
   </View>;
   return <View style={[{ gap: fieldRecipe.label.gap }, layoutStyle]}>
@@ -95,8 +100,11 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...giv
   </View>;
 }
 
-function TimeColumn({ motion, part, label, draft, latest, options, locked, onSelect }: {
-  motion: TimePickerMotion; part: TimePickerPart; label: string; draft: TimePickerDraft; latest: Readonly<{ current: TimePickerDraft }>; options: TimePickerOptions; locked: boolean; onSelect(value: string): void;
+/** Puts the column on the draft's time, ending any turn. */
+type ColumnHandle = Readonly<{ place(): void }>;
+
+function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, onSelect }: {
+  ref: Ref<ColumnHandle>; motion: TimePickerMotion; part: TimePickerPart; label: string; draft: TimePickerDraft; latest: Readonly<{ current: TimePickerDraft }>; options: TimePickerOptions; locked: boolean; onSelect(value: string): void;
 }) {
   const { colors, tokens, environment } = useHjmNativeTheme();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -110,22 +118,29 @@ function TimeColumn({ motion, part, label, draft, latest, options, locked, onSel
   const dragging = useRef(false);
   /** The row a wheel stopped between rows was sent to. */
   const sent = useRef<number | null>(null);
-  const emitted = useRef<string[]>([]);
+  /** The time was set from outside during a turn. What is left of that turn chooses nothing and ends on the new time. */
+  const taken = useRef(false);
   const wheel = options.selectionStyle === "wheel";
   const items = timePickerItems(part, draft, options);
   const rowHeight = timePickerRecipe.rowHeight, height = rowHeight * timePickerRecipe.visibleRows;
   const index = items.findIndex(item => item.value === draft[part]);
-  const reveal = () => { if (index >= 0 || wheel) scroll.current?.scrollTo({ y: (wheel ? resolveTimePickerRestIndex(items, draft[part]) : Math.max(0, index - 2)) * rowHeight, animated: false }); };
-  useEffect(() => {
-    // Parent echoes of scroll edits must not stop native deceleration.
-    const echo = draft[part] === null ? -1 : emitted.current.indexOf(draft[part]);
-    if (wheel && echo >= 0) { emitted.current.splice(0, echo + 1); return; }
-    emitted.current = [];
+  // Reads `latest`: a time set from outside is placed before the render that shows it.
+  const reveal = () => {
+    const value = latest.current[part], row = items.findIndex(item => item.value === value);
+    if (row >= 0 || wheel) scroll.current?.scrollTo({ y: (wheel ? resolveTimePickerRestIndex(items, value) : Math.max(0, row - 2)) * rowHeight, animated: false });
+  };
+  function place() {
+    taken.current = motion.isTurning(part);
     sent.current = null;
+    caught.current = false;
     dragging.current = false;
     reveal();
     motion.rest(part);
-  }, [index, wheel, options.minuteStep]);
+  }
+  useImperativeHandle(ref, () => ({ place }));
+  useEffect(place, [wheel, options.minuteStep]);
+  // A list keeps its chosen row in view. A wheel is already on the row it chose, and moving it would stop the glide.
+  useEffect(() => { if (!wheel) reveal(); }, [index]);
   useEffect(() => {
     if (locked) reveal();
     // Locking or removing a turning wheel leaves no stop to wait for.
@@ -134,11 +149,11 @@ function TimeColumn({ motion, part, label, draft, latest, options, locked, onSel
   function emit(target: number) {
     const item = items[target];
     if (locked || !item || item.disabled || (wheel && item.value === latest.current[part])) return;
-    if (wheel) emitted.current.push(item.value);
     onSelect(item.value);
   }
   function choose(target: number) {
     sent.current = null;
+    taken.current = false;
     emit(target);
     if (wheel) scroll.current?.scrollTo({ y: target * rowHeight, animated: !environment.reducedMotion });
     motion.rest(part);
@@ -162,6 +177,7 @@ function TimeColumn({ motion, part, label, draft, latest, options, locked, onSel
   }
   /** A finger that stopped a glide and lifted without dragging: no drag or momentum event has to follow. */
   function release() {
+    if (taken.current) { reveal(); return; }
     if (!caught.current) return;
     caught.current = false;
     sent.current = null;
@@ -200,7 +216,7 @@ function TimeColumn({ motion, part, label, draft, latest, options, locked, onSel
           caught.current = !dragging.current && motion.isTurning(part);
         },
         onTouchEnd: release,
-        onScrollBeginDrag: () => { dragging.current = !locked; caught.current = false; sent.current = null; if (!locked) motion.turn(part); },
+        onScrollBeginDrag: () => { dragging.current = !locked; taken.current = false; caught.current = false; sent.current = null; if (!locked) motion.turn(part); },
         // The time follows the row in the frame, during a glide too, so the readout never names one the wheel is not on.
         onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
           offset.current = event.nativeEvent.contentOffset.y;
@@ -216,6 +232,7 @@ function TimeColumn({ motion, part, label, draft, latest, options, locked, onSel
         // https://reactnative.dev/docs/scrollview#onscrollenddrag
         onScrollEndDrag: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
           dragging.current = false;
+          if (taken.current) { reveal(); return; }
           const { velocity, contentOffset, targetContentOffset } = event.nativeEvent;
           if (!targetContentOffset || !motion.isTurning(part)) return;
           const speed = velocity?.y ?? 0, landing = resolveTimePickerLanding(items, contentOffset.y, targetContentOffset.y, speed);
@@ -224,7 +241,7 @@ function TimeColumn({ motion, part, label, draft, latest, options, locked, onSel
           if (environment.reducedMotion && row !== null) choose(row);
           else if (speed === 0 || Math.abs(landing - contentOffset.y) < 1) settle(contentOffset.y);
         },
-        onMomentumScrollEnd: (event: NativeSyntheticEvent<NativeScrollEvent>) => settle(event.nativeEvent.contentOffset.y),
+        onMomentumScrollEnd: (event: NativeSyntheticEvent<NativeScrollEvent>) => { if (taken.current) reveal(); else settle(event.nativeEvent.contentOffset.y); },
       } : {})}>
       {items.map((item, itemIndex) => <Pressable key={item.value} accessibilityRole="radio" accessibilityLabel={`${item.value} ${label}`} accessibilityState={{ checked: draft[part] === item.value, disabled: locked || item.disabled }} disabled={locked || item.disabled}
         onPress={() => { if (!locked && !item.disabled) choose(itemIndex); }}

@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { createRef, useLayoutEffect, useState } from "react";
+import { createRef, useEffect, useLayoutEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { afterEach, expect, it, vi } from "vitest";
 import { TimePicker, type TimePickerHandle, type TimePickerProps } from "../src/time-picker.js";
@@ -104,7 +104,7 @@ it("a fast wheel keeps following when the next value is sent before the last ech
   const at = (minute: number) => ({ nativeEvent: { contentOffset: { y: minute * 44 } } });
   function Consumer() {
     const [value, setValue] = useState<string | null>("14:30");
-    // Layout effects run after the commit and before the picker's own effects, the gap a fast native scroll lands in.
+    // The scroll lands inside the commit that echoes 31, before the picker renders again.
     useLayoutEffect(() => { if (value === "14:31") minutes().props.onScroll(at(32)); }, [value]);
     return <TimePicker presentation="inline" selectionStyle="wheel" value={value} labels={labels} onValueChange={next => { changed(next); setValue(next); }} />;
   }
@@ -307,4 +307,58 @@ it("drops a waiting confirmation when the time is set from outside", async () =>
   update({ value: "09:15" });
   await expect(settled).resolves.toBeNull();
   await expect(handle.current!.settle()).resolves.toBe("09:15");
+});
+
+// 2026-12-23 Choose Window: a 19:08 preset pressed during a glide was saved as 19:45.
+it("never mixes a passing row into a time set from outside, not even right after that commit", () => {
+  const changed = vi.fn();
+  let preset!: (value: string) => void;
+  const minutes = () => tree!.root.findAllByType(ScrollView)[1]!;
+  function Consumer() {
+    const [value, setValue] = useState<string | null>("14:30");
+    preset = setValue;
+    // Runs after the picker took the value and before anything it scheduled: where a queued scroll event landed.
+    useEffect(() => { if (value === "19:08") minutes().props.onScroll(release(45)); }, [value]);
+    return <TimePicker presentation="inline" value={value} labels={labels} onValueChange={next => { changed(next); setValue(next); }} />;
+  }
+  act(() => { tree = create(<HjmNativeProvider><Consumer /></HjmNativeProvider>, { createNodeMock: createHostNodeMock }); });
+  act(() => minutes().props.onScrollBeginDrag());
+  act(() => minutes().props.onScrollEndDrag(release(33)));
+  act(() => minutes().props.onScroll(release(44)));
+  expect(changed).toHaveBeenLastCalledWith("14:44");
+  changed.mockClear();
+  act(() => preset("19:08"));
+  act(() => minutes().props.onMomentumScrollEnd(release(46)));
+  expect(changed).not.toHaveBeenCalled();
+  expect(option("19 Hour").props.accessibilityState.checked).toBe(true);
+  expect(option("08 Minute").props.accessibilityState.checked).toBe(true);
+});
+
+it("stops a turning column whose value the outside time happens to keep", async () => {
+  const changed = vi.fn(), { handle, scrollTo, minutes, update } = inline({ onValueChange: changed });
+  act(() => minutes().props.onScrollBeginDrag());
+  act(() => minutes().props.onScrollEndDrag(release(30, 43.4)));
+  update({ value: "19:30" });
+  expect(scrollTo.mock.calls).toEqual([[{ y: 19 * 44, animated: false }], [{ y: 30 * 44, animated: false }]]);
+  act(() => minutes().props.onScroll(release(38)));
+  await expect(handle.current!.settle()).resolves.toBe("19:30");
+  // Should the host glide on regardless, its end brings the wheel back.
+  act(() => minutes().props.onMomentumScrollEnd(release(43)));
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 30 * 44, animated: false });
+  expect(scrollTo).toHaveBeenCalledTimes(3);
+  expect(changed).not.toHaveBeenCalled();
+});
+
+it("returns a wheel still under the finger to the outside time on release, and takes the next drag", () => {
+  const changed = vi.fn(), { scrollTo, minutes, update } = inline({ onValueChange: changed });
+  act(() => minutes().props.onScrollBeginDrag());
+  update({ value: "09:15" });
+  scrollTo.mockClear();
+  act(() => minutes().props.onScroll(release(20)));
+  act(() => minutes().props.onScrollEndDrag(release(21, 21, 0)));
+  expect(changed).not.toHaveBeenCalled();
+  expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ y: 15 * 44, animated: false });
+  act(() => minutes().props.onScrollBeginDrag());
+  act(() => minutes().props.onScroll(release(17)));
+  expect(changed).toHaveBeenCalledExactlyOnceWith("09:17");
 });

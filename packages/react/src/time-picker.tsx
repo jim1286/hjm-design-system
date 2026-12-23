@@ -39,15 +39,20 @@ export function TimePicker({ ref, ...props }: TimePickerProps) {
   // Every value sent and not yet echoed: a fast wheel sends several before the first echo returns, and remembering only
   // the last one took the earlier echoes for outside changes (2026-12-22 Unairplane wheel QA).
   const emitted = useRef<(string | null)[]>([]);
-  useEffect(() => {
+  const columns = { hour: useRef<ColumnHandle>(null), minute: useRef<ColumnHandle>(null) };
+  useLayoutEffect(() => {
     // Preserve an incomplete inline draft when the parent echoes its null validity value.
     const echo = emitted.current.indexOf(value);
     if (presentation === "inline" && echo >= 0) { emitted.current.splice(0, echo + 1); return; }
     emitted.current = [];
-    // A time set from outside is not the one a waiting confirmation was pressed for.
+    // A time set from outside is not the one a waiting confirmation was pressed for. It ends both turns here, before
+    // another scroll event: left to a later render, a row still passing by joined the new time (2026-12-23 Choose Window:
+    // a 19:08 preset became 19:45), and a column whose value happened to match was never stopped.
     motion.cancel();
     const start = value === null && open && presentation === "field" && props.selectionStyle === "wheel" ? resolveTimePickerStart(clockTime(), props) : value;
     update(timePickerDraft(start));
+    columns.hour.current?.place();
+    columns.minute.current?.place();
   }, [value, open, presentation]);
   useEffect(() => { if (locked) setOpen(false); }, [locked]);
   const resolved = resolveTimePickerValue(draft, props);
@@ -64,7 +69,7 @@ export function TimePicker({ ref, ...props }: TimePickerProps) {
   const panel = <div style={{ "--hjm-time-row": `${timePickerRecipe.rowHeight}px`, "--hjm-time-height": `${timePickerRecipe.rowHeight * timePickerRecipe.visibleRows}px`, "--hjm-time-summary": `${timePickerRecipe.readoutSize}px`, "--hjm-time-summary-line-height": `${timePickerRecipe.readoutLineHeight}px`, maxWidth: timePickerRecipe.panelWidth } as CSSProperties} className="hjm-time-picker__panel" role="group" aria-label={labels.label}>
     <div className="hjm-time-picker__readout" aria-live="polite" aria-atomic="true">{draft.hour ?? "--"}<span>:</span>{draft.minute ?? "--"}</div>
     <div className="hjm-time-picker__columns">
-      {(["hour", "minute"] as const).map(part => <TimeColumn key={part} motion={motion} part={part} draft={draft} latest={latest} options={props} locked={locked} firstRef={firstRef}
+      {(["hour", "minute"] as const).map(part => <TimeColumn key={part} ref={columns[part]} motion={motion} part={part} draft={draft} latest={latest} options={props} locked={locked} firstRef={firstRef}
         onSelect={next => select(part, next)} />)}
     </div>
     {presentation === "field" ? <Button disabled={locked || resolved === null} onClick={commit}>{labels.confirm}</Button> : null}
@@ -77,31 +82,43 @@ export function TimePicker({ ref, ...props }: TimePickerProps) {
   </div>;
 }
 
-function TimeColumn({ motion, part, draft, latest, options, locked, firstRef, onSelect }: {
-  motion: TimePickerMotion; part: TimePickerPart; draft: TimePickerDraft; latest: Readonly<{ current: TimePickerDraft }>; options: TimePickerOptions; locked: boolean;
+/** Puts the column on the draft's time, ending any turn. */
+type ColumnHandle = Readonly<{ place(): void }>;
+
+function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRef, onSelect }: {
+  ref: Ref<ColumnHandle>; motion: TimePickerMotion; part: TimePickerPart; draft: TimePickerDraft; latest: Readonly<{ current: TimePickerDraft }>; options: TimePickerOptions; locked: boolean;
   firstRef: RefObject<HTMLButtonElement | null>; onSelect(value: string): void;
 }) {
   const { environment } = useHjmTheme();
   const wheel = options.selectionStyle === "wheel";
   const listRef = useRef<HTMLDivElement>(null);
   const interacting = useRef(false);
-  const emitted = useRef<string[]>([]);
+  /**
+   * The time was set from outside during a turn. What is left of that turn, trackpad inertia included, chooses nothing
+   * and ends on the new time.
+   */
+  const taken = useRef(false);
   const items = timePickerItems(part, draft, options);
   const active = items.find(item => item.value === draft[part] && !item.disabled)?.value ?? items.find(item => !item.disabled)?.value;
   const index = items.findIndex(item => item.value === draft[part]);
   const rowHeight = timePickerRecipe.rowHeight;
   const label = options.labels[part];
 
-  const reveal = () => { if (listRef.current) listRef.current.scrollTop = wheel ? resolveTimePickerRestIndex(items, draft[part]) * rowHeight : Math.max(0, (index - 2) * rowHeight); };
-  useLayoutEffect(() => {
-    // Our own scroll edits must not interrupt momentum when a controlled parent echoes the draft.
-    const echo = draft[part] === null ? -1 : emitted.current.indexOf(draft[part]);
-    if (wheel && echo >= 0) { emitted.current.splice(0, echo + 1); return; }
-    emitted.current = [];
+  // Reads `latest`: a time set from outside is placed before the render that shows it.
+  const reveal = () => {
+    const value = latest.current[part];
+    if (listRef.current) listRef.current.scrollTop = (wheel ? resolveTimePickerRestIndex(items, value) : Math.max(0, items.findIndex(item => item.value === value) - 2)) * rowHeight;
+  };
+  function place() {
+    taken.current = motion.isTurning(part);
     interacting.current = false;
     reveal();
     motion.rest(part);
-  }, [draft[part], wheel, options.minuteStep]);
+  }
+  useImperativeHandle(ref, () => ({ place }));
+  useLayoutEffect(place, [wheel, options.minuteStep]);
+  // A list keeps its chosen row in view. A wheel is already on the row it chose, and moving it would stop the glide.
+  useLayoutEffect(() => { if (!wheel) reveal(); }, [draft[part]]);
   useLayoutEffect(() => {
     if (locked) reveal();
     // Locking or removing a turning wheel leaves no stop to wait for.
@@ -111,7 +128,6 @@ function TimeColumn({ motion, part, draft, latest, options, locked, firstRef, on
   function emit(index: number) {
     const item = items[index];
     if (!item || item.disabled || locked || (wheel && item.value === latest.current[part])) return;
-    if (wheel) emitted.current.push(item.value);
     onSelect(item.value);
   }
   function focusRow(index: number) {
@@ -120,6 +136,7 @@ function TimeColumn({ motion, part, draft, latest, options, locked, firstRef, on
   }
   function choose(index: number) {
     interacting.current = false;
+    taken.current = false;
     emit(index);
     if (wheel) {
       focusRow(index);
@@ -133,6 +150,11 @@ function TimeColumn({ motion, part, draft, latest, options, locked, firstRef, on
     // scrollend includes CSS snapping and waits for touch/trackpad release; no timeout guesses.
     // https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollend_event
     const finish = () => {
+      if (taken.current) {
+        if (isTimePickerRow(list.scrollTop, resolveTimePickerRestIndex(items, latest.current[part]))) taken.current = false;
+        else reveal();
+        return;
+      }
       if (!motion.isTurning(part)) return;
       const target = resolveTimePickerWheelIndex(items, list.scrollTop);
       // CSS snaps to an unavailable row too. The wheel goes on to the nearest available one and that scroll ends again.
@@ -154,9 +176,9 @@ function TimeColumn({ motion, part, draft, latest, options, locked, firstRef, on
       {/* The frame says "this is the time", so it waits until the column has one (an empty or off-grid value has none). */}
       {wheel && index >= 0 && <div aria-hidden="true" className="hjm-time-picker__center" />}
       <div ref={listRef} role="listbox" aria-label={label} aria-disabled={locked} className="hjm-time-picker__list" data-wheel={wheel || undefined}
-        onWheel={() => { if (wheel && !locked) interacting.current = true; }}
+        onWheel={() => { if (wheel && !locked && !taken.current) interacting.current = true; }}
         // Touching a wheel again takes back a confirmation that was waiting for it to stop.
-        onPointerDown={() => { motion.cancel(); if (wheel && !locked) interacting.current = true; }}
+        onPointerDown={() => { motion.cancel(); taken.current = false; if (wheel && !locked) interacting.current = true; }}
         onScroll={e => {
           if (!wheel || !interacting.current || locked) return;
           // A browser without scrollend never reports the stop, so a confirmation there takes the row last passed.
