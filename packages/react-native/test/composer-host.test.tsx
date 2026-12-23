@@ -68,3 +68,32 @@ it("keeps the editor open while a message is sent, without taking what is typed 
   act(() => tree.update(render({ disabled: true }))); expect(editor().props.editable).toBe(false);
   act(() => tree.unmount());
 });
+
+it("does not bring a sent message back with a key reported after it was cleared", () => {
+  const change = vi.fn();
+  const render = (props: { pending?: boolean; value?: string }) => <HjmNativeProvider><MessageComposer label="메시지" sendLabel="보내기" value="안녕" onValueChange={change} onSend={vi.fn()} {...props} /></HjmNativeProvider>;
+  let tree!: ReactTestRenderer;
+  const type = (text: string) => act(() => tree.root.findByType(TextInput).props.onChangeText(text));
+  act(() => { tree = create(render({})); });
+  act(() => tree.update(render({ pending: true })));
+  type("안녕ㅎ");
+  act(() => tree.update(render({ value: "" })));
+  type("안녕하"); type("안녕한");
+  expect(change).not.toHaveBeenCalled();
+  expect(tree.root.findByType(TextInput).props.value).toBe("");
+  // The next message is typed as usual, and may then grow into the words of the last one.
+  type("ㅇ"); expect(change).toHaveBeenLastCalledWith("ㅇ");
+  type("안녕하세요"); expect(change).toHaveBeenLastCalledWith("안녕하세요");
+  act(() => tree.unmount());
+});
+it("takes typing on in a draft that returns after an edit was saved", () => {
+  const change = vi.fn();
+  const render = (props: { pending?: boolean; value: string }) => <HjmNativeProvider><MessageComposer label="메시지" sendLabel="보내기" onValueChange={change} onSend={vi.fn()} {...props} /></HjmNativeProvider>;
+  let tree!: ReactTestRenderer;
+  const type = (text: string) => act(() => tree.root.findByType(TextInput).props.onChangeText(text));
+  act(() => { tree = create(render({ value: "고친 글", pending: true })); });
+  act(() => tree.update(render({ value: "쓰던 글" })));
+  type("고친 글ㅎ"); expect(change).not.toHaveBeenCalled();
+  type("쓰던 글이"); expect(change).toHaveBeenCalledExactlyOnceWith("쓰던 글이");
+  act(() => tree.unmount());
+});

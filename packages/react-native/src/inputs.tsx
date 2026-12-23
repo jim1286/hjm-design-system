@@ -22,6 +22,7 @@ import {
   fieldActionOverhang,
 } from "./internal/field-frame.js";
 import type { FieldPrivateProps } from "./internal/field-private.js";
+import { continuesText } from "./internal/held-text.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import {
   control,
@@ -369,6 +370,22 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
       defaultValue,
       ...(onValueChange === undefined ? {} : { onChange: onValueChange }),
     });
+    /** The text the field was held with (hjmHeld), until the first change after it that is not a late one. */
+    const heldText = useRef<string | null>(null);
+    useLayoutEffect(() => { if (hjmHeld) heldText.current = currentValue; }, [hjmHeld]);
+    /**
+     * A key pressed while the field was held can be reported after it was let go and cleared, and it carries the held
+     * text with it: taken as the value it would bring a sent message back. The native event number cannot tell it from
+     * the first key of a new message, so its text does. The new letter goes too, as every letter typed while held does;
+     * a syllable begun on the old text has no part that is only new. While the value is still the held one (the send
+     * failed), or the change continues the value of now, nothing is late.
+     */
+    const isLateHeldChange = (next: string) => {
+      const held = heldText.current;
+      if (held !== null && currentValue !== held && continuesText(held, next) && !continuesText(currentValue, next)) return true;
+      heldText.current = null;
+      return false;
+    };
     // Disabled and read-only fields are never focused on entry (busy plain fields are locked too).
     useInitialFocusTarget(inputRef, initialFocusTarget,
       () => !disabled && !props.readOnly && props.editable !== false && (search || !busy));
@@ -521,7 +538,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
             }}
             onChangeText={(next) => {
               // Not passing it on is enough: TextInput sets the native text back to `value` when they differ.
-              if (!hjmHeld && !disabled && !props.readOnly && props.editable !== false && (search || !busy)) setCurrentValue(next);
+              if (!hjmHeld && !disabled && !props.readOnly && props.editable !== false && (search || !busy) && !isLateHeldChange(next)) setCurrentValue(next);
             }}
             onFocus={(event) => {
               setFocused(true);
