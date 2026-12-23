@@ -194,9 +194,11 @@ export function Notice({
           would drop below the recipe share (2026-10-25: a stacked lone retry button read as a second block). */}
       <View style={{ alignItems: "center", flexDirection: "row", flexGrow: 1, flexShrink: 1, flexWrap: "wrap", gap: noticeRecipe.gap, minWidth: 0 }}>
         {/* Grow into a stretched row, but keep a real basis: `flex: 1` (basis 0) collapsed a centered,
-            content-width status Notice to an empty pill (2026-10-23 BurnTok welcome). */}
-        <View style={{ alignItems: "flex-start", flexBasis: action ? `${noticeRecipe.contentMinWidthPercent}%` : "auto",
-          flexDirection: "row", flexGrow: 1, flexShrink: 1, gap: noticeRecipe.gap, minWidth: 0 }}>
+            content-width status Notice to an empty pill (2026-10-23 BurnTok welcome).
+            The share is a minimum, not the basis: Yoga resolves a percentage basis once, before the row has a width, and
+            keeps that 0, so the action never wrapped and a 160pt photo slot broke the copy one letter per line (2026-12-24). */}
+        <View style={{ alignItems: "flex-start", flexBasis: "auto",
+          flexDirection: "row", flexGrow: 1, flexShrink: 1, gap: noticeRecipe.gap, minWidth: action ? `${noticeRecipe.contentMinWidthPercent}%` : 0 }}>
           {resolvedIcon === undefined || resolvedIcon === null ? null : (
             <View
               accessibilityElementsHidden
