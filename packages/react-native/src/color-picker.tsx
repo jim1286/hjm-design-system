@@ -2,12 +2,14 @@ import { useContext, useEffect, useId, useMemo, useRef, useState, type Component
 import { PanResponder, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Pattern, Rect, Stop } from 'react-native-svg';
 import {
-  colorPickerRecipe, normalizePickerColor, pickerHexFromHsv, pickerHsv, pickerHueColor, pickerHueStops, pickerOpacity, resolveColorSwatchPitch, withPickerOpacity,
+  colorPickerRecipe, normalizePickerColor, pickerHexFromHsv, pickerHsv, pickerHueColor, pickerHueStops, pickerOpacity, resolveColorPickerLayout, resolveColorSwatchPitch, withPickerOpacity,
   type PickerHsv,
 } from '@hjmds/design-contracts/components/color-picker';
+import { withAlpha } from '@hjmds/design-contracts/colors';
 import { radius, spacing } from '@hjmds/design-contracts/foundations';
 import { TextField } from './inputs.js';
 import { Slider, type SliderPrivateProps } from './slider.js';
+import { ColorEdge, ColorThumb } from './internal/color-thumb.js';
 import { FieldMessage } from './internal/field-frame.js';
 import { Text } from './primitives.js';
 import { PressableSurface } from './internal/pressable-surface.js';
@@ -148,72 +150,85 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
   const thumb = colorPickerRecipe.area.thumbDiameter;
   const bar = colorPickerRecipe.bar;
   const opacity = pickerOpacity(color);
-  const thumbShadow = { elevation: 2, shadowColor: '#000000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.3, shadowRadius: 2 } as const;
+  const edgeColor = withAlpha(colors[colorPickerRecipe.edge.color], colorPickerRecipe.edge.opacity);
+  const bodyRef = useRef<ComponentRef<typeof View>>(null);
+  const { width: bodyWidth, onWidthLayout } = useContainerWidth(bodyRef, undefined);
+  const arrangement = bodyWidth === null ? null : resolveColorPickerLayout(bodyWidth);
+  const column = arrangement?.columns === 2 ? { flex: 1, minWidth: 0 } as const : null;
 
   return <View style={[{ gap: spacing.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, opacity: disabled ? 0.5 : 1 }, layoutStyle]}>
     <Text variant="label">{label}</Text>
-    {/* Colour space geometry is not reading order: saturation grows rightward in RTL too, as in every colour tool. */}
-    <View {...responder.panHandlers} onTouchStartCapture={() => sheet?.keepScroll()}
-      accessible accessibilityRole="adjustable"
-      accessibilityLabel={`${labels.brightness}, ${labels.saturation}`}
-      accessibilityValue={{ text: `${labels.brightness} ${Math.round(hsv.brightness)}%, ${labels.saturation} ${Math.round(hsv.saturation)}%` }}
-      accessibilityState={{ disabled }}
-      accessibilityActions={disabled ? [] : [
-        { name: 'increment', label: `${labels.brightness} +` }, { name: 'decrement', label: `${labels.brightness} −` },
-        { name: 'saturationIncrement', label: `${labels.saturation} +` }, { name: 'saturationDecrement', label: `${labels.saturation} −` },
-      ]}
-      onAccessibilityAction={event => {
-        const action = event.nativeEvent.actionName;
-        if (action === 'increment') nudge('brightness', largeStep);
-        if (action === 'decrement') nudge('brightness', -largeStep);
-        if (action === 'saturationIncrement') nudge('saturation', largeStep);
-        if (action === 'saturationDecrement') nudge('saturation', -largeStep);
-      }}
-      onLayout={(event: LayoutChangeEvent) => { const { width, height } = event.nativeEvent.layout; area.current = { width, height }; }}
-      style={{ width: '100%', aspectRatio: colorPickerRecipe.area.aspectRatio, borderRadius: radius[colorPickerRecipe.area.radius], direction: 'ltr' }}>
-      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius[colorPickerRecipe.area.radius], overflow: 'hidden' }}>
-        <Svg width="100%" height="100%">
-          <Defs>
-            <LinearGradient id={`hjmWhite${id}`} x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#ffffff" stopOpacity={1} /><Stop offset="1" stopColor="#ffffff" stopOpacity={0} /></LinearGradient>
-            <LinearGradient id={`hjmBlack${id}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#000000" stopOpacity={0} /><Stop offset="1" stopColor="#000000" stopOpacity={1} /></LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill={pickerHueColor(hsv.hue)} />
-          <Rect width="100%" height="100%" fill={`url(#hjmWhite${id})`} />
-          <Rect width="100%" height="100%" fill={`url(#hjmBlack${id})`} />
-        </Svg>
+    {/* One tree for both arrangements, so turning the phone keeps the HEX text being typed. */}
+    <View ref={bodyRef} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)} style={{ flexDirection: column ? 'row' : 'column', alignItems: column ? 'flex-start' : 'stretch', gap: colorPickerRecipe.columns.gap }}>
+      {/* Colour space geometry is not reading order: saturation grows rightward in RTL too, as in every colour tool. */}
+      <View {...responder.panHandlers} onTouchStartCapture={() => sheet?.keepScroll()}
+        accessible accessibilityRole="adjustable"
+        accessibilityLabel={`${labels.brightness}, ${labels.saturation}`}
+        accessibilityValue={{ text: `${labels.brightness} ${Math.round(hsv.brightness)}%, ${labels.saturation} ${Math.round(hsv.saturation)}%` }}
+        accessibilityState={{ disabled }}
+        accessibilityActions={disabled ? [] : [
+          { name: 'increment', label: `${labels.brightness} +` }, { name: 'decrement', label: `${labels.brightness} −` },
+          { name: 'saturationIncrement', label: `${labels.saturation} +` }, { name: 'saturationDecrement', label: `${labels.saturation} −` },
+        ]}
+        onAccessibilityAction={event => {
+          const action = event.nativeEvent.actionName;
+          if (action === 'increment') nudge('brightness', largeStep);
+          if (action === 'decrement') nudge('brightness', -largeStep);
+          if (action === 'saturationIncrement') nudge('saturation', largeStep);
+          if (action === 'saturationDecrement') nudge('saturation', -largeStep);
+        }}
+        onLayout={(event: LayoutChangeEvent) => { const { width, height } = event.nativeEvent.layout; area.current = { width, height }; }}
+        style={{ ...(column ?? { width: '100%' }), ...(arrangement ? { height: arrangement.areaHeight } : { aspectRatio: colorPickerRecipe.area.aspectRatio }), borderRadius: radius[colorPickerRecipe.area.radius], direction: 'ltr' }}>
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius[colorPickerRecipe.area.radius], overflow: 'hidden' }}>
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id={`hjmWhite${id}`} x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#ffffff" stopOpacity={1} /><Stop offset="1" stopColor="#ffffff" stopOpacity={0} /></LinearGradient>
+              <LinearGradient id={`hjmBlack${id}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#000000" stopOpacity={0} /><Stop offset="1" stopColor="#000000" stopOpacity={1} /></LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill={pickerHueColor(hsv.hue)} />
+            <Rect width="100%" height="100%" fill={`url(#hjmWhite${id})`} />
+            <Rect width="100%" height="100%" fill={`url(#hjmBlack${id})`} />
+          </Svg>
+          <ColorEdge color={edgeColor} radius={radius[colorPickerRecipe.area.radius]} />
+        </View>
+        {/* Percentages of the area: placed from its measured size, the thumb stood in the corner first (2026-12-23). */}
+        <ColorThumb diameter={thumb} border={colorPickerRecipe.area.thumbBorder}
+          style={{ left: `${hsv.saturation}%`, top: `${100 - hsv.brightness}%`, marginLeft: -thumb / 2, marginTop: -thumb / 2 }}>
+          <View style={{ flex: 1, backgroundColor: opaque }} />
+        </ColorThumb>
       </View>
-      {/* Percentages of the area: placed from its measured size, the thumb stood in the corner first (2026-12-23). */}
-      <View pointerEvents="none" style={{ position: 'absolute', width: thumb, height: thumb, borderRadius: thumb / 2, borderWidth: colorPickerRecipe.area.thumbBorder, borderColor: '#ffffff', backgroundColor: opaque,
-        left: `${hsv.saturation}%`, top: `${100 - hsv.brightness}%`, marginLeft: -thumb / 2, marginTop: -thumb / 2, ...thumbShadow }} />
+      <View style={{ ...column, gap: spacing.md }}>
+        <ColorBar label={labels.hue} min={0} max={360} step={step} value={Math.round(hsv.hue)} disabled={disabled}
+          decrementLabel={`${labels.hue} −`} incrementLabel={`${labels.hue} +`} getValueText={next => `${next}°`}
+          onValueChange={next => emitHsv({ ...hsvRef.current, hue: next })}
+          hjmColorTrack={{ direction: 'ltr', height: bar.height, thumbDiameter: bar.thumbDiameter, thumbBorder: bar.thumbBorder, edgeColor,
+            fill: <Svg width="100%" height="100%"><Defs><LinearGradient id={`hjmHue${id}`} x1="0" y1="0" x2="1" y2="0">{pickerHueStops.map(stop => <Stop key={stop.offset} offset={String(stop.offset)} stopColor={stop.color} />)}</LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#hjmHue${id})`} /></Svg>,
+            thumbFill: <View style={{ flex: 1, backgroundColor: pickerHueColor(hsv.hue) }} /> }} />
+        {alpha ? <ColorBar label={labels.opacity} min={0} max={100} step={step} value={opacity} disabled={disabled}
+          decrementLabel={`${labels.opacity} −`} incrementLabel={`${labels.opacity} +`} getValueText={next => `${next}%`}
+          onValueChange={next => emit(withPickerOpacity(color, next))}
+          hjmColorTrack={{ direction: 'ltr', height: bar.height, thumbDiameter: bar.thumbDiameter, thumbBorder: bar.thumbBorder, edgeColor,
+            fill: <Svg width="100%" height="100%"><Checker id={`a${id}`} /><Defs><LinearGradient id={`hjmAlpha${id}`} x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={opaque} stopOpacity={0} /><Stop offset="1" stopColor={opaque} stopOpacity={1} /></LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#hjmAlpha${id})`} /></Svg>,
+            thumbFill: <Svg width="100%" height="100%"><Checker id={`t${id}`} /><Rect width="100%" height="100%" fill={opaque} fillOpacity={opacity / 100} /></Svg> }} /> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
+          <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden
+            style={{ width: colorPickerRecipe.preview.size, height: colorPickerRecipe.preview.size, borderRadius: colorPickerRecipe.preview.size / 2, overflow: 'hidden' }}>
+            <Svg width="100%" height="100%"><Checker id={`p${id}`} /><Rect width="100%" height="100%" fill={opaque} fillOpacity={alpha ? opacity / 100 : 1} /></Svg>
+            <ColorEdge color={edgeColor} radius={colorPickerRecipe.preview.size / 2} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <TextField label={labels.hex} value={draft} disabled={disabled} autoCapitalize="none" autoCorrect={false}
+              onValueChange={type} onBlur={commit} onSubmitEditing={commit}
+              {...(invalid ? { invalid: true, accessibilityHint: labels.invalid } : {})} />
+          </View>
+          {alpha ? <View style={{ minHeight: colorPickerRecipe.minTargetSize, justifyContent: 'center' }}><Text variant="caption" tone="muted">{`${opacity}%`}</Text></View> : null}
+        </View>
+        {/* Below the whole row, as Web: inside the field it pushed the swatch and the opacity off the input's line. */}
+        <FieldMessage {...(invalid ? { error: labels.invalid } : {})} />
+        {palette.length ? <ColorSwatchPicker label={labels.presets!} colors={palette} value={color} alpha={alpha} disabled={disabled} onValueChange={emit}
+          {...(getPresetLabel ? { getColorLabel: getPresetLabel } : {})} /> : null}
+      </View>
     </View>
-    <ColorBar label={labels.hue} min={0} max={360} step={step} value={Math.round(hsv.hue)} disabled={disabled}
-      decrementLabel={`${labels.hue} −`} incrementLabel={`${labels.hue} +`} getValueText={next => `${next}°`}
-      onValueChange={next => emitHsv({ ...hsvRef.current, hue: next })}
-      hjmColorTrack={{ direction: 'ltr', height: bar.height, thumbDiameter: bar.thumbDiameter, thumbBorder: bar.thumbBorder,
-        fill: <Svg width="100%" height="100%"><Defs><LinearGradient id={`hjmHue${id}`} x1="0" y1="0" x2="1" y2="0">{pickerHueStops.map(stop => <Stop key={stop.offset} offset={String(stop.offset)} stopColor={stop.color} />)}</LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#hjmHue${id})`} /></Svg>,
-        thumbFill: <View style={{ flex: 1, backgroundColor: pickerHueColor(hsv.hue) }} /> }} />
-    {alpha ? <ColorBar label={labels.opacity} min={0} max={100} step={step} value={opacity} disabled={disabled}
-      decrementLabel={`${labels.opacity} −`} incrementLabel={`${labels.opacity} +`} getValueText={next => `${next}%`}
-      onValueChange={next => emit(withPickerOpacity(color, next))}
-      hjmColorTrack={{ direction: 'ltr', height: bar.height, thumbDiameter: bar.thumbDiameter, thumbBorder: bar.thumbBorder,
-        fill: <Svg width="100%" height="100%"><Checker id={`a${id}`} /><Defs><LinearGradient id={`hjmAlpha${id}`} x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={opaque} stopOpacity={0} /><Stop offset="1" stopColor={opaque} stopOpacity={1} /></LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#hjmAlpha${id})`} /></Svg>,
-        thumbFill: <Svg width="100%" height="100%"><Checker id={`t${id}`} /><Rect width="100%" height="100%" fill={opaque} fillOpacity={opacity / 100} /></Svg> }} /> : null}
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
-      <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden
-        style={{ width: colorPickerRecipe.preview.size, height: colorPickerRecipe.preview.size, borderRadius: colorPickerRecipe.preview.size / 2, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
-        <Svg width="100%" height="100%"><Checker id={`p${id}`} /><Rect width="100%" height="100%" fill={opaque} fillOpacity={alpha ? opacity / 100 : 1} /></Svg>
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <TextField label={labels.hex} value={draft} disabled={disabled} autoCapitalize="none" autoCorrect={false}
-          onValueChange={type} onBlur={commit} onSubmitEditing={commit}
-          {...(invalid ? { invalid: true, accessibilityHint: labels.invalid } : {})} />
-      </View>
-      {alpha ? <View style={{ minHeight: colorPickerRecipe.minTargetSize, justifyContent: 'center' }}><Text variant="caption" tone="muted">{`${opacity}%`}</Text></View> : null}
-    </View>
-    {/* Below the whole row, as Web: inside the field it pushed the swatch and the opacity off the input's line. */}
-    <FieldMessage {...(invalid ? { error: labels.invalid } : {})} />
-    {palette.length ? <ColorSwatchPicker label={labels.presets!} colors={palette} value={color} alpha={alpha} disabled={disabled} onValueChange={emit}
-      {...(getPresetLabel ? { getColorLabel: getPresetLabel } : {})} /> : null}
   </View>;
 }
 
@@ -239,7 +254,7 @@ export function ColorSwatchPicker({ label, colors: swatchColors, value, onValueC
   const { colors, environment } = useHjmNativeTheme();
   const swatches = [...new Set(swatchColors.map(color => normalizePickerColor(color, alpha)))];
   const selected = value === null ? null : normalizePickerColor(value, alpha);
-  const { swatch } = colorPickerRecipe;
+  const { swatch, edge } = colorPickerRecipe, edgeColor = withAlpha(colors[edge.color], edge.opacity);
   // Read before the first paint: the swatches are spread over it and otherwise moved apart after it (2026-12-23).
   const rowRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const { width: rowWidth, onWidthLayout } = useContainerWidth(rowRef, undefined);
@@ -251,7 +266,7 @@ export function ColorSwatchPicker({ label, colors: swatchColors, value, onValueC
       style={{ width: pitch, height: swatch.target, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ width: swatch.diameter + (swatch.ringGap + swatch.ringWidth) * 2, height: swatch.diameter + (swatch.ringGap + swatch.ringWidth) * 2,
         borderRadius: swatch.target, borderWidth: swatch.ringWidth, borderColor: checked ? colors.textBody : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: swatch.diameter, height: swatch.diameter, borderRadius: swatch.diameter / 2, backgroundColor: color, borderWidth: 1, borderColor: 'rgba(0,0,0,0.15)' }} />
+        <View style={{ width: swatch.diameter, height: swatch.diameter, borderRadius: swatch.diameter / 2, backgroundColor: color, borderWidth: colorPickerRecipe.edge.width, borderColor: edgeColor }} />
       </View>
     </PressableSurface>;
   });

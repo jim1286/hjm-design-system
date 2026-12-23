@@ -97,3 +97,17 @@ it('keeps a Sheet from pulling while the area is touched', () => {
   expect(keepScroll).toHaveBeenCalledOnce();
   act(() => tree.unmount());
 });
+// 2026-12-24: a landscape phone gave the area its full 4:3 height, and a white handle on a white bar had no visible rim.
+it('caps the area, places the controls beside it when both fit, and outlines every handle', () => {
+  const change = vi.fn(); let tree!: ReactTestRenderer;
+  act(() => { tree = create(<HjmNativeProvider><ColorPicker label="색상" labels={labels} value="#ffffffff" alpha onValueChange={change} /></HjmNativeProvider>); });
+  const body = () => { let node = area(tree).parent; while (node && node.props.style?.flexDirection === undefined) node = node.parent; return node!; };
+  for (const [width, direction, height] of [[324, 'column', 243], [500, 'column', 280], [778, 'row', 280]] as const) {
+    act(() => body().props.onLayout({ nativeEvent: { layout: { width } } }));
+    expect(body().props.style.flexDirection).toBe(direction);
+    expect(area(tree).props.style.height).toBe(height);
+  }
+  const outlines = tree.root.findAll(node => typeof node.type === 'string' && node.props.style?.borderColor === colorPickerRecipe.thumb.outlineColor);
+  expect(outlines).toHaveLength(3);
+  act(() => tree.unmount());
+});

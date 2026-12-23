@@ -26,6 +26,7 @@ import {
 } from "react-native";
 
 import type { HjmCompositionStyleProp } from "./composition-style.js";
+import { ColorEdge, ColorThumb } from "./internal/color-thumb.js";
 import { useControllableState } from "./internal/state.js";
 import { logicalTextAlign, resolveNativeFontStyle, resolveNativeTextScaleProps, resolveNativeThumbStyle } from "./internal/styles.js";
 import { useHjmNativeTheme } from "./provider.js";
@@ -74,7 +75,7 @@ export type SliderProps = NativeSliderViewProps &
  * HJM-internal: ColorPicker's hue and opacity bars reuse this gesture and accessibility logic with a painted track.
  * The visible header is dropped (the bar itself shows the value) and the thumb shows the colour under it.
  */
-export type SliderPrivateProps = Readonly<{ hjmColorTrack?: Readonly<{ fill: ReactNode; thumbFill: ReactNode; height: number; thumbDiameter: number; thumbBorder: number; direction: "ltr" | "rtl" }> }>;
+export type SliderPrivateProps = Readonly<{ hjmColorTrack?: Readonly<{ fill: ReactNode; thumbFill: ReactNode; height: number; thumbDiameter: number; thumbBorder: number; edgeColor: string; direction: "ltr" | "rtl" }> }>;
 
 /** Dependency-free horizontal Slider using the Native responder system. */
 export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, SliderProps>> = forwardRef<ComponentRef<typeof View>, SliderProps & SliderPrivateProps>(function Slider(
@@ -363,28 +364,16 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
               }}
             >
               {hjmColorTrack.fill}
+              <ColorEdge color={hjmColorTrack.edgeColor} radius={hjmColorTrack.height / 2} />
             </View>
-            <View
-              pointerEvents="none"
-              style={{
-                borderColor: focused ? colors.contentBrand : "#ffffff",
-                borderRadius: tokens.radius.full,
-                borderWidth: hjmColorTrack.thumbBorder,
-                elevation: 2,
-                height: thumbDiameter,
-                left: thumbLeft,
-                overflow: "hidden",
-                position: "absolute",
-                shadowColor: "#000000",
-                shadowOffset: { width: 0, height: 1 },
-                shadowOpacity: 0.3,
-                shadowRadius: 2,
-                width: thumbDiameter,
-                zIndex: 2,
-              }}
+            <ColorThumb
+              border={hjmColorTrack.thumbBorder}
+              diameter={thumbDiameter}
+              {...(focused ? { ring: colors.contentBrand } : {})}
+              style={{ left: thumbLeft, zIndex: 2 }}
             >
               {hjmColorTrack.thumbFill}
-            </View>
+            </ColorThumb>
           </>
         ) : (
           <>

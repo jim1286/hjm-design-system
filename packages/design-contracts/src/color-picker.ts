@@ -65,14 +65,31 @@ export const colorPickerRecipe = {
   background: "bg",
   border: "border",
   minTargetSize: 44,
-  area: { aspectRatio: 4 / 3, thumbDiameter: 24, thumbBorder: 3, radius: "md" },
+  /** The area keeps its ratio until `maxHeight`, then only widens: at full ratio it filled a landscape phone (2026-12-24). */
+  area: { aspectRatio: 4 / 3, maxHeight: 280, thumbDiameter: 24, thumbBorder: 3, radius: "md" },
+  /** With room for two columns of `minWidth`, the bars, HEX row and presets stand beside the area, not below it. */
+  columns: { minWidth: 300, gap: spacing.md },
   bar: { height: 24, thumbDiameter: 28, thumbBorder: 3 },
+  /** Fixed in both themes, because a handle stands on any colour: one of the two lines always contrasts with it. */
+  thumb: { ring: "#ffffff", outlineWidth: 1, outlineColor: "rgba(0, 0, 0, 0.5)" },
+  /**
+   * Line inside the rim of every colour surface (area, bars, preview, swatches), mixed from the theme's text colour: a
+   * fixed black one vanished around a navy swatch in the dark theme. A colour like the ground needs 3:1 (WCAG 1.4.11).
+   */
+  edge: { width: 1, color: "text", opacity: 0.5 },
   /** Area keyboard / accessibility step in percent. */
   step: 1,
   largeStep: 10,
   swatch: { target: 44, diameter: 32, ringWidth: 2, ringGap: 2, gap: spacing.xxs },
   preview: { size: 44 },
 } as const;
+
+/** Arrangement of the picker inside its padding, for renderers that place it from a measured width (Web wraps in CSS). */
+export function resolveColorPickerLayout(width: number): Readonly<{ columns: 1 | 2; areaHeight: number }> {
+  const { area, columns: { minWidth, gap } } = colorPickerRecipe;
+  const columns = width >= minWidth * 2 + gap ? 2 : 1;
+  return { columns, areaHeight: Math.min(area.maxHeight, (columns === 2 ? (width - gap) / 2 : width) / area.aspectRatio) };
+}
 
 /**
  * Width of one target in a `layout="scroll"` row. The row shows whole swatches only: when the colours do not fit, the
