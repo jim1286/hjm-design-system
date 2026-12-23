@@ -85,6 +85,8 @@ export const cardRecipe = {
   actions: {
     // Button groups share the 8px actionGroupRecipe contract in both renderers (2026-10-21 audit).
     gap: spacing.xs,
+    // The insets of a card without padding. Any other `padding` applies to the actions too: these fixed 16 put the
+    // buttons of a `padding="sm"` card 4 past its body (2026-12-23 layout review).
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.md,
   },

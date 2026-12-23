@@ -1,7 +1,14 @@
-import { useLayoutEffect, type RefObject } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 export type MeasuredFrame = Readonly<{ x: number; y: number; width: number; height: number }>;
 type Measurable = Readonly<{ measure?: (callback: (x: number, y: number, width: number, height: number) => void) => void }>;
+
+/**
+ * Width of the enclosing Grid cell. Child layout effects run before the parent's, so content measured in the first commit
+ * still stands in a cell sized from the window; the cell then changes, but React skips children whose elements did not.
+ * Reading this makes them render, and so measure, again (2026-12-23 review of the Grid fix).
+ */
+export const GridCellWidthContext = createContext<number | null>(null);
 
 /**
  * Reads a host's committed layout before it is painted. `onLayout` answers a frame or more later, so a layout that waits
@@ -11,6 +18,7 @@ type Measurable = Readonly<{ measure?: (callback: (x: number, y: number, width: 
  * includes ancestor transforms, so a value read mid-animation must not replace the layout's own.
  */
 export function useMeasureBeforePaint(ref: RefObject<unknown>, pending: boolean | (() => boolean), onMeasure: (frame: MeasuredFrame) => void): void {
+  useContext(GridCellWidthContext);
   // No dependencies on purpose: see "after every commit" above.
   useLayoutEffect(() => {
     if (!(typeof pending === "function" ? pending() : pending)) return;
@@ -19,4 +27,37 @@ export function useMeasureBeforePaint(ref: RefObject<unknown>, pending: boolean 
       if (width > 0) onMeasure({ x, y, width, height });
     });
   });
+}
+
+/**
+ * Measures the room a parent gives, once per enclosing Grid cell width and until the returned function reports that
+ * `onLayout` answered. Not after every commit: in a parent that follows its content, the content sized from one answer
+ * changes the next, and rounding could shrink it commit after commit before anything is painted.
+ */
+export function useMeasureSlotBeforePaint(ref: RefObject<unknown>, enabled: boolean, onMeasure: (frame: MeasuredFrame) => void): () => void {
+  const cellWidth = useContext(GridCellWidthContext);
+  const measuredIn = useRef<number | null | undefined>(undefined);
+  const laidOut = useRef(false);
+  useMeasureBeforePaint(ref, () => enabled && !laidOut.current && measuredIn.current !== cellWidth, (frame) => {
+    measuredIn.current = cellWidth;
+    onMeasure(frame);
+  });
+  return useCallback(() => { laidOut.current = true; }, []);
+}
+
+/**
+ * Inner width of a container that sizes its own cells: `availableWidth`, else the measured width, else `null`. `settled`
+ * is false while the width is only the pre-paint reading, which an unfinished ancestor or a transform can still change.
+ * `onLayout` widths are kept even while `availableWidth` wins, because none is sent again when that prop is removed.
+ */
+export function useContainerWidth(ref: RefObject<unknown>, availableWidth: number | undefined) {
+  const [measured, setMeasured] = useState<Readonly<{ width: number; settled: boolean }> | null>(null);
+  const markLaidOut = useMeasureSlotBeforePaint(ref, availableWidth === undefined, ({ width }) =>
+    setMeasured((current) => current?.settled || current?.width === width ? current : { width, settled: false }));
+  const onWidthLayout = useCallback((width: number) => {
+    if (!Number.isFinite(width) || width <= 0) return;
+    markLaidOut();
+    setMeasured((current) => current?.settled && current.width === width ? current : { width, settled: true });
+  }, [markLaidOut]);
+  return { width: availableWidth ?? measured?.width ?? null, settled: availableWidth !== undefined || measured?.settled === true, onWidthLayout };
 }

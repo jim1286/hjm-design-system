@@ -61,6 +61,7 @@ import {
 import { FilledSlotContext } from "./internal/filled-slot.js";
 import { drawsSurfaceEdge, FrameContentContext, OpenGroundContext, resolveFrameContent, shadowSeparates, SurfaceFrameContext } from "./internal/surface-frame.js";
 import { RaisedSurfaceContext } from "./internal/raised-surface.js";
+import { GridCellWidthContext, useContainerWidth } from "./internal/use-measure-before-paint.js";
 import {
   Children,
   Component,
@@ -70,7 +71,7 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState,
+  useRef,
   type Ref,
   type ReactNode,
 } from "react";
@@ -551,6 +552,7 @@ export type GridProps = Omit<ViewProps, "children"> &
     children?: ReactNode;
     /** Inner width after page padding. When omitted, the rendered container is measured. */
     availableWidth?: number;
+    /** Called once the width is final (`availableWidth` or `onLayout`), then whenever the resolved layout changes. */
     onLayoutResolved?: (layout: ResolvedGridLayout) => void;
     itemStyle?: StyleProp<ViewStyle>;
   }>;
@@ -571,8 +573,11 @@ export function Grid({
   // mini-app body narrower than the window gets its own class rather than the window's (2026-12-08).
   const { width: windowWidth } = useRegionViewport();
   const { environment } = useHjmNativeTheme();
-  const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
-  const innerWidth = availableWidth ?? measuredWidth ?? windowWidth;
+  // Cells sized from the window overflow a padded parent and were clipped for four or five frames until `onLayout`
+  // answered (2026-12-23 iOS recordings), so the container is measured before the first paint.
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
+  const { width: containerWidth, settled, onWidthLayout } = useContainerWidth(rootRef, availableWidth);
+  const innerWidth = containerWidth ?? windowWidth;
   const resolvedDescriptor = useMemo<GridDescriptor>(
     () =>
       ({
@@ -589,16 +594,14 @@ export function Grid({
 
   const handleLayout = (event: LayoutChangeEvent) => {
     onLayout?.(event);
-    if (availableWidth !== undefined) return;
-    const nextWidth = event.nativeEvent.layout.width;
-    if (Number.isFinite(nextWidth) && nextWidth > 0) {
-      setMeasuredWidth((current) => current === nextWidth ? current : nextWidth);
-    }
+    onWidthLayout(event.nativeEvent.layout.width);
   };
 
   useEffect(
-    () => onLayoutResolved?.(layout),
+    // Before that the layout comes from the window or a pre-paint reading, not a result to report.
+    () => { if (settled) onLayoutResolved?.(layout); },
     [
+      settled,
       layout.columnGap,
       layout.columns,
       layout.columnWidth,
@@ -616,6 +619,7 @@ export function Grid({
   return (
     <View
       {...props}
+      ref={rootRef}
       onLayout={handleLayout}
       style={[
         {
@@ -628,14 +632,16 @@ export function Grid({
         style,
       ]}
     >
-      {Children.toArray(children).map((child, index) => (
-        <View
-          key={isValidElement(child) && child.key !== null ? child.key : `hjm-grid-${index}`}
-          style={[{ width: cellWidth }, itemStyle]}
-        >
-          {child}
-        </View>
-      ))}
+      <GridCellWidthContext.Provider value={cellWidth}>
+        {Children.toArray(children).map((child, index) => (
+          <View
+            key={isValidElement(child) && child.key !== null ? child.key : `hjm-grid-${index}`}
+            style={[{ width: cellWidth }, itemStyle]}
+          >
+            {child}
+          </View>
+        ))}
+      </GridCellWidthContext.Provider>
     </View>
   );
 }

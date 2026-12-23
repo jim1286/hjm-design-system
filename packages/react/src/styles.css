@@ -1234,6 +1234,7 @@
 /* cardRecipe.textSizes.large (2026-12-23): the title one type step up; the description takes its Text variant. */
 .hjm-card__title[data-text-size="large"] { font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); }
 .hjm-card__description { margin: 0; overflow-wrap: anywhere; }
+/* This padding is for a card without one (cardRecipe.actions); otherwise Card sets the body's padding inline. */
 .hjm-card__actions { display: flex; flex-wrap: wrap; gap: var(--hjm-space-xs); padding: 0 var(--hjm-space-md) var(--hjm-space-md); }
 /* Row rhythm reads the recipe density variables so the stylesheet does not
    carry a second copy of the same numbers. */

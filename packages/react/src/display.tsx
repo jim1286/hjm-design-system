@@ -353,7 +353,9 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
           onPointerDown={holdPressTarget()}
         />
       ) : null}
-      {actions ? <div className="hjm-card__actions" data-slot="actions">{actions}</div> : null}
+      {actions ? <div className="hjm-card__actions" data-slot="actions"
+        // The body's inset, so both start on one line; a card without padding keeps cardRecipe.actions (stylesheet).
+        style={padding === "none" ? undefined : { paddingInline: surfaceGeometry.paddings[padding], paddingBlockEnd: surfaceGeometry.paddings[padding] }}>{actions}</div> : null}
     </Surface>
   );
 });

@@ -6,7 +6,7 @@ import { PressableSurface, resolvePressTarget, type PressMotion } from "./intern
 import { ListItemLeadingContext, ListItemMotionContext, type ListItemMotion } from "./internal/slot-contexts.js";
 import { FrameContentContext, noFrameEdges, resolveFrameContent, resolveFrameEdges, RowFrameEdgesContext, SurfaceFrameContext, type FrameEdges } from "./internal/surface-frame.js";
 import { DisclosureMark, DisclosurePanel } from "./internal/disclosure.js";
-import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
+import { useContainerWidth, useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 import { resolveCurrentLabelStyle, resolveCurrentRowStyle } from "./internal/selection-treatment.js";
 import { resolveDensityDefault } from "@hjmds/design-contracts/components/design-system-provider";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
@@ -547,8 +547,8 @@ export function Card({
               flexDirection: "row",
               flexWrap: "wrap",
               gap: cardRecipe.actions.gap,
-              paddingBottom: cardRecipe.actions.paddingBottom,
-              paddingHorizontal: cardRecipe.actions.paddingHorizontal,
+              paddingBottom: padding === "none" ? cardRecipe.actions.paddingBottom : bodyPadding,
+              paddingHorizontal: padding === "none" ? cardRecipe.actions.paddingHorizontal : bodyPadding,
             }}
           >
             {actions}
@@ -1492,12 +1492,11 @@ export function DescriptionList<Id extends string = string>({
   const { width: windowWidth } = useRegionViewport();
   const { environment, colors } = useHjmNativeTheme();
   const inline = resolved.layout === "inline";
-  const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
   // Cells sized from the window do not fit a narrower card and wrapped to one column for a frame, so the container is
   // measured before the first paint.
   const rootRef = useRef<ComponentRef<typeof View>>(null);
-  useMeasureBeforePaint(rootRef, availableWidth === undefined && measuredWidth === null, ({ width }) => setMeasuredWidth(width));
-  const innerWidth = availableWidth ?? measuredWidth ?? windowWidth;
+  const { width: containerWidth, onWidthLayout } = useContainerWidth(rootRef, availableWidth);
+  const innerWidth = containerWidth ?? windowWidth;
   if (!Number.isFinite(innerWidth) || innerWidth <= 0) {
     throw new RangeError("DescriptionList availableWidth must be positive");
   }
@@ -1509,11 +1508,7 @@ export function DescriptionList<Id extends string = string>({
   const itemWidth = (innerWidth - spacing.sm * (columns - 1)) / columns;
   const handleLayout = (event: LayoutChangeEvent) => {
     onLayout?.(event);
-    if (availableWidth !== undefined) return;
-    const nextWidth = event.nativeEvent.layout.width;
-    if (Number.isFinite(nextWidth) && nextWidth > 0) {
-      setMeasuredWidth((current) => current === nextWidth ? current : nextWidth);
-    }
+    onWidthLayout(event.nativeEvent.layout.width);
   };
   return (
     <View
@@ -2521,12 +2516,11 @@ function StatisticGrid<Id extends string = string>({
   // Same pre-measurement width as DescriptionList: the nearest OverlayRegion's, not the window's.
   const { width: windowWidth } = useRegionViewport();
   const { environment, colors } = useHjmNativeTheme();
-  const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
   // Cells sized from the window do not fit a narrower card and wrapped to one column for a frame, so the container is
   // measured before the first paint.
   const rootRef = useRef<ComponentRef<typeof View>>(null);
-  useMeasureBeforePaint(rootRef, availableWidth === undefined && measuredWidth === null, ({ width }) => setMeasuredWidth(width));
-  const innerWidth = availableWidth ?? measuredWidth ?? windowWidth;
+  const { width: containerWidth, onWidthLayout } = useContainerWidth(rootRef, availableWidth);
+  const innerWidth = containerWidth ?? windowWidth;
   if (!Number.isFinite(innerWidth) || innerWidth <= 0) {
     throw new RangeError("StatisticGroup availableWidth must be positive");
   }
@@ -2550,11 +2544,7 @@ function StatisticGrid<Id extends string = string>({
     : (innerWidth - gap * (finalRowCount - 1)) / finalRowCount;
   const handleLayout = (event: LayoutChangeEvent) => {
     onLayout?.(event);
-    if (availableWidth !== undefined) return;
-    const nextWidth = event.nativeEvent.layout.width;
-    if (Number.isFinite(nextWidth) && nextWidth > 0) {
-      setMeasuredWidth((current) => current === nextWidth ? current : nextWidth);
-    }
+    onWidthLayout(event.nativeEvent.layout.width);
   };
   return (
     <View

@@ -22,7 +22,7 @@ import { resolveColorReference, type ColorReferencePalette } from "@hjmds/design
 import { easing, motion } from "@hjmds/design-contracts/foundations";
 import { iconRecipe } from "@hjmds/design-contracts/recipes";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
-import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
+import { useMeasureSlotBeforePaint } from "./internal/use-measure-before-paint.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 
@@ -93,12 +93,12 @@ export function CellGrid(props: CellGridProps) {
     });
   };
   // Before the first paint: from onLayout alone the board appeared a frame late and pushed what follows it down.
-  useMeasureBeforePaint(rootRef, slot === null, measure);
+  const markLaidOut = useMeasureSlotBeforePaint(rootRef, true, measure);
   return (
     <View
       ref={rootRef}
       accessibilityLabel={props.label}
-      onLayout={(event) => measure(event.nativeEvent.layout)}
+      onLayout={({ nativeEvent: { layout } }) => { if (layout.width > 0) markLaidOut(); measure(layout); }}
       style={[{ alignSelf: "stretch", alignItems: "center", justifyContent: "center" }, props.layoutStyle]}
     >
       {slot ? <Board {...props} variant={variant} gap={gap} aspectRatio={aspectRatio} framed={framed} slot={slot} handlers={handlers} interactive={interactive} /> : null}

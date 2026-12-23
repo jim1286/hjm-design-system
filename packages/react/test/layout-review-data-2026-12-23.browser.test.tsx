@@ -38,6 +38,14 @@ it("ends neighbouring rail cards on one line and leaves other content its own si
   expect(opening.offsetWidth).toBe(first.offsetWidth);
 });
 
+it("starts Card actions on the body's line at every padding", async () => {
+  for (const [padding, inset] of [["sm", 12], ["md", 16], ["lg", 20], ["none", 16]] as const) {
+    await show(<Card padding={padding} title="기록" actions={<button>행동</button>} />);
+    const { paddingLeft, paddingRight, paddingBottom } = getComputedStyle(all(".hjm-card__actions")[0]!);
+    expect([paddingLeft, paddingRight, paddingBottom]).toEqual([`${inset}px`, `${inset}px`, `${inset}px`]);
+  }
+});
+
 it("puts pressable and plain profile numbers on the same line", async () => {
   await show(<ProfileSummary name="서연" avatar={null} stats={[{ id: "a", value: "12", label: "팔로워", onPress: () => {} }, { id: "b", value: "3", label: "게시글" }]} />);
   const [pressable, plain] = all(".hjm-profile-summary__stat");

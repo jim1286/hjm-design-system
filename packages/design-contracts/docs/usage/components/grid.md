@@ -58,8 +58,8 @@ import { Grid } from "@hjmds/react-native/primitives";
 | `columns` | `ResponsiveValue<number>`(필수) | — | `compact`가 필수이고 빈 class는 좁은 쪽 값을 물려받는다. 양의 정수만 받는다 |
 | `gap` | `ResponsiveValue<GridGap>`. `GridGap`은 token(`none` · `xxs`~`xxxl`) 또는 `{ row, column }` | `md`(16) | 항상 구간 객체로 준다: `{ compact: "md" }`, `{ compact: "sm", expanded: "lg" }`, `{ compact: { row: "lg", column: "sm" } }`. 맨 token `gap="md"`는 타입 오류다 |
 | `minColumnWidth` | `ResponsiveValue<number>` | — | 선택. 열이 이 폭보다 좁아지기 전에 열 수를 줄인다. 한 열은 그대로 줄어든다 |
-| `availableWidth` | 숫자 | — | 생략하면 렌더된 컨테이너를 잰다(Web `ResizeObserver`, Native `onLayout`) |
-| Native `onLayoutResolved` | `(layout: ResolvedGridLayout) => void` | — | `layout`은 `{ windowClass, flow: "row-major", requestedColumns, columns, rowGap, columnGap, columnWidth }`. 열 수가 줄었는지(`columns < requestedColumns`) 확인할 때 쓴다 |
+| `availableWidth` | 숫자 | — | 생략하면 렌더된 컨테이너를 잰다(Web `ResizeObserver`, Native는 첫 화면을 그리기 전에 재고 뒤에는 `onLayout`) |
+| Native `onLayoutResolved` | `(layout: ResolvedGridLayout) => void` | — | `layout`은 `{ windowClass, flow: "row-major", requestedColumns, columns, rowGap, columnGap, columnWidth }`. 열 수가 줄었는지(`columns < requestedColumns`) 확인할 때 쓴다. 폭이 확정된 뒤(`availableWidth` 또는 `onLayout`)부터 불리고 창 너비나 첫 화면 전에 잰 임시 결과는 알리지 않는다 |
 | Web `windowWidth` | 숫자 | `window.innerWidth`(SSR 320) | 테스트·SSR에서 창 너비를 덮는다 |
 
 - `ResponsiveValue<V>`는 `{ compact: V; medium?: V; expanded?: V; wide?: V }`다(`@hjmds/design-contracts/responsive`).

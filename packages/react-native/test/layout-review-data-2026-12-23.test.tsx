@@ -11,7 +11,7 @@ import { IconButton } from "../src/actions.js";
 import { ChatRoomMembers } from "../src/communication.js";
 import { Accordion, Card, DescriptionList, ListRow, StatisticGroup } from "../src/data-display.js";
 import { LoadMore } from "../src/navigation.js";
-import { Surface, Text } from "../src/primitives.js";
+import { Grid, Surface, Text } from "../src/primitives.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { ProfileSummary } from "../src/screen-flows.js";
 import { ComparisonTable } from "../src/table-family.js";
@@ -42,6 +42,105 @@ it("A-05: grid cells are sized from the container before the first paint", () =>
   act(() => renderer!.unmount());
   show(<DescriptionList label="정보" descriptor={{ columns: 2, items: [{ id: "a", label: "장소", value: "공원" }, { id: "b", label: "날짜", value: "토요일" }] }} />, { x: 0, y: 0, width: 340, height: 0 });
   expect(hosts(style => typeof style.width === "number" && style.width >= 160 && style.width <= 170)).toHaveLength(2);
+});
+
+it("E-GRID-01: Grid cells take the container's width before the first paint, and only a settled layout is reported", () => {
+  const reported: number[] = [];
+  const grid = (props: Readonly<{ availableWidth?: number }> = {}) => <Grid testID="grid" columns={{ compact: 1 }} {...props}
+    onLayoutResolved={layout => { reported.push(layout.columnWidth); }}><Text>칸</Text></Grid>;
+  const root = () => hosts((_, node) => node.props.testID === "grid")[0]!;
+  const cell = () => styleOf(root().findAll(node => typeof node.type === "string" && node.props.style != null && typeof styleOf(node).width === "number")[0]!).width;
+  const layOut = (width: number) => act(() => root().props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width, height: 40 } } }));
+  show(grid());
+  expect(cell()).toBe(329);
+  // The pre-paint reading can still change (an unfinished ancestor, a transform), so onLayout confirms it first.
+  expect(reported).toEqual([]);
+  layOut(329);
+  expect(reported).toEqual([329]);
+  // A later parent width comes from onLayout too.
+  layOut(500);
+  expect(cell()).toBe(500);
+  expect(reported).toEqual([329, 500]);
+  act(() => renderer!.unmount());
+
+  // A hidden parent answers 0: nothing is reported until onLayout brings the real width.
+  reported.length = 0;
+  show(grid(), { x: 0, y: 0, width: 0, height: 0 });
+  expect(reported).toEqual([]);
+  layOut(329);
+  expect(cell()).toBe(329);
+  expect(reported).toEqual([329]);
+  act(() => renderer!.unmount());
+
+  // An explicit width wins over the measured one.
+  reported.length = 0;
+  show(grid({ availableWidth: 200 }));
+  expect(cell()).toBe(200);
+  expect(reported).toEqual([200]);
+  // Removing it needs no new onLayout: the width sent meanwhile was kept.
+  layOut(400);
+  expect(reported).toEqual([200]);
+  act(() => renderer!.update(<HjmNativeProvider reducedMotion>{grid()}</HjmNativeProvider>));
+  expect(cell()).toBe(400);
+  expect(reported).toEqual([200, 400]);
+});
+
+type JsonNode = Readonly<{ props: Record<string, unknown>; children: readonly (JsonNode | string)[] | null }>;
+
+/** Shows `ui` in a 370 container whose hosts answer `measure` with the nearest committed cell width above them. */
+function showNested(ui: ReactElement) {
+  const widthOf = (id: unknown): number => {
+    let found = 370;
+    const walk = (node: JsonNode | string | readonly (JsonNode | string)[] | null, room: number): void => {
+      if (node === null || typeof node === "string") return;
+      if (Array.isArray(node)) { for (const child of node) walk(child, room); return; }
+      const { props, children } = node as JsonNode;
+      if (id !== undefined && props.testID === id) found = room;
+      const own = (StyleSheet.flatten(props.style as never) as { width?: unknown } | undefined)?.width;
+      walk(children, typeof own === "number" ? own : room);
+    };
+    walk(renderer!.toJSON() as never, 370);
+    return found;
+  };
+  // Mounted empty first, so the committed tree can be read while the content's layout effects run.
+  act(() => { renderer = create(<HjmNativeProvider reducedMotion>{null}</HjmNativeProvider>, {
+    createNodeMock: ({ props }) => ({ measure: (answer: (...frame: number[]) => void) => answer(0, 0, widthOf((props as { testID?: string }).testID), 0) }),
+  }); });
+  act(() => renderer!.update(<HjmNativeProvider reducedMotion>{ui}</HjmNativeProvider>));
+}
+const cellWidths = (testID: string) => {
+  const root = hosts((_, node) => node.props.testID === testID)[0]!;
+  return root.findAll(node => typeof node.type === "string" && node.props.style != null && typeof styleOf(node).width === "number").map(node => styleOf(node).width as number);
+};
+
+it("E-GRID-01: a Grid inside Grid cells fits them before the first paint, at any depth", () => {
+  const one = { compact: 1 };
+  showNested(<Grid testID="outer" columns={one}><Grid testID="middle" columns={one}><Grid testID="inner" columns={one}><Text>칸</Text></Grid></Grid></Grid>);
+  expect(cellWidths("outer")).toEqual([370, 370, 370]);
+});
+
+it("E-GRID-01: a StatisticGroup inside a Grid cell fits it before the first paint", () => {
+  showNested(<Grid testID="outer" columns={{ compact: 1 }}>
+    <StatisticGroup testID="stats" label="기록" descriptor={{ columns: 2, items: [{ id: "a", label: "경기", value: "10" }, { id: "b", label: "승", value: "6" }] }} />
+  </Grid>);
+  const [first, second] = cellWidths("stats");
+  expect(first).toBeGreaterThan(170);
+  expect(first).toBeLessThan(185);
+  expect(second).toBe(first);
+});
+
+it("E-CARD-01: Card actions start on the body's line at every padding", () => {
+  const insets = (padding: "none" | "sm" | "md" | "lg") => {
+    show(<Card padding={padding} title="기록" actions={<Text>행동</Text>} />);
+    const { paddingHorizontal, paddingBottom } = styleOf(hosts(style => style.flexWrap === "wrap" && style.paddingBottom !== undefined)[0]!);
+    act(() => renderer!.unmount());
+    return [paddingHorizontal, paddingBottom];
+  };
+  expect(insets("sm")).toEqual([12, 12]);
+  expect(insets("md")).toEqual([16, 16]);
+  expect(insets("lg")).toEqual([20, 20]);
+  // A flush body: the buttons still keep off the card edge.
+  expect(insets("none")).toEqual([16, 16]);
 });
 
 it("A-13: CellGrid draws in the first commit; only a slot with height is bounded by it", () => {

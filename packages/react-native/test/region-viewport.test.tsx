@@ -58,16 +58,23 @@ const widthOf = (label: string) =>
 
 it("resolves Grid's breakpoint class from the region, and from the window outside one", () => {
   const layouts: ResolvedGridLayout[] = [];
+  // Grid reports a layout once its width is known; the host answers with the width its parent gives it.
+  const layOut = (width: number) => {
+    const host = renderer!.root.findAll((node) => node.type === View && node.props.testID === "grid" && node.props.onLayout)[0]!;
+    act(() => host.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width, height: 40 } } }));
+  };
   const grid = (
-    <Grid columns={{ compact: 1, medium: 3 }} onLayoutResolved={(layout) => { layouts.push(layout); }}>
+    <Grid testID="grid" columns={{ compact: 1, medium: 3 }} onLayoutResolved={(layout) => { layouts.push(layout); }}>
       <Text>a</Text><Text>b</Text><Text>c</Text>
     </Grid>
   );
   render(grid, false);
+  layOut(800);
   expect(layouts.at(-1)).toMatchObject({ windowClass: "medium", columns: 3 });
   act(() => renderer!.unmount());
   renderer = undefined;
   render(grid, true);
+  layOut(region.width);
   expect(layouts.at(-1)).toMatchObject({ windowClass: "compact", columns: 1 });
 });
 
