@@ -1748,6 +1748,8 @@ export function TopBar({
     {
       color: resolveColorReference(topBarRecipe.title.color, theme.palette),
       fontWeight: topBarRecipe.title.fontWeight,
+      // A title that wraps stays centered line by line, as on web (2026-12-23 Diairy: a German title leaned to the left).
+      textAlign: centered && !largeText ? "center" : "auto",
     },
   ];
   const renderTitle = (
