@@ -57,8 +57,8 @@ Flutter 앱에는 React 컴포넌트를 주입할 수 없다. 화면 역할과 �
   전달하며 초안 초기화는 서버 영수증을 받은 제품만 수행한다. 1~5줄은 짧은 작성창이 타임라인을
   밀어내지 않도록 정한 기본값이며 더 긴 입력은 TextArea 안에서 스크롤한다.
 - `ChatScreen`: `composer`와 타임라인을 분리한다. 기본 `scroll="content"`로 FlatList 등
-  제품 타임라인의 가상화·이전 메시지 위치·새 메시지 배지를 보존한다. 작은 예제만
-  `scroll="screen"`을 쓴다. 새 채팅 데이터 모델이나 전송 엔진은 만들지 않는다.
+  제품 타임라인의 가상화·이전 메시지 위치·새 메시지 배지를 보존한다. 목록은
+  최근 대화에서 시작해 끝에 붙어 있어야 한다(Native `inverted`, Web `column-reverse`). 새 채팅 데이터 모델이나 전송 엔진은 만들지 않는다.
 
 모든 문구·접근성 이름·상대시간·날짜는 제품 i18n에서 전달한다. 문자열을 renderer에서
 번역하거나 정해진 메뉴·제공자·정책 URL을 번들하지 않는다. 새 직접 의존성은 없다.
@@ -358,7 +358,7 @@ Photo albums and tool links set `ChatMessage.interactiveContent` so native acces
 
 `PhotoSourceSheet`는 `Sheet`와 아이콘이 있는 `ListRow`의 보조 조합이며 `MediaSelectionScreen`이나
 업로드 컴포넌트를 대체하지 않는다. 사용자 요청으로 사진 버튼 하나에서 앨범·촬영을 선택한다.
-`labels`는 제품 지역화 문구다. 2026-10-20 사용자 결정으로 출처 아이콘은 앱 브랜드와 관계없이 밝은 모드 배경 `#E2E8F0`·선 `#334155`, 어두운 모드 배경 `#334155`·선 `#F1F5F9`로 통일한다. 모드 선택과 나머지 시트 색은 HJM provider/theme을 따른다.
+`labels`는 제품 지역화 문구다. 출처 아이콘은 브랜드의 옅은 톤 `surfaceAccent` 배경에 `contentBrand` 선이다. 2026-10-20에는 고정 회색으로 통일했으나 2026-12-08 사용자 지시(회색 채움을 콘텐츠 배경으로 쓰지 않는다)에 맞춰 2026-12-23에 바꿨다. 시트 색은 HJM provider/theme을 따른다.
 `cameraAvailable=false`는 촬영 경로를 숨긴다. HJM은 Expo/브라우저 카메라 SDK를 의존하지 않는다.
 
 Native는 시트가 실제 닫힌 뒤 `onSelect`를 호출한다. Web은 브라우저 사용자 활성화를 보존하기

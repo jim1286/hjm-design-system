@@ -80,6 +80,10 @@ the last word, counted in code points. Web had taken the first two words and Nat
 read "KM" on Web and "KJ" on Native; Native also split surrogate pairs. First+last was kept because it shows the family and
 given names instead of a middle name. Native `initials` still overrides (at most three code points).
 
+A name that starts in Hangul, Han or kana shows its first character only (2026-12-23). The screen review found the room
+"주말 산책 모임" drawn as "주모", which is a different word: one syllable or ideograph already stands for a name, and two
+joined from separate words spell something else. Names starting in any other script, such as "Jane Doe" → "JD", are unchanged.
+
 ## Presentation axes (2026-10-23)
 
 Burntok's `UserAvatar` (about 70 call sites, 22/28/32/44, transparent circle filled by a generated SVG) and

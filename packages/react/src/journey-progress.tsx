@@ -49,20 +49,37 @@ export function JourneyProgress({ label, progress, certainty, valueText, stopped
     ...layoutStyle,
   } as CSSProperties;
   const dot = (at: number, reached: boolean, kind: "endpoint" | "waypoint") => ({ className: "hjm-journey__dot", "data-kind": kind, "data-reached": reached || undefined, style: { insetInlineStart: `${at * 100}%` } });
+  const known = progress !== null;
+  const stops = (reached: boolean) => waypoints.map((waypoint) => waypoint.content === undefined ? <span key={waypoint.id} {...dot(waypoint.progress, reached, "waypoint")} /> : null);
+  // The road is open where the marker stands (2026-12-23): an outline glyph showed the line running through it, and a
+  // patch behind it would need to know whether it lies on the canvas or a card. Each side is a window as wide as the rail
+  // whose edge meets the marker's box; its content moves back by the same amount, so the road stays still and only
+  // transforms move. `shift` is the window's way along the line, in its own width and the marker's box.
+  const side = (part: "travelled" | "ahead", content: ReactNode) => {
+    const shift = part === "travelled"
+      ? { width: journey.position - 1, box: -journey.position }
+      : { width: journey.position, box: 1 - journey.position };
+    const along = (direction: number) => `translateX(calc(${direction * shift.width * 100}% + ${direction * shift.box} * var(--hjm-journey-marker)))`;
+    return <span className="hjm-journey__side" data-part={part} style={{ transform: along(sign) }}><span className="hjm-journey__road" style={{ transform: along(-sign) }}><span className="hjm-journey__road-track">{content}</span></span></span>;
+  };
   return (
     <div className={classNames("hjm-journey", className)} style={style}>
       <div role="progressbar" aria-label={label} aria-valuetext={journey.valueText} className="hjm-journey__rail"
         {...(journey.valueNow === null ? {} : { "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": journey.valueNow })}>
         {/* The track runs between the marker's two extreme centres, so percentages on it are positions. */}
         <div className="hjm-journey__track" aria-hidden="true">
-          <span className="hjm-journey__line" />
-          {journey.line === "none" ? null : (
-            <span className="hjm-journey__clip"><span className="hjm-journey__travelled" data-line={journey.line} style={{ transform: `translateX(${sign * (journey.position - 1) * 100}%)` }} /></span>
-          )}
-          {showEndpoints ? <span {...dot(0, progress !== null, "endpoint")} /> : null}
-          {showEndpoints ? <span {...dot(1, journey.arrived, "endpoint")} data-destination="" /> : null}
-          {waypoints.map((waypoint) => waypoint.content === undefined
-            ? <span key={waypoint.id} {...dot(waypoint.progress, progress !== null && waypoint.progress <= journey.position, "waypoint")} />
+          {side("travelled", <>
+            <span className="hjm-journey__line" />
+            {journey.line === "none" ? null : <span className="hjm-journey__travelled" data-line={journey.line} />}
+            {showEndpoints ? <span {...dot(0, known, "endpoint")} /> : null}
+            {stops(known)}
+          </>)}
+          {side("ahead", <>
+            <span className="hjm-journey__line" />
+            {stops(false)}
+            {showEndpoints ? <span {...dot(1, journey.arrived, "endpoint")} data-destination="" /> : null}
+          </>)}
+          {waypoints.map((waypoint) => waypoint.content === undefined ? null
             : <span key={waypoint.id} className="hjm-journey__stop" style={{ insetInlineStart: `${waypoint.progress * 100}%` }}>{waypoint.content}</span>)}
           <span className="hjm-journey__carrier" style={{ transform: `translateX(${sign * journey.position * 100}%)` }}><span className="hjm-journey__marker">{marker}</span></span>
         </div>

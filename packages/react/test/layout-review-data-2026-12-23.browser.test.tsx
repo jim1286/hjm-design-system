@@ -67,3 +67,13 @@ it("leaves no trailing slot on a member without commands", async () => {
   await show(<ChatRoomMembers members={[{ id: "me", name: "나" }, { id: "b", name: "서연" }]} title="참여자" emptyLabel="없음" renderActions={member => member.id === "b" ? <Text>관리</Text> : null} />);
   expect(all(".hjm-list-row__action")).toHaveLength(1);
 });
+
+it("ends a member's menu glyph level with another member's role label", async () => {
+  await show(<div style={{ width: 358, marginInline: 16 }}><ChatRoomMembers members={[{ id: "me", name: "나", role: "관리자" }, { id: "b", name: "서연" }]} title="참여자" emptyLabel="없음"
+    memberActions={{ label: member => `${member.name} 관리`, dismissLabel: "닫기", items: member => member.id === "b" ? [{ label: "내보내기", title: "내보내기", description: "내보낼까요?", confirmLabel: "내보내기", cancelLabel: "취소", errorLabel: "실패", onConfirm: () => {} }] : [] }} /></div>);
+  const button = all(".hjm-list-row__action button")[0]!, role = [...all(".hjm-text")].find(node => node.textContent === "관리자")!;
+  const icon = button.querySelector("svg")!.getBoundingClientRect();
+  // 2026-12-23 screen review: the glyph stopped 13 short of the edge. The icon box holds it; the target keeps its size.
+  expect(Math.abs(icon.right - role.getBoundingClientRect().right)).toBeLessThanOrEqual(3);
+  expect(button.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+});

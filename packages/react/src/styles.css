@@ -1283,8 +1283,10 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-list-row__leading[data-shape="circle"] { border-radius: var(--hjm-radius-full); }
 /* ChoiceRow sheet item picture: the row leading box (choiceRowRecipe.itemLeading), empty for items without one. */
 .hjm-choice-row__item-leading { display: flex; align-items: center; justify-content: center; inline-size: var(--hjm-choice-row-item-leading-size); block-size: var(--hjm-choice-row-item-leading-size); overflow: hidden; }
-/* Photo source peers share ListRow geometry; only their decorative brand plate is specialized. */
-.hjm-photo-source__icon { display: grid; place-items: center; inline-size: 100%; block-size: 100%; border-radius: var(--hjm-radius-md); }
+/* Photo source peers share ListRow geometry; only their decorative plate is specialized. Device feedback (2026-10-20) asked
+   for a mark that stands out from its plate, and a grey plate is no content background (2026-12-08): the brand tint and
+   its ink keep at least 3:1 in every HJM theme (design-contracts test/photo-source-contrast.test.ts). */
+.hjm-photo-source__icon { background: var(--hjm-color-surface-accent); color: var(--hjm-color-content-brand); display: grid; place-items: center; inline-size: 100%; block-size: 100%; border-radius: var(--hjm-radius-md); }
 .hjm-photo-source__icon svg { inline-size: 24px; block-size: 24px; }
 .hjm-list-row__content { flex: 1 1 auto; min-inline-size: 0; display: grid; gap: var(--hjm-space-xxs); }
 /* listRowRecipe title bodyLarge / description body (2026-10-17: Web inherited 14 for both while Native used the recipe). */
@@ -4714,13 +4716,15 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-journey { display: flex; flex-direction: column; min-inline-size: 0; }
 .hjm-journey__rail { block-size: var(--hjm-journey-marker); padding-inline: calc(var(--hjm-journey-marker) / 2); }
 .hjm-journey__track { position: relative; block-size: 100%; }
-.hjm-journey__line, .hjm-journey__clip { position: absolute; inset-inline: 0; inset-block-start: calc(50% - var(--hjm-journey-line) / 2); block-size: var(--hjm-journey-line); }
+/* Two windows, each as wide as the rail, meet the marker's box and leave the road open under it (journey-progress.tsx). */
+.hjm-journey__side { position: absolute; inset-block: 0; inset-inline: calc(var(--hjm-journey-marker) / -2); overflow: hidden; pointer-events: none; }
+.hjm-journey__road { position: absolute; inset: 0; }
+.hjm-journey__road-track { position: absolute; inset-block: 0; inset-inline: calc(var(--hjm-journey-marker) / 2); }
+.hjm-journey__line, .hjm-journey__travelled { position: absolute; inset-inline: 0; inset-block-start: calc(50% - var(--hjm-journey-line) / 2); block-size: var(--hjm-journey-line); }
 .hjm-journey__line { background: var(--hjm-journey-rest); }
-/* The travelled part slides out from under a clip, so its dashes keep their length and only a transform moves. */
-.hjm-journey__clip { overflow: hidden; }
-.hjm-journey__travelled { position: absolute; inset: 0; background: var(--hjm-journey-ink); }
+.hjm-journey__travelled { background: var(--hjm-journey-ink); }
 .hjm-journey__travelled[data-line="dashed"] { background: repeating-linear-gradient(to right, var(--hjm-journey-ink) 0 var(--hjm-journey-dash), transparent var(--hjm-journey-dash) var(--hjm-journey-dash-step)); }
-.hjm-journey__travelled, .hjm-journey__carrier { transition: transform var(--hjm-motion-slow) var(--hjm-journey-easing); }
+.hjm-journey__side, .hjm-journey__road, .hjm-journey__carrier { transition: transform var(--hjm-motion-slow) var(--hjm-journey-easing); }
 .hjm-journey__carrier { position: absolute; inset: 0; pointer-events: none; }
 .hjm-journey__marker, .hjm-journey__stop { position: absolute; inset-block-start: 0; display: flex; align-items: center; justify-content: center; inline-size: var(--hjm-journey-marker); block-size: var(--hjm-journey-marker); margin-inline-start: calc(var(--hjm-journey-marker) / -2); }
 .hjm-journey__marker { inset-inline-start: 0; }

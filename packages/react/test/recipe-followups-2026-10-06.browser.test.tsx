@@ -207,3 +207,8 @@ it("ClipboardButton defaults to secondary, Toast forwards its HTML attributes, e
   expect(container.querySelector('[role="group"][aria-label="사진"]')).not.toBeNull();
   expect(control.minTouchTarget).toBe(44);
 });
+
+it("Avatar shows one character for a Hangul name, as Native", async () => {
+  await render(<><Avatar name="주말 산책 모임" /><Avatar name="Jane Doe" /></>);
+  expect([...document.querySelectorAll(".hjm-avatar")].map((node) => node.textContent)).toEqual(["주", "JD"]);
+});

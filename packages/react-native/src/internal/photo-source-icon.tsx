@@ -7,13 +7,13 @@ import Images from "lucide-react-native/icons/images";
 import { useHjmNativeTheme } from "../provider.js";
 import { LucideGlyph } from "./lucide-glyph.js";
 
-/** Built-in source marks are Lucide icons (the only icon source, 2026-11-05) on a neutral plate. */
+/**
+ * Built-in source marks are Lucide icons (the only icon source, 2026-11-05) on the brand tint. Device feedback
+ * (2026-10-20) asked for a mark that stands out from its plate, and a grey plate is no content background (2026-12-08):
+ * the pair keeps at least 3:1 in every HJM theme (design-contracts test/photo-source-contrast.test.ts).
+ */
 export function PhotoSourceIcon({ source }: { source: PhotoSource }) {
-  const { environment, tokens } = useHjmNativeTheme();
-  // Shared neutral colors use a stronger plate/line contrast after device feedback (2026-10-20).
-  const colors = environment.theme === "dark"
-    ? { surfaceAccent: "#334155", contentBrand: "#F1F5F9" }
-    : { surfaceAccent: "#E2E8F0", contentBrand: "#334155" };
+  const { colors, tokens } = useHjmNativeTheme();
   return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
     style={{ width: listRowRecipe.leadingSize, height: listRowRecipe.leadingSize, borderRadius: tokens.radius.md,
       backgroundColor: colors.surfaceAccent, alignItems: "center", justifyContent: "center" }}>

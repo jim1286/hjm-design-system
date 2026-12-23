@@ -11,9 +11,9 @@ export function PreviewTools({ children }: { children: ReactNode }) {
 /** The story canvas is the product route: tools and notices take their content height and the screen fills the rest,
  * as the Native preview host gives ScreenLayout its remaining height. Screen stories render edge-to-edge, so the route is
  * exactly 100dvh. A fixed 90dvh host left an empty band under the footer or cut the scroll area mid-card on tall canvases
- * (2026-10-17 screen review). */
+ * (2026-10-17 screen review). The canvas has no padding either, so the row above the screen brings the screen gutter. */
 export function PreviewRoute({ before, children }: { before?: ReactNode; children: ReactNode }) {
-  return <Stack gap="sm" style={{ height: "100dvh" }}>{before}<div style={{ flex: 1, minHeight: 0, width: "100%" }}>{children}</div></Stack>;
+  return <Stack gap="sm" style={{ height: "100dvh" }}>{before ? <div style={{ paddingInline: "var(--hjm-space-md)", paddingBlockStart: "var(--hjm-space-md)" }}>{before}</div> : null}<div style={{ flex: 1, minHeight: 0, width: "100%" }}>{children}</div></Stack>;
 }
 /** A one-shot action renders as a small ghost button; an on/off tool (`selected`) is a selection chip, not a pressed button.
  * Keep a toggle's label fixed: the chip's checked state already says on/off, and a label that flips renames the control mid-use. */

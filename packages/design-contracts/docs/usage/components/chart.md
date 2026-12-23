@@ -139,7 +139,7 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 | `curve` | `linear` · `monotone` · `step` | `linear` | `monotone`은 데이터 밖으로 넘지 않는 곡선 |
 | `missingConnection` | `none` · `dotted` · `bridge` | `none` | `none`은 선을 끊어 둔다. `dotted`는 앞·중간·뒤 빈 구간에 인접한 관측값에서 각자의 x 위치를 유지한 채 plot 하단까지 수직 점선을 내리며 양쪽 점선을 서로 연결하지 않는다. 하단은 결측 표시이며 0이 아니다. 값·포커스·영역 채움은 만들지 않으며 앞/뒤 결측을 외삽하지 않는다. Web·Native 지원. `bridge`는 관측 구간 끝과 다음 관측 시작을 옅은 점선으로 안내한다. 원본 null·포커스·영역 채움을 변경하지 않으며 제품은 점선이 미수집 구간이라는 설명을 표시한다. `bridge`는 1.39.0부터 |
 | `area` | `boolean` | 계열이 하나면 `true` | 선 아래 그라데이션(0.32 → 0) |
-| `stacked` | `boolean` | `false` | 쌓은 영역. 0을 항상 포함 |
+| `stacked` | `boolean` | `false` | 쌓은 영역. 0을 항상 포함하고 끝을 눈금에 맞춰 올림 |
 | `invert` | `boolean` | `false` | 작을수록 위(순위·평균자책점) |
 | `domain` | `readonly [number, number]` | 관측 범위 | 값 범위 고정 |
 | `includeZero` | `boolean` | `false` | 선 범위에 0을 포함 |
@@ -179,7 +179,7 @@ import { BarChart, Sparkline } from "@hjmds/react-native/chart";
 | `height` | `number` | `chartRecipe.heights.regular` 180 | — |
 | `orientation` | `vertical` · `horizontal` | `vertical` | 범주 이름이 길면 `horizontal`. 가로 막대의 왼쪽 범주 글자 자리는 가장 긴 이름만큼 잡고 차트 폭의 `chartRecipe.bar.categoryMaxRatio`(1/3)에서 멈추며, 넘는 이름은 `…`로 줄인다(2026-12-16 Utilverse QA: 고정 72px이 "수학" 옆을 비우고 긴 이름을 잘랐다. 두 렌더러 공통, 개발 소스·미게시) |
 | `layout` | `grouped` · `stacked` | `grouped` | 범위는 항상 0을 포함. 두 배치 모두 값이 0인 막대·조각은 그리지 않는다(길이 0). 0이 아닌 값은 최소 1px. 2026-12-19 Utilverse 「추세」에서 모든 값의 1px 하한이 빈 날의 바닥과 쌓은 막대 꼭대기(0인 계열)에 색 선을 그렸다. 0과 `null`은 말풍선·텍스트 대안·`showValues` 글자로 구분한다. 개발 소스·미게시 |
-| `domain` | `readonly [number, number]` | 0을 포함한 관측 범위 | — |
+| `domain` | `readonly [number, number]` | 0을 포함한 관측 범위. 세로 막대는 끝을 눈금에 맞춰 올림(최대 39 → 40) | 주면 그대로 쓴다 |
 | `showAxis` | `boolean` | `false` | — |
 | `showValues` | `boolean` | `false` | 막대 끝 값 글자. 가로 막대는 가장 긴 값 글자만큼 오른쪽 자리를 둔다(2026-12-14, 고정 48px이 "1시간 30분"을 잘랐다) |
 | `focusIndex`·`defaultFocusIndex`·`onFocusChange` | LineChart와 같음 | — | 누름·끌기로 범주 선택, 나머지 막대는 `chartRecipe.bar.restOpacity` 0.4로 흐려진다. Native는 바탕과 섞은 불투명 색(`resolveChartRestFill`, 미게시)이라 격자선이 비치지 않으며, `#rrggbb`가 아닌 계열색만 투명도로 그린다 |

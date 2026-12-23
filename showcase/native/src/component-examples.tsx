@@ -13,7 +13,7 @@ import { AuthScreenFooter, AuthScreenHero, AuthScreenLayout } from "@hjmds/react
 import { Carousel } from "@hjmds/react-native/carousel";
 import { Top } from "@hjmds/react-native/top";
 import { useRef, useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, TextInput, View, Text as RNText } from "react-native";
+import { FlatList, ScrollView, StyleSheet, TextInput, View, Text as RNText } from "react-native";
 import { ArrowUp, Heart } from "lucide-react-native";
 import { glyph } from "@hjmds/design-contracts/foundations";
 import { KeyboardAvoiding } from "@hjmds/react-native/keyboard";
@@ -897,13 +897,15 @@ function ChatScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
   const [draft, setDraft] = useState("");
   const [sent, setSent] = useState<readonly string[]>([]);
   const { colors } = useHjmNativeTheme();
+  const messages = [...chatCopy.messages, ...sent.map((text, index) => ({ id: `sent-${index}`, mine: true, text, timestamp: chatCopy.sentTimestamp }))];
   return <KeyboardAvoiding style={{ flex: 1 }}>
-    <ChatScreen title={chatCopy.title} scroll="screen"
+    <ChatScreen title={chatCopy.title}
       composer={<MessageComposer value={draft} onValueChange={setDraft} label={chatCopy.inputLabel} sendLabel={chatCopy.sendLabel} sendPresentation="circle" sendIcon={<ArrowUp size={glyph.md} color={colors.onPrimary} />}
         onSend={(value) => { setSent((current) => [...current, value]); setDraft(""); }} />}>
-      <ChatDateSeparator label={chatCopy.dateLabel} />
-      {chatCopy.messages.map((message) => <ChatMessage key={message.id} direction={message.mine ? "outgoing" : "incoming"} author={message.mine ? "" : chatCopy.title} timestamp={message.timestamp}><Text>{message.text}</Text></ChatMessage>)}
-      {sent.map((text, index) => <ChatMessage key={`sent-${index}`} direction="outgoing" author="" timestamp={chatCopy.sentTimestamp}><Text>{text}</Text></ChatMessage>)}
+      {/* Inverted: the list opens on the latest message and stays there after sending; its footer is the start. */}
+      <FlatList inverted data={[...messages].reverse()} keyExtractor={(message) => message.id} keyboardShouldPersistTaps="handled"
+        ListFooterComponent={<ChatDateSeparator label={chatCopy.dateLabel} />}
+        renderItem={({ item: message }) => <ChatMessage direction={message.mine ? "outgoing" : "incoming"} author={message.mine ? "" : chatCopy.title} timestamp={message.timestamp}><Text>{message.text}</Text></ChatMessage>} />
     </ChatScreen>
   </KeyboardAvoiding>;
 }

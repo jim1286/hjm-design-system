@@ -61,6 +61,7 @@ import {
   ScrollView,
   Pressable,
   StatusBar,
+  TextInput,
   View,
   useWindowDimensions,
   type Insets,
@@ -1169,6 +1170,9 @@ export type SheetProps = NativeModalProps &
     titleVisibility?: "hidden" | "visible";
   }>;
 
+/** React Native Web has no `State.currentlyFocusedInput`. */
+const focusedInput = (): unknown => (TextInput as unknown as { State?: { currentlyFocusedInput?: () => unknown } }).State?.currentlyFocusedInput?.() ?? null;
+
 /** Native Sheet applies policy before emitting a concrete dismissal reason. */
 export function Sheet({
   open,
@@ -1238,7 +1242,15 @@ export function Sheet({
   const [layered, setLayered] = useState(visible);
   useEffect(() => { if (!visible) setEntered(false); else setLayered(true); }, [visible]);
   const focusScope = useInitialFocusScope({ mode: initialFocus, active: visible && entered, layer: useOverlayLayer(layered), enabled: placement !== "bottom" });
-  const { viewportHeight, keyboardInset, dockedKeyboard, setLayerHeight } = useOverlayKeyboardViewport(nativeVisible, keyboardAvoidance);
+  const { viewportHeight, keyboardInset: liveKeyboardInset, dockedKeyboard, setLayerHeight } = useOverlayKeyboardViewport(nativeVisible, keyboardAvoidance);
+  // The keyboard goes down with a closing sheet (2026-12-23). The panel leaves from where it stood: following the
+  // falling keyboard would drop it by the keyboard's height in one frame, on top of its own exit.
+  const heldKeyboard = useRef({ inset: liveKeyboardInset, docked: dockedKeyboard });
+  if (visible) heldKeyboard.current = { inset: liveKeyboardInset, docked: dockedKeyboard };
+  const { inset: keyboardInset, docked: keyboardDocked } = heldKeyboard.current;
+  const keyboardInsetRef = useRef(keyboardInset);
+  /** The field inside this sheet that last took focus; only its keyboard is the sheet's to put away. */
+  const sheetField = useRef<unknown>(null);
   const dockedKeyboardRef = useRef(dockedKeyboard);
   dockedKeyboardRef.current = dockedKeyboard;
   const nativeVisibleRef = useRef(visible);
@@ -1257,6 +1269,8 @@ export function Sheet({
   const reducedMotionRef = useRef(environment.reducedMotion);
   reducedMotionRef.current = environment.reducedMotion;
   const [dragOffset] = useState(() => new Animated.Value(0));
+  // A lifted bottom sheet leaves past the keyboard's height as well as its own, or it stops where the keyboard was.
+  const [liftExit] = useState(() => new Animated.Value(0));
   // Whether the finger left the panel away from its place, so a settled sheet starts no animation.
   const displaced = useRef(false);
   const resetDrag = useCallback(() => {
@@ -1288,7 +1302,7 @@ export function Sheet({
   }
 
   const availableHeight = Math.max(0, viewportHeight - keyboardInset - insets.top);
-  const bottomInset = dockedKeyboard ? 0 : insets.bottom;
+  const bottomInset = keyboardDocked ? 0 : insets.bottom;
 
   const cancelDismissFallback = useCallback(() => {
     dismissFallbackTask.current?.cancel();
@@ -1310,10 +1324,13 @@ export function Sheet({
       const { duration, easing: curve } = overlayMotion.sheet.exit;
       const velocity = releaseVelocity.current;
       releaseVelocity.current = 0;
+      const lift = placement === "bottom" ? keyboardInsetRef.current : 0;
+      const easingCurve = velocity > 0 ? releaseEasing((velocity * duration) / (travel.current + lift)) : motionCurve(curve);
+      if (lift > 0 && !reducedMotionRef.current) Animated.timing(liftExit, { toValue: lift, duration, easing: easingCurve, useNativeDriver: true }).start();
       Animated.timing(motionProgress, {
         toValue: 0,
         duration: reducedMotionRef.current ? 0 : duration,
-        easing: velocity > 0 ? releaseEasing((velocity * duration) / travel.current) : motionCurve(curve),
+        easing: easingCurve,
         useNativeDriver: true,
       }).start(({ finished }) => {
         if (
@@ -1335,7 +1352,7 @@ export function Sheet({
         setNativeVisible(false);
       });
     },
-    [motionProgress],
+    [liftExit, motionProgress, placement],
   );
 
   const completeDismiss = useCallback(
@@ -1358,6 +1375,7 @@ export function Sheet({
         reopenAfterDismissRef.current = false;
         lifecycle.current.open();
         motionProgress.setValue(0);
+        liftExit.setValue(0);
         resetDrag();
         nativeVisibleRef.current = true;
         setNativeVisible(true);
@@ -1369,7 +1387,7 @@ export function Sheet({
         focusNativeTarget(returnFocusRef);
       }
     },
-    [cancelDismissFallback, motionProgress, onDismissComplete, resetDrag, returnFocusRef],
+    [cancelDismissFallback, liftExit, motionProgress, onDismissComplete, resetDrag, returnFocusRef],
   );
 
   useEffect(() => {
@@ -1384,18 +1402,30 @@ export function Sheet({
         dismissingCycle.current = null;
         reopenAfterDismissRef.current = false;
         lifecycle.current.open();
+        // The panel stands on the live keyboard again, so what it lost of the lift is taken off its travel.
+        if (placement === "bottom" && keyboardInsetRef.current > 0 && !reducedMotionRef.current) {
+          liftExit.stopAnimation();
+          liftExit.setOffset(keyboardInset - keyboardInsetRef.current);
+          liftExit.flattenOffset();
+          Animated.spring(liftExit, { toValue: 0, ...spring[overlayMotion.sheet.spring], useNativeDriver: true }).start();
+        }
         startEnter();
       } else if (pendingDismissals.current.length > 0) {
         reopenAfterDismissRef.current = true;
       } else {
         lifecycle.current.open();
         motionProgress.setValue(0);
+        liftExit.setValue(0);
         resetDrag();
         nativeVisibleRef.current = true;
         setNativeVisible(true);
       }
     }
     if (previousVisible.current && !visible) {
+      // Every way of closing ends here once it is decided; a refused close and a drag that springs back do not. The
+      // keyboard used to stay up alone for 0.3-0.5 s after the panel had gone (2026-12-23 iOS capture).
+      if (sheetField.current !== null && focusedInput() === sheetField.current) Keyboard.dismiss();
+      sheetField.current = null;
       pendingDismissReason.current ??= "programmatic";
       const cycle = lifecycle.current.beginDismiss();
       if (cycle !== null) {
@@ -1411,6 +1441,8 @@ export function Sheet({
     }
     previousVisible.current = visible;
   }, [motionProgress, resetDrag, startEnter, startExit, visible]);
+  // After the transition effect, which compares the lift the panel is leaving with the one it returns to.
+  useEffect(() => { keyboardInsetRef.current = keyboardInset; }, [keyboardInset]);
 
   useEffect(() => {
     cancelDismissFallback();
@@ -1466,10 +1498,13 @@ export function Sheet({
         ? environment.direction === "rtl" ? "right" : "left"
         : environment.direction === "rtl" ? "left" : "right";
   const side = physicalPlacement !== "bottom";
-  const enterTranslate = useMemo(() => Animated.multiply(
-    motionProgress.interpolate({ inputRange: [0, 1], outputRange: [physicalPlacement === "left" ? -1 : 1, 0] }),
-    panelTravel,
-  ), [motionProgress, panelTravel, physicalPlacement]);
+  const enterTranslate = useMemo(() => {
+    const own = Animated.multiply(
+      motionProgress.interpolate({ inputRange: [0, 1], outputRange: [physicalPlacement === "left" ? -1 : 1, 0] }),
+      panelTravel,
+    );
+    return physicalPlacement === "bottom" ? Animated.add(own, liftExit) : own;
+  }, [liftExit, motionProgress, panelTravel, physicalPlacement]);
   // Drag-to-dismiss (2026-10-16 user decision; the body joined 2026-10-27): the sheet follows the finger downward;
   // release past the distance or velocity threshold closes with reason "swipe", otherwise it springs back.
   const sheetHeight = useRef(0);
@@ -1740,6 +1775,7 @@ export function Sheet({
   const contentBorderWidth = resolveOverlayEdgeWidth(sheetRecipe.content, environment.theme, surfaceShadow.opacity > 0, surface === "elevated");
   // A side panel too, while the keyboard cuts its lower end.
   const continuesBelow = !side || keyboardInset > 0;
+  const underlayHeight = keyboardInset + (side ? 0 : sheetDragRecipe.overdrag.max);
   const contentBorder = resolveColorReference(
     sheetRecipe.content.border,
     palette,
@@ -1802,6 +1838,7 @@ export function Sheet({
             accessibilityViewIsModal
             importantForAccessibility="yes"
             onAccessibilityEscape={() => requestClose("escape")}
+            onFocus={() => { sheetField.current = focusedInput(); }}
             // Reset ownership for every new touch before a nested scroller marks its own.
             // Resetting only the body left a previous list touch blocking later handle/header drags.
             onTouchStartCapture={() => {
@@ -1876,9 +1913,13 @@ export function Sheet({
             {/* What shows under the panel: when it is stretched upwards, and behind the keyboard. The panel ends where the
                 keyboard's frame starts, but an iOS keyboard has rounded top corners that showed the scrim beside them
                 (2026-12-23), and it is still rising when the panel is already lifted. The face therefore goes on to the
-                bottom of the layer; absolute, so the panel's height, footer and drag distance stay what they were. */}
+                bottom of the layer; absolute, so the panel's height, footer and drag distance stay what they were.
+                It hangs from the panel's bottom edge by its own height, not from `top: "100%"`: React Native resolves an
+                absolute percentage against the size inside the padding, so the face began that padding too high and
+                painted over both side borders above the edge (2026-12-23 dark capture). It carries the same side borders. */}
             {(canSwipe && !side) || keyboardInset > 0 ? <View testID="hjm-sheet-underlay" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-              style={{ position: "absolute", top: "100%", left: -contentBorderWidth, right: -contentBorderWidth, height: keyboardInset + (side ? 0 : sheetDragRecipe.overdrag.max), backgroundColor: contentBackground }} /> : null}
+              style={{ position: "absolute", bottom: -underlayHeight, left: -contentBorderWidth, right: -contentBorderWidth, height: underlayHeight,
+                borderColor: contentBorder, borderLeftWidth: contentBorderWidth, borderRightWidth: contentBorderWidth, backgroundColor: contentBackground }} /> : null}
             {titleVisibility === "hidden" ? (
               <View accessible accessibilityRole="header" accessibilityLabel={accessibleTitle}
                 style={{ position: "absolute", top: 0, start: 0, width: 1, height: 1, overflow: "hidden" }} />

@@ -51,27 +51,43 @@ export function JourneyProgress({ label, progress, certainty, valueText, stopped
   const lineTop = (box - recipe.line.width) / 2;
   const dot = (at: number, size: number, filled: boolean) => ({ position: "absolute" as const, top: (box - size) / 2, start: box / 2 + track * at - size / 2, width: size, height: size, borderRadius: size / 2,
     borderWidth: recipe.endpoint.border, borderColor: filled ? ink : rest, backgroundColor: filled ? ink : color(recipe.endpoint.ground) });
+  const known = progress !== null;
+  const line = (backgroundColor: string) => <View style={{ position: "absolute", top: lineTop, start: box / 2, width: track, height: recipe.line.width, backgroundColor }} />;
+  const stops = (reached: boolean) => waypoints.map((waypoint) => waypoint.content === undefined ? <View key={waypoint.id} style={dot(waypoint.progress, recipe.waypoint.size, reached)} /> : null);
+  // The road is open where the marker stands (2026-12-23): an outline glyph showed the line running through it, and a
+  // patch behind it would need to know whether it lies on the canvas or a card. Each side is a window as wide as the rail
+  // whose edge meets the marker's box; its content moves back by the same amount, so the road stays still and only
+  // transforms move.
+  const side = (part: "travelled" | "ahead", content: ReactNode) => {
+    const [from, to] = part === "travelled" ? [-width, -box] as const : [box, width] as const;
+    return <Animated.View testID={`hjm-journey-${part}-side`} style={{ position: "absolute", top: 0, start: 0, width, height: box, overflow: "hidden", transform: [{ translateX: along(from, to) }] }}>
+      <Animated.View style={{ width, height: box, transform: [{ translateX: along(-from, -to) }] }}>{content}</Animated.View>
+    </Animated.View>;
+  };
   return (
     <View style={[{ gap: recipe.gap, direction: theme.environment.direction }, layoutStyle]}>
       <View accessible accessibilityRole="progressbar" accessibilityLabel={label}
         accessibilityValue={journey.valueNow === null ? { text: journey.valueText } : { min: 0, max: 100, now: journey.valueNow, text: journey.valueText }}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ height: box }}>
         {width > 0 ? <>
-          <View style={{ position: "absolute", top: lineTop, start: box / 2, width: track, height: recipe.line.width, backgroundColor: rest }} />
-          {journey.line === "none" ? null : (
-            // The travelled part slides out from under a clip, so its dashes keep their length and only a transform moves.
-            <View testID="hjm-journey-travelled" style={{ position: "absolute", top: lineTop, start: box / 2, width: track, height: recipe.line.width, overflow: "hidden" }}>
-              <Animated.View style={{ width: track, height: recipe.line.width, flexDirection: "row", gap: recipe.dash.gap, transform: [{ translateX: along(-track, 0) }], ...(journey.line === "solid" ? { backgroundColor: ink } : {}) }}>
+          {side("travelled", <>
+            {line(rest)}
+            {journey.line === "none" ? null : (
+              <View testID="hjm-journey-travelled" style={{ position: "absolute", top: lineTop, start: box / 2, width: track, height: recipe.line.width, overflow: "hidden", flexDirection: "row", gap: recipe.dash.gap, ...(journey.line === "solid" ? { backgroundColor: ink } : {}) }}>
                 {journey.line === "dashed"
                   ? Array.from({ length: Math.ceil(track / (recipe.dash.length + recipe.dash.gap)) }, (_, index) => <View key={index} style={{ width: recipe.dash.length, flexShrink: 0, backgroundColor: ink }} />)
                   : null}
-              </Animated.View>
-            </View>
-          )}
-          {showEndpoints ? <View style={dot(0, recipe.endpoint.size, progress !== null)} /> : null}
-          {showEndpoints ? <View testID="hjm-journey-destination" style={dot(1, recipe.endpoint.size, journey.arrived)} /> : null}
-          {waypoints.map((waypoint) => waypoint.content === undefined
-            ? <View key={waypoint.id} style={dot(waypoint.progress, recipe.waypoint.size, progress !== null && waypoint.progress <= journey.position)} />
+              </View>
+            )}
+            {showEndpoints ? <View testID="hjm-journey-start" style={dot(0, recipe.endpoint.size, known)} /> : null}
+            {stops(known)}
+          </>)}
+          {side("ahead", <>
+            {line(rest)}
+            {stops(false)}
+            {showEndpoints ? <View testID="hjm-journey-destination" style={dot(1, recipe.endpoint.size, journey.arrived)} /> : null}
+          </>)}
+          {waypoints.map((waypoint) => waypoint.content === undefined ? null
             : <View key={waypoint.id} style={{ position: "absolute", top: 0, start: track * waypoint.progress, width: box, height: box, alignItems: "center", justifyContent: "center" }}>{waypoint.content}</View>)}
           <Animated.View testID="hjm-journey-marker" style={{ position: "absolute", top: 0, start: 0, width: box, height: box, alignItems: "center", justifyContent: "center", transform: [{ translateX: along(0, track) }] }}>{marker}</Animated.View>
         </> : null}

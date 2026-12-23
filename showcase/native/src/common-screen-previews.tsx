@@ -1,7 +1,7 @@
 import type { ComponentRef } from "react";
 import { ProviderLogo } from "./provider-logo";
 import { SettingsPagePreview } from "./settings-page-preview";
-import { PreviewTools, PreviewToolButton } from "./preview-tools";
+import { PreviewRoute, PreviewTools, PreviewToolButton } from "./preview-tools";
 import { Chip } from "@hjmds/react-native/inputs";
 import { useEffect, useRef, useState } from "react";
 import { NotificationInboxScreen, NotificationItem, ChatScreen, ChatMessage, MessageComposer, ScreenLayout } from "@hjmds/react-native/screens";
@@ -19,17 +19,11 @@ import { View, Image, FlatList } from "react-native";
 import { useHjmNativeTheme } from "@hjmds/react-native/provider";
 import { BottomCTA } from "@hjmds/react-native/bottom-cta";
 import { screenShellExample } from "../../shared/component-examples";
+import { commonScreenState, type CommonScreenStateKind } from "../../shared/common-screen-states";
 
 const extraReactions = [{"id": "smile", "emoji": "😀", "label": "웃는 얼굴"}, {"id": "grin", "emoji": "😁", "label": "활짝 웃음"}, {"id": "wink", "emoji": "😉", "label": "윙크"}, {"id": "love", "emoji": "😍", "label": "반한 얼굴"}, {"id": "kiss", "emoji": "😘", "label": "입맞춤"}, {"id": "cool", "emoji": "😎", "label": "멋진 얼굴"}, {"id": "think", "emoji": "🤔", "label": "생각 중"}, {"id": "party", "emoji": "🥳", "label": "축하"}, {"id": "please", "emoji": "🥺", "label": "부탁"}, {"id": "sleep", "emoji": "😴", "label": "졸려요"}, {"id": "angry", "emoji": "😡", "label": "화나요"}, {"id": "sick", "emoji": "🤒", "label": "아파요"}, {"id": "clap", "emoji": "👏", "label": "박수"}, {"id": "thumb", "emoji": "👍", "label": "최고"}, {"id": "thanks", "emoji": "🙏", "label": "감사"}, {"id": "wave", "emoji": "👋", "label": "인사"}, {"id": "strong", "emoji": "💪", "label": "힘내요"}, {"id": "ok", "emoji": "👌", "label": "좋아요 표시"}, {"id": "sparkles", "emoji": "✨", "label": "반짝임"}, {"id": "star", "emoji": "⭐", "label": "별"}, {"id": "hundred", "emoji": "💯", "label": "백 점"}, {"id": "confetti", "emoji": "🎉", "label": "축하 꽃가루"}, {"id": "flower", "emoji": "🌸", "label": "벚꽃"}, {"id": "sun", "emoji": "☀️", "label": "해"}, {"id": "moon", "emoji": "🌙", "label": "달"}, {"id": "rainbow", "emoji": "🌈", "label": "무지개"}, {"id": "coffee", "emoji": "☕", "label": "커피"}, {"id": "cake", "emoji": "🎂", "label": "케이크"}, {"id": "pizza", "emoji": "🍕", "label": "피자"}, {"id": "gift", "emoji": "🎁", "label": "선물"}, {"id": "cat", "emoji": "🐱", "label": "고양이"}, {"id": "dog", "emoji": "🐶", "label": "강아지"}];
 
-// Fixture copy is deliberately product-like: APIs receive translated product strings in consumers.
-const states = {
-  ready: { kind: "ready" }, loading: { kind: "loading", title: "소식을 가져오고 있어요" },
-  empty: { kind: "empty", title: "모두 확인했어요", description: "새로운 소식이 도착하면 여기서 알려드릴게요." },
-  error: { kind: "error", title: "잠시 연결이 끊겼어요", description: "지금까지의 내용은 안전해요. 잠시 후 다시 연결해 주세요." },
-  restricted: { kind: "restricted", title: "내 이야기로 이어가기", description: "로그인하고 나에게 온 소식을 확인해 보세요." },
-} as const satisfies Record<string, ScreenContentState>;
-export type ScreenPreviewOptions = { stateKind?: keyof typeof states; tools?: boolean };
+export type ScreenPreviewOptions = { stateKind?: CommonScreenStateKind; tools?: boolean };
 const glyphs = { bell: Bell, back: ChevronLeft, next: ChevronRight, language: Globe2, help: HelpCircle, shield: ShieldCheck, sound: Volume2, spark: Sparkles, more: MoreHorizontal, check: CheckCheck, chat: MessageCircle, heart: Heart, palette: Palette, settings: Settings2 };
 function Glyph({ name }: { name: keyof typeof glyphs }) { const GlyphIcon = glyphs[name]; const { colors } = useHjmNativeTheme(); return <GlyphIcon size={20} color={colors.textMuted} strokeWidth={1.8} />; }
 function Person({ name, size = "small" }: { name: string; size?: "small" | "large" }) { return <Avatar name={name} size={size} decorative />; }
@@ -54,7 +48,6 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }
   const [memberProfile, setMemberProfile] = useState<string | null>(null);
   const [atHome, setAtHome] = useState(false);
   const [recovered, setRecovered] = useState(false);
-  const state: ScreenContentState = recovered ? states.ready : states[stateKind];
   const [draft, setDraft] = useState("");
   const [photos, setPhotos] = useState<number[]>([]);
   const [reaction, setReaction] = useState<string | null>(null);
@@ -62,6 +55,9 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }
   const [readIds, setReadIds] = useState<number[]>([]);
   const [notificationTab,setNotificationTab]=useState("전체");
   const [messages, setMessages] = useState<DemoMessage[]>([]);
+  // The first message sent in an empty conversation opens its timeline.
+  const started = kind === "chat" && stateKind === "empty" && messages.length > 0;
+  const state: ScreenContentState = commonScreenState(kind, recovered || started ? "ready" : stateKind);
   const [replyTarget, setReplyTarget] = useState<ReplyTarget | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
   const highlightJob = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -74,10 +70,13 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }
   // Long conversations need a virtualized list, so the timeline is a FlatList under ChatScreen's default
   // scroll="content" (2026-10-06; it was a mapped Stack under scroll="screen"). Reply links jump by index.
   const listRef = useRef<ComponentRef<typeof FlatList<DemoMessage>>>(null);
-  const timeline = [...initialMessages, ...messages];
+  const timeline = [...(stateKind === "empty" ? [] : initialMessages), ...messages];
+  // An inverted list rests on its end: the latest message shows first and stays above the composer when a message is
+  // sent or the keyboard opens. A list from the top opened on the oldest message (2026-12-23 screen review).
+  const newestFirst = [...timeline].reverse();
   // Group positions own the gaps between messages, so the list adds no separator.
   const groupPositions = resolveChatMessageGroups(timeline.map(message => ({id:message.id,authorId:message.author,timestamp:message.timestamp})));
-  const jump = (id:string) => { const index = timeline.findIndex(message => message.id === id); if (index < 0) return; listRef.current?.scrollToIndex({index, viewPosition:0.5, animated:false}); highlightOriginal(id); };
+  const jump = (id:string) => { const index = newestFirst.findIndex(message => message.id === id); if (index < 0) return; listRef.current?.scrollToIndex({index, viewPosition:0.5, animated:false}); highlightOriginal(id); };
   // Failure tools belong to their action type, even after local navigation.
   const [failNext, setFailNext] = useState<"chat" | "notifications" | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
@@ -117,6 +116,8 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }
     onRemoveAttachment={id => setPhotos(current => current.filter(photo => String(photo) !== id))} onSend={value => {
     if (failNext === "chat") { setFailed(true); setFailNext(null); return; }
     setMessages(current => [...current, {id:`sent-${current.length}`,author:"나",direction:"outgoing",timestamp:"지금",text:value,...(photos.length ? {photos:photos.length} : {}),...(replyTarget ? {replyTo:replyTarget} : {})}]); setReplyTarget(null); setPhotos([]); setDraft(""); setFailed(false);
+    // Sending while reading older messages returns to the end, which is offset 0 of an inverted list.
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }} />;
   const retry = state.kind === "error" || state.kind === "restricted" ? <Button onPress={() => setRecovered(true)}>{state.kind === "restricted" ? "로그인" : "다시 연결"}</Button> : null;
   const back = { kind: "back" as const, label: "뒤로", onPress: () => { setDetail(null); setAtHome(true); } };
@@ -137,7 +138,7 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }
     markAllJob.current = setTimeout(() => { setMarkingAll(false); if (fail) { setReadIds(ids => ids.filter(id => !requested.includes(id))); setReadError("all"); } }, 400);
   };
   const visibleEntries = entries.filter(entry => notificationTab === "전체" || notificationTab === "답글" && entry.icon === "chat" || notificationTab === "읽지 않음" && !readIds.includes(entry.id) && entry.id !== 4);
-  const notificationState = state.kind === "ready" && visibleEntries.length === 0 ? states.empty : state;
+  const notificationState = state.kind === "ready" && visibleEntries.length === 0 ? commonScreenState("notifications", "empty") : state;
   const groups = [{ title: "오늘", items: visibleEntries.filter(entry => entry.id !== 4) }, { title: "이번 주", items: visibleEntries.filter(entry => entry.id === 4) }].filter(group => group.items.length > 0);
   let screen;
   if (memberProfile) screen = <MemberProfilePreview backLabel={kind==="chat"?"대화로 돌아가기":"알림으로 돌아가기"} name={memberProfile} avatar={<Person name={memberProfile} size="large"/>} onBack={()=>setMemberProfile(null)}/>;
@@ -151,10 +152,9 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }
   </NotificationInboxScreen>;
   else if (kind === "chat") screen = <ChatScreen title="서연" exit={back} avatar={<Person name="서연"/>} avatarAction={{label:"서연 프로필 보기",onPress:()=>setMemberProfile("서연")}} state={state} stateAction={retry} composer={composer}
     actions={<IconButton edge="end" label="대화 정보" tone="ghost" onPress={() => setDetail("서연님과 나누는 대화예요.")}><Glyph name="more" /></IconButton>}>
-    <FlatList ref={listRef} data={timeline} keyExtractor={message => message.id} keyboardShouldPersistTaps="handled"
-      ListHeaderComponent={<Stack align="center"><Text variant="caption" tone="muted">10월 5일 월요일</Text></Stack>}
-      // The first message group already carries its own top gap.
-      ListHeaderComponentStyle={{ marginBottom: 0 }}
+    <FlatList ref={listRef} inverted data={newestFirst} keyExtractor={message => message.id} keyboardShouldPersistTaps="handled"
+      // Inverted: the footer is the top of the conversation.
+      ListFooterComponent={<Stack align="center"><Text variant="caption" tone="muted">10월 5일 월요일</Text></Stack>}
       extraData={[highlight, reaction]}
       onScrollToIndexFailed={({ index, averageItemLength }) => listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: false })}
       renderItem={({ item: message }) => <View style={{borderStartWidth:highlight===message.id ? 2 : 0,borderColor:chatColors.contentBrand}}>
@@ -183,7 +183,8 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }
   if (atHome) screen = <ScreenLayout title="나의 공간"><Stack gap="sm">{([['settings', '설정'], ['notifications', '알림'], ['chat', '서연과의 대화']] as const).map(([target, label]) => <ListRow key={target} title={label} trailing={<Glyph name="next" />} onPress={() => { setKind(target); setAtHome(false); }} />)}</Stack></ScreenLayout>;
   else if (detail && kind !== "login") screen = <ScreenLayout title={kind === "notifications" ? "도착한 이야기" : kind === "chat" ? "대화 정보" : "상세 정보"} exit={{ kind: "back", label: "뒤로", onPress: () => setDetail(null) }}><Stack gap="lg"><Text>{detail}</Text>{kind === "notifications" && notificationDetailId === 1 ? <Button onPress={() => { setDetail(null); setKind("chat"); }}>대화 이어가기</Button> : null}</Stack></ScreenLayout>;
   const toggleCopy = kind === "chat" || kind === "notifications" ? failToggleCopy[kind] : null;
-  return <Stack gap="sm" layoutStyle={{ flex: 1 }}>{tools && toggleCopy ? <PreviewTools><PreviewToolButton selected={failNext === kind} onPress={() => setFailNext(v => v === kind ? null : kind === "chat" || kind === "notifications" ? kind : null)}>{toggleCopy[failNext === kind ? 1 : 0]}</PreviewToolButton></PreviewTools> : null}{/* The route host fills the story area like a product route; a fixed 720/740 left blank space under footers (2026-10-17). */}<View style={{ flex: 1, width: "100%" }}>{screen}</View></Stack>;
+  // The route host fills the story area like a product route; a fixed 720/740 left blank space under footers (2026-10-17).
+  return <PreviewRoute before={tools && toggleCopy ? <PreviewTools><PreviewToolButton selected={failNext === kind} onPress={() => setFailNext(v => v === kind ? null : kind === "chat" || kind === "notifications" ? kind : null)}>{toggleCopy[failNext === kind ? 1 : 0]}</PreviewToolButton></PreviewTools> : null}>{screen}</PreviewRoute>;
 }
 
 export function LoginScreenPreview(props: ScreenPreviewOptions) { return <ScreenPreview kind="login" {...props} />; }

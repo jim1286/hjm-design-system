@@ -8,7 +8,7 @@ import { EmptyState } from '@hjmds/react/feedback';
 import { listRowRecipe } from '@hjmds/design-contracts/recipes';
 import { ContentTransition } from '@hjmds/react/content-transition';
 import { initialLiveList, updateLiveList } from '../../../shared/live-list';
-const rowInset = listRowRecipe.density.comfortable.paddingHorizontal;
+const rowBlock = listRowRecipe.density.comfortable.paddingVertical;
 export function LiveListPreview() {
  // Safari pointer clicks leave focus in the row. Move it before removal; the
  // final delete disables its own button, so the recovery action takes over.
@@ -24,8 +24,9 @@ export function LiveListPreview() {
    {items.length ? <List label="편집 중인 기록" separator="full">{items.map(item =>
     <ContentTransition key={item.id} stateKey={item.id} enterOnMount={item.arrived} preset="rise" motion={paused ? 'none' : 'system'}>
      <ListRow title={item.title}/>
-     {/* The memo starts on the row's text edge: ListRow pads its content by the density inset, a bare field does not. */}
-     <TextField label={`${item.title} 메모`} value={item.note} onValueChange={value => edit(item.id, value)} layoutStyle={{ marginInline: rowInset }}/>
+     {/* ListRow bleeds by its own inset, so its title already sits on the content edge and the memo needs none; the memo
+         ends the item, so it brings the row's block padding above the separator and the card edge. */}
+     <TextField label={`${item.title} 메모`} value={item.note} onValueChange={value => edit(item.id, value)} layoutStyle={{ marginBottom: rowBlock }}/>
     </ContentTransition>)}</List> : <EmptyState title="기록이 없어요" description="새 기록을 추가해 보세요."/>}
   </ContentTransition>
  </Stack>;

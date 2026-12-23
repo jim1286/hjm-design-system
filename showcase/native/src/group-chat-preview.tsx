@@ -1,5 +1,5 @@
 import { MemberProfilePreview } from "./member-profile-preview";
-import { useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { FlatList, Image, View } from "react-native";
 import { ArrowUp } from "lucide-react-native";
 import { useHjmNativeTheme } from "@hjmds/react-native/provider";
@@ -40,11 +40,14 @@ export function GroupChatPreview() {
   const [reactions, setReactions] = useState<Record<string, string | null>>({});
   const [status, setStatus] = useState("");
   const [typing, setTyping] = useState(true);
+  const listRef = useRef<ComponentRef<typeof FlatList<GroupMessage>>>(null);
   const positions = resolveChatMessageGroups(messages);
   const nameOf = (message: GroupMessage) => message.authorId === "me" ? "나" : members[message.authorId]!.name;
   const send = (value: string) => {
     setMessages(current => [...current, { id: `sent-${current.length}`, authorId: "me", timestamp: "지금", text: value, ...(replyTarget ? { replyTo: { author: nameOf(replyTarget), text: replyTarget.text || "사진" } } : {}) }]);
     setDraft(""); setReplyTarget(null); setTyping(false);
+    // Sending while reading older messages returns to the end, which is offset 0 of an inverted list.
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
   };
   const summaryOf = (id: string) => { const value = reactions[id]; return value ? { summary: { label: `반응 ${emoji[value]} 1개. 반응 메뉴 열기`, items: [{ id: value, emoji: emoji[value]!, count: 1 }] } } : {}; };
   if (memberId) { const member = members[memberId]!; return <MemberProfilePreview backLabel="대화로 돌아가기" name={member.name} avatar={<Avatar name={member.name} size="large" decorative source={member.photo}/>} onBack={()=>setMemberId(null)}/>; }
@@ -54,8 +57,11 @@ export function GroupChatPreview() {
       notice={status ? <Text tone="muted">{status}</Text> : null}
       composer={<MessageComposer value={draft} onValueChange={setDraft} label="메시지 보내기" sendLabel="전송" onSend={send} sendPresentation="circle" sendIcon={<ArrowUp size={20} strokeWidth={2} color={colors.onPrimary} />}
         {...(replyTarget ? { replyTo: { author: `${nameOf(replyTarget)}에게 답장`, excerpt: replyTarget.text || "사진", cancelLabel: "답장 취소", onCancel: () => setReplyTarget(null) } } : {})} />}>
-      <FlatList data={messages} keyExtractor={message => message.id} keyboardShouldPersistTaps="handled"
-        ListHeaderComponent={<ChatDateSeparator label="10월 18일 토요일" />}
+      {/* Inverted: the room opens on the latest message and stays there when one is sent or the keyboard opens. From the
+          top it opened with the last bubble cut by the composer and the typing row out of sight (2026-12-23). */}
+      <FlatList ref={listRef} inverted data={[...messages].reverse()} keyExtractor={message => message.id} keyboardShouldPersistTaps="handled"
+        // The list is upside down: its header is the end of the conversation, its footer the start.
+        ListFooterComponent={<ChatDateSeparator label="10월 18일 토요일" />}
         renderItem={({ item: message }) => {
           const member = members[message.authorId];
           return <ChatMessage direction={member ? "incoming" : "outgoing"} author={member?.name ?? ""} timestamp={message.timestamp} groupPosition={positions.get(message.id) ?? "single"}
@@ -71,7 +77,7 @@ export function GroupChatPreview() {
             {message.text ? <Text>{message.text}</Text> : null}
           </ChatMessage>;
         }}
-        ListFooterComponent={<View style={{ paddingBottom: 8 }}>{typing ? <TypingIndicator label="민준님이 입력 중" avatar={<Avatar name="민준" size={chatMessageRecipe.avatarSize} decorative source={members.minjun!.photo} />} /> : null}</View>} />
+        ListHeaderComponent={<View style={{ paddingBottom: 8 }}>{typing ? <TypingIndicator label="민준님이 입력 중" avatar={<Avatar name="민준" size={chatMessageRecipe.avatarSize} decorative source={members.minjun!.photo} />} /> : null}</View>} />
     </ChatScreen>
   </KeyboardAvoiding>;
 }

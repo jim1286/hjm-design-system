@@ -44,12 +44,12 @@ import { ChatMessage, ChatScreen, TypingIndicator } from "@hjmds/react/screens";
 ```
 
 ```tsx
-// Native — 가상화 목록의 ListFooterComponent로 둔다
+// Native — inverted 목록은 화면 아래 끝이 ListHeaderComponent다
 import { FlatList } from "react-native";
 import { TypingIndicator } from "@hjmds/react-native/screens";
 
-<FlatList data={messages} renderItem={renderMessage}
-  ListFooterComponent={peerTyping ? <TypingIndicator label={t("chat.typing", { name: peer.name })} /> : null} />
+<FlatList inverted data={newestFirst} renderItem={renderMessage}
+  ListHeaderComponent={peerTyping ? <TypingIndicator label={t("chat.typing", { name: peer.name })} /> : null} />
 ```
 
 ## 축과 기본값

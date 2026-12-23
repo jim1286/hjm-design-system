@@ -151,7 +151,7 @@ export function ChatRoomMembers({members,title,emptyLabel,countLabel,onSelection
  // A member without commands leaves no trailing slot; an empty one kept its gap and narrowed the name.
  const commandsOf=(member:ChatRoomMember)=>{
  const items=memberActions?.items(member)??[],own=renderActions?.(member);
- const list=memberActions&&items.length>0?<RoomActionList actions={items} disabled={disabled} menu={{label:memberActions.label(member),dismissLabel:memberActions.dismissLabel}}/>:null;
+ const list=memberActions&&items.length>0?<RoomActionList actions={items} disabled={disabled} endsRow={!own} menu={{label:memberActions.label(member),dismissLabel:memberActions.dismissLabel}}/>:null;
  return list||own?{trailingAction:<>{list}{own}</>}:{};};
  const add=chatRoomRecipe.addLeadingSize;
  return <Stack gap="xs"><Stack axis="inline" align="end" gap="xxs"><Text variant="label">{title}</Text>{countLabel?<Text variant="label" tone="brand">{countLabel}</Text>:null}</Stack>
@@ -215,11 +215,12 @@ export function ChatRoomActions({leave,deleteHistory,deleteRoom,disabled=false}:
 function RoomConfirmDialog({action,onClose}:{action:ChatRoomConfirmation;onClose:()=>void}){
  return <AlertDialog open onOpenChange={open=>{if(!open)onClose();}} request={{mode:"confirm",tone:action.destructive?"danger":"attention",title:action.title,description:action.description,confirmLabel:action.confirmLabel,cancelLabel:action.cancelLabel,fallbackErrorMessage:action.errorLabel,onConfirm:action.onConfirm}}/>;
 }
-function RoomActionList({actions,disabled=false,menu}:{actions:readonly ChatRoomConfirmation[];disabled?:boolean;menu:Readonly<{label:string;dismissLabel:string}>}){
+/** `endsRow`: the glyph, not its 44 target, ends on the row's content edge, level with a role label above or below it. */
+function RoomActionList({actions,disabled=false,menu,endsRow}:{actions:readonly ChatRoomConfirmation[];disabled?:boolean;endsRow:boolean;menu:Readonly<{label:string;dismissLabel:string}>}){
  const [active,setActive]=useState<ChatRoomConfirmation|null>(null);const {colors}=useHjmNativeTheme();
  if(actions.length===0)return null;
  const dialog=active?<RoomConfirmDialog action={active} onClose={()=>setActive(null)}/>:null;
- return <><Menu triggerLabel={menu.label} renderTrigger={props=><IconButton label={menu.label} tone="ghost" onPress={props.onPress} accessibilityState={props.accessibilityState}><LucideGlyph icon={Ellipsis} size={glyph.md} color={colors.textMuted}/></IconButton>} presentation="anchored" disabled={disabled||active!==null} dismissLabel={menu.dismissLabel} items={actions.map((action,index)=>({id:String(index),label:action.label,...(action.destructive?{tone:"danger" as const}:{})}))} onActionAfterDismiss={id=>setActive(actions[Number(id)]??null)}/>{dialog}</>;
+ return <><Menu triggerLabel={menu.label} renderTrigger={props=><IconButton label={menu.label} tone="ghost" {...(endsRow?{edge:"end" as const}:{})} onPress={props.onPress} accessibilityState={props.accessibilityState}><LucideGlyph icon={Ellipsis} size={glyph.md} color={colors.textMuted}/></IconButton>} presentation="anchored" disabled={disabled||active!==null} dismissLabel={menu.dismissLabel} items={actions.map((action,index)=>({id:String(index),label:action.label,...(action.destructive?{tone:"danger" as const}:{})}))} onActionAfterDismiss={id=>setActive(actions[Number(id)]??null)}/>{dialog}</>;
 }
 
 /** `pressed` makes the tile a toggle (mute): its surface and the product icon show the current state. */

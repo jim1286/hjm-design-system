@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { HjmProvider } from '@hjmds/react/provider';
+import { GroupChatPreview } from './group-chat-preview';
 import { LoginScreenPreview, NotificationScreenPreview, ChatScreenPreview } from './common-screen-previews';
 import '@hjmds/react/styles.css';
 let host:HTMLDivElement,root:Root;
@@ -36,4 +37,22 @@ it('keeps a read-failure tool from failing an unrelated chat send',async()=>{
 
 it('contains a failed read in the inbox and retries that row after returning',async()=>{
  await render(<NotificationScreenPreview tools/>);await toggle('다음 읽음 저장 실패');await openNotification('서연님이 답글을 남겼어요');expect(host.textContent).toContain('읽음 표시를 저장하지 못했어요');expect(host.querySelector('[data-notification-id="1"]')!.getAttribute('data-unread')).toBe('true');await click('뒤로');await click('서연과의 대화');expect(host.textContent).not.toContain('읽음 표시를 저장하지 못했어요');await click('뒤로');await click('알림');await openNotification('서연님이 답글을 남겼어요');await click('뒤로');expect(document.activeElement).toBe(host.querySelector('[data-notification-id="1"]'));expect(host.querySelector('[data-notification-id="1"]')!.getAttribute('data-unread')).toBeNull();
+});
+
+const send=async(value:string)=>{const input=host.querySelector('textarea')!;await act(async()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')!.set!.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));});await click('전송');};
+const last=()=>[...host.querySelectorAll('[data-chat-timeline] .hjm-chat-message')].at(-1)!.getBoundingClientRect();
+const frame=()=>host.querySelector('[data-chat-timeline]')!.getBoundingClientRect();
+it('opens on the latest message and keeps it in view after sending from further up',async()=>{
+ await page.viewport(390,480);
+ for(const ui of [<ChatScreenPreview key="one"/>,<GroupChatPreview key="group"/>]){
+  await render(ui);const scroller=host.querySelector('[data-chat-timeline]')!;expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
+  expect(last().bottom).toBeLessThanOrEqual(frame().bottom+1);
+  await act(async()=>{scroller.scrollTop=-scroller.scrollHeight;});expect(last().bottom).toBeGreaterThan(frame().bottom+1);
+  await send('지금 출발해요');expect(host.querySelector('[data-chat-timeline]')!.textContent).toContain('지금 출발해요');expect(last().bottom).toBeLessThanOrEqual(frame().bottom+1);
+ }
+ await page.viewport(1280,720);
+});
+it('words the empty conversation as a chat and opens the timeline with the first message',async()=>{
+ await page.viewport(390,720);await render(<ChatScreenPreview stateKind="empty"/>);expect(host.textContent).toContain('첫 메시지를 보내 보세요');expect(host.textContent).not.toContain('모두 확인했어요');
+ await send('안녕하세요');expect(host.querySelectorAll('.hjm-chat-message')).toHaveLength(1);await page.viewport(1280,720);
 });

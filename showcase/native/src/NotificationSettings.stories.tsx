@@ -1,5 +1,4 @@
 import { useState, useSyncExternalStore } from "react";
-import { View } from "react-native";
 import { createActionSession, resolveSaveFeedback } from "@hjmds/design-contracts/action-session";
 import { createNotificationSettingsExample, initialNotificationSettings, sameNotificationSettings, notificationSettingsSummary, notificationSettingsCopy as copy } from "../../shared/notification-settings";
 import type { Meta, StoryObj } from "@storybook/react-native";
@@ -10,7 +9,7 @@ import { Stack } from "@hjmds/react-native/primitives";
 import { List } from "@hjmds/react-native/data-display";
 import { Switch } from "@hjmds/react-native/inputs";
 import { Notice } from "@hjmds/react-native/feedback";
-import { PreviewToolButton, PreviewTools } from "./preview-tools";
+import { PreviewRoute, PreviewToolButton, PreviewTools } from "./preview-tools";
 
 function NotificationSettings({ tools = false }: { tools?: boolean }) {
   const [draft, setDraft] = useState(initialNotificationSettings);
@@ -44,7 +43,7 @@ function NotificationSettings({ tools = false }: { tools?: boolean }) {
       </CompositionLayout>
   </Stack></ScreenLayout>;
   // The demo failure tool sits above the route host, outside the product screen; the host takes the remaining height.
-  return tools ? <View style={{ flex: 1 }}><PreviewTools><PreviewToolButton selected={failNext} disabled={pending} onPress={() => setFailNext(current => !current)}>{copy.failNext}</PreviewToolButton></PreviewTools><View style={{ flex: 1 }}>{screen}</View></View> : screen;
+  return <PreviewRoute before={tools ? <PreviewTools><PreviewToolButton selected={failNext} disabled={pending} onPress={() => setFailNext(current => !current)}>{copy.failNext}</PreviewToolButton></PreviewTools> : null}>{screen}</PreviewRoute>;
 
 }
 

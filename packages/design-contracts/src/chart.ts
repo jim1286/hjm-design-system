@@ -400,6 +400,7 @@ export type ChartDomainOptions = Readonly<{ domain?: readonly [number, number] |
 /**
  * Value domain. Lines zoom to the observed range (stock charts) unless `includeZero`; bars always
  * include zero so heights compare honestly. `padding` widens a flat series so it is not drawn on an edge.
+ * `nice` rounds the ends out to the ticks; vertical bars and stacked areas do so by default.
  */
 export function resolveChartDomain(values: readonly ChartValue[], { domain, includeZero = false, nice = false, padding = 0 }: ChartDomainOptions = {}): readonly [number, number] {
   if (domain) return domain;
@@ -415,8 +416,22 @@ export function resolveChartDomain(values: readonly ChartValue[], { domain, incl
     min = nonNegative ? Math.max(0, min - pad) : min - pad; max += pad;
   }
   if (padding > 0) { const pad = (max - min) * padding; if (!(includeZero && min === 0)) min -= pad; max += pad; }
-  if (nice) { const step = niceStep(max - min, 4, whole); min = Math.floor(min / step) * step; max = Math.ceil(max / step) * step; }
-  return [min, max];
+  return nice ? roundDomainToTicks(min, max, whole) : [min, max];
+}
+
+/**
+ * Widens a domain so both ends sit on its own ticks (`niceTicks` with the same count). Widening can move the span past
+ * the next nice step (−10.5…29.5 rounds to −20…30, whose ticks are 20 apart), so it repeats until the step holds.
+ */
+function roundDomainToTicks(min: number, max: number, whole: boolean): readonly [number, number] {
+  // The tolerance and precision match niceTicks: 0.3 / 0.1 is 2.9999…, and must not gain a step.
+  const end = (value: number, step: number, round: (steps: number) => number, slack: number) => Number((round(value / step + slack) * step).toPrecision(12)) || 0;
+  let step = niceStep(max - min, 4, whole);
+  for (;;) {
+    const low = end(min, step, Math.floor, 1e-9), high = end(max, step, Math.ceil, -1e-9), next = niceStep(high - low, 4, whole);
+    if (next <= step) return [low, high];
+    step = next;
+  }
 }
 
 /** Whether ticks between these observations must stay whole (counts, won amounts). No observation counts as whole. */
@@ -540,7 +555,9 @@ export function resolveLineGeometry({ categories, series, width, height, insets 
   // A stacked total has no single observation to set apart, so stacked charts plot every value on the line.
   const isLowSample = (item: ChartSeries, i: number) => !stacked && item.lowSample?.[i] === true;
   const domainValues = totals ? totals.flatMap(row => row.map(cell => cell?.[1] ?? null)) : series.flatMap(item => item.values.map((value, i) => isLowSample(item, i) ? null : value));
-  const domain = resolveChartDomain(domainValues, { includeZero: stacked || domainOptions.includeZero, ...domainOptions });
+  // A stack is read from zero up, like a bar, so it starts at zero and ends on a tick. `??`, not a spread default: the
+  // native chart passes `includeZero: undefined`, which overwrote the default and cut the bottom off its stacked areas.
+  const domain = resolveChartDomain(domainValues, { ...domainOptions, includeZero: domainOptions.includeZero ?? stacked, nice: domainOptions.nice ?? stacked });
   // Domain and ticks do not depend on the plot box, so the label gutter is known before the plot is laid out.
   const ticks = niceTicks(domain[0], domain[1], 4, hasWholeValues(domainValues));
   const plot = { left: insets.left + (valueLabels ? valueAxisGutter(ticks, valueLabels) : 0), right: width - insets.right, top: insets.top, bottom: height - insets.bottom };
@@ -621,9 +638,11 @@ export function resolveBarGeometry({ categories, series, width, height, insets =
   validateChartSeries(categories, series);
   const stacks = layout === "stacked" ? stackValues(series) : null;
   const values = stacks ? stacks.flatMap(row => row.flatMap(cell => cell ? [cell[0], cell[1]] : [])) : series.flatMap(item => item.values);
-  const domain = resolveChartDomain(values, { includeZero: true, ...domainOptions });
-  const ticks = niceTicks(domain[0], domain[1], 4, hasWholeValues(values));
   const vertical = orientation === "vertical";
+  // Vertical bars end on a tick: a stack of 39 passed its top grid line at 30 (2026-12-23 screen review). Horizontal bars
+  // draw no tick labels, so rounding would only shorten them (a longest bar of 41 would fill 68% of a 0–60 domain).
+  const domain = resolveChartDomain(values, { ...domainOptions, includeZero: domainOptions.includeZero ?? true, nice: domainOptions.nice ?? vertical });
+  const ticks = niceTicks(domain[0], domain[1], 4, hasWholeValues(values));
   // Left of the plot: value labels for vertical bars, category labels for horizontal ones.
   const gutter = vertical
     ? (valueLabels ? valueAxisGutter(ticks, valueLabels) : 0)

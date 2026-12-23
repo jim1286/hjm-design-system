@@ -5,7 +5,7 @@ import {
   resolveScatterGeometry, scaleLinear, seriesExtremes, splitSegments, stackValues, stepChartIndex, validateChartSeries,
   resolveChartSummary, resolveChartCategoryTicks, resolveChartCategoryLabels, chartRecipe, estimateChartLabelWidth, fitChartLabel,
 } from "../src/chart.js";
-import { spacing } from "../src/foundations.js";
+import { spacing, typography } from "../src/foundations.js";
 
 const categories = ["3월", "4월", "5월", "6월"];
 const week = ["월", "화", "수", "목", "금", "토", "일"];
@@ -357,5 +357,60 @@ describe("chart tone", () => {
     expect(usesChartBrandSeries("brand", 1)).toBe(true);
     expect(usesChartBrandSeries("brand", 2)).toBe(false);
     expect(usesChartBrandSeries("dataviz", 1)).toBe(false);
+  });
+});
+
+// 2026-12-23 screen review: a stack of 39 rose past its top grid line at 30.
+describe("bars and stacks end on a tick", () => {
+  const box = { width: 300, height: 180 };
+  const stack = [{ id: "a", label: "A", values: [12, 20, 9] }, { id: "b", label: "B", values: [10, 19, 4] }];
+  const days = ["월", "화", "수"];
+  const single = (...values: (number | null)[]) => ({ ...box, categories: values.map((_, i) => String(i)), series: [{ id: "n", label: "N", values }] });
+
+  it("rounds a vertical domain out to the ticks", () => {
+    const g = resolveBarGeometry({ ...box, categories: days, series: stack, layout: "stacked" });
+    expect(g.domain).toEqual([0, 40]);
+    expect(g.ticks).toEqual([0, 10, 20, 30, 40]);
+    expect(Math.min(...g.bars.map(bar => bar.y))).toBeGreaterThan(g.value(g.ticks.at(-1)!));
+  });
+
+  it("keeps the first and last tick on the domain ends for any values, signs and fractions", () => {
+    for (const values of [[39], [41], [1], [101], [-39], [-10.5, 29.5], [-7, 3], [0.3], [0.7, 0.1], [1234567], [0.00012, 0.00039], [-1, 99]]) {
+      const g = resolveBarGeometry(single(...values));
+      expect([g.ticks[0], g.ticks.at(-1)], String(values)).toEqual([...g.domain]);
+      expect(g.domain[0]).toBeLessThanOrEqual(Math.min(0, ...values));
+      expect(g.domain[1]).toBeGreaterThanOrEqual(Math.max(0, ...values));
+      expect(Object.is(g.domain[0], -0)).toBe(false);
+    }
+    expect(resolveBarGeometry(single(0.3)).domain).toEqual([0, 0.3]);
+  });
+
+  it("follows the product's domain and nice: false", () => {
+    expect(resolveBarGeometry({ ...single(39), domain: [0, 39] }).domain).toEqual([0, 39]);
+    expect(resolveBarGeometry({ ...single(39), nice: false }).domain).toEqual([0, 39]);
+    // The native chart passes an absent domain as undefined.
+    expect(resolveBarGeometry({ ...single(39), domain: undefined, nice: undefined, includeZero: undefined }).domain).toEqual([0, 40]);
+  });
+
+  it("keeps the longest horizontal bar at full length", () => {
+    const g = resolveBarGeometry({ ...single(41, 12), orientation: "horizontal" });
+    expect(g.domain).toEqual([0, 41]);
+    expect(Math.max(...g.bars.map(bar => bar.x + bar.width))).toBeCloseTo(g.plot.right);
+  });
+
+  it("starts a stacked area at zero and ends it on a tick, and leaves a line on its observed range", () => {
+    for (const includeZero of [undefined, true] as const) {
+      const g = resolveLineGeometry({ ...box, categories: days, series: stack, stacked: true, includeZero });
+      expect(g.domain).toEqual([0, 40]);
+    }
+    expect(resolveLineGeometry({ ...box, categories: days, series: [{ id: "n", label: "N", values: [31, 39, 35] }] }).domain).toEqual([31, 39]);
+  });
+
+  it("leaves room for a value label above the tallest bar", () => {
+    for (const insets of [chartRecipe.insets.plot, chartRecipe.insets.axis]) {
+      const g = resolveBarGeometry({ ...single(40), insets });
+      // Both renderers draw the baseline 4 above the bar; Pretendard's ascent is under 0.95em.
+      expect(Math.min(...g.bars.map(bar => bar.y)) - 4 - typography[chartRecipe.chrome.labelVariant].fontSize * 0.95).toBeGreaterThanOrEqual(0);
+    }
   });
 });

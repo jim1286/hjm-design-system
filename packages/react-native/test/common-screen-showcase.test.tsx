@@ -34,11 +34,11 @@ it('does not route an unrelated notification into the fixed Soyeon conversation'
  await render(<NotificationScreenPreview/>);act(()=>tree.root.findAllByType(NotificationItem)[1]!.props.onPress());expect(Boolean(button('대화 이어가기'))).toBe(false);back();act(()=>tree.root.findAllByType(NotificationItem)[0]!.props.onPress());press('대화 이어가기');expect(tree.root.findByType(MessageComposer)).toBeDefined();
 });
 it('preserves chat input and reply ownership while visiting conversation details',async()=>{
- await render(<ChatScreenPreview/>);const composer=()=>tree.root.findByType(MessageComposer);act(()=>composer().props.onValueChange('작성 중인 답장'));act(()=>tree.root.findAllByType(ChatMessage)[0]!.props.replyAction.onPress());act(()=>tree.root.findAllByType(IconButton).find(n=>n.props.label==='대화 정보')!.props.onPress());back();expect(composer().props.value).toBe('작성 중인 답장');expect(composer().props.replyTo.author).toBe('서연에게 답장');act(()=>composer().props.replyTo.onCancel());expect(composer().props.value).toBe('작성 중인 답장');expect(composer().props.replyTo).toBeUndefined();
+ await render(<ChatScreenPreview/>);const composer=()=>tree.root.findByType(MessageComposer);act(()=>composer().props.onValueChange('작성 중인 답장'));act(()=>tree.root.findAllByType(ChatMessage).at(-1)!.props.replyAction.onPress());act(()=>tree.root.findAllByType(IconButton).find(n=>n.props.label==='대화 정보')!.props.onPress());back();expect(composer().props.value).toBe('작성 중인 답장');expect(composer().props.replyTo.author).toBe('서연에게 답장');act(()=>composer().props.replyTo.onCancel());expect(composer().props.value).toBe('작성 중인 답장');expect(composer().props.replyTo).toBeUndefined();
 });
 
 it('restarts the original-message highlight when the same reply is followed again',async()=>{
- vi.useFakeTimers();await render(<ChatScreenPreview/>);const jump=()=>act(()=>tree.root.findAllByType(ChatMessage)[5]!.props.replyLink.onPress());jump();await advance(1000);jump();await advance(600);expect(tree.root.findByType(FlatList).props.extraData[0]).toBe('first');await advance(900);expect(tree.root.findByType(FlatList).props.extraData[0]).toBeNull();
+ vi.useFakeTimers();await render(<ChatScreenPreview/>);const jump=()=>act(()=>tree.root.findAllByType(ChatMessage)[0]!.props.replyLink.onPress());jump();await advance(1000);jump();await advance(600);expect(tree.root.findByType(FlatList).props.extraData[0]).toBe('first');await advance(900);expect(tree.root.findByType(FlatList).props.extraData[0]).toBeNull();
 });
 
 it('does not carry an armed read failure into a later chat send',async()=>{
@@ -60,5 +60,17 @@ it('opens the peer profile from both chat avatar positions and preserves the dra
  act(()=>tree.root.findByType(ChatScreen).props.avatarAction.onPress());expect(text()).toContain('산책하며 일상');
  act(()=>tree.root.findAllByType(IconButton).find(n=>n.props.label==='대화로 돌아가기')!.props.onPress());
  expect(tree.root.findByType(MessageComposer).props.value).toBe('남겨 둔 메시지');
- act(()=>tree.root.findAllByType(ChatMessage)[0]!.props.avatarAction.onPress());expect(text()).toContain('산책하며 일상');
+ act(()=>tree.root.findAllByType(ChatMessage).at(-1)!.props.avatarAction.onPress());expect(text()).toContain('산책하며 일상');
+});
+
+it('opens a conversation on its latest message and returns there after sending',async()=>{
+ await render(<ChatScreenPreview/>);
+ // An inverted list rests on its end, so data runs newest first.
+ const list=()=>tree.root.findByType(FlatList);expect(list().props.inverted).toBe(true);expect(list().props.data[0].id).toBe('sixth');
+ act(()=>tree.root.findByType(MessageComposer).props.onSend('지금 출발해요'));expect(list().props.data[0].text).toBe('지금 출발해요');
+});
+
+it('words the empty conversation as a chat and opens the timeline with the first message',async()=>{
+ await render(<ChatScreenPreview stateKind="empty"/>);expect(text()).toContain('첫 메시지를 보내 보세요');expect(text()).not.toContain('모두 확인했어요');
+ act(()=>tree.root.findByType(MessageComposer).props.onSend('안녕하세요'));expect(tree.root.findAllByType(ChatMessage)).toHaveLength(1);expect(text()).toContain('안녕하세요');
 });

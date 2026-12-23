@@ -11,7 +11,7 @@ import { Avatar } from "@hjmds/react-native/data-display";
 import { ConversationRow } from "@hjmds/react-native/conversation-row";
 import { ContextMenu } from "@hjmds/react-native/context-menu";
 import { ConversationListScreen } from "@hjmds/react-native/screens";
-import { PreviewTools } from "./preview-tools";
+import { PreviewRoute, PreviewTools } from "./preview-tools";
 import { PatternStatus } from "./pattern-status";
 import { conversationActionResult, conversationListActions, conversationListCopy as copy, conversationOpened, conversationRowMenuLabel, conversationRowSummary, filterConversations, type ConversationListAction } from "../../shared/conversation-list";
 
@@ -33,9 +33,7 @@ export function ConversationListPreview({ tools = false }: { tools?: boolean }) 
   // the screen gutter: rows start 16 from the edge like Instagram DM instead of 32 (review S5#9).
   if(member)return <MemberProfilePreview name={member.name} avatar={<Avatar name={member.name} size="large" decorative source={{uri:member.photo}}/>} onBack={()=>setMember(null)}/>;
   if(creating)return <ChatRoomPreview initialMode="create" onClose={()=>setCreating(false)}/>;
-  return <Stack gap="sm" layoutStyle={{ flex: 1 }}>
-    {tools ? <PreviewTools><PatternStatus tone="muted">{status}</PatternStatus></PreviewTools> : null}
-    <View style={{ flex: 1, width: "100%" }}>
+  return <PreviewRoute before={tools ? <PreviewTools><PatternStatus tone="muted">{status}</PatternStatus></PreviewTools> : null}>
       <ConversationListScreen title={copy.title}
         actions={<IconButton edge="end" label={copy.compose} tone="ghost" onPress={() => setCreating(true)}><SquarePen size={20} color={colors.text} /></IconButton>}
         search={<SearchField label={copy.search} clearLabel={copy.clearSearch} busyLabel={copy.searching} placeholder={copy.searchPlaceholder} renderLeading={({ color, size }) => <Search color={color} size={size} />} value={query} onValueChange={setQuery} />}
@@ -49,6 +47,5 @@ export function ConversationListPreview({ tools = false }: { tools?: boolean }) 
             <Pressable accessibilityRole="link" accessibilityLabel={conversationRowSummary(row)} onPress={()=>setStatus(conversationOpened(row))}>{body}</Pressable>
           </ContextMenu></View>}/> )}</View>
       </ConversationListScreen>
-    </View>
-  </Stack>;
+  </PreviewRoute>;
 }

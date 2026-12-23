@@ -7,6 +7,7 @@ import { Calendar } from "../src/calendar.js";
 import { CellGrid } from "../src/cell-grid.js";
 import { ChartLegend } from "../src/chart.js";
 import { CollectionRail } from "../src/collection-rail.js";
+import { IconButton } from "../src/actions.js";
 import { ChatRoomMembers } from "../src/communication.js";
 import { Accordion, Card, DescriptionList, ListRow, StatisticGroup } from "../src/data-display.js";
 import { LoadMore } from "../src/navigation.js";
@@ -95,6 +96,16 @@ it("A-17: a member without commands has no trailing slot", () => {
   const members = [{ id: "me", name: "나" }, { id: "b", name: "서연" }];
   show(<ChatRoomMembers members={members} title="참여자" emptyLabel="없음" renderActions={member => member.id === "b" ? <Text>관리</Text> : null} />);
   expect(renderer!.root.findAllByType(ListRow).map(row => "trailingAction" in row.props)).toEqual([false, true]);
+});
+
+it("ends a member's menu glyph on the row edge, unless the product's own action follows it", () => {
+  const actions = { label: () => "관리 메뉴", dismissLabel: "닫기", items: () => [{ label: "내보내기", title: "내보내기", description: "내보낼까요?", confirmLabel: "내보내기", cancelLabel: "취소", errorLabel: "실패", onConfirm: () => {} }] };
+  const edge = () => renderer!.root.findAllByType(IconButton).find(node => node.props.label === "관리 메뉴")!.props.edge;
+  show(<ChatRoomMembers members={[{ id: "b", name: "서연" }]} title="참여자" emptyLabel="없음" memberActions={actions} />);
+  expect(edge()).toBe("end");
+  act(() => renderer!.unmount());
+  show(<ChatRoomMembers members={[{ id: "b", name: "서연" }]} title="참여자" emptyLabel="없음" memberActions={actions} renderActions={() => <Text>관리</Text>} />);
+  expect(edge()).toBeUndefined();
 });
 
 it("E-YJ-01: a Card or Surface grows into the rail item its row stretched; nested ones and other content do not", () => {

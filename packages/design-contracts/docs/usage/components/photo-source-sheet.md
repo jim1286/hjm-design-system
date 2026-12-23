@@ -96,12 +96,14 @@ import { PhotoSourceSheet } from "@hjmds/react-native/screen-flows";
 ## 배치
 
 2026-10-20 사용자 선택: 테두리 버튼 두 개의 표현을 아이콘 목록형으로 통일한다.
-두 출처는 동등한 행동이므로 같은 중성색 아이콘 배경을 쓰고 전체 행을 누를 수 있게 한다.
+두 출처는 동등한 행동이므로 같은 색 아이콘 배경을 쓰고 전체 행을 누를 수 있게 한다.
 공개 props·플랫폼 선택기 호출 시점은 유지하며 이 변경은 아직 미게시다.
+2026-12-23부터 아이콘 배경은 고정 회색 대신 브랜드의 옅은 톤이다(2026-12-08 사용자 지시: 콘텐츠 블록을 회색 면으로 채우지 않는다).
+2026-10-20 기기 피드백(판과 그림이 잘 구분되지 않음)은 모든 등록 테마에서 그림 대비 3:1 이상을 시험해 지킨다.
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | Sheet 기본 `placement="bottom"`·`size="auto"`(내용 높이, 화면 높이 0.9 상한), Web 최대 폭 640; 선택 항목은 기본 `comfortable` ListRow 두 개. 40pt 선행 프레임 안에 24pt 앨범·카메라 아이콘, `radius.md`, 밝은 모드 배경 `#E2E8F0`·선 `#334155`, 어두운 모드 배경 `#334155`·선 `#F1F5F9` | `sheetRecipe`, `screen-flows.tsx` |
+| 크기 | Sheet 기본 `placement="bottom"`·`size="auto"`(내용 높이, 화면 높이 0.9 상한), Web 최대 폭 640; 선택 항목은 기본 `comfortable` ListRow 두 개. 40pt 선행 프레임 안에 24pt 앨범·카메라 아이콘, `radius.md`, 배경 `surfaceAccent`(브랜드의 옅은 톤)·선 `contentBrand` | `sheetRecipe`, `screen-flows.tsx` |
 | 간격 | 시트 안 여백은 Sheet 소유(두 플랫폼 좌우 `spacing.lg` 20 · 위아래 `spacing.sm` 12 + 하단 safe area); 선택 행 사이는 `Stack gap="xxs"` (`spacing.xxs` 4); 행 내부 간격·높이는 `listRowRecipe`; 바깥에 padding을 더하지 않는다 | Web `.hjm-sheet__body`, Native `sheetRecipe.content`, `Stack gap="xxs"` |
 | 순서·정렬 | Sheet 손잡이 → 앨범 → 촬영(`cameraAvailable`일 때만). `labels.title`은 보이지 않는 시트 이름(2026-10-17 사용자 결정: 시트는 보이는 제목 없이 `title`을 접근성 이름으로만 쓴다) | Web·Native `screen-flows.tsx`의 `PhotoSourceSheet` |
 | 고정·스크롤 | 화면 하단에 뜨는 오버레이(배경 막) — 선택 뒤 picker 호출 시점은 플랫폼 차이 참고 | `Sheet` |

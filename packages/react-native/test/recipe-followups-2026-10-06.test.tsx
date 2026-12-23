@@ -59,6 +59,11 @@ it("Avatar initials use the shared first+last code-point rule", () => {
   expect(JSON.stringify(tree!.toJSON())).toContain("𝒜𝒵");
 });
 
+it("Avatar shows one character for a Hangul name", () => {
+  render(<Avatar name="주말 산책 모임" accessibilityLabel="주말 산책 모임" />);
+  expect(tree!.root.findAll((node) => String(node.type) === "Text").map((node) => node.props.children)).toEqual(["주"]);
+});
+
 it("Agreement reports the initial state so default consent can enable submit", () => {
   const onStateChange = vi.fn();
   render(<Agreement descriptor={{ accessibilityLabel: "약관", allLabel: "전체 동의", items: [{ id: "terms", label: "이용약관", required: true }] }}

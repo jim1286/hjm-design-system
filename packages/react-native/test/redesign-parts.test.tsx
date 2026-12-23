@@ -84,6 +84,27 @@ it("moves the marker between the two extreme centres and jumps under reduced mot
   act(() => tree!.update(wrap(journey({ progress: 0.9 }), { reducedMotion: true })));
   expect(timing).toHaveBeenCalledTimes(1);
 });
+it.each([["ltr", 1], ["rtl", -1]] as const)("opens the road where the marker stands (%s)", (direction, sign) => {
+  const box = journeyProgressRecipe.marker.regular, width = 332;
+  act(() => { tree = create(<HjmNativeProvider direction={direction}>{journey({ certainty: "estimated", valueText: "약 절반", waypoints: [{ id: "w", progress: 0.3 }] })}</HjmNativeProvider>); });
+  layOut(tree!.root, width);
+  const range = (node: ReactTestInstance) => (styleOf(node).transform as { translateX: { configuration: { outputRange: number[] } } }[])[0]!.translateX.configuration.outputRange;
+  const at = (output: number[], progress: number) => sign * (output[0]! + (output[1]! - output[0]!) * progress);
+  for (const progress of [0, 0.25, 1]) {
+    const marker = at(range(byId(tree!.root, "hjm-journey-marker")[0]!), progress);
+    // Windows are as wide as the rail: the first ends on the marker's box, the second starts there.
+    expect(at(range(byId(tree!.root, "hjm-journey-travelled-side")[0]!), progress) + width).toBeCloseTo(marker);
+    expect(at(range(byId(tree!.root, "hjm-journey-ahead-side")[0]!), progress)).toBeCloseTo(marker + box);
+  }
+  for (const part of ["travelled", "ahead"]) {
+    const window = byId(tree!.root, `hjm-journey-${part}-side`)[0]!;
+    expect(styleOf(window)).toMatchObject({ overflow: "hidden" });
+    expect(styleOf(window).backgroundColor).toBeUndefined();
+    // The road inside does not move with its window.
+    const inner = window.findAll((node) => typeof node.type === "string" && node !== window && styleOf(node).transform !== undefined)[0]!;
+    expect(range(inner).map((value, index) => value + range(window)[index]!)).toEqual([0, 0]);
+  }
+});
 it("draws no travelled line for an unknown position", () => {
   const root = render(journey({ progress: null, certainty: "estimated", valueText: "위치를 확인하는 중" }));
   layOut(root, 332);

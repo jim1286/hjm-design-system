@@ -8,7 +8,7 @@ import { Stack } from "@hjmds/react/layout";
 import { List } from "@hjmds/react/display";
 import { Switch } from "@hjmds/react/selection";
 import { Notice } from "@hjmds/react/feedback";
-import { PreviewToolButton, PreviewTools } from "./preview-tools.js";
+import { PreviewRoute, PreviewToolButton, PreviewTools } from "./preview-tools.js";
 
 function NotificationSettings({ tools = false }: { tools?: boolean }) {
   const [draft, setDraft] = useState(initialNotificationSettings);
@@ -26,9 +26,8 @@ function NotificationSettings({ tools = false }: { tools?: boolean }) {
     setFailNext(false);
   };
   // The demo failure tool sits above the route host, outside the product screen; the host takes the remaining height.
-  return <div style={{ display: "flex", flexDirection: "column", height: "100dvh" }}>
-    {tools ? <PreviewTools><PreviewToolButton selected={failNext} disabled={pending} onClick={() => setFailNext(current => !current)}>{copy.failNext}</PreviewToolButton></PreviewTools> : null}
-    <div style={{ flex: 1, minHeight: 0 }}><ScreenLayout title={copy.title} footer={
+  return <PreviewRoute before={tools ? <PreviewTools><PreviewToolButton selected={failNext} disabled={pending} onClick={() => setFailNext(current => !current)}>{copy.failNext}</PreviewToolButton></PreviewTools> : null}>
+    <ScreenLayout title={copy.title} footer={
     <CompositionLayout description={pending ? copy.footer.pending : dirty ? copy.footer.dirty : copy.footer.clean}
       footer={<Button onClick={save} loading={pending} disabled={!feedback.canSubmit}>{pending ? copy.action.pending : saved ? copy.action.saved : !dirty ? copy.action.clean : feedback.feedback === "error" ? copy.action.retry : copy.action.submit}</Button>} />
   }><Stack gap="xl">
@@ -43,7 +42,7 @@ function NotificationSettings({ tools = false }: { tools?: boolean }) {
         {feedback.feedback === "error" ? <Notice tone="danger" title={copy.error.title} description={copy.error.description} /> : null}
         {(saved || feedback.feedback === "saved-with-changes") ? <Notice tone={saved ? "success" : "info"} title={saved ? copy.savedTitle : copy.savedWithChanges.title} description={saved ? notificationSettingsSummary(state.value) : copy.savedWithChanges.description} /> : null}
       </CompositionLayout>
-  </Stack></ScreenLayout></div></div>;
+  </Stack></ScreenLayout></PreviewRoute>;
 
 }
 

@@ -4,6 +4,7 @@ import { ChevronDown, History, Search, SlidersHorizontal, X } from "lucide-react
 import { SearchScreen } from "@hjmds/react-native/screen-flows";
 import { ScreenLayout } from "@hjmds/react-native/screens";
 import { Stack, Text } from "@hjmds/react-native/primitives";
+import { PreviewRoute } from "./preview-tools";
 import { Button } from "@hjmds/react-native/actions";
 import { Chip, Switch } from "@hjmds/react-native/inputs";
 import { ListRow, List } from "@hjmds/react-native/data-display";
@@ -99,9 +100,7 @@ export function SearchDiscoveryPreview({ view = "idle", tools = false }: SearchD
     </Stack> : null}
   </Stack>;
 
-  return <Stack gap="sm" layoutStyle={{ flex: 1 }}>
-    {tools ? <Button tone="ghost" onPress={() => { failRef.current = !failNext; setFailNext(!failNext); }}>{failNext ? copy.failNextArmed : copy.failNext}</Button> : null}
-    <View style={{ flex: 1 }}>
+  return <PreviewRoute before={tools ? <Button tone="ghost" onPress={() => { failRef.current = !failNext; setFailNext(!failNext); }}>{failNext ? copy.failNextArmed : copy.failNext}</Button> : null}>
       {/* Keep the search mounted behind detail so query, conditions and sort survive the round trip. */}
       <View style={{ flex: 1, display: detail || home ? "none" : "flex" }}>
         <SearchScreen title={copy.screenTitle} queryLabel={copy.queryLabel} queryClearLabel={copy.clear}
@@ -144,6 +143,5 @@ export function SearchDiscoveryPreview({ view = "idle", tools = false }: SearchD
         <Stack gap="lg">{detail.hasPhoto ? <PreviewPhoto index={Number(detail.id) % 3} label={detail.title} /> : null}<Heading level="level4">{detail.title}</Heading><Text tone="muted">{entryDescription(detail)}</Text><Text>{detail.excerpt}</Text></Stack>
       </ScreenLayout> : null}
       {home ? <ScreenLayout title={copy.home}><Button onPress={() => setHome(false)}>{copy.reopen}</Button></ScreenLayout> : null}
-    </View>
-  </Stack>;
+  </PreviewRoute>;
 }

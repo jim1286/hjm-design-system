@@ -1,6 +1,7 @@
+import { ChatTimeline, type ChatTimelineHandle } from "./chat-timeline.js";
 import { MemberProfilePreview } from "./member-profile-preview.js";
 import riverPhoto from "../../../shared/photos/river.jpg";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import { Text } from "@hjmds/react/layout";
 import { Avatar } from "@hjmds/react/display";
@@ -37,11 +38,12 @@ export function GroupChatPreview({ pane = false }: { pane?: boolean } = {}) {
   const [reactions, setReactions] = useState<Record<string, string | null>>({});
   const [status, setStatus] = useState("");
   const [typing, setTyping] = useState(true);
+  const timeline = useRef<ChatTimelineHandle>(null);
   const positions = resolveChatMessageGroups(messages);
   const nameOf = (message: GroupMessage) => message.authorId === "me" ? "나" : members[message.authorId]!.name;
   const send = (value: string) => {
     setMessages(current => [...current, { id: `sent-${current.length}`, authorId: "me", timestamp: "지금", text: value, ...(replyTarget ? { replyTo: { author: nameOf(replyTarget), text: replyTarget.text || "사진" } } : {}) }]);
-    setDraft(""); setReplyTarget(null); setTyping(false);
+    setDraft(""); setReplyTarget(null); setTyping(false); timeline.current?.scrollToLatest();
   };
   const summaryOf = (id: string) => { const value = reactions[id]; return value ? { summary: { label: `반응 ${emoji[value]} 1개. 반응 메뉴 열기`, items: [{ id: value, emoji: emoji[value]!, count: 1 }] } } : {}; };
   if (memberId) { const member = members[memberId]!; return <MemberProfilePreview backLabel="대화로 돌아가기" name={member.name} avatar={<Avatar name={member.name} size="large" decorative src={member.photo}/>} onBack={()=>setMemberId(null)}/>; }
@@ -51,7 +53,7 @@ export function GroupChatPreview({ pane = false }: { pane?: boolean } = {}) {
       notice={status ? <Text tone="muted">{status}</Text> : null}
       composer={<MessageComposer value={draft} onValueChange={setDraft} label="메시지 보내기" sendLabel="전송" onSend={send} sendPresentation="circle" sendIcon={<ArrowUp size={20} strokeWidth={2} color="var(--hjm-color-on-primary)" />}
         {...(replyTarget ? { replyTo: { author: `${nameOf(replyTarget)}에게 답장`, excerpt: replyTarget.text || "사진", cancelLabel: "답장 취소", onCancel: () => setReplyTarget(null) } } : {})} />}>
-      <div><ChatDateSeparator label="10월 18일 토요일" dateTime="2026-10-18" />{messages.map(message => {
+      <ChatTimeline ref={timeline}><ChatDateSeparator label="10월 18일 토요일" dateTime="2026-10-18" />{messages.map(message => {
         const member = members[message.authorId];
         return <ChatMessage key={message.id} direction={member ? "incoming" : "outgoing"} author={member?.name ?? "나"} timestamp={message.timestamp} groupPosition={positions.get(message.id) ?? "single"}
           {...(member ? { avatar: <Avatar name={member.name} size="small" src={member.photo} alt="" />, avatarAction: {label: `${member.name} 프로필 보기`, onPress: () => setMemberId(message.authorId)} } : {})}
@@ -65,7 +67,7 @@ export function GroupChatPreview({ pane = false }: { pane?: boolean } = {}) {
               : { menuActions: [{ id: "delete", label: "삭제", tone: "danger" as const, onPress: () => { setMessages(current => current.filter(item => item.id !== message.id)); setStatus("메시지를 삭제했어요."); } }] }) }}>
           {message.text ? <Text>{message.text}</Text> : null}
         </ChatMessage>;
-      })}{typing ? <TypingIndicator label="민준님이 입력 중" avatar={<Avatar name="민준" size="small" src={members.minjun!.photo} alt="" />} /> : null}</div>
+      })}{typing ? <TypingIndicator label="민준님이 입력 중" avatar={<Avatar name="민준" size="small" src={members.minjun!.photo} alt="" />} /> : null}</ChatTimeline>
     </ChatScreen>
   </div>;
 }

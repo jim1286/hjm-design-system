@@ -67,6 +67,24 @@ it("stands the marker on its position in both directions and keeps the label ins
     expect(value.right).toBeLessThanOrEqual(frame.right + 0.5);
   }
 });
+it("opens the road where the marker stands, on any ground", async () => {
+  const box = journeyProgressRecipe.marker.regular;
+  for (const direction of ["ltr", "rtl"] as const) for (const certainty of ["confirmed", "estimated"] as const) for (const progress of [0, 0.4, 1]) {
+    await render(<JourneyProgress key={`${direction}${certainty}${progress}`} label="여정" progress={progress} certainty={certainty} valueText="예상" waypoints={[{ id: "w", progress: 0.4 }]} marker={<b>m</b>} />, { direction, reducedMotion: true });
+    const marker = query(".hjm-journey__marker").getBoundingClientRect(), track = query(".hjm-journey__track").getBoundingClientRect();
+    const [travelled, ahead] = ["travelled", "ahead"].map((part) => query(`[data-part="${part}"]`));
+    const [before, after] = direction === "ltr" ? [travelled!, ahead!] : [ahead!, travelled!];
+    expect(before.getBoundingClientRect().right).toBeCloseTo(marker.left, 0);
+    expect(after.getBoundingClientRect().left).toBeCloseTo(marker.right, 0);
+    expect(marker.width).toBeCloseTo(box, 2);
+    for (const side of [before, after]) {
+      expect(getComputedStyle(side)).toMatchObject({ overflowX: "hidden", backgroundColor: "rgba(0, 0, 0, 0)" });
+      // The road stays where the rail is; only the window moved.
+      const line = side.querySelector(".hjm-journey__line")!.getBoundingClientRect();
+      expect([line.left, line.right]).toEqual([expect.closeTo(track.left, 0), expect.closeTo(track.right, 0)]);
+    }
+  }
+});
 it("never exposes an estimate as a number", async () => {
   await render(<JourneyProgress label="여정" progress={1} certainty="estimated" valueText="곧 도착 예상" marker={<b>m</b>} />);
   const bar = query('[role="progressbar"]');

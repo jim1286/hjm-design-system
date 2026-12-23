@@ -51,6 +51,10 @@ class AnimatedValue {
     for (const listener of this.listeners.values()) listener({ value });
   }
 
+  private offset = 0;
+  setOffset(offset: number) { this.offset = offset; }
+  flattenOffset() { this.setValue(this.current + this.offset); this.offset = 0; }
+
   addListener(listener: (event: { value: number }) => void) {
     const id = String(++this.nextListener); this.listeners.set(id, listener); return id;
   }

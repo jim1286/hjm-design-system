@@ -69,17 +69,22 @@ import { ChatMessage, ChatScreen, MessageComposer } from "@hjmds/react/screens";
 
 <ChatScreen
   title={t("chat.title")}
-  scroll="screen" // 짧은 기록. 긴 기록은 제품 가상 목록 + 기본 scroll="content"
   state={isPending ? { kind: "loading", title: t("chat.loading") } : messages.length ? { kind: "ready" } : { kind: "empty", title: t("chat.empty") }}
   composer={<MessageComposer value={draft} label={t("chat.input")} sendLabel={t("chat.send")}
     pending={sending} onValueChange={setDraft} onSend={send} />}
 >
-  {messages.map((m) => (
-    <ChatMessage key={m.id} direction={m.direction} author={m.author} timestamp={m.timestamp}
-      {...(m.deliveryLabel ? { deliveryLabel: m.deliveryLabel } : {})}>
-      {m.text}
-    </ChatMessage>
-  ))}
+  {/* 뒤집은 열은 끝에서 멈춘다: 최근 대화에서 시작하고 새 메시지·작성창 높이 변화에도 끝에 붙어 있다 */}
+  <div role="group" aria-label={t("chat.timeline")} tabIndex={0}
+    style={{ display: "flex", flexDirection: "column-reverse", flex: 1, minBlockSize: 0, overflowY: "auto" }}>
+    <div style={{ flexShrink: 0 }}>
+      {messages.map((m) => (
+        <ChatMessage key={m.id} direction={m.direction} author={m.author} timestamp={m.timestamp}
+          {...(m.deliveryLabel ? { deliveryLabel: m.deliveryLabel } : {})}>
+          {m.text}
+        </ChatMessage>
+      ))}
+    </div>
+  </div>
 </ChatScreen>
 ```
 
@@ -95,9 +100,10 @@ import { Text } from "@hjmds/react-native/primitives";
   composer={<MessageComposer value={draft} label={t("chat.input")} sendLabel={t("chat.send")}
     pending={sending} onValueChange={setDraft} onSend={send} />}
 >
-  {/* 기본 scroll="content": 가상 목록이 스크롤을 소유한다 */}
+  {/* 기본 scroll="content": 가상 목록이 스크롤을 소유한다. inverted라 최신 메시지가 data의 처음이다 */}
   <FlatList
-    data={messages}
+    inverted
+    data={newestFirst}
     keyExtractor={(m) => m.id}
     renderItem={({ item: m }) => (
       <ChatMessage direction={m.direction} author={m.author} timestamp={m.timestamp}
@@ -110,7 +116,8 @@ import { Text } from "@hjmds/react-native/primitives";
 ```
 
 `ChatScreen`의 `scroll` 기본값은 `"content"`다(본문은 스크롤하지 않고 자식 목록이 스크롤을 소유한다). 메시지 목록은
-HJM이 제공하지 않으므로 제품이 고른다: Native는 `FlatList`, Web은 가변 높이 가상 목록 또는 짧은 기록의 `scroll="screen"`.
+HJM이 제공하지 않으므로 제품이 고른다: Native는 `FlatList`, Web은 가변 높이 가상 목록 또는 짧은 기록의 뒤집은 열(`column-reverse`).
+두 방식 모두 최근 대화에서 시작한다. `inverted`에서는 입력 중 표시가 `ListHeaderComponent`, 맨 위 날짜가 `ListFooterComponent`다.
 HJM `Timeline`(이벤트 연표)과 `VirtualList`(고정 `rowHeight`)는 높이가 제각각인 메시지 목록용이 아니다.
 `deliveryLabel`은 선택 prop이라 값이 없을 때 `undefined`를 넘기지 않고 조건부 spread로 뺀다(`exactOptionalPropertyTypes`).
 콜백·데이터·지역화 함수는 제품에서 공급한다.
@@ -127,7 +134,7 @@ HJM `Timeline`(이벤트 연표)과 `VirtualList`(고정 `rowHeight`)는 높이�
 
 | 항목 | Web | Native |
 | --- | --- | --- |
-| 메시지 목록 | 제품 가변 높이 가상 목록 또는 짧은 기록의 `scroll="screen"` | `FlatList`(기본 `scroll="content"`) |
+| 메시지 목록 | 제품 가변 높이 가상 목록 또는 짧은 기록의 `column-reverse` 스크롤 영역 | `FlatList` `inverted`(기본 `scroll="content"`) |
 | 키보드 | 브라우저가 처리, footer 가림만 확인 | host 키보드 어댑터 또는 `KeyboardAvoidingView` 하나로 감싼다(둘 다 쓰지 않음) |
 
 ## 함정
@@ -136,7 +143,8 @@ HJM `Timeline`(이벤트 연표)과 `VirtualList`(고정 `rowHeight`)는 높이�
 - 전송 실패 예약은 읽음 저장 실패 예약과 구분해 다른 화면의 행동을 실패시키지 않는다.
 - 전송 실패는 초안과 타임라인을 유지하고 notice로 안내.
 - Storybook은 실제 서버·OS 권한·라우터 연동 증거가 아니다. 기본·다크와 실패/복구를 각각 확인한다.
-- 긴 대화를 `scroll="screen"` + map으로 그리지 않는다. Native는 `FlatList`(기본 `scroll="content"`, 답장 원문 이동은 `scrollToIndex`), Web은 가변 높이 가상 목록이다. Web 예제의 `scroll="screen"`은 짧은 고정 기록이라서다.
+- 긴 대화를 `scroll="screen"` + map으로 그리지 않는다. Native는 `FlatList`(기본 `scroll="content"`, 답장 원문 이동은 `scrollToIndex`), Web은 가변 높이 가상 목록이다. Web 예제의 뒤집은 열은 짧은 고정 기록이라서다.
+- 대화를 맨 위에서 시작하지 않는다. 2026-12-23 화면 판정에서 마지막 말풍선이 작성창 위에서 잘리고 입력 중 표시가 보이지 않았다. 위로 올라가 읽다가 보내면 목록을 끝(Native `scrollToOffset({ offset: 0 })`, Web `scrollTop = 0`)으로 돌린다.
 - 실패 복구 스토리(`실패와 초안 복구`)는 다음 전송 실패를 예약하는 데모 도구로 연다.
 
 ## 근거

@@ -58,7 +58,7 @@ import { ChatScreen, MessageComposer } from "@hjmds/react-native/screens";
 <KeyboardAvoiding>
   <ChatScreen title={t("chat.title")} composer={<MessageComposer value={draft} label={t("chat.input")}
     sendLabel={t("chat.send")} onValueChange={setDraft} onSend={send} />}>
-    <FlatList data={messages} renderItem={renderMessage} />
+    <FlatList inverted data={newestFirst} renderItem={renderMessage} />
   </ChatScreen>
 </KeyboardAvoiding>
 ```
@@ -69,7 +69,7 @@ import { ChatScreen, MessageComposer } from "@hjmds/react-native/screens";
 | --- | --- | --- |
 | `title`(필수) | 지역화한 대화 제목 | `header`를 주면 Web은 `aria-label`로만 쓴다 |
 | `header` / `exit` / `actions` / `description` | 기존 navigation 헤더, 또는 헤더 시작 쪽 화면 나가기 아이콘(`exit`: 뒤로·닫기)·도구 슬롯 | `header`를 주면 기본 헤더를 그리지 않는다 |
-| `children` | 타임라인(가상화 목록 + `ChatMessage`) | 자동 스크롤·새 메시지 배지·이전 메시지 위치는 제품. 날짜·시각이 바뀌는 자리에는 `ChatDateSeparator`, 상대가 입력 중이면 마지막 메시지 뒤에 `TypingIndicator`를 둔다. 둘을 제품 caption·점 표시로 만들지 않는다 |
+| `children` | 타임라인(가상화 목록 + `ChatMessage`). 최근 대화에서 시작해 끝에 붙는 목록으로 둔다([채팅 코드 골격](../screens/common-chat.md#코드-골격)) | 자동 스크롤·새 메시지 배지·이전 메시지 위치는 제품. 날짜·시각이 바뀌는 자리에는 `ChatDateSeparator`, 상대가 입력 중이면 마지막 메시지 뒤에 `TypingIndicator`를 둔다. 둘을 제품 caption·점 표시로 만들지 않는다 |
 | `composer`(필수) | `MessageComposer` 등 작성창 | `ready`와 `empty`에서 보인다(빈 대화의 첫 메시지 입력) |
 | `state` / `stateAction` | `loading`·`empty`·`error`·`restricted` + 지역화 `title` | ready 외에는 본문을 교체한다 |
 | `notice` | 새로고침 실패 같은 비차단 안내 | 초안 유지가 필요하면 `state` 대신 이것 |
