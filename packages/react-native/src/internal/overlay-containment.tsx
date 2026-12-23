@@ -15,6 +15,7 @@ import {
   useState,
   useSyncExternalStore,
   type ComponentRef,
+  type RefObject,
 } from "react";
 import {
   Animated,
@@ -34,7 +35,7 @@ import {
 import { easing, motionPreset } from "@hjmds/design-contracts/foundations";
 
 import { focusAccessibleHost } from "./accessible-focus.js";
-import { keyboardTimingOf, type KeyboardTiming } from "./keyboard-glide.js";
+import { keyboardTimingOf, type KeyboardGlide, type KeyboardLift, type KeyboardTiming } from "./keyboard-glide.js";
 import { scheduleAfterNativeModalTeardown } from "./modal-lifecycle.js";
 import { OverlayNestingContext, ParkedQuestionsContext, useParkedQuestions, type OverlayNesting, type ParkedQuestions } from "./overlay-nesting.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme, type HjmNativeSafeAreaInsets } from "../provider.js";
@@ -65,14 +66,23 @@ const sameFrame = (a: KeyboardMetrics | null, b: KeyboardMetrics) =>
 // Dialog input QA on iOS 26.5 exposed a Save action behind the keyboard.
 // Share Sheet's measured viewport math so centered modals also avoid double
 // clearance on Android adjustResize and ignore undocked/floating keyboards.
-export function useOverlayKeyboardViewport(active: boolean, enabled = true) {
+// `glide` is the surface's, made after this hook has said how high its layer is: it hears of the keyboard in the event
+// itself, before the render (keyboard-glide.ts `meet`).
+export function useOverlayKeyboardViewport(active: boolean, glide: RefObject<Pick<KeyboardGlide, "meet"> | null>, enabled = true) {
   const containment = useOverlayContainment();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [layerHeight, setLayerHeight] = useState<number | null>(null);
   const [{ frame: keyboardFrame, timing: keyboardTiming }, setKeyboard] = useState<OverlayKeyboard>(noKeyboard);
+  const liftAt = useRef<(frame: KeyboardMetrics | null) => KeyboardLift>(() => ({ inset: 0, docked: false }));
   useEffect(() => {
+    let shown: KeyboardMetrics | null = null;
+    const meet = (next: OverlayKeyboard) => {
+      shown = next.frame;
+      glide.current?.meet(liftAt.current(next.frame), next.timing);
+      setKeyboard(next);
+    };
     if (!active || !enabled) {
-      setKeyboard(noKeyboard);
+      meet(noKeyboard);
       return;
     }
     // A modal may open over a keyboard React Native cannot blur (a WebView field; a TextInput under the overlay is
@@ -80,12 +90,11 @@ export function useOverlayKeyboardViewport(active: boolean, enabled = true) {
     // RN Web has no metrics() API; its keyboard events can still update the frame.
     // It already stands there, so the overlay opens on it without a motion of its own (timing null).
     const open = Keyboard.metrics?.() ?? null;
-    setKeyboard(open === null ? noKeyboard : { frame: open, timing: null });
+    meet(open === null ? noKeyboard : { frame: open, timing: null });
     // On iOS the Will events carry the motion. The Did event of the same frame keeps the state it finds, or it would
     // start that motion over.
-    const change = (event: KeyboardEvent) => setKeyboard(previous => sameFrame(previous.frame, event.endCoordinates) ? previous
-      : { frame: event.endCoordinates, timing: keyboardTimingOf(event) });
-    const hide = (event: KeyboardEvent) => setKeyboard(previous => previous.frame === null ? previous : { frame: null, timing: keyboardTimingOf(event) });
+    const change = (event: KeyboardEvent) => { if (!sameFrame(shown, event.endCoordinates)) meet({ frame: event.endCoordinates, timing: keyboardTimingOf(event) }); };
+    const hide = (event: KeyboardEvent) => { if (shown !== null) meet({ frame: null, timing: keyboardTimingOf(event) }); };
     const subscriptions = [
       Keyboard.addListener("keyboardDidShow", change),
       Keyboard.addListener("keyboardDidHide", hide),
@@ -95,7 +104,7 @@ export function useOverlayKeyboardViewport(active: boolean, enabled = true) {
       ] : []),
     ];
     return () => subscriptions.forEach((subscription) => subscription.remove());
-  }, [enabled, active]);
+  }, [enabled, active, glide]);
 
   // A Modal owns a full-screen coordinate space (statusBarTranslucent) whose top is the window's; a region's layer
   // starts below the host's chrome and may end above the window bottom. Measure the actual layer height so Android
@@ -103,14 +112,16 @@ export function useOverlayKeyboardViewport(active: boolean, enabled = true) {
   // the keyboard's window-space top with the layer's window-space bottom.
   const viewportHeight = layerHeight ?? containment?.layerFrame?.height ?? windowHeight;
   const viewportBottom = (containment?.layerFrame?.y ?? 0) + viewportHeight;
-  const dockedKeyboard = enabled && keyboardFrame !== null
-    // Android converts IME pixels to float dp independently from window dimensions;
-    // exact width comparison rejected a full-width keyboard by 0.000013 dp on API 36.
-    && keyboardFrame.height > 0 && Math.abs(keyboardFrame.screenX) <= 1
-    && keyboardFrame.width >= windowWidth - 1;
-  const keyboardInset = dockedKeyboard
-    ? Math.max(0, viewportBottom - keyboardFrame.screenY)
-    : 0;
+  const lift = (frame: KeyboardMetrics | null): KeyboardLift => {
+    const docked = enabled && frame !== null
+      // Android converts IME pixels to float dp independently from window dimensions;
+      // exact width comparison rejected a full-width keyboard by 0.000013 dp on API 36.
+      && frame.height > 0 && Math.abs(frame.screenX) <= 1
+      && frame.width >= windowWidth - 1;
+    return { inset: docked ? Math.max(0, viewportBottom - frame.screenY) : 0, docked };
+  };
+  liftAt.current = lift;
+  const { inset: keyboardInset, docked: dockedKeyboard } = lift(keyboardFrame);
   return { viewportHeight, keyboardInset, dockedKeyboard, keyboardTiming, setLayerHeight };
 }
 

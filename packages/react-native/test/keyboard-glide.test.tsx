@@ -101,7 +101,7 @@ describe("Sheet", () => {
     // and the footer inside it by that, less the safe area it no longer pads.
     expect(lift()).toBe(0);
     expect({ top: top(), footer: footer() }).toEqual(before);
-    expect(motion.started.map(({ kind, config }) => [kind, config.toValue])).toEqual([["spring", KEYBOARD], ["spring", -225], ["spring", -77]]);
+    expect(motion.started.map(({ kind, config }) => [kind, config.toValue])).toEqual([["timing", KEYBOARD], ["timing", -225], ["timing", -77]]);
     motion.finish();
     expect(lift()).toBe(KEYBOARD);
     expect({ top: top(), footer: footer() }).toEqual({ top: 59, footer: WINDOW - KEYBOARD - 60 - sheetRecipe.content.paddingBottom });
@@ -250,16 +250,75 @@ describe("Sheet", () => {
   });
 });
 
-it.each([
-  [{ duration: 250, easing: "keyboard" }, "spring", { stiffness: 529, damping: 46, mass: 1 }],
-  [{ duration: 180, easing: "easeOut" }, "timing", { duration: 180 }],
-  [{ duration: 0, easing: "keyboard" }, "timing", { duration: 0 }],
-] as const)("takes its motion from the event (%j)", (event, kind, config) => {
-  mount(<ScreenLayout title="Form" footer={<Text>Save</Text>}><Text>Body</Text></ScreenLayout>, () => null, () => ({ measureInWindow: (read: (...frame: number[]) => void) => read(0, 0, 390, WINDOW) }));
+const FRAME = 1000 / 60;
+const keyboardAt = (ms: number) => 1 - (1 + 0.023 * ms) * Math.exp(-0.023 * ms);
+const form = <ScreenLayout title="Form" footer={<Text>Save</Text>}><Text>Body</Text></ScreenLayout>;
+const showForm = () => {
+  mount(form, () => null, () => ({ measureInWindow: (read: (...frame: number[]) => void) => read(0, 0, 390, WINDOW) }));
   motion.started.length = 0;
+};
+const progress = (at: number, x: number) => (motion.started[at]!.config.easing as (x: number) => number)(x);
+
+it.each([
+  [{ duration: 250, easing: "keyboard" }, 400 - FRAME, keyboardAt(FRAME)],
+  [{ duration: 180, easing: "easeOut" }, 180 - FRAME, 1 - (1 - FRAME / 180) ** 2],
+] as const)("takes its motion from the event (%j)", (event, duration, first) => {
+  vi.spyOn(performance, "now").mockReturnValue(1000);
+  showForm();
   rise(KEYBOARD, event);
-  for (const started of motion.started) { expect(started.kind).toBe(kind); expect(started.config).toMatchObject({ ...config, useNativeDriver: true }); }
   expect(motion.started.length).toBeGreaterThan(0);
+  motion.started.forEach(({ kind, config }, at) => {
+    expect([kind, config.useNativeDriver]).toEqual(["timing", true]);
+    expect(config.duration).toBeCloseTo(duration, 6);
+    expect(progress(at, 0)).toBeCloseTo(first, 6);
+    expect(progress(at, 1)).toBe(1);
+  });
+});
+
+it("applies a keyboard without motion at once", () => {
+  showForm();
+  rise(KEYBOARD, { duration: 0, easing: "keyboard" });
+  expect(motion.started.length).toBeGreaterThan(0);
+  expect(motion.started.every(({ kind, config }) => kind === "timing" && config.duration === 0)).toBe(true);
+});
+
+// 2026-12-23 iOS capture: a comment field left two frames after the keyboard and stood half under it on the way.
+it("starts a rise in the keyboard's event, ahead of the render, which does not start it again", () => {
+  showForm();
+  let atEvent = 0;
+  act(() => { keyboard.__emit("keyboardWillChangeFrame", KEYBOARD); atEvent = motion.started.length; });
+  expect(atEvent).toBe(2);
+  expect(motion.started).toHaveLength(atEvent);
+});
+
+it("joins the keyboard where it is when the motion can only start with the render", () => {
+  const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+  showForm();
+  rise();
+  motion.finish();
+  motion.started.length = 0;
+  act(() => { keyboard.__emit("keyboardWillHide"); now.mockReturnValue(1040); });
+  expect(motion.started.length).toBeGreaterThan(0);
+  motion.started.forEach((_, at) => expect(progress(at, 0)).toBeCloseTo(keyboardAt(40 + FRAME), 6));
+});
+
+it("takes a second event as another motion of the keyboard", () => {
+  const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+  showForm();
+  rise();
+  now.mockReturnValue(1100);
+  motion.started.length = 0;
+  rise(KEYBOARD + 40);
+  expect(motion.started.length).toBeGreaterThan(0);
+  motion.started.forEach((_, at) => expect(progress(at, 0)).toBeCloseTo(keyboardAt(FRAME), 6));
+});
+
+it("stays where it is when a keyboard comes and goes before a render", () => {
+  showForm();
+  act(() => { keyboard.__emit("keyboardWillChangeFrame", KEYBOARD); keyboard.__emit("keyboardWillHide"); });
+  motion.finish();
+  expect(shift(byId("hjm-screen-footer"))).toBe(0);
+  expect(hosts(props => flat(props.style).paddingBottom === KEYBOARD)).toHaveLength(0);
 });
 
 it("follows shortly behind a keyboard that Android reports only once it stands", () => {

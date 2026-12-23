@@ -24,36 +24,65 @@ import { motionCurve } from "./overlay-motion.js";
  * `pointerEvents="box-none"` (2026-12-23 Utilverse 더치 정산: the footer's outer view lay unseen over 추가하기, 294pt above
  * the footer, and the button did not answer until the keyboard was closed).
  *
+ * The keyboard does not wait for us: UIKit starts it with the event, and a surface that went through a render first left
+ * two frames after it, half under it (2026-12-23 iOS capture of a comment field: the same curve, 35 ms late). So a rise,
+ * which changes no layout yet, starts in the event itself (`meet`), and every motion joins the keyboard's curve where the
+ * keyboard is by then instead of starting it over (`keyboardMotion`).
+ *
  * LayoutAnimation is not used: it takes the next commit of the whole app, whichever that is, and Fabric draws its
  * keyboard curve as a straight line.
  */
 export type KeyboardLift = Readonly<{ inset: number; docked: boolean }>;
 
-/** What the keyboard event said about its own motion; null applies the new layout at once. */
-export type KeyboardTiming = Readonly<{ duration: number; easing: KeyboardEvent["easing"] }> | null;
+/** What the keyboard event said about its own motion, and when (`performance.now()`); null applies the new layout at once. */
+export type KeyboardTiming = Readonly<{ duration: number; easing: KeyboardEvent["easing"]; at: number }> | null;
 
-/** iOS sends no duration when the keyboard does not animate. Android reports the keyboard only once it stands. */
+/**
+ * Call it in the event's own listener. iOS sends no duration when the keyboard does not animate. Android reports the
+ * keyboard only once it stands.
+ */
 export function keyboardTimingOf(event: Pick<KeyboardEvent, "duration" | "easing">): KeyboardTiming {
-  return Platform.OS === "ios" && !(event.duration > 0) ? null : { duration: event.duration, easing: event.easing };
+  return Platform.OS === "ios" && !(event.duration > 0) ? null : { duration: event.duration, easing: event.easing, at: performance.now() };
 }
 
 // iOS reports its keyboard curve only by name. Fitted to the keyboard's top edge in a 60fps capture (2026-12-23, 874pt
-// tall screen: 787, 741, 696, 665, 634, 613 ... 545): critically damped, 23/s, squared error 0.0003.
-const iosKeyboardSpring = { stiffness: 529, damping: 46, mass: 1, overshootClamping: true, restDisplacementThreshold: 0.5, restSpeedThreshold: 10 } as const;
+// tall screen: 787, 741, 696, 665, 634, 613 ... 545): critically damped, 23/s, squared error 0.0003. Written out instead of
+// given to Animated.spring, which can only begin at rest. The event's 250 ms is not this curve's length: after 400 ms 0.1%
+// is left, less than half a point of any keyboard.
+const iosKeyboardCurve = (ms: number) => { const x = 0.023 * ms; return 1 - (1 + x) * Math.exp(-x); };
+const iosKeyboardLength = 400;
+/** Whether the keyboard of that event is still moving. Android's stands from the start. */
+export const keyboardUnderWay = (timing: KeyboardTiming) => timing !== null && Platform.OS === "ios"
+  && performance.now() - timing.at < (timing.easing === "keyboard" ? iosKeyboardLength : timing.duration);
+/** The step of an Animated frame list (TimingAnimation.js). */
+const frameTime = 1000 / 60;
 
-type StartMotion = (value: Animated.Value, toValue: number) => Animated.CompositeAnimation;
+/** `underWay`: the value already runs on this very motion and only gets another goal. */
+type StartMotion = (value: Animated.Value, toValue: number, underWay: boolean) => Animated.CompositeAnimation;
+/** `of`: the keyboard motion it belongs to, null for one of our own. */
+type Motion = Readonly<{ of: KeyboardTiming; start: StartMotion }>;
 
-function keyboardMotion(timing: KeyboardTiming): StartMotion {
-  return (value, toValue) => {
+/** Made once for everything that starts together, so that nested parts share one place on the curve. */
+function keyboardMotion(timing: KeyboardTiming): Motion {
+  const now = performance.now();
+  return { of: timing, start: (value, toValue, underWay) => {
     // Not setValue: the animated host writes its place back to the committed tree when an animation completes.
     if (timing === null) return Animated.timing(value, { toValue, duration: 0, useNativeDriver: true });
     // The keyboard already stands on Android, so this is a short catch-up of ours, not its own curve.
     if (Platform.OS !== "ios") return Animated.timing(value, { toValue, duration: keyboardTransitionDuration, easing: motionCurve("enter"), useNativeDriver: true });
-    if (timing.easing === "keyboard") return Animated.spring(value, { toValue, ...iosKeyboardSpring, useNativeDriver: true });
-    const curve = timing.easing === "easeIn" ? Easing.in(Easing.quad) : timing.easing === "easeOut" ? Easing.out(Easing.quad)
+    const named = timing.easing === "easeIn" ? Easing.in(Easing.quad) : timing.easing === "easeOut" ? Easing.out(Easing.quad)
       : timing.easing === "easeInEaseOut" ? Easing.inOut(Easing.quad) : Easing.linear;
-    return Animated.timing(value, { toValue, duration: timing.duration, easing: curve, useNativeDriver: true });
-  };
+    const [length, curve] = timing.easing === "keyboard" ? [iosKeyboardLength, iosKeyboardCurve]
+      : [timing.duration, (ms: number) => named(Math.min(1, ms / timing.duration))];
+    // Where the keyboard is by now, plus the frame every step is late: Animated computes it for the display link's
+    // `timestamp`, the refresh that has passed (RCTNativeAnimatedNodesManager stepAnimations), and it shows at the next.
+    // What the way to the main thread and to its first step takes cannot be known here and is left out: a surface can
+    // still trail by that.
+    const from = Math.min(length, now - timing.at + frameTime);
+    const passed = underWay ? curve(from) : 0;
+    const duration = length - from;
+    return Animated.timing(value, { toValue, duration, easing: x => x >= 1 ? 1 : (curve(from + x * duration) - passed) / (1 - passed), useNativeDriver: true });
+  } };
 }
 
 export type GlideFrame = Readonly<{ y: number; height: number }>;
@@ -92,6 +121,7 @@ class GlidePart {
   running = false;
   private absorbed = true;
   private run = 0;
+  private motion: KeyboardTiming = null;
 
   update(next: Partial<PartState>) {
     const state = { ...this.state, ...next };
@@ -107,15 +137,17 @@ class GlidePart {
     if (before && now) this.update({ fixed: this.state.fixed + before.y - now.y });
     this.frame = now ?? before;
   }
-  start(toValue: number, motion: StartMotion, onEnd: () => void) {
+  start(toValue: number, motion: Motion, onEnd: () => void) {
     const run = ++this.run;
+    const underWay = this.running && motion.of !== null && this.motion === motion.of;
     this.aim = toValue;
     this.running = true;
+    this.motion = motion.of;
     // A replaced or stopped animation also reports its end; only the last one started speaks for the part.
-    motion(this.value, toValue).start(() => { if (run !== this.run) return; this.running = false; onEnd(); });
+    motion.start(this.value, toValue, underWay).start(() => { if (run !== this.run) return; this.running = false; onEnd(); });
   }
   /** Moves the part `net` away from its place in the present layout. */
-  go(net: number, motion: StartMotion, onEnd: () => void) {
+  go(net: number, motion: Motion, onEnd: () => void) {
     const toValue = net - this.state.fixed;
     const absorbed = this.absorbed;
     this.absorbed = true;
@@ -154,6 +186,8 @@ class GlideEngine {
   private readonly clock = new GlidePart();
   goal: KeyboardLift;
   layout: KeyboardLift;
+  /** The target the last render was given. `goal` can be ahead of it (`meet`). */
+  asked: KeyboardLift;
   timing: KeyboardTiming = null;
   held: () => boolean = () => false;
   room: KeyboardGlideScope["roomLost"] = (from, to) => to.inset - from.inset;
@@ -164,6 +198,7 @@ class GlideEngine {
 
   constructor(lift: KeyboardLift, viewport: number) {
     this.goal = lift;
+    this.asked = lift;
     this.layout = lift;
     this.placed = { layout: lift, viewport, held: false };
     this.clock.reset(lift.inset);
@@ -182,11 +217,25 @@ class GlideEngine {
   get rising() { return this.goal.inset > this.layout.inset; }
   get reducedMotion() { for (const part of this.parts) if (part.reducedMotion) return true; return false; }
 
+  /**
+   * The keyboard event, ahead of the render it asks for. Only what leaves the layout alone can start here; a fall makes
+   * the layout grow back, which is the render's to do.
+   */
+  readonly meet = (lift: KeyboardLift, timing: KeyboardTiming) => {
+    if (this.held() || lift.inset < this.layout.inset || sameLift(lift, this.goal)) return;
+    const instant = timing === null || this.reducedMotion || this.parts.size === 0;
+    // Without motion the render does it all. It will not see a goal of ours that is taken back before it ran.
+    if (instant && !sameLift(lift, this.asked)) return;
+    this.goal = lift;
+    this.timing = timing;
+    this.settle(instant);
+  };
+
   settle(instant: boolean) {
     if (this.held()) return;
     for (const part of this.parts) part.refresh();
-    const motion: StartMotion = this.leaving && !this.reducedMotion
-      ? (value, toValue) => Animated.spring(value, { toValue, ...spring.sheet, useNativeDriver: true })
+    const motion: Motion = this.leaving && !this.reducedMotion
+      ? { of: null, start: (value, toValue) => Animated.spring(value, { toValue, ...spring.sheet, useNativeDriver: true }) }
       : keyboardMotion(instant ? null : this.timing);
     this.leaving = false;
     this.starting = true;
@@ -206,7 +255,7 @@ class GlideEngine {
   distanceOut(part: GlidePart) { return this.layout.inset - part.state.fixed - part.aim; }
   leave(part: GlidePart, motion: StartMotion) {
     this.leaving = true;
-    part.start(this.layout.inset - part.state.fixed, motion, () => undefined);
+    part.start(this.layout.inset - part.state.fixed, { of: null, start: motion }, () => undefined);
   }
   reset() {
     this.leaving = false;
@@ -226,6 +275,8 @@ export type KeyboardGlide = Readonly<{
   /** The keyboard has come up further than the layout has been cut. */
   rising: boolean;
   scope: KeyboardGlideScope;
+  /** Call from the keyboard event, beside the state update that brings the same lift here as `target`. */
+  meet(lift: KeyboardLift, timing: KeyboardTiming): void;
   /** `measured(from, to)` while a rise has not been cut into the layout yet, else 0. */
   pending(measured: (from: KeyboardLift, to: KeyboardLift) => number): number;
   distanceOut(part: GlidePart): number;
@@ -254,14 +305,20 @@ export function useKeyboardGlide({ target, timing, viewport = 0, held = neverHel
   engine.commit = setLayout;
   if (roomLost) engine.room = roomLost;
   const isHeld = held();
-  if (!isHeld) {
-    if (!sameLift(engine.goal, target)) engine.goal = target;
-    engine.timing = timing;
+  // Compared with the target last rendered, not with the goal: a render of something else (the field's focus) can come
+  // between the event and its state update, and would take the goal back. A release meets whatever came meanwhile.
+  if (!isHeld && (engine.placed.held || !sameLift(engine.asked, target))) {
+    engine.asked = target;
+    if (!sameLift(engine.goal, target)) {
+      engine.goal = target;
+      // What a held surface has left to do once it is let go is its own motion; the keyboard's is over.
+      engine.timing = timing !== null && engine.placed.held ? { ...timing, at: performance.now() } : timing;
+    }
   }
   // A window that resized itself has nothing to move, nor has a layout nobody registered a part with (KeyboardAvoiding
   // around children it cannot know). A layout that only has to be cut late registers a part that stays (`stillPart`).
   const resized = !isHeld && !engine.placed.held && engine.placed.viewport !== viewport;
-  const instant = timing === null || resized || engine.reducedMotion || engine.parts.size === 0;
+  const instant = engine.timing === null || resized || engine.reducedMotion || engine.parts.size === 0;
   const goal = engine.goal;
   // Growing back (or a change without motion) belongs to this very commit; a rise waits for `finish`.
   const next = !isHeld && !sameLift(goal, layout) && (instant || goal.inset <= layout.inset) ? goal : layout;
@@ -276,6 +333,7 @@ export function useKeyboardGlide({ target, timing, viewport = 0, held = neverHel
   useLayoutEffect(() => () => engine.halt(), [engine]);
   const [api] = useState(() => ({
     scope: engine.scope,
+    meet: engine.meet,
     pending: (measured: KeyboardGlideScope["roomLost"]) => engine.rising ? measured(engine.layout, engine.goal) : 0,
     distanceOut: (part: GlidePart) => engine.distanceOut(part),
     leave: (part: GlidePart, motion: StartMotion) => engine.leave(part, motion),

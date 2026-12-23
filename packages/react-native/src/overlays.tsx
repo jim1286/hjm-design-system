@@ -79,7 +79,7 @@ import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { SheetBodyContext, SheetBodyScrollContext, SheetScrollOwnershipContext, type SheetBodyScroll } from "./internal/sheet-body-scroll.js";
 import { signOverlayInput, useFocusedInputReveal, useRevealWithGlide } from "./internal/focused-input-reveal.js";
-import { KeyboardGlideContext, measurePlace, useGlidePart, useKeyboardGlide, type KeyboardGlideScope, type KeyboardLift } from "./internal/keyboard-glide.js";
+import { KeyboardGlideContext, measurePlace, useGlidePart, useKeyboardGlide, type KeyboardGlide, type KeyboardGlideScope, type KeyboardLift } from "./internal/keyboard-glide.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import { resolveNativeShadowElevation } from "./internal/styles.js";
@@ -140,9 +140,11 @@ const fillLayer = { bottom: 0, left: 0, position: "absolute", right: 0, top: 0 }
  * half of what it takes, less whatever a card that no longer fits gives up in height.
  */
 function useDialogKeyboard(active: boolean, viewportPadding: Readonly<{ paddingTop: number; paddingBottom: number }>) {
-  const { viewportHeight, keyboardInset, dockedKeyboard, keyboardTiming, setLayerHeight } = useOverlayKeyboardViewport(active);
+  const keyboardGlide = useRef<KeyboardGlide>(null);
+  const { viewportHeight, keyboardInset, dockedKeyboard, keyboardTiming, setLayerHeight } = useOverlayKeyboardViewport(active, keyboardGlide);
   const target = useMemo<KeyboardLift>(() => ({ inset: keyboardInset, docked: dockedKeyboard }), [dockedKeyboard, keyboardInset]);
   const glide = useKeyboardGlide({ target, timing: keyboardTiming, viewport: viewportHeight });
+  keyboardGlide.current = glide;
   const layerRef = useRef<ComponentRef<typeof View>>(null);
   const cardRef = useRef<ComponentRef<typeof View>>(null);
   const paddingOf = (lift: KeyboardLift) => lift.docked ? spacing.md + lift.inset : viewportPadding.paddingBottom;
@@ -1421,7 +1423,8 @@ export function Sheet({
   const [layered, setLayered] = useState(visible);
   useEffect(() => { if (!visible) setEntered(false); else setLayered(true); }, [visible]);
   const focusScope = useInitialFocusScope({ mode: initialFocus, active: visible && entered, layer: useOverlayLayer(layered), enabled: placement !== "bottom" });
-  const { viewportHeight, keyboardInset, dockedKeyboard, keyboardTiming, setLayerHeight } = useOverlayKeyboardViewport(nativeVisible, keyboardAvoidance);
+  const keyboardGlide = useRef<KeyboardGlide>(null);
+  const { viewportHeight, keyboardInset, dockedKeyboard, keyboardTiming, setLayerHeight } = useOverlayKeyboardViewport(nativeVisible, keyboardGlide, keyboardAvoidance);
   /** The field inside this sheet that last took focus; only its keyboard is the sheet's to put away. */
   const sheetField = useRef<unknown>(null);
   const dockedKeyboardRef = useRef(dockedKeyboard);
@@ -1512,6 +1515,7 @@ export function Sheet({
   const bodyRoomLost: KeyboardGlideScope["roomLost"] = (from, to) => -panelHeightChange(from, to) - (bottomInsetAt(from) - bottomInsetAt(to));
   const keyboardLift = useMemo<KeyboardLift>(() => ({ inset: keyboardInset, docked: dockedKeyboard }), [dockedKeyboard, keyboardInset]);
   const glide = useKeyboardGlide({ target: keyboardLift, timing: keyboardTiming, viewport: viewportHeight, held: () => dragHoldRef.current || !visibleRef.current, roomLost: bodyRoomLost });
+  keyboardGlide.current = glide;
   const { layout: laidOut, reset: resetGlide, leave: leaveWithGlide, distanceOut } = glide;
   const panel = useGlidePart(glide.scope, {
     measure: () => measurePlace(panelRef, layerRef),

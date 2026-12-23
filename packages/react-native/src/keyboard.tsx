@@ -15,7 +15,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useFocusedInputReveal } from "./internal/focused-input-reveal.js";
-import { KeyboardGlideContext, keyboardTimingOf, useKeyboardGlide, type KeyboardGlide, type KeyboardGlideScope, type KeyboardTiming } from "./internal/keyboard-glide.js";
+import { KeyboardGlideContext, keyboardTimingOf, keyboardUnderWay, useKeyboardGlide, type KeyboardGlide, type KeyboardGlideScope, type KeyboardLift, type KeyboardTiming } from "./internal/keyboard-glide.js";
 import { RegionKeyboardOwnershipContext } from "./internal/region-keyboard-ownership.js";
 
 export type KeyboardAvoidingProps = KeyboardAvoidanceDescriptor &
@@ -51,6 +51,7 @@ export type NestedKeyboardOwners = Readonly<{ claim(key: object, focused: boolea
 export const NestedKeyboardOwnersContext = createContext<NestedKeyboardOwners | null>(null);
 
 const noLift = { overlap: 0, timing: null } as const;
+const liftOf = (overlap: number): KeyboardLift => ({ inset: overlap, docked: overlap > 0 });
 
 /**
  * Height of the keyboard overlapping `host`'s bottom edge. Padding only the real overlap keeps hosts above
@@ -69,6 +70,9 @@ export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeo
   // The overlap last set, read by the keyboard listeners without re-subscribing.
   const current = useRef(0);
   const claims = useRef(new Map<object, () => boolean>());
+  const target = useMemo(() => liftOf(overlap), [overlap]);
+  const glide = useKeyboardGlide({ target, timing, ...(roomLost ? { roomLost } : {}) });
+  const { meet: meetGlide } = glide;
   // Measures the shown keyboard against the host's current frame; set by the listeners below.
   const remeasure = useRef<() => void>(() => {});
   const nestedOwners = useMemo<NestedKeyboardOwners>(() => ({
@@ -77,12 +81,13 @@ export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeo
         claims.current.set(key, holds);
         // Focus moved from a field of the host's into the region: the host's lift goes at once.
         current.current = 0;
+        meetGlide(liftOf(0), null);
         setLift(noLift);
       } else claims.current.delete(key);
     },
-  }), []);
+  }), [meetGlide]);
   useEffect(() => {
-    if (!enabled) { current.current = 0; setLift(noLift); return; }
+    if (!enabled) { current.current = 0; meetGlide(liftOf(0), null); setLift(noLift); return; }
     // iOS reports the frame before the animation, Android only after it ends;
     // subscribing to both keeps one code path for the measured height.
     const showEvent = Platform.OS === "ios" ? "keyboardWillChangeFrame" : "keyboardDidShow";
@@ -92,11 +97,13 @@ export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeo
       const value = Math.max(0, next);
       if (value === current.current) return;
       current.current = value;
+      meetGlide(liftOf(value), timing);
       setLift({ overlap: value, timing });
     };
     // The keyboard on screen, kept until it hides: a region field whose focus arrives after the keyboard event (iOS
     // posts it before a text view's begin-editing) is met when the region takes the keyboard.
     let shown: KeyboardEvent | null = null;
+    let shownTiming: KeyboardTiming = null;
     // A region whose focused field was removed (a sheet closed on its save with the field still focused) gets no blur:
     // React Native blurs the field from its unmount, and the native blur event finds no component to deliver to. The
     // claim stayed, so a field of the host's own met no keyboard of its own: the draft page's 고치기 field stayed under
@@ -112,21 +119,21 @@ export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeo
       if (keyboardTop === undefined || !host.current) { apply(keyboardHeight, timing); return; }
       host.current.measureInWindow((_x, y, _width, viewHeight) => apply(Math.min(keyboardHeight, y + viewHeight - keyboardTop), timing));
     };
-    const show = Keyboard.addListener(showEvent, (event) => { shown = event; meet(keyboardTimingOf(event)); });
+    const show = Keyboard.addListener(showEvent, (event) => { shown = event; shownTiming = keyboardTimingOf(event); meet(shownTiming); });
     const hide = Keyboard.addListener(hideEvent, (event) => { shown = null; apply(0, keyboardTimingOf(event)); });
     // Only the region taking the keyboard re-measures. Releasing it is followed by the next field's keyboard event or
     // the hide, so focus moving between two region fields does not drop the lift for a moment.
-    const unsubscribe = region?.subscribe(() => { if (region.owns() && shown) meet(keyboardTimingOf(shown)); });
+    // The field's focus follows the keyboard event at once, so the motion joins a keyboard still on its way; beside one
+    // that already stands it is the region's own.
+    const unsubscribe = region?.subscribe(() => { if (region.owns() && shown) meet(keyboardUnderWay(shownTiming) ? shownTiming : keyboardTimingOf(shown)); });
     // A host whose frame moves under a shown keyboard meets it again. The avoiding layout around a region lifts on the
     // keyboard event (iOS posts it before the field's focus) and drops the lift when the region's field claims the
     // keyboard; the region's layout measured in between saw the frame shrunk by that lift, met no overlap and kept
     // its footer under the keyboard once the frame grew back (2026-12-18 Utilverse QA round 17, a draft's 후보 input).
     remeasure.current = () => { if (shown) meet(null); };
     return () => { remeasure.current = () => {}; show.remove(); hide.remove(); unsubscribe?.(); };
-  }, [enabled, host, region]);
+  }, [enabled, host, meetGlide, region]);
   const onHostLayout = useCallback(() => remeasure.current(), []);
-  const target = useMemo(() => ({ inset: overlap, docked: overlap > 0 }), [overlap]);
-  const glide = useKeyboardGlide({ target, timing, ...(roomLost ? { roomLost } : {}) });
   return { overlap, glide, nestedOwners, onHostLayout };
 }
 

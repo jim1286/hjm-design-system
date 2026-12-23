@@ -74,7 +74,7 @@ import { BottomCTA } from "@hjmds/react-native/bottom-cta";
 | 크기 | 아래 여백: 키보드 닫힘 = `safeAreaBottom`, 열림 = 키보드 높이 + `offset`(기본 `spacing.sm` 12) | `design-contracts/src/native-platform.ts`(`resolveKeyboardInset`, `keyboardAvoidanceDefaults`) |
 | 간격 | safe area는 키보드 높이 안에 포함돼 한 번만 센다 | `design-contracts/src/native-platform.ts`(`resolveKeyboardInset`) |
 | 순서·정렬 | 화면 맨 아래, 스크롤 영역 **바깥**에서 하단 행동(BottomCTA, 입력창)만 감싼다. 본문 스크롤은 위에 따로 둔다 | `react-native/src/keyboard.tsx` |
-| 고정·스크롤 | 안의 `ScreenLayout`·`ChatScreen`은 footer와 본문이 키보드 이벤트의 시간과 곡선으로 함께 움직인다(개발 소스·미게시, 2026-12-23). 그 밖의 자식은 무엇을 옮겨야 할지 알 수 없어 여백이 한 번에 바뀐다. 하단 입력줄·버튼은 안에 둔 `ScreenLayout`의 `footer`(`ChatScreen`은 `composer`)에 넣는다. `ScreenLayout` 옆에 형제로 두면, 그 화면이 키보드와 함께 움직이는 동안(footer가 있거나 가운데 정렬·상태 안내일 때) 영역의 여백이 움직임이 끝난 뒤에 바뀌어 형제는 키보드가 멈춘 다음에야 올라온다 | `react-native/src/keyboard.tsx` |
+| 고정·스크롤 | 안의 `ScreenLayout`·`ChatScreen`은 footer와 본문이 키보드 이벤트의 시간과 곡선으로 함께 움직인다(개발 소스·미게시, 2026-12-23. 시작 시점은 [ScreenLayout](screen-layout.md)). 그 밖의 자식은 무엇을 옮겨야 할지 알 수 없어 여백이 한 번에 바뀐다. 하단 입력줄·버튼은 안에 둔 `ScreenLayout`의 `footer`(`ChatScreen`은 `composer`)에 넣는다. `ScreenLayout` 옆에 형제로 두면, 그 화면이 키보드와 함께 움직이는 동안(footer가 있거나 가운데 정렬·상태 안내일 때) 영역의 여백이 움직임이 끝난 뒤에 바뀌어 형제는 키보드가 멈춘 다음에야 올라온다 | `react-native/src/keyboard.tsx` |
 | 좁은 폭·큰 글자 | — | — |
 
 ```text
