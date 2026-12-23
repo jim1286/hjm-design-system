@@ -156,11 +156,13 @@ import { AlertDialog } from "@hjmds/react-native/overlays";
   삭제·Apple 인증·로컬 정리의 성공을 뜻하지 않는다. 처리 결과는 제품 상태 화면이 계속 보여 준다.
 - Native에서 `onConfirm`이 처리 중일 때 소유자가 먼저 닫으면 결과는 `cancelled`·`interrupted`로 온다(미게시). 기다리기를
   그만뒀다는 뜻이며 작업의 실패나 미실행을 뜻하지 않는다. 작업의 성패가 필요하면 처리가 끝날 때까지 `open`을 유지한다.
-- `onOpenChange(false, …)`를 받으면 그 호출 안에서 `open`을 내린다. `await` 뒤나 `startTransition`으로 늦게 닫으면 거절로 보고
+- `onOpenChange(false, …)`를 받으면 그 호출 안에서 `open`을 내린다. `await` 뒤, `startTransition`, 라우터 이동(`setParams`·`back`·`replace`)으로 늦게 닫으면 거절로 보고
   새 질문으로 다시 준비한다. 그 뒤 닫으면 Native 결과는 `confirmed`가 아니라 `cancelled`·`programmatic`이다. 거절한 뒤 화면을 떠난
   닫기와 구분할 수 없어 앞의 확인을 이어 붙이지 않는다. 기다릴 작업은 `onConfirm`에 넣는다.
+  라우터로 닫는 창은 `open`을 먼저 내리고 `onResult`에서 이동한다.
 - Native에서 닫기를 받고 대화상자를 바로 언마운트해도(`{target ? <AlertDialog … /> : null}`) 이미 답한 결과는 온다(미게시). 언마운트 뒤에는
-  화면을 알 수 없어 항상 `left: true`다. 답하기 전이나 `onConfirm` 처리 중에 언마운트하면 결과는 오지 않는다.
+  화면을 알 수 없어 항상 `left: true`다. 답하기 전이나 `onConfirm` 처리 중에 소유자가 언마운트하면 결과는 오지 않는다.
+  소유자가 아니라 바깥 시트가 내려가며 언마운트된 경우에는 처리 중이던 답이 온다([겹친 창](../../overlay-stack.md#화면을-떠난-창--overlayscopeprovider-2026-12-23-native-개발-소스미게시)).
 - 열린 채 `request`의 대상을 바꾸지 않는다. 대상이 다르면 `key`를 다르게 준다.
 - Native에서 매우 긴 확인 문구는 본문이 스크롤되도록 바뀌었지만 큰 글자 실기기 검증은 끝나지 않았다([Dialog](../../dialog.md)).
   문구를 자르거나 글자 크기 상한으로 피하지 않는다.

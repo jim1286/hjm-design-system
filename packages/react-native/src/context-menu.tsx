@@ -1,5 +1,5 @@
 import { cloneElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { Animated, Platform, Pressable, View, useWindowDimensions, type AccessibilityActionEvent, type GestureResponderEvent } from "react-native";
+import { Animated, Pressable, View, useWindowDimensions, type AccessibilityActionEvent, type GestureResponderEvent } from "react-native";
 import { overlayMotion, resolveScrim } from "@hjmds/design-contracts/foundations";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { menuRecipe } from "@hjmds/design-contracts/recipes";
@@ -70,10 +70,8 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   const { presented, popup } = usePresentedPopup(overlayMotion.menu, open, environment.reducedMotion);
   /** Whether the screen has stayed in front since the menu came up: a row must not act over the next one. */
   const stillHere = useRef<() => boolean>(() => true);
-  // iOS must dismiss this modal before the product opens another sheet; Android has no onDismiss.
+  // iOS must dismiss this modal before the product opens another sheet.
   const runQueued = () => { const id = queued.current; queued.current = null; if (id && stillHere.current()) onAction(id); };
-  const wasOpen = useRef(false);
-  useEffect(() => { if (wasOpen.current && !presented && Platform.OS !== "ios") runQueued(); wasOpen.current = presented; });
   // Reopened while closing: the row that was closing it must not run under the open menu.
   useEffect(() => { if (open) { queued.current = null; stillHere.current = capture(); } }, [capture, open]);
   useEffect(() => { if (disabled) setAnchor(undefined); }, [disabled]);

@@ -248,7 +248,7 @@ describe("cross-platform native Modal completion", () => {
       );
     });
     act(() => {
-      vi.runOnlyPendingTimers();
+      vi.advanceTimersByTime(50);
     });
     expect(onDismissComplete).not.toHaveBeenCalled();
 

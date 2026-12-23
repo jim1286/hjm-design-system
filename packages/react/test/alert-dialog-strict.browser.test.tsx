@@ -1,7 +1,7 @@
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { AlertDialog } from "../src/overlays.js";
+import { AlertDialog, Dialog } from "../src/overlays.js";
 import { HjmProvider } from "../src/provider.js";
 import "../src/styles.css";
 
@@ -43,4 +43,27 @@ it("asks again when its owner refuses the close after the confirmation", async (
   expect(confirm().disabled).toBe(false);
   await act(async () => confirm().click());
   expect(change).toHaveBeenCalledTimes(2);
+});
+
+it("returns focus to where it was opened from after its mode changed while open", async () => {
+  const opener = document.createElement("button");
+  document.body.append(opener); opener.focus();
+  const ask = { mode: "confirm", title: "삭제할까요?", description: "되돌릴 수 없어요.", confirmLabel: "삭제", cancelLabel: "취소" } as const;
+  const done = { mode: "alert", title: "삭제했어요", description: "목록에서 사라졌어요.", confirmLabel: "확인" } as const;
+  const render = (open: boolean, request: typeof ask | typeof done) => act(async () => root.render(<HjmProvider><AlertDialog open={open} onOpenChange={() => undefined} request={request} /></HjmProvider>));
+  await render(true, ask);
+  await render(true, done);
+  expect(document.activeElement?.textContent).toBe("확인");
+  await render(false, done);
+  expect(document.activeElement).toBe(opener);
+  opener.remove();
+});
+
+it("reports the owner's own close after a refused one as programmatic", async () => {
+  const complete = vi.fn();
+  const render = (open: boolean) => act(async () => root.render(<HjmProvider reducedMotion><Dialog open={open} onOpenChange={() => undefined} onDismissComplete={complete} title="편집" closeLabel="닫기" /></HjmProvider>));
+  await render(true);
+  await act(async () => document.querySelector<HTMLButtonElement>(".hjm-dialog__close")!.click());
+  await render(false);
+  await vi.waitFor(() => expect(complete).toHaveBeenCalledExactlyOnceWith({ reason: "programmatic" }));
 });

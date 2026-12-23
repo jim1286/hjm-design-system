@@ -173,7 +173,7 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
   forwardedRef,
 ) {
   const modalLayer = getModalLayer(modalPriority);
-  const [open, changeOpen] = useOpenState({
+  const [open, changeOpen, asks] = useOpenState({
     ...(openProp === undefined ? {} : { open: openProp }),
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
@@ -212,7 +212,8 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
     if (!wasOpenRef.current) return;
     wasOpenRef.current = false;
     settle();
-  }, [open, visible]);
+    // `asks`: still open when a close asked for commits, its owner refused, and that reason is not the next close's.
+  }, [asks, open, visible]);
   const epochRef = useRef(0);
   useEffect(() => {
     const epoch = epochRef.current + 1;
@@ -385,7 +386,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
     const contentRef = useRef<HTMLDivElement>(null);
     const cancelRef = useRef<HTMLButtonElement>(null);
     const confirmRef = useRef<HTMLButtonElement>(null);
-    const initialFocusRef = getAlertDialogInitialFocus(request.mode) === "cancel"
+    const initialFocusRef = getAlertDialogInitialFocus(question.mode) === "cancel"
       ? cancelRef
       : confirmRef;
     const id = useId().replaceAll(":", "");
@@ -501,7 +502,8 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
                     <Button
                       ref={cancelRef}
                       tone="secondary"
-                      disabled={busy || closing}
+                      disabled={busy}
+                      aria-disabled={closing || undefined}
                       onClick={() => cancel("cancel-action")}
                     >
                       {shown.request.cancelLabel}
@@ -511,7 +513,9 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
                     ref={confirmRef}
                     tone={tone === "danger" ? "danger" : "primary"}
                     loading={busy}
-                    disabled={closing || shown.confirmDisabled}
+                    disabled={shown.confirmDisabled}
+                    // Not `disabled`, which drops focus: a refused close asks again from the same button.
+                    aria-disabled={closing || undefined}
                     onClick={() => void confirm()}
                   >
                     {shown.request.confirmLabel}
@@ -670,7 +674,10 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
     }
     sheetDrag.release(velocity);
     releasedVelocity.current = velocity;
-    requestClose("swipe");
+    if (requestClose("swipe")) return;
+    // Nobody was asked, so no answer will bring it back.
+    releasedVelocity.current = null;
+    sheetDrag.settle(velocity);
   };
   const finishDragRef = useRef(finishDrag);
   finishDragRef.current = finishDrag;
@@ -766,10 +773,10 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
   const titleId = `${id}-title`;
   const descriptionId = `${id}-description`;
   const requestClose = (reason: SheetDismissReason) => {
-    if (lifecycleRef.current.requestClose(reason, busy, policy)) {
-      dismissReasonRef.current = reason;
-      changeOpen(false, { reason });
-    }
+    if (!lifecycleRef.current.requestClose(reason, busy, policy)) return false;
+    dismissReasonRef.current = reason;
+    changeOpen(false, { reason });
+    return true;
   };
   useEffect(() => {
     if (open) {

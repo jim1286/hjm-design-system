@@ -13,7 +13,7 @@ import { Text } from "../src/primitives.js";
 let renderer: ReactTestRenderer | undefined;
 afterEach(() => { act(() => renderer?.unmount()); renderer = undefined; });
 
-it("renders the same Modal with untouched props when no region is present", () => {
+it("renders the same Modal with its props when no region is present", () => {
   const onShow = vi.fn(), onDismiss = vi.fn(), onRequestClose = vi.fn();
   act(() => {
     renderer = create(<OverlayPresenter visible transparent statusBarTranslucent animationType="none"
@@ -23,7 +23,10 @@ it("renders the same Modal with untouched props when no region is present", () =
   });
   const modal = renderer!.root.findByType(Modal);
   expect(modal.props).toMatchObject({ visible: true, transparent: true, statusBarTranslucent: true, animationType: "none",
-    supportedOrientations: ["portrait"], onShow, onDismiss, onRequestClose });
+    supportedOrientations: ["portrait"], onShow, onRequestClose });
+  // Wrapped, to be reported once on both platforms (useOverlayWindow); one that comes while it is up is passed on.
+  act(() => modal.props.onDismiss());
+  expect(onDismiss).toHaveBeenCalledOnce();
   expect(modal.findByProps({ testID: "content" })).toBeDefined();
 });
 

@@ -1380,6 +1380,11 @@ describe("expanded cross-platform component contracts", () => {
     expect(lifecycle.requestClose("back", true)).toBe(false);
     expect(lifecycle.requestClose("programmatic", true)).toBe(true);
     expect(lifecycle.beginDismiss()).toBe(second);
+
+    const reopened = createSheetLifecycle(true);
+    expect(reopened.requestClose("close-action", false)).toBe(true);
+    expect(reopened.open()).toBe(1);
+    expect(reopened.requestClose("close-action", false)).toBe(true);
   });
 
   it("keeps every compact control at a 44-unit effective target", () => {

@@ -345,6 +345,15 @@ export function useModalFocus({
   escapeRef.current = onEscape;
   const resolveInitialFocusRef = useRef(resolveInitialFocus);
   resolveInitialFocusRef.current = resolveInitialFocus;
+  // Read when needed: a question that changes its mode while open changes this ref, and activating again for it took a
+  // control inside the dialog for the one to return focus to.
+  const initialFocus = useRef(initialFocusRef);
+  useEffect(() => {
+    if (initialFocus.current === initialFocusRef) return;
+    initialFocus.current = initialFocusRef;
+    const top = getTopModal();
+    if (active && top?.element === contentRef.current) initialFocusRef?.current?.focus();
+  }, [active, contentRef, initialFocusRef]);
 
   useEffect(() => {
     if (!active) return;
@@ -370,7 +379,7 @@ export function useModalFocus({
       activeModalStack.push(modal);
       if (layerRef) layerRef.current = modal;
       synchronizeModalBackgroundIsolation();
-      const explicit = initialFocusRef?.current ?? null;
+      const explicit = initialFocus.current?.current ?? null;
       const resolved = resolveInitialFocusRef.current?.(explicit !== null) ?? null;
       const initial = explicit ?? resolved ?? getFocusable(content)[0] ?? content;
       if (getTopModal() === modal) initial.focus();
@@ -402,7 +411,7 @@ export function useModalFocus({
       const handleFocusIn = (event: FocusEvent) => {
         if (getTopModal() !== modal) return;
         if (event.target instanceof Node && !modalContainsNode(modal, event.target)) {
-          (initialFocusRef?.current ?? getFocusable(content)[0] ?? content).focus();
+          (initialFocus.current?.current ?? getFocusable(content)[0] ?? content).focus();
         }
       };
       const releaseEscape = listenForEscape({
@@ -450,7 +459,7 @@ export function useModalFocus({
       if (retryTimer !== undefined) clearTimeout(retryTimer);
       release?.();
     };
-  }, [active, contentRef, fallbackReturnRef, initialFocusRef, layerRef, priority, returnFocusRef]);
+  }, [active, contentRef, fallbackReturnRef, layerRef, priority, returnFocusRef]);
 }
 
 export function renderTrigger(

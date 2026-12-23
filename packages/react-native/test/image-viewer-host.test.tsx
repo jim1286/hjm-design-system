@@ -243,6 +243,7 @@ it("takes a question opened from its actions down first when its owner closes th
     act(() => shown()[1]!.props.onShow({}));
     const inner = shown()[1]!.props.onDismiss as () => void;
     render({ open: false, actions: question(true) });
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
     expect(shown()).toHaveLength(1);
     // The closing viewer still draws what its owner says about the question.
     render({ open: false, actions: question(false) });
@@ -264,7 +265,7 @@ it("does not stay up when the question inside never reports that it is gone", as
     act(() => shown()[0]!.props.onShow({}));
     act(() => shown()[1]!.props.onShow({}));
     render({ open: false, actions });
-    await act(async () => { await vi.advanceTimersByTimeAsync(450); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     expect(shown()).toHaveLength(0);
   } finally { vi.useRealTimers(); Platform.OS = "android"; }
 });

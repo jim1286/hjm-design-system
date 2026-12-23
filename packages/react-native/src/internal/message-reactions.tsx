@@ -1,6 +1,6 @@
 import type { ComponentRef } from "react";
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
-import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions } from "react-native";
 import { control, glyph, resolveScrim } from "@hjmds/design-contracts/foundations";
 import { chatMessageRecipe, holdMenuRecipe, screenPatternRecipe, type ChatReactionSummaryItem } from "@hjmds/design-contracts/screen-patterns";
 import { resolveIconButtonPresentation, type MenuItemTone } from "@hjmds/design-contracts/recipes";
@@ -52,7 +52,6 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const asDeclared = useDeclaredLook();
   const firstAction = useRef<ComponentRef<typeof View>>(null);
-  // Android does not deliver Modal.onDismiss; restore after removing its native surface.
   const close = () => setAnchor(undefined);
   const { shown: open, departedRef, capture } = useOverlayGate({ open: anchor !== undefined && !picker.disabled, windowOnly: true, notifyLeave: close });
   /** Whether the screen has stayed in front since the menu came up: neither focus nor a row's action belongs over the next one. */
@@ -65,11 +64,6 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   useEffect(() => { if (picker.disabled) setAnchor(undefined); }, [picker.disabled]);
   const restore = () => { if (!stillHere.current()) return; const handle = findNodeHandle(trigger.current); if (handle) AccessibilityInfo.setAccessibilityFocus(handle); };
   const focusPicker = () => { const handle = findNodeHandle(firstAction.current); if (handle) AccessibilityInfo.setAccessibilityFocus(handle); };
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (wasOpen.current && !open && Platform.OS !== "ios") { restore(); runQueuedAction(); }
-    wasOpen.current = open;
-  }, [open]);
   // The anchor is the pressed content's top edge, so the preview stays where it was (strip above it,
   // actions below), as in the measured hold menus. A fixed −76 offset lifted action-only comment menus.
   const stripOffset = picker.options.length ? holdMenuRecipe.stripHeight + holdMenuRecipe.gap : 0;

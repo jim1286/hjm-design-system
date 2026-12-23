@@ -6,8 +6,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { Gallery, type VerticalPullOptions } from "react-native-zoom-toolkit";
 import { containerDefaults, containerRecipe } from "@hjmds/design-contracts/components/container";
 import { Spinner } from "./internal/spinner.js";
-import { OverlayPresenter, nestedTeardownLimit, useWindowHold, type OverlayPresenterProps } from "./internal/overlay-containment.js";
-import { shouldAwaitNativeModalDismiss } from "./internal/modal-lifecycle.js";
+import { OverlayPresenter, type OverlayPresenterProps } from "./internal/overlay-containment.js";
 import { useOverlayGate } from "./internal/overlay-gate.js";
 import { Button, IconButton } from "./actions.js";
 import { SegmentedControl } from "./inputs.js";
@@ -116,33 +115,22 @@ function validateImageViewer(props: ImageViewerProps) {
 /**
  * Every open is a new session, so it starts at the requested image. Closing lowers `visible` and unmounts once the
  * window is gone: unmounted at once, the window skipped its turn after a menu or question opened from `actions`
- * (useNestedWindowOrder), and could stay over the next screen with nothing in it.
+ * (useOverlayWindow), and could stay over the next screen with nothing in it.
  */
 export function ImageViewer(props: ImageViewerProps) {
   const { shown } = useOverlayGate({ open: props.open, notifyLeave: () => props.onClose() });
   if (shown) validateImageViewer(props);
-  const { held, onHeld } = useWindowHold();
   const [view, setView] = useState({ up: shown, mounted: shown, visit: 0 });
-  // Opened again on its way down, it waits for the old window; one still held up by an inner window never went.
-  const current = shown && !view.up && (!view.mounted || held) ? { up: true, mounted: true, visit: view.visit + 1 }
+  // Opened again on its way down, it waits for the old window.
+  const current = shown && !view.up && !view.mounted ? { up: true, mounted: true, visit: view.visit + 1 }
     : !shown && view.up ? { ...view, up: false } : view;
   if (current !== view) setView(current);
   // Owners often empty `items` as they close; the closing window keeps the photos it showed. `actions` stays live: a
   // question opened from it is closed by the same owner, and frozen it would never hear of it.
   const last = useRef(props);
   if (current.up) last.current = props;
-  const presented = useRef(false);
-  const down = useCallback(() => {
-    presented.current = false;
-    setView(previous => previous.up ? previous : { ...previous, mounted: false });
-  }, []);
+  const down = useCallback(() => setView(previous => previous.up ? previous : { ...previous, mounted: false }), []);
   const closing = current.mounted && !current.up;
-  useEffect(() => {
-    if (!closing || held) return undefined;
-    // iOS reports the end of its fade through onDismiss; the limit covers a window a modal route took down unreported.
-    const timer = setTimeout(down, shouldAwaitNativeModalDismiss(presented.current) ? nestedTeardownLimit : 0);
-    return () => clearTimeout(timer);
-  }, [closing, down, held]);
   if (!current.mounted) return null;
   const { onImageStatusChange, onIndexChange, ...photos } = last.current;
   // A closed viewer reports nothing more to its product.
@@ -153,7 +141,7 @@ export function ImageViewer(props: ImageViewerProps) {
   // `bg` is HJM's: `extend` keeps the product's dark roles for its controls and `actions` slot, which `replace` reset
   // to HJM defaults (2026-12-07, same cause as CircularPhotoCropper).
   return <HjmNativeProvider theme="dark" brandPalette={{ dark: { bg: "#000000" } }} brandPaletteMode="extend">
-    <ImageViewerWindow visible={!closing} onHeld={onHeld} onShow={() => { presented.current = true; }} onDismiss={down}
+    <ImageViewerWindow visible={!closing} onDismiss={down}
       onRequestClose={session.onClose} supportedOrientations={session.supportedOrientations}>
       <ImageViewerSession key={JSON.stringify([current.visit, session.items.map(item => [item.id, item.uri, item.width, item.height])])} {...session} closing={closing} />
     </ImageViewerWindow>
@@ -164,7 +152,7 @@ export function ImageViewer(props: ImageViewerProps) {
  * Inside an OverlayRegion the viewer fills the region (the caller passes the region's safeAreaInsets); outside it is a
  * full-screen Modal. Apart from the session, so replacing the photos does not take the window down and up again.
  */
-function ImageViewerWindow({ children, ...props }: Pick<OverlayPresenterProps, "visible" | "onHeld" | "onShow" | "onDismiss" | "onRequestClose" | "supportedOrientations"> & Readonly<{ children: ReactNode }>) {
+function ImageViewerWindow({ children, ...props }: Pick<OverlayPresenterProps, "visible" | "onDismiss" | "onRequestClose" | "supportedOrientations"> & Readonly<{ children: ReactNode }>) {
   const { environment } = useHjmNativeTheme();
   return <OverlayPresenter {...props} presentationStyle="fullScreen" animationType={environment.reducedMotion ? "none" : "fade"}>{children}</OverlayPresenter>;
 }

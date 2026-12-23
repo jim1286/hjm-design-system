@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { OverlayNestingContext } from "./overlay-nesting.js";
 import { useOverlayContainment } from "./overlay-region-context.js";
 import { OverlayScopeContext } from "./overlay-scope-context.js";
 
@@ -47,7 +48,13 @@ export function useOverlayGate({ open, windowOnly = false, keeps = false, busy =
   departedRef.current = departed;
 
   const visit = useRef(0);
-  useLayoutEffect(() => () => { visit.current += 1; }, [active, target]);
+  // Compared, not counted in a cleanup: Suspense, Activity and StrictMode run cleanups with nobody having left.
+  const place = useRef({ active, target });
+  useLayoutEffect(() => {
+    if (place.current.active === active && place.current.target === target) return;
+    place.current = { active, target };
+    visit.current += 1;
+  }, [active, target]);
   /** Answers later whether the screen has stayed in front, with the same target, since this call. */
   const capture = useCallback(() => {
     const here = !departedRef.current;
@@ -74,9 +81,12 @@ export function useOverlayGate({ open, windowOnly = false, keeps = false, busy =
     if (!keeps && !busy) notify.current({});
   }, [busy, departed, keeps, moved, open]);
 
+  // The window it was opened in is on its way out and takes it along. Its owner is not asked: nobody left this overlay,
+  // and one still open comes back with that window.
+  const closing = useContext(OverlayNestingContext)?.closing ?? false;
+
   return {
-    shown: open && !departed,
-    departed,
+    shown: open && !departed && !closing,
     /** The screen shows another target than the one the overlay was opened for. */
     moved,
     /** For the first line of an action: a touch that began before the screen changed still ends on the overlay. */

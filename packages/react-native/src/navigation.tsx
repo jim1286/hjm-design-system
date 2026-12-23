@@ -124,11 +124,6 @@ import { Button, IconButton } from "./actions.js";
 import { ScreenExitButton, type ScreenExit } from "./internal/screen-exit.js";
 import { validateScreenExit, validateTopBarActionGroup, type TopBarActionGroupItemDescriptor } from "@hjmds/design-contracts/screen-patterns";
 import { Spinner } from "./feedback.js";
-import {
-scheduleAfterNativeModalTeardown,
-shouldAwaitNativeModalDismiss,
-type NativeModalTeardownTask,
-} from "./internal/modal-lifecycle.js";
 import { useControllableState } from "./internal/state.js";
 import { minimumTargetStyle, resolveNativeShadowElevation } from "./internal/styles.js";
 import { Text } from "./primitives.js";
@@ -1990,69 +1985,24 @@ export type MenuTriggerRenderProps = Readonly<{
   onPress: () => void;
 }>;
 
-function useMenuAfterDismiss(visible: boolean, departed: boolean) {
+/** What a choice still has to do, run once the menu's window has gone. */
+function useMenuAfterDismiss(visible: boolean) {
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
-  const mountedRef = useRef(true);
-  const generationRef = useRef(0);
-  const shownRef = useRef(false);
-  const previousVisibleRef = useRef(visible);
-  const pendingRef = useRef<null | (() => void | Promise<void>)>(null);
-  const taskRef = useRef<NativeModalTeardownTask | null>(null);
-  const complete = useCallback(() => {
-    if (!mountedRef.current || visibleRef.current) return;
-    taskRef.current?.cancel();
-    taskRef.current = null;
-    shownRef.current = false;
-    const pending = pendingRef.current;
-    pendingRef.current = null;
-    if (pending) void pending();
-  }, []);
-  useLayoutEffect(() => {
-    const wasVisible = previousVisibleRef.current;
-    previousVisibleRef.current = visible;
-    if (!wasVisible && visible) {
-      // Reopening invalidates the previous selection; its late teardown must not run under the new menu.
-      generationRef.current += 1;
-      taskRef.current?.cancel();
-      taskRef.current = null;
-      pendingRef.current = null;
-      shownRef.current = false;
-    }
-    if (!wasVisible || visible || shouldAwaitNativeModalDismiss(shownRef.current)) return;
-    taskRef.current?.cancel();
-    const generation = generationRef.current;
-    taskRef.current = scheduleAfterNativeModalTeardown(() => {
-      if (generation === generationRef.current) complete();
-    });
-  }, [complete, visible]);
-  // Left while waiting for iOS to report the window gone: a modal route may have taken it down itself, and then that
-  // report is not certain to come.
-  useLayoutEffect(() => {
-    if (!departed || visible || pendingRef.current === null || taskRef.current !== null) return;
-    const generation = generationRef.current;
-    taskRef.current = scheduleAfterNativeModalTeardown(() => {
-      if (generation === generationRef.current) complete();
-    });
-  }, [complete, departed, visible]);
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      generationRef.current += 1;
-      pendingRef.current = null;
-      taskRef.current?.cancel();
-    };
-  }, []);
-  return {
-    queue(callback: null | (() => void | Promise<void>)) {
-      pendingRef.current = callback;
+  const pending = useRef<null | (() => void | Promise<void>)>(null);
+  // Reopening invalidates the previous selection, and so does unmounting.
+  useLayoutEffect(() => { if (visible) pending.current = null; }, [visible]);
+  useEffect(() => () => { pending.current = null; }, []);
+  const [api] = useState(() => ({
+    queue(callback: null | (() => void | Promise<void>)) { pending.current = callback; },
+    onDismiss() {
+      if (visibleRef.current) return;
+      const run = pending.current;
+      pending.current = null;
+      if (run) void run();
     },
-    onDismiss: complete,
-    onShow() {
-      shownRef.current = true;
-    },
-  } as const;
+  }));
+  return api;
 }
 
 export type MenuProps<
@@ -2182,7 +2132,7 @@ export function Menu<
   const opened = open ?? uncontrolledOpen;
   const openedRef = useRef(opened);
   openedRef.current = opened;
-  const { shown: visible, departed, departedRef, capture } = useOverlayGate({ open: opened, notifyLeave: () => close("programmatic") });
+  const { shown: visible, departedRef, capture } = useOverlayGate({ open: opened, notifyLeave: () => close("programmatic") });
   const [uncontrolledSingle, setUncontrolledSingle] = useState<Value | null>(
     selection.mode === "single" ? selection.defaultSelectedKey ?? null : null,
   );
@@ -2209,11 +2159,9 @@ export function Menu<
   const [anchor, setAnchor] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   // The menu stays presented for its short exit; the dismissal (and the action waiting for it) follows that exit.
   const { presented, popup } = usePresentedPopup(overlayMotion.menu, visible, theme.environment.reducedMotion, presentation !== "anchored" || anchor !== null);
-  const modalDismiss = useMenuAfterDismiss(presented, departed);
-  const dismissQueue = useRef(modalDismiss);
-  dismissQueue.current = modalDismiss;
+  const modalDismiss = useMenuAfterDismiss(presented);
   // Reopened while closing: the selection that was closing it must not run under the open menu.
-  useLayoutEffect(() => { if (visible) dismissQueue.current.queue(null); }, [visible]);
+  useLayoutEffect(() => { if (visible) modalDismiss.queue(null); }, [modalDismiss, visible]);
   const densityContract = menuRecipe.density[density];
   const presentationRecipe = menuRecipe.presentations[presentation];
   // A region's insets inside an OverlayRegion, the window's otherwise: the menu root is the overlay layer.
@@ -2442,7 +2390,6 @@ export function Menu<
         onDismiss={modalDismiss.onDismiss}
         onRequestClose={() => close("escape")}
         onShow={() => {
-          modalDismiss.onShow();
           measureAnchor();
           focusFirstItem();
         }}

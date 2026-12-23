@@ -250,7 +250,7 @@ const geometry = resolveImageInspectionGeometry(
 
 사용자의 전사 사진 확대 요청에 따라 뷰어가 검은 전체 화면, 원본 비율 `contain`, 왼쪽 상단 닫기,
 하단 사진 이름·여러 장일 때 이전/다음·순서를 제공한다. `actions` 슬롯은 신고 등 제품 행동을 오른쪽 상단에 둔다.
-`actions`에서 연 확인창이 처리 중일 때 뷰어를 닫으면 Native에서는 그 결과를 받지 못하므로 `onResult` 뒤에 닫는다(미게시). 제품별 테마 덮어쓰기는 필요하지 않다.
+`actions`에서 연 확인창이 처리 중일 때 뷰어를 닫으면 Native에서는 성공만 `left: true` 결과로 오고 실패는 다시 보이지 않는다. 처리 중에는 뷰어를 닫지 않고 `onResult` 뒤에 닫는다(미게시). 제품별 테마 덮어쓰기는 필요하지 않다.
 사진·사진 선택 미리보기·도구 입력/결과가 대상이며 로고·장식·선택 행동을 가진 그림에는 자동 적용하지 않는다.
 
 Web은 `@hjmds/react/image-viewer`에서 `ImageViewer`를 import한다. Native와 같은 `open`,

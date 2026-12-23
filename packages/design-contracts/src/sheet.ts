@@ -151,10 +151,11 @@ export function createSheetLifecycle(
 
   return {
     open() {
+      // Opened again before its exit began to dismiss it, the same cycle goes on; the close it had agreed to does not.
+      closeRequested = false;
       if (activeCycle !== null) return activeCycle;
       sequence += 1;
       activeCycle = sequence;
-      closeRequested = false;
       return activeCycle;
     },
     beginDismiss() {

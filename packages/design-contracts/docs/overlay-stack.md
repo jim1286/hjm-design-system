@@ -115,11 +115,14 @@ HJM은 라우터를 import하지 않는다. expo-router와 `@react-navigation`�
   `ImmersiveOverlay`·`ContextMenu`·메시지 반응·`CircularPhotoCropper`(`WindowModal`), `GestureSheet`(gorhom 포털).
   `NativeContextMenu`는 OS가 띄우는 메뉴라 대상이 아니다. RN `Modal`은 `WindowModal` 한 곳만 그리며 `modal-sites.test.ts`가 지킨다.
 - **region 안:** region에 담긴 창은 화면의 일부라 새 화면을 덮지 못하므로 닫지 않는다.
-- **겹친 창(iOS):** UIKit은 위에 다른 창이 떠 있는 창을 내리라는 요청을 위의 창만 내리라는 뜻으로 받는다. 그래서 안쪽 창이 내려간 뒤 바깥 창을 내린다.
-  화면을 떠난 때만이 아니라 소유자가 바깥 창만 닫을 때도, 공급자가 없어도 같다. 안쪽 소유자가 `open`을 유지해도 바깥이 닫히면 안쪽 창을 함께 내린다.
-  안쪽 창이 끝을 알리지 않으면 400ms 뒤에 내린다. `ImageViewer`도 바로 언마운트하지 않고 `visible`을 먼저 내려 이 순서를 따른다.
-  닫히는 동안 사진은 닫기 직전 것을, `actions`는 최신 것을 그린다.
-  소유자가 바깥 창을 통째로 언마운트하면(`{open ? <ImageViewer open /> : null}`) 기다릴 창이 없어 순서를 지키지 못한다. 관문을 거치지 않는 창이 하나라도 있으면 이 순서가 깨진다.
+- **겹친 창(iOS·Android):** 바깥 창을 내리면 그 안에서 연 오버레이를 먼저 닫고, 마지막 하나가 창을 내리고 퇴장까지 마친 뒤 바깥 창을 내린다.
+  화면을 떠날 때도, 소유자가 바깥만 닫을 때도, 공급자가 없어도 같다. 안쪽 소유자에게는 닫으라고 묻지 않으며, `open`이 남아 있으면 바깥이 다시 열릴 때 함께 보인다.
+  iOS의 UIKit은 위에 창이 떠 있는 창을 내리라는 요청을 위의 창만 내리라는 뜻으로 받아 빈 창을 남긴다. 두 플랫폼 모두 창이 내려가면 안의 화면이 언마운트되어, 퇴장 중이던 안쪽 확인의 결과가 틀어진다.
+  - 안쪽 창은 `visible`이 커밋될 때부터 센다. `onShow`는 등장 애니메이션이 끝나야 와서 늦다.
+  - 창이 내려간 사실은 `internal/overlay-containment.tsx`의 `useOverlayWindow` 한 곳이 `onDismiss`로 한 번 알린다. Android에서도 같다. iOS가 알려 주지 않으면 400ms 뒤에 알린다. 다른 오버레이는 자기 대기 타이머를 두지 않는다.
+  - **처리 중인 확인:** RN `Modal`은 투명해도 떠 있는 동안 모든 터치를 받는다. 그래서 처리 중이라고 바깥 창을 붙잡지 않는다. 확인창은 언마운트하고, 그 질문은 가장 바깥 창의 컴포넌트가 보관한다. 다시 마운트된 확인창이 이어받고, 그전에 성공하면 `onOpenChange(false, confirm)`과 `onResult`(`left: true`)를 보낸다.
+  - `ImageViewer`도 바로 언마운트하지 않고 `visible`을 먼저 내려 이 순서를 따른다. 닫히는 동안 사진은 닫기 직전 것을, `actions`는 최신 것을 그린다.
+  - 소유자가 바깥 창을 통째로 언마운트하면(`{open ? <ImageViewer open /> : null}`) 기다릴 창이 없어 순서를 지키지 못한다. 관문을 거치지 않는 창이 하나라도 있으면 이 순서가 깨진다.
 - **시스템 창(iOS, 네이티브 수정 필요):** 시트에서 연 공유 창·사진 선택기·카메라는 HJM이 세지 못한다. 그 상태에서 화면을 떠나면
   시스템 창만 내려가고 빈 시트 창이 새 화면의 터치를 막는다. JS에서는 시스템 창이 떠 있는지 알 수 없어 네이티브에서 고친다.
   - **빈 창:** React Native 상류 수정 [`f20f857241`](https://github.com/facebook/react-native/commit/f20f857241)을 앱의 0.88 패치에 넣는다. 위에 다른 창이 있으면 자기를 띄운 쪽에 dismiss를 보내 함께 내린다.
@@ -131,7 +134,7 @@ HJM은 라우터를 import하지 않는다. expo-router와 `@react-navigation`�
 - **닫기 거절:** 닫기를 요청한 호출의 상태 변경이 커밋된 때에도 `open`이면 거절이다. 0ms 타이머나 microtask로 판정하지 않는다.
   렌더보다 먼저 돌면 확인한 답이 취소로 바뀐다. `AlertDialog`·`Sheet`·`Dialog`와 Web이 같다.
 - **대상이 바뀐 닫기:** `onOpenChange` detail에 `moved: true`가 함께 온다. 소유자는 가려진 닫기만 거절할 수 있다. 이전 대상의 창을 새 대상 위에 다시 띄우지 않는다.
-- **닫힘 완료:** 화면이 떠난 닫힘은 iOS `onDismiss`를 기다리지 않는다. 화면이 함께 사라지면 오지 않을 수 있다.
-  대신 창의 `visible`이 실제로 내려간 뒤에 완료를 알린다. 안쪽 창을 기다리는 동안 먼저 알리면 소유자가 창을 언마운트해 순서가 깨진다.
+- **닫힘 완료:** 창의 `visible`이 실제로 내려가고 `useOverlayWindow`가 해제를 알린 뒤에 완료를 알린다. 안쪽 창을 기다리는 동안 먼저 알리면 소유자가 창을 언마운트해 순서가 깨진다.
+- **떠났는지 판정:** 화면의 `active`나 대상이 실제로 달라졌을 때만 떠난 것으로 센다. Suspense 대체 화면이나 Activity 숨김은 화면 이동이 아니다.
 - **AlertDialog 수정:** 처리 중인 확인을 소유자가 강제로 닫으면 층 해제·초점 복귀·다시 열기가 빠지던 결함을 같이 고쳤다. 결과는 Web처럼 `interrupted`다.
-- **기기 확인 전:** 겹친 창의 순서(시트 안 `ImageViewer`를 연 채 이동하고 `onDismissComplete`에서 시트를 언마운트하는 경우 포함), 400ms 상한, 애니메이션 없이 바로 내려가는 창(`ImmersiveOverlay`, 감속 모션의 `ImageViewer`·메시지 반응)은 기기에서 확인한다.
+- **기기 확인 전:** 겹친 창의 순서(안쪽 창이 뜨는 도중에 바깥을 닫는 경우, 시트 안 `ImageViewer`를 연 채 이동하고 `onDismissComplete`에서 시트를 언마운트하는 경우 포함), 400ms 상한, 애니메이션 없이 바로 내려가는 창(`ImmersiveOverlay`, 감속 모션의 `ImageViewer`·메시지 반응)은 기기에서 확인한다.
