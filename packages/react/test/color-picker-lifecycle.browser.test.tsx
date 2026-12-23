@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { ColorPicker } from "../src/color-picker.js";
 import { HjmProvider } from "../src/provider.js";
+import "../src/styles.css";
 let host: HTMLDivElement, root: Root;
 const labels = { hue: "Hue", saturation: "Saturation", brightness: "Brightness", hex: "Hex", opacity: "Opacity", invalid: "Invalid" };
 beforeEach(() => { (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true; host = document.createElement("div"); document.body.append(host); root = createRoot(host); });
@@ -31,4 +32,16 @@ it("tells the owner while the HEX text is not a color", async () => {
   await act(async () => root.render(<HjmProvider><ColorPicker label="Color" labels={labels} value="#123456" onValueChange={change} onDraftValidityChange={validity} /></HjmProvider>));
   await draft('#12'); expect(validity).toHaveBeenLastCalledWith(false);
   await draft('#aabbcc'); expect(validity).toHaveBeenLastCalledWith(true); expect(change).not.toHaveBeenCalled();
+});
+// 2026-12-24: at the full 4:3 ratio the area filled a landscape phone and kept the hue bar out of reach.
+it("caps the area and places the controls beside it once both columns fit", async () => {
+ await render(vi.fn());
+ const box = (selector: string) => host.querySelector(selector)!.getBoundingClientRect();
+ for (const [width, height, beside] of [[358, 243, false], [600, 280, false], [812, 280, true]] as const) {
+  host.style.width = `${width}px`;
+  const area = box(".hjm-color-picker__area"), hue = box(".hjm-color-picker__bar--hue");
+  expect(area.height).toBeCloseTo(height, 0);
+  expect(hue.width).toBeCloseTo(area.width, 0);
+  expect(hue.left > area.right).toBe(beside);
+ }
 });

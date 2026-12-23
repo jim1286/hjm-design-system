@@ -1,5 +1,6 @@
 "use client";
 
+import { isBrowserChord } from "./internal/key-chord.js";
 import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
 import { useOptionalHjmTheme } from "./provider.js";
 import { composeRefs } from "./internal.js";
@@ -142,6 +143,8 @@ function ViewerSession(props: ImageViewerProps & SurfaceRef) {
       }}
       onPointerCancel={event => { pointers.current.delete(event.pointerId); if (pullStart.current?.id === event.pointerId) { pullStart.current = null; setSettling(true); setPull(0); } }}
       onKeyDown={event => {
+        // ⌘+ and ⌘- zoom the page, Alt+← goes back.
+        if (isBrowserChord(event)) return;
         if (event.key === "+" || event.key === "=") { event.preventDefault(); clamp(Math.min(4, view.scale + 1)); }
         if (event.key === "-") { event.preventDefault(); clamp(Math.max(1, view.scale - 1)); }
         if (event.key.startsWith('Arrow')) {
@@ -172,7 +175,7 @@ function ViewerImage({ item, loadingLabel, errorLabel, retryLabel }: ImageViewer
 function ImageAttempt({ item, loadingLabel, errorLabel, retryLabel, onRetry }: Pick<ImageViewerProps, 'loadingLabel' | 'errorLabel' | 'retryLabel'> & { item: ImageViewerItem; onRetry: () => void }) {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   return <><img src={item.uri} alt={item.label} draggable={false} onLoad={() => setStatus(current => current === 'error' ? current : 'ready')} onError={() => setStatus("error")} />
-    {status === "loading" ? <span role="status">{loadingLabel}</span> : status === "error" ? <div role="alert">{errorLabel}<button type="button" onClick={onRetry}>{retryLabel}</button></div> : null}</>;
+    {status === "loading" ? <span role="status">{loadingLabel}</span> : status === "error" ? <div role="alert">{errorLabel}<Button tone="secondary" onClick={onRetry}>{retryLabel}</Button></div> : null}</>;
 }
 
 export type CircularPhotoCropperProps = Readonly<{

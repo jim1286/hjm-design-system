@@ -142,7 +142,7 @@ function FoldedRow(props: SwipeActionsProps & Readonly<{ actionsLabel: string }>
       {actions.map(action => {
         const tone = resolveSwipeActionsTileTone(action.intent);
         const disabled = Boolean(busy || action.disabled);
-        return <button key={action.id} type="button" disabled={disabled} onClick={() => void run(action)}
+        return <button key={action.id} type="button" className="hjm-swipe-actions__tile" disabled={disabled} onClick={() => void run(action)}
           style={{
             flex: "0 1 auto", minWidth: tile.minWidth, paddingInline: tile.paddingHorizontal, border: 0, borderRadius: 0, margin: 0,
             background: colorReferenceCss(tone.background), color: colorReferenceCss(tone.content), cursor: disabled ? "default" : "pointer",

@@ -82,6 +82,7 @@ import {
   resolveBadgeCategoryColor,
   validateListRowTrailingAccessory,
   validateListRowCompletion,
+  resolveListRowTitleFloor,
   dividerRecipe,
   validateDividerLineStyle,
   type DividerLineStyle,
@@ -893,6 +894,7 @@ export function ListRow({
         ...(trailing || trailingText || selectionMark ? { marginStart: accessory.gap - listRowRecipe.gap } : {}) }} /> : null}
     </Animated.View>;
   }
+  const titleFloor = trailingText ? resolveListRowTitleFloor(title) * theme.tokens.typography[textVariants.title].fontSize * theme.textScaling.scale : 0;
   const rowContent = (
     <>
       {leading && !leadingAction ? (
@@ -908,7 +910,7 @@ export function ListRow({
         </View>
         </GlyphAppearanceProvider>
       ) : null}
-      <View style={[{ flex: 1, gap: spacing.xxs, minWidth: 0 }, contentStyle]}>
+      <View style={[{ flex: 1, gap: spacing.xxs, minWidth: titleFloor }, contentStyle]}>
         <View
           style={[
             {
@@ -969,12 +971,13 @@ export function ListRow({
         <View
           accessible={interactive ? false : undefined}
           importantForAccessibility={interactive ? "no-hide-descendants" : "auto"}
-          style={[{ flexShrink: 0 }, trailingStyle]}
+          // A value wraps once the title is down to its floor; a control keeps its size.
+          style={[{ flexShrink: trailingText ? 1 : 0 }, trailingStyle]}
         >
           {trailingText ? (
             <Text
               numeric="tabular"
-              style={{ fontWeight: listRowRecipe.trailing.fontWeight, color: resolveColorReference(trailingTextTone ? listRowRecipe.valueTones[trailingTextTone] : listRowRecipe.trailing.textColor, theme.palette) }}
+              style={{ textAlign: theme.environment.direction === "rtl" ? "left" : "right", fontWeight: listRowRecipe.trailing.fontWeight, color: resolveColorReference(trailingTextTone ? listRowRecipe.valueTones[trailingTextTone] : listRowRecipe.trailing.textColor, theme.palette) }}
               variant={textVariants.trailing}
             >
               {trailingText}

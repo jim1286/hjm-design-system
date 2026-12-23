@@ -7,6 +7,7 @@ import { Button,IconButton } from "./actions.js";
 import { Icon } from "./supplemental-display.js";
 import { Stack,Text } from "./layout.js";
 import { useCompositionAction } from "./internal/use-composition-action.js";
+import { revealFocused } from "./internal/reveal-focused.js";
 import { canSubmitChatRoom,filterChatRoomMembers,selectedChatRoomMembers,type ChatRoomProfileValue,type ChatRoomMember,type ChatRoomConfirmation,type ChatRoomMemberActions,type ChatRoomMemberSearch,type ChatRoomSelectionLabels } from "@hjmds/design-contracts/communication";
 import { chatRoomRecipe,resolveSearchCommit } from "@hjmds/design-contracts/screen-patterns";
 import type { CharacterCountOptions } from "@hjmds/design-contracts/character-count";
@@ -146,7 +147,7 @@ export function ChatRoomMembers({members,title,emptyLabel,countLabel,onSelection
 /** People picked so far, kept visible above the list while the search narrows it; tapping one deselects it. */
 function SelectedMembers({members,labels,onRemove,disabled}:{members:readonly ChatRoomMember[];labels:ChatRoomSelectionLabels;onRemove:(id:string)=>void;disabled:boolean}){
  if(members.length===0)return null;
- return <ul className="hjm-chat-room__selected" aria-label={labels.count(members.length)}>{members.map(member=><li key={member.id}>
+ return <ul className="hjm-chat-room__selected" onFocus={revealFocused} aria-label={labels.count(members.length)}>{members.map(member=><li key={member.id}>
  <button type="button" className="hjm-chat-room__selected-item" aria-label={labels.remove(member)} disabled={disabled} onClick={()=>onRemove(member.id)}>
  <Avatar size={chatRoomRecipe.selectedAvatar} {...photoOf(member.photoUrl)} name={member.name} decorative accessory={<span className="hjm-chat-room__badge" data-tone="neutral"><Icon name="close" size="xs"/></span>}/>
  <Text variant="caption" className="hjm-chat-room__selected-name">{member.name}</Text></button></li>)}</ul>;

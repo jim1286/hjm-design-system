@@ -441,10 +441,45 @@
 .hjm-list-row:focus-visible,
 .hjm-card[data-interactive="true"]:focus-visible,
 .hjm-virtual-list:focus-visible,
-.hjm-virtual-list__row:focus-visible {
+.hjm-virtual-list__row:focus-visible,
+.hjm-search-field__clear:focus-visible,
+.hjm-tags-input__remove:focus-visible,
+.hjm-calendar__fold:focus-visible,
+.hjm-swipe-actions__tile:focus-visible,
+.hjm-chat-message__bubble:focus-visible,
+.hjm-chat-message__row:focus-visible,
+.hjm-tabs__panel:focus-visible,
+.hjm-data-table__scroll:focus-visible,
+.hjm-table-family:focus-visible,
+.hjm-collection-rail__viewport:focus-visible,
+.hjm-splitter__pane:focus-visible,
+.hjm-carousel__slide:focus-visible,
+.hjm-code-block__source:focus-visible,
+.hjm-activity-heatmap:focus-visible,
+.hjm-image-viewer__stage:focus-visible,
+.hjm-menubar:focus-visible,
+.hjm-context-menu:focus-visible,
+.hjm-toast-viewport:focus-visible > :nth-child(1 of .hjm-toast) {
   outline: var(--hjm-focus-width) solid var(--hjm-color-focus);
   outline-offset: var(--hjm-focus-offset);
 }
+/* These fill, or stand flush against, a box that clips: an outer ring lost the sides on that edge (2026-12-24 web sweep). */
+:is(.hjm-tabs__tab, .hjm-virtual-list__row, .hjm-search-field__clear, .hjm-tags-input__remove, .hjm-chat-message__row, .hjm-collection-rail__viewport, .hjm-splitter__pane, .hjm-carousel__slide, .hjm-code-block__source, .hjm-image-viewer__stage, .hjm-context-menu):focus-visible { outline-offset: calc(-1 * var(--hjm-focus-width)); }
+/* The tile is a filled plate in any of four tones, so its ring takes the ink that already reads on that fill and stands in
+   from the edge: at the edge, white on red ran into the white row. */
+.hjm-swipe-actions__tile:focus-visible { outline-color: currentColor; outline-offset: calc(-1 * (var(--hjm-focus-width) + var(--hjm-focus-offset))); }
+/* Drawn elsewhere: the switch's track, the card around its activator, the first toast of the region. */
+:is(.hjm-switch, .hjm-card__activator, .hjm-toast-viewport):focus-visible { outline: none; }
+/* Script moves focus here after a skip link or a confirmed action. A landing is not a control, so it draws no ring, like
+   the screen body, search results and sheet step landings. */
+:is(.hjm-layout__main, .hjm-inline-confirm__result):focus { outline: none; }
+/* A rail that scrolls sideways clips both axes. It keeps the outer ring's room inside and gives it back outside, so the
+   content stays on its line. */
+:is(.hjm-reaction-picker[data-layout="strip"]:not([data-expanded]) > .hjm-reaction-picker__options, .hjm-reaction-picker[data-expanded] > .hjm-reaction-picker__options, .hjm-message-composer__attachments) { --hjm-ring-room: calc(var(--hjm-focus-width) + var(--hjm-focus-offset)); margin: calc(-1 * var(--hjm-ring-room)); padding: var(--hjm-ring-room); scroll-padding-inline: var(--hjm-ring-room); }
+:is(.hjm-shortcut-rail:not([data-empty]), .hjm-chat-room__selected) { --hjm-ring-room: calc(var(--hjm-focus-width) + var(--hjm-focus-offset)); margin-inline: calc(-1 * var(--hjm-ring-room)); padding-inline: var(--hjm-ring-room); scroll-padding-inline: var(--hjm-ring-room); }
+/* The browser scrolls a focused control just into view, which left the ring outside a scrolling screen or list. Block axis
+   only: inline scroll margins would move snap positions. */
+:where(:focus-visible) { scroll-margin-block: calc(var(--hjm-focus-width) + var(--hjm-focus-offset)); }
 /* An edge-aligned control overhangs into the container padding, where an outer ring can be clipped by the container's
    overflow (lists, cards); draw the ring inside its own box instead, as the Toast close does. */
 :is(.hjm-icon-button, .hjm-button)[data-edge]:focus-visible, .hjm-notification-bell[data-edge] > .hjm-icon-button:focus-visible { outline-offset: calc(-1 * var(--hjm-focus-width)); }
@@ -987,7 +1022,7 @@
 .hjm-choice__indicator > .hjm-glyph { inline-size: 14px; block-size: 14px; color: var(--hjm-color-on-primary); stroke-width: 3; }
 .hjm-choice[data-size="small"] .hjm-choice__indicator > .hjm-glyph { inline-size: 12px; block-size: 12px; }
 .hjm-choice[data-kind="radio"][data-state="checked"] .hjm-choice__indicator::after { content: ""; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--hjm-color-on-primary); }
-.hjm-choice__copy { display: grid; gap: var(--hjm-space-xxs); padding-block: 2px; }
+.hjm-choice__copy { display: grid; gap: var(--hjm-space-xxs); min-inline-size: 0; padding-block: 2px; overflow-wrap: anywhere; }
 .hjm-choice[data-state="checked"] .hjm-choice__copy > :first-child,
 .hjm-choice[data-state="mixed"] .hjm-choice__copy > :first-child { font-weight: var(--hjm-font-weight-semibold); }
 /* Native groups have no outer inset; remove the browser fieldset margin so sibling content shares one edge. */
@@ -1006,7 +1041,6 @@
 .hjm-choice[data-size="small"] > .hjm-choice__target { gap: var(--hjm-space-xs); padding: var(--hjm-space-xs) var(--hjm-space-sm); }
 .hjm-choice[data-presentation="plain"] > .hjm-choice__target { padding: 0; }
 .hjm-choice__action { flex: 0 0 auto; padding-inline-end: var(--hjm-space-xs); }
-.hjm-choice__target .hjm-choice__copy { min-inline-size: 0; overflow-wrap: anywhere; }
 .hjm-checkbox-group { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .hjm-checkbox-group legend { padding: 0; margin-block-end: var(--hjm-space-xs); font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-checkbox-group__items { display: flex; flex-direction: column; gap: var(--hjm-space-xs); }
@@ -1055,7 +1089,7 @@
 .hjm-choice[data-presentation="chips"], .hjm-choice[data-presentation="chips"] > .hjm-choice__target { gap: var(--hjm-space-xs); }
 .hjm-choice[data-presentation="chips"][data-size="small"], .hjm-choice[data-presentation="chips"][data-size="small"] > .hjm-choice__target { gap: var(--hjm-space-xxs); }
 .hjm-choice[data-presentation="chips"] .hjm-choice__leading { color: inherit; }
-.hjm-choice[data-presentation="chips"] .hjm-choice__copy { min-inline-size: 0; overflow-wrap: anywhere; padding-block: 0; }
+.hjm-choice[data-presentation="chips"] .hjm-choice__copy { padding-block: 0; }
 .hjm-choice[data-presentation="chips"][data-state="checked"], .hjm-choice[data-presentation="chips"][data-state="mixed"] { color: var(--hjm-color-text); border-color: var(--hjm-color-border-control); background: var(--hjm-color-surface-selected); }
 .hjm-choice[data-presentation="chips"]:has(.hjm-choice__input:focus-visible) { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: var(--hjm-focus-offset); }
 /* A described switch: copy + switchRecipe.rowPaddingVertical 8 on both sides, min rowTwoLineMinHeight 56, same as Native.
@@ -1281,6 +1315,9 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-list-row-frame > .hjm-list-row[data-state="disabled"] { cursor: not-allowed; }
 .hjm-list-row__action { flex: 0 0 auto; display: flex; align-items: center; padding-inline-end: var(--hjm-list-row-inline); }
 .hjm-list-row__leading, .hjm-list-row__trailing { flex: 0 0 auto; }
+/* A text value keeps its own width until the title is down to its floor (resolveListRowTitleFloor), then wraps toward the
+   row's end. A control in this slot never shrinks. */
+.hjm-list-row__trailing[data-text] { flex-shrink: 1; min-inline-size: 0; text-align: end; }
 /* Trailing was a blockified span, so an inline svg/switch sat on the text
    baseline 2–2.5px above the row center (2026-10-17 measured audit); a flex
    box centers any trailing node like Native's row-centered View. */
@@ -1306,7 +1343,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
    its ink keep at least 3:1 in every HJM theme (design-contracts test/photo-source-contrast.test.ts). */
 .hjm-photo-source__icon { background: var(--hjm-color-surface-accent); color: var(--hjm-color-content-brand); display: grid; place-items: center; inline-size: 100%; block-size: 100%; border-radius: var(--hjm-radius-md); }
 .hjm-photo-source__icon svg { inline-size: 24px; block-size: 24px; }
-.hjm-list-row__content { flex: 1 1 auto; min-inline-size: 0; display: grid; gap: var(--hjm-space-xxs); }
+.hjm-list-row__content { flex: 1 1 0; min-inline-size: calc(var(--hjm-list-row-title-floor, 0) * var(--hjm-type-body-large-size)); display: grid; gap: var(--hjm-space-xxs); }
 /* listRowRecipe title bodyLarge / description body (2026-10-17: Web inherited 14 for both while Native used the recipe). */
 .hjm-list-row__title { color: var(--hjm-color-text-body); font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); font-weight: var(--hjm-type-title-weight); overflow-wrap: anywhere; }
 .hjm-list-row[data-tone="danger"] .hjm-list-row__title { color: var(--hjm-color-danger); }
@@ -1338,6 +1375,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-list-row__description[data-tone="brand"], .hjm-list-row__trailing[data-tone="brand"] { color: var(--hjm-color-content-brand); }
 .hjm-list-row__description[data-tone="subtle"], .hjm-list-row__trailing[data-tone="subtle"] { color: var(--hjm-color-text-sub); }
 /* listRowRecipe.textSizes.large (2026-12-18): title and description one type step up. */
+.hjm-list-row[data-text-size="large"] .hjm-list-row__content { min-inline-size: calc(var(--hjm-list-row-title-floor, 0) * var(--hjm-type-title-size)); }
 .hjm-list-row[data-text-size="large"] .hjm-list-row__title { font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); }
 .hjm-list-row[data-text-size="large"] .hjm-list-row__description { font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); }
 
@@ -1469,7 +1507,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 /* emptyStateRecipe.density.regular paddingVertical xxxl 40 (2026-10-06; Web had xxl 32, Native read the recipe). */
 /* Like Native, a regular empty state fills the rest of a flex host and centers in it; compact (cards, sheets) stays content-high. */
 /* Empty copy uses body size even inside a title-sized host (2026-10-18 user rule). */
-.hjm-empty-state { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); display: grid; flex-grow: 1; align-content: center; justify-items: center; gap: var(--hjm-space-xs); padding: var(--hjm-space-xxxl) var(--hjm-space-xl); color: var(--hjm-color-text-muted); text-align: center; }
+.hjm-empty-state { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); display: grid; flex-grow: 1; align-content: center; justify-items: center; gap: var(--hjm-space-xs); padding: var(--hjm-space-xxxl) var(--hjm-space-xl); color: var(--hjm-color-text-muted); text-align: center; overflow-wrap: anywhere; }
 .hjm-empty-state[data-density="compact"] { flex-grow: 0; padding-block: var(--hjm-space-xl); }
 .hjm-empty-state__title { color: var(--hjm-color-text); font-weight: var(--hjm-type-title-weight); }
 /* emptyStateRecipe.actionGap: the action starts its own block below the copy (16 from the text, not the 8 between lines). */
@@ -1595,7 +1633,8 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   the pinned search field and the result viewport are new chrome. Rows are
   chrome-identical to Menu items, which is why they carry no separate tokens.
 */
-.hjm-command-palette-positioner { align-items: flex-start; padding-block-start: 10vh; }
+/* Above .hjm-overlay, which centres its card: the palette moved with every change in the number of results. */
+.hjm-overlay.hjm-command-palette-positioner { align-items: flex-start; padding-block-start: 10vh; }
 .hjm-command-palette {
   display: flex;
   flex-direction: column;
@@ -1624,7 +1663,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   align-items: center;
   gap: var(--hjm-space-xs);
   min-block-size: var(--hjm-control-min-touch-target);
-  padding-inline: var(--hjm-space-sm);
+  padding: var(--hjm-space-xs) var(--hjm-space-sm);
   border-radius: var(--hjm-radius-sm);
 }
 .hjm-command-palette__item[aria-disabled="true"] { color: var(--hjm-color-text-weak); }
@@ -1938,7 +1977,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
   align-items: center;
   gap: var(--hjm-space-sm);
   min-block-size: var(--hjm-control-min-touch-target);
-  padding-inline: var(--hjm-space-sm);
+  padding: var(--hjm-space-xs) var(--hjm-space-sm);
   border-radius: var(--hjm-radius-md);
   overflow-wrap: anywhere;
 }
@@ -2321,7 +2360,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   align-items: center;
   gap: var(--hjm-space-sm);
   min-block-size: var(--hjm-sidebar-item-height);
-  padding-inline: var(--hjm-space-sm);
+  padding: var(--hjm-space-xs) var(--hjm-space-sm);
   border-radius: var(--hjm-sidebar-item-radius);
   color: var(--hjm-color-text-body);
   text-decoration: none;
@@ -2389,6 +2428,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   align-items: center;
   gap: var(--hjm-space-xxs);
   min-block-size: var(--hjm-tags-tag-min-height);
+  padding-block: var(--hjm-space-xxs);
   padding-inline-start: var(--hjm-space-xs);
   position: relative;
   /* A tint, not another outline inside the field's own (tagsInputRecipe.tag). */
@@ -2446,7 +2486,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   display: flex;
   align-items: center;
   min-block-size: var(--hjm-control-min-touch-target);
-  padding-inline: var(--hjm-space-xs);
+  padding: var(--hjm-space-xs);
   border-radius: var(--hjm-radius-sm);
   cursor: pointer;
   overflow-wrap: anywhere;
@@ -3156,7 +3196,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-menu__section-label { padding: var(--hjm-space-xs) var(--hjm-space-sm); color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-menu__separator { block-size: 1px; margin: var(--hjm-space-xxs) var(--hjm-space-xs); background: var(--hjm-color-border); }
 .hjm-menu__danger-indicator { flex: 0 0 auto; color: var(--hjm-color-danger); font-weight: var(--hjm-text-emphasis-medium); }
-.hjm-menu__copy { flex: 1 1 auto; min-inline-size: 0; display: grid; gap: var(--hjm-space-xxs); }
+.hjm-menu__copy { flex: 1 1 auto; min-inline-size: 0; display: grid; gap: var(--hjm-space-xxs); overflow-wrap: anywhere; }
 .hjm-menu__description { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); }
 .hjm-menu__leading,
 .hjm-menu__trailing { flex: 0 0 auto; color: var(--hjm-color-text-muted); }
@@ -3826,12 +3866,14 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-context-menu__title { padding: var(--hjm-space-xs) var(--hjm-space-sm); color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* menuRecipe.title (2026-12-18); starts with the items' text, which Web insets by sm inside the padded surface */
 .hjm-context-menu__item { min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; justify-content: space-between; gap: var(--hjm-space-sm); padding: var(--hjm-space-xs) var(--hjm-space-sm); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-body); cursor: pointer; }
 /* Wrap long labels so commands stay readable inside the viewport-bounded menu; truncation was rejected because it hides command meaning. */
-.hjm-context-menu__item > span { min-inline-size: 0; overflow-wrap: anywhere; }
+:is(.hjm-context-menu__item, .hjm-menubar__item) > span { min-inline-size: 0; overflow-wrap: anywhere; }
 /* Leading icon slot is 24 wide with the item gap (sm 12) before the label, as Native ContextMenu; the label takes the rest so a trailing shortcut stays at the end. */
 .hjm-context-menu__icon { flex: 0 0 24px; display: inline-flex; align-items: center; justify-content: center; }
 .hjm-context-menu__label { flex: 1 1 auto; }
 .hjm-context-menu__item[data-tone="danger"] { color: var(--hjm-color-danger); }
 .hjm-context-menu__item[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+/* Key names keep their order in a right-to-left shell, where the bidi rules turned "⌘S" into "S⌘". */
+:is(.hjm-context-menu__shortcut, .hjm-menubar__shortcut) { direction: ltr; unicode-bidi: isolate; }
 .hjm-context-menu__shortcut { flex: 0 0 auto; white-space: nowrap; color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); }
 
 .hjm-menubar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hjm-menubar-gap); min-block-size: var(--hjm-menubar-min-height); padding-inline: var(--hjm-menubar-padding); }
@@ -3844,7 +3886,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-menubar__item { min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; justify-content: space-between; gap: var(--hjm-space-sm); padding: var(--hjm-space-xs) var(--hjm-space-sm); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-body); cursor: pointer; }
 .hjm-menubar__item[data-tone="danger"] { color: var(--hjm-color-danger); }
 .hjm-menubar__item[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
-.hjm-menubar__shortcut { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); }
+.hjm-menubar__shortcut { flex: 0 0 auto; white-space: nowrap; color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); }
 
 /* Asset frame ------------------------------------------------------------ */
 .hjm-asset { position: relative; display: inline-flex; flex: 0 0 auto; }
@@ -3877,20 +3919,23 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 /* Floated, so it is not the fieldset's rendered legend (which straddles the frame line): it is the first grid row inside
    the frame, as on Native. */
 .hjm-color-picker > legend { float: left; padding: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
-.hjm-color-picker__area { position: relative; aspect-ratio: var(--hjm-color-picker-area-ratio); border-radius: var(--hjm-radius-md); background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), var(--hjm-color-picker-hue); touch-action: none; cursor: crosshair; user-select: none; }
+/* Two columns once both fit, one below the other before; the area then stops growing at its maximum height. */
+.hjm-color-picker__body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--hjm-space-md) var(--hjm-color-picker-column-gap); min-inline-size: 0; }
+.hjm-color-picker__controls { display: grid; flex: 1 1 var(--hjm-color-picker-column); gap: var(--hjm-space-md); min-inline-size: 0; }
+.hjm-color-picker__area { position: relative; flex: 1 1 var(--hjm-color-picker-column); min-inline-size: 0; max-block-size: var(--hjm-color-picker-area-max); aspect-ratio: var(--hjm-color-picker-area-ratio); box-shadow: var(--hjm-color-picker-edge); border-radius: var(--hjm-radius-md); background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), var(--hjm-color-picker-hue); touch-action: none; cursor: crosshair; user-select: none; }
 .hjm-color-picker__area[data-disabled] { cursor: not-allowed; }
 .hjm-color-picker__area:focus-within { outline: var(--hjm-focus-width, 2px) solid var(--hjm-color-focus); outline-offset: 2px; }
-.hjm-color-picker__area-thumb { position: absolute; inline-size: var(--hjm-color-picker-area-thumb); block-size: var(--hjm-color-picker-area-thumb); box-sizing: border-box; translate: -50% -50%; border: 3px solid #fff; border-radius: 50%; background: var(--hjm-color-picker-opaque); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3), 0 1px 4px rgb(0 0 0 / 0.35); pointer-events: none; }
+.hjm-color-picker__area-thumb { position: absolute; inline-size: var(--hjm-color-picker-area-thumb); block-size: var(--hjm-color-picker-area-thumb); box-sizing: border-box; translate: -50% -50%; border: 3px solid var(--hjm-color-picker-ring); border-radius: 50%; background: var(--hjm-color-picker-opaque); box-shadow: var(--hjm-color-picker-outline), 0 1px 4px rgb(0 0 0 / 0.35); pointer-events: none; }
 .hjm-color-picker__bar { appearance: none; -webkit-appearance: none; display: block; inline-size: 100%; block-size: var(--hjm-color-picker-target); margin: 0; background: transparent; cursor: pointer; }
-.hjm-color-picker__bar::-webkit-slider-runnable-track { block-size: var(--hjm-color-picker-bar); border-radius: 999px; background: var(--hjm-color-picker-bar-fill); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
-.hjm-color-picker__bar::-moz-range-track { block-size: var(--hjm-color-picker-bar); border-radius: 999px; background: var(--hjm-color-picker-bar-fill); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
-.hjm-color-picker__bar::-webkit-slider-thumb { -webkit-appearance: none; inline-size: var(--hjm-color-picker-bar-thumb); block-size: var(--hjm-color-picker-bar-thumb); margin-block-start: calc((var(--hjm-color-picker-bar) - var(--hjm-color-picker-bar-thumb)) / 2); box-sizing: border-box; border: 3px solid #fff; border-radius: 50%; background: var(--hjm-color-picker-bar-thumb-fill); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3), 0 1px 4px rgb(0 0 0 / 0.35); }
-.hjm-color-picker__bar::-moz-range-thumb { inline-size: var(--hjm-color-picker-bar-thumb); block-size: var(--hjm-color-picker-bar-thumb); box-sizing: border-box; border: 3px solid #fff; border-radius: 50%; background: var(--hjm-color-picker-bar-thumb-fill); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3), 0 1px 4px rgb(0 0 0 / 0.35); }
+.hjm-color-picker__bar::-webkit-slider-runnable-track { block-size: var(--hjm-color-picker-bar); border-radius: 999px; background: var(--hjm-color-picker-bar-fill); box-shadow: var(--hjm-color-picker-edge); }
+.hjm-color-picker__bar::-moz-range-track { block-size: var(--hjm-color-picker-bar); border-radius: 999px; background: var(--hjm-color-picker-bar-fill); box-shadow: var(--hjm-color-picker-edge); }
+.hjm-color-picker__bar::-webkit-slider-thumb { -webkit-appearance: none; inline-size: var(--hjm-color-picker-bar-thumb); block-size: var(--hjm-color-picker-bar-thumb); margin-block-start: calc((var(--hjm-color-picker-bar) - var(--hjm-color-picker-bar-thumb)) / 2); box-sizing: border-box; border: 3px solid var(--hjm-color-picker-ring); border-radius: 50%; background: var(--hjm-color-picker-bar-thumb-fill); box-shadow: var(--hjm-color-picker-outline), 0 1px 4px rgb(0 0 0 / 0.35); }
+.hjm-color-picker__bar::-moz-range-thumb { inline-size: var(--hjm-color-picker-bar-thumb); block-size: var(--hjm-color-picker-bar-thumb); box-sizing: border-box; border: 3px solid var(--hjm-color-picker-ring); border-radius: 50%; background: var(--hjm-color-picker-bar-thumb-fill); box-shadow: var(--hjm-color-picker-outline), 0 1px 4px rgb(0 0 0 / 0.35); }
 .hjm-color-picker__bar--hue { --hjm-color-picker-bar-fill: var(--hjm-color-picker-hue-gradient); --hjm-color-picker-bar-thumb-fill: var(--hjm-color-picker-hue); }
 .hjm-color-picker__bar--alpha { --hjm-color-picker-bar-fill: linear-gradient(to right, transparent, var(--hjm-color-picker-opaque)), var(--hjm-color-picker-checker); --hjm-color-picker-bar-thumb-fill: linear-gradient(var(--hjm-color-picker-current), var(--hjm-color-picker-current)), var(--hjm-color-picker-checker); }
 .hjm-color-picker__bar:focus-visible { outline: var(--hjm-focus-width, 2px) solid var(--hjm-color-focus); outline-offset: 2px; border-radius: 999px; }
 .hjm-color-picker__row { display: flex; align-items: flex-end; gap: 0.75rem; }
-.hjm-color-picker__preview { flex-shrink: 0; inline-size: var(--hjm-color-picker-preview); block-size: var(--hjm-color-picker-preview); border-radius: 50%; background: linear-gradient(var(--hjm-color-picker-current), var(--hjm-color-picker-current)), var(--hjm-color-picker-checker); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
+.hjm-color-picker__preview { flex-shrink: 0; inline-size: var(--hjm-color-picker-preview); block-size: var(--hjm-color-picker-preview); border-radius: 50%; background: linear-gradient(var(--hjm-color-picker-current), var(--hjm-color-picker-current)), var(--hjm-color-picker-checker); box-shadow: var(--hjm-color-picker-edge); }
 .hjm-color-picker__hex { display: flex; flex: 1 1 8rem; flex-direction: column; gap: var(--hjm-space-xs); min-inline-size: 0; }
 .hjm-color-picker__hex > span { color: var(--hjm-color-text-body); font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-color-picker__hex input { box-sizing: border-box; inline-size: 100%; min-block-size: var(--hjm-color-picker-target); padding-inline: var(--hjm-space-md); border: 1px solid var(--hjm-color-border-control); border-radius: var(--hjm-radius-md); background: var(--hjm-color-surface); color: var(--hjm-color-text); font: inherit; font-variant-numeric: tabular-nums; }
@@ -3904,10 +3949,10 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-color-swatches__list { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 /* The pitch comes from resolveColorSwatchPitch: whole swatches fill the row, and scrolling rests on a whole one. */
 .hjm-color-swatches[data-layout="scroll"] .hjm-color-swatches__item { inline-size: var(--hjm-color-swatch-pitch, var(--hjm-color-swatch-target)); scroll-snap-align: start; }
-.hjm-color-swatches[data-layout="scroll"] .hjm-color-swatches__list { gap: 0; scroll-snap-type: x mandatory; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.hjm-color-swatches[data-layout="scroll"] .hjm-color-swatches__list { gap: 0; /* room for the swatch ring, which reaches past the 44 target */ --hjm-ring-room: max(0px, calc(var(--hjm-color-swatch-gap) + var(--hjm-color-swatch-ring) + 2px + var(--hjm-focus-width) - (var(--hjm-color-swatch-target) - var(--hjm-color-swatch-size)) / 2)); margin: calc(-1 * var(--hjm-ring-room)); padding: var(--hjm-ring-room); scroll-padding-inline: var(--hjm-ring-room); scroll-snap-type: x mandatory; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .hjm-color-swatches__item { position: relative; display: inline-grid; place-items: center; flex-shrink: 0; inline-size: var(--hjm-color-swatch-target); block-size: var(--hjm-color-swatch-target); cursor: pointer; }
-.hjm-color-swatches__swatch { inline-size: var(--hjm-color-swatch-size); block-size: var(--hjm-color-swatch-size); border-radius: 50%; background: linear-gradient(var(--hjm-color-swatch), var(--hjm-color-swatch)), repeating-conic-gradient(#d6d6d6 0% 25%, #ffffff 0% 50%) 0 0 / 10px 10px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
-.hjm-color-swatches__item input:checked + .hjm-color-swatches__swatch { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15), 0 0 0 var(--hjm-color-swatch-gap) var(--hjm-color-bg), 0 0 0 calc(var(--hjm-color-swatch-gap) + var(--hjm-color-swatch-ring)) var(--hjm-color-text); }
+.hjm-color-swatches__swatch { inline-size: var(--hjm-color-swatch-size); block-size: var(--hjm-color-swatch-size); border-radius: 50%; background: linear-gradient(var(--hjm-color-swatch), var(--hjm-color-swatch)), repeating-conic-gradient(#d6d6d6 0% 25%, #ffffff 0% 50%) 0 0 / 10px 10px; box-shadow: var(--hjm-color-swatch-edge); }
+.hjm-color-swatches__item input:checked + .hjm-color-swatches__swatch { box-shadow: var(--hjm-color-swatch-edge), 0 0 0 var(--hjm-color-swatch-gap) var(--hjm-color-bg), 0 0 0 calc(var(--hjm-color-swatch-gap) + var(--hjm-color-swatch-ring)) var(--hjm-color-text); }
 .hjm-color-swatches__item input:focus-visible + .hjm-color-swatches__swatch { outline: var(--hjm-focus-width, 2px) solid var(--hjm-color-focus); outline-offset: calc(var(--hjm-color-swatch-gap) + var(--hjm-color-swatch-ring) + 2px); }
 .hjm-color-swatches:disabled .hjm-color-swatches__item { cursor: not-allowed; opacity: 0.5; }
 /* SVG labels are decorative and print with the content; neither selection nor pointer input is intercepted. */
@@ -4318,7 +4363,7 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-reaction-picker[data-expanded] { flex-direction: column; }
 .hjm-reaction-picker__options { display: flex; flex: 1; flex-wrap: wrap; gap: var(--hjm-space-xs); min-inline-size: 0; }
 .hjm-reaction-picker[data-layout="strip"]:not([data-expanded]) > .hjm-reaction-picker__options { flex-wrap: nowrap; overflow-x: auto; }
-.hjm-reaction-picker[data-expanded] > .hjm-reaction-picker__options { overflow-y: auto; max-block-size: 15rem; inline-size: min(20rem, 100%); }
+.hjm-reaction-picker[data-expanded] > .hjm-reaction-picker__options { overflow-y: auto; max-block-size: calc(15rem + 2 * var(--hjm-ring-room)); inline-size: calc(min(20rem, 100%) + 2 * var(--hjm-ring-room)); }
 .hjm-reaction-picker > :last-child { flex-shrink: 0; }
 /* Only the chat strip enlarges glyphs, to the title type step Native's strip uses. The default
    wrap layout keeps the button's own size, as published before the strip existed. */
@@ -4516,8 +4561,8 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-search-screen--embedded > .hjm-stack { flex: 1; min-block-size: 0; }
 
 /* Independent shortcut/remove targets share a Chip-shaped surface; neither button contains the other. */
-.hjm-shortcut-rail { display: flex; overflow-x: auto; list-style: none; margin: 0; padding: 4px 0; min-inline-size: 0; }
-.hjm-shortcut-rail[data-empty] { padding: 0; }
+.hjm-shortcut-rail { display: flex; overflow-x: auto; list-style: none; margin-block: 0; padding-block: 4px; min-inline-size: 0; }
+.hjm-shortcut-rail[data-empty] { margin: 0; padding: 0; }
 .hjm-shortcut-rail__item { position: relative; display: inline-flex; align-items: stretch; flex: 0 0 auto; color: var(--hjm-color-text-body); }
 .hjm-shortcut-rail__item::before { content: ""; pointer-events: none; position: absolute; inset: 4px 0; border: 1px solid var(--hjm-color-border); border-radius: 999px; background: var(--hjm-color-bg); }
 .hjm-shortcut-rail[data-size="medium"] .hjm-shortcut-rail__item::before { inset-block: 0; }
@@ -4574,7 +4619,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 /* fieldRecipe.disabledScope: the description says why it is locked, so it keeps its contrast. */
 .hjm-time-picker[data-disabled] > :not(.hjm-time-picker__description, .hjm-time-picker__error) { opacity: var(--hjm-field-disabled-opacity); }
 .hjm-time-picker__label { color: var(--hjm-color-text-body); font-weight: var(--hjm-text-emphasis-medium); }
-.hjm-time-picker__trigger { display:flex; align-items:center; gap:var(--hjm-space-xs); inline-size:100%; min-block-size:var(--hjm-control-field-height); padding-inline:var(--hjm-space-md); border:1px solid var(--hjm-color-border-control); border-radius:var(--hjm-radius-md); background:var(--hjm-color-surface); color:var(--hjm-color-text); font:inherit; font-variant-numeric:tabular-nums; cursor:pointer; }
+.hjm-time-picker__trigger { display:flex; align-items:center; gap:var(--hjm-space-xs); inline-size:100%; min-block-size:var(--hjm-control-field-height); padding-inline:var(--hjm-space-md); border:1px solid var(--hjm-color-border-control); border-radius:var(--hjm-radius-md); background:var(--hjm-color-surface); color:var(--hjm-color-text); font:inherit; font-variant-numeric:tabular-nums; text-align:start; cursor:pointer; }
 .hjm-time-picker__trigger > .hjm-glyph { color:var(--hjm-color-text-muted); }
 .hjm-time-picker__trigger[aria-invalid=true] { border-color:var(--hjm-color-danger); }
 .hjm-time-picker__trigger:disabled { cursor:default; }
@@ -4646,7 +4691,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-profile-summary__avatar-view { inline-size: auto; flex-shrink: 0; border-radius: var(--hjm-radius-full, 9999px); }
 .hjm-image-viewer-trigger:disabled { cursor: default; opacity: var(--hjm-image-viewer-trigger-disabled-opacity); }
 .hjm-image-viewer-trigger:focus-visible { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: var(--hjm-focus-offset); }
-.hjm-image-viewer { position: fixed; inset: 0; display: flex; flex-direction: column; min-inline-size: 0; background: #000; color: #fff; padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom); }
+.hjm-image-viewer { --hjm-color-focus: #fff; /* the brand ring is under 3:1 on the black surface */ position: fixed; inset: 0; display: flex; flex-direction: column; min-inline-size: 0; background: #000; color: #fff; padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom); }
 .hjm-image-viewer__header, .hjm-image-viewer__footer { display: flex; align-items: center; gap: var(--hjm-space-xs); padding: var(--hjm-space-xs) max(var(--hjm-space-md), env(safe-area-inset-left)) var(--hjm-space-xs) max(var(--hjm-space-md), env(safe-area-inset-right)); }
 .hjm-image-viewer__footer > span { flex: 1; text-align: center; }
 .hjm-image-viewer__stage { flex: 1; min-block-size: 0; overflow: hidden; position: relative; touch-action: none; }
@@ -4663,6 +4708,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-image-viewer__image img { inline-size: 100%; block-size: 100%; object-fit: contain; user-select: none; }
 .hjm-image-viewer__image > [role="status"], .hjm-image-viewer__image > [role="alert"] { position: absolute; background: #000; color: #fff; padding: var(--hjm-space-md); }
 .hjm-image-viewer .hjm-icon-button { color: #fff; background: #222; }
+.hjm-image-viewer__image > [role="alert"] { display: grid; justify-items: center; gap: var(--hjm-space-sm); }
 
 .hjm-image-viewer__actions { margin-inline-start: auto; }
 @media (prefers-reduced-motion: reduce) { .hjm-image-viewer__image { transition: none !important; } }
@@ -4683,7 +4729,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-chat-room__badge { display:inline-flex; align-items:center; justify-content:center; inline-size:24px; block-size:24px; border-radius:50%; background:var(--hjm-color-primary); color:var(--hjm-color-on-primary); box-shadow:0 0 0 2px var(--hjm-color-bg); }
 /* chatRoomRecipe.removeBadgeOverhang: on a 48 portrait a badge inside the corner covers the end of two Latin initials. */
 .hjm-chat-room__badge[data-tone="neutral"] { inline-size:20px; block-size:20px; margin-inline-end:-4px; margin-block-end:-4px; background:var(--hjm-color-text-muted); }
-.hjm-chat-room__selected { display:flex; gap:var(--hjm-space-sm); margin:0; padding:var(--hjm-space-xxs) 0; list-style:none; overflow-x:auto; scrollbar-width:none; }
+.hjm-chat-room__selected { display:flex; gap:var(--hjm-space-sm); margin-block:0; padding-block:var(--hjm-space-xxs); list-style:none; overflow-x:auto; scrollbar-width:none; }
 .hjm-chat-room__selected-item { display:flex; flex-direction:column; align-items:center; gap:var(--hjm-space-xxs); inline-size:64px; padding:0; border:0; border-radius:var(--hjm-radius-md); background:transparent; color:inherit; cursor:pointer; }
 .hjm-chat-room__selected-name { max-inline-size:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 :is(.hjm-chat-room__tool,.hjm-chat-room__photo,.hjm-chat-room__selected-item):focus-visible { outline:2px solid var(--hjm-color-content-brand); outline-offset:2px; }

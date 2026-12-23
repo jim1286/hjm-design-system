@@ -10,6 +10,7 @@ import { ProfileEditContext } from "./internal/slot-contexts.js";
 import { TextArea } from "./forms.js";
 import { CompositionLayout, ScreenLayout, type ScreenLayoutProps } from "./screens.js";
 import { ScreenExitButton } from "./internal/screen-exit.js";
+import { revealFocused } from "./internal/reveal-focused.js";
 import { Button, IconButton } from "./actions.js";
 import { MessageReactions, type MessageMenuAction } from "./internal/message-reactions.js";
 import { MediaAlbumView, useMediaAlbumIndex, type MediaAlbum } from "./internal/media-album.js";
@@ -599,7 +600,7 @@ export function SearchScreen<F = unknown>({embedded=false,query,queryLabel,query
  // A product-owned CSS/ScrollView rail would re-derive bleed, scroll padding and RTL per app.
  // contentInset="none" leaves the gutter to the host, which CSS cannot see; hostGutter names it (Native twin).
  const bleed=(screen.contentInset==="none"?0:screenPatternRecipe.padding)+containerRecipe.gutters[hostGutter];
- const filterSlot=rail!=null&&filtersOverflow==="scroll"?<div className="hjm-search-screen__filters" data-overflow="scroll" style={{"--hjm-search-filters-bleed":`${bleed}px`} as CSSProperties}>{rail}</div>:rail;
+ const filterSlot=rail!=null&&filtersOverflow==="scroll"?<div className="hjm-search-screen__filters" data-overflow="scroll" onFocus={revealFocused} style={{"--hjm-search-filters-bleed":`${bleed}px`} as CSSProperties}>{rail}</div>:rail;
  const visibleSuggestions=suggestions?.items.slice(0,Math.max(0,suggestions.maxVisible??searchScreenRecipe.suggestionVisible)).length??0;
  const countAnnouncement=phase==="typing"&&suggestions?suggestions.countLabel(visibleSuggestions):phase==="results"&&resultSummary&&resultSummary.count!==null?resultSummary.countLabel(resultSummary.count):"";
  // 2026-10-06 utilverse adoption: products swapped the whole field just to show progress. The Web spinner is

@@ -27,6 +27,8 @@ export type ColorPickerProps = Readonly<{
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 
+/** Shared by the picker and the swatches, which products also place on their own. */
+const edgeLine = `inset 0 0 0 ${colorPickerRecipe.edge.width}px color-mix(in srgb, var(--hjm-color-${colorPickerRecipe.edge.color}) ${colorPickerRecipe.edge.opacity * 100}%, transparent)`;
 const hueGradient = `linear-gradient(to right, ${pickerHueStops.map(stop => `${stop.color} ${stop.offset * 100}%`).join(", ")})`;
 
 /**
@@ -96,6 +98,12 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
     "--hjm-color-picker-current": color,
     "--hjm-color-picker-hue-gradient": hueGradient,
     "--hjm-color-picker-area-ratio": String(colorPickerRecipe.area.aspectRatio),
+    "--hjm-color-picker-area-max": `${colorPickerRecipe.area.maxHeight}px`,
+    "--hjm-color-picker-column": `${colorPickerRecipe.columns.minWidth}px`,
+    "--hjm-color-picker-column-gap": `${colorPickerRecipe.columns.gap}px`,
+    "--hjm-color-picker-edge": edgeLine,
+    "--hjm-color-picker-ring": colorPickerRecipe.thumb.ring,
+    "--hjm-color-picker-outline": `0 0 0 ${colorPickerRecipe.thumb.outlineWidth}px ${colorPickerRecipe.thumb.outlineColor}`,
     "--hjm-color-picker-area-thumb": `${colorPickerRecipe.area.thumbDiameter}px`,
     "--hjm-color-picker-bar": `${colorPickerRecipe.bar.height}px`,
     "--hjm-color-picker-bar-thumb": `${colorPickerRecipe.bar.thumbDiameter}px`,
@@ -103,42 +111,46 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
   } as CSSProperties;
   return <fieldset className="hjm-color-picker" style={style} data-hjm-color-picker disabled={disabled}>
     <legend>{label}</legend>
-    {/* Colour space geometry is not reading order: saturation grows rightward in RTL too, as in every colour tool. */}
-    <div className="hjm-color-picker__area" dir="ltr" data-disabled={disabled || undefined}
-      onPointerDown={event => {
-        if (disabled || pointer.current !== null || event.button !== 0) return;
-        event.preventDefault();
-        pointer.current = event.pointerId;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        event.currentTarget.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
-        fromPointer(event);
-      }}
-      onPointerMove={event => { if (pointer.current === event.pointerId) fromPointer(event); }}
-      onPointerUp={event => { if (pointer.current === event.pointerId) pointer.current = null; }}
-      onPointerCancel={event => { if (pointer.current === event.pointerId) pointer.current = null; }}>
-      <span className="hjm-color-picker__area-thumb" aria-hidden="true" style={{ insetInlineStart: `${hsv.saturation}%`, insetBlockStart: `${100 - hsv.brightness}%` }} />
-      <input className="hjm-visually-hidden" type="range" min={0} max={100} step={colorPickerRecipe.step} value={Math.round(hsv.saturation)}
-        aria-label={labels.saturation} aria-valuetext={`${Math.round(hsv.saturation)}%`}
-        onChange={event => emitHsv({ ...hsvRef.current, saturation: Number(event.target.value) })} />
-      <input className="hjm-visually-hidden" type="range" min={0} max={100} step={colorPickerRecipe.step} value={Math.round(hsv.brightness)}
-        aria-label={labels.brightness} aria-valuetext={`${Math.round(hsv.brightness)}%`}
-        onChange={event => emitHsv({ ...hsvRef.current, brightness: Number(event.target.value) })} />
+    <div className="hjm-color-picker__body">
+      {/* Colour space geometry is not reading order: saturation grows rightward in RTL too, as in every colour tool. */}
+      <div className="hjm-color-picker__area" dir="ltr" data-disabled={disabled || undefined}
+        onPointerDown={event => {
+          if (disabled || pointer.current !== null || event.button !== 0) return;
+          event.preventDefault();
+          pointer.current = event.pointerId;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          event.currentTarget.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+          fromPointer(event);
+        }}
+        onPointerMove={event => { if (pointer.current === event.pointerId) fromPointer(event); }}
+        onPointerUp={event => { if (pointer.current === event.pointerId) pointer.current = null; }}
+        onPointerCancel={event => { if (pointer.current === event.pointerId) pointer.current = null; }}>
+        <span className="hjm-color-picker__area-thumb" aria-hidden="true" style={{ insetInlineStart: `${hsv.saturation}%`, insetBlockStart: `${100 - hsv.brightness}%` }} />
+        <input className="hjm-visually-hidden" type="range" min={0} max={100} step={colorPickerRecipe.step} value={Math.round(hsv.saturation)}
+          aria-label={labels.saturation} aria-valuetext={`${Math.round(hsv.saturation)}%`}
+          onChange={event => emitHsv({ ...hsvRef.current, saturation: Number(event.target.value) })} />
+        <input className="hjm-visually-hidden" type="range" min={0} max={100} step={colorPickerRecipe.step} value={Math.round(hsv.brightness)}
+          aria-label={labels.brightness} aria-valuetext={`${Math.round(hsv.brightness)}%`}
+          onChange={event => emitHsv({ ...hsvRef.current, brightness: Number(event.target.value) })} />
+      </div>
+      <div className="hjm-color-picker__controls">
+        <input className="hjm-color-picker__bar hjm-color-picker__bar--hue" dir="ltr" type="range" min={0} max={360} step={1} value={Math.round(hsv.hue)}
+          aria-label={labels.hue} aria-valuetext={`${Math.round(hsv.hue)}°`}
+          onChange={event => emitHsv({ ...hsvRef.current, hue: Number(event.target.value) })} />
+        {alpha && <input className="hjm-color-picker__bar hjm-color-picker__bar--alpha" dir="ltr" type="range" min={0} max={100} step={1} value={opacity}
+          aria-label={labels.opacity} aria-valuetext={`${opacity}%`} onChange={event => emit(withPickerOpacity(color, Number(event.target.value)))} />}
+        <div className="hjm-color-picker__row">
+          <span className="hjm-color-picker__preview" aria-hidden="true" />
+          <label className="hjm-color-picker__hex"><span>{labels.hex}</span><input type="text" dir="ltr" value={draft} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" aria-invalid={invalid || undefined} aria-describedby={invalid ? `${id}-error` : undefined}
+            onChange={event => { draftChanged.current = true; setDraft(event.target.value); setInvalid(false); }} onBlur={() => { if (draftChanged.current) commit(); }}
+            onKeyDown={event => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if (event.key === "Enter") { event.preventDefault(); commit(); } if (event.key === "Escape" && (invalid || draft !== color)) { event.preventDefault(); draftChanged.current = false; setDraft(color); setInvalid(false); } }} /></label>
+          {alpha && <output className="hjm-color-picker__opacity" dir="ltr">{opacity}%</output>}
+        </div>
+        {invalid && <p id={`${id}-error`} role="alert" className="hjm-color-picker__error">{labels.invalid}</p>}
+        {palette.length > 0 && <ColorSwatchPicker label={labels.presets!} colors={palette} value={color} alpha={alpha} disabled={disabled} onValueChange={emit}
+          {...(getPresetLabel ? { getColorLabel: getPresetLabel } : {})} />}
+      </div>
     </div>
-    <input className="hjm-color-picker__bar hjm-color-picker__bar--hue" dir="ltr" type="range" min={0} max={360} step={1} value={Math.round(hsv.hue)}
-      aria-label={labels.hue} aria-valuetext={`${Math.round(hsv.hue)}°`}
-      onChange={event => emitHsv({ ...hsvRef.current, hue: Number(event.target.value) })} />
-    {alpha && <input className="hjm-color-picker__bar hjm-color-picker__bar--alpha" dir="ltr" type="range" min={0} max={100} step={1} value={opacity}
-      aria-label={labels.opacity} aria-valuetext={`${opacity}%`} onChange={event => emit(withPickerOpacity(color, Number(event.target.value)))} />}
-    <div className="hjm-color-picker__row">
-      <span className="hjm-color-picker__preview" aria-hidden="true" />
-      <label className="hjm-color-picker__hex"><span>{labels.hex}</span><input type="text" dir="ltr" value={draft} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" aria-invalid={invalid || undefined} aria-describedby={invalid ? `${id}-error` : undefined}
-        onChange={event => { draftChanged.current = true; setDraft(event.target.value); setInvalid(false); }} onBlur={() => { if (draftChanged.current) commit(); }}
-        onKeyDown={event => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if (event.key === "Enter") { event.preventDefault(); commit(); } if (event.key === "Escape" && (invalid || draft !== color)) { event.preventDefault(); draftChanged.current = false; setDraft(color); setInvalid(false); } }} /></label>
-      {alpha && <output className="hjm-color-picker__opacity" dir="ltr">{opacity}%</output>}
-    </div>
-    {invalid && <p id={`${id}-error`} role="alert" className="hjm-color-picker__error">{labels.invalid}</p>}
-    {palette.length > 0 && <ColorSwatchPicker label={labels.presets!} colors={palette} value={color} alpha={alpha} disabled={disabled} onValueChange={emit}
-      {...(getPresetLabel ? { getColorLabel: getPresetLabel } : {})} />}
   </fieldset>;
 }
 
@@ -171,14 +183,18 @@ export function ColorSwatchPicker({ label, colors, value, onValueChange, alpha =
   useLayoutEffect(() => {
     const row = list.current;
     if (layout !== "scroll" || !row) return;
-    const measure = () => setPitch(resolveColorSwatchPitch(row.clientWidth, count));
+    const measure = () => {
+      // The row's padding is room for the focus ring, not for swatches.
+      const inset = getComputedStyle(row);
+      setPitch(resolveColorSwatchPitch(row.clientWidth - (parseFloat(inset.paddingInlineStart) || 0) - (parseFloat(inset.paddingInlineEnd) || 0), count));
+    };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure); observer.observe(row);
     return () => observer.disconnect();
   }, [layout, count]);
   return <fieldset className="hjm-color-swatches" data-layout={layout} disabled={disabled}
-    style={{ ...layoutStyle, "--hjm-color-swatch-target": `${swatch.target}px`, "--hjm-color-swatch-size": `${swatch.diameter}px`, "--hjm-color-swatch-ring": `${swatch.ringWidth}px`, "--hjm-color-swatch-gap": `${swatch.ringGap}px`, "--hjm-color-swatch-pitch": `${pitch}px` } as CSSProperties}>
+    style={{ ...layoutStyle, "--hjm-color-swatch-target": `${swatch.target}px`, "--hjm-color-swatch-size": `${swatch.diameter}px`, "--hjm-color-swatch-ring": `${swatch.ringWidth}px`, "--hjm-color-swatch-edge": edgeLine, "--hjm-color-swatch-gap": `${swatch.ringGap}px`, "--hjm-color-swatch-pitch": `${pitch}px` } as CSSProperties}>
     <legend className={labelVisibility === "hidden" ? "hjm-visually-hidden" : undefined}>{label}</legend>
     <div className="hjm-color-swatches__list" ref={list}>
       {swatches.map(color => <label key={color} className="hjm-color-swatches__item">

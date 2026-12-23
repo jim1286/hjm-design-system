@@ -968,6 +968,21 @@ export function validateListRowCompletion(selected: boolean | undefined, complet
 }
 
 /**
+ * The width, in the title's own em, that a ListRow title keeps beside a long value (2026-12-24 web sweep: an e-mail
+ * address as the value left "로그인 이메일" one letter wide, six lines tall). The value takes its own width until the
+ * title would go below this, then wraps. The estimate stays under the title's real width, so a row that fits on one line
+ * never changes; a title that is not plain text has no floor.
+ */
+export function resolveListRowTitleFloor(title: unknown): number {
+  if (typeof title !== "string") return 0;
+  let width = 0;
+  for (const letter of title.trim()) width += letter >= "\u1100" ? 0.85 : /[\s.,:;'|!()ijlftrI-]/.test(letter) ? 0.2 : 0.4;
+  return Math.min(listRowTitleFloorMax, Math.round(width * 100) / 100);
+}
+/** Five Hangul syllables: enough for a short label to stay whole and for a longer one to break into readable lines. */
+const listRowTitleFloorMax = 5;
+
+/**
  * ChoiceRow per-item picture (2026-10-23: utilverse's shell theme row showed ThemeArtwork per choice and so rebuilt
  * ListRow + Sheet + RadioGroup instead of ChoiceRow). The sheet draws each item's `leading` in the same box as the
  * row's ListRow leading (40, centered, clipped), so the selected art reads the same in the row and in the sheet.

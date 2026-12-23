@@ -16,6 +16,7 @@ import {
   resolveBadgeCategoryColor,
   validateListRowTrailingAccessory,
   validateListRowCompletion,
+  resolveListRowTitleFloor,
   type BadgeCategoryColor,
   type ListRowDensity,
   type ListRowLeadingShape,
@@ -553,6 +554,7 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
       </div>
     );
   }
+  const textTrailing = typeof trailing === "string" || typeof trailing === "number";
   const element = href ? "a" : onClick ? "button" : "div";
   const interactiveProps = href
     ? {
@@ -595,13 +597,13 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
     leading && !leadingAction
       ? <span className="hjm-list-row__leading" data-shape={leadingShape} data-size={leadingSize}>{leading}</span>
       : null,
-    <span className="hjm-list-row__content">
+    <span className="hjm-list-row__content" style={textTrailing ? { "--hjm-list-row-title-floor": resolveListRowTitleFloor(title) } as CSSProperties : undefined}>
       <span className="hjm-list-row__title" style={lineClamp(titleLines)}>{title}</span>
       {description ? (
         <span className="hjm-list-row__description" data-tone={descriptionTone} style={lineClamp(descriptionLines)}>{description}</span>
       ) : null}
     </span>,
-    trailing ? <span className="hjm-list-row__trailing" data-tone={trailingTextTone}>{isolateValue(trailing)}</span> : null,
+    trailing ? <span className="hjm-list-row__trailing" data-text={textTrailing ? "" : undefined} data-tone={trailingTextTone}>{isolateValue(trailing)}</span> : null,
     // The check is decorative: the row's aria-pressed / aria-current already carries the selected state.
     selectionMark ? <ChosenMark selected={selected === true} className="hjm-list-row__selection" /> : null,
     accessory

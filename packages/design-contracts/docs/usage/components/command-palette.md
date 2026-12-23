@@ -82,7 +82,7 @@ Native: 없음.
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 폭 `min(100%, 35rem)`(최대 560), 최대 높이 420. 검색 입력 최소 높이 48(`control.fieldHeight`), 항목 최소 높이 44(`control.minTouchTarget`). 모서리 `radius.lg` 16 | `commandPaletteRecipe.content`, `.hjm-command-palette*`, `react/src/command-palette.tsx` |
-| 간격 | 화면 가장자리와 `spacing.md` 16(오버레이 padding), 위에서 10vh 띄운다. 검색 입력 좌우 `spacing.md` 16, 목록 안쪽 `spacing.xxs` 4, 항목 좌우 `spacing.sm` 12 · 아이콘↔문구 `spacing.xs` 8, 섹션 이름 위아래 `spacing.xs` 8 · 좌우 `spacing.sm` 12, 상태 문구 `spacing.md` 16 | `.hjm-command-palette-positioner`, `.hjm-command-palette__*` |
+| 간격 | 화면 가장자리와 `spacing.md` 16(오버레이 padding), 위에서 10vh 띄운다. 검색 입력 좌우 `spacing.md` 16, 목록 안쪽 `spacing.xxs` 4, 항목 위아래 `spacing.xs` 8(한 줄이면 최소 높이가 정한다) · 좌우 `spacing.sm` 12 · 아이콘↔문구 `spacing.xs` 8, 섹션 이름 위아래 `spacing.xs` 8 · 좌우 `spacing.sm` 12, 상태 문구 `spacing.md` 16 | `.hjm-command-palette-positioner`, `.hjm-command-palette__*` |
 | 순서·정렬 | 화면 위쪽 가운데. 위→아래 [검색 입력(아래 경계선) · 닫기 버튼(`closeLabel`이 있을 때 끝 쪽)] → [상태 문구] → [섹션 이름 → 항목들]. 항목은 [leading] → [label · description] → [shortcut(끝 쪽)] | `commandPaletteRecipe.slots`, `.hjm-command-palette__copy`·`__shortcut` |
 | 고정·스크롤 | 배경막(`backdrop.modal`)이 화면을 덮는 모달이다. 검색 입력은 위에 고정되고 목록만 스크롤한다(`overscroll-behavior: contain`) | `.hjm-command-palette__search`(`flex: 0 0 auto`), `.hjm-command-palette__viewport` |
 | 좁은 폭·큰 글자 | 폭은 화면 − 32까지 줄어든다. 항목 문구는 줄바꿈된다(`flex-wrap`, `overflow-wrap: anywhere`) | `.hjm-overlay`, `.hjm-command-palette__copy` |

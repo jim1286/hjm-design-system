@@ -19,7 +19,7 @@
 | `stroke.subtle` | 1 | `--hjm-stroke-subtle` | `stroke.subtle` | 약한 경계(`border.subtle` 색과 함께) |
 | `stroke.default` | 1 | `--hjm-stroke-default` | `stroke.default` | 영역 경계·구분선·필드 테두리(`fieldRecipe.borderWidth` 1) |
 | `stroke.strong` | 2 | `--hjm-stroke-strong` | `stroke.strong` | 선택 표시: Tabs 현재 탭 밑줄 높이 |
-| `stroke.focus` | 2 | `--hjm-stroke-focus` · `--hjm-focus-width` · `--hjm-field-focus-border-width` | `stroke.focus` | 키보드 포커스 링. 바깥 간격 2(`--hjm-focus-offset`), 색 `contentBrand`(`--hjm-color-focus`). 입력 칸의 포커스 테두리 두께이기도 하다(`fieldRecipe.states.focused.borderWidth`, 틀 안쪽으로 그려 크기 불변, [Field 상태별 틀](../components/field.md#상태별-틀)) |
+| `stroke.focus` | 2 | `--hjm-stroke-focus` · `--hjm-focus-width` · `--hjm-field-focus-border-width` | `stroke.focus` | 키보드 포커스 링. 바깥 간격 2(`--hjm-focus-offset`), 색 `contentBrand`(`--hjm-color-focus`). 자르는 상자의 가장자리에 붙는 항목과 스스로 스크롤하는 영역은 링을 안쪽에 그리고, 코드가 초점만 옮긴 자리(건너뛰기 도착점·처리 결과)에는 그리지 않는다. 칠한 타일은 그 면의 글자색으로 그린다. 입력 칸의 포커스 테두리 두께이기도 하다(`fieldRecipe.states.focused.borderWidth`, 틀 안쪽으로 그려 크기 불변, [Field 상태별 틀](../components/field.md#상태별-틀)) |
 
 Native 경로의 `stroke`는 `@hjmds/design-contracts/foundations` import다.
 

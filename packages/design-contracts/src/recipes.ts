@@ -30,6 +30,7 @@ export {
   resolveBadgeCategoryColor,
   validateListRowTrailingAccessory,
   validateListRowCompletion,
+  resolveListRowTitleFloor,
   choiceRowRecipe,
   validateDividerLineStyle,
   bottomNavigationRecipe,
