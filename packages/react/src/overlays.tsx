@@ -1901,6 +1901,12 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
           focusOnItemRef.current = true;
           setRoving((current) => current.id === item.id ? current : { ...current, id: item.id });
         }}
+        // The pointed item takes the one active place, as in Select; hover alone drew a second ring beside the first item's
+        // (2026-12-24). Only movement counts, so a still cursor under an opening menu changes nothing, and a leaving menu
+        // no longer takes focus from its trigger.
+        onMouseMove={(event) => {
+          if (open && document.activeElement !== event.currentTarget) event.currentTarget.focus({ preventScroll: true });
+        }}
         onClick={() => activateItem(item, index)}
       >
         {item.tone === "danger" ? (

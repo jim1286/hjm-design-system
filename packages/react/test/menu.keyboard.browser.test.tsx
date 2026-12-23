@@ -282,3 +282,16 @@ it.each(["bottom", "anchored"] as const)("the roving focus follows its item, the
   await show(letters.map((item) => item.id === "d" ? { ...item, disabled: true } : item));
   at("C");
 });
+
+// Hover used to be CSS only, so the pointed item and the first item each drew a ring.
+it.each(["bottom", "anchored"] as const)("the pointed item is the one active item (%s)", async (presentation) => {
+  await render(listMenu({ presentation }));
+  await openWith("ArrowDown");
+  const third = [...document.querySelectorAll<HTMLElement>(".hjm-menu__item")][2]!;
+  await act(async () => { third.dispatchEvent(new MouseEvent("mousemove", { bubbles: true })); });
+  expect(focusedText()).toBe("C");
+  expect(marked()).toBe("C");
+  expect(document.querySelectorAll(".hjm-menu__item[data-active]")).toHaveLength(1);
+  await pressed("ArrowDown");
+  expect(focusedText()).toBe("D");
+});

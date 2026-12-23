@@ -3182,10 +3182,14 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-menu__content[data-presentation="anchored"] .hjm-menu__item + .hjm-menu__item,
 .hjm-menu__content[data-presentation="grouped"] .hjm-menu__item + .hjm-menu__item,
 .hjm-menu__content[data-presentation="bottom"] .hjm-menu__item + .hjm-menu__item { border-block-start: 1px solid var(--hjm-color-border); border-radius: 0; }
+/* The square corners belong to that line. The ring of the active item covers it, so the item takes the first item's corners back
+   (2026-12-24: the ring was round on the first item and square on the next). */
+.hjm-menu__content:is([data-presentation="anchored"], [data-presentation="grouped"], [data-presentation="bottom"]) .hjm-menu__item + .hjm-menu__item[data-active] { border-radius: var(--hjm-radius-md); }
 /* A line between sections is never shorter than the lines between their items. */
 .hjm-menu__content:is([data-presentation="anchored"], [data-presentation="grouped"], [data-presentation="bottom"]) .hjm-menu__separator { margin-inline: 0; }
-/* Their scroller has no padding and clips an outer ring, so it goes inside the item, whose last corners follow the scroller's. */
-.hjm-menu__content:is([data-presentation="grouped"], [data-presentation="bottom"]) .hjm-menu__item:focus-visible { outline-offset: calc(-1 * var(--hjm-focus-width)); }
+/* The focus ring covers the active ring instead of drawing a second one around it. The scroller of a grouped or bottom menu has no
+   padding and would clip an outer ring; the last item's corners follow it. */
+.hjm-menu__content .hjm-menu__item:focus-visible { outline-offset: calc(-1 * var(--hjm-focus-width)); }
 .hjm-menu__content:is([data-presentation="grouped"], [data-presentation="bottom"]) :is(.hjm-menu__viewport > .hjm-menu__item, .hjm-menu__section-boundary:last-child .hjm-menu__item):last-child { border-end-start-radius: var(--hjm-radius-md); border-end-end-radius: var(--hjm-radius-md); }
 .hjm-menu__content[data-presentation="grouped"][data-density="comfortable"] .hjm-menu__item { min-block-size: 3.25rem; }
 .hjm-menu__content[data-presentation="grouped"] > .hjm-button,
@@ -4799,13 +4803,10 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
    aria-* / data-state attributes stay on the rows for assistive tech, tests and product selectors. */
 .hjm-selection-check { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; inline-size: var(--hjm-selection-mark-size); block-size: var(--hjm-selection-mark-size); color: var(--hjm-selection-mark-color); }
 .hjm-selection-check .hjm-icon { color: inherit; }
-/* Menu tracks the pointer with CSS, not state, so its hover is listed here: pointer hover inside a popup is the same
-   keyboard position as roving focus (one highlight model, as Select's mousemove). */
 .hjm-selection-row[data-active] { background: var(--hjm-selection-active-background); box-shadow: var(--hjm-selection-active-ring); }
 /* While the menu's own close button or the panel itself has focus the item only keeps its place in the Tab order: two rings said two things
    were active. */
-.hjm-menu__content:is(:focus, :has(.hjm-dialog__close:focus, > .hjm-button:focus)) .hjm-menu__item[data-active]:not(:hover) { background: transparent; box-shadow: none; }
-@media (hover: hover) and (pointer: fine) { .hjm-menu__item.hjm-selection-row:hover { background: var(--hjm-selection-active-background); box-shadow: var(--hjm-selection-active-ring); } }
+.hjm-menu__content:is(:focus, :has(.hjm-dialog__close:focus, > .hjm-button:focus)) .hjm-menu__item[data-active] { background: transparent; box-shadow: none; }
 .hjm-selection-row[data-selection="current"] { background: var(--hjm-selection-current-background); }
 /* A full-width table row paints its cells (square; the rounded container clips the corners). */
 .hjm-selection-row[data-selection="current"] > :is(td, th) { background-color: var(--hjm-selection-current-background); }
@@ -4818,8 +4819,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
      overlaps a neighbour. The 2px ring stays distinct from current's 1px one; on a row that is both, this later rule
      wins the single outline and current is still read from its 600 weight, as the ring wins in the unforced picture. */
   .hjm-selection-row[data-active] { outline: var(--hjm-focus-width) solid Highlight; outline-offset: calc(-1 * var(--hjm-focus-width)); }
-  .hjm-menu__content:is(:focus, :has(.hjm-dialog__close:focus, > .hjm-button:focus)) .hjm-menu__item[data-active]:not(:hover) { outline: none; }
-  @media (hover: hover) and (pointer: fine) { .hjm-menu__item.hjm-selection-row:hover { outline: var(--hjm-focus-width) solid Highlight; outline-offset: calc(-1 * var(--hjm-focus-width)); } }
+  .hjm-menu__content:is(:focus, :has(.hjm-dialog__close:focus, > .hjm-button:focus)) .hjm-menu__item[data-active] { outline: none; }
 }
 
 /* redesign additions */
