@@ -86,6 +86,7 @@ import { KeyboardGlideContext, measurePlace, useGlidePart, useKeyboardGlide, typ
 import { Text } from "./primitives.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import { resolveNativeShadowElevation } from "./internal/styles.js";
+import { useOverlayGate } from "./internal/overlay-gate.js";
 import { motionCurve, releaseEasing, resolveOverlayEdgeWidth, usePopupMotion } from "./internal/overlay-motion.js";
 import { ScrollEdgeFade } from "./internal/scroll-edge-fade.js";
 import { SheetFooterActions } from "./internal/sheet-footer-actions.js";
@@ -1173,7 +1174,11 @@ export type SheetProps = NativeModalProps &
     closeLabel: string;
     returnFocusRef?: RefObject<ComponentRef<typeof View> | null>;
     safeAreaInsets?: Partial<Insets>;
-    onDismissComplete?: (detail: Readonly<{ reason: SheetDismissReason }>) => void;
+    /**
+     * `left`: the screen that opened the Sheet was no longer in front when it finished closing (overlay-scope.tsx).
+     * Clean up, but do not go on to another screen or overlay from here.
+     */
+    onDismissComplete?: (detail: Readonly<{ reason: SheetDismissReason; left?: true }>) => void;
     /** Layout-only placement; semantic size and the recipe own appearance. */
     contentStyle?: HjmCompositionStyleProp;
     /** The modal owns keyboard clearance; on by default (2026-10-16). Turn off only for input-free sheets with custom motion. */
@@ -1252,11 +1257,22 @@ export function Sheet({
   const closeVisible = resolveSheetCloseButton(placement, showClose);
   // A visible title with no description takes the start of the × row (see the header below).
   const titleInHeaderRow = titleVisibility === "visible" && !description && policy.dismissible && closeVisible;
-  const [visible, changeOpen] = useReasonedOpenState({
+  // `opened` is the owner's word and what changeOpen compares with; `visible` is also false while another screen is in
+  // front, and drives everything that shows, moves and takes input.
+  const [opened, changeOpen] = useReasonedOpenState({
     ...(open === undefined ? {} : { open }),
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
   });
+  const { shown: visible, departed, capture, leaving } = useOverlayGate({
+    open: opened,
+    // The same question a press outside asks: a sheet that a stray touch must not close is not closed by a notification.
+    keeps: !canDismissSheet("outside", false, policy),
+    busy: busy && !policy.dismissWhileBusy,
+    notifyLeave: () => { changeOpen(false, { reason: "programmatic" }); },
+  });
+  const openedRef = useRef(opened);
+  openedRef.current = opened;
   const lifecycle = useRef(createSheetLifecycle(visible));
   const previousVisible = useRef(visible);
   const visibleRef = useRef(visible);
@@ -1303,8 +1319,12 @@ export function Sheet({
       cycle: number;
       reason: SheetDismissReason;
       awaitNativeDismiss: boolean;
+      /** Whether the opening screen has stayed in front since the dismissal began. */
+      stillHere: () => boolean;
     }>
   >([]);
+  /** Hidden, but the owner has not closed it: the completion it is still owed. */
+  const owedCompletion = useRef<SheetDismissReason | null>(null);
   const rearmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dismissFallbackTask = useRef<NativeModalTeardownTask | null>(null);
 
@@ -1453,13 +1473,25 @@ export function Sheet({
         return;
       }
       if (!visibleRef.current) {
-        onDismissComplete?.({ reason: pending.reason });
+        const here = pending.stillHere();
+        // Owners empty the sheet here, so one that is only hidden must not hear it: it comes back with its screen.
+        if (openedRef.current) owedCompletion.current = pending.reason;
+        else onDismissComplete?.({ reason: pending.reason, ...(here ? {} : { left: true as const }) });
         setLayered(false);
-        focusNativeTarget(returnFocusRef);
+        // The button that opened it is on a screen now covered; focus belongs to the one in front.
+        if (here) focusNativeTarget(returnFocusRef);
       }
     },
     [cancelDismissFallback, motionProgress, onDismissComplete, resetDrag, resetGlide, returnFocusRef],
   );
+
+  // Closed by its owner while hidden (work that succeeded after the screen had gone).
+  useEffect(() => {
+    const reason = owedCompletion.current;
+    if (reason === null || (opened && !visible)) return;
+    owedCompletion.current = null;
+    if (!opened) onDismissComplete?.({ reason, left: true });
+  }, [onDismissComplete, opened, visible]);
 
   useEffect(() => {
     if (!previousVisible.current && visible) {
@@ -1500,19 +1532,21 @@ export function Sheet({
           cycle,
           reason: pendingDismissReason.current,
           awaitNativeDismiss: false,
+          stillHere: capture(),
         });
         startExit(cycle);
       }
       pendingDismissReason.current = null;
     }
     previousVisible.current = visible;
-  }, [motionProgress, putAwayOwnKeyboard, releaseDragHold, resetDrag, resetGlide, startEnter, startExit, visible]);
+  }, [capture, motionProgress, putAwayOwnKeyboard, releaseDragHold, resetDrag, resetGlide, startEnter, startExit, visible]);
 
   useEffect(() => {
     cancelDismissFallback();
     if (nativeVisible) return undefined;
     const pending = pendingDismissals.current[0];
-    if (!pending || pending.awaitNativeDismiss) return undefined;
+    // A modal route may take the window down before React Native does, and then no onDismiss is certain to come.
+    if (!pending || (pending.awaitNativeDismiss && !departed)) return undefined;
 
     const task = scheduleAfterNativeModalTeardown(() => {
       dismissFallbackTask.current = null;
@@ -1527,7 +1561,7 @@ export function Sheet({
     });
     dismissFallbackTask.current = task;
     return cancelDismissFallback;
-  }, [cancelDismissFallback, completeDismiss, nativeVisible]);
+  }, [cancelDismissFallback, completeDismiss, departed, nativeVisible]);
 
   useEffect(() => () => {
     if (rearmTimer.current !== null) clearTimeout(rearmTimer.current);
@@ -1879,6 +1913,7 @@ export function Sheet({
     <OverlayPresenter
       // The sheet pads its content inline itself, so a ScreenLayout inside adds no second gutter.
       ground={{ raised: surface === "elevated", padsInline: true }}
+      leaving={leaving}
       {...modalProps}
       animationType="none"
       onDismiss={() => {

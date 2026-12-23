@@ -141,6 +141,7 @@ import { PressableSurface } from "./internal/pressable-surface.js";
 import { PhysicalLayer } from "./internal/physical-layer.js";
 import { useSelectionIndicator } from "./internal/selection-indicator.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { useOverlayGate } from "./internal/overlay-gate.js";
 import { resolveOverlayEdgeWidth, usePresentedPopup } from "./internal/overlay-motion.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
 import { IconInkProvider } from "./internal/glyph-appearance.js";
@@ -1989,7 +1990,7 @@ export type MenuTriggerRenderProps = Readonly<{
   onPress: () => void;
 }>;
 
-function useMenuAfterDismiss(visible: boolean) {
+function useMenuAfterDismiss(visible: boolean, departed: boolean) {
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
   const mountedRef = useRef(true);
@@ -2025,6 +2026,15 @@ function useMenuAfterDismiss(visible: boolean) {
       if (generation === generationRef.current) complete();
     });
   }, [complete, visible]);
+  // Left while waiting for iOS to report the window gone: a modal route may have taken it down itself, and then that
+  // report is not certain to come.
+  useLayoutEffect(() => {
+    if (!departed || visible || pendingRef.current === null || taskRef.current !== null) return;
+    const generation = generationRef.current;
+    taskRef.current = scheduleAfterNativeModalTeardown(() => {
+      if (generation === generationRef.current) complete();
+    });
+  }, [complete, departed, visible]);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -2168,7 +2178,11 @@ export function Menu<
   const density = suppliedDensity ?? resolveDensityDefault(theme.environment.density, { comfortable: menuRecipe.defaults.density, compact: "compact" } as const);
   const { colors, environment } = theme;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const visible = open ?? uncontrolledOpen;
+  // `opened` is the owner's word; `visible` is also false while another screen is in front (overlay-scope.tsx).
+  const opened = open ?? uncontrolledOpen;
+  const openedRef = useRef(opened);
+  openedRef.current = opened;
+  const { shown: visible, departed, departedRef, capture, leaving } = useOverlayGate({ open: opened, notifyLeave: () => close("programmatic") });
   const [uncontrolledSingle, setUncontrolledSingle] = useState<Value | null>(
     selection.mode === "single" ? selection.defaultSelectedKey ?? null : null,
   );
@@ -2195,7 +2209,7 @@ export function Menu<
   const [anchor, setAnchor] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   // The menu stays presented for its short exit; the dismissal (and the action waiting for it) follows that exit.
   const { presented, popup } = usePresentedPopup(overlayMotion.menu, visible, theme.environment.reducedMotion, presentation !== "anchored" || anchor !== null);
-  const modalDismiss = useMenuAfterDismiss(presented);
+  const modalDismiss = useMenuAfterDismiss(presented, departed);
   const dismissQueue = useRef(modalDismiss);
   dismissQueue.current = modalDismiss;
   // Reopened while closing: the selection that was closing it must not run under the open menu.
@@ -2233,19 +2247,35 @@ export function Menu<
   // Beside a footer button that is a card of its own, the list is the floating plate and takes the edge.
   const listIsPlate = presentation === "bottom" && dismissPlacement === "footer";
   const requestOpen = useCallback((next: boolean, reason: MenuOpenChangeReason) => {
-    if (next === visible) return;
+    if (next === opened) return;
     if (open === undefined) setUncontrolledOpen(next);
     onOpenChange?.(next, reason);
-  }, [onOpenChange, open, visible]);
+  }, [onOpenChange, open, opened]);
+  /** Hidden, but its owner kept it open: the `onDismiss` it is still owed. */
+  const owedDismiss = useRef<MenuOpenChangeReason | null>(null);
+  useEffect(() => {
+    const reason = owedDismiss.current;
+    if (reason === null || (opened && !visible)) return;
+    owedDismiss.current = null;
+    if (!opened) onDismiss?.(reason);
+  }, [onDismiss, opened, visible]);
   const close = useCallback((reason: MenuOpenChangeReason, after?: null | (() => void | Promise<void>)) => {
+    const stillHere = capture();
     modalDismiss.queue(async () => {
+      // The screen changed after the choice: a "block this person?" dialog must not open over someone else's letter,
+      // and the trigger that would take focus is covered.
+      if (!stillHere()) {
+        if (openedRef.current) owedDismiss.current = reason;
+        else onDismiss?.(reason);
+        return;
+      }
       const handle = findNodeHandle(triggerRef.current);
       if (typeof handle === "number") AccessibilityInfo.setAccessibilityFocus(handle);
       onDismiss?.(reason);
       await after?.();
     });
     requestOpen(false, reason);
-  }, [modalDismiss, onDismiss, requestOpen]);
+  }, [capture, modalDismiss, onDismiss, requestOpen]);
   useEffect(() => {
     if (visible && (disabled || readOnly)) close("programmatic");
   }, [close, disabled, readOnly, visible]);
@@ -2259,7 +2289,8 @@ export function Menu<
     }
   };
   const activate = (item: CollectionItemDescriptor<Value>) => {
-    if (item.disabled || disabled || readOnly || busy) return;
+    // A finger already down when the screen changed still lifts on this row, and pointerEvents does not stop it.
+    if (departedRef.current || item.disabled || disabled || readOnly || busy) return;
     if (selection.mode === "single") {
       if (selection.selectedKey === undefined) setUncontrolledSingle(item.id);
       selection.onSelectionChange?.(item.id);
@@ -2375,7 +2406,7 @@ export function Menu<
   const triggerProps: MenuTriggerRenderProps = {
     accessibilityState: { busy, disabled: disabled || readOnly || busy, expanded: visible },
     onPress: () => {
-      if (!disabled && !readOnly && !busy) requestOpen(!visible, "trigger");
+      if (!disabled && !readOnly && !busy) requestOpen(!opened, "trigger");
     },
   };
 
@@ -2408,6 +2439,7 @@ export function Menu<
       <OverlayPresenter
         {...modalProps}
         animationType="none"
+        leaving={leaving}
         onDismiss={modalDismiss.onDismiss}
         onRequestClose={() => close("escape")}
         onShow={() => {

@@ -4021,6 +4021,15 @@
         "role": "companion-or-alternative"
       },
       {
+        "name": "OverlayScopeProvider",
+        "source": "packages/react-native/src/overlay-scope.tsx",
+        "entries": [
+          "./overlay-scope"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "OverviewScreen",
         "source": "packages/react-native/src/design-profile.tsx",
         "entries": [

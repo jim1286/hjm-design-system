@@ -358,6 +358,12 @@
       "import": "./dist/overlay-region.js",
       "default": "./dist/overlay-region.js"
     },
+    "./overlay-scope": {
+      "types": "./dist/overlay-scope.d.ts",
+      "react-native": "./dist/overlay-scope.js",
+      "import": "./dist/overlay-scope.js",
+      "default": "./dist/overlay-scope.js"
+    },
     "./embeddability.json": {
       "default": "./docs/generated/embeddability.json"
     },

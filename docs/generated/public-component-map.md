@@ -270,7 +270,7 @@
 
 ## @hjmds/react-native
 
-고유 공개 컴포넌트 및 provider 이름 263개. 재노출된 이름은 한 번만 센다.
+고유 공개 컴포넌트 및 provider 이름 264개. 재노출된 이름은 한 번만 센다.
 
 | 공개 API | 계약 | 역할 | import 경로 |
 | --- | --- | --- | --- |
@@ -438,6 +438,7 @@
 | OnboardingScreen | OnboardingScreen | canonical | ./screen-flows |
 | OtpField | OtpField | canonical | root, ./inputs, ./otp-field |
 | OverlayRegion | Dialog | companion-or-alternative | ./overlay-region |
+| OverlayScopeProvider | 별도 보조 기능 | supplemental | ./overlay-scope |
 | OverviewScreen | 별도 보조 기능 | supplemental | ./design-profile |
 | PageIndicator | PageIndicator | canonical | root, ./carousel |
 | Pagination | Pagination | canonical | root, ./pagination |

@@ -507,6 +507,9 @@ export const publicExportEntries = {
   OverlayRegion: [
     "./overlay-region"
   ],
+  OverlayScopeProvider: [
+    "./overlay-scope"
+  ],
   OverviewScreen: [
     "./design-profile"
   ],

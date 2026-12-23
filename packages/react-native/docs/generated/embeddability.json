@@ -1381,13 +1381,15 @@
       "presentation": "contained",
       "optionalPeers": [],
       "takesAddress": false,
-      "handsOutRef": false,
+      "handsOutRef": true,
       "evidence": {
         "presentation": [
           "OverlayPresenter"
         ],
         "address": [],
-        "ref": []
+        "ref": [
+          "ref"
+        ]
       }
     },
     {
@@ -4496,6 +4498,32 @@
       }
     },
     {
+      "subpath": "./overlay-scope",
+      "name": "createRouteOverlayScope",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./overlay-scope",
+      "name": "OverlayScopeProvider",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./overlays",
       "name": "AlertDialog",
       "presentation": "contained",
@@ -5920,13 +5948,15 @@
       "presentation": "contained",
       "optionalPeers": [],
       "takesAddress": false,
-      "handsOutRef": false,
+      "handsOutRef": true,
       "evidence": {
         "presentation": [
           "OverlayPresenter"
         ],
         "address": [],
-        "ref": []
+        "ref": [
+          "ref"
+        ]
       }
     },
     {
