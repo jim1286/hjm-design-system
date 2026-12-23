@@ -153,6 +153,16 @@ it("ends a flow with one outcome and hides the decoration from readers", () => {
 type Json = { type: string; props: Record<string, unknown>; children: (Json | string)[] | null };
 type Bound = Readonly<{ __animatedValue: { current: number; setValue: (value: number) => void }; configuration: { outputRange: [number, number] } }>;
 const now = ({ __animatedValue, configuration: { outputRange: [to, from] } }: Bound) => to + (from - to) * __animatedValue.current;
+/** What an animated style value shows now: a value, an interpolation of one, or a product of such. */
+const shown = (value: unknown): number => {
+  if (value === undefined || typeof value === "number") return value ?? 1;
+  const { current, __animatedValue: source, __animatedMultiply: factors, configuration } = value as { current: number; __animatedValue?: { current: number }; __animatedMultiply?: unknown[]; configuration: { inputRange: number[]; outputRange: number[] } };
+  if (factors) return factors.reduce<number>((all, factor) => all * shown(factor), 1);
+  if (!source) return current;
+  const { inputRange: input, outputRange: output } = configuration, at = input.findIndex((stop) => stop >= source.current);
+  if (at <= 0) return output[at === 0 ? 0 : output.length - 1]!;
+  return output[at - 1]! + (output[at]! - output[at - 1]!) * (source.current - input[at - 1]!) / (input[at]! - input[at - 1]!);
+};
 const every = (node: Json | string | null, match: (node: Json) => boolean): Json[] => node === null || typeof node === "string" ? [] : [...(match(node) ? [node] : []), ...(node.children ?? []).flatMap((child) => every(child, match))];
 const wordOf = (node: Json) => every(node, (item) => item.type === "Text")[0]!.children![0] as string;
 const rowHeights: Record<string, number> = { a: 50, b: 50, c: 50, d: 70 };
@@ -185,13 +195,12 @@ const picture = () => {
   return {
     rows: Object.fromEntries(every(root, (node) => node.props.collapsable === false).map((node, index) => {
       const body = node.children![0] as Json, style = flat(body.props), box = boxes[index]!;
-      const opacity = style.opacity as number | { current: number };
-      return [box.id, { y: box.y + (style.transform as { translateY: Bound }[]).reduce((sum, part) => sum + now(part.translateY), 0), height: box.height, opacity: typeof opacity === "number" ? opacity : opacity.current, position: style.position }];
+      return [box.id, { y: box.y + (style.transform as { translateY: Bound }[]).reduce((sum, part) => sum + now(part.translateY), 0), height: box.height, opacity: shown(style.opacity), position: style.position }];
     })),
     holds: every(root, (node) => node.props.testID === "hjm-list-motion-hold").map((node) => now(flat(node.props).height as Bound)),
     leaving: every(root, (node) => node.props.testID === "hjm-list-motion-leaving").map(wordOf),
     copies: every(root, (node) => node.props.testID === "hjm-list-motion-leaving").map((node) => {
-      const style = flat(node.props), shown = (value: unknown) => value === undefined ? 1 : typeof value === "number" ? value : (value as { current: number }).current;
+      const style = flat(node.props);
       return { y: (style.top as number) + ((style.transform ?? []) as { translateY: Bound }[]).reduce((sum, part) => sum + now(part.translateY), 0), opacity: shown(style.opacity) * shown(flat((node.children![0] as Json).props).opacity) };
     }),
     frame: every(root, (node) => (flat(node.props).minHeight as Bound | undefined)?.__animatedValue !== undefined).map((node) => flat(node.props).minHeight as Bound)[0],
@@ -278,6 +287,69 @@ it("fades a row that was still coming in from what it showed, and brings it back
   act(() => setRows(["a", "d", "b"]));
   expect(picture().rows.d).toMatchObject({ y: 51 + listMotionRecipe.insert.distance, opacity: 0 });
   expect(picture().rows.b!.y).toBeCloseTo(before.b!.y);
+});
+/** The List's items: what each draws after its row, and whether it is drawn over the others. */
+const listItems = () => every(tree!.toJSON() as unknown as Json, (node) => node.props.accessibilityRole === "list")[0]!.children!.map((item) => {
+  const node = item as Json, line = node.children![1] as Json | undefined, style = line && flat(line.props);
+  return { id: wordOf(node), node, raised: flat(node.props).zIndex, line: style ? { by: (style.transform as { translateY: Bound }[]).reduce((sum, part) => sum + now(part.translateY), 0), ink: shown(style.opacity) } : null };
+});
+it("draws the moved row whole and over the ones it passes, which fade and come back", () => {
+  const timing = unfinished();
+  const root = showNames({ start: ["a", "b", "c", "d"] });
+  act(() => setRows(["a", "c", "b", "d"]));
+  const [progress] = closing(timing);
+  const inks = () => { const { rows } = picture(); return ["a", "b", "c", "d"].map((id) => rows[id]!.opacity); };
+  expect(listItems().map(({ id, raised }) => [id, raised])).toEqual([["a", 0], ["c", 1], ["b", 0], ["d", 0]]);
+  expect(inks()).toEqual([1, 1, 1, 1]);
+  act(() => progress!.setValue(0.5));
+  expect(inks()).toEqual([1, listMotionRecipe.passed.opacity, 1, 1]);
+  // Passed again on the way: it goes on from the ink it had, and fades out from there when it is the one that leaves.
+  act(() => setRows(["a", "c", "d", "b"]));
+  expect(inks()[1]).toBeCloseTo(listMotionRecipe.passed.opacity);
+  act(() => setRows(["a", "c", "d"]));
+  expect(commits[0]!.copies[0]!.opacity).toBeCloseTo(listMotionRecipe.passed.opacity);
+  act(() => tree!.unmount());
+  // Two neighbours that swapped: the one under the finger was moved.
+  const again = showNames();
+  act(() => hosts(again, (props) => typeof props.onTouchStart === "function")[0]!.props.onTouchStart());
+  act(() => setRows(["b", "a", "c"]));
+  expect(listItems().map(({ id, raised }) => [id, raised])).toEqual([["b", 0], ["a", 1], ["c", 0]]);
+  expect(root).toBeDefined();
+});
+it("keeps every line where it was in the first commit and hides the ones that rows pass", () => {
+  const timing = unfinished();
+  const lines = () => listItems().map(({ line }) => line && [line.by, line.ink]);
+  showNames({ start: ["a", "b", "c", "d"] });
+  expect(lines()).toEqual([[0, 1], [0, 1], [0, 1], null]);
+  act(() => setRows(["a", "c", "b", "d"]));
+  expect(lines()).toEqual([[0, 1], [0, 1], [0, 1], null]);
+  act(() => closing(timing)[0]!.setValue(0.5));
+  expect(lines()).toEqual([[0, 1], [0, 0], [0, 1], null]);
+  // The hidden line belongs to its place in the list, whichever row stands above it now.
+  act(() => setRows(["c", "a", "b", "d"]));
+  expect(lines()).toEqual([[0, 1], [0, 0], [0, 1], null]);
+  act(() => tree!.unmount());
+  // A removal carries the lines of the rows that close the gap; the one above the removed row stays.
+  showNames({ start: ["a", "b", "c", "d"] });
+  act(() => setRows(["a", "c", "d"]));
+  expect(lines()).toEqual([[0, 1], [51, 1], null]);
+  act(() => tree!.unmount());
+  // The line under a new row goes with the row it parts from, and shows once they are apart.
+  showNames();
+  act(() => setRows(["a", "d", "b", "c"]));
+  expect(lines()).toEqual([[0, 1], [-71, 0], [-71, 1], null]);
+});
+it("lets a press through to the row that is seen there", () => {
+  unfinished();
+  const root = showNames();
+  act(() => setRows(["a", "c"]));
+  // The places of other rows, the held height and the wide reach of a moving row take no press of their own.
+  for (const { node } of listItems()) {
+    const outer = node.children![0] as Json, host = outer.children![0] as Json, body = host.children![0] as Json;
+    expect([node, outer, host, body].map(({ props }) => props.pointerEvents)).toEqual(["box-none", "box-none", "box-none", "box-none"]);
+    expect((body.props.hitSlop as { top: number }).top).toBeGreaterThan(51);
+  }
+  expect(byId(root, "hjm-list-motion-hold")[0]!.props.pointerEvents).toBe("none");
 });
 it("holds an emptied list from the height it still shows", () => {
   unfinished();

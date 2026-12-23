@@ -12,7 +12,7 @@ import { HostInlineInsetContext, ScreenBodyInsetContext, ScreenBodyScrollContext
 import { ScreenFooterContext, ScreenHeaderEdgeReporterContext } from "./screen-footer.js";
 import { ContentBelowContext, ContentBelowReporterContext } from "./scroll-edge-fade.js";
 import { SheetBodyContext, SheetBodyScrollContext } from "./sheet-body-scroll.js";
-import { AuthScreenHeroContext, FieldInvalidContext, ListItemLeadingContext, MediaAlbumPageContext, ProfileEditContext, ScreenRefreshContext } from "./slot-contexts.js";
+import { AuthScreenHeroContext, FieldInvalidContext, ListItemLeadingContext, ListItemMotionContext, MediaAlbumPageContext, ProfileEditContext, ScreenRefreshContext } from "./slot-contexts.js";
 import { FrameContentContext, noFrameEdges, RowFrameEdgesContext, SurfaceFrameContext } from "./surface-frame.js";
 import { InheritedTextAlignContext } from "./text-align.js";
 import { InheritedTextColorContext } from "./text-colors.js";
@@ -33,7 +33,7 @@ const cut = <T,>(Target: Context<T>, value: T): Cut => children => <Target.Provi
 const cuts: readonly Cut[] = [
   // The card, list row or slot around it.
   cut(SurfaceFrameContext, null), cut(FrameContentContext, null), cut(RowFrameEdgesContext, noFrameEdges),
-  cut(ListItemLeadingContext, null), cut(FilledSlotContext, false), cut(AvatarSlotContext, null), cut(MediaAlbumPageContext, null),
+  cut(ListItemLeadingContext, null), cut(ListItemMotionContext, null), cut(FilledSlotContext, false), cut(AvatarSlotContext, null), cut(MediaAlbumPageContext, null),
   // The ink and alignment of the ground it was declared on.
   cut(InheritedTextColorContext, undefined), cut(InheritedTextAlignContext, undefined),
   cut(GlyphAppearanceContext, null), cut(IconInkContext, null),

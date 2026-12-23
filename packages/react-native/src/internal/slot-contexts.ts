@@ -14,6 +14,16 @@ import type { ScreenFlowAction } from "../screen-flows.js";
  */
 export const ListItemLeadingContext = createContext<((contentInset: number) => void) | null>(null);
 
+/**
+ * What ListMotion asks of the items of the List inside it, by row index: the item owns the line after the row and the paint
+ * order among rows, and both are outside what ListMotionRow can move. Null outside a ListMotion and inside its rows.
+ */
+export type ListItemMotion = Readonly<{
+  raised: boolean;
+  line: Readonly<{ opacity: Animated.WithAnimatedValue<number>; transform: { translateY: Animated.AnimatedInterpolation<number> }[] }> | null;
+}>;
+export const ListItemMotionContext = createContext<readonly ListItemMotion[] | null>(null);
+
 /** `Field` with an `error` marks the HJM control it wraps, so message and border never disagree. */
 export const FieldInvalidContext = createContext(false);
 

@@ -4826,5 +4826,10 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 @keyframes hjm-icon-transition-enter { from { opacity: 0; transform: scale(var(--hjm-icon-transition-scale)); } }
 
 .hjm-list-motion { position: relative; }
+/* A row in motion is drawn over the place of another one, whose empty list item (positioned for its separator) would otherwise
+   take the press. Only while moving: at rest the separator is drawn over a pressed row's fill. */
+.hjm-list-motion[data-moving] { isolation: isolate; }
+.hjm-list-motion__row[data-moving] { position: relative; z-index: 1; }
+.hjm-list-motion__row[data-moving="raised"] { z-index: 2; }
 
 .hjm-share-sheet__loading { display: flex; justify-content: center; }

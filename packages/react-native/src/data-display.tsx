@@ -3,7 +3,7 @@ import { IdentityAction } from "./internal/identity-action.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
 import { FilledSlotContext } from "./internal/filled-slot.js";
 import { PressableSurface, resolvePressTarget, type PressMotion } from "./internal/pressable-surface.js";
-import { ListItemLeadingContext } from "./internal/slot-contexts.js";
+import { ListItemLeadingContext, ListItemMotionContext, type ListItemMotion } from "./internal/slot-contexts.js";
 import { FrameContentContext, noFrameEdges, resolveFrameContent, resolveFrameEdges, RowFrameEdgesContext, SurfaceFrameContext, type FrameEdges } from "./internal/surface-frame.js";
 import { DisclosureMark, DisclosurePanel } from "./internal/disclosure.js";
 import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
@@ -1981,6 +1981,7 @@ export function List(listProps: ListProps) {
   // `grouped` keeps a card of its own inside another, so its rows stand against that one.
   const nested = frame !== null && appearance in listRecipe.nestedAppearance;
   const touching = frame !== null && appearance !== "grouped" ? resolveFrameEdges(frameContent, listProps) : noFrameEdges;
+  const motion = useContext(ListItemMotionContext);
   const edge = card && !nested
     ? cardEdge(colors[raised ? card.raisedBackground : card.background], raised ? colors.surface : colors.bg, card.edge === null ? null : colors[card.edge])
     : null;
@@ -2021,6 +2022,8 @@ export function List(listProps: ListProps) {
           key={isValidElement(item) && item.key !== null ? item.key : `hjm-list-${index}`}
           borderColor={colors.border}
           separator={index < items.length - 1 ? separatorContract : null}
+          // Items that are not the ListMotion's rows one for one have no place in its plan.
+          motion={motion && (motion.length === items.length ? motion[index]! : { raised: false, line: null })}
           frameEdges={{ top: index === 0 ? touching.top : 0, bottom: index === items.length - 1 ? touching.bottom : 0 }}
         >
           {item}
@@ -2059,17 +2062,22 @@ function ListItem({
   children,
   separator,
   frameEdges,
+  motion,
 }: Readonly<{
   borderColor: string;
   children: ReactNode;
   frameEdges: FrameEdges;
+  motion: ListItemMotion | null;
   separator: (typeof listRecipe.separators)[keyof typeof listRecipe.separators];
 }>) {
   const [contentInset, setContentInset] = useState(0);
+  const line = separator ? <ListSeparatorFrame color={borderColor} start={separator.leadingInsetStart === separator.insetStart ? separator.insetStart : contentInset} end={separator.insetEnd} /> : null;
   return (
-    <View>
+    // Inside a ListMotion another row may be drawn over this item's place, so the item itself takes no press. The zIndex is
+    // there at rest too: gaining one would lift the row out of its flattened parent while it is being pressed.
+    <View {...(motion ? { pointerEvents: "box-none" as const, style: { zIndex: motion.raised ? 1 : 0 } } : {})}>
       <RowFrameEdgesContext.Provider value={frameEdges}><ListItemLeadingContext.Provider value={setContentInset}>{children}</ListItemLeadingContext.Provider></RowFrameEdgesContext.Provider>
-      {separator ? <ListSeparatorFrame color={borderColor} start={separator.leadingInsetStart === separator.insetStart ? separator.insetStart : contentInset} end={separator.insetEnd} /> : null}
+      {motion && line ? <Animated.View pointerEvents="none" style={motion.line ?? { opacity: 1, transform: [] }}>{line}</Animated.View> : line}
     </View>
   );
 }

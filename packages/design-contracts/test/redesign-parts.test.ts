@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { journeyProgressRecipe, resolveJourneyProgress, validateJourneyWaypoints } from "../src/journey-progress.js";
-import { listMotionRecipe, resolveListMotionChange } from "../src/list-motion.js";
+import { listMotionRecipe, resolveListMotionChange, resolveListMotionCrossing, resolveListMotionLines, resolveListMotionMoved } from "../src/list-motion.js";
 import { canTransitionDigits, digitTransitionRecipe, resolveDigitTransition } from "../src/numeric-transition.js";
 import { contrastRatio } from "../src/palette-contrast.js";
 import { proportionBarRecipe, resolvePercentLabels, resolveProportionBar } from "../src/proportion-bar.js";
@@ -72,6 +72,34 @@ describe("JourneyProgress", () => {
 });
 
 describe("ListMotion", () => {
+  it("names the one row that was moved", () => {
+    const order = ["a", "b", "c", "d"];
+    expect(resolveListMotionMoved(order, ["d", "a", "b", "c"], "a")).toBe("d");
+    expect(resolveListMotionMoved(order, ["b", "c", "d", "a"], null)).toBe("a");
+    expect(resolveListMotionMoved(order, ["a", "c", "b", "d"], null)).toBe("c");
+    expect(resolveListMotionMoved(order, ["a", "c", "b", "d"], "b")).toBe("b");
+    expect(resolveListMotionMoved(order, ["d", "c", "b", "a"], "a")).toBeNull();
+    expect(resolveListMotionMoved(order, order, "a")).toBeNull();
+  });
+  it("fades a passed row around the moment the two meet", () => {
+    const row = (from: number, to: number) => ({ from, to, height: 50 });
+    expect(resolveListMotionCrossing(row(50, 0), row(0, 50))).toEqual([0, 0.25, 0.75, 1]);
+    // Three rows further: the nearest is met first.
+    const [near, far] = [resolveListMotionCrossing(row(150, 0), row(100, 150))!, resolveListMotionCrossing(row(150, 0), row(0, 50))!];
+    expect(near[0]).toBe(0);
+    expect(near[3]).toBeLessThan(far[1]);
+    expect(resolveListMotionCrossing(row(50, 0), row(100, 100))).toBeNull();
+    expect(resolveListMotionCrossing(null, row(0, 0))).toBeNull();
+  });
+  it("matches every line with the one it goes on from", () => {
+    const lines = (previous: string[], next: string[]) => resolveListMotionLines(resolveListMotionChange(previous, next), previous, next);
+    const { out, in: back } = listMotionRecipe.separator;
+    expect(lines(["a", "b", "c"], ["a", "c"])).toEqual([null, { from: 1, hidden: null }]);
+    expect(lines(["a", "b", "c"], ["b", "c"])).toEqual([null, { from: 2, hidden: null }]);
+    expect(lines(["a", "b"], ["a", "x", "b"])).toEqual([null, { from: 1, hidden: null }, { from: null, hidden: [0, back] }]);
+    expect(lines(["a", "b"], ["a", "b", "x"])).toEqual([null, { from: 1, hidden: null }, { from: null, hidden: [0, back] }]);
+    expect(lines(["a", "b", "c", "d"], ["a", "c", "b", "d"])).toEqual([null, { from: 1, hidden: null }, { from: 2, hidden: [out, back] }, { from: 3, hidden: null }]);
+  });
   it("names one added, removed or reordered row", () => {
     expect(resolveListMotionChange(["a", "b"], ["a", "c", "b"])).toEqual({ kind: "insert", id: "c", index: 1 });
     expect(resolveListMotionChange(["a", "b"], ["a", "b", "c"])).toEqual({ kind: "insert", id: "c", index: 2 });
