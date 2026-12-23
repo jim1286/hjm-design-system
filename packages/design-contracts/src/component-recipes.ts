@@ -627,6 +627,12 @@ export const chipRecipe = {
     color: semanticColors.selection.content,
     glyph: "xs",
   },
+  /**
+   * The widest a chip gets on a row that scrolls sideways; a longer name ends in an ellipsis and stays whole for a
+   * screen reader. Without it an 80-character nickname outgrew the screen and showed neither end (Choose Window saved
+   * places, 2026-12-23). Wrapping rows are bounded by their parent and keep wrapping the label.
+   */
+  railMaxWidth: 240,
   focus: focusIndicatorContract,
 } as const;
 

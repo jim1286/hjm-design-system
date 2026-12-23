@@ -80,6 +80,7 @@ import { Chip } from "@hjmds/react-native/inputs";
 | 순서·정렬 | 필터 줄·태그 묶음으로 가로로 나란히 둔다. 안쪽은 [선택 표시] → [leading] → [라벨] → [trailing]. 선택 상태는 `surfaceSelected` 회색 배경·`text` 글자·`borderControl` 테두리와 체크 표시 | `chipRecipe.slots`, `.hjm-chip[data-selected]` |
 | 고정·스크롤 | 고정 영역이 없다. 칩이 많으면 부모가 줄바꿈하거나 가로 스크롤 영역을 둔다. 검색 화면의 필터 칩 줄은 [SearchScreen](search-screen.md) `filtersOverflow="scroll"`이 가로 스크롤을 소유한다 | `SearchScreen` |
 | 좁은 폭·큰 글자 | 라벨이 줄바꿈된다(Web `overflow-wrap: anywhere`). 높이는 최소값이라 라벨 높이만큼 늘어난다(Web `min-block-size`, Native `minHeight`) | `.hjm-chip__label`, Native `Chip` |
+| 가로 스크롤 줄 안 | 줄이 폭을 정해 주지 않으므로 240에서 멈추고 라벨을 한 줄 줄임표로 끝낸다. 읽기 이름은 전체다. SearchScreen `filtersOverflow="scroll"`, ShortcutRail `leading`, CheckboxGroup·RadioGroup 칩과 SegmentedControl 알약의 `overflow="scroll"`이 같은 값을 쓴다. 제품이 만든 ScrollView 안에는 적용되지 않는다 | `chipRecipe.railMaxWidth`(2026-12-23) |
 
 ## 꼭 지킬 것
 

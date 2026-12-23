@@ -47,7 +47,7 @@ export function ShortcutRail<Item extends ShortcutRailItem>({ label, items, onAc
       <button ref={node => { if (node) buttons.current.set(item.id, node); else buttons.current.delete(item.id); }}
         type="button" disabled={item.disabled} aria-label={item.label} aria-description={item.description} className="hjm-shortcut-rail__action"
         onFocus={event => event.currentTarget.closest("li")?.scrollIntoView({ block: "nearest", inline: "nearest" })} onClick={() => onAction(item)}>
-        {renderLeading ? <span aria-hidden="true">{renderLeading(item)}</span> : null}<span>{item.label}</span>
+        {renderLeading ? <span aria-hidden="true" className="hjm-shortcut-rail__leading">{renderLeading(item)}</span> : null}<span className="hjm-shortcut-rail__label">{item.label}</span>
       </button>
       {onRemove && removable(item) ? <button type="button" disabled={item.disabled} aria-label={removeLabel(item)} className="hjm-shortcut-rail__remove"
         onClick={event => {

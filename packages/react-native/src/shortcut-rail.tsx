@@ -1,5 +1,5 @@
 import type { ComponentRef } from "react";
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { chipRecipe } from "@hjmds/design-contracts/recipes";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
@@ -10,6 +10,7 @@ import { useHjmNativeTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import X from "lucide-react-native/icons/x";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { RailChipWidthContext } from "./internal/rail-chip.js";
 
 export type ShortcutRailProps<Item extends ShortcutRailItem = ShortcutRailItem> = Readonly<{
   // Infer payload from items; a product's base-typed handler must not erase extra fields.
@@ -29,7 +30,14 @@ export function ShortcutRail<Item extends ShortcutRailItem>({ label, items, onAc
   layout = shortcutRailRecipe.defaults.layout, size = chipRecipe.defaults.size, emphasis = shortcutRailRecipe.defaults.emphasis, renderLeading, layoutStyle, testID }: ShortcutRailProps<Item>) {
   validateShortcutRail(items, label, layout);
   const { palette, tokens, environment } = useHjmNativeTheme();
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null), viewport = useRef(0), offset = useRef(0);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null), viewport = useRef(0), contentWidth = useRef(0), offset = useRef(0);
+  const [itemMaxWidth, setItemMaxWidth] = useState<number>(shortcutRailRecipe.itemMaxWidth);
+  // Only a row that overflows was given its width from outside. A row as wide as its items must not cap them at the
+  // width they have now, or a name that grows later stays cut.
+  function fitItems() {
+    const narrow = viewport.current > 0 && contentWidth.current > viewport.current;
+    setItemMaxWidth(narrow ? Math.min(shortcutRailRecipe.itemMaxWidth, viewport.current) : shortcutRailRecipe.itemMaxWidth);
+  }
   const frames = useRef(new Map<string, { x: number; width: number }>());
   const leadingFrame = useRef<{ x: number; width: number } | null>(null);
   const hasLeading = leading != null && leading !== false;
@@ -48,21 +56,22 @@ export function ShortcutRail<Item extends ShortcutRailItem>({ label, items, onAc
   if (!items.length && !hasLeading) return null;
   const controls = hasLeading ? <View onLayout={event => { leadingFrame.current = event.nativeEvent.layout; }}
     onFocus={() => { if (layout === "scroll") revealFrame(leadingFrame.current); }}
-    style={{ flexDirection: "row", alignItems: "center", direction: environment.direction }}>{leading}</View> : null;
+    style={{ flexDirection: "row", alignItems: "center", direction: environment.direction }}>
+      <RailChipWidthContext.Provider value={layout === "scroll" ? itemMaxWidth : null}>{leading}</RailChipWidthContext.Provider></View> : null;
   const entries = items.map(item => <View key={item.id} onLayout={event => { frames.current.set(item.id, event.nativeEvent.layout); }}
-      onFocus={() => { if (layout === "scroll") reveal(item.id); }} style={{ ...(layout === "wrap" ? { maxWidth: "100%" as const } : {}), flexDirection: "row", direction: environment.direction, alignItems: "stretch",
+      onFocus={() => { if (layout === "scroll") reveal(item.id); }} style={{ maxWidth: layout === "wrap" ? "100%" : itemMaxWidth, flexDirection: "row", direction: environment.direction, alignItems: "stretch",
         opacity: item.disabled ? chipRecipe.states.disabledOpacity : 1 }}>
       <View pointerEvents="none" accessible={false} style={{ position: "absolute", top: paintInset, bottom: paintInset, left: 0, right: 0,
         borderWidth: chipRecipe.borderWidth, borderRadius: tokens.radius[chipRecipe.radius],
         borderColor: resolveColorReference(presentation.border, palette), backgroundColor: resolveColorReference(presentation.background, palette) }} />
       <Pressable accessibilityRole="button" accessibilityLabel={item.label} accessibilityHint={item.description} accessibilityState={{ disabled: !!item.disabled }}
         disabled={item.disabled} testID={testID ? `${testID}-${item.id}` : undefined} onPress={() => { if (!item.disabled) onAction(item); }}
-        style={({ pressed }) => ({ ...(layout === "wrap" ? { flexShrink: 1 } : {}), flexDirection: "row", alignItems: "center", gap: metrics.gap,
+        style={({ pressed }) => ({ flexShrink: 1, flexDirection: "row", alignItems: "center", gap: metrics.gap,
           minWidth: shortcutRailRecipe.actionMinWidth, minHeight: targetHeight, paddingStart: metrics.paddingHorizontal,
           paddingEnd: removable(item) ? 0 : metrics.paddingHorizontal,
           borderRadius: tokens.radius[chipRecipe.radius], opacity: pressed ? chipRecipe.states.pressedOpacity : 1 })}>
         {renderLeading ? <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{renderLeading(item)}</View> : null}
-        <Text fontRole="ui" variant={metrics.textVariant} style={{ ...(layout === "wrap" ? { flexShrink: 1, minWidth: 0 } : {}), color: content, fontWeight: chipRecipe.label.fontWeight }}>{item.label}</Text>
+        <Text fontRole="ui" variant={metrics.textVariant} {...(layout === "scroll" ? { numberOfLines: 1 } : {})} style={{ flexShrink: 1, minWidth: 0, color: content, fontWeight: chipRecipe.label.fontWeight }}>{item.label}</Text>
       </Pressable>
       {onRemove && removable(item) ? <Pressable accessibilityRole="button" accessibilityLabel={removeLabel(item)} accessibilityState={{ disabled: !!item.disabled }}
         hitSlop={environment.direction === "rtl" ? { left: shortcutRailRecipe.removeHitSlop } : { right: shortcutRailRecipe.removeHitSlop }}
@@ -76,7 +85,8 @@ export function ShortcutRail<Item extends ShortcutRailItem>({ label, items, onAc
     style={[{ flexDirection: "row", flexWrap: "wrap", gap: shortcutRailRecipe.gap, direction: environment.direction }, layoutStyle]}>{controls}{entries}</View>;
   return <ScrollView horizontal ref={scroll} accessibilityRole="list" accessibilityLabel={label} testID={testID}
     showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" removeClippedSubviews={false}
-    onLayout={event => { viewport.current = event.nativeEvent.layout.width; }}
+    onLayout={event => { const { width } = event.nativeEvent.layout; if (width !== viewport.current) { viewport.current = width; fitItems(); } }}
+    onContentSizeChange={width => { contentWidth.current = width; if (width > viewport.current) fitItems(); }}
     onScroll={event => { offset.current = event.nativeEvent.contentOffset.x; }} scrollEventThrottle={16}
     style={[{ flexGrow: 0, direction: "ltr" }, layoutStyle]}
     contentContainerStyle={{ flexDirection: environment.direction === "rtl" ? "row-reverse" : "row", gap: shortcutRailRecipe.gap,

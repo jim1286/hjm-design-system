@@ -1,4 +1,5 @@
 import { validateItems } from "./interaction-adapters.js";
+import { chipRecipe } from "./component-recipes.js";
 import { control, glyph, spacing } from "./foundations.js";
 import { semanticColors } from "./semantic-colors.js";
 
@@ -23,6 +24,8 @@ export const shortcutRailRecipe = {
   gap: spacing.xs,
   glyph: glyph.xs,
   actionMinWidth: control.minTouchTarget,
+  /** `layout="scroll"`: the widest item, its × included, or the visible width when that is narrower. `wrap` has none. */
+  itemMaxWidth: chipRecipe.railMaxWidth,
   /**
    * Visible width of the × part. The full 44pt target used to be painted, so a removable chip ("퓨처스 ×") looked about
    * twice its label (오늘야구 기록실, 2026-11-04). The target keeps 44pt through `removeHitSlop` past the trailing edge,

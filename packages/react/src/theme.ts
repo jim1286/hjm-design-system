@@ -35,6 +35,7 @@ import { buttonRecipe, fieldRecipe, resolveButtonColors, resolveButtonEdgeOverha
 import {
   bottomNavigationRecipe,
   cardEdge,
+  chipRecipe,
   iconButtonRecipe,
   resolveIconButtonBadgeOffset,
   resolveIconButtonDotOffset,
@@ -300,6 +301,7 @@ export function createHjmThemeStyle(
   style["--hjm-toast-fill-opacity"] = toastRecipe.material.opacity;
   style["--hjm-immersive-background"] = resolveColorReference(dialogRecipe.immersive.background, palette);
   style["--hjm-sheet-max-height"] = `${sheetRecipe.content.maxHeightRatio * 100}dvh`;
+  style["--hjm-chip-rail-max-width"] = `${chipRecipe.railMaxWidth}px`;
   style["--hjm-sheet-max-width"] = `${sheetRecipe.web.maxWidth}px`;
   style["--hjm-sheet-handle-width"] = `${sheetRecipe.handle.width}px`;
   style["--hjm-sheet-handle-height"] = `${sheetRecipe.handle.height}px`;

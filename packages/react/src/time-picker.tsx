@@ -4,7 +4,7 @@ import { datePickerRecipe } from "@hjmds/design-contracts/components/date-picker
 import { iconRecipe } from "@hjmds/design-contracts/recipes";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
-import { timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, validateTimePicker, timePickerRecipe, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
+import { timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, resolveTimePickerRestIndex, resolveTimePickerStart, validateTimePicker, timePickerRecipe, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
 import { Button } from "./actions.js";
 import { Icon } from "./supplemental-display.js";
 import { Popover } from "./popover.js";
@@ -12,6 +12,8 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useHjmTheme } from "./provider.js";
 
 export type TimePickerProps = TimePickerOptions & Readonly<{ layoutStyle?: HjmCompositionStyleProp; className?: string }>;
+
+const clockTime = () => { const now = new Date(); return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`; };
 
 /** One draft and one confirmation for both columns. Inline mode delegates confirmation to its form. */
 export function TimePicker(props: TimePickerProps) {
@@ -28,7 +30,9 @@ export function TimePicker(props: TimePickerProps) {
     // Preserve an incomplete inline draft when the parent echoes its null validity value.
     const echo = emitted.current.indexOf(value);
     if (presentation === "inline" && echo >= 0) { emitted.current.splice(0, echo + 1); return; }
-    emitted.current = []; setDraft(timePickerDraft(value));
+    emitted.current = [];
+    const start = value === null && open && presentation === "field" && props.selectionStyle === "wheel" ? resolveTimePickerStart(clockTime(), props) : value;
+    setDraft(timePickerDraft(start));
   }, [value, open, presentation]);
   useEffect(() => { if (locked) setOpen(false); }, [locked]);
   const resolved = resolveTimePickerValue(draft, props);
@@ -78,7 +82,7 @@ function TimeColumn({ part, draft, options, locked, firstRef, onSelect, onMoving
     emitted.current = [];
     interacting.current = false;
     onMoving(false);
-    list.scrollTop = wheel ? Math.max(0, index) * rowHeight : Math.max(0, (index - 2) * rowHeight);
+    list.scrollTop = wheel ? resolveTimePickerRestIndex(items, draft[part]) * rowHeight : Math.max(0, (index - 2) * rowHeight);
   }, [draft[part], wheel, locked, options.minuteStep]);
 
   function emit(index: number) {
@@ -116,7 +120,8 @@ function TimeColumn({ part, draft, options, locked, firstRef, onSelect, onMoving
   return <div className="hjm-time-picker__column">
     <div className="hjm-time-picker__caption">{label}</div>
     <div className="hjm-time-picker__viewport" data-wheel={wheel || undefined}>
-      {wheel && <div aria-hidden="true" className="hjm-time-picker__center" />}
+      {/* The frame says "this is the time", so it waits until the column has one (an empty or off-grid value has none). */}
+      {wheel && index >= 0 && <div aria-hidden="true" className="hjm-time-picker__center" />}
       <div ref={listRef} role="listbox" aria-label={label} aria-disabled={locked} className="hjm-time-picker__list" data-wheel={wheel || undefined}
         onWheel={() => { if (wheel && !locked) interacting.current = true; }}
         onPointerDown={() => { if (wheel && !locked) interacting.current = true; }}

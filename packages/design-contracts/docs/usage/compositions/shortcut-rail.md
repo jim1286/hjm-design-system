@@ -42,6 +42,7 @@
 | 바깥 틀 | 가로 목록 | 한 줄, 내용 폭 항목 | 항목 간 spacing.xs8 |
 | 표면 | chipRecipe | 열기/삭제 뒤 하나의 pill | small36, medium44, full 모서리, idle 배경/테두리 |
 | 열기 | button/Pressable | 이름 앞 leading 장식 가능 | 최소44 터치 영역, small 좌우 sm12/아이콘 간 xxs4, medium md16/xs8 |
+| 이름이 긴 항목 | `itemMaxWidth` | `scroll`은 삭제까지 합쳐 240, 보이는 폭이 더 좁으면 그 폭에서 멈추고 이름을 한 줄 줄임표로 끝낸다. 앞 아이콘과 ×는 줄지 않고 화면 읽기 이름은 전체다. `wrap`은 줄바꿈한다 | `chipRecipe.railMaxWidth` 240 |
 | 삭제 | button/Pressable | 열기와 나란한 끝 쪽 | 보이는 폭 xl24(`removeWidth`), 터치 폭 44는 pill 끝 바깥으로 20 확장(`removeHitSlop`), 최소 높이44, 기본 glyph.xs14의 ×. 삭제가 있으면 열기의 끝 쪽 여백은 0 |
 
 36 표면도 각 버튼이 최소44 터치 영역을 가지며 영역을 서로 겹치지 않는다. 2026-11-04 오늘야구 「퓨처스 ×」가 이름의 두 배쯤으로

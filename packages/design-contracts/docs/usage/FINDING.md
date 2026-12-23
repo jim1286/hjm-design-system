@@ -59,7 +59,7 @@
 ## 휠 피커 검토 결과
 
 2026-10-23 구현: [TimePicker](components/time-picker.md)는 Web·Native 모두 `selectionStyle="wheel"`로
-관성 스크롤과 중앙 스냅을 제공한다. 기본 `list`는 기존 탭 목록이다. 휠 옵션은 개발 소스의 미게시 변경이며,
+관성 스크롤과 중앙 스냅을 제공한다. Native 기본은 휠, Web 기본은 탭 목록 `list`다(2026-12-23). 휠 옵션은 개발 소스의 미게시 변경이며,
 검색에서 “휠 피커”를 입력하면 기존 TimePicker와 실행 예제로 연결한다.
 
 선택한 설계는 **시각 선택에는 기존 TimePicker를 확장하는 방식**이다. 일반 WheelPicker를 먼저 별도로 만들면

@@ -6,6 +6,7 @@ import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
 import { InheritedTextColorContext } from "./internal/text-colors.js";
 import { SelectionMark } from "./internal/selection-mark.js";
 import { PhysicalLayer } from "./internal/physical-layer.js";
+import { RailChipWidthContext } from "./internal/rail-chip.js";
 import { useSelectionIndicator, type SelectionRect } from "./internal/selection-indicator.js";
 import { PressableSurface, resolvePressTarget, type PressMotion } from "./internal/pressable-surface.js";
 import {
@@ -102,6 +103,7 @@ import {
   Fragment,
   forwardRef,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useImperativeHandle,
@@ -1173,6 +1175,8 @@ function ChoiceRow({
   const metrics = selectionControlRecipe.sizes[size];
   const chips = presentation === "chips", chipMetrics = chipRecipe.sizes[size];
   const hugsLabel = chips && !fillCell;
+  const railWidth = useContext(RailChipWidthContext);
+  const railChip = hugsLabel && railWidth !== null;
   const rowMinHeight = chips ? visibleControlHeight(chipMetrics.height, theme.environment.minimumVisualTarget) : metrics.rowMinHeight;
   const plate = selectionControlRecipe.presentations[presentation];
   const selected = checked === true || checked === "mixed";
@@ -1205,7 +1209,7 @@ function ChoiceRow({
       ? selectionControlRecipe.states.selectedBorder
       : plate.border;
   const frameStyle = {
-    ...(chips ? { maxWidth: "100%" as const } : {}),
+    ...(chips ? { maxWidth: railChip ? railWidth : "100%" as const } : {}),
     backgroundColor: plateBackground === null ? "transparent" : resolveColorReference(plateBackground, theme.palette),
     borderColor: plateBorder ? resolveColorReference(plateBorder, theme.palette) : "transparent",
     borderRadius: theme.tokens.radius[plate.radius],
@@ -1296,6 +1300,7 @@ function ChoiceRow({
       <View style={[{ flexGrow: chips || inFlow ? 0 : 1, flexShrink: 1, gap: spacing.xxs, minWidth: 0 }]}>
         {labelContent != null && typeof labelContent !== "string" && typeof labelContent !== "number" ? labelContent : <Text
               fontRole="ui"
+          {...(railChip ? { numberOfLines: 1 } : {})}
           style={[
             {
               color: selectedContent ?? resolveColorReference(chips ? chipState.content : selectionControlRecipe.label.color, theme.palette),
@@ -1694,7 +1699,9 @@ function ChoiceGroupFrame({
           style={{ direction: "ltr", flexGrow: 0, margin: -selectionGroupRecipe.overflow.scrollInset }}
           contentContainerStyle={{ padding: selectionGroupRecipe.overflow.scrollInset }}
         >
-          <View style={{ direction: theme.environment.direction, flexDirection: "row", flexWrap: "nowrap", gap }}>{children}</View>
+          <View style={{ direction: theme.environment.direction, flexDirection: "row", flexWrap: "nowrap", gap }}>
+            <RailChipWidthContext.Provider value={chipRecipe.railMaxWidth}>{children}</RailChipWidthContext.Provider>
+          </View>
         </ScrollView>
       ) : grid ? <Grid {...grid}>{children}</Grid> : (
         <View style={{
@@ -2241,6 +2248,8 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
   const scrollRow = overflow === "scroll" || (!stacked && !pills && !textOnly);
   const [trackWidth, setTrackWidth] = useState(0);
   const rail = useChipRail(scrollRow, { selected, order: resolvedItems.map(item => item.value).join("\n"), inset: 0, waitsForContent: false });
+  const hostRailWidth = useContext(RailChipWidthContext);
+  const pillRailWidth = !pills ? null : scrollRow ? chipRecipe.railMaxWidth : hostRailWidth;
   const borderWidth = pills || textOnly ? 0 : segmentedControlRecipe.container.borderWidth;
   const containerStyle = {
           backgroundColor: pills || textOnly ? "transparent" : resolveColorReference(
@@ -2339,7 +2348,7 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
                 flexBasis: scrollRow ? "auto" : undefined,
                 flexGrow: scrollRow && !pills && !textOnly ? 1 : undefined,
                 flexShrink: scrollRow ? 0 : undefined,
-                maxWidth: pills ? "100%" : undefined,
+                maxWidth: pills ? pillRailWidth ?? "100%" : undefined,
                 // Leading artwork and its label share a row; column layout squeezed theme options.
                 flexDirection: textOnly ? "column" : "row",
                 gap: segmentedControlRecipe.item.gap,
@@ -2369,7 +2378,9 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
             <Text
               fontRole="ui"
               align="center"
+              {...(pillRailWidth === null ? {} : { numberOfLines: 1 })}
               style={{
+                ...(pillRailWidth === null ? {} : { flexShrink: 1, minWidth: 0 }),
                 color: textOnly ? (isSelected ? theme.colors.text : theme.colors.textMuted) : contentColor,
                 fontWeight: textOnly ? segmentedControlRecipe.text[textEmphasis][isSelected ? "selected":"idle"] : isSelected
                   ? segmentedControlRecipe.item.selectedFontWeight
@@ -2486,6 +2497,7 @@ export const Chip: ReturnType<typeof forwardRef<ComponentRef<typeof View>, ChipP
   pressMotion,
 }, ref) {
   const theme = useHjmNativeTheme();
+  const railWidth = useContext(RailChipWidthContext);
 
   const selectable = selectionMode !== "action";
   const active = selectable && selected === true;
@@ -2548,6 +2560,7 @@ export const Chip: ReturnType<typeof forwardRef<ComponentRef<typeof View>, ChipP
           // (min-block-size): the fixed 36 clipped the filter-trigger and suggested-query labels at accessibility-large
           // (utilverse 1.13.0 adoption, 2026-10-06). At 1x the label fits, so the chip is still 36.
           minHeight: visibleControlHeight(metrics.height, theme.environment.minimumVisualTarget),
+          ...(railWidth === null ? {} : { maxWidth: railWidth }),
           opacity: disabled
             ? chipRecipe.states.disabledOpacity
             : pressed
@@ -2576,6 +2589,7 @@ export const Chip: ReturnType<typeof forwardRef<ComponentRef<typeof View>, ChipP
       <Text
               fontRole="ui"
         align="center"
+        {...(railWidth === null ? {} : { numberOfLines: 1 })}
         style={[
           {
             color: contentColor,

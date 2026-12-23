@@ -4516,6 +4516,21 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-shortcut-rail[data-layout="wrap"] { flex-wrap: wrap; overflow-x: visible; }
 .hjm-shortcut-rail[data-layout="wrap"] .hjm-shortcut-rail__item { max-inline-size: 100%; min-inline-size: 0; }
 .hjm-shortcut-rail[data-layout="wrap"] .hjm-shortcut-rail__action { white-space: normal; overflow-wrap: anywhere; }
+/* chipRecipe.railMaxWidth (2026-12-23): on a row that scrolls sideways a chip stops at 240 and a longer name ends in an
+   ellipsis; an 80-character nickname had outgrown the screen and showed neither end. Wrapping rows keep wrapping. */
+.hjm-shortcut-rail__leading { display: inline-flex; flex: none; }
+.hjm-shortcut-rail[data-layout="scroll"] .hjm-shortcut-rail__item { max-inline-size: min(var(--hjm-chip-rail-max-width), 100%); }
+.hjm-shortcut-rail[data-layout="scroll"] .hjm-shortcut-rail__action { flex: 0 1 auto; }
+.hjm-shortcut-rail__remove { flex: none; }
+.hjm-shortcut-rail[data-layout="scroll"] .hjm-chip,
+.hjm-search-screen__filters :is(.hjm-chip, .hjm-choice[data-presentation="chips"], .hjm-segmented[data-presentation="pills"] .hjm-segmented__item),
+:is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="chips"][data-overflow="scroll"] .hjm-choice,
+.hjm-segmented[data-presentation="pills"][data-overflow="scroll"] .hjm-segmented__item { max-inline-size: var(--hjm-chip-rail-max-width); }
+.hjm-choice[data-presentation="chips"] .hjm-choice__copy { min-inline-size: 0; }
+.hjm-shortcut-rail[data-layout="scroll"] :is(.hjm-shortcut-rail__label, .hjm-chip__label),
+.hjm-search-screen__filters :is(.hjm-chip__label, .hjm-choice[data-presentation="chips"] .hjm-choice__copy > :first-child, .hjm-segmented[data-presentation="pills"] .hjm-segmented__item > span),
+:is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="chips"][data-overflow="scroll"] .hjm-choice__copy > :first-child,
+.hjm-segmented[data-presentation="pills"][data-overflow="scroll"] .hjm-segmented__item > span { min-inline-size: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* TimePicker: one two-column session; dimensions come from the shared recipe on its panel. */
 .hjm-time-picker { display: grid; gap: var(--hjm-space-xs); min-inline-size: 0; }

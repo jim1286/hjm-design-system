@@ -130,3 +130,78 @@ it("time-picker opens with the handle alone, as DatePicker, and stays closable b
     act(() => { vi.runAllTimers(); });
   }
 });
+
+const wheels = () => tree!.root.findAllByType(View).filter(node => node.props.accessibilityRole === "adjustable");
+const centres = () => tree!.root.findAllByType(View).filter(node => node.props.pointerEvents === "none" && (node.props.style as { zIndex?: number } | undefined)?.zIndex === 1);
+const confirmButton = () => tree!.root.findAllByType(Button).find(node => node.props.children === "Confirm")!;
+const release = (from: number, target?: number, velocity = 1.2) => ({ nativeEvent: { contentOffset: { x: 0, y: from * 44 }, velocity: { x: 0, y: velocity }, ...(target === undefined ? {} : { targetContentOffset: { x: 0, y: target * 44 } }) } });
+
+it("turns to choose by default, and keeps the tapped list on request", () => {
+  render({ presentation: "inline" });
+  expect(wheels()).toHaveLength(2);
+  render({ presentation: "inline", selectionStyle: "list" });
+  expect(wheels()).toHaveLength(0);
+});
+
+it("opens an empty field on the current time and sends it only on confirmation", () => {
+  vi.useFakeTimers({ now: new Date(2026, 11, 23, 14, 37) });
+  const changed = vi.fn();
+  render({ value: null, minuteStep: 15, onValueChange: changed });
+  press("Time, Choose time");
+  expect(option("14 Hour").props.accessibilityState.checked).toBe(true);
+  expect(option("30 Minute").props.accessibilityState.checked).toBe(true);
+  expect(centres()).toHaveLength(2);
+  expect(changed).not.toHaveBeenCalled();
+  act(() => confirmButton().props.onPress());
+  expect(changed).toHaveBeenCalledExactlyOnceWith("14:30");
+});
+
+it("frames a column only once it holds a time", () => {
+  render({ value: null, presentation: "inline" });
+  expect(centres()).toHaveLength(0);
+  press("09 Hour");
+  expect(centres()).toHaveLength(1);
+  render({ value: "09:31", minuteStep: 15, presentation: "inline" });
+  expect(centres()).toHaveLength(1);
+});
+
+it("chooses the row a glide will stop on as the finger lifts, so finishing early keeps it", () => {
+  const changed = vi.fn();
+  function Consumer() { const [value, setValue] = useState<string | null>("14:30"); return <TimePicker presentation="inline" value={value} labels={labels} onValueChange={next => { changed(next); setValue(next); }} />; }
+  act(() => { tree = create(<HjmNativeProvider><Consumer /></HjmNativeProvider>, { createNodeMock: createHostNodeMock }); });
+  const minutes = () => tree!.root.findAllByType(ScrollView)[1]!;
+  act(() => minutes().props.onScrollBeginDrag());
+  act(() => minutes().props.onScroll(release(32)));
+  act(() => minutes().props.onScrollEndDrag(release(33, 45)));
+  expect(changed).toHaveBeenLastCalledWith("14:45");
+  changed.mockClear();
+  // Rows passing under the frame no longer replace it, and the stop confirms it.
+  act(() => minutes().props.onMomentumScrollBegin());
+  act(() => minutes().props.onScroll(release(38)));
+  act(() => minutes().props.onMomentumScrollEnd(release(45)));
+  expect(changed).not.toHaveBeenCalled();
+  // Catching the wheel mid-glide hands the choice back to the finger.
+  act(() => minutes().props.onScrollBeginDrag());
+  act(() => minutes().props.onScrollEndDrag(release(44, 10)));
+  act(() => minutes().props.onScrollBeginDrag());
+  act(() => minutes().props.onScroll(release(20)));
+  expect(changed).toHaveBeenLastCalledWith("14:20");
+  act(() => minutes().props.onScrollEndDrag(release(20, undefined, 0)));
+  expect(option("20 Minute").props.accessibilityState.checked).toBe(true);
+});
+
+it("lets a field confirm during the glide once the stop is known, and waits where it is not", () => {
+  const changed = vi.fn();
+  render({ onValueChange: changed }); press("Time, 14:30");
+  const hours = () => tree!.root.findAllByType(ScrollView)[0]!;
+  act(() => hours().props.onScrollBeginDrag());
+  expect(confirmButton().props.disabled).toBe(true);
+  act(() => hours().props.onScrollEndDrag(release(15)));
+  expect(confirmButton().props.disabled).toBe(true);
+  act(() => hours().props.onScrollBeginDrag());
+  act(() => hours().props.onScrollEndDrag(release(15, 20)));
+  act(() => hours().props.onMomentumScrollBegin());
+  expect(confirmButton().props.disabled).toBe(false);
+  act(() => confirmButton().props.onPress());
+  expect(changed).toHaveBeenCalledExactlyOnceWith("20:30");
+});

@@ -28,6 +28,7 @@ import { MediaAlbumView, useMediaAlbumIndex, type MediaAlbum } from "./internal/
 import { validateMediaSetChoice } from "@hjmds/design-contracts/screen-patterns";
 export type { MediaAlbum } from "./internal/media-album.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { RailChipWidthContext } from "./internal/rail-chip.js";
 import { AccessibilityInfo, Keyboard, Pressable, ScrollView, View, type TextInputProps } from "react-native";
 import { PressableSurface } from "./internal/pressable-surface.js";
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
@@ -459,7 +460,7 @@ export function SearchScreen<F = unknown>({embedded=false,query,queryLabel,query
  // padding). A token name, not a number, keeps product code off raw spacing. Rejected: measuring the window offset
  // (layout jump on the first frame, and wrong inside a centered max-width host).
  const inset=(screen.contentInset==="none"?0:screenPatternRecipe.padding)+containerRecipe.gutters[hostGutter];
- const filterSlot=rail!=null&&filtersOverflow==="scroll"?<ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{marginHorizontal:-inset,flexGrow:0}} contentContainerStyle={{paddingHorizontal:inset}}>{rail}</ScrollView>:rail;
+ const filterSlot=rail!=null&&filtersOverflow==="scroll"?<ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{marginHorizontal:-inset,flexGrow:0}} contentContainerStyle={{paddingHorizontal:inset}}><RailChipWidthContext.Provider value={chipRecipe.railMaxWidth}>{rail}</RailChipWidthContext.Provider></ScrollView>:rail;
  const visibleSuggestions=suggestions?.items.slice(0,Math.max(0,suggestions.maxVisible??searchScreenRecipe.suggestionVisible)).length??0;
  const countAnnouncement=phase==="typing"&&suggestions?suggestions.countLabel(visibleSuggestions):phase==="results"&&resultSummary&&resultSummary.count!==null?resultSummary.countLabel(resultSummary.count):"";
  // Same text as the Web status region: the busy indicator's label is only read when focused, so progress is announced too.

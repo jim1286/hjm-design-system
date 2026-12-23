@@ -13,7 +13,10 @@ export type TimePickerOptions = Readonly<{
   labels: TimePickerLabels;
   /** Inline changes update the parent's draft; its enclosing form owns confirmation. */
   presentation?: "field" | "inline";
-  /** Keep tap-list behavior by default; wheel selection shares the same draft and confirmation. */
+  /**
+   * `wheel` turns and stops on a time; `list` is tapped. Default: `wheel` on iOS and Android, where a column of numbers
+   * reads as one to turn, and `list` on the web, where a mouse clicks it. Both share one draft and confirmation.
+   */
   selectionStyle?: "list" | "wheel";
   minuteStep?: number;
   isTimeUnavailable?: (value: string) => boolean;
@@ -32,7 +35,8 @@ export const timePickerRecipe = {
   rowHeight: control.minTouchTarget, visibleRows: 5, gap: spacing.sm, sectionGap: spacing.md,
   radius: "md", readoutSize: typography.titleLarge.fontSize, readoutLineHeight: typography.titleLarge.lineHeight, panelWidth: 360,
   selectionStroke: stroke.default,
-  defaults: { presentation: "field", selectionStyle: "list", minuteStep: 1 },
+  // Native's default was `list` until 2026-12-23: it looked like the wheel, and people turned it and saw nothing chosen.
+  defaults: { presentation: "field", selectionStyle: "list", nativeSelectionStyle: "wheel", minuteStep: 1 },
 } as const;
 
 export function validateTimePicker(options: TimePickerOptions): void {
@@ -69,6 +73,25 @@ export function resolveTimePickerValue(draft: TimePickerDraft, options: Pick<Tim
   const value = `${draft.hour}:${draft.minute}`;
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value) || Number(draft.minute) % (options.minuteStep ?? 1) !== 0 || options.isTimeUnavailable?.(value)) return null;
   return value;
+}
+/**
+ * The time an empty field's wheel opens on. A wheel always shows some row in its centre, so the session starts on a real
+ * time instead of framing one that is not chosen: `now` on the minute grid, else the next available time, else the last
+ * one before it. Null when no time is available. The product still receives nothing until confirmation.
+ */
+export function resolveTimePickerStart(now: string, options: Pick<TimePickerOptions, "minuteStep" | "isTimeUnavailable">): string | null {
+  const step = options.minuteStep ?? 1;
+  const slots = Array.from({ length: 24 * 60 / step }, (_, index) => {
+    const minutes = index * step;
+    return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+  });
+  const from = slots.filter(slot => slot <= now).length - 1;
+  const open = (slot: string) => !options.isTimeUnavailable?.(slot);
+  return slots.slice(from).find(open) ?? slots.slice(0, from).reverse().find(open) ?? null;
+}
+/** The row a wheel rests on. A value off the minute grid rests on the row before it, and an empty column on the first. */
+export function resolveTimePickerRestIndex(items: readonly Readonly<{ value: string }>[], value: string | null): number {
+  return value === null ? 0 : Math.max(0, items.filter(item => item.value <= value).length - 1);
 }
 export function timePickerItems(part: TimePickerPart, draft: TimePickerDraft, options: Pick<TimePickerOptions, "minuteStep" | "isTimeUnavailable">) {
   const step = options.minuteStep ?? 1;

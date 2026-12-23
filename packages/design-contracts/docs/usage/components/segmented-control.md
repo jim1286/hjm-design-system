@@ -94,7 +94,7 @@ import { SegmentedControl } from "@hjmds/react-native/inputs";
 | 간격 | 트랙 안쪽 여백 `container.padding` 2(2026-12-09 선택 표시 주변 여백 축소), 항목 간격 `gap` `spacing.xxs` 4. 트랙 모서리 `radius.lg` 16(테두리 1). 선택 항목 모서리 `radius.md` 12, 선택 테두리 없음(`item.selectedBorderWidth`). 아래 내용과 `layout.contentGap` 16 | `segmentedControlRecipe.container`·`item`, `.hjm-segmented__items` |
 | 순서·정렬 | 항목은 같은 폭으로 나뉘고(Native `flex: 1`, Web `flex: 1 1 0`) 트랙은 부모 폭을 채운다. 전환할 내용 바로 위, 화면 좌우 여백(`layout.pagePadding`) 안 | Native `SegmentedControl`, `.hjm-segmented__item` |
 | 고정·스크롤 | 고정되지 않는다. Web 항목은 글자보다 좁아지지 않아(`min-inline-size: max-content`) 넘치면 트랙이 가로 스크롤된다. Native는 스크롤하지 않는다 | `.hjm-segmented__items`(overflow-x) |
-| 좁은 폭·큰 글자 | `connected`는 항목을 세로로 쌓는다. Native는 글자 크기 160% 이상, Web은 provider `data-large-text` 또는 폭 11em 이하. `pills`는 쌓지 않고 가로 줄을 유지한다: 블록 안에서는 줄바꿈, 가로 스크롤 줄(SearchScreen `filtersOverflow="scroll"`, 제품 레일) 안에서는 한 줄 | `segmentedControlRecipe.adaptive`·`pills.largeTextLayout`, `largeTextThreshold` 1.6, `.hjm-segmented` @media |
+| 좁은 폭·큰 글자 | `connected`는 항목을 세로로 쌓는다. Native는 글자 크기 160% 이상, Web은 provider `data-large-text` 또는 폭 11em 이하. `pills`는 쌓지 않고 가로 줄을 유지한다: 블록 안에서는 줄바꿈, 가로 스크롤 줄(SearchScreen `filtersOverflow="scroll"`, 제품 레일) 안에서는 한 줄. HJM이 만든 가로 스크롤 줄에서 알약 하나는 240(`chipRecipe.railMaxWidth`)에서 멈추고 이름을 줄임표로 끝낸다 | `segmentedControlRecipe.adaptive`·`pills.largeTextLayout`, `largeTextThreshold` 1.6, `.hjm-segmented` @media |
 
 ```text
 ┌───────────────────────────────┐  트랙: radius.lg 16, padding 2

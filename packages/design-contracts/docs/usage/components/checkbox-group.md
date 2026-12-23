@@ -152,7 +152,7 @@ Chip/직접 wrap으로 조립하고 있었다. `presentation="chips"`는 기존 
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 줄 | 줄바꿈 없이 한 줄, 칩 사이 `spacing.xs` 8. 칩은 줄어들지 않는다 | `selectionGroupRecipe.orientations.*.gap.chips` |
+| 줄 | 줄바꿈 없이 한 줄, 칩 사이 `spacing.xs` 8. 칩은 이웃 때문에 줄어들지 않고 240에서 멈춰 이름을 줄임표로 끝낸다 | `selectionGroupRecipe.orientations.*.gap.chips`, `chipRecipe.railMaxWidth` |
 | 끝 여백 | 스크롤 영역 안쪽 사방 `selectionGroupRecipe.overflow.scrollInset` `spacing.xxs` 4, 바깥은 같은 값만큼 당겨 첫 칩이 열 가장자리에 맞는다. 마지막 칩 뒤에도 같은 4가 남는다 | `.hjm-checkbox-group__scroller`, Native `ScrollView` padding/margin |
 | 키보드·포커스 | Web은 Tab으로 칩마다 이동하고 Space로 켜고 끈다. 포커스한 칩이 가려져 있으면 최소 거리만 스크롤해 inset까지 보인다. 4는 포커스 테두리(2 + 간격 2)와 작은 칩의 터치 여유(4)가 잘리지 않는 값이다 | `resolveScrollRevealOffset`(behaviors) |
 | 처음 위치 | 시작 쪽에서 시작한다. 선택을 바꿔도 스크롤하지 않는다(여러 개를 켜는 동안 줄이 튀지 않게) | — |

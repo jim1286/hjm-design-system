@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { validateTimePicker, timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, moveTimePickerWheelIndex, timePickerRecipe } from "../src/time-picker.js";
+import { validateTimePicker, timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, moveTimePickerWheelIndex, resolveTimePickerStart, resolveTimePickerRestIndex, timePickerRecipe } from "../src/time-picker.js";
 const labels = { label: "Time", hour: "Hour", minute: "Minute", placeholder: "Choose", confirm: "Confirm", cancel: "Cancel" };
 it("preserves midnight and requires both segments without a Date/timezone conversion", () => {
   expect(timePickerDraft("00:00")).toEqual({ hour: "00", minute: "00" });
@@ -33,4 +33,17 @@ it("keeps an hour available when any slot is usable and never substitutes an una
   expect(timePickerItems("minute", draft, options).filter(x => !x.disabled).map(x => x.value)).toEqual(["45"]);
   expect(resolveTimePickerValue(draft, options)).toBeNull();
   expect(resolveTimePickerValue(timePickerDraft("14:45"), options)).toBe("14:45");
+});
+it("opens an empty wheel on the current slot, else the nearest one that can be chosen", () => {
+  expect(resolveTimePickerStart("14:37", { minuteStep: 15 })).toBe("14:30");
+  expect(resolveTimePickerStart("00:00", {})).toBe("00:00");
+  expect(resolveTimePickerStart("14:37", { minuteStep: 15, isTimeUnavailable: time => time < "18:15" })).toBe("18:15");
+  expect(resolveTimePickerStart("23:50", { minuteStep: 30, isTimeUnavailable: time => time > "20:00" })).toBe("20:00");
+  expect(resolveTimePickerStart("14:37", { isTimeUnavailable: () => true })).toBeNull();
+});
+it("rests an off-grid value on the row before it", () => {
+  const items = timePickerItems("minute", timePickerDraft("09:31"), { minuteStep: 15 });
+  expect(resolveTimePickerRestIndex(items, "31")).toBe(2);
+  expect(resolveTimePickerRestIndex(items, "45")).toBe(3);
+  expect(resolveTimePickerRestIndex(items, null)).toBe(0);
 });

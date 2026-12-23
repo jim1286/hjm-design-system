@@ -14,7 +14,9 @@
 Web Popover / Native Sheet를 열고 명시적으로 확정한다. 기존 날짜 시트 안에서는 `inline`을 쓴다.
 현재 checkout의 개발 소스에서 제공하며 npm 게시 버전은 아직 없다.
 
-기존 탭 목록은 `selectionStyle="list"`(기본), 관성 스크롤·중앙 스냅은 `selectionStyle="wheel"`로 고른다.
+고르는 방식은 `selectionStyle`이다. iOS·Android 기본은 돌려서 고르는 `wheel`, Web 기본은 눌러서 고르는 `list`다.
+손가락으로는 숫자 열을 돌리면 골라진다고 여기는데 목록은 돌려도 값이 바뀌지 않아 2026-12-23에 Native 기본을 바꿨다.
+Web은 마우스로 누르고 방향키로 옮기며 스크롤 막대가 보이므로 `list`를 유지한다(React Native Web도 `list`).
 휠 옵션은 2026-10-23 개발 소스에 추가한 미게시 기능이다. 값·초안·확정·취소 계약은 같으며
 [도입 결정](../FINDING.md#휠-피커-검토-결과)에 따라 별도 WheelPicker 공개 API를 추가하지 않았다.
 
@@ -34,7 +36,7 @@ Web Popover / Native Sheet를 열고 명시적으로 확정한다. 기존 날짜
 
 필수: `value: string | null`, `onValueChange(value: string | null)`,
 `labels: { label, hour, minute, placeholder, confirm, cancel }`.
-선택: `presentation`(`field` 기본/`inline`), `selectionStyle`(`list` 기본/`wheel`), `minuteStep`(1 기본), `isTimeUnavailable`,
+선택: `presentation`(`field` 기본/`inline`), `selectionStyle`(Native 기본 `wheel`, Web 기본 `list`), `minuteStep`(1 기본), `isTimeUnavailable`,
 `disabled`, `readOnly`, `description`, `error`, 외부 배치용 `layoutStyle`.
 Native `safeAreaInsets`는 단독 Sheet에 전달한다.
 
@@ -93,7 +95,7 @@ import { TimePicker } from '@hjmds/react/time-picker';
 | 여는 칸의 아이콘 | 앞에 `Clock`, [DatePicker](date-picker.md)의 달력과 같은 자리·크기 20·`textMuted`, 값과 `spacing.xs`(8) 간격 | 양 renderer(2026-12-23). 아이콘이 없으면 직접 타자하는 칸처럼 보인다 |
 | 선택 표시 | 목록·휠 모두 테두리 `stroke.default`(1, `borderControl`)·`radius.md`·text 글자·500 굵기이고 면을 깔지 않는다. 고른 행은 `checked`로 읽힌다 | 목록의 회색 면은 2026-12-23에 휠과 같은 테두리로 통일했다 |
 | 휠 중앙·끝 여백 | 행 44, 5행 높이 220, 위아래 여백 88, 중앙 테두리 stroke.default(1) | timePickerRecipe와 양 renderer. 첫 값·마지막 값도 중앙 정렬 |
-| 휠 선택 표시 | 중앙 테두리만. 고른 칸에 선택 면(`current` 채움)을 깔지 않는다 | 양 renderer. 2026-12-10 비행중 이륙 시각 시트에서 테두리 안 회색 면이 회색 선택 띠로 보인 지적(회색 채움 금지 규칙)에 따른다. 목록(`list`)은 같은 테두리를 행이 직접 그린다 |
+| 휠 선택 표시 | 중앙 테두리만. 아직 고르지 않은 열과 간격 밖 값에는 테두리를 그리지 않는다. 고른 칸에 선택 면(`current` 채움)을 깔지 않는다 | 양 renderer. 2026-12-10 비행중 이륙 시각 시트에서 테두리 안 회색 면이 회색 선택 띠로 보인 지적(회색 채움 금지 규칙)에 따른다. 목록(`list`)은 같은 테두리를 행이 직접 그린다 |
 | 설명·오류 | 입력 아래 description/error. 오류는 보조기술에도 알림 | 양 renderer |
 
 
@@ -104,8 +106,9 @@ import { TimePicker } from '@hjmds/react/time-picker';
 - `HH:mm | null`을 사용한다. `00:00`도 유효하며 날짜·시간대 변환은 제품이 담당한다.
 - `minuteStep`은 60의 양의 정수 약수. 기존 값을 자동 반올림하거나 불가한 분을 몰래 교체하지 않는다.
 - 빈 값은 `--:--`. 두 부분을 고르기 전에는 확정하지 않는다. 닫기는 초안을 취소한다.
+- 빈 `field`의 휠은 지금 시각(간격에 맞춰 내림, 고를 수 없으면 다음 가능한 시각)에서 열린다. 확인을 눌러야 그 값이 전달된다. 빈 `inline`은 돌리거나 누르기 전까지 값을 보내지 않는다.
 - Native 시트는 [DatePicker](date-picker.md)와 같이 × 줄 없이 손잡이로 시작한다. 끌어내리기·배경·뒤로 가기로 닫고, 보조기술에는 손잡이와 배경이 `labels.cancel` 이름의 버튼이다(2026-12-23, × 하나만 있는 줄이 고른 시각 위를 비웠다).
-- 휠의 초기 정렬은 선택이 아니다. 스크롤 중에는 초안만 바뀌며 field 확인은 멈춘 뒤 가능하다. 간격 밖 외부 값은 자동 반올림하지 않는다.
+- 휠의 초기 정렬은 선택이 아니다. iOS는 손을 떼는 순간 멈출 시각을 바로 고르므로 도는 중에 확인이나 바깥 폼의 「완료」를 눌러도 그 시각이 저장된다. Android와 Web은 멈출 자리를 미리 알 수 없어 지나가는 시각을 차례로 고르며, `field` 확인은 멈춘 뒤 가능하고 `inline`은 누른 순간 가운데에 있던 시각이 저장된다. 간격 밖 외부 값은 자동 반올림하지 않는다.
 - Web 휠은 scrollend 지원 브라우저를 대상으로 한다. 방향키·Home·End와 탭 선택도 지원한다. Native 휠은 열마다 adjustable 증감 액션을 제공한다. 동작 줄이기는 Provider에서 설정한다.
 - inline은 완전하고 사용 가능한 값만 문자열, 미완성·불가한 조합은 null을 전달한다. 바깥 확인 버튼은 null을 확정하지 않는다.
 - 시간 선택의 공통 배치·초안·취소·키보드 처리를 앱에서 다시 조립하지 않는다. 상세 동작은 [계약](../../time-picker.md)을 따른다.

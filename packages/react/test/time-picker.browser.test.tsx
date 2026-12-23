@@ -165,3 +165,17 @@ it("marks the chosen time with one outline in both styles, and opens from a cloc
     expect(getComputedStyle(option("14 Hour")).backgroundColor).toBe("rgba(0, 0, 0, 0)");
   }
 });
+
+it("opens an empty wheel field on a real time, frames only chosen columns, and leaves the list as the default", async () => {
+  await render({ presentation: "inline" });
+  expect(host.querySelector("[data-wheel]")).toBeNull();
+  await render({ presentation: "inline", selectionStyle: "wheel", value: null });
+  expect(host.querySelectorAll(".hjm-time-picker__center")).toHaveLength(0);
+  const changed = vi.fn();
+  await render({ selectionStyle: "wheel", value: null, minuteStep: 15, isTimeUnavailable: time => time !== "18:15", onValueChange: changed });
+  await click(trigger());
+  expect(option("18 Hour").getAttribute("aria-selected")).toBe("true");
+  expect(option("15 Minute").getAttribute("aria-selected")).toBe("true");
+  expect(document.querySelectorAll(".hjm-time-picker__center")).toHaveLength(2);
+  expect(changed).not.toHaveBeenCalled();
+});

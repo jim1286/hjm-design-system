@@ -82,7 +82,7 @@ describe.each(["ltr", "rtl"] as const)("field end glyphs, %s", (direction) => {
 
   it("outlines the chosen time in the list without a fill or a shift", () => {
     const labels = { label: "시각", hour: "시", minute: "분", placeholder: "고르기", confirm: "확인", cancel: "닫기" };
-    const root = render(<TimePicker presentation="inline" value="14:30" labels={labels} onValueChange={() => {}} />);
+    const root = render(<TimePicker presentation="inline" selectionStyle="list" value="14:30" labels={labels} onValueChange={() => {}} />);
     const row = (label: string) => root.findAllByType(Pressable).find((node) => node.props.accessibilityLabel === label)!;
     const chosen = styleOf(row("14 시")), other = styleOf(row("13 시"));
     expect(row("14 시").props.accessibilityState.checked).toBe(true);
