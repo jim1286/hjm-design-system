@@ -111,6 +111,8 @@ it("keeps the keyboard item after a late mouse enter until the user moves the mo
   // the keyboard choice until mouse movement expresses a different intent.
   await act(async () => first.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body })));
   expect(activeLabel()).toContain("삭제");
+  // The pointer has to be known somewhere before a move counts as one.
+  await act(async () => userEvent.hover(menu.querySelectorAll('[role="menuitem"]')[1]!));
   await act(async () => userEvent.hover(first));
   expect(activeLabel()).toContain("이름 변경");
 });

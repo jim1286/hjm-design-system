@@ -120,6 +120,8 @@ it("preserves the keyboard result after a layout-driven mouse enter until the mo
   // to replace the keyboard-selected command before Enter activates it.
   await act(async () => first.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body })));
   expect(active()).toContain("기록 찾기");
+  // The pointer has to be known somewhere before a move counts as one.
+  await act(async () => userEvent.hover(search()));
   await act(async () => userEvent.hover(first));
   expect(active()).toContain("새 기록 쓰기");
 });

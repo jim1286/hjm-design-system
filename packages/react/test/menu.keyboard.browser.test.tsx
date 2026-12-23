@@ -288,10 +288,14 @@ it.each(["bottom", "anchored"] as const)("the pointed item is the one active ite
   await render(listMenu({ presentation }));
   await openWith("ArrowDown");
   const third = [...document.querySelectorAll<HTMLElement>(".hjm-menu__item")][2]!;
-  await act(async () => { third.dispatchEvent(new MouseEvent("mousemove", { bubbles: true })); });
+  const move = (screenX: number) => act(async () => { third.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, screenX })); });
+  await move(40); await move(41);
   expect(focusedText()).toBe("C");
   expect(marked()).toBe("C");
   expect(document.querySelectorAll(".hjm-menu__item[data-active]")).toHaveLength(1);
   await pressed("ArrowDown");
+  expect(focusedText()).toBe("D");
+  // The same screen position again is WebKit's answer to a scroll, not the reader's hand.
+  await move(41);
   expect(focusedText()).toBe("D");
 });

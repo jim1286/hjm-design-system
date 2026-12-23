@@ -3183,8 +3183,9 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-menu__content[data-presentation="grouped"] .hjm-menu__item + .hjm-menu__item,
 .hjm-menu__content[data-presentation="bottom"] .hjm-menu__item + .hjm-menu__item { border-block-start: 1px solid var(--hjm-color-border); border-radius: 0; }
 /* The square corners belong to that line. The ring of the active item covers it, so the item takes the first item's corners back
-   (2026-12-24: the ring was round on the first item and square on the next). */
-.hjm-menu__content:is([data-presentation="anchored"], [data-presentation="grouped"], [data-presentation="bottom"]) .hjm-menu__item + .hjm-menu__item[data-active] { border-radius: var(--hjm-radius-md); }
+   (2026-12-24: the ring was round on the first item and square on the next). Without a ring, as while the close button or the
+   panel has focus, the line would show with bent ends. */
+.hjm-menu__content:is([data-presentation="anchored"], [data-presentation="grouped"], [data-presentation="bottom"]):not(:focus, :has(.hjm-dialog__close:focus, > .hjm-button:focus)) .hjm-menu__item + .hjm-menu__item[data-active] { border-radius: var(--hjm-radius-md); }
 /* A line between sections is never shorter than the lines between their items. */
 .hjm-menu__content:is([data-presentation="anchored"], [data-presentation="grouped"], [data-presentation="bottom"]) .hjm-menu__separator { margin-inline: 0; }
 /* The focus ring covers the active ring instead of drawing a second one around it. The scroller of a grouped or bottom menu has no

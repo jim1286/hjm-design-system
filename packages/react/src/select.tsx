@@ -404,7 +404,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
     }
     if (activeKey === null && showOptions) setHighlightedKey(initialHighlight);
   }, [activeKey, initialHighlight, open, showOptions]);
-  const pointedRow = useActiveRowInView(open ? activeOptionId : undefined, popupPosition.style.visibility === "visible", showOptions);
+  const pointedAt = useActiveRowInView(open ? activeOptionId : undefined, popupPosition.style.visibility === "visible", showOptions);
   useEffect(() => {
     if (!open) return;
     const handlePointerDown = (event: PointerEvent) => {
@@ -607,11 +607,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
         data-state={item.disabled ? "disabled" : selected ? "selected" : "idle"}
         data-active={active || undefined}
         onMouseDown={(event) => event.preventDefault()}
-        onMouseMove={() => {
-          if (item.disabled) return;
-          pointedRow.current = optionId(item.id);
-          setHighlightedKey(item.id);
-        }}
+        onMouseMove={(event) => { if (!item.disabled && pointedAt(event, optionId(item.id))) setHighlightedKey(item.id); }}
         onClick={() => commit(item.id)}
       >
         {leading ? (
@@ -748,7 +744,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
                 data-state={reconciledSelectedKey === null ? "selected" : "idle"}
                 data-active={activeKey === emptySelectionKey || undefined}
                 onMouseDown={(event) => event.preventDefault()}
-                onMouseMove={() => { pointedRow.current = `${controlId}-option-empty`; setHighlightedKey(emptySelectionKey); }}
+                onMouseMove={(event) => { if (pointedAt(event, `${controlId}-option-empty`)) setHighlightedKey(emptySelectionKey); }}
                 onClick={() => commit(emptySelectionKey)}
               >
                 {emptySelectionLabel}

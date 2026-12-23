@@ -133,7 +133,7 @@ export const Mentions = forwardRef(function Mentions<TriggerId extends string = 
     viewportPadding: comboboxRecipe.popover.collisionPadding,
   });
 
-  const pointedRow = useActiveRowInView(open && activeCandidate ? `${id}-${activeCandidate.id}` : undefined, position.style.visibility === "visible", activeIndex);
+  const pointedAt = useActiveRowInView(open && activeCandidate ? `${id}-${activeCandidate.id}` : undefined, position.style.visibility === "visible", activeIndex);
   const theme = useOptionalHjmTheme();
   const { visible, setNode: setMotionNode } = useOverlayMotion(open, { kind: "menu", reduced: theme?.environment.reducedMotion, ready: position.style.visibility === "visible" });
   const listRef = useCallback((node: HTMLDivElement | null) => { setList(node); setMotionNode(node); }, [setMotionNode]);
@@ -200,8 +200,7 @@ export const Mentions = forwardRef(function Mentions<TriggerId extends string = 
                 // the insertion depends on would already be gone at the click.
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => commit(candidate)}
-                // Scrolling the list can bring a row under a resting cursor; only a moving one picks.
-                onMouseMove={() => { pointedRow.current = `${id}-${candidate.id}`; setActiveIndex(index); }}
+                onMouseMove={(event) => { if (pointedAt(event, `${id}-${candidate.id}`)) setActiveIndex(index); }}
               >
                 {renderCandidate?.(candidate) ?? (
                   <>

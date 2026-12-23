@@ -83,6 +83,7 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { TriangleAlert, X } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
+import { pointerTravelled, trackPointerTravel } from "./internal/pointer-travel.js";
 
 export type { OverlayTrigger } from "./modal.js";
 
@@ -1485,6 +1486,7 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
       if (!knownIds.has(selectedId)) throw new RangeError(`Unknown Menu multiple value: ${selectedId}`);
     }
   }
+  useEffect(trackPointerTravel, []);
   const triggerRef = useRef<HTMLElement>(null);
   const itemRefs = useRef(new Map<string, HTMLButtonElement>());
   /** Item ids in the order of the last commit, to find the neighbour of an item that is gone. */
@@ -1902,10 +1904,9 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
           setRoving((current) => current.id === item.id ? current : { ...current, id: item.id });
         }}
         // The pointed item takes the one active place, as in Select; hover alone drew a second ring beside the first item's
-        // (2026-12-24). Only movement counts, so a still cursor under an opening menu changes nothing, and a leaving menu
-        // no longer takes focus from its trigger.
+        // (2026-12-24). A leaving menu no longer takes focus from its trigger.
         onMouseMove={(event) => {
-          if (open && document.activeElement !== event.currentTarget) event.currentTarget.focus({ preventScroll: true });
+          if (pointerTravelled(event) && open && document.activeElement !== event.currentTarget) event.currentTarget.focus({ preventScroll: true });
         }}
         onClick={() => activateItem(item, index)}
       >

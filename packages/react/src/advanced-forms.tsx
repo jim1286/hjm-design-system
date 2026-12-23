@@ -464,7 +464,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
       }
     };
     const activeItem = activeIndex >= 0 ? filteredItems[activeIndex] : undefined;
-    const pointedRow = useActiveRowInView(open && activeItem ? `${controlId}-option-${activeIndex}` : undefined, popupPosition.style.visibility === "visible", loading);
+    const pointedAt = useActiveRowInView(open && activeItem ? `${controlId}-option-${activeIndex}` : undefined, popupPosition.style.visibility === "visible", loading);
 
     return (
       <Field
@@ -588,11 +588,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
                               : "idle"
                       }
                       onMouseDown={(event) => event.preventDefault()}
-                      onMouseMove={() => {
-                        if (item.disabled) return;
-                        pointedRow.current = `${controlId}-option-${index}`;
-                        setActiveIndex(index);
-                      }}
+                      onMouseMove={(event) => { if (!item.disabled && pointedAt(event, `${controlId}-option-${index}`)) setActiveIndex(index); }}
                       onClick={() => selectItem(item)}
                     >
                       <span className="hjm-combobox__option-label">{item.label}</span>

@@ -108,7 +108,7 @@ export function ContextMenu<Key extends string = string>({
     setMotionNode(node);
   }, [setMotionNode]);
 
-  const pointedRow = useActiveRowInView(anchor !== null && enabled.length > 0 ? `${menuId}-item-${resolvedActiveIndex}` : undefined, menuMounted);
+  const pointedAt = useActiveRowInView(anchor !== null && enabled.length > 0 ? `${menuId}-item-${resolvedActiveIndex}` : undefined, menuMounted);
 
   useLayoutEffect(() => {
     if (anchor === null || !menuMounted || menuRef.current === null) return;
@@ -249,7 +249,7 @@ export function ContextMenu<Key extends string = string>({
                   data-active={index === resolvedActiveIndex && !item.disabled ? "" : undefined}
                   data-tone={item.tone}
                   className="hjm-context-menu__item hjm-selection-row"
-                  onMouseMove={() => { if (index >= 0) { pointedRow.current = `${menuId}-item-${index}`; setActiveIndex(index); } }}
+                  onMouseMove={(event) => { if (index >= 0 && pointedAt(event, `${menuId}-item-${index}`)) setActiveIndex(index); }}
                   onClick={() => {
                     if (item.disabled) return;
                     onAction(item.id as Key);

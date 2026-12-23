@@ -163,7 +163,7 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
   // Without a query to change, the command chosen last time stayed active out of sight and Enter ran it.
   useEffect(() => { if (open) setActiveId(null); }, [open]);
 
-  const pointedRow = useActiveRowInView(open && active ? `${id}-${active.id}` : undefined, list !== null, active ? enabled.indexOf(active) : -1);
+  const pointedAt = useActiveRowInView(open && active ? `${id}-${active.id}` : undefined, list !== null, active ? enabled.indexOf(active) : -1);
 
   const change = (next: boolean, reason: CommandPaletteOpenChangeDetails["reason"]) => {
     if (openProp === undefined) setInternalOpen(next);
@@ -315,7 +315,7 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
                       // Focus stays in the search field; the command runs on the click, so a press can be taken back.
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => { if (!inert) activate(item.id as Key, "pointer"); }}
-                      onMouseMove={() => { if (!inert) { pointedRow.current = `${id}-${item.id}`; setActiveId(item.id as Key); } }}
+                      onMouseMove={(event) => { if (!inert && pointedAt(event, `${id}-${item.id}`)) setActiveId(item.id as Key); }}
                     >
                       {renderLeading?.(item.id as Key)}
                       <span className="hjm-command-palette__copy">

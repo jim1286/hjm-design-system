@@ -86,7 +86,7 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
   const placed = panelPosition.style.visibility === "visible";
   // One panel serves every menu: the next one starts at its own top.
   useLayoutEffect(() => { if (panelNode) panelNode.scrollTop = 0; }, [panelNode, shownId]);
-  const pointedRow = useActiveRowInView(activeItemId, placed);
+  const pointedAt = useActiveRowInView(activeItemId, placed);
   const theme = useOptionalHjmTheme();
   const { visible: panelVisible, setNode: setMotionNode } = useOverlayMotion(effectiveOpenId !== null, {
     kind: "menu", reduced: theme?.environment.reducedMotion, ready: panelPosition.style.visibility === "visible",
@@ -249,7 +249,7 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
                 data-active={index === resolvedItemIndex && item.disabled !== true ? "" : undefined}
                 data-tone={item.tone}
                 className="hjm-menubar__item hjm-selection-row"
-                onMouseMove={() => { if (index >= 0) { pointedRow.current = itemId(index); setActiveItemIndex(index); } }}
+                onMouseMove={(event) => { if (index >= 0 && pointedAt(event, itemId(index))) setActiveItemIndex(index); }}
                 onClick={() => {
                   if (item.disabled) return;
                   onAction(item.id as Key, shownMenu.id);

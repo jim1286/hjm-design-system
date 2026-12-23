@@ -50,7 +50,7 @@ it("does not move a Select's list under the pointer", async () => {
   const list = document.querySelector<HTMLElement>('[role="listbox"]')!;
   list.scrollTop = 20;
   const cut = [...list.querySelectorAll<HTMLElement>('[role="option"]')].find(node => node.getBoundingClientRect().bottom > list.getBoundingClientRect().bottom)!;
-  await act(async () => { cut.dispatchEvent(new MouseEvent("mousemove", { bubbles: true })); });
+  await act(async () => { for (const screenX of [1, 2]) cut.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, screenX })); });
   expect(cut.hasAttribute("data-active")).toBe(true);
   expect(list.scrollTop).toBe(20);
 });
@@ -131,7 +131,11 @@ it("lets a moving pointer, not a resting one under a scrolled list, pick in Ment
   const second = document.querySelectorAll<HTMLElement>('[role="option"]')[1]!;
   await act(async () => { second.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body })); });
   expect(second.hasAttribute("data-active")).toBe(false);
-  await act(async () => { second.dispatchEvent(new MouseEvent("mousemove", { bubbles: true })); });
+  // WebKit sends a move for a list scrolled under the pointer; the screen position tells that the pointer stayed.
+  const move = (row: Element, screenX: number) => act(async () => { row.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, screenX })); });
+  await move(document.body, 40); await move(second, 40);
+  expect(second.hasAttribute("data-active")).toBe(false);
+  await move(second, 41);
   expect(second.hasAttribute("data-active")).toBe(true);
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, type MouseEvent, type RefObject } from "react";
+import { pointerTravelled, trackPointerTravel } from "./pointer-travel.js";
 
 /**
  * The smallest scroll of `scroller` alone that brings `item` whole inside its content box: the padding (and any
@@ -75,10 +76,11 @@ export function useChosenInRail(scroller: RefObject<HTMLElement | null>, enabled
  * the browser does not do. `placed` is whether the list is mounted with its first position and height: measured before that,
  * nothing scrolls. It is not the height itself, which changes as the page scrolls and would undo the reader's own scroll.
  * `place` is the row's place among primitives (its index, whether rows are hidden while loading), for a row that moves or
- * comes back under the same id. Write a row's id to the returned ref when the pointer picks it: a list must not move under
- * the pointer.
+ * comes back under the same id. Returns the question a row's `onMouseMove` asks before it becomes the active row: true when
+ * the pointer moved onto it, false when a scroll or an opening list brought the row under a resting pointer. The row
+ * the pointer picked is not brought into view: a list must not move under the pointer.
  */
-export function useActiveRowInView(activeId: string | undefined, placed: boolean, place?: string | number | boolean): RefObject<string | undefined> {
+export function useActiveRowInView(activeId: string | undefined, placed: boolean, place?: string | number | boolean): (event: MouseEvent, rowId: string) => boolean {
   const pointed = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
     const row = activeId === undefined || !placed ? null : document.getElementById(activeId);
@@ -89,5 +91,10 @@ export function useActiveRowInView(activeId: string | undefined, placed: boolean
     const rows = list.querySelectorAll(':is([role="option"], [role="menuitem"]):not([aria-disabled="true"])');
     revealInScroller(list, row, "block", row === rows[0] ? "start" : row === rows[rows.length - 1] ? "end" : undefined);
   }, [activeId, placed, place]);
-  return pointed;
+  useEffect(trackPointerTravel, []);
+  return useCallback((event, rowId) => {
+    if (!pointerTravelled(event)) return false;
+    pointed.current = rowId;
+    return true;
+  }, []);
 }
