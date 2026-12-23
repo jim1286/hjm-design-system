@@ -113,7 +113,7 @@ import { ImageViewer, ImageViewerTrigger } from "@hjmds/react-native/image-viewe
 | `onLoadStatusChange` | `(status: "loaded" \| "error") => void` | — | 로드 완료·실패를 한 번씩 알린다. GridReveal `ready`를 이 값으로 정한다 |
 | `renderImage` | Web `(props: ImageAdapterProps) => ReactElement` · Native `(props: CanonicalImageRenderProps) => ReactNode` | `<img>` · RN `Image` | adapter는 받은 `onLoad`·`onError`를 실제 요소에 넘긴다 |
 | Native `sourceAdapter` | `(descriptor: ResolvedImageDescriptor) => ImageSourcePropType` | — | 헤더·캐시가 필요한 원격 이미지 |
-| GridReveal `ready` | `true` · `false` | — (필수) | — |
+| GridReveal `ready` | `true` · `false` | — (필수) | `false`인 동안 안쪽 `Image`는 다 불러올 때까지 그림만 가린다. 실패하면 `fallback`이 바로 보인다 |
 | GridReveal `active` | `true` · `false` | `true` | — |
 | ImageViewer `items` | `id`·`uri`·`label` | — | 라벨 6종, `safeAreaInsets`가 필수 |
 | ImageViewer `initialIndex` | 0 이상 정수 | `0` | — |

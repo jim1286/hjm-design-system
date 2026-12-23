@@ -24,6 +24,7 @@ import {
 } from "@hjmds/design-contracts/recipes";
 import {
   forwardRef,
+  useContext,
   useState,
   useMemo,
   useRef,
@@ -38,6 +39,7 @@ import {
   type SVGAttributes,
 } from "react";
 import { classNames } from "./internal.js";
+import { HeldPictureContext } from "./internal/held-picture.js";
 import { renderLucideNodes, semanticIconNodes } from "./semantic-lucide.js";
 import { useOptionalHjmTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -227,6 +229,7 @@ export const Image = forwardRef<HTMLSpanElement, ImageProps>(function Image(
   }, [generation]);
   const [state, setState] = useState<ImageState>({ generation, status: "loading" });
   const status = state.generation === generation ? state.status : "loading";
+  const held = useContext(HeldPictureContext) && status === "loading";
   const {
     className: imageClassName,
     style: imageStyle,
@@ -306,6 +309,7 @@ export const Image = forwardRef<HTMLSpanElement, ImageProps>(function Image(
       }}
     >
       {visual}
+      {held ? <span aria-hidden="true" data-slot="hold" style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "var(--hjm-color-bg)" }} /> : null}
     </span>
   );
 });

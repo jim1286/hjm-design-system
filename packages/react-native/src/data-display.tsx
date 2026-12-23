@@ -6,6 +6,7 @@ import { PressableSurface, resolvePressTarget, type PressMotion } from "./intern
 import { ListItemLeadingContext, ListItemMotionContext, type ListItemMotion } from "./internal/slot-contexts.js";
 import { FrameContentContext, noFrameEdges, resolveFrameContent, resolveFrameEdges, RowFrameEdgesContext, SurfaceFrameContext, type FrameEdges } from "./internal/surface-frame.js";
 import { DisclosureMark, DisclosurePanel } from "./internal/disclosure.js";
+import { HeldPictureContext } from "./internal/held-picture.js";
 import { useContainerWidth, useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 import { resolveCurrentLabelStyle, resolveCurrentRowStyle } from "./internal/selection-treatment.js";
 import { resolveDensityDefault } from "@hjmds/design-contracts/components/design-system-provider";
@@ -1694,6 +1695,7 @@ export function Image(imageProps: ImageProps) {
   }, [generation]);
   const [state, setState] = useState<ImageState>({ generation, status: "loading" });
   const status = state.generation === generation ? state.status : "loading";
+  const held = useContext(HeldPictureContext) && status === "loading";
 
   const reportLoad = (event?: unknown) => {
     if (activeGeneration.current !== generation) return;
@@ -1825,6 +1827,7 @@ export function Image(imageProps: ImageProps) {
       ]}
     >
       {visual}
+      {held ? <View testID="hjm-image-hold" pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: placeholderBackground }]} /> : null}
     </View>
   );
 }
