@@ -28,3 +28,24 @@ it("preserves host blur, validation, native newline, and local photo-only receip
   act(() => tree.root.findByType(TextArea).props.onSubmitEditing()); expect(send).toHaveBeenCalledOnce();
   act(() => tree.unmount());
 });
+it("keeps a quick emoji and the send action inside maxLength, counted as the field counts it", () => {
+  const change = vi.fn(), send = vi.fn();
+  const render = (value: string, maxLength?: number) => <HjmNativeProvider><MessageComposer label="댓글" sendLabel="보내기" value={value} onValueChange={change} onSend={send} submitMode="send" sendIcon={<Text>↑</Text>}
+    {...(maxLength === undefined ? {} : { maxLength })} quickInserts={{ label: "이모지", items: [{ id: "heart", emoji: "❤", label: "하트" }, { id: "smile", emoji: "😀", label: "웃음" }] }} /></HjmNativeProvider>;
+  let tree!: ReactTestRenderer;
+  const quick = (label: string) => tree.root.find(node => String(node.type) === "Pressable" && node.props.accessibilityLabel === label).props;
+  const submit = () => act(() => { tree.root.findByType(TextArea).props.onSubmitEditing(); tree.root.findAllByType(IconButton).find(node => node.props.label === "보내기")!.props.onPress(); });
+  act(() => { tree = create(render("가나다", 5)); });
+  // One emoji of two UTF-16 units fits the last two places exactly.
+  expect(quick("웃음")).toMatchObject({ disabled: false });
+  act(() => tree.update(render("가나다라", 5)));
+  // One place is left: the one-unit heart fits, the two-unit smile does not.
+  expect(quick("하트")).toMatchObject({ disabled: false, accessibilityState: { disabled: false } });
+  expect(quick("웃음")).toMatchObject({ disabled: true, accessibilityState: { disabled: true } });
+  act(() => quick("하트").onPress()); expect(change).toHaveBeenCalledWith("가나다라❤");
+  act(() => tree.update(render("가나다라마", 5))); submit(); expect(send).toHaveBeenCalledTimes(2);
+  // A draft the product restored over the limit is kept, not sent.
+  act(() => tree.update(render("가나다라마바", 5))); submit(); expect(send).toHaveBeenCalledTimes(2);
+  act(() => tree.update(render("가나다라마바"))); expect(quick("웃음").disabled).toBe(false); submit(); expect(send).toHaveBeenCalledTimes(4);
+  act(() => tree.unmount());
+});

@@ -77,7 +77,7 @@ import { ColorPicker, ColorSwatchPicker } from "@hjmds/react-native/color-picker
 | `getPresetLabel` | `(color) => string` | HEX 코드 | 견본의 접근성 이름. 제품이 지역화한 색 이름이 있으면 넘긴다 |
 | `layoutStyle` | margin·width·flex·`alignSelf` | — | 바깥 묶음 배치 |
 | `onDraftValidityChange` | `(valid: boolean) => void` | — | HEX 칸의 글자가 색이 아닌 동안(덜 적음·오타) `false`, 색이 되면 `true`. 바뀔 때만 부른다. `false`인 동안 `value`는 칸에 보이는 글자와 다르므로 저장을 막고 안내한다(2026-12-22 유틸버스 QA: 잘못 적은 코드가 안내 없이 버려지고 이전 색이 저장됐다) |
-| HEX 입력 | — | — | Web은 Enter·blur에 확정하고, Native는 올바른 코드를 적는 즉시 알린다(시트의 저장 버튼이 blur를 일으키지 않는다. 글자는 submit·blur에 정리된다). Web Escape는 마지막 `value`로 되돌린다. 잘못된 입력은 `labels.invalid`를 보이고 외부 값은 바꾸지 않는다 |
+| HEX 입력 | — | — | Web은 Enter·blur에 확정하고, Native는 올바른 코드를 적는 즉시 알린다(시트의 저장 버튼이 blur를 일으키지 않는다. 글자는 submit·blur에 정리된다). Web Escape는 고치던 글자를 마지막 `value`로 되돌리고, 되돌릴 것이 없으면 바깥 모달에 넘긴다. 잘못된 입력은 `labels.invalid`를 보이고 외부 값은 바꾸지 않는다 |
 
 `ColorSwatchPicker`
 

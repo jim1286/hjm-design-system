@@ -328,8 +328,10 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   const screenScrolled = useRef(screenScrolls);
   useLayoutEffect(() => {
     if (screenScrolled.current && !screenScrolls) belowTracker.leave();
+    // A scroller replaced while pulled never reports its return to the top, and the next one starts there.
+    if (screenScrolled.current !== screenScrolls) trackPull(0);
     screenScrolled.current = screenScrolls;
-  }, [belowTracker, screenScrolls]);
+  }, [belowTracker, screenScrolls, trackPull]);
   const { colors, environment, designProfile } = useHjmNativeTheme();
   const presentation = suppliedPresentation ?? designProfile?.screens.overview;
   const profileLayout = presentation === undefined ? undefined : resolveDesignProfileScreen(presentation);
@@ -445,7 +447,8 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
       contentContainerStyle={{ flexGrow: 1, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }} accessibilityState={{ busy: resolved.busy }}><ScreenBodyScrollContext.Provider value="screen"><ScreenBodyViewportContext.Provider value={bodyViewport}>{body}{placeholder.leaving}</ScreenBodyViewportContext.Provider></ScreenBodyScrollContext.Provider></SheetScrollView>
       : <View onLayout={refresh || reportHeaderEdge ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} onStartShouldSetResponder={endsTypingOnTap} onResponderRelease={() => Keyboard.dismiss()} style={{ flex: 1, minHeight: 0, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }}><ScreenBodyScrollContext.Provider value="content">{body}{placeholder.leaving}</ScreenBodyScrollContext.Provider></View>}
     </ContentBelowReporterContext.Provider></SurfaceFrameContext.Provider>
-    {refresh && refresh.productIndicator && (refresh.refreshing || pulled) && state.kind === "ready" ? <View pointerEvents="none" {...(refresh.refreshing ? { accessible: true, accessibilityRole: "progressbar" as const, accessibilityLabel: refreshLabel, accessibilityState: { busy: true }, accessibilityLiveRegion: "polite" as const } : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })} testID="hjm-screen-refresh-indicator" style={{ position: "absolute", top: bodyTop + refresh.progressViewOffset + recipe.refresh.indicatorOffset, start: 0, end: 0, alignItems: "center", zIndex: 1 }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : null}
+    {/* Wherever the system spinner is transparent this stands in for it, except beside the body's own loading sign. */}
+    {refresh && refresh.productIndicator && (refresh.refreshing || pulled) && !resolved.busy && !placeholder.held ? <View pointerEvents="none" {...(refresh.refreshing ? { accessible: true, accessibilityRole: "progressbar" as const, accessibilityLabel: refreshLabel, accessibilityState: { busy: true }, accessibilityLiveRegion: "polite" as const } : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })} testID="hjm-screen-refresh-indicator" style={{ position: "absolute", top: bodyTop + refresh.progressViewOffset + recipe.refresh.indicatorOffset, start: 0, end: 0, alignItems: "center", zIndex: 1 }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : null}
     {/* The footer owns the bar (fade, padding, surface) unless contentInset="none" hands every inset to the host;
         only then may BottomCTA render bare, otherwise it keeps its own bar (utilverse tool footers lost theirs, 2026-10-17). */}
     {footer ? <View style={{ padding, paddingHorizontal: inline, paddingBottom: bottomPadding }}>
@@ -599,7 +602,10 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
   if (attachments.length && !onRemoveAttachment) throw new TypeError("Attachments require a removal callback");
   if (lengthFeedback && maxLength === undefined) throw new TypeError("Composer length feedback requires maxLength");
   const limit = !lengthFeedback ? null : resolveComposerLimit(value, maxLength!, lengthFeedback.threshold);
-  const canSend = !sendDisabled && !limit?.exceeded && canSubmitMessage({ value, label, sendLabel, disabled, pending, attachmentCount: attachments.length + (additionalContent ? 1 : 0) });
+  // The field's own maxLength stops typing only; text the product or a quick emoji adds is checked here, in the field's
+  // UTF-16 units (an emoji is two or more).
+  const exceeds = (text: string) => maxLength !== undefined && text.length > maxLength;
+  const canSend = !sendDisabled && !exceeds(value) && canSubmitMessage({ value, label, sendLabel, disabled, pending, attachmentCount: attachments.length + (additionalContent ? 1 : 0) });
   const locked = disabled || pending;
   const sendDiameter = iconButtonRecipe.sizes[sendPresentation === "circle" ? "small" : "medium"].diameter;
   // A bounded corner radius keeps multiline/large-text content inside the field instead of a tall pill.
@@ -624,11 +630,11 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
       {sendIcon ? null : send}
     </View></>;
   const quickRow = quickInserts?.items.length ? <View accessibilityLabel={quickInserts.label} style={{ flexDirection: "row", justifyContent: "space-between", gap: composerQuickInsertRecipe.gap }}>
-    {quickInserts.items.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ disabled: locked }} disabled={locked} onPress={() => onValueChange(value + item.emoji)}
+    {quickInserts.items.map(item => { const blocked = locked || exceeds(value + item.emoji); return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ disabled: blocked }} disabled={blocked} onPress={() => onValueChange(value + item.emoji)}
       // Items share the composer width (max 44pt each) so eight emoji fit even beside a host avatar.
-      style={({ pressed }) => ({ flexGrow: 1, flexShrink: 1, flexBasis: 0, maxWidth: composerQuickInsertRecipe.itemSize, height: composerQuickInsertRecipe.itemSize, borderRadius: composerQuickInsertRecipe.itemSize / 2, alignItems: "center", justifyContent: "center", opacity: locked ? 0.5 : 1, backgroundColor: pressed ? colors.surface : "transparent" })}>
+      style={({ pressed }) => ({ flexGrow: 1, flexShrink: 1, flexBasis: 0, maxWidth: composerQuickInsertRecipe.itemSize, height: composerQuickInsertRecipe.itemSize, borderRadius: composerQuickInsertRecipe.itemSize / 2, alignItems: "center", justifyContent: "center", opacity: blocked ? 0.5 : 1, backgroundColor: pressed ? colors.surface : "transparent" })}>
       <FixedGlyph fontSize={composerQuickInsertRecipe.emojiSize} lineHeight={composerQuickInsertRecipe.emojiSize + 6}>{item.emoji}</FixedGlyph>
-    </Pressable>)}
+    </Pressable>; })}
   </View> : null;
   return <Stack gap="sm">{context}{quickRow}{/* Replying wraps target, attachments and input in one card (2026-10-16 reference). */}{/* One stable wrapper whether or not replying, so the input is never remounted (focus stays). */}<View style={[{ gap: tokens.spacing.sm }, target ? { paddingVertical: tokens.spacing.sm } : null]}>{/* The card grows outward from the input, which keeps the width it had before the reply (2026-12-23). */}{target ? <View testID="hjm-composer-reply-card" pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, start: -tokens.spacing.sm, end: -tokens.spacing.sm, backgroundColor: colors.surface, borderRadius: tokens.radius.xl }} /> : null}{target ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: tokens.spacing.sm, paddingEnd: tokens.spacing.xxs /* the part of the small close button's 44 target that overhangs it */ }}><View style={{ flex: 1, minWidth: 0, gap: 2 }}><Text emphasis="strong">{target.author}</Text><Text variant="caption" tone="muted" numberOfLines={1}>{target.excerpt}</Text></View>{/* Plain small X like the other dismiss controls, not a ringed circle (2026-12-18 user direction). */}<IconButton label={target.cancelLabel} tone="ghost" size="small" disabled={locked} onPress={target.onCancel}><LucideGlyph icon={X} size={glyph.sm} color={colors.text} /></IconButton></View> : null}{composerBody}</View>{lengthFeedback && limit?.near ? <Progress shape="circular" label={lengthFeedback.label} value={Math.min(limit.used, limit.max)} max={limit.max} valueText={lengthFeedback.formatCount(limit.used, limit.max)}><Text variant="caption">{lengthFeedback.formatCount(limit.used, limit.max)}</Text></Progress> : null}</Stack>;
 }

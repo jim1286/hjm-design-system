@@ -25,3 +25,25 @@ it("separates visible copy, links validation, releases typing and preserves IME 
     await key(); expect(send).toHaveBeenCalledOnce(); expect(remove).not.toHaveBeenCalled(); expect(input.value).toBe(props.value);
   } finally {await act(async () => root.unmount()); host.remove();}
 });
+it("keeps a quick emoji and the send action inside maxLength, counted as the field counts it", async () => {
+  const host = document.createElement("div"); document.body.append(host);
+  const root = createRoot(host), change = vi.fn(), send = vi.fn();
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const render = (value: string, maxLength?: number) => act(async () => root.render(<HjmProvider><MessageComposer label="댓글" sendLabel="보내기" value={value} onValueChange={change} onSend={send} submitMode="send"
+    {...(maxLength === undefined ? {} : { maxLength })} quickInserts={{ label: "이모지", items: [{ id: "heart", emoji: "❤", label: "하트" }, { id: "smile", emoji: "😀", label: "웃음" }] }} /></HjmProvider>));
+  const quick = (label: string) => host.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!;
+  const sendButton = () => [...host.querySelectorAll("button")].find(node => node.textContent === "보내기")!;
+  const enter = () => act(async () => { host.querySelector("textarea")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); });
+  try {
+    await render("가나다", 5);
+    expect(quick("웃음").disabled).toBe(false);
+    await render("가나다라", 5);
+    // One place is left: the one-unit heart fits, the two-unit smile does not.
+    expect(quick("하트").disabled).toBe(false); expect(quick("웃음").disabled).toBe(true);
+    await act(async () => quick("하트").click()); expect(change).toHaveBeenCalledWith("가나다라❤");
+    await render("가나다라마", 5); expect(sendButton().disabled).toBe(false);
+    // A draft the product restored over the limit is kept, not sent.
+    await render("가나다라마바", 5); expect(sendButton().disabled).toBe(true); await enter(); expect(send).not.toHaveBeenCalled();
+    await render("가나다라마바"); expect(quick("웃음").disabled).toBe(false); await enter(); expect(send).toHaveBeenCalledOnce();
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});

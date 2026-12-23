@@ -3647,6 +3647,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-carousel { display: grid; gap: var(--hjm-space-sm); min-inline-size: 0; }
 .hjm-carousel__track, .hjm-carousel__slide { min-inline-size: 0; overflow-wrap: anywhere; }
 .hjm-carousel__slide[hidden] { display: none; }
+/* The slide repeats it because a slide with a bounded height scrolls, and a scroller restores panning for what is inside it. */
+.hjm-carousel__track[data-swipe], .hjm-carousel__track[data-swipe] > .hjm-carousel__slide { touch-action: pan-y pinch-zoom; }
 /* reserveHeight: every slide shares one cell, so the row is as tall as the tallest and the controls below do not move. */
 .hjm-carousel__track[data-reserve-height] { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .hjm-carousel__track[data-reserve-height] > .hjm-carousel__slide { grid-area: 1 / 1; }

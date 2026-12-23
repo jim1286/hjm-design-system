@@ -298,3 +298,26 @@ it("keeps a sheet body from dragging once the row drag starts", () => {
   act(() => pan().handlers.onStart!());
   expect(keepScroll).toHaveBeenCalledOnce();
 });
+
+it("reports a failed action after its row was removed or its view took another row", async () => {
+  const failure = new Error("offline");
+  let fail!: (error: Error) => void;
+  const onError = vi.fn(), close = vi.fn();
+  const pending = () => new Promise<void>((_resolve, reject) => { fail = reject; });
+  render({ rowId: "a", openRowId: "a", onAction: pending, onError, onOpenRowChange: close });
+  act(() => tiles()[0]!.props.onPress());
+  act(() => tree!.unmount()); tree = undefined;
+  await act(async () => { fail(failure); });
+  expect(onError).toHaveBeenCalledExactlyOnceWith(failure);
+
+  render({ rowId: "a", openRowId: "a", onAction: pending, onError, onOpenRowChange: close });
+  act(() => tiles()[0]!.props.onPress());
+  const other = vi.fn();
+  rerender({ rowId: "b", openRowId: "b", onError: other, onOpenRowChange: close });
+  close.mockClear();
+  await act(async () => { fail(failure); });
+  // The press's own callback hears it; the row now in the view is neither told nor closed.
+  expect(onError).toHaveBeenCalledTimes(2);
+  expect(other).not.toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
+});

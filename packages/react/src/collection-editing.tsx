@@ -41,7 +41,12 @@ function InlineEditBody(props: InlineEditProps) {
     const result = await action.run("save", () => props.onSave(draft));
     if (result.status === "success") close();
   };
-  return <div ref={group} role="group" aria-label={props.label}>
+  return <div ref={group} role="group" aria-label={props.label} onKeyDown={event => {
+    if (!editing || event.key !== "Escape" || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    // From the buttons too, and while saving the key does nothing rather than closing the surface around the draft.
+    event.preventDefault(); event.stopPropagation();
+    if (!action.pending) close();
+  }}>
     {/* Read state names the value with its label and edits through a pencil tool at the row end; a bare value beside a
         text "Edit title" button lost the label (2026-10-17 review). */}
     {!editing ? <Stack axis="inline" gap="sm" align="center">
@@ -55,7 +60,6 @@ function InlineEditBody(props: InlineEditProps) {
             // Enter during IME composition confirms a character, not the title.
             if (event.nativeEvent.isComposing || event.keyCode === 229) return;
             if (event.key === "Enter") { event.preventDefault(); void save(); }
-            if (event.key === "Escape" && !action.pending) { event.preventDefault(); event.stopPropagation(); close(); }
           }} />
         <Stack axis="inline" gap="xs" wrap><Button tone="ghost" disabled={action.pending} onClick={close}>{props.cancelLabel}</Button>
           <Button loading={action.pending} disabled={props.disabled === true || !!error} onClick={() => void save()}>{props.saveLabel}</Button></Stack>

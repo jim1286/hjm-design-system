@@ -334,7 +334,10 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
   if (attachments.length && !onRemoveAttachment) throw new TypeError("Attachments require a removal callback");
   if (lengthFeedback && maxLength === undefined) throw new TypeError("Composer length feedback requires maxLength");
   const limit = !lengthFeedback ? null : resolveComposerLimit(value, maxLength!, lengthFeedback.threshold);
-  const canSend = !sendDisabled && !limit?.exceeded && canSubmitMessage({ value, label, sendLabel, disabled, pending, attachmentCount: attachments.length + (additionalContent ? 1 : 0) });
+  // The field's own maxLength stops typing only; text the product or a quick emoji adds is checked here, in the field's
+  // UTF-16 units (an emoji is two or more).
+  const exceeds = (text: string) => maxLength !== undefined && text.length > maxLength;
+  const canSend = !sendDisabled && !exceeds(value) && canSubmitMessage({ value, label, sendLabel, disabled, pending, attachmentCount: attachments.length + (additionalContent ? 1 : 0) });
   const locked = disabled || pending;
   const sendDiameter = iconButtonRecipe.sizes[sendPresentation === "circle" ? "small" : "medium"].diameter;
   // A bounded corner radius keeps multiline/large-text content inside the field instead of a tall pill.
@@ -351,7 +354,7 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
       {sendIcon ? null : send}
     </div></>;
   const quickRow = quickInserts?.items.length ? <div className="hjm-message-composer__quick" role="group" aria-label={quickInserts.label} style={{ "--hjm-quick-size": `${composerQuickInsertRecipe.itemSize}px`, "--hjm-quick-emoji": `${composerQuickInsertRecipe.emojiSize}px` } as React.CSSProperties}>
-    {quickInserts.items.map(item => <button key={item.id} type="button" className="hjm-message-composer__quick-item" aria-label={item.label} disabled={locked} onClick={() => onValueChange(value + item.emoji)}>{item.emoji}</button>)}
+    {quickInserts.items.map(item => <button key={item.id} type="button" className="hjm-message-composer__quick-item" aria-label={item.label} disabled={locked || exceeds(value + item.emoji)} onClick={() => onValueChange(value + item.emoji)}>{item.emoji}</button>)}
   </div> : null;
   // The error is announced by TextArea's shared Field error region (internal/field-error.tsx); no composer-only copy.
   return <div className="hjm-message-composer" data-send-presentation={sendPresentation} data-description-align={descriptionAlign} style={{"--hjm-message-composer-gap": `${screenPatternRecipe.itemGap}px`, "--hjm-message-composer-leading-gap": `${commentThreadRecipe.avatarGap}px`, "--hjm-attachment-size": `${screenPatternRecipe.attachmentSize}px`, "--hjm-attachment-remove-size": `${screenPatternRecipe.attachmentRemoveSize}px`, ...layoutStyle} as React.CSSProperties}>{context}{quickRow}{/* Replying wraps target, attachments and input in one card (2026-10-16 reference). */}{/* One stable wrapper whether or not replying, so the textarea is never remounted (focus stays). */}<div className="hjm-message-composer__reply-card" data-replying={target ? true : undefined}>{target ? <div className="hjm-message-composer__reply"><div className="hjm-message-composer__reply-text"><Text emphasis="strong">{target.author}</Text><Text variant="caption" tone="muted" className="hjm-message-composer__reply-excerpt">{target.excerpt}</Text></div>{/* Plain small X like the other dismiss controls, not a ringed circle (2026-12-18 user direction). */}<IconButton label={target.cancelLabel} tone="ghost" size="small" disabled={locked} onClick={target.onCancel}><LucideGlyph node={X} /></IconButton></div> : null}{composerBody}</div>{lengthFeedback && limit?.near ? <Progress shape="circular" label={lengthFeedback.label} value={Math.min(limit.used, limit.max)} max={limit.max} valueText={lengthFeedback.formatCount(limit.used, limit.max)}><Text variant="caption">{lengthFeedback.formatCount(limit.used, limit.max)}</Text></Progress> : null}</div>;

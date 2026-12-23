@@ -196,9 +196,10 @@ export const Mentions = forwardRef(function Mentions<TriggerId extends string = 
                 aria-selected={candidate.id === activeCandidate?.id}
                 data-active={candidate.id === activeCandidate?.id || undefined}
                 className="hjm-mentions__option hjm-selection-row"
-                // Pointer commit must not blur the textarea first, or the caret
-                // position the insertion depends on would already be gone.
-                onMouseDown={(event) => { event.preventDefault(); commit(candidate); }}
+                // The press must not blur the textarea, or the caret position
+                // the insertion depends on would already be gone at the click.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => commit(candidate)}
                 // Scrolling the list can bring a row under a resting cursor; only a moving one picks.
                 onMouseMove={() => { pointedRow.current = `${id}-${candidate.id}`; setActiveIndex(index); }}
               >

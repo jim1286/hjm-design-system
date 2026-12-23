@@ -3,10 +3,11 @@ import { Image, Modal, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import {
-  circularPhotoCoverScale, circularPhotoCropRecipe, resolveCircularPhotoCrop, type CircularPhotoCropRect,
+  circularPhotoCoverScale, circularPhotoCropRecipe, resolveCircularPhotoCrop, type CircularPhotoCropRect, type CircularPhotoCropState,
 } from "@hjmds/design-contracts/components/image";
 import { Button } from "../actions.js";
 import { Stack, Text } from "../primitives.js";
+import { panCircularPhoto, pinchCircularPhoto, type PhotoPanReading, type PhotoPinchStart } from "./circular-photo-gesture.js";
 import { OverlayGround } from "./overlay-ground.js";
 import { HjmNativeProvider } from "../provider.js";
 
@@ -49,30 +50,40 @@ function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = fa
   const displayW = source.width * cover, displayH = source.height * cover;
   const maxZoom = circularPhotoCropRecipe.maxZoom;
   const zoom = useSharedValue(1), x = useSharedValue(0), y = useSharedValue(0);
-  const start = useSharedValue({ zoom: 1, x: 0, y: 0 });
+  // The drag's last event and the pinch's start while each is active; null when it is not.
+  const panned = useSharedValue<PhotoPanReading | null>(null), pinched = useSharedValue<PhotoPinchStart | null>(null);
   const [measuredStage, setStage] = useState(false);
 
   // Worklet copy of clampCircularPhotoCrop (the contract function is plain JS and cannot run on the UI thread).
   const settle = () => {
     "worklet";
+    // The gesture that ends first leaves the photo to the other one; its end settles both.
+    if (panned.value !== null || pinched.value !== null) return;
     const z = Math.min(maxZoom, Math.max(1, zoom.value));
     const limitX = Math.max(0, (displayW * z - viewport) / 2), limitY = Math.max(0, (displayH * z - viewport) / 2);
     zoom.value = withTiming(z);
     x.value = withTiming(Math.min(limitX, Math.max(-limitX, x.value)));
     y.value = withTiming(Math.min(limitY, Math.max(-limitY, y.value)));
   };
-  const pan = Gesture.Pan().onStart(() => { start.value = { zoom: zoom.value, x: x.value, y: y.value }; })
-    .onUpdate(event => { x.value = start.value.x + event.translationX; y.value = start.value.y + event.translationY; })
-    .onEnd(settle);
-  const pinch = Gesture.Pinch().onStart(() => { start.value = { zoom: zoom.value, x: x.value, y: y.value }; })
+  const place = (photo: CircularPhotoCropState) => {
+    "worklet";
+    zoom.value = photo.zoom; x.value = photo.x; y.value = photo.y;
+  };
+  const pan = Gesture.Pan()
+    .onStart(event => { panned.value = { x: event.translationX, y: event.translationY, pointers: event.numberOfPointers }; })
     .onUpdate(event => {
-      const next = Math.min(maxZoom * 1.2, Math.max(0.8, start.value.zoom * event.scale));
-      // Zoom around the circle centre: offsets scale with the photo.
-      x.value = start.value.x * next / start.value.zoom;
-      y.value = start.value.y * next / start.value.zoom;
-      zoom.value = next;
+      const next = { x: event.translationX, y: event.translationY, pointers: event.numberOfPointers };
+      place(panCircularPhoto({ zoom: zoom.value, x: x.value, y: y.value }, panned.value ?? next, next));
+      panned.value = next;
     })
-    .onEnd(settle);
+    .onEnd(() => { panned.value = null; settle(); });
+  const pinch = Gesture.Pinch()
+    .onStart(event => { pinched.value = { zoom: zoom.value, scale: event.scale }; })
+    .onUpdate(event => {
+      if (pinched.value === null) return;
+      place(pinchCircularPhoto({ zoom: zoom.value, x: x.value, y: y.value }, pinched.value, event.scale, maxZoom));
+    })
+    .onEnd(() => { pinched.value = null; settle(); });
   const photoStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }, { scale: zoom.value }] }));
   // A ring this wide covers the stage around the circle; its inner edge is the circle (no SVG peer needed).
   const ring = Math.max(width, height);

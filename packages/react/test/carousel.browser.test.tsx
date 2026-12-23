@@ -3,8 +3,9 @@ import type { CarouselSelection } from "@hjmds/design-contracts/components/carou
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { cdp, page } from "vitest/browser";
 import { Carousel, type CarouselProps } from "../src/carousel.js";
+import { ColorPicker } from "../src/color-picker.js";
 import { HjmProvider } from "../src/provider.js";
 import "../src/styles.css";
 // The evidence registry points to this focused keyboard and long-copy proof; the shared scenario fixture is intentionally generic.
@@ -227,4 +228,106 @@ it("recovers focus when a bounded PageIndicator window removes its focused dot",
   await act(async () => root.render(renderIndicator(4)));
   expect(document.activeElement?.getAttribute("aria-label")).toBe("Page 5");
   expect(host.querySelectorAll("button")).toHaveLength(5);
+});
+
+/** A real Chromium touch drag through CDP, so scrolling, pointercancel and the click after a tap are the browser's own. */
+async function touch(from: Element, dx: number, dy: number) {
+  const frame = window.frameElement!.getBoundingClientRect(), scale = frame.width / window.innerWidth;
+  const rect = from.getBoundingClientRect();
+  const at = (step: number) => ({ x: frame.left + (rect.left + rect.width / 2 + dx * step / 8) * scale, y: frame.top + (rect.top + rect.height / 2 + dy * step / 8) * scale });
+  const send = (type: string, touchPoints: object[]) => (cdp() as unknown as { send(method: string, params: object): Promise<unknown> }).send("Input.dispatchTouchEvent", { type, touchPoints });
+  await act(async () => {
+    await send("touchStart", [at(0)]);
+    if (dx !== 0 || dy !== 0) for (let step = 1; step <= 8; step += 1) await send("touchMove", [at(step)]);
+    await send("touchEnd", []);
+    await new Promise(resolve => setTimeout(resolve, 80));
+  });
+}
+const shown = () => host.querySelector<HTMLElement>(".hjm-carousel__slide:not([hidden])")!;
+
+describe("Carousel touch swipe", () => {
+  const card = ({ id, label }: { id: string; label: string }) => <div style={{ blockSize: 240 }}><a href={`#${id}`} style={{ display: "block", blockSize: 200 }}>{label}</a></div>;
+  it.each([["ltr", 1], ["rtl", -1]] as const)("moves one slide per swipe, in reading direction, and stops at the ends (%s)", async (direction, sign) => {
+    await page.viewport(390, 760);
+    const change = vi.fn();
+    await render({ renderSlide: card, onCurrentKeyChange: change }, direction, true);
+    await touch(shown(), 120 * sign, 0); expect(change).not.toHaveBeenCalled();
+    await touch(shown(), -160 * sign, 0); expect(current()).toBe("2/3 둘째 소식");
+    await touch(shown(), -160 * sign, 0); expect(current()).toBe("3/3 마지막 소식");
+    await touch(shown(), -160 * sign, 0); expect(current()).toBe("3/3 마지막 소식");
+    await touch(shown(), 160 * sign, 0); expect(current()).toBe("2/3 둘째 소식");
+    // Shorter than the 44 a swipe needs.
+    await touch(shown(), 36 * sign, 0); expect(current()).toBe("2/3 둘째 소식");
+    expect(change).toHaveBeenCalledTimes(3);
+  });
+
+  it("leaves a link's tap to the link, and does not follow it after a swipe", async () => {
+    await page.viewport(390, 760);
+    const follow = vi.fn((event: React.MouseEvent) => event.preventDefault());
+    await render({ renderSlide: ({ id, label }) => <a href={`#${id}`} onClick={follow} style={{ display: "block", blockSize: 200 }}>{label}</a> });
+    await touch(shown().querySelector("a")!, 0, 0);
+    expect(follow).toHaveBeenCalledOnce(); expect(current()).toBe("1/3 첫 소식");
+    await touch(shown().querySelector("a")!, -160, 10);
+    expect(follow).toHaveBeenCalledOnce(); expect(current()).toBe("2/3 둘째 소식");
+  });
+
+  it.each([undefined, 200])("yields a vertical drag to the scroller under it (slideMaxHeight %s)", async slideMaxHeight => {
+    await page.viewport(390, 500);
+    document.body.style.minBlockSize = "2000px";
+    try {
+      await render({ renderSlide: ({ label }) => <div style={{ blockSize: 600 }}>{label}</div>, ...(slideMaxHeight === undefined ? {} : { slideMaxHeight }) });
+      host.scrollIntoView(); const before = window.scrollY;
+      const target = slideMaxHeight === undefined ? button("다음").closest(".hjm-carousel")!.querySelector(".hjm-carousel__track")! : shown();
+      await touch(target, -60, -150);
+      expect(slideMaxHeight === undefined ? window.scrollY - before : shown().scrollTop).toBeGreaterThan(50);
+      expect(current()).toBe("1/3 첫 소식");
+      await touch(target, -160, 0); expect(current()).toBe("2/3 둘째 소식");
+    } finally { document.body.style.minBlockSize = ""; window.scrollTo(0, 0); }
+  });
+
+  it("leaves a horizontal drag to a rail, a slider or a carousel inside the slide", async () => {
+    await page.viewport(390, 760);
+    await render({ renderSlide: ({ id, label }) => <div>
+      <div data-rail style={{ overflowX: "auto" }}><div style={{ inlineSize: 1200, blockSize: 60 }}>{label}</div></div>
+      <input type="range" aria-label={`${id} 크기`} />
+      <Carousel {...base} label="안쪽" renderSlide={inner => <div data-inner style={{ blockSize: 60 }}>{inner.label}</div>} />
+    </div> });
+    const outer = () => host.querySelector(".hjm-carousel__track")!.querySelector(":scope > :not([hidden])")!.getAttribute("aria-label");
+    const slide = host.querySelector(".hjm-carousel__slide")!;
+    const rail = slide.querySelector("[data-rail]")!;
+    await touch(rail, -150, 0); expect(rail.scrollLeft).toBeGreaterThan(50); expect(outer()).toBe("1/3 첫 소식");
+    await touch(slide.querySelector("input")!, -60, 0); expect(outer()).toBe("1/3 첫 소식");
+    await touch(slide.querySelector("[data-inner]")!, -160, 0); expect(outer()).toBe("1/3 첫 소식");
+    expect(slide.querySelector(".hjm-carousel__slide:not([hidden])")!.getAttribute("aria-label")).toBe("2/3 둘째 소식");
+  });
+
+  it("leaves a drag to content that handles its own, whatever its role", async () => {
+    await page.viewport(390, 760);
+    const color = vi.fn();
+    await render({ renderSlide: ({ id }) => <div>
+      <button type="button" data-plain style={{ inlineSize: "100%" }}>그냥 버튼</button>
+      <ColorPicker label="색" labels={{ hex: "HEX", hue: "h", saturation: "s", brightness: "b", opacity: "o", invalid: "잘못" }} value="#336699" onValueChange={color} />
+      <video controls aria-label={id} style={{ inlineSize: 240, blockSize: 120 }} />
+      <div data-map style={{ touchAction: "none", blockSize: 60 }}><span>지도</span></div>
+    </div> });
+    for (const own of [".hjm-color-picker__area", "video", "[data-map] span"]) {
+      await touch(shown().querySelector(own)!, -100, 0); expect(current()).toBe("1/3 첫 소식");
+    }
+    expect(color).toHaveBeenCalled();
+    await touch(shown().querySelector("[data-plain]")!, -100, 0); expect(current()).toBe("2/3 둘째 소식");
+  });
+
+  it("stops autoplay at the first touch, ignores a mouse drag, and turns off with swipeEnabled", async () => {
+    await page.viewport(390, 760);
+    await render({ renderSlide: card, autoplay: { intervalMs: 60_000 } });
+    expect(button("멈추기")).toBeTruthy();
+    await touch(shown(), 0, -20);
+    expect(button("재생하기")).toBeTruthy(); expect(current()).toBe("1/3 첫 소식");
+    const mouse = (type: string, clientX: number) => new PointerEvent(type, { pointerId: 1, isPrimary: true, pointerType: "mouse", clientX, clientY: 300, bubbles: true });
+    await act(async () => { shown().dispatchEvent(mouse("pointerdown", 300)); shown().dispatchEvent(mouse("pointerup", 100)); });
+    expect(current()).toBe("1/3 첫 소식");
+    await render({ renderSlide: card, swipeEnabled: false });
+    await touch(shown(), -160, 0); expect(current()).toBe("1/3 첫 소식");
+    expect(getComputedStyle(shown()).touchAction).toBe("auto");
+  });
 });

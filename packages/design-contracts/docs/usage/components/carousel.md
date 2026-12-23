@@ -81,7 +81,7 @@ import { Carousel } from "@hjmds/react-native/carousel";
 | `composeAccessibleName` | `(info: { position: number; total: number; label: string }) => string` | 필수 | `position`은 1부터 |
 | `labels` | `{ previous: string; next: string; pause: string; resume: string; navigation: string }` | 필수 | 다섯 값 모두 비우면 `TypeError` |
 | `currentKey` + `onCurrentKeyChange` · `defaultCurrentKey` | 슬라이드 `id`, `(key: string) => void` | 첫 슬라이드 | 제어(둘 다 필수)·비제어 중 하나만 타입이 허용한다. 값은 인덱스가 아니라 `id`다 |
-| Native `swipeEnabled` | `boolean` | `true` | 지도 등 콘텐츠가 가로 제스처를 소유할 때 `false`로 둔다. 이전·다음·점과 접근성 이동은 유지한다. 미게시 |
+| `swipeEnabled` | `boolean` | `true` | 지도 등 콘텐츠가 가로 제스처를 소유할 때 `false`로 둔다. 이전·다음·점과 접근성 이동은 유지한다. Web은 터치에만 적용하며 2026-12-23에 더했다. 미게시 |
 | `slideMaxHeight` | 유한한 양수 `number` | 없음 | 가용 높이가 제한된 host에서 슬라이드 본문만 세로 스크롤한다. 이전·다음·점은 스크롤 밖에 남는다. Web은 px, Native는 pt. 미게시 |
 | `reserveHeight` | boolean | `false` | 슬라이드마다 높이가 다를 때 가장 높은 슬라이드의 높이를 잡아 두어 아래 이전·다음·점이 넘길 때 움직이지 않는다. 짧은 슬라이드 아래에는 빈 자리가 남는다(2026-12-23) |
 | `indicator` | `{ density?: "comfortable" \| "compact", maxVisibleDots?: number }` | 없음 | 위치 점의 표시. `PageIndicator`의 같은 이름 값이다. 점 하나의 터치 폭이 44라 휴대폰 카드 안에서는 6장쯤부터 두 줄이 된다. `compact`는 터치 높이 44를 두고 폭을 20으로 줄이며, 장수가 더 많으면 `maxVisibleDots`로 보이는 점 수를 묶는다. 미게시(2026-12-23) |
@@ -99,7 +99,7 @@ import { Carousel } from "@hjmds/react-native/carousel";
 | 크기 | 부모 폭을 채우고 슬라이드 높이는 내용이 정한다(현재 슬라이드만 보인다). 이전·다음은 문구를 접근성 이름으로 받는 ghost IconButton(chevronStart/chevronEnd, `carouselRecipe.sizes.medium.controlIcon`), 점은 지름 8에 터치 영역 44(`control.minTouchTarget`), 색은 `carouselRecipe.dot.color`. 두 플랫폼 동일 | `carouselRecipe.dot`, `.hjm-carousel__dot` |
 | 간격 | 영역 사이(재생 버튼·슬라이드·조작 줄) `spacing.sm` 12, 조작 줄 안 `spacing.xs` 8 | `carouselRecipe.sizes.medium.gap`, `.hjm-carousel__controls` |
 | 순서·정렬 | 위→아래 [일시정지/재개(autoplay일 때, 시작 쪽)] → [슬라이드] → [이전][점 · · ·][다음] 가운데 정렬. Native 점 줄은 하나의 adjustable 요소(플랫폼 page control과 같은 방식)라 화면 낭독기는 위·아래 쓸기로 넘긴다. 위치 문구는 화면에 쓰지 않고 접근성 값으로만 전한다(2026-10-17) | `react/src/carousel.tsx`, `react-native/src/carousel.tsx` |
-| 고정·스크롤 | 기본은 내용 높이. `slideMaxHeight`가 있으면 본문만 해당 높이까지 커지고 세로 스크롤한다. Web 본문은 키보드로 초점을 받을 수 있으며 숨긴 페이지는 inert를 유지한다. 슬라이드 넘김은 버튼·점(또는 `CarouselMotion` 스와이프)으로 하고 가로 스크롤 영역을 만들지 않는다 | `.hjm-carousel__slide[hidden]`, 양 renderer `Carousel` |
+| 고정·스크롤 | 기본은 내용 높이. `slideMaxHeight`가 있으면 본문만 해당 높이까지 커지고 세로 스크롤한다. Web 본문은 키보드로 초점을 받을 수 있으며 숨긴 페이지는 inert를 유지한다. 슬라이드 넘김은 버튼·점·스와이프로 하고 가로 스크롤 영역을 만들지 않는다 | `.hjm-carousel__slide[hidden]`, 양 renderer `Carousel` |
 | 좁은 폭·큰 글자 | [이전][점][다음]은 한 줄을 유지하고 점 묶음만 줄바꿈된다. 아이콘 버튼이라 큰 글자에서도 폭이 늘지 않는다 | `.hjm-carousel__controls`, `react-native/src/carousel.tsx` |
 
 ## 꼭 지킬 것
@@ -126,8 +126,8 @@ import { Carousel } from "@hjmds/react-native/carousel";
 | --- | --- | --- |
 | 배치 | `layoutStyle`(HTML `className`도 전달) | `layoutStyle`(`style`은 제거된 속성) |
 | 위치 표시 | 점 버튼 | 번호 버튼 + 조정 가능(adjustable) 위치 요소 |
-| 스와이프 | 없음(`CarouselMotion` 필요) | 기본 가로 스와이프 |
-| 자동 재생 정지 조건 | hover, 포커스, 탭 숨김 | 백그라운드, 스크린 리더 켜짐 |
+| 스와이프 | 터치로 44 이상 가로로 밀면 한 장(RTL 반전). 마우스 끌기는 넘기지 않는다. 세로 밀기는 브라우저 스크롤로 두고, 슬라이드 안의 가로 스크롤 영역·입력 요소·슬라이더·동영상 조작부·안쪽 Carousel에서 시작한 밀기는 그쪽이 받는다. 직접 끄는 내용(색 영역·Splitter·차트·그림판·지도)은 `touch-action`이 가로 이동을 막고 있으면 자동으로 제외된다 | 가로로 44 이상 밀면 한 장(RTL 반전) |
+| 자동 재생 정지 조건 | hover, 포커스, 슬라이드 터치, 탭 숨김 | 백그라운드, 스크린 리더 켜짐 |
 | 키보드 | 컨트롤 영역에서 좌우 화살표(RTL 반전) | 해당 없음 |
 | `CarouselMotion` 크기 | 컨테이너 폭 | `width`·`height` 필수(측정값, 양수 아니면 던짐) |
 

@@ -312,10 +312,9 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
                       data-active={item.id === active?.id || undefined}
                       className="hjm-command-palette__item hjm-selection-row"
                       data-tone={item.tone}
-                      onMouseDown={(event) => {
-                        event.preventDefault();
-                        if (!inert) activate(item.id as Key, "pointer");
-                      }}
+                      // Focus stays in the search field; the command runs on the click, so a press can be taken back.
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => { if (!inert) activate(item.id as Key, "pointer"); }}
                       onMouseMove={() => { if (!inert) { pointedRow.current = `${id}-${item.id}`; setActiveId(item.id as Key); } }}
                     >
                       {renderLeading?.(item.id as Key)}

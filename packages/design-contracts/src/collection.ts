@@ -429,3 +429,50 @@ export function resolveComboboxSelectedItem<
   if (itemInResults) return itemInResults;
   throw new RangeError(`Selected combobox item is unavailable: ${selectedKey}`);
 }
+
+/** The committed selection the input text was last matched to. */
+export type ComboboxInputSync = Readonly<{
+  /** `null` when nothing is selected. */
+  key: string | null;
+  /** `null` while the option of a selected key is still unknown, for example while its list loads. */
+  label: string | null;
+  /** The text still has to take `label`; it waits for the end of the current edit. */
+  pending: boolean;
+}>;
+
+/**
+ * Keeps uncontrolled Combobox text in step with a selection its owner changes.
+ *
+ * A changed key rewrites the text to its label, except when typing itself emptied the selection: that text is the
+ * user's search. A changed label of the same key (a translation, or options that arrived late) rewrites only text that
+ * still reads as the old label. While `editing`, a rewrite waits, because replacing the text would break the syllable
+ * being composed. The same `sync` object comes back when nothing changed.
+ */
+export function resolveComboboxInputSync(
+  sync: ComboboxInputSync,
+  committed: Readonly<{ key: string | null; label: string | null }>,
+  input: Readonly<{
+    value: string;
+    /**
+     * The user has edited the text since it last followed the selection, and an edit empties the selection. Always false
+     * for a renderer whose edits leave the selection alone: there an emptied key is the owner's change.
+     */
+    typed: boolean;
+    /** The text must not be replaced now. */
+    editing: boolean;
+  }>,
+): Readonly<{ sync: ComboboxInputSync; value: string; typed: boolean }> {
+  const keyChanged = committed.key !== sync.key;
+  if (!keyChanged && committed.label === sync.label && (!sync.pending || input.editing)) {
+    return { sync, value: input.value, typed: input.typed };
+  }
+  const rewrites = keyChanged
+    ? committed.key !== null || !input.typed
+    : sync.pending || input.value === (sync.label ?? "");
+  const pending = rewrites && input.editing;
+  return {
+    sync: { key: committed.key, label: committed.label, pending },
+    value: rewrites && !pending ? committed.label ?? "" : input.value,
+    typed: input.typed && (!rewrites || pending),
+  };
+}

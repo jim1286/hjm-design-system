@@ -1,7 +1,7 @@
 "use client";
 
 import { control } from "@hjmds/design-contracts/foundations";
-import { useCallback, useLayoutEffect, useRef, useState, useMemo, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useMemo, type ReactNode } from "react";
 import { Accessibility, type DragStartEvent, type DragEndEvent } from "@dnd-kit/dom";
 import { DragDropProvider } from "@dnd-kit/react";
 import { useSortable, isSortable } from "@dnd-kit/react/sortable";
@@ -12,6 +12,7 @@ import { useHjmTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { GripVertical } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { listenForEscape } from "./internal/escape.js";
 
 export type SortableCollectionProps = {
   items: readonly SortableItem[]; label: string; labels: SortableLabels;
@@ -95,7 +96,16 @@ export function SortableCollection(props: SortableCollectionProps) {
     else refocus.current = { id, direction: "next" };
     props.onCommit(intent);
   };
-  return <DragDropProvider plugins={plugins} onDragStart={() => { snapshot.current = signature; }} onDragEnd={event => {
+  // A pointer drag is cancelled by the sensor's own listeners, which a dialog around the list would come before: the key
+  // may start at the body (Safari does not focus a pressed handle).
+  const releaseEscape = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => releaseEscape.current?.(), []);
+  return <DragDropProvider plugins={plugins} onDragStart={() => {
+    snapshot.current = signature;
+    releaseEscape.current?.();
+    releaseEscape.current = listenForEscape({ kind: "popup", claims: () => true, contains: () => true });
+  }} onDragEnd={event => {
+    releaseEscape.current?.();
     if (event.canceled || snapshot.current !== signature) { props.onCancel?.(); return; }
     const source = event.operation.source;
     if (source && isSortable(source)) commit(String(source.id), source.index, "drag");

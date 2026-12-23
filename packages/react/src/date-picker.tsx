@@ -238,12 +238,20 @@ export function DatePicker<Content>({
   return (
     <div style={{ "--hjm-date-picker-glyph": `${iconRecipe.sizes[datePickerRecipe.sizes[size].glyph]}px`, ...layoutStyle } as CSSProperties} className={classNames("hjm-date-picker", className)} onBlur={(event) => {
       const field = event.currentTarget;
+      // During a real press or Tab the next element is not `document.activeElement` yet, not even a microtask later.
+      const next = event.relatedTarget;
       queueMicrotask(() => {
-        if (open && dialogRef.current && !field.contains(document.activeElement)) requestOpen(false, "blur");
+        if (open && dialogRef.current && !field.contains(next ?? document.activeElement)) requestOpen(false, "blur");
       });
     }} data-disabled={descriptor.disabled || undefined} data-invalid={descriptor.invalid || error !== undefined || undefined} data-size={size}>
       {descriptor.label === undefined ? null : <span className="hjm-date-picker__label">{descriptor.label}</span>}
-      <div className="hjm-date-picker__anchor">
+      {/* While open, a press on something here that takes no focus (Safari: any button) leaves it inside the field; on the
+          body it would read as leaving the calendar. */}
+      <div className="hjm-date-picker__anchor" tabIndex={open ? -1 : undefined} onKeyDown={(event) => {
+        if (!open || event.key !== "Escape" || event.defaultPrevented) return;
+        event.preventDefault();
+        requestOpen(false, "escape");
+      }}>
         <button
           aria-controls={open ? dialogId : undefined}
           aria-expanded={open}
@@ -262,7 +270,7 @@ export function DatePicker<Content>({
           <IconButton label={clearLabel} tone="ghost" className="hjm-date-picker__clear" disabled={descriptor.disabled || descriptor.readOnly} onClick={() => commit(null, "clear")}><Icon name="close" size={datePickerRecipe.sizes[size].glyph} /></IconButton>
         )}
         {visible ? (
-          <div {...exitingProps(open)} aria-label={label} className="hjm-date-picker__popover" id={dialogId} ref={popoverRefs} role="dialog" onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); requestOpen(false, "escape"); } }}>
+          <div {...exitingProps(open)} aria-label={label} className="hjm-date-picker__popover" id={dialogId} ref={popoverRefs} role="dialog" tabIndex={-1}>
             <CalendarHeaderEndContext.Provider value={<IconButton label={closeLabel} tone="ghost" className="hjm-date-picker__calendar-close" onClick={() => requestOpen(false, "trigger")}><Icon name="close" /></IconButton>}>
             <Calendar key={opening.current.count} descriptor={{ ...pagedDescriptor, grid: calendarGrid, monthLabel: page.monthLabel, selectedDate, onSelectionChange: (date) => commit(date, "activate") }}
               composeAccessibleName={composeAccessibleName} size={size} autoFocus {...monthActions}

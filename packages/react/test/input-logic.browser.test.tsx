@@ -38,7 +38,7 @@ it("blocks suggestion pointer commits after TagsInput becomes disabled", async (
   const changed = vi.fn();
   const ui = (disabled: boolean) => <TagsInput label="Tags" composeRemoveLabel={s => s} disabled={disabled} suggestions={[{id:"s",label:"Seoul"}]} onTagsChange={changed} />;
   await render(ui(false)); await edit(host.querySelector("input")!, "S"); await render(ui(true));
-  await act(async () => host.querySelector('[role="option"]')!.dispatchEvent(new MouseEvent("mousedown", {bubbles:true,cancelable:true})));
+  await act(async () => host.querySelector<HTMLElement>('[role="option"]')!.click());
   expect(changed).not.toHaveBeenCalled();
 });
 const combo = (extra: Partial<React.ComponentProps<typeof Combobox>> = {}) => <Combobox label="City" items={[{value:"seoul",label:"Seoul"}]} emptyMessage="Empty" loadingMessage="Loading" selectionRequiredMessage="Choose" {...extra} />;

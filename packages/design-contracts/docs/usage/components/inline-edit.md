@@ -99,7 +99,7 @@ import { InlineEdit } from "@hjmds/react-native/collection-editing";
 
 | 항목 | Web | Native |
 | --- | --- | --- |
-| 저장·취소 키 | Enter 저장, Escape 취소. IME 조합 중 Enter는 무시 | 키보드 제출(`onSubmitEditing`) 저장 |
+| 저장·취소 키 | Enter 저장, Escape 취소(버튼에 초점이 있어도 같고, 저장 중에는 무시). IME 조합 중 Enter는 무시 | 키보드 제출(`onSubmitEditing`) 저장 |
 | 저장 중 입력 | `readOnly` | `disabled` |
 | 포커스 복귀 | 포커스가 구성 안에 있을 때만 편집 버튼으로 | 성공 시 입력이 아직 포커스일 때만 복귀 |
 | 실패 알림 | `role="alert"` | `accessibilityRole="alert"`·assertive, iOS는 announce |

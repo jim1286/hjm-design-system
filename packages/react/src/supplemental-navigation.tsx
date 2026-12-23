@@ -107,7 +107,9 @@ export const LoadMore = forwardRef<HTMLDivElement, LoadMoreProps>(
     const requestGeneration = useRef(0);
     const sentinelRef = useRef<HTMLSpanElement>(null);
     const currentRequestIdentityRef = useRef<string | null>(null);
-    const completedRequestIdentityRef = useRef<string | null>(null);
+    const completedRequestRef = useRef<Readonly<{ identity: string; showing: number }> | null>(null);
+    // Counts how often the committed state changed, so the same cursor after a loading or error state reads as a new offer.
+    const showingRef = useRef(0);
     const currentRequestIdentity =
       descriptor.state.status === "ready" || descriptor.state.status === "error"
         ? `${descriptor.state.status}:${descriptor.state.requestKey}`
@@ -115,6 +117,7 @@ export const LoadMore = forwardRef<HTMLDivElement, LoadMoreProps>(
 
     useLayoutEffect(() => {
       currentRequestIdentityRef.current = currentRequestIdentity;
+      showingRef.current += 1;
       return () => { currentRequestIdentityRef.current = null; };
     }, [currentRequestIdentity]);
 
@@ -129,15 +132,19 @@ export const LoadMore = forwardRef<HTMLDivElement, LoadMoreProps>(
         // disconnect. Only events for the currently committed descriptor may
         // enter the shared request controller.
         if (currentRequestIdentityRef.current !== requestIdentity) return;
-        // Once a request settles successfully, retire that exact state/key
-        // until the product commits a new cursor or a retryable error state.
-        if (completedRequestIdentityRef.current === requestIdentity) return;
+        // Once a request settles successfully, the viewport does not ask for that
+        // exact state/key again. A press does once the footer left that state and came
+        // back: a query that settles its failures returns to the same cursor. Until
+        // then the product may still be committing the next one.
+        const completed = completedRequestRef.current;
+        const showing = showingRef.current;
+        if (completed?.identity === requestIdentity && (reason === "viewport" || completed.showing === showing)) return;
         const generation = requestGeneration.current;
         try {
           const outcome = await controller.request(state, reason);
           if (generation !== requestGeneration.current) return;
           if (outcome === "started") {
-            completedRequestIdentityRef.current = requestIdentity;
+            completedRequestRef.current = { identity: requestIdentity, showing };
           }
           onRequestOutcome?.(outcome, reason);
         } catch (error) {

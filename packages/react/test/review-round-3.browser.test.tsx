@@ -146,7 +146,7 @@ it("runs the chosen command once when the palette is opened again while it leave
   await act(async () => { const option = document.querySelector<HTMLElement>('.hjm-command-palette [role="option"]')!;
     // A keyboard choice closes without an exit; this one leaves on the pointer's motion.
     option.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" })); 
-    option.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true })); });
+    option.click(); });
   await palette(false);
   expect(document.querySelector(".hjm-command-palette")).not.toBeNull();
   expect(after).not.toHaveBeenCalled();

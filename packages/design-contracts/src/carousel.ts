@@ -244,7 +244,7 @@ export const carouselBehavior = {
     "current-position-is-announced-with-a-readable-name-not-dots-alone",
     "inactive-slide-content-is-excluded-from-focus-and-the-accessibility-tree",
     "previous-next-and-dot-controls-stay-in-tab-order-regardless-of-current-slide",
-    "arrow-keys-move-one-slide-on-web-swipe-moves-one-slide-on-native",
+    "arrow-keys-move-one-slide-on-web-and-a-touch-swipe-moves-one-slide-on-both",
     "boundary-slides-clamp-instead-of-wrapping-because-loop-is-out-of-scope",
     "autoplay-is-opt-in-and-off-by-default",
     "autoplay-never-runs-when-reduced-motion-is-active",

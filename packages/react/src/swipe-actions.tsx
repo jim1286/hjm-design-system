@@ -120,7 +120,8 @@ function FoldedRow(props: SwipeActionsProps & Readonly<{ actionsLabel: string }>
     if (rowId !== undefined && current.openRowId === rowId) current.onOpenRowChange?.(null);
   });
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "Escape" || !open) return;
+    if (event.key !== "Escape" || !open || event.defaultPrevented) return;
+    event.preventDefault();
     event.stopPropagation();
     setOpen(false);
     more.current?.focus();

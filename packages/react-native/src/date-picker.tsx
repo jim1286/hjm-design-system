@@ -36,6 +36,26 @@ import { Text } from "./primitives.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useHjmNativeTheme } from "./provider.js";
 
+/**
+ * The picker's sheet in DatePicker's own reasons, which Web uses too: its close button there also reports `trigger`.
+ * A swipe has no Web counterpart and cancels like a press outside.
+ */
+function datePickerDismissReason(reason: Parameters<NonNullable<SheetProps["onOpenChange"]>>[1]["reason"]): DatePickerOpenChangeReason {
+  switch (reason) {
+    case "back":
+    case "escape":
+      return "escape";
+    case "outside":
+    case "swipe":
+      return "outside";
+    case "close-action":
+    case "trigger":
+      return "trigger";
+    case "programmatic":
+      return "programmatic";
+  }
+}
+
 export type DatePickerMonthAction = Readonly<{ month: string; label: string }>;
 
 export type DatePickerProps<Content = unknown> = Readonly<{
@@ -194,7 +214,7 @@ export function DatePicker<Content>({
       <FieldMessage {...(error === undefined ? {} : { error })} {...(description === undefined ? {} : { supportText: description })} />
       <Sheet
         closeLabel={closeLabel}
-        onOpenChange={(next) => { if (!next) requestOpen(false, "outside"); }}
+        onOpenChange={(next, detail) => { if (!next) requestOpen(false, datePickerDismissReason(detail.reason)); }}
         open={open}
         returnFocusRef={returnFocusRef}
         {...(safeAreaInsets === undefined ? {} : { safeAreaInsets })}

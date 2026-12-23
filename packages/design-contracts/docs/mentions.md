@@ -92,8 +92,8 @@ popover가 이미 겪는 것과 같은 종류의 렌더러 문제다.
   trigger 탐색과 치환 범위만 담당한다.
 - **caret은 입력뿐 아니라 이동에서도 다시 읽는다.** 화살표·클릭으로 캐럿만 움직여도 활성
   trigger가 달라지므로 `keyup`/`click`에서도 `findActiveMentionTrigger`를 다시 부른다.
-- **포인터 확정은 `mousedown`에서 막고 처리한다.** blur가 먼저 일어나면 삽입이 의존하는
-  캐럿 위치가 이미 사라진다.
+- **`mousedown`은 blur만 막고 확정은 `click`에서 한다.** blur가 먼저 일어나면 삽입이 의존하는
+  캐럿 위치가 이미 사라진다. 오른쪽·가운데 누름과 밖으로 끌어 놓은 누름은 확정하지 않는다.
 - **필터·로딩은 제품 소유다.** 후보 목록과 빈 문구를 제품이 넘기고, renderer는 활성 match를
   `onMentionQueryChange`로 알린다.
 - Native `onMentionQueryChange`는 commit effect 이후 호출해, 부모가 후보 상태를 갱신해도

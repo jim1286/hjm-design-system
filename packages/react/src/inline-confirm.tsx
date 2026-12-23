@@ -39,7 +39,12 @@ export function InlineConfirm(props: InlineConfirmProps) {
   if (done) return <span ref={result} tabIndex={-1} role="status" style={props.layoutStyle}>{props.successLabel}</span>;
   if (!session) return <Button ref={trigger} tone="danger" disabled={props.disabled ?? false} {...(props.layoutStyle === undefined ? {} : { layoutStyle: props.layoutStyle })} onClick={() => setSession(createAlertDialogSession({ mode: "confirm", tone: "danger", title: props.label, description: props.prompt, confirmLabel: props.confirmLabel, cancelLabel: props.cancelLabel, onConfirm: () => confirmRef.current(), fallbackErrorMessage: props.errorLabel }))}>{props.label}</Button>;
   const busy = phase?.status === "busy";
-  return <div ref={group} role="group" aria-label={props.prompt} onKeyDown={event => { if (event.key === "Escape" && !busy) { event.stopPropagation();session.cancel("escape"); } }} style={{ ...props.layoutStyle, display: "grid", gap: "var(--hjm-space-sm)" }}>
+  return <div ref={group} role="group" aria-label={props.prompt} onKeyDown={event => {
+    if (event.key !== "Escape") return;
+    // The open step owns Escape, also while it is pending: there the key does nothing rather than closing the surface around it.
+    event.preventDefault();event.stopPropagation();
+    if (!busy) session.cancel("escape");
+  }} style={{ ...props.layoutStyle, display: "grid", gap: "var(--hjm-space-sm)" }}>
     <span>{props.prompt}</span>{phase?.status === "error" && <span role="alert">{phase.message}</span>}
     <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--hjm-space-xs)" }}>
       <Button ref={cancel} tone="ghost" disabled={busy} onClick={() => session.cancel("cancel-action")}>{props.cancelLabel}</Button>

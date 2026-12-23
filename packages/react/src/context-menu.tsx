@@ -20,6 +20,7 @@ import {
   type ReactNode,
 } from "react";
 import { classNames } from "./internal.js";
+import { listenForEscape, settleEscape } from "./internal/escape.js";
 import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
 import { AnchoredPortal } from "./portal.js";
 import { useOptionalHjmTheme } from "./provider.js";
@@ -124,13 +125,6 @@ export function ContextMenu<Key extends string = string>({
   useEffect(() => {
     if (anchor === null) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setAnchor(null);
-        // Focus goes back where the menu was opened from, not to the body.
-        returnFocusRef.current?.focus();
-        return;
-      }
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         setActiveIndex((previous) => {
@@ -168,9 +162,20 @@ export function ContextMenu<Key extends string = string>({
         setAnchor(null);
       }
     };
+    const releaseEscape = listenForEscape({
+      kind: "popup",
+      claims: () => true,
+      contains: (target) => menuRef.current?.contains(target) === true,
+      dismiss: () => {
+        setAnchor(null);
+        // Focus goes back where the menu was opened from, not to the body.
+        returnFocusRef.current?.focus();
+      },
+    });
     document.addEventListener("keydown", onKeyDown);
     document.addEventListener("pointerdown", onPointerDown);
     return () => {
+      releaseEscape();
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
     };
@@ -218,6 +223,7 @@ export function ContextMenu<Key extends string = string>({
             id={menuId}
             ref={setMenuRef}
             tabIndex={-1}
+            onKeyDown={settleEscape}
             aria-activedescendant={enabled[resolvedActiveIndex] ? `${menuId}-item-${resolvedActiveIndex}` : undefined}
             aria-label={accessibilityLabel}
             className="hjm-context-menu"

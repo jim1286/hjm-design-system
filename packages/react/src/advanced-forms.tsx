@@ -14,6 +14,10 @@ import {
   menuRecipe,
 } from "@hjmds/design-contracts/recipes";
 import {
+  resolveComboboxInputSync,
+  type ComboboxInputSync,
+} from "@hjmds/design-contracts/components/collection";
+import {
   formRecipe,
   type FormDensity,
 } from "@hjmds/design-contracts/components/form";
@@ -53,7 +57,6 @@ export type SelectOption = Readonly<{
 }>;
 
 function validateOptions(options: readonly SelectOption[], component: string): void {
-  if (options.length === 0) throw new TypeError(`${component} requires at least one option`);
   const values = new Set<string>();
   for (const option of options) {
     if (option.value.trim().length === 0) {
@@ -115,6 +118,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
   },
   ref,
 ) {
+  if (options.length === 0) throw new TypeError("Select requires at least one option");
   validateOptions(options, "Select");
   const controlId = useControlId(id, "select");
   const [storedValue, setValue] = useControllableState({
@@ -282,10 +286,13 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
       onFocus,
       onBlur,
       onKeyDown,
+      onCompositionStart,
+      onCompositionEnd,
       ...props
     },
     forwardedRef,
   ) {
+    // No minimum: a search that found nothing and a list still loading are both ordinary states here.
     validateOptions(items, "Combobox");
     const controlId = useControlId(id, "combobox");
     const listboxId = `${controlId}-listbox`;
@@ -310,7 +317,23 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
       ...(onValueChange === undefined ? {} : { onChange: onValueChange }),
     });
     const selectedItem = items.find((item) => item.value === selectedValue);
-    if (selectedValue !== "" && (!selectedItem || selectedItem.disabled)) {
+    const committedKey = selectedValue === "" ? null : selectedValue;
+    const [inputSync, setInputSync] = useState<ComboboxInputSync>(() => ({
+      key: committedKey,
+      label: selectedItem && !selectedItem.disabled ? selectedItem.label : null,
+      pending: false,
+    }));
+    // The choice itself, because the list may drop the option in the same update that commits its value.
+    const [chosen, setChosen] = useState<SelectOption | null>(null);
+    // A refreshed list may drop the option that was chosen from an earlier one. The value stands with the label it had.
+    const knownLabel = inputSync.key === committedKey
+      ? inputSync.label
+      : chosen?.value === committedKey ? chosen?.label ?? null : null;
+    // An empty or loading list cannot tell whether a saved value exists, so only a loaded one rejects it.
+    if (
+      committedKey !== null && knownLabel === null && !loading && items.length > 0 &&
+      (!selectedItem || selectedItem.disabled)
+    ) {
       throw new RangeError(
         `Combobox value must identify an enabled option: ${selectedValue}`,
       );
@@ -318,11 +341,25 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
     if (required && selectionRequiredMessage.trim().length === 0) {
       throw new TypeError("Combobox selectionRequiredMessage must not be empty");
     }
-    const [query, setQuery] = useControllableState({
-      ...(inputValueProp === undefined ? {} : { value: inputValueProp }),
-      defaultValue: defaultInputValue ?? selectedItem?.label ?? "",
-      ...(onInputValueChange === undefined ? {} : { onChange: onInputValueChange }),
-    });
+    const [innerQuery, setInnerQuery] = useState(defaultInputValue ?? selectedItem?.label ?? "");
+    const query = inputValueProp ?? innerQuery;
+    const setQuery = (next: string) => {
+      setInnerQuery(next);
+      if (next !== query) onInputValueChange?.(next);
+    };
+    const [typed, setTyped] = useState(false);
+    const [composing, setComposing] = useState(false);
+    const synced = resolveComboboxInputSync(
+      inputSync,
+      { key: committedKey, label: selectedItem?.label ?? knownLabel },
+      { value: query, typed, editing: composing },
+    );
+    if (synced.sync !== inputSync) {
+      setInputSync(synced.sync);
+      // The owner made this change, so it is not reported back as input; a controlled inputValue stays the owner's.
+      if (synced.value !== query) setInnerQuery(synced.value);
+      if (synced.typed !== typed) setTyped(synced.typed);
+    }
     const [open, setOpenState] = useControllableState({
       ...(openProp === undefined ? {} : { value: openProp }),
       defaultValue: defaultOpen,
@@ -372,8 +409,10 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
     };
     const selectItem = (item: ComboboxItem) => {
       if (item.disabled || disabled || readOnly || loading) return;
+      setChosen(item);
       setSelectedValue(item.value);
       setQuery(item.label);
+      setTyped(false);
       setOpen(false, "selection");
       queueMicrotask(() => {
         const input = inputRef.current;
@@ -476,12 +515,24 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
                     !suppressFocusOpenRef.current
                   ) setOpen(true, "focus");
                 }}
-                onBlur={onBlur}
+                onBlur={(event) => {
+                  onBlur?.(event);
+                  setTyped(false);
+                }}
+                onCompositionStart={(event) => {
+                  onCompositionStart?.(event);
+                  setComposing(true);
+                }}
+                onCompositionEnd={(event) => {
+                  onCompositionEnd?.(event);
+                  setComposing(false);
+                }}
                 onChange={(event) => {
                   if (disabled || readOnly) return;
                   // New results are read from the top. Choosing also writes the query, but its list is leaving as it stands.
                   if (listboxRef.current) listboxRef.current.scrollTop = 0;
                   setQuery(event.target.value);
+                  setTyped(true);
                   setSelectedValue("");
                   setOpen(true, "input");
                   setActiveIndex(-1);

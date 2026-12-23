@@ -25,7 +25,12 @@ it("keeps current-date activation and clear distinct from cancellation",()=>{
  expect(tree!.root.findByType(Calendar).props.descriptor.selectedDate).toBe("2026-10-02");
  const day=tree!.root.findAllByType(Pressable).find(n=>n.props.accessibilityLabel==="2026-10-02")!;act(()=>day.props.onPress());expect(changed).toHaveBeenLastCalledWith("2026-10-02","activate");expect(opened).toHaveBeenLastCalledWith(false,"selection");
  const clear=tree!.root.findAllByType(Pressable).find(n=>n.props.accessibilityLabel==="Clear")!;act(()=>clear.props.onPress());expect(changed).toHaveBeenLastCalledWith(null,"clear");
- act(()=>tree!.root.findByType(Sheet).props.onOpenChange(false));expect(changed).toHaveBeenCalledTimes(2);
+ act(()=>tree!.root.findByType(Sheet).props.onOpenChange(false,{reason:"outside"}));expect(changed).toHaveBeenCalledTimes(2);
+});
+it.each([["back","escape"],["escape","escape"],["outside","outside"],["swipe","outside"],["close-action","trigger"],["programmatic","programmatic"]] as const)("reports a sheet closed by %s as %s",(from,reason)=>{
+ const opened=vi.fn();render(picker({...base,defaultOpen:true,onOpenChange:opened}));
+ act(()=>tree!.root.findByType(Sheet).props.onOpenChange(false,{reason:from}));
+ expect(opened).toHaveBeenCalledExactlyOnceWith(false,reason);
 });
 it("forwards DateEntry blur once without submitting another value",()=>{
  const changed=vi.fn();const blurred=vi.fn();render(<DateEntry value={{year:"2026",month:"10",day:"13"}} onValueChange={changed} onBlur={blurred} order={["year","month","day"]} labels={{label:"Date",year:"Year",month:"Month",day:"Day"}} parse={()=>({status:"valid",value:"2026-10-13"})} formatIssue={()=>"Invalid"}/>);
@@ -66,7 +71,7 @@ it("reopens a self-paging picker at the committed date's month",()=>{
  // The Sheet reopens only after the native Modal reports its dismissal; the mock never fires it on its own.
  expect(changed).toHaveBeenLastCalledWith("2026-11-12","activate");
  dismissed();press("Date, Choose");press("month 2026-12");
- act(()=>tree!.root.findByType(Sheet).props.onOpenChange(false));
+ act(()=>tree!.root.findByType(Sheet).props.onOpenChange(false,{reason:"outside"}));
  dismissed();press("Date, Choose");
  expect(tree!.root.findByType(Calendar).props.descriptor.focusedMonth).toBe("2026-11");
 });

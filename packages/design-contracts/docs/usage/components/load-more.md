@@ -64,7 +64,7 @@ const loadMore = useRef<LoadMoreHandle>(null);
 | --- | --- | --- | --- |
 | `descriptor.state` | `LoadMoreState`: `{ status: "ready", requestKey }` · `{ status: "loading", requestKey }` · `{ status: "error", requestKey, message }` · `{ status: "complete" }` | 필수 | `requestKey`는 제품이 cursor·offset으로 만든 안정된 문자열. `message`는 현지화된 오류 문구 |
 | `descriptor.labels` | `{ loadMore, loading, retry, complete }`(모두 `string`) | 필수 | 네 문구 모두 필수. renderer는 영어 대체 문구를 만들지 않는다 |
-| `onLoadMore` | `(request: { requestKey: string; reason: "viewport" \| "manual" \| "retry" }) => Promise<void>` | 필수 | 실제 요청이 끝날 때 settle해야 같은 `requestKey`의 중복 요청을 막는다 |
+| `onLoadMore` | `(request: { requestKey: string; reason: "viewport" \| "manual" \| "retry" }) => Promise<void>` | 필수 | 실제 요청이 끝날 때 settle해야 같은 `requestKey`의 중복 요청을 막는다. 끝난 뒤 같은 `requestKey`가 그대로면 다시 요청하지 않는다(Web은 버튼도, Native는 화면 도달만). `loading`이나 `error`를 거쳐 같은 `requestKey`로 돌아오면 더 보기·다시 시도로 다시 요청한다. 그래서 요청 중에는 `loading`, 실패는 `error`로 넘긴다 |
 | `mode` | `automatic` · `manual` | `automatic` | `automatic`은 화면 도달로도 요청하고 ready 상태엔 수동 버튼도 함께 나온다. `manual`은 버튼만 |
 | `density` | `regular` · `compact` | `regular` | 위아래 여백·간격(아래 배치) |
 | `onRequestOutcome` | `(outcome: "started" \| "blocked-by-mode" \| "blocked-by-state" \| "already-requesting", reason) => void` | — | 요청 시도 결과 관찰(분석·디버그용) |

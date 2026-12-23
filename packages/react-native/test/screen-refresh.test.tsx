@@ -2,6 +2,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, expect, it, vi } from "vitest";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { skeletonRecipe } from "@hjmds/design-contracts/recipes";
 import { screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
 import { ScreenLayout, ScreenRefreshControl, useScreenRefreshPull, useScreenRefreshScroll } from "../src/screens.js";
 import { HjmNativeProvider, useHjmNativeTheme } from "../src/provider.js";
@@ -99,4 +100,53 @@ it("gives the product indicator the pulled distance, and a scroll=\"content\" li
   expect(indicator()).toHaveLength(0);
   act(() => tree!.unmount()); tree = undefined;
   expect(() => act(() => { tree = create(<HjmNativeProvider><Follower /></HjmNativeProvider>); })).toThrow(TypeError);
+});
+
+it("shows the product indicator over an empty or failed body, and never beside another loading sign", () => {
+  const screen = (kind: "empty" | "error" | "restricted" | "loading", props: Record<string, unknown> = {}) => <HjmNativeProvider><ScreenLayout title="순위" state={{ kind, title: "상태" }}
+    onRefresh={() => {}} refreshing refreshLabel="순위를 불러오는 중" loadingIndicator={<View testID="flower" />} {...props} /></HjmNativeProvider>;
+  for (const kind of ["empty", "error", "restricted"] as const) {
+    act(() => { tree = create(screen(kind)); });
+    expect(control()).toMatchObject({ tintColor: "transparent" });
+    expect(indicator()[0]!.props).toMatchObject({ accessibilityRole: "progressbar", accessibilityLabel: "순위를 불러오는 중", accessibilityState: { busy: true } });
+    act(() => tree!.unmount());
+  }
+  for (const props of [{}, { loadingPlaceholder: <View /> }]) {
+    act(() => { tree = create(screen("loading", props)); });
+    expect(indicator()).toHaveLength(0);
+    act(() => tree!.unmount());
+  }
+  tree = undefined;
+});
+
+it("waits for a loading placeholder still on screen after the content is ready", () => {
+  vi.useFakeTimers();
+  try {
+    const screen = (kind: "loading" | "ready") => <HjmNativeProvider><ScreenLayout title="순위" state={kind === "ready" ? { kind } : { kind, title: "불러오는 중" }} loadingPlaceholder={<View />}
+      onRefresh={() => {}} refreshing refreshLabel="순위를 불러오는 중" loadingIndicator={<View />}><Text>본문</Text></ScreenLayout></HjmNativeProvider>;
+    act(() => { tree = create(screen("loading")); });
+    act(() => { vi.advanceTimersByTime(skeletonRecipe.timing.delay); });
+    act(() => tree!.update(screen("ready")));
+    expect(indicator()).toHaveLength(0);
+    act(() => { vi.advanceTimersByTime(skeletonRecipe.timing.minimum); });
+    expect(indicator()).toHaveLength(1);
+    act(() => tree!.unmount()); tree = undefined;
+  } finally { vi.useRealTimers(); }
+});
+
+it("forgets the pull of a list that gave way to an empty state", () => {
+  let report!: ReturnType<typeof useScreenRefreshScroll>;
+  function List() { report = useScreenRefreshScroll(); return <ScreenRefreshControl />; }
+  const screen = (empty: boolean) => <HjmNativeProvider><ScreenLayout title="순위" scroll="content" state={empty ? { kind: "empty", title: "없음" } : { kind: "ready" }}
+    onRefresh={() => {}} refreshLabel="불러오는 중" loadingIndicator={<View />}><List /></ScreenLayout></HjmNativeProvider>;
+  act(() => { tree = create(screen(false)); });
+  act(() => report({ nativeEvent: { contentOffset: { y: -60 } } }));
+  expect(indicator()).toHaveLength(1);
+  // The list leaves while iOS still holds it down, so it never reports its return to the top.
+  act(() => tree!.update(screen(true)));
+  expect(indicator()).toHaveLength(0);
+  act(() => tree!.root.findByType(ScrollView).props.onScroll({ nativeEvent: { contentOffset: { x: 0, y: -60 } } }));
+  expect(indicator()).toHaveLength(1);
+  act(() => tree!.update(screen(false)));
+  expect(indicator()).toHaveLength(0);
 });

@@ -144,7 +144,8 @@ export function SwipeActions(props: SwipeActionsProps) {
     if (props.busy || pending.current || action.disabled) return;
     pending.current = true;
     try { await props.onAction(action.id); }
-    catch (error) { if (activeGeneration.current === generation) props.onError(error); }
+    // A failure belongs to the press, not to the row: the product may have removed the row before the server refused.
+    catch (error) { props.onError(error); }
     finally {
       // Recycled rows must not let an earlier request close or unlock their new action. A row that left while this
       // action was pending already released its open state in the generation cleanup above.

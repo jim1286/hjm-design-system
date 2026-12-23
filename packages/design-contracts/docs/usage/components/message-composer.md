@@ -85,7 +85,7 @@ import { Image } from "react-native";
 | `disabled` · `pending` | `boolean` | `false` | 둘 중 하나면 입력·첨부·삭제·답장 취소가 모두 잠긴다. `pending`은 전송 버튼 loading |
 | `sendDisabled` | `boolean` | `false` | 전송만 막고 편집은 열어 둔다 |
 | `additionalContent` | `boolean` | `false` | 글·첨부 밖에 보낼 내용이 있으면 `true`. 전송 가능 판정에 더한다 |
-| `maxLength` | `number` | 없음 | 입력 최대 글자 수 |
+| `maxLength` | `number` | 없음 | 입력 최대 글자 수. 입력칸과 같은 UTF-16 단위로 세어 이모지 하나가 2 이상이다. 넘게 되는 `quickInserts` 칸은 비활성화하고, 이미 넘은 초안은 자르지 않고 보내기만 막는다(`lengthFeedback`과 무관) |
 | `leadingAction` | `ReactNode` | 없음 | 입력 테두리 **안** 글자 앞 시작 쪽 도구 버튼. 자라는 입력의 세로 가운데에 맞춘다(Web `.hjm-field__leading` `align-self: center`, Native `alignSelf: "center"`). 행동이라 흐린 affix 색을 쓰지 않는다 |
 | `inputRef` | Web `Ref<HTMLTextAreaElement>` · Native `Ref<TextInput>` | 없음 | 답글 선택 뒤 포커스 유지 |
 | `context` | `ReactNode` | 없음 | 답장 대상 위 임의 슬롯 |

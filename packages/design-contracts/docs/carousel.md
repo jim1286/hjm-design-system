@@ -98,7 +98,8 @@ mount policy 참고) — 새로 만든 개념이 아니라 이미 검증된 패�
   Tab은 previous → dots → next → **현재 슬라이드 내부의 인터랙티브 콘텐츠** 순으로만
   이동하고, `inert` 슬라이드의 내부 콘텐츠는 완전히 건너뛴다. `ArrowLeft`/`ArrowRight`는
   캐러셀 영역이나 컨트롤에 포커스가 있을 때 이전/다음으로 이동한다(브리프의 "좌우
-  화살표와 탭 순서" 요구).
+  화살표와 탭 순서" 요구). 터치로는 Native처럼 가로로 한 번 밀 때 한 장 넘긴다(2026-12-23,
+  모바일 웹은 앱과 같은 화면). 마우스 끌기는 넘기지 않는다.
 - Native: root는 `accessibilityRole="adjustable"`이고
   `accessibilityValue={{min:1, max:total, now:position, text:accessibleName}}`,
   `increment`/`decrement` action이 다음/이전에 대응한다 — 이건 Slider와 같은 선택이고,

@@ -84,7 +84,7 @@ import { SwipeActions } from "@hjmds/react/swipe-actions";
 | `actions` | `{ id, label, intent?: "default" \| "danger", disabled? }[]` | — (필수) | `id`는 고유, `label`이 비면 `TypeError`. `danger`는 위험 타일(`dangerFill`/`onDanger`), 나머지는 브랜드 옅은 톤(`surface.brand`) 타일(회색 채움 금지, 2026-12-10). 두 개까지 권장, 위험 행동은 마지막 |
 | `busy` | `boolean` | — | 모든 행동과 끌기를 막는다. 처리 중에는 두 번째 행동을 받지 않는다(`onAction`이 끝날 때까지) |
 | `onAction` | `(id: string) => void \| Promise<void>` | — (필수) | 누른 행동의 `id`. 끝나면 이 행만 닫힌다 |
-| `onError` | `(error: unknown) => void` | — (필수) | `onAction`이 던지거나 reject 하면 받는다 |
+| `onError` | `(error: unknown) => void` | — (필수) | `onAction`이 던지거나 reject 하면 받는다. 그 사이 행이 사라졌어도 누른 시점의 콜백이 받는다 |
 | `rowId` | `string` | Native 필수, Web 선택 | 데이터의 안정된 행 id |
 | `openRowId` + `onOpenRowChange` | `string \| null`, `(id: string \| null) => void` | Native 필수, Web 선택(`rowId`와 셋 함께) | 목록 전체가 공유하는 열린 행. 닫히면 `null` |
 | `actionsLabel` | `string` | Native 필수, Web 선택 | 행 끝 더보기 버튼의 이름. Web은 주면 접힌 모습이 된다 |

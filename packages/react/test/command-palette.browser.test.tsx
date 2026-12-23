@@ -141,7 +141,7 @@ it("runs the follow-up command only after the palette is gone", async () => {
       onAfter={() => order.push(`after:${palette() === null ? "closed" : "open"}`)}
     />,
   ));
-  await act(async () => optionOf("기록 찾기").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true })));
+  await act(async () => optionOf("기록 찾기").click());
   await act(async () => undefined);
   expect(order).toEqual(["activate:open", "after:closed"]);
 });
@@ -233,7 +233,7 @@ it("keeps external results verbatim and does not activate stale ones", async () 
   expect(document.querySelectorAll('[role="option"]')).toHaveLength(commands.length);
   expect(statuses()).toEqual(["찾는 중"]);
   await key("Enter");
-  await act(async () => optionOf("기록 찾기").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true })));
+  await act(async () => optionOf("기록 찾기").click());
   expect(onActivate).not.toHaveBeenCalled();
   expect(palette()).not.toBeNull();
 });

@@ -173,6 +173,7 @@ Native, 큰 글자 또는 폭 < 480:   [      취소      ]
 
 - Native `primaryAction`·`secondaryAction`은 Promise 완료 후 닫힌다. 처리 중 중복 실행·닫기를 막고, 거부되면 그대로 유지한다. `onActionError(error)`에서 제품이 지역화 오류와 재시도를 표시한다. 단순 호출을 성공으로 간주하면 초안이 유실되므로 완료를 기다린다(2026-10-06 지침 대조에서 발견).
 
+- Web Escape는 안쪽이 먼저 쓴다. 열린 Popover·메뉴·달력·추천 목록·인라인 확인·인라인 편집·색 초안·펼친 SwipeActions 행이 첫 Escape로 닫히고, 다음 Escape가 맨 위 모달을 닫는다(Sheet·SidePanel도 같다). 제품 입력이 Escape를 직접 쓸 때는 `event.preventDefault()`로 알린다. `stopPropagation()`만으로는 막지 못한다. 모달 뒤 화면의 Escape 처리기는 `event.defaultPrevented`이면 아무것도 하지 않는다. 모달이나 그 안쪽이 이미 쓴 키다.
 - 제목·설명·버튼·`closeLabel`은 i18n 키로 넣는다. 긴 문구는 자르지 않는다(계약이 줄바꿈·스크롤을 보장).
 - 다음 오버레이는 닫힘 완료 뒤에 연다. Web은 `onDismissComplete` 또는 `handle.closed`를 쓰고 0ms 타이머로 추측하지 않는다.
   `OverlayStackProvider`는 한 번에 하나만 연다.

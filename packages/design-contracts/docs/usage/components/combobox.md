@@ -67,12 +67,12 @@ import { Combobox } from "@hjmds/react-native/forms";
 
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| Web `items` | `readonly { value: string; label: string; keywords?: readonly string[]; disabled?: boolean }[]` | 필수 | 라벨과 `keywords`로 부분 일치 필터링한다 |
+| Web `items` | `readonly { value: string; label: string; keywords?: readonly string[]; disabled?: boolean }[]` | 필수 | 라벨과 `keywords`로 부분 일치 필터링한다. 빈 배열이면 `emptyMessage`, `loading`이면 `loadingMessage`를 보인다 |
 | Web `value` · `defaultValue` + `onValueChange` | `string` + `(value: string) => void` | `""` | 확정 값. 입력을 고치면 `""`로 지워진다 |
 | Native `items` · `sections` · `source` | `readonly { id: Key; label: string; textValue: string; description?: string; disabled?: boolean }[]` · 구획 목록 · `{ items } \| { sections }` | — | 정확히 하나만 준다 |
 | Native `selectedKey` · `defaultSelectedKey` + `onSelectionChange` | `Key \| null` + `(key: Key \| null) => void` | `null` | 확정 값. 목록 밖 키는 `selectedItem` 스냅샷이 필요하다 |
 | Native `onCommit` · `onCommitAfterDismiss` | `(key: Key \| null, reason: "selection" \| "clear") => void` · `(key: Key, reason: "selection") => void \| Promise<void>` | — | 시트가 닫힌 뒤 할 일은 `onCommitAfterDismiss`에서 한다. 닫히는 도중 다시 열리면 실행하지 않는다 |
-| `inputValue` · `defaultInputValue` + `onInputValueChange` | `string` + `(value: string) => void` | 선택된 항목의 라벨 | 입력어를 따로 제어할 수 있다 |
+| `inputValue` · `defaultInputValue` + `onInputValueChange` | `string` + `(value: string) => void` | 선택된 항목의 라벨 | 입력어를 따로 제어할 수 있다. 주지 않으면 제품이 확정 값을 바꿀 때 입력어도 그 라벨로 바뀐다(아래 「꼭 지킬 것」) |
 | `open` · `defaultOpen` + `onOpenChange` | `boolean` + `(open: boolean, reason) => void` | `defaultOpen` `false` | reason: Web `"focus" \| "input" \| "keyboard" \| "selection" \| "escape" \| "blur"`, Native `"trigger" \| "keyboard" \| "selection" \| "escape" \| "outside" \| "blur" \| "programmatic"` |
 | `size` | `medium` · `large` | `medium` | — |
 | `density` | `comfortable` · `compact` | `comfortable` | — |
@@ -125,7 +125,14 @@ Web                                   Native
 - 상태 문구는 필수이고 i18n 키로 넣는다. Web은 `emptyMessage`·`loadingMessage`·`selectionRequiredMessage`,
   Native는 `emptyMessage`·`loadingMessage`·`clearLabel`·`dismissLabel`. Native는 빈 문자열이면 `TypeError`다.
 - 선택 값은 목록에 있는 항목이어야 한다. Web은 없는 값이나 `disabled` 항목이면 `RangeError`, Native는
-  목록에 없는 `selectedKey`에 `selectedItem` 스냅샷이 없으면 `RangeError`다.
+  목록에 없는 `selectedKey`에 `selectedItem` 스냅샷이 없으면 `RangeError`다. 한 번 목록에서 확인한 값은 목록을 새로
+  받아 그 항목이 빠져도 값과 라벨을 그대로 둔다(고르는 순간 목록이 비거나 바뀌어도 같다. Web·Native, 2026-12-23). 지울지는 제품이 정한다. Web은 목록이
+  비었거나 `loading`인 동안에는 값을 거부하지 않고, 항목이 오면 라벨을 채운다.
+- 입력어를 제어하지 않으면 제품이 바꾼 확정 값의 라벨을 입력어가 따라간다(빈 값이면 비운다). 번역처럼 라벨만 바뀌면
+  입력어가 옛 라벨 그대로일 때만 바꾼다. Web에서 사용자가 입력해 값이 지워진 경우에는 입력 중인 글자를 둔다. 값은 `onValueChange`에서
+  바로 반영한다. 칸을 떠난 뒤에 빈 값이 도착하면 제품의 초기화로 보고 비운다. 글자 조합 중(Web)이나 검색 중(Native, 시트를 닫고
+  입력칸을 떠날 때까지)에는 끝난 뒤에 맞춘다. 이 맞춤은 `onInputValueChange`를 부르지 않는다(2026-12-23,
+  `resolveComboboxInputSync`).
 - Native 시트는 화면의 입력을 가리므로 같은 검색어를 고치는 입력을 시트 맨 위에 둔다. 입력을 눌러 열면 초점이 시트 입력으로 옮겨 가고, 글자를 쳐서 열리면 한글 조합이 끊기지 않게 초점을 옮기지 않는다(2026-12-23).
 - Native는 빈 칸 끝에 Select와 같은 아래 화살표를 둔다. 누르면 시트가 열리고, 글자가 있으면 그 자리에 지우기 버튼이 온다(2026-12-23).
 - Native는 `items`·`sections`·`source` 중 정확히 하나만 준다.

@@ -20,9 +20,11 @@ import {
   flattenCollectionItems,
   isComboboxResultCurrent,
   reconcileSelectSelection,
+  resolveComboboxInputSync,
   resolveComboboxSelectedItem,
   resolveSelectSelectedItem,
   validateCollection,
+  type ComboboxInputSync,
   type SelectCollectionSectionDescriptor,
   type SelectCollectionSource,
   type SelectOpenChangeReason,
@@ -905,11 +907,6 @@ export function Combobox<
   }, [items, sections, sourceProp]);
   validateCollection(source);
   const collectionItems = flattenCollectionItems(source) as readonly SelectItemDescriptor<Key>[];
-  const requestedSelection = selectedKey === undefined ? defaultSelectedKey : selectedKey;
-  if (requestedSelection !== null && selectedItem?.id !== requestedSelection &&
-      !collectionItems.some((item) => item.id === requestedSelection)) {
-    throw new RangeError(`Combobox selectedKey needs a matching item snapshot: ${requestedSelection}`);
-  }
   if (!emptyMessage.trim() || !loadingMessage.trim()) {
     throw new TypeError("Combobox state messages must not be empty");
   }
@@ -931,14 +928,54 @@ export function Combobox<
     defaultValue: defaultSelectedKey,
     ...(onSelectionChange === undefined ? {} : { onChange: onSelectionChange }),
   });
-  const committedItem = resolveComboboxSelectedItem(source, committedKey, selectedItem);
-  const [query, setQuery] = useControllableState({
-    ...(inputValue === undefined ? {} : { value: inputValue }),
-    defaultValue: defaultInputValue ?? committedItem?.label ?? "",
-    ...(onInputValueChange === undefined ? {} : { onChange: onInputValueChange }),
-  });
+  // A refreshed list may drop the item that was chosen from an earlier one. The selection stands with the item it had.
+  const lastCommittedItem = useRef<SelectItemDescriptor<Key> | null>(null);
+  const isListed = committedKey !== null && collectionItems.some((item) => item.id === committedKey);
+  // The choice itself, because the list may drop the item in the same update that commits its key.
+  const [chosenItem, setChosenItem] = useState<SelectItemDescriptor<Key> | null>(null);
+  const retainedItem = isListed || committedKey === null
+    ? undefined
+    : [lastCommittedItem.current, chosenItem].find((item) => item?.id === committedKey) ?? undefined;
+  const snapshot = selectedItem ?? retainedItem;
+  if (committedKey !== null && !isListed && snapshot?.id !== committedKey) {
+    throw new RangeError(`Combobox selectedKey needs a matching item snapshot: ${committedKey}`);
+  }
+  const committedItem = resolveComboboxSelectedItem(source, committedKey, snapshot);
+  useLayoutEffect(() => { lastCommittedItem.current = committedItem; });
+  const inputControlled = inputValue !== undefined;
+  const [inputControlledAtMount] = useState(inputControlled);
+  if (inputControlled !== inputControlledAtMount) {
+    throw new Error("HJM components cannot switch between controlled and uncontrolled state");
+  }
+  const [innerQuery, setInnerQuery] = useState(defaultInputValue ?? committedItem?.label ?? "");
+  const query = inputValue ?? innerQuery;
+  const setQuery = (next: string) => {
+    setInnerQuery(next);
+    onInputValueChange?.(next);
+  };
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const visible = open ?? uncontrolledOpen;
+  const [inputFocused, setInputFocused] = useState(false);
+  const [typed, setTyped] = useState(false);
+  // React Native reports no composition events, so a search counts as an edit until its editor and sheet are left.
+  const searching = typed && (visible || inputFocused);
+  const [inputSync, setInputSync] = useState<ComboboxInputSync>(() => ({
+    key: committedKey,
+    label: committedItem?.label ?? null,
+    pending: false,
+  }));
+  const synced = resolveComboboxInputSync(
+    inputSync,
+    { key: committedKey, label: committedItem?.label ?? null },
+    // Typing here never drops the selection, so an emptied key is always the owner's and waits like any other.
+    { value: query, typed: false, editing: searching },
+  );
+  if (synced.sync !== inputSync) {
+    setInputSync(synced.sync);
+    // The owner made this change, so it is not reported back as input; a controlled inputValue stays the owner's.
+    if (synced.value !== query) setInnerQuery(synced.value);
+  }
+  if (typed && !searching) setTyped(false);
   const requestOpen = useCallback((next: boolean, reason: SelectOpenChangeReason) => {
     if (next === visible) return;
     openedByRef.current = next ? reason : null;
@@ -988,7 +1025,6 @@ export function Combobox<
   });
   // The query input is a text editor, so it takes the field focus treatment (useFieldControlFrame); Select and
   // DatePicker triggers on Native are touch targets and show none.
-  const [inputFocused, setInputFocused] = useState(false);
   const [sheetInputFocused, setSheetInputFocused] = useState(false);
   const sheetFrame = useFieldControlFrame({ focused: sheetInputFocused, minHeight: sizeContract.minHeight, paddingHorizontal: sizeContract.paddingHorizontal });
   const frame = useFieldControlFrame({ focused: inputFocused && !disabled, invalid: Boolean(error), minHeight: sizeContract.minHeight, paddingHorizontal: sizeContract.paddingHorizontal });
@@ -1046,7 +1082,10 @@ export function Combobox<
       }
     }
   };
-  const restoreCommittedQuery = () => setQuery(committedItem?.label ?? "");
+  const restoreCommittedQuery = () => {
+    setQuery(committedItem?.label ?? "");
+    setTyped(false);
+  };
   const dismiss = (reason: SelectOpenChangeReason) => {
     restoreCommittedQuery();
     close(reason);
@@ -1056,14 +1095,17 @@ export function Combobox<
     if (item.disabled || disabled || readOnly || busy || !resultsAreCurrent
       || query.trim().length < minimumQueryLength
       || !["idle", "loadingMore"].includes(resolvedAsyncState.status)) return;
+    setChosenItem(item);
     setCommittedKey(item.id);
     setQuery(item.label);
+    setTyped(false);
     onCommit?.(item.id, "selection");
     close("selection", () => onCommitAfterDismiss?.(item.id, "selection"));
   };
   const clear = () => {
     setCommittedKey(null);
     setQuery("");
+    setTyped(false);
     onCommit?.(null, "clear");
   };
   const focusOpenedSheet = () => {
@@ -1254,6 +1296,7 @@ export function Combobox<
           editable={!disabled && !readOnly && !busy}
           onChangeText={(next) => {
             setQuery(next);
+            setTyped(true);
             setActiveIndex(-1);
             if (!visible && !readOnly) requestOpen(true, "keyboard");
           }}
@@ -1302,7 +1345,7 @@ export function Combobox<
               accessibilityLabel={accessibleName}
               accessibilityRole="search"
               editable={!disabled && !readOnly && !busy}
-              onChangeText={(next) => { setQuery(next); setActiveIndex(-1); }}
+              onChangeText={(next) => { setQuery(next); setTyped(true); setActiveIndex(-1); }}
               onFocus={() => setSheetInputFocused(true)}
               onBlur={() => setSheetInputFocused(false)}
               onKeyPress={handleKeyPress}

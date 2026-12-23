@@ -1621,6 +1621,10 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
       } else if (event.key === "ArrowUp") {
         event.preventDefault();
         openMenu("last");
+      } else if (event.key === "Escape" && open) {
+        // Focus is still here until the panel is placed.
+        event.preventDefault();
+        close("escape", true);
       }
     },
   });

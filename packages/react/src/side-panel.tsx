@@ -19,6 +19,7 @@ import {
   type ReactNode,
 } from "react";
 import { classNames, composeRefs } from "./internal.js";
+import { listenForEscape } from "./internal/escape.js";
 import {
   getModalLayer,
   HjmPortal,
@@ -154,16 +155,15 @@ export const SidePanel = forwardRef<HTMLDivElement, SidePanelProps>(function Sid
     if (!open || modal) return;
     // Escape dismisses non-modal panels too, but only while focus is inside them
     // — the live page behind keeps its own Escape handling.
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
-      // Read the ref per event: the portal mounts one commit after this effect,
-      // so a value captured here would still be null for the panel's first keys.
-      if (!(event.target instanceof Node) || contentRef.current?.contains(event.target) !== true) return;
-      event.preventDefault();
-      escapeRef.current();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    // Read the ref per event: the portal mounts one commit after this effect,
+    // so a value captured here would still be null for the panel's first keys.
+    const contains = (target: EventTarget | null) => target instanceof Node && contentRef.current?.contains(target) === true;
+    return listenForEscape({
+      kind: "surface",
+      claims: (event) => contains(event.target),
+      contains,
+      dismiss: () => escapeRef.current(),
+    });
   }, [open, modal]);
 
   const style = {

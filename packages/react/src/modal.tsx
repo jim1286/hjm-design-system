@@ -1,5 +1,6 @@
 "use client";
 
+import { listenForEscape, settleEscape } from "./internal/escape.js";
 import { PortalGround } from "./internal/portal-ground.js";
 import { layer } from "@hjmds/design-contracts/foundations";
 import { isLargeTextScale } from "@hjmds/design-contracts/components/design-system-provider";
@@ -17,7 +18,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { composeRefs } from "./internal.js";
-import { getPopoverOwner } from "./portal.js";
 import { useOptionalHjmTheme } from "./provider.js";
 import { createHjmThemeStyle } from "./theme.js";
 
@@ -81,10 +81,11 @@ export function HjmPortal({ children, container }: ModalPortalProps) {
         data-large-text={isLargeTextScale(theme.environment.textScale) ? "true" : undefined}
         dir={theme.environment.direction}
         style={createHjmThemeStyle(theme)}
+        onKeyDown={settleEscape}
       >
         {content}
       </div>
-    ) : content,
+    ) : <div style={{ display: "contents" }} onKeyDown={settleEscape}>{content}</div>,
     container ?? document.body,
   );
 }
@@ -383,23 +384,6 @@ export function useModalFocus({
 
       const handleKeyDown = (event: KeyboardEvent) => {
         if (getTopModal() !== modal || event.isComposing || event.keyCode === 229) return;
-        if (event.key === "Escape") {
-          // A focused non-modal child owns its first Escape. Let its content (or
-          // nested menu) handle it before dismissing the containing modal.
-          if (event.target instanceof Node && (getPopoverOwner(event.target) ||
-            getOwnedPopupHosts(modal).some((host) => host.contains(event.target as Node)))) return;
-          // Focus can still be on an expanded trigger whose menu is portaled (Menubar, before its panel is placed).
-          const trigger = event.target instanceof Element
-            ? event.target.closest<HTMLElement>('[aria-expanded="true"][aria-controls]') : null;
-          const popup = trigger ? document.getElementById(trigger.getAttribute("aria-controls")!) : null;
-          if (popup && getOwnedPopupHosts(modal).some((host) => host.contains(popup))) return;
-          const descriptions = event.target instanceof Element
-            ? event.target.getAttribute("aria-describedby")?.split(/\s+/) ?? [] : [];
-          if (descriptions.some((id) => document.getElementById(id)?.getAttribute("role") === "tooltip")) return;
-          event.preventDefault();
-          escapeRef.current();
-          return;
-        }
         if (event.key !== "Tab") return;
         const focusable = getModalFocusable(modal);
         if (focusable.length === 0) {
@@ -428,6 +412,12 @@ export function useModalFocus({
           (initialFocusRef?.current ?? getFocusable(content)[0] ?? content).focus();
         }
       };
+      const releaseEscape = listenForEscape({
+        kind: "surface",
+        claims: () => getTopModal() === modal,
+        contains: (target) => modalContainsNode(modal, target),
+        dismiss: () => escapeRef.current(),
+      });
       document.addEventListener("keydown", handleKeyDown, true);
       document.addEventListener("focusin", handleFocusIn, true);
       release = () => {
@@ -435,6 +425,7 @@ export function useModalFocus({
           (candidate) =>
             candidate !== modal && candidate.element.isConnected && modalRanksAbove(candidate, modal),
         );
+        releaseEscape();
         document.removeEventListener("keydown", handleKeyDown, true);
         document.removeEventListener("focusin", handleFocusIn, true);
         const stackIndex = activeModalStack.lastIndexOf(modal);

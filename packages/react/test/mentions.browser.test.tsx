@@ -1,7 +1,7 @@
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { Mentions, type MentionCandidate } from "../src/mentions.js";
 import { HjmProvider } from "../src/provider.js";
 import executedScenarioRegistry from "./executed-scenarios.json" with { type: "json" };
@@ -115,7 +115,7 @@ it("commits a pointer choice without losing the caret the insertion depends on",
   await type("사진은 @");
   await act(async () => {
     const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((node) => node.textContent?.startsWith("준"))!;
-    option.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    await userEvent.click(option);
   });
   expect(field().value).toBe("사진은 @준 ");
   await expect.poll(() => list()).toBeNull();

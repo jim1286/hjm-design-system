@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, forwardRef, type HTMLAttributes, type PointerEvent, type ReactNode } from "react";
 import {
-  resolveCarouselDescriptor, getCarouselNavigationTarget, isCarouselAutoplayActive,
+  carouselRecipe, resolveCarouselDescriptor, getCarouselNavigationTarget, isCarouselAutoplayActive,
   resolvePageIndicator, getPageIndicatorTarget,
   type CarouselSlideDescriptor, type CarouselSelection, type CarouselAutoplayConfig,
   type ComposeCarouselAccessibleName, type ComposePageIndicatorAccessibleName, type ResolvedPageIndicatorDot,
@@ -22,6 +22,11 @@ export type CarouselProps = Omit<HTMLAttributes<HTMLDivElement>, "children" | "o
   composeAccessibleName: ComposeCarouselAccessibleName;
   labels: CarouselLabels;
   autoplay?: CarouselAutoplayConfig;
+  /**
+   * Touch swipe between slides, as on Native (2026-12-23: the mobile Web screen is the app's screen). Default true. Turn it
+   * off when a slide draws its own horizontal drag, such as an interactive map. Buttons, dots and arrow keys remain.
+   */
+  swipeEnabled?: boolean;
   /** Available content height in a bounded host. Navigation stays outside the scrolling slide. */
   slideMaxHeight?: number;
   /**
@@ -110,11 +115,27 @@ export const PageIndicator = forwardRef<HTMLDivElement, PageIndicatorProps>(func
   </div>;
 });
 
+/**
+ * A drag belongs to this carousel's slides unless a carousel inside a slide, a portal or something that is dragged itself
+ * got it. Content that handles a horizontal drag keeps the browser from panning that way with `touch-action`, so its own
+ * declaration tells (color area, splitter, chart, drawing canvas, a product's map); native controls declare nothing.
+ */
+function ownsSwipe(track: Element, target: EventTarget) {
+  if (!(target instanceof Element) || target.closest(".hjm-carousel__track") !== track ||
+    target.closest('input, textarea, select, [contenteditable="true"], [role="slider"], video[controls], audio[controls]') !== null) return false;
+  const slide = target.closest(".hjm-carousel__slide");
+  for (let node: Element | null = target; node && node !== slide && node !== track; node = node.parentElement) {
+    const action = getComputedStyle(node).touchAction;
+    if (action !== "auto" && action !== "manipulation" && !/pan-(x|left|right)/.test(action)) return false;
+  }
+  return true;
+}
+
 /** Finite keyed cards. Hidden slides stay mounted but cannot receive focus. */
 export const Carousel = forwardRef<HTMLDivElement, CarouselProps>(function Carousel({
   label, slides, renderSlide, composeAccessibleName, labels, autoplay,
   currentKey, defaultCurrentKey, onCurrentKeyChange, className,
-  onFocusCapture, onMouseEnter, onMouseLeave, onKeyDown, layoutStyle, slideMaxHeight, reserveHeight = false, indicator, ...props
+  onFocusCapture, onMouseEnter, onMouseLeave, onKeyDown, layoutStyle, swipeEnabled = true, slideMaxHeight, reserveHeight = false, indicator, ...props
 }, ref) {
   const theme = useOptionalHjmTheme();
   const [storedCurrent, setCurrent] = useControllableState({
@@ -147,6 +168,7 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps>(function Carou
   const [hovered, setHovered] = useState(false);
   const [hidden, setHidden] = useState(false);
   const pointerRotation = useRef<boolean | null>(null);
+  const swipe = useRef<Readonly<{ pointerId: number; x: number; y: number }> | null>(null);
   const last = current === slides.at(-1)!.id;
   const playing = isCarouselAutoplayActive(autoplay, {
     reducedMotion: theme?.environment.reducedMotion ?? false,
@@ -164,6 +186,27 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps>(function Carou
   }, [playing, autoplay?.intervalMs, current, slides, setCurrent]);
   function select(key: string) { setRotating(false); if (key !== current) setCurrent(key); }
   function move(intent: "next" | "previous") { select(getCarouselNavigationTarget(descriptor, intent)); }
+  // Touch only: a mouse drag selects text. `touch-action: pan-y` leaves vertical scrolling to the browser, which then
+  // cancels this pointer, and a drag that moved is never followed by a click on the link under it.
+  const swipeHandlers = {
+    onPointerDown(event: PointerEvent<HTMLDivElement>) {
+      swipe.current = null;
+      if (event.pointerType !== "touch" || !ownsSwipe(event.currentTarget, event.target)) return;
+      setRotating(false);
+      // A second finger is a pinch, not a swipe.
+      if (event.isPrimary) swipe.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+    },
+    onPointerUp(event: PointerEvent<HTMLDivElement>) {
+      const start = swipe.current;
+      if (start?.pointerId !== event.pointerId) return;
+      swipe.current = null;
+      const dx = event.clientX - start.x;
+      // The same distance as Native's swipe.
+      if (Math.abs(dx) < carouselRecipe.dot.hitTarget || Math.abs(dx) <= Math.abs(event.clientY - start.y)) return;
+      move((dx < 0) !== (theme?.environment.direction === "rtl") ? "next" : "previous");
+    },
+    onPointerCancel() { swipe.current = null; },
+  };
   const rotationRequested = rotating && !last && !theme?.environment.reducedMotion;
   return <div {...props} style={{ ...props.style, ...layoutStyle }} ref={node => { host.current = node; assignRef(ref, node); }} role="region" aria-label={label} aria-roledescription="carousel"
     className={classNames("hjm-carousel", className)} data-large-text={isLargeTextScale(theme?.environment.textScale ?? 1)}
@@ -194,7 +237,7 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps>(function Carou
         if (next && last) setCurrent(slides[0]!.id);
         setRotating(next);
       }}>{rotationRequested ? labels.pause : labels.resume}</Button> : null}
-    <div className="hjm-carousel__track" data-reserve-height={reserveHeight || undefined} aria-live={playing ? "off" : "polite"} aria-atomic={false}>
+    <div className="hjm-carousel__track" data-reserve-height={reserveHeight || undefined} data-swipe={swipeEnabled || undefined} {...(swipeEnabled ? swipeHandlers : {})} aria-live={playing ? "off" : "polite"} aria-atomic={false}>
       {resolved.map((slide) => <div key={slide.id} className="hjm-carousel__slide" role="group"
         aria-roledescription="slide" aria-label={slide.accessibleName} hidden={slide.inert && !reserveHeight} data-inert={slide.inert || undefined} inert={slide.inert}
         tabIndex={slideMaxHeight === undefined ? undefined : 0}

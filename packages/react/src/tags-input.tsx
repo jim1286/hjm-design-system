@@ -229,11 +229,9 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
               aria-disabled={item.disabled || undefined}
               data-active={item.id === activeSuggestionId || undefined}
               className="hjm-tags-input__suggestion hjm-selection-row"
-              onMouseDown={(event) => {
-                // Commit before blur so the draft is still there to replace.
-                event.preventDefault();
-                if (!disabled && !item.disabled) commit(item.value ?? item.label);
-              }}
+              // The press must not blur the input: the draft it replaces is committed or lost there.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => { if (!disabled && !item.disabled) commit(item.value ?? item.label); }}
               onMouseEnter={() => { if (!item.disabled) setActiveSuggestionId(item.id); }}
             >
               {item.label}

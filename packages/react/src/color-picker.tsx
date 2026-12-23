@@ -133,7 +133,7 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
       <span className="hjm-color-picker__preview" aria-hidden="true" />
       <label className="hjm-color-picker__hex"><span>{labels.hex}</span><input type="text" dir="ltr" value={draft} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" aria-invalid={invalid || undefined} aria-describedby={invalid ? `${id}-error` : undefined}
         onChange={event => { draftChanged.current = true; setDraft(event.target.value); setInvalid(false); }} onBlur={() => { if (draftChanged.current) commit(); }}
-        onKeyDown={event => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if (event.key === "Enter") { event.preventDefault(); commit(); } if (event.key === "Escape") { event.preventDefault(); draftChanged.current = false; setDraft(color); setInvalid(false); } }} /></label>
+        onKeyDown={event => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if (event.key === "Enter") { event.preventDefault(); commit(); } if (event.key === "Escape" && (invalid || draft !== color)) { event.preventDefault(); draftChanged.current = false; setDraft(color); setInvalid(false); } }} /></label>
       {alpha && <output className="hjm-color-picker__opacity" dir="ltr">{opacity}%</output>}
     </div>
     {invalid && <p id={`${id}-error`} role="alert" className="hjm-color-picker__error">{labels.invalid}</p>}

@@ -4,6 +4,7 @@ import { cloneElement, createContext, forwardRef, useCallback, useContext, useEf
 import { canDismissPopover, popoverBehaviorDefaults, popoverHoverDelay, popoverRecipe, resolvePopoverDescriptor, validatePopoverOpenState, type PopoverDescriptor, type PopoverDismissPolicy, type PopoverDismissReason, type PopoverOpenChangeDetails, type PopoverOpenOn, type PopoverOpenState } from "@hjmds/design-contracts/components/popover";
 import { layer } from "@hjmds/design-contracts/foundations";
 import type { TransitionRect } from "@hjmds/design-contracts/content-transition";
+import { listenForEscape, settleEscape } from "./internal/escape.js";
 import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
 import { Button, IconButton } from "./actions.js";
 import { classNames, composeRefs } from "./internal.js";
@@ -140,11 +141,14 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(function Popover
       focusWasInside.current = event.target instanceof Node && contains(node, event.target);
       if (!inside(event.target) && !pointerOutside) change(false, "outside-focus");
     };
+    const owns = (event: KeyboardEvent) => {
+      if (!inside(event.target)) return false;
+      const owner = getPopoverOwner(event.target);
+      return !owner || owner === node;
+    };
+    const releaseEscape = listenForEscape({ kind: "popup", claims: owns, contains: inside, dismiss: () => change(false, "escape") });
     const keyboard = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || !inside(event.target)) return;
-      const owner = getPopoverOwner(event.target instanceof Node ? event.target : null);
-      if (owner && owner !== node) return;
-      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); change(false, "escape"); }
+      if (event.defaultPrevented || !owns(event)) return;
       if (event.key !== "Tab" || !(event.target instanceof Node) || !contains(node, event.target)) return;
       const stops = tabStops(node); const first = stops[0]; const last = stops.at(-1);
       if (event.shiftKey && (document.activeElement === first || document.activeElement === node)) {
@@ -158,7 +162,7 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(function Popover
     };
     document.addEventListener("pointerdown", pointer); document.addEventListener("pointerup", pointerEnd); document.addEventListener("pointercancel", pointerEnd);
     document.addEventListener("focusin", focus); document.addEventListener("keydown", keyboard);
-    return () => { document.removeEventListener("pointerdown", pointer); document.removeEventListener("pointerup", pointerEnd); document.removeEventListener("pointercancel", pointerEnd); document.removeEventListener("focusin", focus); document.removeEventListener("keydown", keyboard); };
+    return () => { releaseEscape(); document.removeEventListener("pointerdown", pointer); document.removeEventListener("pointerup", pointerEnd); document.removeEventListener("pointercancel", pointerEnd); document.removeEventListener("focusin", focus); document.removeEventListener("keydown", keyboard); };
   }, [open, node, change]);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cancelHover = useCallback(() => { if (hoverTimer.current !== undefined) { clearTimeout(hoverTimer.current); hoverTimer.current = undefined; } }, []);
@@ -196,7 +200,7 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(function Popover
 
   } as CSSProperties;
   return <>{renderedTrigger}{motion.visible ? <AnchoredPortal anchorRef={triggerRef} ssrFallback="inline" {...(portalContainer ? { container: portalContainer } : {})}>
-    <ParentPopoverOpen.Provider value={open}><div ref={contentRef} id={id} role="dialog" tabIndex={-1} data-hjm-popover-content="" data-state={open ? "open" : "closed"}
+    <ParentPopoverOpen.Provider value={open}><div ref={contentRef} id={id} role="dialog" tabIndex={-1} onKeyDown={settleEscape} data-hjm-popover-content="" data-state={open ? "open" : "closed"}
       {...exitingProps(open)} aria-label={resolved.accessibilityLabel} aria-labelledby={resolved.accessibilityLabel ? undefined : `${id}-title`} aria-describedby={shown.description ? `${id}-description` : undefined}
       className={classNames("hjm-popover", className)} style={style} data-placement={position.placement} data-align={position.align} {...hoverHandlers}>
       <div className="hjm-popover__header"><h2 id={`${id}-title`} className="hjm-popover__title">{shown.title}</h2>{closeIcon === undefined ? <Button tone="ghost" onClick={() => change(false, "close-action")}>{closeLabel}</Button> : <IconButton label={closeLabel} tone="ghost" onClick={() => change(false, "close-action")}>{closeIcon}</IconButton>}</div>
