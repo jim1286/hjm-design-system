@@ -1891,6 +1891,8 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-mentions__option {
   display: flex;
   flex-wrap: wrap;
+  /* The lines keep their own height and sit in the middle; stretched, one line held its text at the top of the 44px row. */
+  align-content: center;
   align-items: baseline;
   gap: var(--hjm-space-xs);
   min-block-size: var(--hjm-control-min-touch-target);
@@ -3819,6 +3821,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-context-menu-host { min-inline-size: 0; }
 .hjm-context-menu-host:focus-visible { outline: 2px solid var(--hjm-color-focus); outline-offset: 2px; }
 .hjm-context-menu { position: fixed; max-inline-size: min(24rem, 90vw); max-block-size: calc(100dvh - (2 * var(--hjm-space-md))); overflow: auto; padding: var(--hjm-menu-padding, var(--hjm-space-xs)); /* ContextMenu reads menuRecipe like Menu (was 4 until 2026-10-06) */ }
+/* The menu holds the focus and its active item shows it; the browser drew a second ring around the whole menu. */
+.hjm-context-menu:focus:has([data-active]) { outline: none; }
 .hjm-context-menu__title { padding: var(--hjm-space-xs) var(--hjm-space-sm); color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* menuRecipe.title (2026-12-18); starts with the items' text, which Web insets by sm inside the padded surface */
 .hjm-context-menu__item { min-block-size: var(--hjm-control-min-touch-target); display: flex; align-items: center; justify-content: space-between; gap: var(--hjm-space-sm); padding: var(--hjm-space-xs) var(--hjm-space-sm); border-radius: var(--hjm-radius-md); color: var(--hjm-color-text-body); cursor: pointer; }
 /* Wrap long labels so commands stay readable inside the viewport-bounded menu; truncation was rejected because it hides command meaning. */

@@ -191,12 +191,25 @@ it("mirrors horizontal arrow navigation in RTL while Home and End keep logical e
   expectOpen(1);
   await act(async () => userEvent.keyboard("{ArrowRight}"));
   expectOpen(0);
-  await act(async () => userEvent.keyboard("{End}"));
-  expectOpen(2);
+  await act(async () => userEvent.keyboard("{Escape}{End}"));
+  expect(document.activeElement).toBe(labels[2]);
   await act(async () => userEvent.keyboard("{Home}"));
-  expectOpen(0);
-  await act(async () => userEvent.keyboard("{Escape}{ArrowLeft}"));
+  expect(document.activeElement).toBe(labels[0]);
+  await act(async () => userEvent.keyboard("{ArrowLeft}"));
   expect(document.activeElement).toBe(labels[1]);
+});
+
+it("reaches the first and last item of the open menu with Home and End", async () => {
+  await act(async () => root.render(<HjmProvider><Menubar descriptor={{ accessibilityLabel: "메뉴", menus: [
+    { id: "file", label: "파일", items: [{ id: "a", label: "하나" }, { id: "b", label: "둘" }, { id: "c", label: "셋" }, { id: "d", label: "넷", disabled: true }] },
+    { id: "view", label: "보기", items: [{ id: "e", label: "다섯" }] },
+  ] }} onAction={() => {}} /></HjmProvider>));
+  await act(async () => host.querySelector<HTMLButtonElement>(".hjm-menubar__label")!.focus());
+  const active = () => document.getElementById(document.querySelector('[role="menu"]')!.getAttribute("aria-activedescendant")!)?.textContent;
+  await act(async () => userEvent.keyboard("{ArrowDown}{End}"));
+  expect(active()).toContain("셋");
+  await act(async () => userEvent.keyboard("{Home}"));
+  expect(active()).toContain("하나");
 });
 
 it.each(["mouse", "touch"] as const)("closes for a %s press on a page scrolled past the bar without moving the page or losing the press", async pointer => {

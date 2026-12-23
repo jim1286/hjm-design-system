@@ -154,6 +154,8 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
         if (event.key === "ArrowLeft") { event.preventDefault(); move(rtl ? "next" : "previous"); return; }
         if (event.key === "Home" || event.key === "End") {
           event.preventDefault();
+          // In an open menu these reach its own ends, as in Menu and ContextMenu; the arrows move between menus.
+          if (effectiveOpenId !== null) { setActiveItemIndex(event.key === "Home" ? 0 : Math.max(openItems.length - 1, 0)); return; }
           const target = (event.key === "Home" ? enabledMenus[0] : enabledMenus.at(-1))?.id;
           if (target !== undefined) goTo(target);
           return;
