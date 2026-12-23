@@ -214,6 +214,11 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
       {...(wheel ? {
         snapToOffsets: items.flatMap((item, index) => item.disabled ? [] : [index * rowHeight]),
         snapToStart: false, snapToEnd: false, bounces: false,
+        // A pull past the first or last row stays with the wheel. UIKit hands a drag that starts at the end of a scroller
+        // to the one around it (`transfersVerticalScrollingToParent`, on by default), and the sheet body moved instead
+        // (2026-12-23 Choose Window). React Native does not expose that switch, so 1pt keeps the outer rows off the end;
+        // its row snapping never lands below 0 or past the content, so the wheel still rests on the row. iOS only.
+        contentInset: { top: 1, bottom: 1 },
         decelerationRate: environment.reducedMotion ? 0 : "fast" as const,
         scrollEnabled: !locked && items.some(item => !item.disabled),
         showsVerticalScrollIndicator: false,

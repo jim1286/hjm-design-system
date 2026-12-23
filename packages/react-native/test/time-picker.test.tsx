@@ -78,6 +78,12 @@ it.each(["wheel", "list"] as const)("a %s column keeps the finger that is down o
   expect(holders.length).toBeGreaterThanOrEqual(2);
 });
 
+it("a wheel on its first or last row is not at the end of its scroll range", () => {
+  render({ selectionStyle: "wheel", presentation: "inline" });
+  // At the end, iOS gives a pull outwards to the scroller around the wheel.
+  for (const wheel of tree!.root.findAllByType(ScrollView)) expect(wheel.props.contentInset).toEqual({ top: 1, bottom: 1 });
+});
+
 it("wheel preserves an empty draft and ignores initial scroll callbacks", () => {
   const changed = vi.fn();
   render({ value: null, presentation: "inline", selectionStyle: "wheel", onValueChange: changed });
