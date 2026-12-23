@@ -876,7 +876,7 @@ describe("modal lifecycle contracts", () => {
       visibleModal.props.onDismiss();
       await Promise.resolve();
     });
-    expect(onResult).toHaveBeenCalledWith({ outcome: "cancelled", reason: "cancel-action" });
+    expect(onResult).toHaveBeenCalledWith({ outcome: "cancelled", reason: "cancel-action" }, {});
     expect(focus).toHaveBeenCalledTimes(2);
   });
 

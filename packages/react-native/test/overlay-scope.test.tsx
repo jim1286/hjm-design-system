@@ -1,7 +1,7 @@
 // Overlays and the screen that opened them (overlay-scope.tsx, 2026-12-23): on an iOS stack push a presented Modal stays
 // where it is, so a menu opened on one letter stood over the next one and acted on the wrong person. The Modal is a
 // stand-in here: these tests prove the wiring and the order of the props, not what UIKit does with them.
-import { createContext, type ReactNode } from "react";
+import { createContext, StrictMode, useState, type ReactNode } from "react";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import { AccessibilityInfo, Modal, Platform, Pressable, View } from "react-native";
 import type { ComponentRef } from "react";
@@ -257,7 +257,7 @@ it("answers an untouched question as cancelled when its screen leaves", async ()
   await settle();
   render(<AlertDialog defaultOpen request={confirmRequest(async () => undefined)} onResult={onResult} />, covered);
   await settle();
-  expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "cancelled", reason: "programmatic" });
+  expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "cancelled", reason: "programmatic" }, { left: true });
 });
 
 it("lets a running confirmation finish behind another screen and reports it as confirmed", async () => {
@@ -273,7 +273,7 @@ it("lets a running confirmation finish behind another screen and reports it as c
   running.resolve();
   await settle();
   expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false, { reason: "confirm" });
-  expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "confirmed" });
+  expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "confirmed" }, { left: true });
 });
 
 it("shows a confirmation that failed behind another screen, with its error, on return", async () => {
@@ -300,7 +300,74 @@ it("still gives a result for a question opened on a covered screen", async () =>
   expect(windows()).toHaveLength(0);
   render(ui(false));
   await settle();
-  expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "cancelled", reason: "programmatic" });
+  expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "cancelled", reason: "programmatic" }, { left: true });
+});
+
+function Question({ request, onResult }: Readonly<{ request: AlertDialogRequest; onResult: (...args: unknown[]) => void }>) {
+  const [open, setOpen] = useState(true);
+  return <AlertDialog open={open} onOpenChange={(next) => setOpen(next)} request={request} onResult={onResult} />;
+}
+
+it("gives the answer about one target to the callback of that target", async () => {
+  const running = work(), first = vi.fn(), second = vi.fn(), request = confirmRequest(() => running.promise);
+  render(<Question request={request} onResult={first} />);
+  await settle();
+  press("삭제");
+  render(<Question request={request} onResult={second} />, { active: true, id: "letter-2" });
+  running.resolve();
+  await settle();
+  expect(first).toHaveBeenCalledExactlyOnceWith({ outcome: "confirmed" }, { left: true });
+  expect(second).not.toHaveBeenCalled();
+});
+
+it("uses the newest callback while the same question stays open", async () => {
+  const running = work(), stale = vi.fn(), fresh = vi.fn(), request = confirmRequest(() => running.promise);
+  render(<Question request={request} onResult={stale} />);
+  await settle();
+  press("삭제");
+  render(<Question request={request} onResult={fresh} />);
+  running.resolve();
+  await settle();
+  expect(stale).not.toHaveBeenCalled();
+  expect(fresh).toHaveBeenCalledExactlyOnceWith({ outcome: "confirmed" }, {});
+});
+
+it("asks the current question when it was opened behind another screen", async () => {
+  const before = vi.fn(async () => undefined), current = vi.fn(async () => undefined);
+  const old = confirmRequest(before), next = confirmRequest(current);
+  render(<AlertDialog open={false} request={old} />, covered);
+  render(<AlertDialog open request={next} />);
+  render(<AlertDialog open request={next} />, front);
+  await settle();
+  press("삭제");
+  await settle();
+  expect(before).not.toHaveBeenCalled();
+  expect(current).toHaveBeenCalledOnce();
+});
+
+it("still answers when its owner closes late, after the work succeeded behind another screen", async () => {
+  const running = work(), request = confirmRequest(() => running.promise), onResult = vi.fn();
+  const ui = (open: boolean) => <AlertDialog open={open} request={request} onResult={onResult} />;
+  render(ui(true));
+  await settle();
+  press("삭제");
+  render(ui(true), covered);
+  running.resolve();
+  await settle();
+  expect(onResult).not.toHaveBeenCalled();
+  render(ui(false));
+  await settle();
+  expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "cancelled", reason: "programmatic" }, { left: true });
+});
+
+it("keeps its buttons working when mounted open in StrictMode", async () => {
+  const onConfirm = vi.fn(async () => undefined), onResult = vi.fn();
+  render(<StrictMode><Question request={confirmRequest(onConfirm)} onResult={onResult} /></StrictMode>, null);
+  await settle();
+  press("삭제");
+  await settle();
+  expect(onConfirm).toHaveBeenCalledOnce();
+  expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "confirmed" }, {});
 });
 
 // Without any scope: completeExit() refuses a busy session, which used to leave the layer, focus and reopening undone.
@@ -314,7 +381,7 @@ it("finishes and reopens after its owner closes it during a confirmation", async
   focus.mockClear();
   render(ui(false));
   await settle();
-  expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "cancelled", reason: "interrupted" });
+  expect(onResult).toHaveBeenCalledExactlyOnceWith({ outcome: "cancelled", reason: "interrupted" }, {});
   expect(focus).toHaveBeenCalled();
   render(ui(true));
   await settle();
@@ -324,8 +391,8 @@ it("finishes and reopens after its owner closes it during a confirmation", async
 
 // --- Nested windows (iOS) --------------------------------------------------------------------------------------------
 
-const nested = (open: boolean) => (
-  <Sheet open={open} onOpenChange={() => undefined} title="바깥" closeLabel="닫기">
+const nested = (open: boolean, onDismissComplete: (...args: unknown[]) => void = () => undefined) => (
+  <Sheet open={open} onOpenChange={() => undefined} onDismissComplete={onDismissComplete} title="바깥" closeLabel="닫기">
     <Dialog open={open} onOpenChange={() => undefined} title="안쪽" closeLabel="닫기" />
   </Sheet>
 );
@@ -352,6 +419,39 @@ it("does not leave the outer window up when the inner one never reports that it 
   render(nested(true), covered);
   await settle();
   expect(shownWindows()).toHaveLength(0);
+});
+
+it("reports the outer dismissal only once its window has gone", async () => {
+  Platform.OS = "ios";
+  const done = vi.fn();
+  render(nested(true, done));
+  act(() => shownWindows()[0]!.props.onShow({}));
+  act(() => shownWindows()[1]!.props.onShow({}));
+  const inner = shownWindows()[1]!.props.onDismiss as () => void;
+  render(nested(false, done), covered);
+  await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+  expect(shownWindows()).toHaveLength(1);
+  expect(done).not.toHaveBeenCalled();
+  act(() => inner());
+  await settle();
+  expect(shownWindows()).toHaveLength(0);
+  expect(done).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ left: true }));
+});
+
+it("stays up when its screen is back before the inner window has gone", async () => {
+  Platform.OS = "ios";
+  const done = vi.fn();
+  render(nested(true, done));
+  act(() => shownWindows()[0]!.props.onShow({}));
+  act(() => shownWindows()[1]!.props.onShow({}));
+  const inner = shownWindows()[1]!.props.onDismiss as () => void;
+  render(nested(true, done), covered);
+  await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+  render(nested(true, done), front);
+  act(() => inner());
+  await settle();
+  expect(shownWindows()).toHaveLength(2);
+  expect(done).not.toHaveBeenCalled();
 });
 
 it("waits for an inner window that no scope applies to", async () => {

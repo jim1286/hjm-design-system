@@ -165,7 +165,7 @@ describe("cross-platform native Modal completion", () => {
     expect(onResult).toHaveBeenCalledWith({
       outcome: "cancelled",
       reason: "programmatic",
-    });
+    }, {});
     renderer.unmount();
   });
 
@@ -195,7 +195,7 @@ describe("cross-platform native Modal completion", () => {
     expect(onResult).toHaveBeenCalledWith({
       outcome: "cancelled",
       reason: "programmatic",
-    });
+    }, {});
     renderer.unmount();
   });
 

@@ -41,6 +41,7 @@ import {
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -73,7 +74,7 @@ import {
   type NativeModalTeardownTask,
 } from "./internal/modal-lifecycle.js";
 import { isDevelopment } from "./internal/diagnostics.js";
-import { OverlayPresenter, WindowModal, useOverlayKeyboardViewport, useOverlaySafeAreaInsets } from "./internal/overlay-containment.js";
+import { OverlayPresenter, WindowModal, useOverlayKeyboardViewport, useOverlaySafeAreaInsets, useWindowHold } from "./internal/overlay-containment.js";
 import { useRegionViewport } from "./internal/overlay-region-context.js";
 import X from "lucide-react-native/icons/x";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
@@ -446,6 +447,7 @@ export function Dialog({
   const nativeVisibleRef = useRef(visible);
   nativeVisibleRef.current = nativeVisible;
   const nativeShownRef = useRef(false);
+  const { held, heldRef, onHeld } = useWindowHold();
   const reopenAfterExitRef = useRef(false);
   const sequenceRef = useRef(0);
   const pendingExitRef = useRef<{
@@ -539,6 +541,8 @@ export function Dialog({
     if (!previousVisible.current && visible) {
       if (pendingExitRef.current) {
         reopenAfterExitRef.current = true;
+        // Back while its window still waits for the one inside: nothing went away, so it carries on from there.
+        if (heldRef.current) completeExit(pendingExitRef.current.token);
       } else {
         popup.reset();
         nativeVisibleRef.current = true;
@@ -551,11 +555,11 @@ export function Dialog({
       startExit(token);
     }
     previousVisible.current = visible;
-  }, [capture, popup, startExit, visible]);
+  }, [capture, completeExit, heldRef, popup, startExit, visible]);
 
   useEffect(() => {
     cancelExitFallback();
-    if (nativeVisible) return undefined;
+    if (nativeVisible || held) return undefined;
     const pending = pendingExitRef.current;
     // As Sheet: once the screen has gone, onDismiss is not certain to come.
     if (!pending || (pending.awaitNativeDismiss && !departed)) return undefined;
@@ -567,7 +571,7 @@ export function Dialog({
     });
     exitFallbackTask.current = task;
     return cancelExitFallback;
-  }, [cancelExitFallback, completeExit, departed, nativeVisible]);
+  }, [cancelExitFallback, completeExit, departed, held, nativeVisible]);
 
   useEffect(() => () => {
     measurementRun.current += 1;
@@ -612,6 +616,7 @@ export function Dialog({
       ground={{ raised: surface === "elevated" }}
       leaving={leaving}
       {...modalProps}
+      onHeld={onHeld}
       animationType="none"
       onDismiss={() => {
         nativeShownRef.current = false;
@@ -755,6 +760,9 @@ export function Dialog({
   );
 }
 
+/** `left`: the screen that asked is no longer in front, or shows another target. As Sheet `onDismissComplete`. */
+export type AlertDialogResultDetail = Readonly<{ left?: true }>;
+
 export type AlertDialogProps = NativeModalProps &
   ReasonedOpenProps<AlertDialogOpenChangeReason> &
   Readonly<{
@@ -763,7 +771,8 @@ export type AlertDialogProps = NativeModalProps &
     confirmDisabled?: boolean;
     size?: DialogSize;
     returnFocusRef?: RefObject<ComponentRef<typeof View> | null>;
-    onResult?: (result: AlertDialogResult) => void;
+    /** The callback of the last render in which this question was open, so a later target cannot receive its answer. */
+    onResult?: (result: AlertDialogResult, detail: AlertDialogResultDetail) => void;
     /** Layout-only placement; semantic size and the recipe own appearance. */
     contentStyle?: HjmCompositionStyleProp;
     /**
@@ -773,6 +782,8 @@ export type AlertDialogProps = NativeModalProps &
      */
     surface?: "canvas" | "elevated";
   }>;
+
+type Answer = { onResult: AlertDialogProps["onResult"] | undefined; sealed: boolean; left: boolean };
 
 /** Contract session owns duplicate confirms, busy dismissal, error and settlement. */
 export function AlertDialog({
@@ -814,7 +825,7 @@ export function AlertDialog({
     session.getSnapshot,
     session.getSnapshot,
   );
-  const { shown: visible, departed, departedRef, capture, leaving } = useOverlayGate({
+  const { shown: visible, departed, departedRef, moved, capture, leaving } = useOverlayGate({
     open: opened,
     // A confirmed session reports its own reason in the next microtask; asking in between would close it as cancelled.
     busy: phase.status === "busy" || phase.status === "closing",
@@ -843,6 +854,7 @@ export function AlertDialog({
   const nativeVisibleRef = useRef(visible);
   nativeVisibleRef.current = nativeVisible;
   const nativeShownRef = useRef(false);
+  const { held, heldRef, onHeld } = useWindowHold();
   const reopenAfterExitRef = useRef(false);
   const popup = usePopupMotion(overlayMotion.dialog, environment.reducedMotion);
   const sessionRef = useRef(session);
@@ -855,6 +867,20 @@ export function AlertDialog({
   const exitFallbackTask = useRef<NativeModalTeardownTask | null>(null);
   const onResultRef = useRef(onResult);
   onResultRef.current = onResult;
+  /** Who gets each session's answer. Sealed once the question is closed or its screen shows another target. */
+  const answers = useRef(new WeakMap<AlertDialogSession, Answer>());
+  const startSession = useCallback(() => {
+    const next = createAlertDialogSession(requestRef.current);
+    answers.current.set(next, { onResult: onResultRef.current, sealed: false, left: false });
+    return next;
+  }, []);
+  useLayoutEffect(() => {
+    const answer = answers.current.get(session);
+    if (!opened || moved) { if (answer) answer.sealed = true; }
+    else if (!answer) answers.current.set(session, { onResult, sealed: false, left: false });
+    // Rendered again with the question still open: its callback may close over newer state.
+    else if (!answer.sealed) answer.onResult = onResult;
+  }, [moved, onResult, opened, session]);
   const cancelRef = useRef<ComponentRef<typeof View>>(null);
   const confirmRef = useRef<ComponentRef<typeof View>>(null);
 
@@ -882,10 +908,12 @@ export function AlertDialog({
   /** The session kept from before the screen left, or a new one for the current request. */
   const takeSession = useCallback(() => {
     if (keptSession.current) keptSession.current = null;
-    else setSession(createAlertDialogSession(requestRef.current));
-  }, []);
+    else setSession(startSession());
+  }, [startSession]);
   /** Reports the outcome. Closed by its owner before the confirmation settled: interrupted, as on Web. */
-  const settleSession = useCallback((target: AlertDialogSession) => {
+  const settleSession = useCallback((target: AlertDialogSession, left: boolean) => {
+    const answer = answers.current.get(target);
+    if (answer) answer.left = left;
     if (target.getSnapshot().status === "busy") target.interrupt();
     else target.completeExit();
   }, []);
@@ -898,7 +926,7 @@ export function AlertDialog({
       pendingExitSessions.current = pendingExitSessions.current.filter(
         (candidate) => candidate.session !== target,
       );
-      if (keptSession.current !== target) settleSession(target);
+      if (keptSession.current !== target) settleSession(target, !pending.stillHere());
 
       if (
         visibleRef.current &&
@@ -952,6 +980,8 @@ export function AlertDialog({
     if (!previousVisible.current && visible) {
       if (pendingExitSessions.current.length > 0) {
         reopenAfterExitRef.current = true;
+        // As Dialog: the window never went down.
+        if (heldRef.current) completeExit(pendingExitSessions.current[0]!.session);
       } else {
         takeSession();
         popup.reset();
@@ -966,7 +996,7 @@ export function AlertDialog({
       startExit(session);
     }
     previousVisible.current = visible;
-  }, [ensurePendingExit, popup, session, startExit, takeSession, visible]);
+  }, [completeExit, ensurePendingExit, heldRef, popup, session, startExit, takeSession, visible]);
 
   useEffect(() => {
     const wasOpened = previousOpened.current;
@@ -974,7 +1004,8 @@ export function AlertDialog({
     if (opened) {
       // Opened by a screen already covered. It never shows, but its result is still owed (AlertDialogQueue waits for it).
       if (!wasOpened && !visible && keptSession.current === null) {
-        const next = session.getSnapshot().status === "idle" ? session : createAlertDialogSession(requestRef.current);
+        // The session made on mount may hold an earlier request; the question is the one being opened.
+        const next = session.getSnapshot().status === "idle" && session.request === requestRef.current ? session : startSession();
         keptSession.current = next;
         setSession(next);
       }
@@ -985,12 +1016,12 @@ export function AlertDialog({
     keptSession.current = null;
     target.cancel("programmatic");
     // Still on its way out: the end of that exit settles it.
-    if (!pendingExitSessions.current.some((candidate) => candidate.session === target)) settleSession(target);
-  }, [opened, session, settleSession, visible]);
+    if (!pendingExitSessions.current.some((candidate) => candidate.session === target)) settleSession(target, true);
+  }, [opened, session, settleSession, startSession, visible]);
 
   useEffect(() => {
     cancelExitFallback();
-    if (nativeVisible) return undefined;
+    if (nativeVisible || held) return undefined;
     const pending = pendingExitSessions.current[0];
     // As Sheet: once the screen has gone, onDismiss is not certain to come.
     if (!pending || (pending.awaitNativeDismiss && !departed)) return undefined;
@@ -1008,28 +1039,43 @@ export function AlertDialog({
     });
     exitFallbackTask.current = task;
     return cancelExitFallback;
-  }, [cancelExitFallback, completeExit, departed, nativeVisible]);
+  }, [cancelExitFallback, completeExit, departed, held, nativeVisible]);
 
   useEffect(() => {
     void session.result.then((result) => {
-      if (!suppressedResults.current.has(session)) onResultRef.current?.(result);
+      if (suppressedResults.current.has(session)) return;
+      // StrictMode subscribes twice; the answer is given once.
+      suppressedResults.current.add(session);
+      const answer = answers.current.get(session);
+      answer?.onResult?.(result, answer.left ? { left: true } : {});
     });
   }, [session]);
-  useEffect(() => () => {
-    if (rearmTimer.current !== null) clearTimeout(rearmTimer.current);
-    cancelExitFallback();
-    const pending = pendingExitSessions.current.map((entry) => entry.session);
-    pendingExitSessions.current = [];
-    for (const target of new Set([...pending, sessionRef.current])) {
-      suppressedResults.current.add(target);
-      target.interrupt();
-    }
+  const mountGeneration = useRef(0);
+  useEffect(() => {
+    const generation = ++mountGeneration.current;
+    return () => {
+      cancelExitFallback();
+      // StrictMode replays this cleanup and keeps the state: an interrupted session would leave an open dialog whose
+      // buttons do nothing. Only a real unmount ends it, as Toast.
+      queueMicrotask(() => {
+        if (mountGeneration.current !== generation) return;
+        if (rearmTimer.current !== null) clearTimeout(rearmTimer.current);
+        const pending = pendingExitSessions.current.map((entry) => entry.session);
+        pendingExitSessions.current = [];
+        for (const target of new Set([...pending, sessionRef.current])) {
+          suppressedResults.current.add(target);
+          target.interrupt();
+        }
+      });
+    };
   }, [cancelExitFallback]);
 
   const requestClose = (
     target: AlertDialogSession,
     reason: AlertDialogOpenChangeReason,
   ) => {
+    // Back on its screen during the exit: that exit still needs its entry to finish and reopen.
+    const exiting = pendingExitSessions.current.some((candidate) => candidate.session === target);
     // A kept session has no window left whose exit could settle it; its owner closing it does.
     if (keptSession.current !== target) ensurePendingExit(target);
     changeOpen(false, { reason });
@@ -1039,15 +1085,19 @@ export function AlertDialog({
         rearmTimer.current = null;
         if (!openedRef.current) return;
         // Hidden, its window may still be on the way out and needs that entry to finish.
-        if (visibleRef.current) {
+        if (visibleRef.current && !exiting) {
           pendingExitSessions.current = pendingExitSessions.current.filter(
             (candidate) => candidate.session !== target,
           );
         }
-        if (keptSession.current === target) keptSession.current = null;
+        // The owner has not closed it yet, and hidden it has no exit to settle it: the new session waits for that close.
+        const next = createAlertDialogSession(requestRef.current);
+        const answer = answers.current.get(target);
+        if (answer) answers.current.set(next, answer);
+        keptSession.current = visibleRef.current ? null : next;
         suppressedResults.current.add(target);
         target.interrupt();
-        setSession(createAlertDialogSession(requestRef.current));
+        setSession(next);
       }, 0);
     }
   };
@@ -1111,6 +1161,7 @@ export function AlertDialog({
       ground={{ raised: surface === "elevated" }}
       leaving={leaving}
       {...modalProps}
+      onHeld={onHeld}
       animationType="none"
       onDismiss={() => {
         nativeShownRef.current = false;
@@ -1366,6 +1417,7 @@ export function Sheet({
   const nativeVisibleRef = useRef(visible);
   nativeVisibleRef.current = nativeVisible;
   const nativeShownRef = useRef(false);
+  const { held, heldRef, onHeld } = useWindowHold();
   const reopenAfterDismissRef = useRef(false);
   const dismissingCycle = useRef<number | null>(null);
   const [motionProgress] = useState(() => new Animated.Value(0));
@@ -1583,6 +1635,8 @@ export function Sheet({
         startEnter();
       } else if (pendingDismissals.current.length > 0) {
         reopenAfterDismissRef.current = true;
+        // As Dialog: the window never went down.
+        if (heldRef.current) completeDismiss(pendingDismissals.current[0]!.cycle);
       } else {
         lifecycle.current.open();
         motionProgress.setValue(0);
@@ -1612,11 +1666,11 @@ export function Sheet({
       pendingDismissReason.current = null;
     }
     previousVisible.current = visible;
-  }, [capture, motionProgress, putAwayOwnKeyboard, releaseDragHold, resetDrag, resetGlide, startEnter, startExit, visible]);
+  }, [capture, completeDismiss, heldRef, motionProgress, putAwayOwnKeyboard, releaseDragHold, resetDrag, resetGlide, startEnter, startExit, visible]);
 
   useEffect(() => {
     cancelDismissFallback();
-    if (nativeVisible) return undefined;
+    if (nativeVisible || held) return undefined;
     const pending = pendingDismissals.current[0];
     // A modal route may take the window down before React Native does, and then no onDismiss is certain to come.
     if (!pending || (pending.awaitNativeDismiss && !departed)) return undefined;
@@ -1634,7 +1688,7 @@ export function Sheet({
     });
     dismissFallbackTask.current = task;
     return cancelDismissFallback;
-  }, [cancelDismissFallback, completeDismiss, departed, nativeVisible]);
+  }, [cancelDismissFallback, completeDismiss, departed, held, nativeVisible]);
 
   useEffect(() => () => {
     if (rearmTimer.current !== null) clearTimeout(rearmTimer.current);
@@ -1988,6 +2042,7 @@ export function Sheet({
       ground={{ raised: surface === "elevated", padsInline: true }}
       leaving={leaving}
       {...modalProps}
+      onHeld={onHeld}
       animationType="none"
       onDismiss={() => {
         nativeShownRef.current = false;
@@ -2296,6 +2351,7 @@ export function ImmersiveOverlay({ open: opened, onOpenChange, label, exitLabel,
   const wasOpen = useRef(open);
   const shown = useRef(false);
   const pendingDismiss = useRef<(() => void) | null>(null);
+  const { held, onHeld } = useWindowHold();
   const focusScope = useInitialFocusScope({ mode: "none", active: open && entered, layer: useOverlayLayer(layered) });
   useEffect(() => {
     if (open) { wasOpen.current = true; pendingDismiss.current = null; setLayered(true); return undefined; }
@@ -2307,16 +2363,17 @@ export function ImmersiveOverlay({ open: opened, onOpenChange, label, exitLabel,
       pendingDismiss.current = () => { pendingDismiss.current = null; setLayered(false); if (stillHere()) focusNativeTarget(returnFocusRef); };
     }
     // As Sheet: once the screen has gone, onDismiss is not certain to come.
-    if (pendingDismiss.current === null || (shouldAwaitNativeModalDismiss(shown.current) && !departed)) return undefined;
+    if (pendingDismiss.current === null || held || (shouldAwaitNativeModalDismiss(shown.current) && !departed)) return undefined;
     const task = scheduleAfterNativeModalTeardown(() => pendingDismiss.current?.());
     return () => task.cancel();
-  }, [capture, departed, open, returnFocusRef]);
+  }, [capture, departed, held, open, returnFocusRef]);
   const background = resolveColorReference(recipe.background, palette);
   return (
     <InitialFocusProvider scope={focusScope}>
     <WindowModal
       visible={open}
       leaving={leaving}
+      onHeld={onHeld}
       // Animation "none": teardown completion is scheduled after removal, which assumes no built-in exit animation.
       animationType="none"
       presentationStyle="fullScreen"

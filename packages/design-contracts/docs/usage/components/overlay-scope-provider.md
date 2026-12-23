@@ -77,8 +77,8 @@ const useScope = createRouteOverlayScope({ RouteContext: NavigationRouteContext,
 - 숨은 동안 시트의 `children`은 마운트 해제된다. 지킬 입력값은 시트 밖의 상태에 둔다.
 - 처리 중(`busy`)인 창과 닫을 수 없는 대화상자는 묻지 않고 숨겼다가 돌아오면 다시 보인다. 처리 중이던 확인은 뒤에서 계속되고, 성공하면 그대로 닫히며 실패하면 돌아왔을 때 오류를 보인다. 화면의 대상이 바뀌면 돌아올 자리가 없으므로 이것들도 처리가 끝난 뒤 한 번 `moved: true`로 닫기를 요청받는다.
 - 고른 직후 화면이 바뀌면 닫힌 뒤의 행동(`onActionAfterDismiss`, 상황별 메뉴의 `onAction`, 사진 출처)은 실행되지 않고 초점도 옮기지 않는다.
-- Sheet `onDismissComplete`에서 화면을 옮기거나 다른 창을 열 때는 `left`가 없을 때만 한다. `left: true`는 다른 화면이 앞에 있다는 뜻이다.
-- iOS에서 시트를 연 채 공유 창·사진 선택기 같은 시스템 창을 띄우는 앱은 React Native 수정이 들어간 빌드에서만 연결한다. 이유와 조건은 [시스템 창](../../overlay-stack.md#화면을-떠난-창--overlayscopeprovider-2026-12-23-native-개발-소스미게시)에 있다.
+- Sheet `onDismissComplete`에서 화면을 옮기거나 다른 창을 열 때는 `left`가 없을 때만 한다. `left: true`는 다른 화면이 앞에 있다는 뜻이다. AlertDialog `onResult`의 두 번째 인자도 같다.
+- iOS에서 시트를 연 채 공유 창·사진 선택기 같은 시스템 창을 띄우는 앱은 React Native 상류 수정이 들어간 빌드에서만 연결한다. 사진 선택기를 쓰면 expo-image-picker 수정도 함께 넣는다. 이유와 조건은 [시스템 창](../../overlay-stack.md#화면을-떠난-창--overlayscopeprovider-2026-12-23-native-개발-소스미게시)에 있다.
 - 라우터에 따라 context 객체가 다르다. 다른 패키지의 context를 넘기면 라우트를 찾지 못해 창이 닫히지 않는다. 도입할 때 창을 연 채 알림이나 링크로 이동해 확인한다.
 
 ## 플랫폼 차이

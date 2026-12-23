@@ -284,6 +284,7 @@ export {
   SheetScrollView,
   type SheetScrollViewProps,
   type AlertDialogProps,
+  type AlertDialogResultDetail,
   type DialogOpenChangeReason,
   type DialogProps,
   type ImmersiveOverlayOpenChangeReason,

@@ -1,10 +1,12 @@
 import { createElement, type ReactNode } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Image, Modal, StyleSheet, View } from "react-native";
+import { Image, Modal, Platform, StyleSheet, View } from "react-native";
 import { afterEach, expect, it, vi } from "vitest";
 import { HjmNativeProvider } from "../src/provider.js";
 import { Text } from "../src/primitives.js";
 import { Button, IconButton } from "../src/actions.js";
+import { OverlayScopeProvider, type OverlayScope } from "../src/overlay-scope.js";
+import { Dialog } from "../src/overlays.js";
 import { ImageViewer, type ImageViewerImageRenderProps, type ImageViewerProps } from "../src/image-viewer.js";
 
 vi.mock("react-native-reanimated", () => import("./reanimated.stub.js"));
@@ -176,4 +178,55 @@ it("closes on a long or fast downward pull and springs back from a short or upwa
   act(() => pull({ translateY: 200, released: true, velocityY: 0 }));
   act(() => pull({ translateY: 30, released: true, velocityY: 1500 }));
   expect(onClose).toHaveBeenCalledTimes(2);
+});
+
+// 2026-12-23: unmounted at once, the viewer's window skipped its turn after a window opened from `actions`.
+it("lowers its window before unmounting, reports nothing meanwhile, and starts the next open at initialIndex", () => {
+  Platform.OS = "ios";
+  try {
+    const notify = vi.fn();
+    const items = [...base.items, { id: "second", uri: "file:///B.png", label: "두 번째" }];
+    render({ items });
+    act(() => tree!.root.findByType(Modal).props.onShow({}));
+    act(() => tree!.root.findAllByType(IconButton).find(node => node.props.label === "다음")!.props.onPress());
+    // Owners empty the photos as they close.
+    render({ items: [], open: false, onIndexChange: notify, onImageStatusChange: notify });
+    const closing = tree!.root.findByType(Modal);
+    expect(closing.props.visible).toBe(false);
+    // Opened again before the window has gone, it waits for it.
+    render({ items });
+    expect(tree!.root.findByType(Modal).props.visible).toBe(false);
+    act(() => closing.props.onDismiss());
+    expect(tree!.root.findByType(Modal).props.visible).toBe(true);
+    expect(tree!.root.findAllByType(Text).some(node => node.props.children === "1/2")).toBe(true);
+    expect(notify).not.toHaveBeenCalled();
+    render({ open: false });
+    act(() => tree!.root.findByType(Modal).props.onDismiss());
+    expect(tree!.root.findAllByType(Modal)).toHaveLength(0);
+  } finally { Platform.OS = "android"; }
+});
+
+it("waits for a window opened from its actions when the screen leaves", async () => {
+  Platform.OS = "ios";
+  vi.useFakeTimers();
+  try {
+    let scope: OverlayScope = { active: true, id: "photo" };
+    const useScope = () => scope;
+    const actions = <Dialog open onOpenChange={() => undefined} title="신고" closeLabel="창 닫기" />;
+    const ui = (open: boolean) => <OverlayScopeProvider useScope={useScope}><HjmNativeProvider reducedMotion>
+      <ImageViewer {...base} open={open} actions={actions} /></HjmNativeProvider></OverlayScopeProvider>;
+    const shown = () => tree!.root.findAllByType(Modal).filter(node => node.props.visible);
+    act(() => { tree = create(ui(true)); });
+    act(() => shown()[0]!.props.onShow({}));
+    act(() => shown()[1]!.props.onShow({}));
+    const inner = shown()[1]!.props.onDismiss as () => void;
+    scope = { active: false, id: "photo" };
+    act(() => tree!.update(ui(false)));
+    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+    expect(shown()).toHaveLength(1);
+    act(() => inner());
+    expect(shown()).toHaveLength(0);
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    expect(tree!.root.findAllByType(Modal)).toHaveLength(0);
+  } finally { vi.useRealTimers(); Platform.OS = "android"; }
 });

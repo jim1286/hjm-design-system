@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Image, Platform, View, useWindowDimensions, type ModalProps } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -6,7 +6,8 @@ import { scheduleOnRN } from "react-native-worklets";
 import { Gallery, type VerticalPullOptions } from "react-native-zoom-toolkit";
 import { containerDefaults, containerRecipe } from "@hjmds/design-contracts/components/container";
 import { Spinner } from "./internal/spinner.js";
-import { OverlayPresenter } from "./internal/overlay-containment.js";
+import { OverlayPresenter, nestedTeardownLimit, useWindowHold, type OverlayPresenterProps } from "./internal/overlay-containment.js";
+import { shouldAwaitNativeModalDismiss } from "./internal/modal-lifecycle.js";
 import { useOverlayGate } from "./internal/overlay-gate.js";
 import { Button, IconButton } from "./actions.js";
 import { SegmentedControl } from "./inputs.js";
@@ -96,10 +97,7 @@ function ViewerImage({ item, width, height, renderImage, onImageStatusChange }: 
   </View>;
 }
 
-/** Unmount the session on close so every open starts at the requested image. */
-export function ImageViewer(props: ImageViewerProps) {
-  const { shown, leaving } = useOverlayGate({ open: props.open, notifyLeave: () => props.onClose() });
-  if (!shown) return null;
+function validateImageViewer(props: ImageViewerProps) {
   if (!props.items.length || new Set(props.items.map(item => item.id)).size !== props.items.length ||
     props.items.some(item => !item.id.trim() || !item.uri.trim() || !item.label.trim()) ||
     [props.closeLabel, props.previousLabel, props.nextLabel, props.loadingLabel, props.errorLabel, props.retryLabel].some(label => !label.trim()) ||
@@ -113,12 +111,61 @@ export function ImageViewer(props: ImageViewerProps) {
       throw new TypeError("Image inspection requires a valid mode, labels and intrinsic image sizes");
     }
   }
+}
+
+/**
+ * Every open is a new session, so it starts at the requested image. Closing lowers `visible` and unmounts once the
+ * window is gone: unmounted at once, the window skipped its turn after a menu or question opened from `actions`
+ * (useNestedWindowOrder), and could stay over the next screen with nothing in it.
+ */
+export function ImageViewer(props: ImageViewerProps) {
+  const { shown, leaving } = useOverlayGate({ open: props.open, notifyLeave: () => props.onClose() });
+  if (shown) validateImageViewer(props);
+  const { held, onHeld } = useWindowHold();
+  const [view, setView] = useState({ up: shown, mounted: shown, visit: 0 });
+  // Opened again on its way down, it waits for the old window; one still held up by an inner window never went.
+  const current = shown && !view.up && (!view.mounted || held) ? { up: true, mounted: true, visit: view.visit + 1 }
+    : !shown && view.up ? { ...view, up: false } : view;
+  if (current !== view) setView(current);
+  // Owners often empty `items` as they close; the closing window keeps what it showed.
+  const last = useRef(props);
+  if (current.up) last.current = props;
+  const presented = useRef(false);
+  const down = useCallback(() => {
+    presented.current = false;
+    setView(previous => previous.up ? previous : { ...previous, mounted: false });
+  }, []);
+  const closing = current.mounted && !current.up;
+  useEffect(() => {
+    if (!closing || held) return undefined;
+    // iOS reports the end of its fade through onDismiss; the limit covers a window a modal route took down unreported.
+    const timer = setTimeout(down, shouldAwaitNativeModalDismiss(presented.current) ? nestedTeardownLimit : 0);
+    return () => clearTimeout(timer);
+  }, [closing, down, held]);
+  if (!current.mounted) return null;
+  const { onImageStatusChange, onIndexChange, ...rest } = last.current;
+  // A closed viewer reports nothing more to its product.
+  const session: ImageViewerProps = closing ? { ...rest, onClose: () => undefined } : last.current;
   // Structured identity avoids delimiter collisions in product IDs/URIs. A replaced
   // collection must retire image callbacks as well as reset the gesture engine.
   // Photo presentation stays black in every product and system theme (2026-10-23 shared photo viewer request). Only
   // `bg` is HJM's: `extend` keeps the product's dark roles for its controls and `actions` slot, which `replace` reset
   // to HJM defaults (2026-12-07, same cause as CircularPhotoCropper).
-  return <HjmNativeProvider theme="dark" brandPalette={{ dark: { bg: "#000000" } }} brandPaletteMode="extend"><ImageViewerSession key={JSON.stringify(props.items.map(item => [item.id, item.uri, item.width, item.height]))} {...props} leaving={leaving} /></HjmNativeProvider>;
+  return <HjmNativeProvider theme="dark" brandPalette={{ dark: { bg: "#000000" } }} brandPaletteMode="extend">
+    <ImageViewerWindow visible={!closing} leaving={leaving} onHeld={onHeld} onShow={() => { presented.current = true; }} onDismiss={down}
+      onRequestClose={session.onClose} supportedOrientations={session.supportedOrientations}>
+      <ImageViewerSession key={JSON.stringify([current.visit, session.items.map(item => [item.id, item.uri, item.width, item.height])])} {...session} closing={closing} />
+    </ImageViewerWindow>
+  </HjmNativeProvider>;
+}
+
+/**
+ * Inside an OverlayRegion the viewer fills the region (the caller passes the region's safeAreaInsets); outside it is a
+ * full-screen Modal. Apart from the session, so replacing the photos does not take the window down and up again.
+ */
+function ImageViewerWindow({ children, ...props }: Pick<OverlayPresenterProps, "visible" | "leaving" | "onHeld" | "onShow" | "onDismiss" | "onRequestClose" | "supportedOrientations"> & Readonly<{ children: ReactNode }>) {
+  const { environment } = useHjmNativeTheme();
+  return <OverlayPresenter {...props} presentationStyle="fullScreen" animationType={environment.reducedMotion ? "none" : "fade"}>{children}</OverlayPresenter>;
 }
 
 /**
@@ -129,7 +176,7 @@ export function ImageViewer(props: ImageViewerProps) {
 const PULL_CLOSE_DISTANCE = 120;
 const PULL_CLOSE_VELOCITY = 900;
 
-function ImageViewerSession(props: ImageViewerProps & Readonly<{ leaving: boolean | undefined }>) {
+function ImageViewerSession(props: ImageViewerProps & Readonly<{ closing: boolean }>) {
   const theme = useHjmNativeTheme();
   const gutter = containerRecipe.gutters[containerDefaults.gutter];
   // Landscape cutouts are physical edges, independent of text direction. Keep
@@ -180,54 +227,49 @@ function ImageViewerSession(props: ImageViewerProps & Readonly<{ leaving: boolea
     setStatuses(previous => new Map(previous).set(event.item.id, event.status));
     props.onImageStatusChange?.(event);
   };
-  // Inside an OverlayRegion the viewer fills the region (the caller passes the region's safeAreaInsets); outside it is
-  // the same full-screen Modal as before.
-  return <OverlayPresenter visible leaving={props.leaving} presentationStyle="fullScreen" supportedOrientations={props.supportedOrientations}
-    animationType={theme.environment.reducedMotion ? "none" : "fade"} onRequestClose={props.onClose}>
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <View accessibilityViewIsModal style={{ flex: 1, paddingTop: props.safeAreaInsets.top, paddingBottom: props.safeAreaInsets.bottom }}>
-        {/* Controls and caption share the page gutter (Container's default); they
-            ran edge to edge and the caption touched the screen edge (2026-09-30
-            audit). The image area stays full-bleed so zoom keeps the whole width. */}
-        <Animated.View style={[{ ...controlInsets, flexDirection: "row", justifyContent: "flex-start" }, chromeStyle]}>
-          <IconButton label={props.closeLabel} tone="ghost" onPress={props.onClose}><LucideGlyph icon={X} size={glyph[iconButtonRecipe.sizes.medium.glyph]} color={theme.colors.text} /></IconButton>
-          {props.actions ? <View style={{ flex: 1, alignItems: "flex-end" }}>{props.actions}</View> : null}
-        </Animated.View>
-        {props.inspection ? <View style={controlInsets}><SegmentedControl label={props.inspection.labels.mode}
-          value={props.inspection.mode} onValueChange={props.inspection.onModeChange}
-          items={[{ value: "fit", label: props.inspection.labels.fit }, { value: "double", label: props.inspection.labels.double }, { value: "pixels", label: props.inspection.labels.pixels }]} /></View> : null}
-        {props.inspection ? <ImageInspection key={`${currentIndex}:${props.inspection.mode}`} config={props.inspection}
-          imageSize={{ width: props.items[currentIndex]!.width!, height: props.items[currentIndex]!.height! }} controlsInset={controlInsets}
-          feedbackLabels={{ loading: props.loadingLabel, error: props.errorLabel, retry: props.retryLabel }}
-          renderImage={(width, height, report) => <ViewerImage item={props.items[currentIndex]!} width={width} height={height}
-            renderImage={props.renderImage} onImageStatusChange={event => { report(event.status); reportImageStatus(event); }} />} /> : <View ref={stageRef} style={{ flex: 1 }} onLayout={event => fitStage(event.nativeEvent.layout)}>
-          <Animated.View style={[{ flex: 1 }, photoStyle]}><Gallery key={galleryKey} data={[...props.items]} initialIndex={currentIndex} keyExtractor={item => item.id}
-            rtl={theme.environment.direction === "rtl"} onIndexChange={change} onVerticalPull={onVerticalPull}
-            snapTimingConfig={{ duration: theme.environment.reducedMotion ? 0 : 250 }}
-            renderItem={item => <ViewerImage key={item.uri} item={item} width={viewport.width} height={viewport.height}
-              renderImage={props.renderImage} onImageStatusChange={reportImageStatus} />} /></Animated.View>
-          {/* Zoom Toolkit places a gesture layer above its rendered images. Keep feedback
-              beside Gallery, not inside renderItem, so retry receives actual native touches.
-              An opaque semantic surface keeps the copy legible over decoded photo pixels. */}
-          {currentStatus !== "ready" ? <View pointerEvents="box-none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, justifyContent: "center", alignItems: "center", ...controlInsets }}>
-            <Surface padding="md">
-              {currentStatus === "error" ? <View><Text accessibilityLiveRegion="assertive">{props.errorLabel}</Text><Button growWithContent onPress={resetImages}>{props.retryLabel}</Button></View>
-                : <Spinner label={props.loadingLabel} />}
-            </Surface>
-          </View> : null}
-        </View>}
-        {/* Gallery navigation is neutral chrome, not three stacked primary actions (BurnTok image QA, 2026-10-20). */}
-        <Animated.View style={[{ flexDirection: "row", alignItems: "center", gap: theme.tokens.spacing.sm, ...controlInsets, paddingTop: theme.tokens.spacing.sm }, chromeStyle]}>
-          {props.items.length > 1 ? <IconButton label={props.previousLabel} tone="ghost" disabled={currentIndex === 0} onPress={() => navigate(currentIndex - 1)}><ChevronGlyph direction="start" size={glyph[iconButtonRecipe.sizes.medium.glyph]} color={theme.colors.text} /></IconButton> : null}
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text variant="caption" align="center" numberOfLines={2} accessibilityLiveRegion="polite">{props.items[currentIndex]?.label}</Text>
-            {props.items.length > 1 ? <Text variant="caption" tone="muted" numeric="tabular" align="center">{`${currentIndex + 1}/${props.items.length}`}</Text> : null}
-          </View>
-          {props.items.length > 1 ? <IconButton label={props.nextLabel} tone="ghost" disabled={currentIndex >= props.items.length - 1} onPress={() => navigate(currentIndex + 1)}><ChevronGlyph direction="end" size={glyph[iconButtonRecipe.sizes.medium.glyph]} color={theme.colors.text} /></IconButton> : null}
-        </Animated.View>
-      </View>
-    </GestureHandlerRootView>
-  </OverlayPresenter>;
+  return <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View accessibilityViewIsModal {...(props.closing ? { pointerEvents: "none" as const } : {})} style={{ flex: 1, paddingTop: props.safeAreaInsets.top, paddingBottom: props.safeAreaInsets.bottom }}>
+      {/* Controls and caption share the page gutter (Container's default); they
+          ran edge to edge and the caption touched the screen edge (2026-09-30
+          audit). The image area stays full-bleed so zoom keeps the whole width. */}
+      <Animated.View style={[{ ...controlInsets, flexDirection: "row", justifyContent: "flex-start" }, chromeStyle]}>
+        <IconButton label={props.closeLabel} tone="ghost" onPress={props.onClose}><LucideGlyph icon={X} size={glyph[iconButtonRecipe.sizes.medium.glyph]} color={theme.colors.text} /></IconButton>
+        {props.actions ? <View style={{ flex: 1, alignItems: "flex-end" }}>{props.actions}</View> : null}
+      </Animated.View>
+      {props.inspection ? <View style={controlInsets}><SegmentedControl label={props.inspection.labels.mode}
+        value={props.inspection.mode} onValueChange={props.inspection.onModeChange}
+        items={[{ value: "fit", label: props.inspection.labels.fit }, { value: "double", label: props.inspection.labels.double }, { value: "pixels", label: props.inspection.labels.pixels }]} /></View> : null}
+      {props.inspection ? <ImageInspection key={`${currentIndex}:${props.inspection.mode}`} config={props.inspection}
+        imageSize={{ width: props.items[currentIndex]!.width!, height: props.items[currentIndex]!.height! }} controlsInset={controlInsets}
+        feedbackLabels={{ loading: props.loadingLabel, error: props.errorLabel, retry: props.retryLabel }}
+        renderImage={(width, height, report) => <ViewerImage item={props.items[currentIndex]!} width={width} height={height}
+          renderImage={props.renderImage} onImageStatusChange={event => { report(event.status); reportImageStatus(event); }} />} /> : <View ref={stageRef} style={{ flex: 1 }} onLayout={event => fitStage(event.nativeEvent.layout)}>
+        <Animated.View style={[{ flex: 1 }, photoStyle]}><Gallery key={galleryKey} data={[...props.items]} initialIndex={currentIndex} keyExtractor={item => item.id}
+          rtl={theme.environment.direction === "rtl"} onIndexChange={change} onVerticalPull={onVerticalPull}
+          snapTimingConfig={{ duration: theme.environment.reducedMotion ? 0 : 250 }}
+          renderItem={item => <ViewerImage key={item.uri} item={item} width={viewport.width} height={viewport.height}
+            renderImage={props.renderImage} onImageStatusChange={reportImageStatus} />} /></Animated.View>
+        {/* Zoom Toolkit places a gesture layer above its rendered images. Keep feedback
+            beside Gallery, not inside renderItem, so retry receives actual native touches.
+            An opaque semantic surface keeps the copy legible over decoded photo pixels. */}
+        {currentStatus !== "ready" ? <View pointerEvents="box-none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, justifyContent: "center", alignItems: "center", ...controlInsets }}>
+          <Surface padding="md">
+            {currentStatus === "error" ? <View><Text accessibilityLiveRegion="assertive">{props.errorLabel}</Text><Button growWithContent onPress={resetImages}>{props.retryLabel}</Button></View>
+              : <Spinner label={props.loadingLabel} />}
+          </Surface>
+        </View> : null}
+      </View>}
+      {/* Gallery navigation is neutral chrome, not three stacked primary actions (BurnTok image QA, 2026-10-20). */}
+      <Animated.View style={[{ flexDirection: "row", alignItems: "center", gap: theme.tokens.spacing.sm, ...controlInsets, paddingTop: theme.tokens.spacing.sm }, chromeStyle]}>
+        {props.items.length > 1 ? <IconButton label={props.previousLabel} tone="ghost" disabled={currentIndex === 0} onPress={() => navigate(currentIndex - 1)}><ChevronGlyph direction="start" size={glyph[iconButtonRecipe.sizes.medium.glyph]} color={theme.colors.text} /></IconButton> : null}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="caption" align="center" numberOfLines={2} accessibilityLiveRegion="polite">{props.items[currentIndex]?.label}</Text>
+          {props.items.length > 1 ? <Text variant="caption" tone="muted" numeric="tabular" align="center">{`${currentIndex + 1}/${props.items.length}`}</Text> : null}
+        </View>
+        {props.items.length > 1 ? <IconButton label={props.nextLabel} tone="ghost" disabled={currentIndex >= props.items.length - 1} onPress={() => navigate(currentIndex + 1)}><ChevronGlyph direction="end" size={glyph[iconButtonRecipe.sizes.medium.glyph]} color={theme.colors.text} /></IconButton> : null}
+      </Animated.View>
+    </View>
+  </GestureHandlerRootView>;
 }
 
 // One optional photo under written content (2026-11-03, Spint marks and Diairy letters). It opens this viewer, so it
