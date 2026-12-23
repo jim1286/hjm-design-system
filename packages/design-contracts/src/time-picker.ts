@@ -26,6 +26,15 @@ export type TimePickerOptions = Readonly<{
   error?: string;
 }>;
 
+/**
+ * The `ref` of a TimePicker on both renderers, for a form that confirms an `inline` wheel with its own button.
+ * `settle()` waits until both columns stand still and gives the time they stopped on, which `onValueChange` has already
+ * received; a picker at rest answers at once. It gives null when there is nothing to confirm: no complete, available
+ * time, a wheel touched again, the picker locked or removed while waiting, or another `settle()` already waiting, so a
+ * second press never confirms twice.
+ */
+export type TimePickerHandle = Readonly<{ settle(): Promise<string | null> }>;
+
 // A single two-column session replaces independently closing Select overlays (2026-10-19).
 // Keep the five 44px selection rows, but use a compact readout: the 40px summary exceeded the shared
 // 24px cap and dominated the mobile departure Sheet (2026-10-20 review; APP_VISUAL_QUALITY_STANDARD §4).
@@ -105,10 +114,39 @@ export function timePickerItems(part: TimePickerPart, draft: TimePickerDraft, op
   });
 }
 
+/**
+ * Which columns are turning, and the one confirmation waiting for them. A confirmation waits for the wheel instead of
+ * reading a row on the way: script runs a row or two behind the glide on screen, so any row taken mid-turn is not the
+ * one the person sees (2026-12-23 Choose Window departure sheet saved 1-2 minutes off).
+ */
+export function createTimePickerMotion() {
+  const turning = new Set<TimePickerPart>();
+  let waiting: ((settled: boolean) => void) | null = null;
+  const answer = (settled: boolean) => { const done = waiting; waiting = null; done?.(settled); };
+  return {
+    isTurning: (part: TimePickerPart) => turning.has(part),
+    turn(part: TimePickerPart) { turning.add(part); },
+    rest(part: TimePickerPart) { if (turning.delete(part) && turning.size === 0) answer(true); },
+    cancel() { answer(false); },
+    /** Answers in the same call when nothing turns. */
+    settle(done: (settled: boolean) => void) {
+      if (waiting) done(false);
+      else if (turning.size === 0) done(true);
+      else waiting = done;
+    },
+  };
+}
+export type TimePickerMotion = ReturnType<typeof createTimePickerMotion>;
+
+/** A stop within a point of its row: Android reports whole pixels, so a row can read a fraction off. */
+export function isTimePickerRow(offset: number, index: number): boolean {
+  return Math.abs(offset - index * timePickerRecipe.rowHeight) < 1;
+}
+
 export const timePickerBehavior = {
   controlled: ["value", "onValueChange"], inputs: ["labels", "minuteStep", "isTimeUnavailable", "presentation", "selectionStyle"],
   stateAxes: { availability: ["enabled", "disabled", "readOnly"], value: ["empty", "partial", "selected"], interaction: ["closed", "editing"] },
   web: { roles: ["button", "dialog", "listbox", "option"], keyboard: ["Tab", "Enter", "Space", "Escape", "ArrowUp", "ArrowDown", "Home", "End"], focus: "roving", dismiss: ["action", "escape", "outside", "blur"] },
   native: { roles: ["button", "dialog", "radio", "adjustable"], states: ["disabled", "expanded", "checked"], actions: ["activate", "dismiss", "increment", "decrement"], dismiss: ["action", "back", "outside"] },
-  scenarios: ["two-columns-share-one-draft-and-overlay", "column-selection-never-dismisses", "confirm-commits-a-complete-available-HH:mm", "cancel-discards-edits", "external-value-reconciles-draft", "inline-parent-owns-confirmation", "unavailable-options-never-activate", "midnight-is-a-valid-value", "wheel-centers-available-slots-without-initial-commit", "wheel-adjustment-preserves-confirm-and-cancel"],
+  scenarios: ["two-columns-share-one-draft-and-overlay", "column-selection-never-dismisses", "confirm-commits-a-complete-available-HH:mm", "cancel-discards-edits", "external-value-reconciles-draft", "inline-parent-owns-confirmation", "unavailable-options-never-activate", "midnight-is-a-valid-value", "wheel-centers-available-slots-without-initial-commit", "wheel-adjustment-preserves-confirm-and-cancel", "confirm-waits-for-both-columns-to-stop"],
 } as const satisfies BehaviorContract;

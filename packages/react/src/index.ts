@@ -363,4 +363,4 @@ export { Asset, AssetGroup, type AssetProps, type AssetGroupProps } from "./asse
 
 export { StatusText, type StatusTextProps } from "./status-text.js";
 
-export { TimePicker, type TimePickerProps } from "./time-picker.js";
+export { TimePicker, type TimePickerHandle, type TimePickerProps } from "./time-picker.js";

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { validateTimePicker, timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, moveTimePickerWheelIndex, resolveTimePickerStart, resolveTimePickerRestIndex, timePickerRecipe } from "../src/time-picker.js";
+import { validateTimePicker, timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, moveTimePickerWheelIndex, resolveTimePickerStart, resolveTimePickerRestIndex, createTimePickerMotion, timePickerRecipe } from "../src/time-picker.js";
 const labels = { label: "Time", hour: "Hour", minute: "Minute", placeholder: "Choose", confirm: "Confirm", cancel: "Cancel" };
 it("preserves midnight and requires both segments without a Date/timezone conversion", () => {
   expect(timePickerDraft("00:00")).toEqual({ hour: "00", minute: "00" });
@@ -46,4 +46,17 @@ it("rests an off-grid value on the row before it", () => {
   expect(resolveTimePickerRestIndex(items, "31")).toBe(2);
   expect(resolveTimePickerRestIndex(items, "45")).toBe(3);
   expect(resolveTimePickerRestIndex(items, null)).toBe(0);
+});
+
+it("answers one confirmation, once every column has stopped", () => {
+  const motion = createTimePickerMotion(), answers: [string, boolean][] = [];
+  const settle = (name: string) => motion.settle(settled => { answers.push([name, settled]); });
+  settle("at rest");
+  motion.turn("hour"); motion.turn("minute");
+  settle("first"); settle("second press");
+  motion.rest("hour");
+  expect(answers).toEqual([["at rest", true], ["second press", false]]);
+  motion.rest("minute"); motion.rest("minute");
+  motion.turn("hour"); settle("cancelled"); motion.cancel(); motion.rest("hour");
+  expect(answers.slice(2)).toEqual([["first", true], ["cancelled", false]]);
 });

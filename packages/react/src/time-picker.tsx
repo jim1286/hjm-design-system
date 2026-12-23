@@ -4,33 +4,38 @@ import { datePickerRecipe } from "@hjmds/design-contracts/components/date-picker
 import { iconRecipe } from "@hjmds/design-contracts/recipes";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type Ref, type RefObject } from "react";
-import { timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, resolveTimePickerRestIndex, resolveTimePickerStart, validateTimePicker, timePickerRecipe, type TimePickerDraft, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
+import { timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, resolveTimePickerRestIndex, resolveTimePickerStart, validateTimePicker, createTimePickerMotion, isTimePickerRow, timePickerRecipe, type TimePickerDraft, type TimePickerHandle, type TimePickerMotion, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
 import { Button } from "./actions.js";
 import { Icon } from "./supplemental-display.js";
 import { Popover } from "./popover.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useHjmTheme } from "./provider.js";
 
-export type TimePickerProps = TimePickerOptions & Readonly<{ layoutStyle?: HjmCompositionStyleProp; className?: string }>;
+export type { TimePickerHandle } from "@hjmds/design-contracts/components/time-picker";
 
-/** Holds a turning wheel on its chosen row. */
-type WheelHandle = Readonly<{ stop(): void }>;
+export type TimePickerProps = TimePickerOptions & Readonly<{ ref?: Ref<TimePickerHandle>; layoutStyle?: HjmCompositionStyleProp; className?: string }>;
 
 const clockTime = () => { const now = new Date(); return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`; };
 
 /** One draft and one confirmation for both columns. Inline mode delegates confirmation to its form. */
-export function TimePicker(props: TimePickerProps) {
+export function TimePicker({ ref, ...props }: TimePickerProps) {
   validateTimePicker(props);
   const { value, onValueChange, labels, disabled, readOnly, description, error, presentation = "field", layoutStyle, className } = props;
   const [open, setOpen] = useState(false), [draft, setDraft] = useState(() => timePickerDraft(value));
   const locked = !!(disabled || readOnly);
   const firstRef = useRef<HTMLButtonElement>(null);
-  /** The draft as of the last scroll event. A press can be handled before that event's render, and must not take an older row. */
+  /** The draft as of the last scroll event, which a confirmation can read before that event's render. */
   const latest = useRef(draft);
   const update = (next: TimePickerDraft) => { latest.current = next; setDraft(next); };
-  const columnsRef = useRef<HTMLDivElement>(null);
-  const hourWheel = useRef<WheelHandle>(null), minuteWheel = useRef<WheelHandle>(null);
-  const stopWheels = () => { hourWheel.current?.stop(); minuteWheel.current?.stop(); };
+  const [motion] = useState(createTimePickerMotion);
+  // A confirmation answered after a wait uses the handlers and rules of that moment, not of the press.
+  const live = useRef(props);
+  live.current = props;
+  // Closing or removing the picker drops a confirmation that is still waiting.
+  useEffect(() => () => motion.cancel(), [open, motion]);
+  /** The time both columns stand on, once they do; null when there is nothing to confirm. */
+  const whenSettled = (done: (time: string | null) => void) => motion.settle(settled => done(settled ? resolveTimePickerValue(latest.current, live.current) : null));
+  useImperativeHandle(ref, () => ({ settle: () => new Promise<string | null>(whenSettled) }));
   // Every value sent and not yet echoed: a fast wheel sends several before the first echo returns, and remembering only
   // the last one took the earlier echoes for outside changes (2026-12-22 Unairplane wheel QA).
   const emitted = useRef<(string | null)[]>([]);
@@ -51,25 +56,13 @@ export function TimePicker(props: TimePickerProps) {
     if (presentation === "inline") { emitted.current.push(result); onValueChange(result); }
   }
   function commit() {
-    const current = resolveTimePickerValue(latest.current, props);
-    if (locked || current === null) return;
-    // The wheel stops on the time being sent, so it never rolls on to another row while the popover closes.
-    stopWheels();
-    onValueChange(current); setOpen(false);
+    if (locked || !open) return;
+    whenSettled(time => { if (time !== null) { live.current.onValueChange(time); setOpen(false); } });
   }
-  useEffect(() => {
-    if (props.selectionStyle !== "wheel") return;
-    // An inline wheel's confirm button belongs to the enclosing form, so a turn stops on the chosen row as anything
-    // outside the columns is pressed, and what the form then sends is the row left in the frame. Turning both columns at
-    // once stays possible.
-    const press = (event: PointerEvent) => { if (!columnsRef.current?.contains(event.target as Node)) stopWheels(); };
-    document.addEventListener("pointerdown", press, true);
-    return () => document.removeEventListener("pointerdown", press, true);
-  }, [props.selectionStyle]);
   const panel = <div style={{ "--hjm-time-row": `${timePickerRecipe.rowHeight}px`, "--hjm-time-height": `${timePickerRecipe.rowHeight * timePickerRecipe.visibleRows}px`, "--hjm-time-summary": `${timePickerRecipe.readoutSize}px`, "--hjm-time-summary-line-height": `${timePickerRecipe.readoutLineHeight}px`, maxWidth: timePickerRecipe.panelWidth } as CSSProperties} className="hjm-time-picker__panel" role="group" aria-label={labels.label}>
     <div className="hjm-time-picker__readout" aria-live="polite" aria-atomic="true">{draft.hour ?? "--"}<span>:</span>{draft.minute ?? "--"}</div>
-    <div ref={columnsRef} className="hjm-time-picker__columns">
-      {(["hour", "minute"] as const).map(part => <TimeColumn key={part} ref={part === "hour" ? hourWheel : minuteWheel} part={part} draft={draft} latest={latest} options={props} locked={locked} firstRef={firstRef}
+    <div className="hjm-time-picker__columns">
+      {(["hour", "minute"] as const).map(part => <TimeColumn key={part} motion={motion} part={part} draft={draft} latest={latest} options={props} locked={locked} firstRef={firstRef}
         onSelect={next => select(part, next)} />)}
     </div>
     {presentation === "field" ? <Button disabled={locked || resolved === null} onClick={commit}>{labels.confirm}</Button> : null}
@@ -82,8 +75,8 @@ export function TimePicker(props: TimePickerProps) {
   </div>;
 }
 
-function TimeColumn({ ref, part, draft, latest, options, locked, firstRef, onSelect }: {
-  ref: Ref<WheelHandle>; part: TimePickerPart; draft: TimePickerDraft; latest: Readonly<{ current: TimePickerDraft }>; options: TimePickerOptions; locked: boolean;
+function TimeColumn({ motion, part, draft, latest, options, locked, firstRef, onSelect }: {
+  motion: TimePickerMotion; part: TimePickerPart; draft: TimePickerDraft; latest: Readonly<{ current: TimePickerDraft }>; options: TimePickerOptions; locked: boolean;
   firstRef: RefObject<HTMLButtonElement | null>; onSelect(value: string): void;
 }) {
   const { environment } = useHjmTheme();
@@ -97,16 +90,21 @@ function TimeColumn({ ref, part, draft, latest, options, locked, firstRef, onSel
   const rowHeight = timePickerRecipe.rowHeight;
   const label = options.labels[part];
 
+  const reveal = () => { if (listRef.current) listRef.current.scrollTop = wheel ? resolveTimePickerRestIndex(items, draft[part]) * rowHeight : Math.max(0, (index - 2) * rowHeight); };
   useLayoutEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
     // Our own scroll edits must not interrupt momentum when a controlled parent echoes the draft.
     const echo = draft[part] === null ? -1 : emitted.current.indexOf(draft[part]);
     if (wheel && echo >= 0) { emitted.current.splice(0, echo + 1); return; }
     emitted.current = [];
     interacting.current = false;
-    list.scrollTop = wheel ? resolveTimePickerRestIndex(items, draft[part]) * rowHeight : Math.max(0, (index - 2) * rowHeight);
-  }, [draft[part], wheel, locked, options.minuteStep]);
+    reveal();
+    motion.rest(part);
+  }, [draft[part], wheel, options.minuteStep]);
+  useLayoutEffect(() => {
+    if (locked) reveal();
+    // Locking or removing a turning wheel leaves no stop to wait for.
+    return () => { interacting.current = false; motion.cancel(); motion.rest(part); };
+  }, [locked, wheel, motion]);
 
   function emit(index: number) {
     const item = items[index];
@@ -114,33 +112,35 @@ function TimeColumn({ ref, part, draft, latest, options, locked, firstRef, onSel
     if (wheel) emitted.current.push(item.value);
     onSelect(item.value);
   }
+  function focusRow(index: number) {
+    const list = listRef.current;
+    if (list?.contains(document.activeElement)) list.querySelectorAll<HTMLButtonElement>("button")[index]?.focus({ preventScroll: true });
+  }
   function choose(index: number) {
     interacting.current = false;
     emit(index);
     if (wheel) {
-      const list = listRef.current;
-      if (list?.contains(document.activeElement)) list.querySelectorAll<HTMLButtonElement>("button")[index]?.focus({ preventScroll: true });
-      list?.scrollTo({ top: index * rowHeight, behavior: environment.reducedMotion ? "instant" : "smooth" });
+      focusRow(index);
+      listRef.current?.scrollTo({ top: index * rowHeight, behavior: environment.reducedMotion ? "instant" : "smooth" });
     }
+    motion.rest(part);
   }
-  useImperativeHandle(ref, () => ({
-    stop() {
-      if (!wheel || !interacting.current) return;
-      // Scroll events still on their way from the turn must not choose again.
-      interacting.current = false;
-      listRef.current?.scrollTo({ top: resolveTimePickerRestIndex(items, latest.current[part]) * rowHeight, behavior: "instant" });
-    },
-  }));
   useEffect(() => {
     const list = listRef.current;
     if (!wheel || !list) return;
     // scrollend includes CSS snapping and waits for touch/trackpad release; no timeout guesses.
     // https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollend_event
     const finish = () => {
-      if (!interacting.current || locked) return;
-      interacting.current = false;
+      if (!motion.isTurning(part)) return;
       const target = resolveTimePickerWheelIndex(items, list.scrollTop);
-      if (target !== null) choose(target);
+      // CSS snaps to an unavailable row too. The wheel goes on to the nearest available one and that scroll ends again.
+      if (target !== null && !isTimePickerRow(list.scrollTop, target)) {
+        list.scrollTo({ top: target * rowHeight, behavior: environment.reducedMotion ? "instant" : "smooth" });
+        return;
+      }
+      interacting.current = false;
+      if (target !== null) { emit(target); focusRow(target); }
+      motion.rest(part);
     };
     list.addEventListener("scrollend", finish);
     return () => list.removeEventListener("scrollend", finish);
@@ -153,9 +153,12 @@ function TimeColumn({ ref, part, draft, latest, options, locked, firstRef, onSel
       {wheel && index >= 0 && <div aria-hidden="true" className="hjm-time-picker__center" />}
       <div ref={listRef} role="listbox" aria-label={label} aria-disabled={locked} className="hjm-time-picker__list" data-wheel={wheel || undefined}
         onWheel={() => { if (wheel && !locked) interacting.current = true; }}
-        onPointerDown={() => { if (wheel && !locked) interacting.current = true; }}
+        // Touching a wheel again takes back a confirmation that was waiting for it to stop.
+        onPointerDown={() => { motion.cancel(); if (wheel && !locked) interacting.current = true; }}
         onScroll={e => {
           if (!wheel || !interacting.current || locked) return;
+          // A browser without scrollend never reports the stop, so a confirmation there takes the row last passed.
+          if ("onscrollend" in window) motion.turn(part);
           const target = resolveTimePickerWheelIndex(items, e.currentTarget.scrollTop);
           if (target !== null) emit(target);
         }}>

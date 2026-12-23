@@ -320,4 +320,4 @@ export { StatusText, type StatusTextProps } from "./status-text.js";
 
 export { Pagination, type PaginationProps } from "./pagination.js";
 
-export { TimePicker, type TimePickerProps } from "./time-picker.js";
+export { TimePicker, type TimePickerHandle, type TimePickerProps } from "./time-picker.js";
