@@ -1,5 +1,6 @@
 "use client";
 
+import { isBrowserChord } from "./internal/key-chord.js";
 import {
   getSliderStepTarget,
   resolveSliderDescriptor,
@@ -186,7 +187,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
   };
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
-    if (event.defaultPrevented || disabled) return;
+    if (event.defaultPrevented || disabled || isBrowserChord(event)) return;
     const intent = intentForKey(event.key);
     if (intent === undefined) return;
     event.preventDefault();

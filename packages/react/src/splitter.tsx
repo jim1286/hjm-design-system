@@ -1,5 +1,6 @@
 "use client";
 
+import { isBrowserChord } from "./internal/key-chord.js";
 import {
   getNextSplitterValue,
   resolveSplitterBoundaryValue,
@@ -143,7 +144,7 @@ export const Splitter = forwardRef<HTMLDivElement, SplitterProps>(function Split
     return next;
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (disabled) return;
+    if (disabled || isBrowserChord(event)) return;
     const root = rootRef.current;
     const flipped = axis === "horizontal" && root !== null && getComputedStyle(root).direction === "rtl";
     const intent = arrowIntent(event.key, axis, flipped);

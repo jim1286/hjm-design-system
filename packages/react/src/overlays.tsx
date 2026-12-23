@@ -1,5 +1,8 @@
 "use client";
 
+import { revealRow } from "./internal/reveal-in-scroller.js";
+import { setPopupOrigin } from "./internal/popup-origin.js";
+import { isBrowserChord, isDropDownChord } from "./internal/key-chord.js";
 import { InitialFocusProvider, useInitialFocusScope, type ModalLayerRef } from "./internal/initial-focus.js";
 import { ScreenFooterContext } from "./internal/screen-footer.js";
 import { initialFocusDefaults, type InitialFocusMode } from "@hjmds/design-contracts/screen-patterns";
@@ -1515,6 +1518,7 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
     ready: presentation !== "anchored" || popupPosition.style.visibility === "visible",
   });
   const setMenuContentRef = useCallback((node: HTMLDivElement | null) => {
+    if (node) setPopupOrigin(node, () => triggerRef.current);
     contentRef.current = node;
     setContentNode(node);
     setMotionNode(node);
@@ -1609,17 +1613,26 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
     setRoving((current) => ({ ...current, id: item.id }));
     itemRefs.current.get(item.id)?.focus();
   };
+  /** Focusing the item that has the focus scrolls nothing, yet the reader may have scrolled it away since. */
+  const focusByKey = (index: number) => {
+    focusAt(index);
+    const row = document.activeElement;
+    const viewport = row?.closest<HTMLElement>(".hjm-menu__viewport");
+    if (!row || !viewport || !contentRef.current?.contains(row)) return;
+    // The bottom panel scrolls its list, the others scroll whole.
+    revealRow(/auto|scroll/.test(getComputedStyle(viewport).overflowY) ? viewport : contentRef.current, row);
+  };
   const moveFocus = (step: 1 | -1) => {
     // From the close button or the panel itself the list is entered at its near end, not one past the roving item.
     const from = items.findIndex((item) => itemRefs.current.get(item.id) === document.activeElement);
     if (from < 0) {
-      focusAt(step === 1 ? firstEnabled() : lastEnabled());
+      focusByKey(step === 1 ? firstEnabled() : lastEnabled());
       return;
     }
     for (let offset = 1; offset <= items.length; offset += 1) {
       const next = (from + step * offset + items.length) % items.length;
       if (canFocus(items[next])) {
-        focusAt(next);
+        focusByKey(next);
         return;
       }
     }
@@ -1663,7 +1676,7 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
       focusIndex, key, typeaheadRef.current, Date.now(),
     );
     typeaheadRef.current = result.state;
-    if (result.index !== undefined) focusAt(result.index);
+    if (result.index !== undefined) focusByKey(result.index);
   };
 
   useEffect(() => {
@@ -1698,6 +1711,7 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
     onKeyDown: (event) => {
       triggerProps.onKeyDown?.(event);
       if (event.defaultPrevented) return;
+      if (event.key.startsWith("Arrow") && isBrowserChord(event) && !isDropDownChord(event)) return;
       if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         openMenu("first");
@@ -1715,6 +1729,7 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
   const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     // An arrow with no item to go to moves nothing, so only a move of focus (onFocus) or Tab ends the parked place.
     if (event.key === "Tab") parkedRef.current = null;
+    if (event.key !== "Tab" && event.key !== "Escape" && isBrowserChord(event)) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
       moveFocus(1);
@@ -1723,22 +1738,19 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
       moveFocus(-1);
     } else if (event.key === "Home") {
       event.preventDefault();
-      focusAt(firstEnabled());
+      focusByKey(firstEnabled());
     } else if (event.key === "End") {
       event.preventDefault();
-      focusAt(lastEnabled());
+      focusByKey(lastEnabled());
     } else if (event.key === "Escape") {
       event.preventDefault();
       close("escape", true);
     } else if (event.key === "Tab" && presentation === "anchored") {
+      // The panel is portalled to the end of the page; the browser takes the step from the trigger instead, as in Menubar.
+      // A modal at its last or first stop has already taken it.
+      if (!event.defaultPrevented) triggerRef.current?.focus();
       close("tab", false);
-    } else if (
-      event.key.length === 1 &&
-      event.key !== " " &&
-      !event.altKey &&
-      !event.ctrlKey &&
-      !event.metaKey
-    ) {
+    } else if (event.key.length === 1 && event.key !== " ") {
       event.preventDefault();
       runTypeahead(event.key);
     }

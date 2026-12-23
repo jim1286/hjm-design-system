@@ -1,5 +1,7 @@
 "use client";
 
+import { resolveTypeaheadQuery } from "./menu-typeahead.js";
+import { isBrowserChord, isDropDownChord } from "./internal/key-chord.js";
 import { fieldGlyphSize } from "./internal/field-end.js";
 import { exitingProps, useOverlayMotion } from "./internal/overlay-origin-motion.js";
 import { useOptionalHjmTheme } from "./provider.js";
@@ -404,7 +406,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
     }
     if (activeKey === null && showOptions) setHighlightedKey(initialHighlight);
   }, [activeKey, initialHighlight, open, showOptions]);
-  const pointedAt = useActiveRowInView(open ? activeOptionId : undefined, popupPosition.style.visibility === "visible", showOptions);
+  const { pointedAt, followKey } = useActiveRowInView(open ? activeOptionId : undefined, popupPosition.style.visibility === "visible", showOptions);
   useEffect(() => {
     if (!open) return;
     const handlePointerDown = (event: PointerEvent) => {
@@ -512,13 +514,8 @@ function SelectInner<Key extends string, SectionKey extends string>(
     changeOpen(false, "selection");
   };
   const runTypeahead = (key: string) => {
-    const now = Date.now();
-    const previous = now - typeaheadRef.current.time < 500
-      ? typeaheadRef.current.value
-      : "";
-    const combined = `${previous}${key}`;
-    const query = new Set(combined.toLocaleLowerCase()).size === 1 ? key : combined;
-    typeaheadRef.current = { value: combined, time: now };
+    const { state, query } = resolveTypeaheadQuery(key, typeaheadRef.current, Date.now());
+    typeaheadRef.current = state;
     const match = getCollectionTypeaheadMatch(source, query, {
       startsAfterKey: activeKey === emptySelectionKey
         ? reconciledSelectedKey
@@ -527,6 +524,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
     });
     if (match !== undefined) {
       setHighlightedKey(match);
+      followKey();
       if (!open) changeOpen(true, "keyboard");
     }
   };
@@ -537,6 +535,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
       event.key as WebKeyboardKey,
     );
     if (navigationIntent !== undefined) {
+      if (isBrowserChord(event) && !isDropDownChord(event)) return;
       event.preventDefault();
       if (!open) {
         openWithIntent(
@@ -545,7 +544,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
             : "first",
         );
       }
-      else moveHighlight(navigationIntent);
+      else { moveHighlight(navigationIntent); followKey(); }
       return;
     }
     if (event.key === "Enter" || event.key === " ") {
@@ -561,9 +560,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
     } else if (
       event.key.length === 1 &&
       event.key !== " " &&
-      !event.altKey &&
-      !event.ctrlKey &&
-      !event.metaKey
+      !isBrowserChord(event)
     ) {
       event.preventDefault();
       runTypeahead(event.key);

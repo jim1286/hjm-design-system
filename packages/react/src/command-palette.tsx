@@ -1,5 +1,6 @@
 "use client";
 
+import { isTextChord } from "./internal/key-chord.js";
 import { useActiveRowInView } from "./internal/reveal-in-scroller.js";
 import {
   canDismissCommandPalette,
@@ -163,7 +164,7 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
   // Without a query to change, the command chosen last time stayed active out of sight and Enter ran it.
   useEffect(() => { if (open) setActiveId(null); }, [open]);
 
-  const pointedAt = useActiveRowInView(open && active ? `${id}-${active.id}` : undefined, list !== null, active ? enabled.indexOf(active) : -1);
+  const { pointedAt, followKey } = useActiveRowInView(open && active ? `${id}-${active.id}` : undefined, list !== null, active ? enabled.indexOf(active) : -1);
 
   const change = (next: boolean, reason: CommandPaletteOpenChangeDetails["reason"]) => {
     if (openProp === undefined) setInternalOpen(next);
@@ -205,10 +206,13 @@ export const CommandPalette = forwardRef(function CommandPalette<Key extends str
     if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
     const intent = getCollectionNavigationIntent(event.key as never);
     if (intent) {
+      // The caret and the selection of the typed text stay with the field.
+      if (isTextChord(event)) return;
       const target = getCollectionNavigationTarget({ items: enabled }, active?.id ?? null, intent, true);
       if (target === undefined) return;
       event.preventDefault();
       setActiveId(target as Key);
+      followKey();
       return;
     }
     if (event.key === "Enter" && active) {

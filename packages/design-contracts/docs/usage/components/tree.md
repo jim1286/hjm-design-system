@@ -83,6 +83,7 @@ Native: 없음.
 - 노드의 `textValue`는 필수이고 typeahead 대상이다. `children`은 없거나 하나 이상이다(빈 배열 금지).
   id는 트리 전체에서 유일해야 한다.
 - 행 안에 버튼·링크를 넣지 않는다. 노드 하나가 유일한 포커스 대상이다(roving tab stop).
+- Web에서 이어 친 글자는 한 낱말로 보고 지금 행부터 맞춰 보며, 같은 글자를 되풀이하면 다음 행으로 간다. Alt·Ctrl·⌘를 함께 누른 방향키·Home·End는 브라우저 몫이다(Alt+← 뒤로 가기 등).
 - 배치는 `layoutStyle`로 한다. `className`으로 들여쓰기·행 모양을 덮지 않는다(recipe 소유).
 
 ## 함정

@@ -173,7 +173,8 @@ product image/menu behavior and removes the matching peers. There is no persiste
 
 The 2026-10-01 audit found independent typeahead policies in Menu, MorphingMenu and ContextMenu.
 Their Web item searches now share the base Menu's 500ms reset, declared textValue, circular search
-and repeated-character cycling. Menu opening, OS context-menu behavior and presentation stay host-owned.
+and repeated-character cycling. Letters typed in a row narrow the search from the current item; only a repeated letter
+moves on from it. Select, Tree and Menubar follow the same rule (2026-12-24). Menu opening, OS context-menu behavior and presentation stay host-owned.
 
 CarouselMotion now resolves slide IDs, selected/inert state, accessible names and finite navigation
 through the canonical Carousel contract in both renderers. Its optional composeAccessibleName

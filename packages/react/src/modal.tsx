@@ -1,5 +1,6 @@
 "use client";
 
+import { getPopupOrigin } from "./internal/popup-origin.js";
 import { listenForEscape, settleEscape } from "./internal/escape.js";
 import { PortalGround } from "./internal/portal-ground.js";
 import { layer } from "@hjmds/design-contracts/foundations";
@@ -387,7 +388,13 @@ export function useModalFocus({
       const handleKeyDown = (event: KeyboardEvent) => {
         if (getTopModal() !== modal || event.isComposing || event.keyCode === 229) return;
         if (event.key !== "Tab") return;
-        const focusable = getModalFocusable(modal);
+        // A menu panel is portalled past the modal; its step in the Tab order is the place that opened it, and its items are
+        // no stops of their own. A Popover's fields and buttons are stops themselves, already in the list.
+        const held = document.activeElement;
+        const opened = getPopupOrigin(held);
+        const menu = opened && modalContainsNode(modal, opened.origin) ? opened : null;
+        const current = menu?.origin ?? held;
+        const focusable = getModalFocusable(modal).filter((stop) => !menu?.panel.contains(stop));
         if (focusable.length === 0) {
           event.preventDefault();
           content.focus();
@@ -395,11 +402,6 @@ export function useModalFocus({
         }
         const first = focusable[0]!;
         const last = focusable.at(-1)!;
-        // A menu panel that holds focus itself (Menubar) is portaled past the modal and has no stops of its own; its step in
-        // the Tab order is the trigger that opened it. A Popover's fields and buttons are stops themselves, already in the list.
-        const held = document.activeElement;
-        const menu = held?.id && held.getAttribute("role") === "menu" && getOwnedPopupHosts(modal).some((host) => host.contains(held));
-        const current = menu ? content.querySelector(`[aria-expanded="true"][aria-controls="${CSS.escape(held.id)}"]`) ?? held : held;
         if (event.shiftKey && (current === first || !(current instanceof Node) || !modalContainsNode(modal, current))) {
           event.preventDefault();
           last.focus();

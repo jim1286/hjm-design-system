@@ -1,5 +1,6 @@
 "use client";
 
+import { isDropDownChord, isTextChord } from "./internal/key-chord.js";
 import { useActiveRowInView } from "./internal/reveal-in-scroller.js";
 import { fieldGlyphSize } from "./internal/field-end.js";
 import type { CSSProperties } from "react";
@@ -243,7 +244,9 @@ function nextEnabled(
 ): number {
   if (items.length === 0) return -1;
   for (let offset = 1; offset <= items.length; offset += 1) {
-    const candidate = (current + direction * offset + items.length) % items.length;
+    // With nothing active yet, ↑ enters at the last item: one before the first, not before "none".
+    const from = current < 0 && direction === -1 ? 0 : current;
+    const candidate = (from + direction * offset + items.length) % items.length;
     if (!items[candidate]?.disabled) return candidate;
   }
   return -1;
@@ -427,10 +430,10 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
     const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
       onKeyDown?.(event);
       if (event.defaultPrevented || disabled || readOnly || event.nativeEvent.isComposing || event.keyCode === 229) return;
-      if (
-        loading &&
-        ["ArrowDown", "ArrowUp", "Home", "End", "Enter"].includes(event.key)
-      ) {
+      const moves = event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End";
+      // The caret and the selection of the typed text stay with the field.
+      if (moves && isTextChord(event) && !isDropDownChord(event)) return;
+      if (loading && (event.key === "Home" || event.key === "End" ? open : moves || event.key === "Enter")) {
         event.preventDefault();
         return;
       }
@@ -446,12 +449,15 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
         setActiveIndex((current) =>
           nextEnabled(filteredItems, current, event.key === "ArrowDown" ? 1 : -1),
         );
+        followKey();
       } else if (open && event.key === "Home") {
         event.preventDefault();
         setActiveIndex(firstEnabled());
+        followKey();
       } else if (open && event.key === "End") {
         event.preventDefault();
         setActiveIndex(lastEnabled());
+        followKey();
       } else if (open && event.key === "Enter" && activeIndex >= 0) {
         event.preventDefault();
         const item = filteredItems[activeIndex];
@@ -464,7 +470,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
       }
     };
     const activeItem = activeIndex >= 0 ? filteredItems[activeIndex] : undefined;
-    const pointedAt = useActiveRowInView(open && activeItem ? `${controlId}-option-${activeIndex}` : undefined, popupPosition.style.visibility === "visible", loading);
+    const { pointedAt, followKey } = useActiveRowInView(open && activeItem ? `${controlId}-option-${activeIndex}` : undefined, popupPosition.style.visibility === "visible", loading);
 
     return (
       <Field

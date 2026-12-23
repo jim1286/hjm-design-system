@@ -1,6 +1,8 @@
 "use client";
 
 import { useActiveRowInView } from "./internal/reveal-in-scroller.js";
+import { isBrowserChord } from "./internal/key-chord.js";
+import { setPopupOrigin } from "./internal/popup-origin.js";
 import { resolveMenuTypeahead } from "./menu-typeahead.js";
 import {
   resolveContextMenuAnchor,
@@ -18,6 +20,7 @@ import {
   useState,
   type CSSProperties,
   type ReactNode,
+  type SyntheticEvent,
 } from "react";
 import { classNames } from "./internal.js";
 import { listenForEscape, settleEscape } from "./internal/escape.js";
@@ -104,11 +107,12 @@ export function ContextMenu<Key extends string = string>({
   const shown = useRetained(anchor !== null, { anchor, items, title });
   const setMenuRef = useCallback((node: HTMLDivElement | null) => {
     menuRef.current = node;
+    if (node) setPopupOrigin(node, () => returnFocusRef.current);
     setMenuMounted(node !== null);
     setMotionNode(node);
   }, [setMotionNode]);
 
-  const pointedAt = useActiveRowInView(anchor !== null && enabled.length > 0 ? `${menuId}-item-${resolvedActiveIndex}` : undefined, menuMounted);
+  const { pointedAt, followKey } = useActiveRowInView(anchor !== null && enabled.length > 0 ? `${menuId}-item-${resolvedActiveIndex}` : undefined, menuMounted);
 
   useLayoutEffect(() => {
     if (anchor === null || !menuMounted || menuRef.current === null) return;
@@ -125,28 +129,6 @@ export function ContextMenu<Key extends string = string>({
   useEffect(() => {
     if (anchor === null) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        event.preventDefault();
-        setActiveIndex((previous) => {
-          const next = event.key === "ArrowDown" ? previous + 1 : previous - 1;
-          return (next + enabled.length) % Math.max(enabled.length, 1);
-        });
-        return;
-      }
-      if (event.key === "Home" || event.key === "End") {
-        event.preventDefault();
-        setActiveIndex(event.key === "Home" ? 0 : Math.max(enabled.length - 1, 0));
-        return;
-      }
-      if (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        const result = resolveMenuTypeahead(enabled, resolvedActiveIndex, event.key, typeahead.current, Date.now());
-        typeahead.current = result.state;
-        if (result.index !== undefined) {
-          event.preventDefault();
-          setActiveIndex(result.index);
-        }
-        return;
-      }
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         const item = enabled[resolvedActiveIndex];
@@ -154,7 +136,36 @@ export function ContextMenu<Key extends string = string>({
         return;
       }
       if (event.key === "Tab") {
+        // The menu is portalled to the end of the page; the browser takes the step from where it was opened instead, as in
+        // Menubar. A modal at its last or first stop has already taken it.
+        if (!event.defaultPrevented) returnFocusRef.current?.focus();
         setAnchor(null);
+        return;
+      }
+      if (isBrowserChord(event)) return;
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        setActiveIndex((previous) => {
+          const next = event.key === "ArrowDown" ? previous + 1 : previous - 1;
+          return (next + enabled.length) % Math.max(enabled.length, 1);
+        });
+        followKey();
+        return;
+      }
+      if (event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        setActiveIndex(event.key === "Home" ? 0 : Math.max(enabled.length - 1, 0));
+        followKey();
+        return;
+      }
+      if (event.key.length === 1) {
+        const result = resolveMenuTypeahead(enabled, resolvedActiveIndex, event.key, typeahead.current, Date.now());
+        typeahead.current = result.state;
+        if (result.index !== undefined) {
+          event.preventDefault();
+          setActiveIndex(result.index);
+          followKey();
+        }
       }
     };
     const onPointerDown = (event: PointerEvent) => {
@@ -179,7 +190,10 @@ export function ContextMenu<Key extends string = string>({
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [anchor, resolvedActiveIndex, enabled, onAction]);
+  }, [anchor, resolvedActiveIndex, enabled, onAction, followKey]);
+
+  // React brings the portalled menu's own events here too; a press inside an open menu must not open it again elsewhere.
+  const fromMenu = (event: SyntheticEvent) => menuRef.current?.contains(event.target as Node) === true;
 
   return (
     <div
@@ -189,6 +203,7 @@ export function ContextMenu<Key extends string = string>({
       style={layoutStyle}
       onContextMenu={(event) => {
         event.preventDefault();
+        if (fromMenu(event)) return;
         open("pointer", { x: event.clientX, y: event.clientY });
       }}
       onKeyDown={(event) => {
@@ -196,11 +211,11 @@ export function ContextMenu<Key extends string = string>({
         // without them the feature does not exist without a pointer.
         if ((event.shiftKey && event.key === "F10") || event.key === "ContextMenu") {
           event.preventDefault();
-          open("keyboard", null);
+          if (!fromMenu(event)) open("keyboard", null);
         }
       }}
       onPointerDown={(event) => {
-        if (event.pointerType !== "touch") return;
+        if (event.pointerType !== "touch" || fromMenu(event)) return;
         cancelLongPress();
         const origin = { x: event.clientX, y: event.clientY };
         pressOrigin.current = origin;

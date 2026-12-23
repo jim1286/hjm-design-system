@@ -110,7 +110,7 @@ Web                                   Native
 | 항목 | Web | Native |
 | --- | --- | --- |
 | 후보 표시 | 입력 아래 떠 있는 listbox(portal) | 입력 아래 문서 흐름 안 목록 |
-| 키보드 | ↑↓ 이동, Enter 확정, Esc 닫기(입력은 유지) | 해당 없음(누름으로 확정) |
+| 키보드 | ↑↓ 이동, Enter 확정, Esc 닫기(입력은 유지). Esc로 닫은 멘션은 글자를 더 쳐도 다시 열리지 않고, 새 트리거 문자를 치거나 커서가 그 멘션을 벗어났다 돌아오면 열린다. Shift와 함께 누른 방향키는 글자 선택이다 | 해당 없음(누름으로 확정) |
 | 기본 후보 렌더 | `label` + `description` | `label`만 |
 | 추가 prop | `className`, ref(`HTMLTextAreaElement`). `style`은 안쪽 textarea에 붙는다 | `listStyle`은 제거된 속성(후보 목록의 외형은 recipe가 소유한다) |
 

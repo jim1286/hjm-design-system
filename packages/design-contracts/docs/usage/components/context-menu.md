@@ -126,6 +126,7 @@ import { Pressable } from "react-native";
 - Web 항목은 `MenuItemDescriptor`(`id`·`label`·`textValue` 필수, `shortcut`·`disabled`·`tone` 선택)다.
   `description`은 타입에 있지만 ContextMenu는 그리지 않는다.
 - Web 영역은 `tabIndex=0` 래퍼가 되어 키보드로 열 수 있다. 같은 명령을 다른 보이는 경로에도 둔다.
+- Web에서 열린 메뉴의 Tab·Shift+Tab은 메뉴를 닫고 메뉴를 연 자리의 다음·이전 요소로 간다. 열린 메뉴 안을 우클릭하거나 길게 눌러도 메뉴는 그대로 있다. Alt·Ctrl·⌘를 함께 누른 방향키·Home·End는 브라우저 몫이다(Alt+← 뒤로 가기 등).
 - `NativeContextMenu`의 `children`은 접근 가능한 native 요소 하나다(`asChild`로 트리거가 된다).
   항목이 비거나, id가 중복되거나, id·라벨이 비면 실행 중 `TypeError`다.
 - 메뉴 색·모양은 OS(Native)와 `menuRecipe`(Web)가 소유한다. 임의 색은 지원하지 않는다.

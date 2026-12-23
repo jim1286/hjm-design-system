@@ -1,5 +1,6 @@
 "use client";
 
+import { isBrowserChord } from "./internal/key-chord.js";
 import {
   moveTransferListSelection,
   reconcileTransferListSelection,
@@ -190,6 +191,7 @@ export const TransferList = forwardRef(function TransferList<Id extends string =
         const target = panelItems[Math.min(Math.max(nextIndex, 0), panelItems.length - 1)];
         if (target) { event.preventDefault(); focusRow(panel, target.id); }
       };
+      if (isBrowserChord(event) && event.key !== " " && event.key !== "Enter") return;
       if (event.key === "ArrowDown") goto(index + 1);
       else if (event.key === "ArrowUp") goto(index - 1);
       else if (event.key === "Home") goto(0);

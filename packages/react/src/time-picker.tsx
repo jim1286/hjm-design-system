@@ -1,4 +1,5 @@
 "use client";
+import { isBrowserChord } from "./internal/key-chord.js";
 import { Clock } from "lucide";
 import { datePickerRecipe } from "@hjmds/design-contracts/components/date-picker";
 import { iconRecipe } from "@hjmds/design-contracts/recipes";
@@ -254,7 +255,7 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
           }} onKeyDown={e => {
             // The browser's own page scroll would move the wheel's rows under the frame without choosing one.
             const page = wheel && (e.key === "PageDown" || e.key === "PageUp");
-            if (!page && !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+            if (isBrowserChord(e) || !page && !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
             e.preventDefault();
             const enabled = items.map((entry, index) => ({ ...entry, index })).filter(entry => !entry.disabled);
             const position = enabled.findIndex(entry => entry.value === item.value);

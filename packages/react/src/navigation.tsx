@@ -1,5 +1,6 @@
 "use client";
 
+import { isBrowserChord } from "./internal/key-chord.js";
 import { resolveSwipeTabIndicator, type TabSwipePosition, resolveTabIndicator, resolveTabsAppearance, type TabsAppearance, type GooeyIndicatorRect } from "@hjmds/design-contracts/gooey-navigation";
 import { springTiming } from "./internal/motion.js";
 export type { TabsAppearance };
@@ -467,6 +468,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
     });
   };
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
+    if (isBrowserChord(event)) return;
     const intent = getTabNavigationIntent(
       event.key === " " ? "Space" : event.key as Parameters<typeof getTabNavigationIntent>[0],
       orientation,

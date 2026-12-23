@@ -1,5 +1,6 @@
 "use client";
 
+import { isBrowserChord } from "./internal/key-chord.js";
 import { fieldGlyphSize } from "./internal/field-end.js";
 import {
   commitNumberFieldInput,
@@ -300,7 +301,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
     const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
       onKeyDown?.(event);
       if (event.defaultPrevented || disabled || readOnly || event.nativeEvent.isComposing || event.keyCode === 229) return;
-      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !isBrowserChord(event)) {
         event.preventDefault();
         stepValue(event.key === "ArrowUp" ? "increment" : "decrement");
       } else if (event.key === "Enter") {

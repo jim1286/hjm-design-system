@@ -998,6 +998,11 @@ describe("expanded cross-platform component contracts", () => {
       "c",
     );
     expect(getCollectionTypeaheadMatch(source, "be")).toBeUndefined();
+    // A longer prefix may stay on the current item; a single letter always goes to the next match.
+    const words = { items: ["복사", "복사 링크", "삭제"].map((label) => ({ id: label, label, textValue: label })) };
+    expect(getCollectionTypeaheadMatch(words, "복", { startsAfterKey: "복사" })).toBe("복사 링크");
+    expect(getCollectionTypeaheadMatch(words, "복사", { startsAfterKey: "복사" })).toBe("복사");
+    expect(getCollectionTypeaheadMatch(words, "복사")).toBe("복사");
     expect(getCollectionNavigationIntent("ArrowDown")).toBe("next");
     expect(getCollectionNavigationIntent("ArrowUp")).toBe("previous");
     expect(getCollectionNavigationIntent("Home")).toBe("first");

@@ -1,6 +1,9 @@
 "use client";
 
 import { useActiveRowInView } from "./internal/reveal-in-scroller.js";
+import { isBrowserChord } from "./internal/key-chord.js";
+import { setPopupOrigin } from "./internal/popup-origin.js";
+import { resolveMenuTypeahead } from "./menu-typeahead.js";
 import { layer } from "@hjmds/design-contracts/foundations";
 import {
   menubarRecipe,
@@ -86,12 +89,15 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
   const placed = panelPosition.style.visibility === "visible";
   // One panel serves every menu: the next one starts at its own top.
   useLayoutEffect(() => { if (panelNode) panelNode.scrollTop = 0; }, [panelNode, shownId]);
-  const pointedAt = useActiveRowInView(activeItemId, placed);
+  const { pointedAt, followKey } = useActiveRowInView(activeItemId, placed);
   const theme = useOptionalHjmTheme();
   const { visible: panelVisible, setNode: setMotionNode } = useOverlayMotion(effectiveOpenId !== null, {
     kind: "menu", reduced: theme?.environment.reducedMotion, ready: panelPosition.style.visibility === "visible",
   });
   const setPanelRef = useCallback((node: HTMLDivElement | null) => { setPanelNode(node); setMotionNode(node); }, [setMotionNode]);
+  useLayoutEffect(() => { if (panelNode) setPopupOrigin(panelNode, () => openLabelRef.current); }, [panelNode, openLabelRef]);
+  const typeahead = useRef({ value: "", time: 0 });
+  useEffect(() => { typeahead.current = { value: "", time: 0 }; }, [effectiveOpenId]);
 
   useEffect(() => {
     if (openId === null) return;
@@ -149,13 +155,16 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
       } as CSSProperties}
       onKeyDown={(event) => {
         if (resolvedFocusedId === undefined) return;
+        // Enter and Space act with any modifier, as they do on the buttons of Menu.
+        const activates = event.key === "Enter" || event.key === " ";
+        if (!activates && event.key !== "Escape" && event.key !== "Tab" && isBrowserChord(event)) return;
         const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
         if (event.key === "ArrowRight") { event.preventDefault(); move(rtl ? "previous" : "next"); return; }
         if (event.key === "ArrowLeft") { event.preventDefault(); move(rtl ? "next" : "previous"); return; }
         if (event.key === "Home" || event.key === "End") {
           event.preventDefault();
           // In an open menu these reach its own ends, as in Menu and ContextMenu; the arrows move between menus.
-          if (effectiveOpenId !== null) { setActiveItemIndex(event.key === "Home" ? 0 : Math.max(openItems.length - 1, 0)); return; }
+          if (effectiveOpenId !== null) { setActiveItemIndex(event.key === "Home" ? 0 : Math.max(openItems.length - 1, 0)); followKey(); return; }
           const target = (event.key === "Home" ? enabledMenus[0] : enabledMenus.at(-1))?.id;
           if (target !== undefined) goTo(target);
           return;
@@ -174,10 +183,12 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
           return;
         }
         if (effectiveOpenId === null) {
-          if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp" || activates) {
             event.preventDefault();
+            const items = enabledMenus.find((menu) => menu.id === resolvedFocusedId)?.items.filter((item) => item.disabled !== true) ?? [];
             setOpenId(resolvedFocusedId);
-            setActiveItemIndex(0);
+            // ↑ enters at the end, as on Menu's trigger.
+            setActiveItemIndex(event.key === "ArrowUp" ? Math.max(items.length - 1, 0) : 0);
           }
           return;
         }
@@ -187,9 +198,20 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
             const next = event.key === "ArrowDown" ? previous + 1 : previous - 1;
             return (next + openItems.length) % Math.max(openItems.length, 1);
           });
+          followKey();
           return;
         }
-        if (event.key === "Enter" || event.key === " ") {
+        if (event.key.length === 1 && !activates) {
+          const result = resolveMenuTypeahead(openItems, resolvedItemIndex, event.key, typeahead.current, Date.now());
+          typeahead.current = result.state;
+          if (result.index !== undefined) {
+            event.preventDefault();
+            setActiveItemIndex(result.index);
+            followKey();
+          }
+          return;
+        }
+        if (activates) {
           event.preventDefault();
           const item = openItems[resolvedItemIndex];
           if (item) {
@@ -214,7 +236,19 @@ export function Menubar<Key extends string = string, MenuKey extends string = st
               aria-controls={open ? panelId : undefined}
               disabled={menu.disabled}
               tabIndex={menu.id === resolvedFocusedId ? 0 : -1}
-              onFocus={(event) => { focusedNode.current = event.currentTarget; setFocusedId(menu.id); }}
+              onFocus={(event) => {
+                focusedNode.current = event.currentTarget;
+                const from = event.relatedTarget;
+                const entered = !(from instanceof Node) || (!rootRef.current?.contains(from) && !panelNode?.contains(from));
+                if (entered && effectiveOpenId !== null && placed && panelNode) {
+                  // Opened before the reader came: focus belongs to the open menu's panel, or Enter on this label would run
+                  // an item of another menu.
+                  setFocusedId(effectiveOpenId);
+                  panelNode.focus({ preventScroll: true });
+                  return;
+                }
+                setFocusedId(menu.id);
+              }}
               data-open={open || undefined}
               className="hjm-menubar__label"
               onClick={(event) => {

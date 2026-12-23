@@ -1,5 +1,6 @@
 "use client";
 
+import { isBrowserChord } from "./internal/key-chord.js";
 import { useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { resolveVirtualListRowHeight, resolveVirtualWindow, validateListKeys, type VirtualListHandle, type VirtualListRowHeight } from "@hjmds/design-contracts/components/virtual-list";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
@@ -92,7 +93,7 @@ export function VirtualList<T>({ items, keyExtractor, renderItem, rowHeight: row
     // row fill is not cut or turned into horizontal scroll (2026-10-17).
     style={{ ...listRowScrollRoom(), ...layoutStyle, overflowY: "auto", height: heightProp ?? "100%", position: "relative" }} onScroll={event => setScrollTop(event.currentTarget.scrollTop)}
     onKeyDown={event => {
-      if (height === null || !items.length || !(event.target instanceof HTMLElement) || (event.target !== event.currentTarget && !event.target.hasAttribute("data-virtual-row"))) return;
+      if (isBrowserChord(event) || height === null || !items.length || !(event.target instanceof HTMLElement) || (event.target !== event.currentTarget && !event.target.hasAttribute("data-virtual-row"))) return;
       const next = event.key === "ArrowDown" ? Math.min(selected + 1, items.length - 1) : event.key === "ArrowUp" ? Math.max(0, selected - 1) : event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : null;
       if (next === null) return; event.preventDefault(); moveFocus.current = true; setActive({ key: keys[next]!, index: next });
       const top = next * rowHeight; const viewport = event.currentTarget;

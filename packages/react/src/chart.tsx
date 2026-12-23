@@ -1,5 +1,6 @@
 "use client";
 
+import { isBrowserChord } from "./internal/key-chord.js";
 import { CheckGlyph } from "./internal/lucide-glyph.js";
 import {
   useCallback,
@@ -237,6 +238,7 @@ function valueText(categories: readonly string[], series: readonly ChartSeries[]
 
 /** Arrow/Home/End stepping over observed indices only; returns undefined for unrelated keys. */
 function keyStep(event: KeyboardEvent, available: readonly number[], focus: number | null, nextKeys: readonly string[], previousKeys: readonly string[]): number | null | undefined {
+  if (isBrowserChord(event)) return undefined;
   if (nextKeys.includes(event.key)) return stepChartIndex(available, focus, 1);
   if (previousKeys.includes(event.key)) return stepChartIndex(available, focus, -1);
   if (event.key === "Home") return available[0] ?? null;
@@ -937,6 +939,7 @@ export function ScatterChart({
   const position = ordered.findIndex((p) => p.id === focused);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     let next: ScatterDatum | undefined;
+    if (isBrowserChord(event)) return;
     if (event.key === "ArrowRight" || event.key === "ArrowUp") next = ordered[Math.min(ordered.length - 1, position + 1)];
     else if (event.key === "ArrowLeft" || event.key === "ArrowDown") next = ordered[position < 0 ? ordered.length - 1 : Math.max(0, position - 1)];
     else if (event.key === "Home") next = ordered[0];

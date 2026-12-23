@@ -1,4 +1,5 @@
 "use client";
+import { isBrowserChord } from "./internal/key-chord.js";
 import { CollapsibleMarker } from "./collapsible.js";
 import { Disclosure } from "./internal/disclosure.js";
 import { IdentityAction } from "./internal/identity-action.js";
@@ -229,7 +230,7 @@ export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(
               disabled={item.disabled}
               onClick={() => toggle(item.id)}
               onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
-                const target = accordionFocusTarget(items, index, event.key);
+                const target = isBrowserChord(event) ? undefined : accordionFocusTarget(items, index, event.key);
                 if (target === undefined || target < 0) return;
                 event.preventDefault();
                 triggerRefs.current.get(items[target]!.id)?.focus();
@@ -1028,7 +1029,7 @@ function TimelineInner<Id extends string = string>(
       select(event.currentTarget, focusedId, true);
       return;
     }
-    const target = getTimelineSelectionTarget(items, focusedId, event.key);
+    const target = isBrowserChord(event) ? undefined : getTimelineSelectionTarget(items, focusedId, event.key);
     if (target === undefined) return;
     event.preventDefault();
     select(event.currentTarget, target);

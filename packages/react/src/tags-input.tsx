@@ -1,5 +1,7 @@
 "use client";
 
+import { isTextChord } from "./internal/key-chord.js";
+import { useActiveRowInView } from "./internal/reveal-in-scroller.js";
 import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
 import { useOptionalHjmTheme } from "./provider.js";
 import {
@@ -99,11 +101,16 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
   const activeSuggestion = suggestions?.find((item) => item.id === activeSuggestionId && !item.disabled) ?? null;
   const inputRef = useRef<HTMLInputElement>(null);
   const id = `hjm-tags-${useId().replaceAll(":", "")}`;
+  const { pointedAt, followKey } = useActiveRowInView(openSuggestions && activeSuggestion ? `${id}-suggestion-${activeSuggestion.id}` : undefined, suggestionsVisible, activeSuggestion ? suggestions?.indexOf(activeSuggestion) : -1);
 
   const changeDraft = (next: string) => {
     setDraft(next);
     setSuggestionsDismissed(false);
     onDraftChange?.(next);
+  };
+  const dismissSuggestions = () => {
+    setSuggestionsDismissed(true);
+    setActiveSuggestionId(null);
   };
   const commit = (value: string) => {
     if (disabled) return;
@@ -126,7 +133,7 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
     // IME confirmation keys belong to the composition, not tag submission.
     if (disabled || event.nativeEvent.isComposing || event.keyCode === 229) return;
     const key = event.key;
-    if (hasSuggestions && (key === "ArrowDown" || key === "ArrowUp")) {
+    if (hasSuggestions && (key === "ArrowDown" || key === "ArrowUp") && !isTextChord(event)) {
       event.preventDefault();
       setSuggestionsDismissed(false);
       setActiveSuggestionId(resolveTagsInputActiveSuggestion(
@@ -134,15 +141,17 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
         activeSuggestionId,
         key === "ArrowDown" ? "next" : "previous",
       ));
+      followKey();
       return;
     }
     if (key === "Escape" && openSuggestions) {
       // Dismissing the candidate list must not clear what the user typed.
       event.preventDefault();
-      setSuggestionsDismissed(true);
-      setActiveSuggestionId(null);
+      dismissSuggestions();
       return;
     }
+    // Before the browser takes the step: a list that scrolls is a Tab stop of its own in Chromium.
+    if (key === "Tab") dismissSuggestions();
     const isCommitKey =
       (key === "Enter" && commitKeys.includes("Enter")) ||
       (key === "," && commitKeys.includes("Comma")) ||
@@ -215,11 +224,14 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
           aria-autocomplete={suggestions ? "list" : undefined}
           onChange={(event) => { changeDraft(event.target.value); setArmedIndex(null); setActiveSuggestionId(null); }}
           onKeyDown={onKeyDown}
-          onBlur={() => { if (commitKeys.includes("Blur")) commit(draft); setArmedIndex(null); }}
+          onBlur={() => { if (commitKeys.includes("Blur")) commit(draft); setArmedIndex(null); dismissSuggestions(); }}
         />
       </div>
       {suggestionsVisible ? (
-        <ul ref={setSuggestionsNode} {...exitingProps(openSuggestions)} id={`${id}-suggestions`} role="listbox" aria-label={suggestionsLabel} className="hjm-tags-input__suggestions">
+        <ul ref={setSuggestionsNode} {...exitingProps(openSuggestions)} id={`${id}-suggestions`} role="listbox" aria-label={suggestionsLabel} className="hjm-tags-input__suggestions"
+          // A press on the list, its edge and scrollbar included, must not blur the input: the draft is committed or lost
+          // there and the list closes.
+          onMouseDown={(event) => event.preventDefault()}>
           {shownSuggestions.map((item) => (
             <li
               key={item.id}
@@ -229,10 +241,8 @@ export const TagsInput = forwardRef<HTMLInputElement, TagsInputProps>(function T
               aria-disabled={item.disabled || undefined}
               data-active={item.id === activeSuggestionId || undefined}
               className="hjm-tags-input__suggestion hjm-selection-row"
-              // The press must not blur the input: the draft it replaces is committed or lost there.
-              onMouseDown={(event) => event.preventDefault()}
               onClick={() => { if (!disabled && !item.disabled) commit(item.value ?? item.label); }}
-              onMouseEnter={() => { if (!item.disabled) setActiveSuggestionId(item.id); }}
+              onMouseMove={(event) => { if (!item.disabled && pointedAt(event, `${id}-suggestion-${item.id}`)) setActiveSuggestionId(item.id); }}
             >
               {item.label}
             </li>

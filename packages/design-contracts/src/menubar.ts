@@ -109,7 +109,7 @@ export const menubarBehavior = {
   },
   web: {
     roles: ["menubar", "menuitem", "menu"],
-    keyboard: ["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End", "Enter", "Space", "Escape"],
+    keyboard: ["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End", "Enter", "Space", "Escape", "Typeahead"],
     focus: "roving",
     dismiss: ["escape", "outside"],
   },

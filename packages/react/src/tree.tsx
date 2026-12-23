@@ -1,5 +1,7 @@
 "use client";
 
+import { resolveTypeaheadQuery } from "./menu-typeahead.js";
+import { isBrowserChord } from "./internal/key-chord.js";
 import {
   getTreeArrowKeyIntent,
   getTreeArrowResult,
@@ -55,7 +57,6 @@ export type TreeProps<Id extends string = string> = Readonly<{
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 
-const typeaheadResetMs = 500;
 
 function selectedIds<Id extends string>(selection: TreeSelectionModel<Id> | undefined): ReadonlySet<Id> {
   if (!selection || selection.mode === "none") return new Set<Id>();
@@ -131,7 +132,7 @@ export const Tree = forwardRef(function Tree<Id extends string = string>(
   const activeId = fallbackId ?? visible[0]?.id ?? null;
   const focusWithin = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const typeahead = useRef<Readonly<{ query: string; at: number }>>({ query: "", at: 0 });
+  const typeahead = useRef({ value: "", time: 0 });
   useLayoutEffect(() => {
     previousResolved.current = resolved;
     if (focusedId === null || activeId === null || focusedId === activeId) return;
@@ -169,6 +170,13 @@ export const Tree = forwardRef(function Tree<Id extends string = string>(
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>, node: ResolvedTreeNodeDescriptor<Id>) => {
     const key = event.key as WebKeyboardKey;
+    if (key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      if (checkedStates && onCheckedToggle) { if (!node.disabled) onCheckedToggle(node.id); }
+      else toggleSelection(node);
+      return;
+    }
+    if (isBrowserChord(event)) return;
     const arrow = getTreeArrowKeyIntent(key, direction);
     if (arrow) {
       const result = getTreeArrowResult(visible, node.id, arrow);
@@ -186,16 +194,9 @@ export const Tree = forwardRef(function Tree<Id extends string = string>(
       focusNode(target);
       return;
     }
-    if (key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      if (checkedStates && onCheckedToggle) { if (!node.disabled) onCheckedToggle(node.id); }
-      else toggleSelection(node);
-      return;
-    }
-    if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey) return;
-    const now = Date.now();
-    const query = now - typeahead.current.at > typeaheadResetMs ? event.key : typeahead.current.query + event.key;
-    typeahead.current = { query, at: now };
+    if (event.key.length !== 1) return;
+    const { state, query } = resolveTypeaheadQuery(event.key, typeahead.current, Date.now());
+    typeahead.current = state;
     const match = getVisibleTreeTypeaheadMatch(visible, query, { startsAfterKey: node.id });
     if (match !== undefined) { event.preventDefault(); focusNode(match); }
   };

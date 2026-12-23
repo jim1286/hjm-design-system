@@ -111,6 +111,7 @@ Native: 없음.
   `queryState.asyncState`로 알린다.
 - 마우스 사용자가 닫을 수 있도록 `descriptor.closeLabel`을 준다. 없으면 Escape·바깥 누름·실행으로만 닫힌다.
 - 전역 단축키(⌘K)와 그 범위는 제품이 정하고 바인딩한다. HJM은 키를 듣지 않는다.
+- 검색칸에서 Home·End는 목록의 처음·끝이고, Shift·Alt·Ctrl·⌘와 함께 누르면 검색칸의 글자 선택·커서 이동이다.
 - 다른 오버레이를 여는 명령은 `onActivateAfterDismiss`에서 연다. `onActivate`에서 열면 두 모달이 겹친다.
 - 배치 prop은 `className`뿐이다(`layoutStyle` 제외 대상). 색·크기를 덮지 않는다.
 

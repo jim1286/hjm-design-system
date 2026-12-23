@@ -151,6 +151,7 @@ Web                                   Native
 | 비동기 결과 | `loading`만 | `asyncState`, `queryValue`/`resultQuery`, `minimumQueryLength`, `onRetry` |
 | 확정 콜백 | `onValueChange` | `onCommit(key, reason)`, sheet가 닫힌 뒤 `onCommitAfterDismiss` |
 | 폼 제출 | `name`이면 hidden input에 값 | 없음 |
+| 키보드 | ↑·↓와 Home·End로 목록을 옮긴다. 고른 줄이 없을 때 ↑는 마지막 줄이다. Shift·Ctrl·⌘와 함께 누르면 입력칸의 글자 선택·커서 이동이다(Alt+↑·↓는 목록) | 해당 없음 |
 | 항목 leading | 없음 | `renderLeading(item, props)` |
 
 ## 함정

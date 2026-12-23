@@ -217,7 +217,10 @@ function collectionTextStartsWith(
   return false;
 }
 
-/** Products own buffering; this helper owns matching order and disabled skip. */
+/**
+ * Products own buffering; this helper owns matching order and disabled skip. A one-letter query starts after
+ * `startsAfterKey`, a longer one at it, so pass one letter when the same letter is typed again.
+ */
 export function getCollectionTypeaheadMatch<
   Key extends CollectionKey,
   SectionKey extends CollectionKey,
@@ -233,8 +236,10 @@ export function getCollectionTypeaheadMatch<
   const currentIndex = enabled.findIndex(
     (item) => item.id === options.startsAfterKey,
   );
-  for (let offset = 1; offset <= enabled.length; offset += 1) {
-    const item = enabled[(currentIndex + offset + enabled.length) % enabled.length];
+  // A longer prefix narrows the search, so the item it already stands on is asked first; one letter goes to the next match.
+  const start = query.trim().length > 1 && currentIndex >= 0 ? currentIndex : currentIndex + 1;
+  for (let offset = 0; offset < enabled.length; offset += 1) {
+    const item = enabled[(start + offset) % enabled.length];
     if (
       item &&
       collectionTextStartsWith(item.textValue, query, options.locale)

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, type MouseEvent, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, type MouseEvent, type RefObject } from "react";
 import { pointerTravelled, trackPointerTravel } from "./pointer-travel.js";
 
 /**
@@ -71,30 +71,40 @@ export function useChosenInRail(scroller: RefObject<HTMLElement | null>, enabled
   return reveal;
 }
 
+/** Brings a row of a popup list into view; the first and last rows also show what stands beyond them. */
+export function revealRow(scroller: HTMLElement, row: Element): void {
+  const rows = scroller.querySelectorAll(':is([role="option"], [role^="menuitem"]):not([aria-disabled="true"], :disabled)');
+  revealInScroller(scroller, row, "block", row === rows[0] ? "start" : row === rows[rows.length - 1] ? "end" : undefined);
+}
+
 /**
  * Keeps the active row of a popup list in view while DOM focus stays on its input or trigger (`aria-activedescendant`), which
  * the browser does not do. `placed` is whether the list is mounted with its first position and height: measured before that,
  * nothing scrolls. It is not the height itself, which changes as the page scrolls and would undo the reader's own scroll.
  * `place` is the row's place among primitives (its index, whether rows are hidden while loading), for a row that moves or
- * comes back under the same id. Returns the question a row's `onMouseMove` asks before it becomes the active row: true when
- * the pointer moved onto it, false when a scroll or an opening list brought the row under a resting pointer. The row
- * the pointer picked is not brought into view: a list must not move under the pointer.
+ * comes back under the same id. `pointedAt` is the question a row's `onMouseMove` asks before it becomes the active row:
+ * true when the pointer moved onto it, false when a scroll or an opening list brought the row under a resting pointer. The
+ * row the pointer picked is not brought into view: a list must not move under the pointer. `followKey` is called with every
+ * key that chooses a row: Home on the row that is already active changes nothing, yet the reader may have scrolled it away.
  */
-export function useActiveRowInView(activeId: string | undefined, placed: boolean, place?: string | number | boolean): (event: MouseEvent, rowId: string) => boolean {
+export function useActiveRowInView(activeId: string | undefined, placed: boolean, place?: string | number | boolean): Readonly<{ pointedAt: (event: MouseEvent, rowId: string) => boolean; followKey: () => void }> {
   const pointed = useRef<string | undefined>(undefined);
+  const [keys, countKey] = useReducer((count: number) => count + 1, 0);
   useLayoutEffect(() => {
     const row = activeId === undefined || !placed ? null : document.getElementById(activeId);
     const list = row?.closest<HTMLElement>('[role="listbox"], [role="menu"]');
     if (row && list && pointed.current === activeId) return;
     pointed.current = undefined;
     if (!row || !list) return;
-    const rows = list.querySelectorAll(':is([role="option"], [role="menuitem"]):not([aria-disabled="true"])');
-    revealInScroller(list, row, "block", row === rows[0] ? "start" : row === rows[rows.length - 1] ? "end" : undefined);
-  }, [activeId, placed, place]);
+    revealRow(list, row);
+  }, [activeId, placed, place, keys]);
   useEffect(trackPointerTravel, []);
-  return useCallback((event, rowId) => {
+  const pointedAt = useCallback((event: MouseEvent, rowId: string) => {
     if (!pointerTravelled(event)) return false;
     pointed.current = rowId;
     return true;
   }, []);
+  // Counted, not scrolled at once: the key's own choice is committed together with it.
+  const followKey = useCallback(() => { pointed.current = undefined; countKey(); }, []);
+  return { pointedAt, followKey };
 }

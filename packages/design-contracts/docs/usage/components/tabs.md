@@ -141,6 +141,7 @@ Native는 `filled`일 때 탭 사이에 `tabsRecipe.gap` 8을 두어 이웃 알�
 | 항목 배지 | 없음 | `badge`, `badgeAccessibilityLabel` |
 | 패널 접근 이름 | 탭 라벨로 연결(`aria-labelledby`) | 항목 `panelAccessibilityLabel`, `TabPanel`은 `label` 필수 |
 | 패널 렌더 함수 | 없음 | `children(selectedValue)` |
+| 키보드 | 방향키·Home·End로 탭을 옮긴다. Alt·Ctrl·⌘를 함께 누른 방향키·Home·End는 브라우저 몫이다(Alt+← 뒤로 가기 등) | 해당 없음 |
 | 값 타입 | `string` | 제네릭 `Value extends string` |
 | ref | `forwardRef`(`div`) | 없음 |
 | import 경로 | `/navigation` | `/navigation`, `/top-bar` |
