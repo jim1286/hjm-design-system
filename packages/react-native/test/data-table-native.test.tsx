@@ -97,6 +97,35 @@ it.each([true, false])("names rich-cell rows once and preserves activation, pinn
   } finally { act(() => tree.unmount()); }
 });
 
+// 2026-12-24: with the header in the body's own scroll, every row button came before the sort buttons.
+it.each([undefined, 200])("reads every header before the first row and each row and the summary once (maxBodyHeight=%s)", maxBodyHeight => {
+  const rowNames = ["선수 구자욱, 타율 .361", "선수 레이예스, 타율 .351"], table = (press: boolean) => <HjmNativeProvider><DataTable columns={columns} rows={["a", "b"].map(id => ({ id }))}
+    labels={{ table: "타율", sortColumn: header => `${header} 정렬` }} onSortChange={() => {}} {...(press ? { onRowPress: () => {} } : {})} {...(maxBodyHeight ? { maxBodyHeight } : {})}
+    renderCell={(row, column) => column === "avg" && row === "b" ? <Text tone="brand">{data[row]![column]}</Text> : data[row]![column]!} summaryRow={column => column === "name" ? "평균" : ".356"} /></HjmNativeProvider>;
+  let tree!: ReactTestRenderer;
+  act(() => { tree = create(table(true)); });
+  try {
+    for (const press of [true, false]) {
+      act(() => tree.update(table(press)));
+      const names = ["선수", "타율 정렬", ...rowNames, "선수 평균, 타율 .356"];
+      expect(tree.root.findAll(n => typeof n.type === "string" && names.includes(n.props.accessibilityLabel)).map(n => n.props.accessibilityLabel)).toEqual(names);
+      // The scrolling halves of two rows and the summary say nothing of their own.
+      const hidden = tree.root.findAll(n => typeof n.type === "string" && n.props["aria-hidden"] === true && n.props.style?.borderTopWidth === 1);
+      expect(hidden).toHaveLength(3);
+    }
+  } finally { act(() => tree.unmount()); }
+});
+
+it("leaves a scrolling cell reachable when the row's name cannot say it", () => {
+  let tree!: ReactTestRenderer;
+  act(() => { tree = create(<HjmNativeProvider><DataTable columns={columns} rows={[{ id: "a" }]} labels={{ table: "타율", sortColumn: header => header }}
+    renderCell={(row, column) => column === "avg" ? <View accessibilityLabel="타율 그림" /> : data[row]![column]!} /></HjmNativeProvider>); });
+  try {
+    const hidden = tree.root.findAll(n => typeof n.type === "string" && n.props["aria-hidden"] === true && n.props.style?.borderTopWidth === 1);
+    expect(hidden).toHaveLength(0);
+  } finally { act(() => tree.unmount()); }
+});
+
 it("hides a header visually but keeps it as the column's accessible name", () => {
   let tree!: ReactTestRenderer;
   act(() => { tree = create(<HjmNativeProvider><DataTable columns={[{ id: "name", header: "선수", headerVisibility: "hidden", pinned: "start" as const }, { id: "avg", header: "타율" }]} rows={[{ id: "a" }]}

@@ -83,7 +83,15 @@ function textCellWords(node: ReactNode): string | null {
   return parts.every(part => typeof part === "string" || typeof part === "number") ? parts.join("") : null;
 }
 
+/** What a reader hears for a cell without `getCellText`: its text, "" when empty, null when only the product knows. */
+function cellWords(node: ReactNode): string | null {
+  if (node === null || node === undefined || typeof node === "boolean") return "";
+  return typeof node === "string" || typeof node === "number" ? String(node) : textCellWords(node);
+}
+
 const DEFAULT_WIDTH = 72, PINNED_WIDTH = 96;
+const hiddenFromReader = (hidden: boolean) => hidden
+  ? { "aria-hidden": true, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" } as const : {};
 // React Native textAlign has no logical start/end; mirror through the provider direction so RTL tables read
 // from the right like the Web renderer's logical alignment (2026-10-18 scenario-matrix rtl proof).
 const alignOf = (align: DataTableColumnDescriptor["align"], direction: "ltr" | "rtl") =>
@@ -229,17 +237,15 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
     const current = selectedRowId === rowDescriptor.id;
     const cells = <View style={{ flexDirection: "row" }}>{list.map((column, index) => cell(renderCell(rowDescriptor.id, column.id), column, part === "pinned", part === "pinned" || sortState?.columnId === column.id, `${rowDescriptor.id}-${column.id}`, cellStyle?.(rowDescriptor.id, column.id) ?? null, nameCell(index) ? (rowDescriptor.depth ?? 0) * dataTableFamilyRecipe.depthIndent : 0, current && nameCell(index)))}</View>;
     const style = { height: rowHeight, borderTopWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom), backgroundColor: rowBackground(rowDescriptor.id), opacity: rowDescriptor.disabled ? 0.5 : 1 };
-    // Only the pinned half carries the accessible row button so a row is announced once.
+    // Only the pinned half carries the accessible row so a row is announced once.
     // Rich cells may contain portraits or other components whose text cannot be
     // safely inferred. The product supplies their readable value instead of a
     // recursive React-node guess (Today Baseball player identities, 2026-10-19).
     const ownsRowAccessibility = part === "pinned" || pinned.length === 0;
-    const name = ownsRowAccessibility ? columns.map(column => {
-      const text = getCellText?.(rowDescriptor.id, column.id);
-      if (text !== undefined) return `${column.header} ${text}`;
-      const value = renderCell(rowDescriptor.id, column.id);
-      return typeof value === "string" || typeof value === "number" ? `${column.header} ${value}` : column.header;
-    }).join(", ") : undefined;
+    const words = (column: DataTableColumnDescriptor<ColumnKey>) => getCellText?.(rowDescriptor.id, column.id) ?? cellWords(renderCell(rowDescriptor.id, column.id));
+    const name = ownsRowAccessibility ? columns.map(column => { const text = words(column); return text ? `${column.header} ${text}` : column.header; }).join(", ") : undefined;
+    // A row that opens nothing is read once too, unless a scrolling cell holds something its name cannot say.
+    const saidByName = !ownsRowAccessibility && scrolling.every(column => words(column) !== null);
     return onRowPress && !rowDescriptor.disabled
       // accessible=false alone does not remove RN Web's role or default tab stop. The
       // pinned target already names every column; its visual scrolling half remains pointer-active only.
@@ -248,11 +254,20 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
           importantForAccessibility={ownsRowAccessibility ? "auto" : "no-hide-descendants"} tabIndex={ownsRowAccessibility ? 0 : -1}
           accessibilityState={{ selected: selectedRowId === rowDescriptor.id }} accessibilityLabel={name}
           onPressIn={() => setPressed(rowDescriptor.id)} onPressOut={() => setPressed(null)} onPress={() => onRowPress(rowDescriptor.id)} style={style}>{cells}</Pressable>
-      : <View key={rowDescriptor.id} accessible={part === "pinned" || pinned.length === 0} accessibilityLabel={name} style={style}>{cells}</View>;
+      : <View key={rowDescriptor.id} accessible={ownsRowAccessibility} accessibilityLabel={name} {...hiddenFromReader(saidByName)} style={style}>{cells}</View>;
   }
-  const summary = (list: readonly DataTableColumnDescriptor<ColumnKey>[], part: "pinned" | "scrolling") => summaryRow ? <View style={{ flexDirection: "row", height: rowHeight, borderTopWidth: 1, borderColor: color(dataTableRecipe.header.borderBottom), backgroundColor: color(dataTableRecipe.header.background) }}>
-    {list.map(column => cell(summaryRow(column.id), column, part === "pinned", true, `summary-${column.id}`))}
-  </View> : null;
+  // Read once as a row is, with its values: the scrolling half comes before the pinned rows in the reading order.
+  const summaryWords = summaryRow ? columns.map(column => cellWords(summaryRow(column.id))) : [];
+  const summaryReadable = summaryWords.every(text => text !== null);
+  const summaryName = columns.flatMap((column, index) => summaryWords[index] ? [`${column.header} ${summaryWords[index]}`] : []).join(", ");
+  const summary = (list: readonly DataTableColumnDescriptor<ColumnKey>[], part: "pinned" | "scrolling") => {
+    if (!summaryRow) return null;
+    const owns = part === "pinned" || pinned.length === 0;
+    return <View {...(summaryReadable && owns ? { accessible: true, accessibilityLabel: summaryName } : hiddenFromReader(summaryReadable))}
+      style={{ flexDirection: "row", height: rowHeight, borderTopWidth: 1, borderColor: color(dataTableRecipe.header.borderBottom), backgroundColor: color(dataTableRecipe.header.background) }}>
+      {list.map(column => cell(summaryRow(column.id), column, part === "pinned", true, `summary-${column.id}`))}
+    </View>;
+  };
   const headerScroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // Distance from the reading start, which both rows share whatever their widths are at the time of an event.
   const scrolled = useRef(0), headerFrame = useRef({ viewport: 0, content: 0 });
@@ -296,15 +311,21 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   const headerBackground = color(dataTableRecipe.header.background);
   const status = asyncState.status;
   const bodyMessage = status === "loading" || status === "error" || rows.length === 0 ? emptyLabel : null;
+  // The height is stated because a table with every column pinned has no scrolling header to give it.
   const headerRow = (list: readonly DataTableColumnDescriptor<ColumnKey>[], part: "pinned" | "scrolling") =>
-    <>{bands(list, part)}<View style={{ flexDirection: "row" }}>{list.map(column => header(column, part === "pinned"))}</View></>;
+    <>{bands(list, part)}<View style={{ flexDirection: "row", height: headerHeight }}>{list.map(column => header(column, part === "pinned"))}</View></>;
   // The header scrolls in the body's own row, so the two cannot stand at different columns. Only a bounded body needs it
   // outside, to stay while the rows scroll vertically; there it follows the body.
   const fixedHeader = maxBodyHeight !== undefined && maxBodyHeight > 0;
   const headerSpace = fixedHeader ? 0 : headerHeight + (columnGroups.length > 0 ? bandHeight : 0);
-  const columnsBody = <View style={{ flexDirection: "row" }}>
+  const pinnedEdge = { borderEndWidth: overflow ? 1 : 0, borderColor: color(dataTableRecipe.row.borderBottom) };
+  const pinnedRows = pinned.length > 0 && <View collapsable={false} style={[pinnedEdge, fixedHeader ? null : { position: "absolute", start: 0, top: headerSpace }]}>{bodyRows("pinned")}{summary(pinned, "pinned")}</View>;
+  // Every header is read and focused before the first row. TalkBack orders siblings by their leading edge and then their
+  // top, and VoiceOver and the browser take a whole group at a time, so the pinned rows, which carry the row buttons,
+  // stand after and below a full-width part that holds the headers. That part must stay a real view (`collapsable`).
+  const columnsBody = <><View collapsable={false} style={{ flexDirection: "row" }}>
     {!fixedHeader && <View pointerEvents="none" style={{ position: "absolute", start: 0, end: 0, top: 0, height: headerSpace, backgroundColor: headerBackground }} />}
-    {pinned.length > 0 && <View style={{ borderEndWidth: overflow ? 1 : 0, borderColor: color(dataTableRecipe.row.borderBottom) }}>{!fixedHeader && headerRow(pinned, "pinned")}{bodyRows("pinned")}{summary(pinned, "pinned")}</View>}
+    {fixedHeader ? pinnedRows : pinned.length > 0 && <View style={[pinnedEdge, { alignSelf: "flex-start" }]}>{headerRow(pinned, "pinned")}</View>}
     <View style={{ flex: 1 }}>
       <ScrollView ref={bodyScroll} horizontal showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
         <View>{!fixedHeader && headerRow(scrolling, "scrolling")}{bodyRows("scrolling")}{summary(scrolling, "scrolling")}</View>
@@ -313,7 +334,7 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
         {[0.15, 0.35, 0.55, 0.8].map(alpha => <View key={alpha} style={{ flex: 1, backgroundColor: colors.surface, opacity: alpha }} />)}
       </View>}
     </View>
-  </View>;
+  </View>{!fixedHeader && pinnedRows}</>;
   return <View ref={rootRef} style={[{ gap: spacing.sm, direction }, layoutStyle]}>
     <ScrollView horizontal scrollEnabled={false} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", left: 0, right: 0, top: 0, height: 0, opacity: 0 }}>
       <View style={{ flexDirection: "row" }}>{columns.map((column, index) => {
@@ -334,7 +355,7 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
         ? <View style={{ minHeight: 120, alignItems: "center", justifyContent: "center", padding: spacing.md }}><Text tone={status === "error" ? "danger" : "muted"} align="center">{bodyMessage}</Text></View>
         : fixedHeader ? <>
           <View style={{ flexDirection: "row", backgroundColor: headerBackground }}>
-            {pinned.length > 0 && <View style={{ borderEndWidth: overflow ? 1 : 0, borderColor: color(dataTableRecipe.row.borderBottom) }}>{headerRow(pinned, "pinned")}</View>}
+            {pinned.length > 0 && <View style={pinnedEdge}>{headerRow(pinned, "pinned")}</View>}
             <ScrollView ref={headerScroll} horizontal scrollEnabled={false} showsHorizontalScrollIndicator={false} style={{ flex: 1 }}
               onLayout={event => { headerFrame.current.viewport = event.nativeEvent.layout.width; followBody(); }}
               onContentSizeChange={content => { headerFrame.current.content = content; followBody(); }}>

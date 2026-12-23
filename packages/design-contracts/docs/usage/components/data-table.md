@@ -150,7 +150,7 @@ const sorted = sortDataTableRows(players, sort, (player, columnId) => toDataTabl
 | 간격 | 루트 세로 간격 `spacing.sm` 12. 셀 여백(`dataTableRecipe.density`): `regular` 세로 `spacing.sm` 12 · 가로 `spacing.md` 16, `compact` 세로 `spacing.xs` 8 · 가로 `spacing.sm` 12. `footer` 간격 `spacing.sm` 12 | `packages/react/src/styles.css` |
 | 순서·정렬 | 위에서 [상태 메시지] → 표 → [footer]. 선택 열은 맨 앞. 머리 칸과 본문 칸은 글자·숫자 모두 가운데 정렬이다(`dataTableColumnDefaults.align`). 셀은 위 정렬. `footer`는 한 줄 flex(`space-between`, 넘치면 줄바꿈)이며 요약을 앞에, [Pagination](pagination.md)을 끝에 둔다 | `packages/react/src/data-table.tsx` |
 | 선택 표현 | 선택 행은 `current`: 행 전체에 테두리 없는 `selection.background` 면. Web은 체크·라디오 열이 표시라 글자 굵기를 바꾸지 않는다. Native(`selectedRowId`)는 첫 열(하위 행 들여쓰기가 걸리고 고정 열일 때도 화면에 남는 이름 칸)의 글자만 600·`selection.content`로 올리고, `selectedRowId`를 주는 표는 그 열 폭을 600 기준으로 미리 잰다. 제품이 그리는 셀(`renderCell`)은 굵기를 바꾸지 않는다 | `selectionTreatmentContract.current`, `react-native/src/data-table.tsx` |
-| 고정·스크롤 | `maxBodyHeight`를 주면 Web은 스크롤 상자(`max-block-size`, `overflow: auto`) 안에서 `thead`를 `sticky`로, Native는 머리글을 본문 밖에 두고 본문만 세로 `ScrollView`에 넣는다. Web 표는 언제나 자기 가로 스크롤 상자 안에 있다. 글자는 낱말 단위로 줄바꿈하고, 가장 긴 낱말들이 폭에 다 들어가지 않으면 표가 가로로 스크롤된다(2026-12-23, 전에는 낱말을 한 글자씩 잘랐다). `pinned: "start"` 열은 `position: sticky`로 시작 쪽에 붙는다. Native는 고정 열을 제자리에 두고 나머지 열을 가로 `ScrollView`에 넣으며 스크롤 가장자리에 흐림을 둔다 | `packages/react/src/styles.css`, `react-native/src/data-table.tsx`, `splitPinnedDataTableColumns` |
+| 고정·스크롤 | `maxBodyHeight`를 주면 Web은 스크롤 상자(`max-block-size`, `overflow: auto`) 안에서 `thead`를 `sticky`로, Native는 머리글을 본문 밖에 두고 본문만 세로 `ScrollView`에 넣는다(주지 않으면 머리글이 본문과 같은 가로 `ScrollView` 안에 있다). Web 표는 언제나 자기 가로 스크롤 상자 안에 있다. 글자는 낱말 단위로 줄바꿈하고, 가장 긴 낱말들이 폭에 다 들어가지 않으면 표가 가로로 스크롤된다(2026-12-23, 전에는 낱말을 한 글자씩 잘랐다). `pinned: "start"` 열은 `position: sticky`로 시작 쪽에 붙는다. Native는 고정 열을 제자리에 두고 나머지 열을 가로 `ScrollView`에 넣으며 스크롤 가장자리에 흐림을 둔다 | `packages/react/src/styles.css`, `react-native/src/data-table.tsx`, `splitPinnedDataTableColumns` |
 | 좁은 폭·큰 글자 | 열 비교가 목적인 기록 표는 열을 빼지 말고 이름 열을 `pinned: "start"`로 고정해 가로 스크롤로 보존한다. 행 하나가 하나의 항목이면 [List](list.md)로 바꾼다 | [계약](../../data-table.md#정렬-helper와-native-renderer--2026-10-14) |
 
 ```text
@@ -224,6 +224,8 @@ ReactNode에서 자식 텍스트나 이미지 prop을 추측하지 않는다. We
 Native는 고정 열의 행 target 하나만 이름을 갖고, 고정 열이 없는 표도 같은 행 이름을 갖는다.
 `onRowPress`를 쓰는 분할 행의 스크롤 영역은 터치·포인터로 같은 행을 열지만 별도 접근성·키보드 대상은 아니다.
 개발 브라우저에서도 이 구분을 유지하며, 고정 행 이름에는 스크롤 열의 값까지 포함한다.
+행 누름이 없는 표와 요약 행도 한 번만 읽는다. 글자가 아닌 셀은 `getCellText`를 줘야 이름에 들어가며, 주지 않으면 그 행의 스크롤 셀은 따로 읽힌다.
+읽기·키보드 순서는 모든 머리글(정렬 버튼 포함) 다음에 행이다(2026-12-24, 개발 소스, 미게시).
 
 2026-10-26 사용자 요청: LineScore 현재 이닝은 카테고리 선택과 같은 `selection.background`/`selection.content`를 쓴다. MatrixTable의 내 팀 강조는 기존 브랜드 역할을 유지한다. 개발 소스, 미게시.
 
