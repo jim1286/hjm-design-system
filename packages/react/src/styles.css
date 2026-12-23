@@ -1822,7 +1822,8 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-chart__slice[role="button"], .hjm-chart--pie .hjm-chart__slice[data-id] { cursor: pointer; }
 .hjm-chart__slice:focus-visible { outline: none; stroke: var(--hjm-color-focus); stroke-width: var(--hjm-focus-width); }
 .hjm-chart__slice-label { fill: var(--hjm-chart-label-content); font-family: inherit; font-size: var(--hjm-type-caption-size); font-weight: var(--hjm-text-emphasis-medium); }
-.hjm-chart__axis-titles { display: flex; justify-content: space-between; color: var(--hjm-chart-axis-label); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); }
+/* The value axis stays on the left in every locale, so its name does too. */
+.hjm-chart__axis-titles { direction: ltr; display: flex; justify-content: space-between; color: var(--hjm-chart-axis-label); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); }
 .hjm-chart__axis-titles > span { display: inline-flex; align-items: center; gap: var(--hjm-space-xxs); }
 .hjm-chart-legend {
   display: flex;

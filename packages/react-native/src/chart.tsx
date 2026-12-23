@@ -694,7 +694,7 @@ export function ScatterChart({ points, accessibilityLabel, xLabel, yLabel, forma
       {g && focusPoint && <CursorBubble x={focusPoint.px} width={width} text={`${focusPoint.label} · ${formatX(focusPoint.x)} / ${formatY(focusPoint.y)}`} surface={palette.surface} color={palette.legend} />}
     </View>
     {/* Axis direction marks are Lucide arrows beside the axis names; axes do not mirror in RTL. */}
-    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+    <View style={{ direction: "ltr", flexDirection: "row", justifyContent: "space-between" }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs }}><Text variant="caption" tone="muted">{yLabel}</Text><LucideGlyph icon={ArrowUp} size={glyph.xs} color={palette.label} /></View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs }}><Text variant="caption" tone="muted">{xLabel}</Text><LucideGlyph icon={ArrowRight} size={glyph.xs} color={palette.label} /></View>
     </View>
