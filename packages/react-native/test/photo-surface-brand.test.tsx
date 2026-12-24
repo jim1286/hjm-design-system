@@ -62,3 +62,19 @@ it("keeps the product's dark roles in the photo viewer's product slot", () => {
   expect(seen.length).toBeGreaterThan(0);
   expect(seen.at(-1)).toEqual(expected);
 });
+
+// The black runs under the status bar and an Android window keeps the app's dark glyphs (2026-12-25 Spint).
+it("shows light status bar glyphs only while a photo surface is up", () => {
+  const glyphs = () => tree!.root.findAll(node => (node.type as unknown) === "StatusBar").map(node => node.props.barStyle);
+  const surfaces = (open: boolean) => <HjmNativeProvider theme="light">
+    <CircularPhotoCropper open={open} source={{ uri: "file:///a.jpg", width: 800, height: 600 }} title="사진 맞추기"
+      confirmLabel="바꾸기" cancelLabel="취소" safeAreaInsets={{ top: 0, bottom: 0 }} onCancel={() => undefined} onConfirm={() => undefined} />
+    <ImageViewer open={open} items={[{ id: "photo", uri: "file:///A.png", label: "사진" }]} onClose={() => undefined}
+      safeAreaInsets={{ top: 0, bottom: 0 }} closeLabel="닫기" previousLabel="이전" nextLabel="다음"
+      loadingLabel="불러오는 중" errorLabel="표시 실패" retryLabel="재시도" />
+  </HjmNativeProvider>;
+  act(() => { tree = create(surfaces(false)); });
+  expect(glyphs()).toEqual([]);
+  act(() => tree!.update(surfaces(true)));
+  expect(glyphs()).toEqual(["light-content", "light-content"]);
+});

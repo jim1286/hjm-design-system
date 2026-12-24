@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { AccessibilityInfo, Image, Platform, View, useWindowDimensions, type ModalProps } from "react-native";
+import { AccessibilityInfo, Image, Platform, StatusBar, View, useWindowDimensions, type ModalProps } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
@@ -9,6 +9,7 @@ import { Spinner } from "./internal/spinner.js";
 import { OverlayPresenter, type OverlayPresenterProps } from "./internal/overlay-containment.js";
 import { useParkedQuestions } from "./internal/overlay-nesting.js";
 import { useOverlayGate } from "./internal/overlay-gate.js";
+import { useOverlayContainment } from "./internal/overlay-region-context.js";
 import { Button, IconButton } from "./actions.js";
 import { SegmentedControl } from "./inputs.js";
 import { ImageInspection, type ImageViewerInspection } from "./internal/image-inspection.js";
@@ -170,6 +171,7 @@ const PULL_CLOSE_VELOCITY = 900;
 
 function ImageViewerSession(props: ImageViewerProps & Readonly<{ closing: boolean }>) {
   const theme = useHjmNativeTheme();
+  const containment = useOverlayContainment();
   const gutter = containerRecipe.gutters[containerDefaults.gutter];
   // Landscape cutouts are physical edges, independent of text direction. Keep
   // controls inside them while the photograph can use the full gallery width.
@@ -220,6 +222,9 @@ function ImageViewerSession(props: ImageViewerProps & Readonly<{ closing: boolea
     props.onImageStatusChange?.(event);
   };
   return <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    {/* The black runs under the status bar in every theme, and a window keeps the app's dark glyphs (2026-12-25 Spint,
+        Android). In a region the bar is the host's unless the region itself reaches it. */}
+    {containment === null || props.safeAreaInsets.top > 0 ? <StatusBar barStyle="light-content" /> : null}
     <View accessibilityViewIsModal {...(props.closing ? { pointerEvents: "none" as const } : {})} style={{ flex: 1, paddingTop: props.safeAreaInsets.top, paddingBottom: props.safeAreaInsets.bottom }}>
       {/* Controls and caption share the page gutter (Container's default); they
           ran edge to edge and the caption touched the screen edge (2026-09-30

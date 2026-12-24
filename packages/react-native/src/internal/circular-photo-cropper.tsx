@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Image, View, useWindowDimensions } from "react-native";
+import { Image, StatusBar, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import {
@@ -105,6 +105,8 @@ function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = fa
 
   return <WindowModal visible={shown} transparent={false} animationType="fade" onRequestClose={() => { if (!busy) onCancel(); }} statusBarTranslucent>
     <OverlayGround><GestureHandlerRootView style={{ flex: 1, backgroundColor: "#000000" }}>
+      {/* The black runs under the status bar in every theme, and a window keeps the app's dark glyphs (2026-12-25 Spint, Android). */}
+      <StatusBar barStyle="light-content" />
       <View style={{ flex: 1, paddingTop: safeAreaInsets.top, paddingBottom: safeAreaInsets.bottom }}>
         <View style={{ paddingHorizontal: circularPhotoCropRecipe.gutter, paddingVertical: 12 }}>
           <Text variant="title" align="center" accessibilityRole="header">{title}</Text>
