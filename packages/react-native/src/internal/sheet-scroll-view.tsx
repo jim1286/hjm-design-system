@@ -1,5 +1,6 @@
 import { forwardRef, useContext, useId, useInsertionEffect, useLayoutEffect, useMemo, useRef, type ComponentRef } from "react";
 import { Animated, ScrollView, StyleSheet, View, type ScrollViewProps, type StyleProp, type ViewStyle } from "react-native";
+import { useInnerScrollYield } from "./inner-scroll-yield.js";
 import { SheetBodyScrollContext, SheetScrollOwnershipContext } from "./sheet-body-scroll.js";
 
 export type SheetScrollViewProps = ScrollViewProps & Readonly<{
@@ -35,7 +36,9 @@ export const SheetScrollView = forwardRef<ComponentRef<typeof ScrollView>, Sheet
     listener.current?.(event);
   }), [pull, scrollEvent]);
   const scrollProps = pull && wiring?.scrollProps(pull);
-  if (!ownership) return <ScrollView {...props} ref={ref}>{children}</ScrollView>;
+  const { yielding, yieldProps } = useInnerScrollYield();
+  const responderProps = { ...yieldProps, disableScrollViewPanResponder: yielding || props.disableScrollViewPanResponder === true };
+  if (!ownership) return <ScrollView {...props} {...responderProps} ref={ref}>{children}</ScrollView>;
   // Flex layout is mirrored onto the responder wrapper and horizontal margins move to it; all visual/scroll viewport
   // props stay on the scroller. A VirtualList in a Sheet reaches past its box by a negative margin for the ListRow
   // bleed (listRowScrollRoom); left on the scroller inside a wrapper of the original width, that reach would hang
@@ -48,7 +51,7 @@ export const SheetScrollView = forwardRef<ComponentRef<typeof ScrollView>, Sheet
     // Capture runs from outer to inner: the deepest scroller decides ownership before any responder claims it.
     onTouchStartCapture={() => { if (wiring) wiring.startTouch(offset.current); else ownership.keepScroll(); }}
     style={{ flexShrink: 1, minHeight: 0, ...wrapperLayout }}>
-    <ScrollHost {...props} style={movesMargins ? [props.style, noHorizontalMargins] : props.style} ref={ref}
+    <ScrollHost {...props} {...responderProps} style={movesMargins ? [props.style, noHorizontalMargins] : props.style} ref={ref}
       scrollEnabled={props.scrollEnabled !== false && scrollProps?.scrollEnabled !== false}
       onLayout={event => { scrollProps?.onLayout?.(event); props.onLayout?.(event); }}
       // The AnimatedEvent itself, so iOS keeps the offset and the pin on the native driver. Its type is that of a handler.
