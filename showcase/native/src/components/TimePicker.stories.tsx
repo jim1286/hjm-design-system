@@ -30,6 +30,7 @@ function WheelFormPreview({ initialValue = timePickerFormExample.picker.value, d
 export const Wheel: Story = { name: "휠 선택", render: () => <WheelPreview /> };
 export const WheelInline: Story = { name: "본문 안 휠 선택", render: () => <WheelFormPreview /> };
 export const DayPeriod: Story = { name: "오전·오후 휠 · 미게시", render: () => <WheelFormPreview initialValue="11:45" dayPeriod={timePickerDayPeriodExample} /> };
+export const DayPeriodEmpty: Story = { name: "오전·오후 · 비어 있음 · 미게시", render: () => <WheelFormPreview initialValue={null} dayPeriod={timePickerDayPeriodExample} /> };
 export const Empty: Story = { name: "비어 있음", render: () => <WheelFormPreview initialValue={null} /> };
 export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" } };
 export const WheelReducedMotion: Story = { name: "휠 선택 · 동작 줄이기", globals: { motion: "reduced" }, render: () => <WheelFormPreview /> };
