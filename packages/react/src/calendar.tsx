@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useId, useImperativeHandle, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import {
-  calendarRecipe as recipe, assertIsoCalendarMonth, validateCalendarDescriptor, resolveCalendarGridDescriptor,
+  calendarRecipe as recipe, assertIsoCalendarMonth, validateCalendarDescriptor, readCalendarSelection, resolveCalendarGridDescriptor,
   getCalendarNavigationIntent, getCalendarNavigationTarget, resolveCalendarVisibleRows, resolveCalendarFoldStep,
   type CalendarBounds, type CalendarDescriptor, type CalendarFold, type CalendarSize, type CalendarNavigationIntent,
   type ComposeCalendarAccessibleName, type ResolvedCalendarDateCell,
@@ -45,8 +45,9 @@ export type CalendarProps<Content = unknown> = Readonly<{
 }>;
 
 /** Inline single-date grid shared with DatePicker; month data remains product-owned. */
-export function Calendar<Content>({ descriptor, composeAccessibleName, previousMonth, nextMonth,
+export function Calendar<Content>({ descriptor: given, composeAccessibleName, previousMonth, nextMonth,
   onNavigateBeyondGrid, renderCellContent, isMarked, size = "medium", fold, monthLabelVisibility = "visible", autoFocus = false, className, layoutStyle, ref }: CalendarProps<Content>) {
+  const descriptor = readCalendarSelection(given);
   validateCalendarDescriptor(descriptor);
   for (const action of [previousMonth, nextMonth]) {
     if (!action) continue;

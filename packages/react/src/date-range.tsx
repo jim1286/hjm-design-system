@@ -16,6 +16,7 @@ import {
   type DateRangePresetLength,
   resolveDateRangeSelection,
   validateDateRange,
+  readDateRange,
   type DateRangeValue,
 } from "@hjmds/design-contracts/components/date-range";
 import type {
@@ -101,12 +102,12 @@ export function DateRangePicker<Content = unknown>({
   layoutStyle,
 }: DateRangePickerProps<Content>) {
   if (collapsible && !summary) throw new TypeError("DateRangePicker collapsible needs summary to act as its toggle");
-  const [value, setValue] = useControllableState<DateRangeValue>({
+  const [held, setValue] = useControllableState<DateRangeValue>({
     ...(controlledValue === undefined ? {} : { value: controlledValue }),
     defaultValue: defaultValue ?? emptyDateRange,
     ...(onValueChange === undefined ? {} : { onChange: onValueChange }),
   });
-  validateDateRange(value, maxRange);
+  const value = readDateRange(held);
   const [expanded, setExpanded] = useControllableState<boolean>({
     ...(collapsible?.expanded === undefined ? {} : { value: collapsible.expanded }),
     defaultValue: collapsible?.defaultExpanded ?? false,

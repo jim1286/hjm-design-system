@@ -13,6 +13,7 @@ import {
 } from "@hjmds/design-contracts/components/calendar";
 import {
   datePickerRecipe,
+  readDatePickerDescriptor,
   isDatePickerMonthOwned,
   resolveDatePickerMonthActions,
   resolveDatePickerMonthPage,
@@ -72,7 +73,7 @@ const overflowDays = { "next-day": 1, "previous-day": -1, "next-week": 7, "previ
 
 /** Single-date field with an anchored, focus-bearing calendar dialog. */
 export function DatePicker<Content>({
-  descriptor,
+  descriptor: given,
   monthLabel,
   composeAccessibleName,
   previousMonth,
@@ -88,6 +89,7 @@ export function DatePicker<Content>({
   className,
   layoutStyle,
 }: DatePickerProps<Content>) {
+  const descriptor = readDatePickerDescriptor(given);
   validateDatePickerDescriptor(descriptor);
   const generatedId = useId().replaceAll(":", "");
   const dialogId = `hjm-date-picker-${generatedId}`;

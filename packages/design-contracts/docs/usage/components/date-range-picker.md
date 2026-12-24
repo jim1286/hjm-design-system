@@ -76,7 +76,7 @@ import { DateRangePicker } from "@hjmds/react-native/date-range";
 | `descriptor.onFocusedMonthChange` | `(month: string, reason: "previous" \| "next" \| "jump") => void` | — | 없으면 이동 버튼이 비활성 |
 | `composeAccessibleName` | `(info: { date, isToday, isSelected, disabled, content? }) => string` | — (필수) | 구간 접미사는 컴포넌트가 붙인다 |
 | `rangeLabels` | `{ start: string, end: string, between: string }` | — (필수) | 셀 이름 뒤에 붙는 구간 위치 접미사 |
-| `maxRange` | `{ years?, months?, days? } \| null` | `{ years: 1 }` | 끝을 포함한 최대 길이. 달력 단위라 윤년을 낀 1월 1일~12월 31일도 1년이다. 고르는 중 범위 밖 날은 비활성, `null`이면 제한 없음. 넘는 `value`를 넘기면 `RangeError` |
+| `maxRange` | `{ years?, months?, days? } \| null` | `{ years: 1 }` | 끝을 포함한 최대 길이. 달력 단위라 윤년을 낀 1월 1일~12월 31일도 1년이다. 고르는 중 범위 밖 날은 비활성, `null`이면 제한 없음. 이미 넘는 `value`는 그대로 보인다(미게시) |
 | `previousMonth` · `nextMonth` | `{ month: string, label: string }` | — | 없으면 이동 버튼이 없다 |
 | `renderCellContent` | `(date: string) => ReactNode` | — | 날짜 아래 보조 표시. 넘길 때만 행에 보조 줄이 생긴다 |
 | `summary` | `{ startLabel, endLabel, placeholder, formatDate(date) }` | — | 격자 위 시작일·종료일 칸. 지금 고르는 쪽(`resolveDateRangeActiveEdge`: 비었으면 시작, 고르는 중이면 끝, 완성되면 없음)을 테두리로 표시한다. 칸을 누르면 다음 날짜가 그 쪽 끝만 바꾼다(한 번, `resolveDateRangeEdgeSelection`; 순서가 뒤집히거나 최대 길이를 넘으면 누른 날에서 새로 시작). `collapsible`이면 줄 전체가 펼침 버튼이라 칸을 따로 누르지 않는다. 문구는 i18n, 날짜 형식은 제품 소유 |
@@ -105,7 +105,7 @@ import { DateRangePicker } from "@hjmds/react-native/date-range";
 ## 꼭 지킬 것
 
 - 제출 버튼은 `isCompleteDateRange(value)`(`@hjmds/design-contracts/components/date-range`)가 참일 때만 연다.
-- `end`만 있거나 `end`가 `start`보다 앞선 값을 넘기면 `TypeError`/`RangeError`가 난다.
+- 날짜가 아닌 끝, 시작 없는 `end`, `start`보다 앞선 `end`는 고르지 않은 것으로 그린다(미게시, Native는 개발 때 경고). 제품이 든 값은 바꾸지 않으며, 저장하기 전에는 `validateDateRange`로 확인한다.
 - `rangeLabels`와 셀 이름(`composeAccessibleName`)은 i18n 키로 만든다. 구간 위치 접미사는 컴포넌트가
   셀 이름 뒤에 `, `로 붙인다.
 - 달을 넘기면 제품이 새 달의 `cells`와 `monthLabel`을 다시 만들어 넘긴다.

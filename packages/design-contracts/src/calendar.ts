@@ -30,6 +30,30 @@ export function assertIsoCalendarDate(value: string, field: string): void {
   }
 }
 
+/**
+ * The date a picker draws for the value a product holds: a real civil date as it is, anything else ("", "2026-1-5",
+ * "2026-02-31") as no selection. Stored data outlives the code that wrote it, and one bad key took the whole screen down
+ * (2026-12-25, a Utilverse mini-app that kept "" for an unset date).
+ */
+export function readCalendarDate(value: string | null | undefined): string | null {
+  if (typeof value !== "string" || !ISO_DATE_PATTERN.test(value)) return null;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  // A day past its month's end is NaN in some engines and rolls into the next month in others.
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value ? value : null;
+}
+
+/** The same descriptor with its selection read by `readCalendarDate`; the given object when nothing changes. */
+export function readCalendarSelection<Selection extends Readonly<{ selectedDate?: string | null; defaultSelectedDate?: string | null }>>(
+  selection: Selection,
+): Selection {
+  const { selectedDate, defaultSelectedDate } = selection;
+  const read = {
+    ...(selectedDate != null && readCalendarDate(selectedDate) === null ? { selectedDate: null } : {}),
+    ...(defaultSelectedDate != null && readCalendarDate(defaultSelectedDate) === null ? { defaultSelectedDate: null } : {}),
+  };
+  return Object.keys(read).length === 0 ? selection : { ...selection, ...read };
+}
+
 export function isIsoCalendarMonth(value: string): boolean {
   return typeof value === "string" && ISO_MONTH_PATTERN.test(value);
 }

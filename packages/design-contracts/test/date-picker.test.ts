@@ -8,6 +8,7 @@ import {
   datePickerBehavior,
   datePickerRecipe,
   isDatePickerMonthOwned,
+  readDatePickerDescriptor,
   resolveDatePickerGrid,
   resolveDatePickerMonthActions,
   resolveDatePickerMonthPage,
@@ -245,5 +246,15 @@ describe("DatePicker behavior contract", () => {
     expect(datePickerBehavior.scenarios).toContain(
       "range-selection-is-not-part-of-the-contract",
     );
+  });
+});
+
+describe("a stored value that is not a date", () => {
+  it("shows the placeholder, and a date keeps its text", () => {
+    const base = { placeholder: "Choose", displayValue: "", selectedDate: "", onSelectionChange() {} } as never as DatePickerDescriptor;
+    expect(readDatePickerDescriptor(base)).toMatchObject({ selectedDate: null, displayValue: null });
+    expect(readDatePickerDescriptor({ ...base, displayValue: "Invalid Date" })).toMatchObject({ displayValue: null });
+    const kept = { ...base, selectedDate: "2026-12-25", displayValue: "Dec 25" } as DatePickerDescriptor;
+    expect(readDatePickerDescriptor(kept)).toBe(kept);
   });
 });

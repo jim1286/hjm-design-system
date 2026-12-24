@@ -57,8 +57,15 @@ export const timePickerRecipe = {
   defaults: { presentation: "field", selectionStyle: "list", nativeSelectionStyle: "wheel", minuteStep: 1 },
 } as const;
 
+const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** The time a picker draws for the value a product holds: anything but HH:mm ("", "9:30") is no time, as in `readCalendarDate`. */
+export function readTimePickerValue(value: string | null | undefined): string | null {
+  return typeof value === "string" && timePattern.test(value) ? value : null;
+}
+
 export function validateTimePicker(options: TimePickerOptions): void {
-  if (options.value !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(options.value)) throw new TypeError("TimePicker value must be HH:mm or null");
+  if (options.value !== null && !timePattern.test(options.value)) throw new TypeError("TimePicker value must be HH:mm or null");
   const step = options.minuteStep ?? 1;
   if (!Number.isInteger(step) || step < 1 || step > 60 || 60 % step !== 0) throw new RangeError("TimePicker minuteStep must divide 60");
   for (const label of Object.values(options.labels)) if (!label.trim()) throw new TypeError("TimePicker labels must not be empty");
@@ -144,7 +151,7 @@ export function timePickerText(draft: TimePickerDraft, options: Pick<TimePickerO
 export function resolveTimePickerValue(draft: TimePickerDraft, options: Pick<TimePickerOptions, "minuteStep" | "isTimeUnavailable">): string | null {
   if (draft.hour === null || draft.minute === null) return null;
   const value = `${draft.hour}:${draft.minute}`;
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value) || Number(draft.minute) % (options.minuteStep ?? 1) !== 0 || options.isTimeUnavailable?.(value)) return null;
+  if (!timePattern.test(value) || Number(draft.minute) % (options.minuteStep ?? 1) !== 0 || options.isTimeUnavailable?.(value)) return null;
   return value;
 }
 /**

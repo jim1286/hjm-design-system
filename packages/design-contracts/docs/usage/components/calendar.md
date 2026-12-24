@@ -92,7 +92,7 @@ import { Calendar } from "@hjmds/react-native/calendar";
 | --- | --- | --- | --- |
 | `descriptor.grid.cells` | `readonly { date?: string; outsideFocusedMonth?: boolean; disabled?: boolean; content?: Content }[]`, 7열 row-major, 길이 7의 배수 | 필수 | `date`(ISO `YYYY-MM-DD`)가 없는 셀은 빈칸이다. 중복 날짜는 거부한다 |
 | `descriptor.grid.weekdayLabels` · `grid.todayDate` · `monthLabel` | 요일 7개 튜플 · ISO 날짜 · 문자열 | 필수 | 제품이 현지화한 값. HJM은 `Date.now()`를 부르지 않는다 |
-| `descriptor.selectedDate` + `onSelectionChange` · `defaultSelectedDate` | `string \| null`, `(date: string \| null) => void` | 비제어 `null` | 제어(`selectedDate`와 `onSelectionChange` 둘 다 필수)·비제어 중 하나만 타입이 허용한다. 단일 날짜만 |
+| `descriptor.selectedDate` + `onSelectionChange` · `defaultSelectedDate` | `string \| null`, `(date: string \| null) => void` | 비제어 `null` | 제어(`selectedDate`와 `onSelectionChange` 둘 다 필수)·비제어 중 하나만 타입이 허용한다. 단일 날짜만. 날짜가 아닌 값(`""` 등)은 고르지 않은 것으로 그린다(미게시) |
 | `descriptor.focusedMonth` + `onFocusedMonthChange` · `defaultFocusedMonth` | ISO 월(`YYYY-MM`), `(month: string, reason: "previous" \| "next" \| "jump") => void` | — | 실제 `grid`·`monthLabel` 교체는 제품이 한다. `onFocusedMonthChange`가 없으면 월 버튼이 비활성이다 |
 | `previousMonth` · `nextMonth` | `{ month: string; label: string }` | — | 없으면 그 자리 버튼이 없다. 빈 `label`은 `TypeError` |
 | `composeAccessibleName` | `(info: { date: string; isToday: boolean; isSelected: boolean; disabled: boolean; content?: Content }) => string` | 필수 | 날짜 칸의 접근성 이름 |

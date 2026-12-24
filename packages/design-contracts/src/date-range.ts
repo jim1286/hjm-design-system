@@ -1,4 +1,4 @@
-import { assertIsoCalendarDate, calendarRecipe } from "./calendar.js";
+import { assertIsoCalendarDate, calendarRecipe, readCalendarDate } from "./calendar.js";
 import type { BehaviorContract } from "./behaviors.js";
 import { semanticColors } from "./semantic-colors.js";
 import { accentTint } from "./colors.js";
@@ -87,12 +87,23 @@ export function validateDateRange(value: DateRangeValue, limit: DateRangeLimit |
 }
 
 /**
+ * 제품이 든 구간을 그릴 수 있게 읽는다. 날짜가 아닌 끝("" 등)과 시작보다 앞선 `end`는 고르지 않은 것으로 보고, 시작이 없으면
+ * 빈 구간이다(`readCalendarDate`와 같은 원칙). 최대 길이를 넘는 구간은 그대로 보인다 — 저장한 뒤 제한이 줄 수 있다.
+ */
+export function readDateRange(value: DateRangeValue): DateRangeValue {
+  const start = readCalendarDate(value.start);
+  const readEnd = start === null ? null : readCalendarDate(value.end);
+  const end = start !== null && readEnd !== null && readEnd < start ? null : readEnd;
+  return start === value.start && end === value.end ? value : { start, end };
+}
+
+/**
  * 고르는 중에 이 날짜를 끝으로 고를 수 있는지. 비었거나 완성된 구간에서는 누르면 새로 시작하므로
  * 언제나 고를 수 있다. 막힌 날은 renderer가 비활성으로 그린다 — 눌렀다가 거절하면 이유를 알 수 없다.
  */
 export function isDateWithinRangeLimit(value: DateRangeValue, date: string, limit: DateRangeLimit | null): boolean {
   assertIsoCalendarDate(date, "date");
-  validateDateRange(value, limit);
+  validateDateRange(value);
   if (limit === null || value.start === null || value.end !== null) return true;
   const { earliest, latest } = resolveDateRangeLimitBounds(value.start, limit);
   return date >= earliest && date <= latest;
@@ -113,7 +124,7 @@ export function resolveDateRangeSelection(
   limit: DateRangeLimit | null = null,
 ): DateRangeValue {
   assertIsoCalendarDate(date, "selected date");
-  validateDateRange(current, limit);
+  validateDateRange(current);
   // 최대 길이를 넘는 날은 renderer가 막지만, 그래도 들어오면 넘는 구간을 만들지 않고 거기서 새로 시작한다.
   if (current.start === null || current.end !== null || !isDateWithinRangeLimit(current, date, limit)) {
     return { start: date, end: null };
@@ -140,7 +151,7 @@ export function resolveDateRangeEdgeSelection(
     return edge === "start" ? resolveDateRangeSelection(emptyDateRange, date, limit) : resolveDateRangeSelection(current, date, limit);
   }
   assertIsoCalendarDate(date, "selected date");
-  validateDateRange(current, limit);
+  validateDateRange(current);
   const next = edge === "start" ? { start: date, end: current.end } : { start: current.start, end: date };
   return next.start <= next.end && isDateWithinRangeLimit({ start: next.start, end: null }, next.end, limit)
     ? next : { start: date, end: null };

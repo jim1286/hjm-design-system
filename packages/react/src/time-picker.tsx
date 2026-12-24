@@ -5,7 +5,7 @@ import { datePickerRecipe } from "@hjmds/design-contracts/components/date-picker
 import { iconRecipe } from "@hjmds/design-contracts/recipes";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type Ref, type RefObject } from "react";
-import { timePickerDraft, timePickerItems, timePickerParts, timePickerRowText, timePickerText, resolveTimePickerPart, selectTimePickerPart, resolveTimePickerValue, resolveTimePickerWheelIndex, resolveTimePickerRestIndex, resolveTimePickerStart, validateTimePicker, createTimePickerMotion, isTimePickerRow, timePickerRecipe, type TimePickerDraft, type TimePickerHandle, type TimePickerMotion, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
+import { timePickerDraft, timePickerItems, timePickerParts, timePickerRowText, timePickerText, resolveTimePickerPart, selectTimePickerPart, resolveTimePickerValue, resolveTimePickerWheelIndex, resolveTimePickerRestIndex, resolveTimePickerStart, readTimePickerValue, validateTimePicker, createTimePickerMotion, isTimePickerRow, timePickerRecipe, type TimePickerDraft, type TimePickerHandle, type TimePickerMotion, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
 import { Button } from "./actions.js";
 import { Icon } from "./supplemental-display.js";
 import { Popover } from "./popover.js";
@@ -19,7 +19,8 @@ export type TimePickerProps = TimePickerOptions & Readonly<{ ref?: Ref<TimePicke
 const clockTime = () => { const now = new Date(); return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`; };
 
 /** One draft and one confirmation for every column. Inline mode delegates confirmation to its form. */
-export function TimePicker({ ref, ...props }: TimePickerProps) {
+export function TimePicker({ ref, ...given }: TimePickerProps) {
+  const props = { ...given, value: readTimePickerValue(given.value) };
   validateTimePicker(props);
   const { value, onValueChange, labels, disabled, readOnly, description, error, presentation = "field", layoutStyle, className } = props;
   const [open, setOpen] = useState(false), [draft, setDraft] = useState(() => timePickerDraft(value));

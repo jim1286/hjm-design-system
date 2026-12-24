@@ -3,7 +3,7 @@ import type { ComponentRef } from "react";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
 import Clock from "lucide-react-native/icons/clock";
 import { Pressable, ScrollView, View, type GestureResponderEvent, type NativeSyntheticEvent, type NativeScrollEvent } from "react-native";
-import { timePickerDraft, timePickerItems, timePickerParts, timePickerRowText, timePickerText, resolveTimePickerPart, selectTimePickerPart, resolveTimePickerValue, resolveTimePickerWheelIndex, resolveTimePickerLanding, moveTimePickerWheelIndex, resolveTimePickerRestIndex, resolveTimePickerStart, validateTimePicker, createTimePickerMotion, isTimePickerRow, timePickerRecipe, type TimePickerDraft, type TimePickerHandle, type TimePickerMotion, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
+import { timePickerDraft, timePickerItems, timePickerParts, timePickerRowText, timePickerText, resolveTimePickerPart, selectTimePickerPart, resolveTimePickerValue, resolveTimePickerWheelIndex, resolveTimePickerLanding, moveTimePickerWheelIndex, resolveTimePickerRestIndex, resolveTimePickerStart, readTimePickerValue, validateTimePicker, createTimePickerMotion, isTimePickerRow, timePickerRecipe, type TimePickerDraft, type TimePickerHandle, type TimePickerMotion, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { datePickerRecipe } from "@hjmds/design-contracts/components/date-picker";
 import { glyph, opacity as opacityToken, spacing } from "@hjmds/design-contracts/foundations";
@@ -13,6 +13,7 @@ import { Sheet, type SheetProps } from "./overlays.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { warnUnreadValue } from "./internal/diagnostics.js";
 import { isWebRenderer } from "./internal/web-a11y.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
@@ -25,7 +26,8 @@ const clockTime = () => { const now = new Date(); return `${String(now.getHours(
 const defaultSelectionStyle = isWebRenderer ? timePickerRecipe.defaults.selectionStyle : timePickerRecipe.defaults.nativeSelectionStyle;
 
 export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...given }: TimePickerProps) {
-  const props = { ...given, selectionStyle };
+  const props = { ...given, value: readTimePickerValue(given.value), selectionStyle };
+  if (props.value === null && given.value != null) warnUnreadValue("TimePicker", given.value);
   validateTimePicker(props);
   const { value, onValueChange, labels, disabled, readOnly, description, error, presentation = "field", layoutStyle, safeAreaInsets } = props;
   const { colors, environment } = useHjmNativeTheme();

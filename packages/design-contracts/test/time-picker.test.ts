@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { selectTimePickerPart, timePickerText, validateTimePicker, timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, moveTimePickerWheelIndex, resolveTimePickerStart, resolveTimePickerRestIndex, createTimePickerMotion, resolveTimePickerLanding, timePickerRecipe } from "../src/time-picker.js";
+import { readTimePickerValue, selectTimePickerPart, timePickerText, validateTimePicker, timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, moveTimePickerWheelIndex, resolveTimePickerStart, resolveTimePickerRestIndex, createTimePickerMotion, resolveTimePickerLanding, timePickerRecipe } from "../src/time-picker.js";
 const labels = { label: "Time", hour: "Hour", minute: "Minute", placeholder: "Choose", confirm: "Confirm", cancel: "Cancel" };
 it("preserves midnight and requires both segments without a Date/timezone conversion", () => {
   expect(timePickerDraft("00:00")).toEqual({ hour: "00", minute: "00" });
@@ -82,4 +82,8 @@ it("reads 12-hour times under dayPeriod and keeps the value 24-hour", () => {
   // An hour column still turning reports the morning row it was drawn with; the half stays.
   expect(resolveTimePickerValue(selectTimePickerPart(afternoon, "hour", "02", options), options)).toBe("14:30");
   expect(selectTimePickerPart(afternoon, "hour", "00", options)).toBe(afternoon);
+});
+it("draws a value that is not HH:mm as no time", () => {
+  for (const value of ["", "9:30", "24:00", null, undefined]) expect(readTimePickerValue(value)).toBeNull();
+  expect(readTimePickerValue("00:00")).toBe("00:00");
 });

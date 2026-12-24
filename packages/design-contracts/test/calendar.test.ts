@@ -9,6 +9,8 @@ import {
   createCalendarMonthCells,
   getCalendarNavigationIntent,
   getCalendarNavigationTarget,
+  readCalendarDate,
+  readCalendarSelection,
   resolveCalendarDescriptor,
   resolveCalendarGridDescriptor,
   resolveCalendarVisibleRows,
@@ -413,5 +415,16 @@ describe("folding calendar range and steps", () => {
   });
   it("steps freely without bounds", () => {
     expect(resolveCalendarFoldStep({ expanded: false, selectedDate: "2027-12-31", focusedMonth: "2027-12" }, 1)).toEqual({ selectedDate: "2028-01-07" });
+  });
+});
+
+describe("a value that is not a date", () => {
+  it("is drawn as no selection, and a date as it is", () => {
+    for (const value of ["", " ", "2026-1-5", "2026-13-01", "2026-02-31", "2026-12-25T00:00:00Z", null, undefined]) expect(readCalendarDate(value)).toBeNull();
+    expect(readCalendarDate("2028-02-29")).toBe("2028-02-29");
+    const kept = { selectedDate: "2026-12-25" };
+    expect(readCalendarSelection(kept)).toBe(kept);
+    expect(readCalendarSelection({ selectedDate: "" })).toEqual({ selectedDate: null });
+    expect(readCalendarSelection({ defaultSelectedDate: "" })).toEqual({ defaultSelectedDate: null });
   });
 });

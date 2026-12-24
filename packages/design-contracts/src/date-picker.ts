@@ -7,6 +7,7 @@ import {
   validateCalendarGridDescriptor,
   type CalendarGridDescriptor,
   type CalendarMonthNavigation,
+  readCalendarSelection,
   type ComposeCalendarAccessibleName,
   type ResolvedCalendarGridCell,
   resolveCalendarGridDescriptor,
@@ -129,6 +130,16 @@ export function validateDatePickerDescriptor<Content>(
   assertNonEmpty(label as string, "label or accessibilityLabel");
   validateDatePickerSelection(descriptor);
   validateCalendarMonthNavigation(descriptor);
+}
+
+/**
+ * The descriptor a renderer draws. A selection that is not a date is no selection (`readCalendarDate`), and its text goes
+ * with it: a formatter given that value returns nothing or "Invalid Date". A blank `displayValue` shows the placeholder.
+ */
+export function readDatePickerDescriptor<Content>(descriptor: DatePickerDescriptor<Content>): DatePickerDescriptor<Content> {
+  const read = readCalendarSelection(descriptor);
+  const { displayValue } = read;
+  return displayValue !== null && (read !== descriptor || !displayValue?.trim()) ? { ...read, displayValue: null } : read;
 }
 
 /** Trigger copy is the committed display value, or the placeholder when nothing is selected yet. */

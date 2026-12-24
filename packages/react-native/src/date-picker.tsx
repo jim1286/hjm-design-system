@@ -6,6 +6,7 @@ import {
 } from "@hjmds/design-contracts/components/calendar";
 import {
   datePickerRecipe,
+  readDatePickerDescriptor,
   isDatePickerMonthOwned,
   resolveDatePickerMonthActions,
   resolveDatePickerMonthPage,
@@ -29,6 +30,7 @@ import { IconButton } from "./actions.js";
 import { Calendar } from "./calendar.js";
 import CalendarIcon from "lucide-react-native/icons/calendar";
 import X from "lucide-react-native/icons/x";
+import { warnUnreadValue } from "./internal/diagnostics.js";
 import { fieldActionOverhang, FieldLabel, FieldMessage, useFieldControlFrame } from "./internal/field-frame.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { Sheet, type SheetProps } from "./overlays.js";
@@ -88,7 +90,7 @@ export type DatePickerProps<Content = unknown> = Readonly<{
 
 // UI control labels keep the ui font even when their metric variant is body; content still uses reading.
 export function DatePicker<Content>({
-  descriptor,
+  descriptor: given,
   monthLabel,
   composeAccessibleName,
   previousMonth,
@@ -104,6 +106,9 @@ export function DatePicker<Content>({
   layoutStyle,
 }: DatePickerProps<Content>) {
 
+  const descriptor = readDatePickerDescriptor(given);
+  const givenDate = given.selectedDate ?? given.defaultSelectedDate;
+  if (givenDate != null && (descriptor.selectedDate ?? descriptor.defaultSelectedDate) == null) warnUnreadValue("DatePicker", givenDate);
   validateDatePickerDescriptor(descriptor);
   const { colors, environment } = useHjmNativeTheme();
   const controlledOpen = descriptor.open !== undefined;

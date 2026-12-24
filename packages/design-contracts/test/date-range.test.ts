@@ -6,6 +6,7 @@ import {
   isDateWithinRangeLimit,
   resolveDateRangeLimitBounds,
   isCompleteDateRange,
+  readDateRange,
   resolveDateRangeActiveEdge,
   resolveDateRangeExpandedAfterSelection,
   resolveDateRangeCellPaint,
@@ -116,4 +117,20 @@ it("replaces the named edge and starts over when the order or the limit breaks",
   expect(resolveDateRangeEdgeSelection(current, "end", "2026-01-05")).toEqual({ start: "2026-01-05", end: null });
   expect(resolveDateRangeEdgeSelection(current, "end", "2026-02-20", { days: 7 })).toEqual({ start: "2026-02-20", end: null });
   expect(resolveDateRangeEdgeSelection({ start: "2026-01-08", end: null }, "start", "2026-01-20")).toEqual({ start: "2026-01-20", end: null });
+});
+
+describe("a stored range that cannot be read", () => {
+  it("keeps the ends that can be drawn", () => {
+    expect(readDateRange({ start: "", end: "" })).toEqual(emptyDateRange);
+    expect(readDateRange({ start: "", end: "2026-12-25" })).toEqual(emptyDateRange);
+    expect(readDateRange({ start: "2026-12-25", end: "" })).toEqual({ start: "2026-12-25", end: null });
+    expect(readDateRange({ start: "2026-12-25", end: "2026-12-01" })).toEqual({ start: "2026-12-25", end: null });
+    const kept = { start: "2026-12-01", end: "2026-12-25" };
+    expect(readDateRange(kept)).toBe(kept);
+  });
+  it("lets a range over the limit be replaced", () => {
+    const long = { start: "2024-01-01", end: "2026-12-25" };
+    expect(isDateWithinRangeLimit(long, "2026-12-01", defaultDateRangeLimit)).toBe(true);
+    expect(resolveDateRangeSelection(long, "2026-12-01", defaultDateRangeLimit)).toEqual({ start: "2026-12-01", end: null });
+  });
 });

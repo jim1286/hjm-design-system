@@ -13,6 +13,7 @@ import {
   type DateRangePresetLength,
   resolveDateRangeSelection,
   validateDateRange,
+  readDateRange,
   type DateRangeValue,
 } from "@hjmds/design-contracts/components/date-range";
 import type {
@@ -25,6 +26,7 @@ import { Pressable, View } from "react-native";
 import { glyph } from "@hjmds/design-contracts/foundations";
 import { ChevronGlyph } from "./internal/lucide-glyph.js";
 import { Calendar, type CalendarMonthAction } from "./calendar.js";
+import { warnUnreadValue } from "./internal/diagnostics.js";
 import { CalendarPaintContext } from "./internal/calendar-paint.js";
 import { Chip } from "./inputs.js";
 import { useControllableState } from "./internal/state.js";
@@ -97,12 +99,13 @@ export function DateRangePicker<Content = unknown>({
   collapsible,
 }: DateRangePickerProps<Content>) {
   if (collapsible && !summary) throw new TypeError("DateRangePicker collapsible needs summary to act as its toggle");
-  const [value, setValue] = useControllableState<DateRangeValue>({
+  const [held, setValue] = useControllableState<DateRangeValue>({
     ...(controlledValue === undefined ? {} : { value: controlledValue }),
     defaultValue: defaultValue ?? emptyDateRange,
     ...(onValueChange === undefined ? {} : { onChange: onValueChange }),
   });
-  validateDateRange(value, maxRange);
+  const value = readDateRange(held);
+  if (value !== held) warnUnreadValue("DateRangePicker", `${held.start} – ${held.end}`);
   const [expanded, setExpanded] = useControllableState<boolean>({
     ...(collapsible?.expanded === undefined ? {} : { value: collapsible.expanded }),
     defaultValue: collapsible?.defaultExpanded ?? false,

@@ -5,11 +5,12 @@ import { useContext, useImperativeHandle, useRef, useEffect, useState, type Reac
 import { AccessibilityInfo, Pressable, ScrollView, View, findNodeHandle } from "react-native";
 import { PressableSurface } from "./internal/pressable-surface.js";
 import {
-  calendarRecipe as recipe, assertIsoCalendarMonth, validateCalendarDescriptor, resolveCalendarGridDescriptor,
+  calendarRecipe as recipe, assertIsoCalendarMonth, validateCalendarDescriptor, readCalendarSelection, resolveCalendarGridDescriptor,
   resolveCalendarVisibleRows, resolveCalendarFoldStep, type CalendarBounds, type CalendarDescriptor, type CalendarFold, type CalendarSize, type ComposeCalendarAccessibleName, type ResolvedCalendarDateCell,
 } from "@hjmds/design-contracts/components/calendar";
 import { dateRangeRecipe } from "@hjmds/design-contracts/components/date-range";
 import { glyph } from "@hjmds/design-contracts/foundations";
+import { warnUnreadValue } from "./internal/diagnostics.js";
 import { CalendarPaintContext } from "./internal/calendar-paint.js";
 import { ChevronGlyph } from "./internal/lucide-glyph.js";
 import { useControllableState } from "./internal/state.js";
@@ -47,8 +48,10 @@ export type CalendarProps<Content = unknown> = Readonly<{
 /** Inline dates stay individually accessible; Native month paging uses explicit buttons. */
 
 // UI control labels keep the ui font even when their metric variant is body; content still uses reading.
-export function Calendar<Content>({ descriptor, composeAccessibleName, previousMonth, nextMonth,
+export function Calendar<Content>({ descriptor: given, composeAccessibleName, previousMonth, nextMonth,
   renderCellContent, isMarked, size = "medium", fold, monthLabelVisibility = "visible", ref, layoutStyle }: CalendarProps<Content>) {
+  const descriptor = readCalendarSelection(given);
+  if (descriptor !== given) warnUnreadValue("Calendar", given.selectedDate ?? given.defaultSelectedDate);
   validateCalendarDescriptor(descriptor);
   for (const action of [previousMonth, nextMonth]) {
     if (!action) continue;
