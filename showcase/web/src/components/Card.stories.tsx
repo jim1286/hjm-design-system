@@ -42,7 +42,7 @@ export const TitleLines: Story = { name: "제목 줄 수와 글자 단계", rend
 </Stack></div> };
 function ChoicePreview() {
   const [chosen, setChosen] = useState<string>("subway");
-  const cards = cardChoiceExample.options.map(option => <Card key={option.id} title={option.title} description={option.description} selected={chosen === option.id} onActivate={() => setChosen(option.id)} />);
+  const cards = cardChoiceExample.options.map(option => <Card key={option.id} aria-label={`${option.title}, ${option.description}`} title={option.title} description={option.description} selected={chosen === option.id} onActivate={() => setChosen(option.id)} />);
   return <Stack gap="xl">
     <Section title={cardChoiceExample.label}><Stack gap="sm">{cards}</Stack></Section>
     <HjmProvider designProfile={hjmDesignPresets.brutalist}><Section title={cardChoiceExample.sameLineLabel}><Stack gap="sm">{cards}</Stack></Section></HjmProvider>

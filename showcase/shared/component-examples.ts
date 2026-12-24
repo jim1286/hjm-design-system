@@ -681,7 +681,6 @@ export const screenShellExample = {
   ],
 } as const;
 
-/** A title longer than the card, cut at `titleLines` and drawn in each `textSize`. */
 /** One chosen card in a set, also under a profile whose every card line is the brand colour (`brutalist`). */
 export const cardChoiceExample = {
   label: "가는 길",
@@ -693,6 +692,7 @@ export const cardChoiceExample = {
   ],
 } as const;
 
+/** A title longer than the card, cut at `titleLines` and drawn in each `textSize`. */
 export const cardTitleLinesExample = {
   title: "해 질 무렵 강변을 따라 천천히 걸으며 만난 작은 가게와 오래된 다리 이야기",
   cards: [
