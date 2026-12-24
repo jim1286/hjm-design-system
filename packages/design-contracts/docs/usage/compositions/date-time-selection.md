@@ -45,7 +45,7 @@ Section 제목/설명
 | --- | --- | --- | --- |
 | 바깥 틀 | Container·Section·Stack | 세로 문서 흐름; Native ScrollView | `gutter="compact"` 16, `size="reading"`(넓은 화면에서 폭 제한), `spacing.md` 16. 위아래 `spacing.lg` 20 |
 | 날짜 | DatePicker | 제목 아래 | 기존 [날짜 필드 배치](../components/date-picker.md#배치); Web popover/Native Sheet |
-| 시각 | Select | 날짜 아래, 시→분 | `control.fieldHeight` 48, 사이 `spacing.md` 16 |
+| 시각 | Select | 날짜 아래, 시→분 | `control.fieldHeight` 44, 사이 `spacing.md` 16 |
 | 주·보조 행동 | Button | 선택 상태 아래 | 확인→다시 고르기, `control.buttonHeight.medium` 44 기본. 고정하지 않음 |
 | 결과 | Notice | 행동 아래 | 실패는 danger, 확인은 success. 위 `spacing.md` 16 |
 

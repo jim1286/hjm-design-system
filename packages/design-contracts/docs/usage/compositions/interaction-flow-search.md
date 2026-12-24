@@ -46,7 +46,7 @@
 │   Heading 제목                       │
 │          ↕ spacing.md 16             │
 │   검색어                             │
-│   [🔍 입력                    (×)] │ SearchField 높이 48, 진행 중 × 자리 = 진행 표시
+│   [🔍 입력                    (×)] │ SearchField 높이 44, 진행 중 × 자리 = 진행 표시
 │          ↕ spacing.md 16             │
 │   [        검색 (primary)          ] │ ← 주 행동
 │          ↕ spacing.md 16             │
@@ -59,7 +59,7 @@
 | --- | --- | --- | --- |
 | 바깥 틀 | Native: `ScrollView keyboardShouldPersistTaps="handled"` → `Container size="reading"` → `Stack gap="xl"`. Web: `Container size="reading"` → `Stack gap="xl"` | 화면 본문. 안전 영역은 화면 셸이 준다. 키보드가 열린 채 검색 버튼을 누를 수 있게 Native 스크롤은 탭을 통과시킨다. 입력이 화면 아래쪽에 있으면 [KeyboardFormScrollView](../components/keyboard-form-scroll-view.md)를 쓴다 | Native `ScrollView` 위아래 `spacing.md` 16, 좌우 `Container` `gutter`(폭 600 미만 `compact` 16, 이상 `regular` 20). 구획 사이 `layout.sectionGap` 24 |
 | 제목 | `Heading level="level3"` | 묶음 맨 위 | 24/32(`heading.level3`) |
-| 입력 | `SearchField` | 제목 아래 | 높이 `control.fieldHeight` 48, `layout.contentGap` 16 |
+| 입력 | `SearchField` | 제목 아래 | 높이 `control.fieldHeight` 44, `layout.contentGap` 16 |
 | 주 행동 | `Button` 검색 | 입력 아래 | `medium` 44(`control.buttonHeight`), `spacing.md` 16 |
 | 결과·상태 | `Text` | 행동 아래 | `spacing.md` 16 |
 | 재시도 | `Button tone="secondary"` | 실패 문구 아래, 실패일 때만 | `medium` 44, `spacing.md` 16 |

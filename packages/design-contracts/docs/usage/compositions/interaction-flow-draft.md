@@ -48,7 +48,7 @@
 │ 메모 작성        [× 초안 남기고 닫기]│ ← header 고정
 ├──────────────────────────────────────┤
 │ 메모 내용                            │ ↑ body 스크롤(Native scrollable)
-│ [ 입력                             ] │ │ TextField 높이 48
+│ [ 입력                             ] │ │ TextField 높이 44
 │ 안내 문구 / 저장 실패 문구           │ ↓ 간격 spacing.md 16
 ├──────────────────────────────────────┤
 │ [  초안 버리기  ][   메모 저장   ]   │ ← footer 고정, 같은 폭 두 칸, gap 8
@@ -63,7 +63,7 @@
 | 제목 | `Heading level="level3"` | 묶음 맨 위 | 24/32(`heading.level3`), 묶음 안 `layout.contentGap` 16 |
 | 트리거·상태 | `Button`, `Text` | 제목 아래 | 버튼 `medium` 44, `spacing.md` 16 |
 | 시트 머리 | `Sheet` header | 시트 위 고정 | Native 최소 높이 `control.minTouchTarget` 44 |
-| 입력 | `TextField` | 시트 body, 스크롤 | 높이 `control.fieldHeight` 48, 간격 `spacing.md` 16(Native `sheetRecipe.body.gap`, Web은 `Stack gap="md"`) |
+| 입력 | `TextField` | 시트 body, 스크롤 | 높이 `control.fieldHeight` 44, 간격 `spacing.md` 16(Native `sheetRecipe.body.gap`, Web은 `Stack gap="md"`) |
 | 행동 | `Button` 저장·버리기 | 시트 footer, 스크롤 밖 고정 | 간격 `spacing.xs` 8(`sheetRecipe.footer.gap`) |
 | 키보드 | `Sheet keyboardAvoidance`(Native) | 시트 전체가 키보드 위로 | 제품 키보드 listener·maxHeight를 두지 않는다 |
 

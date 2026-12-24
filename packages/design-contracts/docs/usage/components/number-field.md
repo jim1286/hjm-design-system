@@ -152,7 +152,7 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 높이 `medium` 48(`fieldFrameContract.minHeight`) · `large` 56(`control.buttonHeight.large`). 증감 버튼 폭 44, 높이는 틀 안쪽(테두리를 뺀 46·54)이라 터치 44(`control.minTouchTarget`)를 넘는다. 누르면 `interaction.pressed` 면(`stepper.pressedBackground`) | `numberFieldRecipe.sizes`, `.hjm-number-field__stepper` |
+| 크기 | 높이 `medium` 44(`fieldFrameContract.minHeight`) · `large` 56(`control.buttonHeight.large`). 증감 버튼 폭 44, 높이는 틀 안쪽(테두리를 뺀 46·54)이라 터치 44(`control.minTouchTarget`)를 넘는다. 누르면 `interaction.pressed` 면(`stepper.pressedBackground`) | `numberFieldRecipe.sizes`, `.hjm-number-field__stepper` |
 | 간격 | 라벨·입력·설명·오류 사이 `spacing.xs` 8. 값 좌우는 버튼이 있으면 `medium` 4 · `large` 8, 버튼을 숨기면 `medium` 16(`spacing.md`) · `large` 20(`spacing.lg`). 버튼과 값 사이에 구분선은 없다. DurationField 칸 사이 `spacing.md` 16, 라벨과 칸 사이 `spacing.sm` 12 | `formSupportContract.gap`, `.hjm-number-field__input`, `duration-field.tsx` |
 | 순서·정렬 | `[−] [  값  ] [+]`: 감소가 시작 쪽, 증가가 끝 쪽(RTL 반전). 값은 가운데 정렬·고정폭 숫자. DurationField는 시 → 분 → 초 | `.hjm-number-field__*`, `duration-field.tsx` |
 | 고정·스크롤 | 폼 안에서 다른 Field와 같은 열. 폭은 부모를 따르고, 짧은 값이면 `layoutStyle`/`className`으로 폭을 줄여 라벨 아래에 둔다 | — |

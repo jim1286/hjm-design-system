@@ -79,7 +79,7 @@ import { OtpField } from "@hjmds/react-native/otp-field";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 칸 폭 `medium` 44 · `large` 52, 높이는 다른 입력과 같은 48 · 56(`slotHeight`). 전체 폭 최대 칸 × `length` + 간격 × (`length` − 1)(6자리 `medium` 304), 부모가 좁으면 칸이 줄어든다 | `otpFieldRecipe.sizes`, `.hjm-otp-field__control`, Native `maxWidth` |
+| 크기 | 칸 폭 `medium` 44 · `large` 52, 높이는 다른 입력과 같은 44 · 56(`slotHeight`). 전체 폭 최대 칸 × `length` + 간격 × (`length` − 1)(6자리 `medium` 304), 부모가 좁으면 칸이 줄어든다 | `otpFieldRecipe.sizes`, `.hjm-otp-field__control`, Native `maxWidth` |
 | 면·상태 | 칸 안쪽은 `surface`(밑줄형은 화면색). 입력할 칸은 다른 입력과 같은 포커스 테두리·후광, 오류는 2px `danger` 테두리이고 밑줄형은 아래 2px 선을 더한다 | `otpFieldRecipe.slot.background`, `resolveFieldFrameState` |
 | 간격 | 칸 사이 `medium` 8(`spacing.xs`) · `large` 12(`spacing.sm`). 라벨·칸·설명·오류 사이 `spacing.xs` 8 | `otpFieldRecipe`, `formSupportContract.gap` |
 | 순서·정렬 | 안내 문구 아래, 다시 보내기·확인 행동 위. 칸 묶음은 시작 쪽, 가운데 정렬은 부모가 한다. RTL에서도 숫자는 왼쪽→오른쪽(`direction: ltr`) | `.hjm-otp-field__control`, Native `direction: "ltr"` |

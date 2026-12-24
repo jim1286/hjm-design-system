@@ -101,7 +101,7 @@ const save = async () => {
 | --- | --- | --- |
 | 크기 | 요약 숫자 `typography.titleLarge` 20/28(2026-10-20 모바일 큰 글씨 지양 기준 반영·미게시), 행 44, 열 높이 220, Web 패널 최대 폭 360(`panelWidth`, Popover 폭과 같음). 팝오버에서는 안쪽 폭을 채워 좌우 여백이 같고, inline은 앱·다른 입력처럼 부모 폭을 채우되 360에서 멈춰 시작선에 맞춘다 | timePickerRecipe |
 | 순서·정렬 | 요약 숫자 중앙 → 같은 폭 시·분 열 → field 확인 버튼. 숫자는 LTR·tabular-nums | 양 renderer |
-| 입력 틀 | 높이 48, 좌우 `spacing.md`(16), 안쪽 면 `surface`, 테두리 `borderControl`. [DatePicker](date-picker.md)와 같은 공통 틀 | `timePickerRecipe.frame` = `fieldFrameContract` |
+| 입력 틀 | 높이 44, 좌우 `spacing.md`(16), 안쪽 면 `surface`, 테두리 `borderControl`. [DatePicker](date-picker.md)와 같은 공통 틀 | `timePickerRecipe.frame` = `fieldFrameContract` |
 | 비활성 | 라벨과 입력만 흐리게 하고 설명·오류는 그대로 읽힌다 | `fieldRecipe.disabledScope` |
 | 간격 | 열 사이 spacing.sm(12), 영역 사이 spacing.md(16) | timePickerRecipe |
 | 고정·스크롤 | 제목·확인은 공통 overlay 영역, 시·분 목록만 세로 스크롤 | Popover / Sheet / TimePicker |

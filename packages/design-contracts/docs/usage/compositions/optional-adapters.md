@@ -60,7 +60,7 @@ Expo Go가 아니라 호환 개발 클라이언트에서만 확인된다. 이 �
 | 트리거 | `Button tone="secondary"` × 2 | 본문 맨 위 | 높이 44. 화면의 primary는 하단 완료 하나 |
 | 메뉴 트리거 | `NativeContextMenu` 자식(`Pressable` + 지역화된 `accessibilityLabel`) | 본문 안 | 터치 영역 최소 44(`control.minTouchTarget`) 권장 |
 | 결과 문구 | `Text accessibilityLiveRegion="polite"` | 메뉴 트리거 아래 | — |
-| 입력 | [TextField](../components/field.md) | 본문 끝 | 높이 48(`control.fieldHeight`) |
+| 입력 | [TextField](../components/field.md) | 본문 끝 | 높이 44(`control.fieldHeight`) |
 | 하단 행동 | `KeyboardDock` + `Button`(primary) | 하단 고정, 키보드가 열리면 그 위로 | 좌우 `Container` gutter, 아래 여백은 키보드 닫힘 시 `insets.bottom`·열림 시 0, 추가 간격은 `clearance`(기본 0) |
 | 시트 | `GestureSheet` + `GestureSheetInput` | 하단 오버레이 | snap 기본 50%·90%, 닫기 버튼이 본문 끝에 자동 |
 | 이미지 | `ImageViewer` | 전체 화면 오버레이 | `safeAreaInsets` 필수(가장자리까지 그릴 때) |

@@ -171,7 +171,7 @@ HJM 공통 구성이 선택을 소유하고 제품 adapter는 `presentation`을 
 
 공개 이름과 prop은 그대로지만 기본 모양과 크기가 바뀐다. 값은 recipe가 소유하므로 제품은 아래만 확인한다.
 
-- **높이가 커졌다.** 큰 Button·IconButton·FAB는 `control.buttonHeight.large` 56(이전 52), 한 줄 입력은 `control.fieldHeight` 48(이전 44)이다. 이 높이를 숫자로 적어 둔 하단 여백·고정 높이·겹침 계산은 토큰을 읽게 바꾼다. 상단 막대는 `control.barHeight` 52로 그대로이니 `buttonHeight.large`를 막대 높이로 쓰던 곳은 옮긴다. Switch `medium`은 48×28로 작아졌다.
+- **높이가 커졌다.** 큰 Button·IconButton·FAB는 `control.buttonHeight.large` 56(이전 52)이다. 한 줄 입력은 중간 Button과 같은 `control.fieldHeight` 44 그대로다. 버튼 높이를 숫자로 적어 둔 하단 여백·고정 높이·겹침 계산은 토큰을 읽게 바꾼다. 상단 막대는 `control.barHeight` 52로 그대로이니 `buttonHeight.large`를 막대 높이로 쓰던 곳은 옮긴다. Switch `medium`은 48×28로 작아졌다.
 - **`tone`을 생략한 Card는 평면이다.** 그림자 대신 가는 테두리를 그린다. 떠 있어야 하는 카드만 `tone="raised"`를 적는다. Card·Surface 안의 `List appearance="filled"`는 저절로 `plain`이 되므로 안쪽 카드를 없애려고 넣은 보정은 지운다.
 - **recipe의 색을 직접 읽지 않는다.** 색이 투명도와 테마에 따라 달라져 필드 하나로는 완성되지 않는다. 버튼 색은 `resolveButtonColors`, 가림막은 `resolveScrim`, 토스트 면·글자는 `resolveToastMaterial`로 읽는다.
 - **움직임은 `motion.spring`의 이름으로 고른다.** 제품이 따로 정한 감쇠·강성 숫자를 옮기고, 이름별 쓰임은 [움직임 토큰](tokens/motion.md)을 따른다. 동작 줄이기에서는 스프링을 쓰지 않는다.

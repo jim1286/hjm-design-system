@@ -63,7 +63,7 @@ import { SearchField } from "@hjmds/react-native/inputs";
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `initialFocusTarget` | `boolean` | — | 1.28.1. 둘러싼 화면·시트가 진입 포커스를 켰을 때 `true`면 이 칸을 고르고, `false`면 절대 고르지 않는다. 생략하면 트리 순서대로 후보다. 비활성·읽기 전용 칸은 고르지 않는다. 1.28.2부터 `true` 칸이 진입 뒤에 나타나면(검색 열기·단계 이동) 모드와 무관하게 그때 포커스한다. 앱별 `autoFocus`·지연 `ref.focus()` 대신 쓴다([진입 포커스](screen-layout.md#진입-포커스)). TextField·TextArea·SearchField·PasswordField 공통 |
-| `size` | `medium` · `large` | `medium` | 최소 높이 48 · 56 |
+| `size` | `medium` · `large` | `medium` | 최소 높이 44 · 56 |
 | `variant` | `surface` · `inset` | — | — |
 | `shape` | `medium` · `large` · `full` | `medium` | — |
 | `align` | `start` · `center` | — | — |
@@ -83,7 +83,7 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 최소 높이 `medium` 48 · `large` 56. 지우기 버튼 `medium` 지름 36 + hitSlop 4, `large` 44(Web은 36 원에 `::after` 4px로 터치 44를 만든다). × 그림의 끝은 반대쪽 글자 시작과 같은 여백에 오고 누르는 원은 여백 쪽으로 넘친다 | `searchFieldRecipe.sizes`, `control.minTouchTarget`, `control.buttonHeight.large`, `.hjm-search-field__clear` |
+| 크기 | 최소 높이 `medium` 44 · `large` 56. 지우기 버튼 `medium` 지름 36 + hitSlop 4, `large` 44(Web은 36 원에 `::after` 4px로 터치 44를 만든다). × 그림의 끝은 반대쪽 글자 시작과 같은 여백에 오고 누르는 원은 여백 쪽으로 넘친다 | `searchFieldRecipe.sizes`, `control.minTouchTarget`, `control.buttonHeight.large`, `.hjm-search-field__clear` |
 | 간격 | 필드 안 좌우 `medium` `spacing.sm` 12 · `large` `spacing.md` 16, 안쪽 요소 사이 `medium` `spacing.xs` 8 · `large` `spacing.sm` 12(두 플랫폼). 아래 결과 목록과 `layout.contentGap` 16. 좌우는 화면 `layout.pagePadding`(`compact` 16 · `regular` 20)을 따른다 | `searchFieldRecipe.sizes`, `layout` |
 | 순서·정렬 | 돋보기 → 입력 → 지우기/진행 표시. 목록·결과 바로 위에 폭을 꽉 채워 둔다. 필터 칩·정렬 버튼은 같은 줄이 아니라 아래 줄에 둔다 | `searchFieldRecipe.slots` |
 | 고정·스크롤 | 컴포넌트 자체는 고정되지 않는다. 스크롤 중에도 보여야 하면 스크롤 영역 밖(목록 위 고정 영역)에 둔다 | — |

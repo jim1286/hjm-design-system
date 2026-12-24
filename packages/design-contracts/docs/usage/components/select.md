@@ -95,7 +95,7 @@ import { NativeSelect } from "@hjmds/react/forms";
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `items` / `sections` | `readonly { id, label: string, textValue: string, description?, selectedLabel?, disabled? }[]` / 섹션 `{ id, label?, accessibilityLabel?, items }` | — | 항목 필수 필드는 `id`·`label`·`textValue`. Native는 `source`도 가능. `selectedLabel`은 고른 뒤 닫힌 선택 창에만 보이는 짧은 이름(목록·접근성 값은 `label`). 목록은 「도루저지율 (CSP)」, 선택 창은 「도루저지율」처럼 반폭 창이 두 줄로 넘치지 않게 할 때 쓴다(2026-11-04) |
-| `size` | `medium` · `large` | `medium` | 트리거 높이 48 · 56 |
+| `size` | `medium` · `large` | `medium` | 트리거 높이 44 · 56 |
 | `density` | `compact` · `comfortable` | `comfortable` | 선택지 행 44 · Web 48, Native 56 |
 | `selectedKey` · `defaultSelectedKey` | 키 · `null` | 비제어 `null` | 제어하면 Web은 `onSelectionChange` 필수 |
 | `onSelectionChange` | `(key: Key \| null) => void` | — | 선택 해제 허용이 기본이라 `null`이 올 수 있다 |
@@ -127,7 +127,7 @@ import { NativeSelect } from "@hjmds/react/forms";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 트리거 최소 높이 `medium` 48 · `large` 56, 폼 열 폭을 채운다(Web `inline-size: 100%`). 선택지 행 `comfortable` Web 48(`menuRecipe.presentations.anchored.rowHeight`, 메뉴와 같다) · Native 56, `compact` 44. Web 목록 최대 폭 420(`min(26.25rem, 100vw − 2×spacing.md)`)·최대 높이 360. Native는 공통 Sheet의 `auto` 높이·가용 영역 상한을 따른다 | `fieldFrameContract.minHeight`, `control.buttonHeight.large`, `selectRecipe.density`·`popover`, `.hjm-select__listbox`, Native `forms.tsx` |
+| 크기 | 트리거 최소 높이 `medium` 44 · `large` 56, 폼 열 폭을 채운다(Web `inline-size: 100%`). 선택지 행 `comfortable` Web 48(`menuRecipe.presentations.anchored.rowHeight`, 메뉴와 같다) · Native 56, `compact` 44. Web 목록 최대 폭 420(`min(26.25rem, 100vw − 2×spacing.md)`)·최대 높이 360. Native는 공통 Sheet의 `auto` 높이·가용 영역 상한을 따른다 | `fieldFrameContract.minHeight`, `control.buttonHeight.large`, `selectRecipe.density`·`popover`, `.hjm-select__listbox`, Native `forms.tsx` |
 | 간격 | 트리거 좌우 `medium` `spacing.md` 16 · `large` `spacing.lg` 20(recipe), 안쪽 요소 사이 `spacing.sm` 12. 라벨·설명·오류와 `spacing.xs` 8. Web 목록은 트리거에서 8 떨어지고 안쪽 여백 `spacing.xs` 8(`selectRecipe.popover.padding`; 2026-10-06까지 4, 1.13.0 변경), 화면 가장자리에서 8(`selectRecipe.popover.collisionPadding`). Native 시트 여백·안전 영역·손잡이와 본문 간격은 [Sheet](sheet.md)의 공통 recipe를 따른다 | `selectRecipe.sizes`·`value.gap`, `formSupportContract.gap`, `selectRecipe.popover`(sideOffset 8, collisionPadding 8, padding 8), Native `forms.tsx` |
 | 순서·정렬 | 트리거: 앞 아이콘 → 값(넘치면 말줄임) → 펼침 표시. Web 목록은 트리거 아래·트리거와 같은 폭, 공간이 없으면 위로 뒤집힌다. Native는 공통 Sheet의 상단 손잡이를 쓰며 제목은 접근성 이름으로만 남기고 ×는 기본으로 숨긴다. 확인 버튼은 없고 항목을 누르면 선택하고 닫힌다 | `.hjm-select__trigger`, `select.tsx`(`matchAnchorWidth`), Native `Sheet` |
 | 선택 표현 | 고른 옵션은 `chosen`: 행 끝 브랜드색 Lucide `check`(`glyph.sm` 20, 굵기 2.5, `content.brand`)만 그린다. 면·굵기 변화 없음, 고르지 않은 옵션도 같은 빈 상자를 둔다(단일·다중 같음). 키보드·호버 위치는 `active`(Web 캔버스 면 + 브랜드 1px 안쪽 테두리, Native 누름 면)이고 고른 값과 합치지 않는다. 2026-12-08 사용자 결정: 회색 면·굵은 글자를 없애고 ListRow와 같은 체크로 통일 | `selectionTreatmentContract`, `selectRecipe.selectionIndicator`, `.hjm-selection-check`·`.hjm-selection-row[data-active]` |
@@ -138,7 +138,7 @@ import { NativeSelect } from "@hjmds/react/forms";
 Web popover                         Native sheet
 라벨                                 ┌──────── scrim (누르면 닫힘) ────────┐
 ┌──────────────────────┐            │                                     │
-│ 선택된 값          ⌄ │ 48         ├─────────────────────────────────────┤ radius.lg 16
+│ 선택된 값          ⌄ │ 44         ├─────────────────────────────────────┤ radius.lg 16
 └──────────────────────┘            │                ━━━                  │ ← 손잡이
   ↓ 8                               │   gap sheetRecipe.body.gap           │
 ┌──────────────────────┐            │ ┌─────────────────────────────────┐ │

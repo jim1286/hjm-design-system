@@ -2,7 +2,7 @@
 "@hjmds/react-native": minor
 ---
 
-Every one-line input shares one frame: 48 high, 16 inside, one resting outline. `TextField`, `Select`, `Combobox`, `NumberField`, `DatePicker`, `TimePicker` and `TagsInput` read it from `fieldFrameContract`, so screens that lined another element up with the old 44 height need the new one. Focus and error are drawn by a ring over the frame that fades in 120 ms, and nothing moves.
+Every one-line input shares one frame: 44 high, 16 inside, one resting outline. `TextField`, `Select`, `Combobox`, `NumberField`, `DatePicker`, `TimePicker` and `TagsInput` read it from `fieldFrameContract`. Focus and error are drawn by a ring over the frame that fades in 120 ms, and nothing moves.
 
 - An error on `Field` also reaches the frame of the HJM input inside it.
 - One-line text on iOS sits in the middle of the frame again; `lineHeight` on a one-line `UITextField` pushed it down.

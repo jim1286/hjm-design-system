@@ -471,7 +471,8 @@ export const control = {
     medium: 0,
     large: 0,
   },
-  fieldHeight: 48,
+  /** Same as `buttonHeight.medium`: a field and the button beside it stand level. */
+  fieldHeight: 44,
   chipHeight: {
     small: 36,
     medium: 44,

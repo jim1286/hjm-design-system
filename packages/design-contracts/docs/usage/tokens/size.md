@@ -37,7 +37,7 @@ Icon의 `size` prop은 이 이름(`"md"`)을 받는다. Avatar는 glyph가 아�
 | `control.buttonHeight.small` | 36 | `--hjm-control-button-small` | `control.buttonHeight.small` | Button `size="small"`. `control.buttonHitSlop.small` 4를 더해 터치 영역 44 |
 | `control.buttonHeight.medium` | 44 | `--hjm-control-button-medium` | `control.buttonHeight.medium` | Button `size="medium"`(기본) |
 | `control.buttonHeight.large` | 56(미게시: 이전 52) | `--hjm-control-button-large` | `control.buttonHeight.large` | Button `size="large"`, 화면 하단 주 행동 |
-| `control.fieldHeight` | 48(미게시: 이전 44) | `--hjm-control-field-height` | `control.fieldHeight` | 한 줄 입력 필드 높이 |
+| `control.fieldHeight` | 44 | `--hjm-control-field-height` | `control.fieldHeight` | 한 줄 입력 필드 높이. `buttonHeight.medium`과 같아 옆 버튼과 나란하다 |
 | `control.barHeight` | 52 | — | `control.barHeight` | TopBar·하단 막대 높이(미게시). 큰 버튼 높이와 따로 정한다 |
 | `control.chipHeight.small` | 36 | — | `control.chipHeight.small` | Chip `size="small"` |
 | `control.chipHeight.medium` | 44 | — | `control.chipHeight.medium` | Chip `size="medium"` |
