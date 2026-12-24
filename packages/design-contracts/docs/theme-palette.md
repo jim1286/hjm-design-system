@@ -131,7 +131,7 @@ SegmentedControl의 `selectionTone="brand"`와 solid 탭은 브랜드 강조를 
 | 목록에서 고른 값(행) | `chosen` | 행 끝 브랜드색 Lucide `check`(`glyph.sm` 20, 굵기 2.5). 면·테두리·글자 굵기 변화 없음. 고르지 않은 행도 같은 크기 빈 상자 | 표시 `content.brand` | Select·Combobox·Menu(radio·다중) 옵션, ChoiceRow 선택 시트, 선택 가능한 ListRow 묶음 |
 | 상시 다중 선택 패널의 고른 값 | `chosen`(체크박스) | 앞 체크박스(`selectionControlRecipe` 상자)만. 행 면·테두리 없음 | Checkbox 계약 | TransferList 항목, DataTable(Web) 체크 열, Tree 체크 모드 |
 | 지금 보는 항목(행) | `current` | 테두리 없는 면 + 주 글자 600 | `selection.background`/`selection.content` | Tree 선택 노드, 선택형 Timeline(`record`) 기록, DataTable 선택 행(Web 면만·Native 면 + 이름 칸 600), Sidebar 현재 항목 |
-| 현재 조작 위치(행) | `active` | 캔버스 면 + 브랜드 1px 안쪽 테두리(Web). Native는 누름 면만. 확정 선택과 합치지 않음 | `canvas`/`border.focus` | Select·Combobox·Menu·ContextMenu·Menubar의 키보드·호버 항목, CommandPalette·Mentions·TagsInput 제안의 active descendant |
+| 현재 조작 위치(행) | `active` | 브랜드 1px 안쪽 테두리만(Web, 면은 채우지 않음). Native는 누름 면만. 확정 선택과 합치지 않음 | `canvas`/`border.focus` | Select·Combobox·Menu·ContextMenu·Menubar의 키보드·호버 항목, CommandPalette·Mentions·TagsInput 제안의 active descendant |
 | 지속되는 일반 선택 면(행 밖) | — | 면 | `selection.background`/`selection.content`, 경계가 필요하면 `selection.border` | Chip·칩 그룹, neutral SegmentedControl, filled Tabs, capsule BottomNavigation, ReactionPicker, ToggleGroup. TimePicker 휠 칸은 고른 값이지만 끝 체크 자리가 없는 칸 관용 표현이라 이 면(글자 500)을 유지하는 예외 |
 | 고른 카드 | — | 흰 면 그대로, 브랜드색 1px 테두리 | `surface`/`contentBrand` | 선택 Card, `Surface tone="selected"`(2026-12-24, 아래 적용 규칙) |
 | 진한 브랜드 면 | — | 면 | `primary`/`onPrimary` | `Tabs indicator="solid"`, `SegmentedControl` 기본 `selectionTone="brand"`, `BottomNavigation selection="tile"`, prominent destination |
@@ -145,7 +145,7 @@ SegmentedControl의 `selectionTone="brand"`와 solid 탭은 브랜드 강조를 
 행 모양은 `selectionTreatmentContract`(`@hjmds/design-contracts`)의 세 종류 하나로만 정해지고,
 `collectionItemContract`·`listRowRecipe.selectionMark`·`select/combobox/menuRecipe` 표시·`timelineRecipe.item.selected`는 그 값을 가리킨다.
 
-- 한 행에 겹치면 `active` 테두리는 항상 그리고 면은 `current`가 `active`의 캔버스 면보다 우선한다. `chosen` 체크는 내용이라 테두리와 독립이다.
+- 한 행에 겹치면 `active` 테두리는 항상 그리고 면은 `current`의 것이 그대로 보인다(2026-12-24, Web `active`의 캔버스 면은 어두운 묶음 메뉴에서 구멍처럼 보여 없앴다). `chosen` 체크는 내용이라 테두리와 독립이다.
 - `chosen`은 글자 굵기·색을 바꾸지 않는다(줄바꿈이 움직이지 않도록). `current`는 면 대비(#f0f1f3/#fff ≈ 1.1:1)만으로는 색 외 단서가 부족해 주 글자를 600으로 올린다.
 - `surfaceAlt` 바탕(`List appearance="filled"`) 안의 행은 ListRow이고 `chosen`을 쓴다. 그 바탕에서 `current` 면은 구분이 약하다.
 - 체크 `content.brand`의 비텍스트 대비(3:1)는 light 6.50–7.56, dark 6.03–9.14(바탕 `canvas`·`surface`·`surfaceAlt`·`surfaceSelected`)로 `selection-treatment.test.ts`가 확인한다.

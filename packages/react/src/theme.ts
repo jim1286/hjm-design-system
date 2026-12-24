@@ -192,7 +192,6 @@ export function createHjmThemeStyle(
   style["--hjm-selection-current-background"] = resolveColorReference(current.background, palette);
   style["--hjm-selection-current-content"] = resolveColorReference(current.content, palette);
   style["--hjm-selection-current-weight"] = current.labelFontWeight;
-  style["--hjm-selection-active-background"] = resolveColorReference(active.background, palette);
   style["--hjm-selection-active-ring"] = `${active.ring.inset ? "inset " : ""}0 0 0 ${active.ring.width}px ${resolveColorReference(active.ring.color, palette)}`;
   style["--hjm-bottom-navigation-pressed-background"] = resolveColorReference(
     bottomNavigationRecipe.states.pressedBackground,

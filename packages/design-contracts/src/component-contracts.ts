@@ -70,8 +70,8 @@ export const floatingSurfaceContract = {
  *   Timeline record, DataTable row, Sidebar item). Borderless fill plus one weight step on the main label (500 → 600):
  *   the fill alone is ≈1.1:1 against the canvas, so the weight is the non-colour cue (WCAG 1.4.1).
  * - `active`: the temporary keyboard position — Enter would run it (active descendant, roving focus, pointer hover
- *   inside a popup). Brand 1px inset ring on the canvas, unchanged. It layers over the other two: the ring always draws,
- *   and a `current` fill wins over the canvas fill. DOM focus stays `focusIndicatorContract` (2px outer outline).
+ *   inside a popup). Brand 1px inset ring. Web draws the ring alone, over whatever face the row lies on (2026-12-24);
+ *   `background` is Native's press fill, which has no ring. DOM focus stays `focusIndicatorContract` (2px outer outline).
  */
 export const selectionTreatmentContract = {
   chosen: {

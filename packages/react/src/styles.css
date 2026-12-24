@@ -4342,7 +4342,7 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-message-menu__title { padding: var(--hjm-space-xs) var(--hjm-space-md); }
 .hjm-message-menu__item { min-block-size: 44px; display: flex; align-items: center; gap: var(--hjm-space-sm); padding-inline: var(--hjm-space-md); border: 0; background: none; color: var(--hjm-color-text); font: inherit; text-align: start; cursor: pointer; border-radius: var(--hjm-radius-sm); }
 /* The shared active treatment, as Menu rows: `surface` is the popover's own white in light themes, so hover showed nothing. */
-@media (hover: hover) and (pointer: fine) { .hjm-message-menu__item:hover:not(:disabled) { background: var(--hjm-selection-active-background); box-shadow: var(--hjm-selection-active-ring); } }
+@media (hover: hover) and (pointer: fine) { .hjm-message-menu__item:hover:not(:disabled) { box-shadow: var(--hjm-selection-active-ring); } }
 .hjm-message-menu__item:focus-visible { outline: 2px solid var(--hjm-color-focus, currentColor); outline-offset: -2px; }
 .hjm-message-menu__item:disabled { opacity: 0.5; cursor: default; }
 .hjm-message-menu__item[data-tone="danger"] { color: var(--hjm-color-danger); }
@@ -4920,15 +4920,15 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
    `hjm-selection-row` and say which state they are in; the values come from theme.ts, never from a component rule.
    - chosen: `.hjm-selection-check` (internal ChosenMark), a trailing brand check. No fill, border or weight change.
    - current: `data-selection="current"` — borderless fill; the row's main label (`.hjm-selection-label`) steps to 600.
-   - active: `data-active` — the keyboard position, a brand 1px inset ring on the canvas. It layers over current: the ring
-     always draws and the current fill wins, so the current rule comes after this one at the same specificity.
+   - active: `data-active` — the keyboard position, a brand 1px inset ring and no fill, so the row keeps the face it lies
+     on (a canvas fill cut a hole in the dark grouped menu, 2026-12-24) and the current fill shows under the ring.
    aria-* / data-state attributes stay on the rows for assistive tech, tests and product selectors. */
 .hjm-selection-check { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; inline-size: var(--hjm-selection-mark-size); block-size: var(--hjm-selection-mark-size); color: var(--hjm-selection-mark-color); }
 .hjm-selection-check .hjm-icon { color: inherit; }
-.hjm-selection-row[data-active] { background: var(--hjm-selection-active-background); box-shadow: var(--hjm-selection-active-ring); }
+.hjm-selection-row[data-active] { box-shadow: var(--hjm-selection-active-ring); }
 /* While the menu's own close button or the panel itself has focus the item only keeps its place in the Tab order: two rings said two things
    were active. */
-.hjm-menu__content:is(:focus, :has(.hjm-dialog__close:focus, > .hjm-button:focus)) .hjm-menu__item[data-active] { background: transparent; box-shadow: none; }
+.hjm-menu__content:is(:focus, :has(.hjm-dialog__close:focus, > .hjm-button:focus)) .hjm-menu__item[data-active] { box-shadow: none; }
 .hjm-selection-row[data-selection="current"] { background: var(--hjm-selection-current-background); }
 /* A full-width table row paints its cells (square; the rounded container clips the corners). */
 .hjm-selection-row[data-selection="current"] > :is(td, th) { background-color: var(--hjm-selection-current-background); }
