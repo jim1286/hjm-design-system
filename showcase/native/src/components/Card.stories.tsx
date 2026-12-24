@@ -1,10 +1,12 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { useState } from "react";
-import { Badge, Button, Card, Icon, IconButton, Stack, Text } from "@hjmds/react-native";
+import { Badge, Button, Card, Icon, IconButton, Section, Stack, Text } from "@hjmds/react-native";
 import { renderSemanticGlyph } from "@hjmds/react-native/icon-svg";
 import type { Meta, StoryObj } from "@storybook/react-native";
 import { NativeComponentPreview } from "../component-examples";
-import { cardTitleLinesExample } from "../../../shared/component-examples";
+import { hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
+import { HjmNativeProvider } from "@hjmds/react-native/provider";
+import { cardChoiceExample, cardTitleLinesExample } from "../../../shared/component-examples";
 const meta = { title: "배포/컴포넌트/데이터 표시/카드", component: NativeComponentPreview, args: { componentId: "card", variant: "default" }, parameters: { hjm: { componentIds: ["card"] }, controls: { exclude: ["componentId", "variant"] } } } satisfies Meta<typeof NativeComponentPreview>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -36,5 +38,14 @@ export const CornerBadge: Story = { name: "우상단 NEW 배지 · 미게시", r
 export const TitleLines: Story = { name: "제목 줄 수와 글자 단계", render: () => <Stack gap="md">
   {cardTitleLinesExample.cards.map(card => <Card key={card.description} title={cardTitleLinesExample.title} {...card} />)}
 </Stack> };
+function ChoicePreview() {
+  const [chosen, setChosen] = useState<string>("subway");
+  const cards = cardChoiceExample.options.map(option => <Card key={option.id} title={option.title} description={option.description} selected={chosen === option.id} onActivate={() => setChosen(option.id)} />);
+  return <Stack gap="xl">
+    <Section title={cardChoiceExample.label}><Stack gap="sm">{cards}</Stack></Section>
+    <HjmNativeProvider designProfile={hjmDesignPresets.brutalist}><Section title={cardChoiceExample.sameLineLabel}><Stack gap="sm">{cards}</Stack></Section></HjmNativeProvider>
+  </Stack>;
+}
+export const Choice: Story = { name: "여러 카드 중 하나 고르기", render: () => <ChoicePreview /> };
 export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" } };
 export const LargeText: Story = { name: "큰 글자", globals: { textScale: "2" } };

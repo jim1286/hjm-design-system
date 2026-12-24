@@ -46,6 +46,8 @@ export const sectionExample = {
   title: "앱 정보",
   description: "식사 전후의 배고픔을 남기는 기록장이에요.",
   body: "배고픔을 기록하고 흐름을 확인하세요.",
+  tonedTitle: "오늘",
+  tonedBody: "제목 색만 바꾼 구획이에요.",
 } as const;
 
 export const dividerExample = { above: "위쪽 내용", below: "아래쪽 내용" } as const;
@@ -680,6 +682,17 @@ export const screenShellExample = {
 } as const;
 
 /** A title longer than the card, cut at `titleLines` and drawn in each `textSize`. */
+/** One chosen card in a set, also under a profile whose every card line is the brand colour (`brutalist`). */
+export const cardChoiceExample = {
+  label: "가는 길",
+  sameLineLabel: "보통 선과 브랜드색이 같은 테마",
+  options: [
+    { id: "bus", title: "32분", description: "환승 1회 · 1,500원" },
+    { id: "subway", title: "38분", description: "환승 없음 · 1,500원" },
+    { id: "walk", title: "45분", description: "환승 2회 · 1,700원" },
+  ],
+} as const;
+
 export const cardTitleLinesExample = {
   title: "해 질 무렵 강변을 따라 천천히 걸으며 만난 작은 가게와 오래된 다리 이야기",
   cards: [

@@ -484,7 +484,7 @@ function WebPreviewRenderer({ name }: { name: RecipeWebRendererComponentName }) 
     case "Accordion": return <HjmAccordion aria-label={accordionExample.label} items={accordionExample.items} />;
     case "Divider": return <HjmStack gap="sm"><HjmText>{dividerExample.above}</HjmText><HjmDivider /><HjmText>{dividerExample.below}</HjmText></HjmStack>;
     case "Statistic": return <HjmStatistic density="hero" descriptor={statisticExample} />;
-    case "Section": return <HjmSection title={sectionExample.title} description={sectionExample.description}><HjmText>{sectionExample.body}</HjmText></HjmSection>;
+    case "Section": return <HjmStack gap="lg"><HjmSection title={sectionExample.title} description={sectionExample.description}><HjmText>{sectionExample.body}</HjmText></HjmSection><HjmSection title={sectionExample.tonedTitle} titleTone="brand"><HjmText>{sectionExample.tonedBody}</HjmText></HjmSection></HjmStack>;
     case "UploadItem": return <ObservablePreview>{({ setMessage }) => <HjmUploadItem descriptor={uploadItemExample.descriptor} labels={uploadItemExample.labels} onCancel={() => setMessage(uploadItemExample.result)} />}</ObservablePreview>;
     case "Timeline": return <HjmTimeline composeAccessibleName={timelineExample.accessibleName} items={timelineExample.items} />;
     case "DescriptionList": return <HjmDescriptionList aria-label={descriptionListExample.label} items={descriptionListExample.items} />;

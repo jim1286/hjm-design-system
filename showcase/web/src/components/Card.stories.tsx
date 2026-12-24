@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Badge, Button, Card, Icon, IconButton, Stack, Text } from "@hjmds/react";
+import { Badge, Button, Card, Icon, IconButton, Section, Stack, Text } from "@hjmds/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ContractStory } from "./preview-registry";
-import { cardTitleLinesExample } from "../../../shared/component-examples.js";
+import { hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
+import { HjmProvider } from "@hjmds/react/provider";
+import { cardChoiceExample, cardTitleLinesExample } from "../../../shared/component-examples.js";
 
 // Individual Card item (2026-10-06, docs/STORYBOOK_NAVIGATION.md §1.7). The registry preview is the interactive default;
 // the role overview page components-data-display--card keeps the same preview for old links.
@@ -38,6 +40,15 @@ export const CornerBadge: Story = { name: "우상단 NEW 배지 · 미게시", r
 export const TitleLines: Story = { name: "제목 줄 수와 글자 단계", render: () => <div style={{ maxWidth: 360 }}><Stack gap="md">
   {cardTitleLinesExample.cards.map(card => <Card key={card.description} title={cardTitleLinesExample.title} {...card} />)}
 </Stack></div> };
+function ChoicePreview() {
+  const [chosen, setChosen] = useState<string>("subway");
+  const cards = cardChoiceExample.options.map(option => <Card key={option.id} title={option.title} description={option.description} selected={chosen === option.id} onActivate={() => setChosen(option.id)} />);
+  return <Stack gap="xl">
+    <Section title={cardChoiceExample.label}><Stack gap="sm">{cards}</Stack></Section>
+    <HjmProvider designProfile={hjmDesignPresets.brutalist}><Section title={cardChoiceExample.sameLineLabel}><Stack gap="sm">{cards}</Stack></Section></HjmProvider>
+  </Stack>;
+}
+export const Choice: Story = { name: "여러 카드 중 하나 고르기", render: () => <ChoicePreview /> };
 export const Dark: Story = { name: "어두운 테마", globals: { theme: "dark" } };
 export const LargeText: Story = { name: "큰 글자", globals: { textScale: "2" } };
 

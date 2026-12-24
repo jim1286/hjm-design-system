@@ -273,7 +273,7 @@ return (<StoryFrame><Stack axis="inline" gap="md" wrap accessibilityLabel={iconE
 }
 
 function SectionExample({ variant }: { variant: PreviewVariant }) {
-return (<StoryFrame><Section title={sectionExample.title} description={sectionExample.description}><Text>{sectionExample.body}</Text></Section></StoryFrame>);
+return (<StoryFrame><Stack gap="lg"><Section title={sectionExample.title} description={sectionExample.description}><Text>{sectionExample.body}</Text></Section><Section title={sectionExample.tonedTitle} titleTone="brand"><Text>{sectionExample.tonedBody}</Text></Section></Stack></StoryFrame>);
 }
 
 function DividerExample({ variant }: { variant: PreviewVariant }) {
