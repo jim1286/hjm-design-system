@@ -74,7 +74,7 @@ function BottomCTAButton({ action, fallbackTone }: Readonly<{ action: BottomCTAA
   );
 }
 
-function isBottomCTAAction(value: BottomCTAAction | ReactNode): value is BottomCTAAction {
+export function isBottomCTAAction(value: BottomCTAAction | ReactNode): value is BottomCTAAction {
   return typeof value === "object"
     && value !== null
     && !isValidElement(value)

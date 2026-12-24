@@ -45,6 +45,12 @@ it("scrolls the actions with the body only while they would leave no control of 
   lower();
   expect(scrolls()).toBe(false);
 });
+it("keeps the actions pinned in a sheet that is short without a keyboard", () => {
+  show(sheet(saveOrCancel, { size: "small" }), TITLED, TWO);
+  expect(scrolls()).toBe(false);
+  raise();
+  expect(scrolls()).toBe(true);
+});
 it("takes actions that come while the keyboard is up into the body in that commit", () => {
   show(sheet(undefined), HANDLE, TWO);
   raise();
@@ -64,7 +70,10 @@ it("keeps one action pinned beside a field that still shows, and lets it go unde
 });
 it("leaves a footer in place that may hold a field or something of its own", () => {
   const Own = () => <Button>저장</Button>;
-  for (const own of [<TextInput key="a" />, <Own key="b" />, <Stack key="c"><Own /></Stack>]) {
+  for (const own of [<TextInput key="a" />, <Own key="b" />, <Stack key="c"><Own /></Stack>,
+    <Button key="d"><Own /></Button>, <Button key="e" trailing={<Own />}>다시</Button>, <Text key="f"><Own /></Text>,
+    <BottomCTA key="g" primaryAction={{ label: "저장", onPress() {}, leading: <Own /> }} />,
+    <BottomCTA key="h" primaryAction={{ label: "저장", onPress() {} }} secondaryAction={{ label: "취소", onPress() {}, loadingLabel: <Own /> }} />]) {
     show(sheet(<>{saveOrCancel}{own}</>), HANDLE, TWO + ONE);
     raise();
     expect(scrolls()).toBe(false);

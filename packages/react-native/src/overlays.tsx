@@ -1529,7 +1529,8 @@ export function Sheet({
   // control in the body could not show whole, the footer goes to the end of the scrolled body, as a Dialog's actions do.
   // It asks for less than a Dialog (`leastBody`): a field that shows beside a pinned action is worth more than its label.
   // Worked out from the sizes of header and footer, which are the same in either place, so the answer cannot undo itself;
-  // and from the keyboard on its way, so that the footer changes place in the commit that starts a rise or a fall.
+  // and from the keyboard on its way, so that the footer changes place in the commit that starts a rise or a fall. Without
+  // one it stays pinned: a sheet that is short by its `size` would open with its actions out of sight (2026-12-24 review).
   const [headHeight, setHeadHeight] = useState(0);
   const [footHeight, setFootHeight] = useState(0);
   const footerMayScroll = scrollable && Boolean(footer) && holdsOnlyActions(footer);
@@ -1543,7 +1544,7 @@ export function Sheet({
   // the field in it was lost from view.
   useLayoutEffect(() => { if (footerMayScroll) measureEnds(); });
   const mostHeight = Math.min(availableHeightAt(glide.goal), placement !== "bottom" ? Infinity : viewportHeight * (sizeRatio ?? sheetRecipe.content.maxHeightRatio));
-  const footerCrowds = footerMayScroll && footHeight > 0
+  const footerCrowds = footerMayScroll && footHeight > 0 && glide.goal.inset > 0
     && mostHeight - headHeight - footHeight - 2 * sheetRecipe.body.gap - sheetRecipe.content.paddingBottom - bottomInsetAt(glide.goal) < control.minTouchTarget;
   // `held` (useWayBack): the keyboard turned back before the panel was cut. Taken note of while rendering, so that the
   // footer is never drawn at its place for the one commit before.

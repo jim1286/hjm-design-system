@@ -60,8 +60,9 @@ export type FocusedInputRevealHost = Readonly<{
   onRise(): void;
   /**
    * The content now starts `shift` further down than it did, before a scroller whose own edge moved with it, and the last
-   * offset it can stand at is `end`. Keeps the offset, less what would hide a field that was in view behind the edge. For
-   * the layout effect of that commit: the platform bounds the offset while it still has the old size of one of the two.
+   * offset it can stand at is `end`. Keeps the offset, less what would newly hide a field that was in view behind the edge:
+   * what had been scrolled out of it stays out. For the layout effect of that commit: the platform bounds the offset while
+   * it still has the old size of one of the two.
    */
   carryOver(shift: number, end: number): void;
   /**
@@ -220,7 +221,7 @@ export function useFocusedInputReveal(
     let y = Math.min(state.offset, Math.max(0, end));
     if (was) {
       state.place = { ...was, top: was.top + shift, bottom: was.bottom + shift };
-      if (was.bottom > state.offset && was.top < state.offset + was.room) y = Math.min(y, Math.max(0, was.top + shift - margin));
+      if (was.bottom > state.offset && was.top < state.offset + was.room) y = Math.min(y, Math.max(0, shift + Math.max(state.offset, was.top - margin)));
     }
     scrollTo(y, false);
     // What is measured next counts from here; the event of this scroll comes later, if it moved at all.
