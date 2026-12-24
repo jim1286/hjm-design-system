@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { Button, Link } from "../src/actions.js";
+import { Carousel } from "../src/carousel.js";
 import { CodeBlock } from "../src/code-block.js";
 import { CollectionRail } from "../src/collection-rail.js";
 import { ColorSwatchPicker } from "../src/color-picker.js";
@@ -201,6 +202,29 @@ describe("focus and layout", () => {
   });
 });
 
+describe("a slide's box", () => {
+  const carousel = (slide: ReactNode, props = {}) => <Carousel label="카드" slides={[{ id: "a", label: "가" }, { id: "b", label: "나" }]} renderSlide={() => slide}
+    composeAccessibleName={() => "칸"} labels={{ previous: "이전", next: "다음", navigation: "이동" }} {...props} />;
+  const top = (selector: string) => container.querySelector(selector)!.getBoundingClientRect().top;
+  const bottom = (selector: string) => container.querySelector(selector)!.getBoundingClientRect().bottom;
+
+  it("keeps the controls below its content, whatever the heights", async () => {
+    await show(carousel(<div data-tall="" style={{ blockSize: 300 }} />, { style: { blockSize: 200 } }));
+    expect(top(".hjm-carousel__controls")).toBeGreaterThanOrEqual(bottom("[data-tall]"));
+    await show(carousel(<><p>제목</p><div data-tall="" style={{ blockSize: "100%" }}>내용</div></>));
+    expect(top(".hjm-carousel__controls")).toBeGreaterThanOrEqual(bottom("[data-tall]"));
+  });
+
+  it("is no stacking context, and its ring lies over a pinned bar", async () => {
+    await show(carousel(<div style={{ blockSize: 600 }}>내용</div>, { slideMaxHeight: 160 }));
+    await userEvent.tab();
+    const slide = container.querySelector(".hjm-carousel__slide")!;
+    expect(document.activeElement).toBe(slide);
+    expect(getComputedStyle(slide).isolation).toBe("auto");
+    expect(Number(getComputedStyle(slide.parentElement!, "::after").zIndex)).toBeGreaterThanOrEqual(100);
+  });
+});
+
 describe("a label given as a node", () => {
   const Unread = () => <Text>이용약관 동의</Text>;
   const words = (label: ReactNode) => { const { style, ...rest } = wordFloor(label); return [rest["data-hjm-words"], style]; };
@@ -210,9 +234,26 @@ describe("a label given as a node", () => {
     expect(words(<>알림 <a href="#a">받기</a>{null}{true}{3}</>)).toEqual(["알림 받기3", undefined]);
     expect(words(<><Icon name="check" /><VisuallyHidden>숨김</VisuallyHidden>동의</>)).toEqual(["동의", undefined]);
     expect(words(<>첫 줄<br />둘째</>)[0]).toBe("첫 줄 둘째");
-    expect(words(<b>Bold</b>)[1]).toEqual({ "--hjm-words-weight": "max(700)" });
-    expect(words(<Unread />)).toEqual(["", undefined]);
+    expect(words(<b>Bold</b>)[1]).toEqual({ "--hjm-words-weight": "bolder", "--hjm-words-cap": "6.5em" });
+    expect(words(<span style={{ color: "red", fontSize: 24 }}>24</span>)[1]).toMatchObject({ "--hjm-words-size": "max(24px)" });
     expect(words(null)).toEqual([undefined, undefined]);
+  });
+
+  it("is left to its own words unless every part is certain", () => {
+    const Wrapped = ({ children }: { children: ReactNode }) => <Text variant="titleLarge">{children}</Text>;
+    for (const part of [<Unread />, <Wrapped>동의</Wrapped>, <span className="big">동의</span>, <span style={{ display: "flex" }}>동의</span>,
+      <span style={{ fontSize: "x-large" }}>동의</span>, <span hidden>동의</span>, <Text className="big">동의</Text>, <Link href="#a" leading={<Icon name="check" />}>동의</Link>])
+      expect(words(<>알림 {part}</>)).toEqual(["", undefined]);
+  });
+
+  it("adds no width for a second line, and keeps a short cell whole", async () => {
+    await show(<RadioGroup label="요금" orientation="horizontal" items={[{ value: "a", label: "월" }, { value: "b", label: "연" }]} value="a" onValueChange={() => {}}
+      renderLabel={item => item.value === "a" ? <>월간<br />9,900원</> : <>연간<br />99,000원</>} />);
+    const [first, second] = [...container.querySelectorAll(".hjm-choice")].map(choice => choice.getBoundingClientRect().top);
+    expect(second).toBe(first);
+    await show(<RadioGroup label="요금" items={[{ value: "a", label: "연" }]} value="a" onValueChange={() => {}}
+      renderLabel={() => <span style={{ display: "flex", gap: 8 }}><span>처음 한 달 무료로 써 보고 언제든 해지할 수 있는 연간 요금제</span><span data-price="">119,000원</span></span>} />);
+    expect(container.querySelector("[data-price]")!.getBoundingClientRect().height).toBeLessThan(30);
   });
 
   it("breaks like a string beside other content", async () => {

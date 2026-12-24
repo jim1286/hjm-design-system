@@ -475,4 +475,6 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
   };
   return renderAnchor ? renderAnchor(anchorProps) : <a {...anchorProps} />;
 });
-drawnType.set(Link, ({ size }: LinkProps) => ({ weight: "var(--hjm-text-emphasis-medium)", ...(size === "small" ? { size: `var(${typeVariable("label", "size")})` } : {}) }));
+// With an icon the link is a row of cells, and an adapter may draw anything.
+drawnType.set(Link, ({ size, leading, trailing, renderAnchor }: LinkProps) => leading || trailing || renderAnchor ? undefined
+  : { weight: "var(--hjm-text-emphasis-medium)", ...(size === "small" ? { size: `var(${typeVariable("label", "size")})` } : {}) });

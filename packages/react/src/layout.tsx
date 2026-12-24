@@ -379,10 +379,15 @@ export const Text = forwardRef<HTMLElement, TextProps>(function Text(
     ...(numeric === undefined ? {} : { children: isolateValue(props.children) }),
   });
 });
-drawnType.set(Text, ({ variant = textRecipe.defaults.variant, emphasis }: TextProps) => ({
-  size: `var(${typeVariable(variant, "size")})`,
-  weight: emphasis === undefined ? `var(${typeVariable(variant, "weight")}, var(--hjm-text-emphasis-regular))` : `var(--hjm-text-emphasis-${emphasis})`,
-}));
+drawnType.set(Text, ({ variant = textRecipe.defaults.variant, emphasis, fontRole, role }: TextProps) => {
+  const family = resolveTextFontRole(variant, fontRole ?? (role === "heading" ? "display" : undefined));
+  return {
+    size: `var(${typeVariable(variant, "size")})`,
+    weight: emphasis === undefined ? `var(${typeVariable(variant, "weight")}, var(--hjm-text-emphasis-regular))` : `var(--hjm-text-emphasis-${emphasis})`,
+    // The label is drawn in the ui family already.
+    ...(family === "ui" ? {} : { family: `var(--hjm-font-family-${family}, ${family === "code" ? "monospace" : "var(--hjm-font-family-ui, inherit)"})` }),
+  };
+});
 
 export type SurfaceProps = HTMLAttributes<HTMLElement> &
   Readonly<{
