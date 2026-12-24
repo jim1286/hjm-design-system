@@ -229,6 +229,7 @@ export {
   type ListSeparatorProps,
   type ListAppearance,
   type ListRowProps,
+  type ListRowValuePart,
   type StatusTone,
   type TagTone,
   type TagProps,

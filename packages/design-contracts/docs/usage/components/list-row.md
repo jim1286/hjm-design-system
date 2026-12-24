@@ -118,12 +118,20 @@ import { Avatar, ListRow } from "@hjmds/react-native/data-display";
   descriptionTone={food.stock <= 1 ? "danger" : undefined} />
 ```
 
+두 값을 한 글자로 이어 쓰면서 하나만 칠할 때는 Native `trailingText`에 조각을 준다. 색이 없는 조각은 `trailingTextTone`을, 그것도
+없으면 recipe 색을 따른다. 접근성 이름은 조각을 이은 글이다. Web은 `trailing` 칸에 색을 가진 글자를 넣는다. 2026-12-24 유틸버스
+「간식 장부」에서 "개수는 파란색으로"를 그릴 방법이 없어 추가했다.
+
+```tsx
+<ListRow title={snack.name} trailingText={[{ text: formatWon(snack.price) }, { text: ` · ${snack.count}개`, tone: "info" }]} />
+```
+
 - 끝났거나 지난 줄을 회색으로 낮출 때는 `subtle`이다(개발 소스·미게시 2026-12-23, 제목 `tone`에도 있다). 체크해서 끝낸 줄이면 `completed`를 쓴다.
 - 색은 Text `tone`의 같은 이름과 같은 테마 색이다. 조건에 안 맞는 줄은 생략(`undefined`)해 recipe 색으로 둔다.
 - 배치·크기·줄 수·접근성 이름은 그대로다. 값이 제자리에 있으니 접근성 이름에도 그대로 읽힌다.
 - 색만으로 뜻을 전하지 않는다. 값 글자 자체가 조건을 말하므로(금액, "1kg", "미납") 색을 위한 접근성 문구를 따로 더하지
   않는다. 글자가 조건을 말하지 않으면 그 사실을 글자로 둔다.
-- `description`에 값이 여럿이면(「남은 양 1kg · 12월 3일」) 그 줄 전체가 칠해진다. 값 일부만 칠하는 기능은 없다.
+- `description`에 값이 여럿이면(「남은 양 1kg · 12월 3일」) 그 줄 전체가 칠해진다. 일부만 칠하는 것은 뒤 값(`trailingText` 조각)만 된다.
 - Native에서 `trailingText`와 `trailing`을 함께 주면 `trailingText`만 그리고 `trailing`은 그리지 않는다(접근성 이름에도 없다).
   값의 색 때문에 `trailing`에 글자를 직접 넣지 않는다.
 

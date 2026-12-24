@@ -651,6 +651,12 @@ function ListRowLeadingIconMark({ icon, danger }: Readonly<{ icon: ListRowLeadin
   );
 }
 
+/**
+ * One piece of a row's value. A row that writes two values as one text ("3,000원 · 2개") had one colour for both, so
+ * "개수만 파란색으로" could not be drawn without taking the value out of `trailingText` (2026-12-24, Utilverse 간식 장부).
+ */
+export type ListRowValuePart = Readonly<{ text: string; tone?: keyof typeof listRowRecipe.valueTones }>;
+
 export type ListRowProps = Omit<
   PressableProps,
   "accessibilityLabel" | "accessibilityRole" | "children" | "disabled" | "style"
@@ -681,7 +687,8 @@ export type ListRowProps = Omit<
     titleMetadata?: ReactNode;
     /** A separate accessible target rendered beside, never inside, the row command. */
     trailingAction?: ReactNode;
-    trailingText?: string;
+    /** The row's value. Parts are drawn as one text, each in its own `tone`, or in `trailingTextTone` without one. */
+    trailingText?: string | readonly ListRowValuePart[];
     /** Spoken equivalent for meaningful metadata or decorative trailing content. */
     metadataLabel?: string;
     trailingLabel?: string;
@@ -746,7 +753,7 @@ export function ListRow({
   trailingAccessory = listRowRecipe.defaults.trailingAccessory,
   titleMetadata,
   trailingAction,
-  trailingText,
+  trailingText: trailingValue,
   metadataLabel,
   trailingLabel,
   onPress,
@@ -782,6 +789,8 @@ export function ListRow({
   // provider sits outside the leading frame so the frame stays the visual's direct parent.
   const leadingInk = resolveColorReference(tone === "danger" ? listRowRecipe.leadingIcon.glyph.dangerContent : listRowRecipe.leadingIcon.glyph.defaultContent, theme.palette);
   const density = suppliedDensity ?? resolveDensityDefault(theme.environment.density, { comfortable: listRowRecipe.defaults.density, compact: "compact" } as const);
+  // The whole value: whether the row has one, and its spoken name.
+  const trailingText = typeof trailingValue === "string" ? trailingValue : trailingValue?.map((part) => part.text).join("");
   // Tell the enclosing List item whether this row has a leading frame, so the indented separator after it starts at
   // this row's text column (listRecipe.separators). Runs before the loading early return to keep hook order.
   const reportLeading = useContext(ListItemLeadingContext);
@@ -987,7 +996,10 @@ export function ListRow({
               style={{ textAlign: "right", fontWeight: listRowRecipe.trailing.fontWeight, color: resolveColorReference(trailingTextTone ? listRowRecipe.valueTones[trailingTextTone] : listRowRecipe.trailing.textColor, theme.palette) }}
               variant={textVariants.trailing}
             >
-              {trailingText}
+              {typeof trailingValue === "string" ? trailingValue : trailingValue?.map((part, index) => part.tone === undefined ? part.text : (
+                <Text key={index} numeric="tabular" variant={textVariants.trailing}
+                  style={{ fontWeight: listRowRecipe.trailing.fontWeight, color: resolveColorReference(listRowRecipe.valueTones[part.tone], theme.palette) }}>{part.text}</Text>
+              ))}
             </Text>
           ) : trailing}
         </View>
