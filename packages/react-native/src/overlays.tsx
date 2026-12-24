@@ -1117,7 +1117,8 @@ export function AlertDialog({
     setSession(next);
   });
 
-  const busy = phase.status === "busy";
+  // Held until a confirmed dialog is gone: back at rest while it closed, Cancel looked live again after the action had run.
+  const busy = phase.status === "busy" || ("result" in phase && phase.result.outcome === "confirmed" && session.request.onConfirm !== undefined);
   const error = phase.status === "error" ? phase.message : undefined;
   const cancel = (reason: "cancel-action" | "back") => {
     // A finger already down when the screen changed still lifts on a button.

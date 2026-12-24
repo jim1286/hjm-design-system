@@ -385,7 +385,9 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
     // From confirming on, the copy stays that of the question whose action runs; before it, both follow the render.
     const question = busy || closing ? sessionRef.current?.request ?? request : request;
     useEffect(() => { if (open) sessionRef.current?.update(request); }, [open, phase, request]);
-    const shown = useRetained(open, { request: question, icon, confirmDisabled, error: phase.status === "error" ? phase.message : undefined });
+    const shown = useRetained(open, { request: question, icon, confirmDisabled, error: phase.status === "error" ? phase.message : undefined,
+      // Held until a confirmed dialog is gone: back at rest while it closed, Cancel looked live again after the action had run.
+      busy: busy || ("result" in phase && phase.result.outcome === "confirmed" && question.onConfirm !== undefined) });
     const { error } = shown;
     const triggerRef = useRef<HTMLElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
@@ -489,14 +491,14 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
                 {...exitingProps(open)}
                 aria-labelledby={titleId}
                 aria-describedby={`${descriptionId}${error ? ` ${errorId}` : ""}`}
-                aria-busy={busy || undefined}
+                aria-busy={shown.busy || undefined}
                 tabIndex={-1}
                 className={classNames("hjm-alert-dialog", className)}
                 data-hjm-modal-content=""
                 data-surface={surface === "elevated" ? "elevated" : undefined}
                 data-size={size}
                 data-tone={tone}
-                data-state={busy ? "busy" : error ? "error" : "idle"}
+                data-state={shown.busy ? "busy" : error ? "error" : "idle"}
               >
                 {shown.icon ? <div className="hjm-alert-dialog__icon" aria-hidden="true">{shown.icon}</div> : null}
                 <h2 id={titleId} className="hjm-alert-dialog__title">{shown.request.title}</h2>
@@ -507,7 +509,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
                     <Button
                       ref={cancelRef}
                       tone="secondary"
-                      disabled={busy}
+                      disabled={shown.busy}
                       aria-disabled={closing || undefined}
                       onClick={() => cancel("cancel-action")}
                     >
@@ -517,7 +519,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
                   <Button
                     ref={confirmRef}
                     tone={tone === "danger" ? "danger" : "primary"}
-                    loading={busy}
+                    loading={shown.busy}
                     disabled={shown.confirmDisabled}
                     // Not `disabled`, which drops focus: a refused close asks again from the same button.
                     aria-disabled={closing || undefined}
