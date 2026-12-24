@@ -5,7 +5,7 @@ import { datePickerRecipe } from "@hjmds/design-contracts/components/date-picker
 import { iconRecipe } from "@hjmds/design-contracts/recipes";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type Ref, type RefObject } from "react";
-import { timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, resolveTimePickerRestIndex, resolveTimePickerStart, validateTimePicker, createTimePickerMotion, isTimePickerRow, timePickerRecipe, type TimePickerDraft, type TimePickerHandle, type TimePickerMotion, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
+import { timePickerDraft, timePickerItems, timePickerParts, timePickerRowText, timePickerText, resolveTimePickerPart, selectTimePickerPart, resolveTimePickerValue, resolveTimePickerWheelIndex, resolveTimePickerRestIndex, resolveTimePickerStart, validateTimePicker, createTimePickerMotion, isTimePickerRow, timePickerRecipe, type TimePickerDraft, type TimePickerHandle, type TimePickerMotion, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
 import { Button } from "./actions.js";
 import { Icon } from "./supplemental-display.js";
 import { Popover } from "./popover.js";
@@ -18,7 +18,7 @@ export type TimePickerProps = TimePickerOptions & Readonly<{ ref?: Ref<TimePicke
 
 const clockTime = () => { const now = new Date(); return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`; };
 
-/** One draft and one confirmation for both columns. Inline mode delegates confirmation to its form. */
+/** One draft and one confirmation for every column. Inline mode delegates confirmation to its form. */
 export function TimePicker({ ref, ...props }: TimePickerProps) {
   validateTimePicker(props);
   const { value, onValueChange, labels, disabled, readOnly, description, error, presentation = "field", layoutStyle, className } = props;
@@ -34,12 +34,12 @@ export function TimePicker({ ref, ...props }: TimePickerProps) {
   live.current = props;
   // Closing or removing the picker drops a confirmation that is still waiting.
   useEffect(() => () => motion.cancel(), [open, motion]);
-  const columns = { hour: useRef<ColumnHandle>(null), minute: useRef<ColumnHandle>(null) };
+  const columns = { period: useRef<ColumnHandle>(null), hour: useRef<ColumnHandle>(null), minute: useRef<ColumnHandle>(null) };
+  const parts = timePickerParts(props);
   function place() {
-    columns.hour.current?.place();
-    columns.minute.current?.place();
+    for (const part of parts) columns[part].current?.place();
   }
-  /** The time both columns stand on, once they do; null when there is nothing to confirm. */
+  /** The time the columns stand on, once they do; null when there is nothing to confirm. */
   const whenSettled = (done: (time: string | null) => void) => motion.settle(settled => {
     const time = settled ? resolveTimePickerValue(latest.current, live.current) : null;
     // Chromium also reports scrollend between two events of one turn, whenever a step lands on a row. The confirmation is
@@ -68,7 +68,10 @@ export function TimePicker({ ref, ...props }: TimePickerProps) {
   const resolved = resolveTimePickerValue(draft, props);
   function select(part: TimePickerPart, next: string) {
     if (locked) return;
-    const updated = { ...latest.current, [part]: next }; update(updated);
+    const updated = selectTimePickerPart(latest.current, part, next, props);
+    // A turning hour can report the row it stands on again under the other half. Sending that would wait for an echo that never comes.
+    if (updated === latest.current && props.selectionStyle === "wheel") return;
+    update(updated);
     const result = resolveTimePickerValue(updated, props);
     if (presentation === "inline") { emitted.current.push(result); onValueChange(result); }
   }
@@ -76,17 +79,18 @@ export function TimePicker({ ref, ...props }: TimePickerProps) {
     if (locked || !open) return;
     whenSettled(time => { if (time !== null) { live.current.onValueChange(time); setOpen(false); } });
   }
+  const shown = value === null ? labels.placeholder : timePickerText(timePickerDraft(value), props);
   const panel = <div style={{ "--hjm-time-row": `${timePickerRecipe.rowHeight}px`, "--hjm-time-height": `${timePickerRecipe.rowHeight * timePickerRecipe.visibleRows}px`, "--hjm-time-summary": `${timePickerRecipe.readoutSize}px`, "--hjm-time-summary-line-height": `${timePickerRecipe.readoutLineHeight}px`, maxWidth: timePickerRecipe.panelWidth } as CSSProperties} className="hjm-time-picker__panel" role="group" aria-label={labels.label}>
-    <div className="hjm-time-picker__readout" aria-live="polite" aria-atomic="true">{draft.hour ?? "--"}<span>:</span>{draft.minute ?? "--"}</div>
+    <div className="hjm-time-picker__readout" aria-live="polite" aria-atomic="true">{timePickerText(draft, props).split(":")[0]}<span>:</span>{draft.minute ?? "--"}</div>
     <div className="hjm-time-picker__columns">
-      {(["hour", "minute"] as const).map(part => <TimeColumn key={part} ref={columns[part]} motion={motion} part={part} draft={draft} latest={latest} options={props} locked={locked} firstRef={firstRef}
+      {parts.map(part => <TimeColumn key={part} ref={columns[part]} motion={motion} part={part} draft={draft} latest={latest} options={props} locked={locked} firstRef={part === parts[0] ? firstRef : undefined}
         onSelect={next => select(part, next)} />)}
     </div>
     {presentation === "field" ? <Button disabled={locked || resolved === null} onClick={commit}>{labels.confirm}</Button> : null}
   </div>;
   return <div className={`hjm-time-picker ${className ?? ""}`} style={layoutStyle} data-disabled={disabled || undefined}>
     {presentation === "inline" ? panel : <><span className="hjm-time-picker__label">{labels.label}</span><Popover title={labels.label} closeLabel={labels.cancel} closeIcon={<Icon name="close" />} open={open} onOpenChange={setOpen} initialFocusRef={firstRef}
-      trigger={<button type="button" className="hjm-time-picker__trigger" disabled={locked} aria-label={`${labels.label}, ${value ?? labels.placeholder}`} aria-invalid={!!error}><LucideGlyph node={Clock} size={iconRecipe.sizes[datePickerRecipe.sizes.medium.glyph]} /><span>{value ?? labels.placeholder}</span></button>}>{panel}</Popover></>}
+      trigger={<button type="button" className="hjm-time-picker__trigger" disabled={locked} aria-label={`${labels.label}, ${shown}`} aria-invalid={!!error}><LucideGlyph node={Clock} size={iconRecipe.sizes[datePickerRecipe.sizes.medium.glyph]} /><span>{shown}</span></button>}>{panel}</Popover></>}
     {description ? <span className="hjm-time-picker__description">{description}</span> : null}
     {error ? <span role="alert" className="hjm-time-picker__error">{error}</span> : null}
   </div>;
@@ -108,7 +112,7 @@ type ColumnHandle = Readonly<{ place(): void }>;
 
 function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRef, onSelect }: {
   ref: Ref<ColumnHandle>; motion: TimePickerMotion; part: TimePickerPart; draft: TimePickerDraft; latest: Readonly<{ current: TimePickerDraft }>; options: TimePickerOptions; locked: boolean;
-  firstRef: RefObject<HTMLButtonElement | null>; onSelect(value: string): void;
+  firstRef: RefObject<HTMLButtonElement | null> | undefined; onSelect(value: string): void;
 }) {
   const { environment } = useHjmTheme();
   const wheel = options.selectionStyle === "wheel";
@@ -122,14 +126,16 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
   const lastWheel = useRef(-Infinity);
   const holding = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const items = timePickerItems(part, draft, options);
-  const active = items.find(item => item.value === draft[part] && !item.disabled)?.value ?? items.find(item => !item.disabled)?.value;
-  const index = items.findIndex(item => item.value === draft[part]);
+  const chosen = resolveTimePickerPart(draft, part);
+  const active = items.find(item => item.value === chosen && !item.disabled)?.value ?? items.find(item => !item.disabled)?.value;
+  const index = items.findIndex(item => item.value === chosen);
   const rowHeight = timePickerRecipe.rowHeight;
-  const label = options.labels[part];
+  const text = (value: string) => timePickerRowText(part, value, options);
+  const label = part === "period" ? options.dayPeriod!.label : options.labels[part];
 
-  // Reads `latest`: a time set from outside is placed before the render that shows it.
+  // Reads `latest`: a time set from outside is placed before the render that shows it, and its hours can be the other half's.
   const reveal = () => {
-    const value = latest.current[part];
+    const value = resolveTimePickerPart(latest.current, part), items = timePickerItems(part, latest.current, options);
     const list = listRef.current;
     if (!list) return;
     list.scrollTop = (wheel ? resolveTimePickerRestIndex(items, value) : Math.max(0, items.findIndex(item => item.value === value) - 2)) * rowHeight;
@@ -166,7 +172,7 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
   useImperativeHandle(ref, () => ({ place }));
   useLayoutEffect(place, [wheel, options.minuteStep]);
   // A list keeps its chosen row in view. A wheel is already on the row it chose, and moving it would stop the glide.
-  useLayoutEffect(() => { if (!wheel) reveal(); }, [draft[part]]);
+  useLayoutEffect(() => { if (!wheel) reveal(); }, [chosen]);
   useLayoutEffect(() => {
     if (locked) reveal();
     // Locking or removing a turning wheel leaves no stop to wait for.
@@ -175,7 +181,7 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
 
   function emit(index: number) {
     const item = items[index];
-    if (!item || item.disabled || locked || (wheel && item.value === latest.current[part])) return;
+    if (!item || item.disabled || locked || (wheel && item.value === resolveTimePickerPart(latest.current, part))) return;
     onSelect(item.value);
   }
   function focusRow(index: number) {
@@ -245,8 +251,9 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
           const target = resolveTimePickerWheelIndex(items, e.currentTarget.scrollTop);
           if (target !== null) emit(target);
         }}>
-        {items.map((item, itemIndex) => <button key={item.value} ref={part === "hour" && item.value === active ? firstRef : undefined} type="button" role="option"
-          aria-selected={draft[part] === item.value} aria-label={`${item.value} ${label}`} disabled={locked || item.disabled} tabIndex={item.value === active ? 0 : -1}
+        {/* Keyed by place: changing the half renames the hour rows, and must not replace the one being pressed. */}
+        {items.map((item, itemIndex) => <button key={itemIndex} ref={item.value === active ? firstRef : undefined} type="button" role="option"
+          aria-selected={chosen === item.value} aria-label={part === "period" ? text(item.value) : `${text(item.value)} ${label}`} disabled={locked || item.disabled} tabIndex={item.value === active ? 0 : -1}
           onClick={() => choose(itemIndex)} onFocus={e => {
             if (wheel) return;
             const list = e.currentTarget.parentElement!; const row = e.currentTarget;
@@ -267,7 +274,7 @@ function TimeColumn({ ref, motion, part, draft, latest, options, locked, firstRe
               listRef.current?.querySelectorAll<HTMLButtonElement>("button")[target.index]?.focus({ preventScroll: wheel });
               choose(target.index);
             }
-          }}>{item.value}</button>)}
+          }}>{text(item.value)}</button>)}
       </div>
     </div>
   </div>;

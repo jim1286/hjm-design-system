@@ -2,8 +2,12 @@ import type { BehaviorContract } from "./behaviors.js";
 import { fieldFrameContract } from "./component-contracts.js";
 import { control, spacing, stroke, typography } from "./foundations.js";
 
-export type TimePickerPart = "hour" | "minute";
-export type TimePickerDraft = Readonly<{ hour: string | null; minute: string | null }>;
+export type TimePickerPart = "period" | "hour" | "minute";
+export type TimePickerPeriod = "am" | "pm";
+/** `hour` is always 00-23. `period` only holds a half chosen before any hour; read it with `resolveTimePickerPart`. */
+export type TimePickerDraft = Readonly<{ hour: string | null; minute: string | null; period?: TimePickerPeriod }>;
+/** Column name and the two words, in the product's language. */
+export type TimePickerDayPeriod = Readonly<{ label: string; am: string; pm: string }>;
 export type TimePickerLabels = Readonly<{
   label: string; hour: string; minute: string; placeholder: string; confirm: string; cancel: string;
 }>;
@@ -19,6 +23,11 @@ export type TimePickerOptions = Readonly<{
    */
   selectionStyle?: "list" | "wheel";
   minuteStep?: number;
+  /**
+   * 12-hour reading: an 오전/오후 column before the hour, and hours 12, 1-11. Only what is shown and spoken changes; `value`
+   * stays 24-hour HH:mm. The word comes before the time, the Korean, Japanese and Chinese order.
+   */
+  dayPeriod?: TimePickerDayPeriod;
   isTimeUnavailable?: (value: string) => boolean;
   disabled?: boolean;
   readOnly?: boolean;
@@ -28,7 +37,7 @@ export type TimePickerOptions = Readonly<{
 
 /**
  * The `ref` of a TimePicker on both renderers, for a form that confirms an `inline` wheel with its own button.
- * `settle()` waits until both columns stand still and gives the time they stopped on, which `onValueChange` has already
+ * `settle()` waits until every column stands still and gives the time they stopped on, which `onValueChange` has already
  * received; a picker at rest answers at once. It gives null when there is nothing to confirm: no complete, available
  * time, a wheel touched again, the picker locked or removed while waiting, or another `settle()` already waiting, so a
  * second press never confirms twice.
@@ -53,6 +62,7 @@ export function validateTimePicker(options: TimePickerOptions): void {
   const step = options.minuteStep ?? 1;
   if (!Number.isInteger(step) || step < 1 || step > 60 || 60 % step !== 0) throw new RangeError("TimePicker minuteStep must divide 60");
   for (const label of Object.values(options.labels)) if (!label.trim()) throw new TypeError("TimePicker labels must not be empty");
+  if (options.dayPeriod) for (const label of Object.values(options.dayPeriod)) if (!label.trim()) throw new TypeError("TimePicker dayPeriod words must not be empty");
   if (options.presentation !== undefined && options.presentation !== "field" && options.presentation !== "inline") throw new TypeError("Invalid TimePicker presentation");
   if (options.selectionStyle !== undefined && options.selectionStyle !== "list" && options.selectionStyle !== "wheel") throw new TypeError("Invalid TimePicker selectionStyle");
 }
@@ -97,6 +107,40 @@ export function moveTimePickerWheelIndex(items: readonly Readonly<{ disabled: bo
 export function timePickerDraft(value: string | null): TimePickerDraft {
   return { hour: value?.slice(0, 2) ?? null, minute: value?.slice(3, 5) ?? null };
 }
+/** The columns, in reading order. */
+export function timePickerParts(options: Pick<TimePickerOptions, "dayPeriod">): readonly TimePickerPart[] {
+  return options.dayPeriod ? ["period", "hour", "minute"] : ["hour", "minute"];
+}
+/** What a column stands on. The half follows the hour; before any hour it is the one chosen, morning first. */
+export function resolveTimePickerPart(draft: TimePickerDraft, part: TimePickerPart): string | null {
+  if (part !== "period") return draft[part];
+  return draft.hour === null ? draft.period ?? "am" : draft.hour < "12" ? "am" : "pm";
+}
+/**
+ * The draft after a column chose a row; the same object when nothing changed. Under `dayPeriod` an hour keeps the half
+ * the draft is on: an hour column still turning reports rows of the half it was last drawn with, and taking those as
+ * they are turned the half back.
+ */
+export function selectTimePickerPart(draft: TimePickerDraft, part: TimePickerPart, value: string, options: Pick<TimePickerOptions, "dayPeriod">): TimePickerDraft {
+  const inHalf = (hour: string, period: string | null) => String(Number(hour) % 12 + (period === "pm" ? 12 : 0)).padStart(2, "0");
+  if (part === "period") {
+    if (resolveTimePickerPart(draft, "period") === value) return draft;
+    return draft.hour === null ? { ...draft, period: value as TimePickerPeriod } : { ...draft, hour: inHalf(draft.hour, value) };
+  }
+  const next = part === "hour" && options.dayPeriod ? inHalf(value, resolveTimePickerPart(draft, "period")) : value;
+  return draft[part] === next ? draft : { ...draft, [part]: next };
+}
+/** A row as shown and read: 00 and 12 are both 12 under `dayPeriod`. */
+export function timePickerRowText(part: TimePickerPart, value: string, options: Pick<TimePickerOptions, "dayPeriod">): string {
+  if (!options.dayPeriod || part === "minute") return value;
+  if (part === "period") return options.dayPeriod[value as TimePickerPeriod];
+  return String(Number(value) % 12 || 12);
+}
+/** The whole time as shown and read: "14:30", or "오후 2:30". */
+export function timePickerText(draft: TimePickerDraft, options: Pick<TimePickerOptions, "dayPeriod">): string {
+  const part = (name: TimePickerPart) => { const value = resolveTimePickerPart(draft, name); return value === null ? "--" : timePickerRowText(name, value, options); };
+  return `${options.dayPeriod ? `${part("period")} ` : ""}${part("hour")}:${part("minute")}`;
+}
 export function resolveTimePickerValue(draft: TimePickerDraft, options: Pick<TimePickerOptions, "minuteStep" | "isTimeUnavailable">): string | null {
   if (draft.hour === null || draft.minute === null) return null;
   const value = `${draft.hour}:${draft.minute}`;
@@ -122,10 +166,14 @@ export function resolveTimePickerStart(now: string, options: Pick<TimePickerOpti
 export function resolveTimePickerRestIndex(items: readonly Readonly<{ value: string }>[], value: string | null): number {
   return value === null ? 0 : Math.max(0, items.filter(item => item.value <= value).length - 1);
 }
-export function timePickerItems(part: TimePickerPart, draft: TimePickerDraft, options: Pick<TimePickerOptions, "minuteStep" | "isTimeUnavailable">) {
+export function timePickerItems(part: TimePickerPart, draft: TimePickerDraft, options: Pick<TimePickerOptions, "minuteStep" | "isTimeUnavailable" | "dayPeriod">): { value: string; disabled: boolean }[] {
   const step = options.minuteStep ?? 1;
-  return Array.from({ length: part === "hour" ? 24 : 60 / step }, (_, index) => {
-    const value = String(part === "hour" ? index : index * step).padStart(2, "0");
+  if (part === "period") return (["am", "pm"] as const).map(period => ({ value: period,
+    disabled: timePickerItems("hour", { hour: null, minute: null, period }, options).every(item => item.disabled) }));
+  // Under `dayPeriod` the hours are those of the draft's half, in the order 12, 1-11.
+  const first = options.dayPeriod && resolveTimePickerPart(draft, "period") === "pm" ? 12 : 0;
+  return Array.from({ length: part === "minute" ? 60 / step : options.dayPeriod ? 12 : 24 }, (_, index) => {
+    const value = String(part === "hour" ? first + index : index * step).padStart(2, "0");
     // An hour remains available if any of its minute slots is valid. Never silently replace the minute.
     const disabled = part === "hour"
       ? !Array.from({ length: 60 / step }, (_, i) => `${value}:${String(i * step).padStart(2, "0")}`).some(time => !options.isTimeUnavailable?.(time))
@@ -164,7 +212,7 @@ export function isTimePickerRow(offset: number, index: number): boolean {
 }
 
 export const timePickerBehavior = {
-  controlled: ["value", "onValueChange"], inputs: ["labels", "minuteStep", "isTimeUnavailable", "presentation", "selectionStyle"],
+  controlled: ["value", "onValueChange"], inputs: ["labels", "minuteStep", "dayPeriod", "isTimeUnavailable", "presentation", "selectionStyle"],
   stateAxes: { availability: ["enabled", "disabled", "readOnly"], value: ["empty", "partial", "selected"], interaction: ["closed", "editing"] },
   web: { roles: ["button", "dialog", "listbox", "option"], keyboard: ["Tab", "Enter", "Space", "Escape", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"], focus: "roving", dismiss: ["action", "escape", "outside", "blur"] },
   native: { roles: ["button", "dialog", "radio", "adjustable"], states: ["disabled", "expanded", "checked"], actions: ["activate", "dismiss", "increment", "decrement"], dismiss: ["action", "back", "outside"] },

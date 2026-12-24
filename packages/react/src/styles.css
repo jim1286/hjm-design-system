@@ -4681,7 +4681,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 :is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="chips"][data-overflow="scroll"] .hjm-choice__copy > :first-child,
 .hjm-segmented[data-presentation="pills"][data-overflow="scroll"] .hjm-segmented__item > span { min-inline-size: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* TimePicker: one two-column session; dimensions come from the shared recipe on its panel. */
+/* TimePicker: one session of equal columns; dimensions come from the shared recipe on its panel. */
 .hjm-time-picker { display: grid; gap: var(--hjm-space-xs); min-inline-size: 0; }
 /* fieldRecipe.disabledScope: the description says why it is locked, so it keeps its contrast. */
 .hjm-time-picker[data-disabled] > :not(.hjm-time-picker__description, .hjm-time-picker__error) { opacity: var(--hjm-field-disabled-opacity); }
@@ -4694,7 +4694,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-time-picker__panel > .hjm-button { inline-size:100%; }
 .hjm-time-picker__readout { text-align:center; font-size:var(--hjm-time-summary); line-height:var(--hjm-time-summary-line-height); font-weight:500; font-variant-numeric:tabular-nums; direction:ltr; }
 .hjm-time-picker__readout span { color:var(--hjm-color-text-muted); padding-inline:var(--hjm-space-xs); }
-.hjm-time-picker__columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--hjm-space-sm); }
+.hjm-time-picker__columns { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:var(--hjm-space-sm); }
 .hjm-time-picker__caption { text-align:center; color:var(--hjm-color-text-muted); margin-block-end:var(--hjm-space-xs); }
 .hjm-time-picker__list { position:relative; block-size:var(--hjm-time-height); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
 .hjm-time-picker__list button { display:block; inline-size:100%; min-block-size:var(--hjm-time-row); border:var(--hjm-stroke-default) solid transparent; border-radius:var(--hjm-radius-md); background:transparent; color:var(--hjm-color-text); font:inherit; font-variant-numeric:tabular-nums; cursor:pointer; }

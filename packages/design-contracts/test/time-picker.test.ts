@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { validateTimePicker, timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, moveTimePickerWheelIndex, resolveTimePickerStart, resolveTimePickerRestIndex, createTimePickerMotion, resolveTimePickerLanding, timePickerRecipe } from "../src/time-picker.js";
+import { selectTimePickerPart, timePickerText, validateTimePicker, timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, moveTimePickerWheelIndex, resolveTimePickerStart, resolveTimePickerRestIndex, createTimePickerMotion, resolveTimePickerLanding, timePickerRecipe } from "../src/time-picker.js";
 const labels = { label: "Time", hour: "Hour", minute: "Minute", placeholder: "Choose", confirm: "Confirm", cancel: "Cancel" };
 it("preserves midnight and requires both segments without a Date/timezone conversion", () => {
   expect(timePickerDraft("00:00")).toEqual({ hour: "00", minute: "00" });
@@ -71,4 +71,15 @@ it("lands an iOS glide on the row native snapping picks, from a target read befo
   // Rows past 50 cannot be chosen: a glide from inside stops at 50, one already past it scrolls freely to the end.
   expect(landing(45, 57, 1)).toBe(50);
   expect(landing(52, 70, 1)).toBe(59);
+});
+
+it("reads 12-hour times under dayPeriod and keeps the value 24-hour", () => {
+  const options = { dayPeriod: { label: "오전·오후", am: "오전", pm: "오후" } };
+  expect(["00:30", "12:30", "14:05", "23:59"].map(value => timePickerText(timePickerDraft(value), options))).toEqual(["오전 12:30", "오후 12:30", "오후 2:05", "오후 11:59"]);
+  expect(timePickerItems("hour", timePickerDraft("14:30"), options).map(x => x.value)).toEqual(["12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"]);
+  const afternoon = selectTimePickerPart(timePickerDraft("00:30"), "period", "pm", options);
+  expect(resolveTimePickerValue(afternoon, options)).toBe("12:30");
+  // An hour column still turning reports the morning row it was drawn with; the half stays.
+  expect(resolveTimePickerValue(selectTimePickerPart(afternoon, "hour", "02", options), options)).toBe("14:30");
+  expect(selectTimePickerPart(afternoon, "hour", "00", options)).toBe(afternoon);
 });

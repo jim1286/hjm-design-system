@@ -3,7 +3,7 @@ import type { ComponentRef } from "react";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
 import Clock from "lucide-react-native/icons/clock";
 import { Pressable, ScrollView, View, type GestureResponderEvent, type NativeSyntheticEvent, type NativeScrollEvent } from "react-native";
-import { timePickerDraft, timePickerItems, resolveTimePickerValue, resolveTimePickerWheelIndex, resolveTimePickerLanding, moveTimePickerWheelIndex, resolveTimePickerRestIndex, resolveTimePickerStart, validateTimePicker, createTimePickerMotion, isTimePickerRow, timePickerRecipe, type TimePickerDraft, type TimePickerHandle, type TimePickerMotion, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
+import { timePickerDraft, timePickerItems, timePickerParts, timePickerRowText, timePickerText, resolveTimePickerPart, selectTimePickerPart, resolveTimePickerValue, resolveTimePickerWheelIndex, resolveTimePickerLanding, moveTimePickerWheelIndex, resolveTimePickerRestIndex, resolveTimePickerStart, validateTimePicker, createTimePickerMotion, isTimePickerRow, timePickerRecipe, type TimePickerDraft, type TimePickerHandle, type TimePickerMotion, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { datePickerRecipe } from "@hjmds/design-contracts/components/date-picker";
 import { glyph, opacity as opacityToken, spacing } from "@hjmds/design-contracts/foundations";
@@ -39,7 +39,7 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...giv
   live.current = props;
   // Closing or removing the picker drops a confirmation that is still waiting.
   useEffect(() => () => motion.cancel(), [open, motion]);
-  /** The time both columns stand on, once they do; null when there is nothing to confirm. */
+  /** The time the columns stand on, once they do; null when there is nothing to confirm. */
   const whenSettled = (done: (time: string | null) => void) => motion.settle(settled => done(settled ? resolveTimePickerValue(latest.current, live.current) : null));
   useImperativeHandle(ref, () => ({ settle: () => new Promise<string | null>(whenSettled) }));
   const triggerRef = useRef<ComponentRef<typeof View>>(null);
@@ -48,7 +48,8 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...giv
   // Every value sent and not yet echoed: a fast wheel sends several before the first echo returns, and remembering only
   // the last one took the earlier echoes for outside changes (2026-12-22 Unairplane wheel QA).
   const emitted = useRef<(string | null)[]>([]);
-  const columns = { hour: useRef<ColumnHandle>(null), minute: useRef<ColumnHandle>(null) };
+  const columns = { period: useRef<ColumnHandle>(null), hour: useRef<ColumnHandle>(null), minute: useRef<ColumnHandle>(null) };
+  const parts = timePickerParts(props);
   useLayoutEffect(() => {
     // Preserve an incomplete inline draft when the parent echoes its null validity value.
     const echo = emitted.current.indexOf(value);
@@ -60,14 +61,16 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...giv
     motion.cancel();
     const start = value === null && open && presentation === "field" && selectionStyle === "wheel" ? resolveTimePickerStart(clockTime(), props) : value;
     update(timePickerDraft(start));
-    columns.hour.current?.place();
-    columns.minute.current?.place();
+    for (const part of parts) columns[part].current?.place();
   }, [value, open, presentation]);
   useEffect(() => { if (locked) setOpen(false); }, [locked]);
   const resolved = resolveTimePickerValue(draft, props);
   function select(part: TimePickerPart, next: string) {
     if (locked) return;
-    const updated = { ...latest.current, [part]: next }; update(updated);
+    const updated = selectTimePickerPart(latest.current, part, next, props);
+    // A turning hour can report the row it stands on again under the other half. Sending that would wait for an echo that never comes.
+    if (updated === latest.current && selectionStyle === "wheel") return;
+    update(updated);
     const result = resolveTimePickerValue(updated, props);
     if (presentation === "inline") { emitted.current.push(result); onValueChange(result); }
   }
@@ -76,22 +79,23 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...giv
     if (locked || !open) return;
     whenSettled(time => { if (time !== null) { live.current.onValueChange(time); setOpen(false); } });
   }
+  const shown = value === null ? labels.placeholder : timePickerText(timePickerDraft(value), props);
   const confirm = <Button disabled={locked || resolved === null} onPress={commit}>{labels.confirm}</Button>;
   const panel = <View style={{ gap: timePickerRecipe.sectionGap, direction: environment.direction }}>
-    <Text fontRole="ui" accessibilityLiveRegion="polite" accessibilityLabel={`${draft.hour ?? "--"}:${draft.minute ?? "--"}`} style={{ textAlign: "center", fontSize: timePickerRecipe.readoutSize, lineHeight: timePickerRecipe.readoutLineHeight, fontVariant: ["tabular-nums"], fontWeight: "500" }}>{draft.hour ?? "--"}:{draft.minute ?? "--"}</Text>
+    <Text fontRole="ui" accessibilityLiveRegion="polite" accessibilityLabel={timePickerText(draft, props)} style={{ textAlign: "center", fontSize: timePickerRecipe.readoutSize, lineHeight: timePickerRecipe.readoutLineHeight, fontVariant: ["tabular-nums"], fontWeight: "500" }}>{timePickerText(draft, props)}</Text>
     <View style={{ flexDirection: "row", gap: timePickerRecipe.gap }}>
-      {(["hour", "minute"] as const).map(part => <TimeColumn key={part} ref={columns[part]} motion={motion} part={part} label={labels[part]} draft={draft} latest={latest} options={props} locked={locked} onSelect={next => select(part, next)} />)}
+      {parts.map(part => <TimeColumn key={part} ref={columns[part]} motion={motion} part={part} label={part === "period" ? props.dayPeriod!.label : labels[part]} draft={draft} latest={latest} options={props} locked={locked} onSelect={next => select(part, next)} />)}
     </View>
   </View>;
   return <View style={[{ gap: fieldRecipe.label.gap }, layoutStyle]}>
     {/* fieldRecipe.disabledScope: label and control fade; the description says why it is locked, so it does not. */}
     {presentation === "inline" ? <View style={dimmed}>{panel}</View> : <>
       <FieldLabel {...(disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {})}>{labels.label}</FieldLabel>
-      <Pressable ref={triggerRef} accessibilityRole="button" accessibilityLabel={`${labels.label}, ${value ?? labels.placeholder}`} accessibilityState={{ disabled: locked, expanded: open }} disabled={locked} onPress={() => setOpen(true)}
+      <Pressable ref={triggerRef} accessibilityRole="button" accessibilityLabel={`${labels.label}, ${shown}`} accessibilityState={{ disabled: locked, expanded: open }} disabled={locked} onPress={() => setOpen(true)}
         style={({ pressed }) => ({ ...frame.style, gap: spacing.xs, opacity: disabled ? fieldRecipe.disabledOpacity : pressed ? opacityToken.pressed : 1 })}>
         {/* Same place, size and ink as DatePicker's calendar: without it the closed field read as one to type in. */}
         <LucideGlyph icon={Clock} size={glyph[datePickerRecipe.sizes.medium.glyph]} color={colors.textMuted} />
-        <Text fontRole="ui" style={{ flex: 1, minWidth: 0, color: value === null ? colors.textMuted : colors.textBody, fontVariant: ["tabular-nums"] }}>{value ?? labels.placeholder}</Text>
+        <Text fontRole="ui" style={{ flex: 1, minWidth: 0, color: value === null ? colors.textMuted : colors.textBody, fontVariant: ["tabular-nums"] }}>{shown}</Text>
         {frame.ring}
       </Pressable>
       <Sheet open={open} onOpenChange={setOpen} title={labels.label} closeLabel={labels.cancel} scrollable returnFocusRef={triggerRef} footer={confirm} {...(safeAreaInsets ? { safeAreaInsets } : {})}>{panel}</Sheet>
@@ -135,11 +139,16 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
   const wheel = options.selectionStyle === "wheel";
   const items = timePickerItems(part, draft, options);
   const rowHeight = timePickerRecipe.rowHeight, height = rowHeight * timePickerRecipe.visibleRows;
-  const index = items.findIndex(item => item.value === draft[part]);
-  // Reads `latest`: a time set from outside is placed before the render that shows it.
+  const chosen = resolveTimePickerPart(draft, part);
+  const index = items.findIndex(item => item.value === chosen);
+  const text = (value: string) => timePickerRowText(part, value, options);
+  const spoken = (value: string) => part === "period" ? text(value) : `${text(value)} ${label}`;
+  // Reads `latest`: a time set from outside is placed before the render that shows it, and its hours can be the other half's.
+  const restRow = () => resolveTimePickerRestIndex(timePickerItems(part, latest.current, options), resolveTimePickerPart(latest.current, part));
   const reveal = () => {
-    const value = latest.current[part], row = items.findIndex(item => item.value === value);
-    if (row >= 0 || wheel) scroll.current?.scrollTo({ y: (wheel ? resolveTimePickerRestIndex(items, value) : Math.max(0, row - 2)) * rowHeight, animated: false });
+    if (wheel) { scroll.current?.scrollTo({ y: restRow() * rowHeight, animated: false }); return; }
+    const value = resolveTimePickerPart(latest.current, part), row = timePickerItems(part, latest.current, options).findIndex(item => item.value === value);
+    if (row >= 0) scroll.current?.scrollTo({ y: Math.max(0, row - 2) * rowHeight, animated: false });
   };
   const moveTo = (row: number) => {
     moving.current = environment.reducedMotion ? null : row;
@@ -165,7 +174,7 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
   }, [locked, wheel, motion]);
   function emit(target: number) {
     const item = items[target];
-    if (locked || !item || item.disabled || (wheel && item.value === latest.current[part])) return;
+    if (locked || !item || item.disabled || (wheel && item.value === resolveTimePickerPart(latest.current, part))) return;
     onSelect(item.value);
   }
   function choose(target: number) {
@@ -205,7 +214,7 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
     <View accessible={wheel} {...(wheel ? {
       accessibilityRole: "adjustable" as const,
       accessibilityLabel: label,
-      accessibilityValue: { text: draft[part] === null ? options.labels.placeholder : `${draft[part]} ${label}` },
+      accessibilityValue: { text: chosen === null ? options.labels.placeholder : spoken(chosen) },
       accessibilityState: { disabled: locked || items.every(item => item.disabled) },
       accessibilityActions: [{ name: "increment" as const }, { name: "decrement" as const }],
       onAccessibilityAction: (event: { nativeEvent: { actionName: string } }) => {
@@ -247,7 +256,7 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
         onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
           offset.current = event.nativeEvent.contentOffset.y;
           if (taken.current && moving.current !== null && isTimePickerRow(offset.current, moving.current)
-            && !isTimePickerRow(offset.current, resolveTimePickerRestIndex(items, latest.current[part]))) { reveal(); return; }
+            && !isTimePickerRow(offset.current, restRow())) { reveal(); return; }
           if (!motion.isTurning(part)) return;
           // Arriving is enough for a wheel sent to a row; UIKit need not report the end of so short a scroll.
           if (sent.current !== null) { settle(offset.current); return; }
@@ -281,13 +290,14 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
         // here leaves the next press without a touch (VoiceOver) alone.
         onTouchEnd={event => { if (event.nativeEvent.touches.length === 0) touch.current = "none"; }}
         onTouchCancel={() => { touch.current = "none"; }} style={wheel ? { paddingVertical: (height - rowHeight) / 2 } : undefined}>
-      {items.map((item, itemIndex) => <Pressable key={item.value} cancelable={false} accessibilityRole="radio" accessibilityLabel={`${item.value} ${label}`} accessibilityState={{ checked: draft[part] === item.value, disabled: locked || item.disabled }} disabled={locked || item.disabled}
+      {/* Keyed by place: changing the half renames the hour rows, and must not replace the one being pressed. */}
+      {items.map((item, itemIndex) => <Pressable key={itemIndex} cancelable={false} accessibilityRole="radio" accessibilityLabel={spoken(item.value)} accessibilityState={{ checked: chosen === item.value, disabled: locked || item.disabled }} disabled={locked || item.disabled}
         onPress={() => { if (!locked && !item.disabled && touch.current !== "turned") choose(itemIndex); }}
         // One mark for the chosen time in both styles: an outline and the heavier value, no fill and no trailing check.
         // The wheel's centre frame is that outline, so its cells draw none (2026-12-10 Unairplane 이륙 시각 시트: a grey
         // plate read as a grey selection band; the list kept one until 2026-12-23).
-        style={({ pressed }) => ({ height: rowHeight, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius[timePickerRecipe.radius], borderWidth: timePickerRecipe.selectionStroke, borderColor: !wheel && draft[part] === item.value ? colors.borderControl : "transparent", opacity: locked || item.disabled ? 0.4 : pressed ? opacityToken.pressed : 1 })}>
-        <Text fontRole="ui" style={{ color: draft[part] === item.value ? colors.text : colors.textBody, fontWeight: draft[part] === item.value ? "500" : "400", fontVariant: ["tabular-nums"] }}>{item.value}</Text>
+        style={({ pressed }) => ({ height: rowHeight, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius[timePickerRecipe.radius], borderWidth: timePickerRecipe.selectionStroke, borderColor: !wheel && chosen === item.value ? colors.borderControl : "transparent", opacity: locked || item.disabled ? 0.4 : pressed ? opacityToken.pressed : 1 })}>
+        <Text fontRole="ui" style={{ color: chosen === item.value ? colors.text : colors.textBody, fontWeight: chosen === item.value ? "500" : "400", fontVariant: ["tabular-nums"] }}>{text(item.value)}</Text>
       </Pressable>)}
       </View>
     </SheetScrollView>

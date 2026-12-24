@@ -13,6 +13,9 @@ export const timePickerWheelExample = {
   isTimeUnavailable: (value: string) => value.startsWith("03:") || value === "14:35",
 } as const;
 
+/** 12-hour reading. The value stays HH:mm; 11:45 crosses noon with the shortcuts. */
+export const timePickerDayPeriodExample = { label: "오전·오후", am: "오전", pm: "오후" } as const;
+
 /**
  * A form around an inline wheel: it owns the save button (`settle()`) and shortcuts that set the time from outside.
  * Counted from the example's 14:30, so every visit shows the same times. The hour-long one keeps the minute.

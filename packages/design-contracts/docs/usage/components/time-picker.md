@@ -37,7 +37,7 @@ Web은 마우스로 누르고 방향키로 옮기며 스크롤 막대가 보이�
 
 필수: `value: string | null`, `onValueChange(value: string | null)`,
 `labels: { label, hour, minute, placeholder, confirm, cancel }`.
-선택: `presentation`(`field` 기본/`inline`), `selectionStyle`(Native 기본 `wheel`, Web 기본 `list`), `minuteStep`(1 기본), `isTimeUnavailable`,
+선택: `presentation`(`field` 기본/`inline`), `selectionStyle`(Native 기본 `wheel`, Web 기본 `list`), `minuteStep`(1 기본), `dayPeriod`(미게시, 2026-12-24), `isTimeUnavailable`,
 `disabled`, `readOnly`, `description`, `error`, 외부 배치용 `layoutStyle`,
 `ref: Ref<TimePickerHandle>`(미게시, 2026-12-23). `settle(): Promise<string | null>`은 휠이 멈춘 시각을 준다. 멈춰 있으면 바로 끝난다.
 Native `safeAreaInsets`는 단독 Sheet에 전달한다.
@@ -79,7 +79,7 @@ const save = async () => {
 ```
 
 실행 예제: Web·Native의 `TimePicker.stories.tsx`에 `Wheel`(필드), `WheelInline`(본문 안 휠, 바깥 프리셋과 `settle()` 완료 버튼), `Empty`(같은 화면을 빈 값으로 시작),
-`WheelReducedMotion`(동작 줄이기)이 있다. [Web 휠](https://storybook.jmstudioapps.com/?path=/story/components-inputs-time-picker--wheel)은 공개 사이트 반영 후 이용할 수 있다.
+`DayPeriod`(오전·오후 휠), `WheelReducedMotion`(동작 줄이기)이 있다. [Web 휠](https://storybook.jmstudioapps.com/?path=/story/components-inputs-time-picker--wheel)은 공개 사이트 반영 후 이용할 수 있다.
 
 실행되는 원본은 [Web preview](https://github.com/jim1286/hjm-design-system/blob/main/showcase/web/src/components/preview-registry.tsx)의 `TimePickerPreview`,
 [Native preview](https://github.com/jim1286/hjm-design-system/blob/main/showcase/native/src/component-examples.tsx)의 `TimePickerExample`이다.
@@ -118,13 +118,14 @@ const save = async () => {
 ## 꼭 지킬 것
 
 - `HH:mm | null`을 사용한다. `00:00`도 유효하며 날짜·시간대 변환은 제품이 담당한다.
+- 12시간으로 읽는 제품은 `dayPeriod={{ label: "오전·오후", am: "오전", pm: "오후" }}`를 준다. 시 앞에 오전·오후 열이 붙고 시는 12, 1~11로 보인다. 요약·필드·보조기술도 "오후 2:30"으로 읽는다. **값은 계속 24시간 `HH:mm`**이며 `00:30`은 오전 12:30, `12:30`은 오후 12:30이다. 오전·오후를 바꾸면 시·분은 그대로 두고 12시간만 옮긴다. 빈 값은 오전에서 시작한다. 말이 시각 앞에 오는 한국어·일본어·중국어 순서이므로 영어처럼 뒤에 붙는 언어에는 쓰지 않는다. 같은 제품 안에서 다른 화면의 시각 표기와 맞춘다. 탑승권처럼 원본이 24시간이면 쓰지 않는다.
 - `minuteStep`은 60의 양의 정수 약수. 기존 값을 자동 반올림하거나 불가한 분을 몰래 교체하지 않는다.
 - 빈 값은 `--:--`. 두 부분을 고르기 전에는 확정하지 않는다. 닫기는 초안을 취소한다.
 - 빈 `field`의 휠은 지금 시각(간격에 맞춰 내림, 고를 수 없으면 다음 가능한 시각)에서 열린다. 확인을 눌러야 그 값이 전달된다. 빈 `inline`은 돌리거나 누르기 전까지 값을 보내지 않는다.
 - Native 시트는 [DatePicker](date-picker.md)와 같이 × 줄 없이 손잡이로 시작한다. 끌어내리기·배경·뒤로 가기로 닫고, 보조기술에는 손잡이와 배경이 `labels.cancel` 이름의 버튼이다(2026-12-23, × 하나만 있는 줄이 고른 시각 위를 비웠다).
 - Native 휠은 첫 줄·마지막 줄에서 바깥쪽으로 끌어도 손짓을 시트 본문에 넘기지 않는다. iOS는 끝에 닿은 안쪽 스크롤의 끌기를 바깥 스크롤에 넘기므로(`transfersVerticalScrollingToParent`, React Native 미노출) 휠의 스크롤 범위에 위아래 1pt를 더 둔다. `selectionStyle="list"`에는 이 여유가 없어, 목록 끝에서 바깥쪽으로 끌면 본문이 움직인다(iOS 기본 동작, 값은 그대로).
 - Native 열은 끌었다 놓은 손가락으로 칸을 고르지 않는다. 짧게 끌어도 끌기를 시작한 칸으로 되돌아가지 않고, 끌지 않고 누른 칸만 고른다.
-- 휠의 초기 정렬은 선택이 아니다. 도는 동안 가운데를 지나는 시각을 차례로 고르고, 멈출 자리를 미리 짐작하지 않는다. 도는 중에도 확인할 수 있으며, 누르면 두 열이 스스로 멈춘 뒤 멈춘 시각이 저장된다. 기다리는 동안 휠을 다시 만지거나 폼이 값을 바꾸면(프리셋 등) 그 확인은 취소되어 다시 눌러야 한다. 폼이 바꾼 값은 도는 두 열을 바로 세우고 그 시각에 놓는다. 간격 밖 외부 값은 자동 반올림하지 않는다.
+- 휠의 초기 정렬은 선택이 아니다. 도는 동안 가운데를 지나는 시각을 차례로 고르고, 멈출 자리를 미리 짐작하지 않는다. 도는 중에도 확인할 수 있으며, 누르면 모든 열이 스스로 멈춘 뒤 멈춘 시각이 저장된다. 기다리는 동안 휠을 다시 만지거나 폼이 값을 바꾸면(프리셋 등) 그 확인은 취소되어 다시 눌러야 한다. 폼이 바꾼 값은 도는 두 열을 바로 세우고 그 시각에 놓는다. 간격 밖 외부 값은 자동 반올림하지 않는다.
 - `inline` 휠을 쓰는 폼의 확인 버튼은 상태에 든 값을 바로 쓰지 말고 `ref`의 `settle()`을 기다려 받은 시각을 쓴다. 버튼을 누른 순간의 상태는 화면보다 한두 줄 늦다. `null`이면 확정하지 않는다. 기다리는 사이 화면이 닫혔는지는 폼이 확인한다.
 - Web 휠은 scrollend 지원 브라우저를 대상으로 한다. 방향키·PageUp·PageDown(보이는 줄 수만큼)·Home·End와 탭 선택도 지원한다. Native 휠은 열마다 adjustable 증감 액션을 제공한다. 동작 줄이기는 Provider에서 설정한다.
 - inline은 완전하고 사용 가능한 값만 문자열, 미완성·불가한 조합은 null을 전달한다. 바깥 확인 버튼은 null을 확정하지 않는다.
