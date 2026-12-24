@@ -206,4 +206,6 @@ export function keyboardDoneProps(label: string | undefined): Readonly<{ inputAc
  * inside the frame that already shows focus (2026-12-13 Utilverse web host). The frame is the focus indicator.
  * `outlineStyle: "none"` is a CSS value React Native's style type does not list, hence the web-only spread.
  */
-export const webEditorOutlineReset: TextStyle = webOnly({ outlineStyle: "none" });
+// `minWidth`: an `<input>` keeps an intrinsic width of about 150 as a flex item, so in a narrower field (two in a row) its
+// text ran over the border (2026-12-24 Utilverse player). Native text inputs have no such width.
+export const webEditorReset: TextStyle = webOnly({ outlineStyle: "none", minWidth: 0 });

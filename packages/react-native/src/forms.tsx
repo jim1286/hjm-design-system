@@ -1,7 +1,7 @@
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 import type { ComponentRef } from "react";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
-import { fieldActionOverhang, FieldLabel, FieldMessage, NativeFieldFrame, fieldCaretProps, singleLineEditorLineHeight, useFieldControlFrame, webEditorOutlineReset } from "./internal/field-frame.js";
+import { fieldActionOverhang, FieldLabel, FieldMessage, NativeFieldFrame, fieldCaretProps, singleLineEditorLineHeight, useFieldControlFrame, webEditorReset } from "./internal/field-frame.js";
 import { focusAccessibleHost } from "./internal/accessible-focus.js";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import {
@@ -1024,7 +1024,7 @@ export function Combobox<
     // The frame owns the height; the editor fills what its border leaves (a full minHeight here made the frame 46).
     minHeight: sizeContract.minHeight - 2 * fieldRecipe.borderWidth,
     textAlign: logicalTextAlign(environment.direction),
-    ...webEditorOutlineReset,
+    ...webEditorReset,
   });
   // The query input is a text editor, so it takes the field focus treatment (useFieldControlFrame); Select and
   // DatePicker triggers on Native are touch targets and show none.

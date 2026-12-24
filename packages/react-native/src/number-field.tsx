@@ -45,7 +45,7 @@ import {
 } from "./internal/styles.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
-import { FieldMessage, fieldCaretProps, keyboardDoneProps, singleLineEditorLineHeight, useFieldControlFrame, webEditorOutlineReset } from "./internal/field-frame.js";
+import { FieldMessage, fieldCaretProps, keyboardDoneProps, singleLineEditorLineHeight, useFieldControlFrame, webEditorReset } from "./internal/field-frame.js";
 import { setInputVisibilityFrame } from "./internal/field-visibility.js";
 
 type NativeNumberInputProps = Omit<
@@ -427,7 +427,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
                   paddingHorizontal: steppers ? recipe.paddingHorizontal : numberFieldRecipe.stepperless.paddingHorizontal,
                   paddingVertical: 0,
                   textAlign: steppers ? "center" : logicalTextAlign(environment.direction),
-                  ...webEditorOutlineReset,
+                  ...webEditorReset,
                 },
               ],
               inputProps.allowFontScaling,

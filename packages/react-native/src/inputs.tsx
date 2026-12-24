@@ -19,7 +19,7 @@ import {
   useFieldErrorAnnouncement,
   singleLineEditorLineHeight,
   useFieldControlFrame,
-  webEditorOutlineReset,
+  webEditorReset,
   fieldActionOverhang,
 } from "./internal/field-frame.js";
 import type { FieldPrivateProps } from "./internal/field-private.js";
@@ -506,7 +506,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
               ? "center"
               : logicalTextAlign(environment.direction),
           textAlignVertical: multiline ? "top" : "center",
-          ...webEditorOutlineReset,
+          ...webEditorReset,
         },
       ],
       allowFontScaling,
