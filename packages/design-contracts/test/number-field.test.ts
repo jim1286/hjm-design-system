@@ -8,6 +8,7 @@ import {
   numberFieldRecipe,
   parseNumberFieldInput,
   resolveNumberFieldDescriptor,
+  isNumberFieldValueOutOfRange,
   resolveNumberFieldInputStepperState,
   resolveNumberFieldStepperState,
   resolveNumberFieldTypedValue,
@@ -26,16 +27,12 @@ const base: NumberFieldDescriptor = { value: 50, min: 0, max: 100, step: 1 };
 
 describe("numeric range judgment (shared with Slider)", () => {
   it("rejects ranges that cannot hold up", () => {
-    expect(() => validateNumericRangeConfig({ min: 10, max: 10 })).toThrow(/less than/);
-    expect(() => validateNumericRangeConfig({ min: 10, max: 5 })).toThrow(/less than/);
+    expect(() => validateNumericRangeConfig({ min: 10, max: 5 })).toThrow(/greater than max/);
     expect(() => validateNumericRangeConfig({ min: 0, max: 10, step: 0 })).toThrow(
       /step must be greater than 0/,
     );
     expect(() => validateNumericRangeConfig({ min: 0, max: 10, step: -1 })).toThrow(
       /step must be greater than 0/,
-    );
-    expect(() => validateNumericRangeConfig({ min: 0, max: 10, step: 11 })).toThrow(
-      /min–max span/,
     );
     expect(() =>
       validateNumericRangeConfig({ min: Number.NaN, max: 10 }),
@@ -46,6 +43,9 @@ describe("numeric range judgment (shared with Slider)", () => {
     expect(() => validateNumericRangeConfig({ min: 0, max: 100 })).not.toThrow();
     expect(() => validateNumericRangeConfig({ min: 0, max: 1, step: 0.001 })).not.toThrow();
     expect(() => validateNumericRangeConfig({ min: 0, max: 10, step: 10 })).not.toThrow();
+    // `max` follows data: one page left, or a balance smaller than the step.
+    expect(() => validateNumericRangeConfig({ min: 1, max: 1 })).not.toThrow();
+    expect(() => validateNumericRangeConfig({ min: 0, max: 10, step: 11 })).not.toThrow();
     expect(() => validateNumericRangeConfig({ min: -20, max: -10 })).not.toThrow();
   });
 
@@ -179,8 +179,22 @@ describe("NumberField descriptor", () => {
   });
 
   it("rejects a value outside its own range", () => {
-    expect(() => validateNumberFieldDescriptor({ ...base, value: 101 })).toThrow(/within/);
-    expect(() => validateNumberFieldDescriptor({ ...base, value: -1 })).toThrow(/within/);
+    expect(() => validateNumberFieldDescriptor({ ...base, value: 101 })).not.toThrow();
+    expect(() => validateNumberFieldDescriptor({ ...base, value: Number.NaN })).toThrow(/finite/);
+  });
+
+  it("keeps a value outside the range and offers only the step that leads back (2026-12-24 Utilverse)", () => {
+    const held = { value: 40, min: 0, max: 1 };
+    expect(isNumberFieldValueOutOfRange(held)).toBe(true);
+    expect(isNumberFieldValueOutOfRange({ ...held, value: null })).toBe(false);
+    expect(resolveNumberFieldDescriptor(held).value).toBe(40);
+    expect(resolveNumberFieldInputStepperState("40", held)).toEqual({ incrementDisabled: true, decrementDisabled: false });
+    expect(stepNumberFieldInput("40", held, "decrement")).toBe(1);
+    // One selectable number: both steps are off once the value is it.
+    const single = { value: 40, min: 1, max: 1 };
+    expect(resolveNumberFieldInputStepperState("40", single)).toEqual({ incrementDisabled: true, decrementDisabled: false });
+    expect(stepNumberFieldInput("40", single, "decrement")).toBe(1);
+    expect(resolveNumberFieldInputStepperState("1", { ...single, value: 1 })).toEqual({ incrementDisabled: true, decrementDisabled: true });
   });
 
   it("resolves a default step", () => {
@@ -250,11 +264,12 @@ describe("NumberField stepperStep (2026-12-18)", () => {
     expect(stepNumberFieldValue({ min: 0, max: 10, step: 0.1, stepperStep: 0.5, value: 1.3 }, "increment")).toBe(1.8);
   });
 
-  it("rejects an amount off the step grid, below step or beyond the range", () => {
+  it("rejects an amount off the step grid, or below step", () => {
     expect(() => validateNumberFieldDescriptor({ value: null, min: 0, max: 100, step: 2, stepperStep: 3 })).toThrow(RangeError);
     expect(() => validateNumberFieldDescriptor({ value: null, min: 0, max: 100, step: 2, stepperStep: 1 })).toThrow(RangeError);
     expect(() => validateNumberFieldDescriptor({ value: null, min: 0, max: 100, stepperStep: 0 })).toThrow(RangeError);
-    expect(() => validateNumberFieldDescriptor({ value: null, min: 0, max: 100, stepperStep: 200 })).toThrow(RangeError);
+    expect(() => validateNumberFieldDescriptor({ value: null, min: 0, max: 100, stepperStep: 200 })).not.toThrow();
+    expect(stepNumberFieldValue({ value: 0, min: 0, max: 500, stepperStep: 1000 }, "increment")).toBe(500);
     expect(() => validateNumberFieldDescriptor({ value: null, min: 0, max: 10, step: 0.1, stepperStep: 0.3 })).not.toThrow();
   });
 

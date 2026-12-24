@@ -225,6 +225,9 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
     "--hjm-slider-fill": `${fill * 100}%`,
   };
   const visibleValue = valueText ?? String(currentValue);
+  // A given value outside the range is read as text; the numeric value stays inside min–max.
+  const rangeValue = Math.min(max, Math.max(min, currentValue));
+  const announcedText = valueText ?? (rangeValue === currentValue ? undefined : visibleValue);
 
   return (
     <div
@@ -255,14 +258,14 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
             min={min}
             max={max}
             step="any"
-            value={currentValue}
+            value={rangeValue}
             disabled={disabled}
             aria-labelledby={labelId}
             aria-orientation="horizontal"
             aria-valuemin={min}
             aria-valuemax={max}
-            aria-valuenow={currentValue}
-            {...(valueText === undefined ? {} : { "aria-valuetext": valueText })}
+            aria-valuenow={rangeValue}
+            {...(announcedText === undefined ? {} : { "aria-valuetext": announcedText })}
             onChange={(event) => {
               if (disabled) return;
               const next = resolveSliderValue(

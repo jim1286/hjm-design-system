@@ -80,8 +80,8 @@ export type NumberFieldProps = NativeNumberInputProps &
     defaultValue?: NumberFieldValue;
     onValueChange?: (value: NumberFieldValue) => void;
     /**
-     * `false` while the text in the field is not a value it reports (below `min` awaiting more digits, or incomplete
-     * like `-`): `onValueChange`'s last value is then not what the field shows, so a save must not read it. `true` again
+     * `false` while the value given is outside `min`–`max`, or the text in the field is not a value it reports (below
+     * `min` awaiting more digits, or incomplete like `-`): a save must not take the value then. `true` again
      * once the text reports a value or blur corrects it. Called on changes only; the field starts valid.
      */
     onDraftValidityChange?: (valid: boolean) => void;
@@ -272,7 +272,9 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
     // Utilverse QA round 35 B: 0 shown, 1 saved). The field cannot report the text (it is outside the range) nor settle
     // it (more digits may still bring it in), so it tells the owner the text is not a value yet. Derived from the draft,
     // so typing, blur's correction and an outside value change all move it the same way.
-    const draftValid = resolveNumberFieldTypedValue(draft, descriptor) !== undefined;
+    // Typing never leaves text past a bound (it settles), so `settle` here is a given value outside the range.
+    const typed = resolveNumberFieldTypedValue(draft, descriptor);
+    const draftValid = typed !== undefined && !typed.settle;
     const draftValidityListener = useRef(onDraftValidityChange);
     draftValidityListener.current = onDraftValidityChange;
     const reportedDraftValidity = useRef(true);
@@ -327,7 +329,8 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
     };
     const commitDraft = () => {
       typedValue.current = undefined;
-      if (disabled || readOnly) return;
+      // Leaving a field nobody typed in reports nothing: a given value off the grid or outside the range stays as given.
+      if (disabled || readOnly || draft === valueToInput(currentValue)) return;
       const next = commitNumberFieldInput(draft, descriptor);
       if (next === undefined) {
         setDraft(valueToInput(currentValue));
@@ -361,7 +364,8 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
     const accessibilityValue = {
       min,
       max,
-      ...(announcedValue === null ? {} : { now: announcedValue }),
+      // The platforms expect `now` inside min–max; `text` carries the value itself.
+      ...(announcedValue === null ? {} : { now: Math.min(max, Math.max(min, announcedValue)) }),
       ...(valueText === undefined ? {} : { text: valueText }),
     };
     const actionProps = unavailable

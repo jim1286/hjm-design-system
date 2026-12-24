@@ -114,7 +114,7 @@ linear                               circular (Web)          circular (Native)
 ## 꼭 지킬 것
 
 - `value`와 `max`는 같은 단위로 넘긴다. `value={0.64}`만 넘기면 0.64%다([단위 표](../../progress.md)).
-  `max ≤ 0`, 범위 밖 `value`는 던진다.
+  `max ≤ 0`과 숫자가 아닌 값은 던진다. 목표를 넘긴 `value`(10 중 12)는 막대를 끝까지 채우고 글자는 `120%`로 둔다.
 - 이름은 지역화한 `label`로 준다. 같은 문구를 옆 컴포넌트(예: TargetSummary의 Statistic)가 이미 보이면 보이는 label 없이 Web `aria-label`, Native `accessibilityLabel`만 준다(`ScrollProgress`는 `label` 필수).
 - 색은 `tone`, 두께는 `size`로만 바꾸고 배치는 `layoutStyle`로 한다. Native의 `style`·`labelStyle`·`valueStyle`·`trackStyle`·`indicatorStyle`은
   제거된 속성이다.

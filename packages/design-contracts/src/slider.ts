@@ -4,6 +4,7 @@ import { focusIndicatorContract, thumbContract } from "./component-contracts.js"
 import { control, opacity, spacing, type TextVariant } from "./foundations.js";
 import {
   assertFiniteNumber,
+  clampToRange,
   numericRangeDefaults,
   snapToStep,
   stepNumericValue,
@@ -44,10 +45,8 @@ function assertNonEmptyCopy(value: string, field: string): void {
 export function validateSliderDescriptor(descriptor: SliderDescriptor): void {
   assertNonEmptyCopy(descriptor.label, "label");
   validateNumericRangeConfig(descriptor);
+  // Outside the range is drawn, as NumberField (validateNumberFieldDescriptor): the text shows the value as given.
   assertFiniteNumber(descriptor.value, "value");
-  if (descriptor.value < descriptor.min || descriptor.value > descriptor.max) {
-    throw new RangeError("Slider value must be within min and max");
-  }
   if (descriptor.valueText !== undefined) {
     assertNonEmptyCopy(descriptor.valueText, "valueText");
   }
@@ -60,10 +59,12 @@ export function resolveSliderDescriptor(
   return { ...descriptor, step: descriptor.step ?? numericRangeDefaults.step };
 }
 
-/** 0..1 position of `value` between `min` and `max`, for track fill — not a display string. */
+/** 0..1 position of `value` between `min` and `max`, for track fill — not a display string. Outside the range: its nearer end. */
 export function resolveSliderFillFraction(descriptor: SliderDescriptor): number {
   validateSliderDescriptor(descriptor);
-  return (descriptor.value - descriptor.min) / (descriptor.max - descriptor.min);
+  const span = descriptor.max - descriptor.min;
+  // One selectable number: the handle rests at the start, where a native range input puts it.
+  return span === 0 ? 0 : (clampToRange(descriptor.value, descriptor) - descriptor.min) / span;
 }
 
 /**

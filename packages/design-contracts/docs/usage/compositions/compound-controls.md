@@ -178,7 +178,7 @@ function CompoundBlocks() {
 
 - 반응 개수를 화면낭독기에 알려야 하면 옵션 `label` 문구 안에 개수를 넣는다. 보이는 이모지·개수 그림은 장식으로 숨겨진다.
 - NotificationBell 누름이 읽음 처리를 하지 않는다. 제품이 count를 갱신해야 배지가 줄어든다.
-- DurationField 범위 밖 `value`는 조용히 고치지 않고 오류를 던진다.
+- DurationField는 범위 밖 `value`를 조용히 고치지 않고 그대로 보이며, 다음 편집에서 합계를 범위에 맞춘다. 저장 전 범위 확인은 제품이 한다.
 - InlineConfirm의 성공 상태는 다시 트리거로 돌아가지 않는다. 같은 자리에서 다시 쓰려면 새 `key`로 remount한다.
 - 양 플랫폼 예제의 블록 제목은 `Heading level="level3"`(24)이다. 제품 문서 단계는 화면 구조에 맞는 `semanticLevel`로 지정한다. 기존 Web 32/Native 24의 근거 없는 차이는 2026-10-13 실제 구성 검수에서 통일했다.
 - 현재 Native 스토리는 `ScrollView contentContainerStyle={{ padding: spacing.xl, gap: spacing.xl }}`로 좌우 여백과 간격을 직접 준다.

@@ -165,9 +165,9 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
 - Native는 루트 Provider의 `keyboardDoneLabel`이 있어야 iOS 숫자 패드(`inputMode` `numeric`·`decimal`) 위에 완료 키가 붙는다. NumberField는 `submitBehavior`를 바꾸지 않으므로 누르면 return 키처럼 `onSubmitEditing` 뒤 blur하고, blur가 값을 확정한다(clamp·step snap). 칸마다 넘기는 문구 prop은 없다([DesignSystemProvider](design-system-provider.md)). `min < 0`의 기본 `text` 키보드는 자체 return 키가 있다.
 - 단위·통화·소수 자릿수 표시는 만들지 않는다(`원`은 라벨이나 옆 글자로 둔다). 천 단위 쉼표만 `grouping`으로 켠다. 보조기기용 문구가 필요하면 `getValueText`로 제품이 포맷한다.
 - 제어형과 비제어형을 렌더 사이에 바꾸지 않는다(`value`를 넣었다 뺐다 하면 던진다).
-- `min ≥ max`, `step ≤ 0`, 범위 밖 `value`는 던진다. DurationField도 범위 밖·정수 아닌 초를 던진다.
-  `max`가 다른 선택을 따라 바뀌면(남은 수량, 고른 항목의 잔액) 제품이 같은 갱신에서 `value`도 맞춘다. 시트가 닫히며 고른 항목이 비워질 때도 같다.
-  칸이 대신 맞추지 않는 이유: 화면에는 줄어든 수가 보이고 제품 상태에는 옛 수가 남아 다른 값이 저장된다(2026-12-24 유틸버스 미니앱).
+- `min > max`, `step ≤ 0`, 숫자가 아닌 값은 던진다. DurationField는 음수와 정수 아닌 초도 던진다.
+- 범위 밖 `value`는 받은 그대로 보인다(2026-12-24 유틸버스: 시트가 닫히며 `max`가 줄자 화면이 통째로 닫혔다). 칸이 값을 스스로 고치지 않으므로 화면과 제품 상태가 같다. 그동안 `onDraftValidityChange(false)`를 알리고 Web은 `aria-invalid`를 붙이며, 사람이 적거나 증감을 누르면 범위에 맞춘다. RN에는 유효하지 않음을 전하는 속성이 없어 Native 화면 읽기에는 제품이 준 `error`로 전한다.
+- `min`과 `max`가 같으면 그 수만 고를 수 있다. 값이 그 수이면 두 버튼이 꺼지고, 비었거나 범위 밖이면 그 수로 가는 버튼이 남는다.
 - 색·높이를 덮지 않는다. 배치는 `layoutStyle`로 한다. Native `inputStyle`·`containerStyle`은 제거된 속성 — 높이·글꼴은 `size`, 배치는 `layoutStyle`.
 
 ## 플랫폼 차이

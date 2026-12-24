@@ -38,9 +38,10 @@ describe("Slider descriptor", () => {
     ).not.toThrow();
   });
 
-  it("rejects a value outside its own range and empty product-formatted copy", () => {
-    expect(() => validateSliderDescriptor({ ...base, value: 101 })).toThrow(/within/);
-    expect(() => validateSliderDescriptor({ ...base, value: -1 })).toThrow(/within/);
+  it("draws a value outside its own range at the nearer end and rejects empty product-formatted copy", () => {
+    expect(resolveSliderFillFraction({ ...base, value: 101 })).toBe(1);
+    expect(resolveSliderFillFraction({ ...base, value: -1 })).toBe(0);
+    expect(resolveSliderFillFraction({ ...base, value: 1, min: 1, max: 1 })).toBe(0);
     expect(() => validateSliderDescriptor({ ...base, valueText: " " })).toThrow(
       /valueText/,
     );

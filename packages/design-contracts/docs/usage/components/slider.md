@@ -102,7 +102,7 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
 ## 꼭 지킬 것
 
 - `label`·`getValueText`·(Native) `incrementLabel`/`decrementLabel`은 i18n 문구로 준다. 단위·형식은 제품 소유다.
-- 사용자 입력만 step으로 snap된다. 제품이 준 `value`가 범위 안이면 step 밖이어도 그대로 그린다.
+- 사용자 입력만 step으로 snap된다. 제품이 준 `value`는 step 밖이어도 그대로 그린다. 범위 밖이면 글자는 받은 값, 손잡이는 가까운 끝이다.
 - 색·트랙 두께·thumb 크기는 HJM 소유다. 배치는 `layoutStyle`로 한다. Web `style`/`className`/`inputClassName`은 배치용으로만 쓰고,
   Native `containerStyle`/`controlStyle`은 제거된 속성이다.
 

@@ -10,5 +10,5 @@ it('rejects ambiguous, invalid and non-linear segment inputs', () => {
   for (const count of [0, 1, 2.5, Infinity, NaN]) expect(() => resolveProgressSegments(1,5,count,'linear')).toThrow(RangeError);
   expect(() => resolveProgressSegments(undefined,5,5,'linear')).toThrow(TypeError);
   expect(() => resolveProgressSegments(1,5,5,'circular')).toThrow(TypeError);
-  expect(() => resolveProgressSegments(6,5,5,'linear')).toThrow(RangeError);
+  expect(resolveProgressSegments(6,5,5,'linear')).toEqual([1,1,1,1,1]);
 });

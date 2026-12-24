@@ -18,7 +18,8 @@ NumberField와는 반대 극단의 문제이며, 둘 다 같은 min/max/step 판
   축을 동시에 설계하면 검증되지 않은 API를 먼저 얹는 셈이 된다.
 - `resolveSliderFillFraction`은 트랙 채움 비율(0..1)만 계산한다 — 표시 문자열은 만들지
   않는다. `valueText`도 컴포넌트가 생성하지 않고 그대로 전달만 한다.
-- 제품이 공급한 controlled/default 값은 범위 안이라면 step grid 밖이어도 그대로 표시한다.
+- 제품이 공급한 controlled/default 값은 step grid나 범위 밖이어도 글자로 그대로 표시한다. 범위 밖이면 손잡이와 보조
+  기술의 현재 값은 가까운 끝에 두고, 받은 값은 value text로 전한다(2026-12-24).
   사용자 입력만 `resolveSliderValue`에서 min-origin step으로 snap하며, span이 step으로
   나누어떨어지지 않아도 정확한 `min`/`max` 끝점은 항상 보존한다.
 - `getSliderStepTarget`이 모든 키보드/RN step intent(`increment`/`decrement`/
@@ -56,7 +57,7 @@ NumberField와는 반대 극단의 문제이며, 둘 다 같은 min/max/step 판
 - Web/RN 모두 controlled `value` 또는 uncontrolled `defaultValue`를 받으며 둘 다 없으면
   `min`에서 시작한다. mounted component가 두 mode 사이를 전환하는 것은 허용하지 않는다.
 - `validation`(valid/invalid) 축은 공개하지 않는다 — 그 축은 NumberField 전용이다
-  ([[number-field]]). Slider의 값은 범위 안에 있으면 항상 유효하다.
+  ([[number-field]]). Slider는 유효성 축을 갖지 않는다.
 
 **검증 화면.** 아직 실제 제품 vertical slice가 없다 — catalog는 `planned`으로 남고,
 `beta` 승격은 로드맵의 gate(실제 화면 검증)를 통과한 뒤 리드가 진행한다.

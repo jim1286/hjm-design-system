@@ -274,12 +274,11 @@ export const Progress = forwardRef<HTMLProgressElement, ProgressProps>(
     if (typeof max !== "number" || !Number.isFinite(max) || max <= 0) {
       throw new RangeError("Progress max must be a positive finite number");
     }
-    if (
-      value !== undefined &&
-      (!Number.isFinite(value) || value < 0 || value > max)
-    ) {
-      throw new RangeError("Progress value must be between zero and max");
+    if (value !== undefined && !Number.isFinite(value)) {
+      throw new RangeError("Progress value must be a finite number");
     }
+    // 12 of a goal of 10 is real data: the bar is full and the text keeps the value given (2026-12-24).
+    const filled = value === undefined ? undefined : Math.min(max, Math.max(0, value));
     const segmentFills = resolveProgressSegments(value, max, segments, shape);
     const labelId = useId();
     // usage/components/progress.md: valueText defaults to the percentage. Only Native applied it, so the same
@@ -303,7 +302,7 @@ export const Progress = forwardRef<HTMLProgressElement, ProgressProps>(
           // Conic sweep instead of an SVG arc: the same token drives both
           // shapes and no second color pipeline appears. An unknown value leaves it unset (styles.css draws the quarter),
           // so the first known value is drawn at once instead of moving from the quarter.
-          ...(value === undefined ? {} : { "--hjm-progress-sweep": `${(value / max) * 100}%` }),
+          ...(filled === undefined ? {} : { "--hjm-progress-sweep": `${(filled / max) * 100}%` }),
         } as CSSProperties) : layoutStyle}
       >
         {label === undefined ? null : (
@@ -328,7 +327,7 @@ export const Progress = forwardRef<HTMLProgressElement, ProgressProps>(
           ref={ref}
           className="hjm-progress__native"
           max={max}
-          {...(value === undefined ? {} : { value })}
+          {...(filled === undefined ? {} : { value: filled })}
           aria-labelledby={props["aria-labelledby"] ?? (props["aria-label"] === undefined ? labelId : undefined)}
           aria-valuetext={resolvedValueText}
         />

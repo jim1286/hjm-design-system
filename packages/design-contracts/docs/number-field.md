@@ -11,9 +11,8 @@
 아직 아무 값도 입력하지 않은 상태이며 `min`을 포함한 어떤 실수 값과도 다르다.
 
 - `value: number | null`, `min`, `max`, `step?`(기본 1).
-- validator는 min≥max, step≤0, step이 min–max 폭보다 큰 조합, 범위 밖 value를 던진다.
-  경계값(`value === min` 또는 `max`)과 `value === null`은 허용해야 하는 입력이라 먼저
-  통과 시험한다.
+- validator는 min>max, step≤0, 유한하지 않은 수를 던진다. 범위 밖 value, min=max, 폭보다 큰 step은 자료를 따라
+  `max`가 바뀌면 실제로 생기므로 던지지 않는다(2026-12-24). 범위 밖 value는 그대로 두고 다음 입력에서 맞춘다.
 - stepper 방향 disabled는 `resolveNumberFieldStepperState`가 계산한다: 현재 값이 `min`이면
   decrement, `max`이면 increment가 disabled. `value === null`일 때는 아직 경계에
   닿지 않았으므로 두 방향 모두 disabled가 아니다.

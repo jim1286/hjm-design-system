@@ -253,6 +253,9 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
   const visualFraction = trackDirection === "rtl" ? 1 - fraction : fraction;
   const thumbLeft = travel * visualFraction;
   const visibleValue = valueText ?? String(currentValue);
+  // A given value outside the range is read as text; the numeric value stays inside min–max.
+  const rangeValue = Math.min(max, Math.max(min, currentValue));
+  const announcedText = valueText ?? (rangeValue === currentValue ? undefined : visibleValue);
   const actionProps = disabled
     ? {}
     : {
@@ -324,8 +327,8 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
         accessibilityValue={{
           min,
           max,
-          now: currentValue,
-          ...(valueText === undefined ? {} : { text: valueText }),
+          now: rangeValue,
+          ...(announcedText === undefined ? {} : { text: announcedText }),
         }}
         onBlur={(event) => {
           setFocused(false);

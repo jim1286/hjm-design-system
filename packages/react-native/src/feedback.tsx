@@ -568,14 +568,15 @@ export function Progress({
   if (!Number.isFinite(max) || max <= 0) {
     throw new RangeError("Progress max must be a positive finite number");
   }
-  if (value !== undefined && (!Number.isFinite(value) || value < 0 || value > max)) {
-    throw new RangeError("Progress value must be between zero and max");
+  if (value !== undefined && !Number.isFinite(value)) {
+    throw new RangeError("Progress value must be a finite number");
   }
   const segmentFills = resolveProgressSegments(value, max, segments, shape);
   const theme = useHjmNativeTheme();
   const accessibleName = resolveControlAccessibleName(label, accessibilityLabel, "Progress");
-  const percentage = value === undefined ? undefined : Math.round((value / max) * 100);
-  const resolvedValueText = valueText ?? (percentage === undefined ? undefined : `${percentage}%`);
+  // 12 of a goal of 10 is real data: the bar is full and the text keeps the value given (2026-12-24).
+  const percentage = value === undefined ? undefined : Math.min(100, Math.max(0, Math.round((value / max) * 100)));
+  const resolvedValueText = valueText ?? (value === undefined ? undefined : `${Math.round((value / max) * 100)}%`);
   const trackColor = resolveColorReference(progressRecipe.track, theme.palette);
   const fillColor = resolveColorReference(progressRecipe.tones[tone], theme.palette);
   const ring = {
@@ -639,7 +640,7 @@ export function Progress({
       ) : segmentFills && value !== undefined ? (
         <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
           style={{ flexDirection: "row", direction: theme.environment.direction, gap: progressRecipe.segmented.gap }}>
-          <ProgressSegmentFills fraction={value / max} count={segmentFills.length} color={fillColor} trackColor={trackColor}
+          <ProgressSegmentFills fraction={Math.min(1, Math.max(0, value / max))} count={segmentFills.length} color={fillColor} trackColor={trackColor}
             height={progressRecipe.sizes[size]} radius={theme.tokens.radius[progressRecipe.radius]} />
         </View>
       ) : (

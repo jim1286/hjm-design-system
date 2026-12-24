@@ -29,19 +29,20 @@ export function assertFiniteNumber(value: number, field: string): void {
   }
 }
 
+/**
+ * Rejects only what is wrong however the data moves. `max` often follows data (one page left, a balance of 500 beside a
+ * stepper of 1,000), so a range of one number and a step wider than the range are drawn: snapping still ends inside.
+ */
 export function validateNumericRangeConfig(config: NumericRangeConfig): void {
   assertFiniteNumber(config.min, "min");
   assertFiniteNumber(config.max, "max");
-  if (config.min >= config.max) {
-    throw new RangeError("min must be less than max");
+  if (config.min > config.max) {
+    throw new RangeError("min must not be greater than max");
   }
   const step = config.step ?? numericRangeDefaults.step;
   assertFiniteNumber(step, "step");
   if (step <= 0) {
     throw new RangeError("step must be greater than 0");
-  }
-  if (step > config.max - config.min) {
-    throw new RangeError("step must not exceed the min–max span");
   }
 }
 
@@ -318,14 +319,13 @@ export type ResolvedNumberFieldDescriptor = Omit<NumberFieldDescriptor, "step"> 
   Readonly<{ step: number }>;
 
 /**
- * `stepperStep` must land on the `step` grid (a whole multiple of `step`, compared at the grid's decimal precision) and
- * fit in the range; otherwise a press would leave the grid typed values snap to.
+ * `stepperStep` must land on the `step` grid (a whole multiple of `step`, compared at the grid's decimal precision);
+ * otherwise a press would leave the grid typed values snap to.
  */
 function validateStepperStep(stepperStep: number, config: NumericRangeConfig): void {
   assertFiniteNumber(stepperStep, "stepperStep");
   const step = config.step ?? numericRangeDefaults.step;
   if (stepperStep <= 0) throw new RangeError("stepperStep must be greater than 0");
-  if (stepperStep > config.max - config.min) throw new RangeError("stepperStep must not exceed the min–max span");
   const multiple = Math.round(stepperStep / step);
   const decimals = Math.max(decimalPrecision(step), decimalPrecision(stepperStep));
   if (multiple < 1 || Math.abs(multiple * step - stepperStep) > 10 ** -(decimals + 1)) {
@@ -333,15 +333,19 @@ function validateStepperStep(stepperStep: number, config: NumericRangeConfig): v
   }
 }
 
+/**
+ * A value outside the range is not an error here: `max` can fall under a value the product still holds (a sheet that
+ * clears its item while closing), and throwing closed the whole screen (2026-12-24 Utilverse). The value stays as given,
+ * so the screen and the product's state agree, until the person types or steps (`isNumberFieldValueOutOfRange`).
+ */
 export function validateNumberFieldDescriptor(descriptor: NumberFieldDescriptor): void {
   validateNumericRangeConfig(descriptor);
   if (descriptor.stepperStep !== undefined) validateStepperStep(descriptor.stepperStep, descriptor);
-  if (descriptor.value !== null) {
-    assertFiniteNumber(descriptor.value, "value");
-    if (descriptor.value < descriptor.min || descriptor.value > descriptor.max) {
-      throw new RangeError("NumberField value must be within min and max");
-    }
-  }
+  if (descriptor.value !== null) assertFiniteNumber(descriptor.value, "value");
+}
+
+export function isNumberFieldValueOutOfRange({ value, min, max }: NumberFieldDescriptor): boolean {
+  return value !== null && (value < min || value > max);
 }
 
 export function resolveNumberFieldDescriptor(
@@ -356,7 +360,7 @@ export type NumberFieldStepperState = Readonly<{
   decrementDisabled: boolean;
 }>;
 
-/** Empty has no boundary yet, so neither stepper direction is disabled. */
+/** Empty has no boundary yet, so neither direction is disabled; a value outside the range keeps the one that leads back. */
 export function resolveNumberFieldStepperState(
   descriptor: NumberFieldDescriptor,
 ): NumberFieldStepperState {
@@ -381,10 +385,7 @@ export function resolveNumberFieldInputStepperState(
   if (parsed === null) {
     return resolveNumberFieldStepperState({ ...descriptor, value: null });
   }
-  return resolveNumberFieldStepperState({
-    ...descriptor,
-    value: clampToRange(parsed, descriptor),
-  });
+  return resolveNumberFieldStepperState({ ...descriptor, value: parsed });
 }
 
 /**

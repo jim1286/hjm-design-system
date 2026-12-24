@@ -9,6 +9,7 @@ import {
   numberFieldRecipe,
   resolveNumberFieldHoldInterval,
   parseNumberFieldInput,
+  isNumberFieldValueOutOfRange,
   resolveNumberFieldDescriptor,
   resolveNumberFieldInputStepperState,
   resolveNumberFieldTypedValue,
@@ -75,9 +76,9 @@ export type NumberFieldProps = NativeNumberInputProps &
     defaultValue?: NumberFieldValue;
     onValueChange?: (value: NumberFieldValue) => void;
     /**
-     * `false` while the text in the field is not a value blur keeps (below `min` awaiting more digits, or incomplete
-     * like `-`): blur will correct it to the range or restore the last value. `true` again once the text holds a value
-     * or blur corrects it. Called on changes only; the field starts valid. Same meaning as Native.
+     * `false` while the value given is outside `min`–`max`, or the text in the field is not a value blur keeps (below
+     * `min` awaiting more digits, or incomplete like `-`: blur corrects it or restores the last value). `true` again
+     * once the text holds a value or blur corrects it. Called on changes only; the field starts valid. Same as Native.
      */
     onDraftValidityChange?: (valid: boolean) => void;
     description?: ReactNode;
@@ -191,7 +192,9 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
     // Same signal as Native (resolveNumberFieldTypedValue undefined: text below min awaiting more digits, or incomplete).
     // A press blurs a Web field first, so blur has corrected such text before a click lands; a form shared with Native
     // reads the same signal to refuse a save and say why with `error` (2026-12-20 Utilverse QA round 35 B).
-    const draftValid = resolveNumberFieldTypedValue(draft, descriptor) !== undefined;
+    // Typing never leaves text past a bound (it settles), so `settle` here is a given value outside the range.
+    const typed = resolveNumberFieldTypedValue(draft, descriptor);
+    const draftValid = typed !== undefined && !typed.settle;
     const draftValidityListener = useRef(onDraftValidityChange);
     draftValidityListener.current = onDraftValidityChange;
     const reportedDraftValidity = useRef(true);
@@ -236,7 +239,8 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       if (!Object.is(reported.value, currentValue)) setCurrentValue(reported.value);
     };
     const commitDraft = () => {
-      if (disabled || readOnly) return;
+      // Leaving a field nobody typed in reports nothing: a given value off the grid or outside the range stays as given.
+      if (disabled || readOnly || draft === valueToInput(currentValue)) return;
       const next = commitNumberFieldInput(draft, descriptor);
       if (next === undefined) {
         setDraft(valueToInput(currentValue));
@@ -330,6 +334,8 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
         ? parsedDraft
         : currentValue;
     const valueText = announcedValue === null ? undefined : getValueText?.(announcedValue);
+    // Assistive technology hears that the given value is outside the range; the red frame and words wait for `error`.
+    const outOfRange = !draftValid && isNumberFieldValueOutOfRange(descriptor);
 
     return (
       <div
@@ -380,7 +386,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
             required={required}
             disabled={disabled}
             readOnly={readOnly}
-            aria-invalid={error ? true : ariaInvalid}
+            aria-invalid={error || (outOfRange && !isAriaInvalid(ariaInvalid)) ? true : ariaInvalid}
             aria-describedby={describedBy}
             {...(error ? { "aria-errormessage": errorId } : {})}
             aria-valuemin={min}
