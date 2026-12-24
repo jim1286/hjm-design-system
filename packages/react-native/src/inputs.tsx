@@ -601,7 +601,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
               {leading}
             </View>
           ) : null}
-          {leadingAction ? <View style={{ alignSelf: "center" }}>{leadingAction}</View> : null}
+          {leadingAction ? <View style={{ alignSelf: "center", marginVertical: -fieldRecipe.borderWidth }}>{leadingAction}</View> : null}
           {multiline && minVisibleLines !== undefined ? <View style={{ flex: 1, flexDirection: "row" }}>
             {/* iOS reports the constrained editor viewport as content height. Measure the same
                 text at its actual width without height constraints; this also preserves trailing newlines. */}
@@ -888,6 +888,8 @@ export const PasswordField: ReturnType<typeof forwardRef<ComponentRef<typeof Tex
             height: metrics.toggleDiameter,
             justifyContent: "center",
             marginEnd: -fieldActionOverhang(metrics.toggleDiameter, appearance.size),
+            // The 44 target lies over the frame's border; beside it the frame drew 46 (2026-12-24).
+            marginVertical: -fieldRecipe.borderWidth,
             opacity: pressed ? opacityToken.pressed : 1,
             width: metrics.toggleDiameter,
           })}

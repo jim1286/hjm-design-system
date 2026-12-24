@@ -294,6 +294,7 @@ textarea {
   min-height: var(--hjm-control-field-height); padding-inline: var(--hjm-space-md); border: var(--hjm-stroke-default) solid var(--hjm-color-border-control);
   border-radius: var(--hjm-radius-md); background: var(--hjm-color-surface); color: var(--hjm-color-text);
 }
+.hjm-demo-field :is(input, textarea, select)[aria-invalid="true"] { border-color: var(--hjm-color-danger); }
 .hjm-demo-field textarea { min-height: 112px; resize: vertical; }
 .hjm-demo-field small, .hjm-showcase-list-row small, .hjm-showcase-toast small { color: var(--hjm-color-text-muted); }
 

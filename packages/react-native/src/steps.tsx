@@ -117,7 +117,8 @@ export function Steps<Id extends string>({ descriptor, statusLabels, composeAcce
         onPress={() => onStepPress(step.id)} style={({ pressed }) => [rowStyle, { opacity: pressed ? controlOpacity.pressed : 1 }]}>{content}</Pressable>
         : <View accessible accessibilityLabel={step.accessibleName} accessibilityHint={step.statusLabel} style={rowStyle}>{content}</View>;
       return <View key={step.id} style={cell}>
-        {vertical && !terminal ? <View pointerEvents="none" style={{ position: "absolute", start: size / 2, top: size, bottom: 0, width: stepsRecipe.connector.height, backgroundColor: color(step.status === "complete" ? stepsRecipe.connector.tone.reached : stepsRecipe.connector.tone.unreached) }} /> : null}
+        {/* Behind the marks, which are centred in taller rows: ending at the row left a gap above the next one (2026-12-24). */}
+        {vertical && !terminal ? <View pointerEvents="none" style={{ position: "absolute", start: size / 2, top: size, bottom: -size, width: stepsRecipe.connector.height, backgroundColor: color(step.status === "complete" ? stepsRecipe.connector.tone.reached : stepsRecipe.connector.tone.unreached) }} /> : null}
         {hasTrailing ? <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.spacing.sm }}>{header}<View style={{ flexShrink: 0 }}>{trailing}</View></View> : header}
         {presentation === "vertical" && cursor && renderStepContent ? <View style={{ marginStart: size + tokens.spacing.md, paddingVertical: tokens.spacing.sm }}>{renderStepContent(step.id)}</View> : null}
       </View>;
