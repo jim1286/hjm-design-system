@@ -116,6 +116,12 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
    * frames and a row under the finger keeps it from hearing the touch), and that end must not finish this turn.
    */
   const dragging = useRef(false);
+  /**
+   * What the finger on a row is doing. Rows refuse to give their touch up, so a drag of this column does not cancel the
+   * press either: lifting within the press margin of the first row chose that row and turned the wheel back
+   * (2026-12-24 Choose Window). A touch that turned the column chooses nothing by its lift.
+   */
+  const touch = useRef<"none" | "down" | "turned">("none");
   /** The row a wheel stopped between rows was sent to. */
   const sent = useRef<number | null>(null);
   /**
@@ -211,6 +217,12 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
     {/* The frame says "this is the time", so it waits until the column has one (an empty or off-grid value has none). */}
     {wheel && index >= 0 && <View pointerEvents="none" style={{ position: "absolute", top: (height - rowHeight) / 2, left: 0, right: 0, height: rowHeight, borderWidth: timePickerRecipe.selectionStroke, borderColor: colors.borderControl, borderRadius: tokens.radius[timePickerRecipe.radius], zIndex: 1 }} />}
     <SheetScrollView gestureRole="input" ref={scroll} onLayout={reveal} nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ height, flexGrow: 0 }}
+      onScrollBeginDrag={() => {
+        if (touch.current === "down") touch.current = "turned";
+        if (!wheel) return;
+        dragging.current = !locked; taken.current = false; moving.current = null; caught.current = false; sent.current = null;
+        if (!locked) motion.turn(part);
+      }}
       {...(wheel ? {
         snapToOffsets: items.flatMap((item, index) => item.disabled ? [] : [index * rowHeight]),
         snapToStart: false, snapToEnd: false, bounces: false,
@@ -231,7 +243,6 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
           caught.current = !dragging.current && motion.isTurning(part);
         },
         onTouchEnd: release,
-        onScrollBeginDrag: () => { dragging.current = !locked; taken.current = false; moving.current = null; caught.current = false; sent.current = null; if (!locked) motion.turn(part); },
         // The time follows the row in the frame, during a glide too, so the readout never names one the wheel is not on.
         onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
           offset.current = event.nativeEvent.contentOffset.y;
@@ -264,9 +275,14 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
           around both ask for the finger that is down here (RN's onScrollShouldSetResponder does not check whose scroll it
           was), and on iOS a column inside the JS responder may not start its own drag: the sheet body moved, or nothing
           did (2026-12-23 Choose Window). Rows refuse to give it up; the view holds a touch outside an enabled row. */}
-      <View onStartShouldSetResponder={() => true} onResponderTerminationRequest={() => false} style={wheel ? { paddingVertical: (height - rowHeight) / 2 } : undefined}>
+      <View onStartShouldSetResponder={() => true} onResponderTerminationRequest={() => false}
+        onTouchStart={event => { if (event.nativeEvent.touches.length <= 1) touch.current = "down"; }}
+        // React Native settles the press before it reports the touch end, so the mark is still there for it. Clearing it
+        // here leaves the next press without a touch (VoiceOver) alone.
+        onTouchEnd={event => { if (event.nativeEvent.touches.length === 0) touch.current = "none"; }}
+        onTouchCancel={() => { touch.current = "none"; }} style={wheel ? { paddingVertical: (height - rowHeight) / 2 } : undefined}>
       {items.map((item, itemIndex) => <Pressable key={item.value} cancelable={false} accessibilityRole="radio" accessibilityLabel={`${item.value} ${label}`} accessibilityState={{ checked: draft[part] === item.value, disabled: locked || item.disabled }} disabled={locked || item.disabled}
-        onPress={() => { if (!locked && !item.disabled) choose(itemIndex); }}
+        onPress={() => { if (!locked && !item.disabled && touch.current !== "turned") choose(itemIndex); }}
         // One mark for the chosen time in both styles: an outline and the heavier value, no fill and no trailing check.
         // The wheel's centre frame is that outline, so its cells draw none (2026-12-10 Unairplane 이륙 시각 시트: a grey
         // plate read as a grey selection band; the list kept one until 2026-12-23).

@@ -78,6 +78,22 @@ it.each(["wheel", "list"] as const)("a %s column keeps the finger that is down o
   expect(holders.length).toBeGreaterThanOrEqual(2);
 });
 
+it.each(["wheel", "list"] as const)("a drag of a %s column does not choose the row it started on", selectionStyle => {
+  const changed = vi.fn();
+  render({ selectionStyle, presentation: "inline", minuteStep: 15, onValueChange: changed });
+  const row = () => option("45 Minute");
+  const column = () => tree!.root.findAllByType(ScrollView)[1]!;
+  const holder = () => column().findAllByType(View).find(node => node.props.onTouchStart && node.props.onResponderTerminationRequest)!;
+  act(() => holder().props.onTouchStart({ nativeEvent: { touches: [{}] } }));
+  act(() => column().props.onScrollBeginDrag());
+  act(() => row().props.onPress());
+  expect(changed).not.toHaveBeenCalled();
+  act(() => holder().props.onTouchEnd({ nativeEvent: { touches: [] } }));
+  // Without a touch of its own, as VoiceOver presses it.
+  act(() => row().props.onPress());
+  expect(changed).toHaveBeenLastCalledWith("14:45");
+});
+
 it("a wheel on its first or last row is not at the end of its scroll range", () => {
   render({ selectionStyle: "wheel", presentation: "inline" });
   // At the end, iOS gives a pull outwards to the scroller around the wheel.
