@@ -41,7 +41,6 @@ import {
 import { classNames } from "./internal.js";
 import { HeldPictureContext } from "./internal/held-picture.js";
 import { isolateValue } from "./internal/isolate-value.js";
-import { drawnType } from "./internal/word-floor.js";
 import { renderLucideNodes, semanticIconNodes } from "./semantic-lucide.js";
 import { useOptionalHjmTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -119,7 +118,6 @@ export const Icon = forwardRef<SVGSVGElement, IconProps>(function Icon(
     </svg>
   );
 });
-drawnType.set(Icon, null);
 
 type ImageElementProps = Omit<
   ImgHTMLAttributes<HTMLImageElement>,

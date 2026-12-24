@@ -10,7 +10,7 @@ import { ColorSwatchPicker } from "../src/color-picker.js";
 import { Icon, ListRow } from "../src/display.js";
 import { EmptyState } from "../src/feedback.js";
 import { wordFloor } from "../src/internal/word-floor.js";
-import { Text, VisuallyHidden } from "../src/layout.js";
+import { Text } from "../src/layout.js";
 import { HjmProvider } from "../src/provider.js";
 import { ReactionPicker } from "../src/reaction-picker.js";
 import { Form } from "../src/advanced-forms.js";
@@ -215,35 +215,31 @@ describe("a slide's box", () => {
     expect(top(".hjm-carousel__controls")).toBeGreaterThanOrEqual(bottom("[data-tall]"));
   });
 
-  it("is no stacking context, and its ring lies over a pinned bar", async () => {
+  it("is no stacking context, and its ring stays under a pinned bar of the page", async () => {
     await show(carousel(<div style={{ blockSize: 600 }}>내용</div>, { slideMaxHeight: 160 }));
     await userEvent.tab();
     const slide = container.querySelector(".hjm-carousel__slide")!;
     expect(document.activeElement).toBe(slide);
     expect(getComputedStyle(slide).isolation).toBe("auto");
-    expect(Number(getComputedStyle(slide.parentElement!, "::after").zIndex)).toBeGreaterThanOrEqual(100);
+    expect(Number(getComputedStyle(slide.parentElement!, "::after").zIndex)).toBeLessThan(100);
+  });
+});
+
+describe("a nested lang", () => {
+  it("wraps Japanese between letters, and leaves the choice to a product class", async () => {
+    await show(<><style>{".all { word-break: break-all; }"}</style><p lang="ja" data-at="ja"><span lang="ko" data-at="ko">가</span></p><p lang="en" className="all" data-at="en" /><p lang="ja" className="all" data-at="own" /></>);
+    const at = (id: string) => getComputedStyle(container.querySelector(`[data-at="${id}"]`)!).wordBreak;
+    expect([at("ja"), at("ko"), at("en"), at("own")]).toEqual(["normal", "keep-all", "break-all", "break-all"]);
   });
 });
 
 describe("a label given as a node", () => {
-  const Unread = () => <Text>이용약관 동의</Text>;
-  const words = (label: ReactNode) => { const { style, ...rest } = wordFloor(label); return [rest["data-hjm-words"], style]; };
-
-  it("is read for the text it draws", () => {
-    expect(words("동의")).toEqual(["동의", undefined]);
-    expect(words(<>알림 <a href="#a">받기</a>{null}{true}{3}</>)).toEqual(["알림 받기3", undefined]);
-    expect(words(<><Icon name="check" /><VisuallyHidden>숨김</VisuallyHidden>동의</>)).toEqual(["동의", undefined]);
-    expect(words(<>첫 줄<br />둘째</>)[0]).toBe("첫 줄 둘째");
-    expect(words(<b>Bold</b>)[1]).toEqual({ "--hjm-words-weight": "bolder", "--hjm-words-cap": "6.5em" });
-    expect(words(<span style={{ color: "red", fontSize: 24 }}>24</span>)[1]).toMatchObject({ "--hjm-words-size": "max(24px)" });
-    expect(words(null)).toEqual([undefined, undefined]);
-  });
-
-  it("is left to its own words unless every part is certain", () => {
-    const Wrapped = ({ children }: { children: ReactNode }) => <Text variant="titleLarge">{children}</Text>;
-    for (const part of [<Unread />, <Wrapped>동의</Wrapped>, <span className="big">동의</span>, <span style={{ display: "flex" }}>동의</span>,
-      <span style={{ fontSize: "x-large" }}>동의</span>, <span hidden>동의</span>, <Text className="big">동의</Text>, <Link href="#a" leading={<Icon name="check" />}>동의</Link>])
-      expect(words(<>알림 {part}</>)).toEqual(["", undefined]);
+  it("is read only when all of it is the label's own text", () => {
+    const words = (label: ReactNode) => wordFloor(label)["data-hjm-words"];
+    expect(words("동의")).toBe("동의");
+    expect(words(<>알림 {["받기", null, true]}{3}</>)).toBe("알림 받기3");
+    expect(words(null)).toBeUndefined();
+    for (const part of [<b>동의</b>, <br />, <Text>동의</Text>, <Icon name="check" />]) expect(words(<>알림 {part}</>)).toBe("");
   });
 
   it("adds no width for a second line, and keeps a short cell whole", async () => {
@@ -256,17 +252,17 @@ describe("a label given as a node", () => {
     expect(container.querySelector("[data-price]")!.getBoundingClientRect().height).toBeLessThan(30);
   });
 
-  it("breaks like a string beside other content", async () => {
-    for (const lang of ["ko", "ja"]) for (const text of ["이용약관 동의", "利用規約とプライバシーポリシーの内容を確認して同意します", "firstname.lastname.accounting@example-company.com"]) {
-      const height = async (label: ReactNode) => {
-        await show(<div lang={lang} style={{ display: "flex", gap: 12 }}><Checkbox label={label} checked onCheckedChange={() => {}} /><span>{"옆에 놓인 아주 긴 설명 ".repeat(6)}</span></div>);
-        expect(container.scrollWidth).toBeLessThanOrEqual(320);
-        return container.querySelector(".hjm-choice__copy")!.getBoundingClientRect().height;
-      };
-      const drawn = await height(text);
-      expect(await height(<Text>{text}</Text>)).toBe(drawn);
-      expect(await height(<Link href="#a">{text}</Link>)).toBe(drawn);
+  it("keeps its words whole however they are drawn", async () => {
+    const long = <span>{"옆에 놓인 아주 긴 설명 ".repeat(6)}</span>;
+    for (const lang of ["ko", "ja"]) for (const label of [<Text numeric="tabular">111,111원</Text>, <Link href="#a">이용약관</Link>, <strong style={{ fontSize: 24 }}>이용약관</strong>]) {
+      await show(<div lang={lang} style={{ display: "flex", gap: 12 }}><Checkbox label={label} checked onCheckedChange={() => {}} />{long}</div>);
+      expect(container.querySelector(".hjm-choice__copy")!.getBoundingClientRect().height).toBeLessThan(40);
     }
+  });
+
+  it("breaks an address in the action of an empty state", async () => {
+    await show(<EmptyState title="없음" action={<span>https://support.example.com/articles/restore_deleted_files_after_reset</span>} />);
+    expect(container.scrollWidth).toBeLessThanOrEqual(320);
   });
 });
 

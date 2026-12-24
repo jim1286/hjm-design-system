@@ -1,7 +1,6 @@
 "use client";
 
 import { ButtonSizeContext } from "./internal/button-size.js";
-import { drawnType, typeVariable } from "./internal/word-floor.js";
 import {
   buttonRecipe,
   resolveButtonDepth,
@@ -475,6 +474,3 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
   };
   return renderAnchor ? renderAnchor(anchorProps) : <a {...anchorProps} />;
 });
-// With an icon the link is a row of cells, and an adapter may draw anything.
-drawnType.set(Link, ({ size, leading, trailing, renderAnchor }: LinkProps) => leading || trailing || renderAnchor ? undefined
-  : { weight: "var(--hjm-text-emphasis-medium)", ...(size === "small" ? { size: `var(${typeVariable("label", "size")})` } : {}) });

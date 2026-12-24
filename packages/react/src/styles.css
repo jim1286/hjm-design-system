@@ -18,9 +18,9 @@
   word-break: keep-all;
 }
 /* Japanese and Chinese have no spaces to wrap at: with keep-all a sentence is one word (2026-12-24 review). A nested `lang`
-   decides for its own part. */
-.hjm-root [lang] { word-break: keep-all; }
-:is(.hjm-root, .hjm-root [lang]):is(:lang(ja), :lang(zh)) { word-break: normal; }
+   is set only where it changes what it inherits, and through `:where`, so a product class such as `break-all` still wins. */
+.hjm-root:where(:lang(ja), :lang(zh)), :where(.hjm-root [lang]:is(:lang(ja), :lang(zh))) { word-break: normal; }
+:where(.hjm-root:is(:lang(ja), :lang(zh)) [lang]:not(:lang(ja), :lang(zh)), .hjm-root :is(:lang(ja), :lang(zh)) [lang]:not(:lang(ja), :lang(zh))) { word-break: keep-all; }
 
 /* host="contents": the element only carries the theme variables, dir and data
    attributes. Custom properties still inherit through display: contents, so
@@ -475,14 +475,16 @@
 :is(.hjm-virtual-list__row, .hjm-chat-message__row, .hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport, .hjm-image-viewer__stage, .hjm-card__media-action, .hjm-card__background-interaction > :first-child):focus-visible { outline: none; }
 /* A bubble or an avatar lies over a ring drawn inside its own row, and a picture or a card over the ring of the box it scrolls
    in. The frame round that box holds the ring still, as a second item in the box's cell: a `position` that came with focus moved
-   what the content placed against an outer box (2026-12-24 review). The ring stands in the pinned layer, over a bar pinned inside the
-   box. The box is not isolated for it: that put a calendar or a menu opened inside under what follows, and cut a multiplied
-   photo off from the page behind. Only a Splitter sets its frames' height; a slide or a rail keeps its content's, so nothing
+   what the content placed against an outer box (2026-12-24 review). A slide's or a rail's ring stays under the pinned layer, or it
+   showed through an Affix the page scrolls it under; a Splitter pane holds a whole screen with its own pinned bar, so its ring
+   lies over that. No box is isolated for it: that put a calendar or a menu opened inside under what follows, and cut a
+   multiplied photo off from the page behind. Only a Splitter sets its frames' height; a slide or a rail keeps its content's, so nothing
    lies over what follows and a child's 100% still means its own content. */
 :is(.hjm-carousel__track, .hjm-splitter__frame, .hjm-collection-rail__frame) { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; min-inline-size: 0; }
 .hjm-splitter__frame { grid-template-rows: minmax(0, 1fr); align-items: stretch; min-block-size: 0; }
 :is(.hjm-carousel__track, .hjm-splitter__frame, .hjm-collection-rail__frame) > :is(.hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport), :is(.hjm-carousel__track, .hjm-splitter__frame, .hjm-collection-rail__frame):has(> :is(.hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport):focus-visible)::after { grid-area: 1 / 1; }
-:is(.hjm-carousel__track, .hjm-splitter__frame, .hjm-collection-rail__frame):has(> :is(.hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport):focus-visible)::after { content: ""; place-self: stretch; z-index: var(--hjm-layer-sticky); pointer-events: none; }
+:is(.hjm-carousel__track, .hjm-splitter__frame, .hjm-collection-rail__frame):has(> :is(.hjm-carousel__slide, .hjm-splitter__pane, .hjm-collection-rail__viewport):focus-visible)::after { content: ""; place-self: stretch; z-index: 1; pointer-events: none; }
+.hjm-splitter__frame:has(> .hjm-splitter__pane:focus-visible)::after { z-index: var(--hjm-layer-sticky); }
 .hjm-chat-message__row:focus-visible::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .hjm-collection-rail__frame:has(> [data-bleed]:focus-visible)::after { margin-inline: calc(-1 * var(--hjm-screen-body-inline, 0px)); }
 .hjm-virtual-list__row:focus-visible::after { content: ""; position: absolute; inset-block: 0; inset-inline: calc(-1 * var(--hjm-list-row-surface-bleed, 0px)); border-radius: var(--hjm-radius-md); pointer-events: none; }
@@ -1058,13 +1060,16 @@
    the copy out of the accessible name, and a layout-contained box has no baseline (css-contain-2), so a row aligned on
    baselines still finds the text's own. `min-content` keeps it a minimum: a label of two lines is not as wide as both. */
 [data-hjm-words] { overflow-wrap: anywhere; }
-/* An empty value is a label not read for certain (a product component, a class, two cells): it keeps its own words, whatever they are,
-   in Japanese and Chinese too: with a break after every letter it would stand one letter wide in a row. */
-[data-hjm-words=""] { word-break: keep-all; }
+/* An empty value is a label with an element or a component in it: it keeps its own words, whatever they are, and Text and Link
+   in it do not break anywhere on their own. So too in Japanese and Chinese: with a break after every letter it would stand
+   one letter wide in a row. */
+:where([data-hjm-words=""]:is(:lang(ja), :lang(zh))) { word-break: keep-all; }
 [data-hjm-words=""], [data-hjm-words=""] :is(.hjm-text, .hjm-link) { overflow-wrap: break-word; }
+/* The words of a Link are a flex item, which by default is never narrower than the longest: an address left a plain form. */
+[data-hjm-words=""] .hjm-link > span { min-inline-size: 0; }
 /* The copy stays keep-all in Japanese and Chinese too: there every letter is a word, and the label would stand one wide. */
-[data-hjm-words]:not([data-hjm-words=""])::before { contain: layout; content: attr(data-hjm-words); display: block; block-size: 0; inline-size: min-content; max-inline-size: var(--hjm-words-cap, 6em); overflow: hidden; visibility: hidden; font-family: var(--hjm-words-family, inherit); font-size: var(--hjm-words-size, inherit); font-weight: var(--hjm-words-weight, inherit); white-space: normal; overflow-wrap: normal; word-break: keep-all; }
-.hjm-choice__copy { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; padding-block: 2px; }
+[data-hjm-words]:not([data-hjm-words=""])::before { contain: layout; content: attr(data-hjm-words); display: block; block-size: 0; inline-size: min-content; max-inline-size: 6em; overflow: hidden; visibility: hidden; white-space: normal; overflow-wrap: normal; word-break: keep-all; }
+.hjm-choice__copy { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; padding-block: 2px; overflow-wrap: break-word; }
 .hjm-choice[data-state="checked"] .hjm-choice__copy > :first-child,
 .hjm-choice[data-state="mixed"] .hjm-choice__copy > :first-child { font-weight: var(--hjm-font-weight-semibold); }
 /* Native groups have no outer inset; remove the browser fieldset margin so sibling content shares one edge. `auto`: a block
@@ -1110,7 +1115,7 @@
 /* Track and thumb geometry reads `switchRecipe.sizes`. The stylesheet used to
    carry 48/28/22/3px, which matched neither recipe size, so the size axis was
    unbound on web and consumers re-implemented it with their own variables. */
-.hjm-switch__copy { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; text-align: start; }
+.hjm-switch__copy { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; text-align: start; overflow-wrap: break-word; }
 .hjm-switch__description { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); }
 .hjm-switch[data-presentation="row"] { display: flex; inline-size: 100%; justify-content: space-between; }
 /* Chip collections retain their native radio/checkbox inputs, including nullable and multi-select values. */
@@ -1554,7 +1559,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 /* emptyStateRecipe.density.regular paddingVertical xxxl 40 (2026-10-06; Web had xxl 32, Native read the recipe). */
 /* Like Native, a regular empty state fills the rest of a flex host and centers in it; compact (cards, sheets) stays content-high. */
 /* Empty copy uses body size even inside a title-sized host (2026-10-18 user rule). */
-.hjm-empty-state { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); display: flex; flex-direction: column; flex-grow: 1; justify-content: center; align-items: center; gap: var(--hjm-space-xs); padding: var(--hjm-space-xxxl) var(--hjm-space-xl); color: var(--hjm-color-text-muted); text-align: center; }
+.hjm-empty-state { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); display: flex; flex-direction: column; flex-grow: 1; justify-content: center; align-items: center; gap: var(--hjm-space-xs); padding: var(--hjm-space-xxxl) var(--hjm-space-xl); color: var(--hjm-color-text-muted); text-align: center; overflow-wrap: break-word; }
 .hjm-empty-state > * { flex: none; max-inline-size: 100%; }
 .hjm-empty-state[data-density="compact"] { flex-grow: 0; padding-block: var(--hjm-space-xl); }
 .hjm-empty-state__title { color: var(--hjm-color-text); font-weight: var(--hjm-type-title-weight); }
