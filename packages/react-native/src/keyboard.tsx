@@ -108,12 +108,18 @@ export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeo
       for (const [key, holds] of claims.current) if (!holds()) claims.current.delete(key);
       return claims.current.size > 0;
     };
+    const yields = () => claimed() || (region !== null && !region.owns());
     const meet = (timing: KeyboardTiming) => {
-      if (!shown || claimed() || (region && !region.owns())) { apply(0, timing); return; }
+      if (!shown || yields()) { apply(0, timing); return; }
+      const asked = shown;
       const keyboardHeight = shown.endCoordinates?.height ?? 0;
       const keyboardTop = shown.endCoordinates?.screenY;
       if (keyboardTop === undefined || !host.current) { apply(keyboardHeight, timing); return; }
-      host.current.measureInWindow((_x, y, _width, viewHeight) => apply(Math.min(keyboardHeight, y + viewHeight - keyboardTop), timing));
+      host.current.measureInWindow((_x, y, _width, viewHeight) => {
+        // React Native answers within the call, react-native-web after it: by then the keyboard may have hidden, or gone to
+        // another host, and the lift for it stayed (2026-12-24, a footer left at the height of a keyboard that was gone).
+        if (shown === asked && !yields()) apply(Math.min(keyboardHeight, y + viewHeight - keyboardTop), timing);
+      });
     };
     const show = Keyboard.addListener(showEvent, (event) => { shown = event; shownTiming = keyboardTimingOf(event); meet(shownTiming); });
     const hide = Keyboard.addListener(hideEvent, (event) => { shown = null; apply(0, keyboardTimingOf(event)); });
@@ -127,7 +133,7 @@ export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeo
     // keyboard; the region's layout measured in between saw the frame shrunk by that lift, met no overlap and kept
     // its footer under the keyboard once the frame grew back (2026-12-18 Utilverse QA round 17, a draft's 후보 input).
     remeasure.current = () => { if (shown) meet(null); };
-    return () => { remeasure.current = () => {}; show.remove(); hide.remove(); unsubscribe?.(); };
+    return () => { shown = null; remeasure.current = () => {}; show.remove(); hide.remove(); unsubscribe?.(); };
   }, [apply, enabled, host, region]);
   const onHostLayout = useCallback(() => remeasure.current(), []);
   return { overlap, glide, nestedOwners, onHostLayout };
