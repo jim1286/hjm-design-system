@@ -267,9 +267,11 @@ export const surfaceRecipe = {
   },
   // The chosen card of a set: the plain card with a brand line. A grey plate made the chosen card look switched off
   // beside white ones (2026-12-24 Utilverse balance game), and content blocks are not filled grey. `surface` and not `bg`,
-  // so it stays white on a grey canvas; `contentBrand` because that role is checked for contrast on it.
+  // so it stays white on a grey canvas; `contentBrand` because that role is checked for contrast on it. The line is twice
+  // as wide because some themes draw every card in the brand colour (Utilverse lemon, brutalist), where colour alone says
+  // nothing. Renderers add the width inward, so choosing a card does not move its content.
   selected: {
-    background: "surface", border: "contentBrand", borderAlpha: 1,
+    background: "surface", border: "contentBrand", borderAlpha: 1, borderWidth: stroke.strong,
     elevated: false, borderAlways: true, clipsContent: true, radius: "lg",
   },
   subtle: {
@@ -309,6 +311,8 @@ export const surfaceRecipe = {
     elevated: boolean;
     clipsContent: boolean;
     borderAlways: boolean;
+    /** Line width when it is not `stroke.default`; the extra is drawn over the content edge. */
+    borderWidth?: number;
     /** Draw `border` only when `background` resolves to the colour of the ground under the card (`cardEdge`). */
     edgeOnMatchingGround?: true;
     /** Corner radius used when the caller omits `radius`; `surfaceDefaults.radius` is the default tone's value. */

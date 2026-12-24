@@ -4780,9 +4780,11 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-image-viewer__actions { margin-inline-start: auto; }
 @media (prefers-reduced-motion: reduce) { .hjm-image-viewer__image { transition: none !important; } }
 
-/* The chosen card (surfaceRecipe.selected): the plain card with a brand line, no fill. */
+/* The chosen card (surfaceRecipe.selected): the plain card with a 2px brand line, no fill. The width is an inward outline,
+   so the content stays where it was; a focus ring takes its place. */
 .hjm-surface[data-tone="selected"] { background: var(--hjm-color-surface); }
 .hjm-surface[data-tone="selected"][data-bordered="true"] { border-color: var(--hjm-color-content-brand); }
+.hjm-surface[data-tone="selected"]:where([data-bordered="true"]) { outline: 2px solid var(--hjm-color-content-brand); outline-offset: -2px; }
 
 /* Room management (chatRoomRecipe): Telegram/KakaoTalk/WhatsApp hierarchy; canvas and surfaces follow the HJM/product theme. */
 .hjm-chat-room__name { text-align:center; overflow-wrap:anywhere; }

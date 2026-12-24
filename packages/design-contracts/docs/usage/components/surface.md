@@ -141,7 +141,8 @@ API였던 `Notice tone="info"`와 `IconTile frame="surface"`는 2026-12-08 포�
 
 ### 선택 면
 
-`tone="selected"`는 `surface` 배경과 `contentBrand` 테두리를 사용한다. 선택 Card는 `cardRecipe.selectedTone`을 통해 이 면을 쓴다.
+`tone="selected"`는 `surface` 배경과 `contentBrand` 2px 테두리를 사용한다. 보통 테두리와 브랜드색이 같은 테마(유틸버스 레몬, `brutalist`)에서도
+굵기로 구분되게 하려는 것이고, 굵어진 만큼은 안쪽으로 그려 내용이 움직이지 않는다. 선택 Card는 `cardRecipe.selectedTone`을 통해 이 면을 쓴다.
 2026-12-24까지는 회색 면(`surfaceSelected`)이었다. 유틸버스 밸런스 게임에서 고른 카드가 흰 카드 옆에서 꺼진 것처럼 보였고,
 콘텐츠 블록을 회색으로 채우지 않는다는 규칙과도 어긋나 바꿨다. 칩·탭·카드형 선택지의 중립 선택 면은 그대로다.
 포커스 위치를 선택 면으로 대신하지 않는다.

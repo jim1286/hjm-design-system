@@ -378,6 +378,7 @@ export function Surface({
   const outerFrame = useContext(SurfaceFrameContext);
   const framed = !openGround && (shouldDrawBorder || shadowVisible || resolveThemeColor(colors, contract.background) !== (raised ? colors.surface : colors.bg));
   const innerFrame = framed ? surfaceGeometry.paddings[padding] : outerFrame;
+  const extraEdge = shouldDrawBorder && "borderWidth" in contract ? contract.borderWidth - 1 : 0;
   const elevatedStyle = resolveNativeElevationStyle(step, tokens.shadow, designProfile !== undefined);
   return (
     <View
@@ -411,6 +412,8 @@ export function Surface({
       </View> : null}
       {/* Stable keyed content remains a sibling of optional decoration. */}
       <Fragment key="content"><SurfaceFrameContext.Provider value={innerFrame}><FrameContentContext.Provider value={framed ? resolveFrameContent(children, surfaceGeometry.paddings[padding]) : null}><OpenGroundContext.Provider value={false}>{fillsSlot ? <FilledSlotContext.Provider value={false}>{children}</FilledSlotContext.Provider> : children}</OpenGroundContext.Provider></FrameContentContext.Provider></SurfaceFrameContext.Provider></Fragment>
+      {/* The rest of a wider line, over the content edge: a wider `borderWidth` would move the content. */}
+      {extraEdge > 0 ? <View key="edge" pointerEvents="none" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderWidth: extraEdge, borderColor, borderRadius: Math.max(0, tokens.radius[radiusValue] - 1) }} /> : null}
     </View>
   );
 }
