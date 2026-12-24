@@ -724,6 +724,8 @@ export function Icon<Name extends string = string>({
 export type SectionProps = Omit<ViewProps, "children" | "style"> &
   Readonly<{
     title?: string;
+    /** Color of the title, as `Text tone`; size, weight and place stay the section's. Omitted, `sectionRecipe.title.color`. */
+    titleTone?: TextTone;
     description?: string;
     action?: ReactNode;
     children: ReactNode;
@@ -745,6 +747,7 @@ export type SectionProps = Omit<ViewProps, "children" | "style"> &
 /** A large-text-safe content section with a logical header action slot. */
 export function Section({
   title,
+  titleTone,
   description,
   action,
   children,
@@ -778,10 +781,11 @@ export function Section({
             accessibilityRole="header"
             style={[
               {
-                color: resolveColorReference(sectionRecipe.title.color, theme.palette),
+                ...(titleTone === undefined ? { color: resolveColorReference(sectionRecipe.title.color, theme.palette) } : {}),
                 fontWeight: sectionRecipe.title.fontWeight,
               },
                   ]}
+            {...(titleTone === undefined ? {} : { tone: titleTone })}
             variant={sectionRecipe.title.textVariant}
           >
             {title}

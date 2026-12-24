@@ -64,17 +64,17 @@
 .hjm-text[data-emphasis="regular"] { font-weight: var(--hjm-text-emphasis-regular); }
 .hjm-text[data-emphasis="medium"] { font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-text[data-emphasis="strong"] { font-weight: var(--hjm-text-emphasis-strong); }
-.hjm-text[data-tone="primary"] { color: var(--hjm-color-text); }
-.hjm-text[data-tone="body"] { color: var(--hjm-color-text-body); }
-.hjm-text[data-tone="muted"] { color: var(--hjm-color-text-muted); }
-.hjm-text[data-tone="subtle"] { color: var(--hjm-color-text-sub); }
-.hjm-text[data-tone="weak"] { color: var(--hjm-color-text-weak); }
-.hjm-text[data-tone="brand"] { color: var(--hjm-color-content-brand); }
-.hjm-text[data-tone="danger"] { color: var(--hjm-color-danger); }
-.hjm-text[data-tone="success"] { color: var(--hjm-accent-success); }
-.hjm-text[data-tone="info"] { color: var(--hjm-accent-info); }
-.hjm-text[data-tone="warning"] { color: var(--hjm-accent-warning); }
-.hjm-text[data-tone="inverse"] { color: var(--hjm-color-on-primary); }
+:is(.hjm-text, .hjm-section__title)[data-tone="primary"] { color: var(--hjm-color-text); }
+:is(.hjm-text, .hjm-section__title)[data-tone="body"] { color: var(--hjm-color-text-body); }
+:is(.hjm-text, .hjm-section__title)[data-tone="muted"] { color: var(--hjm-color-text-muted); }
+:is(.hjm-text, .hjm-section__title)[data-tone="subtle"] { color: var(--hjm-color-text-sub); }
+:is(.hjm-text, .hjm-section__title)[data-tone="weak"] { color: var(--hjm-color-text-weak); }
+:is(.hjm-text, .hjm-section__title)[data-tone="brand"] { color: var(--hjm-color-content-brand); }
+:is(.hjm-text, .hjm-section__title)[data-tone="danger"] { color: var(--hjm-color-danger); }
+:is(.hjm-text, .hjm-section__title)[data-tone="success"] { color: var(--hjm-accent-success); }
+:is(.hjm-text, .hjm-section__title)[data-tone="info"] { color: var(--hjm-accent-info); }
+:is(.hjm-text, .hjm-section__title)[data-tone="warning"] { color: var(--hjm-accent-warning); }
+:is(.hjm-text, .hjm-section__title)[data-tone="inverse"] { color: var(--hjm-color-on-primary); }
 
 /* Long unbroken copy (URLs, e-mail, identifiers) must wrap inside layout
    containers instead of pushing them past the viewport; found by the 1.5.0

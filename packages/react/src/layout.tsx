@@ -653,6 +653,8 @@ export const Grid = forwardRef<HTMLDivElement, GridProps>(function Grid(
 export type SectionProps = Omit<HTMLAttributes<HTMLElement>, "children" | "title"> &
   Readonly<{
     title?: ReactNode;
+    /** Color of the title, as `Text tone`; size, weight and place stay the section's. Omitted, `sectionRecipe.title.color`. */
+    titleTone?: TextTone;
     description?: ReactNode;
     action?: ReactNode;
     children: ReactNode;
@@ -665,6 +667,7 @@ export type SectionProps = Omit<HTMLAttributes<HTMLElement>, "children" | "title
 export const Section = forwardRef<HTMLElement, SectionProps>(function Section(
   {
     title,
+    titleTone,
     description,
     action,
     children,
@@ -684,7 +687,7 @@ export const Section = forwardRef<HTMLElement, SectionProps>(function Section(
           <div className="hjm-section__copy">
             {title === undefined ? null : createElement(
               `h${headingLevel}`,
-              { className: "hjm-section__title" },
+              { className: "hjm-section__title", "data-tone": titleTone },
               title,
             )}
             {description === undefined ? null : (

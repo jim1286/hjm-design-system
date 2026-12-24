@@ -64,6 +64,7 @@ import { Section } from "@hjmds/react-native/primitives";
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `title` · `description` | Web `ReactNode` · Native `string` | — | 현지화 |
+| `titleTone` | `Text`의 `tone`과 같은 값 | — | 제목 색만 바꾼다. 크기·굵기·자리는 그대로다. 생략하면 지금 제목 색이다(2026-12-24, 개발 소스·미게시) |
 | `action` | 노드 하나 | — | 머리 끝 행동(링크·`tone="link"` 버튼) |
 | `title`·`description`·`action` 모두 없음 | — | — | 머리 영역을 그리지 않는다 |
 | `children` | ReactNode | 필수 | |
