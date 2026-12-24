@@ -7,7 +7,7 @@ import { ListItemLeadingContext, ListItemMotionContext, type ListItemMotion } fr
 import { FrameContentContext, noFrameEdges, resolveFrameContent, resolveFrameEdges, RowFrameEdgesContext, SurfaceFrameContext, type FrameEdges } from "./internal/surface-frame.js";
 import { DisclosureMark, DisclosurePanel } from "./internal/disclosure.js";
 import { HeldPictureContext } from "./internal/held-picture.js";
-import { useContainerWidth, useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
+import { steadySize, useContainerWidth, useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 import { resolveCurrentLabelStyle, resolveCurrentRowStyle } from "./internal/selection-treatment.js";
 import { resolveDensityDefault } from "@hjmds/design-contracts/components/design-system-provider";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
@@ -428,9 +428,17 @@ export function Card({
   const headerBodyRef = useRef<ComponentRef<typeof View>>(null);
   const headerRowRef = useRef<ComponentRef<typeof View>>(null);
   const commandsLaidOut = useRef(false);
-  const measureHeaderAction = (width: number, height: number) => setHeaderActionSize(current => current.width === width && current.height === height ? current : { width, height });
-  const measureLeadingAction = (width: number, height: number) => setLeadingActionSize(current => current.width === width && current.height === height ? current : { width, height });
-  const measureHeaderRow = (top: number, height: number) => setHeaderRow(current => current?.top === top && current.height === height ? current : { top, height });
+  // The commands are centred on the row by these sizes, so each is held steady.
+  const steadyBox = (current: { width: number; height: number }, width: number, height: number) => {
+    const next = { width: steadySize(current.width, width), height: steadySize(current.height, height) };
+    return current.width === next.width && current.height === next.height ? current : next;
+  };
+  const measureHeaderAction = (width: number, height: number) => setHeaderActionSize(current => steadyBox(current, width, height));
+  const measureLeadingAction = (width: number, height: number) => setLeadingActionSize(current => steadyBox(current, width, height));
+  const measureHeaderRow = (top: number, measured: number) => setHeaderRow(current => {
+    const height = steadySize(current?.height ?? null, measured);
+    return current?.top === top && current.height === height ? current : { top, height };
+  });
   const commandsPending = () => !commandsLaidOut.current && Boolean(headerActions || leadingAction);
   useMeasureBeforePaint(headerActionRef, commandsPending, ({ width, height }) => measureHeaderAction(width, height));
   useMeasureBeforePaint(leadingActionRef, commandsPending, ({ width, height }) => measureLeadingAction(width, height));

@@ -59,7 +59,7 @@ import { ListRow, type ListRowProps } from "./data-display.js";
 import type { ListRowPrivateProps } from "./internal/list-row-private.js";
 import type { FieldPrivateProps } from "./internal/field-private.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
-import { useMeasureBeforePaint, useMeasureSlotBeforePaint } from "./internal/use-measure-before-paint.js";
+import { steadySize, useMeasureBeforePaint, useMeasureSlotBeforePaint } from "./internal/use-measure-before-paint.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { settleValue } from "./internal/settle-value.js";
 
@@ -355,8 +355,8 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   const hasLeading = !!leading, hasActions = !!actions;
   useLayoutEffect(() => {
     if (!centeredHeader) return;
-    leadingRef.current?.measure?.((_x, _y, width) => setLeadingWidth(width));
-    actionsRef.current?.measure?.((_x, _y, width) => setActionsWidth(width));
+    leadingRef.current?.measure?.((_x, _y, width) => setLeadingWidth(held => steadySize(held, width)));
+    actionsRef.current?.measure?.((_x, _y, width) => setActionsWidth(held => steadySize(held, width)));
   }, [centeredHeader, hasLeading, hasActions]);
   const resolved = resolveScreenContentState(state);
   const screenScrolls = scroll === "screen" || resolved.replacesContent;
@@ -508,13 +508,13 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
           Equal side columns center the title; in-flow controls also contribute their height so
           wrapping a title/badge cannot shrink controls and start another Yoga layout cycle. */}
       <View style={{ minWidth: sideWidth, minHeight: headerBand, flexShrink: 0, alignItems: "flex-start", justifyContent: "center" }}>
-        <View ref={leadingRef} onLayout={event => setLeadingWidth(event.nativeEvent.layout.width)} style={{ alignSelf: "flex-start", flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{leading}</View>
+        <View ref={leadingRef} onLayout={event => { const { width } = event.nativeEvent.layout; setLeadingWidth(held => steadySize(held, width)); }} style={{ alignSelf: "flex-start", flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{leading}</View>
       </View>
       <View style={{ flex: 1, minWidth: 0, minHeight: headerBand, alignItems: "center", justifyContent: "center", gap: 4 }}>
         {titleVisibility === "visible" ? <Stack axis="inline" gap="xs" align="center" justify="center" layoutStyle={{flexWrap: "wrap"}}>{markedTitle(<Heading level={screenHeaderRecipe.centeredTitleLevel} semanticLevel={1} align="center">{title}</Heading>)}{badge}</Stack> : standaloneMark(true)}
       </View>
       <View style={{ minWidth: sideWidth, minHeight: headerBand, flexShrink: 0, alignItems: "flex-end", justifyContent: "center" }}>
-        <View ref={actionsRef} onLayout={event => setActionsWidth(event.nativeEvent.layout.width)} style={{ alignSelf: "flex-end", flexShrink: 0, flexDirection: "row", alignItems: "center", gap: topBarRecipe.gap }}>{actions}</View>
+        <View ref={actionsRef} onLayout={event => { const { width } = event.nativeEvent.layout; setActionsWidth(held => steadySize(held, width)); }} style={{ alignSelf: "flex-end", flexShrink: 0, flexDirection: "row", alignItems: "center", gap: topBarRecipe.gap }}>{actions}</View>
       </View>
     </View> : <View style={{ flexDirection: profileLayout?.headerAxis ?? "row", flexWrap: "wrap", alignItems: profileLayout ? (profileLayout.centered ? "center" : "flex-start") : "center", paddingVertical: padding, paddingHorizontal: inline, gap: recipe.itemGap }}>
       {/* Reserve a readable title column; wrapping moves actions below it at large text. */}

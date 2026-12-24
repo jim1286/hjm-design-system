@@ -33,7 +33,7 @@ import {
 } from "react-native";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useHjmNativeTheme } from "./provider.js";
-import { useContainerWidth, useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
+import { steadySize, useContainerWidth, useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 
 export type AuthScreenLayoutProps = AuthScreenDescriptor &
   Readonly<{
@@ -207,7 +207,7 @@ export function AuthScreenLayout({
   const measuredNotice = useRef<unknown>(null);
   useMeasureBeforePaint(noticeRef, () => hasNotice && measuredNotice.current !== noticeRef.current, ({ height }) => {
     measuredNotice.current = noticeRef.current;
-    setNoticeHeight(height);
+    setNoticeHeight(held => steadySize(held, height));
   });
   const scene = backdrop === undefined || backdrop === null ? null : (
     <View
@@ -306,7 +306,7 @@ export function AuthScreenLayout({
         <MainContainer onLayout={focusedInputReveal.onLayoutChange} style={{ width: "100%" }}>
           <PendingContent pending={pending} label={pendingLabel ?? ""}>{main}</PendingContent>
         </MainContainer>
-        {hasNotice ? <View ref={noticeRef} style={{ width: "100%" }} onLayout={event => setNoticeHeight(event.nativeEvent.layout.height)}>{notice}</View> : null}
+        {hasNotice ? <View ref={noticeRef} style={{ width: "100%" }} onLayout={event => { const { height } = event.nativeEvent.layout; setNoticeHeight(held => steadySize(held, height)); }}>{notice}</View> : null}
       </View>
       {showFooter ? (
         <View

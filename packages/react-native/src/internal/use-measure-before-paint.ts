@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { PixelRatio } from "react-native";
 
 export type MeasuredFrame = Readonly<{ x: number; y: number; width: number; height: number }>;
 type Measurable = Readonly<{ measure?: (callback: (x: number, y: number, width: number, height: number) => void) => void }>;
@@ -49,18 +50,35 @@ export function useMeasureSlotBeforePaint(ref: RefObject<unknown>, enabled: bool
 }
 
 /**
+ * For a measured size that also decides where the measured thing stands (a spacer as wide as the control across the row,
+ * a menu placed by its own height). Layout rounds a size by where its edges fall, so the same 94.5px control is 94 or 95
+ * as it moves; storing each answer moved it again, over 30 renders a second on an idle Android screen (2026-12-25).
+ * A size within one device pixel of the held one is the held one.
+ */
+export function steadySize(held: number | null, next: number): number {
+  // Sizes arrive as 32-bit points, so one pixel is not exactly 1 / ratio.
+  return held !== null && Math.abs(held - next) * PixelRatio.get() <= 1.01 ? held : next;
+}
+
+const asMeasured = (_held: number, next: number) => next;
+
+/**
  * Inner width of a container that sizes its own cells: `availableWidth`, else the measured width, else `null`. `settled`
  * is false while the width is only the pre-paint reading, which an unfinished ancestor or a transform can still change.
  * `onLayout` widths are kept even while `availableWidth` wins, because none is sent again when that prop is removed.
+ * Pass `steadySize` as `settle` when the width moves the measured view itself.
  */
-export function useContainerWidth(ref: RefObject<unknown>, availableWidth: number | undefined) {
+export function useContainerWidth(ref: RefObject<unknown>, availableWidth: number | undefined, settle: (held: number, next: number) => number = asMeasured) {
   const [measured, setMeasured] = useState<Readonly<{ width: number; settled: boolean }> | null>(null);
   const markLaidOut = useMeasureSlotBeforePaint(ref, availableWidth === undefined, ({ width }) =>
     setMeasured((current) => current?.settled || current?.width === width ? current : { width, settled: false }));
   const onWidthLayout = useCallback((width: number) => {
     if (!Number.isFinite(width) || width <= 0) return;
     markLaidOut();
-    setMeasured((current) => current?.settled && current.width === width ? current : { width, settled: true });
-  }, [markLaidOut]);
+    setMeasured((current) => {
+      const next = current?.settled ? settle(current.width, width) : width;
+      return current?.settled && current.width === next ? current : { width: next, settled: true };
+    });
+  }, [markLaidOut, settle]);
   return { width: availableWidth ?? measured?.width ?? null, settled: availableWidth !== undefined || measured?.settled === true, onWidthLayout };
 }

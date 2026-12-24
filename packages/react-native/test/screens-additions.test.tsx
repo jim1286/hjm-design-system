@@ -227,6 +227,18 @@ it("centres the title from the first paint by measuring the side controls before
   expect(sides.length).toBeGreaterThanOrEqual(2);
 });
 
+it("keeps the side columns when layout only rounds the same control to the next pixel", () => {
+  const view = render(<ScreenLayout title="기록실" actions={<Text>검색</Text>}><Text>본문</Text></ScreenLayout>);
+  const holder = () => view.root.findAll(node => typeof node.type === "string" && node.props.onLayout && StyleSheet.flatten(node.props.style)?.alignSelf === "flex-end")[0]!;
+  const sides = (width: number) => view.root.findAll(node => typeof node.type === "string" && StyleSheet.flatten(node.props.style)?.minWidth === width);
+  const layOut = (width: number) => act(() => holder().props.onLayout({ nativeEvent: { layout: { width, height: 36 } } }));
+  layOut(94);
+  layOut(95);
+  expect(sides(94)).toHaveLength(2);
+  layOut(120);
+  expect(sides(120)).toHaveLength(2);
+});
+
 it("gives the status area to the notice when it is the first region, once", () => {
   const view = render(<ScreenLayout title="둥지" titleVisibility="hidden" safeAreaTop={59} notice={<Text>안내</Text>}><Text>본문</Text></ScreenLayout>);
   const topPaddings = view.root.findAll(node => typeof node.type === "string" && StyleSheet.flatten(node.props.style)?.paddingTop === 59);

@@ -29,7 +29,7 @@ import { Surface, Text } from "./primitives.js";
 import { GlyphAppearanceProvider, useGlyphAppearance } from "./internal/glyph-appearance.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { useHjmNativeTheme } from "./provider.js";
-import { useContainerWidth, useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
+import { steadySize, useContainerWidth, useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 import { ScreenBodyScrollContext, ScreenBodyViewportContext } from "./internal/screen-body-inset.js";
 
 export type { SwipeDeckActionTone, SwipeDeckDirection, SwipeDeckUndoPresentation };
@@ -171,7 +171,8 @@ export function SwipeDeck<T>({
   const [deckTop, setDeckTop] = useState<number | null>(null);
   const [buttonsHeight, setButtonsHeight] = useState<number | null>(null);
   const areaRef = useRef<ComponentRef<typeof View>>(null), buttonsRef = useRef<ComponentRef<typeof View>>(null), undoRef = useRef<ComponentRef<typeof View>>(null);
-  const { width: undoWidth, onWidthLayout: onUndoLayout } = useContainerWidth(undoRef, undefined);
+  // Its own width again across the centred row moves it.
+  const { width: undoWidth, onWidthLayout: onUndoLayout } = useContainerWidth(undoRef, undefined, steadySize);
 
   // The leaving card is drawn above the others until it lands, so the deck leaves its key out of the rest; the next card
   // is grabbable at once.

@@ -11,6 +11,7 @@ import { OverlayGround, useDeclaredLook } from "./overlay-ground.js";
 import { RaisedSurfaceContext } from "./raised-surface.js";
 import { ChevronGlyph, LucideGlyph } from "./lucide-glyph.js";
 import { WindowModal } from "./overlay-containment.js";
+import { steadySize } from "./use-measure-before-paint.js";
 import { useOverlayGate } from "./overlay-gate.js";
 import { Text } from "../primitives.js";
 import { ReactionPicker, type ReactionPickerProps } from "../reaction-picker.js";
@@ -110,7 +111,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   };
   // Opened from the summary, the menu still anchors on the pressed bubble so the preview stays in place.
   useImperativeHandle(menuRef, () => ({ open: () => { if (!picker.disabled) openAt(height / 2); } }), [picker.disabled, height, windowWidth]);
-  const menu = menuTitle || rows.length ? <View onLayout={event => { const next = event.nativeEvent.layout.height; setMenuHeight(previous => previous === next ? previous : next); }} style={{ ...menuPlace, width: holdMenuRecipe.actionWidth, backgroundColor: colors.bg, borderRadius: holdMenuRecipe.actionRadius, paddingVertical: tokens.spacing.xs, overflow: "hidden" }}>
+  const menu = menuTitle || rows.length ? <View onLayout={event => { const next = event.nativeEvent.layout.height; setMenuHeight(held => steadySize(held, next)); }} style={{ ...menuPlace, width: holdMenuRecipe.actionWidth, backgroundColor: colors.bg, borderRadius: holdMenuRecipe.actionRadius, paddingVertical: tokens.spacing.xs, overflow: "hidden" }}>
             {menuTitle ? <View style={{ paddingHorizontal: tokens.spacing.md, paddingVertical: tokens.spacing.xs }}><Text variant="caption" tone="muted">{menuTitle}</Text></View> : null}
             {/* Queue the action until the modal is gone: iOS cannot present a product sheet over it. */}
             {rows.map(row => <Pressable key={row.id} accessibilityRole="button" accessibilityLabel={row.label} accessibilityState={{ disabled: row.disabled ?? false }} disabled={row.disabled ?? false}
@@ -145,7 +146,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
           {/* The scroll host covers the gaps beside the preview/actions. Its own backdrop must
               receive those taps; the modal backdrop behind the scroll host cannot receive them. */}
           <Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0 }} />
-          <View pointerEvents="box-none" style={{gap:holdMenuRecipe.gap}} onLayout={event => { const next = event.nativeEvent.layout.height; setContentHeight(previous => previous === next ? previous : next); }}>
+          <View pointerEvents="box-none" style={{gap:holdMenuRecipe.gap}} onLayout={event => { const next = event.nativeEvent.layout.height; setContentHeight(held => steadySize(held, next)); }}>
           {menuAbove ? menu : null}
           {/* Action-only menus (comments, 2026-10-16 reference) pass no options and show no strip. */}
           {picker.options.length ? <View style={{ marginStart: startInset, marginEnd: endInset, backgroundColor: colors.bg, borderRadius: picker.more ? tokens.radius.lg : tokens.radius.full, minHeight: holdMenuRecipe.stripHeight, justifyContent: "center", paddingHorizontal: tokens.spacing.xs }}>
