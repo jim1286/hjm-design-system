@@ -11,7 +11,8 @@
 ## 언제 쓰나
 
 켜고 끄는 즉시 반영되는 설정 하나에 쓴다. 알림 받기, 다크 모드, 자동 재생 같은 설정 화면의 행이
-대표적이다. 설정 화면에서는 `presentation="row"`로 **Switch 하나가 행 전체**가 된다.
+대표적이다. 스위치만 모인 그룹에서는 `presentation="row"`로 **Switch 하나가 행 전체**가 된다. 아이콘이 있거나 이동하는
+`ListRow`와 한 그룹에 있으면 `ListRow`의 `trailing`에 `labelVisibility="hidden"`으로 넣는다. 그래야 제목 크기와 글자 시작 자리가 이웃과 맞는다.
 
 ## 쓰지 않을 때
 
@@ -21,6 +22,7 @@
 | 여러 항목을 함께 고름 | [CheckboxGroup](checkbox-group.md) |
 | 둘 이상 중 하나를 고름 | [SegmentedControl](segmented-control.md), [RadioGroup](radio-group.md) |
 | 버튼 모양의 켜짐/꺼짐 | [Button](button.md)의 `selected`, [ToggleGroup](toggle-group.md) |
+| 앞 아이콘이 있는 켜고 끄는 행 | [ListRow](list-row.md)의 `leading` + `trailing`의 이름 숨긴 Switch |
 | 약관 동의 묶음 | [Agreement](agreement.md) |
 
 ## 공개 이름과 import
