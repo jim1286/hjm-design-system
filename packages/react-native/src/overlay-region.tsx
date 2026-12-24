@@ -28,6 +28,7 @@ import {
   type OverlayContainment,
   type OverlayContainmentEntry,
 } from "./internal/overlay-region-context.js";
+import { isWebRenderer } from "./internal/web-a11y.js";
 
 export type OverlayRegionProps = Readonly<{
   /** The region's content. HJM overlays opened anywhere below present in the region's layer. */
@@ -225,6 +226,9 @@ export function OverlayRegion({ children, safeAreaInsets, active = true, onOpenC
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  clip: { overflow: "hidden" },
+  // On the Web `hidden` is still a scroller: focus going to an option of a sheet that has not risen yet scrolled the whole
+  // region up and left it there (2026-12-25, Select in a Utilverse preview). `clip` cuts the same and cannot scroll.
+  // React Native has no such value or type.
+  clip: { overflow: isWebRenderer ? ("clip" as string as "hidden") : "hidden" },
   content: { flex: 1 },
 });
