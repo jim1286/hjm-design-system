@@ -4774,9 +4774,9 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-image-viewer__actions { margin-inline-start: auto; }
 @media (prefers-reduced-motion: reduce) { .hjm-image-viewer__image { transition: none !important; } }
 
-/* Persistent selection uses a neutral surface; active-descendant focus keeps its own treatment. */
-.hjm-surface[data-tone="selected"] { background: var(--hjm-color-surface-selected); }
-.hjm-surface[data-tone="selected"][data-bordered="true"] { border-color: var(--hjm-color-border-control); }
+/* The chosen card (surfaceRecipe.selected): the plain card with a brand line, no fill. */
+.hjm-surface[data-tone="selected"] { background: var(--hjm-color-surface); }
+.hjm-surface[data-tone="selected"][data-bordered="true"] { border-color: var(--hjm-color-content-brand); }
 
 /* Room management (chatRoomRecipe): Telegram/KakaoTalk/WhatsApp hierarchy; canvas and surfaces follow the HJM/product theme. */
 .hjm-chat-room__name { text-align:center; overflow-wrap:anywhere; }

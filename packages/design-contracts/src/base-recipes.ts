@@ -265,9 +265,11 @@ export const surfaceRecipe = {
     clipsContent: true,
     radius: "lg",
   },
-  // Selected cards need their own surface role, without repurposing a brand accent.
+  // The chosen card of a set: the plain card with a brand line. A grey plate made the chosen card look switched off
+  // beside white ones (2026-12-24 Utilverse balance game), and content blocks are not filled grey. `surface` and not `bg`,
+  // so it stays white on a grey canvas; `contentBrand` because that role is checked for contrast on it.
   selected: {
-    background: "surfaceSelected", border: "borderControl", borderAlpha: 1,
+    background: "surface", border: "contentBrand", borderAlpha: 1,
     elevated: false, borderAlways: true, clipsContent: true, radius: "lg",
   },
   subtle: {

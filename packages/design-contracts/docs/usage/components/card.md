@@ -86,7 +86,7 @@ import { Button } from "@hjmds/react-native/actions";
 | `bordered` | `boolean` | 생략 시 Surface가 tone에 맞게 정함 | [Surface `bordered`](surface.md)와 같다 |
 | `padding` | spacing 이름 | `md`(16) | — |
 | `radius` | radius 이름 | tone이 정함: `filled`를 포함해 `lg`(foundation 16) | 선택한 designProfile의 같은 radius 역할로 frame과 media clip을 함께 변경 |
-| `selected` | `boolean` | `false` | `true`면 tone이 `selected`로 바뀐다(`cardRecipe.selectedTone`) |
+| `selected` | `boolean` | `false` | `true`면 tone이 `selected`로 바뀐다(`cardRecipe.selectedTone`). 흰 면은 그대로 두고 테두리만 브랜드색이다. 이 테두리가 선택 표시라 `bordered={false}`여도 그린다 |
 | `headingLevel`(Web만) | `2` · `3` · `4` | `3` | 제목이 `h3`로 렌더되므로 문서 위계에 맞춰 고른다 |
 | `title` · `description` · `leading` · `media` · `badges` · `actions` · `children` | `ReactNode` | — | 슬롯. 순서는 HJM이 고정한다 |
 | `titleLines` | `number` | 없음 | 미게시. 제목이 넘으면 그 줄 수에서 말줄임으로 끝난다. 제목으로 넘긴 `Text`의 줄 제한은 먹지 않는다 |
@@ -143,7 +143,7 @@ import { Button } from "@hjmds/react-native/actions";
 
 ```tsx
 <Card aria-label={starter.title} onActivate={() => choose(starter)}
-  selected={selectedId === starter.id} disabled={pending} bordered={selectedId === starter.id} padding="sm">
+  selected={selectedId === starter.id} disabled={pending} padding="sm">
   <span>{starter.emoji} {starter.title}</span>
 </Card>
 // Native는 aria-label 대신 accessibilityLabel을 전달한다.

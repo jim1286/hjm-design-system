@@ -287,7 +287,8 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
       } : {})}
       {...(overlay ? { "data-activation": "overlay" } : {})}
       tone={surfaceTone}
-      {...(bordered === undefined ? {} : { bordered })}
+      // The line is what says "selected", so `bordered={false}` does not take it away.
+      {...(selected ? { bordered: true } : bordered === undefined ? {} : { bordered })}
       {...(radius === undefined ? {} : { radius })}
       className={classNames("hjm-card", className)}
       data-background-media={backgroundMedia ? true : undefined}

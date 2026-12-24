@@ -35,12 +35,13 @@ it.each(["light", "dark"] as const)("shares selected surfaces across components 
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const rgb = override ? theme === "light" ? "rgb(248, 248, 250)" : "rgb(36, 40, 47)" : theme === "light" ? "rgb(240, 241, 243)" : "rgb(48, 52, 59)";
       for (const selector of [
-        '.hjm-card[data-state="selected"]',
         '.hjm-tabs[data-indicator="filled"] .hjm-tabs__indicator',
         '.hjm-bottom-navigation[data-presentation="capsule"] [data-state="selected"]',
         '.hjm-reaction-picker__chip[data-selected]', '.hjm-toggle-group__item[aria-pressed="true"]',
         '.hjm-tabs[data-appearance="slide"] .hjm-tabs__indicator',
       ]) expect(getComputedStyle(host.querySelector(selector)!).backgroundColor, selector).toBe(rgb);
+      // A chosen card is marked by its brand line; the neutral selection fill does not reach it (2026-12-24).
+      expect(getComputedStyle(host.querySelector('.hjm-card[data-state="selected"]')!).backgroundColor).not.toBe(rgb);
       // A selected action toggle is not a selection surface (2026-10-28 user decision, theme-palette.md): the ghost
       // Button keeps its clear fill under any surfaceSelected override and says "selected" through aria-pressed.
       const toggle = host.querySelector<HTMLElement>('.hjm-button[data-selected="true"]')!;

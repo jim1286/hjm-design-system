@@ -45,7 +45,8 @@ it.each(["light", "dark"] as const)("resolves the neutral role in tabs, navigati
       const toggle = controls.find(node => node.props.accessibilityLabel === "Toggle")!;
       expect(style(toggle).backgroundColor).toBe("transparent");
       expect(toggle.props.accessibilityState?.selected).toBe(true);
-      expect(tree.root.findAllByType(View).filter(node => node.props.testID === "card").map(style).some(value => value.backgroundColor === expected)).toBe(true);
+      // A chosen card is marked by its brand line; the neutral selection fill does not reach it (2026-12-24).
+      expect(tree.root.findAllByType(View).filter(node => node.props.testID === "card").map(style).some(value => value.backgroundColor === expected)).toBe(false);
       expect(style(tree.root.findByType(ToggleGroup).findByType(Pressable)).backgroundColor).toBe(expected);
       const tab = controls.find(node => node.props.accessibilityRole === "tab" && node.props.accessibilityState?.selected)!;
       expect(style(tab).backgroundColor).toBe(expected);

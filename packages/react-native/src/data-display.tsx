@@ -455,7 +455,8 @@ export function Card({
     <Surface
       {...props}
       // Omitted, Surface decides between its line and its shadow (drawsSurfaceEdge).
-      {...(borderedProp === undefined ? {} : { bordered: borderedProp })}
+      // The line is what says "selected", so `bordered={false}` does not take it away.
+      {...(selected ? { bordered: true } : borderedProp === undefined ? {} : { bordered: borderedProp })}
       padding="none"
       radius={cornerRadius}
       {...(onActivate ? {} : { accessibilityLabel, accessibilityHint })}

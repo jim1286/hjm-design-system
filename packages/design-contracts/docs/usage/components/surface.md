@@ -141,6 +141,7 @@ API였던 `Notice tone="info"`와 `IconTile frame="surface"`는 2026-12-08 포�
 
 ### 선택 면
 
-`tone="selected"`는 `surfaceSelected` 배경과 `borderControl` 경계를 사용한다.
-선택 Card는 공통 `cardRecipe.selectedTone`을 통해 이 면을 사용한다.
-브랜드 `accent`나 포커스 위치를 일반 선택 면으로 대신하지 않는다.
+`tone="selected"`는 `surface` 배경과 `contentBrand` 테두리를 사용한다. 선택 Card는 `cardRecipe.selectedTone`을 통해 이 면을 쓴다.
+2026-12-24까지는 회색 면(`surfaceSelected`)이었다. 유틸버스 밸런스 게임에서 고른 카드가 흰 카드 옆에서 꺼진 것처럼 보였고,
+콘텐츠 블록을 회색으로 채우지 않는다는 규칙과도 어긋나 바꿨다. 칩·탭·카드형 선택지의 중립 선택 면은 그대로다.
+포커스 위치를 선택 면으로 대신하지 않는다.

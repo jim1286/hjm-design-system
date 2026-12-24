@@ -439,12 +439,12 @@ describe("Native core normalization", () => {
       paddingHorizontal: 4,
     });
     const selectedCard = renderer.root.findAllByType(View).find(
-      (node) => flattenStyle(node.props.style).borderColor === THEMES.light.borderControl,
+      (node) => flattenStyle(node.props.style).borderColor === THEMES.light.contentBrand,
     );
-    // Persistent selection is the neutral selected surface, not brand ink (2026-10-23 neutral selection roles).
+    // The chosen card is the plain card with a brand line (2026-12-24), not a grey plate.
     expect(flattenStyle(selectedCard?.props.style)).toMatchObject({
-      borderColor: THEMES.light.borderControl,
-      backgroundColor: THEMES.light.surfaceSelected,
+      borderColor: THEMES.light.contentBrand,
+      backgroundColor: THEMES.light.surface,
       borderWidth: 1,
       borderRadius: 16,
       padding: 0,

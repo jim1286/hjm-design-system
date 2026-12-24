@@ -132,7 +132,8 @@ SegmentedControl의 `selectionTone="brand"`와 solid 탭은 브랜드 강조를 
 | 상시 다중 선택 패널의 고른 값 | `chosen`(체크박스) | 앞 체크박스(`selectionControlRecipe` 상자)만. 행 면·테두리 없음 | Checkbox 계약 | TransferList 항목, DataTable(Web) 체크 열, Tree 체크 모드 |
 | 지금 보는 항목(행) | `current` | 테두리 없는 면 + 주 글자 600 | `selection.background`/`selection.content` | Tree 선택 노드, 선택형 Timeline(`record`) 기록, DataTable 선택 행(Web 면만·Native 면 + 이름 칸 600), Sidebar 현재 항목 |
 | 현재 조작 위치(행) | `active` | 캔버스 면 + 브랜드 1px 안쪽 테두리(Web). Native는 누름 면만. 확정 선택과 합치지 않음 | `canvas`/`border.focus` | Select·Combobox·Menu·ContextMenu·Menubar의 키보드·호버 항목, CommandPalette·Mentions·TagsInput 제안의 active descendant |
-| 지속되는 일반 선택 면(행 밖) | — | 면 | `selection.background`/`selection.content`, 경계가 필요하면 `selection.border` | Chip·칩 그룹, neutral SegmentedControl, filled Tabs, capsule BottomNavigation, ReactionPicker, ToggleGroup, 선택 Card. TimePicker 휠 칸은 고른 값이지만 끝 체크 자리가 없는 칸 관용 표현이라 이 면(글자 500)을 유지하는 예외 |
+| 지속되는 일반 선택 면(행 밖) | — | 면 | `selection.background`/`selection.content`, 경계가 필요하면 `selection.border` | Chip·칩 그룹, neutral SegmentedControl, filled Tabs, capsule BottomNavigation, ReactionPicker, ToggleGroup. TimePicker 휠 칸은 고른 값이지만 끝 체크 자리가 없는 칸 관용 표현이라 이 면(글자 500)을 유지하는 예외 |
+| 고른 카드 | — | 흰 면 그대로, 브랜드색 1px 테두리 | `surface`/`contentBrand` | 선택 Card, `Surface tone="selected"`(2026-12-24, 아래 적용 규칙) |
 | 진한 브랜드 면 | — | 면 | `primary`/`onPrimary` | `Tabs indicator="solid"`, `SegmentedControl` 기본 `selectionTone="brand"`, `BottomNavigation selection="tile"`, prominent destination |
 | 작은 값 표시·현재 위치 표시 | — | 기존 전용 체크·점·밑줄·테두리 계약 | 각 계약 | Checkbox·Radio의 glyph, Switch on, Calendar 날짜 원, underline/text Tabs, 일반 BottomNavigation 아이콘·글자, Pagination·Steps·Anchor·Carousel 위치 표시, 읽기 전용 반응 요약 |
 | 브랜드·장식·업무 강조 | — | 기존 | 기존 브랜드/상태 역할 | ChatMessage outgoing, 폴더 그림, liquid toast, 표의 `highlighted` 업무 강조, 브랜드 Surface/Badge, 오류·성공 등 상태 |
@@ -158,7 +159,9 @@ SegmentedControl의 `selectionTone="brand"`와 solid 탭은 브랜드 강조를 
 - 선택 토큰은 현재 theme과 product palette로 해석한다. 제품별 직접 색상 분기는 추가하지 않는다.
 - 정적 면과 이동하는 선택 배경은 같은 역할을 쓴다. reduced motion은 이동만 바꾸며 색상 의미를 바꾸지 않는다.
 - 선택 값을 표현하는 체크·굵기·radio/pressed/selected 의미와 비활성·읽기 전용 동작은 보존한다.
-- `Surface tone="selected"`는 선택 Card의 공통 면이다. `accent`는 브랜드 면으로 유지한다.
+- `Surface tone="selected"`는 선택 Card의 공통 면이다. 2026-12-24에 회색 면에서 흰 면과 브랜드 테두리로 바꿨다. 콘텐츠 블록을
+  회색으로 채우지 않는다는 2026-12-08 사용자 지시가 이 표보다 나중이고, 유틸버스 밸런스 게임에서 고른 카드가 꺼진 것처럼 보였다.
+  칩·탭·휠 같은 컨트롤의 중립 선택 면은 바꾸지 않는다.
 - 일반 선택을 브랜드로 보이게 하려고 primary를 바꾸거나, 포커스 위치를 확정 선택값처럼 칠하지 않는다.
 - 선택 면에서 본문·보조·브랜드·위험 글자의 대비는 기존 palette 검사에서 각각 4.5:1을 확인한다.
   `textWeak`의 비활성/장식 용도는 기존 경계를 따른다.
