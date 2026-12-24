@@ -353,7 +353,7 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
         <View>{!fixedHeader && headerRow(scrolling, "scrolling")}{bodyRows("scrolling")}{summary(scrolling, "scrolling")}</View>
       </ScrollView>
       {overflow && !atEnd && <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", end: 0, top: headerSpace, bottom: 0, width: 24, flexDirection: "row" }}>
-        {[0.15, 0.35, 0.55, 0.8].map(alpha => <View key={alpha} style={{ flex: 1, backgroundColor: colors.surface, opacity: alpha }} />)}
+        {[0.15, 0.35, 0.55, 0.8].map(alpha => <View key={alpha} style={{ flex: 1, backgroundColor: colors.bg, opacity: alpha }} />)}
       </View>}
     </View>
   </View>{pinnedRows}</>;
@@ -372,7 +372,7 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
         </View>;
       })}</View>
     </ScrollView>
-    <View ref={tableRef} accessibilityLabel={labels.table} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)} style={{ borderRadius: 12, overflow: "hidden", backgroundColor: colors.surface }}>
+    <View ref={tableRef} accessibilityLabel={labels.table} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)} style={{ borderRadius: 12, overflow: "hidden", backgroundColor: colors.bg }}>
       {bodyMessage
         ? <View style={{ minHeight: 120, alignItems: "center", justifyContent: "center", padding: spacing.md }}><Text tone={status === "error" ? "danger" : "muted"} align="center">{bodyMessage}</Text></View>
         : fixedHeader ? <>

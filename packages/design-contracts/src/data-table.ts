@@ -543,8 +543,8 @@ export const dataTableFamilyRecipe = {
   depthIndent: spacing.md,
   headerBand: { color: semanticColors.content.secondary, borderBottom: semanticColors.border.subtle },
   /**
-   * Live period (LineScore) and "my team" row (MatrixTable). These tables sit on the surface tone, where DataTable's
-   * canvas-colored selected row read as a white gap that split the table (2026-10-17 review E17).
+   * Live period (LineScore) and "my team" row (MatrixTable). The tables stand on the canvas, as cards and DataTable's header
+   * do: on the surface tone they were a lighter panel of their own in the dark theme (2026-12-24 오늘야구).
    */
   highlight: { background: semanticColors.surface.brand },
   // 2026-10-26: current inning follows category selection; my-team emphasis retains its brand role.

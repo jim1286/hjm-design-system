@@ -234,3 +234,6 @@ Native는 고정 열의 행 target 하나만 이름을 갖고, 고정 열이 없
 2026-10-26 사용자 요청: LineScore 현재 이닝은 카테고리 선택과 같은 `selection.background`/`selection.content`를 쓴다. MatrixTable의 내 팀 강조는 기존 브랜드 역할을 유지한다. 개발 소스, 미게시.
 
 2026-11-06 검수: MatrixTable의 내 팀 강조는 행 이름 칸에만 브랜드 바탕과 굵은 글씨로 둔다. 행 전체를 칠하면 낮은 쪽(파랑) heat와 섞여 행 전체가 약한 성적처럼 읽혔다. LineScore 팀 열에는 고정 열 경계선을 둔다(개발 소스, 미게시).
+
+2026-12-24 오늘야구 어두운 테마에서 표만 카드보다 밝은 면으로 떠 보였다. DataTable·LineScore·MatrixTable·ComparisonTable의 바탕은
+카드와 머리 행처럼 `canvas` 하나이며, 구분은 가는 선이 한다.

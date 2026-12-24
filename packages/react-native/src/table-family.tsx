@@ -58,7 +58,7 @@ export function LineScore({ teams, totals, currentPeriod = null, minPeriods, ren
     strip.current?.flashScrollIndicators();
   };
   const rowLabel = (team: LineScoreTeam) => `${team.name} ${totalColumns.map(column => `${column.header} ${team.totals[column.header] ?? "—"}`).join(", ")}`;
-  return <View accessibilityLabel={accessibilityLabel} style={[{ direction, flexDirection: "row", borderRadius: 12, overflow: "hidden", backgroundColor: colors.surface, paddingVertical: spacing.xs }, layoutStyle]}>
+  return <View accessibilityLabel={accessibilityLabel} style={[{ direction, flexDirection: "row", borderRadius: 12, overflow: "hidden", backgroundColor: colors.bg, paddingVertical: spacing.xs }, layoutStyle]}>
     {/* Same divider as the totals: a half-scrolled inning beside the name otherwise reads as part of it (2026-11-06 review). */}
     <View style={{ borderEndWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom) }}>
       <View style={{ height: 26 }} />
@@ -110,7 +110,7 @@ export function MatrixTable<Key extends string = string>({ ids, labelOf, getCell
   const heat = heatColors ?? resolveDatavizDivergingColors(theme.environment.theme);
   const CELL = 58, NAME = 52, ROW = 38;
   const border = color(dataTableRecipe.row.borderBottom);
-  return <View accessibilityLabel={accessibilityLabel} style={[{ direction: theme.environment.direction, flexDirection: "row", borderRadius: 12, overflow: "hidden", backgroundColor: colors.surface }, layoutStyle]}>
+  return <View accessibilityLabel={accessibilityLabel} style={[{ direction: theme.environment.direction, flexDirection: "row", borderRadius: 12, overflow: "hidden", backgroundColor: colors.bg }, layoutStyle]}>
     <View style={{ borderEndWidth: 1, borderColor: border }}>
       <View style={{ height: 32 }} />
       {ids.map(id => <View key={id} style={{ width: NAME, height: ROW, justifyContent: "center", paddingHorizontal: spacing.sm, borderTopWidth: 1, borderColor: border, backgroundColor: id === highlightId ? color(dataTableFamilyRecipe.highlight.background) : "transparent" }}>
@@ -149,7 +149,7 @@ export type ComparisonTableProps = Readonly<{
 
 export function ComparisonTable({ rows, sides, showSideNames = true, accessibilityLabel, layoutStyle }: ComparisonTableProps) {
   const { colors, color } = usePalette();
-  return <View accessibilityLabel={accessibilityLabel} style={[{ borderRadius: 12, backgroundColor: colors.surface, paddingVertical: spacing.xs }, layoutStyle]}>
+  return <View accessibilityLabel={accessibilityLabel} style={[{ borderRadius: 12, backgroundColor: colors.bg, paddingVertical: spacing.xs }, layoutStyle]}>
     {showSideNames && <View style={{ flexDirection: "row", gap: spacing.sm, justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.xs }}>
       {sides.map((side, index) => <NativeText key={index} numberOfLines={1} style={{ flexShrink: 1, color: side.color, fontSize: 13, fontWeight: textRecipe.emphasis.medium }}>{side.name}</NativeText>)}
     </View>}

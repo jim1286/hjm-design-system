@@ -1816,7 +1816,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-data-table__scroll[data-bounded] thead { position: sticky; inset-block-start: 0; z-index: 2; background: var(--hjm-color-bg); box-shadow: inset 0 -1px 0 var(--hjm-color-border); }
 
 /* LineScore / MatrixTable / ComparisonTable ---------------------------------- */
-.hjm-table-family { min-inline-size: 0; overflow-x: auto; border-radius: var(--hjm-radius-md); background: var(--hjm-color-surface); }
+.hjm-table-family { min-inline-size: 0; overflow-x: auto; border-radius: var(--hjm-radius-md); background: var(--hjm-color-bg); }
 .hjm-line-score__table, .hjm-matrix-table__table { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .hjm-line-score__table th, .hjm-line-score__table td { padding: var(--hjm-space-xs) var(--hjm-space-xxs); text-align: center; white-space: nowrap; }
 .hjm-line-score__table thead th { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); font-weight: var(--hjm-text-emphasis-medium); }
@@ -1824,7 +1824,7 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-line-score__team-content { display: inline-flex; align-items: center; gap: var(--hjm-space-xs); }
 .hjm-line-score__table tr[data-leader] th.hjm-line-score__team { color: var(--hjm-color-text); font-weight: var(--hjm-font-weight-semibold); }
 .hjm-line-score { --hjm-line-score-total-width: 30px; scroll-padding-inline-end: calc(var(--hjm-line-score-total-width) * var(--hjm-line-score-total-count, 0)); }
-.hjm-line-score__table .hjm-line-score__team, .hjm-line-score__table .hjm-line-score__total { position: sticky; z-index: 1; background: var(--hjm-color-surface); }
+.hjm-line-score__table .hjm-line-score__team, .hjm-line-score__table .hjm-line-score__total { position: sticky; z-index: 1; background: var(--hjm-color-bg); }
 .hjm-line-score__table .hjm-line-score__team { inset-inline-start: 0; }
 /* Scrolled periods pass under the pinned team column. Without an edge, a half-cut inning digit read as part of the
    team name (2026-11-06 review), so the team column gets the same divider as the pinned totals and DataTable. */
