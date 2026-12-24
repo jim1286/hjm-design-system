@@ -326,6 +326,26 @@ describe("Native navigation product adapters", () => {
     act(() => renderer.unmount());
   });
 
+  it("shows the bar when the keyboard went before the bar could listen", () => {
+    // Read as open by the first render, already closed when the effect subscribes: no keyboardDidHide will come.
+    vi.spyOn(Keyboard, "isVisible").mockReturnValueOnce(true).mockReturnValue(false);
+    const renderer = render(
+      <BottomNavigation
+        descriptor={{
+          accessibilityLabel: "주요 메뉴",
+          items: [
+            { id: "home", label: "홈", icon: { name: "home" } },
+            { id: "profile", label: "프로필", icon: { name: "user" } },
+          ],
+          selectedKey: "home",
+        }}
+        onActivate={vi.fn()}
+        renderIcon={({ name }) => <Text>{name}</Text>}
+      />,
+    );
+    expect(renderer.root.findAll((node) => node.props.accessibilityRole === "tablist").length).toBeGreaterThan(0);
+  });
+
   it("rejects invalid native safe-area insets", () => {
     expect(() => render(
       <BottomNavigation

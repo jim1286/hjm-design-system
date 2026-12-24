@@ -814,6 +814,9 @@ function useBottomNavigationKeyboardVisible(): boolean {
   useEffect(() => {
     const show = Keyboard.addListener("keyboardDidShow", () => setVisible(true));
     const hide = Keyboard.addListener("keyboardDidHide", () => setVisible(false));
+    // The keyboard can go between the render that read it and this subscription (the screen left with it open); without
+    // this the bar would stay hidden until the next keyboard.
+    setVisible(Keyboard.isVisible());
     return () => {
       show.remove();
       hide.remove();
