@@ -5,6 +5,7 @@ import { Pressable, ScrollView } from "react-native";
 import { HjmNativeProvider } from "../src/provider.js";
 import { CompositionLayout, ScreenLayout } from "../src/screens.js";
 import { CommentThreadRow } from "../src/screen-flows.js";
+import { Badge } from "../src/data-display.js";
 import { Text } from "../src/primitives.js";
 import { Button, IconButton } from "../src/actions.js";
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -69,4 +70,18 @@ it('preserves independent profile actions and hides duplicate notification seman
   expect(tree!.root.findAll(node => node.props.testID === 'hjm-unread-dot').length).toBeGreaterThan(0);
   expect(tree!.root.findAll(node => node.props.importantForAccessibility === 'no-hide-descendants').length).toBeGreaterThan(0);
   act(() => tree!.unmount());
+});
+
+// A Badge starts itself at the top of the row; its place beside a title centres it (2026-12-25 Unairplane).
+it("centres a badge beside the title and leaves no place for an absent one", () => {
+  const flatten = (style: unknown): Record<string, unknown> => Object.assign({}, ...[style].flat(9).filter(Boolean) as object[]);
+  let tree!: ReactTestRenderer;
+  const render = (badge: boolean) => <HjmNativeProvider><CompositionLayout title="구성" badge={badge && <Badge testID="badge" label="새 항목" />}><Text>본문</Text></CompositionLayout></HjmNativeProvider>;
+  const places = () => tree.root.findAll(node => typeof node.type === "string" && flatten(node.props.style).alignSelf === "center" && flatten(node.props.style).maxWidth === "100%");
+  act(() => { tree = create(render(true)); });
+  expect(places()).toHaveLength(1);
+  expect(places()[0]!.findAllByProps({ testID: "badge" }).length).toBeGreaterThan(0);
+  act(() => tree.update(render(false)));
+  expect(places()).toHaveLength(0);
+  act(() => tree.unmount());
 });

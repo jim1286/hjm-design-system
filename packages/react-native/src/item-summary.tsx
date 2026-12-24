@@ -5,6 +5,7 @@ import { itemSummaryRecipe } from "@hjmds/design-contracts/recipes";
 import { validateItemSummary, type ItemSummaryOriginDescriptor } from "@hjmds/design-contracts/screen-patterns";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { Text } from "./primitives.js";
+import { TitleBadge } from "./internal/title-badge.js";
 import { useHjmNativeTheme } from "./provider.js";
 
 export type ItemSummaryOrigin = ItemSummaryOriginDescriptor & Readonly<{
@@ -59,7 +60,7 @@ export function ItemSummary({ title, renderArtwork, owner, badge, description, o
             >
               {title}
             </Text>
-            {badge}
+            <TitleBadge>{badge}</TitleBadge>
           </View>
         </View>
       </View>

@@ -43,6 +43,7 @@ import { FixedGlyph } from "./internal/fixed-glyph.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { ScreenExitButton, type ScreenExit } from "./internal/screen-exit.js";
 import { HiddenPaneContext } from "./internal/hidden-pane.js";
+import { TitleBadge } from "./internal/title-badge.js";
 import { ScreenFooterContext, ScreenHeaderEdgeReporterContext, resolveScreenBottomPadding } from "./internal/screen-footer.js";
 import { HostInlineInsetContext, ScreenBodyInsetContext, ScreenBodyScrollContext, ScreenBodyViewportContext, type ScreenBodyViewport } from "./internal/screen-body-inset.js";
 import { BottomNavigationInsetContext } from "./internal/bottom-navigation-inset.js";
@@ -480,8 +481,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   // In the wrapping title row the heading kept its natural width and a long title dropped under a lone mark
   // (2026-10-23, same fault as StatisticGroup and CompositionLayout); the badge still wraps after the group.
   const markedTitle = (heading: ReactNode) => mark ? <Stack axis="inline" gap="xs" align="center" layoutStyle={{flexShrink: 1, minWidth: 0, maxWidth: "100%"}}>{mark}<View style={{ flexShrink: 1, minWidth: 0 }}>{heading}</View></Stack> : heading;
-  // Badge keeps itself start-aligned in column layouts; the title slot owns vertical centering beside the heading.
-  const badge = titleBadge != null ? <View style={{ alignSelf: "center" }}>{titleBadge}</View> : null;
+  const badge = <TitleBadge>{titleBadge}</TitleBadge>;
   const standaloneMark = (centered: boolean) => mark ? <View accessible accessibilityRole="header" accessibilityLabel={title} style={{ alignItems: centered ? "center" : "flex-start" }}>{mark}</View> : null;
   const Root = pullToDismiss ? Animated.View : View;
   // Dragging the body puts a soft keyboard away (2026-12-16 Utilverse 점심 룰렛: after 넣기 the field keeps focus to add
@@ -939,11 +939,11 @@ export function CompositionLayout({title, titleSize = "default", headingLevel = 
           instead of the whole copy dropping under a lone glyph (2026-10-23, same fault as StatisticGroup). */}
       {leading ? <Stack axis="inline" gap="sm" align="center" layoutStyle={{flexGrow: 1, flexShrink: 0, flexBasis: "auto", maxWidth: "100%"}}>
         {leading}<Stack gap="xxs" layoutStyle={{flexShrink: 1, minWidth: 0}}>
-        <Stack axis="inline" gap="xs" align="center" layoutStyle={{flexWrap: "wrap"}}>{title ? (titleSize === "compact" ? <Text variant="body" fontRole="ui" accessibilityRole="header" aria-level={headingLevel} style={{fontWeight: "500"}}>{title}</Text> : <Heading level="level5" semanticLevel={headingLevel}>{title}</Heading>) : null}{badge}</Stack>
+        <Stack axis="inline" gap="xs" align="center" layoutStyle={{flexWrap: "wrap"}}>{title ? (titleSize === "compact" ? <Text variant="body" fontRole="ui" accessibilityRole="header" aria-level={headingLevel} style={{fontWeight: "500"}}>{title}</Text> : <Heading level="level5" semanticLevel={headingLevel}>{title}</Heading>) : null}<TitleBadge>{badge}</TitleBadge></Stack>
         {description ? <Text tone="muted">{description}</Text> : null}
       </Stack>
       </Stack> : <Stack gap="xxs" layoutStyle={{flexGrow: 1, flexShrink: 0, flexBasis: "auto", maxWidth: "100%"}}>
-        <Stack axis="inline" gap="xs" align="center" layoutStyle={{flexWrap: "wrap"}}>{title ? (titleSize === "compact" ? <Text variant="body" fontRole="ui" accessibilityRole="header" aria-level={headingLevel} style={{fontWeight: "500"}}>{title}</Text> : <Heading level="level5" semanticLevel={headingLevel}>{title}</Heading>) : null}{badge}</Stack>
+        <Stack axis="inline" gap="xs" align="center" layoutStyle={{flexWrap: "wrap"}}>{title ? (titleSize === "compact" ? <Text variant="body" fontRole="ui" accessibilityRole="header" aria-level={headingLevel} style={{fontWeight: "500"}}>{title}</Text> : <Heading level="level5" semanticLevel={headingLevel}>{title}</Heading>) : null}<TitleBadge>{badge}</TitleBadge></Stack>
         {description ? <Text tone="muted">{description}</Text> : null}
       </Stack>}
       {/* `auto` start margin: on their own line under a long title the actions stay at the end, where they sit beside a short one. */}
