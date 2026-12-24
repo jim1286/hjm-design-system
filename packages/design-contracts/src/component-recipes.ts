@@ -989,7 +989,7 @@ export function resolveListRowTitleFloor(title: unknown): number {
   if (typeof title !== "string") return 0;
   let width = 0, joined = false, flag = false;
   for (const letter of title.trim().normalize("NFC")) {
-    const mark = drawnOnLetter.test(letter), region = /[\u{1f1e6}-\u{1f1ff}]/u.test(letter), pair = flag && region;
+    const mark = drawnOnLetter.test(letter), region = /[\u{1f1e6}-\u{1f1ff}]/u.test(letter), pair: boolean = flag && region;
     if (!joined && !pair && (!mark || besideLetter.test(letter))) width += titleLetterFloor(letter);
     // A ZWJ picture is one glyph, together with the selectors and skin tones after it; so may two consonants round a virama be.
     if (stacksNext.test(letter)) joined = true;
