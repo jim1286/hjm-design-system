@@ -17,10 +17,6 @@
      HJM text; overflow-wrap: anywhere on the text rules still breaks unspaced URLs and identifiers. */
   word-break: keep-all;
 }
-/* Japanese and Chinese have no spaces to wrap at: with keep-all a sentence is one word (2026-12-24 review). A nested `lang`
-   is set only where it changes what it inherits, and through `:where`, so a product class such as `break-all` still wins. */
-.hjm-root:where(:lang(ja), :lang(zh)), :where(.hjm-root [lang]:is(:lang(ja), :lang(zh))) { word-break: normal; }
-:where(.hjm-root:is(:lang(ja), :lang(zh)) [lang]:not(:lang(ja), :lang(zh)), .hjm-root :is(:lang(ja), :lang(zh)) [lang]:not(:lang(ja), :lang(zh))) { word-break: keep-all; }
 
 /* host="contents": the element only carries the theme variables, dir and data
    attributes. Custom properties still inherit through display: contents, so
@@ -1058,17 +1054,14 @@
 .hjm-choice[data-kind="radio"][data-state="checked"] .hjm-choice__indicator::after { content: ""; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--hjm-color-on-primary); }
 /* The floor of a text that may break anywhere: its longest word, up to 6em (internal/word-floor.ts). `visibility` also keeps
    the copy out of the accessible name, and a layout-contained box has no baseline (css-contain-2), so a row aligned on
-   baselines still finds the text's own. `min-content` keeps it a minimum: a label of two lines is not as wide as both. */
+   baselines still finds the text's own. */
 [data-hjm-words] { overflow-wrap: anywhere; }
-/* An empty value is a label with an element or a component in it: it keeps its own words, whatever they are, and Text and Link
-   in it do not break anywhere on their own. So too in Japanese and Chinese: with a break after every letter it would stand
-   one letter wide in a row. */
-:where([data-hjm-words=""]:is(:lang(ja), :lang(zh))) { word-break: keep-all; }
+/* An empty value is a label given as a node: it keeps its own words, whatever they are, and Text and Link in it do not break
+   anywhere on their own. The words of a Link are a flex item, which by default is never narrower than the longest: an address
+   left a plain form. */
 [data-hjm-words=""], [data-hjm-words=""] :is(.hjm-text, .hjm-link) { overflow-wrap: break-word; }
-/* The words of a Link are a flex item, which by default is never narrower than the longest: an address left a plain form. */
-[data-hjm-words=""] .hjm-link > span { min-inline-size: 0; }
-/* The copy stays keep-all in Japanese and Chinese too: there every letter is a word, and the label would stand one wide. */
-[data-hjm-words]:not([data-hjm-words=""])::before { contain: layout; content: attr(data-hjm-words); display: block; block-size: 0; inline-size: min-content; max-inline-size: 6em; overflow: hidden; visibility: hidden; white-space: normal; overflow-wrap: normal; word-break: keep-all; }
+[data-hjm-words=""] .hjm-link__text { min-inline-size: 0; }
+[data-hjm-words]:not([data-hjm-words=""])::before { contain: layout; content: attr(data-hjm-words); display: block; block-size: 0; max-inline-size: 6em; overflow: hidden; visibility: hidden; white-space: normal; overflow-wrap: normal; word-break: keep-all; }
 .hjm-choice__copy { display: flex; flex-direction: column; gap: var(--hjm-space-xxs); min-inline-size: 0; padding-block: 2px; overflow-wrap: break-word; }
 .hjm-choice[data-state="checked"] .hjm-choice__copy > :first-child,
 .hjm-choice[data-state="mixed"] .hjm-choice__copy > :first-child { font-weight: var(--hjm-font-weight-semibold); }
@@ -3645,7 +3638,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 /* First-line anchor (toastRecipe.anchor, 2026-10-17): the first line (title, else description) is centred on the
    badge box via its own line height (1lh), so profile and text-scale line heights stay aligned; extra lines grow
    downward while the lead column and close stay beside the first line. */
-.hjm-toast__content { grid-column: 2; grid-row: 1; align-self: start; min-inline-size: 0; min-block-size: var(--hjm-toast-anchor-size); display: grid; align-content: start; gap: var(--hjm-space-xxs); overflow-wrap: anywhere; }
+.hjm-toast__content { grid-column: 2; grid-row: 1; align-self: start; min-inline-size: 0; min-block-size: var(--hjm-toast-anchor-size); display: grid; align-content: start; gap: var(--hjm-space-xxs); overflow-wrap: anywhere; word-break: keep-all; }
 .hjm-toast__content > :first-child { margin-block-start: calc((var(--hjm-toast-anchor-size) - 1lh) / 2); }
 .hjm-toast__title { font-weight: var(--hjm-type-title-weight); line-height: var(--hjm-toast-title-line-height, 1.35); }
 .hjm-toast__description { color: var(--hjm-toast-description-color); line-height: var(--hjm-toast-description-line-height, 1.45); }
@@ -4292,7 +4285,7 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-share-recipients__image:has(> .hjm-avatar) { border: 0; }
 .hjm-share-recipients__image > :is(img, .hjm-avatar) { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .hjm-share-recipients__check { position: absolute; inset-inline-end: calc(-1 * var(--hjm-share-check-ring)); inset-block-end: calc(-1 * var(--hjm-share-check-ring)); display: grid; place-items: center; box-sizing: content-box; inline-size: var(--hjm-share-check); block-size: var(--hjm-share-check); border: var(--hjm-share-check-ring) solid var(--hjm-share-check-ring-color); border-radius: 50%; color: var(--hjm-share-check-content); background: var(--hjm-share-check-background); }
-.hjm-share-recipients__name { display: -webkit-box; -webkit-box-orient: vertical; max-inline-size: 100%; overflow: hidden; overflow-wrap: anywhere; }
+.hjm-share-recipients__name { display: -webkit-box; -webkit-box-orient: vertical; max-inline-size: 100%; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
 .hjm-share-recipients__status { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hjm-image-choice { display: flex; flex-direction: column; gap: var(--hjm-space-xs); }
 .hjm-image-choice__label { font-weight: var(--hjm-text-emphasis-medium); }
@@ -4307,7 +4300,7 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
    (resolveImageChoiceCaptionLines), so wrapped rows stay even and virtualized rows share one stride. */
 .hjm-image-choice__caption { display: flex; flex-direction: column; min-inline-size: 0; block-size: calc(var(--hjm-type-caption-line-height) * var(--hjm-image-choice-caption-lines)); }
 /* Two-line labels keep words whole (keep-all) and clamp; a single over-long word still breaks rather than overflowing. */
-.hjm-image-choice__item-label[data-lines="2"] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+.hjm-image-choice__item-label[data-lines="2"] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
 .hjm-image-choice__item-description { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
 /* virtualized: the group is its own fixed-height scroller; the inset keeps the tile focus outline inside the clip. */
 .hjm-image-choice__viewport { position: relative; box-sizing: border-box; overflow-y: auto; padding: var(--hjm-image-choice-viewport-inset); }

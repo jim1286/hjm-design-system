@@ -117,7 +117,6 @@ expect(checkBrandPaletteContrast(PRODUCT_BRAND_PALETTE)).toEqual({ light: [], da
   기존 디자인에서 정해 `brandPalette`의 semantic key로 연결하고, 로고·이미지·문구는 각 컴포넌트의 공개 슬롯으로 넘긴다.
 - 모든 브랜드 팔레트는 `checkBrandPaletteContrast` 결과가 빈 배열이어야 한다(MUST).
 - `.hjm-*` 클래스나 `--hjm-*` 변수를 제품 CSS로 재정의하지 않는다. semantic key로 표현되지 않으면 계약 공백으로 올린다.
-- Web 제품은 `<html lang>`에 화면 언어를 넣고, 언어를 바꾸면 함께 바꾼다. 일본어·중국어(`ja`·`zh`)는 그 값으로만 띄어쓰기 없는 줄바꿈을 쓰며, 없으면 한국어처럼 띄어쓰기에서만 끊는다.
 - 제3자 브랜드 색(소셜 로그인)은 테마가 아니다. [AuthProviderButton](auth-provider-button.md)이 소유한다.
 - Native 앱은 `keyboardDoneLabel`을 루트 Provider에 한 번 준다. 빼면 iOS 숫자 패드에 닫는 키가 없어서 숫자를 친 뒤 다른 칸을 눌러야만 키보드가 내려간다(2026-12-16 Utilverse QA). 컴포넌트마다 문구를 넘기는 prop은 없다.
 

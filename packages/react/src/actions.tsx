@@ -467,7 +467,7 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
     children: (
       <>
       {leading}
-      <span>{children}</span>
+      <span className="hjm-link__text">{children}</span>
       {trailing}
       </>
     ),

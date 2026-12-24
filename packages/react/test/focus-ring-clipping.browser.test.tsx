@@ -225,21 +225,16 @@ describe("a slide's box", () => {
   });
 });
 
-describe("a nested lang", () => {
-  it("wraps Japanese between letters, and leaves the choice to a product class", async () => {
-    await show(<><style>{".all { word-break: break-all; }"}</style><p lang="ja" data-at="ja"><span lang="ko" data-at="ko">가</span></p><p lang="en" className="all" data-at="en" /><p lang="ja" className="all" data-at="own" /></>);
-    const at = (id: string) => getComputedStyle(container.querySelector(`[data-at="${id}"]`)!).wordBreak;
-    expect([at("ja"), at("ko"), at("en"), at("own")]).toEqual(["normal", "keep-all", "break-all", "break-all"]);
-  });
-});
-
 describe("a label given as a node", () => {
-  it("is read only when all of it is the label's own text", () => {
-    const words = (label: ReactNode) => wordFloor(label)["data-hjm-words"];
-    expect(words("동의")).toBe("동의");
-    expect(words(<>알림 {["받기", null, true]}{3}</>)).toBe("알림 받기3");
-    expect(words(null)).toBeUndefined();
-    for (const part of [<b>동의</b>, <br />, <Text>동의</Text>, <Icon name="check" />]) expect(words(<>알림 {part}</>)).toBe("");
+  it("is copied only when it is a string or a number", () => {
+    expect([wordFloor("동의"), wordFloor(3), wordFloor(<>알림 받기</>), wordFloor(["알림", "받기"]), wordFloor(<Text>동의</Text>)].map(floor => floor["data-hjm-words"])).toEqual(["동의", "3", "", "", ""]);
+    for (const nothing of [null, undefined, false, ""]) expect(wordFloor(nothing)).toEqual({});
+  });
+
+  it("does not squeeze the icon of a link with its words", async () => {
+    await show(<Checkbox label={<Link href="#a" trailing={<span data-icon=""><Icon name="info" /></span>}>{"개인정보 처리방침과 위치기반서비스 이용약관 자세히 보기 ".repeat(2)}</Link>} checked onCheckedChange={() => {}} />);
+    const icon = container.querySelector("[data-icon]")!;
+    expect(icon.getBoundingClientRect().width).toBeGreaterThanOrEqual(icon.firstElementChild!.getBoundingClientRect().width);
   });
 
   it("adds no width for a second line, and keeps a short cell whole", async () => {
@@ -254,8 +249,8 @@ describe("a label given as a node", () => {
 
   it("keeps its words whole however they are drawn", async () => {
     const long = <span>{"옆에 놓인 아주 긴 설명 ".repeat(6)}</span>;
-    for (const lang of ["ko", "ja"]) for (const label of [<Text numeric="tabular">111,111원</Text>, <Link href="#a">이용약관</Link>, <strong style={{ fontSize: 24 }}>이용약관</strong>]) {
-      await show(<div lang={lang} style={{ display: "flex", gap: 12 }}><Checkbox label={label} checked onCheckedChange={() => {}} />{long}</div>);
+    for (const label of [<>개인정보처리방침 {"동의"}</>, <Text numeric="tabular">111,111원</Text>, <Link href="#a">이용약관</Link>, <strong style={{ fontSize: 24 }}>이용약관</strong>]) {
+      await show(<div style={{ display: "flex", gap: 12 }}><Checkbox label={label} checked onCheckedChange={() => {}} />{long}</div>);
       expect(container.querySelector(".hjm-choice__copy")!.getBoundingClientRect().height).toBeLessThan(40);
     }
   });
