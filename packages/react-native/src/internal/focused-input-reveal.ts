@@ -247,8 +247,7 @@ export function useFocusedInputReveal(
     return over > 0.5 ? over : 0;
   }, [at, enabled, margin, scroll]);
   const returnToContent = useCallback((animated: boolean, cover = 0) => {
-    const { aim, offset } = at();
-    const from = animated ? aim ?? offset : offset;
+    const { aim, offset } = at(), from = aim ?? offset;
     const over = beyond(from, cover);
     if (over === 0) return false;
     if (animated && standsAt(offset, from - over)) halt();

@@ -203,6 +203,23 @@ it("keeps the field in view when a lower keyboard gives the title and the action
   expect(offset).toBe(bodyHeight - heights().shown);
 });
 
+// 2026-12-24 review: judged by the offset last told of, the scroller counted as past the new end and went there: the field
+// just brought out from under the title was behind it again.
+it("keeps a field near the end below the title when a lower keyboard parts the card", () => {
+  bodyHeight = 500;
+  show(field);
+  scrolled(300);
+  focusField(330);
+  rise();
+  scrolled();
+  motion.finish();
+  expect([whole(), offset]).toEqual([true, 386]);
+  rise(55);
+  scrolled();
+  motion.finish();
+  expect([whole(), offset]).toEqual([false, 314]);
+});
+
 // 2026-12-24 review: a card that keeps its size jumped home in one frame when the keyboard turned back before it had cut it.
 const asksSince = (steps: () => void) => { scrollTo.mockClear(); asked = []; steps(); return scrollTo.mock.calls.map(([to]) => to); };
 const risen = (y: number) => { show(field); focusField(); rise(); scrolled(y); };
