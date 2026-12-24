@@ -131,6 +131,8 @@ Web은 Provider가 CSS 상속으로 글꼴을 내려 주므로 같은 hook이 �
 | 긴 단어 줄바꿈 | `overflow-wrap: anywhere` | RN 기본 |
 | import 경로 | `/layout` | `/primitives` |
 
+한국어 줄바꿈: Web(`word-break: keep-all`)과 iOS(`hangul-word`)는 낱말을 지키지만 **Android는 낱말 중간에서 줄이 바뀔 수 있다**. Android 13+의 줄바꿈 설정(`LineBreakConfig` phrase)을 React Native 0.88이 글자 배치에 넘기지 않기 때문이다. 문구에 보이지 않는 글자를 끼우거나 강제 줄바꿈을 넣어 피하지 않는다. 복사한 글과 읽어 주는 글이 달라지고 폭이 바뀌면 어긋난다. React Native가 이 설정을 열면 `Text`에서 함께 켠다(2026-12-25).
+
 ## 함정
 
 - `emphasis`를 명시하면 `variant`의 굵기를 덮는다. `designProfile`이 있으면 생략한 `emphasis`는 해당 프로필의 `tokens.typography[variant].fontWeight`를 따른다. 프로필이 없으면 기존 기본값 `regular`를 유지하므로 `variant="title"`도 보통 굵기로 그려진다. 그 경우 굵은 제목은 `emphasis="strong"`으로 지정한다(두 renderer 동일).
