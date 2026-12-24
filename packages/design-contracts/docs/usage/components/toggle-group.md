@@ -20,6 +20,7 @@
 | 여러 개 중 정확히 하나를 고름(어떤 화면을 볼지) | [SegmentedControl](segmented-control.md) |
 | 목록 안에서 항목마다 줄·설명이 있는 다중 선택 | [CheckboxGroup](checkbox-group.md) |
 | 단독 켜고 끄기 설정 | [Switch](switch.md), 토글 버튼 하나는 [Button](button.md) `selected` |
+| 폼에서 요일·때처럼 값 여러 개를 고름 | [CheckboxGroup](checkbox-group.md) `presentation="chips"` |
 | 많은 필터를 칩으로 나열 | [Chip](chip.md) |
 
 ## 공개 이름과 import

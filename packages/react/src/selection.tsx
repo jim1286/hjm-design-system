@@ -408,6 +408,8 @@ type CheckboxGroupBaseProps<Key extends string> = Omit<
      */
     overflow?: SelectionGroupOverflow;
     size?: SelectionControlSize;
+    /** As RadioGroup: brand fill uses primary/onPrimary; brand-outline keeps canvas and emphasizes the primary border. */
+    selectionTone?: "neutral" | "brand" | "brand-outline";
     name?: string;
     required?: boolean;
     readOnly?: boolean;
@@ -435,6 +437,7 @@ function CheckboxGroupInner<Key extends string>(
     groupedSurface,
     overflow = selectionGroupRecipe.overflow.default,
     size = selectionControlRecipe.defaults.size,
+    selectionTone = "neutral",
     name,
     required = false,
     readOnly = false,
@@ -514,6 +517,7 @@ function CheckboxGroupInner<Key extends string>(
               key={item.id}
               className="hjm-choice"
               data-kind="checkbox"
+              data-selection-tone={selectionTone}
               data-state={checked ? "checked" : "unchecked"}
               data-disabled={item.disabled || undefined}
               data-readonly={readOnly || undefined}

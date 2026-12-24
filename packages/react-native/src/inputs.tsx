@@ -1919,6 +1919,8 @@ export type CheckboxGroupProps<Value extends string = string> = ChoiceGroupVisua
      * without `grid`.
      */
     overflow?: SelectionGroupOverflow;
+    /** As RadioGroup: brand fill uses primary/onPrimary; brand-outline keeps canvas and emphasizes the primary border. */
+    selectionTone?: "neutral" | "brand" | "brand-outline";
     items: readonly SelectionItemDescriptor<Value>[];
     renderLeading?: (item: SelectionItemDescriptor<Value>, props: ChoiceVisualRenderProps) => ReactNode;
     renderIndicator?: (item: SelectionItemDescriptor<Value>, props: ChoiceVisualRenderProps) => ReactNode;
@@ -1948,6 +1950,7 @@ export function CheckboxGroup<Value extends string = string>({
   overflow = selectionGroupRecipe.overflow.default,
   size = selectionControlRecipe.defaults.size,
   indicator = "default",
+  selectionTone = "neutral",
   renderLeading,
   renderIndicator,
   layoutStyle,
@@ -2002,6 +2005,7 @@ export function CheckboxGroup<Value extends string = string>({
             invalid={hasError}
             invalidLabel={invalidLabel ?? error}
             kind="checkbox"
+            selectionTone={selectionTone}
             fillCell={grid !== undefined}
             inFlow={orientation === "horizontal" && grid === undefined && overflow !== "scroll"}
             label={item.label}

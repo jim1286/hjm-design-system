@@ -72,6 +72,7 @@ import { CheckboxGroup } from "@hjmds/react-native/inputs";
 | `groupedSurface` | `card` · `none` | `card` | `presentation="grouped"`에서만. `card`는 그룹이 테두리 1·`radius.lg` 카드를 그린다(Native는 2026-12-07 전까지 카드를 그리지 않아 행이 화면에 떠 있었다). `none`은 이미 카드인 호스트(제품 grouped 카드, 시트 구역) 안에서 행만 그린다. 세로로 쌓인 grouped 행 사이에는 글자 시작점부터 들여 쓴 구분선이 들어간다(`selectionGroupRecipe.grouped`) |
 | `overflow` | `wrap` · `scroll` | `wrap` | 미게시. `chips`의 줄 넘침. `scroll`은 한 줄 가로 스크롤([칩 한 줄 스크롤](#칩-한-줄-스크롤-미게시)). `chips`가 아니거나 `grid`와 함께 쓰면 `TypeError` |
 | `size` | `medium` · `small` | `medium` | — |
+| `selectionTone` | `neutral` · `brand` · `brand-outline` | `neutral` | 미게시. 고른 항목의 색. [RadioGroup](radio-group.md)과 값·모양이 같다. 폼에서 고른 것이 한눈에 보여야 하는 칩에 `brand`를 쓴다 |
 | `renderLeading` | Web `(item, appearance: { selected, color: "currentColor", size }) => ReactNode` · Native `(item, props: { checked, selected, disabled, readOnly, color, size }) => ReactNode` | — | 항목 아이콘 |
 | `layoutStyle` | margin·width·flex·`alignSelf` | — | 그룹 외곽(Web `fieldset`) 배치 |
 
