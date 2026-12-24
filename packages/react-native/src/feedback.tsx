@@ -100,6 +100,7 @@ import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import type { LucideIcon } from "lucide-react-native";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { useRegionViewport } from "./internal/overlay-region-context.js";
+import { keyboardOverlap } from "./internal/keyboard-overlap.js";
 import { ScreenHeaderEdgeReporterContext, type ScreenHeaderEdgeReporter } from "./internal/screen-footer.js";
 
 export type AnnouncementMode = "none" | "polite" | "assertive";
@@ -1386,7 +1387,7 @@ function useToastKeyboardOverlap(region: RefObject<ComponentRef<typeof View> | n
     if (shown.screenY === undefined || !region.current?.measureInWindow) { setOverlap(Math.max(0, shown.height)); return; }
     region.current.measureInWindow((_x, y, _width, height) => {
       // The keyboard may have hidden while the measurement was on its way.
-      if (keyboard.current === shown) setOverlap(Math.max(0, Math.min(shown.height, y + height - shown.screenY)));
+      if (keyboard.current === shown) setOverlap(keyboardOverlap(shown, y + height));
     });
   }, [region]);
   useEffect(() => {

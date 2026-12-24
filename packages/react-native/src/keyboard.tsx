@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { useFocusedInputReveal } from "./internal/focused-input-reveal.js";
 import { KeyboardGlideContext, keyboardTimingOf, keyboardUnderWay, useKeyboardGlide, type KeyboardGlide, type KeyboardGlideScope, type KeyboardLift, type KeyboardTiming } from "./internal/keyboard-glide.js";
+import { keyboardOverlap } from "./internal/keyboard-overlap.js";
 import { RegionKeyboardOwnershipContext } from "./internal/region-keyboard-ownership.js";
 
 export type KeyboardAvoidingProps = KeyboardAvoidanceDescriptor &
@@ -112,13 +113,12 @@ export function useKeyboardAvoidanceHost(host: RefObject<Pick<ComponentRef<typeo
     const meet = (timing: KeyboardTiming) => {
       if (!shown || yields()) { apply(0, timing); return; }
       const asked = shown;
-      const keyboardHeight = shown.endCoordinates?.height ?? 0;
-      const keyboardTop = shown.endCoordinates?.screenY;
-      if (keyboardTop === undefined || !host.current) { apply(keyboardHeight, timing); return; }
+      const frame = shown.endCoordinates;
+      if (frame?.screenY === undefined || !host.current) { apply(frame?.height ?? 0, timing); return; }
       host.current.measureInWindow((_x, y, _width, viewHeight) => {
         // React Native answers within the call, react-native-web after it: by then the keyboard may have hidden, or gone to
         // another host, and the lift for it stayed (2026-12-24, a footer left at the height of a keyboard that was gone).
-        if (shown === asked && !yields()) apply(Math.min(keyboardHeight, y + viewHeight - keyboardTop), timing);
+        if (shown === asked && !yields()) apply(keyboardOverlap(frame, y + viewHeight), timing);
       });
     };
     const show = Keyboard.addListener(showEvent, (event) => { shown = event; shownTiming = keyboardTimingOf(event); meet(shownTiming); });
