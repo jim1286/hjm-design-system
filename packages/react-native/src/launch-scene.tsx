@@ -40,6 +40,11 @@ export function launchShouldLeave(t: number, ready: boolean, skipped: boolean): 
   "worklet";
   return t >= launchTiming.cap || (ready && (skipped || t >= launchTiming.hold));
 }
+/** How solid the ground still is while leaving. */
+function groundOpacity(leave: number): number {
+  "worklet";
+  return 1 - launchPart(leave, 0.15, 1);
+}
 
 export type LaunchClock = Readonly<{
   /** Milliseconds since the system splash was hidden. 0 must draw exactly the system splash's picture. */
@@ -54,7 +59,7 @@ export type LaunchSceneProps = Readonly<{
   ready: boolean;
   /** The system splash's background colour. It is the splash's, not the theme's: both must be the same picture. */
   ground: string;
-  /** Status bar text over `ground` while the scene plays; the app's own style returns after it. */
+  /** Status bar text over `ground` while the scene plays; the app's own style returns once the ground is half gone. */
   statusBar?: "dark-content" | "light-content";
   /** The first frame is on screen: hide the system splash now, without a fade. */
   onStart: () => void;
@@ -118,16 +123,28 @@ function Stage({ ready, ground, statusBar = "dark-content", onStart, onDone, chi
   });
 
   const clock = useMemo(() => ({ t, leave, pictureReady }), [t, leave, pictureReady]);
-  const clearing = useAnimatedStyle(() => ({ opacity: 1 - launchPart(leave.value, 0.15, 1) }));
+  const clearing = useAnimatedStyle(() => ({ opacity: groundOpacity(leave.value) }));
   // Decoration: hidden from screen readers, which read the app at once. Any touch, from the moment it lands, must not
   // reach the app hidden underneath, and cuts the scene short.
   return <View style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
     onStartShouldSetResponder={() => true} onResponderGrant={() => { skipped.value = true; }}>
-    {/* A dark theme's white status bar text would vanish on the splash's white ground. */}
-    <StatusBar barStyle={statusBar} />
+    <GroundStatusBar barStyle={statusBar} leave={leave} />
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: ground }, clearing]} />
     <View style={styles.stage} pointerEvents="none">{children(clock)}</View>
   </View>;
+}
+
+/**
+ * A dark theme's white status bar text would vanish on the splash's white ground, and the ground's dark text on the dark
+ * app once that shows through, so it lets go halfway instead of with the scene (2026-12-25 Diairy, Unairplane).
+ * Its own component: letting go must not render the app's scene again in the middle of its way out.
+ */
+function GroundStatusBar({ barStyle, leave }: Readonly<{ barStyle: "dark-content" | "light-content"; leave: SharedValue<number> }>) {
+  const [held, setHeld] = useState(true);
+  useAnimatedReaction(() => groundOpacity(leave.value) <= 0.5, (gone, was) => {
+    if (gone && !was) scheduleOnRN(setHeld, false);
+  });
+  return held ? <StatusBar barStyle={barStyle} /> : null;
 }
 
 const styles = StyleSheet.create({

@@ -1,3 +1,4 @@
+import { StatusBar } from "react-native";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { LaunchClock } from "../src/launch-scene.js";
@@ -81,4 +82,12 @@ it("reduced motion shows the still picture until the app is ready", async () => 
   scene.render(true);
   expect(clock!.t.value).toBe(0);
   expect(scene.onDone).toHaveBeenCalledOnce();
+});
+it("gives the status bar back once the ground is half gone, before the scene is over", async () => {
+  const scene = await mount();
+  act(() => clock!.pictureReady());
+  const leaving = (leave: number) => act(() => { clock!.leave.value = leave; state.reactions.forEach(run => run()); });
+  leaving(0.5); expect(tree!.root.findAllByType(StatusBar)).toHaveLength(1);
+  leaving(0.6); expect(tree!.root.findAllByType(StatusBar)).toHaveLength(0);
+  expect(scene.onDone).not.toHaveBeenCalled();
 });
