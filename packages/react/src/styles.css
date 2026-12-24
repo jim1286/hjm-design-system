@@ -3606,7 +3606,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 /* Same scope as .hjm-field (fieldRecipe.disabledScope); before 2026-10-06 a disabled DatePicker
    looked enabled on both platforms. datePickerRecipe has no amount, so the field default applies. */
 .hjm-date-picker[data-disabled] :is(.hjm-date-picker__label, .hjm-date-picker__anchor) { opacity: var(--hjm-field-disabled-opacity); }
-.hjm-date-picker__trigger [data-placeholder] { color: var(--hjm-color-text-muted); }
+.hjm-date-picker__trigger [data-placeholder], .hjm-time-picker__trigger [data-placeholder] { color: var(--hjm-color-text-muted); }
 /* The glyph sits as far in as the calendar mark on the other side: padding + line − (target − glyph) / 2. */
 .hjm-date-picker__clear { position: absolute; inset-inline-end: calc(var(--hjm-space-md) + 1px - (var(--hjm-control-min-touch-target) - var(--hjm-date-picker-glyph)) / 2); }
 .hjm-date-picker[data-size="large"] .hjm-date-picker__clear { inset-inline-end: calc(var(--hjm-space-lg) + 1px - (var(--hjm-control-min-touch-target) - var(--hjm-date-picker-glyph)) / 2); }
