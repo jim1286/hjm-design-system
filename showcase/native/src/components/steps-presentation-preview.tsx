@@ -25,9 +25,8 @@ export function StepsPresentationPreview({ presentation = "focus", initialError 
   };
   const body = () => <Stack gap="md">
     <Text variant="title">{finished ? "준비됐어요" : index === 0 ? "어떻게 불러드릴까요?" : index === 1 ? "어떤 이야기를 좋아하세요?" : "이대로 시작할까요?"}</Text>
-    {finished ? <Text>프로필 설정을 마쳤어요.</Text> : index < 2 ? <TextField label={index === 0 ? "이름" : "관심 주제"} value={values[index]!}
+    {finished ? <Text>프로필 설정을 마쳤어요.</Text> : index < 2 ? <TextField label={index === 0 ? "이름" : "관심 주제"} value={values[index]!} {...(error ? { error: "빈칸을 입력해 주세요. 입력한 다른 내용은 유지돼요." } : {})}
       onValueChange={value => setValues(previous => previous.map((item, position) => position === index ? value : item))} /> : <Text>{values.join(" · ")}</Text>}
-    {error ? <Text tone="danger">빈칸을 입력해 주세요. 입력한 다른 내용은 유지돼요.</Text> : null}
     <Stack axis="inline" gap="sm">
       {finished ? <IconButton label="다시 살펴보기" tone="secondary" onPress={() => go(0)}><RotateCcw size={20} color={colors.text} accessible={false} /></IconButton> : <>
         <Button tone="secondary" disabled={index === 0} onPress={() => go(index - 1)}>이전</Button>

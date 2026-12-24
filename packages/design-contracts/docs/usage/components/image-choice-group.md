@@ -102,7 +102,7 @@ virtualized (height 320, 폭 368 → 4열)
 
 ## 상태와 상호작용
 
-선택된 타일은 브랜드 색 고리와 체크 원으로 구분하고, 비활성 타일은 투명도 0.5다. Web은 버튼마다 Tab으로 이동하고 Space·Enter로 고른다.
+선택된 타일은 `contentBrand` 고리와 `primary` 체크 원(체크는 `onPrimary`)으로 구분하고, 비활성 타일은 투명도 0.5다. Web은 버튼마다 Tab으로 이동하고 Space·Enter로 고른다.
 
 ## 근거
 
