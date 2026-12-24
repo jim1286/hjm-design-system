@@ -99,6 +99,7 @@ Expo Go가 아니라 호환 개발 클라이언트에서만 확인된다. 이 �
 
 ```tsx
 // Native
+import { useState } from "react";
 import { Keyboard, Pressable, View, useWindowDimensions } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -115,13 +116,14 @@ import { resolveWindowClass } from "@hjmds/design-contracts/responsive";
 const menuResultKey = { none: "memo.menuHint", save: "memo.saved", delete: "memo.deleted" } as const;
 const { spacing } = useHjmNativeTheme().tokens;
 const insets = useSafeAreaInsets();
+const [dockHeight, setDockHeight] = useState(0);
 const gutter = resolveWindowClass(useWindowDimensions().width) === "compact" ? "compact" : "regular";
 
 <GestureHandlerRootView style={{ flex: 1 }}>
   <KeyboardMotionProvider>
     <GestureSheetProvider>
       <View style={{ paddingTop: insets.top }}><Container gutter={gutter}>{topBar}</Container></View>
-      <KeyboardFormScrollView contentContainerStyle={{ paddingVertical: spacing.md }}>
+      <KeyboardFormScrollView contentContainerStyle={{ paddingVertical: spacing.md }} bottomOffset={dockHeight + spacing.lg}>
         <Container gutter={gutter}>
           <Stack gap="md">
             <Button tone="secondary" onPress={() => setViewer(true)}>{t("photo.view")}</Button>
@@ -135,7 +137,7 @@ const gutter = resolveWindowClass(useWindowDimensions().width) === "compact" ? "
         </Container>
       </KeyboardFormScrollView>
       <KeyboardDock>
-        <View style={{ paddingBottom: keyboardOpen ? 0 : insets.bottom }}>
+        <View onLayout={(event) => setDockHeight(event.nativeEvent.layout.height)} style={{ paddingBottom: keyboardOpen ? 0 : insets.bottom }}>
           <Container gutter={gutter}>
             <Button onPress={() => Keyboard.dismiss()}>{t("common.done")}</Button>
           </Container>

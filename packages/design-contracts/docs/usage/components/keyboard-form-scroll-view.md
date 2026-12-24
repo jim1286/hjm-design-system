@@ -61,7 +61,7 @@ import { spacing } from "@hjmds/design-contracts/foundations";
 
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `bottomOffset` | 숫자(layout point) | `0`(peer 기본값) | 포커스된 입력의 caret과 키보드 사이 거리 |
+| `bottomOffset` | 숫자(layout point) | `0`(peer 기본값) | 포커스된 입력의 caret과 키보드 사이 거리. 아래에 [KeyboardDock](keyboard-dock.md)이 있으면 그 높이를 더한다. 키보드가 열리면 Dock이 스크롤 영역 위에 겹쳐, 더하지 않으면 입력칸 아래쪽을 덮는다(2026-12-24 쇼케이스) |
 | `enabled` | `true` · `false` | `true`(peer 기본값) | `false`면 키보드에 맞춰 스크롤하지 않는다 |
 | `contentContainerStyle` | `StyleProp<ViewStyle>` | — | 세로 여백만 준다. 좌우 여백·필드 간격은 Container·Stack |
 | `style` | `StyleProp<ViewStyle>` | — | 스크롤 view 자체의 배치(`flex: 1` 등) |

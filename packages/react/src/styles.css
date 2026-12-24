@@ -2922,6 +2922,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   gap: var(--hjm-space-xs);
   padding: 0 var(--hjm-space-lg) var(--hjm-space-lg);
 }
+/* The body's padding is what parts the actions from the copy. With no body they stand as an alert dialog's do. */
+.hjm-dialog > :is(.hjm-dialog__header, .hjm-dialog__description) + .hjm-dialog__footer { padding-block-start: var(--hjm-space-sm); }
 .hjm-dialog__close {
   flex: 0 0 auto;
   display: grid;

@@ -25,6 +25,8 @@ function Adapters({ onClose }: { onClose: () => void }) {
   // The Modal host has no themed background, so dark and large-text variants paint the app background here.
   const { colors } = useHjmNativeTheme();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  // The dock lies over the end of the scroll view while the keyboard is up, so a focused field is brought above both.
+  const [dockHeight, setDockHeight] = useState(0);
   useEffect(() => {
     const show = Keyboard.addListener("keyboardDidShow", () => setKeyboardOpen(true));
     const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardOpen(false));
@@ -32,7 +34,7 @@ function Adapters({ onClose }: { onClose: () => void }) {
   }, []);
   return <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}><KeyboardMotionProvider><GestureSheetProvider>
     <View style={{ paddingTop: insets.top }}><Container gutter="compact"><Button tone="secondary" onPress={onClose}>쇼케이스로 돌아가기</Button></Container></View>
-    <KeyboardFormScrollView contentContainerStyle={{ paddingVertical: spacing.md }}><Container gutter="compact"><Stack gap="md">
+    <KeyboardFormScrollView contentContainerStyle={{ paddingVertical: spacing.md }} bottomOffset={dockHeight + spacing.lg}><Container gutter="compact"><Stack gap="md">
       <Text>네이티브 모듈을 포함한 개발 클라이언트 필요</Text>
       <Stack gap="xs">{/* ImageViewerTrigger (2026-10-23): the photo itself opens the viewer instead of a separate button. */}
       <ImageViewerTrigger label="숲속 사슴 크게 보기" onPress={() => setViewer(true)} layoutStyle={{ width: 160 }}>
@@ -44,7 +46,7 @@ function Adapters({ onClose }: { onClose: () => void }) {
       </NativeContextMenu>
       <PatternStatus>{menuResultCopy[action] ?? "선택 없음"}</PatternStatus><Text>시트 상태: {sheet ? "열림" : "닫힘"}</Text><TextField label="메모" placeholder="키보드 동작 확인" value={memo} onValueChange={setMemo} />
     </Stack></Container></KeyboardFormScrollView>
-    <KeyboardDock><View style={{ paddingBottom: keyboardOpen ? 0 : insets.bottom }}><Container gutter="compact"><Button onPress={() => Keyboard.dismiss()}>완료</Button></Container></View></KeyboardDock>
+    <KeyboardDock><View onLayout={event => setDockHeight(event.nativeEvent.layout.height)} style={{ paddingBottom: keyboardOpen ? 0 : insets.bottom }}><Container gutter="compact"><Button onPress={() => Keyboard.dismiss()}>완료</Button></Container></View></KeyboardDock>
     <GestureSheet open={sheet} onOpenChange={setSheet} title="상세 보기" closeLabel="닫기">
       <GestureSheetInput accessibilityLabel="시트 메모" placeholder="메모 입력" /><Text>드래그해서 높이를 바꿀 수 있습니다.</Text>
     </GestureSheet>
