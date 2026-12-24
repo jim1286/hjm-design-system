@@ -131,6 +131,15 @@ describe("a label beside a long text", () => {
       expect(container.scrollWidth).toBeLessThanOrEqual(320);
     }
   });
+
+  it("keeps a node label without spaces inside a form", async () => {
+    const terms = <>プライバシーポリシーおよび利用規約の全文と個人情報の取り扱いについて同意します</>;
+    for (const node of [<Checkbox label={terms} checked onCheckedChange={() => {}} />,
+      <RadioGroup label={<>https://example.com/very/long/path/that/never/breaks/anywhere</>} items={[{ value: "a", label: "a" }]} value="a" onValueChange={() => {}} />]) {
+      await show(<Form onSubmit={() => {}}>{node}</Form>);
+      expect(container.scrollWidth).toBeLessThanOrEqual(320);
+    }
+  });
 });
 
 describe("ListRow value beside its title", () => {

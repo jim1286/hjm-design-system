@@ -1068,7 +1068,7 @@
 /* Native groups have no outer inset; remove the browser fieldset margin so sibling content shares one edge. `auto`: a block
    still narrows below its options, and a group in a row does not shrink to nothing under its neighbour. */
 .hjm-radio-group { margin: 0; min-inline-size: auto; padding: 0; border: 0; }
-.hjm-radio-group legend { padding: 0; margin-block-end: var(--hjm-space-xs); font-weight: var(--hjm-text-emphasis-medium); }
+.hjm-radio-group legend { max-inline-size: 100%; padding: 0; margin-block-end: var(--hjm-space-xs); font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-radio-group__items { display: flex; flex-direction: column; gap: var(--hjm-space-xs); }
 .hjm-radio-group[data-presentation="plain"] .hjm-radio-group__items { gap: var(--hjm-space-xxs); }
 .hjm-radio-group[data-presentation="grouped"] .hjm-radio-group__items { gap: 0; overflow: hidden; border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-lg); background: var(--hjm-color-bg); }
@@ -1084,7 +1084,7 @@
 .hjm-choice__action { flex: 0 0 auto; padding-inline-end: var(--hjm-space-xs); }
 .hjm-checkbox-group { min-inline-size: auto; margin: 0; padding: 0; border: 0; }
 :is(.hjm-radio-group, .hjm-checkbox-group)[data-overflow="scroll"] { min-inline-size: 0; }
-.hjm-checkbox-group legend { padding: 0; margin-block-end: var(--hjm-space-xs); font-weight: var(--hjm-text-emphasis-medium); }
+.hjm-checkbox-group legend { max-inline-size: 100%; padding: 0; margin-block-end: var(--hjm-space-xs); font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-checkbox-group__items { display: flex; flex-direction: column; gap: var(--hjm-space-xs); }
 .hjm-checkbox-group[data-presentation="plain"] .hjm-checkbox-group__items { gap: var(--hjm-space-xxs); }
 .hjm-checkbox-group[data-presentation="grouped"] .hjm-checkbox-group__items { gap: 0; overflow: hidden; border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-lg); background: var(--hjm-color-bg); }
@@ -3352,7 +3352,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-combobox__option[data-state="disabled"] { opacity: 0.5; cursor: not-allowed; }
 .hjm-combobox__message { color: var(--hjm-color-text-muted); }
 .hjm-form__fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
-.hjm-form__fields { display: grid; gap: var(--hjm-space-lg); }
+/* A column and not a grid, whose one track grows to the longest unbroken word in any field. */
+.hjm-form__fields { display: flex; flex-direction: column; gap: var(--hjm-space-lg); }
 .hjm-form[data-density="compact"] .hjm-form__fields { gap: var(--hjm-space-sm); }
 .hjm-form__error { margin-block-start: var(--hjm-space-sm); color: var(--hjm-color-danger); }
 .hjm-form__actions { display: flex; flex-wrap: wrap; gap: var(--hjm-space-xs); margin-block-start: var(--hjm-space-sm); }
