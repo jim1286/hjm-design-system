@@ -1,7 +1,7 @@
 import type { ComponentRef } from "react";
 import { OverlayGround } from "./internal/overlay-ground.js";
 // An overlay is not part of the page under it: a header inside it must not move that page's top toasts.
-import { ScreenFooterContext } from "./internal/screen-footer.js";
+import { ScreenFooterContext, resolveScreenBottomPadding } from "./internal/screen-footer.js";
 // Overlays cover the bottom bar, so screens inside them must not pad for it.
 import { InitialFocusProvider, useInitialFocusScope, useOverlayLayer } from "./internal/initial-focus.js";
 import { initialFocusDefaults, type InitialFocusMode } from "@hjmds/design-contracts/screen-patterns";
@@ -2423,7 +2423,7 @@ export function ImmersiveOverlay({ open: opened, onOpenChange, label, exitLabel,
         <View style={{
           gap: recipe.controls.gap,
           paddingTop: recipe.controls.padding,
-          paddingBottom: Math.max(recipe.controls.padding, insets.bottom ?? 0),
+          paddingBottom: resolveScreenBottomPadding(recipe.controls.padding, insets.bottom ?? 0, false),
           paddingLeft: Math.max(recipe.controls.padding, insets.left ?? 0),
           paddingRight: Math.max(recipe.controls.padding, insets.right ?? 0),
         }}>

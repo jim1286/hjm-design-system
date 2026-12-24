@@ -4,7 +4,7 @@ import { View, type PressableProps, type View as NativeView } from "react-native
 import { Button, type ButtonSize, type ButtonTone } from "./actions.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
-import { ScreenFooterContext } from "./internal/screen-footer.js";
+import { ScreenFooterContext, resolveScreenBottomPadding } from "./internal/screen-footer.js";
 import { ContentBelowContext, ScrollEdgeFade } from "./internal/scroll-edge-fade.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
@@ -121,13 +121,13 @@ export function BottomCTA({
       testID={testID}
       style={[
         // Inside ScreenLayout's footer the footer owns padding, surface, fade and the bottom inset; an explicit
-        // safeAreaBottom adds only what the footer padding does not already cover, so the gap is max(footer, inset)
-        // rather than their sum (2026-10-17 user report: too much space below buttons; Web data-placement="screen-footer").
-        screenFooter ? { gap: bottomCtaRecipe.gap, paddingBottom: Math.max(0, safeAreaBottom - screenFooter.bottomPadding) } : {
+        // safeAreaBottom adds only what the footer padding does not already cover, so the gap is the one ScreenLayout
+        // gives (resolveScreenBottomPadding) rather than their sum (2026-10-17 user report: too much space below buttons; Web data-placement="screen-footer").
+        screenFooter ? { gap: bottomCtaRecipe.gap, paddingBottom: screenFooter.bottomPadding >= safeAreaBottom ? 0 : resolveScreenBottomPadding(screenFooter.bottomPadding, safeAreaBottom, false) - screenFooter.bottomPadding } : {
           backgroundColor: colors.bg,
           gap: bottomCtaRecipe.gap,
           minHeight: bottomCtaRecipe.minHeight + safeAreaBottom,
-          paddingBottom: Math.max(safeAreaBottom, bottomCtaRecipe.paddingBottom),
+          paddingBottom: resolveScreenBottomPadding(bottomCtaRecipe.paddingBottom, safeAreaBottom, false),
           paddingHorizontal: bottomCtaRecipe.paddingHorizontal,
           paddingTop: bottomCtaRecipe.paddingTop,
         },

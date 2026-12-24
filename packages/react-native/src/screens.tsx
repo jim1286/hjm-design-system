@@ -180,7 +180,7 @@ export type ScreenLayoutProps = Readonly<{
   /**
    * Bottom safe-area inset of the window edge this screen reaches (`useSafeAreaInsets().bottom`; 0 above a tab bar
    * or inside a host that already insets the bottom). The footer — or the body when there is none — pads
-   * max(16, inset) instead of the host's inset plus 16, matching Web's `max(padding, env(safe-area-inset-bottom))`
+   * max(16, inset) instead of the host's inset plus 16 (a footer stands 16 above Android's navigation buttons), matching Web's `max(padding, env(safe-area-inset-bottom))`
    * (2026-10-17 user report: too much space below buttons). Pass it instead of a bottom SafeAreaView edge, never both.
    */
   safeAreaBottom?: number;
@@ -412,7 +412,8 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   // max(gutter, inset) suits footer buttons (2026-10-17), but put the last scrolled row flush on the safe-area edge
   // (2026-11-26 오늘야구 주루 rows "세이프 존 때문에 이상해"). Bars and the keyboard already cover the inset themselves.
   // Only a screen-scrolled body: a `scroll="content"` list scrolls inside and would leave a gap under its viewport.
-  const bodyEndPaddingAt = (overlap: number) => scroll !== "screen" || overlap > 0 || navigationInset > 0 ? lastRegionBottom(padding, overlap) : padding + safeAreaBottom;
+  const bodyEndPaddingAt = (overlap: number) => overlap > 0 || navigationInset > 0 ? lastRegionBottom(padding, overlap)
+    : scroll === "screen" ? padding + safeAreaBottom : Math.max(padding, safeAreaBottom);
   // A bleeding last body still clears the safe area and the bar, only without the gutter.
   const bodyPaddingBottomAt = (overlap: number) => footer ? (bleed ? 0 : padding) : bleed ? lastRegionBottom(0, overlap) : bodyEndPaddingAt(overlap);
   const bodyPaddingBottom = bodyPaddingBottomAt(keyboardOverlap);

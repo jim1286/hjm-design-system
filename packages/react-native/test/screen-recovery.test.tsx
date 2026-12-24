@@ -1,6 +1,6 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { expect, it, vi } from "vitest";
-import { TextInput } from "react-native";
+import { Platform, TextInput } from "react-native";
 import { HjmNativeProvider } from "../src/provider.js";
 import { BottomCTA, Button, IconButton } from "../src/actions.js";
 import { View } from "react-native";
@@ -101,4 +101,27 @@ it("forwards safeAreaBottom through onboarding, both list-detail panes and the s
   expect(host!.props.contentContainerStyle.paddingBottom).toBe(50); act(()=>tree.unmount());
   tree=render(<SearchScreen title="검색" safeAreaBottom={34} queryClearLabel="지우기" query="" queryLabel="검색어" onQueryChange={vi.fn()} onSearch={vi.fn()} footer={<View testID="ad"/>}>{null}</SearchScreen>);
   expect(tree.root.findByProps({testID:"ad"})).toBeTruthy(); expect(footerPad(tree)).toBe(34); act(()=>tree.unmount());
+});
+
+// Android's navigation buttons fill their 48dp; max(16, inset) stood the footer button flush on them (2026-12-25 Spint).
+it("stands footers a gutter above Android's navigation buttons, not above a gesture strip", () => {
+  const platform=Platform as unknown as {OS:string}, os=platform.OS;
+  const flat=(node:{props:{style?:unknown}})=>Object.assign({},...[node.props.style].flat(3).filter(Boolean));
+  const cta=(safeAreaBottom:number)=><BottomCTA testID="cta" safeAreaBottom={safeAreaBottom} primaryAction={{label:"저장",onPress:vi.fn()}}/>;
+  const ctaPadding=(tree:ReactTestRenderer)=>flat(tree.root.findAllByType(View).find(node=>node.props.testID==="cta")!).paddingBottom;
+  const measure=(inset:number)=>{
+    const screen=render(<ScreenLayout title="설정" safeAreaBottom={inset} footer={cta(inset)}>본문</ScreenLayout>);
+    const footer=flat(screen.root.findAllByProps({testID:"hjm-screen-footer-fade"})[0]!.parent!).paddingBottom+ctaPadding(screen); act(()=>screen.unmount());
+    // The host left the inset to the BottomCTA alone.
+    const inner=render(<ScreenLayout title="설정" footer={cta(inset)}>본문</ScreenLayout>); const passed=16+ctaPadding(inner); act(()=>inner.unmount());
+    const bar=render(cta(inset)); const alone=ctaPadding(bar); act(()=>bar.unmount());
+    return [footer,passed,alone];
+  };
+  try {
+    platform.OS="android";
+    expect(measure(48)).toEqual([64,64,48+bottomCtaRecipe.paddingBottom]);
+    expect(measure(24)).toEqual([24,24,24]);
+    platform.OS="ios";
+    expect(measure(48)).toEqual([48,48,48]);
+  } finally { platform.OS=os; }
 });
