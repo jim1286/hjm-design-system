@@ -36,8 +36,8 @@ export const SheetScrollView = forwardRef<ComponentRef<typeof ScrollView>, Sheet
     listener.current?.(event);
   }), [pull, scrollEvent]);
   const scrollProps = pull && wiring?.scrollProps(pull);
-  const { yielding, yieldProps } = useInnerScrollYield();
-  const responderProps = { ...yieldProps, disableScrollViewPanResponder: yielding || props.disableScrollViewPanResponder === true };
+  const innerScrollYield = useInnerScrollYield();
+  const responderProps = { ...innerScrollYield, disableScrollViewPanResponder: innerScrollYield.disableScrollViewPanResponder || props.disableScrollViewPanResponder === true };
   if (!ownership) return <ScrollView {...props} {...responderProps} ref={ref}>{children}</ScrollView>;
   // Flex layout is mirrored onto the responder wrapper and horizontal margins move to it; all visual/scroll viewport
   // props stay on the scroller. A VirtualList in a Sheet reaches past its box by a negative margin for the ListRow

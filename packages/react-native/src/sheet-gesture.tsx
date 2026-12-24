@@ -8,6 +8,7 @@ import { BackHandler, View } from "react-native";
 import { BottomSheetModal, BottomSheetModalProvider, BottomSheetScrollView, BottomSheetBackdrop, BottomSheetHandle, BottomSheetTextInput, type BottomSheetBackdropProps, type BottomSheetBackgroundProps, type BottomSheetHandleProps } from "@gorhom/bottom-sheet";
 import { ReduceMotion } from "react-native-reanimated";
 import { Button } from "./actions.js";
+import { useInnerScrollYield } from "./internal/inner-scroll-yield.js";
 import { useOverlayGate } from "./internal/overlay-gate.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme, type HjmNativeSafeAreaInsets } from "./provider.js";
 
@@ -77,6 +78,7 @@ export function GestureSheet({ open: opened, onOpenChange, title, closeLabel, ch
   snapPoints = ["50%", "90%"], initialIndex = 0, busy = false, safeAreaInsets }: GestureSheetProps) {
   const theme = useHjmNativeTheme();
   // Not a Modal, but its portal is the provider's, usually at the app root, above every screen all the same.
+  const innerScrollYield = useInnerScrollYield();
   const { shown: open } = useOverlayGate({ open: opened, windowOnly: true, busy, notifyLeave: () => onOpenChange(false) });
   const providerInsets = useHjmNativeSafeAreaInsets();
   const topInset = safeAreaInsets?.top ?? providerInsets.top ?? 0;
@@ -140,7 +142,7 @@ export function GestureSheet({ open: opened, onOpenChange, title, closeLabel, ch
     overrideReduceMotion={theme.environment.reducedMotion ? ReduceMotion.Always : ReduceMotion.System}
     backgroundStyle={{ backgroundColor: theme.colors.bg }}
     onDismiss={() => { presented.current = false; if (openRef.current) onOpenChange(false); }}>
-    <BottomSheetScrollView keyboardShouldPersistTaps="handled">
+    <BottomSheetScrollView {...innerScrollYield} keyboardShouldPersistTaps="handled">
       <View accessibilityViewIsModal style={{ gap: theme.tokens.spacing.sm, padding: theme.tokens.spacing.lg, paddingBottom: theme.tokens.spacing.lg + bottomInset }}>
         {/* 2026-10-17 user decision: no visible sheet title. The header stays for screen readers, off layout. */}
         <View accessible accessibilityRole="header" accessibilityLabel={title}

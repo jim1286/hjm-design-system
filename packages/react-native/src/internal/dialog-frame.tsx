@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type ComponentRef, type
 import { ScrollView, View } from "react-native";
 import { control } from "@hjmds/design-contracts/foundations";
 import { useFocusedInputReveal, useRevealWithGlide, useWayBack } from "./focused-input-reveal.js";
+import { useInnerScrollYield } from "./inner-scroll-yield.js";
 import { measurePlace, type KeyboardGlide } from "./keyboard-glide.js";
 
 /** A shorter strip of the body than a labelled field is no use to scroll in. A body that is shorter itself asks for less. */
@@ -117,6 +118,7 @@ export function DialogFrame({ glide, goal, pendingCut, padding, gap, title = nul
   useRevealWithGlide(reveal, { layout: { inset: turn.inset }, rising: turn.rising }, turn.goal, String(whole && !held));
   const wayBack = useWayBack(reveal, { held, lead, goal: turn.goal, rising: turn.rising, end: () => setTurn(now => now.held ? { ...now, whole: false, held: false } : now) });
 
+  const innerScrollYield = useInnerScrollYield();
   const beside = !whole;
   const titleGroup = title === null ? null : <View ref={titlePlace} testID="hjm-dialog-title" collapsable={false}>{title}</View>;
   // Its own onLayout, and the frame's: around a scroller without a body neither change reaches the scroller.
@@ -127,6 +129,7 @@ export function DialogFrame({ glide, goal, pendingCut, padding, gap, title = nul
       <ScrollView
         ref={scroller}
         testID="hjm-dialog-scroll"
+        {...innerScrollYield}
         style={{ flexGrow: 0, flexShrink: 1, marginTop: beside ? titleSpace : 0 }}
         contentContainerStyle={{ padding: beside ? 0 : padding }}
         scrollEnabled={scrollEnabled && !held}

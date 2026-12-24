@@ -79,6 +79,7 @@ import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { SheetBodyContext, SheetBodyScrollContext, SheetScrollOwnershipContext, createBodyPulls, type BodyPull, type SheetBodyScroll } from "./internal/sheet-body-scroll.js";
 import { useScrollerState } from "./internal/scroller-state.js";
+import { useInnerScrollYield } from "./internal/inner-scroll-yield.js";
 import { signOverlayInput, useFocusedInputReveal, useRevealWithGlide, useWayBack } from "./internal/focused-input-reveal.js";
 import { KeyboardGlideContext, measurePlace, useGlidePart, useKeyboardGlide, type KeyboardGlide, type KeyboardGlideScope, type KeyboardLift } from "./internal/keyboard-glide.js";
 import { Text } from "./primitives.js";
@@ -1990,6 +1991,7 @@ export function Sheet({
     },
   });
   const bodyScrollProps = scrollPropsFor(bodyPulls.own);
+  const innerScrollYield = useInnerScrollYield();
   const keepScroll = () => {
     nestedTouch.current = true;
     scrollTouchAllowed.current = false;
@@ -2302,6 +2304,7 @@ export function Sheet({
                 // UIKit would add the safe area to the indicator itself where the viewport reaches the screen's edge.
                 {...(endInContent ? { automaticallyAdjustsScrollIndicatorInsets: false, scrollIndicatorInsets: { bottom: bottomInset + reach } } : {})}
                 {...bodyScrollProps}
+                {...innerScrollYield}
                 onScroll={onBodyScroll}
                 // The viewport shrinks when the keyboard lifts the panel; the content grows with a multi-line field.
                 onLayout={(event) => { bodyScrollProps.onLayout?.(event); focusedInputReveal.onLayoutChange(); }}

@@ -5,7 +5,8 @@ import type { GestureResponderEvent } from "react-native";
 const restAfterMs = 250;
 
 /**
- * A scroller around another one leaves a touch alone while the inner one still glides.
+ * A scroller around another one leaves a touch alone while the inner one still glides. The scrolling body of a
+ * screen, a sheet and a dialog spreads this.
  *
  * On iOS every scroll event lets the ScrollViews around it claim the responder, and RN's ScrollView answers with "a
  * finger is on me", not "I scrolled". A press on any other control of a sheet body was taken away by a time wheel that
@@ -21,23 +22,21 @@ export function useInnerScrollYield() {
   const scrolledAt = useRef(-Infinity);
   useEffect(() => () => clearTimeout(rest.current), []);
   return {
-    yielding,
+    disableScrollViewPanResponder: yielding,
     // A responder prop React Native reads from any host view, but its types omit it. The capture phase runs before the
     // question reaches this scroller, and it only looks: it never claims.
-    yieldProps: {
-      onScrollShouldSetResponderCapture: (event: GestureResponderEvent) => {
-        const now = performance.now();
-        if (event.target === event.currentTarget) {
-          scrolledAt.current = now;
-          clearTimeout(rest.current);
-          setYielding(false);
-        } else if (now - scrolledAt.current > restAfterMs) {
-          clearTimeout(rest.current);
-          rest.current = setTimeout(() => setYielding(false), restAfterMs);
-          setYielding(true);
-        }
-        return false;
-      },
+    onScrollShouldSetResponderCapture: (event: GestureResponderEvent) => {
+      const now = performance.now();
+      if (event.target === event.currentTarget) {
+        scrolledAt.current = now;
+        clearTimeout(rest.current);
+        setYielding(false);
+      } else if (now - scrolledAt.current > restAfterMs) {
+        clearTimeout(rest.current);
+        rest.current = setTimeout(() => setYielding(false), restAfterMs);
+        setYielding(true);
+      }
+      return false;
     },
   };
 }

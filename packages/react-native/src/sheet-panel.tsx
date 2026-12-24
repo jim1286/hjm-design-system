@@ -8,6 +8,7 @@ import { sheetRecipe } from "@hjmds/design-contracts/recipes";
 import { sheetPanelBehavior } from "@hjmds/design-contracts/components/sheet";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { useHjmNativeTheme } from "./provider.js";
+import { useInnerScrollYield } from "./internal/inner-scroll-yield.js";
 import { resolveOverlayEdgeWidth } from "./internal/overlay-motion.js";
 import { resolveNativeShadowElevation } from "./internal/styles.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -50,6 +51,7 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
   const { tokens, palette, designProfile, environment } = theme;
   const reduced = environment.reducedMotion;
   const [expanded, setExpanded] = useState(true);
+  const innerScrollYield = useInnerScrollYield();
   const translateY = useSharedValue(0);
   const collapsedBy = useSharedValue(0);
   const dragStart = useSharedValue(0);
@@ -151,7 +153,7 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
     {/* Folded panels expose only their handle and peek; keep product artwork mounted but out of view and hit testing. */}
     {overlay ? <View pointerEvents={expanded ? "box-none" : "none"} style={[StyleSheet.absoluteFill, { opacity: expanded ? 1 : 0 }]}
       accessibilityElementsHidden={!expanded} importantForAccessibility={expanded ? "auto" : "no-hide-descendants"}>{overlay}</View> : null}
-    <GestureDetector gesture={bodyGesture}><Animated.ScrollView testID={testID ? `${testID}-scroll` : undefined}
+    <GestureDetector gesture={bodyGesture}><Animated.ScrollView testID={testID ? `${testID}-scroll` : undefined} {...innerScrollYield}
       accessibilityElementsHidden={!expanded} importantForAccessibility={expanded ? "auto" : "no-hide-descendants"}
       style={{ flexGrow: height === undefined ? 0 : 1, flexShrink: 1, overflow: "hidden" }}
       contentContainerStyle={{ flexGrow: 1, paddingHorizontal: sheetRecipe.content.paddingHorizontal, paddingBottom: sheetRecipe.content.paddingBottom + safeAreaBottom }}
