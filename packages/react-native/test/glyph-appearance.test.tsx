@@ -7,6 +7,7 @@ import { Button, IconButton } from "../src/actions.js";
 import { ListRow } from "../src/data-display.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { Badge } from "../src/data-display.js";
+import { RadioGroup, SegmentedControl } from "../src/inputs.js";
 import { Icon, useGlyphAppearance, type GlyphAppearance } from "../src/primitives.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -71,4 +72,23 @@ it("gives a toneless Icon the control's content colour, keeps a stated tone and 
   const light = THEMES.light;
   expect(seen).toMatchObject({ button: light.onPrimary, iconButton: light.onPrimary, stated: light.danger, row: light.textMuted });
   expect(seen.badge).toBe(seen.badgeInk);
+});
+
+it("draws a bare leading glyph in the chosen option's label colour where the brand fills it", () => {
+  const seen: Record<string, GlyphAppearance> = {}, ink: Record<string, string> = {};
+  const pair = (id: string) => <><Probe id={id} seen={seen} /><Icon descriptor={{ name: "add" }} renderGlyph={({ color }) => { ink[id] = color; return null; }} /></>;
+  act(() => {
+    tree = create(
+      <HjmNativeProvider theme="light">
+        <SegmentedControl label="View" value="a" items={[{ value: "a", label: "A", leading: pair("segment") }, { value: "b", label: "B", leading: pair("idleSegment") }]} />
+        <RadioGroup label="Size" value="a" presentation="chips" selectionTone="brand" items={[{ value: "a", label: "A", leading: pair("chip") }, { value: "b", label: "B", leading: pair("idleChip") }]} />
+      </HjmNativeProvider>,
+    );
+  });
+  const light = THEMES.light;
+  expect(seen.segment).toEqual({ color: light.onPrimary, size: glyph.sm });
+  expect(ink).toMatchObject({ segment: light.onPrimary, chip: light.onPrimary, idleChip: light.textMuted });
+  expect(ink.idleSegment).toBe(seen.idleSegment?.color);
+  expect(seen.chip).toEqual({ color: light.onPrimary, size: glyph.md });
+  expect(seen.idleChip).toEqual({ color: light.text, size: glyph.md });
 });

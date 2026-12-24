@@ -120,7 +120,7 @@ import { SegmentedControl } from "@hjmds/react-native/inputs";
 | 항목 | Web | Native |
 | --- | --- | --- |
 | 항목 `label` 타입 | `ReactNode` | `string` |
-| 항목 아이콘 | 없음 | `leading`, `renderLeading({ selected, disabled, color, size })` |
+| 항목 아이콘 | 없음 | `leading`, `renderLeading({ selected, disabled, color, size })`. 색·크기를 정하지 않은 아이콘은 그 칸의 글자색과 `sm` 크기를 따른다 |
 | 전체 비활성 | fieldset `disabled` 속성 | `disabled` |
 | `name` | 있음(기본 자동 생성) | 없음 |
 | 키보드 | 네이티브 radio 화살표 이동 | 해당 없음 |

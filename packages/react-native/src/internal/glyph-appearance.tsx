@@ -19,7 +19,8 @@ export function GlyphAppearanceProvider({ color, size, children }: Readonly<Glyp
 }
 
 // An HJM Icon with no stated tone follows only slots whose fill it must contrast with (Button, IconButton, Badge,
-// BottomNavigation), as on Web. ListRow's leading slot stays out: a toneless Icon there keeps its secondary grey.
+// BottomNavigation, SegmentedControl, a brand-filled choice), as on Web. ListRow's leading slot stays out: a toneless
+// Icon there keeps its secondary grey.
 export const IconInkContext = createContext<string | null>(null);
 
 export function IconInkProvider({ color, children }: Readonly<{ color: string; children?: ReactNode }>) {

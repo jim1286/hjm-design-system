@@ -3,6 +3,7 @@ import { Button } from "./actions.js";
 import { useInitialFocusTarget } from "./internal/initial-focus.js";
 import { setInputVisibilityFrame } from "./internal/field-visibility.js";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
+import { GlyphAppearanceContext, GlyphAppearanceProvider, IconInkContext, IconInkProvider } from "./internal/glyph-appearance.js";
 import { InheritedTextColorContext } from "./internal/text-colors.js";
 import { SelectionMark } from "./internal/selection-mark.js";
 import { PhysicalLayer } from "./internal/physical-layer.js";
@@ -110,6 +111,7 @@ import {
   useId,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -1226,6 +1228,7 @@ function ChoiceRow({
   const brandSelected = selected && selectionTone === "brand";
   const outlineSelected = selected && selectionTone === "brand-outline";
   const selectedContent = brandSelected ? resolveColorReference(selectionControlRecipe.states.selectedBrand.content, theme.palette) : undefined;
+  const brandGlyph = useMemo(() => selectedContent === undefined ? null : { color: selectedContent, size: glyph.md }, [selectedContent]);
   const indicatorColor = resolveColorReference(
     chips ? chipState.content : selectionControlRecipe.states.indicator,
     theme.palette,
@@ -1326,6 +1329,8 @@ function ChoiceRow({
         </SelectionMark>
       ) : null}
       {resolvedLeading ? (
+        // Only the brand fill recolours a bare glyph: on every other plate the glyph's own colour already reads.
+        <GlyphAppearanceContext.Provider value={brandGlyph}><IconInkContext.Provider value={brandGlyph?.color ?? null}>
         <View
           accessibilityElementsHidden
           accessible={false}
@@ -1333,6 +1338,7 @@ function ChoiceRow({
         >
           {resolvedLeading}
         </View>
+        </IconInkContext.Provider></GlyphAppearanceContext.Provider>
       ) : null}
       {/* Keep an intrinsic basis: basis 0 collapsed horizontal labels (2026-10-17 review).
           Chip copy must also stop growing, or it expands each content-sized chip to the entire group width. So must copy
@@ -2366,10 +2372,11 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
             : segmentedControlRecipe.item.idleContent,
           theme.palette,
         );
+        const leadingColor = textOnly ? (isSelected ? theme.colors.text : theme.colors.textMuted) : contentColor;
         const leading = item.leading ?? item.renderLeading?.({
           selected: isSelected,
           disabled: optionDisabled,
-          color: textOnly ? (isSelected ? theme.colors.text : theme.colors.textMuted) : contentColor,
+          color: leadingColor,
           size: glyph.sm,
         });
         return (
@@ -2424,6 +2431,9 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
           >
             {pills && !plateBelow(item.value) ? <View pointerEvents="none" accessible={false} style={{ ...pillPlate(isSelected), left: 0, right: 0, top: segmentedControlRecipe.pills.inset, bottom: segmentedControlRecipe.pills.inset }} /> : null}
             {leading ? (
+              // A `leading` node gets the same colour and size as `renderLeading`: a bare glyph stayed black on the
+              // brand fill beside its white label (2026-12-25 Utilverse).
+              <GlyphAppearanceProvider color={leadingColor} size={glyph.sm}><IconInkProvider color={leadingColor}>
               <View
                 accessibilityElementsHidden
                 accessible={false}
@@ -2431,6 +2441,7 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
               >
                 {leading}
               </View>
+              </IconInkProvider></GlyphAppearanceProvider>
             ) : null}
             <Text
               fontRole="ui"
