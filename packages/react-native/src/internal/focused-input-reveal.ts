@@ -111,13 +111,14 @@ export function useFocusedInputReveal(
   // Also true for a host mounted while the keyboard is up (the next step of a form), which hears no event for it.
   const raised = useRef(false);
   /**
-   * Stops a scroll of ours where the scroller stands, and leaves nothing to wait for. A scroll to that very place does
-   * nothing: iOS ignores it, also while an animated one is about to leave from there, and Android starts none and reports
-   * none (2026-12-24, React Native 0.88 and a real UIScrollView). So it goes by a step aside, the thinnest line there is,
-   * into the content, where neither platform cuts it off.
+   * Puts the scroller at `y` at once and ends the scroll of ours that runs. A scroll without animation does not end it on
+   * Android: it ran on to where the field had stood before a footer moved (2026-12-24 review). By default `y` is where the
+   * scroller stands, and a scroll to that very place does nothing: iOS ignores it, also while an animated one is about to
+   * leave from there, and Android starts none and reports none (2026-12-24, React Native 0.88 and a real UIScrollView). So
+   * it goes by a step aside, the thinnest line there is, into the content, where neither platform cuts it off.
    */
-  const halt = useCallback(() => {
-    const view = scroll.current, state = at(), y = state.offset, line = StyleSheet.hairlineWidth, aside = y > 0 ? Math.max(0, y - line) : line;
+  const halt = useCallback((y = at().offset) => {
+    const view = scroll.current, state = at(), line = StyleSheet.hairlineWidth, aside = y > 0 ? Math.max(0, y - line) : line;
     // Content that fits leaves Android no step to take, and the scroll would run on once the viewport is cut (2026-12-24: a
     // Sheet with one field scrolled it out at the top). A new one of a line ends it there; it goes no further than that.
     if (Platform.OS !== "ios") view?.scrollTo({ y: aside, animated: true });
@@ -125,11 +126,13 @@ export function useFocusedInputReveal(
     // Only the start of an animated scroll ends the one before it on Android.
     view?.scrollTo({ y, animated: true });
     view?.scrollTo({ y, animated: false });
-    state.aim = null;
+    state.aim = standsAt(state.offset, y) ? null : y;
   }, [at, scroll]);
   const scrollTo = useCallback((y: number, animated: boolean) => {
     const to = Math.max(0, y), state = at();
     if (animated && state.aim !== null && standsAt(state.offset, to)) { halt(); return; }
+    // One that goes there anyway is left to run: Android cuts this one off at the end the content still has.
+    if (!animated && state.aim !== null && !standsAt(state.aim, to)) { halt(to); return; }
     // Standing there already, nothing runs and nothing will be reported.
     state.aim = state.aim === null && standsAt(state.offset, to) ? null : to;
     scroll.current?.scrollTo({ y: to, animated });
@@ -153,7 +156,7 @@ export function useFocusedInputReveal(
     const view = scroll.current as unknown as ComponentRef<typeof View> | null;
     if (!view || typeof frame.measureInWindow !== "function") return;
     view.measureInWindow((_sx, scrollTop, _sw, scrollHeight) => {
-      const room = scrollHeight - (cut.current.pendingCut?.() ?? 0) - cut.current.covered;
+      const room = Math.max(0, scrollHeight - (cut.current.pendingCut?.() ?? 0) - cut.current.covered);
       const withContent = (contentTop: number, contentHeight: number | null) => {
         const report = (top: number, height: number) => read({ input: focused, top: top - contentTop, bottom: top + height - contentTop, room, contentHeight });
         frame.measureInWindow((_ix, top, _iw, height) => {
@@ -173,7 +176,8 @@ export function useFocusedInputReveal(
     const height = now.bottom - now.top;
     const { offset } = at();
     const above = offset + margin - now.top;
-    const below = now.bottom - (offset + now.room - margin);
+    // A strip lower than the margins still has the end of the field in it, or the field would count as out of view after.
+    const below = now.bottom - (offset + now.room - Math.min(margin, now.room / 2));
     if (height > now.room - 2 * margin) {
       // Taller than the room: the end, where writing goes on, stands at the edge. Bringing in whichever edge was out
       // would send the body to the other one at every line. A field that fills the room already is left where it is,
@@ -210,23 +214,21 @@ export function useFocusedInputReveal(
       if (same(was.top, now.top) && same(was.bottom, now.bottom) && same(was.room, now.room)) return;
       const { aim, offset } = at();
       const from = aim ?? offset;
-      const endShown = was.bottom - from <= was.room + 0.5 && was.bottom > from;
+      const endShown = was.bottom - from <= was.room + 0.5 && was.bottom >= from;
       const topShown = was.top - from >= -0.5;
       // Of a field taller than the room only its end can be asked for.
       if (endShown && (topShown || was.bottom - was.top > was.room - 2 * margin)) bringIn(now, false, true);
     });
   }, [at, bringIn, margin, measure, mode]);
   const carryOver = useCallback((shift: number, end: number) => {
-    const state = at(), was = state.place;
-    let y = Math.min(state.offset, Math.max(0, end));
+    const state = at(), was = state.place, from = state.aim ?? state.offset;
+    let y = Math.min(from, Math.max(0, end));
     if (was) {
       state.place = { ...was, top: was.top + shift, bottom: was.bottom + shift };
-      if (was.bottom > state.offset && was.top < state.offset + was.room) y = Math.min(y, Math.max(0, shift + Math.max(state.offset, was.top - margin)));
+      if (was.bottom > from && was.top < from + was.room) y = Math.min(y, Math.max(0, shift + Math.max(from, was.top - margin)));
     }
+    // Not taken for arrived: an event from before it may still come, and the field would count as out of view.
     scrollTo(y, false);
-    // What is measured next counts from here; the event of this scroll comes later, if it moved at all.
-    state.offset = y;
-    state.aim = null;
   }, [at, margin, scrollTo]);
   /** How far `from` is beyond where the scroller may stay. */
   const beyond = useCallback((from: number, cover: number) => {

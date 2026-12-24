@@ -51,6 +51,13 @@ it("keeps the actions pinned in a sheet that is short without a keyboard", () =>
   raise();
   expect(scrolls()).toBe(true);
 });
+it("does the same in a window that has shrunk for the keyboard itself", () => {
+  setWindow({ width: 874, height: 178, scale: 3, fontScale: 1 });
+  show(sheet(saveOrCancel), HANDLE, TWO);
+  expect(scrolls()).toBe(false);
+  act(() => (keyboard.__emit as (event: string, height: number, at: object) => void)("keyboardDidShow", 224, { screenX: 0, screenY: 178, width: 874, height: 224 }));
+  expect(scrolls()).toBe(true);
+});
 it("takes actions that come while the keyboard is up into the body in that commit", () => {
   show(sheet(undefined), HANDLE, TWO);
   raise();
