@@ -339,6 +339,13 @@ describe("NumberField thousands grouping (display only)", () => {
     expect(editGroupedNumberFieldText("1,000", "1000", 1, "forward")).toEqual({ draft: "100", text: "100", caret: 1 });
   });
 
+  it("keeps every digit when the same amount without commas replaces the text", () => {
+    expect(editGroupedNumberFieldText("10,000", "10000", 5)).toEqual({ draft: "10000", text: "10,000", caret: 6 });
+    expect(editGroupedNumberFieldText("42,000", "42000", 5)).toEqual({ draft: "42000", text: "42,000", caret: 6 });
+    // The caret where the comma was is still a deletion.
+    expect(editGroupedNumberFieldText("10,000", "10000", 2)).toEqual({ draft: "1000", text: "1,000", caret: 1 });
+  });
+
   it("reads a pasted grouped amount, decimals and signs as the same number", () => {
     expect(editGroupedNumberFieldText("", "1,234,567")).toEqual({ draft: "1234567", text: "1,234,567", caret: 9 });
     expect(editGroupedNumberFieldText("", "38500.75")).toEqual({ draft: "38500.75", text: "38,500.75", caret: 9 });

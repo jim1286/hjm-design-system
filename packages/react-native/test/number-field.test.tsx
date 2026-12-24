@@ -395,6 +395,14 @@ describe("Native NumberField", () => {
     type("38500");
     expect(input().props.value).toBe("3,500");
     expect(onValueChange).toHaveBeenLastCalledWith(3500);
+    // The same digits pasted over the whole text are kept: the change event's caret is at their end.
+    const change = (text: string, caret: number) => act(() => {
+      input().props.onChange({ nativeEvent: { text, selection: { start: caret, end: caret } } });
+      input().props.onChangeText(text);
+    });
+    change("3500", 4);
+    expect(input().props.value).toBe("3,500");
+    expect(onValueChange).toHaveBeenLastCalledWith(3500);
     // The spoken value is the grouped text; the controlled echo keeps the commas.
     expect(input().props.accessibilityValue).toMatchObject({ now: 3500, text: "3,500" });
     act(() => input().props.onBlur({}));

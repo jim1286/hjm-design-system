@@ -267,12 +267,15 @@ function caretAfterSignificant(text: string, count: number): number {
 
 /**
  * Resolves one edit of a grouped field. `previousText` is what the field showed, `nextText` what the host reports
- * after the keystroke or paste, `caret` the caret in `nextText` when the host knows it (Web `selectionStart`).
+ * after the keystroke or paste, `caret` the caret in `nextText` when the host knows it (Web `selectionStart`, Native
+ * the change event's `selection`).
  * Without it the caret is the end of the edited span: the longest common prefix, then the common suffix of the rest,
  * which lands typing at the end on the end. The caret keeps its place among digits, so a separator appearing or moving
  * to its left does not push it off the digit just typed. Removing only a separator (backspace right after a comma)
  * removes the digit it separated, `deletion` saying on which side (forward Delete on Web; mobile keyboards only
- * delete backward), instead of a keystroke that changes nothing.
+ * delete backward), instead of a keystroke that changes nothing. The caret tells that apart from "10000" pasted over
+ * "10,000", which leaves the same text: a deletion leaves the caret where the comma was, a paste after what it put in
+ * (2026-12-25: that paste became 1,000).
  */
 export function editGroupedNumberFieldText(
   previousText: string,
@@ -280,11 +283,13 @@ export function editGroupedNumberFieldText(
   caret?: number,
   deletion: "backward" | "forward" = "backward",
 ): NumberFieldGroupedEdit {
-  let caretInNext = caret ?? inferNumberFieldEditCaret(previousText, nextText);
+  const editedAt = inferNumberFieldEditCaret(previousText, nextText);
+  let caretInNext = caret ?? editedAt;
   caretInNext = Math.max(0, Math.min(nextText.length, caretInNext));
   let significant = ungroupNumberFieldText(nextText.slice(0, caretInNext)).length;
   let draft = ungroupNumberFieldText(nextText);
-  const separatorOnlyRemoved = nextText.length === previousText.length - 1 && draft === ungroupNumberFieldText(previousText);
+  const separatorOnlyRemoved =
+    nextText.length === previousText.length - 1 && draft === ungroupNumberFieldText(previousText) && caretInNext === editedAt;
   if (separatorOnlyRemoved) {
     if (deletion === "backward" && significant > 0) {
       draft = draft.slice(0, significant - 1) + draft.slice(significant);

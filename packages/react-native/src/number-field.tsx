@@ -210,6 +210,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
       stepperVisibility = numberFieldRecipe.defaults.stepperVisibility,
       layoutStyle,
       onBlur,
+      onChange,
       onFocus,
       onSubmitEditing,
       onSelectionChange,
@@ -299,10 +300,14 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
     const shownRef = useRef(shown);
     shownRef.current = shown;
     const [pendingCaret, setPendingCaret] = useState<number | null>(null);
+    // The caret after the edit, from the change event RN hands to `onChange` just before `onChangeText`.
+    const editCaret = useRef<number | undefined>(undefined);
     const typeDraft = (typed: string) => {
+      const caret = editCaret.current;
+      editCaret.current = undefined;
       let text = typed;
       if (grouped) {
-        const edit = editGroupedNumberFieldText(shownRef.current, typed);
+        const edit = editGroupedNumberFieldText(shownRef.current, typed, caret);
         text = edit.draft;
         setPendingCaret(edit.text === typed ? null : edit.caret);
       } else {
@@ -446,6 +451,10 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
             readOnly={readOnly}
             inputMode={inputMode ?? defaultInputMode(min, descriptor.step)}
             multiline={false}
+            onChange={(event) => {
+              editCaret.current = event.nativeEvent.selection?.end;
+              onChange?.(event);
+            }}
             onChangeText={typeDraft}
             onFocus={(event) => {
               setFocused(true);
