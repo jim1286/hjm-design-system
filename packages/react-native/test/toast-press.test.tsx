@@ -212,6 +212,50 @@ it.each(["default", "transition"])("lets a child call the region from its effect
   } finally { env.IS_REACT_ACT_ENVIRONMENT = true; }
 });
 
+// 2026-12-24 review: the list of a transition that is still suspended took the toast away from under the finger.
+it.each(["답장 열기", "읽음 표시"])("answers %s on a toast that a suspended transition is about to take out", async label => {
+  const env = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean };
+  const onPress = vi.fn(), onAction = vi.fn(), onDismiss = vi.fn(), never = new Promise<void>(() => {});
+  let leave = () => {}, asked = 0;
+  function Screen({ next }: { next: boolean }) { if (next) { asked += 1; use(never); } return <Text>home</Text>; }
+  function Page() {
+    const [next, setNext] = useState(false);
+    const [toasts, setToasts] = useState<readonly ToastDescriptor[]>([stays("job", { press: { accessibilityLabel: "답장 열기", onPress }, action: { label: "읽음 표시", onAction }, onDismiss })]);
+    leave = () => { setNext(true); setToasts([]); };
+    return <HjmNativeProvider reducedMotion><ToastRegion toasts={toasts} onToastsChange={setToasts}><Suspense fallback={null}><Screen next={next} /></Suspense></ToastRegion></HjmNativeProvider>;
+  }
+  env.IS_REACT_ACT_ENVIRONMENT = false;
+  try {
+    renderer = create(<Page />);
+    await vi.waitFor(() => expect(shown("job")).toBe(true));
+    startTransition(leave);
+    await vi.waitFor(() => expect(asked).toBeGreaterThan(0));
+    expect([shown("job"), shown("home")]).toEqual([true, true]);
+    renderer.root.findAll(node => typeof node.props.onTouchStart === "function")[0]?.props.onTouchStart();
+    expect(onDismiss).not.toHaveBeenCalled();
+    control(label).props.onPress();
+    expect([onPress.mock.calls.length, onAction.mock.calls.length]).toEqual(label === "답장 열기" ? [1, 0] : [0, 1]);
+    expect(onDismiss.mock.calls).toEqual([[label === "답장 열기" ? "press" : "action"]]);
+  } finally { env.IS_REACT_ACT_ENVIRONMENT = true; }
+});
+
+// A region whose own child suspends renders the product's new list without committing it.
+it("publishes onto the list it was hidden with, not onto the one last seen", async () => {
+  let list: readonly ToastDescriptor[] = [], wait = () => {};
+  const never = new Promise<void>(() => {});
+  function Slow({ loading }: { loading: boolean }) { if (loading) use(never); return null; }
+  function Page() {
+    const [toasts, setToasts] = useState<readonly ToastDescriptor[]>([stays("old")]);
+    const [loading, setLoading] = useState(false);
+    list = toasts; wait = () => { setLoading(true); setToasts([stays("new")]); };
+    return <HjmNativeProvider reducedMotion><Suspense fallback={null}><ToastRegion toasts={toasts} onToastsChange={setToasts}><Capture /></ToastRegion><Slow loading={loading} /></Suspense></HjmNativeProvider>;
+  }
+  await act(async () => { renderer = create(<Page />); });
+  await act(async () => { wait(); });
+  await act(async () => { controller.publish(stays("next")); });
+  expect(list.map(({ id }) => id)).toEqual(["new", "next"]);
+});
+
 it("keeps an answered toast away when a child suspends during its exit and every render passes a new list", async () => {
   const onDismiss = vi.fn();
   let list: readonly ToastDescriptor[] = [], load = () => {}, loaded = () => {};

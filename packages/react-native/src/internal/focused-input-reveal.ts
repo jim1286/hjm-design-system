@@ -112,7 +112,7 @@ export function useFocusedInputReveal(
   const scrollTo = useCallback((y: number, animated: boolean) => {
     const to = Math.max(0, y), state = at();
     // Standing there already, nothing runs and nothing will be reported.
-    state.aim = state.aim === null && to === state.offset ? null : to;
+    state.aim = state.aim === null && standsAt(state.offset, to) ? null : to;
     scroll.current?.scrollTo({ y: to, animated });
   }, [at, scroll]);
   // A `keyboard` host inside an OverlayRegion whose keyboard belongs to a field outside it has nothing of its own to

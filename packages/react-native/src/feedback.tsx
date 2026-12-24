@@ -1607,15 +1607,18 @@ export function ToastRegion({
     const closing = shown.current ? [] : store.getSnapshot().visible.filter((entry) => entry.phase === "closing");
     return closing.map((entry) => store.completeExit(entry.descriptor.id)).includes(true);
   }, [store]);
-  const latestToasts = useRef(toasts);
-  latestToasts.current = toasts;
+  const renderedToasts = useRef(toasts);
+  renderedToasts.current = toasts;
+  const committedToasts = useRef(toasts);
+  useInsertionEffect(() => { committedToasts.current = toasts; });
   const appliedToasts = useRef<readonly ToastDescriptor[] | undefined>(undefined);
   /**
    * Makes the store hold the product's latest list. Also before the store is asked anything: what the product is told
-   * starts from the whole list, and no effect brings a hidden region a new one.
+   * starts from the whole list, and no effect brings a hidden region a new one. On screen it is the list of the toasts
+   * that are seen: a transition renders its own ahead, and for as long as it is suspended that one took the toast away
+   * from under the finger pressing it (2026-12-24 review).
    */
-  const catchUp = useCallback(() => {
-    const next = latestToasts.current;
+  const catchUp = useCallback((next = shown.current ? committedToasts.current : renderedToasts.current) => {
     if (next === undefined || next === appliedToasts.current) return;
     appliedToasts.current = next;
     const nextIds = new Set(next.map((descriptor) => descriptor.id));
@@ -1632,7 +1635,7 @@ export function ToastRegion({
   }, [pruneRaw, store]);
   useLayoutEffect(() => {
     // What the product took out meanwhile does not come back to be seen leaving.
-    catchUp();
+    catchUp(committedToasts.current);
     finishClosing();
     shown.current = true;
     lastTime.current = performance.now();

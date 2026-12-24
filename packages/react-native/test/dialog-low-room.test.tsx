@@ -72,9 +72,9 @@ const scrolled = (y?: number) => {
   }
 };
 /** A labelled field `at` this far down the body takes the focus. */
-const focusField = (at = 0) => {
-  const input = place(() => [bodyTop(reported) + at + LABEL, FIELD - LABEL]);
-  setInputVisibilityFrame(input, { current: place(() => [bodyTop(reported) + at, FIELD]) as never });
+const focusField = (at = 0, height = FIELD) => {
+  const input = place(() => [bodyTop(reported) + at + LABEL, height - LABEL]);
+  setInputVisibilityFrame(input, { current: place(() => [bodyTop(reported) + at, height]) as never });
   focused = input;
   act(() => scroller().props.onFocus({}));
 };
@@ -325,6 +325,31 @@ it.each([[72, 0.5], [72, 0], [400, 0.5], [400, 0]])("parts on Android a card wit
   act(() => { keyboard.__emit("keyboardDidHide"); });
   frames(30);
   expect([whole(), scroller().props.scrollEnabled, Math.round(scroll.y)]).toEqual([false, true, end]);
+});
+
+// 2026-12-24 review: the second keyboard finds the card standing where it would scroll to, less what the density rounds off.
+// Android starts no scroll to the pixel it stands at, and the card waited for one with its scrolling off.
+it("parts on Android when a second keyboard turns back from a card that already shows the field", () => {
+  (Platform as { OS: string }).OS = "android";
+  bodyHeight = 900;
+  show(field);
+  scrolled(250);
+  focusField(330, 48);
+  const scroll = nativeScroller("android", () => scroller().props, heights, 1, { density: 2.625 });
+  scroll.y = 250;
+  scrollTo.mockImplementation(to => { scroll.scrollTo(to); });
+  const frames = (count: number) => { for (let n = 0; n < count; n++) { scroll.frame(); offset = reported = scroll.y; } };
+  const up = () => act(() => keyboard.__emit("keyboardDidShow", 162, { screenY: windowHeight - 162 }));
+  const down = () => act(() => { keyboard.__emit("keyboardDidHide"); });
+  up(); motion.finish(); frames(30);
+  // A tenth of a point short of the 306 asked for.
+  expect([whole(), scroll.y < 306, Math.round(scroll.y)]).toEqual([true, true, 306]);
+  down(); motion.finish(); frames(30);
+  expect([whole(), Math.round(scroll.y)]).toEqual([false, 306]);
+  up(); frames(2);
+  expect(whole()).toBe(true);
+  down(); motion.finish(); frames(30);
+  expect([whole(), scroller().props.scrollEnabled, Math.round(scroll.y)]).toEqual([false, true, 306]);
 });
 
 // 2026-12-24 review: a step aside past the end was cut back to it, and the scroll up that was about to leave went on.
