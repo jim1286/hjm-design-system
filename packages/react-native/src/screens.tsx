@@ -233,7 +233,7 @@ function FollowingBody({ enabled, glide, bodyRef, onBodyLayout, children }: Read
   if (!enabled) return children;
   const fill = { flex: 1, minHeight: 0 } as const;
   return <View ref={bodyRef} testID="hjm-screen-following-body" collapsable={false} onLayout={event => { onBodyLayout(event.nativeEvent.layout.y); glide.refresh(); }} style={{ ...fill, overflow: "hidden" }}>
-    <View pointerEvents="box-none" collapsable={false} style={{ ...fill, ...glide.fixedStyle }}><Animated.View collapsable={false} style={{ ...fill, transform: [{ translateY: glide.value }] }}>{children}</Animated.View></View>
+    <View pointerEvents="box-none" collapsable={false} style={{ ...fill, ...glide.fixedStyle }}><Animated.View collapsable={false} style={{ ...fill, transform: [{ translateY: glide.shift }] }}>{children}</Animated.View></View>
   </View>;
 }
 
@@ -448,7 +448,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   });
   // Around the centred block alone: its size does not change with the viewport, as the body's does.
   const center = (children: ReactNode) => <View ref={centeredRef} testID="hjm-screen-center" pointerEvents="box-none" collapsable={false} onLayout={centered.refresh} style={{ marginVertical: "auto", flexShrink: 0, width: "100%", ...centered.fixedStyle }}>
-    <Animated.View collapsable={false} style={{ transform: [{ translateY: centered.value }] }}>{children}</Animated.View>
+    <Animated.View collapsable={false} style={{ transform: [{ translateY: centered.shift }] }}>{children}</Animated.View>
   </View>;
   const ready = contentAlignment === "center" ? center(children) : children;
   // body-edge/body-bleed hand the body gutter to product content (rows, a map); the shared state group has no inset
@@ -540,7 +540,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     {refresh && refresh.productIndicator && (refresh.refreshing || pulled) && !resolved.busy && !placeholder.held ? <View pointerEvents="none" {...(refresh.refreshing ? { accessible: true, accessibilityRole: "progressbar" as const, accessibilityLabel: refreshLabel, accessibilityState: { busy: true }, accessibilityLiveRegion: "polite" as const } : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })} testID="hjm-screen-refresh-indicator" style={{ position: "absolute", top: bodyTop + refresh.progressViewOffset + recipe.refresh.indicatorOffset, start: 0, end: 0, alignItems: "center", zIndex: 1 }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : null}
     {/* The footer owns the bar (fade, padding, surface) unless contentInset="none" hands every inset to the host;
         only then may BottomCTA render bare, otherwise it keeps its own bar (utilverse tool footers lost theirs, 2026-10-17). */}
-    {footer ? <Animated.View pointerEvents="box-none" collapsable={false} onLayout={footerGlide.refresh} style={{ transform: [{ translateY: footerGlide.value }] }}><View ref={footerRef} testID="hjm-screen-footer" collapsable={false} style={{ padding, paddingHorizontal: inline, paddingBottom: bottomPadding, ...footerGlide.fixedStyle }}>
+    {footer ? <Animated.View pointerEvents="box-none" collapsable={false} onLayout={footerGlide.refresh} style={{ transform: [{ translateY: footerGlide.shift }] }}><View ref={footerRef} testID="hjm-screen-footer" collapsable={false} style={{ padding, paddingHorizontal: inline, paddingBottom: bottomPadding, ...footerGlide.fixedStyle }}>
       {/* On its way the footer passes over the body, which is cut only once it has arrived. A screen drawn over a
           wallpaper or a material has no colour to cover it with. */}
       {footerGlide.moving && ground !== undefined ? <View testID="hjm-screen-footer-cover" pointerEvents="none" style={{ position: "absolute", top: 0, bottom: -windowHeight, left: 0, right: 0, backgroundColor: ground }} /> : null}

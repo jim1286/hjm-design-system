@@ -350,8 +350,11 @@ export function useKeyboardGlide({ target, timing, event, viewport = 0, held = n
 
 export type GlidePartView = Readonly<{
   part: GlidePart;
-  /** On an `Animated.View` around the part, which carries no other transform. */
-  value: Animated.Value;
+  /**
+   * On an `Animated.View` around the part, which carries no other transform. Not named `value`: Reanimated's Babel plugin
+   * takes any `.value` in an inline style for a shared value read while rendering, and warned on every render (2026-12-25).
+   */
+  shift: Animated.Value;
   /** On a plain View beside it; both must keep `collapsable={false}`, or flattening would re-parent a focused input. */
   fixedStyle: Readonly<{ transform?: { translateY: number }[] }>;
   /** Away from its place, so what is behind it needs covering. */
@@ -375,5 +378,5 @@ export function useGlidePart(scope: KeyboardGlideScope | null, owner: PartOwner)
   // A held part's place is the one it had when it was caught: a window growing under it reports the new one to onLayout
   // before the commit that has to be compared with the old one.
   const refresh = useCallback(() => { if (!scope?.held()) part.refresh(); }, [part, scope]);
-  return { part, value: part.value, fixedStyle: state.fixed === 0 ? {} : { transform: [{ translateY: state.fixed }] }, moving: state.moving, refresh };
+  return { part, shift: part.value, fixedStyle: state.fixed === 0 ? {} : { transform: [{ translateY: state.fixed }] }, moving: state.moving, refresh };
 }

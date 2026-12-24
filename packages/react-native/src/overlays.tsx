@@ -643,7 +643,7 @@ export function Dialog({
               outer one is the backdrop's sibling, which is what keeps assistive tech inside the dialog. */}
           <View pointerEvents="box-none" collapsable={false} accessibilityViewIsModal importantForAccessibility="yes" style={[fillLayer, lifted.card.fixedStyle]}>
           <Animated.View testID="hjm-dialog-viewport" pointerEvents="box-none" collapsable={false}
-            style={{ ...fillLayer, justifyContent: "center", ...viewportPadding, paddingBottom: lifted.paddingBottom, transform: [{ translateY: lifted.card.value }] }}>
+            style={{ ...fillLayer, justifyContent: "center", ...viewportPadding, paddingBottom: lifted.paddingBottom, transform: [{ translateY: lifted.card.shift }] }}>
           <Animated.View ref={lifted.cardRef}
             onFocus={signInput}
             onLayout={(event) => {
@@ -1197,7 +1197,7 @@ export function AlertDialog({
               outer one is the backdrop's sibling, which is what keeps assistive tech inside the dialog. */}
           <View pointerEvents="box-none" collapsable={false} accessibilityViewIsModal importantForAccessibility="yes" style={[fillLayer, lifted.card.fixedStyle]}>
           <Animated.View testID="hjm-dialog-viewport" pointerEvents="box-none" collapsable={false}
-            style={{ ...fillLayer, justifyContent: "center", ...viewportPadding, paddingBottom: lifted.paddingBottom, transform: [{ translateY: lifted.card.value }] }}>
+            style={{ ...fillLayer, justifyContent: "center", ...viewportPadding, paddingBottom: lifted.paddingBottom, transform: [{ translateY: lifted.card.shift }] }}>
           <Animated.View
             ref={lifted.cardRef}
             onLayout={lifted.card.refresh}
@@ -2119,7 +2119,7 @@ export function Sheet({
               justifyContent: physicalPlacement === "bottom" ? "flex-end" : "flex-start",
               paddingTop: insets.top,
               paddingBottom: laidOut.inset,
-              transform: [{ translateY: panel.value }],
+              transform: [{ translateY: panel.shift }],
             }}
           >
           <Animated.View
@@ -2322,7 +2322,7 @@ export function Sheet({
             ) : <View {...(canSwipe ? dragResponders.body.panHandlers : {})} style={{ gap: sheetRecipe.body.gap, flexShrink: 1, ...bodyFill }}><SheetBodyContext.Provider value><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={nestedBodyScroll}><KeyboardGlideContext.Provider value={bodyGlide}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider></SheetBodyContext.Provider></View>}
             {footer && !footerScrolls ? (
               /* Its place is heard here: inside this wrapper the footer never moves. */
-              <Animated.View pointerEvents="box-none" collapsable={false} onLayout={footerGlide.refresh} style={{ flexShrink: 0, transform: [{ translateY: footerGlide.value }] }}>
+              <Animated.View pointerEvents="box-none" collapsable={false} onLayout={footerGlide.refresh} style={{ flexShrink: 0, transform: [{ translateY: footerGlide.shift }] }}>
               <View
                 ref={footerPlaceRef}
                 testID="hjm-sheet-footer"
