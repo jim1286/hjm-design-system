@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef, type RefObject } from "react";
-import { Keyboard, StyleSheet, TextInput, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type View } from "react-native";
+import { Keyboard, Platform, StyleSheet, TextInput, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type View } from "react-native";
 import { inputVisibilityFrame } from "./field-visibility.js";
 import { RegionKeyboardOwnershipContext } from "./region-keyboard-ownership.js";
 import { useScrollerState } from "./scroller-state.js";
@@ -109,12 +109,30 @@ export function useFocusedInputReveal(
   }));
   // Also true for a host mounted while the keyboard is up (the next step of a form), which hears no event for it.
   const raised = useRef(false);
+  /**
+   * Stops a scroll of ours where the scroller stands, and leaves nothing to wait for. A scroll to that very place does
+   * nothing: iOS ignores it, also while an animated one is about to leave from there, and Android starts none and reports
+   * none (2026-12-24, React Native 0.88 and a real UIScrollView). So it goes by a step aside, the thinnest line there is,
+   * into the content, where neither platform cuts it off.
+   */
+  const halt = useCallback(() => {
+    const view = scroll.current, state = at(), y = state.offset, line = StyleSheet.hairlineWidth, aside = y > 0 ? Math.max(0, y - line) : line;
+    // Content that fits leaves Android no step to take, and the scroll would run on once the viewport is cut (2026-12-24: a
+    // Sheet with one field scrolled it out at the top). A new one of a line ends it there; it goes no further than that.
+    if (Platform.OS !== "ios") view?.scrollTo({ y: aside, animated: true });
+    view?.scrollTo({ y: aside, animated: false });
+    // Only the start of an animated scroll ends the one before it on Android.
+    view?.scrollTo({ y, animated: true });
+    view?.scrollTo({ y, animated: false });
+    state.aim = null;
+  }, [at, scroll]);
   const scrollTo = useCallback((y: number, animated: boolean) => {
     const to = Math.max(0, y), state = at();
+    if (animated && state.aim !== null && standsAt(state.offset, to)) { halt(); return; }
     // Standing there already, nothing runs and nothing will be reported.
     state.aim = state.aim === null && standsAt(state.offset, to) ? null : to;
     scroll.current?.scrollTo({ y: to, animated });
-  }, [at, scroll]);
+  }, [at, halt, scroll]);
   // A `keyboard` host inside an OverlayRegion whose keyboard belongs to a field outside it has nothing of its own to
   // reveal: it scrolled its body by how far that outside field sat below it (2026-12-17 Utilverse draft page, the
   // preview's body jumped up when 바꾸고 싶은 점 under it took focus).
@@ -174,8 +192,12 @@ export function useFocusedInputReveal(
     const next = mode === "keyboard" || now.contentHeight === null ? 0
       : Math.min(below + height, -above, now.contentHeight - (offset + now.room + cut.current.covered));
     const by = Math.max(below, next);
-    if (by > 0) scrollTo(offset + by, animated);
-  }, [at, margin, mode, scrollTo]);
+    if (by > 0) { scrollTo(offset + by, animated); return; }
+    // It shows where the scroller stands, but one of ours may still be on its way from before the room changed: Android
+    // tells of the keyboard ahead of the commit that moves a Sheet's footer into the scroller.
+    const { aim } = at();
+    if (aim !== null && now.top < aim) halt();
+  }, [at, halt, margin, mode, scrollTo]);
   const reveal = useCallback((animated: boolean) => measure(now => bringIn(now, animated)), [bringIn, measure]);
   const follow = useCallback(() => {
     if (mode === "keyboard" && !raised.current && !((cut.current.pendingCut?.() ?? 0) > 0)) return;
@@ -221,20 +243,6 @@ export function useFocusedInputReveal(
     }));
     return over > 0.5 ? over : 0;
   }, [at, enabled, margin, scroll]);
-  /**
-   * Stops a scroll of ours where the scroller stands, and leaves nothing to wait for. A scroll to that very place does
-   * nothing: iOS ignores it, also while an animated one is about to leave from there, and Android starts none and reports
-   * none (2026-12-24, React Native 0.88 and a real UIScrollView). So it goes by a step aside, the thinnest line there is,
-   * into the content, where neither platform cuts it off.
-   */
-  const halt = useCallback(() => {
-    const view = scroll.current, state = at(), y = state.offset, line = StyleSheet.hairlineWidth;
-    view?.scrollTo({ y: y > 0 ? Math.max(0, y - line) : line, animated: false });
-    // Only the start of an animated scroll ends the one before it on Android.
-    view?.scrollTo({ y, animated: true });
-    view?.scrollTo({ y, animated: false });
-    state.aim = null;
-  }, [at, scroll]);
   const returnToContent = useCallback((animated: boolean, cover = 0) => {
     const { aim, offset } = at();
     const from = animated ? aim ?? offset : offset;
@@ -305,6 +313,34 @@ export function useFocusedInputReveal(
 function standsAt(offset: number, target: number): boolean {
   const left = offset - target;
   return left > -1 && left <= 0.5;
+}
+
+/**
+ * What went into the scroller for a low room (a Dialog's title and actions, a Sheet's footer) leaves it again. After a
+ * keyboard that turned back before it cut the surface, `held` keeps it in there until the content has scrolled back: taken
+ * out at once, all of it jumped home in one frame (2026-12-24 review). Where the scroller stands is all that ends a hold.
+ * The end of a scroll is not listened for: Android also tells of the end of one that was cancelled, and takes the buttons'
+ * taps for as long as it is asked to tell and a scroll runs. The scroller takes no drag meanwhile: Android does not tell of
+ * one the system takes away, so a surface waiting for its end could wait for ever, and one that let go under the finger
+ * would move its content.
+ *
+ * `lead`: how far down the content the body starts. `goal`, `rising`: the keyboard motion, whose every turn asks again.
+ */
+export function useWayBack(host: FocusedInputRevealHost, { held, lead, goal, rising, end }: Readonly<{ held: boolean; lead?: RefObject<number>; goal: number; rising: boolean; end(): void }>) {
+  const { comeBack, interrupted, onScroll } = host;
+  const latest = useRef(end);
+  latest.current = end;
+  /** Ends the hold where letting go moves nothing. */
+  const settle = useCallback(() => { if (comeBack(lead?.current ?? 0)) latest.current(); }, [comeBack, lead]);
+  useLayoutEffect(() => { if (held) settle(); }, [held, settle, goal, rising]);
+  return {
+    settle,
+    onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => { onScroll(event); if (held) settle(); },
+    // A drag from before the hold ends a scroll of ours without a word: ask anew. So may a touch in UIKit; an Android scroll
+    // runs on under one.
+    onScrollBeginDrag: () => { interrupted(); if (held) settle(); },
+    onTouchStart: held && Platform.OS === "ios" ? () => { interrupted(); settle(); } : undefined,
+  };
 }
 
 /**

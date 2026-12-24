@@ -79,7 +79,7 @@ import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { SheetBodyContext, SheetBodyScrollContext, SheetScrollOwnershipContext, createBodyPulls, type BodyPull, type SheetBodyScroll } from "./internal/sheet-body-scroll.js";
 import { useScrollerState } from "./internal/scroller-state.js";
-import { signOverlayInput, useFocusedInputReveal, useRevealWithGlide } from "./internal/focused-input-reveal.js";
+import { signOverlayInput, useFocusedInputReveal, useRevealWithGlide, useWayBack } from "./internal/focused-input-reveal.js";
 import { KeyboardGlideContext, measurePlace, useGlidePart, useKeyboardGlide, type KeyboardGlide, type KeyboardGlideScope, type KeyboardLift } from "./internal/keyboard-glide.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
@@ -88,7 +88,7 @@ import { useOverlayGate } from "./internal/overlay-gate.js";
 import { motionCurve, releaseEasing, resolveOverlayEdgeWidth, usePopupMotion } from "./internal/overlay-motion.js";
 import { ScrollEdgeFade } from "./internal/scroll-edge-fade.js";
 import { DialogFrame } from "./internal/dialog-frame.js";
-import { SheetFooterActions } from "./internal/sheet-footer-actions.js";
+import { holdsOnlyActions, SheetFooterActions } from "./internal/sheet-footer-actions.js";
 
 // A close glyph is icon artwork, not body copy: Lucide's X at a fixed size stays inside IconButton's frame.
 function CloseGlyph() {
@@ -1524,7 +1524,37 @@ export function Sheet({
     // A side panel keeps its top edge; only its lower end gives way.
     predict: (from, to) => placement === "bottom" ? -(to.inset - from.inset) - panelHeightChange(from, to) : 0,
   });
-  const footerGlide = useGlidePart(footer ? glide.scope : null, {
+  // With the keyboard up a phone on its side leaves a sheet about 170pt. Header and footer do not shrink, so they took all
+  // of it: the field being written in had no height left and stacked actions ended below the panel (2026-12-24). Where a
+  // control in the body could not show whole, the footer goes to the end of the scrolled body, as a Dialog's actions do.
+  // It asks for less than a Dialog (`leastBody`): a field that shows beside a pinned action is worth more than its label.
+  // Worked out from the sizes of header and footer, which are the same in either place, so the answer cannot undo itself;
+  // and from the keyboard on its way, so that the footer changes place in the commit that starts a rise or a fall.
+  const [headHeight, setHeadHeight] = useState(0);
+  const [footHeight, setFootHeight] = useState(0);
+  const footerMayScroll = scrollable && Boolean(footer) && holdsOnlyActions(footer);
+  const headRef = useRef<ComponentRef<typeof View>>(null);
+  const measureEnds = useCallback(() => {
+    const head = measurePlace(headRef, panelRef), foot = measurePlace(footerPlaceRef, panelRef);
+    if (head) setHeadHeight(head.y + head.height);
+    if (foot) setFootHeight(foot.height);
+  }, []);
+  // In the commit that brings a footer, not in the onLayout after it: drawn pinned until then, it pressed the body flat and
+  // the field in it was lost from view.
+  useLayoutEffect(() => { if (footerMayScroll) measureEnds(); });
+  const mostHeight = Math.min(availableHeightAt(glide.goal), placement !== "bottom" ? Infinity : viewportHeight * (sizeRatio ?? sheetRecipe.content.maxHeightRatio));
+  const footerCrowds = footerMayScroll && footHeight > 0
+    && mostHeight - headHeight - footHeight - 2 * sheetRecipe.body.gap - sheetRecipe.content.paddingBottom - bottomInsetAt(glide.goal) < control.minTouchTarget;
+  // `held` (useWayBack): the keyboard turned back before the panel was cut. Taken note of while rendering, so that the
+  // footer is never drawn at its place for the one commit before.
+  const [turn, setTurn] = useState({ crowds: footerCrowds, held: false, cut: laidOut.inset, goal: glide.goal.inset });
+  if (turn.crowds !== footerCrowds || turn.cut !== laidOut.inset || turn.goal !== glide.goal.inset) setTurn({
+    crowds: footerCrowds, cut: laidOut.inset, goal: glide.goal.inset,
+    held: !footerCrowds && turn.cut === laidOut.inset && (turn.held || (turn.crowds && turn.goal !== glide.goal.inset)),
+  });
+  const footerHeld = turn.held && footerMayScroll;
+  const footerScrolls = footerCrowds || footerHeld;
+  const footerGlide = useGlidePart(footer && !footerScrolls ? glide.scope : null, {
     measure: () => measurePlace(footerPlaceRef, panelRef),
     predict: (from, to) => -bodyRoomLost(from, to),
   });
@@ -1876,20 +1906,34 @@ export function Sheet({
   // own padding. The padding used to stand under the viewport, so rows were cut in mid-air above an empty band
   // (2026-12-23 capture). A side sheet keeps it: its lower corners are round and nothing clips the body to them.
   // `reach` runs further by what an upward pull uncovers, so the rows go on there as well.
-  const endInContent = scrollable && !footer && placement === "bottom";
+  const endInContent = scrollable && (!footer || footerScrolls) && placement === "bottom";
   const endPadding = sheetRecipe.content.paddingBottom + bottomInset;
-  const reach = endInContent ? sheetDragRecipe.overdrag.max : 0;
+  // And by the safe area while the keyboard stands in for it: the content keeps its height that way. Shorter at the cut, it
+  // made UIKit take the scroll back before the viewport was cut as well (2026-12-24: the field sank by 74pt).
+  const reach = endInContent ? sheetDragRecipe.overdrag.max + insets.bottom - bottomInset : 0;
   const focusedInputReveal = useFocusedInputReveal(bodyScrollRef, {
     enabled: scrollable && keyboardAvoidance, mode: "focus",
     pendingCut: () => glide.pending(bodyRoomLost), covered: endInContent ? bottomInset + reach : 0,
   });
-  const focusedInputRevealRef = useRef(focusedInputReveal);
-  focusedInputRevealRef.current = focusedInputReveal;
   // The body scrolls with the keyboard's rise, and what is left is made up in the commit that cuts its viewport, not in
   // the ScrollView's onLayout, which arrives a frame or more after the cut was drawn. 2026-12-17 Utilverse iOS 27 QA: a
   // 레시피 적기 sheet that fit its fields showed its top with the tapped 순서 field cut off for about 0.6 s before the body
   // slid down to it.
   useRevealWithGlide(focusedInputReveal, glide, keyboardInset, `${viewportHeight}/${insets.top}/${insets.bottom}`);
+  const wayBack = useWayBack(focusedInputReveal, { held: footerHeld, goal: glide.goal.inset, rising: glide.rising, end: () => setTurn(now => now.held ? { ...now, held: false } : now) });
+  const wayBackRef = useRef(wayBack);
+  wayBackRef.current = wayBack;
+  // The footer, or the room at the end that a pinned one takes the place of, leaves the content before the viewport gives
+  // way to it, and UIKit cuts the scroll to what is between.
+  const roomInContent = footerScrolls || endInContent;
+  const hadRoomInContent = useRef(roomInContent);
+  const { carryOver } = focusedInputReveal;
+  useLayoutEffect(() => {
+    const left = hadRoomInContent.current && !roomInContent;
+    hadRoomInContent.current = roomInContent;
+    const shown = measurePlace(bodyScrollRef, panelRef), content = measurePlace({ current: bodyScrollRef.current?.getInnerViewRef?.() ?? null }, panelRef);
+    if (left && shown && content) carryOver(0, content.height - shown.height);
+  }, [carryOver, roomInContent]);
   const measureMoreBelowRef = useRef(measureMoreBelow);
   measureMoreBelowRef.current = measureMoreBelow;
   // One scroll wiring moves the sheet: the Sheet's own scrollable body, or, when the body is not scrollable, the
@@ -1901,7 +1945,7 @@ export function Sheet({
       const y = event.nativeEvent.contentOffset.y;
       bodyScroll().y = y;
       measureMoreBelowRef.current();
-      focusedInputRevealRef.current.onScroll(event);
+      wayBackRef.current.onScroll(event);
       if (keyboardPull.current === own && bodyUserDragging.current === own && y < 0) {
         keyboardPull.current = null;
         dismissKeyboardForTouch();
@@ -1915,8 +1959,9 @@ export function Sheet({
   const scrollPropsFor: SheetBodyScroll["scrollProps"] = (own) => ({
     onLayout: (event) => { bodyViewportHeight.current = own.viewport.height = event.nativeEvent.layout.height; measureMoreBelow(); },
     scrollEventThrottle: 16,
-    scrollEnabled: !bodyDragging,
+    scrollEnabled: !bodyDragging && !footerHeld,
     onScrollBeginDrag: (event) => {
+      wayBack.onScrollBeginDrag();
       bodyUserDragging.current = own;
       // Only a drag that starts at the top may move the sheet; one that scrolls up to it does not.
       if (!pullFromOverscroll) return;
@@ -2016,6 +2061,10 @@ export function Sheet({
   // The handle takes only the height it needs to be seen; its touch area reaches the 44 minimum past both edges.
   const handleArea = { alignSelf: "center", minWidth: control.minTouchTarget, height: sheetRecipe.handle.areaHeight, alignItems: "center", justifyContent: "center" } as const;
   const handleReach = Math.max(0, (control.minTouchTarget - sheetRecipe.handle.areaHeight) / 2);
+
+  const footerStyle = { gap: sheetRecipe.footer.gap, flexShrink: 0, paddingTop: sheetRecipe.footer.paddingTop } as const;
+  // The Sheet owns the inset; composing BottomCTA must not inset the action a second time.
+  const footerContent = footer ? <ScreenFooterContext.Provider value={{ bottomPadding: endPadding }}><SheetFooterActions narrow={/* A side panel is at most 420 wide. */ side || windowWidth < sheetRecipe.footer.fillBelow}>{footer}</SheetFooterActions></ScreenFooterContext.Provider> : null;
 
   return (
     <InitialFocusProvider scope={focusScope}>
@@ -2161,7 +2210,8 @@ export function Sheet({
               <View accessible accessibilityRole="header" accessibilityLabel={accessibleTitle}
                 style={{ position: "absolute", top: 0, start: 0, width: 1, height: 1, overflow: "hidden" }} />
             ) : null}
-            <View {...(canSwipe ? dragResponder.panHandlers : {})} style={{ flexShrink: 0 }}>
+            <View {...(canSwipe ? dragResponder.panHandlers : {})} style={{ flexShrink: 0 }}
+              {...(footerMayScroll ? { ref: headRef, collapsable: false, onLayout: measureEnds } : {})}>
             {showHandle && sheetRecipe.handle.visibleByDefault ? (
               // An explicit × owns the close command; its handle remains a drag affordance.
               closeVisible ? (
@@ -2245,7 +2295,8 @@ export function Sheet({
                 automaticallyAdjustKeyboardInsets={false}
                 // Only while the keyboard rises: the field's place at the cut viewport can lie past the end of the taller
                 // one. Left on, a product's `scrollTo` past the end would stay there.
-                scrollToOverflowEnabled={glide.rising}
+                scrollToOverflowEnabled={glide.rising || footerHeld}
+                onTouchStart={wayBack.onTouchStart}
                 // UIKit would add the safe area to the indicator itself where the viewport reaches the screen's edge.
                 {...(endInContent ? { automaticallyAdjustsScrollIndicatorInsets: false, scrollIndicatorInsets: { bottom: bottomInset + reach } } : {})}
                 {...bodyScrollProps}
@@ -2257,23 +2308,21 @@ export function Sheet({
                 <Animated.View style={{ flexGrow: 1, gap: sheetRecipe.body.gap, transform: [{ translateY: bodyPulls.own.pin }] }}>
                 {/* The body already scrolls; a scroller nested in it must not adopt the sheet's pull a second time. */}
                 <SheetBodyContext.Provider value><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={null}><KeyboardGlideContext.Provider value={null}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider></SheetBodyContext.Provider>
+                {/* `auto`: at the sheet's end where the body leaves room, which is where it stood. */}
+                {footerScrolls ? <View ref={footerPlaceRef} testID="hjm-sheet-footer" collapsable={false} onLayout={measureEnds} style={{ ...footerStyle, marginTop: "auto" }}>{footerContent}</View> : null}
                 </Animated.View>
               </Animated.ScrollView>
               </View>
             ) : <View {...(canSwipe ? dragResponders.body.panHandlers : {})} style={{ gap: sheetRecipe.body.gap, flexShrink: 1, ...bodyFill }}><SheetBodyContext.Provider value><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={nestedBodyScroll}><KeyboardGlideContext.Provider value={bodyGlide}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider></SheetBodyContext.Provider></View>}
-            {footer ? (
+            {footer && !footerScrolls ? (
               /* Its place is heard here: inside this wrapper the footer never moves. */
               <Animated.View pointerEvents="box-none" collapsable={false} onLayout={footerGlide.refresh} style={{ flexShrink: 0, transform: [{ translateY: footerGlide.value }] }}>
               <View
                 ref={footerPlaceRef}
                 testID="hjm-sheet-footer"
                 collapsable={false}
-                style={{
-                  gap: sheetRecipe.footer.gap,
-                  flexShrink: 0,
-                  paddingTop: sheetRecipe.footer.paddingTop,
-                  ...footerGlide.fixedStyle,
-                }}
+                {...(footerMayScroll ? { onLayout: measureEnds } : {})}
+                style={{ ...footerStyle, ...footerGlide.fixedStyle }}
               >
                 {/* On its way the footer passes over the body, which is cut only once it has arrived. */}
                 {footerGlide.moving ? <View testID="hjm-sheet-footer-cover" pointerEvents="none" style={{ position: "absolute", top: 0, bottom: -viewportHeight,
@@ -2282,8 +2331,7 @@ export function Sheet({
                 {scrollable ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: -sheetRecipe.content.paddingHorizontal, right: -sheetRecipe.content.paddingHorizontal }}>
                   <ScrollEdgeFade testID="hjm-sheet-footer-fade" visible={moreBelow} color={contentBackground} gap={sheetRecipe.body.gap - sheetBodyBlockRoom} />
                 </View> : null}
-                {/* The Sheet owns the inset; composing BottomCTA must not inset the action a second time. */}
-                <ScreenFooterContext.Provider value={{ bottomPadding: endPadding }}><SheetFooterActions narrow={/* A side panel is at most 420 wide. */ side || windowWidth < sheetRecipe.footer.fillBelow}>{footer}</SheetFooterActions></ScreenFooterContext.Provider>
+                {footerContent}
               </View>
               </Animated.View>
             ) : null}

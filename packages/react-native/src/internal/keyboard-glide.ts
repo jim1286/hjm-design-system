@@ -274,6 +274,8 @@ const neverHeld = () => false;
 export type KeyboardGlide = Readonly<{
   /** The keyboard the layout is drawn for: behind the real one until a rise has ended. */
   layout: KeyboardLift;
+  /** The keyboard the layout is on its way to; a held surface keeps the one it was caught with. */
+  goal: KeyboardLift;
   /** The keyboard has come up further than the layout has been cut. */
   rising: boolean;
   scope: KeyboardGlideScope;
@@ -343,7 +345,7 @@ export function useKeyboardGlide({ target, timing, event, viewport = 0, held = n
     leave: (part: GlidePart, motion: StartMotion) => engine.leave(part, motion),
     reset: () => engine.reset(),
   }));
-  return { ...api, layout: next, rising: goal.inset > next.inset };
+  return { ...api, layout: next, goal, rising: goal.inset > next.inset };
 }
 
 export type GlidePartView = Readonly<{

@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { control } from "@hjmds/design-contracts/foundations";
-import { useFocusedInputReveal, useRevealWithGlide } from "./focused-input-reveal.js";
+import { useFocusedInputReveal, useRevealWithGlide, useWayBack } from "./focused-input-reveal.js";
 import { measurePlace, type KeyboardGlide } from "./keyboard-glide.js";
 
 /** A shorter strip of the body than a labelled field is no use to scroll in. A body that is shorter itself asks for less. */
@@ -12,9 +12,7 @@ const leastBody = control.minTouchTarget * 2;
  *
  * `held`: `whole` is no longer needed, but the keyboard turned back before it cut the card, whose content may still be on
  * its way up with it. A card that keeps its size has to be seen scrolling back, title and actions included, before they
- * leave the scroller: parted at once, all of it jumped home in one frame (2026-12-24 review). That quarter of a
- * second takes no drag: Android does not tell of one the system takes away, so a card waiting for its end could wait for
- * ever, and one that parted under the finger would move its content by the title's height.
+ * leave the scroller (`useWayBack`).
  */
 type Turn = Readonly<{ whole: boolean; held: boolean; goal: number; inset: number; rising: boolean }>;
 
@@ -97,12 +95,12 @@ export function DialogFrame({ glide, goal, pendingCut, padding, gap, title = nul
     const next = judge();
     setTurn(now => next === null || next === (now.whole && !now.held) ? now : { ...now, whole: next, held: false });
     // On the way back only its end can have moved. The layout of the parted card looks for the field again.
-    if (held) settle();
+    if (held) wayBack.settle();
     else reveal.onLayoutChange();
   };
 
   const reveal = useFocusedInputReveal(scroller, { mode: "focus", pendingCut });
-  const { carryOver, comeBack } = reveal;
+  const { carryOver } = reveal;
   // How far down the content the body starts.
   const lead = useRef(0);
   const wasWhole = useRef(whole);
@@ -117,11 +115,7 @@ export function DialogFrame({ glide, goal, pendingCut, padding, gap, title = nul
   // Hears of a step only in the commit that knows whether the title and the actions scroll along.
   // A held card counts as parted already: the scroll that ends the hold has brought the field where it belongs.
   useRevealWithGlide(reveal, { layout: { inset: turn.inset }, rising: turn.rising }, turn.goal, String(whole && !held));
-  /** Ends the hold where parting the card moves nothing. */
-  const settle = useCallback(() => {
-    if (comeBack(lead.current)) setTurn(now => now.held ? { ...now, whole: false, held: false } : now);
-  }, [comeBack]);
-  useLayoutEffect(() => { if (held) settle(); }, [held, settle, turn.goal, turn.rising]);
+  const wayBack = useWayBack(reveal, { held, lead, goal: turn.goal, rising: turn.rising, end: () => setTurn(now => now.held ? { ...now, whole: false, held: false } : now) });
 
   const beside = !whole;
   const titleGroup = title === null ? null : <View ref={titlePlace} testID="hjm-dialog-title" collapsable={false}>{title}</View>;
@@ -144,13 +138,9 @@ export function DialogFrame({ glide, goal, pendingCut, padding, gap, title = nul
         // may have to start from there.
         scrollToOverflowEnabled={rising || held}
         scrollEventThrottle={16}
-        // Where it stands is all that ends a hold. The end of a scroll is not listened for: Android also tells of the end
-        // of one that was cancelled, and takes the buttons' taps for as long as it is asked to tell and a scroll runs.
-        onScroll={event => { reveal.onScroll(event); if (held) settle(); }}
-        // A drag from before the card was held ends a scroll of ours without a word: ask anew. So may a touch in UIKit; an
-        // Android scroll runs on under one.
-        onScrollBeginDrag={() => { reveal.interrupted(); if (held) settle(); }}
-        onTouchStart={held && Platform.OS === "ios" ? () => { reveal.interrupted(); settle(); } : undefined}
+        onScroll={wayBack.onScroll}
+        onScrollBeginDrag={wayBack.onScrollBeginDrag}
+        onTouchStart={wayBack.onTouchStart}
         onFocus={reveal.focusProps.onFocus}
         onLayout={onResize}
         onContentSizeChange={onResize}
