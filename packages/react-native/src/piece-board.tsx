@@ -42,6 +42,7 @@ import {
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { Button, IconButton } from "./actions.js";
 import { warnOnce } from "./internal/diagnostics.js";
+import { SlotGlyph } from "./internal/lucide-glyph.js";
 import { OwnedTouch } from "./internal/owned-touch.js";
 import { settleValue } from "./internal/settle-value.js";
 import { resolveNativeElevationStyle } from "./internal/styles.js";
@@ -313,7 +314,7 @@ export function PieceBoard({
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: pieceBoardRecipe.controlsGap }}>
           {/* The board does not mirror, so neither do its arrows. */}
           <View style={{ direction: "ltr", flexDirection: "row", gap: pieceBoardRecipe.controlsGap }}>
-            {steps.map(([direction, Glyph]) => <IconButton key={direction} label={labels[direction]} tone="secondary" onPress={() => step(assisted.piece, assisted.picked, direction)}><Glyph /></IconButton>)}
+            {steps.map(([direction, icon]) => <IconButton key={direction} label={labels[direction]} tone="secondary" onPress={() => step(assisted.piece, assisted.picked, direction)}><SlotGlyph icon={icon} /></IconButton>)}
           </View>
           <Button disabled={!assisted.open || samePieceBoardPlace(assisted.piece.at, assisted.picked.at)} onPress={() => commit(assisted.piece, assisted.picked.at)}>{labels.place}</Button>
           {assisted.piece.at && onRemove ? <Button tone="secondary" onPress={() => { setPicked(null); onRemove(assisted.piece.id); }}>{labels.tray}</Button> : null}

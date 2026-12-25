@@ -8,6 +8,7 @@ import { spacing } from "@hjmds/design-contracts/foundations";
 import { resolveSwipeAreaDirection, swipeAreaDirections, swipeAreaRecipe, type SwipeAreaDirection } from "@hjmds/design-contracts/components/swipe-area";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { IconButton } from "./actions.js";
+import { SlotGlyph } from "./internal/lucide-glyph.js";
 import { OwnedTouch } from "./internal/owned-touch.js";
 
 export type { SwipeAreaDirection };
@@ -54,10 +55,9 @@ export function SwipeArea({ children, onSwipe, directionLabels, disabled = false
       </OwnedTouch>
       {screenReader ? (
         <View style={{ flexDirection: "row", justifyContent: "center", gap: spacing[swipeAreaRecipe.gap] }}>
-          {swipeAreaDirections.map((direction) => {
-            const Glyph = glyphs[direction];
-            return <IconButton key={direction} label={directionLabels[direction]} tone="secondary" disabled={disabled} onPress={() => onSwipe(direction)}><Glyph /></IconButton>;
-          })}
+          {swipeAreaDirections.map((direction) => (
+            <IconButton key={direction} label={directionLabels[direction]} tone="secondary" disabled={disabled} onPress={() => onSwipe(direction)}><SlotGlyph icon={glyphs[direction]} /></IconButton>
+          ))}
         </View>
       ) : null}
     </View>

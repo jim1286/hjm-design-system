@@ -11,6 +11,7 @@ import {
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { IconButton } from "./actions.js";
 import { ColorSwatchPicker } from "./color-picker.js";
+import { SlotGlyph } from "./internal/lucide-glyph.js";
 import { OwnedTouch } from "./internal/owned-touch.js";
 import { useHjmTextFace } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
@@ -166,8 +167,8 @@ export function DrawingPad({ label, value, onValueChange, inks, labels, shape, g
         <ColorSwatchPicker label={labels.inks} labelVisibility="hidden" layout="scroll" layoutStyle={{ flex: 1 }} disabled={disabled}
           colors={[...byColor.keys()]} value={erasing ? null : inkColor(ink)} getColorLabel={(color) => byColor.get(color)?.label ?? color}
           onValueChange={(color) => { const picked = byColor.get(color); if (picked) { setInk(picked.ink); setErasing(false); } }} />
-        <IconButton label={labels.eraser} tone={erasing ? "primary" : "ghost"} selected={erasing} disabled={disabled} onPress={() => setErasing((on) => !on)}><Eraser /></IconButton>
-        <IconButton label={labels.undo} tone="ghost" disabled={disabled || value === ""} onPress={() => onValueChange(undoDrawingStroke(value))}><Undo2 /></IconButton>
+        <IconButton label={labels.eraser} tone={erasing ? "primary" : "ghost"} selected={erasing} disabled={disabled} onPress={() => setErasing((on) => !on)}><SlotGlyph icon={Eraser} /></IconButton>
+        <IconButton label={labels.undo} tone="ghost" disabled={disabled || value === ""} onPress={() => onValueChange(undoDrawingStroke(value))}><SlotGlyph icon={Undo2} /></IconButton>
       </View>
     </View>
   );

@@ -2,7 +2,9 @@ import { act, create, type ReactTestInstance, type ReactTestRenderer } from "rea
 import { afterEach, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 import { Animated } from "react-native";
+import { IconButton } from "../src/actions.js";
 import { DrawingPad, DrawingView } from "../src/drawing-pad.js";
+import { LucideGlyph } from "../src/internal/lucide-glyph.js";
 import { OwnedTouch } from "../src/internal/owned-touch.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { SpinWheel } from "../src/spin-wheel.js";
@@ -106,6 +108,16 @@ it("DrawingPad marks a wide drawing, keeps what was drawn when the touch is take
   show(pad("k0101"));
   act(() => lift(100, 100));
   expect(changed).toHaveBeenCalledTimes(1);
+});
+
+it("DrawingPad's tools take the button's ink, not black", () => {
+  const root = show(<DrawingPad label="그림" value="" onValueChange={() => {}} {...drawingInks} />);
+  for (const label of ["지우개", "되돌리기"]) {
+    const button = root.find((node) => node.type === IconButton && node.props.label === label);
+    const { color } = button.findByType(LucideGlyph).props;
+    expect(color).toMatch(/^(#|rgb)/);
+    expect(color).not.toMatch(/^#000(000)?$/);
+  }
 });
 
 it("a guide lies over the ink, is read out and stays out of the value; DrawingView shows it only when given", () => {
