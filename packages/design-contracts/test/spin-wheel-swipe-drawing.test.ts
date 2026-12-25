@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appendDrawingStroke, decodeDrawing, drawingStrokePath, encodeDrawingStroke, simplifyDrawingPoints, undoDrawingStroke } from "../src/drawing-pad.js";
+import { appendDrawingStroke, decodeDrawing, drawingPadRecipe, drawingPoint, drawingStrokePath, encodeDrawingStroke, simplifyDrawingPoints, undoDrawingStroke } from "../src/drawing-pad.js";
 import { resolveSpinWheelRest, resolveSpinWheelSlices, resolveSpinWheelTarget } from "../src/spin-wheel.js";
 import { resolveSwipeAreaDirection } from "../src/swipe-area.js";
 
@@ -59,6 +59,16 @@ describe("DrawingPad value", () => {
     expect(appendDrawingStroke(one, { ink: "black", points: circle }, 40)).toBeNull();
     expect(decodeDrawing(`${one}.oops.k12`)).toHaveLength(1);
     expect(decodeDrawing("")).toEqual([]);
+  });
+  it("puts a touch where the grid is drawn, inside the border, and holds it at the edge", () => {
+    const width = 322, drawn = (width - 2) / drawingPadRecipe.grid;
+    for (const at of [[1, 1], [40, 30], [161, 53], [300, 300]] as const) {
+      const point = drawingPoint({ x: at[0], y: at[1] }, width);
+      expect(Math.abs(1 + point[0] * drawn - at[0])).toBeLessThan(0.17);
+      expect(Math.abs(1 + point[1] * drawn - at[1])).toBeLessThan(0.17);
+    }
+    expect(drawingPoint({ x: -40, y: 999 }, width)).toEqual([0, 1023]);
+    expect(drawingPoint({ x: 322, y: 0 }, width)).toEqual([1023, 0]);
   });
 });
 

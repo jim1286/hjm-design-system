@@ -1,4 +1,5 @@
 import { DRAWING_INK_COLORS } from "./drawing-editor.js";
+import { stroke as strokeWidth } from "./foundations.js";
 
 /**
  * DrawingPad / DrawingView (2026-12-22 Utilverse parts loop: a picture diary kept every touch point as JSON numbers, so
@@ -26,9 +27,23 @@ export const drawingPadRecipe = {
   bend: 28,
   /** Leaves room for the tools and one text field under the paper on a phone sheet. */
   maxSize: 320,
+  /** The line around the paper. The grid lies inside it. */
+  border: strokeWidth.default,
   /** Fits a private text field of a mini-app record with room to spare. */
   defaultMaxLength: 8000,
 } as const;
+
+/**
+ * Where a touch lies on the grid. It is measured from the outer edge of a paper `width` wide, and the grid lies inside the
+ * border (2026-12-25: read from the outer edge, the ink ran up to 1.4pt from the finger). Outside the paper it is held at
+ * the edge.
+ */
+export function drawingPoint(touch: Readonly<{ x: number; y: number }>, width: number): readonly [number, number] {
+  const { grid, border } = drawingPadRecipe;
+  const scale = grid / Math.max(width - border * 2, 1);
+  const hold = (at: number) => Math.max(0, Math.min(grid - 1, Math.round((at - border) * scale)));
+  return [hold(touch.x), hold(touch.y)];
+}
 
 // Stored text: the order and letters never change, a new ink goes last with a new letter ("x" is the eraser).
 const inks = ["black", "red", "orange", "yellow", "green", "blue", "purple", "pink", "brown"] as const satisfies readonly DrawingInk[];

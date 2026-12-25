@@ -5,7 +5,7 @@ import Eraser from "lucide-react-native/icons/eraser";
 import Undo2 from "lucide-react-native/icons/undo-2";
 import { spacing } from "@hjmds/design-contracts/foundations";
 import {
-  appendDrawingStroke, decodeDrawing, drawingPadInkColors, drawingPadPaper, drawingPadRecipe, drawingStrokePath, undoDrawingStroke, type DrawingInk, type DrawingPadInk, type DrawingPadStroke,
+  appendDrawingStroke, decodeDrawing, drawingPadInkColors, drawingPadPaper, drawingPadRecipe, drawingPoint, drawingStrokePath, undoDrawingStroke, type DrawingInk, type DrawingPadInk, type DrawingPadStroke,
 } from "@hjmds/design-contracts/components/drawing-pad";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { IconButton } from "./actions.js";
@@ -43,7 +43,7 @@ export function DrawingView({ label, value, layoutStyle }: DrawingViewProps) {
   const theme = useHjmNativeTheme();
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} pointerEvents="none"
-      style={[{ width: "100%", aspectRatio: 1, overflow: "hidden", borderRadius: theme.tokens.radius.sm, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: drawingPadPaper }, layoutStyle]}>
+      style={[{ width: "100%", aspectRatio: 1, overflow: "hidden", borderRadius: theme.tokens.radius.sm, borderWidth: drawingPadRecipe.border, borderColor: theme.colors.border, backgroundColor: drawingPadPaper }, layoutStyle]}>
       <Svg width="100%" height="100%" viewBox={viewBox}><Strokes value={value} /></Svg>
     </View>
   );
@@ -81,11 +81,6 @@ export function DrawingPad({ label, value, onValueChange, inks, labels, maxLengt
   const active = useRef<DrawingPadStroke | null>(null);
   const size = useRef(0);
 
-  const point = (touch: Readonly<{ x: number; y: number }>): readonly [number, number] => {
-    const scale = drawingPadRecipe.grid / Math.max(size.current, 1);
-    const clamp = (at: number) => Math.max(0, Math.min(drawingPadRecipe.grid - 1, Math.round(at * scale)));
-    return [clamp(touch.x), clamp(touch.y)];
-  };
   const finish = () => {
     const stroke = active.current;
     active.current = null;
@@ -100,14 +95,14 @@ export function DrawingPad({ label, value, onValueChange, inks, labels, maxLengt
   return (
     <View style={[{ alignSelf: "center", width: "100%", maxWidth: drawingPadRecipe.maxSize, gap: spacing.sm }, layoutStyle]}>
       <OwnedTouch disabled={disabled} onEnd={finish}
-        onDown={(at) => { active.current = { ink: erasing ? "eraser" : ink, points: [point(at)] }; setDraft(active.current); }}
+        onDown={(at) => { active.current = { ink: erasing ? "eraser" : ink, points: [drawingPoint(at, size.current)] }; setDraft(active.current); }}
         onMove={(at) => {
           if (!active.current) return;
-          active.current = { ...active.current, points: [...active.current.points, point(at)] };
+          active.current = { ...active.current, points: [...active.current.points, drawingPoint(at, size.current)] };
           setDraft(active.current);
         }}>
         <View accessible accessibilityRole="image" accessibilityLabel={label} collapsable={false}
-          style={{ width: "100%", aspectRatio: 1, overflow: "hidden", borderRadius: theme.tokens.radius.md, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: drawingPadPaper }}
+          style={{ width: "100%", aspectRatio: 1, overflow: "hidden", borderRadius: theme.tokens.radius.md, borderWidth: drawingPadRecipe.border, borderColor: theme.colors.border, backgroundColor: drawingPadPaper }}
           onLayout={(event) => { size.current = event.nativeEvent.layout.width; }}>
           <Svg pointerEvents="none" width="100%" height="100%" viewBox={viewBox}>
             <Strokes value={value} />
