@@ -2785,6 +2785,15 @@
         "role": "supplemental"
       },
       {
+        "name": "CellTrace",
+        "source": "packages/react-native/src/cell-trace.tsx",
+        "entries": [
+          "./cell-trace"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "ChartLegend",
         "source": "packages/react-native/src/chart.tsx",
         "entries": [
@@ -4114,6 +4123,15 @@
         ],
         "canonicalComponent": "PhotoSourceSheet",
         "role": "canonical"
+      },
+      {
+        "name": "PieceBoard",
+        "source": "packages/react-native/src/piece-board.tsx",
+        "entries": [
+          "./piece-board"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
       },
       {
         "name": "PieChart",

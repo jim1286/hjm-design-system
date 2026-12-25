@@ -134,7 +134,8 @@ export const PLATFORM_ONLY = {
   native: {
     ...platformOnlyComponents("native"),
     "컴포넌트/입력/단계별 선택": NATIVE_API,
-    "컴포넌트/입력/칸 격자": "CellGrid 베타. Web renderer가 아직 없다(usage/components/cell-grid.md D4)",
+    "컴포넌트/입력/칸 격자": "CellGrid·CellTrace 베타. Web renderer가 아직 없다(usage/components/cell-grid.md D4)",
+    "컴포넌트/입력/조각 판": "PieceBoard 베타. Web renderer가 아직 없다(usage/components/piece-board.md)",
     "컴포넌트/입력/카드 넘겨 고르기": "SwipeDeck 베타. Web renderer가 아직 없다(usage/components/swipe-deck.md D4)",
     "컴포넌트/상태와 알림/리퀴드 토스트": "Native 선택 설치 확장(enhanced Toast). Web Toast에는 같은 표현이 없다",
     "구성/비교와 검증/네이티브 컴포넌트 기기 확인": "Native renderer를 기기에서 한 화면에 모아 보는 확인용 항목",

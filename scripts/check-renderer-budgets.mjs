@@ -809,6 +809,8 @@ async function checkRenderer(renderer) {
         // Their touch has to beat a scroll view's, which only a native recognizer can (internal/owned-touch.tsx, 2026-12-22).
         "./swipe-area": ["react-native-gesture-handler"],
         "./drawing-pad": ["react-native-gesture-handler"],
+        "./cell-trace": ["react-native-gesture-handler"],
+        "./piece-board": ["react-native-gesture-handler"],
       };
     if (!optionalEntries.has(exportPath)) {
       for (const [peer, metadata] of Object.entries(packageJson.peerDependenciesMeta ?? {})) {

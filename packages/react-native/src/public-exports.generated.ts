@@ -102,6 +102,9 @@ export const publicExportEntries = {
   CellGrid: [
     "./cell-grid"
   ],
+  CellTrace: [
+    "./cell-trace"
+  ],
   ChartLegend: [
     "./chart"
   ],
@@ -537,6 +540,9 @@ export const publicExportEntries = {
   ],
   PhotoSourceSheet: [
     "./screen-flows"
+  ],
+  PieceBoard: [
+    "./piece-board"
   ],
   PieChart: [
     "./chart"

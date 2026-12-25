@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Native
 - 적용: 미게시(2.9.0 이후)
-- 검토일: 2026-12-22
+- 검토일: 2026-12-25
 - 근거: `src/swipe-area.ts`, Native `src/swipe-area.tsx`. 독립 계약 문서 없음(supplemental)
 - 스토리북: 없음
 
@@ -20,6 +20,7 @@
 | 상황 | 대신 쓸 것 |
 | --- | --- |
 | 칸을 눌러 두는 판 | [CellGrid](cell-grid.md)의 `onCellPress` |
+| 조각 하나를 집어 다른 자리로 옮기는 판 | [PieceBoard](piece-board.md) |
 | 카드를 좌우로 넘겨 고르기 | [SwipeDeck](swipe-deck.md) |
 | 목록 줄을 밀어 행동 보기 | [SwipeActions](swipe-actions.md) |
 

@@ -75,6 +75,12 @@ const supplemental = new Set([
   // flickers a text), SwipeArea (a board moved by swiping; CellGrid presses cells, SwipeDeck sorts cards), DrawingPad and
   // DrawingView (a pad inside a form that keeps its strokes as a string; DrawingEditor is a full screen exporting a photo).
   "SpinWheel", "SwipeArea", "DrawingPad", "DrawingView",
+  // 2026-12-25 Utilverse parts, Native Beta, own subpath: CellTrace (a finger runs over the cells of a board and the product
+  // gets the path; CellGrid presses one cell and needs no gesture peer, SwipeArea reports only a direction).
+  "CellTrace",
+  // 2026-12-25 Utilverse parts, Native Beta, own subpath: PieceBoard (pieces covering several cells dragged between a board
+  // and its tray; CellGrid presses cells, SwipeArea moves the whole board, SortableCollection has an order and no places).
+  "PieceBoard",
   // 2026-12-23 redesign, Beta, own subpaths: ProportionBar (one total split into parts; Progress is one value, BarChart has
   // axes), JourneyProgress (a traveller on a line, guessed or observed), RefreshingContent, and the compositions SheetSteps,
   // CompletionScreen and ListMotion/ListMotionRow (SortableCollection owns dragging).

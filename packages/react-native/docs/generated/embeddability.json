@@ -2067,6 +2067,21 @@
       }
     },
     {
+      "subpath": "./cell-trace",
+      "name": "CellTrace",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-gesture-handler"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./chart",
       "name": "BarChart",
       "presentation": "none",
@@ -4638,6 +4653,36 @@
           "forwardedRef",
           "ref"
         ]
+      }
+    },
+    {
+      "subpath": "./piece-board",
+      "name": "PieceBoard",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-gesture-handler"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./piece-board",
+      "name": "pieceBoardCells",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-gesture-handler"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
       }
     },
     {

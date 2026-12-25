@@ -46,6 +46,12 @@
       "import": "./dist/cell-grid.js",
       "default": "./dist/cell-grid.js"
     },
+    "./cell-trace": {
+      "types": "./dist/cell-trace.d.ts",
+      "react-native": "./dist/cell-trace.js",
+      "import": "./dist/cell-trace.js",
+      "default": "./dist/cell-trace.js"
+    },
     "./flip-card": {
       "types": "./dist/flip-card.d.ts",
       "react-native": "./dist/flip-card.js",
@@ -75,6 +81,12 @@
       "react-native": "./dist/drawing-pad.js",
       "import": "./dist/drawing-pad.js",
       "default": "./dist/drawing-pad.js"
+    },
+    "./piece-board": {
+      "types": "./dist/piece-board.d.ts",
+      "react-native": "./dist/piece-board.js",
+      "import": "./dist/piece-board.js",
+      "default": "./dist/piece-board.js"
     },
     "./launch-scene": {
       "types": "./dist/launch-scene.d.ts",
