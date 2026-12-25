@@ -10,14 +10,14 @@ import {
   type AuthScreenPolicyLinkDescriptor,
 } from "@hjmds/design-contracts/components/auth-screen";
 import { initialFocusDefaults, screenHeaderRecipe, screenPatternRecipe, validateScreenExit, type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
-import { Fragment, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ScreenExitButton, type ScreenExit } from "./internal/screen-exit.js";
 import { Heading } from "./heading.js";
 import { InitialFocusProvider, useInitialFocusScope } from "./internal/initial-focus.js";
 import { AuthScreenHeroContext } from "./internal/slot-contexts.js";
 import { InheritedTextAlignContext } from "./internal/text-align.js";
 import { resolveScreenBottomPadding } from "./internal/screen-footer.js";
-import { KeyboardAvoidanceContext, NestedKeyboardOwnersContext, useInsideKeyboardAvoidance, useKeyboardAvoidanceHost, useKeyboardOverlap } from "./keyboard.js";
+import { KeyboardAvoidanceContext, NestedKeyboardOwnersContext, useInsideKeyboardAvoidance, useKeyboardAvoidanceHost } from "./keyboard.js";
 import { useFocusedInputReveal, useRevealWithGlide } from "./internal/focused-input-reveal.js";
 import { KeyboardGlideContext, measurePlace, useGlidePart, type KeyboardLift } from "./internal/keyboard-glide.js";
 import { Text } from "./primitives.js";
@@ -172,12 +172,17 @@ export function AuthScreenLayout({
   if (pending && !pendingLabel.trim()) throw new TypeError("AuthScreen pendingLabel must not be empty");
   if (!Number.isFinite(safeAreaBottom) || safeAreaBottom < 0) throw new RangeError("AuthScreenLayout safeAreaBottom must be non-negative");
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  // Only a keyboard flag: automaticallyAdjustKeyboardInsets already pads the overlap, which clears the home indicator.
+  // iOS pads the overlap itself (automaticallyAdjustKeyboardInsets), which clears the home indicator: only a flag there.
   // The ScrollView class exposes its host view (with measureInWindow) through getNativeScrollRef.
   const keyboardHost = useMemo(() => ({ get current() { return scrollRef.current?.getNativeScrollRef?.() ?? null; } }), []);
   const insideAvoidance = useInsideKeyboardAvoidance();
-  const centeredOverlap = useKeyboardOverlap(keyboardHost, !question);
-  const keyboardOpen = centeredOverlap > 0;
+  const { overlap: centeredOverlap, onHostLayout: onCenteredLayout } = useKeyboardAvoidanceHost(keyboardHost, !question);
+  // Android has no such inset, and an edge-to-edge window keeps its height under the keyboard: the content's end makes the
+  // room here (2026-12-25 Diairy review login, its fields and button lay under the keyboard with nothing to scroll). A
+  // window that shrinks by itself has no overlap.
+  const android = Platform.OS === "android";
+  const centeredRoom = android && !insideAvoidance ? centeredOverlap : 0;
+  const [viewportHeight, setViewportHeight] = useState(0);
   const rootRef = useRef<ComponentRef<typeof View>>(null);
   const avoidKeyboard = question && !insideAvoidance;
   const { overlap, glide, nestedOwners, onHostLayout } = useKeyboardAvoidanceHost(rootRef, avoidKeyboard);
@@ -193,12 +198,16 @@ export function AuthScreenLayout({
     ? { enabled: avoidKeyboard, mode: "keyboard", pendingCut: () => glide.pending(bodyRoomLost) }
     // iOS insets the centered scroller for the keyboard and shows the field itself, but only as the keyboard comes. The
     // viewport keeps its height under it.
-    : { enabled: Platform.OS === "ios", mode: "keyboard", covered: centeredOverlap, systemReveals: true });
+    : { enabled: Platform.OS === "ios" || (android && !insideAvoidance), mode: "keyboard", covered: centeredOverlap, systemReveals: !android });
   useRevealWithGlide(focusedInputReveal, glide, overlap);
+  // Android reports the keyboard once it stands; the field can be scrolled to when the room for it is in the content.
+  useLayoutEffect(() => { if (centeredRoom > 0) focusedInputReveal.onRise(); }, [centeredRoom, focusedInputReveal]);
   const { height: windowHeight } = useWindowDimensions();
   const { colors, designProfile } = useHjmNativeTheme();
   const ground = glideScope?.ground ?? (designProfile?.material.canvas ? undefined : colors.bg);
-  const paddingBottom = resolveScreenBottomPadding(resolved.paddingBlock, safeAreaBottom, keyboardOpen);
+  const restingPadding = resolveScreenBottomPadding(resolved.paddingBlock, safeAreaBottom, false);
+  // The keyboard covers the system bar, so its padding is not added to the room.
+  const paddingBottom = centeredOverlap > 0 ? resolved.paddingBlock + centeredRoom : restingPadding;
   const focusScope = useInitialFocusScope({ mode: initialFocus });
   const hasNotice = notice !== undefined && notice !== null && notice !== false;
   const [noticeHeight, setNoticeHeight] = useState(0);
@@ -274,11 +283,14 @@ export function AuthScreenLayout({
       keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
       automaticallyAdjustKeyboardInsets
       scrollEventThrottle={16}
+      onLayout={android ? event => { setViewportHeight(event.nativeEvent.layout.height); onCenteredLayout(); } : undefined}
       onFocus={focusedInputReveal.focusProps.onFocus}
       onScroll={focusedInputReveal.onScroll}
       onContentSizeChange={focusedInputReveal.onLayoutChange}
       contentContainerStyle={{
         flexGrow: 1,
+        // Longer by what the end's padding gained: the centred block stays where it was and only scrolls.
+        ...(centeredRoom > 0 ? { minHeight: viewportHeight + paddingBottom - restingPadding } : {}),
         paddingHorizontal: resolved.paddingInline,
         paddingTop: resolved.paddingBlock,
         paddingBottom,

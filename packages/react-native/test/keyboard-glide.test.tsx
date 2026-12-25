@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sheetRecipe } from "@hjmds/design-contracts/recipes";
 import { spacing } from "@hjmds/design-contracts/foundations";
 import { AuthScreenLayout } from "../src/auth-screen.js";
-import { KeyboardAvoiding } from "../src/keyboard.js";
+import { KeyboardAvoiding, KeyboardAvoidanceContext } from "../src/keyboard.js";
 import { resolveKeyboardInset } from "@hjmds/design-contracts/components/native-platform";
 import { Dialog, Sheet } from "../src/overlays.js";
 import { HjmNativeProvider } from "../src/provider.js";
@@ -498,6 +498,32 @@ describe("screens", () => {
     motion.finish();
     expect(pad()).toBe(KEYBOARD);
   });
+});
+
+// 2026-12-25 Diairy review login on Android: the fields and the button lay under the keyboard with nothing to scroll.
+it.each([["android", false], ["android", true], ["ios", false]] as const)("makes room under a centred auth screen where the platform does not (%s, already avoided: %s)", (os, avoided) => {
+  (Platform as { OS: string }).OS = os;
+  type Read = (x: number, y: number, width: number, height: number) => void;
+  const scrollTo = vi.fn(), window = { measureInWindow: (read: Read) => read(0, 0, 390, WINDOW) };
+  focused = { measureInWindow: (read: Read) => read(0, 700, 300, 50) };
+  const screen = <AuthScreenLayout testID="login" safeAreaBottom={48} hero={<Text>Hi</Text>} main={<TextInput />} />;
+  mount(avoided ? <KeyboardAvoidanceContext.Provider value>{screen}</KeyboardAvoidanceContext.Provider> : screen, () => null,
+    () => ({ ...window, scrollTo, getNativeScrollRef: () => window, getInnerViewRef: () => window }));
+  const content = () => flat(byId("login").props.contentContainerStyle);
+  act(() => byId("login").props.onLayout?.({ nativeEvent: { layout: { height: WINDOW } } }));
+  const rest = content();
+  act(() => { keyboard.__emit("keyboardWillChangeFrame", KEYBOARD, {}); keyboard.__emit("keyboardDidShow", KEYBOARD, {}); });
+  if (os === "android" && !avoided) {
+    // The block between the paddings keeps its height, so nothing in it moves but by the scroll.
+    expect(content().minHeight - content().paddingBottom).toBe(WINDOW - rest.paddingBottom);
+    expect(content().paddingBottom).toBe(rest.paddingTop + KEYBOARD);
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 750 + 16 - (WINDOW - KEYBOARD), animated: true });
+  } else {
+    expect(content()).toEqual({ ...rest, paddingBottom: rest.paddingTop });
+    expect(scrollTo).not.toHaveBeenCalled();
+  }
+  act(() => { keyboard.__emit("keyboardWillHide"); keyboard.__emit("keyboardDidHide"); });
+  expect(content()).toEqual(rest);
 });
 
 it("lifts a dialog's card by half of what the keyboard takes, and cuts without a step", () => {
