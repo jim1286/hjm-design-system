@@ -99,7 +99,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [Dialog](components/dialog.md) | 오버레이 | 화면 흐름을 잠시 멈추고 사용자의 주의가 필요한 **짧은 작업**에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Divider](components/divider.md) | 레이아웃 | 서로 다른 내용 묶음 사이에 얇은 구분선이 필요할 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [DrawingEditor](components/drawing-editor.md) | 입력 | 펜·지우개로 그림을 그리고 이미지로 저장하는 전체 편집 화면에 쓴다. | 1.49.0 | Web · Native | Web stable / Native stable | 배포 |
-| [DrawingPad](components/drawing-pad.md) | — | 입력 화면 **안에** 손으로 그리는 칸이 필요할 때(그림일기, 얼굴 그리기, 낙서) 쓴다. | 미게시(2.9.0 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [DrawingPad](components/drawing-pad.md) | — | 입력 화면 **안에** 손으로 그리거나 쓰는 칸이 필요할 때(그림일기, 낙서, 글자 따라 쓰기, 받아쓰기, 이름 쓰기) 쓴다. | 미게시(2.9.0 이후) | Native | 개별 API 계약 참조 | 배포 |
 | [DrawingView](components/drawing-view.md) | — | DrawingPad가 저장한 그림을 목록 줄의 작은 그림이나 자세히 화면의 큰 그림으로 **보여 줄 때** 쓴다. | 미게시(2.9.0 이후) | Native | 개별 API 계약 참조 | 배포 |
 | [EditorScreen](components/editor-screen.md) | 레이아웃 | 글쓰기·프로필 수정처럼 한 화면 전체가 편집 흐름일 때 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [EffectSurface](components/effect-surface.md) | 시각 효과 | 환영·온보딩·빈 히어로처럼 분위기를 주는 배경이 필요할 때 내용 뒤에 장식 레이어(mesh·glow·grain)를 깐다. | 1.12.1 | Web · Native | 개별 API 계약 참조 | 배포 |

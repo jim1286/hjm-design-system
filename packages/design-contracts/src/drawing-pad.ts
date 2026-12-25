@@ -27,22 +27,70 @@ export const drawingPadRecipe = {
   bend: 28,
   /** Leaves room for the tools and one text field under the paper on a phone sheet. */
   maxSize: 320,
+  /** `wide` and `strip` are at most half as tall, so they may take the whole width of a large phone. */
+  wideMaxSize: 480,
   /** The line around the paper. The grid lies inside it. */
   border: strokeWidth.default,
+  /** Width ÷ height. A whole number, because it is also the digit stored in front of the strokes. */
+  shapes: { square: 1, wide: 2, strip: 3 },
+  /**
+   * Faint letters and lines over the ink. One dark ink at low opacity: it tints the white paper and leaves dark ink as it
+   * is, so the writing reads as lying on top although the guide is never under the eraser.
+   */
+  guide: {
+    ink: "black",
+    margin: 32,
+    /** Letters stay on one row while a box is at least this large (75pt on a 320pt pad); below it the largest boxes win. */
+    oneRow: 240,
+    maxBoxes: 100,
+    grid: { min: 4, max: 32 },
+    /** Of the box. Fixed shares of the em, not the font's own metrics: iOS and Android report different ones. */
+    letter: { size: 0.72, baseline: 0.36, opacity: 0.2 },
+    line: { width: 3, opacity: 0.32 },
+    cross: { width: 2, dash: [12, 12], opacity: 0.2 },
+  },
   /** Fits a private text field of a mini-app record with room to spare. */
   defaultMaxLength: 8000,
 } as const;
+
+/** Paper shape, width to height: `square` 1:1, `wide` 2:1, `strip` 3:1 (one line: a name, a signature). */
+export type DrawingShape = keyof typeof drawingPadRecipe.shapes;
+
+/** Faint marks on the paper. Never part of the stored drawing, and the eraser does not reach them. */
+export type DrawingGuide =
+  /** Letters to trace, one box each, up to 100. A space is an empty box, so "가   " is a model and three boxes to fill. */
+  | Readonly<{ kind: "letters"; text: string }>
+  /** Empty boxes to write in, 1–100. Their size and rows follow from the count. */
+  | Readonly<{ kind: "boxes"; count: number }>
+  /** Squared paper: `columns` squares across, 4–32. */
+  | Readonly<{ kind: "grid"; columns: number }>;
+
+/** Height of the paper on the 1024-wide grid. Both axes keep one unit, so a shape never stretches a stroke. */
+export const drawingShapeHeight = (shape: DrawingShape): number => Math.floor(drawingPadRecipe.grid / drawingPadRecipe.shapes[shape]);
+
+/** An unknown name (untyped code) draws the square. */
+export const drawingShapeOr = (shape: unknown): DrawingShape =>
+  typeof shape === "string" && Object.hasOwn(drawingPadRecipe.shapes, shape) ? shape as DrawingShape : "square";
+
+// A drawing that is not square starts with "#2" or "#3" (width ÷ height) as its own part. "#" is no ink letter, so a reader
+// from before shapes skips that part and still draws every stroke; a drawing without it is square, as all old ones are.
+const shapeMark = (shape: DrawingShape) => (shape === "square" ? "" : `#${drawingPadRecipe.shapes[shape]}`);
+export function readDrawingShape(value: string): DrawingShape {
+  const names = Object.keys(drawingPadRecipe.shapes) as DrawingShape[];
+  const first = value.split(".", 1)[0];
+  return names.find((name) => name !== "square" && shapeMark(name) === first) ?? "square";
+}
 
 /**
  * Where a touch lies on the grid. It is measured from the outer edge of a paper `width` wide, and the grid lies inside the
  * border (2026-12-25: read from the outer edge, the ink ran up to 1.4pt from the finger). Outside the paper it is held at
  * the edge.
  */
-export function drawingPoint(touch: Readonly<{ x: number; y: number }>, width: number): readonly [number, number] {
+export function drawingPoint(touch: Readonly<{ x: number; y: number }>, width: number, shape: DrawingShape): readonly [number, number] {
   const { grid, border } = drawingPadRecipe;
   const scale = grid / Math.max(width - border * 2, 1);
-  const hold = (at: number) => Math.max(0, Math.min(grid - 1, Math.round((at - border) * scale)));
-  return [hold(touch.x), hold(touch.y)];
+  const hold = (at: number, size: number) => Math.max(0, Math.min(size - 1, Math.round((at - border) * scale)));
+  return [hold(touch.x, grid), hold(touch.y, drawingShapeHeight(shape))];
 }
 
 // Stored text: the order and letters never change, a new ink goes last with a new letter ("x" is the eraser).
@@ -93,17 +141,19 @@ export function simplifyDrawingPoints(points: readonly (readonly [number, number
   return points.filter((_, index) => keep.has(index));
 }
 
-/** The drawing with one more stroke, or `null` when it would pass `maxLength`. */
-export function appendDrawingStroke(value: string, stroke: DrawingPadStroke, maxLength: number = drawingPadRecipe.defaultMaxLength): string | null {
+/** The drawing with one more stroke, or `null` when it would pass `maxLength`. `shape` marks an empty drawing only. */
+export function appendDrawingStroke(value: string, stroke: DrawingPadStroke, maxLength: number = drawingPadRecipe.defaultMaxLength, shape: DrawingShape = "square"): string | null {
   const text = encodeDrawingStroke({ ink: stroke.ink, points: simplifyDrawingPoints(stroke.points) });
-  const next = value === "" ? text : `${value}.${text}`;
+  const before = value === "" ? shapeMark(shape) : value;
+  const next = before === "" ? text : `${before}.${text}`;
   return next.length > maxLength ? null : next;
 }
 
-/** The drawing without its last stroke. */
+/** The drawing without its last stroke; `""` when none is left, also after a shape mark. */
 export function undoDrawingStroke(value: string): string {
   const at = value.lastIndexOf(".");
-  return at < 0 ? "" : value.slice(0, at);
+  const left = at < 0 ? "" : value.slice(0, at);
+  return left === shapeMark(readDrawingShape(left)) ? "" : left;
 }
 
 /**
@@ -126,4 +176,65 @@ export function drawingStrokePath(points: readonly (readonly [number, number])[]
     path += next ? `L${toward(point, index === 0 ? first : rest[index - 1]!)}Q${point[0]},${point[1]} ${toward(point, next)}` : `L${point[0]},${point[1]}`;
   });
   return path;
+}
+
+export type DrawingGuideMarks = Readonly<{
+  letters: readonly Readonly<{ text: string; x: number; y: number; fontSize: number }>[];
+  /** Path data: box or grid lines, and the dashed middle lines of each box. */
+  lines: string;
+  crosses: string;
+}>;
+
+const tenth = (value: number) => Math.round(value * 10) / 10;
+const whole = (value: unknown, min: number, max: number) =>
+  typeof value === "number" && Number.isFinite(value) ? Math.max(min, Math.min(max, Math.round(value))) : min;
+
+/** One entry a written letter: NFC first (a Mac file name spells 가 as two), marks and joined parts stay with their letter. */
+export function splitGuideLetters(text: string): string[] {
+  return text.normalize("NFC").replace(/\r?\n/g, " ").match(/\P{M}\p{M}*(?:\u200d\P{M}\p{M}*)*/gu)?.slice(0, drawingPadRecipe.guide.maxBoxes) ?? [];
+}
+
+/** Columns and box side for `count` boxes in reading order. */
+export function resolveGuideBoxes(count: number, shape: DrawingShape): Readonly<{ columns: number; rows: number; size: number }> {
+  const { grid, guide } = drawingPadRecipe;
+  const width = grid - guide.margin * 2, height = drawingShapeHeight(shape) - guide.margin * 2;
+  const fit = (columns: number) => {
+    const rows = Math.ceil(count / columns);
+    return { columns, rows, size: Math.floor(Math.min(width / columns, height / rows)) };
+  };
+  let best = fit(count);
+  if (best.size >= guide.oneRow) return best;
+  // From one row down, so on a tie the wider arrangement stays.
+  for (let columns = count - 1; columns >= 1; columns -= 1) {
+    const next = fit(columns);
+    if (next.size > best.size) best = next;
+  }
+  return best;
+}
+
+/** What to draw over the ink, or `null` for nothing. A count out of range is brought into it. */
+export function resolveDrawingGuide(guide: DrawingGuide | undefined, shape: DrawingShape): DrawingGuideMarks | null {
+  const { grid, guide: recipe } = drawingPadRecipe;
+  const height = drawingShapeHeight(shape);
+  if (guide?.kind === "grid") {
+    const columns = whole(guide.columns, recipe.grid.min, recipe.grid.max), step = grid / columns;
+    let lines = "";
+    for (let at = 1; at < columns; at += 1) lines += `M${tenth(at * step)},0V${height}`;
+    for (let at = 1; at * step < height - 1; at += 1) lines += `M0,${tenth(at * step)}H${grid}`;
+    return { letters: [], lines, crosses: "" };
+  }
+  const texts = guide?.kind === "letters" ? splitGuideLetters(String(guide.text ?? ""))
+    : guide?.kind === "boxes" ? Array.from({ length: whole(guide.count, 1, recipe.maxBoxes) }, () => "") : [];
+  if (texts.length === 0) return null;
+  const { columns, rows, size } = resolveGuideBoxes(texts.length, shape);
+  const left = (grid - columns * size) / 2, top = (height - rows * size) / 2, half = size / 2, fontSize = tenth(size * recipe.letter.size);
+  const letters: { text: string; x: number; y: number; fontSize: number }[] = [];
+  let lines = "", crosses = "";
+  texts.forEach((text, index) => {
+    const x = left + (index % columns) * size, y = top + Math.floor(index / columns) * size;
+    lines += `M${x},${y}h${size}v${size}h${-size}z`;
+    crosses += `M${x + half},${y}v${size}M${x},${y + half}h${size}`;
+    if (text.trim() !== "") letters.push({ text, x: x + half, y: tenth(y + half + fontSize * recipe.letter.baseline), fontSize });
+  });
+  return { letters, lines, crosses };
 }

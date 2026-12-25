@@ -2,7 +2,7 @@ import { act, create, type ReactTestInstance, type ReactTestRenderer } from "rea
 import { afterEach, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 import { Animated } from "react-native";
-import { DrawingPad } from "../src/drawing-pad.js";
+import { DrawingPad, DrawingView } from "../src/drawing-pad.js";
 import { OwnedTouch } from "../src/internal/owned-touch.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { SpinWheel } from "../src/spin-wheel.js";
@@ -89,6 +89,39 @@ it("OwnedTouch tells a lifted finger from a touch taken away and never moves to 
   // Still never moved: lifted, a second finger, a call.
   tap(1, 1); tap(1, 2); tap(3, 1);
   expect(ended.mock.calls.map(([end]) => end.lifted)).toEqual([true, false, true, false, false]);
+});
+
+const drawingInks = { inks: [{ ink: "black", label: "검정" }] as const, labels: { inks: "색", eraser: "지우개", undo: "되돌리기" } };
+const hosts = (root: ReactTestInstance, type: string) => root.findAll((node) => (node.type as unknown) === type);
+
+it("DrawingPad marks a wide drawing, keeps what was drawn when the touch is taken away and drops it when the shape changed", () => {
+  const changed = vi.fn();
+  const pad = (value: string) => <DrawingPad label="이름" shape="wide" value={value} onValueChange={changed} {...drawingInks} />;
+  const paper = show(pad("")).findAll((node: ReactTestInstance) => node.props.accessibilityLabel === "이름" && typeof node.type === "string")[0]!;
+  act(() => { paper.props.onLayout({ nativeEvent: { layout: { width: 258, height: 130 } } }); down(1, 1); });
+  act(() => move(129, 65));
+  act(() => cancel(250, 1));
+  expect(changed.mock.calls).toEqual([["#2.k0000g080"]]);
+  act(() => down(1, 1));
+  show(pad("k0101"));
+  act(() => lift(100, 100));
+  expect(changed).toHaveBeenCalledTimes(1);
+});
+
+it("a guide lies over the ink, is read out and stays out of the value; DrawingView shows it only when given", () => {
+  const changed = vi.fn(), guide = { kind: "letters", text: "가 " } as const;
+  const root = show(<DrawingPad label="따라 쓰기" value="x0101" guide={guide} onValueChange={changed} {...drawingInks} />);
+  const paper = root.findAll((node) => node.props.accessibilityLabel === "따라 쓰기" && typeof node.type === "string")[0]!;
+  expect(paper.props.accessibilityValue).toEqual({ text: "가 " });
+  const layers = hosts(paper, "Svg");
+  expect(layers).toHaveLength(2);
+  expect(hosts(layers[0]!, "SvgText")).toHaveLength(0);
+  expect(hosts(layers[1]!, "SvgText").map((letter) => letter.props.children)).toEqual(["가"]);
+  act(() => { paper.props.onLayout({ nativeEvent: { layout: { width: 258, height: 258 } } }); down(129, 129); });
+  act(() => lift(129, 129));
+  expect(changed.mock.calls).toEqual([["x0101.kg0g0g0g0"]]);
+  expect(hosts(show(<DrawingView label="그림" value="#3.k0101" />), "Svg").map((layer) => layer.props.viewBox)).toEqual(["0 0 1024 341"]);
+  expect(hosts(show(<DrawingView label="그림" value="#3.k0101" guide={guide} />), "Svg")).toHaveLength(2);
 });
 
 it("DrawingPad gives the drawing once the finger lifts, undoes it and refuses a stroke past the limit", () => {

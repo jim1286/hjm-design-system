@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Native
 - 적용: 미게시(2.9.0 이후)
-- 검토일: 2026-12-22
+- 검토일: 2026-12-25
 - 근거: `src/drawing-pad.ts`, Native `src/drawing-pad.tsx`. 독립 계약 문서 없음(supplemental)
 - 스토리북: 없음
 
@@ -41,7 +41,7 @@ import { DrawingView } from "@hjmds/react-native/drawing-pad";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 자리 폭의 정사각형. `layoutStyle.width`로 줄인다 | `drawing-pad.ts` |
+| 크기 | 자리 폭에 맞추고 높이는 그린 판의 모양을 따른다. `layoutStyle.width`로 줄인다 | `drawing-pad.ts` |
 | 간격 | 없음 | 없음 |
 | 순서·정렬 | 없음 | 없음 |
 | 고정·스크롤 | 부모를 따른다 | 없음 |
@@ -50,4 +50,6 @@ import { DrawingView } from "@hjmds/react-native/drawing-pad";
 ## 꼭 지킬 것
 
 - 읽을 수 없는 글자는 그 획만 빠진다. 빈 그림(`""`)은 빈 종이로 보이므로 그림이 없는 기록은 그리지 않는다.
+- 판의 모양은 값에 들어 있으므로 따로 알리지 않는다.
+- 밑그림은 기본으로 보이지 않는다. 함께 보이려면 글자를 따로 저장해 두고 그릴 때와 같은 `guide`를 준다.
 - 누르는 것이 아니다. 크게 보기는 감싼 줄이 맡는다.

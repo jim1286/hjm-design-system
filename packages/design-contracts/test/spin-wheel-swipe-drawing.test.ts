@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { appendDrawingStroke, decodeDrawing, drawingPadRecipe, drawingPoint, drawingStrokePath, encodeDrawingStroke, simplifyDrawingPoints, undoDrawingStroke } from "../src/drawing-pad.js";
+import {
+  appendDrawingStroke, decodeDrawing, drawingPadRecipe, drawingPoint, drawingShapeHeight, drawingShapeOr, drawingStrokePath, encodeDrawingStroke, readDrawingShape, resolveDrawingGuide, resolveGuideBoxes,
+  simplifyDrawingPoints, splitGuideLetters, undoDrawingStroke, type DrawingGuide, type DrawingShape,
+} from "../src/drawing-pad.js";
 import { resolveSpinWheelRest, resolveSpinWheelSlices, resolveSpinWheelTarget } from "../src/spin-wheel.js";
 import { resolveSwipeAreaDirection } from "../src/swipe-area.js";
 
@@ -60,15 +63,63 @@ describe("DrawingPad value", () => {
     expect(decodeDrawing(`${one}.oops.k12`)).toHaveLength(1);
     expect(decodeDrawing("")).toEqual([]);
   });
-  it("puts a touch where the grid is drawn, inside the border, and holds it at the edge", () => {
-    const width = 322, drawn = (width - 2) / drawingPadRecipe.grid;
-    for (const at of [[1, 1], [40, 30], [161, 53], [300, 300]] as const) {
-      const point = drawingPoint({ x: at[0], y: at[1] }, width);
-      expect(Math.abs(1 + point[0] * drawn - at[0])).toBeLessThan(0.17);
-      expect(Math.abs(1 + point[1] * drawn - at[1])).toBeLessThan(0.17);
+  it("marks a wide drawing once, keeps its shape and leaves nothing after the last undo", () => {
+    const dot = { ink: "black", points: [[1, 1]] } as const, limit = drawingPadRecipe.defaultMaxLength;
+    const one = appendDrawingStroke("", dot, limit, "wide")!;
+    expect(one).toBe("#2.k0101");
+    const two = appendDrawingStroke(one, { ink: "red", points: [[2, 2]] }, limit, "strip")!;
+    expect(two).toBe("#2.k0101.r0202");
+    expect(readDrawingShape(two)).toBe("wide");
+    expect(decodeDrawing(two)).toHaveLength(2);
+    expect(undoDrawingStroke(two)).toBe(one);
+    expect(undoDrawingStroke(one)).toBe("");
+    expect(appendDrawingStroke("", dot, 7, "wide")).toBeNull();
+    expect(appendDrawingStroke("", dot, 8, "wide")).toBe(one);
+    for (const value of ["", "k0101", "#9.k0101", "#2k.k0101"]) expect(readDrawingShape(value)).toBe("square");
+    expect(drawingShapeOr("toString")).toBe("square");
+  });
+  it("puts a touch where the grid is drawn, inside the border, on every shape", () => {
+    for (const shape of ["square", "wide", "strip"] as const) {
+      const width = 322, drawn = (width - 2) / drawingPadRecipe.grid;
+      for (const at of [[1, 1], [40, 30], [161, 53], [300, 100]] as const) {
+        const point = drawingPoint({ x: at[0], y: at[1] }, width, shape);
+        expect(Math.abs(1 + point[0] * drawn - at[0])).toBeLessThan(0.17);
+        expect(Math.abs(1 + point[1] * drawn - at[1])).toBeLessThan(0.17);
+      }
+      expect(drawingPoint({ x: -40, y: 999 }, width, shape)).toEqual([0, drawingShapeHeight(shape) - 1]);
+      expect(drawingPoint({ x: width, y: 0 }, width, shape)).toEqual([1023, 0]);
     }
-    expect(drawingPoint({ x: -40, y: 999 }, width)).toEqual([0, 1023]);
-    expect(drawingPoint({ x: 322, y: 0 }, width)).toEqual([1023, 0]);
+  });
+});
+
+describe("DrawingPad guide", () => {
+  it("gives a written letter one box, a space an empty one", () => {
+    expect(splitGuideLetters("사과".normalize("NFD"))).toEqual(["사", "과"]);
+    const marks = resolveDrawingGuide({ kind: "letters", text: "가  " }, "square")!;
+    expect(marks.letters.map((letter) => letter.text)).toEqual(["가"]);
+    expect(marks.lines.match(/z/g)).toHaveLength(3);
+  });
+  it("keeps every box inside the margin and a short word on one row", () => {
+    for (const shape of ["square", "wide", "strip"] as const satisfies readonly DrawingShape[]) for (let count = 1; count <= 100; count += 1) {
+      const { columns, rows, size } = resolveGuideBoxes(count, shape);
+      expect(columns * rows).toBeGreaterThanOrEqual(count);
+      expect(size).toBeGreaterThan(0);
+      expect(columns * size).toBeLessThanOrEqual(1024 - 64);
+      expect(rows * size).toBeLessThanOrEqual(drawingShapeHeight(shape) - 64);
+    }
+    expect(resolveGuideBoxes(4, "square")).toEqual({ columns: 4, rows: 1, size: 240 });
+    expect(resolveGuideBoxes(5, "square")).toEqual({ columns: 3, rows: 2, size: 320 });
+  });
+  it("brings a size out of range into it and draws nothing for what it does not know", () => {
+    const boxes = (count: unknown) => resolveDrawingGuide({ kind: "boxes", count } as DrawingGuide, "square")!.lines.match(/z/g)!.length;
+    expect([Number.NaN, -3, "5", 4, 500].map(boxes)).toEqual([1, 1, 1, 4, 100]);
+    const squares = (columns: number) => resolveDrawingGuide({ kind: "grid", columns }, "wide")!.lines;
+    expect(squares(8).match(/V/g)).toHaveLength(7);
+    expect(squares(8).match(/H/g)).toHaveLength(3);
+    expect(squares(1)).toBe(squares(4));
+    expect(resolveDrawingGuide(undefined, "square")).toBeNull();
+    expect(resolveDrawingGuide({ kind: "letters", text: "" }, "square")).toBeNull();
+    expect(resolveDrawingGuide({ kind: "photo" } as unknown as DrawingGuide, "square")).toBeNull();
   });
 });
 
