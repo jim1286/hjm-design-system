@@ -28,7 +28,8 @@ export function OwnedTouch({ disabled, onDown, onMove, onEnd, children }: OwnedT
     .onBegin((event) => onDown({ x: event.x, y: event.y }))
     .onUpdate((event) => onMove({ x: event.x, y: event.y }))
     // A flick can end before a move is reported.
-    .onEnd((event) => onMove({ x: event.x, y: event.y }))
+    // A cancelled one ends at the average of all fingers (gesture-handler 3.3.0), where nobody drew.
+    .onEnd((event, success) => { if (success) onMove({ x: event.x, y: event.y }); })
     .onFinalize(() => onEnd());
   return <GestureHandlerRootView style={rootStyle}><GestureDetector gesture={pan}>{children}</GestureDetector></GestureHandlerRootView>;
 }
