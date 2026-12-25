@@ -1,13 +1,13 @@
-import type { ReactNode } from "react";
-import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import { useRef, type ReactNode } from "react";
+import { Gesture, GestureDetector, GestureHandlerRootView, State } from "react-native-gesture-handler";
 
 type Point = Readonly<{ x: number; y: number }>;
 export type OwnedTouchProps = Readonly<{
   disabled: boolean;
   onDown: (at: Point) => void;
   onMove: (at: Point) => void;
-  /** Lifted, or taken away. */
-  onEnd: () => void;
+  /** Once a touch. `lifted` is false when it was taken away: a call, a second finger, `disabled` meanwhile. */
+  onEnd: (end: Readonly<{ lifted: boolean }>) => void;
   /** One native host View. */
   children: ReactNode;
 }>;
@@ -20,17 +20,24 @@ export type OwnedTouchProps = Readonly<{
  * without one; nested in the app's root it does nothing.
  */
 export function OwnedTouch({ disabled, onDown, onMove, onEnd, children }: OwnedTouchProps) {
+  // A ref: a render during the touch builds a new gesture whose handlers finish this one.
+  const ended = useRef<boolean | null>(null);
   const pan = Gesture.Pan()
     .runOnJS(true)
     .enabled(!disabled)
     .minDistance(0)
     .maxPointers(1)
-    .onBegin((event) => onDown({ x: event.x, y: event.y }))
+    .onBegin((event) => { ended.current = null; onDown({ x: event.x, y: event.y }); })
     .onUpdate((event) => onMove({ x: event.x, y: event.y }))
-    // A flick can end before a move is reported.
-    // A cancelled one ends at the average of all fingers (gesture-handler 3.3.0), where nobody drew.
-    .onEnd((event, success) => { if (success) onMove({ x: event.x, y: event.y }); })
-    .onFinalize(() => onEnd());
+    // A flick can end before a move is reported. A cancelled touch ends at the average of all fingers (gesture-handler
+    // 3.3.0), a place nobody touched.
+    .onEnd((event, success) => {
+      ended.current = success;
+      if (success) onMove({ x: event.x, y: event.y });
+    })
+    // A tap without a move never becomes a pan: it finalizes as FAILED without onEnd, and so does a second finger, which
+    // is still counted then.
+    .onFinalize((event) => onEnd({ lifted: ended.current ?? (event.state === State.FAILED && event.numberOfPointers <= 1) }));
   return <GestureHandlerRootView style={rootStyle}><GestureDetector gesture={pan}>{children}</GestureDetector></GestureHandlerRootView>;
 }
 const rootStyle = { width: "100%" } as const;

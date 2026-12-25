@@ -3,13 +3,14 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 import { Animated } from "react-native";
 import { DrawingPad } from "../src/drawing-pad.js";
+import { OwnedTouch } from "../src/internal/owned-touch.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { SpinWheel } from "../src/spin-wheel.js";
 import { SwipeArea } from "../src/swipe-area.js";
 
 // Gesture Handler needs the native runtime: the builder records what the area asked for, so a test plays a touch through
 // it. This proves what a touch does, not that the native recognizer beats a scroll view.
-const pan = vi.hoisted(() => ({ config: {} as Record<string, unknown>, on: {} as Record<string, (at?: { x: number; y: number }) => void> }));
+const pan = vi.hoisted(() => ({ config: {} as Record<string, unknown>, on: {} as Record<string, (event: { x: number; y: number; state?: number; numberOfPointers?: number }, success?: boolean) => void> }));
 vi.mock("react-native-gesture-handler", () => {
   const Pan = () => {
     const gesture: Record<string, (value: never) => unknown> = {};
@@ -18,10 +19,12 @@ vi.mock("react-native-gesture-handler", () => {
     return gesture;
   };
   const Children = ({ children }: { children: React.ReactNode }) => children;
-  return { Gesture: { Pan }, GestureDetector: Children, GestureHandlerRootView: Children };
+  return { Gesture: { Pan }, GestureDetector: Children, GestureHandlerRootView: Children, State: { FAILED: 1, CANCELLED: 3, END: 5 } };
 });
 const down = (x: number, y: number) => pan.on.onBegin!({ x, y }), move = (x: number, y: number) => pan.on.onUpdate!({ x, y });
-const lift = (x: number, y: number) => { pan.on.onEnd!({ x, y }); pan.on.onFinalize!(); };
+const lift = (x: number, y: number) => { pan.on.onEnd!({ x, y }, true); pan.on.onFinalize!({ x, y, state: 5, numberOfPointers: 0 }, true); };
+// A pan that had begun to move and was taken away, at the average of both fingers.
+const cancel = (x: number, y: number) => { pan.on.onEnd!({ x, y }, false); pan.on.onFinalize!({ x, y, state: 3, numberOfPointers: 2 }, false); };
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let tree: ReactTestRenderer | undefined;
@@ -73,6 +76,19 @@ it("SwipeArea reports one direction a touch, a flick's too, and owns the touch f
   expect(swiped.mock.calls).toEqual([["down"]]);
   down(100, 100); lift(20, 100);
   expect(swiped).toHaveBeenLastCalledWith("left");
+});
+
+it("OwnedTouch tells a lifted finger from a touch taken away and never moves to where the latter ended", () => {
+  const moved = vi.fn(), ended = vi.fn();
+  show(<OwnedTouch disabled={false} onDown={() => {}} onMove={moved} onEnd={ended}>{null}</OwnedTouch>);
+  const tap = (state: number, numberOfPointers: number) => { down(5, 5); pan.on.onFinalize!({ x: 5, y: 5, state, numberOfPointers }, false); };
+  down(5, 5); lift(40, 5);
+  expect(moved.mock.calls).toEqual([[{ x: 40, y: 5 }]]);
+  down(5, 5); cancel(200, 200);
+  expect(moved).toHaveBeenCalledTimes(1);
+  // Still never moved: lifted, a second finger, a call.
+  tap(1, 1); tap(1, 2); tap(3, 1);
+  expect(ended.mock.calls.map(([end]) => end.lifted)).toEqual([true, false, true, false, false]);
 });
 
 it("DrawingPad gives the drawing once the finger lifts, undoes it and refuses a stroke past the limit", () => {
