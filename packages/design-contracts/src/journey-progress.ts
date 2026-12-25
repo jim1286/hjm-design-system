@@ -38,6 +38,9 @@ export const journeyProgressRecipe = {
   marker: { compact: glyph.sm, regular: glyph.xl },
   line: { width: stroke.strong, rest: semanticColors.border.default, travelled: semanticColors.content.brand, stopped: semanticColors.content.tertiary },
   dash: { length: spacing.xs, gap: spacing.xxs },
+  /** Shortest road drawn on either side of the marker. Below it that side is empty: a sliver beside the marker, or its
+   *  end dot cut in half, read as a speck (2026-12-25 unairplane at 5%). */
+  leastRoad: spacing.xs,
   endpoint: { size: spacing.xs, border: stroke.strong, ground: semanticColors.canvas },
   waypoint: { size: spacing.xs },
   gap: spacing.xs,

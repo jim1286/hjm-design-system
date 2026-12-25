@@ -85,6 +85,16 @@ it("moves the marker between the two extreme centres and jumps under reduced mot
   act(() => tree!.update(wrap(journey({ progress: 0.9 }), { reducedMotion: true })));
   expect(timing).toHaveBeenCalledTimes(1);
 });
+// Unairplane at 5% showed a 2px speck beside the plane (2026-12-25).
+it("draws a side only once its road is long enough to read as one", () => {
+  const box = journeyProgressRecipe.marker.regular, width = 332, track = width - box;
+  act(() => { tree = create(<HjmNativeProvider>{journey()}</HjmNativeProvider>); });
+  layOut(tree!.root, width);
+  const least = (box / 2 + journeyProgressRecipe.leastRoad) / track;
+  const shown = (part: string) => (styleOf(byId(tree!.root, `hjm-journey-${part}-side`)[0]!).opacity as unknown as { configuration: { inputRange: number[]; outputRange: number[] } }).configuration;
+  expect(shown("travelled")).toMatchObject({ inputRange: [0, least, least, 1], outputRange: [0, 0, 1, 1] });
+  expect(shown("ahead")).toMatchObject({ inputRange: [0, 1 - least, 1 - least, 1], outputRange: [1, 1, 0, 0] });
+});
 it.each([["ltr", 1], ["rtl", -1]] as const)("opens the road where the marker stands (%s)", (direction, sign) => {
   const box = journeyProgressRecipe.marker.regular, width = 332;
   act(() => { tree = create(<HjmNativeProvider direction={direction}>{journey({ certainty: "estimated", valueText: "약 절반", waypoints: [{ id: "w", progress: 0.3 }] })}</HjmNativeProvider>); });

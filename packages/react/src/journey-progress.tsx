@@ -40,6 +40,7 @@ export function JourneyProgress({ label, progress, certainty, valueText, stopped
     "--hjm-journey-rest": colorReferenceCss(recipe.line.rest),
     "--hjm-journey-ink": colorReferenceCss(stopped ? recipe.line.stopped : recipe.line.travelled),
     "--hjm-journey-ground": colorReferenceCss(recipe.endpoint.ground),
+    "--hjm-journey-least": `${recipe.leastRoad}px`,
     "--hjm-journey-dash": `${recipe.dash.length}px`,
     "--hjm-journey-dash-step": `${recipe.dash.length + recipe.dash.gap}px`,
     "--hjm-journey-endpoint": `${recipe.endpoint.size}px`,
@@ -60,7 +61,7 @@ export function JourneyProgress({ label, progress, certainty, valueText, stopped
       ? { width: journey.position - 1, box: -journey.position }
       : { width: journey.position, box: 1 - journey.position };
     const along = (direction: number) => `translateX(calc(${direction * shift.width * 100}% + ${direction * shift.box} * var(--hjm-journey-marker)))`;
-    return <span className="hjm-journey__side" data-part={part} style={{ transform: along(sign) }}><span className="hjm-journey__road" style={{ transform: along(-sign) }}><span className="hjm-journey__road-track">{content}</span></span></span>;
+    return <span className="hjm-journey__side" data-part={part} style={{ transform: along(sign), "--hjm-journey-share": part === "travelled" ? journey.position : 1 - journey.position } as CSSProperties}><span className="hjm-journey__road" style={{ transform: along(-sign) }}><span className="hjm-journey__road-track">{content}</span></span></span>;
   };
   return (
     <div className={classNames("hjm-journey", className)} style={style}>

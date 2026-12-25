@@ -4959,14 +4959,20 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-journey__rail { block-size: var(--hjm-journey-marker); padding-inline: calc(var(--hjm-journey-marker) / 2); overflow-x: clip; }
 .hjm-journey__track { position: relative; block-size: 100%; }
 /* Two windows, each as wide as the rail, meet the marker's box and leave the road open under it (journey-progress.tsx). */
-.hjm-journey__side { position: absolute; inset-block: 0; inset-inline: calc(var(--hjm-journey-marker) / -2); overflow: hidden; pointer-events: none; }
+.hjm-journey__side { position: absolute; inset-block: 0; inset-inline: calc(var(--hjm-journey-marker) / -2); overflow: hidden; pointer-events: none;
+  /* All or nothing: a side with less road than --hjm-journey-least is clipped away whole. Its road is its share of the
+     track less half a marker; the factor turns any shortfall into the full width. */
+  clip-path: inset(0 clamp(0px, (var(--hjm-journey-least) - (100% - var(--hjm-journey-marker)) * var(--hjm-journey-share) + var(--hjm-journey-marker) / 2) * 9999, 100%) 0 0); }
 .hjm-journey__road { position: absolute; inset: 0; }
 .hjm-journey__road-track { position: absolute; inset-block: 0; inset-inline: calc(var(--hjm-journey-marker) / 2); }
 .hjm-journey__line, .hjm-journey__travelled { position: absolute; inset-inline: 0; inset-block-start: calc(50% - var(--hjm-journey-line) / 2); block-size: var(--hjm-journey-line); }
 .hjm-journey__line { background: var(--hjm-journey-rest); }
 .hjm-journey__travelled { background: var(--hjm-journey-ink); }
 .hjm-journey__travelled[data-line="dashed"] { background: repeating-linear-gradient(to right, var(--hjm-journey-ink) 0 var(--hjm-journey-dash), transparent var(--hjm-journey-dash) var(--hjm-journey-dash-step)); }
-.hjm-journey__side, .hjm-journey__road, .hjm-journey__carrier, .hjm-journey__value-carrier, .hjm-journey__value-text { transition: transform var(--hjm-motion-slow) var(--hjm-journey-easing); }
+.hjm-journey__road, .hjm-journey__carrier, .hjm-journey__value-carrier, .hjm-journey__value-text { transition: transform var(--hjm-motion-slow) var(--hjm-journey-easing); }
+/* Registered so that it moves with the marker, and a side comes and goes as the marker gets there. */
+@property --hjm-journey-share { syntax: "<number>"; inherits: false; initial-value: 0; }
+.hjm-journey__side { transition: transform var(--hjm-motion-slow) var(--hjm-journey-easing), --hjm-journey-share var(--hjm-motion-slow) var(--hjm-journey-easing); }
 .hjm-journey__carrier { position: absolute; inset: 0; pointer-events: none; }
 .hjm-journey__marker, .hjm-journey__stop { position: absolute; inset-block-start: 0; display: flex; align-items: center; justify-content: center; inline-size: var(--hjm-journey-marker); block-size: var(--hjm-journey-marker); margin-inline-start: calc(var(--hjm-journey-marker) / -2); }
 .hjm-journey__marker { inset-inline-start: 0; }
