@@ -486,6 +486,9 @@ export const calendarRecipe = {
     // Space between the date circle and product content (dots, results). Native drew content flush against a
     // selected circle while Web already used this gap (2026-11-04 오늘야구 games screen).
     contentGap: spacing.xxs,
+    // Between week rows that hold content. With none, content stood nearer to the date under it than to its own
+    // (2026-12-25 Utilverse work rota: 33 up, 29 down).
+    contentRowGap: spacing.sm,
     /**
      * Dot of a marked day (`isMarked`), `gap` under the number's line box (whose own leading already
      * leaves about 5 under the digits) and drawn over the date circle, so it belongs to the number and the row
@@ -526,6 +529,7 @@ export const calendarRecipe = {
   day: {
     radius: "full";
     contentGap: number;
+    contentRowGap: number;
     marker: { diameter: number; gap: number; color: ColorReference; selectedColor: ColorReference };
     label: { color: ColorReference; numericVariant: "tabular" };
     outsideFocusedMonthOpacity: number;

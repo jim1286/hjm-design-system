@@ -3,6 +3,7 @@ import { createRef } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, expect, it, vi } from "vitest";
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { calendarRecipe } from "@hjmds/design-contracts/components/calendar";
 import { DatePicker } from "../src/date-picker.js";
 import { Calendar, CalendarFoldHeader } from "../src/calendar.js";
 import { HjmNativeProvider } from "../src/provider.js";
@@ -80,6 +81,19 @@ it.each(["ltr", "rtl"] as const)("reserves equal columns for leading and trailin
     expect(columns).toHaveLength(7);
     for (const column of columns) expect(StyleSheet.flatten(column.props.style)).toMatchObject({ flex: 1, minWidth: 44 });
   }
+});
+
+it("sets week rows apart only when dates carry content", () => {
+  const weeks = { ...grid, cells: Array.from({ length: 14 }, (_, index) => ({ date: `2026-09-${String(index + 1).padStart(2, "0")}` })) };
+  const rows = (content: boolean) => {
+    act(() => { renderer = create(<HjmNativeProvider><Calendar descriptor={{ grid: weeks, monthLabel: "September" }} composeAccessibleName={({ date }) => date} {...(content ? { renderCellContent: () => "W" } : {})} /></HjmNativeProvider>); });
+    return renderer.root.findAllByType(View).map(node => StyleSheet.flatten(node.props.style)?.marginTop).filter(value => value !== undefined);
+  };
+  expect(new Set(rows(false))).toEqual(new Set([0]));
+  // Host and composite Views both report the style; the first week stays flush and the second stands apart.
+  const spaced = rows(true);
+  expect(spaced[0]).toBe(0);
+  expect(spaced.at(-1)).toBe(calendarRecipe.day.contentRowGap);
 });
 
 it("keeps compact date markers small while preserving the tap and selection contract", () => {

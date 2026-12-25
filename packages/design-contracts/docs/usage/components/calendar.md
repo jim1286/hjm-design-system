@@ -113,7 +113,7 @@ Native `renderCellContent` 최소 높이는 Provider의 `tokens.typography.label
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 날짜 칸은 모든 size에서 최소 44, 선택·오늘 원은 `compact` 28 / `medium` 40 / `large` 44이고 칸 가운데에 놓인다(`renderCellContent`가 있으면 칸 위쪽. `medium` 40은 2026-12-23 미게시: 칸을 꽉 채운 원이 윗줄 날짜의 점에 거의 붙었다. `large`는 `glyph.xxl` 44 — large는 글자만 `bodyLarge`로 커진다). 격자 최소 폭 7 × 44 = 308. 월 이동 버튼 44 원(`control.buttonHeight.medium`). 셀 `content`는 날짜 아래 label 한 줄 높이 | `calendarRecipe.sizes`·`header.navButton`, `.hjm-calendar__grid` |
-| 간격 | 머리↔격자, 머리 안 `spacing.xs` 8. 요일 줄 위아래 `spacing.xs` 8. 날짜↔`content` `spacing.xxs` 4. Web 격자 바깥 `spacing.xxs` 4 | `calendarRecipe.header.gap`, `.hjm-calendar*` |
+| 간격 | 머리↔격자, 머리 안 `spacing.xs` 8. 요일 줄 위아래 `spacing.xs` 8. 날짜↔`content` `spacing.xxs` 4, `content`가 있는 주와 다음 주 사이 `spacing.sm` 12(2026-12-25 미게시: 글이 아랫줄 날짜에 더 가까웠다). Web 격자 바깥 `spacing.xxs` 4 | `calendarRecipe.header.gap`, `.hjm-calendar*` |
 | 순서·정렬 | 위→아래 [이전 월][월 제목(가운데, title)][다음 월] → 요일 줄 → 주 단위 7열. 화면 본문에 인라인으로 두며 팝업·시트를 열지 않는다 | `.hjm-calendar__header`, `calendarRecipe` 주석(`shared`) |
 | 고정·스크롤 | 폭이 308보다 좁으면 격자가 가로 스크롤한다(Web `.hjm-calendar__viewport` `overflow-x: auto`, Native `ScrollView horizontal`) | `.hjm-calendar__viewport`, `react-native/src/calendar.tsx` |
 | 좁은 폭·큰 글자 | 칸 크기는 고정이고 월 제목·요일·`content`가 줄바꿈된다(`overflow-wrap: anywhere`). 큰 글자로 칸이 넘치면 가로 스크롤 | `.hjm-calendar__header strong`, `.hjm-calendar__content` |

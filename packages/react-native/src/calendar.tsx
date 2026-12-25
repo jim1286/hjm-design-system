@@ -116,7 +116,7 @@ export function Calendar<Content>({ descriptor: given, composeAccessibleName, pr
           {descriptor.grid.weekdayLabels.map((label, index) => <Text key={index} accessible={false} align="center" tone="muted"
             variant={recipe.weekdayLabel.textVariant} style={columnStyle}>{label}</Text>)}
         </View>
-        {visibleRows.map((row) => <View key={row} style={{ flexDirection: "row" }}>
+        {visibleRows.map((row, index) => <View key={row} style={{ flexDirection: "row", marginTop: renderCellContent && index > 0 ? recipe.day.contentRowGap : 0 }}>
           {cells.slice(row * 7, row * 7 + 7).map((cell, column) => "filler" in cell
             ? <View accessible={false} key={`filler-${column}`} style={{ ...columnStyle, minHeight: diameter }} />
             : (() => {

@@ -3831,6 +3831,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-calendar__viewport { overflow-x: auto; padding-block: var(--hjm-space-xxs); }
 .hjm-calendar__grid { min-inline-size: calc(7 * var(--hjm-calendar-cell-size)); }
 .hjm-calendar__week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.hjm-calendar__week:has(.hjm-calendar__content) + .hjm-calendar__week { margin-block-start: var(--hjm-calendar-content-row-gap, var(--hjm-space-sm)); }
 .hjm-calendar__weekday { padding-block: var(--hjm-space-xs); text-align: center; color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); overflow-wrap: anywhere; }
 /* Alone, the day's circle sits in the middle of its cell; above cell content it stays at the top (as Native). */
 .hjm-calendar__day { display: grid; justify-items: center; align-content: center; gap: var(--hjm-calendar-content-gap, var(--hjm-space-xxs)); min-inline-size: var(--hjm-calendar-cell-size); min-block-size: var(--hjm-calendar-cell-size); padding: 0; border: 0; border-radius: var(--hjm-radius-full); background: transparent; color: var(--hjm-color-text-body); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
