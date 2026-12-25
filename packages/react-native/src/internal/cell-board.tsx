@@ -1,4 +1,4 @@
-import { memo, useRef, useState, type ComponentRef, type MutableRefObject, type ReactNode } from "react";
+import { memo, useRef, useState, type ComponentRef, type MutableRefObject, type ReactNode, type RefObject } from "react";
 import { Animated, Easing, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import {
   cellGridRecipe,
@@ -25,8 +25,15 @@ import { useMeasureSlotBeforePaint } from "./use-measure-before-paint.js";
 
 type Slot = Readonly<{ width: number; height: number | undefined }>;
 
+// Named, because the inferred ref points into React Native's private types and no declaration file can be written for it (TS2742).
+type CellBoardSlot = Readonly<{
+  rootRef: RefObject<ComponentRef<typeof View> | null>;
+  onLayout: (event: LayoutChangeEvent) => void;
+  slot: Slot | null;
+}>;
+
 /** The room a board of cells may take, measured from its own root before the first paint. */
-export function useCellBoardSlot() {
+export function useCellBoardSlot(): CellBoardSlot {
   const [slot, setSlot] = useState<Slot | null>(null);
   const rootRef = useRef<ComponentRef<typeof View>>(null);
   const measure = ({ width, height }: Readonly<{ width: number; height: number }>) => {
