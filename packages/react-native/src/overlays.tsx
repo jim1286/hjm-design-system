@@ -58,7 +58,6 @@ import {
   Platform,
   ScrollView,
   Pressable,
-  StatusBar,
   TextInput,
   View,
   useWindowDimensions,
@@ -71,6 +70,7 @@ import {
 import { Button, IconButton, type ButtonTone } from "./actions.js";
 import { isDevelopment } from "./internal/diagnostics.js";
 import { OverlayPresenter, WindowModal, useOverlayKeyboardViewport, useOverlaySafeAreaInsets } from "./internal/overlay-containment.js";
+import { WindowStatusBar } from "./internal/window-status-bar.js";
 import { OverlayNestingContext, ParkedQuestionsContext, type ParkedQuestions } from "./internal/overlay-nesting.js";
 import { useRegionViewport } from "./internal/overlay-region-context.js";
 import X from "lucide-react-native/icons/x";
@@ -2409,7 +2409,7 @@ export function ImmersiveOverlay({ open: opened, onOpenChange, label, exitLabel,
       onShow={(event) => { if (!open) return; setEntered(true); onShow?.(event); }}
       onDismiss={() => pendingDismiss.current?.()}
     >
-      <OverlayGround><StatusBar hidden={recipe.statusBarHidden} />
+      <OverlayGround><WindowStatusBar hidden={recipe.statusBarHidden} />
       <View
         onTouchStart={focusScope.onTouchStart}
         accessibilityViewIsModal

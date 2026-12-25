@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Image, StatusBar, View, useWindowDimensions } from "react-native";
+import { Image, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import {
@@ -10,6 +10,7 @@ import { Stack, Text } from "../primitives.js";
 import { panCircularPhoto, pinchCircularPhoto, type PhotoPanReading, type PhotoPinchStart } from "./circular-photo-gesture.js";
 import { OverlayGround } from "./overlay-ground.js";
 import { WindowModal } from "./overlay-containment.js";
+import { WindowStatusBar } from "./window-status-bar.js";
 import { useOverlayGate } from "./overlay-gate.js";
 import { HjmNativeProvider } from "../provider.js";
 import { useMeasureBeforePaint } from "./use-measure-before-paint.js";
@@ -106,7 +107,7 @@ function CropSession({ source, title, hint, confirmLabel, cancelLabel, busy = fa
   return <WindowModal visible={shown} transparent={false} animationType="fade" onRequestClose={() => { if (!busy) onCancel(); }} statusBarTranslucent>
     <OverlayGround><GestureHandlerRootView style={{ flex: 1, backgroundColor: "#000000" }}>
       {/* The black runs under the status bar in every theme, and a window keeps the app's dark glyphs (2026-12-25 Spint, Android). */}
-      <StatusBar barStyle="light-content" />
+      <WindowStatusBar barStyle="light-content" />
       <View style={{ flex: 1, paddingTop: safeAreaInsets.top, paddingBottom: safeAreaInsets.bottom }}>
         <View style={{ paddingHorizontal: circularPhotoCropRecipe.gutter, paddingVertical: 12 }}>
           <Text variant="title" align="center" accessibilityRole="header">{title}</Text>

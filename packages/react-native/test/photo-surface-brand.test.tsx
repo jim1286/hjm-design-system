@@ -1,5 +1,6 @@
 import { createElement, type ReactNode } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { Platform } from "react-native";
 import { afterEach, expect, it, vi } from "vitest";
 import { HjmNativeProvider, useHjmNativeTheme } from "../src/provider.js";
 import { ImageViewer } from "../src/image-viewer.js";
@@ -77,4 +78,27 @@ it("shows light status bar glyphs only while a photo surface is up", () => {
   expect(glyphs()).toEqual([]);
   act(() => tree!.update(surfaces(true)));
   expect(glyphs()).toEqual(["light-content", "light-content"]);
+});
+
+// React Native's iOS Modal keeps the bar it finds as it presents until JS changes the style again (2026-12-25 Spint, iPhone).
+it("sets the glyphs on iOS only while the window stands", () => {
+  const os = Platform.OS;
+  Object.defineProperty(Platform, "OS", { configurable: true, value: "ios" });
+  try {
+    const glyphs = () => tree!.root.findAll(node => (node.type as unknown) === "StatusBar").map(node => node.props.barStyle);
+    const modal = () => tree!.root.find(node => (node.type as unknown) === "Modal");
+    const viewer = (open: boolean) => <HjmNativeProvider theme="light">
+      <ImageViewer open={open} items={[{ id: "photo", uri: "file:///A.png", label: "사진" }]} onClose={() => undefined}
+        safeAreaInsets={{ top: 0, bottom: 0 }} closeLabel="닫기" previousLabel="이전" nextLabel="다음"
+        loadingLabel="불러오는 중" errorLabel="표시 실패" retryLabel="재시도" />
+    </HjmNativeProvider>;
+    act(() => { tree = create(viewer(true)); });
+    expect(glyphs()).toEqual([]);
+    act(() => modal().props.onOrientationChange({ nativeEvent: { orientation: "portrait" } }));
+    expect(glyphs()).toEqual(["light-content"]);
+    act(() => tree!.update(viewer(false)));
+    expect(glyphs()).toEqual([]);
+  } finally {
+    Object.defineProperty(Platform, "OS", { configurable: true, value: os });
+  }
 });

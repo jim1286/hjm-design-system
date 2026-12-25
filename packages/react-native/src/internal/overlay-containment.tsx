@@ -40,6 +40,7 @@ import { scheduleAfterNativeModalTeardown } from "./modal-lifecycle.js";
 import { OverlayNestingContext, ParkedQuestionsContext, useParkedQuestions, type OverlayNesting, type ParkedQuestions } from "./overlay-nesting.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme, type HjmNativeSafeAreaInsets } from "../provider.js";
 import { OverlayGround, type OverlayGroundProps } from "./overlay-ground.js";
+import { createWindowStanding, WindowStandingContext } from "./window-status-bar.js";
 import { useOverlayContainment, type OverlayContainment, type OverlayContainmentEntry } from "./overlay-region-context.js";
 
 // The contained overlay whose content this is, with its region's `register` as that region's identity (the context
@@ -249,9 +250,16 @@ function useOverlayWindow({ visible: requested, onDismiss, parked: kept, native 
 /** The one place that draws a React Native `Modal`: every window of HJM takes its turn in useOverlayWindow. */
 export function WindowModal({ children, parked: kept, ...props }: ModalProps & Pick<OverlayPresenterProps, "parked">) {
   const { nesting, parked, ...life } = useOverlayWindow({ visible: props.visible ?? true, onDismiss: props.onDismiss, parked: kept, native: true });
+  const [standing] = useState(createWindowStanding);
+  const { visible } = life;
+  useLayoutEffect(() => (visible ? () => standing.set(false) : undefined), [standing, visible]);
+  const stands = () => { if (visible) standing.set(true); };
   return (
-    <Modal {...props} {...life} supportedOrientations={props.supportedOrientations ?? appOrientations}>
-      <ParkedQuestionsContext.Provider value={parked}><OverlayNestingContext.Provider value={nesting}>{children}</OverlayNestingContext.Provider></ParkedQuestionsContext.Provider>
+    <Modal {...props} {...life} supportedOrientations={props.supportedOrientations ?? appOrientations}
+      // iOS lays the window out as it begins to present it and says so here; `onShow` comes only after the entry animation.
+      onOrientationChange={(event) => { stands(); props.onOrientationChange?.(event); }}
+      onShow={(event) => { stands(); props.onShow?.(event); }}>
+      <WindowStandingContext.Provider value={Platform.OS === "ios" ? standing : null}><ParkedQuestionsContext.Provider value={parked}><OverlayNestingContext.Provider value={nesting}>{children}</OverlayNestingContext.Provider></ParkedQuestionsContext.Provider></WindowStandingContext.Provider>
     </Modal>
   );
 }
