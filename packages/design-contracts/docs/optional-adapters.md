@@ -66,7 +66,7 @@ At this historical 2026-09-30 checkpoint ImageViewer and native adapters were ex
 | Package entry | Exports | Platform | Upstream MIT dependency |
 | --- | --- | --- | --- |
 | `@hjmds/react/statistic-motion` | AnimatedStatistic | Web | @number-flow/react 0.6.2 |
-| `@hjmds/react/menu-morph` | MorphingMenu | Web | bloom-menu 0.1.0, framer-motion 13.4.4 |
+| `@hjmds/react/menu-morph` | MorphingMenu | Web | bloom-menu 0.1.0, framer-motion ^13.4.4 또는 ^14 |
 | `@hjmds/react-native/image-viewer` | ImageViewer | Native | react-native-zoom-toolkit 5.1.1 |
 | `@hjmds/react-native/keyboard-controller` | KeyboardMotionProvider, KeyboardDock, KeyboardFormScrollView | Native | react-native-keyboard-controller 1.22.5 |
 | `@hjmds/react-native/sheet-gesture` | GestureSheetProvider, GestureSheet, GestureSheetInput | Native | @gorhom/bottom-sheet 5.2.14 |

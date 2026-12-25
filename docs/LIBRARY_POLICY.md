@@ -363,3 +363,13 @@ lucide 계열 1.96.0, dnd-kit 0.5.4, sortables 1.11.0, reanimated-carousel 5.2.2
   `packages/react-native/docs/patches`의 두 iOS 사본은 실제 패치보다 낡아 있어 맞췄다.
 - **playwright 1.64.1 유지.** 새 버전은 새 브라우저 파일을 내려받아야 한다.
 - 네이티브 빌드, 타입 검사, 코드 시험은 하지 않았다. 설치된 쇼케이스 앱은 새로 빌드해야 이 JS와 맞는다.
+
+### 메이저 (같은 날, 따로 커밋)
+
+- **@react-native-menu/menu 1.2.2 → 2.4.0.** 우리 패치의 세 수정(Kotlin 속성 두 곳, React/RCTBridge 헤더)이 들어 있어 패치를 지웠다. 2.4는 hitSlop을
+  메뉴의 터치 영역 확장에 넣지 않지만 HJM과 Zeego는 그 값을 넘기지 않는다. Zeego 3.0.6이 1.2.2를 정확히 요구해 peer 경고 하나가 남는다. 가리지 않고 둔다.
+  네이티브 빌드와 메뉴 열기는 아직 확인하지 않았다.
+- **framer-motion 13.5.1 → 14.14.0.** bloom-menu(MorphingMenu)만 쓴다. 15.0.3은 배치 움직임을 처음 쓸 때 불러와서, 메뉴의 첫 열림이 폭 110에서 203으로
+  한 번에 뛰었다(둘째 열림은 정상). 13.5.1과 14.14.0은 첫 열림부터 이어진다. bloom-menu나 framer-motion이 미리 불러올 길을 주면 15로 간다.
+- **보류:** Storybook 11(iOS 촬영 도구가 이 위에서 돌아 촬영이 끝난 뒤), TypeScript 7(우리 검사 도구가 컴파일러 API를 쓰는데 7.1의 기본 진입점은 버전 번호만 준다),
+  @changesets/cli 3(버전 올리기를 돌려 봐야 확인된다. 다음 게시 때 정한다), Expo 58 표 밖의 네이티브 메이저.

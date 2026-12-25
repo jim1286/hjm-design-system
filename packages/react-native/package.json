@@ -843,7 +843,7 @@
   "peerDependencies": {
     "@gorhom/bottom-sheet": "5.2.14",
     "@hjmds/design-contracts": ">=2.9.0 <2.10.0",
-    "@react-native-menu/menu": "1.2.2",
+    "@react-native-menu/menu": "1.2.2 || ^2.4.0",
     "@shopify/react-native-skia": "^2.6.2",
     "react": ">=19",
     "react-native": ">=0.81",
@@ -872,7 +872,7 @@
     "@babel/runtime": "7.29.20",
     "@gorhom/bottom-sheet": "5.2.14",
     "@hjmds/design-contracts": "workspace:*",
-    "@react-native-menu/menu": "1.2.2",
+    "@react-native-menu/menu": "2.4.0",
     "@react-native/metro-config": "0.88.2",
     "@shopify/react-native-skia": "2.14.0",
     "@types/node": "^24.19.5",
