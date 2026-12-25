@@ -25,6 +25,8 @@ export type CellGridTone =
   | "neutral" | "quiet" | "muted" | "brand" | "success" | "warning" | "danger"
   | CellGridCategoryTone;
 export type CellGridGap = "xxs" | "xs" | "sm";
+/** Where the outline of a selected filled cell stands: on the cell's edge, or inside it with the fill on both sides. */
+export type CellGridSelectedEdge = "flush" | "inset";
 
 export type CellGridCellDescriptor = Readonly<{
   id: string;
@@ -74,7 +76,7 @@ const sharedTones = {
 export const cellGridRecipe = {
   /** A board beyond 100 cells is a list or a canvas, not a grid of individually announced buttons. */
   maxCells: 100,
-  defaults: { variant: "board", tone: "neutral" },
+  defaults: { variant: "board", tone: "neutral", selectedEdge: "flush" },
   variants: {
     board: {
       columns: { min: 2, max: 10 },
@@ -148,8 +150,11 @@ export const cellGridRecipe = {
   /**
    * On filled tones (`brand`, `category*`) the brand stroke would sit on the same hue as the fill, so a selected filled
    * cell is outlined with its own content ink instead (`cellGridSelectionUsesContent`).
+   *
+   * `insetBy` is how far inside that ink outline stands with `selectedEdge: "inset"`. On the edge it meets the board
+   * frame at about 1.2:1, so the cell only looks 2pt smaller; inside, the fill is on both sides (4.6:1 or more).
    */
-  selected: { border: semanticColors.content.brand, width: stroke.strong },
+  selected: { border: semanticColors.content.brand, width: stroke.strong, insetBy: stroke.strong },
   disabled: { opacity: opacity.disabled },
   /**
    * Pressing is the most frequent action on a board, so the frequency rule allows only the state layer: it appears at
@@ -219,9 +224,10 @@ export function validateCellGrid(input: Readonly<{
  * Cell and board size for a measured slot. Cell width is `floor((slot − frame padding × 2 − gap × (columns − 1)) /
  * columns)` — whole points, so no fractional seam opens between cells — and the board is centred in what remains. When
  * the slot's height is bounded (`height` > 0) the board also fits the height: a board keeps its cell ratio and shrinks,
- * a keypad shortens its keys. A cell below the variant minimum (board 32, keypad 44 wide / 52 high) is rejected.
+ * a keypad shortens its keys. A cell below the variant minimum (board 32, keypad 44 wide / 52 high) is rejected, or with
+ * `belowMinimum: "shrink"` drawn at the size that fits.
  */
-export function resolveCellGridLayout(input: Geometry & Readonly<{ width: number; height?: number }>): CellGridLayout {
+export function resolveCellGridLayout(input: Geometry & Readonly<{ width: number; height?: number; belowMinimum?: "reject" | "shrink" }>): CellGridLayout {
   validateGeometry(input);
   const { variant, columns, cellCount, framed, width, height } = input;
   if (!Number.isFinite(width) || width <= 0) throw new RangeError("CellGrid needs a positive measured width");
@@ -241,7 +247,11 @@ export function resolveCellGridLayout(input: Geometry & Readonly<{ width: number
       } else cellHeight = rowSpace;
     }
   }
-  if (cellWidth < recipe.minCellWidth || cellHeight < recipe.minCellHeight) {
+  if (input.belowMinimum === "shrink") {
+    // A slot narrower than the gaps alone leaves nothing to divide.
+    cellWidth = Math.max(1, cellWidth);
+    cellHeight = Math.max(1, cellHeight);
+  } else if (cellWidth < recipe.minCellWidth || cellHeight < recipe.minCellHeight) {
     throw new RangeError(`CellGrid ${variant} cells would be ${cellWidth}×${cellHeight}, below the ${recipe.minCellWidth}×${recipe.minCellHeight} minimum; use fewer columns or a larger slot`);
   }
   const frameRadius = framed ? cellGridRecipe.frame.radius : null;
@@ -296,6 +306,11 @@ export function resolveCellGridCategoryColors(
 /** Whether a selected cell of this tone is outlined with its own content ink (filled tones) instead of the brand stroke. */
 export function cellGridSelectionUsesContent(tone: CellGridTone): boolean {
   return tone === "brand" || isCellGridCategoryTone(tone);
+}
+
+/** Distance from a cell's edge to its selected outline. Only the content-ink outline of a filled tone ever moves inside. */
+export function resolveCellGridSelectedInset(tone: CellGridTone, edge: CellGridSelectedEdge): number {
+  return edge === "inset" && cellGridSelectionUsesContent(tone) ? cellGridRecipe.selected.insetBy : 0;
 }
 
 /** Glyph size for a cell's content: `glyph.md` (24) from a 44pt-wide cell, `glyph.sm` (20) below. */

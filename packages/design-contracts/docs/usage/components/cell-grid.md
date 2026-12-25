@@ -4,8 +4,8 @@
 - 상태: 배포
 - 지원: Native
 - 적용: 미게시(2.8.2 이후)
-- 검토일: 2026-12-08
-- 근거: `src/cell-grid.ts`(`cellGridRecipe`·`validateCellGrid`·`resolveCellGridLayout`·`resolveCellGridTone`·`resolveCellGridCategoryColors`·`resolveCellGridGlyphSize`·`cellGridSelectionUsesContent`), `src/dataviz.ts`(`datavizSeriesPalette`), `src/foundations.ts`(`resolveInnerRadius`), Native `src/cell-grid.tsx`
+- 검토일: 2026-12-25
+- 근거: `src/cell-grid.ts`(`cellGridRecipe`·`validateCellGrid`·`resolveCellGridLayout`·`resolveCellGridTone`·`resolveCellGridCategoryColors`·`resolveCellGridGlyphSize`·`cellGridSelectionUsesContent`·`resolveCellGridSelectedInset`), `src/dataviz.ts`(`datavizSeriesPalette`), `src/foundations.ts`(`resolveInnerRadius`), Native `src/cell-grid.tsx`
 - 스토리북: `배포/컴포넌트/입력/칸 격자`
 
 ## 언제 쓰나
@@ -23,6 +23,8 @@
 | 누름이 없는 비율 틀 하나(사진·영상 하나) | [AspectRatio](aspect-ratio.md). 누르지 않는 칸 **격자**는 CellGrid(`onCellPress` 없이) |
 | 날짜 격자 | [Calendar](calendar.md) |
 | 대등한 동작 2~4개 | [QuickActions](quick-actions.md) |
+| 손가락으로 칸을 따라 끌기(한붓그리기·낱말 찾기·쓸어 칠하기) | [CellTrace](cell-trace.md) |
+| 여러 칸을 덮는 조각이나 말을 집어 다른 자리로 옮기기 | [PieceBoard](piece-board.md) |
 | 칸이 100개를 넘는 그림판·지도 | 제품 캔버스 |
 
 ## 공개 이름과 import
@@ -30,8 +32,8 @@
 | 이름 | 역할 | Web | Native |
 | --- | --- | --- | --- |
 | `CellGrid` | 칸 격자. 베타 | 없음 | `@hjmds/react-native/cell-grid` |
-| `CellGridProps`·`CellGridCell`·`CellGridTone`·`CellGridCategoryTone`·`CellGridContentAppearance`·`CellGridVariant`·`CellGridGap` | 타입 | 없음 | 같은 경로 |
-| `cellGridRecipe`·`validateCellGrid`·`resolveCellGridLayout`·`resolveCellGridTone`·`resolveCellGridCategoryColors`·`resolveCellGridGlyphSize`·`cellGridSelectionUsesContent`·`isCellGridCategoryTone`·`cellGridCategoryTones` | 칸 크기·색 역할·검증 | 없음 | `@hjmds/design-contracts/components/cell-grid` |
+| `CellGridProps`·`CellGridCell`·`CellGridTone`·`CellGridCategoryTone`·`CellGridContentAppearance`·`CellGridVariant`·`CellGridGap`·`CellGridSelectedEdge` | 타입 | 없음 | 같은 경로 |
+| `cellGridRecipe`·`validateCellGrid`·`resolveCellGridLayout`·`resolveCellGridTone`·`resolveCellGridCategoryColors`·`resolveCellGridGlyphSize`·`cellGridSelectionUsesContent`·`resolveCellGridSelectedInset`·`isCellGridCategoryTone`·`cellGridCategoryTones` | 칸 크기·색 역할·검증 | 없음 | `@hjmds/design-contracts/components/cell-grid` |
 
 ## 최소 사용 예
 
@@ -102,6 +104,7 @@ const renderKey = useCallback<NonNullable<CellGridProps["renderCell"]>>(
 | `cellAspectRatio` | `AspectRatioValue` | 판 `"square"`, 키패드 `"landscape"`(4:3) | 칸의 폭 ÷ 높이 |
 | `gap` | `"xxs"` · `"xs"` · `"sm"` | 판 `"xxs"`, 키패드 `"xs"` | 칸 사이와 틀 안쪽 여백 |
 | `framed` | boolean | 판 `true`, 키패드 `false` | 칸들을 감싸는 가라앉은 틀 |
+| `selectedEdge` | `"flush"` · `"inset"` | `"flush"` | 채운 tone(`brand`·`category*`)에서 고른 칸 테두리의 자리. `flush`는 칸 가장자리, `inset`은 칸 안으로 2(`stroke.strong`) 들어가 양쪽이 칸 색이다. 다른 tone은 그대로다 |
 | `disabled` | boolean | `false` | 모든 칸을 막는다(차례가 아닐 때) |
 | `CellGridCell.tone` | `neutral`·`quiet`·`muted`·`brand`·`success`·`warning`·`danger`·`category1`~`category8` | `neutral` | 아래 tone 표 |
 | `CellGridCell.readOnly` | boolean | `false` | 이 칸만 누르지 않는다. 흐려지지 않고 눌림 층이 없다(`disabled`와 다른 점) |
@@ -144,6 +147,7 @@ const renderKey = useCallback<NonNullable<CellGridProps["renderCell"]>>(
 - 눌림은 상태 층(`stateLayer.pressed`)만 바로 켜지고 뗄 때 `motion.fast`로 사라진다. 칸 크기를 바꾸거나 튀게 하지 않는다(빈도 규칙).
 - 칸 내용이 바뀌는 전환(뒤집힘·색 바뀜)이 필요하면 `renderCell` 안에서 [ContentTransition](content-transition.md)을 쓴다.
 - 선택 표시는 칸 안쪽 2px 테두리(`stroke.strong`)다. 칸 크기가 바뀌지 않는다. 색은 브랜드(`content.brand`)이고, 채운 tone(`brand`·`category*`)에서는 바탕과 같은 계열이 되지 않게 그 칸의 내용 잉크다(`cellGridSelectionUsesContent`).
+- 채운 칸을 고르는 새 판은 `selectedEdge="inset"`을 쓴다. 가장자리의 잉크 테두리는 판 틀과 거의 같은 색이라 고른 칸이 조금 작은 칸으로만 보인다.
 - **색만으로 가르지 않는다**(WCAG 1.4.1, `datavizRedundantEncodings`와 같은 원칙): 범주 칸에는 모양(Lucide 아이콘)이나 글자를 함께 넣고, 범주의 뜻은 `accessibilityLabel`에 담는다("3행 2열, 동그라미"). HJM은 강제하지 않는다.
 - 범주 tone은 성공·경고·위험의 뜻이 없는 구분에만 쓴다. 뜻이 있으면 상태 tone을 쓴다.
 - `disabled`는 지금 누를 수 없는 칸(흐려진다), `readOnly`는 원래 누르지 않는 칸(흐려지지 않는다)이다.
@@ -169,4 +173,5 @@ const renderKey = useCallback<NonNullable<CellGridProps["renderCell"]>>(
 - CellGrid 추가: 2026-12-08 HJM 확장 설계 §1-4. 유틸버스 미니앱이 판·키패드를 `Pressable` + `aspectRatio`로 직접 조립하고 있었다.
 - 판 칸 32pt 하한: 2026-12-08 D11 결정. 9열 판이 343pt 자리에서 약 34pt라 44pt를 지키면 9×9 판을 그릴 수 없다.
 - `quiet`·`category1`~`8`·`renderCell` appearance·선택 `onCellPress`·`readOnly`: 2026-12-08 HJM 확장 설계 2 §1. 계산기 기능 키와 지우기 아이콘, 블록 퍼즐의 조각 색과 미리보기를 CellGrid로 옮기려다 막혔다. 같은 변경에서 `brand` 칸 선택 테두리가 바탕과 같은 계열이 되던 것을 내용 잉크로 고쳤다.
+- `selectedEdge`: 2026-12-25 CellTrace 설계. 채운 칸의 잉크 테두리와 판 틀의 대비가 밝은 테마 1.16, 어두운 테마 1.20이었다. 안으로 들이면 양쪽이 칸 색이라 4.6 이상이다. 이미 쓰는 앱의 모양을 바꾸지 않으려고 기본은 그대로 두었다.
 - 동심 반경: 2026-12-08 설계 §3-2-9. `radius.md`의 "안쪽이 바깥보다 크지 않게"만으로는 새 recipe마다 눈대중으로 값을 골랐다.

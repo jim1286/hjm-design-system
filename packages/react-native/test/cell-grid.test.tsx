@@ -162,6 +162,17 @@ it("outlines a selected brand or category cell with its content ink and a neutra
   expect(flat(rings[2]!).borderColor).toBe(THEMES.light.contentBrand);
 });
 
+it("moves the outline of a filled cell inside only with selectedEdge=\"inset\"", () => {
+  const cells: CellGridCell[] = board.map((cell, index) => ({ ...cell, selected: index < 2, tone: index === 0 ? "category1" : "neutral" }));
+  const rings = (root: ReactTestRenderer) => root.root.findAll((node) => typeof node.type === "string" && flat(node).borderWidth === cellGridRecipe.selected.width).map(flat);
+  const flush = rings(render({ cells }));
+  expect(flush.map(({ top, left }) => [top, left])).toEqual([[0, 0], [0, 0]]);
+  expect(rings(render({ cells, selectedEdge: "flush" }))).toEqual(flush);
+  const [filled, neutral] = rings(render({ cells, selectedEdge: "inset" }));
+  expect(filled).toEqual({ ...flush[0], top: 2, right: 2, bottom: 2, left: 2, borderRadius: (flush[0]!.borderRadius as number) - 2 });
+  expect(neutral).toEqual(flush[1]);
+});
+
 it("leaves a quiet board place unpainted and gives a quiet key the digit key's surface with a hairline", () => {
   const cells: CellGridCell[] = board.map((cell) => ({ ...cell, tone: "quiet" }));
   const boardRoot = render({ cells });

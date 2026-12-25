@@ -6,6 +6,7 @@ import {
   resolveCellGridCategoryColors,
   resolveCellGridGlyphSize,
   resolveCellGridLayout,
+  resolveCellGridSelectedInset,
   resolveCellGridTone,
   validateCellGrid,
   type CellGridCategoryTone,
@@ -58,6 +59,15 @@ describe("CellGrid contract", () => {
     expect(() => resolveCellGridLayout({ variant: "board", columns: 10, cellCount: 100, gap: "xxs", framed: true, aspectRatio: "square", width: 400 })).not.toThrow();
     // Keypad keys keep the 44pt touch target.
     expect(() => resolveCellGridLayout({ variant: "keypad", columns: 5, cellCount: 20, gap: "xs", framed: false, aspectRatio: "landscape", width: 240 })).toThrow(RangeError);
+  });
+
+  it("draws smaller cells instead of rejecting them only when asked", () => {
+    const slot = { variant: "board", columns: 10, cellCount: 100, gap: "xxs", framed: true, aspectRatio: "square" } as const;
+    expect(resolveCellGridLayout({ ...slot, width: 343, belowMinimum: "shrink" })).toMatchObject({ cellWidth: 29, cellHeight: 29, boardWidth: 334 });
+    expect(resolveCellGridLayout({ ...slot, width: 20, belowMinimum: "shrink" })).toMatchObject({ cellWidth: 1, cellHeight: 1 });
+    expect(() => resolveCellGridLayout({ ...slot, width: 343, belowMinimum: "reject" })).toThrow(RangeError);
+    // A slot with room for them gives the same board either way.
+    expect(resolveCellGridLayout({ ...slot, width: 400, belowMinimum: "shrink" })).toEqual(resolveCellGridLayout({ ...slot, width: 400 }));
   });
 
   it("keeps keypad keys at least the large button height", () => {
@@ -121,6 +131,15 @@ describe("CellGrid tones and content (design 2 §1)", () => {
     expect(cellGridSelectionUsesContent("brand")).toBe(true);
     expect(cellGridSelectionUsesContent("category5")).toBe(true);
     for (const tone of ["neutral", "quiet", "muted", "success", "warning", "danger"] as const) expect(cellGridSelectionUsesContent(tone)).toBe(false);
+  });
+
+  it("moves only the ink outline of a filled cell inside, and only when asked", () => {
+    expect(cellGridRecipe.defaults.selectedEdge).toBe("flush");
+    for (const tone of ["brand", ...cellGridCategoryTones] as const) {
+      expect(resolveCellGridSelectedInset(tone, "flush")).toBe(0);
+      expect(resolveCellGridSelectedInset(tone, "inset")).toBe(2);
+    }
+    for (const tone of ["neutral", "quiet", "muted", "success", "warning", "danger"] as const) expect(resolveCellGridSelectedInset(tone, "inset")).toBe(0);
   });
 
   it("sizes content glyphs from the cell width", () => {

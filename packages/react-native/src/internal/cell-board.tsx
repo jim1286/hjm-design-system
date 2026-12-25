@@ -1,15 +1,17 @@
 import { memo, useRef, useState, type ComponentRef, type MutableRefObject, type ReactNode } from "react";
-import { Animated, Easing, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { Animated, Easing, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import {
   cellGridRecipe,
   cellGridSelectionUsesContent,
   isCellGridCategoryTone,
   resolveCellGridCategoryColors,
   resolveCellGridGlyphSize,
+  resolveCellGridSelectedInset,
   resolveCellGridTone,
   type CellGridCellDescriptor,
   type CellGridContentAppearance,
   type CellGridLayout,
+  type CellGridSelectedEdge,
   type CellGridTone,
   type CellGridVariant,
 } from "@hjmds/design-contracts/components/cell-grid";
@@ -48,6 +50,7 @@ export function useCellBoardSlot() {
 export type CellBoardHandlers = MutableRefObject<Readonly<{
   press?: ((id: string, index: number) => void) | undefined;
   longPress?: ((id: string, index: number) => void) | undefined;
+  step?: (index: number) => void;
 }>>;
 
 export type CellBoardProps = Readonly<{
@@ -56,15 +59,21 @@ export type CellBoardProps = Readonly<{
   variant: CellGridVariant;
   framed: boolean;
   disabled: boolean;
-  /** False: display only. */
-  interactive: boolean;
+  selectedEdge: CellGridSelectedEdge;
+  /**
+   * `press`: every cell is a Pressable. `trace`: a touch area around the board takes the finger, and a cell answers only an
+   * assistive activation. `none`: display only.
+   */
+  touch: "press" | "trace" | "none";
   longPress: boolean;
   handlers: CellBoardHandlers;
   renderCell: ((cell: CellGridCellDescriptor, index: number, appearance: CellGridContentAppearance) => ReactNode) | undefined;
+  /** Something is drawn between the two layers: `plates` paint and announce, `contents` hold only the text and glyphs. */
+  part?: "all" | "plates" | "contents";
 }>;
 
-/** The cells of CellGrid, at the size their owner resolved. */
-export function CellBoard({ cells, layout, variant, framed, disabled, interactive, longPress, handlers, renderCell }: CellBoardProps) {
+/** The cells of CellGrid and CellTrace, at the size their owner resolved. */
+export function CellBoard({ cells, layout, variant, framed, disabled, selectedEdge, touch, longPress, handlers, renderCell, part = "all" }: CellBoardProps) {
   const { environment, palette, tokens } = useHjmNativeTheme();
   return (
     <View
@@ -78,7 +87,7 @@ export function CellBoard({ cells, layout, variant, framed, disabled, interactiv
         rowGap: layout.gap,
         columnGap: layout.gap,
         padding: layout.framePadding,
-        ...(layout.frameRadius ? {
+        ...(layout.frameRadius && part !== "contents" ? {
           backgroundColor: resolveColorReference(cellGridRecipe.frame.background, palette),
           borderRadius: tokens.radius[layout.frameRadius],
           borderCurve: "continuous" as const,
@@ -96,7 +105,9 @@ export function CellBoard({ cells, layout, variant, framed, disabled, interactiv
           variant={variant}
           framed={framed}
           gridDisabled={disabled}
-          interactive={interactive}
+          selectedEdge={selectedEdge}
+          touch={touch}
+          part={part}
           longPress={longPress}
           handlers={handlers}
           renderCell={renderCell}
@@ -111,7 +122,7 @@ export function CellBoard({ cells, layout, variant, framed, disabled, interactiv
 
 type CellProps = Readonly<{
   cell: CellGridCellDescriptor; index: number; width: number; height: number; radius: number; variant: CellGridVariant; framed: boolean;
-  gridDisabled: boolean; interactive: boolean;
+  gridDisabled: boolean; selectedEdge: CellGridSelectedEdge; touch: CellBoardProps["touch"]; part: NonNullable<CellBoardProps["part"]>;
   longPress: boolean; handlers: CellBoardHandlers; renderCell: CellBoardProps["renderCell"];
   palette: ColorReferencePalette; theme: ResolvedTheme; reducedMotion: boolean;
 }>;
@@ -130,16 +141,20 @@ function cellColors(variant: CellGridVariant, tone: CellGridTone, framed: boolea
   };
 }
 
+const activateAction = [{ name: "activate" }];
+
 /** One cell changing redraws that cell only; the product may rebuild the cell objects every render. */
-const Cell = memo(function Cell({ cell, index, width, height, radius, variant, framed, gridDisabled, interactive, longPress, handlers, renderCell, palette, theme, reducedMotion }: CellProps) {
+const Cell = memo(function Cell({ cell, index, width, height, radius, variant, framed, gridDisabled, selectedEdge, touch, part, longPress, handlers, renderCell, palette, theme, reducedMotion }: CellProps) {
   const overlay = useRef(new Animated.Value(0)).current;
   const disabled = gridDisabled || cell.disabled === true;
   const selected = cell.selected === true;
   const toneName = cell.tone ?? cellGridRecipe.defaults.tone;
   const colors = cellColors(variant, toneName, framed, theme, palette);
+  const plates = part !== "contents", contents = part !== "plates";
   const appearance: CellGridContentAppearance = { color: colors.content, size: resolveCellGridGlyphSize(width), strokeWidth: iconRecipe.weights[cellGridRecipe.content.weight] };
   // null/undefined from renderCell means "no custom content here": the cell keeps its text (design 2 §1-3 A).
-  const custom = renderCell?.(cell, index, appearance);
+  const custom = contents ? renderCell?.(cell, index, appearance) : null;
+  const ringInset = resolveCellGridSelectedInset(toneName, selectedEdge);
   const style = {
     width,
     height,
@@ -148,29 +163,46 @@ const Cell = memo(function Cell({ cell, index, width, height, radius, variant, f
     overflow: "hidden",
     borderRadius: radius,
     borderCurve: "continuous",
-    ...(colors.background === null ? {} : { backgroundColor: colors.background }),
-    ...(colors.border ? { borderWidth: cellGridRecipe.border.width, borderColor: colors.border } : {}),
+    ...(!plates || colors.background === null ? {} : { backgroundColor: colors.background }),
+    ...(plates && colors.border ? { borderWidth: cellGridRecipe.border.width, borderColor: colors.border } : {}),
     opacity: disabled ? cellGridRecipe.disabled.opacity : 1,
   } as const;
   const body = (
     <>
-      {selected ? (
+      {plates && selected ? (
         // Drawn inside the cell so selecting never changes its size or its neighbours' positions. On a filled tone the
         // brand stroke would vanish into the fill, so the cell's own ink outlines it.
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: cellGridRecipe.selected.width,
-          borderColor: cellGridSelectionUsesContent(toneName) ? colors.content : resolveColorReference(cellGridRecipe.selected.border, palette) }]} />
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, {
+          ...(ringInset === 0 ? { borderRadius: radius }
+            : { top: ringInset, right: ringInset, bottom: ringInset, left: ringInset, borderRadius: Math.max(0, radius - ringInset) }),
+          borderWidth: cellGridRecipe.selected.width,
+          borderColor: cellGridSelectionUsesContent(toneName) ? colors.content : resolveColorReference(cellGridRecipe.selected.border, palette),
+        }]} />
       ) : null}
-      <View pointerEvents="none" accessible={false}>
-        {custom ?? (cell.text !== undefined ? (
-          <Text color={colors.content} numberOfLines={1} numeric="tabular" variant={cellGridRecipe.variants[variant].textVariant}>{cell.text}</Text>
-        ) : null)}
-      </View>
+      {contents ? (
+        <View pointerEvents="none" accessible={false}>
+          {custom ?? (cell.text !== undefined ? (
+            <Text color={colors.content} numberOfLines={1} numeric="tabular" variant={cellGridRecipe.variants[variant].textVariant}>{cell.text}</Text>
+          ) : null)}
+        </View>
+      ) : null}
     </>
   );
-  if (!interactive || cell.readOnly === true) {
+  // The plates below already announce the cell; this layer is only seen.
+  if (!plates) return <View pointerEvents="none" style={style}>{body}</View>;
+  if (touch === "none" || cell.readOnly === true || (touch === "trace" && disabled)) {
     // Not pressed: a plain view announced as text, with no pressed layer and no dimming unless it is also disabled.
     return (
       <View accessible accessibilityLabel={cell.accessibilityLabel} accessibilityRole="text" accessibilityState={{ selected, disabled }} style={style}>
+        {body}
+      </View>
+    );
+  }
+  if (touch === "trace") {
+    const step = () => handlers.current.step?.(index);
+    return (
+      <View accessible accessibilityLabel={cell.accessibilityLabel} accessibilityRole="button" accessibilityState={{ selected, disabled }} style={style}
+        {...(Platform.OS === "ios" ? { onAccessibilityTap: step } : { accessibilityActions: activateAction, onAccessibilityAction: step })}>
         {body}
       </View>
     );
@@ -198,6 +230,7 @@ const Cell = memo(function Cell({ cell, index, width, height, radius, variant, f
     </Pressable>
   );
 }, (a, b) => sameCell(a.cell, b.cell) && a.index === b.index && a.width === b.width && a.height === b.height && a.radius === b.radius
-  && a.variant === b.variant && a.framed === b.framed && a.gridDisabled === b.gridDisabled && a.interactive === b.interactive
+  && a.variant === b.variant && a.framed === b.framed && a.gridDisabled === b.gridDisabled && a.selectedEdge === b.selectedEdge
+  && a.touch === b.touch && a.part === b.part
   && a.longPress === b.longPress && a.renderCell === b.renderCell && a.palette === b.palette && a.theme === b.theme
   && a.reducedMotion === b.reducedMotion && a.handlers === b.handlers);

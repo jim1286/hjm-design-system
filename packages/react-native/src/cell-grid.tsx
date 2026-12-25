@@ -9,13 +9,14 @@ import {
   type CellGridCellDescriptor,
   type CellGridContentAppearance,
   type CellGridGap,
+  type CellGridSelectedEdge,
   type CellGridTone,
   type CellGridVariant,
 } from "@hjmds/design-contracts/components/cell-grid";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { CellBoard, useCellBoardSlot } from "./internal/cell-board.js";
 
-export type { CellGridCategoryTone, CellGridContentAppearance, CellGridGap, CellGridTone, CellGridVariant };
+export type { CellGridCategoryTone, CellGridContentAppearance, CellGridGap, CellGridSelectedEdge, CellGridTone, CellGridVariant };
 export type CellGridCell = CellGridCellDescriptor;
 
 /**
@@ -50,6 +51,11 @@ export type CellGridProps = Readonly<{
   gap?: CellGridGap;
   /** Sunken frame around the cells. Board `true`, keypad `false`. */
   framed?: boolean;
+  /**
+   * Where a selected `brand` or `category` cell is outlined. `"flush"` (default) is the cell's edge, where the outline can
+   * look like part of the frame; `"inset"` stands inside the cell with its fill on both sides. Other tones do not change.
+   */
+  selectedEdge?: CellGridSelectedEdge;
   disabled?: boolean;
   /** Canonical layout-only placement. Give the grid `flex: 1` to fit a bounded height (it then fits the smaller side). */
   layoutStyle?: HjmCompositionStyleProp;
@@ -78,7 +84,7 @@ export function CellGrid(props: CellGridProps) {
     >
       {layout ? (
         <CellBoard cells={props.cells} layout={layout} variant={variant} framed={framed} disabled={props.disabled ?? false}
-          interactive={interactive}
+          selectedEdge={props.selectedEdge ?? cellGridRecipe.defaults.selectedEdge} touch={interactive ? "press" : "none"}
           longPress={props.onCellLongPress !== undefined} handlers={handlers} renderCell={props.renderCell} />
       ) : null}
     </View>
