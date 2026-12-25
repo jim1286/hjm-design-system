@@ -47,6 +47,23 @@ it('keeps the owning finger and supports undo without yielding a vertical stroke
   expect(tree.root.findByType(EditorScreen).props.submit.disabled).toBe(true);
   act(() => tree.unmount());
 });
+it('tells the product whether there is a drawing to lose, by the same rule as its close button', () => {
+  const dirty = vi.fn();
+  let tree!: ReactTestRenderer;
+  act(() => { tree = create(<HjmNativeProvider><DrawingEditor labels={labels} onSave={async () => {}} onCancel={() => {}} onDirtyChange={dirty} /></HjmNativeProvider>); });
+  const stage = tree.root.find(node => node.props.style?.minHeight === 160 && !!node.props.onLayout);
+  act(() => stage.props.onLayout({ nativeEvent: { layout: { width: 320, height: 320 } } }));
+  expect(dirty).not.toHaveBeenCalled();
+  draw(tree); draw(tree);
+  expect(dirty.mock.calls).toEqual([[true]]);
+  expect(tree.root.findByType(EditorScreen).props.dirty).toBe(true);
+  const undo = () => act(() => tree.root.find(node => node.props.label === labels.undo && !!node.props.onPress).props.onPress());
+  undo();
+  expect(dirty).toHaveBeenCalledTimes(1);
+  undo();
+  expect(dirty.mock.calls).toEqual([[true], [false]]);
+  act(() => tree.unmount());
+});
 it('uses transparent ground for sticker drawing and returns a PNG', async () => {
   const save = vi.fn(async (_image: DrawingImage) => {});
   let tree!: ReactTestRenderer;

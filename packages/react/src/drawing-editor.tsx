@@ -26,7 +26,7 @@ const SIZE_PREVIEW_MS = drawingEditorRecipe.sizePreviewMs;
 /** Shared paint editor extracted from Diairy and Spint (2026-10-27).
  * Tools, history, crop preview and failed-save draft preservation have one owner per renderer.
  * The product supplies localized labels, upload and navigation; SVG/lucide stay optional entry peers. */
-export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, cropPreview = 'none', ground = 'paper', testID = 'drawing-editor', layoutStyle }: DrawingEditorProps) {
+export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, onDirtyChange, cropPreview = 'none', ground = 'paper', testID = 'drawing-editor', layoutStyle }: DrawingEditorProps) {
   const [history, dispatch] = useReducer(drawingReducer, emptyDrawing);
   const [draft, setDraft] = useState<DrawingStroke | null>(null);
   const strokes = draft ? [...history.present, draft] : history.present;
@@ -49,6 +49,16 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, c
   const active = useRef<{ pointer: number; stroke: DrawingStroke } | null>(null);
   const svg = useRef<SVGSVGElement>(null);
   const hasInk = drawingHasContent(strokes, background);
+  // The router's guard is the product's, and only the editor knows whether there is a drawing to lose (2026-12-25 Diairy:
+  // Android back dropped one without a word).
+  const dirtyListener = useRef(onDirtyChange);
+  dirtyListener.current = onDirtyChange;
+  const reportedDirty = useRef(false);
+  useEffect(() => {
+    if (reportedDirty.current === hasInk) return;
+    reportedDirty.current = hasInk;
+    dirtyListener.current?.(hasInk);
+  }, [hasInk]);
   // Pen and eraser share the slider value: the size shown is the size drawn (2026-10-25; a hidden 2× eraser confused people).
   const strokeWidth = brushWidth;
   const quickColors = drawingQuickColors(recent);

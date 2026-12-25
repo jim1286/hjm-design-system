@@ -33,7 +33,7 @@ const SIZE_PREVIEW_MS = drawingEditorRecipe.sizePreviewMs;
  * Tools, history, crop preview and failed-save draft preservation have one owner per renderer.
  * The product supplies localized labels, upload and navigation. Icons are per-file Lucide imports (the required
  * lucide-react-native peer, 2026-11-05); Metro does not tree-shake the package barrel. */
-export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, cropPreview = 'none', ground = 'paper', safeAreaBottom = 0, testID = 'drawing-editor' }: DrawingEditorProps) {
+export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, onDirtyChange, cropPreview = 'none', ground = 'paper', safeAreaBottom = 0, testID = 'drawing-editor' }: DrawingEditorProps) {
   const { colors } = useHjmNativeTheme();
   const [history, dispatch] = useReducer(drawingReducer, emptyDrawing);
   const [draft, setDraft] = useState<DrawingStroke | null>(null);
@@ -63,6 +63,16 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, c
   const activeTouch = useRef<string | number | null>(null);
   const svg = useRef<Svg>(null);
   const hasInk = drawingHasContent(strokes, background);
+  // The router's guard is the product's, and only the editor knows whether there is a drawing to lose (2026-12-25 Diairy:
+  // Android back dropped one without a word).
+  const dirtyListener = useRef(onDirtyChange);
+  dirtyListener.current = onDirtyChange;
+  const reportedDirty = useRef(false);
+  useEffect(() => {
+    if (reportedDirty.current === hasInk) return;
+    reportedDirty.current = hasInk;
+    dirtyListener.current?.(hasInk);
+  }, [hasInk]);
   // Pen and eraser share the slider value: the size shown is the size drawn (2026-10-25; a hidden 2× eraser confused people).
   const strokeWidth = brushWidth;
   const quickColors = drawingQuickColors(recent);

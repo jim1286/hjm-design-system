@@ -70,6 +70,7 @@ import { DrawingEditor } from '@hjmds/react/drawing-editor';
 | onSave | `(image: DrawingImage) => Promise<void>` | 필수 | 이미지 업로드 성공/실패를 제품이 확정 |
 | resolveErrorMessage | `(error: unknown) => string` | — | 미게시. `onSave`가 거절한 오류를 제품 문구로 바꾼다(Web·Native 같음). AlertDialog·Form과 같은 규칙으로, 없거나 빈 문구이거나 예외를 던지면 `labels.failed`를 보인다. 원래 오류 문장은 화면에 나오지 않는다. 그림을 이미지로 바꾸지 못한 실패는 `onSave`에 닿지 않았으므로 넘기지 않고 `labels.failed`를 보인다 |
 | onCancel | `() => void` | 필수 | 변경 취소 확인 후 나가기 |
+| onDirtyChange | `(dirty: boolean) => void` | — | 미게시. 지금 나가면 잃을 그림이 있는지. 닫기 버튼이 확인창을 띄우는 기준과 같다. `false`에서 시작해 바뀔 때만 부르며, 되돌리기나 전체 지우기로 그린 것이 없어지면 다시 `false`다 |
 | cropPreview | `circle`, `none` | `none` | 출력에 포함하지 않는 원형 잘림 안내 |
 | ground | `paper`, `transparent` | `paper` | 투명 스티커는 `transparent`: 배경 선택을 숨기고 투명 PNG로 내보내며 지우개가 잉크를 지운다. 격자 배경은 화면에만 표시한다 |
 | safeAreaBottom | number | 0 | Native host의 아래 안전 영역 |
@@ -100,6 +101,27 @@ EditorScreen: 저장 footer + 아래 안전 영역
 - 그림 도구·이력을 제품에서 다시 조립하지 않는다.
 - 저장 실패는 reject하고 성공 후 화면 이동은 제품이 수행한다.
 - 업로드 전 계정 세대와 이미지 입력 한도를 검사한다.
+
+## 시스템 뒤로 가기 막기
+
+닫기 버튼은 편집기가 확인하지만 Android 뒤로 가기, iOS에서 옆으로 밀어 나가기, 브라우저 뒤로는 제품 router의 가드가 막는다.
+`onDirtyChange`로 가드를 켜고, 나가기로 정해진 두 자리(`onCancel`, 저장 성공)에서는 **가드를 먼저 풀고 이동한다**.
+순서가 바뀌면 편집기에서 이미 "버리기"를 골랐거나 저장을 마친 사람에게 한 번 더 묻는다.
+
+```tsx
+const [dirty, setDirty] = useState(false);
+const [blocked, setBlocked] = useState<(() => void) | null>(null);
+const allowLeave = usePreventRemove(dirty, ({ repeat }) => setBlocked(() => repeat));
+const leave = () => { setDirty(false); allowLeave(); goBack(); };
+
+<DrawingEditor labels={labels} onDirtyChange={setDirty} onCancel={leave}
+  onSave={async image => { await upload(image); leave(); }} />
+// `blocked`가 있으면 편집기와 같은 문구의 확인창을 띄운다. 버리기: setDirty(false); blocked(); 계속 그리기: setBlocked(null)
+```
+
+`setDirty(false)`만으로는 다음 그리기까지 가드가 남아 바로 이동할 수 없으므로 `allowLeave()`도 부른다. 저장 중에는 편집기의 닫기도
+잠기므로 가드가 막기만 하고 버릴지 묻지 않는다. 편집기는 뒤로 가기를 직접 가로채지 않는다. 위에 다른 화면이 열려 있을 때 그 화면의
+뒤로 가기까지 가져가기 때문이다.
 
 ## 상태와 제품 경계
 
