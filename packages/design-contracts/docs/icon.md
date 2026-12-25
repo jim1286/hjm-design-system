@@ -42,7 +42,7 @@ Native receives resolved numeric size/color/stroke and retains its existing
 renderGlyph contract. Both adapters hide artwork and leave naming, directionality
 and mirroring on Icon. Missing map entries throw to reveal product mapping errors.
 
-Lucide 1.49.0 is the verified version. Since 2.6.0 it is a required Native peer (see below).
+HJM develops against Lucide 1.96.0; hosts may stay on 1.49.0 (`^1.49.0`), which has every icon path the renderers import. Since 2.6.0 it is a required Native peer (see below).
 The Native factory uses a scalar-only component interface instead of exporting
 one host version's RN StyleProp types, keeping consumers on supported newer RN
 versions structurally compatible. This does not replace provider/brand logos.

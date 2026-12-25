@@ -39,7 +39,7 @@
 granular subpath로만 가져온다(root·barrel에 없음). 이 subpath는 아래 optional peer를 import 하며,
 없으면 tsc·테스트는 통과해도 기기 Metro 번들에서 죽는다.
 
-- 직접: `react-native-screen-transitions` 4.0.0, `@react-navigation/native` 7.4.1(HJM `peerDependencies`, optional).
+- 직접: `react-native-screen-transitions` 4.0.0 또는 4.2.0, `@react-navigation/native` ^7.4.1(HJM `peerDependencies`, optional).
 - 상위 라이브러리 요구: `react-native-gesture-handler`, `react-native-reanimated` 4, `react-native-worklets`,
   `react-native-safe-area-context`.
 - 소비 앱 패키지 관리자에 [exports patch](../../../../react-native/docs/patches/react-native-screen-transitions.patch)를

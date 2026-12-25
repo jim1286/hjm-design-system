@@ -33,8 +33,8 @@ root·category entry에서는 export되지 않는다. granular subpath로만 imp
 
 필요한 peer(정확한 버전):
 
-- Web: `@dnd-kit/react` 0.5.0, `@dnd-kit/dom` 0.5.0
-- Native: `react-native-sortables` 1.10.1, 그리고 그 peer인 `react-native-gesture-handler`·`react-native-reanimated`(HJM peer 범위: gesture-handler 2.32.0, reanimated ^4.5.1, 함께 선언된 `react-native-worklets` ^0.10.1)
+- Web: `@dnd-kit/react` ~0.5.0, `@dnd-kit/dom` ~0.5.0
+- Native: `react-native-sortables` ^1.10.1, 그리고 그 peer인 `react-native-gesture-handler`·`react-native-reanimated`(HJM peer 범위: gesture-handler 2.32.0, reanimated ^4.5.1, 함께 선언된 `react-native-worklets` ^0.10.1)
 
 다른 optional subpath(celebration·qr-code 등)에서 peer 없이 tsc·테스트는 통과하고 기기 Metro에서
 크래시한 사고가 있었다(2026-10). 설치 여부를 기기 실행으로 확인한다.

@@ -178,11 +178,11 @@ const gutter = resolveWindowClass(useWindowDimensions().width) === "compact" ? "
 
 | 항목 | Web | Native |
 | --- | --- | --- |
-| 순서 이동 엔진 | `@dnd-kit/react` 0.5.0, 키보드(스페이스·화살표·Escape) | `react-native-sortables` 1.10.1, 길게 눌러 끌기 + 조절 접근성 행동 |
+| 순서 이동 엔진 | `@dnd-kit/react` ~0.5.0, 키보드(스페이스·화살표·Escape) | `react-native-sortables` ^1.10.1, 길게 눌러 끌기 + 조절 접근성 행동 |
 | 행 작업 | 버튼 상시 노출, `actionsLabel`을 주면 더보기로 접힘 | 밀기로 드러냄 + 행 끝 더보기, `rowId`·`openRowId`·`actionsLabel` 필수 |
 | 카드 크기 | 부모 폭 | 측정한 `width`·`height` 필수 |
 | 축하 위치 | 자체 canvas | 스크롤 밖 화면 오버레이, Skia 필요 |
-| 화면 전환 | 없음(제품 라우터) | `screen-transition`(stable, React Navigation 7.4.1 + 문서화한 patch) |
+| 화면 전환 | 없음(제품 라우터) | `screen-transition`(stable, React Navigation ^7.4.1 + 문서화한 patch) |
 | 제스처 host | — | 화면 루트 `GestureHandlerRootView` |
 
 ## 함정

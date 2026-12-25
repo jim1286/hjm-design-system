@@ -346,3 +346,20 @@ Validation: the complete SDK 58 iOS Debug showcase build succeeded on 2026-10-23
 native adapters linked. On the existing iPhone 17 Pro / iOS 26.5 in Device Hub, Storybook
 loaded its on-device story list and the category-filter Pills story; selecting Place changed both
 the checked radio and its result text. This launch check does not establish every adapter flow.
+
+## 2026-12-25 라이브러리 갱신 (같은 메이저)
+
+사용자 지시("앱등 라이브러리도 다 업데이트 해줘"). 네이티브 부품은 npm 최신이 아니라 Expo 58.1 호환표를 따른다: expo 58.1.5,
+react-native 0.88.2, worklets 0.13.3, safe-area-context 5.11.1. react 19.3.0, gesture-handler 3.3, keyboard-controller 1.22.7,
+svg 15.16.0, async-storage 2.2.0은 표와 같아 그대로 뒀다. 그 밖에는 vitest 5.1.2, vite 8.4.5(쇼케이스 웹도 7에서 8로), Storybook 10.6.11/10.7.3,
+lucide 계열 1.96.0, dnd-kit 0.5.4, sortables 1.11.0, reanimated-carousel 5.2.2, screen-transitions 4.2.0, teleport 1.3.0, React Navigation 7.5.5.
+
+- **peer 범위.** 정확한 버전으로 묶으면 앱이 자기 때에 올릴 수 없어 같은 메이저(0.x는 같은 마이너)로 넓혔다: lucide-react(-native) ^1.49.0,
+  dnd-kit ~0.5.0, sortables ^1.10.1, reanimated-carousel ^5.1.1, React Navigation ^7.4.1, worklets 0.13.x, safe-area-context ~5.11.1 추가.
+  screen-transitions는 우리 패치가 버전마다 필요해 4.0.0과 4.2.0만 받는다.
+- **아이콘.** 렌더러가 부르는 아이콘 경로는 1.49.0과 1.96.0에 모두 있다. HJM이 그리는 67개 가운데 그림이 달라진 것은 circle-question-mark 하나이고 뜻은 같다.
+- **expo-modules-core override 제거.** Xcode 27.2 컴파일 수정이 든 버전을 expo 58.1.5가 직접 부른다. 게시 기간 예외도 함께 지웠다.
+- **패치.** screen-transitions 4.2.0에는 두 수정이 없어 같은 패치를 옮겼다. ios-context-menu, ios-utilities, masked-view는 새 버전이 없다.
+  `packages/react-native/docs/patches`의 두 iOS 사본은 실제 패치보다 낡아 있어 맞췄다.
+- **playwright 1.64.1 유지.** 새 버전은 새 브라우저 파일을 내려받아야 한다.
+- 네이티브 빌드, 타입 검사, 코드 시험은 하지 않았다. 설치된 쇼케이스 앱은 새로 빌드해야 이 JS와 맞는다.

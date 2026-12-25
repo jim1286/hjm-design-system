@@ -14,8 +14,8 @@
   },
   "dependencies": {
     "@blobatar/react": "2.7.0",
-    "@dnd-kit/dom": "0.5.1",
-    "@dnd-kit/react": "0.5.1",
+    "@dnd-kit/dom": "0.5.4",
+    "@dnd-kit/react": "0.5.4",
     "@hjmds/design-contracts": "workspace:*",
     "@hjmds/react": "workspace:*",
     "@number-flow/react": "0.6.2",
@@ -24,24 +24,24 @@
     "canvas-confetti": "1.9.4",
     "embla-carousel-react": "8.6.0",
     "framer-motion": "13.5.1",
-    "lucide-react": "1.59.0",
+    "lucide-react": "1.96.0",
     "qrcode-generator": "2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@storybook/addon-a11y": "^10.6.2",
-    "@storybook/addon-docs": "^10.6.2",
-    "@storybook/addon-vitest": "^10.6.2",
-    "@storybook/react-vite": "^10.6.2",
+    "@storybook/addon-a11y": "^10.6.11",
+    "@storybook/addon-docs": "^10.6.11",
+    "@storybook/addon-vitest": "^10.6.11",
+    "@storybook/react-vite": "^10.6.11",
     "@types/canvas-confetti": "1.9.0",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitest/browser-playwright": "^5.0.5",
+    "@vitest/browser-playwright": "^5.1.2",
     "playwright": "^1.64.1",
-    "storybook": "^10.6.2",
+    "storybook": "^10.6.11",
     "typescript": "^5.9.3",
-    "vite": "^7.3.7",
-    "vitest": "^5.0.5"
+    "vite": "8.4.5",
+    "vitest": "^5.1.2"
   }
 }

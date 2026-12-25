@@ -11,7 +11,7 @@
 ## 언제 쓰나
 
 HJM semantic 이름(`search`, `back`, `chevronEnd`, `notifications` 등 48개)으로 고르는 그림 기호에 쓴다.
-크기·색·선 굵기·RTL 반전은 HJM이 정하고, 그림은 [Lucide](https://lucide.dev) 1.49.0이 그린다(Web 내장, Native `/icon-svg`). 제품이 넘긴 glyph도 Lucide를 쓴다.
+크기·색·선 굵기·RTL 반전은 HJM이 정하고, 그림은 [Lucide](https://lucide.dev) 1.96.0이 그린다(Web 내장, Native `/icon-svg`). 제품이 넘긴 glyph도 Lucide를 쓴다.
 
 ## 쓰지 않을 때
 
@@ -32,8 +32,8 @@ HJM semantic 이름(`search`, `back`, `chevronEnd`, `notifications` 등 48개)�
 | `renderSemanticGlyph` | 보조 — HJM semantic 이름을 Lucide로 그리는 `renderGlyph`(컴포넌트 아님, 1.31.0) | — (내장) | `/icon-svg` |
 | `semanticIconLucideNames` · `isSemanticIconName` | semantic 이름별 Lucide 아이콘 이름(2.5.0)과 이름 판별 | `@hjmds/design-contracts/components/icon` | 같음 |
 
-`/icon-lucide`는 optional peer가 필요하다. Web `lucide-react` 1.49.0,
-Native `lucide-react-native` 1.49.0. 2.6.0부터 Native는 `lucide-react-native`·`react-native-svg`가 필수 peer다(core 컨트롤 기호도 Lucide).
+`/icon-lucide`는 optional peer가 필요하다. Web `lucide-react` ^1.49.0,
+Native `lucide-react-native` ^1.49.0(개발은 1.96.0). 2.6.0부터 Native는 `lucide-react-native`·`react-native-svg`가 필수 peer다(core 컨트롤 기호도 Lucide).
 둘 다 루트 entry에서는 나오지 않는다.
 
 ## 최소 사용 예

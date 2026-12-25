@@ -32,7 +32,7 @@
 | `SharedTransitionScreen` | 기본(라우트 본문 감싸개) | — | `/screen-transition` |
 | `SharedTransitionElement` | 동반(공유 요소 경계, 같이 씀) | — | `/screen-transition` |
 
-granular subpath로만 가져온다. `react-native-screen-transitions` 4.0.0과 `@react-navigation/native` 7.4.1
+granular subpath로만 가져온다. `react-native-screen-transitions` 4.0.0 또는 4.2.0과 `@react-navigation/native` ^7.4.1
 (optional peer)이 설치돼 있지 않으면 기기 Metro 번들에서 죽는다.
 
 ## 최소 사용 예
