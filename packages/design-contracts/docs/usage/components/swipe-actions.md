@@ -30,12 +30,18 @@
 | 이름 | 역할 | Web | Native |
 | --- | --- | --- | --- |
 | `SwipeActions` | 보조(supplemental) | `@hjmds/react/swipe-actions` | `@hjmds/react-native/swipe-actions` |
+| `SwipeActionsCore` | 워클릿을 실을 수 없는 호스트용 `SwipeActions` | — | `@hjmds/react-native/swipe-actions-core` |
 | `SwipeActionsProps`·`SwipeActionsRowSurface` | 타입 | 같은 경로 | 같은 경로 |
 | `swipeActionsBehavior`·`swipeActionsRecipe`·판정 함수 | 문턱·타일·색 | `@hjmds/design-contracts/components/swipe-actions` | 같음 |
 
 granular subpath로만 import 된다. Native는 Gesture Handler의 `Gesture.Pan()`과 Reanimated로 행을 끌므로 optional peer
 `react-native-gesture-handler`·`react-native-reanimated`·`react-native-worklets`를 앱에 설치하고 앱 루트의 GestureHandlerRootView·Reanimated 설정을 갖춰야 한다
 ([optional adapters](../../optional-adapters.md)의 설치 절). 2026-12-08까지는 `react-native-gesture-handler/ReanimatedSwipeable`을 썼다. Web은 추가 peer가 없다.
+
+`SwipeActionsCore`는 prop·모양·판정이 같고 Reanimated·Worklets 없이 React Native `Animated`와 Gesture Handler만 쓴다. 남의 코드를 돌리는 런타임처럼
+`react-native-worklets`를 실으면 안 되는 호스트만 고른다(2026-12-25 유틸버스 미니앱 분리 런타임: 워클릿은 그 코드가 앱의 메인 스레드에서 제한 없이 돌게 한다).
+끌기가 JS 스레드를 거치므로 JS가 바쁘면 그동안 행이 멈췄다가 손가락을 따라잡는다. 여닫기·놓은 뒤의 움직임은 시작한 뒤에는 네이티브로 돈다. 일반 앱은 `SwipeActions`를 쓴다.
+기기에서는 아직 확인하지 않았다.
 
 ## 최소 사용 예
 

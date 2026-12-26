@@ -412,7 +412,7 @@ For the optional native menu, apply the host patches documented in [patch instal
 
 ## Optional interaction adapters
 
-Stable `sortable`, `swipe-actions`, `content-transition`, `carousel-motion` and `celebration` entries plus experimental native `screen-transition` are available through explicit subpath imports. See [installation, localized labels and behavior contracts](../../docs/interaction-adapters.md), including pinned peers and native verification limits. These adapters are not root exports.
+Stable `sortable`, `swipe-actions`, `content-transition`, `carousel-motion` and `celebration` entries plus experimental native `screen-transition` are available through explicit subpath imports. See [installation, localized labels and behavior contracts](../../docs/interaction-adapters.md), including pinned peers and native verification limits. `swipe-actions-core`, `swipe-deck-core`, `sortable-core` and `image-viewer-core` are `SwipeActions`, `SwipeDeck`, `SortableCollection` and `ImageViewer` for a host that must not load Reanimated or Worklets (Gesture Handler only; the drag runs on the JS thread). These adapters are not root exports.
 
 
 ### Menu without a visible heading

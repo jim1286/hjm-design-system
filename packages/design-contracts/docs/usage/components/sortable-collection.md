@@ -27,6 +27,7 @@
 | 이름 | 역할 | Web | Native |
 | --- | --- | --- | --- |
 | `SortableCollection` | 보조(별도 보조 기능) | `/sortable`만 | `/sortable`만 |
+| `SortableCollectionCore` | 워클릿을 실을 수 없는 호스트용 `SortableCollection` | 없음 | `/sortable-core`만 |
 
 root·category entry에서는 export되지 않는다. granular subpath로만 import한다.
 이 subpath는 optional peer를 앱이 직접 설치해야 동작한다.
@@ -35,6 +36,11 @@ root·category entry에서는 export되지 않는다. granular subpath로만 imp
 
 - Web: `@dnd-kit/react` ~0.5.0, `@dnd-kit/dom` ~0.5.0
 - Native: `react-native-sortables` ^1.10.1, 그리고 그 peer인 `react-native-gesture-handler`·`react-native-reanimated`(HJM peer 범위: gesture-handler 2.32.0, reanimated ^4.5.1, 함께 선언된 `react-native-worklets` ^0.10.1)
+
+`SortableCollectionCore`는 prop·모양·순서 판정이 같고 `react-native-sortables`·Reanimated·Worklets 없이 React Native `Animated`와
+`react-native-gesture-handler`만 쓴다. 남의 코드를 돌리는 런타임처럼 `react-native-worklets`를 실으면
+안 되는 호스트만 고르고, 이유는 [SwipeActionsCore](swipe-actions.md)와 같다. 일반 앱은 `SortableCollection`을 쓴다.
+JS가 바쁘면 그동안 줄이 멈췄다가 손가락을 따라잡고, 놓이는 자리는 같다. 기기에서는 아직 확인하지 않았다.
 
 다른 optional subpath(celebration·qr-code 등)에서 peer 없이 tsc·테스트는 통과하고 기기 Metro에서
 크래시한 사고가 있었다(2026-10). 설치 여부를 기기 실행으로 확인한다.

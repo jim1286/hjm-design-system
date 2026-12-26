@@ -16,6 +16,10 @@
 베타(개발 소스·미게시) API다. 독립 하위 경로로만 내보내며 root에는 없다. Web renderer는 아직 없다(D4).
 `react-native-gesture-handler`·`react-native-reanimated`·`react-native-worklets`가 설치된 앱에서만 쓴다(선택 peer).
 
+`SwipeDeckCore`는 prop·모양·판정이 같고 Reanimated·Worklets 없이 React Native `Animated`와 Gesture Handler만 쓴다. 남의 코드를 돌리는 런타임처럼 `react-native-worklets`를 실으면
+안 되는 호스트만 고르고, 이유는 [SwipeActionsCore](swipe-actions.md)와 같다. 일반 앱은 `SwipeDeck`을 쓴다.
+끌기가 JS 스레드를 거치므로 JS가 바쁘면 그동안 카드가 멈췄다가 손가락을 따라잡는다. 기기에서는 아직 확인하지 않았다.
+
 ## 쓰지 않을 때
 
 | 상황 | 대신 쓸 것 |
@@ -29,6 +33,7 @@
 | 이름 | 역할 | Web | Native |
 | --- | --- | --- | --- |
 | `SwipeDeck` | 카드 더미. 베타 | 없음 | `@hjmds/react-native/swipe-deck` |
+| `SwipeDeckCore` | 워클릿을 실을 수 없는 호스트용 `SwipeDeck` | 없음 | `@hjmds/react-native/swipe-deck-core` |
 | `SwipeDeckProps`·`SwipeDeckAction`·`SwipeDeckCommitSource`·`SwipeDeckDirection`·`SwipeDeckActionTone` | 타입 | 없음 | 같은 경로 |
 | `swipeDeckBehavior`·`swipeDeckRecipe` | 문턱·기울기·날아감 시간, 배치·색 | 없음 | `@hjmds/design-contracts/components/swipe-deck` |
 | `lockSwipeDeckAxis`·`resolveSwipeDeckOffset`·`resolveSwipeDeckRelease`·`swipeDeckTilt`·`swipeDeckHint`·`swipeDeckNextScale`·`swipeDeckFlyTarget` | 끄는 동안·놓을 때의 판정(worklet) | 없음 | 같은 경로 |

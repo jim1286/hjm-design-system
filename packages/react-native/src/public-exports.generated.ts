@@ -364,6 +364,9 @@ export const publicExportEntries = {
   ImageViewer: [
     "./image-viewer"
   ],
+  ImageViewerCore: [
+    "./image-viewer-core"
+  ],
   ImageViewerTrigger: [
     "./image-viewer"
   ],
@@ -680,6 +683,9 @@ export const publicExportEntries = {
   SortableCollection: [
     "./sortable"
   ],
+  SortableCollectionCore: [
+    "./sortable-core"
+  ],
   Sparkline: [
     "./chart"
   ],
@@ -719,11 +725,17 @@ export const publicExportEntries = {
   SwipeActions: [
     "./swipe-actions"
   ],
+  SwipeActionsCore: [
+    "./swipe-actions-core"
+  ],
   SwipeArea: [
     "./swipe-area"
   ],
   SwipeDeck: [
     "./swipe-deck"
+  ],
+  SwipeDeckCore: [
+    "./swipe-deck-core"
   ],
   Switch: [
     "./inputs"

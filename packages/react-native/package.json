@@ -100,6 +100,12 @@
       "import": "./dist/swipe-deck.js",
       "default": "./dist/swipe-deck.js"
     },
+    "./swipe-deck-core": {
+      "types": "./dist/swipe-deck-core.d.ts",
+      "react-native": "./dist/swipe-deck-core.js",
+      "import": "./dist/swipe-deck-core.js",
+      "default": "./dist/swipe-deck-core.js"
+    },
     "./status-text": {
       "types": "./dist/status-text.d.ts",
       "react-native": "./dist/status-text.js",
@@ -364,6 +370,12 @@
       "import": "./dist/image-viewer.js",
       "default": "./dist/image-viewer.js"
     },
+    "./image-viewer-core": {
+      "types": "./dist/image-viewer-core.d.ts",
+      "react-native": "./dist/image-viewer-core.js",
+      "import": "./dist/image-viewer-core.js",
+      "default": "./dist/image-viewer-core.js"
+    },
     "./overlay-region": {
       "types": "./dist/overlay-region.d.ts",
       "react-native": "./dist/overlay-region.js",
@@ -433,11 +445,23 @@
       "import": "./dist/sortable.js",
       "default": "./dist/sortable.js"
     },
+    "./sortable-core": {
+      "types": "./dist/sortable-core.d.ts",
+      "react-native": "./dist/sortable-core.js",
+      "import": "./dist/sortable-core.js",
+      "default": "./dist/sortable-core.js"
+    },
     "./swipe-actions": {
       "types": "./dist/swipe-actions.d.ts",
       "react-native": "./dist/swipe-actions.js",
       "import": "./dist/swipe-actions.js",
       "default": "./dist/swipe-actions.js"
+    },
+    "./swipe-actions-core": {
+      "types": "./dist/swipe-actions-core.d.ts",
+      "react-native": "./dist/swipe-actions-core.js",
+      "import": "./dist/swipe-actions-core.js",
+      "default": "./dist/swipe-actions-core.js"
     },
     "./content-transition": {
       "types": "./dist/content-transition.d.ts",

@@ -32,6 +32,7 @@
 | `Image` | 기본 | `@hjmds/react`, `/display` | `@hjmds/react-native`, `/data-display` |
 | `GridReveal` | 확장 — 로드 완료 시 4×4 마스크 연출(optional) | `/grid-reveal` | `/grid-reveal` |
 | `ImageViewer` | 확장 — 전체 화면 넘겨 보기·확대 | `/image-viewer` (개발 소스) | `/image-viewer` (optional) |
+| `ImageViewerCore` | 워클릿을 실을 수 없는 호스트용 `ImageViewer` | 없음 | `/image-viewer-core` (optional) |
 | `ImageViewerTrigger` | 확장 — 사진을 눌러 `ImageViewer` 열기 | `/image-viewer` | `/image-viewer` (optional) |
 | `CircularPhotoCropper` | 확장 — 프로필 사진을 원 안에 맞추기([ProfileSummary](profile-summary.md#프로필-사진-올리기-원으로-맞추기-2026-10-29)) | `/image-viewer` | `/image-viewer` (optional) |
 | `PhotoAttachmentField` | 확장 — 글에 사진 한 장 붙이기: 작은 사진 행동, 미리보기 + 모서리 ×([글과 사진 한 장](../compositions/photo-attachment.md)) | `/image-viewer` | `/image-viewer` (optional) |
@@ -40,6 +41,12 @@
 `GridReveal`은 추가 peer가 없다. `ImageViewer`는 granular subpath로만 import 되며 optional peer
 `react-native-zoom-toolkit` 5.1.1, `react-native-gesture-handler` 2.32.0과 Reanimated·Worklets 설치가 필요하다.
 Expo Go로는 검증할 수 없고 개발 클라이언트가 필요하다. tsc·테스트 통과는 peer 설치의 근거가 아니다.
+
+`ImageViewerCore`는 prop·모양·판정이 같고 `react-native-zoom-toolkit`·Reanimated·Worklets 없이 React Native `Animated`와
+`react-native-gesture-handler`만 쓴다. 남의 코드를 돌리는 런타임처럼 `react-native-worklets`를 실으면
+안 되는 호스트만 고르고, 이유는 [SwipeActionsCore](swipe-actions.md)와 같다. 일반 앱은 `ImageViewer`를 쓴다.
+`ImageViewer`처럼 받은 주소를 그대로 부르므로, 남의 코드를 돌리는 호스트는 주소를 확인하는 `renderImage`를 넘긴다.
+끌기가 JS 스레드를 거치므로 JS가 바쁘면 그동안 사진이 멈췄다가 손가락을 따라잡는다. 기기에서는 아직 확인하지 않았다.
 
 ## 최소 사용 예
 

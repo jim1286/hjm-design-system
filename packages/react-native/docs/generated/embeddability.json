@@ -3680,6 +3680,25 @@
       }
     },
     {
+      "subpath": "./image-viewer-core",
+      "name": "ImageViewerCore",
+      "presentation": "contained",
+      "optionalPeers": [
+        "react-native-gesture-handler"
+      ],
+      "takesAddress": true,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [
+          "OverlayPresenter"
+        ],
+        "address": [
+          "items[].uri"
+        ],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./inline-confirm",
       "name": "InlineConfirm",
       "presentation": "none",
@@ -5759,6 +5778,21 @@
       }
     },
     {
+      "subpath": "./sortable-core",
+      "name": "SortableCollectionCore",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-gesture-handler"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./spin-wheel",
       "name": "SpinWheel",
       "presentation": "none",
@@ -5856,6 +5890,21 @@
       }
     },
     {
+      "subpath": "./swipe-actions-core",
+      "name": "SwipeActionsCore",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-gesture-handler"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./swipe-area",
       "name": "SwipeArea",
       "presentation": "none",
@@ -5878,6 +5927,21 @@
         "react-native-gesture-handler",
         "react-native-reanimated",
         "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./swipe-deck-core",
+      "name": "SwipeDeckCore",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-gesture-handler"
       ],
       "takesAddress": false,
       "handsOutRef": false,
