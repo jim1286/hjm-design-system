@@ -100,6 +100,8 @@ import { Rating } from "@hjmds/react-native/rating";
 import { ChoiceRow } from "@hjmds/react-native/choice-row";
 import { AlertDialogQueueProvider } from "@hjmds/react-native/alert-dialog-queue";
 import { ImageComparison } from "@hjmds/react-native/image-comparison";
+import { OverlayScopeProvider } from "@hjmds/react-native/overlay-scope";
+import { SpinWheel } from "@hjmds/react-native/spin-wheel";
 import { TextTransition } from "@hjmds/react-native/content-transition";
 import { TopBar } from "@hjmds/react-native/top-bar";
 import { BottomCTA } from "@hjmds/react-native/bottom-cta";
@@ -347,6 +349,7 @@ function MetroSmokeApp() {
       React.createElement(AlertDialogQueueProvider, null, React.createElement(TextTransition, { text: "대기열" })),
       React.createElement(ImageComparison, { label: "비교", before: {src: "https://example.com/before.png", width: 10, height: 10, label: "전"}, after: {src: "https://example.com/after.png", width: 10, height: 10, label: "후"}, value: 50, onValueChange: noop, getValueText: String, decrementLabel: "감소", incrementLabel: "증가" }),
       React.createElement(TextTransition, { text: "현재 상태" }),
+      React.createElement(OverlayScopeProvider, { useScope: () => null }, React.createElement(SpinWheel, { label: "점심", items: [{ id: "a", label: "국밥" }, { id: "b", label: "김밥" }], resultId: null, spinKey: "first" })),
       React.createElement(Dialog, { closeLabel: "닫기", defaultOpen: false, title: "확인" }),
     ),
   );

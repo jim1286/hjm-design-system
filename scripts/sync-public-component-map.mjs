@@ -91,10 +91,16 @@ const supplemental = new Set([
   // 2026-12-23, Native, own subpath: tells overlays which screen declares them, so one left behind by a navigation closes.
   // Host plumbing like EntryFocusBoundary, with no UI.
   "OverlayScopeProvider",
+  // 2026-12-26, Native, own subpaths: the same parts drawn without Reanimated and Worklets, for a host that runs untrusted
+  // code in a runtime of its own. Another renderer of an existing part, not another part, so each is documented in its guide.
+  "SwipeActionsCore", "SwipeDeckCore", "SortableCollectionCore", "ImageViewerCore",
 ]);
 const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z])([A-Z][a-z])/g, "$1-$2").toLowerCase();
 // A part of a supplemental component, documented in that component's own guide.
-const supplementalParts = { ListMotionRow: "ListMotion" };
+const supplementalParts = {
+  ListMotionRow: "ListMotion", SwipeActionsCore: "SwipeActions", SwipeDeckCore: "SwipeDeck", SortableCollectionCore: "SortableCollection",
+  ImageViewerCore: "Image",
+};
 const files = ["react", "react-native"].flatMap(pkg => {
   const sourceRoot = path.join(root, "packages", pkg, "src");
   return fs.readdirSync(sourceRoot, { recursive: true }).filter(file => /\.tsx?$/.test(file)).map(file => path.join(sourceRoot, file));

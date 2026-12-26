@@ -270,7 +270,7 @@
 
 ## @hjmds/react-native
 
-고유 공개 컴포넌트 및 provider 이름 266개. 재노출된 이름은 한 번만 센다.
+고유 공개 컴포넌트 및 provider 이름 270개. 재노출된 이름은 한 번만 센다.
 
 | 공개 API | 계약 | 역할 | import 경로 |
 | --- | --- | --- | --- |
@@ -392,6 +392,7 @@
 | ImageChoiceGroup | ImageChoiceGroup | canonical | ./image-choice |
 | ImageComparison | 별도 보조 기능 | supplemental | ./image-comparison |
 | ImageViewer | Image | optional-extension | ./image-viewer |
+| ImageViewerCore | 별도 보조 기능 | supplemental | ./image-viewer-core |
 | ImageViewerTrigger | Image | optional-extension | ./image-viewer |
 | ImmersiveOverlay | Dialog | companion-or-alternative | root, ./overlays |
 | ImportFieldMapping | 별도 보조 기능 | supplemental | ./data-workflows |
@@ -495,6 +496,7 @@
 | Skeleton | Skeleton | canonical | root, ./feedback |
 | Slider | Slider | canonical | root, ./inputs, ./slider |
 | SortableCollection | 별도 보조 기능 | supplemental | ./sortable |
+| SortableCollectionCore | 별도 보조 기능 | supplemental | ./sortable-core |
 | Sparkline | Chart | companion-or-alternative | ./chart |
 | Spinner | Spinner | canonical | root, ./feedback |
 | SpinWheel | 별도 보조 기능 | supplemental | ./spin-wheel |
@@ -508,8 +510,10 @@
 | StreamingAnswer | 별도 보조 기능 | supplemental | ./streaming-answer |
 | Surface | Surface | canonical | root, ./primitives |
 | SwipeActions | 별도 보조 기능 | supplemental | ./swipe-actions |
+| SwipeActionsCore | 별도 보조 기능 | supplemental | ./swipe-actions-core |
 | SwipeArea | 별도 보조 기능 | supplemental | ./swipe-area |
 | SwipeDeck | 별도 보조 기능 | supplemental | ./swipe-deck |
+| SwipeDeckCore | 별도 보조 기능 | supplemental | ./swipe-deck-core |
 | Switch | Switch | canonical | root, ./inputs |
 | TableColumnSettings | 별도 보조 기능 | supplemental | ./collection-editing |
 | TabPanel | Tabs | companion-or-alternative | root, ./navigation, ./top-bar |

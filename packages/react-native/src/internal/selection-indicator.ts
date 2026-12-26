@@ -34,8 +34,15 @@ type SelectionIndicator = Readonly<{
   style: Readonly<{ position: "absolute"; left: Animated.Value; top: Animated.Value; width: Animated.Value; height: Animated.Value }>;
 }>;
 
+/** What is read of a web element. Written out because this package builds without the DOM types. */
+type WebNode = Readonly<{
+  isConnected: boolean; parentElement: WebNode | null; offsetParent: WebNode | null;
+  offsetLeft: number; offsetTop: number; offsetWidth: number; offsetHeight: number;
+  clientLeft: number; clientTop: number; scrollLeft: number; scrollTop: number;
+}>;
+
 /** The box `onLayout` gives on the web renderer, read at once. Null while the browser has no layout for it. */
-function webRect(node: HTMLElement): SelectionRect | null {
+function webRect(node: WebNode): SelectionRect | null {
   const parent = node.parentElement;
   if (!parent || node.offsetParent !== parent || node.offsetWidth <= 0 || node.offsetHeight <= 0) return null;
   return {
@@ -65,7 +72,7 @@ export function useSelectionIndicator({ selected, items, motion, resolveRect }: 
   // Native reports an item that only moved. The web renderer watches sizes alone, so with an earlier item removed, or a
   // right-to-left row widened, the others kept their old places and the mark stood under none of them (2026-12-25). There
   // every item is read again whenever one reports and after every commit.
-  const webNodes = useRef(new Map<string, HTMLElement>());
+  const webNodes = useRef(new Map<string, WebNode>());
   const placeAll = () => {
     for (const [id, node] of webNodes.current) {
       if (!node.isConnected) { webNodes.current.delete(id); continue; }
@@ -133,7 +140,7 @@ export function useSelectionIndicator({ selected, items, motion, resolveRect }: 
       if (width <= 0 || height <= 0) return;
       place(id, { x, y, width, height });
       if (!isWebRenderer) return;
-      webNodes.current.set(id, (nativeEvent as unknown as { target: HTMLElement }).target);
+      webNodes.current.set(id, (nativeEvent as unknown as { target: WebNode }).target);
       placeAll();
     },
     measured,

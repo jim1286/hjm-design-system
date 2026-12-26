@@ -3588,6 +3588,16 @@
         "role": "optional-extension"
       },
       {
+        "name": "ImageViewerCore",
+        "source": "packages/react-native/src/image-viewer-core.tsx",
+        "entries": [
+          "./image-viewer-core"
+        ],
+        "canonicalComponent": null,
+        "partOf": "Image",
+        "role": "supplemental"
+      },
+      {
         "name": "ImageViewerTrigger",
         "source": "packages/react-native/src/internal/image-viewer-trigger.tsx",
         "entries": [
@@ -4553,6 +4563,16 @@
         "role": "supplemental"
       },
       {
+        "name": "SortableCollectionCore",
+        "source": "packages/react-native/src/sortable-core.tsx",
+        "entries": [
+          "./sortable-core"
+        ],
+        "canonicalComponent": null,
+        "partOf": "SortableCollection",
+        "role": "supplemental"
+      },
+      {
         "name": "Sparkline",
         "source": "packages/react-native/src/chart.tsx",
         "entries": [
@@ -4677,6 +4697,16 @@
         "role": "supplemental"
       },
       {
+        "name": "SwipeActionsCore",
+        "source": "packages/react-native/src/swipe-actions-core.tsx",
+        "entries": [
+          "./swipe-actions-core"
+        ],
+        "canonicalComponent": null,
+        "partOf": "SwipeActions",
+        "role": "supplemental"
+      },
+      {
         "name": "SwipeArea",
         "source": "packages/react-native/src/swipe-area.tsx",
         "entries": [
@@ -4692,6 +4722,16 @@
           "./swipe-deck"
         ],
         "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
+        "name": "SwipeDeckCore",
+        "source": "packages/react-native/src/swipe-deck-core.tsx",
+        "entries": [
+          "./swipe-deck-core"
+        ],
+        "canonicalComponent": null,
+        "partOf": "SwipeDeck",
         "role": "supplemental"
       },
       {
