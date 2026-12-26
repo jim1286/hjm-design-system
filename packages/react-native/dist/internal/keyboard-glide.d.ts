@@ -8,6 +8,9 @@ import { Animated, type KeyboardEvent } from "react-native";
  *   rise has ended, and grows back once, as the fall starts.
  * - A running Animated value is never made to jump: its writes reach the main thread on their own schedule. The commit
  *   that changes the layout carries the opposite offset (`fixed`) on a plain View instead, so both land in one mount.
+ *   It is foretold (`foresee`) and set together with the layout; `absorb` only corrects it. Measured first and set from
+ *   the layout effect it was a commit of its own, and on Android a scroll's state update on the UI thread mounts whatever
+ *   is committed by then: the footer stood two keyboards high for up to 0.47 s (2026-12-26 Spint letter, emulator).
  *   What is seen is always `fixed` + `value`, which is 0 at rest.
  * - Animated transforms go on wrappers whose size the cut does not change, or on a footer that changes only when its own
  *   animation has already been written back: iOS re-applies the last committed transform to a view that is resized
@@ -80,12 +83,18 @@ declare class GlidePart {
     aim: number;
     running: boolean;
     private absorbed;
+    /** `fixed` before it was set for a layout that is still to be committed; null when nothing is foretold. */
+    private unforeseen;
     private run;
     private motion;
     update(next: Partial<PartState>): void;
     refresh(): void;
+    /** Call in the batch that changes the layout: the offset that keeps this part where it is seen goes into that commit. */
+    foresee(from: KeyboardLift, to: KeyboardLift): void;
     /** The layout just changed under this part: keep it where it was seen. */
     absorb(): void;
+    /** The foretold layout did not come, or came without motion, where only an offset that already rests may stay. */
+    forget(changed: boolean): void;
     start(toValue: number, motion: Motion, onEnd: () => void): void;
     /** Moves the part `net` away from its place in the present layout. */
     go(net: number, motion: Motion, onEnd: () => void): void;
