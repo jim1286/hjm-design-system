@@ -14,6 +14,9 @@ import { motionCurve } from "./overlay-motion.js";
  *   rise has ended, and grows back once, as the fall starts.
  * - A running Animated value is never made to jump: its writes reach the main thread on their own schedule. The commit
  *   that changes the layout carries the opposite offset (`fixed`) on a plain View instead, so both land in one mount.
+ *   It is foretold (`foresee`) and set together with the layout; `absorb` only corrects it. Measured first and set from
+ *   the layout effect it was a commit of its own, and on Android a scroll's state update on the UI thread mounts whatever
+ *   is committed by then: the footer stood two keyboards high for up to 0.47 s (2026-12-26 Spint letter, emulator).
  *   What is seen is always `fixed` + `value`, which is 0 at rest.
  * - Animated transforms go on wrappers whose size the cut does not change, or on a footer that changes only when its own
  *   animation has already been written back: iOS re-applies the last committed transform to a view that is resized
@@ -120,6 +123,8 @@ class GlidePart {
   aim = 0;
   running = false;
   private absorbed = true;
+  /** `fixed` before it was set for a layout that is still to be committed; null when nothing is foretold. */
+  private unforeseen: number | null = null;
   private run = 0;
   private motion: KeyboardTiming = null;
 
@@ -130,12 +135,27 @@ class GlidePart {
     this.publish(state);
   }
   refresh() { this.frame = this.owner.measure() ?? this.frame; }
+  /** Call in the batch that changes the layout: the offset that keeps this part where it is seen goes into that commit. */
+  foresee(from: KeyboardLift, to: KeyboardLift) {
+    if (this.frame === null) return;
+    this.unforeseen ??= this.state.fixed;
+    this.update({ fixed: this.unforeseen - this.owner.predict(from, to) });
+  }
   /** The layout just changed under this part: keep it where it was seen. */
   absorb() {
     const before = this.frame, now = this.owner.measure();
+    const fixed = this.unforeseen ?? this.state.fixed;
+    this.unforeseen = null;
     this.absorbed = before !== null && now !== null;
-    if (before && now) this.update({ fixed: this.state.fixed + before.y - now.y });
+    this.update({ fixed: before && now ? fixed + before.y - now.y : fixed });
     this.frame = now ?? before;
+  }
+  /** The foretold layout did not come, or came without motion, where only an offset that already rests may stay. */
+  forget(changed: boolean) {
+    if (this.unforeseen === null) return;
+    const fixed = this.unforeseen;
+    this.unforeseen = null;
+    if (!changed || Math.abs(this.state.fixed + this.aim) >= 0.01) this.update({ fixed });
   }
   start(toValue: number, motion: Motion, onEnd: () => void) {
     const run = ++this.run;
@@ -161,6 +181,7 @@ class GlidePart {
     this.halt();
     this.value.setValue(value);
     this.aim = value;
+    this.unforeseen = null;
     this.update({ fixed: 0, moving: false });
   }
 }
@@ -220,12 +241,14 @@ class GlideEngine {
 
   /**
    * The keyboard event, ahead of the render it asks for. Only what leaves the layout alone can start here; a fall makes
-   * the layout grow back, which is the render's to do, and so is all that goes without motion.
+   * the layout grow back, which is the render's to do (it only gets its offsets from here), and so is all that goes
+   * without motion.
    */
   readonly meet = (lift: KeyboardLift, timing: KeyboardTiming): number => {
     const event = ++this.events;
-    if (this.held() || lift.inset < this.layout.inset || sameLift(lift, this.goal)) return event;
+    if (this.held() || sameLift(lift, this.goal)) return event;
     if (timing === null || this.reducedMotion || this.parts.size === 0) return event;
+    if (lift.inset < this.layout.inset) { for (const part of this.parts) part.foresee(this.layout, lift); return event; }
     this.goal = lift;
     this.timing = timing;
     this.ahead = event;
@@ -251,7 +274,9 @@ class GlideEngine {
     if (this.starting || this.clock.running || this.held()) return;
     for (const part of this.parts) if (part.running) return;
     for (const part of this.parts) part.update({ moving: false });
-    if (this.rising) this.commit(this.goal);
+    if (!this.rising) return;
+    for (const part of this.parts) part.foresee(this.layout, this.goal);
+    this.commit(this.goal);
   };
   /** Offset still to travel for `part` to pass the edge the keyboard lifted it from. */
   distanceOut(part: GlidePart) { return this.layout.inset - part.state.fixed - part.aim; }
@@ -332,7 +357,9 @@ export function useKeyboardGlide({ target, timing, event, viewport = 0, held = n
   useLayoutEffect(() => {
     const { placed } = engine;
     engine.placed = { layout: next, viewport, held: isHeld };
-    if (placed.layout !== next ? !instant : isHeld && placed.viewport !== viewport) for (const part of engine.parts) part.absorb();
+    const changed = placed.layout !== next;
+    const absorbs = changed ? !instant : isHeld && placed.viewport !== viewport;
+    for (const part of engine.parts) if (absorbs) part.absorb(); else part.forget(changed);
     engine.settle(instant);
     // `event`: a goal of `meet` that was taken back before any render saw it leaves everything else here as it was.
   }, [engine, event, goal, instant, isHeld, next, viewport]);
