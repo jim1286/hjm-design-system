@@ -2224,6 +2224,11 @@ export function Sheet({
             ) : null}
             <View {...(canSwipe ? dragResponder.panHandlers : {})} style={{ flexShrink: 0 }}
               {...(footerMayScroll ? { ref: headRef, collapsable: false, onLayout: measureEnds } : {})}>
+            {/* React Native's Modal takes every touch no child asks for, and from then on only what is above the Modal is
+                asked for a move. The drag above therefore heard the handle, a button, and nothing beside it: the title and the
+                rest of this row did not move the sheet (2026-12-26 Unairplane). This takes such a touch below the drag and
+                gives it up. */}
+            <View collapsable={false} onStartShouldSetResponder={() => canSwipeRef.current}>
             {showHandle && sheetRecipe.handle.visibleByDefault ? (
               // An explicit × owns the close command; its handle remains a drag affordance.
               closeVisible ? (
@@ -2290,6 +2295,7 @@ export function Sheet({
               ) : null}
             </View>
             ) : null}
+            </View>
             </View>
             {/* Keyboard clearance belongs to the enclosing modal; UIKit must not add it again. */}
             {scrollable ? (
