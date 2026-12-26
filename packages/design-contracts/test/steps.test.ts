@@ -88,13 +88,13 @@ describe("Steps descriptor validation", () => {
     ).not.toThrow();
   });
 
-  it("rejects fewer than two steps", () => {
+  it("takes a single step and rejects none", () => {
     expect(() =>
       validateStepsDescriptor({ steps: [steps[0]!], currentStepId: "welcome" }),
-    ).toThrow(/at least two/);
+    ).not.toThrow();
     expect(() =>
       validateStepsDescriptor({ steps: [], currentStepId: "welcome" } as never),
-    ).toThrow(/at least two/);
+    ).toThrow(/at least one/);
   });
 
   it("rejects duplicate, empty, and padded item identity", () => {

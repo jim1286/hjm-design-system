@@ -284,8 +284,13 @@ export function TabPanel(props: TabPanelProps) {
 }
 
 
-// UI control labels keep the ui font even when their metric variant is body; content still uses reading.
+/** Draws nothing while `items` is empty: a list still on its way or emptied by its reader must not take the screen down. */
 export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
+  return Array.isArray(props.items) && props.items.length === 0 ? null : <FilledTabs {...props} />;
+}
+
+// UI control labels keep the ui font even when their metric variant is body; content still uses reading.
+function FilledTabs<Value extends string = string>(props: TabsProps<Value>) {
   const {
     id,
     label,
@@ -317,7 +322,6 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
   }
   if ("options" in props || !Array.isArray(items)) throw new TypeError("Tabs requires items; options was removed");
   const tabItems = items;
-  if (tabItems.length === 0) throw new TypeError("Tabs requires at least one option");
   if (!(indicator in tabsRecipe.indicators)) throw new TypeError(`Unsupported Tabs indicator: ${String(indicator)}`);
   const mark = tabsRecipe.indicators[indicator];
   const filled = (indicator === "filled" || indicator === "solid");
@@ -362,6 +366,7 @@ export function Tabs<Value extends string = string>(props: TabsProps<Value>) {
   const line = tabsRecipe.indicatorHeight;
   const slidingMark = useSelectionIndicator({
     selected,
+    items: tabItems.map(item => item.id),
     motion: slides ? "slide" : "none",
     // The line straddles the list divider; the filled pill is the tab's own box.
     resolveRect: rect => filled ? rect
@@ -906,6 +911,7 @@ export function BottomNavigation<
   const markFill = tile ? tileRecipe.selectedBackground : capsule ? bottomNavigationRecipe.selectionCapsule.background : null;
   const travellingMark = useSelectionIndicator({
     selected: resolved.selectedKey == null ? null : String(resolved.selectedKey),
+    items: resolved.items.map(item => String(item.id)),
     motion: markFill ? theme.designProfile?.interactions.selectionMotion ?? tabsRecipe.defaults.selectionMotion : "none",
     // Items report from the list's outer edge; an absolute mark starts inside its border.
     resolveRect: rect => ({ ...rect, x: rect.x - listBorder, y: rect.y - listBorder }),

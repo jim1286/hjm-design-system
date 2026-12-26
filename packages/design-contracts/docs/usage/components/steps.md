@@ -74,7 +74,7 @@ import { Steps } from "@hjmds/react-native/steps";
 | `descriptor.currentStepId` | 단계 `id` | — (필수) | 상태는 단계별로 넘기지 않는다. 앞은 `complete`, 커서는 지정 상태, 뒤는 `pending`이 유도된다 |
 | `descriptor.navigationMode` | `linear` · `free` | `linear` | `free`는 읽기 흐름에서 모든 단계 선택. 입력 검증이 필요한 흐름은 기본값 유지 |
 | `descriptor.currentStepStatus` | `current` · `error` · `complete` | `current` | 커서 단계의 상태 |
-| `descriptor.steps` | 단계 배열 | — (필수) | 2개 이상, `id`는 고유하고 앞뒤 공백이 없어야 한다. 어기면 `RangeError`/`TypeError` |
+| `descriptor.steps` | 단계 배열 | — (필수) | 1개 이상이며 비어 있으면 아무것도 그리지 않는다. 한 단계만 있으면 연결선 없이 앞쪽에 그린다. `id`는 고유하고 앞뒤 공백이 없어야 한다. 어기면 `RangeError`/`TypeError` |
 | `descriptor.steps[]` | `{ id, label, description? }` | — | — |
 | `statusLabels` | `{ pending, current, complete, error }`(모두 `string`) | — (필수) | 상태를 읽는 문구 |
 | `composeAccessibleName` | `(info: { position: number, total: number, label: string }) => string` | — (필수) | `position`은 1부터 |

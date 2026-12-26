@@ -25,7 +25,8 @@ it("draws a decorative avatar without a name as a hidden frame", () => {
   const root = t.root.findAll(n => n.type === View)[0]!;
   expect(root.props.accessible).toBe(false);
   expect(t.root.findAllByType(Text)).toHaveLength(0);
-  expect(() => mount(<Avatar accessibilityLabel="이름" name="  " />)).toThrow(TypeError);
+  // A member who has not set a name yet keeps the frame.
+  expect(mount(<Avatar accessibilityLabel="이름" name="  " />).root.findAllByType(Text)).toHaveLength(0);
 });
 
 it("applies the rounded shape and the recipe frames", () => {

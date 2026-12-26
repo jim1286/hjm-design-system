@@ -52,6 +52,18 @@ afterEach(() => {
 });
 
 describe("Sheet input viewport", () => {
+  // iOS writes a view's transform again from its props when its size changes, so what moves must not be what resizes.
+  it("moves the layer and not the panel, and leaves at the height it was seen at", () => {
+    const at = (open: boolean) => <HjmNativeProvider><Sheet open={open} title="설정" closeLabel="닫기"><Text>본문</Text></Sheet></HjmNativeProvider>;
+    render(at(true));
+    expect(style().transform).toBeUndefined();
+    expect(positioner().props.style.transform).toHaveLength(3);
+    act(() => dialog().props.onLayout({ nativeEvent: { layout: { width: 390, height: 280 } } }));
+    expect(style().height).toBeUndefined();
+    vi.spyOn(Animated, "timing").mockReturnValue({ start: () => undefined, stop: () => undefined, reset: () => undefined } as never);
+    act(() => renderer!.update(at(false)));
+    expect(style().height).toBe(280);
+  });
   it("keeps the docked bottom open while side sheets retain their complete outline", () => {
     render(tree());
     expect(style()).toMatchObject({ borderWidth: sheetRecipe.content.borderWidth, borderBottomWidth: 0,

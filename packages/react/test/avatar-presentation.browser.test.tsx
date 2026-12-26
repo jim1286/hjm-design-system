@@ -27,7 +27,9 @@ it("hides a decorative avatar and lets it omit the name", async () => {
   expect(avatar().textContent).toBe("");
   await render(<Avatar decorative name="Kim" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />);
   expect(host.querySelector("img")!.getAttribute("alt")).toBe("");
-  expect(() => act(() => root.render(<Avatar name="  " />))).toThrow(TypeError);
+  // A member who has not set a name yet keeps the frame.
+  await render(<Avatar name="  " />);
+  expect(avatar().textContent).toBe("");
 });
 
 it("hands the image to a product host and falls back when that host reports a failure", async () => {

@@ -143,7 +143,7 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, o
     dirty={hasInk}
     submit={{ label: labels.save, disabled: !hasInk || !!draft, pending: busy, onAction: () => void store() }}
     cancel={{ label: labels.close, disabled: busy, onAction: onCancel }}
-    discard={{ mode: 'confirm', title: labels.discardTitle, description: labels.discardBody, confirmLabel: labels.discardConfirm,
+    discard={{ mode: 'confirm', tone: 'danger', title: labels.discardTitle, description: labels.discardBody, confirmLabel: labels.discardConfirm,
       cancelLabel: labels.cancel, fallbackErrorMessage: labels.failed }}
     notice={failure ? <Notice tone="danger" title={failure} /> : undefined}>
     <View style={{ flex: 1, gap: drawingEditorRecipe.gap }}>

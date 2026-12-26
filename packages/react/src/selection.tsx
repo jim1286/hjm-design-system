@@ -942,10 +942,16 @@ export type SegmentedControlProps = Omit<
     layoutStyle?: HjmCompositionStyleProp;
   }>;
 
-export const SegmentedControl = forwardRef<
+/** Without options only the row's `actions` remain, as Tabs. */
+export const SegmentedControl = forwardRef<HTMLFieldSetElement, SegmentedControlProps>(function SegmentedControl(props, ref) {
+  if (props.items.length === 0) return props.actions ? <div style={props.layoutStyle}>{props.actions}</div> : null;
+  return <FilledSegmentedControl {...props} ref={ref} />;
+});
+
+const FilledSegmentedControl = forwardRef<
   HTMLFieldSetElement,
   SegmentedControlProps
->(function SegmentedControl(
+>(function FilledSegmentedControl(
   {
     label,
     items,

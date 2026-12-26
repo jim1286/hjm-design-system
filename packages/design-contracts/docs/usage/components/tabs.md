@@ -126,7 +126,7 @@ Native는 `filled`일 때 탭 사이에 `tabsRecipe.gap` 8을 두어 이웃 알�
 ## 꼭 지킬 것
 
 - `label`(탭 목록 이름)은 필수이고 비어 있으면 `TypeError`다. 항목 라벨과 함께 i18n 키로 넣는다.
-- `items`의 `id`는 비지 않고 겹치지 않아야 하며, 활성 항목이 하나 이상 있어야 한다(위반 시 `TypeError`).
+- `items`가 비어 있으면 탭도 패널도 그리지 않는다. 항목이 있으면 `id`는 비지 않고 겹치지 않아야 하며, 활성 항목이 하나 이상 있어야 한다(위반 시 `TypeError`).
   Web controlled `value`가 비활성·없는 항목이면 `RangeError`다.
 - 아이콘은 `renderLeading`으로 넣고 받은 `color`·`size`를 쓴다. 색을 직접 정하지 않는다.
 - 탭을 바꿔도 화면 이동(뒤로 가기 대상)이 아니다. 주소에 남겨야 하면 제품이 controlled 값으로 동기화한다.

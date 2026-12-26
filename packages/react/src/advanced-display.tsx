@@ -103,7 +103,6 @@ export type AccordionProps = Omit<HTMLAttributes<HTMLDivElement>, "onChange"> &
   }>;
 
 function validateAccordionItems(items: readonly AccordionItem[]): void {
-  if (items.length === 0) throw new TypeError("Accordion requires at least one item");
   const ids = new Set<string>();
   for (const item of items) {
     if (item.id.trim().length === 0) throw new TypeError("Accordion item id must not be empty");
@@ -133,8 +132,13 @@ function accordionFocusTarget(
   return currentIndex;
 }
 
-export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(
-  function Accordion(
+/** Draws nothing while `items` is empty. */
+export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(function Accordion(props, ref) {
+  return props.items.length === 0 ? null : <FilledAccordion {...props} ref={ref} />;
+});
+
+const FilledAccordion = forwardRef<HTMLDivElement, AccordionProps>(
+  function FilledAccordion(
     {
       items,
       value: valueProp,
@@ -337,7 +341,6 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
   },
   ref,
 ) {
-  if (!decorative && (name === undefined || name.trim().length === 0)) throw new TypeError("Avatar name must not be empty");
   if (renderImage && imageProps) throw new TypeError("Avatar renderImage and imageProps are exclusive; pass image attributes to the host");
   validateAvatarPresentation({ shape, frame, accessoryPlacement });
   const diameter = resolveAvatarSize(size);
@@ -680,7 +683,12 @@ export type StatisticGroupProps<Id extends string = string> = Omit<
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 
-export function StatisticGroup<Id extends string = string>({
+/** Draws nothing while `descriptor.items` is empty. */
+export function StatisticGroup<Id extends string = string>(props: StatisticGroupProps<Id>) {
+  return props.descriptor.items.length === 0 ? null : <FilledStatisticGroup {...props} />;
+}
+
+function FilledStatisticGroup<Id extends string = string>({
   label,
   descriptor,
   density,
@@ -833,7 +841,12 @@ function DescriptionListInner<Id extends string>(
   );
 }
 
-export const DescriptionList = forwardRef(DescriptionListInner) as <Id extends string = string>(
+const FilledDescriptionList = forwardRef(DescriptionListInner);
+
+/** Draws nothing while `items` is empty. */
+export const DescriptionList = forwardRef(function DescriptionList(props: DescriptionListProps, ref: ForwardedRef<HTMLDListElement>) {
+  return props.items.length === 0 ? null : <FilledDescriptionList {...props} ref={ref} />;
+}) as <Id extends string = string>(
   props: DescriptionListProps<Id> & RefAttributes<HTMLDListElement>,
 ) => ReactElement;
 
@@ -1094,6 +1107,11 @@ function TimelineInner<Id extends string = string>(
   );
 }
 
-export const Timeline = forwardRef(TimelineInner) as <Id extends string = string>(
+const FilledTimeline = forwardRef(TimelineInner);
+
+/** Draws nothing while `items` is empty. */
+export const Timeline = forwardRef(function Timeline(props: TimelineProps, ref: ForwardedRef<HTMLOListElement>) {
+  return props.items.length === 0 ? null : <FilledTimeline {...props} ref={ref} />;
+}) as <Id extends string = string>(
   props: TimelineProps<Id> & RefAttributes<HTMLOListElement>,
 ) => ReactElement;

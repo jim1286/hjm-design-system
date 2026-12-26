@@ -1,8 +1,9 @@
 import { spring } from "@hjmds/design-contracts/foundations";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Animated, AppState, type LayoutChangeEvent } from "react-native";
 
 import { useHjmNativeTheme } from "../provider.js";
+import { isWebRenderer } from "./web-a11y.js";
 
 export type SelectionRect = Readonly<{ x: number; y: number; width: number; height: number }>;
 const edges = ["x", "y", "width", "height"] as const;
@@ -10,6 +11,8 @@ const edges = ["x", "y", "width", "height"] as const;
 type SelectionIndicatorOptions = Readonly<{
   /** Selected item, or null when nothing is selected. */
   selected: string | null;
+  /** Ids of the items on screen. The place of one that has been taken away is another item's now. */
+  items: readonly string[];
   /** `none` keeps the selection paint on the item itself; `measured` is then false and no indicator is drawn. */
   motion: "none" | "slide";
   /** The mark's own box inside the measured item, for example an underline along its bottom edge. */
@@ -31,8 +34,18 @@ type SelectionIndicator = Readonly<{
   style: Readonly<{ position: "absolute"; left: Animated.Value; top: Animated.Value; width: Animated.Value; height: Animated.Value }>;
 }>;
 
+/** The box `onLayout` gives on the web renderer, read at once. Null while the browser has no layout for it. */
+function webRect(node: HTMLElement): SelectionRect | null {
+  const parent = node.parentElement;
+  if (!parent || node.offsetParent !== parent || node.offsetWidth <= 0 || node.offsetHeight <= 0) return null;
+  return {
+    x: node.offsetLeft + parent.clientLeft - parent.scrollLeft, y: node.offsetTop + parent.clientTop - parent.scrollTop,
+    width: node.offsetWidth, height: node.offsetHeight,
+  };
+}
+
 /** One selection mark that slides between measured items (SegmentedControl, Tabs). */
-export function useSelectionIndicator({ selected, motion, resolveRect }: SelectionIndicatorOptions): SelectionIndicator {
+export function useSelectionIndicator({ selected, items, motion, resolveRect }: SelectionIndicatorOptions): SelectionIndicator {
   const { reducedMotion } = useHjmNativeTheme().environment;
   const slides = motion === "slide";
   const [rects, setRects] = useState<Record<string, SelectionRect>>({});
@@ -43,8 +56,24 @@ export function useSelectionIndicator({ selected, motion, resolveRect }: Selecti
   }));
   // Item under the mark's centre while it travels.
   const [covered, setCovered] = useState(selected);
-  const layout = useRef({ rects, resolveRect });
-  layout.current = { rects, resolveRect };
+  const layout = useRef({ rects, items, resolveRect });
+  layout.current = { rects, items, resolveRect };
+  const place = (id: string, next: SelectionRect) => setRects(previous => {
+    const old = previous[id];
+    return old && edges.every(edge => old[edge] === next[edge]) ? previous : { ...previous, [id]: next };
+  });
+  // Native reports an item that only moved. The web renderer watches sizes alone, so with an earlier item removed, or a
+  // right-to-left row widened, the others kept their old places and the mark stood under none of them (2026-12-25). There
+  // every item is read again whenever one reports and after every commit.
+  const webNodes = useRef(new Map<string, HTMLElement>());
+  const placeAll = () => {
+    for (const [id, node] of webNodes.current) {
+      if (!node.isConnected) { webNodes.current.delete(id); continue; }
+      const rect = webRect(node);
+      if (rect) place(id, rect);
+    }
+  };
+  useLayoutEffect(() => { if (isWebRenderer) placeAll(); });
   const placed = useRef<string | null>(null);
   const travelling = useRef(false);
 
@@ -54,7 +83,8 @@ export function useSelectionIndicator({ selected, motion, resolveRect }: Selecti
       current[edge] = value;
       if (!travelling.current) return;
       const x = current.x + current.width / 2, y = current.y + current.height / 2;
-      const under = Object.entries(layout.current.rects).find(([, rect]) => {
+      const under = Object.entries(layout.current.rects).find(([id, rect]) => {
+        if (!layout.current.items.includes(id)) return false;
         const box = layout.current.resolveRect ? layout.current.resolveRect(rect) : rect;
         return x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
       });
@@ -101,10 +131,10 @@ export function useSelectionIndicator({ selected, motion, resolveRect }: Selecti
     onItemLayout: id => ({ nativeEvent }) => {
       const { x, y, width, height } = nativeEvent.layout;
       if (width <= 0 || height <= 0) return;
-      setRects(previous => {
-        const old = previous[id];
-        return old && old.x === x && old.y === y && old.width === width && old.height === height ? previous : { ...previous, [id]: { x, y, width, height } };
-      });
+      place(id, { x, y, width, height });
+      if (!isWebRenderer) return;
+      webNodes.current.set(id, (nativeEvent as unknown as { target: HTMLElement }).target);
+      placeAll();
     },
     measured,
     isPainted: id => (measured && !reducedMotion ? covered : selected) === id,

@@ -3546,8 +3546,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-steps__step[data-status="current"] .hjm-steps__label { font-weight:var(--hjm-text-emphasis-medium); }
 .hjm-steps__step[data-status="pending"] .hjm-steps__label { color:var(--hjm-color-text-muted); }
 .hjm-steps__step[data-status="error"] .hjm-steps__label { color:var(--hjm-color-danger); }
-.hjm-steps__step:last-child .hjm-steps__rail { justify-content:flex-end; }
-.hjm-steps__step:last-child .hjm-steps__copy { padding-inline-end:0; text-align:end; }
+.hjm-steps__step:last-child:not(:first-child) .hjm-steps__rail { justify-content:flex-end; }
+.hjm-steps__step:last-child:not(:first-child) .hjm-steps__copy { padding-inline-end:0; text-align:end; }
 .hjm-steps__description,.hjm-steps__status { color:var(--hjm-color-text-muted); font-size:var(--hjm-type-caption-size); overflow-wrap:anywhere; }
 .hjm-steps__press { width:100%; margin:0; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:start; cursor:pointer; }
 .hjm-steps__press:focus-visible,.hjm-steps-compact__toggle:focus-visible { outline:var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset:var(--hjm-focus-offset); border-radius:var(--hjm-radius-sm); }

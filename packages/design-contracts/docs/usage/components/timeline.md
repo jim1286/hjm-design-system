@@ -124,7 +124,8 @@ import { Timeline } from "@hjmds/react-native/data-display";
 ## 꼭 지킬 것
 
 - `timestamp`·`description`은 제품이 날짜·이닝을 이미 포맷한 문자열이다. Timeline은 시간 계산을 하지 않는다.
-- 빈 배열, 중복 `id`, 앞뒤 공백이 있는 `id`, 빈 문자열 필드, 목록 밖 tone은 실행 중 오류를 던진다.
+- 빈 배열이면 아무것도 그리지 않는다(오류 아님). 안내가 필요하면 EmptyState를 쓴다.
+- 중복 `id`, 앞뒤 공백이 있는 `id`, 빈 문자열 필드, 목록 밖 tone은 실행 중 오류를 던진다.
 - 접근 이름의 어순은 언어마다 다르므로 `composeAccessibleName`은 i18n 키로 만든다.
 - 제품 고유 색(구단 색 등)은 adapter에서 네 tone 중 하나로 먼저 매핑한다. dot 색을 직접 칠하지 않는다.
 - 선택형 Web Timeline에는 `aria-label` 또는 `aria-labelledby`(listbox 이름)를 준다. 없으면 오류다.

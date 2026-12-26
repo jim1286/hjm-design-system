@@ -113,8 +113,9 @@ export function validateStepsDescriptor<Id extends string>(
   if (descriptor.navigationMode !== undefined && descriptor.navigationMode !== "linear" && descriptor.navigationMode !== "free") {
     throw new TypeError(`Unsupported Steps navigationMode: ${String(descriptor.navigationMode)}`);
   }
-  if (descriptor.steps.length < 2) {
-    throw new RangeError("Steps must contain at least two steps");
+  // One step is a flow whose other steps are gone or still to come; the renderers draw none of an empty one.
+  if (descriptor.steps.length < 1) {
+    throw new RangeError("Steps must contain at least one step");
   }
   const ids = new Set<Id>();
   for (const step of descriptor.steps) {

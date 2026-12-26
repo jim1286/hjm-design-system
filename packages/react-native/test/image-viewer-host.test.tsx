@@ -165,6 +165,24 @@ it("pages with explicit accessible controls, shows position and removes navigati
   expect(tree!.root.findAllByType(IconButton).map(node => node.props.label)).toEqual(["닫기"]);
 });
 
+// Zoom Toolkit 5.1.1 tells its index again whenever it is handed a new callback.
+it("tells the product of an index only when it changes", () => {
+  const onIndexChange = vi.fn();
+  render({ onIndexChange, items: [...base.items, { id: "second", uri: "file:///B.png", label: "두 번째" }] });
+  const page = (index: number) => act(() => { (tree!.root.findByType("Gallery" as never).props.onIndexChange as (index: number) => void)(index); });
+  page(0); page(1); page(1); page(0);
+  expect(onIndexChange.mock.calls).toEqual([[1], [0]]);
+});
+
+it("draws the caption in place of the name, or none, and keeps the name for a screen reader", () => {
+  const copy = () => tree!.root.findAllByType(Text).map(node => node.props.children);
+  render({ items: [{ ...base.items[0]!, caption: "바닷가에서" }] });
+  expect(copy()).toContain("바닷가에서");
+  render({ items: [{ ...base.items[0]!, caption: null }] });
+  expect(copy()).not.toContain("결과 사진");
+  expect(tree!.root.findAllByType(View).some(node => node.props.accessibilityLabel === "결과 사진" && node.props.accessibilityLiveRegion === "polite")).toBe(true);
+});
+
 // 2026-10-30 user request: pulling an unzoomed photo down closes the viewer like other photo viewers.
 it("closes on a long or fast downward pull and springs back from a short or upward one", () => {
   const onClose = vi.fn();

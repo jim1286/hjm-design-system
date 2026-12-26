@@ -1221,8 +1221,8 @@ export function Avatar({
   const loadImage = () => {
     if (currentGeneration.current === sourceGeneration) setLoadedGeneration(sourceGeneration);
   };
-  // A decorative avatar without a name or initials shows only its frame (or the product fallback).
-  const fallback = decorative && !name?.trim() && !initials?.trim() ? null : resolveAvatarInitials(name ?? "", initials);
+  // Without a name or initials (decorative, or a member who has not set one) only the frame shows, or the product fallback.
+  const fallback = !name?.trim() && !initials?.trim() ? null : resolveAvatarInitials(name ?? "", initials);
   const mediaAccessibility = decorative
     ? { accessible: false as const }
     : { accessible: true as const, accessibilityLabel, accessibilityRole: "image" as const };
@@ -1366,8 +1366,13 @@ export type AccordionProps<Value extends string = string> = Readonly<{
 }>;
 
 
+/** Draws nothing while `items` is empty. */
+export function Accordion<Value extends string = string>(props: AccordionProps<Value>) {
+  return props.items.length === 0 ? null : <FilledAccordion {...props} />;
+}
+
 // UI control labels keep the ui font even when their metric variant is body; content still uses reading.
-export function Accordion<Value extends string = string>({
+function FilledAccordion<Value extends string = string>({
   label,
   items,
   expandedValues,
@@ -1378,7 +1383,6 @@ export function Accordion<Value extends string = string>({
   renderIndicator,
   layoutStyle,
 }: AccordionProps<Value>) {
-  if (items.length === 0) throw new Error("Accordion requires at least one item");
   const itemValues = new Set(items.map((item) => item.value));
   if (itemValues.size !== items.length) throw new TypeError("Accordion values must be unique");
   const theme = useHjmNativeTheme();
@@ -1522,7 +1526,12 @@ export type DescriptionListProps<Id extends string = string> = Omit<
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 
-export function DescriptionList<Id extends string = string>({
+/** Draws nothing while `descriptor.items` is empty. */
+export function DescriptionList<Id extends string = string>(props: DescriptionListProps<Id>) {
+  return props.descriptor.items.length === 0 ? null : <FilledDescriptionList {...props} />;
+}
+
+function FilledDescriptionList<Id extends string = string>({
   label,
   descriptor,
   availableWidth,
@@ -2394,7 +2403,12 @@ export type StatisticGroupProps<Id extends string = string> = Omit<
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 
-export function StatisticGroup<Id extends string = string>({
+/** Draws nothing while `descriptor.items` is empty. */
+export function StatisticGroup<Id extends string = string>(props: StatisticGroupProps<Id>) {
+  return props.descriptor.items.length === 0 ? null : <FilledStatisticGroup {...props} />;
+}
+
+function FilledStatisticGroup<Id extends string = string>({
   label,
   descriptor,
   availableWidth,
@@ -2667,8 +2681,12 @@ export type TimelineProps<Id extends string = string> = Omit<
     layoutStyle?: HjmCompositionStyleProp;
   }>;
 
-/** Ordered record of completed events; unlike Steps it has no current cursor. */
-export function Timeline<Id extends string = string>({
+/** Ordered record of completed events; unlike Steps it has no current cursor. Draws nothing while `items` is empty. */
+export function Timeline<Id extends string = string>(props: TimelineProps<Id>) {
+  return props.items.length === 0 ? null : <FilledTimeline {...props} />;
+}
+
+function FilledTimeline<Id extends string = string>({
   items,
   variant = timelineDefaults.variant,
   composeAccessibleName,

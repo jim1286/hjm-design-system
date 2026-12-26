@@ -32,8 +32,13 @@ export type StepsProps<Id extends string = string> = Omit<HTMLAttributes<HTMLOLi
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 
+/** Draws nothing while `descriptor.steps` is empty. */
+export const Steps = forwardRef<HTMLOListElement, StepsProps>(function Steps(props, ref) {
+  return props.descriptor.steps.length === 0 ? null : <FilledSteps {...props} ref={ref} />;
+});
+
 /** Presentation never changes the shared single-cursor state or validation/navigation policy. */
-export const Steps = forwardRef<HTMLOListElement, StepsProps>(function Steps(
+const FilledSteps = forwardRef<HTMLOListElement, StepsProps>(function FilledSteps(
   { descriptor, statusLabels, composeAccessibleName, presentation = stepsDefaults.presentation, overviewLabel,
     renderStepContent, renderMark, onStepPress, statusLabelVisibility = "visible", className, layoutStyle, ...props }, ref,
 ) {
@@ -49,7 +54,7 @@ export const Steps = forwardRef<HTMLOListElement, StepsProps>(function Steps(
   const list = <ol {...props} ref={ref} id={props.id ?? `${statusId}-list`}
     data-presentation={presentation} data-expanded={compact ? expanded : undefined} data-custom-mark={renderMark ? true : undefined}
     style={{ ["--hjm-steps-inset" as string]: `${stepsRecipe.paddingInline}px`, ["--hjm-steps-indicator-size" as string]: `${markerSize}px`,
-      ["--hjm-steps-count" as string]: steps.length, ["--hjm-steps-connector-count" as string]: steps.length - 1,
+      ["--hjm-steps-count" as string]: steps.length, ["--hjm-steps-connector-count" as string]: Math.max(1, steps.length - 1),
       ["--hjm-steps-press-target" as string]: `${stepsRecipe.press.minTouchTarget}px`,
       ["--hjm-steps-duration" as string]: `${stepsRecipe.transitionDuration}ms`,
       ["--hjm-steps-segment-height" as string]: `${stepsRecipe.segmentHeight}px`, ...props.style, ...(!compact ? layoutStyle : {}) }}
@@ -60,7 +65,7 @@ export const Steps = forwardRef<HTMLOListElement, StepsProps>(function Steps(
       const pressable = (!compact || expanded) && (descriptor.navigationMode === "free" || step.revisitable) && onStepPress;
       const content = <>
         <div className="hjm-steps__rail" aria-hidden="true">
-          {!vertical && index === steps.length - 1 ? <span className="hjm-steps__connector" data-reached={steps[index - 1]?.status === "complete" || undefined} /> : null}
+          {!vertical && index > 0 && index === steps.length - 1 ? <span className="hjm-steps__connector" data-reached={steps[index - 1]?.status === "complete" || undefined} /> : null}
           <span className="hjm-steps__indicator">{renderMark?.(step.status, step.position) ?? (step.status === "complete" ? <LucideGlyph node={Check} /> : step.status === "error" ? <LucideGlyph node={X} /> : step.position)}</span>
           {vertical || index === steps.length - 1 ? null : <span className="hjm-steps__connector" />}
         </div>

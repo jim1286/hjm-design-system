@@ -27,7 +27,14 @@ import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
 import { HjmNativeProvider, useHjmNativeTheme } from "./provider.js";
 import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 
-export type ImageViewerItem = { id: string; uri: string; label: string; width?: number; height?: number };
+export type ImageViewerItem = {
+  id: string; uri: string;
+  /** The photo's name: what a screen reader says, and the line under the photo unless `caption` says otherwise. */
+  label: string;
+  /** The line under the photo. Omitted, `label` is drawn; null draws none, for photos whose name says nothing to a sighted reader. */
+  caption?: string | null;
+  width?: number; height?: number;
+};
 export type ImageViewerImageStatus = "loading" | "ready" | "error";
 export type ImageViewerImageRenderProps = Readonly<{
   item: ImageViewerItem;
@@ -195,11 +202,21 @@ function ImageViewerSession(props: ImageViewerProps & Readonly<{ closing: boolea
   const [galleryKey, setGalleryKey] = useState(0);
   const [statuses, setStatuses] = useState<ReadonlyMap<string, ImageViewerImageStatus>>(new Map());
   const currentIndex = Math.min(index, props.items.length - 1);
-  const change = (next: number) => { setIndex(next); props.onIndexChange?.(next); };
+  // Gallery tells its index again whenever it is handed a new callback, which is every render (Zoom Toolkit 5.1.1), and
+  // once as it opens. The product hears of a change only.
+  const reported = useRef(index);
+  const change = (next: number) => {
+    setIndex(next);
+    if (reported.current === next) return;
+    reported.current = next;
+    props.onIndexChange?.(next);
+  };
   // Accessible buttons remount at the selected index; paging must not require a swipe.
   // Gallery uses a short paging transition; reduced motion removes it entirely.
   const resetImages = () => { setStatuses(new Map()); setGalleryKey(value => value + 1); };
   const navigate = (next: number) => { change(next); resetImages(); };
+  const currentItem = props.items[currentIndex]!;
+  const caption = currentItem.caption === undefined ? currentItem.label : currentItem.caption?.trim();
   const currentStatus = statuses.get(props.items[currentIndex]!.id) ?? "loading";
   useEffect(() => {
     if (currentStatus === "error" && Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(props.errorLabel);
@@ -261,7 +278,9 @@ function ImageViewerSession(props: ImageViewerProps & Readonly<{ closing: boolea
       <Animated.View style={[{ flexDirection: "row", alignItems: "center", gap: theme.tokens.spacing.sm, ...controlInsets, paddingTop: theme.tokens.spacing.sm }, chromeStyle]}>
         {props.items.length > 1 ? <IconButton label={props.previousLabel} tone="ghost" disabled={currentIndex === 0} onPress={() => navigate(currentIndex - 1)}><ChevronGlyph direction="start" size={glyph[iconButtonRecipe.sizes.medium.glyph]} color={theme.colors.text} /></IconButton> : null}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="caption" align="center" numberOfLines={2} accessibilityLiveRegion="polite">{props.items[currentIndex]?.label}</Text>
+          {caption ? <Text variant="caption" align="center" numberOfLines={2} accessibilityLiveRegion="polite">{caption}</Text>
+            // Paging still says which photo came.
+            : <View accessible accessibilityLabel={currentItem.label} accessibilityLiveRegion="polite" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden" }} />}
           {props.items.length > 1 ? <Text variant="caption" tone="muted" numeric="tabular" align="center">{`${currentIndex + 1}/${props.items.length}`}</Text> : null}
         </View>
         {props.items.length > 1 ? <IconButton label={props.nextLabel} tone="ghost" disabled={currentIndex >= props.items.length - 1} onPress={() => navigate(currentIndex + 1)}><ChevronGlyph direction="end" size={glyph[iconButtonRecipe.sizes.medium.glyph]} color={theme.colors.text} /></IconButton> : null}

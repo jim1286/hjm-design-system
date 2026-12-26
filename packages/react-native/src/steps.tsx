@@ -74,8 +74,13 @@ function StepMark({ status, position, renderMark }: { status: StepStatus; positi
   </Animated.View>;
 }
 
+/** Draws nothing while `descriptor.steps` is empty. */
+export function Steps<Id extends string>(props: StepsProps<Id>) {
+  return props.descriptor.steps.length === 0 ? null : <FilledSteps {...props} />;
+}
+
 /** All presentations share one resolver: changing the layout never skips form validation. */
-export function Steps<Id extends string>({ descriptor, statusLabels, composeAccessibleName, presentation = stepsDefaults.presentation,
+function FilledSteps<Id extends string>({ descriptor, statusLabels, composeAccessibleName, presentation = stepsDefaults.presentation,
   overviewLabel, renderStepContent, renderStepTrailing, renderMark, onStepPress, statusLabelVisibility = "visible", layoutStyle }: StepsProps<Id>) {
   const { colors, environment, palette, tokens } = useHjmNativeTheme();
   const steps = resolveStepsDescriptor(descriptor, { statusLabels, composeAccessibleName });
@@ -92,12 +97,14 @@ export function Steps<Id extends string>({ descriptor, statusLabels, composeAcce
   const color = (reference: Parameters<typeof resolveColorReference>[0]) => resolveColorReference(reference, palette);
   const rail = <View accessibilityRole="summary" style={{ flexDirection: vertical ? "column" : "row", gap: collapsed ? tokens.spacing.xxs : 0, paddingHorizontal: collapsed ? 0 : stepsRecipe.paddingInline }}>
     {steps.map((step, index) => {
-      const terminal = index === steps.length - 1;
+      const last = index === steps.length - 1;
+      // The last step hangs from the line that reaches it. One on its own has no line and stands at the start.
+      const terminal = last && index > 0;
       const cursor = step.id === descriptor.currentStepId;
       const selected = step.status === "current" || step.status === "error";
       if (collapsed) return <View accessible accessibilityLabel={step.accessibleName} accessibilityHint={step.statusLabel} key={step.id}
         style={{ flex: 1, height: stepsRecipe.segmentHeight, borderRadius: tokens.radius.full, backgroundColor: step.status === "error" ? colors.danger : color(step.status === "pending" ? stepsRecipe.connector.tone.unreached : stepsRecipe.connector.tone.reached) }} />;
-      const cell: ViewStyle = vertical ? { paddingBottom: terminal ? 0 : tokens.spacing.md } : { flexGrow: terminal ? 0 : 1, flexBasis: terminal ? "auto" : 0, flexShrink: 1, minWidth: size, ...(terminal ? { maxWidth: `${100 / steps.length}%` } : {}) };
+      const cell: ViewStyle = vertical ? { paddingBottom: last ? 0 : tokens.spacing.md } : { flexGrow: terminal ? 0 : 1, flexBasis: terminal ? "auto" : 0, flexShrink: 1, minWidth: size, ...(terminal ? { maxWidth: `${100 / steps.length}%` } : {}) };
       const segment = (reached: boolean) => <View style={{ flex: 1, height: stepsRecipe.connector.height, backgroundColor: color(reached ? stepsRecipe.connector.tone.reached : stepsRecipe.connector.tone.unreached) }} />;
       const copy = <View style={{ flexShrink: 1, ...(vertical ? { flex: 1 } : {}), gap: tokens.spacing.xxs }}>
         <Text align={!vertical && terminal ? "end" : "start"} emphasis={selected ? "medium" : "regular"} variant="label" style={{ color: color(stepsRecipe.label.color[step.status]), ...(!vertical && !terminal ? { paddingEnd: stepsRecipe.gap } : {}) }}>{step.label}</Text>
@@ -105,7 +112,7 @@ export function Steps<Id extends string>({ descriptor, statusLabels, composeAcce
         {vertical && showStatus ? <Text variant="caption" tone="muted" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{step.statusLabel}</Text> : null}
       </View>;
       const mark = <StepMark status={step.status} position={step.position} {...(renderMark ? { renderMark } : {})} />;
-      const content = vertical ? <>{mark}{copy}</> : <><View accessible={false} style={{ flexDirection: "row", alignItems: "center" }}>{terminal ? segment(steps[index - 1]?.status === "complete") : null}{mark}{terminal ? null : segment(step.status === "complete")}</View>{copy}</>;
+      const content = vertical ? <>{mark}{copy}</> : <><View accessible={false} style={{ flexDirection: "row", alignItems: "center" }}>{terminal ? segment(steps[index - 1]?.status === "complete") : null}{mark}{last ? null : segment(step.status === "complete")}</View>{copy}</>;
       const headerStyle: ViewStyle = { minHeight: stepsRecipe.press.minTouchTarget, gap: vertical ? tokens.spacing.md : stepsRecipe.gap, ...(vertical ? { flexDirection: "row", alignItems: "center" } : {}) };
       const canPress = (descriptor.navigationMode === "free" || step.revisitable) && onStepPress;
       // The trailing value sits beside the step's header, not inside it: an accessible header names the step and would
@@ -118,7 +125,7 @@ export function Steps<Id extends string>({ descriptor, statusLabels, composeAcce
         : <View accessible accessibilityLabel={step.accessibleName} accessibilityHint={step.statusLabel} style={rowStyle}>{content}</View>;
       return <View key={step.id} style={cell}>
         {/* Behind the marks, which are centred in taller rows: ending at the row left a gap above the next one (2026-12-24). */}
-        {vertical && !terminal ? <View pointerEvents="none" style={{ position: "absolute", start: size / 2, top: size, bottom: -size, width: stepsRecipe.connector.height, backgroundColor: color(step.status === "complete" ? stepsRecipe.connector.tone.reached : stepsRecipe.connector.tone.unreached) }} /> : null}
+        {vertical && !last ? <View pointerEvents="none" style={{ position: "absolute", start: size / 2, top: size, bottom: -size, width: stepsRecipe.connector.height, backgroundColor: color(step.status === "complete" ? stepsRecipe.connector.tone.reached : stepsRecipe.connector.tone.unreached) }} /> : null}
         {hasTrailing ? <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.spacing.sm }}>{header}<View style={{ flexShrink: 0 }}>{trailing}</View></View> : header}
         {presentation === "vertical" && cursor && renderStepContent ? <View style={{ marginStart: size + tokens.spacing.md, paddingVertical: tokens.spacing.sm }}>{renderStepContent(step.id)}</View> : null}
       </View>;

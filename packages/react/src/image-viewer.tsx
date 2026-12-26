@@ -14,7 +14,13 @@ import { createAttachedPhoto, createPhotoAttachmentField } from "./internal/phot
 import { ChevronLeft, ChevronRight, X } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 
-export type ImageViewerItem = { id: string; uri: string; label: string };
+export type ImageViewerItem = {
+  id: string; uri: string;
+  /** The photo's name: what a screen reader says, and the line under the photo unless `caption` says otherwise. */
+  label: string;
+  /** The line under the photo. Omitted, `label` is drawn; null draws none, for photos whose name says nothing to a sighted reader. */
+  caption?: string | null;
+};
 export type ImageViewerProps = {
   actions?: ReactNode;
   open: boolean; items: readonly ImageViewerItem[]; initialIndex?: number;
@@ -92,6 +98,7 @@ function ViewerSession(props: ImageViewerProps & SurfaceRef) {
   const [pull, setPull] = useState(0);
   const [settling, setSettling] = useState(false);
   const item = props.items[index]!;
+  const caption = item.caption === undefined ? item.label : item.caption?.trim();
   useModalFocus({ active: props.open, contentRef, initialFocusRef: closeRef, onEscape: props.onClose });
   const move = (next: number) => { pointers.current.clear(); setView({ scale: 1, x: 0, y: 0 }); setIndex(next); props.onIndexChange?.(next); };
   const clamp = (scale: number, x = view.x, y = view.y) => {
@@ -162,7 +169,7 @@ function ViewerSession(props: ImageViewerProps & SurfaceRef) {
     <div className="hjm-image-viewer__footer" style={{ opacity: 1 - 0.8 * Math.min(1, pull / PULL_CLOSE_DISTANCE) }}>
       {/* aria-disabled ends keep the focus of the press that reached them inside the dialog (as Carousel). */}
       {props.items.length > 1 ? <IconButton label={props.previousLabel} tone="ghost" aria-disabled={index === 0} onClick={() => move(index - 1)}><LucideGlyph node={ChevronLeft} mirrored /></IconButton> : null}
-      <span aria-live="polite">{item.label}{props.items.length > 1 ? ` · ${index + 1}/${props.items.length}` : ""}</span>
+      <span aria-live="polite">{caption || <span className="hjm-visually-hidden">{item.label}{props.items.length > 1 ? " · " : ""}</span>}{caption && props.items.length > 1 ? " · " : ""}{props.items.length > 1 ? `${index + 1}/${props.items.length}` : ""}</span>
       {props.items.length > 1 ? <IconButton label={props.nextLabel} tone="ghost" aria-disabled={index === props.items.length - 1} onClick={() => move(index + 1)}><LucideGlyph node={ChevronRight} mirrored /></IconButton> : null}
     </div>
   </div></HjmPortal>;

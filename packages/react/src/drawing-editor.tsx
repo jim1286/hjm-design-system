@@ -118,7 +118,7 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, o
   return <EditorScreen as="section" title={labels.title} initialFocus="none" dirty={hasInk} {...(layoutStyle === undefined ? {} : { layoutStyle })}
     submit={{ label: labels.save, disabled: !hasInk || !!draft, pending: busy, onAction: () => void store() }}
     cancel={{ label: labels.close, disabled: busy, onAction: onCancel }}
-    discard={{ mode: 'confirm', title: labels.discardTitle, description: labels.discardBody, confirmLabel: labels.discardConfirm,
+    discard={{ mode: 'confirm', tone: 'danger', title: labels.discardTitle, description: labels.discardBody, confirmLabel: labels.discardConfirm,
       cancelLabel: labels.cancel, fallbackErrorMessage: labels.failed }}
     notice={failure ? <Notice tone="danger" title={failure} /> : undefined}>
     {/* marginInline, not alignSelf: the editor body is a block box, where alignSelf is ignored and the canvas column sat

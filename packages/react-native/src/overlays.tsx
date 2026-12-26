@@ -2109,8 +2109,11 @@ export function Sheet({
               style={{ bottom: 0, left: 0, position: "absolute", right: 0, top: 0 }}
             />
           ) : null}
-          {/* The keyboard moves these two (keyboard-glide.ts), never the panel, whose own transform is its entrance and the
-              finger. The outer one is the backdrop's sibling, which is what keeps assistive tech inside the sheet. */}
+          {/* These two move, never the panel: the keyboard both (keyboard-glide.ts), the entrance and the finger the inner one.
+              They fill the layer, so their size stays. iOS writes a view's transform again from its React props whenever its
+              size changes, which put a panel that changed height during its exit back in its open place for a frame or two
+              (2026-12-25 Unairplane, a takeoff time saved). The outer one is the backdrop's sibling, which is what keeps
+              assistive tech inside the sheet. */}
           <View pointerEvents="box-none" collapsable={false} accessibilityViewIsModal importantForAccessibility="yes" style={[fillLayer, panel.fixedStyle]}>
           <Animated.View testID="hjm-sheet-viewport" pointerEvents="box-none" collapsable={false}
             style={{
@@ -2119,7 +2122,11 @@ export function Sheet({
               justifyContent: physicalPlacement === "bottom" ? "flex-end" : "flex-start",
               paddingTop: insets.top,
               paddingBottom: laidOut.inset,
-              transform: [{ translateY: panel.shift }],
+              transform: [
+                { translateY: panel.shift },
+                ...(environment.reducedMotion ? [] : [side ? { translateX: enterTranslate } : { translateY: enterTranslate }]),
+                { translateY: dragged },
+              ],
             }}
           >
           <Animated.View
@@ -2189,13 +2196,13 @@ export function Sheet({
                 shadowRadius: surfaceShadow.radius,
                 // Reduced motion fades in place; the panel still follows the finger that drags it.
                 ...(environment.reducedMotion ? { opacity: motionProgress } : {}),
-                transform: [
-                  ...(environment.reducedMotion ? [] : [side ? { translateX: enterTranslate } : { translateY: enterTranslate }]),
-                  { translateY: dragged },
-                ],
                 width: side ? "88%" : "100%",
               },
               contentStyle,
+              // Owners empty or refill the sheet as they close it. Its exit goes by the height it had, which reaches the
+              // native animation only after a layout, so a panel that grew meanwhile showed above the edge (2026-12-25
+              // Unairplane, Android). It leaves at the height it was seen at.
+              !visible && sheetHeight.current > 0 ? { height: sheetHeight.current } : null,
             ]}
           >
             {/* 2026-10-17 user decision: sheets show no visible title line. The title remains the dialog's

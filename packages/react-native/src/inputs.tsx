@@ -2234,7 +2234,13 @@ function resolvePillRect(item: SelectionRect): SelectionRect {
   return { ...item, y: item.y + inset, height: item.height - 2 * inset };
 }
 
+/** Without options only the row's `actions` remain, as Tabs. */
 export function SegmentedControl<Value extends string = string>(props: SegmentedControlProps<Value>) {
+  if (Array.isArray(props.items) && props.items.length === 0) return props.actions ? <View style={props.layoutStyle}>{props.actions}</View> : null;
+  return <FilledSegmentedControl {...props} />;
+}
+
+function FilledSegmentedControl<Value extends string = string>(props: SegmentedControlProps<Value>) {
   const {
   label,
   items,
@@ -2305,7 +2311,7 @@ export function SegmentedControl<Value extends string = string>(props: Segmented
     if (!controlled && !storedValueValid) setSelected(collectionFallback);
   }, [collectionFallback, controlled, setSelected, storedValueValid]);
   const selectionMotion = textOnly ? "none" : suppliedSelectionMotion ?? theme.designProfile?.interactions.selectionMotion ?? segmentedControlRecipe.defaults.selectionMotion;
-  const indicator = useSelectionIndicator({ selected, motion: selectionMotion, ...(pills ? { resolveRect: resolvePillRect } : {}) });
+  const indicator = useSelectionIndicator({ selected, items: resolvedItems.map(item => item.value), motion: selectionMotion, ...(pills ? { resolveRect: resolvePillRect } : {}) });
   // Connected rows follow Web .hjm-segmented__items: items never shrink below their label (min-inline-size:
   // max-content), spare width is shared, and an over-wide row scrolls instead of breaking labels mid-word
   // (2026-10-17 review N6). Labels are not truncated; the horizontal scroll content leaves them unconstrained.

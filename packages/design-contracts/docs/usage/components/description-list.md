@@ -64,7 +64,7 @@ import { DescriptionList } from "@hjmds/react-native/data-display";
 | --- | --- | --- | --- |
 | `columns` | `1` · `2` | `2` | 요청값일 뿐이며 resolver가 폭·`textScale`을 보고 1열로 접을 수 있다 |
 | `layout` | `stacked` · `inline` | `stacked` | Native는 descriptor, Web은 prop. `inline`은 1열 목록, 라벨 24%, 나머지는 줄바꿈 가능한 값, 행 구분선 |
-| 항목 | `{ id, label: string, value: string }` | — (필수) | 셋 다 빈 문자열이면 안 된다. 항목이 없거나 `id`가 겹치면 예외가 난다 |
+| 항목 | `{ id, label: string, value: string }` | — (필수) | 셋 다 빈 문자열이면 안 된다. `id`가 겹치면 예외가 난다. 항목이 없으면 아무것도 그리지 않는다 |
 | Native `label` | `string` | — (필수) | 목록 전체의 접근성 이름 |
 | Native `availableWidth` | 양수 | 측정값 | 주면 측정보다 우선 |
 | `layoutStyle` | 배치 전용 style | — | 루트 배치. Native `style`·`itemStyle`은 제거된 속성 |

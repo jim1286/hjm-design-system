@@ -92,7 +92,6 @@ export type TabsProps = Omit<HTMLAttributes<HTMLDivElement>, "dir" | "onChange">
   }>;
 
 function validateItems(items: readonly TabItem[]): void {
-  if (items.length === 0) throw new TypeError("Tabs requires at least one item");
   const ids = new Set<string>();
   for (const item of items) {
     if (item.id.trim().length === 0) throw new TypeError("Tabs item id must not be empty");
@@ -256,7 +255,12 @@ export function TabPanel(props: TabPanelProps) {
   );
 }
 
-export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
+/** Draws nothing while `items` is empty: a list still on its way or emptied by its reader must not take the page down. */
+export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(props, ref) {
+  return props.items.length === 0 ? null : <FilledTabs {...props} ref={ref} />;
+});
+
+const FilledTabs = forwardRef<HTMLDivElement, TabsProps>(function FilledTabs(
   props,
   ref,
 ) {

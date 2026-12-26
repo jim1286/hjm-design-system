@@ -155,6 +155,7 @@ Native 프레임의 모서리는 `statisticRecipe.presentations`의 역할을 Pr
 
 ## 꼭 지킬 것
 
+- `StatisticGroup`의 항목이 하나도 없으면 아무것도 그리지 않는다.
 - 숫자·통화·단위 포맷은 제품이 한다. HJM은 계산·포맷하지 않고 받은 `value` 문자열을 그대로 그린다.
 - 모든 문구(label·trend label·hint·group label)는 i18n 키로 넣는다. 추세는 색만으로 알리지 않는다.
 - `direction`과 `tone`은 따로 정한다. 증가가 나쁜 지표는 `up` + `danger`다([계약](../../statistic.md)).
