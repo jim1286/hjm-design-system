@@ -61,6 +61,7 @@ export type ImageViewerProps = {
   /** Per mounted image, including offscreen pages. Not an export approval or visibility proof. */
   onImageStatusChange?: (event: ImageViewerImageStatusEvent) => void;
   onClose: () => void;
+  /** Called once as the viewer opens, or starts over with other photos, with the photo it starts at; then whenever the photo changes. */
   onIndexChange?: (index: number) => void;
   safeAreaInsets: { top: number; bottom: number; left?: number; right?: number };
   /** Default: every orientation the app allows. Allowed orientations still depend on the product manifest and OS rotation lock. */
@@ -202,15 +203,17 @@ function ImageViewerSession(props: ImageViewerProps & Readonly<{ closing: boolea
   const [galleryKey, setGalleryKey] = useState(0);
   const [statuses, setStatuses] = useState<ReadonlyMap<string, ImageViewerImageStatus>>(new Map());
   const currentIndex = Math.min(index, props.items.length - 1);
-  // Gallery tells its index again whenever it is handed a new callback, which is every render (Zoom Toolkit 5.1.1), and
-  // once as it opens. The product hears of a change only.
-  const reported = useRef(index);
-  const change = (next: number) => {
-    setIndex(next);
+  // Gallery tells its index again whenever it is handed a new callback, which is every render (Zoom Toolkit 5.1.1).
+  // The product hears of a change only, and of the photo each session starts at: opened again or given other photos, the
+  // viewer is back at `initialIndex` while the product still held the number of the photo last seen (2026-12-26).
+  const reported = useRef<number | null>(null);
+  const report = (next: number) => {
     if (reported.current === next) return;
     reported.current = next;
     props.onIndexChange?.(next);
   };
+  useEffect(() => { report(index); }, []);
+  const change = (next: number) => { setIndex(next); report(next); };
   // Accessible buttons remount at the selected index; paging must not require a swipe.
   // Gallery uses a short paging transition; reduced motion removes it entirely.
   const resetImages = () => { setStatuses(new Map()); setGalleryKey(value => value + 1); };

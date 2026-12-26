@@ -166,12 +166,27 @@ it("pages with explicit accessible controls, shows position and removes navigati
 });
 
 // Zoom Toolkit 5.1.1 tells its index again whenever it is handed a new callback.
-it("tells the product of an index only when it changes", () => {
+it("tells the product of the photo it opens at, then only of a change", () => {
   const onIndexChange = vi.fn();
   render({ onIndexChange, items: [...base.items, { id: "second", uri: "file:///B.png", label: "두 번째" }] });
   const page = (index: number) => act(() => { (tree!.root.findByType("Gallery" as never).props.onIndexChange as (index: number) => void)(index); });
   page(0); page(1); page(1); page(0);
-  expect(onIndexChange.mock.calls).toEqual([[1], [0]]);
+  expect(onIndexChange.mock.calls).toEqual([[0], [1], [0]]);
+});
+
+it("tells the photo it starts over at when opened again or given other photos", () => {
+  const onIndexChange = vi.fn();
+  const items = [...base.items, { id: "second", uri: "file:///B.png", label: "두 번째" }];
+  const next = () => act(() => tree!.root.findAllByType(IconButton).find(node => node.props.label === "다음")!.props.onPress());
+  render({ onIndexChange, items });
+  next();
+  render({ onIndexChange, items: [...items, { id: "third", uri: "file:///C.png", label: "세 번째" }] });
+  expect(onIndexChange.mock.calls).toEqual([[0], [1], [0]]);
+  next();
+  render({ onIndexChange, items, open: false });
+  act(() => tree!.root.findAllByType(Modal).forEach(node => node.props.onDismiss?.()));
+  render({ onIndexChange, items });
+  expect(onIndexChange.mock.calls).toEqual([[0], [1], [0], [1], [0]]);
 });
 
 it("draws the caption in place of the name, or none, and keeps the name for a screen reader", () => {

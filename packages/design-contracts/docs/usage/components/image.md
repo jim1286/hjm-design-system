@@ -117,7 +117,7 @@ import { ImageViewer, ImageViewerTrigger } from "@hjmds/react-native/image-viewe
 | GridReveal `active` | `true` · `false` | `true` | — |
 | ImageViewer `items` | `id`·`uri`·`label` | — | 라벨 6종, `safeAreaInsets`가 필수 |
 | ImageViewer `initialIndex` | 0 이상 정수 | `0` | — |
-| ImageViewer `onClose` · `onIndexChange` | `() => void` · `(index: number) => void` | `onClose` 필수 | — |
+| ImageViewer `onClose` · `onIndexChange` | `() => void` · `(index: number) => void` | `onClose` 필수 | `onIndexChange`는 열릴 때와 사진 목록이 바뀌어 처음부터 다시 시작할 때 시작 번호를 한 번, 그 뒤로는 번호가 바뀔 때만 알린다(앱·웹 같음, 미게시) |
 | ImageViewer `safeAreaInsets` | `{ top: number; bottom: number; left?: number; right?: number }` | 필수, 좌우 0 | 버튼·caption·상태 안내를 물리적 좌우 안전 영역 안에 배치. 사진은 전체 갤러리 폭 사용 |
 | ImageViewer `supportedOrientations` | RN Modal의 orientation 배열 | 앱이 허용한 모든 방향 | 제품 manifest·기기 회전 잠금 범위 안에서 허용. Modal은 fullScreen |
 | ImageViewer `renderImage` | `(props: ImageViewerImageRenderProps) => ReactNode` | RN Image | Native 전용, 1.14.0 추가. `item`, 측정된 `width`·`height`, `onReady`·`onError`를 전달. 제품 이미지 host의 캐시·표시 이벤트를 연결 |

@@ -4,7 +4,7 @@ import { isBrowserChord } from "./internal/key-chord.js";
 import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
 import { useOptionalHjmTheme } from "./provider.js";
 import { composeRefs } from "./internal.js";
-import { forwardRef, useCallback, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode, type PointerEvent } from "react";
+import { forwardRef, useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode, type PointerEvent } from "react";
 import { circularPhotoCoverScale, circularPhotoCropRecipe, clampCircularPhotoCrop, imageViewerTriggerRecipe, resolveCircularPhotoCrop, validateImageViewerTriggerLabel, type CircularPhotoCropRect, type CircularPhotoCropState } from "@hjmds/design-contracts/components/image";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { classNames } from "./internal.js";
@@ -24,7 +24,9 @@ export type ImageViewerItem = {
 export type ImageViewerProps = {
   actions?: ReactNode;
   open: boolean; items: readonly ImageViewerItem[]; initialIndex?: number;
-  onClose: () => void; onIndexChange?: (index: number) => void;
+  onClose: () => void;
+  /** Called once as the viewer opens, or starts over with other photos, with the photo it starts at; then whenever the photo changes. */
+  onIndexChange?: (index: number) => void;
   closeLabel: string; previousLabel: string; nextLabel: string;
   loadingLabel: string; errorLabel: string; retryLabel: string;
   /** Authorized image hosts keep their fetching, loading and retry policy. Only the selected item mounts. */
@@ -100,7 +102,16 @@ function ViewerSession(props: ImageViewerProps & SurfaceRef) {
   const item = props.items[index]!;
   const caption = item.caption === undefined ? item.label : item.caption?.trim();
   useModalFocus({ active: props.open, contentRef, initialFocusRef: closeRef, onEscape: props.onClose });
-  const move = (next: number) => { pointers.current.clear(); setView({ scale: 1, x: 0, y: 0 }); setIndex(next); props.onIndexChange?.(next); };
+  // The photo each session starts at is told too: opened again or given other photos, the viewer is back at `initialIndex`
+  // while the product still held the number of the photo last seen (2026-12-26, as Native).
+  const reported = useRef<number | null>(null);
+  const report = (next: number) => {
+    if (reported.current === next) return;
+    reported.current = next;
+    props.onIndexChange?.(next);
+  };
+  useEffect(() => { report(index); }, []);
+  const move = (next: number) => { pointers.current.clear(); setView({ scale: 1, x: 0, y: 0 }); setIndex(next); report(next); };
   const clamp = (scale: number, x = view.x, y = view.y) => {
     const bounds = contentRef.current?.querySelector(".hjm-image-viewer__stage")?.getBoundingClientRect();
     const image = contentRef.current?.querySelector('img');

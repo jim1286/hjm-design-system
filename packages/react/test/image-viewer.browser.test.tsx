@@ -1,6 +1,6 @@
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { HjmProvider } from '../src/provider.js';
 import { ImageViewer } from '../src/image-viewer.js';
 import '../src/styles.css';
@@ -41,6 +41,18 @@ it('fills a black viewport, preserves image ratio, resets zoom on page changes a
   await act(async () => { await Promise.resolve(); });
   await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
   expect(document.activeElement).toBe(opener);
+});
+
+it('tells the photo each session starts at, then only a change', async () => {
+  const onIndexChange = vi.fn();
+  const show = (open: boolean, photos = items) => act(async () => root.render(<HjmProvider><ImageViewer open={open} onClose={() => undefined} items={photos} onIndexChange={onIndexChange}
+    closeLabel="Close" previousLabel="Previous" nextLabel="Next" loadingLabel="Loading" errorLabel="Failed" retryLabel="Retry" /></HjmProvider>));
+  const next = () => act(async () => document.querySelector<HTMLButtonElement>('[aria-label="Next"]')!.click());
+  await show(true); await next();
+  await show(true, [...items, { ...items[0]!, id: 'c', label: 'Photo C' }]);
+  expect(onIndexChange.mock.calls).toEqual([[0], [1], [0]]);
+  await next(); await show(false); await show(true);
+  expect(onIndexChange.mock.calls).toEqual([[0], [1], [0], [1], [0]]);
 });
 
 // 2026-10-30 user request (a default for every product): pulling an unzoomed photo down by touch closes the viewer.
