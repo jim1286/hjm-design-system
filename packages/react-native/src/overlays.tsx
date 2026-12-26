@@ -81,7 +81,7 @@ import { SheetBodyContext, SheetBodyScrollContext, SheetScrollOwnershipContext, 
 import { useScrollerState } from "./internal/scroller-state.js";
 import { useInnerScrollYield } from "./internal/inner-scroll-yield.js";
 import { signOverlayInput, useFocusedInputReveal, useRevealWithGlide, useWayBack } from "./internal/focused-input-reveal.js";
-import { KeyboardGlideContext, measurePlace, useGlidePart, useKeyboardGlide, type KeyboardGlide, type KeyboardGlideScope, type KeyboardLift } from "./internal/keyboard-glide.js";
+import { KeyboardGlideContext, measurePlace, useCutInset, useGlidePart, useKeyboardGlide, type KeyboardGlide, type KeyboardGlideScope, type KeyboardLift } from "./internal/keyboard-glide.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import { resolveNativeShadowElevation } from "./internal/styles.js";
@@ -1519,6 +1519,7 @@ export function Sheet({
   const bodyRoomLost: KeyboardGlideScope["roomLost"] = (from, to) => -panelHeightChange(from, to) - (bottomInsetAt(from) - bottomInsetAt(to));
   const keyboardLift = useMemo<KeyboardLift>(() => ({ inset: keyboardInset, docked: dockedKeyboard }), [dockedKeyboard, keyboardInset]);
   const glide = useKeyboardGlide({ target: keyboardLift, timing: keyboardTiming, event: keyboardEvent, viewport: viewportHeight, held: () => dragHoldRef.current || !visibleRef.current, roomLost: bodyRoomLost });
+  const cutInset = useCutInset(glide.layout.inset);
   keyboardGlide.current = glide;
   const { layout: laidOut, reset: resetGlide, leave: leaveWithGlide, distanceOut } = glide;
   const panel = useGlidePart(glide.scope, {
@@ -2313,6 +2314,7 @@ export function Sheet({
                 automaticallyAdjustKeyboardInsets={false}
                 // Only while the keyboard rises: the field's place at the cut viewport can lie past the end of the taller
                 // one. Left on, a product's `scrollTo` past the end would stay there.
+                {...cutInset}
                 scrollToOverflowEnabled={glide.rising || footerHeld}
                 onTouchStart={wayBack.onTouchStart}
                 // UIKit would add the safe area to the indicator itself where the viewport reaches the screen's edge.

@@ -19,7 +19,7 @@ import { InheritedTextAlignContext } from "./internal/text-align.js";
 import { resolveScreenBottomPadding } from "./internal/screen-footer.js";
 import { KeyboardAvoidanceContext, NestedKeyboardOwnersContext, useInsideKeyboardAvoidance, useKeyboardAvoidanceHost } from "./keyboard.js";
 import { useFocusedInputReveal, useRevealWithGlide } from "./internal/focused-input-reveal.js";
-import { KeyboardGlideContext, measurePlace, useGlidePart, type KeyboardLift } from "./internal/keyboard-glide.js";
+import { KeyboardGlideContext, measurePlace, useCutInset, useGlidePart, type KeyboardLift } from "./internal/keyboard-glide.js";
 import { Text } from "./primitives.js";
 import {
   Animated,
@@ -200,6 +200,7 @@ export function AuthScreenLayout({
     // viewport keeps its height under it.
     : { enabled: Platform.OS === "ios" || (android && !insideAvoidance), mode: "keyboard", covered: centeredOverlap, systemReveals: !android });
   useRevealWithGlide(focusedInputReveal, glide, overlap);
+  const cutInset = useCutInset(glide.layout.inset);
   // Android reports the keyboard once it stands; the field can be scrolled to when the room for it is in the content.
   useLayoutEffect(() => { if (centeredRoom > 0) focusedInputReveal.onRise(); }, [centeredRoom, focusedInputReveal]);
   const { height: windowHeight } = useWindowDimensions();
@@ -249,6 +250,7 @@ export function AuthScreenLayout({
                 onScroll={focusedInputReveal.onScroll}
                 onLayout={focusedInputReveal.onLayoutChange}
                 onContentSizeChange={focusedInputReveal.onLayoutChange}
+                {...cutInset}
                 scrollToOverflowEnabled={glide.rising}
                 contentContainerStyle={{ flexGrow: 1, paddingHorizontal: resolved.paddingInline, paddingTop: recipe.paddingBlockStart, paddingBottom: recipe.actionsGap }}
               >

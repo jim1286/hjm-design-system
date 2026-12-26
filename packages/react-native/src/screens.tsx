@@ -36,7 +36,7 @@ import { resolveColorReference } from "@hjmds/design-contracts/color-references"
 import { Spinner } from "./internal/spinner.js";
 import { KeyboardAvoidanceContext, NestedKeyboardOwnersContext, type NestedKeyboardOwners, useInsideKeyboardAvoidance, useKeyboardAvoidanceHost } from "./keyboard.js";
 import { useFocusedInputReveal, useRevealWithGlide } from "./internal/focused-input-reveal.js";
-import { KeyboardGlideContext, measurePlace, stillPart, useGlidePart, type GlidePartView, type KeyboardGlideScope, type KeyboardLift } from "./internal/keyboard-glide.js";
+import { KeyboardGlideContext, measurePlace, stillPart, useCutInset, useGlidePart, type GlidePartView, type KeyboardGlideScope, type KeyboardLift } from "./internal/keyboard-glide.js";
 import X from "lucide-react-native/icons/x";
 import { useLoadingPlaceholder } from "./internal/loading-placeholder.js";
 import { FixedGlyph } from "./internal/fixed-glyph.js";
@@ -286,6 +286,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   const focusScope = useInitialFocusScope({ mode: initialFocus });
   const focusedInputReveal = useFocusedInputReveal(bodyScroll, { enabled: avoidKeyboard, mode: "keyboard", pendingCut: () => glide.pending((from, to) => bodyRoomLost(from, to)) });
   useRevealWithGlide(focusedInputReveal, glide, liveKeyboardOverlap);
+  const cutInset = useCutInset(keyboardOverlap);
   // A product indicator makes the system control transparent, so it must also stand in for the pull itself: a refresh
   // that starts at the pull threshold and settles before release (2026-12-09 Diairy nest, one quick request) otherwise
   // never shows anything while the body is dragged down. iOS reports the overscroll as a negative offset; Android's
@@ -529,7 +530,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     {notice ? <View style={{ paddingTop: topInset, paddingHorizontal: inline, paddingBottom: bleed ? padding : 0 }}>{notice}</View> : null}
     <SurfaceFrameContext.Provider value={null}><ContentBelowReporterContext.Provider value={screenScrolls ? null : setContentBelow}>
     <FollowingBody enabled={hjmBodyFollowsKeyboard} glide={following} bodyRef={followingBodyRef} onBodyLayout={onBodyLayout}>
-    {screenScrolls ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={event => { const { y, height } = event.nativeEvent.layout; setBodyViewportHeight(height); belowTracker.onViewport(height); focusedInputReveal.onLayoutChange(); if (!hjmBodyFollowsKeyboard && (refresh || reportHeaderEdge)) onBodyLayout(y); }} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode} scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onContentSizeChange={(_width, height) => { belowTracker.onContent(height); focusedInputReveal.onLayoutChange(); }} onFocus={focusedInputReveal.focusProps.onFocus} scrollToOverflowEnabled={glide.rising /* the field's place in the cut body can lie past the end of the taller one */} onScroll={event => { focusedInputReveal.onScroll(event); belowTracker.onOffset(event.nativeEvent.contentOffset.y); if (refresh?.productIndicator) trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }}
+    {screenScrolls ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={event => { const { y, height } = event.nativeEvent.layout; setBodyViewportHeight(height); belowTracker.onViewport(height); focusedInputReveal.onLayoutChange(); if (!hjmBodyFollowsKeyboard && (refresh || reportHeaderEdge)) onBodyLayout(y); }} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode} scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onContentSizeChange={(_width, height) => { belowTracker.onContent(height); focusedInputReveal.onLayoutChange(); }} onFocus={focusedInputReveal.focusProps.onFocus} {...cutInset} scrollToOverflowEnabled={glide.rising /* the field's place in the cut body can lie past the end of the taller one */} onScroll={event => { focusedInputReveal.onScroll(event); belowTracker.onOffset(event.nativeEvent.contentOffset.y); if (refresh?.productIndicator) trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }}
       alwaysBounceVertical={pullToDismiss || scrollProps?.alwaysBounceVertical}
       onScrollBeginDrag={event => { dismissal.onScrollBeginDrag(event); scrollProps?.onScrollBeginDrag?.(event); }}
       onScrollEndDrag={event => { dismissal.onScrollEndDrag(event); scrollProps?.onScrollEndDrag?.(event); }}
