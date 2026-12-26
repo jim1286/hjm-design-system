@@ -1,6 +1,6 @@
 import { spring } from "@hjmds/design-contracts/foundations";
 import { keyboardTransitionDuration } from "@hjmds/design-contracts/components/native-platform";
-import { createContext, useCallback, useLayoutEffect, useState } from "react";
+import { createContext, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { Animated, Easing, Platform } from "react-native";
 import { useHjmNativeTheme } from "../provider.js";
 import { motionCurve } from "./overlay-motion.js";
@@ -278,6 +278,38 @@ export function useKeyboardGlide({ target, timing, event, viewport = 0, held = n
         reset: () => engine.reset(),
     }));
     return { ...api, layout: next, goal, rising: goal.inset > next.inset };
+}
+/**
+ * Runs `then` once the layout committed last is on screen. A native animation reports back from the main thread, which has
+ * mounted that layout by then. What JavaScript sends by itself can reach it together with the layout, or on Android ahead
+ * of it. Call it from an effect; the answer takes it back.
+ */
+export function afterMount(then) {
+    const passed = Animated.timing(new Animated.Value(0), { toValue: 1, duration: 0, useNativeDriver: true });
+    const task = setTimeout(() => passed.start(({ finished }) => { if (finished)
+        then(); }), 0);
+    return () => { clearTimeout(task); passed.stop(); };
+}
+/**
+ * `contentInset` for a scroller whose content fills it (`flexGrow`) and is cut by `inset`. iOS applies one commit as props,
+ * content size, frame: the content shrinks to its own height while the scroller is still tall, has nowhere to scroll, and
+ * UIKit takes the offset back to 0. The reveal had already been answered by then, and the focused field stayed behind the
+ * footer (2026-12-26 Spint letter, React Native 0.88). Room at the end, given with the props of that commit, keeps the
+ * offset; it goes once the cut is on screen, so nobody can scroll into it.
+ */
+export function useCutInset(inset) {
+    const [shown, setShown] = useState(inset);
+    const cut = Platform.OS === "ios" ? inset - shown : 0;
+    useEffect(() => {
+        if (cut <= 0) {
+            if (cut < 0)
+                setShown(inset);
+            return;
+        }
+        // Taken away in the same mount as the cut, it would never have been there.
+        return afterMount(() => setShown(inset));
+    }, [cut, inset]);
+    return cut > 0 ? { contentInset: { bottom: cut } } : {};
 }
 /** For a body that keeps its place under the rising keyboard and is cut once the keyboard covers what it loses. */
 export const stillPart = { predict: () => 0, measure: () => null };

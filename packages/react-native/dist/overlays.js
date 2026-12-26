@@ -30,7 +30,7 @@ import { SheetBodyContext, SheetBodyScrollContext, SheetScrollOwnershipContext, 
 import { useScrollerState } from "./internal/scroller-state.js";
 import { useInnerScrollYield } from "./internal/inner-scroll-yield.js";
 import { signOverlayInput, useFocusedInputReveal, useRevealWithGlide, useWayBack } from "./internal/focused-input-reveal.js";
-import { KeyboardGlideContext, measurePlace, useGlidePart, useKeyboardGlide } from "./internal/keyboard-glide.js";
+import { KeyboardGlideContext, measurePlace, useCutInset, useGlidePart, useKeyboardGlide } from "./internal/keyboard-glide.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import { resolveNativeShadowElevation } from "./internal/styles.js";
@@ -1000,6 +1000,7 @@ keyboardAvoidance = true, scrollable = false, showClose, onShow, initialFocus = 
     const bodyRoomLost = (from, to) => -panelHeightChange(from, to) - (bottomInsetAt(from) - bottomInsetAt(to));
     const keyboardLift = useMemo(() => ({ inset: keyboardInset, docked: dockedKeyboard }), [dockedKeyboard, keyboardInset]);
     const glide = useKeyboardGlide({ target: keyboardLift, timing: keyboardTiming, event: keyboardEvent, viewport: viewportHeight, held: () => dragHoldRef.current || !visibleRef.current, roomLost: bodyRoomLost });
+    const cutInset = useCutInset(glide.layout.inset);
     keyboardGlide.current = glide;
     const { layout: laidOut, reset: resetGlide, leave: leaveWithGlide, distanceOut } = glide;
     const panel = useGlidePart(glide.scope, {
@@ -1675,10 +1676,7 @@ keyboardAvoidance = true, scrollable = false, showClose, onShow, initialFocus = 
                                                 // body scroll box does the same); content keeps its position (2026-10-17 1.27.2 adoption).
                                                 style: { flexShrink: 1, minHeight: 0, ...bodyFill, ...sheetBodyRoom.viewport, marginTop: -sheetBodyBlockRoom, marginBottom: endInContent ? -reach : -sheetBodyBlockRoom }, 
                                                 // Fill the scroll viewport so a CompositionLayout state can center in the sheet body.
-                                                contentContainerStyle: { flexGrow: 1, gap: sheetRecipe.body.gap, ...sheetBodyRoom.content, paddingTop: sheetBodyBlockRoom, paddingBottom: endInContent ? endPadding + reach : sheetBodyBlockRoom }, keyboardShouldPersistTaps: "handled", keyboardDismissMode: Platform.OS === "ios" ? "interactive" : "on-drag", automaticallyAdjustKeyboardInsets: false, 
-                                                // Only while the keyboard rises: the field's place at the cut viewport can lie past the end of the taller
-                                                // one. Left on, a product's `scrollTo` past the end would stay there.
-                                                scrollToOverflowEnabled: glide.rising || footerHeld, onTouchStart: wayBack.onTouchStart, ...(endInContent ? { automaticallyAdjustsScrollIndicatorInsets: false, scrollIndicatorInsets: { bottom: bottomInset + reach } } : {}), ...bodyScrollProps, ...innerScrollYield, onScroll: onBodyScroll, 
+                                                contentContainerStyle: { flexGrow: 1, gap: sheetRecipe.body.gap, ...sheetBodyRoom.content, paddingTop: sheetBodyBlockRoom, paddingBottom: endInContent ? endPadding + reach : sheetBodyBlockRoom }, keyboardShouldPersistTaps: "handled", keyboardDismissMode: Platform.OS === "ios" ? "interactive" : "on-drag", automaticallyAdjustKeyboardInsets: false, ...cutInset, scrollToOverflowEnabled: glide.rising || footerHeld, onTouchStart: wayBack.onTouchStart, ...(endInContent ? { automaticallyAdjustsScrollIndicatorInsets: false, scrollIndicatorInsets: { bottom: bottomInset + reach } } : {}), ...bodyScrollProps, ...innerScrollYield, onScroll: onBodyScroll, 
                                                 // The viewport shrinks when the keyboard lifts the panel; the content grows with a multi-line field.
                                                 onLayout: (event) => { bodyScrollProps.onLayout?.(event); focusedInputReveal.onLayoutChange(); }, onContentSizeChange: (_width, height) => { bodyContentHeight.current = height; measureMoreBelow(); focusedInputReveal.onLayoutChange(); }, children: _jsxs(Animated.View, { style: { flexGrow: 1, gap: sheetRecipe.body.gap, transform: [{ translateY: bodyPulls.own.pin }] }, children: [_jsx(SheetBodyContext.Provider, { value: true, children: _jsx(SheetScrollOwnershipContext.Provider, { value: { keepScroll }, children: _jsx(SheetBodyScrollContext.Provider, { value: null, children: _jsx(KeyboardGlideContext.Provider, { value: null, children: _jsx(KeyboardAvoidanceContext.Provider, { value: keyboardAvoidance, children: children }) }) }) }) }), footerScrolls ? _jsx(View, { ref: footerPlaceRef, testID: "hjm-sheet-footer", collapsable: false, onLayout: measureEnds, style: { ...footerStyle, marginTop: "auto" }, children: footerContent }) : null] }) }) })) : _jsx(View, { ...(canSwipe ? dragResponders.body.panHandlers : {}), style: { gap: sheetRecipe.body.gap, flexShrink: 1, ...bodyFill }, children: _jsx(SheetBodyContext.Provider, { value: true, children: _jsx(SheetScrollOwnershipContext.Provider, { value: { keepScroll }, children: _jsx(SheetBodyScrollContext.Provider, { value: nestedBodyScroll, children: _jsx(KeyboardGlideContext.Provider, { value: bodyGlide, children: _jsx(KeyboardAvoidanceContext.Provider, { value: keyboardAvoidance, children: children }) }) }) }) }) }), footer && !footerScrolls ? (
                                         /* Its place is heard here: inside this wrapper the footer never moves. */

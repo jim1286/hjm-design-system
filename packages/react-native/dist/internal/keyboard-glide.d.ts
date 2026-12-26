@@ -146,6 +146,24 @@ export declare function useKeyboardGlide({ target, timing, event, viewport, held
     held?: () => boolean;
     roomLost?: KeyboardGlideScope["roomLost"];
 }>): KeyboardGlide;
+/**
+ * Runs `then` once the layout committed last is on screen. A native animation reports back from the main thread, which has
+ * mounted that layout by then. What JavaScript sends by itself can reach it together with the layout, or on Android ahead
+ * of it. Call it from an effect; the answer takes it back.
+ */
+export declare function afterMount(then: () => void): () => void;
+/**
+ * `contentInset` for a scroller whose content fills it (`flexGrow`) and is cut by `inset`. iOS applies one commit as props,
+ * content size, frame: the content shrinks to its own height while the scroller is still tall, has nowhere to scroll, and
+ * UIKit takes the offset back to 0. The reveal had already been answered by then, and the focused field stayed behind the
+ * footer (2026-12-26 Spint letter, React Native 0.88). Room at the end, given with the props of that commit, keeps the
+ * offset; it goes once the cut is on screen, so nobody can scroll into it.
+ */
+export declare function useCutInset(inset: number): Readonly<{
+    contentInset?: {
+        bottom: number;
+    };
+}>;
 export type GlidePartView = Readonly<{
     part: GlidePart;
     /**
