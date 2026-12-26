@@ -424,8 +424,9 @@ function SearchIdleSections({ recent, suggested, legacy, onCommit, hostRef, onRe
   const visible = recent?.items.slice(0, Math.max(0, recent.maxVisible ?? searchScreenRecipe.recentVisible)) ?? [];
   // Without the structured sections the legacy `recentSearches` slot renders exactly as before 2026-10-06.
   if (!visible.length && !suggested?.items.length) return <>{legacy}</>;
+  // Recent queries come first: they are capped (`maxVisible`), while the host slot can be any length and pushed them off
+  // the screen under a long followed-player list (2026-12-26, 오늘야구).
   return <Stack gap="xl">
-    {legacy}
     {recent && visible.length ? <Stack gap="sm" ref={hostRef}>
       <Stack axis="inline" justify="between" align="center" gap="sm">
         <Heading level="level5" semanticLevel={2}>{recent.title}</Heading>
@@ -436,6 +437,7 @@ function SearchIdleSections({ recent, suggested, legacy, onCommit, hostRef, onRe
       <Stack gap="xxs">{visible.map((item, index) => <ListRow key={item} density="compact" leading={recent.icon} title={item} onClick={() => onCommit(item)}
         trailingAction={<IconButton data-search-recent-remove="" label={recent.removeLabel(item)} tone="ghost" edge="end" onClick={() => onRemove(item, index)}>{recent.removeIcon ?? <LucideGlyph node={X} />}</IconButton>} />)}</Stack>
     </Stack> : null}
+    {legacy}
     {suggested?.items.length ? <SearchSuggestedChips suggested={suggested} onCommit={onCommit} /> : null}
   </Stack>;
 }
