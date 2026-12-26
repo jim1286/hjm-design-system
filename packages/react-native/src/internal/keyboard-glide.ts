@@ -349,6 +349,17 @@ export function useKeyboardGlide({ target, timing, event, viewport = 0, held = n
 }
 
 /**
+ * Runs `then` once the layout committed last is on screen. A native animation reports back from the main thread, which has
+ * mounted that layout by then. What JavaScript sends by itself can reach it together with the layout, or on Android ahead
+ * of it. Call it from an effect; the answer takes it back.
+ */
+export function afterMount(then: () => void): () => void {
+  const passed = Animated.timing(new Animated.Value(0), { toValue: 1, duration: 0, useNativeDriver: true });
+  const task = setTimeout(() => passed.start(({ finished }) => { if (finished) then(); }), 0);
+  return () => { clearTimeout(task); passed.stop(); };
+}
+
+/**
  * `contentInset` for a scroller whose content fills it (`flexGrow`) and is cut by `inset`. iOS applies one commit as props,
  * content size, frame: the content shrinks to its own height while the scroller is still tall, has nowhere to scroll, and
  * UIKit takes the offset back to 0. The reveal had already been answered by then, and the focused field stayed behind the
@@ -360,11 +371,8 @@ export function useCutInset(inset: number): Readonly<{ contentInset?: { bottom: 
   const cut = Platform.OS === "ios" ? inset - shown : 0;
   useEffect(() => {
     if (cut <= 0) { if (cut < 0) setShown(inset); return; }
-    // A native animation reports back from the main thread, which has mounted this commit by then. A state update alone
-    // could reach it together with the cut, as if the room had never been there.
-    const passed = Animated.timing(new Animated.Value(0), { toValue: 1, duration: 0, useNativeDriver: true });
-    const task = setTimeout(() => passed.start(({ finished }) => { if (finished) setShown(inset); }), 0);
-    return () => { clearTimeout(task); passed.stop(); };
+    // Taken away in the same mount as the cut, it would never have been there.
+    return afterMount(() => setShown(inset));
   }, [cut, inset]);
   return cut > 0 ? { contentInset: { bottom: cut } } : {};
 }

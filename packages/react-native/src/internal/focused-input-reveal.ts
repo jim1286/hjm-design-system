@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef, type RefObject } from "react";
 import { Keyboard, Platform, StyleSheet, TextInput, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type View } from "react-native";
 import { inputVisibilityFrame } from "./field-visibility.js";
+import { afterMount } from "./keyboard-glide.js";
 import { RegionKeyboardOwnershipContext } from "./region-keyboard-ownership.js";
 import { useScrollerState } from "./scroller-state.js";
 
@@ -362,7 +363,12 @@ export function useRevealWithGlide(host: FocusedInputRevealHost, glide: Readonly
     if (rising) latest.current.onRise();
     else if (previous.rising && previous.inset === inset) latest.current.returnToContent(true);
     else if (previous.inset !== inset ? inset > 0 : previous.viewport !== viewport) {
-      if (!latest.current.returnToContent(false)) latest.current.onViewportChange();
+      const fit = () => { if (!latest.current.returnToContent(false)) latest.current.onViewportChange(); };
+      fit();
+      // Android runs a scroll before the mount it was asked with (MountItemDispatcher): the scroller is still tall and cuts
+      // it off, at 0 where the content just fills it, and reports nothing. It stood as a scroll on its way, so nobody asked
+      // again and the field's end stayed under the footer (2026-12-26 Spint letter). Ask once more from where it stands.
+      if (Platform.OS === "android") return afterMount(() => { latest.current.interrupted(); fit(); });
     }
   }, [goal, inset, rising, viewport]);
 }
