@@ -12,6 +12,8 @@ export type CellGridVariant = "board" | "keypad";
 export type CellGridCategoryTone = "category1" | "category2" | "category3" | "category4" | "category5" | "category6" | "category7" | "category8";
 export type CellGridTone = "neutral" | "quiet" | "muted" | "brand" | "success" | "warning" | "danger" | CellGridCategoryTone;
 export type CellGridGap = "xxs" | "xs" | "sm";
+/** Where the outline of a selected filled cell stands: on the cell's edge, or inside it with the fill on both sides. */
+export type CellGridSelectedEdge = "flush" | "inset";
 export type CellGridCellDescriptor = Readonly<{
     id: string;
     /** Screen-reader name of the cell ("row 3, column 2, on"). */
@@ -48,6 +50,7 @@ export declare const cellGridRecipe: {
     readonly defaults: {
         readonly variant: "board";
         readonly tone: "neutral";
+        readonly selectedEdge: "flush";
     };
     readonly variants: {
         readonly board: {
@@ -111,14 +114,14 @@ export declare const cellGridRecipe: {
             readonly gap: "xs";
             readonly framed: false;
             readonly minCellWidth: 44;
-            readonly minCellHeight: 52;
+            readonly minCellHeight: 56;
             readonly textVariant: "title";
             readonly radius: "md";
             readonly neutral: {
                 readonly unframed: {
                     readonly background: Readonly<{
                         source: "theme";
-                        key: "bg";
+                        key: "surface";
                         alpha?: number;
                     }>;
                     readonly content: Readonly<{
@@ -135,7 +138,7 @@ export declare const cellGridRecipe: {
                 readonly framed: {
                     readonly background: Readonly<{
                         source: "theme";
-                        key: "bg";
+                        key: "surface";
                         alpha?: number;
                     }>;
                     readonly content: Readonly<{
@@ -153,13 +156,14 @@ export declare const cellGridRecipe: {
             /**
              * A function key (clear, delete, sign) set apart from the outlined digit keys. Body-colour text so it does not
              * read as switched off (`muted` does); not the ghost button's bare key, which leaves a hole in the key rows.
-             * The brand's pale surface, not the neutral sunken grey: grey plates as backgrounds are out (2026-12-08 owner
-             * rule, the Utilverse calculator's C · ⌫ · % · +/− keys, 2026-12-09 QA). A selected key keeps its brand stroke.
+             * The digit key's own surface with the lighter card hairline (2026-12-23). The pale brand plate before it, chosen
+             * because grey plates are out (2026-12-08 owner rule), read as a selected key beside white ones in the iOS captures.
+             * A selected key keeps its brand stroke.
              */
             readonly quiet: {
                 readonly background: Readonly<{
                     source: "theme";
-                    key: "surfaceAccent";
+                    key: "surface";
                     alpha?: number;
                 }>;
                 readonly content: Readonly<{
@@ -167,7 +171,11 @@ export declare const cellGridRecipe: {
                     key: "text";
                     alpha?: number;
                 }>;
-                readonly border: null;
+                readonly border: Readonly<{
+                    source: "theme";
+                    key: "border";
+                    alpha?: number;
+                }>;
             };
         };
     };
@@ -252,6 +260,9 @@ export declare const cellGridRecipe: {
     /**
      * On filled tones (`brand`, `category*`) the brand stroke would sit on the same hue as the fill, so a selected filled
      * cell is outlined with its own content ink instead (`cellGridSelectionUsesContent`).
+     *
+     * `insetBy` is how far inside that ink outline stands with `selectedEdge: "inset"`. On the edge it meets the board
+     * frame at about 1.2:1, so the cell only looks 2pt smaller; inside, the fill is on both sides (4.6:1 or more).
      */
     readonly selected: {
         readonly border: Readonly<{
@@ -260,6 +271,7 @@ export declare const cellGridRecipe: {
             alpha?: number;
         }>;
         readonly width: 2;
+        readonly insetBy: 2;
     };
     readonly disabled: {
         readonly opacity: 0.5;
@@ -314,11 +326,13 @@ export declare function validateCellGrid(input: Readonly<{
  * Cell and board size for a measured slot. Cell width is `floor((slot − frame padding × 2 − gap × (columns − 1)) /
  * columns)` — whole points, so no fractional seam opens between cells — and the board is centred in what remains. When
  * the slot's height is bounded (`height` > 0) the board also fits the height: a board keeps its cell ratio and shrinks,
- * a keypad shortens its keys. A cell below the variant minimum (board 32, keypad 44 wide / 52 high) is rejected.
+ * a keypad shortens its keys. A cell below the variant minimum (board 32, keypad 44 wide / 52 high) is rejected, or with
+ * `belowMinimum: "shrink"` drawn at the size that fits.
  */
 export declare function resolveCellGridLayout(input: Geometry & Readonly<{
     width: number;
     height?: number;
+    belowMinimum?: "reject" | "shrink";
 }>): CellGridLayout;
 /**
  * Colours of one cell: shared tones, with `neutral` taken from the variant (and from the frame on a board) and `quiet`
@@ -336,6 +350,8 @@ export declare function resolveCellGridCategoryColors(tone: CellGridCategoryTone
 }>;
 /** Whether a selected cell of this tone is outlined with its own content ink (filled tones) instead of the brand stroke. */
 export declare function cellGridSelectionUsesContent(tone: CellGridTone): boolean;
+/** Distance from a cell's edge to its selected outline. Only the content-ink outline of a filled tone ever moves inside. */
+export declare function resolveCellGridSelectedInset(tone: CellGridTone, edge: CellGridSelectedEdge): number;
 /** Glyph size for a cell's content: `glyph.md` (24) from a 44pt-wide cell, `glyph.sm` (20) below. */
 export declare function resolveCellGridGlyphSize(cellWidth: number): number;
 export {};

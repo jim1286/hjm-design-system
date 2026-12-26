@@ -1,6 +1,6 @@
-import { type ThemeColors } from "./colors.js";
+import { type ResolvedTheme, type ThemeColors } from "./colors.js";
 import { control, radius, spacing } from "./foundations.js";
-export type ButtonTone = "primary" | "secondary" | "outline" | "ghost" | "danger" | "dangerSecondary" | "link";
+export type ButtonTone = "primary" | "secondary" | "outline" | "ghost" | "weak" | "danger" | "dangerWeak" | "dangerSecondary" | "link";
 /** Corner geometry of the control frame. Mirrors `IconButtonShape`. */
 export type ButtonAppearance = "flat" | "raised";
 export type ButtonShape = "rounded" | "pill";
@@ -24,6 +24,7 @@ export declare const buttonRecipe: {
         readonly shape: "rounded";
         readonly align: "center";
         readonly appearance: "flat";
+        readonly pressMotion: "scale";
     };
     readonly raised: {
         readonly depths: {
@@ -38,44 +39,101 @@ export declare const buttonRecipe: {
     readonly tones: {
         readonly primary: {
             readonly background: "primary";
+            readonly backgroundAlpha: {
+                readonly light: 1;
+                readonly dark: 1;
+            };
             readonly content: "onPrimary";
             readonly border: null;
+            readonly borderAlpha: 1;
             readonly paddingHorizontal: null;
         };
         readonly secondary: {
-            readonly background: "bg";
+            readonly background: "surface";
+            readonly backgroundAlpha: {
+                readonly light: 1;
+                readonly dark: 1;
+            };
             readonly content: "text";
             readonly border: "borderControl";
+            readonly borderAlpha: 0.5;
             readonly paddingHorizontal: null;
         };
         readonly outline: {
             readonly background: "bg";
+            readonly backgroundAlpha: {
+                readonly light: 1;
+                readonly dark: 1;
+            };
             readonly content: "text";
             readonly border: "border";
+            readonly borderAlpha: 1;
             readonly paddingHorizontal: null;
         };
         readonly ghost: {
             readonly background: null;
+            readonly backgroundAlpha: {
+                readonly light: 1;
+                readonly dark: 1;
+            };
             readonly content: "textMuted";
             readonly border: null;
+            readonly borderAlpha: 1;
+            readonly paddingHorizontal: null;
+        };
+        readonly weak: {
+            readonly background: "primary";
+            readonly backgroundAlpha: {
+                readonly light: 0.1;
+                readonly dark: 0.2;
+            };
+            readonly content: "contentBrand";
+            readonly border: null;
+            readonly borderAlpha: 1;
             readonly paddingHorizontal: null;
         };
         readonly danger: {
             readonly background: "dangerFill";
+            readonly backgroundAlpha: {
+                readonly light: 1;
+                readonly dark: 1;
+            };
             readonly content: "onDanger";
             readonly border: null;
+            readonly borderAlpha: 1;
+            readonly paddingHorizontal: null;
+        };
+        readonly dangerWeak: {
+            readonly background: "danger";
+            readonly backgroundAlpha: {
+                readonly light: 0.1;
+                readonly dark: 0.12;
+            };
+            readonly content: "danger";
+            readonly border: null;
+            readonly borderAlpha: 1;
             readonly paddingHorizontal: null;
         };
         readonly dangerSecondary: {
             readonly background: null;
+            readonly backgroundAlpha: {
+                readonly light: 1;
+                readonly dark: 1;
+            };
             readonly content: "danger";
             readonly border: "danger";
+            readonly borderAlpha: 1;
             readonly paddingHorizontal: null;
         };
         readonly link: {
             readonly background: null;
+            readonly backgroundAlpha: {
+                readonly light: 1;
+                readonly dark: 1;
+            };
             readonly content: "contentBrand";
             readonly border: null;
+            readonly borderAlpha: 1;
             readonly paddingHorizontal: 0;
         };
     };
@@ -100,7 +158,7 @@ export declare const buttonRecipe: {
             readonly glyph: "sm";
         };
         readonly large: {
-            readonly height: 52;
+            readonly height: 56;
             readonly hitSlop: 0;
             readonly paddingHorizontal: 20;
             readonly textVariant: "bodyLarge";
@@ -110,6 +168,36 @@ export declare const buttonRecipe: {
     readonly shapes: {
         readonly rounded: "md";
         readonly pill: "full";
+    };
+    /**
+     * `rounded` corners per size (10 / 12 / 16): one corner on every height made the small button look like a pill and
+     * the large one square (2026-12-23). `share` scales the radius token, so a profile's own radii still decide.
+     * Read through `resolveButtonRadius`; `shapes.rounded` stays the medium token.
+     */
+    readonly corners: {
+        readonly small: {
+            readonly token: "md";
+            readonly share: number;
+        };
+        readonly medium: {
+            readonly token: "md";
+            readonly share: 1;
+        };
+        readonly large: {
+            readonly token: "lg";
+            readonly share: 1;
+        };
+    };
+    /** Press scale role: a full-width button moves by the smaller `wide` share. `pressMotion: "none"` keeps colour only. */
+    readonly press: {
+        readonly scale: "control";
+        readonly fullWidthScale: "wide";
+    };
+    /** Label → spinner → check at a fixed width. A result is never held back to finish the motion. */
+    readonly progress: {
+        readonly exit: 80;
+        readonly enter: 120;
+        readonly distance: 4;
     };
     readonly aligns: {
         readonly center: "center";
@@ -137,9 +225,23 @@ export declare const buttonRecipe: {
         readonly liftCapOnLargeText: true;
     };
 };
+/** Corner radius of a button in the active radius tokens (a design profile's, or the defaults). */
+export declare function resolveButtonRadius(shape: ButtonShape, size: ButtonSize, radii?: Readonly<Record<keyof typeof radius, number>>): number;
+export type ResolvedButtonColors = Readonly<{
+    background: string | null;
+    content: string;
+    border: string | null;
+}>;
+/**
+ * Paint of one tone in the active palette; `null` paints nothing. Danger and filled tones keep their ink when selected.
+ * A tinted plate is mixed over the theme's `surface` and stays opaque: a see-through one took the page's own tint too,
+ * which put its label at 4.39:1 on Diairy's grey-blue page.
+ */
+export declare function resolveButtonColors(tone: ButtonTone, palette: Readonly<ThemeColors>, theme: ResolvedTheme, selected?: boolean): ResolvedButtonColors;
 /**
  * Raised paint needs a filled face to cover its side, so unfilled tones stay flat: frameless ghost/link and the
- * outlined dangerSecondary (a raised face would show the side colour through its transparent face).
+ * outlined dangerSecondary (the side colour would show through). The tinted weak tones stay flat too: they are the
+ * quiet partner of a raised action.
  */
 export declare function resolveButtonDepth(appearance: ButtonAppearance, tone: ButtonTone, size: ButtonSize): number;
 /**
@@ -167,7 +269,7 @@ export declare const surfaceRecipe: {
         readonly border: "border";
         readonly borderAlpha: 1;
         readonly elevated: true;
-        readonly borderAlways: true;
+        readonly borderAlways: false;
         readonly clipsContent: false;
         readonly radius: "lg";
     };
@@ -190,9 +292,10 @@ export declare const surfaceRecipe: {
         readonly radius: "lg";
     };
     readonly selected: {
-        readonly background: "surfaceSelected";
-        readonly border: "borderControl";
+        readonly background: "surface";
+        readonly border: "contentBrand";
         readonly borderAlpha: 1;
+        readonly borderWidth: 2;
         readonly elevated: false;
         readonly borderAlways: true;
         readonly clipsContent: true;
@@ -215,9 +318,23 @@ export declare const surfaceRecipe: {
         readonly borderAlways: false;
         readonly edgeOnMatchingGround: true;
         readonly clipsContent: true;
-        readonly radius: "xl";
+        readonly radius: "lg";
     };
 };
+/**
+ * Whether a surface draws its hairline. A shadow and a line around one card read as two outlines (2026-12-23), so an
+ * elevated surface takes the line only where its shadow cannot separate it: on a dark theme, or when the design profile
+ * draws no shadow. Flat surfaces follow `bordered`, then the tone. Overlays pass `elevated: true`.
+ */
+export declare function resolveSurfaceEdge({ elevated, shadowVisible, theme, bordered, borderAlways }: Readonly<{
+    elevated: boolean;
+    /** The resolved shadow has an opacity above 0. */
+    shadowVisible: boolean;
+    theme: ResolvedTheme;
+    /** The caller's explicit choice; `false` always wins. */
+    bordered?: boolean | undefined;
+    borderAlways?: boolean;
+}>): boolean;
 /** Text placement inside a field control. */
 export type FieldAlign = "start" | "center";
 export declare const fieldRecipe: {
@@ -288,6 +405,11 @@ export declare const fieldRecipe: {
         readonly highlightOpacity: 0.3;
     };
     readonly minHeight: 44;
+    /** Stroke and halo colour ease in; the frame never resizes. Reduced motion keeps this colour-only change. */
+    readonly transition: {
+        readonly duration: 120;
+        readonly easing: "standard";
+    };
     readonly multilineMinHeight: 80;
     /**
      * Upper bound for a growing multiline field, expressed in visible lines. A
@@ -305,6 +427,11 @@ export declare const fieldRecipe: {
     readonly focusRingOffset: 2;
     readonly paddingHorizontal: 16;
     readonly paddingVertical: 12;
+    /**
+     * One-line inset. `paddingVertical` is the multiline one. Smaller so larger text, not the inset, is what grows a
+     * one-line field past `minHeight`.
+     */
+    readonly singleLinePaddingVertical: 8;
     readonly textVariant: "body";
     readonly label: {
         readonly color: "textBody";
@@ -316,7 +443,7 @@ export declare const fieldRecipe: {
         readonly hintColor: "textMuted";
         readonly errorColor: "danger";
         readonly textVariant: "label";
-        readonly gap: 6;
+        readonly gap: 8;
     };
     readonly placeholder: {
         readonly color: "textMuted";

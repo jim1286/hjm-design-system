@@ -1,5 +1,5 @@
 import { type ReactNode, type Ref } from "react";
-import { type CalendarDescriptor, type CalendarFold, type CalendarSize, type CalendarNavigationIntent, type ComposeCalendarAccessibleName, type ResolvedCalendarDateCell } from "@hjmds/design-contracts/components/calendar";
+import { type CalendarBounds, type CalendarDescriptor, type CalendarFold, type CalendarSize, type CalendarNavigationIntent, type ComposeCalendarAccessibleName, type ResolvedCalendarDateCell } from "@hjmds/design-contracts/components/calendar";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 export type CalendarMonthAction = Readonly<{
     month: string;
@@ -21,6 +21,11 @@ export type CalendarProps<Content = unknown> = Readonly<{
     /** The product owns adjacent month/date arithmetic. Call focusDate after requesting its page. */
     onNavigateBeyondGrid?: (detail: CalendarOverflow, focusDate: CalendarHandle["focusDate"]) => void;
     renderCellContent?: (cell: ResolvedCalendarDateCell<Content>) => ReactNode;
+    /**
+     * Days with a record: a dot right under the number (calendarRecipe.day.marker). It takes no room in the row and is
+     * hidden from assistive tech, so say it in `composeAccessibleName`.
+     */
+    isMarked?: (date: string) => boolean;
     size?: CalendarSize;
     /** Shows one week with a handle that unfolds the month in place (see `CalendarFold`). */
     fold?: CalendarFold;
@@ -33,7 +38,7 @@ export type CalendarProps<Content = unknown> = Readonly<{
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Inline single-date grid shared with DatePicker; month data remains product-owned. */
-export declare function Calendar<Content>({ descriptor, composeAccessibleName, previousMonth, nextMonth, onNavigateBeyondGrid, renderCellContent, size, fold, monthLabelVisibility, autoFocus, className, layoutStyle, ref }: CalendarProps<Content>): import("react").JSX.Element;
+export declare function Calendar<Content>({ descriptor: given, composeAccessibleName, previousMonth, nextMonth, onNavigateBeyondGrid, renderCellContent, isMarked, size, fold, monthLabelVisibility, autoFocus, className, layoutStyle, ref }: CalendarProps<Content>): import("react").JSX.Element;
 export type CalendarFoldHeaderProps = Readonly<{
     monthLabel: string;
     expanded: boolean;
@@ -47,9 +52,13 @@ export type CalendarFoldHeaderProps = Readonly<{
     }>;
     onSelectedDateChange(date: string): void;
     onFocusedMonthChange(month: string): void;
+    /** Days the calendar may show. An arrow turns off when its step would show none of them; without it both stay on. */
+    bounds?: CalendarBounds;
+    /** First weekday of the grid's rows, as passed to `createCalendarMonthCells`; decides which week `bounds` cuts. @default 0 */
+    weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
     className?: string;
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** ‹ month › for a folding Calendar placed in a host header; a week per step folded, a month unfolded (same as Native). */
-export declare function CalendarFoldHeader({ monthLabel, expanded, selectedDate, focusedMonth, labels, onSelectedDateChange, onFocusedMonthChange, className, layoutStyle }: CalendarFoldHeaderProps): import("react").JSX.Element;
+export declare function CalendarFoldHeader({ monthLabel, expanded, selectedDate, focusedMonth, labels, onSelectedDateChange, onFocusedMonthChange, bounds, weekStartsOn, className, layoutStyle }: CalendarFoldHeaderProps): import("react").JSX.Element;
 //# sourceMappingURL=calendar.d.ts.map

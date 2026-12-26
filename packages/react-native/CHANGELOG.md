@@ -1,5 +1,521 @@
 # @hjmds/react-native
 
+## 2.10.0
+
+### Minor Changes
+
+- 199a560: AuthScreenLayout에 `arrangement="question"`과 `actions` 슬롯을 추가했다. 제목(20/28 · 700)은 위에서 시작 쪽으로 정렬하고 버튼은 화면 아래에 고정하며, Native에서는 키보드 위로 올라온다. AuthProviderButton에 높이 52의 `size: "large"`를 추가했다. 기본값은 그대로라 기존 화면은 바뀌지 않는다.
+- c7d0372: 세로 `BarChart`의 범주 라벨을 `LineChart`와 같은 `resolveChartCategoryTicks`로 폭에 맞춰 고른다(첫·끝 막대 중심 사이 폭 기준). 폭을 보지 않던 `n/12`개마다 하나 규칙이 막대 26·28개에서 약 300pt에 라벨 9~10개를 겹쳐 그렸다(2026-12-19 Utilverse 「추세」). `resolveChartCategoryTicks`는 선택 인자 `fontSize`(렌더러가 그리는 라벨 크기)를 받고, 보이는 이웃 라벨 사이가 항상 가장 긴 라벨 + `spacing.sm` 이상이 되도록 개수를 정수 간격에서 정한다(평균 간격으로 정해 반올림하면 이웃이 한 칸 가까워져 맞닿았다). 그래서 좁은 `LineChart`에서도 라벨이 조금 줄 수 있다. `BarChart`에 선택 prop `cursorLabel?: (index: number) => string`(LineChart와 같은 시그니처, 기본은 지금처럼 범주 + 값)을 더했다.
+- c15c324: `CalendarFoldHeader`에 `bounds`(`from`·`to`)와 `weekStartsOn`을 추가했다. 한 주(접힘)나 한 달(펼침)을 옮긴 곳에 볼 수 있는 날이 하나도 없으면 그 화살표가 흐려지고 눌리지 않는다. 범위 끝에 걸친 주로는 옮길 수 있고 범위 안의 가장 가까운 날을 돌려준다. 판정은 공용 `resolveCalendarFoldStep`이 한다. `bounds`를 주지 않으면 전과 같다. 월 변경 처리기가 없어 눌리지 않던 `Calendar`의 월 화살표도 같은 흐림으로 그린다.
+- d071054: 고른 `Card`와 `Surface tone="selected"`를 회색 면 대신 흰 면에 2px 브랜드색 테두리로 그린다. 보통 테두리와 브랜드색이 같은 테마에서도 굵기로 구분되고, 내용 위치는 그대로다. 흰 카드 사이에서 회색 카드는 꺼진 것처럼 보였다. 선택된 `Card`는 `bordered={false}`여도 이 테두리를 그린다.
+- a2319cd: `Card`에 `titleLines`와 `textSize`를 더했다. 긴 제목은 정한 줄 수에서 말줄임으로 끝나고, `textSize="large"`는 제목과 설명을 한 단계씩 키운다. `ListRow`의 같은 이름 속성과 뜻이 같고 기본 모양은 그대로다.
+- 094e655: Native `CellTrace`(`@hjmds/react-native/cell-trace`, 베타, `react-native-gesture-handler` 필요)를 추가했다. 손가락으로 칸을 따라 끄는 판으로, 손을 댄 뒤 지나간 칸 전부를 `onTrace(path)`와 `onTraceEnd(path)`로 준다. 빠르게 쓸어도 사이 칸이 빠지지 않고, `line`을 주면 칸을 잇는 선을 글자 아래에 그리며, 화면 읽기로는 칸을 차례로 활성화해 같은 path를 만든다. 계약 `@hjmds/design-contracts/components/cell-trace`의 `cellBox`(네모)·`cellLine`(곧은 줄)·`linkCells`(이어진 길)가 path를 흔한 모양으로 바꾼다.
+
+  `CellGrid`에 `selectedEdge="inset"`을 추가했다. 색으로 채운 칸(`brand`·`category`)의 고른 테두리를 칸 안으로 2pt 들인다. 기본 `"flush"`는 지금까지와 같다. `resolveCellGridLayout`은 `belowMinimum: "shrink"`를 받으면 최소보다 작은 칸을 거절하지 않고 줄여 그린다(기본 `"reject"`).
+
+- 3e88225: `LineChart`·`BarChart`·`Sparkline`에 선택 prop `tone?: "dataviz" | "brand"`(기본 `dataviz`, 지금과 같음)를 더했다. `brand`면 계열이 하나뿐인 차트에서 `color`가 없는 그 계열을 테마의 브랜드 글자색(`chartRecipe.brandSeries` = `content.brand`)으로 그린다. 계열이 둘 이상이면 팔레트를 그대로 쓴다. 2026-12-13 Utilverse QA에서 초록 포인트 색 화면의 단일 계열 기록 그래프가 팔레트 파랑으로 그려져 겉돌았다. 계약: `ChartTone`·`usesChartBrandSeries`·`chartRecipe.defaults.tone`. Web은 provider CSS 변수로 칠한다.
+- 1847bf3: `CheckboxGroup`에 `selectionTone`(`neutral` 기본 · `brand` · `brand-outline`)을 더했다. `RadioGroup`과 같은 값과 모양이다.
+- 629317a: `CompositionLayout` gains `stateHeight="fill"`: a loading, empty, error or restricted state that replaces a whole list takes the height its column parent has left and centres there.
+- bc6ab5a: `SwipeActionsCore`, `SwipeDeckCore`, `SortableCollectionCore` and `ImageViewerCore` draw the same parts without Reanimated, Worklets and Zoom Toolkit, for a host that runs untrusted code in a runtime of its own. The parts under the usual names do not change.
+- 5a0f929: `DataTable`의 행 묶음 이름이 고정 열보다 길어도 고정 구역이 넓어져 첫 스크롤 열을 덮지 않는다. 이름은 Web처럼 표 폭까지 이어진다.
+
+  행 누름이 없거나 `disabled`인 행에서 글자가 아닌 셀은 `getCellText`를 줘도 화면 읽기 도구에서 숨기지 않아, 셀 안의 버튼·링크에 닿을 수 있다.
+
+  열에 선택 속성 `readAsText`를 더했다. `getCellText`가 셀 전체를 대신하고 누를 것이 없는 열이라는 표시이며, Native는 그 셀을 행 이름으로 한 번만 읽는다. 주지 않으면 지금처럼 따로 닿는다. Web은 셀을 제자리에서 읽어 바뀌지 않는다.
+
+- 3ff013f: `DrawingEditor`에 `onDirtyChange`를 더했다. 편집기가 그렸는지를 알려 주지 않아 제품이 시스템 뒤로 가기를 막을 수 없었고, Android에서 뒤로 가면 그림이 묻지 않고 사라졌다. 기본 모양과 동작은 그대로다.
+- 120ff30: `Combobox`가 제품이 바꾼 확정 값을 입력칸에 보여 준다(Web·Native). 폼 초기화나 서버 값 불러오기로 `value`/`selectedKey`가 바뀌어도 입력칸에는 이전 라벨이 남아 있었다. 번역처럼 라벨만 바뀐 경우에도 입력칸이 옛 라벨 그대로면 새 라벨로 바뀐다. Web에서 사용자가 입력해 값이 지워질 때는 입력 중인 글자를 지우지 않고, 글자 조합 중(Web)이나 검색 중(Native)에는 끝난 뒤에 맞춘다. `inputValue`를 제어하면 바꾸지 않으며, 이 맞춤은 `onInputValueChange`를 부르지 않는다. 규칙은 새 계약 함수 `resolveComboboxInputSync`(타입 `ComboboxInputSync`) 하나를 두 renderer가 함께 쓴다.
+
+  Web `Combobox`는 `items`가 빈 배열이어도 오류를 던지지 않고 `emptyMessage`나 `loadingMessage`를 보인다. 중복·빈 값 검사는 그대로다. 목록을 새로 받아 고른 항목이 빠져도, 고르는 순간 목록이 바뀌어도 값과 라벨을 유지한다(Web·Native). 불러온 목록에 처음부터 없던 값은 지금처럼 `RangeError`다.
+
+- 5c744ad: ImageViewer: `items[].caption` replaces the line under the photo, and `null` draws none while the name stays for a screen reader. `onIndexChange` is called once with the photo the viewer starts at, each time it opens or gets other photos, and then only when the photo changes; Native repeated it after renders and Web never told the start.
+- 09040ab: `HjmNativeProvider`에 `keyboardDoneLabel?: string`을 더했다(2026-12-16 Utilverse 기기 QA). iOS 숫자 패드(number-pad·decimal-pad·phone-pad)는 return 키가 없어서 `NumberField`나 숫자 `TextField`에 친 뒤 키보드를 내리려면 다른 칸을 눌러야 했다. 이 글자를 주면 HJM 입력(`NumberField`, `TextField`·`TextArea`·`SearchField`·`PasswordField`, `OtpField`)이 숫자 패드 위에 React Native 자체의 완료 키(`inputAccessoryViewButtonLabel`)를 붙이고, 누르면 return 키처럼 `onSubmitEditing` 뒤 blur한다(`NumberField`는 blur에서 값을 확정한다). 문구는 제품 소유라 생략하면 지금처럼 키가 없다. 중첩 Provider는 물려받고, 빈 문자열은 던진다. 칸이 자기 `inputAccessoryViewButtonLabel`·`inputAccessoryViewID`를 주면 그것이 이긴다. Android·Web은 바뀌지 않는다.
+- cd04ea2: Native `LaunchScene`(`/launch-scene`, 베타)을 추가했다. 앱의 시작 장면이 시스템 시작 화면을 이어받을 때 쓰는 공통 껍데기로 시계, 눌러서 넘기기, 준비 대기, 퇴장, 모션 줄이기를 맡는다. 그림과 움직임은 앱이 공급한다.
+- 0562c99: Carousel에 `reserveHeight`(가장 높은 슬라이드 높이를 유지)와 `indicator`(`density`·`maxVisibleDots`)를, AttachedPhoto에 주소를 받는 동안의 로딩 액자(`photo.uri` 생략)를 추가했다. Native AlertDialog의 두 행동은 공통 Button으로 그린다. Native 아래쪽 토스트는 키보드가 실제로 덮은 높이만큼만 올라간다. TimePicker·DatePicker·사진 출처·공유 시트는 본문이 길면 스크롤한다. CompositionLayout의 행동은 다음 줄로 내려가도 끝에 붙는다. Native ScreenLayout·CompositionLayout의 빈 결과·오류·제한 상태는 iOS에서도 한 번 음성으로 알린다. Native 가로 Tabs의 탭 줄은 Tabs에 높이를 주어도 늘어나지 않고 패널이 남은 높이를 받는다.
+- 071252c: `ListRow`에 선택 prop `completed?: boolean`을 더했다(생략하면 지금과 같다). 체크리스트 줄의 완료 상태로, `true`면 제목을 `content.tertiary`(`textSub`, 본문 대비 4.5를 지키는 가장 옅은 글자색) 글자색에 취소선으로 그린다(`listRowRecipe.completed`, tone보다 우선, 행 불투명도는 그대로). 누르는 줄은 Native `accessibilityState.checked`, Web `aria-pressed`로 완료 여부를 알린다. `selected`와 함께 주면 `validateListRowCompletion`이 거부한다. 2026-12-13 Utilverse QA에서 끝낸 항목이 열린 항목과 같아 보였다.
+- fec9171: `ListRow`의 `tone`·`descriptionTone`·`trailingTextTone`에 회색 `subtle`을 더했다. 끝났거나 지난 줄을 낮춰 보일 때 쓰며 Text `tone="subtle"`과 같은 색이다. 기본 모양은 그대로다.
+- ad9e40b: `ListRow`의 `textSize`가 `{ title, description, trailing }`도 받는다. 적은 자리의 글자만 한 단계 커지고 나머지는 그대로다. `"regular"`와 `"large"`는 전처럼 줄의 글자 전부에 적용된다. 웹의 `"large"`는 앱처럼 글자로 준 `trailing`도 키운다.
+- 2369336: Native `ListRow`의 `trailingText`가 문자열 말고 조각(`{ text, tone }`)의 배열도 받는다. "3,000원 · 2개"처럼 두 값을 한 글자로 이어 쓴 줄에서 하나만 칠할 수 있다. 색이 없는 조각은 `trailingTextTone`을 따르고, 접근성 이름은 조각을 이은 글이다. 문자열을 주던 줄은 그대로다. 타입 `ListRowValuePart`를 함께 내보낸다.
+- 0bb6840: A TopBar title that wraps to two lines is centered line by line, as on web.
+- 17d7f53: Notice (Native): the action wraps under the copy when the copy would keep less than its share of the row, as Web already does. The percentage basis resolved to 0 before the row had a width, so the action always stayed beside the copy and narrow slots broke the title one letter per line.
+- 582cb46: `NumberField`에 선택 prop 두 개를 더했다(2026-12-13 Utilverse 더치페이 QA). 생략하면 지금과 같다.
+
+  - `grouping?: "none" | "thousands"`(기본 `none`): `thousands`면 입력하는 동안에도 정수 부분에 세 자리마다 ASCII 쉼표를 보인다(`100000` → `100,000`). 쉼표는 표시만이고 draft·parse·`onValueChange`는 그대로다. 붙여 넣은 `1,234,567`은 1234567, 쉼표 바로 뒤에서 지우면 그 앞 숫자를 지운다. 커서는 방금 친 숫자 뒤에 둔다(Web `setSelectionRange`, Native는 한 번만 `selection`을 주고 다음 선택 이벤트에서 놓는다). 계약: `groupNumberFieldDraft`·`ungroupNumberFieldText`·`editGroupedNumberFieldText`·`numberFieldGroupSeparator`.
+  - `stepperVisibility?: "visible" | "hidden"`(기본 `visible`): `hidden`이면 −/+ 버튼을 그리지 않고 값을 TextField처럼 시작 쪽 `spacing.md` 안쪽에 둔다(`numberFieldRecipe.stepperless`). ↑/↓ 키와 Native 접근성 증감 행동은 남는다. Web은 `data-steppers` 속성으로 CSS를 고른다.
+
+- ee86a26: Native `OverlayScopeProvider`(`@hjmds/react-native/overlay-scope`)를 추가했다. 앱 루트에 한 번 두고 라우터의 라우트 context와 focus hook을 넘기면, 시트·메뉴·대화상자·사진 보기·상황별 메뉴·메시지 반응·`GestureSheet`를 연 화면이 가려지거나 다른 대상으로 바뀔 때 그 창이 함께 닫힌다(`programmatic`). 처리 중이거나 닫을 수 없는 창은 숨었다가 돌아오면 다시 보이고, 아직 실행하지 않은 메뉴 행동과 초점 이동은 버린다. 공급자가 없으면 창은 화면 이동에 반응하지 않는다. 아래의 겹친 창·`AlertDialog`·`ImageViewer` 변경은 공급자가 없어도 적용된다.
+
+  - 화면이 다른 대상으로 바뀐 닫기에는 `onOpenChange` detail에 `moved: true`가 붙는다. 소유자는 이 닫기를 거절하지 않는다.
+  - `Dialog`·`ImmersiveOverlay`의 닫힘 이유에 `programmatic`, `Sheet` `onDismissComplete`에 `left`를 더했다.
+  - 처리 중인 `AlertDialog`를 소유자가 닫으면 초점 복귀와 다시 열기가 빠지던 문제를 고쳤다. 공급자가 없어도 결과가 `cancelled`·`interrupted`로 온다(전에는 오지 않았다). 작업이 실패했거나 실행되지 않았다는 뜻은 아니다.
+  - 겹친 창은 안쪽이 퇴장까지 마친 뒤 바깥을 내린다(iOS·Android). 바깥 창을 닫으면 안쪽 창도 함께 닫힌다. 두 창을 함께 닫을 때 안쪽 확인 결과가 `left: true`로 오거나 안쪽 `Sheet`의 `onDismissComplete`가 오지 않던 문제를 고쳤다.
+  - 시트 안 `AlertDialog`가 처리 중일 때 화면을 떠나 시트가 내려가도 작업의 답이 소유자에게 온다. 전에는 돌아오면 같은 질문을 다시 물었다.
+  - 처리 중인 질문을 둔 채 화면의 대상이 바뀌면 `moved: true`로 닫기를 요청한다. 전에는 작업이 실패하면 새 대상에서 묻지 않은 확인창이 떴다.
+  - 열자마자 닫은 `Sheet`·`AlertDialog`가 화면에 남아 터치를 막던 문제를 고쳤다. 닫기 시작한 뒤에는 `onShow`를 부르지 않는다.
+  - `Menu`에서 고른 뒤 닫히는 동안 Android 뒤로 가기를 누르면 고른 행동이 사라지던 문제를 고쳤다.
+  - 처리 중 닫은 질문의 늦은 성공이 다음 질문을 닫지 않는다. Activity로 숨었다 돌아온 `AlertDialog`의 버튼이 듣지 않던 문제를 고쳤다.
+  - Web: 닫히는 중에 다시 연 `Sheet`가 닫히지 않던 문제, 거절된 `Dialog`·`SidePanel` 닫기의 사유가 다음 닫기에 남던 문제, 열린 `AlertDialog`의 `mode`가 바뀌면 초점이 원래 버튼으로 돌아가지 않던 문제를 고쳤다.
+  - 확인한 `AlertDialog`의 결과가 드물게 `cancelled`로 오던 문제를 고쳤다. 닫기를 거절했는지를 타이머가 아니라 커밋된 `open`으로 정한다. Web `AlertDialog`·`Sheet`도 같다. Web에서 확인 뒤 닫기를 거절하면 버튼이 계속 꺼져 있던 문제도 고쳤다.
+  - 확인이 실패한 뒤 다시 누르면 화면에 보이는 렌더의 `onConfirm`을 부른다(Native·Web). 전에는 창을 열 때의 것을 불렀다. 계약 세션에 `update(request)`를 더했다.
+  - `AlertDialog` `onResult`는 답한 순간의 렌더 콜백을 부르고, 두 번째 인자 `{ left?: true }`로 답한 뒤 화면을 떠났는지 알린다. 닫기를 받고 바로 언마운트해도 결과가 온다. StrictMode에서 열린 채 마운트되면 버튼이 듣지 않던 문제를 고쳤다.
+  - `ImageViewer`는 닫을 때 창을 내린 뒤 언마운트한다. 다음에 열면 전과 같이 `initialIndex`에서 시작한다.
+
+- 9fc70af: `PieceBoard`(`@hjmds/react-native/piece-board`, 베타, root 아님)를 추가했다. 여러 칸을 덮는 조각을 받침과 판 사이에서 손가락으로 끌어 옮기는 판이다. 블록 놓기, 차 빼기, 말 옮기기처럼 칸에 맞는 놀이와 작전판, 가구 배치처럼 촘촘한 칸(`surface="plain"`)에 두는 배치를 같은 자리(`{ column, row }`)로 다룬다. 판 밖과 겹침은 판이 막고 놀이의 규칙은 `canPlace`로 받는다. 끌 수 없는 사람은 조각과 갈 자리를 차례로 누르며, 화면 읽기나 접근성 활성화로 고르면 화살표와 놓기 버튼이 나온다. 계산은 `@hjmds/design-contracts/components/piece-board`에 있다.
+- 79249d7: `Progress`의 값이 바뀌면 막대·고리·`segments`가 튀지 않고 지금 자리에서 새 값까지 `motion.normal` 200ms·`easing.standard`로 이어진다(Native·Web 기본 동작, 새 prop 없음). 첫 표시와 불확정에서 처음 알게 된 값은 바로 그리고, 동작 줄이기에서는 바로 바뀐다. `ScrollProgress`는 스크롤을 그대로 따라가도록 움직임에서 뺐다. Web의 `--hjm-progress-sweep`는 등록된 속성(`@property`)이 됐고 불확정에서는 `none`이다.
+- c0f099d: `Rating`에 선택 prop 두 개를 더했다(2026-12-13 Utilverse QA). 생략하면 지금과 같다.
+
+  - `valueLabelVisibility?: "visible" | "hidden"`(기본 `visible`): `hidden`이면 별 옆(입력형은 별 아래)의 값 글자를 그리지 않는다. 읽기 전용의 접근성 이름 `label: 값`과 입력형 radio의 점수 이름은 그대로다.
+  - `size?: "small" | "medium"`(기본 `medium`): `small`은 읽기 전용 줄 크기(별 `glyph.xs` 14, 간격 `spacing.xxs` 4, 값 글자 `caption`, 별과 글자 가운데 정렬). 입력형은 타입과 `resolveRating`이 `small`을 거부한다. 계약: `ratingRecipe`·`resolveRatingSize`·`RatingSize`·`RatingValueLabelVisibility`.
+
+- aaebf1b: 부품 레시피를 새 기준으로 옮겼다. Button에 `weak`·`dangerWeak` tone과 크기별 모서리(10·12·16)를 추가하고, 보조 버튼 윤곽을 옅게 했다. 뜬 면은 그림자나 선 하나로만 구분한다(`resolveSurfaceEdge`). Card 기본 tone은 `default`다. SegmentedControl은 채운 손잡이가, Tabs는 밑줄이 스프링으로 움직이고 Switch는 테두리 없는 트랙에 흰 손잡이를 쓴다(`resolveSwitchThumbColor`). Sheet는 내용 높이가 기본이고 최소 높이 `minSizes`와 당김 저항을 갖는다. NumberField 스테퍼는 누르고 있으면 반복한다.
+
+  달력에 기록 점 `calendarRecipe.day.marker`를, 누적 막대에 조각 사이 틈과 바깥 끝만 둥근 `chartBarPath`를 추가했다. 키패드 기능 칸은 흰 면과 옅은 선으로, TagsInput 태그는 테두리 없는 옅은 브랜드 면으로 바뀐다.
+
+- aaebf1b: 전면 개편의 토큰을 넣었다. 스프링 다섯(`press`·`release`·`move`·`settle`·`sheet`)과 Web `linear()` 곡선을 계산하는 `sampleSpring`·`springSettleDuration`·`resolveSpringCurve`, 눌림 크기 `pressScale`·`resolvePressScale`, `overlayMotion`·`progressMotion`·`skeletonMotion`, 단계별 자간을 추가했다. 기존 이름은 그대로다.
+
+  값이 바뀌어 화면이 달라진다: 입력칸 윤곽 `borderControl`이 옅어지고(`#8b95a1` / `#6b7684`), 안내 색이 보라에서 브랜드 계열로, 차트 첫 계열이 브랜드 색으로 바뀐다. 배경막은 밝은 테마 0.4·어두운 테마 0.6이고, 큰 버튼 56, `layout.sectionGap` 32다.
+
+- acf53d1: - `SwipeDeck` `actions[].icon` and `undoIcon` accept a Lucide component (`icon: Heart`). HJM draws it in the button's content colour and, in the direction hint, in the pill's. Elements still work and keep their own colour. The direction buttons now stand in the middle of the deck beside either undo presentation.
+  - An input `Rating` draws bare stars like the read-only one, without an outline around each. The 44 radio targets stay. The read-only score text is centred on the stars at `medium` too.
+  - `ChoiceRow` ends with the down arrow of a closed `Select`. `trailing` replaces it and `null` leaves the end empty.
+  - `ToggleGroup` follows `Chip`: idle items take `border.default` and a medium label, pressed ones `selection.border` and a semibold label (`toggleGroupRecipe.idle.fontWeight`, `pressed.fontWeight`).
+- 8dd0daf: The glyph at the end of a field now stops at the field's inset, as far from the frame as the text on the other side. `SearchField` (clear, busy), `PasswordField`, `Combobox`, `DatePicker` (clear) and the `NumberField` steppers each drew it at a different distance, between 12 and 28. Touch targets keep 44 and reach into the inset.
+
+  - `Combobox` shows a down arrow while it is empty; touching it opens the sheet.
+  - `TimePicker` shows a clock at the start of its closed field, like the calendar on `DatePicker`. The chosen row of its list is outlined like the wheel's centre row, without a grey fill.
+
+- aaebf1b: Every one-line input shares one frame: 44 high, 16 inside, one resting outline. `TextField`, `Select`, `Combobox`, `NumberField`, `DatePicker`, `TimePicker` and `TagsInput` read it from `fieldFrameContract`. Focus and error are drawn by a ring over the frame that fades in 120 ms, and nothing moves.
+
+  - An error on `Field` also reaches the frame of the HJM input inside it.
+  - One-line text on iOS sits in the middle of the frame again; `lineHeight` on a one-line `UITextField` pushed it down.
+  - `Combobox` puts the same query editor at the top of its sheet, because the sheet covers the field. Opening it by touch moves focus there; opening it by typing does not, so a Korean syllable being composed is not cut.
+  - `NumberField` drops the dividers, uses Lucide `Minus`/`Plus`, and repeats while a stepper is held (`numberFieldRecipe.stepper.hold`). It stops on release and at either end.
+
+- aaebf1b: Pressing a control now answers with motion as well as colour. `Button`, `IconButton`, `Chip`, `ActivityChip`, `ToggleGroup`, `AuthProviderButton`, `ImageChoiceGroup`, `ColorPicker` swatches and radio/checkbox cards shrink their face slightly and spring back; the touch target keeps its size. The amount comes from `pressScale` and `spring`. Reduced motion, a disabled control and a pending button keep only the colour. `Button` and `IconButton` take `pressMotion="none"` for anything tapped in quick succession. Choice cards inside a scroller wait 70 ms before they answer and let go once the finger travels 8 pt, so an `onPressIn` on such a card arrives that much later.
+
+  A pending `Button` fades its label into the spinner and then into the completion mark, and its width never changes. A loading `IconButton` now reports `disabled` with `busy`, as `Button` does.
+
+- aaebf1b: `SegmentedControl` and the choice cards slide their selection mark by default. The mark is placed without motion on the first render, a second tap redirects it at its current speed, and `selectionMotion="none"` keeps the immediate switch. `SegmentedControl` draws one brand thumb in a white groove, without the ring.
+
+  `Switch` draws the recipe track on iOS and Android instead of the platform control, so both platforms and the Web share 48 × 28 (`small` 44 × 26). `Slider` draws a single 4 pt track with a white thumb. A selection mark on a brand-filled card inverts its two colours so it stays visible.
+
+- acf53d1: Corrections from the first iOS captures of the redesign.
+
+  - `Calendar` (`medium`) draws a 40 circle in the middle of its unchanged 44 target, and a marked day's dot sits closer to its number.
+  - `List appearance="filled"` and `QuickActions` tiles draw the same 1pt line as `Card`.
+  - A `List` that is the first or last content of a padded `Card` or `Surface` overlaps its outer row padding with the card's. Rows keep their height and target.
+  - `ProportionBar` picks segment icon colours at 3:1, white first. Do not draw text on a segment.
+  - `BarChart` bars out of focus are opaque (`resolveChartRestFill`), so grid lines no longer show through.
+  - `CommentThreadRow` always ends on the heart: product `actions` and the menu stand before it. Remove `edge="end"` from a control passed as `actions` that no longer ends the row.
+  - `Tabs appearance="gooey"` draws a 3pt line (`tabsRecipe.gooeyIndicatorHeight`), was 6.
+  - A loading or failed `mediaAlbum` page draws an outline in the photo's shape, and the time beside an album centres on its page controls.
+  - Chart plots leave room for the focus ring at the edges (9, was 8). The `PieChart` exclusion legend uses the shared checkbox mark on the legend's edge.
+  - `Notice tone="info"` mixes the brand colour at the same 10% as the other tones.
+
+- aaebf1b: The selection mark of `Tabs` and of `BottomNavigation` (tile and capsule) slides to the next destination. `Tabs` takes `selectionMotion="none"` for the immediate switch. `Accordion` and `Collapsible` open by their own height instead of a `LayoutAnimation` of the whole app, with one turning chevron. `Steps` draws the current step and the reached line in the brand colour.
+
+  - A loading placeholder of `ScreenLayout` and `CompositionLayout` stays invisible for 200 ms, then shows for at least 300 ms and crossfades, so content may arrive up to 300 ms later once it was shown.
+  - `Calendar` takes `isMarked` and draws the dot under the number without growing the row. Dots drawn through `renderCellContent` should move to it.
+  - Stacked `BarChart` segments round only the outer end and leave a thin gap; horizontal bars with values draw no grid lines. `ChartLegendItem` takes `outlineColor`, which `ProportionBar outlined` uses.
+  - `CommentThreadRow` accepts a plain string body, and its like count stays on one uncut line.
+  - Titles apply the letter spacing of their type step.
+
+- aaebf1b: Cards, overlays and lists separate by one thing at a time. `Card` rests on a hairline without a shadow, and a `List` inside a `Card` draws no frame of its own. `Menu`, `Dialog`, `Popover` and floating bars use the shadow alone in light and a line in dark. `ListRow` shows a press as an inset shape.
+
+  - `Sheet` is as tall as its content, the first content sits right under the handle, and one or two footer buttons fill the width in equal cells. The new `minSize` keeps a least height for a body that changes while open. A drag moves the scrim with the panel, resists upward and hands its speed to the settle or close. `FilterSheet` follows its content too, instead of `large`.
+  - `ShareSheet` draws people as unfilled circles with a check, puts copy and share right under them, and shows the send button only once someone is chosen.
+  - `BottomCTA` and a `ScreenLayout` footer dissolve into the ground instead of drawing a line or shadow, and only while content continues below (`contentBelow`). Bar buttons are `large`, so screens that computed the bar height need the new one.
+  - `Toast` can be swiped away and `Notice` draws its tone icon by default.
+  - `Avatar` with an `action` now occupies its drawn size; the 44 touch target reaches out through `hitSlop`.
+
+  Overlays keep only a short fade under reduced motion.
+
+- 0b12e7d: Two parts match Web. `PricingChoice` options are plain radios, so its Card is the only frame. `TargetSummary` draws its value with `Statistic density="hero"`.
+
+  `agreementRecipe.itemLayout.labelBasis` is deprecated: neither renderer reads it.
+
+- aaebf1b: Native `VirtualList`에 당겨서 새로고침(`onRefresh`·`refreshing`·`refreshLabel`)을 추가했다. Native `AnimatedStatistic`은 숫자 전체 대신 바뀐 자릿수만 움직이고, 10자를 넘는 값과 라틴 숫자가 아닌 값은 바로 바꾼다.
+- aaebf1b: 새 베타 부품을 Web과 Native에 함께 추가했다. 모두 root가 아닌 자기 subpath로 가져온다.
+
+  - `ProportionBar`: 하나의 합을 이름 있는 부분으로 나눈 막대. 정수 퍼센트의 합은 100이고 아주 작은 부분은 `<1%`로 적는다.
+  - `JourneyProgress`: 두 곳 사이를 가는 표식. 계산한 위치(`certainty="estimated"`)는 점선이고 도착으로 그리거나 숫자로 알리지 않는다.
+  - `RefreshingContent`: 새로 받는 동안 내용을 흐리게 두고 계속 쓰게 한다.
+  - `SheetSteps`: 열린 시트 안의 단계 이동. 방향, 뒤로 줄, 포커스를 맡는다.
+  - `CompletionScreen`: Result와 아래에 고정된 BottomCTA를 묶은 흐름의 마지막 화면.
+  - `ListMotion`·`ListMotionRow`: 짧은 목록에서 한 줄을 넣고 빼고 옮길 때의 움직임.
+  - Web `IconTransition`: Native와 같은 아이콘 교체 전환.
+
+- 7422baa: `RevealText`(Native, 베타, `@hjmds/react-native/content-transition`)를 더했다. 뽑기·추첨 결과를 보일 때 후보 글자가 깜빡이며 느려지다(간격 `stagger.step` 40ms → `motion.fast` 120ms, 8프레임) 결과에서 멈추고, 결과는 `contentTransitionMotion.scale`에서 `motion.fast`·`easing.enter`로 놓인다. `revealKey`가 바뀔 때만 다시 돌고 감속 모션·`motion="none"`·앱 비활성에서는 바로 결과를 보인다. 깜빡임은 접근성에서 숨기고 이름은 처음부터 결과다. 계약: `revealTextMotion`·`resolveRevealIntervals`·`resolveRevealFrames`. 2026-12-13 Utilverse 17차 QA에서 뽑은 결과가 바로 나타나 뽑았다는 순간이 없었다.
+- 67a1707: Native `ScreenLayout`의 당겨서 새로고침이 당긴 거리를 제품 표시에 알려 준다. `loadingIndicator` 안에서 `useScreenRefreshPull()`이 `pull`(Animated.Value, pt)과 `refreshing`을 주고, `scroll="content"` 목록은 `onScroll`에서 `useScreenRefreshScroll()`로 스크롤을 알린다. 알리지 않는 목록은 지금처럼 새로고침 중에만 표시된다. Android는 본문이 내려오지 않아 거리가 0이다.
+- a32f38a: `Section`에 `titleTone`을 더한다. 제목 색만 `Text tone` 값으로 바꾸고 크기·굵기·자리는 그대로 둔다. 색 하나 때문에 화면이 `Section`을 버리고 제목을 직접 그리는 일이 있었다.
+- 9ea2473: Native `SpinWheel`(이름 있는 칸이 돌다 뽑힌 결과에서 멈추는 돌림판), `SwipeArea`(판 밀기를 방향으로 알리는 영역), `DrawingPad`·`DrawingView`(입력 화면 안의 손그림 칸과 그 그림)를 베타로 추가했다. 그림은 8,000자 이하의 글자 하나로 저장된다. 그림판은 가로로 긴 종이(`shape`)와 따라 쓸 흐린 글자·네모 칸·모눈(`guide`)을 받는다.
+- cb385f6: `ScreenLayout`과 `CompositionLayout`의 빈 상태·오류·접근 제한 안내가 같은 간격을 쓴다. 제목과 설명 사이는 8, 문구와 `stateAction` 사이는 16으로 `EmptyState`와 같다. 전에는 화면 전체 안내가 12, 구역 안내가 0이어서 같은 실패가 화면마다 다르게 보였다.
+- 1b64f13: `SwipeDeck`(Native, 베타)
+
+  - 선택 prop `undoPresentation?: "icon" | "text"`(기본 `icon` = `swipeDeckRecipe.defaults.undoPresentation`, 지금과 같음)을 더했다. `text`면 되돌리기를 `undoLabel` 글자의 작은 ghost Button(`swipeDeckRecipe.buttons.undo.text`)으로 그리고 `undoIcon`을 받지 않는다. 2026-12-13 Utilverse 퀴즈에서 되돌리기 그림만으로는 뜻이 읽히지 않았다.
+  - 결함 수정: 팬 콜백(`onStart`·`onUpdate`·`onEnd`)이 다시 담은 변수에 붙어 있어 worklets Babel 플러그인이 worklet으로 바꾸지 않았고, Gesture Handler가 끌기 전체를 JS 스레드에서 돌렸다(설계는 UI 스레드). 콜백을 `Gesture.Pan()`에 바로 이어 붙였고 실제 플러그인으로 변환 여부를 검사하는 테스트를 더했다.
+
+- 89c3915: Add `success`, `info` and `warning` to Text `tone`: meaning-bearing text colours that read the feedback foreground tokens, on Web and Native.
+- 12f2aaf: `TimePicker`에 `dayPeriod`를 더했다. 주면 시 앞에 오전·오후 열이 붙고 12시간으로 읽는다. 값은 그대로 24시간 `HH:mm`이고, 주지 않으면 전과 같다.
+- 932cdcc: Native `TimePicker`의 기본 `selectionStyle`을 `list`에서 `wheel`로 바꿨다. 목록이 휠과 똑같이 보여 돌리면 골라지는 줄 알고 이전 시각을 저장하는 일이 있었다. 눌러서 고르는 목록이 필요하면 `selectionStyle="list"`를 준다. Web 기본은 `list` 그대로다.
+
+  휠은 도는 동안 가운데를 지나는 시각을 따라간다. 도는 중에 「선택 완료」를 누르면 두 열이 멈춘 뒤 멈춘 시각이 저장된다. 빈 `field`의 휠은 지금 시각에서 열리고, 아직 고르지 않은 열에는 가운데 테두리를 그리지 않는다.
+
+  `ref`로 받는 `TimePickerHandle.settle()`을 더했다. `inline` 휠을 자기 버튼으로 확정하는 폼이 휠이 멈춘 시각을 기다려 받는다. 다시 만지거나 바깥에서 값이 바뀌거나 잠기거나 사라지면 `null`이다.
+
+  Web 휠에서 PageUp·PageDown이 화면만 옮기고 값은 그대로 두던 것을 고쳤다. 보이는 줄 수만큼 옮겨 고른다.
+
+  휠이 도는 중에 바깥에서 값을 바꾸면(프리셋 등) 두 열이 바로 그 시각에 선다. 지나가던 분이 새 시에 섞이거나, 분이 우연히 같은 열이 계속 구르던 것을 고쳤다.
+
+  바깥에서 값을 바꾼 뒤 남은 움직임이 새 시각을 바꾸거나 휠을 줄에서 벗어나게 하던 것도 고쳤다. Web 트랙패드 관성, Android에서 누른 줄로 가던 이동, 값이 두 번 이어서 바뀌는 경우다.
+
+- bde8646: `TimerDisplay`(Native)에 선택 prop `announceStatus?: boolean`(기본 `true` = `timerRecipe.defaults.announceStatus`, 지금과 같음)을 더했다. `false`면 상태 변화를 읽어 주지 않고 `statusLabels`도 생략할 수 있다. `announceRemainingAt`은 그대로 알린다. 2026-12-13 Utilverse QA에서 스톱워치 랩 줄마다 같은 상태가 겹쳐 읽혔다.
+- dc32db6: `DatePicker`·`Calendar`·`DateRangePicker`·`TimePicker`가 날짜나 시각으로 읽을 수 없는 값(`""` 등)에서 오류를 던지지 않고 고르지 않은 것으로 그린다. `DateRangePicker`는 시작 없는 `end`와 `start`보다 앞선 `end`도 같게 다루고, `maxRange`를 넘는 `value`는 그대로 보인다. React Native는 개발 때 경고를 한 번 남긴다. 제품이 든 값은 바꾸지 않으며, `validate*` 함수는 계속 던진다.
+- ca2f991: Native `ColorPicker`는 적고 있는 HEX가 올바른 색이면 완료·blur를 기다리지 않고 `onValueChange`로 알린다(Web은 지금처럼 Enter·blur). 색이 아닌 글자인 동안은 둘 다 `onDraftValidityChange(false)`로 알린다. Native 색 판을 끌어도 시트가 따라 내려가지 않는다. `DateRangePicker`의 `summary` 칸을 누르면 다음 날짜가 그 쪽 끝만 바꾼다(`collapsible`은 지금처럼 줄 전체가 펼침 버튼). Native `Menu`의 `trigger`에 `IconButton`을 넣어도 메뉴가 열린다.
+- 9d0a1ae: `NumberField`·`DurationField`·`Slider`·`Progress`가 범위 밖 값, `min`과 `max`가 같은 범위, 범위보다 큰 `step`에서 오류를 던지지 않는다. 받은 값을 그대로 보이고 사람이 바꿀 때 범위에 맞춘다. `min`이 `max`보다 크거나 숫자가 아닌 값은 계속 던진다. `NumberField`는 아무것도 적지 않고 칸을 나가면 `onValueChange`를 부르지 않는다.
+
+### Patch Changes
+
+- de991db: `AlertDialog`: 확인 작업이 끝난 뒤 창이 닫힐 때까지 확인 버튼의 도는 표시와 흐린 취소 버튼을 유지한다. 닫히는 동안 취소가 다시 켜져 보였다.
+- 7f94087: Android 3버튼 내비게이션에서 화면 바닥 버튼(`ScreenLayout` footer, `BottomCTA`, `AuthScreen`, 전체 화면 조작 줄)이 시스템 막대에 딱 붙던 것을 고친다. 막대가 버튼으로 찬 높이(40dp 이상)이면 화면 여백을 막대 위에 더한다. 제스처 막대와 iOS는 지금처럼 여백과 안전 영역 중 큰 쪽이다.
+- e6ad9f6: 가운데 정렬 `AuthScreenLayout`이 Android에서 자판만큼 스크롤할 자리를 만들고 입력 중인 칸을 자판 위로 올린다. 화면 끝까지 그리는 창은 자판이 떠도 줄지 않아 로그인 칸과 버튼이 자판 밑에 남았다. iOS 동작은 그대로다.
+- 702d6ed: 세로 `BarChart`의 범주 라벨이 모두 자기 막대 가운데에 선다. `resolveBarGeometry`가 세로 막대에서도 `categoryLabels`를 받아, 처음·끝 라벨이 그래프 폭 안에 가운데로 들어가도록 plot 양끝을 모자란 만큼만 줄인다. 두 렌더러는 라벨을 `[0, width]` 안에 둔다. 28개 막대에서 plot 안으로 당겨진 끝 라벨 "12/19"가 12/18 막대 밑에 서서, 그 막대의 말풍선 "12월 18일"이 하루 어긋나 보였다(2026-12-19 Utilverse 「추세」 QA 30회차). 칸이 넓은 차트(7개 막대 등)는 바뀌지 않는다.
+
+  `showFocusLabel`인 세로 `BarChart`는 `LineChart`처럼 plot 위에 말풍선 줄(`spacing.xxxl`)을 둔다. 말풍선이 맨 위 가로선과 가장 높은 막대를 덮었다. Native 말풍선(`LineChart`·`BarChart`)은 고정 88pt 상자 대신 글자 폭만큼 넓어 "12월 13일 · 열기 54" 같은 문구가 잘리지 않는다.
+
+- f95fa23: `BarChart`의 값 0 막대를 그리지 않는다(쌓기·묶음 모두, 길이 0). 모든 값에 둔 1px 하한이 빈 날의 바닥과 쌓은 막대 꼭대기(0인 계열)에 색 선을 그렸다(2026-12-19 Utilverse 「추세」). 0이 아닌 값은 계속 최소 1px이고, 0 막대도 포커스·`showValues`·모션에는 남는다. Web 쌓은 막대의 둥근 끝은 0인 계열을 건너뛰어 실제로 보이는 맨 위 조각에 붙는다.
+
+  새 계약 함수 `resolveChartCategoryLabels(categories, positions, bounds, fontSize?)`와 `ChartCategoryLabel` 타입을 더했다. 범주 라벨을 고르고 위치까지 정한다: 라벨은 가운데 정렬하되 plot 끝을 넘으면 그만큼 안으로 당기고, 이웃은 기존 리듬(가장 긴 라벨 + `spacing.sm`)과 당겨진 뒤 글자 상자 사이 `spacing.xxs`를 함께 지킨다. 세로 `BarChart`의 끝 라벨이 오른쪽 끝에서 잘리던("12. 19." → "12. 19") 결함과 값 축 없이 첫 라벨이 왼쪽 밖으로 나가던 결함을 고친다. `LineChart`도 같은 함수를 쓰며 끝 라벨 자리는 예전 시작·끝 정렬과 같다. 끝 라벨이 이웃에 붙던 좁은 폭에서는 라벨이 줄 수 있다(8개월 선 차트는 plot 300px부터 모두, 276px에서 넷). `resolveChartCategoryTicks`는 2.8 게시 API라 남기되 deprecated다.
+
+  비제어 차트 포커스(`LineChart`·`BarChart`)는 계약대로 범주 레이블을 따라가다 그 레이블이 없어지면 영구히 해제되고 `onFocusChange(null, { scrubbing: false })`로 알린다. 전에는 없는 동안 숨겨 두었다가 같은 레이블이 다시 나오면 되살아났다(7일에 고른 날이 13주·26주를 지나 4주에서 다시 나옴).
+
+- e1dcfa3: `BottomNavigation`이 처음 그려진 뒤 구독을 시작하기 전에 키보드가 닫혀도 막대가 숨은 채 남지 않게 한다.
+- e4f7814: `Calendar`에 `renderCellContent`를 쓰면 주와 주 사이를 12 띄운다. 날짜 아래 글이 자기 날짜보다 아랫줄 날짜에 더 가깝던 것을 고친다. 한 주만 보이는 접은 달력과 내용이 없는 달력은 그대로다.
+- 29d03d6: `Card`의 `actions` 좌우·아래 여백이 카드 `padding`을 따른다. `md`가 아닌 카드에서 본문과 버튼의 시작선이 어긋나던 것을 고쳤다. `padding="none"`은 전과 같이 16을 둔다.
+- eb1405c: Charts: vertical bars and stacked areas round their automatic domain out to the ticks, so a stack of 39 no longer rises past a top tick of 30. An explicit `domain` or `nice: false` is unchanged, horizontal bars keep the observed range, and a native stacked area now starts at zero.
+- fe36855: Size a horizontal BarChart's right gutter to its widest `showValues` label instead of a fixed 48px, so a long value such as "1시간 30분" past the longest bar is no longer cut off.
+- d268dbc: 그래프 라벨 폭 어림을 글꼴 파일에서 잰 글자 종류별 폭으로 바꾼다. 한글 라벨은 실제에 가까워져 끝 라벨이 점에서 덜 밀리고 값·이름 칸이 좁아진다. 예전에 실제보다 좁게 세던 W·m·%는 넓어진다. `chartRecipe.axis.labelAdvance`의 `narrow`·`wide`는 글자 종류별 값으로 바뀐다.
+
+  Web 그래프가 RTL 화면에서도 라벨을 왼쪽에서 오른쪽 좌표에 그린다. 세로축 숫자가 그림 안으로 들어와 선과 겹치던 문제를 고친다.
+
+  산점도의 축 이름 줄도 RTL 화면에서 뒤집지 않는다. 세로축 숫자는 왼쪽인데 이름만 오른쪽에 놓였다. 이름 글자는 저마다의 방향으로 읽힌다.
+
+  두 계열 이상을 나란히 세운 세로 `BarChart`에서 `showValues` 글자가 하나라도 다른 막대나 다른 값 글자에 겹치면 그 그래프의 값 글자를 모두 그리지 않는다. `resolveBarGeometry`가 `valueLabelsFit`으로 정하고 Web·Native가 함께 따른다. 한 계열·누적·가로 막대는 그대로다.
+
+- dd370db: 네이티브 차트가 화면 스크롤을 선택으로 받지 않는다. 손이 닿는 순간 고르고 스크롤이 가져간 뒤에도 확정해, 막대 차트를 쓸어 올리기만 해도 막대 하나가 선택되고 나머지가 흐려졌다. 탭은 손을 뗄 때, 길게 누르기와 가로 끌기는 그 동작이 확인될 때 고른다. 웹 차트도 스크롤로 취소된 터치를 선택으로 확정하지 않는다.
+- 79c500b: A Chip wider than its label, such as one given a share of its row, draws the label in the middle instead of at the start edge.
+- 3e0d14a: Native `ColorPicker`가 자식을 늘리지 않는 부모(`alignItems: 'center'` 등)에서도 가능한 폭을 채운다. 채도 판의 높이를 제한한 뒤로 내용 폭까지 줄었고, 넓은 화면에서 추천 색이 많으면 한 열과 두 열이 끝없이 바뀌었다. 이제 Web처럼 줄바꿈이 열 수를 정해, 가로 ScrollView 안에서도 바뀌지 않고 두 열로 선다.
+
+  두 열로 열릴 때 색조·불투명도 손잡이가 막대 밖에 먼저 그려졌다가 제자리로 튀지 않는다.
+
+- e30c0d3: `ColorPicker`의 손잡이가 흰색·검정·투명 체크 등 어떤 색 위에서도 보인다. 밝은 테마에서 흰색을 고르면 Native 불투명도 손잡이가 사라졌다. 채도 판·막대·미리보기·견본(`ColorSwatchPicker` 포함)의 테두리는 테마 글자색에서 섞어, 밝은 테마의 흰색과 어두운 테마의 짙은 색이 바탕에 묻히지 않는다.
+
+  채도 판의 높이는 280에서 멈춘다. 안쪽 폭이 616 이상이면 막대·HEX·추천 색이 판 옆에 선다. 폰 가로에서 판이 화면을 다 차지해 색조 막대에 닿기 어려웠다. 그보다 좁고 판 높이가 280 이하인 폭의 배치는 그대로다.
+
+- 1bb69e3: `CompositionLayout`에 배열로 넘긴 `layoutStyle`이 사라지던 문제를 고쳤다. 시트 안 `SearchScreen`(`embedded`)의 결과·최근 검색이 높이 0으로 그려져 보이지 않았다.
+- a9a27df: 다크 `border`를 `#6a788a`에서 `#3a434f`로 낮춰 카드 테두리와 구분선이 라이트처럼 조용하게 보인다. 컨트롤 외곽인 `borderControl`은 그대로다. ImageComparison의 나눔선은 `borderControl`을 쓴다.
+- 0d0b6f4: `DataTable`이 너비를 정하지 않은 열의 기본 폭(고정 96, 나머지 72) 때문에 마지막 열을 잘랐다. 글자는 다 들어가는데 기본 폭만으로 카드보다 넓어지면, 측정한 글자 폭까지 줄여 모든 열을 보인다. `width`를 정한 열과 JSX로 그린 열은 줄이지 않고, 글자만으로도 넘치면 지금처럼 가로로 스크롤한다.
+- 50fa16f: A DataTable measures a cell drawn as one plain `Text` (a number in a tone) like a string cell, and each header at its own width. One coloured score kept its column at the default width, and the sort mark's room was added to the cells' width, so the last column of a six-column table was cut on a 370 card although every text fitted.
+- 066c5a5: `DataTable`이 칸마다 모든 줄을 다시 읽어 열 너비를 구하던 것을 열마다 한 번으로 줄인다. 줄이 많은 표를 처음 그리는 시간이 크게 준다. 보이는 모습은 그대로다.
+- 3df378f: DateRangePicker 요약의 시작·끝 칸을 회색 면 대신 가는 테두리로 나눈다. 다음에 고를 칸의 브랜드 테두리는 그대로이고, `dateRangeRecipe.summary.field`의 `background`가 `border`·`borderWidth`로 바뀌었다.
+- 7768582: Native Dialog와 AlertDialog에 남은 높이가 작을 때(iPhone 가로에서 키보드가 오른 경우) 본문이 0으로 눌려 쓰고 있던 입력칸이 사라지던 것을 고쳤다. 본문에 라벨 있는 입력칸 하나만큼도 남지 않으면 제목과 버튼도 본문의 스크롤 안으로 들어가 카드 전체가 스크롤하고, 포커스한 입력칸은 보이는 곳으로 스크롤한다. 들어가고 나올 때 긴 본문에서 읽던 자리는 그대로다. 본문 없이 제목과 버튼만 있는 Dialog도 낮은 자리에서는 카드 안에서 스크롤해 아래 버튼까지 닿는다. 키보드가 떠 있는 채 자리가 넓어질 때도 쓰던 입력칸이 보이는 곳에 남는다. 제목과 버튼은 키보드가 오르기 시작할 때 함께 움직이기 시작해, 오르는 동안에도 쓰던 입력칸이 제목 밑으로 사라지지 않는다. 키보드가 오르다 도로 내려가면 카드 내용이 한 번에 튀지 않고 스크롤해 제자리로 돌아온 뒤 제목과 버튼이 고정된다. 돌아오는 짧은 동안에는 끌기를 받지 않고 버튼은 그대로 눌린다. 키보드가 오르자마자 도로 내려가도 iOS에서 Dialog, Sheet, ScreenLayout의 본문이 내용 끝 너머에 멈추지 않는다. 높이가 충분하면 제목과 버튼은 지금처럼 고정된다. 공개 API는 그대로다.
+- 5c744ad: DrawingEditor: the button that throws a drawing away is the danger button.
+- 5c744ad: Tabs, SegmentedControl, Accordion, DescriptionList, StatisticGroup, Timeline and Steps draw nothing while they have no items instead of throwing (SegmentedControl keeps its `actions`). Steps takes a single step, and an Avatar without a name draws its frame.
+- 0562c99: 입력 부품이 같은 틀을 쓴다. Select·Combobox·NumberField·DatePicker·TimePicker·TagsInput·OtpField·ColorPicker HEX의 안쪽 면이 화면 배경(`bg`)이 아니라 `surface`다. Native 한 줄 입력의 높이는 테두리를 포함해 44다. 라벨·도움말·오류의 글자와 간격을 맞췄고, 오류가 나도 도움말이 남는다. DatePicker는 값을 골라도 폭이 줄지 않고, OtpField·TagsInput은 다른 입력과 같은 포커스 표시를 그린다. Native 가로 RadioGroup·CheckboxGroup은 줄을 바꾸고, SegmentedControl은 고를 때 폭이 변하지 않으며, Slider·Progress·Agreement의 긴 라벨이 넘치지 않는다. Web 알약 SegmentedControl의 `overflow="scroll"` 레일이 다시 스크롤된다.
+- 94a1b2c: A field keeps its 44 height with a 44 action inside. `PasswordField` and a `MessageComposer` showing its attach action drew 46, because the action sat inside the frame's border, and the composer shrank by 2 when the first character replaced attach with send. On Web `NumberField` drew 46 for the same reason. The target now lies over the border.
+- f329127: `FlipCard`를 `pressToFlip={false}`로 쓸 때 iOS에서 도는 카드가 화면의 다른 뷰를 회전축에서 쪼개 절반을 가릴 수 있던 것을 막는다. 카드가 자기 층을 갖는다.
+- 6219b2f: Native `ScreenLayout`과 `AuthScreenLayout`이 키보드가 떠 있는 동안 내용이 늘거나 하단 영역이 커져도 쓰고 있는 입력칸을 계속 보이게 한다. 위쪽 미리보기가 커지며 입력칸이 하단 버튼 뒤로 밀리던 결함(2026-12-23 Spint)을 고쳤다. 바뀌기 직전에 칸이 보이고 있었을 때만 움직이므로 다른 곳을 보는 중에 늦게 뜬 사진이 화면을 끌어오지 않으며, `Sheet`도 같은 기준을 쓴다. 보이는 자리보다 큰 여러 줄 입력은 줄이 늘 때 위아래로 오가지 않고 끝을 유지한다. 키보드가 먼저 뜬 뒤 초점이 전달된 입력칸도 드러낸다.
+- a841b26: `GridReveal`을 열 때 완성된 그림이 잠깐 보였다가 지워지고 칸 등장이 시작되던 것을 고쳤다. 안쪽 `Image`가 다 불러올 때까지 자기 그림을 가린다. 불러오기에 실패하면 대체 표시가 바로 보이고, 동작 줄이기와 `active={false}`에서는 가리지 않는다.
+- 29d03d6: 여백 안에 놓인 React Native `Grid`가 첫 몇 프레임 동안 창 너비로 그려져 오른쪽이 잘리던 것을 고쳤다. 첫 화면을 그리기 전에 실제 폭을 잰다. `Grid` 칸 안에 놓인 `Grid`·`StatisticGroup`·`DescriptionList`·`CellGrid`도 칸 폭이 정해지면 다시 재서 첫 화면부터 맞는다. `onLayoutResolved`는 폭이 확정된 뒤에만 부른다.
+- 7ccdf63: `grouping="thousands"`인 `NumberField`에서 "10,000"을 모두 고르고 "10000"을 붙여 넣으면 쉼표를 지운 것으로 읽어 1,000이 되던 문제를 고쳤다. 커서 위치로 삭제와 붙여넣기를 가른다.
+- 120ff30: Web `LoadMore`의 더 보기·다시 시도는 `loading`·`error`를 거쳐 같은 자리로 돌아오면 여러 번 실패해도 다시 요청한다. 성공한 뒤 다음 커서를 반영하기 전에 또 누르면 같은 페이지를 다시 요청하지 않는다. Native `ScreenLayout`은 빈·오류·제한 상태에서 당겨 새로고침할 때도 `loadingIndicator`를 보이고, 자리표시가 남아 있는 동안에는 겹쳐 그리지 않는다. Native `CircularPhotoCropper`는 끌기와 두 손가락 확대가 겹쳐도 사진의 위치와 배율이 이어진다. Native `SwipeActions`는 처리 중 행이 사라져도 실패를 `onError`로 알린다. `MessageComposer`는 `lengthFeedback`이 없어도 `maxLength`를 넘기는 이모지 칸과 보내기를 막는다.
+- 120ff30: Native `DatePicker`의 `onOpenChange`가 시트를 닫은 방법을 구분해 알린다. 전에는 모두 `"outside"`였다. 뒤로 가기와 접근성 닫기 동작은 `"escape"`, 손잡이 누르기는 Web 닫기 버튼과 같은 `"trigger"`이고, 바깥 누름과 아래로 끌기는 `"outside"`다.
+- ede9077: Native 메시지·댓글을 길게 눌렀을 때 떠오르는 미리보기가 원본과 같은 자리·같은 폭에 놓인다. 아바타 자리만큼 왼쪽에 놓여 뒤의 원본이 겹쳐 보였다. 메뉴 카드도 누른 말풍선 끝에 맞춘다.
+
+  메뉴가 열린 채 화면이 회전하거나 나뉘면 미리보기와 메뉴를 보이는 범위 안의 메시지 쪽 끝에 함께 놓는다.
+
+- 596b451: `ImageChoiceGroup`에서 고른 그림의 체크 원을 `onPrimary`와 짝인 `primary`로 칠한다. 어두운 테마에서 밝은 하늘색 원에 흰 체크가 놓여 잘 보이지 않았다.
+- f99cdf1: iOS에서 시각 휠이 아직 도는 동안 같은 시트·화면 본문의 다른 버튼을 눌러도 눌린다. 바깥 본문 스크롤이 안쪽 스크롤의 이벤트를 자기 것으로 보고 누름을 가져가던 문제로, 휠뿐 아니라 본문 안에서 미끄러지는 모든 스크롤에 해당한다. 본문을 직접 끌면 누름은 전처럼 취소된다.
+- 00c9276: JourneyProgress: a side of the line shorter than `journeyProgressRecipe.leastRoad` is not drawn, so no speck of line or cut end dot stands beside the marker near either end.
+- eb1405c: JourneyProgress: the line and its dots are open where the marker stands, so an outline glyph is not crossed by the road on any surface.
+- b1a12ba: Android에서 화면 끝까지 그리는 앱의 바닥 버튼·입력줄·토스트가 내비게이션 막대 높이만큼 자판을 덜 피하던 것을 고친다. React Native가 보내는 자판 높이에는 그 막대가 빠져 있어, 이제 자판 위쪽 위치로 잰다. iOS는 그대로다.
+- 6df6a06: 키보드를 따라 움직이는 화면·시트가 개발 빌드에서 렌더할 때마다 Reanimated의 「.value inside reanimated inline style」 경고를 남기던 것을 없앴다. 움직임은 그대로다.
+- 5fbce61: react-native-web에서 시트를 저장하고 닫을 때 하단 버튼이 이미 내려간 키보드의 높이에 떠 있던 것을 고쳤다. 키보드가 가리는 높이를 잰 답이 한 박자 늦게 오는 동안 키보드가 내려갔거나 다른 영역이 키보드를 가져갔으면 그 답을 버린다. iOS·Android 앱은 재는 즉시 답을 받아 바뀌지 않는다. 공개 API는 그대로다.
+- 6505301: `LaunchScene`이 걷히는 도중 바탕이 반쯤 사라지면 상태 막대 글자색을 앱에 돌려준다. 어두운 테마에서 다 걷힐 때까지 검은 글자가 어두운 앱 위에 남던 문제를 고쳤다. `onDone` 시점은 그대로다.
+- 0562c99: Data display layout: neighbouring CollectionRail Cards and Surfaces end on one line; on Native, Card header commands, DescriptionList and Statistic columns, and CellGrid are measured before the first paint; ProfileSummary numbers share one line whether pressable or not; LoadMore keeps its height while loading; the Accordion panel is inset on both sides; the Calendar fold handle and a pressable ChartLegend row are 44 tall; long ComparisonTable names share the row; chat members without commands give their trailing slot to the name.
+- a1f5d96: `SegmentedControl`의 항목 `leading`과 브랜드색으로 채워진 선택 항목의 `leading`에 색을 정하지 않은 아이콘을 넣으면 글자색을 따른다. 밝은 테마에서 흰 글자 옆 아이콘이 검게 남던 문제를 고쳤다. `SegmentedControl`에서는 크기를 정하지 않은 아이콘이 `renderLeading`과 같은 `sm`으로 그려진다.
+- aeaaf1e: `ListMotion`이 움직이는 동안 줄을 읽고 누를 수 있게 고쳤다.
+
+  - 순서를 바꾸면 옮긴 줄을 맨 위에 또렷하게 그리고, 지나쳐지는 줄은 겹치는 동안 흐려졌다가 돌아온다.
+  - `List` 구분선이 줄의 글자를 가로지르지 않는다. 정지 화면의 위치와 색은 그대로다.
+  - 줄을 지운 직후 아래 줄의 보이는 버튼이 눌리지 않던 문제를 고쳤다. 다른 줄의 빈 자리가 누름을 먼저 받고 있었다.
+  - 새 줄은 그 자리에 있던 줄이 비켜난 뒤 나타난다.
+
+- 1913986: 하단형 `Menu`의 제목·보조 설명을 목록과 같은 카드 안 맨 위에 둔다. 닫기 버튼이 아래에 있으면(`dismissPlacement="footer"`, Web은 `none`도) 가림막 위에 그려져 밝은 테마에서 읽기 어려웠다. 불러오는 중·빈·오류 문구도 Web에서 같은 카드에 놓인다.
+
+  Native `Menu`의 `grouped`·`bottom` 제목·보조 설명이 닫기 자리와 관계없이 Web과 같은 모양이 된다. 가운데의 옅은 제목 대신 행 내용의 시작선에 맞춘 강조 제목과 한 줄 보조 설명이며, 제목 없이 `description`만 줘도 보인다.
+
+  Native `anchored` 메뉴의 `title`은 이제 보이지 않고 접근성 이름으로만 쓰인다(Web과 같음). `SearchScreen`의 정렬 메뉴도 그렇다.
+
+  Native 메뉴의 묶음 사이에 Web과 같은 구분선을 그린다. 항목이 없는 묶음은 이름과 선을 그리지 않는다.
+
+  Web에서 보이는 제목은 메뉴의 접근성 이름, 보조 설명은 접근성 설명이 된다.
+
+  Native Menu의 `sections` 항목도 `items`처럼 `textValue`를 생략할 수 있다(생략하면 `label`). 문서에는 선택값인데 `sections`로 주면 던졌다.
+
+  메뉴 묶음 사이 선의 폭을 항목 사이 선과 같게 했다. 8pt씩 짧아 더 큰 구분이 약해 보였다.
+
+  하단형 메뉴의 아래 닫기 버튼에 초점이 가면 초점 테두리가 위쪽만 보이던 것을 고쳤다(Web).
+
+- 568e304: Web `Menu`의 닫기가 머리에 있어도(`dismissPlacement="header"`) 열 때 초점이 첫 항목에 간다. ×가 초점을 받아 두 곳이 활성처럼 보이고 ↓가 첫 항목을 건너뛰었다. 닫기 버튼에서 ↓는 첫 항목, ↑는 마지막 항목으로 가고, 닫기 버튼에 초점이 있는 동안 항목에는 활성 테두리를 그리지 않는다. 메뉴가 다시 그려져도 닫기 버튼의 초점을 빼앗지 않는다. 머리 닫기 버튼의 초점 테두리 아래쪽이 목록에 가려지던 것도 고쳤다.
+
+  Web에서 숫자 값이 RTL 화면에서도 제 방향으로 읽힌다. `.934`가 `934.`, `-3`이 `3-`, `99+`가 `+99`로 보였다. 차트 요약·범례·말풍선, 표 칸, 통계, `DescriptionList`, `Text numeric`, `CounterBadge`, `BottomNavigation`·`Sidebar` 배지, `Slider`, `Rating`, `ListRow`의 끝 값, `NumberField`에 적용된다. 정렬은 그대로다.
+
+  `RadarChart`의 긴 축 이름이 그래프가 놓인 폭 밖으로 나가지 않는다. 이름은 `size`가 아니라 놓인 폭 전체를 쓰고, 그래도 모자랄 때만 도형을 60%까지 줄인 뒤 이름을 줄인다. 부모에게 요구하는 폭은 `size` 그대로다. 화면 읽기 설명은 전체 이름을 읽는다. 한 계열일 때 맨 위 축의 값이 도형 꼭짓점과 겹치던 것도 고쳤다. `resolveRadarGeometry`에 선택 입력 `axisLabels`와 결과 `drawnLabel`을 더했다.
+
+- 6008c24: Native `MessageComposer`가 보내는 중(`pending`)에 키보드를 내리던 것을 고쳤다. 초점과 키보드를 유지하고, 그동안 친 글자는 보낸 글에 섞이지 않게 되돌린다. 입력창을 흐리게 하지도 않는다. Web은 전부터 같다.
+
+  보내는 중에 친 변경이 입력창을 비운 뒤 늦게 도착해 보낸 글이 다시 나타나던 것도 고쳤다. 변경이 일어난 시각이 비우기보다 앞서면 보내는 중에 친 다른 글자처럼 버린다. 비운 뒤에 친 글은 보낸 글로 시작해도 그대로 들어간다.
+
+- acad9ae: iPhone을 가로로 든 채 시트·대화상자·메뉴·이미지 뷰어·사진 자르기·길게 누르기 메뉴를 열면 화면이 세로로 돌던 것을 고쳤다. 앱이 허용한 방향을 그대로 따른다. 세로만 허용하는 앱은 전과 같다.
+
+  가로 화면에서 `ContextMenu`와 메시지 길게 누르기 메뉴가 카메라 영역을 피한다. 원형 사진 자르기는 도중에 화면을 돌려도 맞춘 구도를 유지한다.
+
+- efd2f4b: React Native에서 자기 폭이나 높이를 재는 부품이 첫 몇 프레임 동안 비어 있거나 다른 크기로 보였다가 바뀌던 것을 고쳤다. 첫 화면을 그리기 전에 잰다. 대상: `ImageChoiceGroup`, `ShareSheet`, `Pagination`, `VirtualList`, `Slider`, `ImageComparison`, `ActivityHeatmap`, `Masonry`, `CollectionRail`, `DataTable`, `JourneyProgress`, `ProportionBar`, `ColorSwatchPicker`, `FieldGroup`, `Agreement`, `AuthScreenLayout`, `SpinWheel`, `SwipeDeck`, `TimerDisplay`, 차트, `BottomNavigation`, `IconTile`, `ListRow`, 점선 `Divider`, `DrawingEditor`, `ImageViewer`, 원형 사진 자르기. `ComparisonTable` 막대, `ColorPicker` 손잡이, `SegmentedControl`·`Tabs`의 전체 폭은 재지 않고 배치만으로 정한다. 숨은 자리에서 온 0은 크기로 쓰지 않고 보일 때 다시 잰다.
+  - 같은 화면에 비활성 버튼 등 멈춘 값을 다시 쓰는 부품이 있으면 폭을 재기 전 화면이 먼저 보이던 문제를 고쳤다. 등장 효과가 있는 `FloatingActionButton` 글자, `ContentTransition`의 `enterOnMount`, `TypingIndicator`는 첫 프레임부터 시작 모습으로 그린다.
+- 6aba162: Pagination drops sibling pages when the numbered window is wider than its container, so Next no longer wraps onto a second row on phones.
+- 7a2a6c3: In a right-to-left layout, scrolling chip rows (SegmentedControl, RadioGroup, CheckboxGroup, ShortcutRail) open at their first option, and a row that fits rests on the right. DataTable hides its edge fade at the last column instead of the first, and LineScore opens at the live period. LineScore, MatrixTable, ColorSwatchPicker and ReactionPicker follow the provider's direction without a parent that sets it.
+- c1ae9fd: React Native Web에서 `TextField`·`SearchField`·`TextArea`·`NumberField`·`Combobox`의 글자칸이 좁은 입력칸 폭에 맞게 줄어든다. 브라우저의 기본 폭(약 150px)이 남아 입력칸 둘을 나란히 두면 긴 값이 테두리를 넘었다.
+- 8bdf1a6: Native `NumberField`가 격자 밖 글자를 치는 동안에도 blur가 확정할 값을 알린다(2026-12-19 Utilverse QA 29회차 B). step 0.1 칸에 `62.47`을 적고 키보드를 연 채 시트의 저장을 누르면, 그때까지 마지막으로 격자에 맞았던 62.4만 `onValueChange`로 알려져 62.4가 저장됐다. Native는 다른 버튼을 눌러도 blur가 오지 않는다(`keyboardShouldPersistTaps`). 이제 글자는 `62.47` 그대로 두고 가장 가까운 격자 값 62.5를 바로 알린다. 자릿수는 막지 않는다.
+
+  - 계약: `resolveNumberFieldTypedValue(input, descriptor)`가 한 번의 입력이 알릴 값을 정한다. 반환은 `{ value, settle }` 또는 `undefined`(미완성 글자, 또는 더 치면 범위에 들어올 수 있는 min 아래 글자)이며, `settle`이 참이면 경계 밖 글자를 그 경계로 바꾼다(2026-12-09 결정 그대로).
+  - Web은 누르기 전에 blur가 먼저 일어나므로 타이밍이 그대로다. 경계 밖 글자를 맞추는 부분만 같은 함수를 쓴다.
+
+- e332efa: `OnboardingScreen`의 건너뛰기를 제목 줄 끝에 둔다. 머리줄이 있으면(`exit` 또는 `backPlacement="header"`) 머리줄 끝, 없으면 본문 맨 위 제목과 같은 줄이다. 지침의 자리(머리 끝)와 달리 본문 진행 문구 아래에 떠 있었다. `Sheet`의 옆 시트는 창이 넓어도 footer 버튼 둘을 같은 폭의 두 칸으로 놓는다.
+- 6aba162: `ScreenLayout headerPosition="overlay"`가 첫 화면부터 본문을 머리줄 아래에 둔다. 머리줄 높이를 `onLayout` 뒤에야 알아 무거운 화면에서 본문이 머리줄에 겹쳤다가 내려앉던 문제를 고쳤다.
+
+  첫 배치부터 직전 화면의 머리줄 높이로 시작해, 로딩 틀에서 본문 틀로 바뀌는 순간의 짧은 겹침도 없앤다.
+
+- ad96a58: `OverlayRegion`을 웹으로 그릴 때(react-native-web) `Select`를 열면 영역 전체가 위로 밀려 빈 화면이 되던 것을 고친다. 영역은 웹에서 `overflow: clip`으로 잘라 스크롤되지 않는다. iOS·Android는 그대로다.
+- 7f8ba93: 함께 쓰는 라이브러리의 peer 범위를 넓혔다. 정확한 버전으로 묶여 있어 Expo 58.1의 safe-area-context 5.11과 worklets 0.13.3을 쓰는 앱에서 경고가 났다. lucide, dnd-kit, sortables, reanimated-carousel, React Navigation은 같은 계열의 새 버전을 받고, screen-transitions는 4.2.0도 받는다. Web에 내장한 lucide는 1.96.0이다. `@react-native-menu/menu`는 2.4, `framer-motion`은 14도 받는다.
+- eb1405c: PhotoSourceSheet icons use the light brand tone instead of a fixed grey. ChatRoomMembers menu buttons end their glyph on the row edge. Avatar initials of a name that starts in Hangul, Han or kana are its first character only.
+- 46214f8: `CircularPhotoCropper`와 `ImageViewer`의 검은 바탕 위에서 상태 막대 글자를 밝게 한다. 밝은 테마의 Android에서 시계·신호 표시가 검은 글자로 남아 보이지 않았다. 닫으면 앱이 정한 색으로 돌아간다.
+- 932cdcc: 가로로 스크롤되는 칩 줄에서 이름이 긴 칩이 화면보다 넓어져 시작도 끝도 보이지 않던 결함을 고쳤다. `ShortcutRail`, `CheckboxGroup`·`RadioGroup` 칩, `SegmentedControl` 알약, `SearchScreen` 필터 줄의 칩은 `chipRecipe.railMaxWidth` 240에서 멈추고 이름을 한 줄 줄임표로 끝낸다. 화면 읽기 이름은 전체이며 줄바꿈하는 배치는 그대로다.
+- 23d2261: With the keyboard up, a control under the unseen outer view of a lifted footer answers again. The footer of a ScreenLayout, a Sheet and an AuthScreenLayout is held in place by two opposite offsets, and the outer, empty view took the touches a keyboard's height above the footer.
+- 2d12bc1: - `Combobox` options and section labels in the sheet start on the same line as the text of the sheet's field, and the chosen check ends on the line of its trailing icon. They used the 12 collection inset, 5 short of the field text. The extra 8 below the field is gone, leaving the sheet's own body gap.
+- acf53d1: - `Agreement` places every full-text link the same way: at the row's end while all labels and links fit on one line, otherwise all under their labels, starting where the label text starts. Rows used to wrap one by one against a reserved 70% label width, even with room left.
+  - `TagsInput` text sits on the same line as its tags on iOS.
+  - Selected chips of `CheckboxGroup`, `RadioGroup`, `Checkbox` and `Radio` (`presentation="chips"`) carry the check of a selected `Chip`. `indicator="none"` leaves it out.
+  - `PasswordField` `size="large"` uses its 20 inset, as Web does.
+- 2d12bc1: - `PasswordField` (and `PasswordRulesField`) keeps a Latin keyboard on iOS after the password is shown. A product's `keyboardType` still wins. Android is unchanged.
+  - The `TimePicker` sheet starts with the handle alone, as `DatePicker`'s does, instead of a row holding only a close button. The handle and the backdrop are the close buttons for screen readers, named by `labels.cancel`.
+- 2d12bc1: `Sheet` carries its face down behind the keyboard, so the scrim no longer shows beside the rounded top corners of the iOS keyboard. Its height, footer position and drag distance are unchanged. A side panel squares its lower corners while the keyboard covers its end.
+- 377b0ef: Sheet, Dialog, AlertDialog, ScreenLayout, ChatScreen and the question AuthScreenLayout now move with the keyboard, on the duration and curve its event reports, instead of taking their final place in one frame before it. A focused field scrolls along from the start, and a footer inside a Sheet or KeyboardAvoiding moves with the layout around it. Layout is cut once the motion has ended, and `LayoutAnimation`, which animated whatever the app committed next, is no longer used. Android follows shortly behind a keyboard it only reports once it stands; reduced motion applies the result at once. A transparent screen inside a Sheet covers its body with the sheet's colour while its footer rises.
+- d50a49f: iOS에서 키보드가 올라오는 동안 하단 입력칸·버튼이 키보드 뒤로 가리던 것을 고쳤다. ScreenLayout, ChatScreen, AuthScreenLayout, Sheet, Dialog, AlertDialog의 올라가는 움직임이 다시 그리기를 기다리지 않고 키보드 이벤트에서 바로 시작하고, 늦게 시작한 움직임은 키보드가 이미 간 자리부터 곡선을 잇는다. 키보드와 창 크기가 한 번에 바뀌어도(iPad 회전, Android 창 줄이기) 최종 자리는 새 창 크기로 정한다. 공개 API와 최종 자리는 그대로다.
+- 377b0ef: 이동 중에 다시 바꿔도 움직임이 지금 보이는 자리에서 이어진다.
+
+  - `Tabs` Native `gooey`: 빠르게 연달아 누를 때 표시선이 직전 출발 자리로 한 프레임 되돌아가지 않는다.
+  - `Tabs` Native `gooey`, Web `slide`·`gooey`: 이동 중 탭의 폭이나 자리가 다시 재져도 끝으로 건너뛰지 않는다.
+  - `ListMotion`: 줄을 뺄 때 `List` 카드가 먼저 줄어 마지막 줄이 잘리던 것을 고쳤다. 높이를 마지막 줄 아래에서 붙잡아 줄과 함께 줄인다.
+  - `ListMotion`: 움직이거나 나타나는 중인 줄을 지우면 새 자리가 아니라 보이던 자리와 진하기에서 흐려진다. Native에서 곧바로 다시 넣은 줄은 처음부터 나타난다.
+  - `ListMotion` Native: 넣기·빼기·순서 바꾸기의 첫 프레임에 줄이 새 자리로 튀지 않는다.
+
+- 377b0ef: Sheet: dragging it as far as closes it puts the keyboard of its own field away while the finger is still down, so the keyboard no longer stands alone while the sheet goes behind it. The sheet stays under the finger meanwhile. A drag that comes back, or a refused close, keeps the sheet and does not raise the keyboard again.
+- 377b0ef: Sheet: the scrolling body of a bottom sheet without a footer runs on to the screen's edge. Its end padding and the safe area now end the content, where they used to stand under the scroll area and cut the last visible row above an empty band. Sheets with a footer and side sheets are unchanged.
+- 77a862c: `JourneyProgress`의 이동하는 창이 레일 밖 이웃의 터치를 가로채지 않는다. `CalendarFoldHeader`는 달력의 최대 폭에서 멈춰 넓은 화면에서도 월 이름이 날짜 칸 가운데에 온다.
+- 77a862c: `QRCode`의 `fallback`이 스스로 시작 쪽에 붙는 `Link`여도 문서대로 QR 아래 가운데에 놓인다.
+- 77a862c: `TimePicker` Web 패널이 팝오버 안쪽 폭을 채운다(`panelWidth` 304→360). `CodeBlock`은 회색 채움 대신 바탕색과 테두리로 그린다. `ColorSwatchPicker layout="scroll"`은 온전한 색만 보이게 폭을 나눠 `DrawingEditor`의 마지막 색과 팔레트 버튼 간격이 다른 색 사이와 같다. 고른 참여자의 해제 배지를 4 바깥으로 옮겨(`chatRoomRecipe.removeBadgeOverhang`) 라틴 두 글자 이니셜을 가리지 않는다.
+- 5e767fb: Native `Sheet`에서 연 오버레이 안의 `VirtualList`가 `onRefresh`를 받아도 예외를 던지지 않고, 그 화면의 바닥글 위 흐림을 알린다. 길게 누른 메뉴의 미리보기는 누른 메시지와 같은 카드 틀·글자색·정렬로 그려진다. 탭 줄을 손으로 미는 중에 선택이 바뀐 뒤에도 다음 선택으로 이동한다. 화면이 React `Activity`로 숨었다 돌아와도 바닥글 위 흐림이 남는다. Web `SidePanel`을 앱 틀 안에 두어도 안쪽 화면 아래에 하단 막대 높이만큼 빈 여백이 생기지 않는다. `ChatMessage` 사진 칸을 채우는 받는 중·실패 표시 방법을 문서에 적었다. 말풍선 면이 없는 Web 보낸 메시지(사진만, `contentSurface="none"`) 안의 글자가 흰 바탕에 흰색으로 보이지 않는다. `OverviewScreen`의 구분선 목록(`collection="rows"`)은 줄마다 화면 바탕색을 칠하지 않아 종이 줄무늬나 결이 글자 뒤에서 끊기지 않는다. `Surface`와 `Card`의 겉보기는 바뀌지 않는다. Web `Select`는 고른 항목이 목록 아래에서 잘리지 않고 온전히 보이게 열리며, `Select`·`Combobox`·`Mentions`·`CommandPalette`·`ContextMenu`·`Menubar`는 키보드로 옮긴 줄을 목록 안에서 따라간다. 이때 페이지는 함께 움직이지 않는다. 화면보다 긴 `Menubar` 목록은 안에서 스크롤된다. Web의 가로로 미는 선택 줄은 고른 항목을 본문 폭 안에 멈춘다. 말풍선 면이 없는 보낸 메시지의 답장 인용 띠와 바탕이 흰색 대신 브랜드 색으로 보인다. Native `Sheet` 안의 `ScreenLayout`(`scroll="content"`)을 채우는 `VirtualList`도 그 화면의 바닥글 위 흐림을 켠다. `DrawingEditor`(Web·Native)에 선택 prop `resolveErrorMessage`를 더해 저장 실패의 이유를 제품 문구로 보여 준다. 없으면 지금처럼 `labels.failed`이고, 그림을 이미지로 바꾸지 못한 실패도 `labels.failed`다. Web `Menubar`는 열려 있는 동안 패널이 초점을 갖고 고른 항목을 화면 읽기 도구에 알리며, 닫히면 메뉴 이름으로 초점이 돌아간다. 바깥을 눌러 닫을 때 페이지는 움직이지 않는다. `CommandPalette`는 다시 열면 첫 명령부터 시작하고, `Combobox`와 `CommandPalette`는 검색어를 입력하면 결과를 맨 위부터 보여 준다. Web `SegmentedControl`의 connected와 text는 `overflow`를 주지 않아도 넘치면 고른 항목을 보여 주고 초점 고리가 스크롤되는 줄에서 잘리지 않는다. 좌우 여백이 없고 그 선에서 잘리는 본문(Sheet 안 `ScreenLayout`, `body-edge`)에 바로 둔 text는 첫 항목 고리의 시작 쪽 변만 보이지 않는다. 스크롤 줄보다 넓은 항목은 Web·Native 모두 읽기 시작 쪽에 맞추며, `resolveScrollRevealOffset`에 선택 인자 `direction`을 더했다. grouped·bottom `Menu`의 초점 고리가 잘리지 않는다. 가로로 미는 `RadioGroup`과 `SegmentedControl`은 부모가 다시 그려져도 사용자가 민 위치를 지키고, 이름이나 폭이 바뀌면 직전에 보이던 선택 항목만 다시 드러낸다(Web·Native 같음). Native `CodeBlock`은 RTL 화면에서도 코드를 왼쪽에 맞추고 가로 스크롤을 왼쪽에서 시작한다. 가로 `RadioGroup`과 `CheckboxGroup`의 `plain` 항목 사이가 12에서 24로 넓어져 표시와 제 이름이 한 묶음으로 보이고, 줄바꿈한 줄 사이는 4다. `EventAttendanceCard`의 참석자 사이도 8에서 20으로 넓어졌다. `SegmentedControl`의 `actions`가 나타나거나 사라져도 가로로 미는 줄이 다시 만들어지지 않아 스크롤 위치와 고른 항목이 그대로 보인다. 그림자로 구분되지 않는 어두운 테마와 그림자 없는 프로필에서 Native `SheetPanel`은 하단 `Sheet`처럼 위와 좌우에, 하단형 `Menu`는 앵커형·그룹형처럼 떠 있는 면에 가는 선을 그린다(Menu는 Web도 같음).
+- 7508d6c: `JourneyProgress`의 `valueLabel`이 표식과 함께 움직이고, 표식이 닿기 전에 도착점이 채워지지 않는다. `MessageComposer`는 답장 대상을 골라도 입력창 폭이 그대로다(카드가 바깥으로 12 넓어진다). Native `Dialog`의 제목 첫 줄과 Web `Popover`의 여러 줄 제목 첫 줄이 닫기 버튼과 가운데가 맞는다. Native 가로 `RadioGroup`·`CheckboxGroup` 아래에 선택지 줄 수만큼 빈 높이가 남지 않는다. Native `CodeBlock`의 강조 글자는 글자용 브랜드 색을 쓰고, `Avatar`는 사진을 받는 동안 비어 보이지 않는다. `ChatMessage` 사진 칸은 바탕을 칠하지 않아 투명한 그림이나 덜 채우는 사진 뒤에 회색이 보이지 않는다(받는 중 표시는 `preview`가 그린다).
+
+  오른쪽에서 왼쪽으로 쓰는 기기에서 Native `Tabs`·`SegmentedControl`·`BottomNavigation`의 선택 표시와 `Slider`·`Menu`·차트 말풍선 등 잰 위치에 놓는 부분이 반대편에 놓이지 않는다. 탭 줄은 이동 중 폭이 바뀌어도 끊기지 않고 이어 간다. 카드 안의 Native `List` `grouped`는 자기 틀을 지킨다. Web `Surface`·`Card`의 `raised`는 그림자가 보이지 않는 테마에서 선을 그리고, 누른 카드는 원래 테두리 안에서 놓으면 실행되고 밖에서 놓으면 취소된다. 닫히는 중 다시 연 Web `CommandPalette`는 고른 명령을 그때 한 번 실행하고, Native `Select`·`Combobox`는 버린다. 오버레이가 자신을 연 카드·바닥글의 크기와 여백을 물려받지 않는다. Native `SpinWheel`의 오른쪽·아래 가장자리가 소수 폭에서 잘리지 않는다.
+
+  Native 오버레이(`Dialog`·`Sheet`·`AlertDialog`·`Menu`·`ImmersiveOverlay`·`ContextMenu`·`ImageViewer`·사진 자르기·길게 누른 메뉴)는 선언된 자리의 글자색·정렬·카드·목록 행·화면 바닥글·키보드 회피 값을 물려받지 않는다. 보낸 말풍선 안에서 연 대화상자의 글자가 흰 바탕에 흰색이던 것과, 바깥 목록의 구분선 시작 위치가 바뀌던 것이 함께 고쳐진다. Web 포털도 같은 기준으로 끊는다. 화면이 Suspense로 잠시 숨었다 돌아와도 바닥글 위 흐림이 남고, 오른쪽에서 왼쪽으로 쓰는 iOS의 탭 줄은 첫 이동부터 끊기지 않는다.
+
+- dda6ce7: 스크롤을 내린 채 닫았다가 다시 연 Sheet가 화면을 돌리거나 키보드가 오를 때 맨 위 본문을 끝으로 보내거나 쓰던 입력칸을 가리지 않는다. ScreenLayout의 `scroll`이나 AuthScreenLayout의 `arrangement`를 바꿔 스크롤러가 새로 생겼을 때도 지난 위치로 계산하지 않는다. 닫히는 중에 다시 연 Sheet는 내려가 있던 본문을 당겨도 닫히지 않고 본문이 먼저 올라오며, 한 Sheet 안에서 목록이 바뀌면 새 목록의 맨 위에서 바로 당겨 닫을 수 있다. 한 Sheet에 함께 놓인 목록은 저마다 자기 위치로 판단하고 자기 `onScroll`만 부르며, 다른 목록이 아직 흐르고 있어도 손가락이 당긴 목록으로 Sheet를 닫을 수 있다. React Activity로 숨겼다 다시 보인 목록은 위치와 `onScroll`을 잃지 않는다. 비었다가 다시 채워진 ShortcutRail과 줄바꿈에서 가로 스크롤로 돌아온 선택 줄은 고른 항목을 보이는 곳으로 옮긴다. Activity로 숨긴 ToastRegion은 알림을 끊지 않고 시간을 멈춘 채 갖고 있다가 다시 보인다. 숨은 동안의 `publish`와 `dismiss`는 제품이 넘긴 목록에서 이어지고, 사라지던 중에 숨은 알림은 원래 이유로 끝난다. 다시 보인 ScreenLayout은 머리의 자리를 위쪽 ToastRegion에 다시 알려 알림이 머리를 덮지 않는다. 숨는 순간 끊긴 타이머 때문에 Combobox 입력칸이 포커스를 받지 못하거나 DrawingEditor의 굵기 미리보기가 남아 있던 것도 고쳤다. 공개 API는 그대로다.
+- 308884b: `SearchScreen`의 검색 전 본문은 `recentQueries` → `recentSearches` → `suggestedQueries` 순서다. 길이 제한이 없는 `recentSearches` 자리가 위에 있으면 최근 검색이 화면 밖으로 밀렸다. 둘 중 하나만 쓰는 화면은 그대로다.
+- 3d8bc12: Native `Select`가 목록에 없는 controlled `selectedKey`를 받아도 `RangeError`를 던지지 않는다(2026-12-19). Web과 같이 선택 없음(`disallowEmptySelection`이면 첫 활성 항목)으로 그리고 그 값을 `onSelectionChange`로 한 번 알리며, 개발 모드에서 경고를 남긴다. 저장한 기록이 선택지를 바꾸는 사이 화면이 한 번 더 그려지면 화면 전체가 죽던 것(유틸버스 30회차 QA)을 막는다.
+- 5c744ad: Tabs, SegmentedControl and BottomNavigation on the web renderer: the selection mark follows an item that moved without changing its size, for example after an earlier one was removed.
+- eb1405c: Sheet: once a close is decided the keyboard of a field inside the sheet goes down with it, and the panel leaves without jumping as the keyboard height falls. The face under a bottom sheet starts at the panel edge and carries its side borders, so the dark outline is no longer interrupted.
+- 3c63c7e: Native `Sheet`의 `scrollable` 본문(`keyboardAvoidance` 켬)이 포커스된 입력칸 전체를 `footer`와 키보드 위로 스크롤한다. 키보드가 떠 있는 채 옮긴 초점, 늘어나는 여러 줄 입력, 키보드로 줄어든 본문에서도 따라간다. 시트가 키보드만큼 올라가기만 해서 아래쪽 칸이 저장 버튼 밑에 남던 결함(2026-12-13 Utilverse)을 고쳤다. `NumberField`도 라벨·도움말/오류 줄까지 필드 전체가 보이도록 잰다.
+- ee3d1df: Sheet: the title and the rest of the header row drag the sheet, as the handle does. React Native's Modal took a touch that no button asked for, so the drag never heard it.
+- c6d7f27: Native `Sheet`: 키보드가 시트에 붙어 있을 때 본문을 아래로 끌면 시트가 아니라 키보드가 내려간다(2026-12-16 Utilverse 기기 QA). 숫자 패드를 내리려고 끌었는데 시트가 닫히기 시작하던 결함을 고쳤다. iOS 스크롤 본문은 맨 위에서 시작한 끌기의 당겨 닫기 문을 열지 않고 첫 아래 overscroll에서 `Keyboard.dismiss`를 부르며, Android 스크롤 본문과 스크롤 없는 본문은 시트가 끌기를 가져가던 순간에 대신 키보드를 내린다. 판단은 터치 시작 때 한 번이라 같은 손가락은 키보드가 내려간 뒤에도 시트를 끌지 않고, 다음 끌기부터 지금처럼 시트를 닫는다. 손잡이·머리 줄 끌기는 키보드가 있어도 시트를 움직인다.
+- 5c744ad: Sheet: the entrance and the drag move the layer that fills the screen instead of the panel, and the panel keeps its height while it leaves. A sheet whose content changed as it closed showed again for a frame or two before it was gone.
+- d5c899a: Native `scrollable` Sheet에 남은 높이가 작을 때(iPhone 가로에서 키보드가 오른 경우) 머리와 `footer`가 자리를 다 차지해 쓰고 있던 입력칸이 사라지고, 쌓인 버튼 일부가 시트 밖으로 밀리던 것을 고쳤다. 키보드가 올라와 있고 본문에 조작 하나가 온전히 보일 자리도 남지 않으면 그동안만 `footer`가 본문 끝으로 들어가 함께 스크롤한다. 버튼 하나와 입력칸이 함께 보이는 높이에서는 지금처럼 버튼이 고정된다. 입력칸이나 제품 컴포넌트가 든 `footer`는 버튼 안에 든 것까지 옮기지 않는다. 키보드가 없거나 높이가 충분하면 버튼과 시트의 위치·움직임은 그대로이고 공개 API도 그대로다.
+
+  iOS에서 `footer`가 없는 하단 시트는 키보드가 다 오른 순간 본문 스크롤이 위로 되돌아가 쓰던 입력칸이 잠깐 가려지던 것도 고쳤다.
+
+  Android에서 창 자체가 키보드만큼 줄어드는 앱(`adjustResize`)에서도 같은 기준으로 `footer`가 옮겨지고, 칸을 데려오는 스크롤 도중에 `footer`가 나타나거나 자리를 바꿔도 쓰던 칸이 끝까지 올라온다.
+
+- f292254: Native `SheetPanel`이 접히고 펴지는 스프링에 `mass`가 빠져 Reanimated 4의 기본값 4로 움직이던 것을 고쳤다. 하단 `Sheet`를 놓았을 때와 같은 `spring.sheet`를 쓴다. 더 빨리 출발하고 끝에서 부드럽게 멎으며, 넘치지 않는 것은 그대로다.
+
+  스프링 토큰이 `SpringConfig`(stiffness·damping·mass 모두 필수)를 지키는지 형으로 확인한다. 앱이 `withSpring`에 값을 직접 넣을 때의 주의를 모션 지침에 적었다.
+
+- 3785d32: `StatisticGroup arrangement="bar"`가 폭을 재기 전 첫 프레임에도 한 줄을 유지한다. 화면 전체 폭으로 나눈 칸이 카드 안에서 넘쳐 마지막 칸이 잠깐 다음 줄로 떨어지던 문제를 고쳤다.
+- 7cc90a1: 가만히 있는 화면이 끝없이 다시 그려지던 것을 막는다. 가운데 정렬 `ScreenLayout` 머리글, `SwipeDeck`의 되돌리기, `AuthScreen` 안내, `Card` 머리글 명령, 길게 누른 메시지 메뉴는 잰 크기로 자기 자리를 정하는데, Android가 자리에 따라 1픽셀 다르게 반올림한 값을 번갈아 저장했다. 이제 물리 픽셀 1개 이내의 차이는 먼저 잰 크기를 유지한다.
+- 94a1b2c: The line of vertical `Steps` runs from mark to mark. On Web it was drawn over the marks and stayed grey after a completed step, unlike the horizontal rail and Native; on both it stopped short of the next mark.
+- 377b0ef: `SwipeDeck` keeps a card mounted from the back of the deck until it has left, so photos no longer go blank when a card is committed, refused or undone in flight. State inside a card now survives the change of place too: follow `renderCard`'s `top` to reset it. A drag that is cancelled (a button took the card, the deck was disabled) no longer commits, and after a short flick the next card grows to full size instead of jumping. A card sent up now flies away instead of vanishing at once, and a card flicked again before the screen has updated commits only once.
+- 99c0508: 어두운 테마에서 표가 카드보다 밝은 면으로 떠 보이지 않는다. Native `DataTable`의 본문과 Web·Native `LineScore`·`MatrixTable`·`ComparisonTable`의 바탕을 머리 행·카드와 같은 화면 배경색으로 맞췄다. 두 색이 같은 테마에서는 그대로다.
+- ed87793: `TagsInput`의 삭제 터치 영역이 태그 글자와 옆 칩까지 덮어, 글자를 눌러도 태그가 지워지던 문제를 고쳤다. 영역은 44를 지키면서 칩 둘레의 빈틈까지만 넓힌다(`tagsInputRecipe.remove.outset`). 중복으로 거절된 초안은 입력칸에서 비운다(`clearsTagsInputDraft`). 남아 있으면 다음 태그 앞에 붙었다. 개수·규칙 거절은 전처럼 초안을 남긴다. 틀 안쪽 여백은 다른 입력칸과 같은 16이고, 첫 태그가 붙어도 틀 높이가 변하지 않는다. 안내 글도 다른 입력칸과 같은 보조 글자색이다.
+- 917a0ef: `TimePicker`에서 한 열이 아직 도는 동안 다른 열을 끌면, 그 열은 가만히 있고 시트 본문이 끌리던 것을 고쳤다. 도는 열의 스크롤 이벤트 때문에 바깥 스크롤이 손가락을 가져가고 있었다. 이제 만진 열이 손을 뗄 때까지 손가락을 지킨다. 열을 짧게 끌었다 놓을 때 끌기를 시작한 칸이 눌려 값이 되돌아가던 것도 고쳤다.
+- 8daa781: iOS에서 첫 줄이나 마지막 줄에 선 `TimePicker` 휠을 바깥쪽으로 끌면 시트 본문이 대신 움직이던 것을 고쳤다. 휠이 그 손짓을 갖고 제자리에 선다.
+- 7407887: TimePicker 휠을 빠르게 밀면 가운데 칸과 읽히는 시각이 다르게 멈추던 문제를 고쳤다. 휠은 자기가 보낸 값 중 마지막 하나만 기억해, 앞서 보낸 값이 돌아오면 바깥에서 바꾼 값으로 보고 따라가기를 끊었다. 이제 아직 돌아오지 않은 값을 모두 기억한다.
+- ff8d4d8: `CompositionLayout`(`ProfileSummary` 포함)과 `ItemSummary`의 제목 옆 배지가 제목 줄의 가운데가 아니라 위쪽에 붙던 것을 고친다. `ScreenLayout` 머리글과 같은 자리를 쓴다.
+- bf92e04: Toast의 Provider나 Region이 화면에서 사라진 뒤에 `publish`나 `dismiss`를 불러도 오류를 던지지 않는다. `publish`는 `{ outcome: "ignored", reason: "disposed" }`를, `dismiss`는 `false`를 돌려주고 `onToastsChange`를 부르지 않는다. 화면을 떠나며 자기 알림을 거두는 effect 정리나 저장이 끝난 뒤의 알림이 화면 전체를 내리거나 뒤의 처리를 끊지 않는다. `ToastPublishResult`의 `ignored` 이유에 `disposed`를 더했고 기존 값은 그대로다. 사라질 때 이미 닫히던 알림은 `interrupted`가 아니라 원래 이유로 끝난다. Web의 `ToastProvider`는 React Activity로 숨겼다 다시 보여도 알림을 받는다.
+- 5de45c6: Web 키보드 초점 테두리를 한 규칙으로 맞춘다. 코드 상자의 테두리는 둥근 모서리를 따르고, 배경 그림 카드의 `backgroundInteraction`과 `mediaAction`은 어떤 사진 위에서도 보이는 흰 선·검은 선 테두리를 카드 모서리를 따라 그린다. 탭·가상 목록·반응·바로가기 줄·첨부·색 견본처럼 스크롤 상자 가장자리에 붙은 항목의 테두리가 잘리지 않고, 반쯤 가려진 항목에 키로 닿으면 온전히 보인다. 브라우저 기본 테두리가 나오던 코드·표·분할 창·회전판·사진 보기·밀기 버튼 등은 HJM 테두리를 쓰고, `Switch`와 누르는 `Card`의 겹친 테두리와 건너뛰기 도착점·처리 결과의 테두리는 사라진다.
+
+  긴 글이 여러 줄이 되는 `CommandPalette`·`TransferList`·`Sidebar`·`TagsInput` 항목에 위아래 여백이 생기고, `Checkbox`·`RadioGroup`·`TaskList`·`Menu`·`Menubar`·`EmptyState`의 긴 주소는 상자 안에서 줄바꿈된다. `CommandPalette`는 결과 수와 관계없이 위에서 10vh 자리에 머문다. `ListRow`는 Web·Native에서 긴 글자 값이 제목을 한 글자 폭으로 밀지 않고 줄바꿈된다. 낮은 화면에서는 남은 높이까지 줄어 마지막 항목까지 닿는다. `Checkbox`·`RadioGroup`·`CheckboxGroup`·`Switch`·`EmptyState`의 이름·제목·설명은 옆에 긴 글이 있어도 낱말 중간에서 끊기지 않는다. 6em까지만 지키고 긴 주소는 폼·격자·가로 줄에서도 화면을 넘지 않는다. 노드로 준 라벨은 낱말을 자르지 않으며, 거기에 넣은 긴 주소는 제품이 `overflow-wrap`을 정한다. `Form`의 칸과 선택 묶음의 제목은 그런 라벨이 있어도 폼 폭 안에 머문다. 입체 버튼·채팅 줄·스크롤되는 `Carousel`·`Splitter` 칸·`CollectionRail`의 초점 테두리는 내용에 가려지지 않고, `Splitter`는 칸 안에 고정된 줄 위에도 보인다. 입체 `outline` 버튼의 면은 평면과 같은 배경·테두리를 가져 두께 색이 비치지 않는다. 가로로 넘기는 칩과 알약 `SegmentedControl`은 좌우 여백 없는 화면을 옆으로 밀지 않는다. 여러 줄 태그의 글자가 둥근 모서리에 닿지 않는다. RTL Native `ListRow`의 줄바꿈된 값이 끝 쪽에 붙는다. `ColorPicker`의 막대는 Alt·Ctrl·⌘를 함께 누른 방향키에 값을 바꾸지 않는다. 한 줄짜리 화면은 그대로다.
+
+- 0562c99: Web 표가 좁은 폭에서 낱말을 자르지 않고 자기 상자 안에서 가로로 스크롤된다(DataTable·Table). 머리 칸은 세로 가운데, 다중 선택 칸은 20 사각형이고 묶음 행의 회색 바탕을 없앴다. `tone`을 생략한 Icon은 Button·IconButton·FloatingActionButton·Badge·BottomNavigation 안에서 그 칸의 내용색을 따른다. 프로필로 이동하는 ListRow 아바타가 글자 열을 밀지 않고, AvatarGroup은 아바타 테두리를 지우지 않으며, 짧은 Badge는 접히지 않고, 32보다 작은 원형 Skeleton은 원으로 남는다.
+
+  Web의 `small` IconButton 아이콘이 레시피 값 20으로 그려진다(전에는 안쪽 여백 때문에 18로 줄었다). `edge`를 준 Web ghost Button은 투명 테두리를 두 번 세어 1 더 나가던 것을 고쳤다.
+
+- e799a13: `CircularPhotoCropper`, `ImageViewer`, `ImmersiveOverlay`가 iPhone에서 상태 막대를 창이 놓인 뒤에 정한다. 창이 뜨기 전에 정한 값은 React Native의 iOS Modal이 앱의 색으로 되돌려, 밝은 테마에서 시계와 배터리가 검은 사진 바탕에 묻혔다.
+
+## 2.9.0
+
+### Minor Changes
+
+- f713f6f: `CellGrid`(`@hjmds/react-native/cell-grid`, 베타, root 아님)를 추가했다. 열 수가 정해진 누르는 칸 격자로, 판(`variant="board"`, 2~10열)과 키패드(`variant="keypad"`, 3~5열) 두 모양이 있다. 칸 크기는 창이 아니라 자기 자리의 폭(높이가 묶이면 높이도)에서 내림으로 정하고 첫 측정 전에는 그리지 않는다. 판 칸은 32pt, 키패드 키는 44×52pt보다 작아지면 거절한다. 칸마다 `button` 역할·선택·비활성 상태를 알리고, 눌림은 상태 층만 바로 켜고 `motion.fast`로 지운다. 계약은 `@hjmds/design-contracts/components/cell-grid`(`cellGridRecipe`·`validateCellGrid`·`resolveCellGridLayout`·`resolveCellGridTone`).
+
+  `resolveInnerRadius(outer, padding)`(`@hjmds/design-contracts/foundations`)를 추가했다. 바깥 반경에서 안쪽 여백을 뺀 값 이하의 가장 큰 radius 토큰을 돌려주는 동심 반경 규칙이다. 기존 recipe 값은 바꾸지 않았다.
+
+- f713f6f: `@hjmds/react-native/embeddability.json`을 추가했다. 공개 export(subpath + 이름)마다 `presentation`(`window`·`contained`·`none`), subpath가 불러오는 선택 peer(`optionalPeers`), 주소를 받는지(`takesAddress`), ref를 주고받는지(`handsOutRef`)를 소스에서 파생해 적는다. 앱 안에 다른 UI를 담는 호스트(Utilverse 미니앱)가 손으로 적던 목록 대신 읽는다. `pnpm api-map:sync`가 만든다.
+
+  `OverlayRegion` 안에서 `Grid`·`DescriptionList`·`StatisticGroup`의 breakpoint와 측정 전 폭, `FloatingActionButton` 라벨 최대 폭, `ToastRegion`의 카드 폭·높이가 창 대신 region의 측정 크기를 따른다. region 밖의 동작은 바뀌지 않는다.
+
+- f713f6f: `FlipCard`(`@hjmds/react-native/flip-card`, 베타, root 아님)를 추가했다. 카드 전체를 눌러 다른 면을 보는 두 면 카드다(controlled `face`·`onFaceChange`). 각도 값 하나를 `spring.responsive`로 몰아 앞면 0→180°, 뒷면 180→360°로 돌리고 90°에서 투명도로 면을 바꾼다(`backfaceVisibility`에 기대지 않는다). 동작 줄이기에서는 회전 없이 `motion.fast` 투명도 교체다. 두 면을 함께 마운트하고 안 보이는 면은 터치와 낭독에서 뺀다. `pressToFlip={false}`면 루트는 묶음일 뿐이다. 계약은 `@hjmds/design-contracts/components/flip-card`. 구성 지침 "앞면과 상세 정보 전환"은 버튼으로 오가는 정보 카드로 역할을 좁혔다.
+- f713f6f: List now defaults to `appearance="filled"` (one bordered card) instead of `plain`, from `listRecipe.defaults.appearance`. A list that sits inside a card or sheet, or that wants bare rows, states `appearance="plain"`.
+- f713f6f: `ListRow selected`의 기본 모양을 바꿨다(2026-12-08 사용자 결정). 선택된 행은 회색 배경(`selection.background`)과 각진 1pt `borderControl` 테두리 대신, 배경·테두리 없이 행 끝에 브랜드색 Lucide `check`(`glyph.sm`, Icon `strong`, `content.brand`)를 그린다. 둥근 `List appearance="filled"` 카드 안에서 각진 회색 상자가 거칠어 보였기 때문이다. 순서는 trailing → check → disclosure chevron이며 체크가 chevron을 대신하지 않는다. `selected={false}`인 행은 같은 크기의 빈 상자를 미리 둬서 선택이 바뀌어도 trailing 위치·제목 줄바꿈·행 높이가 움직이지 않고, `selected`를 생략한 행은 상자가 없다. 체크는 장식이며 선택 상태는 기존 `aria-pressed`·`aria-current`·`accessibilityState.selected`가 전한다.
+
+  recipe: `listRowRecipe.selectionMark`를 추가하고 더 그리지 않는 `listRowRecipe.states.selectedBackground`를 뺐다. Native ListRow는 선택 테두리 자리였던 투명 1pt 테두리를 없애고 recipe 여백을 그대로 쓴다(글자 위치·행 높이 동일). Web은 `.hjm-list-row[data-state="selected"]`·`.hjm-list-row-frame[data-state="selected"]`의 배경·inset 테두리를 지웠다. 체크 간격 변수는 같은 릴리스의 선택 종류 정리(`selection-treatment.md`)에서 공통 `--hjm-selection-mark-gap`으로 합쳤다. 공개 prop은 바뀌지 않았다.
+
+- f713f6f: 모션 규칙의 빈 곳을 채웠다(2026-12-08 HJM 확장 설계 §3).
+
+  - `EnterStagger`·`IconTransition`(Native `@hjmds/react-native/content-transition`, 베타): 구획 순차 진입은 마운트 때 한 번, 자식 사이 40ms·6번째에서 멈춤·8 상승(`stagger` 토큰 신설), 동작 줄이기에서는 함께 투명도만. 아이콘 교체는 이전 글리프가 `motion.fast` 동안 줄며 사라지고 새 글리프가 0.8에서 커진다(`contentTransitionMotion.icon`).
+  - 바뀌는 숫자는 고정폭: Native `CounterBadge`, Native·Web `Progress` 값 글자에 `numeric="tabular"`.
+  - 토큰 밖 값 정리: SegmentedControl 선택 표시 곡선을 Native·Web 모두 `easing.standard`로(전 ease-out), Native `Link` 눌림 투명도를 `opacity.pressed`로(전 0.72).
+  - 문서: 모션의 빈도 규칙·스프링 기본값, 둥글기의 동심 규칙(`resolveInnerRadius`).
+
+- f713f6f: Native `OverlayRegion`(`@hjmds/react-native/overlay-region`)을 추가했다. 그 아래에서 연 `Sheet`·`Dialog`·`AlertDialog`·`Menu`·`ImageViewer`(와 이들을 여는 `Select`·`DatePicker`·`TimePicker` 등)는 창 단위 `Modal` 대신 region 안의 층에 그려지고 region 밖으로 잘린다. 열린 동안 region 본문의 터치·접근성을 막고, Android 뒤로 가기를 맨 위 오버레이로 보내며, safe area·키보드 회피를 region 기준으로 준다. 선택 peer `react-native-teleport`(>=1.2.0)를 쓰고 루트 진입점에서는 내보내지 않는다. region 밖의 동작은 바뀌지 않는다. catalog에서는 `Dialog`의 companion이다.
+- f713f6f: 선택 행의 모양을 뜻에 따라 세 종류로 하나씩만 정의했다(2026-12-08, 설계: 포트폴리오 `docs/design/HJM_SELECTION_TREATMENT_DESIGN.md`). 같은 "선택"이 컴포넌트마다 회색 면·각진 테두리·브랜드 글자·굵기로 갈라져 고른 값·지금 보는 항목·키보드 위치가 구분되지 않았기 때문이다.
+
+  - `chosen`(고른 값): 행 끝 브랜드색 Lucide `check`(`glyph.sm`, Icon `strong`, `content.brand`)만 그리고 면·굵기는 바꾸지 않는다. 고르지 않은 행도 같은 빈 상자를 둔다. Select·Combobox·Menu(radio·다중) 옵션의 회색 면과 굵은 글자를 없앴고(사용자 결정), Web Combobox·Menu에 없던 체크를 더했다. ChoiceRow 시트는 끝 체크를 ListRow `selected`에 맡기고 Web 낭독을 `aria-current`에서 `aria-pressed`로 바꿨다. TransferList는 앞 체크박스만 남기고 행 면·테두리를 뺐다.
+  - `current`(지금 보는 항목): 테두리 없는 `selection.background` 면 + 주 글자 600. Tree 선택 노드, 선택형 Timeline 기록, DataTable 선택 행(Native는 첫 열 이름 칸만 600), Sidebar 현재 항목(브랜드 테두리·글자에서 바꿈, 사용자 결정). Web 강제 색에서는 1px `Highlight` outline을 더한다.
+  - `active`(키보드 위치): Web 캔버스 면 + 브랜드 1px 안쪽 테두리로 모양은 그대로이고, Select·Combobox·Menu·ContextMenu·Menubar·CommandPalette·Mentions·TagsInput이 같은 규칙 하나를 쓴다. Native는 누름 면 그대로다.
+  - TimePicker 휠 칸은 칸 관용 표현이라 면을 유지하는 예외다.
+
+  contracts: `selectionTreatmentContract`·`SelectionTreatmentKind`를 추가했다. `collectionItemContract`의 키 이름은 그대로이며 값은 이 계약을 가리킨다(`selectedIndicator` 값이 `selection.content`에서 `content.brand`로 바뀜). `listRowRecipe.selectionMark`·`selectRecipe/comboboxRecipe.selectionIndicator`·`menuRecipe.indicator`가 `chosen.mark`를 가리키고(`menuRecipe.indicator.color`가 `content.brand`로 바뀜), `selectRecipe/comboboxRecipe.optionLabel.selectedFontWeight`와 `timelineRecipe.item.selected.border`·`borderWidth`를 뺐다. Web CSS 변수 `--hjm-list-row-selection-gap`(미게시)은 `--hjm-selection-mark-gap`으로 합쳤다. 공개 prop과 renderer export 이름은 바뀌지 않았다.
+
+- f713f6f: `SwipeDeck`(`@hjmds/react-native/swipe-deck`, 베타, root 아님)를 추가했다. 맨 위 카드를 좌우(선택적으로 위)로 밀어 고르는 카드 더미로, 같은 일을 하는 `IconButton` 줄과 방향별 접근성 행동을 함께 둔다. controlled다: 제품이 `onCommit`에서 항목을 빼고, 날아간 뒤에도 맨 위에 남은 카드(거절)는 제자리로 돌아온다. 그리는 카드는 세 장 이하, 동작 줄이기에서는 밀기를 끄고 버튼만 남긴다. 판정은 계약 `@hjmds/design-contracts/components/swipe-deck`의 `"worklet"` 순수 함수(`lockSwipeDeckAxis`·`resolveSwipeDeckRelease`·`swipeDeckHint` 등)가 UI 스레드에서 한다. Gesture Handler·Reanimated·Worklets가 필요하다(선택 peer, `./sheet-panel`과 같은 경계).
+- f713f6f: `TimerDisplay`(`@hjmds/react-native/timer`, 베타, root 아님)를 추가했다. 제품이 저장하는 스냅숏 하나(`TimerSnapshot`)를 벽시계와의 차이로 읽어 카운트다운은 고리, 스톱워치는 숫자로 보여 준다. 초 정밀도는 다음 바뀌는 시각까지의 `setTimeout`, 100분의 1초는 33ms 간격의 animation frame으로 다시 그리고, `active={false}`·백그라운드·언마운트에서는 타이머를 남기지 않는다. `onFinish`는 `startedAt`마다 한 번이다. 계약 `@hjmds/design-contracts/components/timer`에 순수 함수(`startTimer`·`pauseTimer`·`settleTimer`·`timerRemainingMs`·`splitTimerValue`·`resolvePhasedTimer`·`nextTimerPhase` 등)와 `timerRecipe`를 둔다.
+
+  `Progress shape="circular"`는 두 반쪽 테두리 대신 TimerDisplay와 같은 SVG 고리(`internal/progress-ring.tsx`)로 그린다. 지름·두께·끝 모양(`butt`)·12시 시작 방향은 그대로다.
+
+- f713f6f: 유틸버스 미니앱 흡수 2차(`docs/design/utilverse/HJM_EXTENSION_DESIGN_2.md`)에 맞춰 네 컴포넌트를 추가형으로 넓혔다. 기존 공개 prop의 뜻은 바꾸지 않았다.
+
+  `CellGrid`(Native): `renderCell`이 세 번째 인자로 칸 내용 모양(`color`·`size`·`strokeWidth`)을 받고, `null`·`undefined`를 돌려준 칸은 `text`를 그린다. 판(`board`)에 칠하지 않는 `quiet` 톤, 데이터 시각화 팔레트에서 오는 `category1`~`category8` 톤(글자 대비 4.5:1 계약 테스트)을 더했다. `onCellPress`는 선택이 되어 생략하면 보기 전용 격자가 되고(키패드는 거절), 칸마다 `readOnly`를 줄 수 있다. 계약에 `resolveCellGridCategoryColors`·`resolveCellGridGlyphSize`·`cellGridCategoryTones`를 더했다.
+
+  `SwipeDeck`(Native): 버튼·접근성 행동으로 넘길 때 카드가 제자리에서 `motion.slow`로 날아가고 방향 표지가 함께 떠오르며, 다음 카드가 `motion.normal`로 커져 올라온다. 동작 줄이기에서는 그대로 즉시 바뀐다.
+
+  `SwipeActions`: Native를 Gesture Handler `Pan` + Reanimated로 다시 만들었다(`ReanimatedSwipeable` 제거). 열기·닫기·되튐 판정은 새 계약 `@hjmds/design-contracts/components/swipe-actions`의 `"worklet"` 함수가 하고, 오른쪽 행동은 글자 폭에 맞춘 평평한 칸으로 드러나며 행 끝의 `ellipsis` 버튼이 같은 행동을 연다. 선택 prop `onArmedChange`·`rowSurface`·`active`를 더했다. Web은 `actionsLabel`을 주면 같은 접힌 행동 모양(더보기 버튼·Esc 닫기·`rowId`/`openRowId`/`onOpenRowChange`·`rowSurface`)을 쓰고, 주지 않으면 지금 DOM 그대로다.
+
+  `VirtualList`(Web·Native): `height`를 생략하면 자리를 채운다(Native 첫 `onLayout`, Web `ResizeObserver`; 잰 높이 0이면 `TypeError`). `rowHeight`에 `"singleLine"`·`"twoLine"` 이름을 받고(`resolveVirtualListRowHeight`), `scrollRef`로 `VirtualListHandle`(`scrollToOffset`·`scrollToIndex`·`scrollToEnd`)을 넘긴다. Native는 `ScreenLayout scroll="content"` 본문에서 본문 여백만큼 뻗고, `scroll="screen"` 본문에서 자리를 채우려 하면 `TypeError`를 던지며, 시트 안에서는 `SheetScrollView`로 스크롤한다. `SheetScrollView`는 가로 바깥 여백을 감싸는 응답 상자로 옮긴다.
+
+- f713f6f: 유틸버스 미니앱 화면에서 제품이 따로 그리던 공통 크롬·면·행을 HJM 공개 API로 옮겼다(2026-12-07). 모두 추가 옵션이며 기존 기본값과 모양은 그대로다.
+
+  면과 숫자
+
+  - Surface `tone: "filled"`(Web·Native): 테마 `surface`로 채우고 테두리 없는 묶음 카드. radius를 생략하면 tone이 정한다(`filled` `xl`, 나머지는 기존과 같은 `lg`). Card `tone="filled"`도 `bordered`·`radius`를 생략하면 tone을 따른다.
+  - List `appearance: "filled"`(Web·Native): 같은 카드에 행을 담는다. `listRecipe.appearances`가 색 역할과 radius를 소유한다. 떠 있는 면(시트·대화상자 `surface="elevated"`) 안에서는 `surfaceAlt`로 칠해 면과 구분된다.
+  - Statistic `density: "hero"`(Web·Native): 화면의 결과 숫자 하나를 `heroNumeric` 44/52 고정폭 숫자로 그린다. `StatisticGroup`은 받지 않는다(`validateStatisticGroupDensity`). Web은 `--hjm-type-hero-numeric-size`·`-line-height` 변수를 낸다.
+  - StatisticGroup `arrangement: "inline"`과 `getItemAction`(Web·Native): 값 → 이름 순의 한 줄 메타 통계("7 써본 사람 · 5 팔로워"), 항목마다 선택적 누름 행동. `getItemAction`은 inline에서만 받는다.
+
+  오버레이
+
+  - Dialog·AlertDialog·Sheet `surface: "elevated"`(Web·Native): 캔버스색 어두운 화면 위에서 떠 있는 면으로 칠한다.
+  - Sheet `titleVisibility: "visible"`(Web·Native): 손잡이 아래 작은 시작 정렬 제목.
+  - ChoiceRow 시트(Web·Native): 작은 제목 아래 `List appearance="filled"` 카드 하나와 선택된 행 끝의 체크. 이미 체크된 행을 누르면 저장 없이 닫힌다. 선택 상태는 Native `selected`, Web `aria-current`.
+  - ChoiceRow `open`·`onOpenChange`(Web·Native, 둘 다 주거나 생략): 화면이 초점을 잃을 때 호스트가 시트를 닫을 수 있다. 생략하면 지금처럼 ChoiceRow가 열림을 소유한다.
+  - ChoiceRow `leadingIcon`(Web·Native): 행 표시를 ListRow `leadingIcon`으로 그려 주변 설정 행과 같은 색 판을 쓴다. `leading`과 함께 줄 수 없다.
+  - PhotoSourceSheet `onRemove`·`labels.remove`·`appearance: "filled"`·`surface`(Web·Native): 현재 사진 지우기 행을 마지막 카드에 따로 둔다(`validatePhotoSourceRemoval`).
+  - 내부 사진 보기·자르기 화면은 제품 brand palette를 이어받는다(Provider `brandPaletteMode: "extend"`).
+
+  행·링크·배지
+
+  - ListRow `leadingIcon`(Web·Native): 평면 색 판 위 흰 글리프(`plate`) 또는 판 없는 글리프(`glyph`). `leading`과 함께 줄 수 없다. 그라데이션은 없다.
+  - Link `tone: "neutral"`·`size: "small"`(Web·Native).
+  - CounterBadge `dot`(Native, Web과 같게)과 NotificationBell `indicator: "dot"`(Web·Native): 숫자 없는 점을 글리프 모서리에 둔다(`resolveIconButtonDotOffset`).
+  - FollowListScreen `density`(Web, Native와 같게).
+  - Native ToastRegion·Web ToastProvider `topOffset`: 화면 머리 높이(`screenHeaderHeight`)만큼 위쪽 알림을 내린다.
+
+  화면 크롬
+
+  - BottomNavigation `capsule`: `leadingAction`과 `configuration.primaryActionPlacement: "inline"`(`resolveBottomNavigationInlineActionIndex`·`validateBottomNavigationLeadingAction`, `bottomNavigationRecipe.leadingAction`).
+  - `TopBarActionGroup`(Web·Native): 끝 열 도구 2~3개를 구분선 있는 한 알약으로 묶는다(`validateTopBarActionGroup`, `topBarRecipe.actionGroup`).
+  - `EntryFocusBoundary`(Web·Native, `/screens`): 화면 안에 끼운 미리보기 화면이 진입 초점을 가져가지 않게 한다.
+
+  새 베타 컴포넌트(독립 하위 경로, root 아님)
+
+  - `IdentityLink`(`/identity-link`): 22 아바타와 닉네임을 한 프로필 링크로, 흐린 꼬리는 링크 밖에(`identityLinkRecipe`·`validateIdentityLink`).
+  - `QuickActions`(`/quick-actions`): 대등한 동작 2~4개를 같은 폭 타일 한 줄로(`quickActionsRecipe`·`validateQuickActions`).
+  - `ItemSummary`(`/item-summary`): 항목 상세 머리 — 56 그림, 만든 사람, 제목, 설명, 원본 링크, 통계 줄(`itemSummaryRecipe`·`validateItemSummary`).
+
+  공개 지도: 2026-11-04에 분류 없이 내보낸 `CalendarFoldHeader`를 Calendar 보조 이름으로 분류했다.
+
+## 2.8.1
+
+### Minor Changes
+
+- e9e0ce2: Add `emphasis`, `stroke` and `lowSample` to chart series so one line chart can compare a highlighted series against thinner, dashed context lines, while small-sample observations stay off the line and out of the automatic value domain.
+- e9e0ce2: Add `selectionTone="brand"` to selectable Chips: the selected chip uses the opaque primary plate, matching SegmentedControl brand selection.
+- e9e0ce2: Add `loadingPlaceholder` to ScreenLayout and CompositionLayout: a skeleton drawn in the content's place while loading, announced once as busy, instead of the centered Spinner.
+- e9e0ce2: Add a `strong` Tag variant: the outline capsule on the canvas plate with a control-strength border and primary text, so tags stay distinct on white cards.
+
+### Patch Changes
+
+- e9e0ce2: Keep the screen gutter above the home indicator at the end of a screen-scrolled body (16 + safeAreaBottom); footers keep max(16, safeAreaBottom).
+
+## 2.8.0
+
+### Minor Changes
+
+- edf7284: Add shared Cartesian chart summaries with fixed selected values, aligned comparison legends, readable category ticks, and extrema outside the plot. Keep plot-only consumers compatible and preserve missing observations.
+
+### Patch Changes
+
+- 670d3e2: DataTable `fill={false}` keeps natural column widths in short tables instead of stretching the scrolling columns to the container.
+- b535e3a: Fix record display defects found in the 2026-11-06 review: multi-series line and bar charts show a series legend by default, sparklines bridge interior gaps and keep isolated points, table heat uses the dataviz red–blue diverging pair instead of the violet status accent, the line score team column gets a pinned edge, the matrix my-team tint stays on the row name, and Web circular progress shows its ring content.
+- 4ad319a: Reset nested scroll touch ownership at the sheet boundary so dragging the handle still dismisses the sheet after interacting with an embedded list.
+- 4ad319a: Keep nested list scrolling separate from Sheet dismissal. Connect Select, Combobox, ScreenLayout and SearchScreen to the Sheet scroll owner, expose SheetScrollView for custom and virtualized lists, protect time-input wheels, and retain the activating movement when React Native grants the responder. A gesture starting mid-list remains a list scroll after reaching the top.
+
+## 2.4.0
+
+### Minor Changes
+
+- 8731cd8: Calendar에 `fold`(`expanded`·`onExpandedChange`·`label`)를 추가했다. 접으면 선택한 날짜(없으면 오늘)가 있는 주만 보이고, 격자 아래 손잡이로 그 자리에서 한 달을 펼친다. 보이는 줄은 공용 `resolveCalendarVisibleRows`, 손잡이 크기는 `calendarRecipe.fold.handle`이 정한다.
+- 8731cd8: SegmentedControl pills accept a controlled `value={null}` that selects no pill, for filters that page their options (a decade of season years) while the chosen value sits on another page. Pressing a pill still reports its value. Connected and text presentations reject `null` with a TypeError. Web hides the sliding highlight when nothing is selected.
+- 8731cd8: Select items accept an optional `selectedLabel`, shown in the closed field when the item is chosen; the option list and the accessible value keep `label`. A full option name with its code ("도루저지율 (CSP)") wrapped a half-width field to two lines.
+
+  ShortcutRail paints a 24px remove (×) part instead of the full 44px target and drops the label's trailing padding beside it, so a removable chip no longer reads about twice its label. The remove target stays 44px by extending past the chip's trailing edge (`shortcutRailRecipe.removeWidth`/`removeHitSlop`).
+
+  Horizontal card RadioGroups use the same 8px gap as vertical ones (`selectionGroupRecipe.orientations.horizontal.gap.card`, was 16), so a date-card rail no longer reads as scattered cards.
+
+- 8731cd8: Select에 `selectionMode="multiple"`(`selectedKeys`·`onSelectedKeysChange`·`formatSelectedLabels`)을 추가했다. 목록을 닫지 않고 항목을 토글하며 필드는 고른 이름을 목록 순서대로 잇는다.
+- 8731cd8: Table columns centre their header and cells by default (`dataTableColumnDefaults.align` is now `center`) for DataTable on Web and Native and for the Web Table. Record tables hold mostly short counts under headers of very different length, so end-aligned numbers looked scattered. `align` is kept for compatibility. Native non-text cells now follow the resolved column alignment instead of falling back to start when `align` is unset.
+
+## 2.3.0
+
+### Minor Changes
+
+- 4515a79: Add PhotoAttachmentField and AttachedPhoto to the image-viewer subpath: one optional photo under written content, shared by Spint marks and Diairy letters. A small "photo" action opens the common PhotoSourceSheet; the attached photo shows as a preview (opens ImageViewer) with an always-visible corner remove button. The product uploads at submit. The contract adds photoAttachmentRecipe, resolvePhotoAttachmentActions and resolvePhotoAttachmentPreviewSize. PhotoSourceSheet keeps its screen-flows export.
+
+  Support product decoration around the photo preview and a controlled source sheet, transparent PNG drawing for stickers, and an optional input content font on both renderers.
+
+### Patch Changes
+
+- a30f132: Reserve space for persistent line-chart cursor bubbles and bottom extreme labels so high and low values stay visible inside the chart.
+
 ## 2.2.0
 
 ### Patch Changes
@@ -26,7 +542,6 @@
 - Updated dependencies [ad9e323]
 - Updated dependencies [a58db00]
   - @hjmds/design-contracts@3.0.0
-
 
 ## 3.0.0
 

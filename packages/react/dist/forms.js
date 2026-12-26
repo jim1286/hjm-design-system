@@ -1,24 +1,20 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { control } from "@hjmds/design-contracts/foundations";
+import { fieldEndOverhang } from "./internal/field-end.js";
 import { fieldRecipe, } from "@hjmds/design-contracts/recipes/base";
 import { iconRecipe, searchFieldRecipe, } from "@hjmds/design-contracts/recipes";
 import { passwordFieldRecipe, resolvePasswordFieldDescriptor, } from "@hjmds/design-contracts/components/password-field";
 import { getOtpFieldSlotValues, otpFieldRecipe, resolveOtpFieldValue, } from "@hjmds/design-contracts/components/otp-field";
 import { resolveCharacterCount, resolveCharacterCountMaxLength, shouldAnnounceCharacterCount, } from "@hjmds/design-contracts/character-count";
-import { createContext, forwardRef, useContext, useEffect, useId, useLayoutEffect, useRef, useState, } from "react";
+import { forwardRef, useContext, useEffect, useId, useLayoutEffect, useRef, useState, } from "react";
+import { FieldDisabledOpacityContext } from "./internal/slot-contexts.js";
 import { composeRefs, classNames, isAriaInvalid, useControllableState } from "./internal.js";
 import { useInitialFocusTarget } from "./internal/initial-focus.js";
 import { Icon } from "./supplemental-display.js";
 import { FieldError } from "./internal/field-error.js";
 import { X } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
-/*
-  How far a disabled field fades its label and control (fieldRecipe.disabledScope). The
-  frame defaults to fieldRecipe.disabledOpacity; SearchField and PasswordField render
-  through the public TextField, so they hand their own recipe value down this
-  module-private context instead of widening TextField's public props.
-*/
-const FieldDisabledOpacityContext = createContext(undefined);
 function FieldFrame({ controlId, label, description, error, descriptionId, errorId, required = false, disabled = false, focused = false, invalid = false, variant = fieldRecipe.defaults.variant, shape = fieldRecipe.defaults.shape, align = fieldRecipe.defaults.align, disabledOpacity, className, children, layoutStyle, style, ...props }) {
     // A grouped field may reference one external error; aria-invalid must still
     // use the invalid recipe even when no inline error copy is repeated.
@@ -181,11 +177,11 @@ export const SearchField = forwardRef(function SearchField({ value: valueProp, d
     return (_jsx(FieldDisabledOpacityContext.Provider, { value: searchFieldRecipe.states.disabledOpacity, children: _jsx(TextField, { ...props, ref: composeRefs(inputRef, forwardedRef), type: "search", value: value, "data-size": size, "data-loading": loading || undefined, disabled: disabled, "aria-busy": loading || ariaBusy || undefined, fieldClassName: classNames("hjm-search-field", fieldClassName), leading: leading ?? (renderSearchIcon ? renderSearchIcon(iconAppearance) : undefined), onChange: (event) => {
                 setValue(event.currentTarget.value);
                 onChange?.(event);
-            }, trailing: loading ? (_jsx("span", { className: "hjm-search-field__spinner", "aria-hidden": "true", children: renderLoadingIndicator?.(iconAppearance) })) : canClear ? (_jsx("button", { type: "button", className: "hjm-search-field__clear", "aria-label": clearLabel, onMouseDown: (event) => event.preventDefault(), onClick: () => {
+            }, trailing: loading ? (_jsx("span", { className: "hjm-search-field__spinner", "aria-hidden": "true", style: { inlineSize: iconAppearance.size, blockSize: iconAppearance.size }, children: renderLoadingIndicator?.(iconAppearance) })) : canClear ? (_jsx("button", { type: "button", className: "hjm-search-field__clear", style: fieldEndOverhang(searchFieldRecipe.sizes[size].clearDiameter, iconAppearance.size), "aria-label": clearLabel, onMouseDown: (event) => event.preventDefault(), onClick: () => {
                     setValue("");
                     onClear?.();
                     inputRef.current?.focus();
-                }, children: renderClearIcon?.(iconAppearance) ?? _jsx(LucideGlyph, { node: X }) })) : trailing }) }));
+                }, children: renderClearIcon?.(iconAppearance) ?? _jsx(LucideGlyph, { node: X, size: iconAppearance.size }) })) : trailing }) }));
 });
 /** Password input with an independently controlled, selection-safe reveal action. */
 export const PasswordField = forwardRef(function PasswordField({ value: valueProp, defaultValue = "", onValueChange, onChange, revealed: revealedProp, defaultRevealed = false, onRevealedChange, autofillHint, revealLabel, concealLabel, size = passwordFieldRecipe.defaults.size, renderToggleIcon, fieldClassName, className, disabled, readOnly, ...props }, forwardedRef) {
@@ -220,10 +216,12 @@ export const PasswordField = forwardRef(function PasswordField({ value: valuePro
         revealed,
         disabled: disabled ?? false,
     };
-    return (_jsx(FieldDisabledOpacityContext.Provider, { value: passwordFieldRecipe.states.disabledOpacity, children: _jsx(TextField, { ...props, ref: composeRefs(inputRef, forwardedRef), autoComplete: autofillHint === "none" ? "off" : autofillHint === "current" ? "current-password" : "new-password", className: classNames("hjm-password-field__input", className), disabled: disabled, fieldClassName: classNames("hjm-password-field", `hjm-password-field--${size}`, fieldClassName), onChange: (event) => {
+    return (_jsx(FieldDisabledOpacityContext.Provider, { value: passwordFieldRecipe.states.disabledOpacity, children: _jsx(TextField, { ...props, ref: composeRefs(inputRef, forwardedRef), 
+            // Shown, it is a text input: a keyboard would capitalise or correct it, and a browser's spelling check may send it out.
+            autoCapitalize: "none", autoCorrect: "off", spellCheck: false, autoComplete: autofillHint === "none" ? "off" : autofillHint === "current" ? "current-password" : "new-password", className: classNames("hjm-password-field__input", className), disabled: disabled, fieldClassName: classNames("hjm-password-field", `hjm-password-field--${size}`, fieldClassName), onChange: (event) => {
                 setValue(event.currentTarget.value);
                 onChange?.(event);
-            }, readOnly: readOnly, trailing: (_jsx("button", { "aria-label": resolved.toggleAccessibleName, className: "hjm-password-field__toggle", "data-revealed": revealed || undefined, disabled: disabled, onClick: () => {
+            }, readOnly: readOnly, trailing: (_jsx("button", { "aria-label": resolved.toggleAccessibleName, className: "hjm-password-field__toggle", style: fieldEndOverhang(control.minTouchTarget, toggleAppearance.size), "data-revealed": revealed || undefined, disabled: disabled, onClick: () => {
                     const input = inputRef.current;
                     if (input && input.selectionStart !== null && input.selectionEnd !== null) {
                         selectionRef.current = {
@@ -264,7 +262,7 @@ export const OtpField = forwardRef(function OtpField({ id, label, description, e
                     }, onFocus: (event) => {
                         setFocused(true);
                         onFocus?.(event);
-                    }, pattern: "[0-9]*", readOnly: readOnly || busy, required: required, type: "text", value: value }), _jsx("div", { "aria-hidden": "true", className: "hjm-otp-field__slots", children: slots.map((digit, index) => (_jsx("span", { className: "hjm-otp-field__slot", "data-state": error
+                    }, pattern: "[0-9]*", readOnly: readOnly || busy, required: required, type: "text", value: value }), _jsx("div", { "aria-hidden": "true", className: "hjm-otp-field__slots", children: slots.map((digit, index) => (_jsx("span", { className: "hjm-otp-field__slot", "data-active": (focused && index === activeIndex) || undefined, "data-state": error
                             ? "invalid"
                             : focused && index === activeIndex
                                 ? "focused"

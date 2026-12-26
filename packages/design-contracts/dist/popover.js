@@ -1,6 +1,6 @@
 import { isObject, rejectUnknownKeys } from "./internal/object-validation.js";
 import { floatingSurfaceContract } from "./component-contracts.js";
-import { motionPreset, spacing } from "./foundations.js";
+import { overlayMotion, spacing } from "./foundations.js";
 export const popoverDescriptorDefaults = {
     placement: "bottom",
     align: "start",
@@ -111,7 +111,7 @@ export const popoverRecipe = {
     collisionPadding: spacing.xs,
     minWidth: 240,
     maxWidth: 360,
-    transition: { enter: motionPreset.enter, exit: motionPreset.exit },
+    transition: { enter: overlayMotion.menu.enter, exit: overlayMotion.menu.exit },
 };
 /**
  * Literal scenario names for behaviorRegistry.popover (lead wires into

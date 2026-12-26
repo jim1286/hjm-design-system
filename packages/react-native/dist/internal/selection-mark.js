@@ -11,15 +11,17 @@ import { LucideGlyph } from "./lucide-glyph.js";
  * rather than their own 16pt mark (2026-10-17 review: the 16pt box with radius sm read as a radio).
  * The check and dash are fixed-size Lucide artwork: HJM Text scales with textScale even when OS scaling is off.
  */
-export function SelectionMark({ kind = "checkbox", checked, size = "medium", invalid = false, children }) {
+export function SelectionMark({ kind = "checkbox", checked, size = "medium", invalid = false, onBrand = false, children }) {
     const theme = useHjmNativeTheme();
     const control = selectionControlRecipe.sizes[size].control;
     const mark = control * 0.7, markStroke = 2 * 24 / mark;
     const selected = checked !== false;
-    const ink = resolveColorReference(selectionControlRecipe.states.indicator, theme.palette);
+    const swapped = onBrand && selected && !invalid;
+    const ink = resolveColorReference(swapped ? selectionControlRecipe.states.checkedBackground : selectionControlRecipe.states.indicator, theme.palette);
+    const checkedFill = swapped ? selectionControlRecipe.states.indicator : selectionControlRecipe.states.checkedBackground;
     const border = invalid
         ? selectionControlRecipe.states.invalidBorder
-        : selected ? selectionControlRecipe.states.checkedBorder : selectionControlRecipe.states.idleBorder;
+        : swapped ? checkedFill : selected ? selectionControlRecipe.states.checkedBorder : selectionControlRecipe.states.idleBorder;
     const artwork = children != null ? children : kind === "radio"
         ? checked === true ? _jsx(View, { style: { backgroundColor: ink, borderRadius: theme.tokens.radius.full, height: control * selectionControlRecipe.radioDotRatio, width: control * selectionControlRecipe.radioDotRatio } }) : null
         // Lucide Check/Minus at 70% of the box keep the earlier ~10pt mark, with the 2pt line held in points. A check
@@ -29,7 +31,7 @@ export function SelectionMark({ kind = "checkbox", checked, size = "medium", inv
                 : null;
     return _jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", style: {
             alignItems: "center",
-            backgroundColor: resolveColorReference(selected ? selectionControlRecipe.states.checkedBackground : selectionControlRecipe.states.idleBackground, theme.palette),
+            backgroundColor: resolveColorReference(selected ? checkedFill : selectionControlRecipe.states.idleBackground, theme.palette),
             borderColor: resolveColorReference(border, theme.palette),
             borderRadius: theme.tokens.radius[selectionControlRecipe.shapes[kind]],
             borderWidth: selectionControlRecipe.indicatorBorderWidth,

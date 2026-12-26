@@ -4,30 +4,40 @@ import { Button } from "./actions.js";
 import { useInitialFocusTarget } from "./internal/initial-focus.js";
 import { setInputVisibilityFrame } from "./internal/field-visibility.js";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
+import { GlyphAppearanceContext, GlyphAppearanceProvider, IconInkContext, IconInkProvider } from "./internal/glyph-appearance.js";
 import { InheritedTextColorContext } from "./internal/text-colors.js";
 import { SelectionMark } from "./internal/selection-mark.js";
-import { FieldMessage, FieldStateRing, NativeFieldFrame, fieldCaretProps, useFieldErrorAnnouncement, webEditorOutlineReset, } from "./internal/field-frame.js";
+import { PhysicalLayer } from "./internal/physical-layer.js";
+import { RailChipWidthContext } from "./internal/rail-chip.js";
+import { physicalScrollOffset, readingScrollOffset, scrollToX } from "./internal/reading-scroll.js";
+import { useSelectionIndicator } from "./internal/selection-indicator.js";
+import { PressableSurface, resolvePressTarget } from "./internal/pressable-surface.js";
+import { FieldMessage, FieldStateRing, NativeFieldFrame, fieldCaretProps, keyboardDoneProps, useFieldErrorAnnouncement, singleLineEditorLineHeight, useFieldControlFrame, webEditorReset, fieldActionOverhang, } from "./internal/field-frame.js";
+import { HELD_TEXT_APPLY_MS, wasMadeOnHeldText } from "./internal/held-text.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
-import { control, glyph, spacing, typography, easing as easingCurve, motion as motionTiming, } from "@hjmds/design-contracts/foundations";
+import { control, glyph, opacity as opacityToken, spacing, spring, typography, } from "@hjmds/design-contracts/foundations";
 import { fieldRecipe, resolveFieldFrameState, } from "@hjmds/design-contracts/recipes/base";
-import { chipRecipe, searchFieldRecipe, segmentedControlRecipe, selectionControlRecipe, selectionGroupRecipe, switchRecipe, } from "@hjmds/design-contracts/recipes";
+import { chipRecipe, searchFieldRecipe, segmentedControlRecipe, selectionControlRecipe, selectionGroupRecipe, resolveSwitchThumbColor, switchRecipe, } from "@hjmds/design-contracts/recipes";
 import { visibleControlHeight } from "@hjmds/design-contracts/components/design-system-provider";
 import { passwordFieldRecipe, resolvePasswordFieldDescriptor, } from "@hjmds/design-contracts/components/password-field";
 import { getOtpFieldSlotValues, otpFieldRecipe, resolveOtpFieldValue, } from "@hjmds/design-contracts/components/otp-field";
 import { characterCountRecipe, resolveCharacterCount, resolveCharacterCountMaxLength, shouldAnnounceCharacterCount, } from "@hjmds/design-contracts/character-count";
 import { getCheckboxNextState, reconcileCheckboxSelection, resolveControlAccessibleName, resolveInitialRadioValue, resolveRadioTabStop, resolveInitialTabValue, reconcileRadioSelection, resolveScrollRevealOffset, selectionGroupBehaviorDefaults, toggleCheckboxSelection, validateCheckboxSelection, validateRadioSelection, validateSelectionItems, } from "@hjmds/design-contracts/behaviors";
-import { Children, Fragment, forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, } from "react";
-import { AccessibilityInfo, ActivityIndicator, Animated, AppState, Easing, Platform, Pressable, ScrollView, Switch as NativeSwitch, Text as NativeText, TextInput, View, } from "react-native";
+import { Children, Fragment, forwardRef, useCallback, useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, } from "react";
+import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, ScrollView, Text as NativeText, TextInput, View, } from "react-native";
+import { useScrollerState } from "./internal/scroller-state.js";
 import { mixedCheckboxState, useControllableState } from "./internal/state.js";
-import { isWebRenderer, webChoiceProps, webOnly } from "./internal/web-a11y.js";
-import { logicalTextAlign, minimumTargetStyle, resolveNativeFontStyle, resolveNativeTextScaleProps, } from "./internal/styles.js";
+import { webChoiceProps, webOnly } from "./internal/web-a11y.js";
+import { logicalTextAlign, minimumTargetStyle, resolveNativeFontStyle, resolveNativeTextScaleProps, resolveNativeThumbStyle, } from "./internal/styles.js";
 import { Grid, Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 import X from "lucide-react-native/icons/x";
 import Check from "lucide-react-native/icons/check";
+import Minus from "lucide-react-native/icons/minus";
 import Eye from "lucide-react-native/icons/eye";
 import EyeOff from "lucide-react-native/icons/eye-off";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { settleValue } from "./internal/settle-value.js";
 function resolveFieldAccessibleName(label, accessibilityLabel) {
     const visibleLabel = label?.trim();
     const explicitAccessibleName = accessibilityLabel?.trim();
@@ -69,7 +79,7 @@ function CharacterCountRow({ state }) {
     const color = colors[characterCountRecipe.colors[tone]];
     return (_jsxs(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", testID: "hjm-field-character-count", style: { flexDirection: "row", alignItems: "flex-start", gap: characterCountRecipe.gap, direction: environment.direction }, children: [state.message ? _jsx(Text, { variant: characterCountRecipe.textVariant, style: { color, flex: 1 }, children: state.message }) : null, _jsx(Text, { variant: characterCountRecipe.textVariant, style: { color, flexShrink: 0, marginStart: "auto", fontVariant: [characterCountRecipe.numeric], fontWeight: characterCountRecipe.counterFontWeight[tone] }, children: state.counter })] }));
 }
-const FieldRenderer = forwardRef(function FieldRenderer({ label, value, defaultValue = "", onValueChange, description, error, invalid = false, accessibilityHint, required = false, disabled = false, busy = false, variant = fieldRecipe.defaults.variant, shape, accessibilityLabel, layoutStyle, allowFontScaling, multiline, maxVisibleLines, minVisibleLines, align = fieldRecipe.defaults.align, contentFontFamily, search, recipeMinHeight, recipeTextVariant, disabledOpacity, searchSize = searchFieldRecipe.defaults.size, leading, trailing, leadingAction, hjmCompactMultiline = false, hjmDescriptionAlign = "start", initialFocusTarget, onBlur, onFocus, onContentSizeChange, onSelectionChange, characterCount, maxLength: ownMaxLength, ...props }, ref) {
+const FieldRenderer = forwardRef(function FieldRenderer({ label, value, defaultValue = "", onValueChange, description, error, invalid = false, accessibilityHint, required = false, disabled = false, busy = false, variant = fieldRecipe.defaults.variant, shape, accessibilityLabel, layoutStyle, allowFontScaling, multiline, maxVisibleLines, minVisibleLines, align = fieldRecipe.defaults.align, contentFontFamily, search, recipeMinHeight, recipePaddingHorizontal, recipeTextVariant, disabledOpacity, searchSize = searchFieldRecipe.defaults.size, leading, trailing, leadingAction, hjmCompactMultiline = false, hjmHeld = false, hjmDescriptionAlign = "start", initialFocusTarget, onBlur, onChange, onFocus, onContentSizeChange, onSelectionChange, characterCount, maxLength: ownMaxLength, ...props }, ref) {
     const resolvedDisabledOpacity = disabledOpacity ?? (search ? searchFieldRecipe.states.disabledOpacity : fieldRecipe.disabledOpacity);
     const theme = useHjmNativeTheme();
     const { colors, environment, textScaling } = theme;
@@ -93,6 +103,34 @@ const FieldRenderer = forwardRef(function FieldRenderer({ label, value, defaultV
         defaultValue,
         ...(onValueChange === undefined ? {} : { onChange: onValueChange }),
     });
+    /** The last hold (hjmHeld), while a change made during it can still be reported. */
+    const lastHold = useRef(null);
+    const changedAt = useRef(null);
+    useLayoutEffect(() => { if (hjmHeld)
+        lastHold.current = { text: currentValue, from: performance.now(), until: null }; }, [hjmHeld]);
+    useLayoutEffect(() => {
+        const hold = lastHold.current;
+        if (hold && hold.until === null && currentValue !== hold.text)
+            hold.until = performance.now();
+    }, [currentValue, hjmHeld]);
+    /**
+     * A key pressed while the field was held can be reported after it was let go and cleared, and it carries the held
+     * text with it: taken as the value it would bring a sent message back. It goes, new letter included, as every letter
+     * typed while held does. While the value is still the held one (the send failed) typing goes on from it.
+     */
+    const isLateHeldChange = (next) => {
+        const hold = lastHold.current, at = changedAt.current;
+        if (hold === null)
+            return false;
+        if (at !== null && wasMadeOnHeldText(hold, currentValue, next, at)) {
+            // The editor refused the clear because of this very change, and is told again only now.
+            hold.until = performance.now();
+            return true;
+        }
+        if (hold.until === null || at === null || at > hold.until + HELD_TEXT_APPLY_MS)
+            lastHold.current = null;
+        return false;
+    };
     // Disabled and read-only fields are never focused on entry (busy plain fields are locked too).
     useInitialFocusTarget(inputRef, initialFocusTarget, () => !disabled && !props.readOnly && props.editable !== false && (search || !busy));
     const supportText = description;
@@ -106,20 +144,7 @@ const FieldRenderer = forwardRef(function FieldRenderer({ label, value, defaultV
         (search ? searchFieldRecipe.defaults.shape : fieldRecipe.defaults.shape);
     const searchSizing = searchFieldRecipe.sizes[searchSize];
     const resolvedMaxVisibleLines = maxVisibleLines ?? fieldRecipe.multilineMaxVisibleLines;
-    // The frame keeps its resting border in every state; FieldStateRing draws the heavier state stroke inward and the
-    // focus halo outside, so neither focus nor validity resizes the frame or moves the text (resolveFieldFrameState).
-    const borderWidth = search ? searchFieldRecipe.borderWidth : fieldRecipe.borderWidth;
-    const frameState = resolveFieldFrameState({ focused: focused && !disabled, invalid: Boolean(error) || invalidState });
-    const borderColor = search
-        ? resolveColorReference(error || invalidState
-            ? searchFieldRecipe.colors.invalid
-            : focused
-                ? searchFieldRecipe.colors.focus
-                : searchFieldRecipe.colors.border, theme.palette)
-        : colors[frameState.border];
-    const backgroundColor = search && variant === fieldRecipe.defaults.variant
-        ? resolveColorReference(searchFieldRecipe.colors.background, theme.palette)
-        : colors[fieldRecipe.variants[variant].background];
+    const borderWidth = fieldRecipe.borderWidth;
     const placeholderColor = search
         ? resolveColorReference(searchFieldRecipe.colors.placeholder, theme.palette)
         : colors[fieldRecipe.placeholder.color];
@@ -131,7 +156,7 @@ const FieldRenderer = forwardRef(function FieldRenderer({ label, value, defaultV
         : allowFontScaling === false
             ? 1
             : Math.min(textScaling.scale, props.maxFontSizeMultiplier && props.maxFontSizeMultiplier > 0 ? props.maxFontSizeMultiplier : Infinity);
-    const singleLineMinHeight = Math.ceil(textStyle.lineHeight * frameTextScale + fieldRecipe.paddingVertical * 2 + borderWidth * 2);
+    const singleLineMinHeight = Math.ceil(textStyle.lineHeight * frameTextScale + fieldRecipe.singleLinePaddingVertical * 2 + borderWidth * 2);
     // iOS RCTUITextView updates typingAttributes/placeholder but leaves existing
     // attributed text at its old scale (BT-QA-025). Refresh only the native editor,
     // keeping the field's draft state and restoring focus/selection instead of capping text.
@@ -157,9 +182,14 @@ const FieldRenderer = forwardRef(function FieldRenderer({ label, value, defaultV
             : Math.max(hjmCompactMultiline ? fieldRecipe.minHeight : fieldRecipe.multilineMinHeight, textStyle.lineHeight * minVisibleLines +
                 fieldRecipe.paddingVertical * 2)
         : Math.max(search ? searchSizing.minHeight : recipeMinHeight ?? fieldRecipe.minHeight, singleLineMinHeight);
-    const controlRadius = theme.tokens.radius[search
-        ? searchFieldRecipe.shapes[resolvedShape]
-        : fieldRecipe.shapes[resolvedShape]];
+    const frame = useFieldControlFrame({
+        focused: focused && !disabled,
+        invalid: Boolean(error) || invalidState,
+        minHeight,
+        radius: search ? searchFieldRecipe.shapes[resolvedShape] : fieldRecipe.shapes[resolvedShape],
+        background: colors[fieldRecipe.variants[variant].background],
+        paddingHorizontal: search ? searchSizing.paddingHorizontal : recipePaddingHorizontal ?? fieldRecipe.paddingHorizontal,
+    });
     const inputTextScaleProps = resolveNativeTextScaleProps(textScaling, [
         {
             color: search
@@ -170,7 +200,7 @@ const FieldRenderer = forwardRef(function FieldRenderer({ label, value, defaultV
             fontSize: textStyle.fontSize,
             // A product face ships one weight; a synthesized bold would distort the handwriting.
             ...(contentFontFamily ? {} : { fontWeight: textStyle.fontWeight }),
-            lineHeight: textStyle.lineHeight,
+            ...(multiline ? { lineHeight: textStyle.lineHeight } : singleLineEditorLineHeight(textStyle.lineHeight)),
             minHeight: minHeight - borderWidth * 2,
             // Explicit line bounds opt into content-driven composer sizing, without changing ordinary editors.
             ...(multiline && minVisibleLines !== undefined ? { height: Math.max(minHeight - borderWidth * 2, Math.min(currentValue ? contentHeight : 0, textStyle.lineHeight * (resolvedMaxVisibleLines ?? 1000) + fieldRecipe.paddingVertical * 2)) } : {}),
@@ -183,12 +213,12 @@ const FieldRenderer = forwardRef(function FieldRenderer({ label, value, defaultV
                 }
                 : {}),
             paddingHorizontal: 0,
-            paddingVertical: fieldRecipe.paddingVertical,
+            paddingVertical: multiline ? fieldRecipe.paddingVertical : fieldRecipe.singleLinePaddingVertical,
             textAlign: align === "center"
                 ? "center"
                 : logicalTextAlign(environment.direction),
             textAlignVertical: multiline ? "top" : "center",
-            ...webEditorOutlineReset,
+            ...webEditorReset,
         },
     ], allowFontScaling);
     // SearchField `busy` means "results are loading", not "this value is being committed":
@@ -200,7 +230,7 @@ const FieldRenderer = forwardRef(function FieldRenderer({ label, value, defaultV
     const editor = (_jsx(TextInput, { 
         // iOS draws a light keyboard under a dark theme unless told; the theme owns the field, so it owns the
         // keyboard appearance too (2026-12-07 Utilverse dark zone review). A caller value still wins.
-        keyboardAppearance: environment.theme, ...fieldCaretProps(colors), ...props, ...(count.maxLength === undefined ? {} : { maxLength: count.maxLength }), ...inputTextScaleProps, ref: attachInput, accessibilityHint: hint, accessibilityLabel: accessibleName, accessibilityRole: search ? "search" : undefined, accessibilityState: { busy, disabled }, editable: !disabled && !props.readOnly && props.editable !== false && (search || !busy), multiline: multiline, scrollEnabled: multiline && minVisibleLines !== undefined
+        keyboardAppearance: environment.theme, ...fieldCaretProps(colors), ...keyboardDoneProps(theme.keyboardDoneLabel), ...props, ...(count.maxLength === undefined ? {} : { maxLength: count.maxLength }), ...inputTextScaleProps, ref: attachInput, accessibilityHint: hint, accessibilityLabel: accessibleName, accessibilityRole: search ? "search" : undefined, accessibilityState: { busy: busy || hjmHeld, disabled }, editable: !disabled && !props.readOnly && props.editable !== false && (search || !busy), multiline: multiline, scrollEnabled: multiline && minVisibleLines !== undefined
             ? !!currentValue && contentHeight > textStyle.lineHeight * (resolvedMaxVisibleLines ?? 1000) + fieldRecipe.paddingVertical * 2
             : props.scrollEnabled, onBlur: (event) => {
             setFocused(false);
@@ -211,33 +241,32 @@ const FieldRenderer = forwardRef(function FieldRenderer({ label, value, defaultV
         }, onSelectionChange: event => {
             selectionRef.current = event.nativeEvent.selection;
             onSelectionChange?.(event);
+        }, onChange: (event) => {
+            // TextInput calls this before onChangeText, which has no event of its own.
+            changedAt.current = event.timeStamp;
+            onChange?.(event);
         }, onChangeText: (next) => {
-            if (!disabled && !props.readOnly && props.editable !== false && (search || !busy))
+            // Not passing it on is enough: TextInput sets the native text back to `value` when they differ.
+            // It does so only now, so a value cleared before the hold ended is on its way again from here.
+            if (hjmHeld && lastHold.current?.until != null)
+                lastHold.current.until = performance.now();
+            if (!hjmHeld && !disabled && !props.readOnly && props.editable !== false && (search || !busy) && !isLateHeldChange(next))
                 setCurrentValue(next);
         }, onFocus: (event) => {
             setFocused(true);
             onFocus?.(event);
         }, placeholderTextColor: placeholderColor, value: currentValue }, editorKey));
     return (_jsxs(NativeFieldFrame, { frameRef: fieldFrameRef, descriptionAlign: hjmDescriptionAlign, ...(visibleLabel === undefined ? {} : { label: visibleLabel }), required: required, ...(error === undefined ? {} : { error }), ...(supportText === undefined ? {} : { description: supportText }), ...(disabled ? { disabledOpacity: resolvedDisabledOpacity } : {}), style: layoutStyle, children: [_jsxs(View, { style: {
+                    ...frame.style,
                     opacity: disabled ? resolvedDisabledOpacity : 1,
                     alignItems: multiline ? "stretch" : "center",
-                    backgroundColor,
-                    borderColor,
-                    borderRadius: controlRadius,
-                    borderWidth,
-                    direction: environment.direction,
-                    flexDirection: "row",
                     gap: search ? searchSizing.gap : 0,
-                    minHeight,
-                    paddingHorizontal: search
-                        ? searchSizing.paddingHorizontal
-                        : fieldRecipe.paddingHorizontal,
-                }, children: [leading ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", children: leading })) : null, leadingAction ? _jsx(View, { style: { alignSelf: "center" }, children: leadingAction }) : null, multiline && minVisibleLines !== undefined ? _jsxs(View, { style: { flex: 1, flexDirection: "row" }, children: [_jsx(NativeText, { ...resolveNativeTextScaleProps(textScaling, [{
-                                        ...resolveNativeFontStyle(theme.tokens.fontFamily.ui), fontSize: textStyle.fontSize,
-                                        fontWeight: textStyle.fontWeight, lineHeight: textStyle.lineHeight,
+                }, children: [leading ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", children: leading })) : null, leadingAction ? _jsx(View, { style: { alignSelf: "center", marginVertical: -fieldRecipe.borderWidth }, children: leadingAction }) : null, multiline && minVisibleLines !== undefined ? _jsxs(View, { style: { flex: 1, flexDirection: "row" }, children: [_jsx(NativeText, { ...resolveNativeTextScaleProps(textScaling, [{
+                                        ...(contentFontFamily ? { fontFamily: contentFontFamily } : { ...resolveNativeFontStyle(theme.tokens.fontFamily.ui), fontWeight: textStyle.fontWeight }), fontSize: textStyle.fontSize,
+                                        lineHeight: textStyle.lineHeight,
                                         position: "absolute", left: 0, right: 0, opacity: 0,
                                         paddingVertical: fieldRecipe.paddingVertical,
-                                    }], allowFontScaling), accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", pointerEvents: "none", onTextLayout: event => setContentHeight(event.nativeEvent.lines.reduce((height, line) => height + Math.max(line.height, textStyle.lineHeight), 0) + fieldRecipe.paddingVertical * 2), children: currentValue + "\u200b" }), editor] }) : editor, trailing, _jsx(FieldStateRing, { color: borderColor, state: frameState, restWidth: borderWidth, radius: controlRadius, offset: -borderWidth })] }), count.state ? _jsx(CharacterCountRow, { state: count.state }) : null] }));
+                                    }], allowFontScaling), accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", pointerEvents: "none", onTextLayout: event => setContentHeight(event.nativeEvent.lines.reduce((height, line) => height + Math.max(line.height, textStyle.lineHeight), 0) + fieldRecipe.paddingVertical * 2), children: currentValue + "\u200b" }), editor] }) : editor, trailing, frame.ring] }), count.state ? _jsx(CharacterCountRow, { state: count.state }) : null] }));
 });
 export const TextField = forwardRef(function TextField(props, ref) {
     return _jsx(FieldRenderer, { ...props, ref: ref, multiline: false, search: false });
@@ -266,6 +295,7 @@ export const SearchField = forwardRef(function SearchField({ clearLabel, busyLab
             alignItems: "center",
             height: searchSizing.clearDiameter,
             justifyContent: "center",
+            marginEnd: -fieldActionOverhang(searchSizing.clearDiameter, iconProps.size),
             width: searchSizing.clearDiameter,
         }, children: renderBusyIndicator?.(iconProps) ?? (_jsx(ActivityIndicator, { color: iconProps.color, size: iconProps.size })) })) : searchValue.length > 0 && !props.readOnly && props.editable !== false ? (_jsx(Pressable, { accessibilityLabel: clearLabel, accessibilityRole: "button", disabled: disabled, hitSlop: searchSizing.clearHitSlop, onPress: () => {
             setSearchValue("");
@@ -275,6 +305,7 @@ export const SearchField = forwardRef(function SearchField({ clearLabel, busyLab
             alignItems: "center",
             height: searchSizing.clearDiameter,
             justifyContent: "center",
+            marginEnd: -fieldActionOverhang(searchSizing.clearDiameter, iconProps.size),
             width: searchSizing.clearDiameter,
         }, children: renderClearIcon?.(iconProps) ?? (_jsx(LucideGlyph, { icon: X, size: iconProps.size, color: theme.colors.textMuted })) })) : trailingNode;
     return (_jsx(FieldRenderer, { ...props, ref: inputRef, busy: busy, disabled: disabled, leading: leading, multiline: false, onValueChange: (next) => {
@@ -321,9 +352,14 @@ export const PasswordField = forwardRef(function PasswordField({ revealed: revea
         }, 0);
         return () => clearTimeout(timeout);
     }, [revealed]);
-    return (_jsx(FieldRenderer, { ...props, ref: inputRef, autoComplete: autofillHint === "none" ? "off" : autofillHint === "current" ? "current-password" : "new-password", disabled: disabled, 
+    return (_jsx(FieldRenderer
+    // iOS picks a Latin keyboard only while the entry is secure, so revealing switched to the last used one and Hangul
+    // went into the password (2026-12-23). The same type in both states also keeps the keyboard from changing on toggle.
+    // Android's counterpart, `visible-password`, stays out: React Native merges it and `secureTextEntry` into one flag
+    // set in an unspecified order, and one order leaves an input type of 0, a field without a soft keyboard.
+    , { ...(Platform.OS === "ios" ? { keyboardType: "ascii-capable" } : {}), ...props, ref: inputRef, autoComplete: autofillHint === "none" ? "off" : autofillHint === "current" ? "current-password" : "new-password", disabled: disabled, 
         // passwordFieldRecipe.states owns the amount; both renderers used the field default 0.6 until 2026-10-06.
-        disabledOpacity: passwordFieldRecipe.states.disabledOpacity, recipeTextVariant: size === "large" ? "bodyLarge" : fieldRecipe.textVariant, recipeMinHeight: metrics.minHeight, multiline: false, onSelectionChange: (event) => {
+        disabledOpacity: passwordFieldRecipe.states.disabledOpacity, recipeTextVariant: size === "large" ? "bodyLarge" : fieldRecipe.textVariant, recipeMinHeight: metrics.minHeight, recipePaddingHorizontal: metrics.paddingHorizontal, multiline: false, onSelectionChange: (event) => {
             selectionRef.current = event.nativeEvent.selection;
             onSelectionChange?.(event);
         }, search: false, secureTextEntry: resolved.nativeSecureTextEntry, importantForAutofill: autofillHint === "none" ? "no" : props.importantForAutofill, textContentType: autofillHint === "none" ? "none" : autofillHint === "current" ? "password" : "newPassword", trailing: (_jsx(Pressable, { accessibilityLabel: resolved.toggleAccessibleName, accessibilityRole: "button", 
@@ -334,7 +370,10 @@ export const PasswordField = forwardRef(function PasswordField({ revealed: revea
                 alignItems: "center",
                 height: metrics.toggleDiameter,
                 justifyContent: "center",
-                opacity: pressed ? 0.72 : 1,
+                marginEnd: -fieldActionOverhang(metrics.toggleDiameter, appearance.size),
+                // The 44 target lies over the frame's border; beside it the frame drew 46 (2026-12-24).
+                marginVertical: -fieldRecipe.borderWidth,
+                opacity: pressed ? opacityToken.pressed : 1,
                 width: metrics.toggleDiameter,
             }), children: renderToggleIcon?.(appearance) ?? _jsx(DefaultPasswordToggleIcon, { ...appearance }) })) }));
 });
@@ -363,11 +402,12 @@ layoutStyle, allowFontScaling, onBlur, onFocus, ...props }, ref) {
     }, [complete, onComplete, value]);
     const metrics = otpFieldRecipe.sizes[size];
     const activeIndex = Math.min(value.length, length - 1);
-    const slotHeight = Math.max(metrics.slotSize, theme.tokens.typography[metrics.textVariant].lineHeight * theme.environment.textScale + spacing.xs * 2);
+    const slotHeight = Math.max(metrics.slotHeight, theme.tokens.typography[metrics.textVariant].lineHeight * theme.environment.textScale + spacing.xs * 2);
     const baseBorder = resolveColorReference(otpFieldRecipe.slot.border, theme.palette);
     const focusBorder = resolveColorReference(otpFieldRecipe.slot.focusBorder, theme.palette);
     const invalidBorder = resolveColorReference(otpFieldRecipe.slot.invalidBorder, theme.palette);
     const filledBorder = resolveColorReference(otpFieldRecipe.slot.filledBorder, theme.palette);
+    const slotBackground = resolveColorReference(otpFieldRecipe.slot.background, theme.palette);
     const contentColor = resolveColorReference(otpFieldRecipe.slot.content, theme.palette);
     // fieldRecipe.disabledScope: label and slots fade; the hint/error below keep full contrast.
     // The whole column used to fade (2026-10-06 change, same as Web).
@@ -385,7 +425,7 @@ layoutStyle, allowFontScaling, onBlur, onFocus, ...props }, ref) {
                             opacity: disabledOpacity,
                             position: "relative",
                             width: "100%",
-                        }, children: [_jsx(TextInput, { keyboardAppearance: theme.environment.theme, ...props, ref: ref, accessibilityHint: error ?? supportText, accessibilityLabel: accessibleName, accessibilityState: { busy, disabled: disabled || readOnly }, allowFontScaling: allowFontScaling, autoComplete: "one-time-code", caretHidden: true, editable: !disabled && !busy && !readOnly && props.editable !== false, keyboardType: "number-pad", maxLength: length, onBlur: (event) => {
+                        }, children: [_jsx(TextInput, { keyboardAppearance: theme.environment.theme, ...keyboardDoneProps(theme.keyboardDoneLabel), ...props, ref: ref, accessibilityHint: error ?? supportText, accessibilityLabel: accessibleName, accessibilityState: { busy, disabled: disabled || readOnly }, allowFontScaling: allowFontScaling, autoComplete: "one-time-code", caretHidden: true, editable: !disabled && !busy && !readOnly && props.editable !== false, keyboardType: "number-pad", maxLength: length, onBlur: (event) => {
                                     setFocused(false);
                                     onBlur?.(event);
                                 }, onChangeText: (rawText) => setValue(resolveOtpFieldValue(length, rawText)), onFocus: (event) => {
@@ -396,14 +436,16 @@ layoutStyle, allowFontScaling, onBlur, onFocus, ...props }, ref) {
                                     color: "transparent",
                                     left: 0,
                                     // UIKit excludes views with opacity <= 0.01 from hit testing.
-                                    // Keep it behind opaque, pointer-transparent slots: Android may paint
-                                    // composing text despite a transparent text color.
+                                    // Keep it behind the pointer-transparent slots: Android may paint
+                                    // composing text despite a transparent text color. At 1pt all of it stays behind the first slot, so the
+                                    // gaps between slots need no fill (a full-width strip showed as a dark band on elevated surfaces).
+                                    fontSize: 1,
                                     padding: 0,
                                     position: "absolute",
                                     right: 0,
                                     top: 0,
                                     zIndex: 0,
-                                }, textContentType: "oneTimeCode", value: value }), _jsx(View, { pointerEvents: "none", style: { backgroundColor: theme.colors.bg, flexDirection: "row", gap: metrics.gap, width: "100%", zIndex: 1 }, children: slots.map((digit, index) => {
+                                }, textContentType: "oneTimeCode", value: value }), _jsx(View, { pointerEvents: "none", style: { flexDirection: "row", gap: metrics.gap, width: "100%", zIndex: 1 }, children: slots.map((digit, index) => {
                                     const borderColor = error
                                         ? invalidBorder
                                         : focused && index === activeIndex
@@ -411,10 +453,13 @@ layoutStyle, allowFontScaling, onBlur, onFocus, ...props }, ref) {
                                             : digit
                                                 ? filledBorder
                                                 : baseBorder;
-                                    return (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", pointerEvents: "none", style: [
+                                    const active = focused && index === activeIndex;
+                                    const slotState = resolveFieldFrameState({ focused: active, invalid: Boolean(error) });
+                                    return (_jsxs(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", pointerEvents: "none", style: [
                                             {
                                                 alignItems: "center",
-                                                backgroundColor: theme.colors.bg,
+                                                // An underline has no frame, so a fill would show as a box on a sheet or card (as Web).
+                                                backgroundColor: presentation === "underline" ? "transparent" : slotBackground,
                                                 borderColor,
                                                 borderRadius: presentation === "underline" ? 0 : theme.tokens.radius[otpFieldRecipe.slot.radius],
                                                 // Underline changes only decoration; one TextInput still owns edits and autofill.
@@ -427,15 +472,20 @@ layoutStyle, allowFontScaling, onBlur, onFocus, ...props }, ref) {
                                                 minWidth: 0,
                                                 zIndex: 1,
                                             },
-                                        ], children: _jsx(Text, { accessible: false, align: "center", allowFontScaling: allowFontScaling, style: [{ color: contentColor }], variant: metrics.textVariant, children: digit }) }, index));
+                                        ], children: [_jsx(Text, { accessible: false, align: "center", allowFontScaling: allowFontScaling, style: [{ color: contentColor }], variant: metrics.textVariant, children: digit }), presentation !== "underline"
+                                                ? _jsx(FieldStateRing, { color: borderColor, state: slotState, restWidth: otpFieldRecipe.slot.borderWidth, radius: theme.tokens.radius[otpFieldRecipe.slot.radius], offset: -otpFieldRecipe.slot.borderWidth })
+                                                // The active line doubles below the slot, as Web, so focus is not a hue change alone.
+                                                : active ? _jsx(View, { style: { backgroundColor: borderColor, bottom: -4, height: 2, left: 0, position: "absolute", right: 0 } }) : null] }, index));
                                 }) })] }), _jsx(FieldMessage, { ...(error === undefined ? {} : { error }), ...(supportText === undefined ? {} : { supportText }) })] })] }));
 });
 // UI control labels keep the ui font even when their metric variant is body; content still uses reading.
-function ChoiceRow({ selectionTone = "neutral", kind, label, labelContent, action, description, checked, disabled, readOnly, required, invalid, readOnlyLabel, requiredLabel, invalidLabel, accessibilityHint, presentation = selectionControlRecipe.defaults.presentation, size = selectionControlRecipe.defaults.size, indicator = "default", leading, renderLeading, renderIndicator, onActivate, webTabIndex, layoutStyle, onRailLayout, onRailFocus, fillCell = false, }) {
+function ChoiceRow({ selectionTone = "neutral", kind, label, labelContent, action, description, checked, disabled, readOnly, required, invalid, readOnlyLabel, requiredLabel, invalidLabel, accessibilityHint, presentation = selectionControlRecipe.defaults.presentation, size = selectionControlRecipe.defaults.size, indicator = "default", leading, renderLeading, renderIndicator, onActivate, webTabIndex, layoutStyle, onRailLayout, onRailFocus, fillCell = false, inFlow = false, }) {
     const theme = useHjmNativeTheme();
     const metrics = selectionControlRecipe.sizes[size];
     const chips = presentation === "chips", chipMetrics = chipRecipe.sizes[size];
     const hugsLabel = chips && !fillCell;
+    const railWidth = useContext(RailChipWidthContext);
+    const railChip = hugsLabel && railWidth !== null;
     const rowMinHeight = chips ? visibleControlHeight(chipMetrics.height, theme.environment.minimumVisualTarget) : metrics.rowMinHeight;
     const plate = selectionControlRecipe.presentations[presentation];
     const selected = checked === true || checked === "mixed";
@@ -443,6 +493,7 @@ function ChoiceRow({ selectionTone = "neutral", kind, label, labelContent, actio
     const brandSelected = selected && selectionTone === "brand";
     const outlineSelected = selected && selectionTone === "brand-outline";
     const selectedContent = brandSelected ? resolveColorReference(selectionControlRecipe.states.selectedBrand.content, theme.palette) : undefined;
+    const brandGlyph = useMemo(() => selectedContent === undefined ? null : { color: selectedContent, size: glyph.md }, [selectedContent]);
     const indicatorColor = resolveColorReference(chips ? chipState.content : selectionControlRecipe.states.indicator, theme.palette);
     const appearance = {
         checked,
@@ -465,7 +516,7 @@ function ChoiceRow({ selectionTone = "neutral", kind, label, labelContent, actio
             ? selectionControlRecipe.states.selectedBorder
             : plate.border;
     const frameStyle = {
-        ...(chips ? { maxWidth: "100%" } : {}),
+        ...(chips ? { maxWidth: railChip ? railWidth : "100%" } : {}),
         backgroundColor: plateBackground === null ? "transparent" : resolveColorReference(plateBackground, theme.palette),
         borderColor: plateBorder ? resolveColorReference(plateBorder, theme.palette) : "transparent",
         borderRadius: theme.tokens.radius[plate.radius],
@@ -477,7 +528,11 @@ function ChoiceRow({ selectionTone = "neutral", kind, label, labelContent, actio
         readOnly ? readOnlyLabel : undefined,
         invalid ? invalidLabel : undefined,
     ].filter(Boolean).join(". ") || undefined;
-    const target = (_jsxs(Pressable, { accessibilityHint: resolvedHint, accessibilityLabel: label, accessibilityRole: kind, 
+    const target = (_jsxs(PressableSurface
+    // A row keeps its size (its neighbours share an edge) and a target beside an action shares one plate with it.
+    , { 
+        // A row keeps its size (its neighbours share an edge) and a target beside an action shares one plate with it.
+        press: action ? "none" : chips ? "control" : presentation === "card" ? "surface" : "none", scrollAware: !chips, ...(action ? {} : { layoutStyle }), accessibilityHint: resolvedHint, accessibilityLabel: label, accessibilityRole: kind, 
         // See mixedCheckboxState: a checkbox leaving "mixed" kept the suffix on Android.
         accessibilityState: kind === "checkbox" ? mixedCheckboxState(checked, { disabled: disabled || readOnly }) : { checked, disabled: disabled || readOnly }, ...webOnly(webChoiceProps({
             kind,
@@ -504,13 +559,17 @@ function ChoiceRow({ selectionTone = "neutral", kind, label, labelContent, actio
                 opacity: disabled
                     ? selectionControlRecipe.states.disabledOpacity
                     : pressed && !readOnly
-                        ? 0.86
+                        ? opacityToken.pressed
                         : 1,
                 paddingHorizontal: chips ? chipMetrics.paddingHorizontal : plate.useSizePadding ? metrics.paddingHorizontal : 0,
-                paddingVertical: chips ? 0 : plate.useSizePadding ? metrics.paddingVertical : 0,
+                paddingVertical: chips ? chipMetrics.paddingVertical : plate.useSizePadding ? metrics.paddingVertical : 0,
             },
-            action ? { flex: 1, minWidth: 0, backgroundColor: "transparent", borderWidth: 0, borderRadius: 0, opacity: pressed && !readOnly && !disabled ? 0.86 : 1 } : layoutStyle,
-        ], children: [chips && indicator === "default" && renderIndicator ? (_jsx(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", children: renderIndicator(appearance) })) : !chips && indicator === "default" ? (_jsx(SelectionMark, { kind: kind, checked: checked, size: size, invalid: invalid ?? false, children: renderIndicator?.(appearance) })) : null, resolvedLeading ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", children: resolvedLeading })) : null, _jsx(InheritedTextColorContext.Provider, { value: selectedContent, children: _jsxs(View, { style: [{ flexGrow: chips ? 0 : 1, flexShrink: 1, gap: spacing.xxs, minWidth: 0 }], children: [labelContent != null && typeof labelContent !== "string" && typeof labelContent !== "number" ? labelContent : _jsx(Text, { fontRole: "ui", style: [
+            action ? { ...(inFlow ? { flexShrink: 1 } : { flex: 1 }), minWidth: 0, backgroundColor: "transparent", borderWidth: 0, borderRadius: 0, opacity: pressed && !readOnly && !disabled ? opacityToken.pressed : 1 } : null,
+        ], children: [chips && indicator === "default" && renderIndicator ? (_jsx(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", children: renderIndicator(appearance) })) : chips && indicator === "default" && selected ? (
+            // The same mark as a selected Chip, so one choice looks the same in either component (2026-12-23).
+            _jsx(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", children: _jsx(LucideGlyph, { icon: checked === "mixed" ? Minus : Check, size: glyph[chipRecipe.selectionIndicator.glyph], color: selectedContent ?? resolveColorReference(chipRecipe.selectionIndicator.color, theme.palette) }) })) : !chips && indicator === "default" ? (_jsx(SelectionMark, { kind: kind, checked: checked, size: size, invalid: invalid ?? false, onBrand: brandSelected, children: renderIndicator?.(appearance) })) : null, resolvedLeading ? (
+            // Only the brand fill recolours a bare glyph: on every other plate the glyph's own colour already reads.
+            _jsx(GlyphAppearanceContext.Provider, { value: brandGlyph, children: _jsx(IconInkContext.Provider, { value: brandGlyph?.color ?? null, children: _jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", children: resolvedLeading }) }) })) : null, _jsx(InheritedTextColorContext.Provider, { value: selectedContent, children: _jsxs(View, { style: [{ flexGrow: chips || inFlow ? 0 : 1, flexShrink: 1, gap: spacing.xxs, minWidth: 0 }], children: [labelContent != null && typeof labelContent !== "string" && typeof labelContent !== "number" ? labelContent : _jsx(Text, { fontRole: "ui", ...(railChip ? { numberOfLines: 1 } : {}), style: [
                                 {
                                     color: selectedContent ?? resolveColorReference(chips ? chipState.content : selectionControlRecipe.label.color, theme.palette),
                                     fontWeight: selected
@@ -555,38 +614,67 @@ export function Radio({ label, checked, defaultChecked = false, onCheckedChange,
     });
     return (_jsx(ChoiceRow, { ...visual, accessibilityHint: accessibilityHint, checked: selected, description: description, disabled: disabled, indicator: visual.indicator ?? "default", invalid: invalid, invalidLabel: invalidLabel, kind: "radio", label: label, leading: leading, onActivate: () => setSelected(true), readOnly: readOnly, readOnlyLabel: readOnlyLabel, renderIndicator: renderIndicator, renderLeading: renderLeading, required: required, requiredLabel: requiredLabel }));
 }
-/** Measures chips in the rail and scrolls the least distance that shows a focused chip (resolveScrollRevealOffset). */
-function useChipRail(enabled, selected) {
+/**
+ * Measures a sideways row's options and scrolls the least distance that shows one (resolveScrollRevealOffset). The selected
+ * one is brought in when the choice or the options change. When only sizes change (a longer name, a count, a narrower
+ * screen) it stays in view only if it was before, so the reader's own scroll is kept. Web: useChosenInRail.
+ */
+function useChipRail(enabled, { selected, order, inset = selectionGroupRecipe.overflow.scrollInset, waitsForContent = true } = {}) {
+    const { environment } = useHjmNativeTheme();
+    const { direction } = environment;
     const ref = useRef(null);
-    const offset = useRef(0);
-    const viewport = useRef(0);
-    const contentWidth = useRef(0);
-    const rects = useRef({});
-    useEffect(() => { if (enabled && selected)
-        rail?.reveal(selected); }, [enabled, selected]);
+    const at = useScrollerState(ref, () => ({
+        /** Distance from the reading start (reading-scroll.ts); `left` is the same place in content coordinates. */
+        offset: 0,
+        viewport: 0,
+        contentWidth: 0,
+        rects: {},
+        inView: true,
+    }));
+    const left = () => physicalScrollOffset(at().offset, at().contentWidth, at().viewport, direction);
+    useEffect(() => { at().inView = true; if (enabled && selected)
+        rail?.reveal(selected); }, [enabled, selected, order]);
     if (!enabled)
         return undefined;
+    const target = (id) => {
+        const rect = at().rects[id];
+        // A right-to-left row's place is counted back from the content's width, and iOS moves a short one off its start if asked.
+        if (!rect || at().viewport <= 0 || (direction === "rtl" && at().contentWidth <= at().viewport))
+            return undefined;
+        // Layout x is inside the padded content row; the scroll offset counts the content padding too.
+        return resolveScrollRevealOffset(left(), at().viewport, rect.x + inset, rect.width, inset, direction);
+    };
+    const note = () => {
+        const next = selected ? target(selected) : undefined;
+        if (next !== undefined)
+            at().inView = Math.abs(next - left()) < 1;
+    };
+    const follow = () => { if (!selected)
+        return; if (at().inView)
+        rail.reveal(selected);
+    else
+        note(); };
     const rail = {
         ref,
-        onScroll: event => { offset.current = event.nativeEvent.contentOffset.x; },
-        onViewportLayout: event => { viewport.current = event.nativeEvent.layout.width; if (selected)
-            rail.reveal(selected); },
-        onContentSizeChange: width => { contentWidth.current = width; if (selected)
-            rail.reveal(selected); },
-        itemLayout: id => event => { const { x, width } = event.nativeEvent.layout; rects.current[id] = { x, width }; if (id === selected)
-            rail.reveal(id); },
+        onScroll: ({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+            at().offset = direction === "ltr" ? contentOffset.x : readingScrollOffset(contentOffset.x, contentSize.width, layoutMeasurement.width, direction);
+            note();
+        },
+        onViewportLayout: event => { at().viewport = event.nativeEvent.layout.width; follow(); },
+        onContentSizeChange: width => { at().contentWidth = width; follow(); },
+        itemLayout: id => event => { const { x, width } = event.nativeEvent.layout; if (width <= 0)
+            return; at().rects[id] = { x, width }; if (id === selected)
+            follow(); },
         reveal: id => {
-            const rect = rects.current[id];
-            // Wait for the scroll content before revealing a controlled selection; early scrollTo gets clamped.
-            if (!rect || viewport.current <= 0 || (selected && contentWidth.current <= 0))
+            const next = target(id);
+            if (next === undefined || (waitsForContent && selected && at().contentWidth <= 0))
                 return;
-            // Layout x is inside the padded content row; the scroll offset counts the content padding too.
-            const inset = selectionGroupRecipe.overflow.scrollInset;
-            const next = resolveScrollRevealOffset(offset.current, viewport.current, rect.x + inset, rect.width, inset);
-            if (next !== offset.current) {
-                offset.current = next;
-                ref.current?.scrollTo({ x: next, animated: false });
+            if (next !== left()) {
+                at().offset = direction === "ltr" ? next : at().contentWidth - at().viewport - next;
+                ref.current?.scrollTo({ x: scrollToX(next, at().contentWidth, at().viewport, direction), animated: false });
             }
+            if (id !== selected)
+                note();
         },
     };
     return rail;
@@ -616,15 +704,17 @@ function ChoiceGroupFrame({ label, accessibilityLabel, required, requiredLabel, 
     const rows = separator ? Children.toArray(children).map((child, index) => _jsxs(Fragment, { children: [index > 0 ? separator : null, child] }, index)) : children;
     useFieldErrorAnnouncement(error);
     return (_jsxs(View, { accessibilityHint: [error ?? description, readOnly ? readOnlyLabel : undefined]
-            .filter(Boolean).join(". ") || undefined, accessibilityLabel: announcedName, accessibilityLabelledBy: label ? labelId : undefined, accessibilityRole: role, accessibilityState: { disabled: disabled || readOnly }, accessibilityValue: error ? { text: error } : undefined, style: [{ direction: theme.environment.direction, gap: selectionGroupRecipe.supportGap }, layoutStyle], children: [label ? (_jsxs(Text, { nativeID: labelId, tone: "primary", variant: selectionGroupRecipe.label.textVariant, children: [label, required ? requiredLabel ? ` (${requiredLabel})` : " *" : ""] })) : null, description && !error ? (_jsx(Text, { tone: "muted", variant: selectionGroupRecipe.description.textVariant, children: description })) : null, rail ? (
-            // Same scroller as SegmentedControl overflow="scroll": an LTR scroll view with the reading direction on
-            // its row. selectionGroupRecipe.overflow.scrollInset pads every side (focus ring, chip hit slop, equal end
+            .filter(Boolean).join(". ") || undefined, accessibilityLabel: announcedName, accessibilityLabelledBy: label ? labelId : undefined, accessibilityRole: role, accessibilityState: { disabled: disabled || readOnly }, accessibilityValue: error ? { text: error } : undefined, style: [{ direction: theme.environment.direction, gap: selectionGroupRecipe.supportGap }, layoutStyle], children: [label ? (_jsxs(Text, { nativeID: labelId, tone: "primary", variant: selectionGroupRecipe.label.textVariant, children: [label, required ? requiredLabel ? ` (${requiredLabel})` : " *" : ""] })) : null, description ? (_jsx(Text, { tone: "muted", variant: selectionGroupRecipe.description.textVariant, children: description })) : null, rail ? (
+            // Same scroller as SegmentedControl overflow="scroll": the scroll view reads in the row's direction, so it opens
+            // at the first option (reading-scroll.ts). selectionGroupRecipe.overflow.scrollInset pads every side (focus ring, chip hit slop, equal end
             // gap) and the negative margin keeps the chips aligned with the column.
-            _jsx(ScrollView, { ref: rail.ref, horizontal: true, keyboardShouldPersistTaps: "handled", onScroll: rail.onScroll, onContentSizeChange: rail.onContentSizeChange, scrollEventThrottle: 16, showsHorizontalScrollIndicator: false, onLayout: rail.onViewportLayout, style: { direction: "ltr", flexGrow: 0, margin: -selectionGroupRecipe.overflow.scrollInset }, contentContainerStyle: { padding: selectionGroupRecipe.overflow.scrollInset }, children: _jsx(View, { style: { direction: theme.environment.direction, flexDirection: "row", flexWrap: "nowrap", gap }, children: children }) })) : grid ? _jsx(Grid, { ...grid, children: children }) : (_jsx(View, { style: {
+            _jsx(ScrollView, { ref: rail.ref, horizontal: true, keyboardShouldPersistTaps: "handled", onScroll: rail.onScroll, onContentSizeChange: rail.onContentSizeChange, scrollEventThrottle: 16, showsHorizontalScrollIndicator: false, onLayout: rail.onViewportLayout, style: { direction: theme.environment.direction, flexGrow: 0, margin: -selectionGroupRecipe.overflow.scrollInset }, contentContainerStyle: { padding: selectionGroupRecipe.overflow.scrollInset }, children: _jsx(View, { style: { direction: theme.environment.direction, flexDirection: "row", flexWrap: "nowrap", gap }, children: _jsx(RailChipWidthContext.Provider, { value: chipRecipe.railMaxWidth, children: children }) }) })) : grid ? _jsx(Grid, { ...grid, children: children }) : (_jsx(View, { style: {
                     direction: theme.environment.direction,
                     flexDirection: presentation === "chips" || !vertical ? "row" : "column",
-                    flexWrap: presentation === "chips" ? "wrap" : undefined,
+                    // A row wraps, as Web; without it options past the width were cut off.
+                    flexWrap: presentation === "chips" || !vertical ? "wrap" : undefined,
                     gap,
+                    rowGap: selectionGroupRecipe.orientations.vertical.gap[presentation],
                     ...(groupedCard ? {
                         overflow: "hidden",
                         backgroundColor: resolveColorReference(groupedCard.background, theme.palette),
@@ -669,16 +759,16 @@ export function RadioGroup(props) {
     if (overflow === "scroll" && (grid || !["card", "chips"].includes(presentation))) {
         throw new TypeError('RadioGroup overflow="scroll" requires card or chips without grid');
     }
-    const rail = useChipRail(overflow === "scroll", selected);
+    const rail = useChipRail(overflow === "scroll", { selected, order: items.map(item => item.value).join("\n") });
     const hasError = invalid || error !== undefined;
     return (_jsx(ChoiceGroupFrame, { accessibilityLabel: accessibilityLabel, description: description, disabled: disabled, error: error, label: label, orientation: orientation, grid: grid, rail: rail, presentation: presentation, groupedSurface: groupedSurface, size: size, readOnly: readOnly, readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel, role: "radiogroup", layoutStyle: layoutStyle, children: resolvedItems.map((item) => {
             const optionDisabled = disabled || item.disabled === true;
             const optionSelected = selected === item.value;
-            return (_createElement(ChoiceRow, { ...slotStyles, key: item.value, onRailLayout: rail?.itemLayout(item.value), onRailFocus: () => rail?.reveal(item.value), accessibilityHint: item.accessibilityHint, checked: optionSelected, description: item.description, disabled: optionDisabled, indicator: indicator, invalid: hasError, invalidLabel: invalidLabel ?? error, kind: "radio", fillCell: grid !== undefined, selectionTone: selectionTone, label: item.label, labelContent: renderLabel?.(item), ...(item.action ? { action: item.action } : {}), leading: item.leading, onActivate: () => setSelected(item.value), webTabIndex: !optionDisabled && !readOnly && item.value === webTabStop ? 0 : -1, presentation: presentation, readOnly: readOnly, readOnlyLabel: readOnlyLabel, renderIndicator: renderIndicator ? (props) => renderIndicator(item, props) : undefined, renderLeading: renderLeading ? (props) => renderLeading(item, props) : undefined, required: required, requiredLabel: requiredLabel, size: size }));
+            return (_createElement(ChoiceRow, { ...slotStyles, key: item.value, onRailLayout: rail?.itemLayout(item.value), onRailFocus: () => rail?.reveal(item.value), accessibilityHint: item.accessibilityHint, checked: optionSelected, description: item.description, disabled: optionDisabled, indicator: indicator, invalid: hasError, invalidLabel: invalidLabel ?? error, kind: "radio", fillCell: grid !== undefined, inFlow: orientation === "horizontal" && grid === undefined && overflow !== "scroll", selectionTone: selectionTone, label: item.label, labelContent: renderLabel?.(item), ...(item.action ? { action: item.action } : {}), leading: item.leading, onActivate: () => setSelected(item.value), webTabIndex: !optionDisabled && !readOnly && item.value === webTabStop ? 0 : -1, presentation: presentation, readOnly: readOnly, readOnlyLabel: readOnlyLabel, renderIndicator: renderIndicator ? (props) => renderIndicator(item, props) : undefined, renderLeading: renderLeading ? (props) => renderLeading(item, props) : undefined, required: required, requiredLabel: requiredLabel, size: size }));
         }) }));
 }
 /** Validated controlled/uncontrolled checkbox collection using immutable Sets. */
-export function CheckboxGroup({ label, accessibilityLabel, items, value, defaultValue = new Set(), onValueChange, required = false, disabled = false, readOnly = false, invalid = false, description, error, requiredLabel, readOnlyLabel, invalidLabel, orientation = selectionGroupBehaviorDefaults.orientation, grid, presentation = selectionGroupRecipe.defaults.presentation, groupedSurface, overflow = selectionGroupRecipe.overflow.default, size = selectionControlRecipe.defaults.size, indicator = "default", renderLeading, renderIndicator, layoutStyle, ...slotStyles }) {
+export function CheckboxGroup({ label, accessibilityLabel, items, value, defaultValue = new Set(), onValueChange, required = false, disabled = false, readOnly = false, invalid = false, description, error, requiredLabel, readOnlyLabel, invalidLabel, orientation = selectionGroupBehaviorDefaults.orientation, grid, presentation = selectionGroupRecipe.defaults.presentation, groupedSurface, overflow = selectionGroupRecipe.overflow.default, size = selectionControlRecipe.defaults.size, indicator = "default", selectionTone = "neutral", renderLeading, renderIndicator, layoutStyle, ...slotStyles }) {
     validateSelectionItems(items);
     if (overflow === "scroll" && (presentation !== "chips" || grid)) {
         throw new TypeError('CheckboxGroup overflow="scroll" requires presentation="chips" without grid');
@@ -700,8 +790,40 @@ export function CheckboxGroup({ label, accessibilityLabel, items, value, default
     return (_jsx(ChoiceGroupFrame, { accessibilityLabel: accessibilityLabel, description: description, disabled: disabled, error: error, label: label, orientation: orientation, grid: grid, presentation: presentation, groupedSurface: groupedSurface, size: size, readOnly: readOnly, readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel, layoutStyle: layoutStyle, rail: rail, children: items.map((item) => {
             const optionDisabled = disabled || item.disabled === true;
             const optionSelected = selected.has(item.id);
-            return (_createElement(ChoiceRow, { ...slotStyles, key: item.id, checked: optionSelected, description: item.description, disabled: optionDisabled, indicator: indicator, invalid: hasError, invalidLabel: invalidLabel ?? error, kind: "checkbox", fillCell: grid !== undefined, label: item.label, onActivate: () => setSelected(toggleCheckboxSelection(items, selected, item.id)), presentation: presentation, readOnly: readOnly, readOnlyLabel: readOnlyLabel, renderIndicator: renderIndicator ? (props) => renderIndicator(item, props) : undefined, renderLeading: renderLeading ? (props) => renderLeading(item, props) : undefined, required: required, requiredLabel: requiredLabel, size: size, onRailLayout: rail?.itemLayout(item.id), onRailFocus: rail ? () => rail.reveal(item.id) : undefined }));
+            return (_createElement(ChoiceRow, { ...slotStyles, key: item.id, checked: optionSelected, description: item.description, disabled: optionDisabled, indicator: indicator, invalid: hasError, invalidLabel: invalidLabel ?? error, kind: "checkbox", selectionTone: selectionTone, fillCell: grid !== undefined, inFlow: orientation === "horizontal" && grid === undefined && overflow !== "scroll", label: item.label, onActivate: () => setSelected(toggleCheckboxSelection(items, selected, item.id)), presentation: presentation, readOnly: readOnly, readOnlyLabel: readOnlyLabel, renderIndicator: renderIndicator ? (props) => renderIndicator(item, props) : undefined, renderLeading: renderLeading ? (props) => renderLeading(item, props) : undefined, required: required, requiredLabel: requiredLabel, size: size, onRailLayout: rail?.itemLayout(item.id), onRailFocus: rail ? () => rail.reveal(item.id) : undefined }));
         }) }));
+}
+/**
+ * The track and thumb of Switch, drawn here on every platform (2026-12-23). The platform switches could not show the
+ * recipe: iOS UISwitch keeps its own size and Android's its own thumb travel, and neither gives an off track with 3:1
+ * against the page.
+ */
+function SwitchTrack({ on, disabled, size }) {
+    const { environment, palette } = useHjmNativeTheme();
+    const { colors, thumbShadow, thumbSpring } = switchRecipe;
+    const { width, height, thumb, inset } = switchRecipe.sizes[size];
+    const [progress] = useState(() => new Animated.Value(on ? 1 : 0));
+    const drawn = useRef(on);
+    useEffect(() => {
+        if (environment.reducedMotion) {
+            drawn.current = on;
+            settleValue(progress, on ? 1 : 0);
+            return;
+        }
+        // The first render already stands at its value.
+        if (drawn.current === on)
+            return;
+        drawn.current = on;
+        Animated.spring(progress, { toValue: on ? 1 : 0, ...spring[thumbSpring], useNativeDriver: true }).start();
+    }, [environment.reducedMotion, on, progress, thumbSpring]);
+    useEffect(() => () => progress.stopAnimation(), [progress]);
+    const travel = (width - thumb - 2 * inset) * (environment.direction === "rtl" ? -1 : 1);
+    return (_jsxs(View, { style: { direction: environment.direction, width, height, borderRadius: height / 2, overflow: "hidden", padding: inset, backgroundColor: resolveColorReference(disabled ? colors.trackOffDisabled : colors.trackOff, palette) }, children: [_jsx(Animated.View, { style: { position: "absolute", inset: 0, borderRadius: height / 2, opacity: progress, backgroundColor: resolveColorReference(disabled ? colors.trackOnDisabled : colors.trackOn, palette) } }), _jsx(Animated.View, { style: {
+                    ...resolveNativeThumbStyle(thumbShadow),
+                    width: thumb, height: thumb, borderRadius: thumb / 2,
+                    backgroundColor: disabled ? resolveColorReference(colors.thumbDisabled, palette) : resolveSwitchThumbColor(on, palette),
+                    transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, travel] }) }],
+                } })] }));
 }
 export function Switch({ label, labelVisibility = "visible", presentation = switchRecipe.presentationDefaults.native, testID, description, size = switchRecipe.defaults.size, checked, defaultChecked, onCheckedChange, disabled = false, accessibilityLabel, accessibilityHint, layoutStyle, ...props }) {
     assertNoRemovedStyleProps("Switch", props, ["style"]);
@@ -709,20 +831,10 @@ export function Switch({ label, labelVisibility = "visible", presentation = swit
     if (["value", "defaultValue", "onValueChange"].some(key => key in props)) {
         throw new TypeError("Switch no longer accepts value/defaultValue/onValueChange; use checked/defaultChecked/onCheckedChange");
     }
-    const { colors, environment, ...nativeTheme } = useHjmNativeTheme();
-    const dimensions = switchRecipe.sizes[size];
+    const { environment } = useHjmNativeTheme();
     const stacked = presentation === "row" && labelVisibility === "visible"
         && environment.textScale >= switchRecipe.stackedTextScale;
-    // The platform Switch takes fills only — it has no border hook — so the recipe's
-    // `*Border` slots stay web-only. The fills themselves are read from the recipe
-    // rather than re-picked here; hardcoding them is how `trackOn` drifted from the
-    // contract in the first place.
     const twoLine = Boolean(description) && labelVisibility === "visible";
-    const switchColors = switchRecipe.colors;
-    const palette = nativeTheme.palette;
-    const trackOff = resolveColorReference(disabled ? switchColors.trackOffDisabled : switchColors.trackOff, palette);
-    const trackOn = resolveColorReference(disabled ? switchColors.trackOnDisabled : switchColors.trackOn, palette);
-    const thumb = resolveColorReference(disabled ? switchColors.thumbDisabled : switchColors.thumbOff, palette);
     const [enabled, setEnabled] = useControllableState({
         ...(checked === undefined ? {} : { value: checked }),
         defaultValue: (defaultChecked ?? false),
@@ -752,46 +864,20 @@ export function Switch({ label, labelVisibility = "visible", presentation = swit
                     flex: stacked || presentation === "inline" ? undefined : 1,
                     gap: spacing.xxs,
                     opacity: disabled ? switchRecipe.states.disabledOpacity : 1,
-                }, children: [_jsx(Text, { fontRole: "ui", tone: "body", variant: presentation === "row" ? switchRecipe.rowLabelTextVariant : "bodyLarge", children: label }), description ? (_jsx(Text, { tone: "muted", variant: "caption", children: description })) : null] }) : null, isWebRenderer ? _jsx(View, { ...props, "aria-hidden": true, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", pointerEvents: "none", style: { width: dimensions.width, height: dimensions.height, flexDirection: "row", alignItems: "center",
-                    justifyContent: enabled ? "flex-end" : "flex-start", direction: environment.direction,
-                    borderRadius: dimensions.height / 2, borderWidth: 1, padding: dimensions.inset - 1,
-                    borderColor: resolveColorReference(disabled ? enabled ? switchColors.trackOnBorderDisabled : switchColors.trackOffBorderDisabled : enabled ? switchColors.trackOnBorder : switchColors.trackOffBorder, palette),
-                    backgroundColor: enabled ? trackOn : trackOff }, children: _jsx(View, { style: { width: dimensions.thumb, height: dimensions.thumb, borderRadius: dimensions.thumb / 2,
-                        borderWidth: enabled && !disabled ? 0 : 1,
-                        borderColor: resolveColorReference(disabled ? switchColors.thumbDisabledBorder : switchColors.thumbOffBorder, palette),
-                        backgroundColor: resolveColorReference(disabled ? switchColors.thumbDisabled : enabled ? switchColors.thumbOn : switchColors.thumbOff, palette) } }) }) : _jsx(NativeSwitch, { ...props, accessible: false, disabled: disabled, ios_backgroundColor: trackOff, pointerEvents: "none", style: Platform.OS === "ios"
-                    ? { alignSelf: stacked ? "flex-start" : "center" }
-                    : { height: dimensions.height, width: dimensions.width }, thumbColor: thumb, trackColor: { false: trackOff, true: trackOn }, value: enabled })] }));
+                }, children: [_jsx(Text, { fontRole: "ui", tone: "body", variant: presentation === "row" ? switchRecipe.rowLabelTextVariant : "bodyLarge", children: label }), description ? (_jsx(Text, { tone: "muted", variant: "caption", children: description })) : null] }) : null, _jsx(View, { ...props, "aria-hidden": true, accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", pointerEvents: "none", children: _jsx(SwitchTrack, { on: enabled, disabled: disabled, size: size }) })] }));
 }
-function NativeSelectionHighlight({ rect, selection, reducedMotion, pills, disabled, brand }) {
-    const theme = useHjmNativeTheme();
-    const positions = useRef({ x: new Animated.Value(rect.x), y: new Animated.Value(rect.y), width: new Animated.Value(rect.width), height: new Animated.Value(rect.height) }).current;
-    const previousSelection = useRef(selection);
-    useEffect(() => {
-        const keys = ["x", "y", "width", "height"];
-        const settle = () => { for (const key of keys) {
-            positions[key].stopAnimation();
-            positions[key].setValue(rect[key]);
-        } };
-        const changed = previousSelection.current !== selection;
-        previousSelection.current = selection;
-        if (!changed || reducedMotion || AppState.currentState !== "active") {
-            settle();
-            return;
-        }
-        // Width/height must follow measured text and wrapping, so use the layout
-        // driver instead of scaling labels or assuming equal-width index positions.
-        // `easing.standard`, the same curve as the Tabs indicator and Web's highlight. It was CSS ease-out (0,0,0.58,1),
-        // a curve outside the easing tokens (2026-12-08 HJM extension design §3-2-5); RN's implicit ease-in-out would drift.
-        const animations = keys.map(key => Animated.timing(positions[key], { toValue: rect[key], duration: motionTiming.normal, easing: Easing.bezier(...easingCurve.standard), useNativeDriver: false }));
-        animations.forEach(animation => animation.start());
-        const sub = AppState.addEventListener("change", state => { if (state !== "active")
-            settle(); });
-        return () => { animations.forEach(animation => animation.stop()); sub.remove(); };
-    }, [rect.x, rect.y, rect.width, rect.height, selection, reducedMotion, positions]);
-    return _jsx(Animated.View, { pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", left: positions.x, top: positions.y, width: positions.width, height: positions.height, borderRadius: pills ? segmentedControlRecipe.pills.radius : theme.tokens.radius[segmentedControlRecipe.item.radius], backgroundColor: resolveColorReference(brand ? segmentedControlRecipe.selectedBrand.background : pills ? segmentedControlRecipe.pills.selectedBackground : segmentedControlRecipe.item.selectedBackground, theme.palette), borderColor: resolveColorReference(segmentedControlRecipe.item.selectedBorder, theme.palette), borderWidth: pills ? 0 : segmentedControlRecipe.item.selectedBorderWidth, opacity: disabled ? segmentedControlRecipe.item.disabledOpacity : 1 } });
+/** A pill's visible plate inside its 44pt touch box. */
+function resolvePillRect(item) {
+    const { inset } = segmentedControlRecipe.pills;
+    return { ...item, y: item.y + inset, height: item.height - 2 * inset };
 }
+/** Without options only the row's `actions` remain, as Tabs. */
 export function SegmentedControl(props) {
+    if (Array.isArray(props.items) && props.items.length === 0)
+        return props.actions ? _jsx(View, { style: props.layoutStyle, children: props.actions }) : null;
+    return _jsx(FilledSegmentedControl, { ...props });
+}
+function FilledSegmentedControl(props) {
     const { label, items, value, defaultValue, onValueChange, size = segmentedControlRecipe.defaults.size, presentation = "connected", 
     // Match Web's brand-filled default (2026-10-23 user review); neutral remains opt-in.
     selectionTone = "brand", textEmphasis = "strong", selectionMotion: suppliedSelectionMotion, disabled = false, layoutStyle, overflow = "wrap", actions, testID, } = props;
@@ -851,29 +937,15 @@ export function SegmentedControl(props) {
         if (!controlled && !storedValueValid)
             setSelected(collectionFallback);
     }, [collectionFallback, controlled, setSelected, storedValueValid]);
-    const [itemRects, setItemRects] = useState({});
-    const selectedRect = selected === null ? undefined : itemRects[selected];
-    const selectionMotion = textOnly ? "none" : suppliedSelectionMotion ?? theme.designProfile?.interactions.selectionMotion ?? "none";
-    const movingHighlight = selectionMotion === "slide" && selectedRect !== undefined;
-    const highlightRect = selectedRect && pills ? { ...selectedRect, y: selectedRect.y + segmentedControlRecipe.pills.inset, height: selectedRect.height - 2 * segmentedControlRecipe.pills.inset } : selectedRect;
+    const selectionMotion = textOnly ? "none" : suppliedSelectionMotion ?? theme.designProfile?.interactions.selectionMotion ?? segmentedControlRecipe.defaults.selectionMotion;
+    const indicator = useSelectionIndicator({ selected, items: resolvedItems.map(item => item.value), motion: selectionMotion, ...(pills ? { resolveRect: resolvePillRect } : {}) });
     // Connected rows follow Web .hjm-segmented__items: items never shrink below their label (min-inline-size:
     // max-content), spare width is shared, and an over-wide row scrolls instead of breaking labels mid-word
     // (2026-10-17 review N6). Labels are not truncated; the horizontal scroll content leaves them unconstrained.
     const scrollRow = overflow === "scroll" || (!stacked && !pills && !textOnly);
-    const [trackWidth, setTrackWidth] = useState(0);
-    const railRef = useRef(null);
-    const railOffset = useRef(0);
-    const reveal = (rect) => {
-        if (!scrollRow || !rect || trackWidth <= 0)
-            return;
-        const offset = railOffset.current;
-        const next = resolveScrollRevealOffset(offset, trackWidth, rect.x, rect.width);
-        if (next !== offset) {
-            railOffset.current = next;
-            railRef.current?.scrollTo({ x: next, animated: false });
-        }
-    };
-    useEffect(() => { reveal(selectedRect); }, [selectedRect, trackWidth, scrollRow]);
+    const rail = useChipRail(scrollRow, { selected, order: resolvedItems.map(item => item.value).join("\n"), inset: 0, waitsForContent: false });
+    const hostRailWidth = useContext(RailChipWidthContext);
+    const pillRailWidth = !pills ? null : scrollRow ? chipRecipe.railMaxWidth : hostRailWidth;
     const borderWidth = pills || textOnly ? 0 : segmentedControlRecipe.container.borderWidth;
     const containerStyle = {
         backgroundColor: pills || textOnly ? "transparent" : resolveColorReference(segmentedControlRecipe.container.background, theme.palette),
@@ -888,45 +960,59 @@ export function SegmentedControl(props) {
         gap: textOnly ? segmentedControlRecipe.text.gap : pills ? segmentedControlRecipe.pills.gap : segmentedControlRecipe.container.gap,
         padding: pills || textOnly ? 0 : segmentedControlRecipe.container.padding,
     };
-    const content = (_jsxs(_Fragment, { children: [movingHighlight && highlightRect && selected !== null ? _jsx(NativeSelectionHighlight, { rect: highlightRect, selection: selected, reducedMotion: environment.reducedMotion, pills: pills, disabled: disabled, brand: selectionTone === "brand" }) : null, resolvedItems.map((item) => {
+    const connectedRing = textOnly || pills ? 0 : segmentedControlRecipe.item.selectedBorderWidth;
+    // `pills.selected*` are the neutral selection roles for both shapes; `item.selected*` are the brand thumb's.
+    const selectedBackground = resolveColorReference(selectionTone === "brand" ? segmentedControlRecipe.selectedBrand.background : segmentedControlRecipe.pills.selectedBackground, theme.palette);
+    const pillPlate = (filled) => ({
+        position: "absolute", borderRadius: segmentedControlRecipe.pills.radius, borderWidth: segmentedControlRecipe.pills.borderWidth,
+        backgroundColor: filled ? selectedBackground : resolveColorReference(segmentedControlRecipe.pills.background, theme.palette),
+        borderColor: filled ? selectedBackground : resolveColorReference(segmentedControlRecipe.pills.border, theme.palette),
+    });
+    // The sliding mark passes over the other pills' plates and under every label, so once measured the plates are drawn
+    // below the mark instead of inside their options.
+    const plateBelow = (id) => pills && indicator.measured && indicator.rects[id] !== undefined;
+    const content = (_jsxs(_Fragment, { children: [indicator.measured ? _jsxs(PhysicalLayer, { children: [resolvedItems.map((item) => {
+                        if (!plateBelow(item.value))
+                            return null;
+                        const { x, y, width, height } = resolvePillRect(indicator.rects[item.value]);
+                        return _jsx(View, { pointerEvents: "none", accessible: false, style: { ...pillPlate(false), left: x, top: y, width, height, opacity: disabled || item.disabled === true ? segmentedControlRecipe.item.disabledOpacity : 1 } }, `plate-${item.value}`);
+                    }), _jsx(Animated.View, { pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: {
+                            ...indicator.style,
+                            backgroundColor: selectedBackground,
+                            borderColor: resolveColorReference(segmentedControlRecipe.item.selectedBorder, theme.palette),
+                            borderRadius: pills ? segmentedControlRecipe.pills.radius : theme.tokens.radius[segmentedControlRecipe.item.radius],
+                            borderWidth: connectedRing,
+                            opacity: disabled ? segmentedControlRecipe.item.disabledOpacity : 1,
+                        } })] }) : null, resolvedItems.map((item) => {
                 const isSelected = item.value === selected;
                 const optionDisabled = disabled || item.disabled === true;
-                const contentColor = resolveColorReference(isSelected
-                    ? (selectionTone === "brand" && !textOnly ? segmentedControlRecipe.selectedBrand.content : pills ? segmentedControlRecipe.pills.selectedContent : segmentedControlRecipe.item.selectedContent)
+                const contentColor = resolveColorReference(indicator.isPainted(item.value)
+                    ? (selectionTone === "brand" && !textOnly ? segmentedControlRecipe.selectedBrand.content : segmentedControlRecipe.pills.selectedContent)
                     : segmentedControlRecipe.item.idleContent, theme.palette);
+                const leadingColor = textOnly ? (isSelected ? theme.colors.text : theme.colors.textMuted) : contentColor;
                 const leading = item.leading ?? item.renderLeading?.({
                     selected: isSelected,
                     disabled: optionDisabled,
-                    color: textOnly ? (isSelected ? theme.colors.text : theme.colors.textMuted) : contentColor,
+                    color: leadingColor,
                     size: glyph.sm,
                 });
-                return (_jsxs(Pressable, { onFocus: () => reveal(itemRects[item.value]), onLayout: selectionMotion === "slide" || scrollRow ? event => {
-                        const { x, y, width, height } = event.nativeEvent.layout;
-                        if (width <= 0 || height <= 0)
-                            return;
-                        setItemRects(previous => {
-                            const old = previous[item.value];
-                            return old && old.x === x && old.y === y && old.width === width && old.height === height ? previous : { ...previous, [item.value]: { x, y, width, height } };
-                        });
-                    } : undefined, accessibilityLabel: item.accessibilityLabel ?? item.label, accessibilityRole: "radio", accessibilityState: { checked: isSelected, disabled: optionDisabled }, ...webOnly(webChoiceProps({ kind: "radio", checked: isSelected, disabled: optionDisabled,
+                return (_jsxs(Pressable, { onFocus: () => rail?.reveal(item.value), onLayout: selectionMotion === "slide" || rail ? event => { indicator.onItemLayout(item.value)(event); rail?.itemLayout(item.value)(event); } : undefined, accessibilityLabel: item.accessibilityLabel ?? item.label, accessibilityRole: "radio", accessibilityState: { checked: isSelected, disabled: optionDisabled }, ...webOnly(webChoiceProps({ kind: "radio", checked: isSelected, disabled: optionDisabled,
                         readOnly: false, tabIndex: isSelected && !optionDisabled ? 0 : -1,
                         onActivate: () => setSelected(item.value) })), disabled: optionDisabled, hitSlop: pills || textOnly ? undefined : { top: itemHitSlop, bottom: itemHitSlop }, onPress: () => setSelected(item.value), style: ({ pressed }) => [
                         {
                             alignItems: "center",
-                            backgroundColor: !textOnly && !movingHighlight && !pills && isSelected
-                                ? resolveColorReference(selectionTone === "brand" ? segmentedControlRecipe.selectedBrand.background : segmentedControlRecipe.item.selectedBackground, theme.palette)
-                                : "transparent",
-                            borderColor: isSelected && !movingHighlight
+                            backgroundColor: !textOnly && !pills && isSelected && !indicator.measured ? selectedBackground : "transparent",
+                            borderColor: isSelected && !indicator.measured
                                 ? resolveColorReference(segmentedControlRecipe.item.selectedBorder, theme.palette)
                                 : "transparent",
                             borderRadius: theme.tokens.radius[segmentedControlRecipe.item.radius],
-                            borderWidth: !textOnly && !pills && isSelected
-                                ? segmentedControlRecipe.item.selectedBorderWidth
-                                : 0,
+                            // Every connected option reserves the ring inside its inset (Web draws it as an inset shadow), so
+                            // choosing one never widens it and moves the others.
+                            borderWidth: connectedRing,
                             flexBasis: scrollRow ? "auto" : undefined,
                             flexGrow: scrollRow && !pills && !textOnly ? 1 : undefined,
                             flexShrink: scrollRow ? 0 : undefined,
-                            maxWidth: pills ? "100%" : undefined,
+                            maxWidth: pills ? pillRailWidth ?? "100%" : undefined,
                             // Leading artwork and its label share a row; column layout squeezed theme options.
                             flexDirection: textOnly ? "column" : "row",
                             gap: segmentedControlRecipe.item.gap,
@@ -937,11 +1023,15 @@ export function SegmentedControl(props) {
                                 : pressed
                                     ? segmentedControlRecipe.item.pressedOpacity
                                     : 1,
-                            paddingHorizontal: textOnly ? 0 : pills ? segmentedControlRecipe.pills.paddingHorizontal[size] : sizeContract.paddingHorizontal,
+                            paddingHorizontal: textOnly ? 0 : pills ? segmentedControlRecipe.pills.paddingHorizontal[size] : sizeContract.paddingHorizontal - connectedRing,
                             paddingVertical: pills ? segmentedControlRecipe.pills.inset : undefined,
                             width: stacked ? "100%" : undefined,
                         },
-                    ], children: [pills ? _jsx(View, { pointerEvents: "none", accessible: false, style: { position: "absolute", left: 0, right: 0, top: segmentedControlRecipe.pills.inset, bottom: segmentedControlRecipe.pills.inset, borderRadius: segmentedControlRecipe.pills.radius, backgroundColor: isSelected ? (movingHighlight ? "transparent" : resolveColorReference(selectionTone === "brand" ? segmentedControlRecipe.selectedBrand.background : segmentedControlRecipe.pills.selectedBackground, theme.palette)) : resolveColorReference(segmentedControlRecipe.pills.background, theme.palette), borderWidth: segmentedControlRecipe.pills.borderWidth, borderColor: resolveColorReference(isSelected ? (selectionTone === "brand" ? segmentedControlRecipe.selectedBrand.background : segmentedControlRecipe.pills.selectedBackground) : segmentedControlRecipe.pills.border, theme.palette) } }) : null, leading ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", children: leading })) : null, _jsx(Text, { fontRole: "ui", align: "center", style: {
+                    ], children: [pills && !plateBelow(item.value) ? _jsx(View, { pointerEvents: "none", accessible: false, style: { ...pillPlate(isSelected), left: 0, right: 0, top: segmentedControlRecipe.pills.inset, bottom: segmentedControlRecipe.pills.inset } }) : null, leading ? (
+                        // A `leading` node gets the same colour and size as `renderLeading`: a bare glyph stayed black on the
+                        // brand fill beside its white label (2026-12-25 Utilverse).
+                        _jsx(GlyphAppearanceProvider, { color: leadingColor, size: glyph.sm, children: _jsx(IconInkProvider, { color: leadingColor, children: _jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", children: leading }) }) })) : null, _jsx(Text, { fontRole: "ui", align: "center", ...(pillRailWidth === null ? {} : { numberOfLines: 1 }), style: {
+                                ...(pillRailWidth === null ? {} : { flexShrink: 1, minWidth: 0 }),
                                 color: textOnly ? (isSelected ? theme.colors.text : theme.colors.textMuted) : contentColor,
                                 fontWeight: textOnly ? segmentedControlRecipe.text[textEmphasis][isSelected ? "selected" : "idle"] : isSelected
                                     ? segmentedControlRecipe.item.selectedFontWeight
@@ -952,14 +1042,23 @@ export function SegmentedControl(props) {
     // margin, no layout growth) and the options' vertical slop can complete the 44 target like Chip's hitSlop.
     // An explicit flexGrow:0 overrides Yoga's flex:1 shorthand. Apply it only without actions,
     // otherwise the radio rail collapses to zero while its fixed actions remain visible.
-    const group = scrollRow ? (_jsx(View, { accessibilityLabel: label, accessibilityRole: "radiogroup", testID: actions == null ? testID : undefined, style: [actions == null ? { flexGrow: 0 } : { flex: 1, minWidth: 0 }, actions == null ? layoutStyle : undefined], children: _jsx(ScrollView, { ref: railRef, horizontal: true, keyboardShouldPersistTaps: "handled", onScroll: event => { railOffset.current = event.nativeEvent.contentOffset.x; }, scrollEventThrottle: 16, showsHorizontalScrollIndicator: false, onLayout: event => setTrackWidth(event.nativeEvent.layout.width), style: { direction: "ltr", flexGrow: 0, marginVertical: pills || textOnly ? 0 : -outerSlop }, contentContainerStyle: { minWidth: pills || textOnly ? undefined : trackWidth, paddingVertical: pills || textOnly ? 0 : outerSlop }, children: _jsx(View, { style: [containerStyle, rowStyle, { flexGrow: 1 }], children: content }) }) })) : (_jsx(View, { accessibilityLabel: label, accessibilityRole: "radiogroup", testID: actions == null ? testID : undefined, style: [containerStyle, rowStyle, actions == null ? layoutStyle : { flex: 1, minWidth: 0 }], children: content }));
+    const alone = actions == null;
+    const frameStyle = [{ flexDirection: "row", direction: environment.direction, alignItems: "center", gap: spacing.xs }, layoutStyle];
+    // One tree with and without actions: a remounted ScrollView starts at 0 while the rail still remembers the old offset.
+    // The outer view is the radio group itself until there are actions to stand beside it.
+    if (rail)
+        return (_jsxs(View, { ...(alone ? { accessibilityLabel: label, accessibilityRole: "radiogroup" } : {}), testID: testID, style: alone ? [{ flexGrow: 0 }, layoutStyle] : frameStyle, children: [_jsx(View, { collapsable: false, ...(alone ? {} : { accessibilityLabel: label, accessibilityRole: "radiogroup" }), style: alone ? { flexShrink: 1 } : { flex: 1, minWidth: 0 }, children: _jsx(ScrollView, { ref: rail.ref, horizontal: true, keyboardShouldPersistTaps: "handled", onScroll: rail.onScroll, onContentSizeChange: rail.onContentSizeChange, scrollEventThrottle: 16, showsHorizontalScrollIndicator: false, onLayout: rail.onViewportLayout, style: { direction: environment.direction, flexGrow: 0, marginVertical: pills || textOnly ? 0 : -outerSlop }, 
+                        // Grows to the viewport by layout alone: with a measured minimum width the segments were drawn narrow first (2026-12-23).
+                        contentContainerStyle: { flexGrow: pills || textOnly ? 0 : 1, paddingVertical: pills || textOnly ? 0 : outerSlop }, children: _jsx(View, { style: [containerStyle, rowStyle, { flexGrow: 1 }], children: content }) }) }), actions] }));
+    const group = (_jsx(View, { accessibilityLabel: label, accessibilityRole: "radiogroup", testID: alone ? testID : undefined, style: [containerStyle, rowStyle, alone ? layoutStyle : { flex: 1, minWidth: 0 }], children: content }));
     // Actions are siblings, not radio options, and stay visible while the filter row scrolls (Spint spot rail).
-    return actions == null ? group : _jsxs(View, { testID: testID, style: [{ flexDirection: "row", direction: environment.direction, alignItems: "center", gap: spacing.xs }, layoutStyle], children: [group, actions] });
+    return alone ? group : _jsxs(View, { testID: testID, style: frameStyle, children: [group, actions] });
 }
 /** Action/filter chip with role-specific, controlled selection semantics. */
 /** Forwards the host View ref so a chip can be a focus-return target (2026-10-16, DiscoveryGallery). */
-export const Chip = forwardRef(function Chip({ label, size = chipRecipe.defaults.size, disabled = false, leading, trailing, accessibilityLabel, accessibilityHint, layoutStyle, leadingStyle, indicatorStyle, trailingStyle, renderSelectionIndicator, selectionMode = "action", selectionTone = "neutral", selected, onPress, }, ref) {
+export const Chip = forwardRef(function Chip({ label, size = chipRecipe.defaults.size, disabled = false, leading, trailing, accessibilityLabel, accessibilityHint, layoutStyle, leadingStyle, indicatorStyle, trailingStyle, renderSelectionIndicator, selectionMode = "action", selectionTone = "neutral", selected, onPress, pressMotion, }, ref) {
     const theme = useHjmNativeTheme();
+    const railWidth = useContext(RailChipWidthContext);
     const selectable = selectionMode !== "action";
     const active = selectable && selected === true;
     const metrics = chipRecipe.sizes[size];
@@ -967,7 +1066,7 @@ export const Chip = forwardRef(function Chip({ label, size = chipRecipe.defaults
     const contentColor = resolveColorReference(presentation.content, theme.palette);
     const indicatorColor = resolveColorReference(active && selectionTone === "brand" ? presentation.content : chipRecipe.selectionIndicator.color, theme.palette);
     const role = selectionMode === "single" ? "radio" : selectionMode === "multiple" ? "checkbox" : "button";
-    return (_jsxs(Pressable, { ref: ref, accessibilityHint: accessibilityHint, accessibilityLabel: accessibilityLabel ?? label, accessibilityRole: role, accessibilityState: selectable ? { checked: active, disabled } : { disabled }, ...webOnly(selectable
+    return (_jsxs(PressableSurface, { ref: ref, press: resolvePressTarget(pressMotion, "control"), layoutStyle: layoutStyle, accessibilityHint: accessibilityHint, accessibilityLabel: accessibilityLabel ?? label, accessibilityRole: role, accessibilityState: selectable ? { checked: active, disabled } : { disabled }, ...webOnly(selectable
             ? webChoiceProps({
                 kind: role === "radio" ? "radio" : "checkbox",
                 checked: active,
@@ -997,25 +1096,29 @@ export const Chip = forwardRef(function Chip({ label, size = chipRecipe.defaults
                 direction: theme.environment.direction,
                 flexDirection: "row",
                 gap: metrics.gap,
+                // A chip given a share of its row (`layoutStyle` flex) keeps its label in the middle, as `.hjm-chip` now does too;
+                // the label's own `align` centres it only in the width of its words (유틸버스 물 마신 기록 「+150mL」, 2026-12-24).
+                justifyContent: "center",
                 // A floor, not a fixed height, as Button does for text content and as Web `.hjm-chip` already does
                 // (min-block-size): the fixed 36 clipped the filter-trigger and suggested-query labels at accessibility-large
                 // (utilverse 1.13.0 adoption, 2026-10-06). At 1x the label fits, so the chip is still 36.
                 minHeight: visibleControlHeight(metrics.height, theme.environment.minimumVisualTarget),
+                ...(railWidth === null ? {} : { maxWidth: railWidth }),
                 opacity: disabled
                     ? chipRecipe.states.disabledOpacity
                     : pressed
                         ? chipRecipe.states.pressedOpacity
                         : 1,
                 paddingHorizontal: metrics.paddingHorizontal,
+                paddingVertical: metrics.paddingVertical,
             },
-            layoutStyle,
         ], children: [leading ? _jsx(View, { accessible: false, style: leadingStyle, children: leading }) : null, active ? (_jsx(View, { accessible: false, style: indicatorStyle, children: renderSelectionIndicator ? (renderSelectionIndicator({
                     selected: active,
                     color: indicatorColor,
                     size: glyph[chipRecipe.selectionIndicator.glyph],
                 })) : (
                 // Like Checkbox, the selection mark fits a fixed glyph slot; the chip label still scales.
-                _jsx(LucideGlyph, { icon: Check, size: glyph[chipRecipe.selectionIndicator.glyph], color: indicatorColor })) })) : null, _jsx(Text, { fontRole: "ui", align: "center", style: [
+                _jsx(LucideGlyph, { icon: Check, size: glyph[chipRecipe.selectionIndicator.glyph], color: indicatorColor })) })) : null, _jsx(Text, { fontRole: "ui", align: "center", ...(railWidth === null ? {} : { numberOfLines: 1 }), style: [
                     {
                         color: contentColor,
                         // Shrink beside the leading glyph and selection mark so a long label wraps inside the chip (chip.md: labels

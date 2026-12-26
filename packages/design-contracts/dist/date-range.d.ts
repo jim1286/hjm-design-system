@@ -33,6 +33,11 @@ export declare function resolveDateRangeLimitBounds(start: string, limit: DateRa
 }>;
 export declare function validateDateRange(value: DateRangeValue, limit?: DateRangeLimit | null): void;
 /**
+ * 제품이 든 구간을 그릴 수 있게 읽는다. 날짜가 아닌 끝("" 등)과 시작보다 앞선 `end`는 고르지 않은 것으로 보고, 시작이 없으면
+ * 빈 구간이다(`readCalendarDate`와 같은 원칙). 최대 길이를 넘는 구간은 그대로 보인다 — 저장한 뒤 제한이 줄 수 있다.
+ */
+export declare function readDateRange(value: DateRangeValue): DateRangeValue;
+/**
  * 고르는 중에 이 날짜를 끝으로 고를 수 있는지. 비었거나 완성된 구간에서는 누르면 새로 시작하므로
  * 언제나 고를 수 있다. 막힌 날은 renderer가 비활성으로 그린다 — 눌렀다가 거절하면 이유를 알 수 없다.
  */
@@ -48,6 +53,12 @@ export declare function isDateWithinRangeLimit(value: DateRangeValue, date: stri
  */
 export declare function resolveDateRangeSelection(current: DateRangeValue, date: string, limit?: DateRangeLimit | null): DateRangeValue;
 export type DateRangeCellState = "start" | "end" | "between" | "none";
+/**
+ * 요약의 시작일·종료일 칸을 눌러 바꿀 쪽을 정한 뒤 날짜를 눌렀을 때의 다음 값. 사용자가 쪽을 말했으므로 추측이 없다 —
+ * 다른 쪽은 그대로 둔다(2026-12-22 유틸버스 QA: 하루짜리의 종료일 칸을 누르고 날짜를 골랐더니 시작일이 바뀌었다).
+ * 순서가 뒤집히거나 최대 길이를 넘으면 두 끝을 지어내지 않고 누른 날에서 새로 시작한다.
+ */
+export declare function resolveDateRangeEdgeSelection(current: DateRangeValue, edge: "start" | "end", date: string, limit?: DateRangeLimit | null): DateRangeValue;
 /**
  * 한 칸이 구간 안에서 어떤 자리인지. 미리보기(`hoveredDate`)는 아직 확정되지 않은 끝을
  * 가리키므로 같은 함수가 처리한다 — renderer가 두 벌의 칠하기 규칙을 만들지 않게 한다.
@@ -116,11 +127,12 @@ export declare const dateRangeRecipe: {
             readonly paddingHorizontal: 12;
             readonly radius: "md";
             readonly gap: 4;
-            readonly background: Readonly<{
+            readonly border: Readonly<{
                 source: "theme";
-                key: "surfaceAlt";
+                key: "border";
                 alpha?: number;
             }>;
+            readonly borderWidth: 1;
             readonly activeBorder: Readonly<{
                 source: "theme";
                 key: "primary";

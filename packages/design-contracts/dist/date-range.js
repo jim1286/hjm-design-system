@@ -1,4 +1,4 @@
-import { assertIsoCalendarDate, calendarRecipe } from "./calendar.js";
+import { assertIsoCalendarDate, calendarRecipe, readCalendarDate } from "./calendar.js";
 import { semanticColors } from "./semantic-colors.js";
 import { accentTint } from "./colors.js";
 import { themeColor } from "./color-references.js";
@@ -55,12 +55,22 @@ export function validateDateRange(value, limit = null) {
     }
 }
 /**
+ * 제품이 든 구간을 그릴 수 있게 읽는다. 날짜가 아닌 끝("" 등)과 시작보다 앞선 `end`는 고르지 않은 것으로 보고, 시작이 없으면
+ * 빈 구간이다(`readCalendarDate`와 같은 원칙). 최대 길이를 넘는 구간은 그대로 보인다 — 저장한 뒤 제한이 줄 수 있다.
+ */
+export function readDateRange(value) {
+    const start = readCalendarDate(value.start);
+    const readEnd = start === null ? null : readCalendarDate(value.end);
+    const end = start !== null && readEnd !== null && readEnd < start ? null : readEnd;
+    return start === value.start && end === value.end ? value : { start, end };
+}
+/**
  * 고르는 중에 이 날짜를 끝으로 고를 수 있는지. 비었거나 완성된 구간에서는 누르면 새로 시작하므로
  * 언제나 고를 수 있다. 막힌 날은 renderer가 비활성으로 그린다 — 눌렀다가 거절하면 이유를 알 수 없다.
  */
 export function isDateWithinRangeLimit(value, date, limit) {
     assertIsoCalendarDate(date, "date");
-    validateDateRange(value, limit);
+    validateDateRange(value);
     if (limit === null || value.start === null || value.end !== null)
         return true;
     const { earliest, latest } = resolveDateRangeLimitBounds(value.start, limit);
@@ -77,7 +87,7 @@ export function isDateWithinRangeLimit(value, date, limit) {
  */
 export function resolveDateRangeSelection(current, date, limit = null) {
     assertIsoCalendarDate(date, "selected date");
-    validateDateRange(current, limit);
+    validateDateRange(current);
     // 최대 길이를 넘는 날은 renderer가 막지만, 그래도 들어오면 넘는 구간을 만들지 않고 거기서 새로 시작한다.
     if (current.start === null || current.end !== null || !isDateWithinRangeLimit(current, date, limit)) {
         return { start: date, end: null };
@@ -85,6 +95,21 @@ export function resolveDateRangeSelection(current, date, limit = null) {
     return date < current.start
         ? { start: date, end: current.start }
         : { start: current.start, end: date };
+}
+/**
+ * 요약의 시작일·종료일 칸을 눌러 바꿀 쪽을 정한 뒤 날짜를 눌렀을 때의 다음 값. 사용자가 쪽을 말했으므로 추측이 없다 —
+ * 다른 쪽은 그대로 둔다(2026-12-22 유틸버스 QA: 하루짜리의 종료일 칸을 누르고 날짜를 골랐더니 시작일이 바뀌었다).
+ * 순서가 뒤집히거나 최대 길이를 넘으면 두 끝을 지어내지 않고 누른 날에서 새로 시작한다.
+ */
+export function resolveDateRangeEdgeSelection(current, edge, date, limit = null) {
+    if (current.start === null || current.end === null) {
+        return edge === "start" ? resolveDateRangeSelection(emptyDateRange, date, limit) : resolveDateRangeSelection(current, date, limit);
+    }
+    assertIsoCalendarDate(date, "selected date");
+    validateDateRange(current);
+    const next = edge === "start" ? { start: date, end: current.end } : { start: current.start, end: date };
+    return next.start <= next.end && isDateWithinRangeLimit({ start: next.start, end: null }, next.end, limit)
+        ? next : { start: date, end: null };
 }
 /**
  * 한 칸이 구간 안에서 어떤 자리인지. 미리보기(`hoveredDate`)는 아직 확정되지 않은 끝을
@@ -163,7 +188,9 @@ export const dateRangeRecipe = {
             paddingHorizontal: spacing.sm,
             radius: "md",
             gap: spacing.xxs,
-            background: semanticColors.surface.sunken,
+            // 회색 면 대신 가는 테두리로 두 칸을 나눈다(2026-12-08 사용자 지시: 회색 채움을 배경으로 쓰지 않는다).
+            border: semanticColors.border.default,
+            borderWidth: stroke.default,
             activeBorder: semanticColors.action.brand.background,
             activeBorderWidth: stroke.strong,
         },

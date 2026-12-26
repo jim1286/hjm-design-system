@@ -2,10 +2,13 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useState } from "react";
 import { View } from "react-native";
 import { resolveChoiceRow } from "@hjmds/design-contracts/choice-row";
+import { glyph } from "@hjmds/design-contracts/foundations";
 import { choiceRowRecipe, selectionGroupRecipe } from "@hjmds/design-contracts/recipes";
 import { List, ListRow } from "./data-display.js";
 import { Sheet } from "./overlays.js";
 import { Stack, Text } from "./primitives.js";
+import { ChevronGlyph } from "./internal/lucide-glyph.js";
+import { useHjmNativeTheme } from "./provider.js";
 const itemLeadingBox = {
     width: choiceRowRecipe.itemLeading.size,
     height: choiceRowRecipe.itemLeading.size,
@@ -20,6 +23,7 @@ export function ChoiceRow(props) {
         throw new TypeError("ChoiceRow text must not be empty");
     if ((props.open === undefined) !== (props.onOpenChange === undefined))
         throw new TypeError("ChoiceRow open and onOpenChange go together");
+    const { colors } = useHjmNativeTheme();
     const [ownOpen, setOwnOpen] = useState(false);
     const open = props.open ?? ownOpen;
     const setOpen = (next) => { if (props.open === undefined)
@@ -49,7 +53,7 @@ export function ChoiceRow(props) {
     // Any picture puts every item in the recipe box (empty when missing) so the labels share one start line.
     const pictured = items.some((item) => item.leading != null);
     const sheetTitleText = sheetTitle ?? title;
-    return _jsxs(_Fragment, { children: [_jsx(ListRow, { title: title, description: valueLabel, ...(rowLeading == null ? {} : { leading: rowLeading }), ...(props.leadingIcon === undefined ? {} : { leadingIcon: props.leadingIcon }), ...(trailing === undefined ? {} : { trailing }), ...(density === undefined ? {} : { density }), disabled: disabled, loading: loading, accessibilityState: { expanded: open }, ...(accessibilityHint === undefined ? {} : { accessibilityHint }), onPress: () => { setFailed(false); setOpen(true); } }), _jsx(Sheet, { open: open, onOpenChange: (next) => { if (!pending)
+    return _jsxs(_Fragment, { children: [_jsx(ListRow, { title: title, description: valueLabel, ...(rowLeading == null ? {} : { leading: rowLeading }), ...(props.leadingIcon === undefined ? {} : { leadingIcon: props.leadingIcon }), trailing: trailing === undefined ? _jsx(ChevronGlyph, { direction: "down", size: glyph.sm, color: colors.textMuted }) : trailing, ...(density === undefined ? {} : { density }), disabled: disabled, loading: loading, accessibilityState: { expanded: open }, ...(accessibilityHint === undefined ? {} : { accessibilityHint }), onPress: () => { setFailed(false); setOpen(true); } }), _jsx(Sheet, { open: open, onOpenChange: (next) => { if (!pending)
                     setOpen(next); }, title: sheetTitleText, closeLabel: closeLabel, busy: pending, 
                 // Locale and region lists outgrow the screen; the header stays fixed while the choices scroll.
                 scrollable: true, titleVisibility: "visible", ...(sheetDescription === undefined ? {} : { description: sheetDescription }), children: _jsxs(Stack, { gap: "sm", children: [_jsx(List, { label: sheetTitleText, appearance: "filled", children: items.map((item) => {

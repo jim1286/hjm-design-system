@@ -1,7 +1,7 @@
 import { motion } from "./foundations.js";
 /** A product's explicit appearance wins; vertical tabs keep the canonical line.
  * Plain profile sliding is not an implicit request for elastic gooey stretching. */
-export function resolveTabsAppearance(appearance, selectionMotion = "none", orientation = "horizontal") {
+export function resolveTabsAppearance(appearance, selectionMotion = "slide", orientation = "horizontal") {
     if (appearance !== undefined && !["standard", "slide", "gooey"].includes(appearance))
         throw new TypeError("Unsupported tabs appearance");
     return orientation === "vertical" ? "standard" : appearance ?? (selectionMotion === "slide" ? "slide" : "standard");
@@ -13,9 +13,9 @@ export function resolveTabIndicator(from, to, appearance) {
     if (appearance !== "slide")
         throw new TypeError("Unsupported moving tab indicator");
     validateRects(from, to);
-    // Ordinary selection feedback uses the shared normal duration; retain the
-    // existing 320ms elastic recipe for explicit gooey consumers.
-    return { duration: motion.normal, input: [0, 1], x: [from.x, to.x], width: [from.width, to.width] };
+    // Ordinary selection feedback rides the shared `move` spring (2026-12-23); `duration` stands in for a driver
+    // without springs. Explicit gooey consumers keep the 320ms elastic recipe.
+    return { duration: motion.normal, spring: "move", input: [0, 1], x: [from.x, to.x], width: [from.width, to.width] };
 }
 /** Capture the current JS-driver frame before cancellation so rapid input starts
  * where the indicator is visible, rather than jumping to the abandoned target. */

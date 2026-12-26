@@ -11,12 +11,13 @@ import { Slider } from "./slider.js";
 import { Stack, Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { useCompositionAction } from "./internal/use-composition-action.js";
+import { settleValue } from "./internal/settle-value.js";
 function MediaGlyph({ playing, active }) {
     const [value] = useState(() => new Animated.Value(playing ? 1 : 0));
     const theme = useHjmNativeTheme(), reduced = theme.environment.reducedMotion;
     useEffect(() => {
         const target = playing ? 1 : 0;
-        const settle = () => { value.stopAnimation(); value.setValue(target); };
+        const settle = () => { settleValue(value, target); };
         // Lucide play/pause cross-fade (user instruction 2026-11-05: Lucide only). Opacity runs on the native driver;
         // the weights match contracts `mediaTransportGlyphOpacity`.
         if (reduced || !active || AppState.currentState !== "active")

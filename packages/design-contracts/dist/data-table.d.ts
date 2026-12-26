@@ -25,6 +25,12 @@ export type DataTableColumnDescriptor<Key extends CollectionKey = CollectionKey>
      * pinning, start edge only). Only a leading run of pinned columns is honored.
      */
     pinned?: "start";
+    /**
+     * Says that `getCellText` stands for this column's whole cell and that nothing in it can be operated, so Native reads
+     * the cell only in its row's name. Off by default: a forgotten mark then reads a cell twice instead of hiding a button.
+     * A cell whose `getCellText` is missing or empty stays reachable. Web cells are read in place and ignore it.
+     */
+    readAsText?: boolean;
 }>;
 /**
  * Every table column centres its header and cells by default (2026-11-04 user decision for all HJM tables). Record tables
@@ -365,7 +371,7 @@ export declare const dataTableFamilyRecipe: {
     readonly groupRow: {
         readonly background: Readonly<{
             source: "theme";
-            key: "surfaceAlt";
+            key: "bg";
             alpha?: number;
         }>;
         readonly color: Readonly<{
@@ -390,8 +396,8 @@ export declare const dataTableFamilyRecipe: {
         }>;
     };
     /**
-     * Live period (LineScore) and "my team" row (MatrixTable). These tables sit on the surface tone, where DataTable's
-     * canvas-colored selected row read as a white gap that split the table (2026-10-17 review E17).
+     * Live period (LineScore) and "my team" row (MatrixTable). The tables stand on the canvas, as cards and DataTable's header
+     * do: on the surface tone they were a lighter panel of their own in the dark theme (2026-12-24 오늘야구).
      */
     readonly highlight: {
         readonly background: Readonly<{

@@ -1,11 +1,15 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { isTextChord } from "./internal/key-chord.js";
+import { useActiveRowInView } from "./internal/reveal-in-scroller.js";
 import { canDismissCommandPalette, commandPaletteBehaviorDefaults, commandPaletteRecipe, validateCommandPaletteDescriptor, } from "@hjmds/design-contracts/components/command-palette";
 import { getCollectionNavigationIntent, getCollectionNavigationTarget, isComboboxResultCurrent, } from "@hjmds/design-contracts/components/collection";
 import { forwardRef, useEffect, useId, useMemo, useRef, useState, } from "react";
 import { classNames, composeRefs } from "./internal.js";
 import { getModalLayer, HjmPortal, renderTrigger, useModalFocus } from "./modal.js";
 import { X } from "lucide";
+import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
+import { useOptionalHjmTheme } from "./provider.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 // Local filter = Native Combobox substring rule; why not prefix/contracts:
 // docs/command-palette.md "2026-10-06" (comments ship in dist byte budgets).
@@ -43,8 +47,15 @@ export const CommandPalette = forwardRef(function CommandPalette({ descriptor, s
     // Stale external rows stay visible but inert, as in the Native Combobox.
     const enabled = results.current ? results.items.filter((item) => !item.disabled) : [];
     const [activeId, setActiveId] = useState(null);
+    // The portal mounts the rows a commit after `open`.
+    const [list, setList] = useState(null);
     const pendingActivation = useRef(null);
+    const leaving = useRef(false);
     const contentRef = useRef(null);
+    const theme = useOptionalHjmTheme();
+    const { visible, setNode: setMotionNode, scrimRef } = useOverlayMotion(open, { reduced: theme?.environment.reducedMotion });
+    // Products clear the query as they close; the leaving list must not flash back to every command.
+    const shown = useRetained(open, { query, results });
     const triggerRef = useRef(null);
     const inputRef = useRef(null);
     const id = `${useId().replaceAll(":", "")}-command-palette`;
@@ -58,6 +69,10 @@ export const CommandPalette = forwardRef(function CommandPalette({ descriptor, s
         // already falls back to the first enabled row through `active` above.
         setActiveId(null);
     }, [query]);
+    // Without a query to change, the command chosen last time stayed active out of sight and Enter ran it.
+    useEffect(() => { if (open)
+        setActiveId(null); }, [open]);
+    const { pointedAt, followKey } = useActiveRowInView(open && active ? `${id}-${active.id}` : undefined, list !== null, active ? enabled.indexOf(active) : -1);
     const change = (next, reason) => {
         if (openProp === undefined)
             setInternalOpen(next);
@@ -83,25 +98,32 @@ export const CommandPalette = forwardRef(function CommandPalette({ descriptor, s
         onEscape: () => requestClose("escape"),
     });
     useEffect(() => {
-        if (open || !pendingActivation.current)
+        // Reopening ends the wait for the exit too, as Menu's does: the choice belongs to the opening it was made in.
+        const reopened = open && leaving.current;
+        leaving.current = !open && visible;
+        if ((visible && !reopened) || !pendingActivation.current)
             return;
         const { itemId, reason } = pendingActivation.current;
         pendingActivation.current = null;
         // A controlled owner may delay closing; wait for teardown and focus release.
         if (onActivateAfterDismiss)
             queueMicrotask(() => onActivateAfterDismiss(itemId, reason));
-    }, [open, onActivateAfterDismiss]);
+    }, [open, visible, onActivateAfterDismiss]);
     const onKeyDown = (event) => {
         // IME confirmation and candidate navigation belong to the text input.
         if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)
             return;
         const intent = getCollectionNavigationIntent(event.key);
         if (intent) {
+            // The caret and the selection of the typed text stay with the field.
+            if (isTextChord(event))
+                return;
             const target = getCollectionNavigationTarget({ items: enabled }, active?.id ?? null, intent, true);
             if (target === undefined)
                 return;
             event.preventDefault();
             setActiveId(target);
+            followKey();
             return;
         }
         if (event.key === "Enter" && active) {
@@ -109,24 +131,25 @@ export const CommandPalette = forwardRef(function CommandPalette({ descriptor, s
             activate(active.id, "keyboard");
         }
     };
-    const searchInput = (_jsx("input", { ref: inputRef, type: "text", role: "combobox", "aria-expanded": true, "aria-controls": `${id}-results`, "aria-activedescendant": active ? `${id}-${active.id}` : undefined, "aria-label": descriptor.accessibilityLabel, placeholder: descriptor.searchPlaceholder, className: "hjm-command-palette__search", value: query, onChange: (event) => onQueryChange(event.target.value), onKeyDown: onKeyDown }));
+    const searchInput = (_jsx("input", { ref: inputRef, type: "text", role: "combobox", "aria-expanded": true, "aria-controls": `${id}-results`, "aria-activedescendant": active ? `${id}-${active.id}` : undefined, "aria-label": descriptor.accessibilityLabel, placeholder: descriptor.searchPlaceholder, className: "hjm-command-palette__search", value: shown.query, onChange: (event) => { if (list)
+            list.scrollTop = 0; onQueryChange(event.target.value); }, onKeyDown: onKeyDown }));
     const renderedTrigger = trigger === undefined
         ? null
         : renderTrigger(trigger, triggerRef, open, id, "dialog", () => change(true, "trigger"));
-    if (!open)
+    if (!visible)
         return renderedTrigger;
-    return (_jsxs(_Fragment, { children: [renderedTrigger, _jsx(HjmPortal, { ...(portalContainer === undefined ? {} : { container: portalContainer }), children: _jsx("div", { className: "hjm-overlay hjm-command-palette-positioner", "data-kind": "command-palette", style: { zIndex: getModalLayer(0) }, onMouseDown: (event) => { if (event.target === event.currentTarget)
-                        requestClose("outside"); }, children: _jsxs("div", { ref: composeRefs(contentRef, forwardedRef), id: id, role: "dialog", "aria-modal": "true", "aria-label": descriptor.accessibilityLabel, "data-hjm-modal-content": "", className: classNames("hjm-command-palette", className), style: { maxInlineSize: commandPaletteRecipe.content.maxWidth, maxBlockSize: commandPaletteRecipe.content.maxHeight }, children: [descriptor.closeLabel ? (_jsxs("div", { className: "hjm-command-palette__search-row", children: [searchInput, _jsx("button", { type: "button", className: "hjm-dialog__close hjm-command-palette__close", "aria-label": descriptor.closeLabel, onClick: () => requestClose("close-action"), children: _jsx(LucideGlyph, { node: X }) })] })) : searchInput, _jsxs("div", { id: `${id}-results`, role: "listbox", "aria-label": descriptor.accessibilityLabel, className: "hjm-command-palette__viewport", children: [results.status === null ? null : (
+    return (_jsxs(_Fragment, { children: [renderedTrigger, _jsx(HjmPortal, { ...(portalContainer === undefined ? {} : { container: portalContainer }), children: _jsx("div", { ref: scrimRef, className: "hjm-overlay hjm-command-palette-positioner", "data-kind": "command-palette", "data-state": open ? "open" : "closed", style: { zIndex: getModalLayer(0) }, onMouseDown: (event) => { if (event.target === event.currentTarget)
+                        requestClose("outside"); }, children: _jsxs("div", { ref: composeRefs(contentRef, forwardedRef, setMotionNode), id: id, role: "dialog", "aria-modal": open || undefined, ...exitingProps(open), "aria-label": descriptor.accessibilityLabel, "data-hjm-modal-content": "", className: classNames("hjm-command-palette", className), style: { maxInlineSize: commandPaletteRecipe.content.maxWidth, // Also the room left on a short screen: the overlay is fixed, so what runs past it cannot be reached.
+                            maxBlockSize: `min(${commandPaletteRecipe.content.maxHeight}px, 100%)` }, children: [descriptor.closeLabel ? (_jsxs("div", { className: "hjm-command-palette__search-row", children: [searchInput, _jsx("button", { type: "button", className: "hjm-dialog__close hjm-command-palette__close", "aria-label": descriptor.closeLabel, onClick: () => requestClose("close-action"), children: _jsx(LucideGlyph, { node: X }) })] })) : searchInput, _jsxs("div", { ref: setList, id: `${id}-results`, role: "listbox", "aria-label": descriptor.accessibilityLabel, className: "hjm-command-palette__viewport", children: [shown.results.status === null ? null : (
                                     // Once for the whole list, never per section.
-                                    _jsx("p", { className: "hjm-command-palette__state", "data-kind": results.status.kind, role: results.status.kind === "error" ? "alert" : "status", children: results.status.message })), results.sections.map((section) => (_jsxs("div", { className: "hjm-command-palette__section", ...(section.name === undefined ? { role: "presentation" } : { role: "group", "aria-label": section.name }), children: [section.label ? _jsx("p", { className: "hjm-command-palette__section-label", "aria-hidden": "true", children: section.label }) : null, section.items.map((item) => {
+                                    _jsx("p", { className: "hjm-command-palette__state", "data-kind": shown.results.status.kind, role: shown.results.status.kind === "error" ? "alert" : "status", children: shown.results.status.message })), shown.results.sections.map((section) => (_jsxs("div", { className: "hjm-command-palette__section", ...(section.name === undefined ? { role: "presentation" } : { role: "group", "aria-label": section.name }), children: [section.label ? _jsx("p", { className: "hjm-command-palette__section-label", "aria-hidden": "true", children: section.label }) : null, section.items.map((item) => {
                                                 // Positioning or filtering can enter a stationary cursor;
                                                 // only mouse movement should override keyboard navigation.
                                                 const inert = item.disabled === true || !results.current;
-                                                return (_jsxs("div", { id: `${id}-${item.id}`, role: "option", "aria-selected": item.id === active?.id, "aria-disabled": inert || undefined, "data-active": item.id === active?.id || undefined, className: "hjm-command-palette__item hjm-selection-row", "data-tone": item.tone, onMouseDown: (event) => {
-                                                        event.preventDefault();
-                                                        if (!inert)
-                                                            activate(item.id, "pointer");
-                                                    }, onMouseMove: () => { if (!inert)
+                                                return (_jsxs("div", { id: `${id}-${item.id}`, role: "option", "aria-selected": item.id === active?.id, "aria-disabled": inert || undefined, "data-active": item.id === active?.id || undefined, className: "hjm-command-palette__item hjm-selection-row", "data-tone": item.tone, 
+                                                    // Focus stays in the search field; the command runs on the click, so a press can be taken back.
+                                                    onMouseDown: (event) => event.preventDefault(), onClick: () => { if (!inert)
+                                                        activate(item.id, "pointer"); }, onMouseMove: (event) => { if (!inert && pointedAt(event, `${id}-${item.id}`))
                                                         setActiveId(item.id); }, children: [renderLeading?.(item.id), _jsxs("span", { className: "hjm-command-palette__copy", children: [_jsx("span", { children: item.label }), item.description ? _jsx("span", { className: "hjm-command-palette__description", children: item.description }) : null] }), item.shortcut ? _jsx("kbd", { className: "hjm-command-palette__shortcut", children: item.shortcut }) : null] }, item.id));
                                             })] }, section.id)))] })] }) }) })] }));
 });

@@ -84,6 +84,7 @@ export type AlertDialogProps = ModalOpenState<Readonly<{
 export declare const AlertDialog: import("react").ForwardRefExoticComponent<AlertDialogProps & import("react").RefAttributes<HTMLDivElement>>;
 export type SheetPlacement = "bottom" | "start" | "end";
 export type SheetSize = keyof typeof sheetRecipe.sizes;
+export type SheetMinSize = keyof typeof sheetRecipe.minSizes;
 export type SheetProps = ModalOpenState<SheetOpenChangeDetails> & Readonly<{
     title: ReactNode;
     description?: ReactNode;
@@ -97,6 +98,11 @@ export type SheetProps = ModalOpenState<SheetOpenChangeDetails> & Readonly<{
      * when both are given.
      */
     size?: SheetSize;
+    /**
+     * Least height of a content-sized sheet (`sheetRecipe.minSizes`), for a body whose height changes while it is open,
+     * such as filtered results: the sheet does not jump under the finger. Without it a sheet is as tall as its content.
+     */
+    minSize?: SheetMinSize;
     /**
      * Heights the user may step between while the sheet is open, smallest
      * first. `sheetRecipe.sizes` is what the *product* opens at; this is what

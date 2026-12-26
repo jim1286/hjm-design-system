@@ -48,8 +48,9 @@ function resolveFailureMessage(request, error) {
  * Owns a complete AlertDialog lifecycle, including side-effect de-duplication
  * and settling only after the renderer reports that exit motion completed.
  */
-export function createAlertDialogSession(request) {
-    validateAlertDialogRequest(request);
+export function createAlertDialogSession(initialRequest) {
+    validateAlertDialogRequest(initialRequest);
+    let current = initialRequest;
     let phase = { status: "idle" };
     let settleResult;
     let settled = false;
@@ -73,7 +74,13 @@ export function createAlertDialogSession(request) {
         return true;
     };
     const session = {
-        request,
+        get request() { return current; },
+        update(next) {
+            if (next === current || (phase.status !== "idle" && phase.status !== "error"))
+                return;
+            validateAlertDialogRequest(next);
+            current = next;
+        },
         result,
         getSnapshot: () => phase,
         subscribe(listener) {
@@ -83,6 +90,7 @@ export function createAlertDialogSession(request) {
         async confirm() {
             if (phase.status !== "idle" && phase.status !== "error")
                 return false;
+            const request = current;
             if (request.mode === "alert" || !request.onConfirm) {
                 transition({ status: "closing", result: { outcome: "confirmed" } });
                 return true;

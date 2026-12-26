@@ -27,6 +27,15 @@ export type BottomCTAProps = Omit<HTMLAttributes<HTMLDivElement>, "children"> & 
     primaryAction: BottomCTAAction;
     secondaryAction?: BottomCTAAction | ReactNode;
     description?: string;
+    /** Compact content above the copy and actions, for example a price line or a consent row. */
+    topAccessory?: ReactNode;
+    /** Compact content under the actions, for example a text button or a legal line. */
+    bottomAccessory?: ReactNode;
+    /**
+     * Whether content continues under the bar, which then fades into it. Omitted, a sticky bar measures it and a
+     * ScreenLayout footer follows its body; pass it only when the scroller is outside the bar's container.
+     */
+    contentBelow?: boolean;
     accessibilityLabel?: string;
     safeAreaBottom?: number;
     /** Sticky remains in document flow; fixed overlays would need a measured content spacer. */
@@ -39,6 +48,15 @@ export declare const BottomCTA: import("react").ForwardRefExoticComponent<Omit<H
     primaryAction: BottomCTAAction;
     secondaryAction?: BottomCTAAction | ReactNode;
     description?: string;
+    /** Compact content above the copy and actions, for example a price line or a consent row. */
+    topAccessory?: ReactNode;
+    /** Compact content under the actions, for example a text button or a legal line. */
+    bottomAccessory?: ReactNode;
+    /**
+     * Whether content continues under the bar, which then fades into it. Omitted, a sticky bar measures it and a
+     * ScreenLayout footer follows its body; pass it only when the scroller is outside the bar's container.
+     */
+    contentBelow?: boolean;
     accessibilityLabel?: string;
     safeAreaBottom?: number;
     /** Sticky remains in document flow; fixed overlays would need a measured content spacer. */

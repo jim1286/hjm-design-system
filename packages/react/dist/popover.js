@@ -1,22 +1,15 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { cloneElement, createContext, forwardRef, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { cloneElement, createContext, forwardRef, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { canDismissPopover, popoverBehaviorDefaults, popoverHoverDelay, popoverRecipe, resolvePopoverDescriptor, validatePopoverOpenState } from "@hjmds/design-contracts/components/popover";
-import { easing, layer } from "@hjmds/design-contracts/foundations";
-import { useOverlayOriginMotion } from "./internal/overlay-origin-motion.js";
+import { layer } from "@hjmds/design-contracts/foundations";
+import { listenForEscape, settleEscape } from "./internal/escape.js";
+import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
 import { Button, IconButton } from "./actions.js";
 import { classNames, composeRefs } from "./internal.js";
 import { AnchoredPortal, getPopoverOwner, useAnchoredPopup } from "./portal.js";
 import { useOptionalHjmTheme } from "./provider.js";
 const ParentPopoverOpen = createContext(true);
-const motionQuery = "(prefers-reduced-motion: reduce)";
-function subscribeSystemMotion(notify) {
-    const media = window.matchMedia(motionQuery);
-    media.addEventListener("change", notify);
-    return () => media.removeEventListener("change", notify);
-}
-const readSystemMotion = () => window.matchMedia(motionQuery).matches;
-const readServerMotion = () => false;
 const focusable = 'a[href],button,input,select,textarea,[tabindex]';
 function tabStops(container) {
     return [...container.querySelectorAll(focusable)].filter((node) => node.tabIndex >= 0 && !node.matches(":disabled") && !node.closest('[inert],[hidden],[aria-hidden="true"]') && node.getClientRects().length > 0 && getComputedStyle(node).visibility !== "hidden").sort((a, b) => (a.tabIndex > 0 ? a.tabIndex : Infinity) - (b.tabIndex > 0 ? b.tabIndex : Infinity));
@@ -55,9 +48,6 @@ export const Popover = forwardRef(function Popover({ trigger, title, closeLabel,
         previousParentOpen.current = parentOpen;
     }, [parentOpen, controlledOpen, internalOpen, onOpenChange]);
     const theme = useOptionalHjmTheme();
-    const systemReduced = useSyncExternalStore(subscribeSystemMotion, readSystemMotion, readServerMotion);
-    const reduced = theme?.environment.reducedMotion ?? systemReduced;
-    const [present, setPresent] = useState(open);
     const [node, setNode] = useState(null);
     const triggerRef = useRef(null);
     const closeReason = useRef(undefined);
@@ -81,32 +71,16 @@ export const Popover = forwardRef(function Popover({ trigger, title, closeLabel,
             setInternalOpen(next);
         current.onOpenChange?.(next, { reason });
     }, []);
-    useEffect(() => {
-        if (open) {
-            setPresent(true);
-            return;
-        }
-        if (!present)
-            return;
-        // Keep only the exit surface briefly; inert/aria-hidden exclude it immediately.
-        // A parent context closes nested popovers in the same render, including their portals.
-        if (reduced) {
-            setPresent(false);
-            return;
-        }
-        const timeout = setTimeout(() => setPresent(false), popoverRecipe.transition.exit.duration);
-        return () => clearTimeout(timeout);
-    }, [open, present, reduced]);
-    const position = useAnchoredPopup(triggerRef, open || present ? node : null, {
+    const position = useAnchoredPopup(triggerRef, node, {
         placement: resolved.placement, align: resolved.align, gap: popoverRecipe.sideOffset,
         // Contextual forms share the dropdown tier with menus (DOM order puts a popover opened
         // from a menu above it) and stay below tooltips; a modal owner supplies its own layer
         // through the shared positioning helper.
-        viewportPadding: popoverRecipe.collisionPadding, zIndex: layer.dropdown, fallbackAxis: true, layoutDimensions: motionOrigin !== undefined,
+        viewportPadding: popoverRecipe.collisionPadding, zIndex: layer.dropdown, fallbackAxis: true,
     });
-    const motion = useOverlayOriginMotion(open, motionOrigin, reduced, {
-        ready: position.style.visibility === "visible", transition: popoverRecipe.transition,
-    });
+    // A parent context closes nested popovers in the same render, including their portals.
+    const motion = useOverlayMotion(open, { kind: "menu", origin: motionOrigin, reduced: theme?.environment.reducedMotion, ready: position.style.visibility === "visible" });
+    const shown = useRetained(open, { title, description, children });
     const setContent = useCallback((value) => { setNode(value); }, []);
     const contentRef = useCallback(composeRefs(setContent, ref, motion.setNode), [setContent, ref, motion.setNode]);
     useEffect(() => {
@@ -149,17 +123,16 @@ export const Popover = forwardRef(function Popover({ trigger, title, closeLabel,
             if (!inside(event.target) && !pointerOutside)
                 change(false, "outside-focus");
         };
+        const owns = (event) => {
+            if (!inside(event.target))
+                return false;
+            const owner = getPopoverOwner(event.target);
+            return !owner || owner === node;
+        };
+        const releaseEscape = listenForEscape({ kind: "popup", claims: owns, contains: inside, dismiss: () => change(false, "escape") });
         const keyboard = (event) => {
-            if (event.defaultPrevented || !inside(event.target))
+            if (event.defaultPrevented || !owns(event))
                 return;
-            const owner = getPopoverOwner(event.target instanceof Node ? event.target : null);
-            if (owner && owner !== node)
-                return;
-            if (event.key === "Escape") {
-                event.preventDefault();
-                event.stopPropagation();
-                change(false, "escape");
-            }
             if (event.key !== "Tab" || !(event.target instanceof Node) || !contains(node, event.target))
                 return;
             const stops = tabStops(node);
@@ -187,7 +160,7 @@ export const Popover = forwardRef(function Popover({ trigger, title, closeLabel,
         document.addEventListener("pointercancel", pointerEnd);
         document.addEventListener("focusin", focus);
         document.addEventListener("keydown", keyboard);
-        return () => { document.removeEventListener("pointerdown", pointer); document.removeEventListener("pointerup", pointerEnd); document.removeEventListener("pointercancel", pointerEnd); document.removeEventListener("focusin", focus); document.removeEventListener("keydown", keyboard); };
+        return () => { releaseEscape(); document.removeEventListener("pointerdown", pointer); document.removeEventListener("pointerup", pointerEnd); document.removeEventListener("pointercancel", pointerEnd); document.removeEventListener("focusin", focus); document.removeEventListener("keydown", keyboard); };
     }, [open, node, change]);
     const hoverTimer = useRef(undefined);
     const cancelHover = useCallback(() => { if (hoverTimer.current !== undefined) {
@@ -221,14 +194,11 @@ export const Popover = forwardRef(function Popover({ trigger, title, closeLabel,
         },
     });
     const style = { ...position.style, "--hjm-popover-max-width": `${popoverRecipe.maxWidth}px`,
-        "--hjm-popover-duration": `${open ? popoverRecipe.transition.enter.duration : reduced ? 0 : popoverRecipe.transition.exit.duration}ms`,
-        "--hjm-popover-easing": `cubic-bezier(${easing[open ? popoverRecipe.transition.enter.easing : popoverRecipe.transition.exit.easing].join(", ")})`,
         minWidth: Math.min(popoverRecipe.minWidth, Number(position.style.maxWidth ?? popoverRecipe.minWidth)),
         // Keep the legacy recipe without a profile; portal context variables follow
         // the nearest provider so an open editor cannot retain neutral elevation.
         boxShadow: theme?.designProfile ? "var(--hjm-shadow-floating)" : `0 ${popoverRecipe.surface.shadow.offsetY}px ${popoverRecipe.surface.shadow.radius}px ${popoverRecipe.surface.shadow.color}${Math.round(popoverRecipe.surface.shadow.opacity * 255).toString(16).padStart(2, "0")}`,
     };
-    return _jsxs(_Fragment, { children: [renderedTrigger, open || present || motion.visible ? _jsx(AnchoredPortal, { anchorRef: triggerRef, ssrFallback: "inline", ...(portalContainer ? { container: portalContainer } : {}), children: _jsx(ParentPopoverOpen.Provider, { value: open, children: _jsxs("div", { ref: contentRef, id: id, role: "dialog", tabIndex: -1, "data-hjm-popover-content": "", "data-state": open ? "open" : "closed", "aria-hidden": !open || undefined, inert: !open || undefined, "aria-label": resolved.accessibilityLabel, "aria-labelledby": resolved.accessibilityLabel ? undefined : `${id}-title`, "aria-describedby": description ? `${id}-description` : undefined, className: classNames("hjm-popover", className), style: style, "data-placement": position.placement, "data-align": position.align, ...hoverHandlers, onAnimationEnd: (event) => { if (!open && event.target === event.currentTarget)
-                            setPresent(false); }, children: [_jsxs("div", { className: "hjm-popover__header", children: [_jsx("h2", { id: `${id}-title`, className: "hjm-popover__title", children: title }), closeIcon === undefined ? _jsx(Button, { tone: "ghost", onClick: () => change(false, "close-action"), children: closeLabel }) : _jsx(IconButton, { label: closeLabel, tone: "ghost", onClick: () => change(false, "close-action"), children: closeIcon })] }), description ? _jsx("p", { id: `${id}-description`, className: "hjm-popover__description", children: description }) : null, _jsx("div", { "data-hjm-popover-body": "", className: "hjm-popover__body", children: typeof children === "function" ? children({ close: () => change(false, "close-action") }) : children })] }) }) }) : null] });
+    return _jsxs(_Fragment, { children: [renderedTrigger, motion.visible ? _jsx(AnchoredPortal, { anchorRef: triggerRef, ssrFallback: "inline", ...(portalContainer ? { container: portalContainer } : {}), children: _jsx(ParentPopoverOpen.Provider, { value: open, children: _jsxs("div", { ref: contentRef, id: id, role: "dialog", tabIndex: -1, onKeyDown: settleEscape, "data-hjm-popover-content": "", "data-state": open ? "open" : "closed", ...exitingProps(open), "aria-label": resolved.accessibilityLabel, "aria-labelledby": resolved.accessibilityLabel ? undefined : `${id}-title`, "aria-describedby": shown.description ? `${id}-description` : undefined, className: classNames("hjm-popover", className), style: style, "data-placement": position.placement, "data-align": position.align, ...hoverHandlers, children: [_jsxs("div", { className: "hjm-popover__header", children: [_jsx("h2", { id: `${id}-title`, className: "hjm-popover__title", children: shown.title }), closeIcon === undefined ? _jsx(Button, { tone: "ghost", onClick: () => change(false, "close-action"), children: closeLabel }) : _jsx(IconButton, { label: closeLabel, tone: "ghost", onClick: () => change(false, "close-action"), children: closeIcon })] }), shown.description ? _jsx("p", { id: `${id}-description`, className: "hjm-popover__description", children: shown.description }) : null, _jsx("div", { "data-hjm-popover-body": "", className: "hjm-popover__body", children: typeof shown.children === "function" ? shown.children({ close: () => change(false, "close-action") }) : shown.children })] }) }) }) : null] });
 });
 //# sourceMappingURL=popover.js.map

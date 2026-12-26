@@ -3,7 +3,7 @@
 - 단계: 컴포넌트
 - 상태: 배포
 - 지원: Web · Native
-- 적용: 미게시(2.9.0 이후)
+- 적용: 2.10.0
 - 검토일: 2026-12-23
 - 근거: `src/sheet-steps.ts`(`sheetStepsRecipe`, `resolveSheetStepDirection`), 구성 [단계별 드로어](../compositions/family-drawer.md)
 - 스토리북: `배포/컴포넌트/오버레이/시트 안 단계`

@@ -64,6 +64,7 @@ export declare const publicExportEntries: {
     readonly CommentThreadRow: readonly ["./screen-flows"];
     readonly CommentThreadScreen: readonly ["./screen-flows"];
     readonly ComparisonTable: readonly ["./data-table"];
+    readonly CompletionScreen: readonly ["./completion-screen"];
     readonly CompositionLayout: readonly ["./screens"];
     readonly Container: readonly ["./layout"];
     readonly ContentTransition: readonly ["./content-transition"];
@@ -109,6 +110,7 @@ export declare const publicExportEntries: {
     readonly IconButton: readonly ["./actions"];
     readonly IconButtonLink: readonly ["./actions"];
     readonly IconTile: readonly ["./screens"];
+    readonly IconTransition: readonly ["./icon-transition", "./content-transition"];
     readonly IdentityLink: readonly ["./identity-link"];
     readonly Image: readonly ["./display"];
     readonly ImageChoiceGroup: readonly ["./image-choice"];
@@ -120,12 +122,15 @@ export declare const publicExportEntries: {
     readonly InlineConfirm: readonly ["./inline-confirm"];
     readonly InlineEdit: readonly ["./collection-editing"];
     readonly ItemSummary: readonly ["./item-summary"];
+    readonly JourneyProgress: readonly ["./journey-progress"];
     readonly Layout: readonly ["./layout"];
     readonly LineChart: readonly ["./chart"];
     readonly LineScore: readonly ["./data-table"];
     readonly Link: readonly ["./actions"];
     readonly List: readonly ["./display"];
     readonly ListDetailScreen: readonly ["./screen-flows"];
+    readonly ListMotion: readonly ["./list-motion"];
+    readonly ListMotionRow: readonly ["./list-motion"];
     readonly ListRow: readonly ["./display"];
     readonly ListSeparator: readonly ["./display"];
     readonly LoadMore: readonly ["./navigation"];
@@ -169,6 +174,7 @@ export declare const publicExportEntries: {
     readonly ProfileSummary: readonly ["./screen-flows"];
     readonly Progress: readonly ["./feedback"];
     readonly ProgressiveBlur: readonly ["./progressive-blur"];
+    readonly ProportionBar: readonly ["./proportion-bar"];
     readonly QRCode: readonly ["./qr-code"];
     readonly QuickActions: readonly ["./quick-actions"];
     readonly QuoteCard: readonly ["./display"];
@@ -177,6 +183,7 @@ export declare const publicExportEntries: {
     readonly RadioGroup: readonly ["./selection"];
     readonly Rating: readonly ["./rating"];
     readonly ReactionPicker: readonly ["./reaction-picker"];
+    readonly RefreshingContent: readonly ["./refreshing-content"];
     readonly RepeatableFieldGroup: readonly ["./collection-editing"];
     readonly ReplyComposer: readonly ["./communication"];
     readonly ReplyMessage: readonly ["./communication"];
@@ -194,6 +201,7 @@ export declare const publicExportEntries: {
     readonly SettingsScreen: readonly ["./screens"];
     readonly ShareSheet: readonly ["./share-sheet"];
     readonly Sheet: readonly ["./overlays"];
+    readonly SheetSteps: readonly ["./sheet-steps"];
     readonly ShortcutRail: readonly ["./shortcut-rail"];
     readonly ShortcutRecorder: readonly ["./authoring-tools"];
     readonly Sidebar: readonly ["./sidebar"];

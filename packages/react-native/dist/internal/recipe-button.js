@@ -1,12 +1,17 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { isLargeTextScale, visibleControlHeight, } from "@hjmds/design-contracts/components/design-system-provider";
 import { control, glyph, spacing } from "@hjmds/design-contracts/foundations";
-import { buttonRecipe, resolveButtonDepth, resolveButtonEdgeOverhang, resolveButtonLabelLines, } from "@hjmds/design-contracts/recipes/base";
+import { buttonRecipe, resolveButtonColors, resolveButtonDepth, resolveButtonEdgeOverhang, resolveButtonLabelLines, resolveButtonRadius, } from "@hjmds/design-contracts/recipes/base";
 import { Children, forwardRef, useEffect, useState } from "react";
-import { ActivityIndicator, Animated, Pressable, View, } from "react-native";
+import { ActivityIndicator, Animated, View, } from "react-native";
+import Check from "lucide-react-native/icons/check";
 import { Text } from "../primitives.js";
-import { GlyphAppearanceProvider } from "./glyph-appearance.js";
+import { GlyphAppearanceProvider, IconInkProvider } from "./glyph-appearance.js";
 import { useHjmNativeTheme } from "../provider.js";
+import { LucideGlyph } from "./lucide-glyph.js";
+import { PressableSurface, resolvePressTarget } from "./pressable-surface.js";
+import { SwapLayer } from "./swap-layer.js";
+import { settleValue } from "./settle-value.js";
 // React Native cannot render a raw string outside <Text>. JSX such as `{count} shared` or
 // `Filter{suffix}` produces an array of strings/numbers, which the single-string check used to miss,
 // so the label rendered bare inside Pressable and crashed ("Text strings must be rendered within a
@@ -22,14 +27,14 @@ function joinTextChildren(children) {
         : children;
 }
 // UI control labels keep the ui font even when their metric variant is body; content still uses reading.
-export const RecipeButton = forwardRef(function RecipeButton({ children, tone = buttonRecipe.defaults.tone, size = buttonRecipe.defaults.size, shape: suppliedShape, appearance: suppliedAppearance, align = buttonRecipe.defaults.align, selected, disabled = false, loading = false, completion, disableWhileLoading = false, growWithContent = false, loadingLabel, leading, trailing, edge, fullWidth = false, hitSlop, layoutStyle, style, labelStyle, renderLoadingIndicator, accessibilityLabel, accessibilityState, onPress, onLongPress, onPressIn, onPressOut, ...props }, ref) {
+export const RecipeButton = forwardRef(function RecipeButton({ children, tone = buttonRecipe.defaults.tone, size = buttonRecipe.defaults.size, shape: suppliedShape, appearance: suppliedAppearance, align = buttonRecipe.defaults.align, selected, disabled = false, loading = false, completion, disableWhileLoading = false, growWithContent = false, loadingLabel, leading, trailing, edge, fullWidth = false, hitSlop, pressMotion, layoutStyle, style, labelStyle, renderLoadingIndicator, accessibilityLabel, accessibilityState, onPress, onLongPress, onPressIn, onPressOut, ...props }, ref) {
     const { colors, environment, tokens, textScaling, designProfile } = useHjmNativeTheme();
     const shape = suppliedShape ?? designProfile?.controls?.button?.shape ?? buttonRecipe.defaults.shape;
     const appearance = suppliedAppearance ?? designProfile?.controls?.button?.appearance ?? buttonRecipe.defaults.appearance;
     const depth = resolveButtonDepth(appearance, tone, size);
     const sideColor = tone === "secondary" ? colors.borderControl : tone === "outline" ? colors.border : tone === "danger" ? colors.dangerFill : colors.primary;
     const [pressOffset] = useState(() => new Animated.Value(0));
-    useEffect(() => { pressOffset.stopAnimation(); pressOffset.setValue(0); }, [pressOffset, depth, disabled, loading]);
+    useEffect(() => { settleValue(pressOffset, 0); }, [pressOffset, depth, disabled, loading]);
     useEffect(() => () => pressOffset.stopAnimation(), [pressOffset]);
     const moveFace = (offset) => {
         pressOffset.stopAnimation();
@@ -45,19 +50,17 @@ export const RecipeButton = forwardRef(function RecipeButton({ children, tone = 
         throw new TypeError("Button completion requires a nonempty label, a boolean confirmed value and text-only children");
     }
     const completed = completion?.confirmed === true && !loading;
-    const currentContent = completed ? completion.label : content;
-    const announcedContent = loading && loadingLabel !== undefined ? loadingLabel : currentContent;
+    const announcedContent = loading && loadingLabel !== undefined ? loadingLabel : completed ? completion.label : content;
     if (content === undefined || content === null || content === false) {
         throw new TypeError("Button requires children");
     }
     const toneContract = buttonRecipe.tones[tone];
     const edgeOverhang = edge === undefined ? 0 : resolveButtonEdgeOverhang(tone, size);
     const sizeContract = buttonRecipe.sizes[size];
-    const selectedContract = 
-    // Danger tones keep their danger content when selected: the colour is the warning, not a resting state.
-    selected === true && tone !== "primary" && tone !== "danger" && tone !== "dangerSecondary" ? buttonRecipe.states.selected : null;
-    const resolveColor = (key) => key === null ? "transparent" : colors[key];
-    const contentColor = resolveColor(selectedContract?.content ?? toneContract.content);
+    const paint = resolveButtonColors(tone, colors, environment.theme, selected === true);
+    const contentColor = paint.content;
+    const radius = resolveButtonRadius(shape, size, tokens.radius);
+    const paddingHorizontal = toneContract.paddingHorizontal ?? sizeContract.paddingHorizontal;
     const visibleHeight = visibleControlHeight(sizeContract.height, environment.minimumVisualTarget);
     // Yoga has no intrinsic overlapping grid. Hidden flow labels supply the maximum
     // width; a recipe-height slot exists before their first native measurement.
@@ -73,28 +76,34 @@ export const RecipeButton = forwardRef(function RecipeButton({ children, tone = 
             return current[label] === height ? current : { ...current, [label]: height };
         });
     };
+    const row = { alignItems: "center", flexDirection: "row", gap: spacing.xs, justifyContent: buttonRecipe.aligns[align] };
+    const label = (text, extra, onLayout) => (_jsx(Text, { fontRole: "ui", align: align === "leading" ? "auto" : "center", emphasis: "medium", variant: sizeContract.textVariant, ...(labelLines === null ? {} : { numberOfLines: labelLines }), ...(onLayout === undefined ? {} : { onLayout }), style: [{ color: contentColor, flexShrink: 1, minWidth: 0 }, labelStyle, extra], children: text }));
+    const check = _jsx(LucideGlyph, { icon: Check, size: glyph[sizeContract.glyph], color: contentColor, strokeWidth: 2.5 });
     // A bare glyph in leading/trailing or as the content takes the label's colour and the size's glyph edge
-    // (useGlyphAppearance); a glyph given its own colour or size keeps it.
-    const slots = _jsxs(GlyphAppearanceProvider, { color: contentColor, size: glyph[sizeContract.glyph], children: [loading && leading != null ? _jsx(View, { style: { opacity: 0 }, children: leading }) : leading, completion ? _jsxs(View, { style: { flexShrink: 1, minWidth: 0, height: slotHeight }, children: [_jsxs(View, { pointerEvents: "none", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { height: 0, opacity: 0 }, children: [_jsx(Text, { fontRole: "ui", emphasis: "medium", variant: sizeContract.textVariant, ...(labelLines === null ? {} : { numberOfLines: labelLines }), onLayout: event => measureLabel("idle", event.nativeEvent.layout.height), style: [{ color: contentColor, flexShrink: 0, minWidth: 0 }, labelStyle], children: content }), _jsx(Text, { fontRole: "ui", emphasis: "medium", variant: sizeContract.textVariant, ...(labelLines === null ? {} : { numberOfLines: labelLines }), onLayout: event => measureLabel("complete", event.nativeEvent.layout.height), style: [{ color: contentColor, flexShrink: 0, minWidth: 0 }, labelStyle], children: completion.label })] }), _jsx(View, { pointerEvents: "none", style: { position: "absolute", inset: 0, justifyContent: "center", opacity: loading ? 0 : 1 }, children: _jsx(Text, { fontRole: "ui", align: align === "leading" ? "auto" : "center", emphasis: "medium", variant: sizeContract.textVariant, ...(labelLines === null ? {} : { numberOfLines: labelLines }), style: [{ color: contentColor, minWidth: 0 }, labelStyle], children: currentContent }) })] }) : textContent ? (_jsx(Text, { fontRole: "ui", align: align === "leading" ? "auto" : "center", emphasis: "medium", ...(labelLines === null ? {} : { numberOfLines: labelLines }), style: [{ color: contentColor, flexShrink: 1, minWidth: 0 }, labelStyle, loading ? { opacity: 0 } : null], variant: sizeContract.textVariant, children: content })) : (loading ? _jsx(View, { importantForAccessibility: "no-hide-descendants", style: { opacity: 0 }, children: content }) : content), loading && trailing != null ? _jsx(View, { style: { opacity: 0 }, children: trailing }) : trailing, loading ? _jsx(View, { pointerEvents: "none", style: { alignItems: "center", bottom: 0, justifyContent: "center", left: 0, position: "absolute", right: 0, top: 0 }, children: renderLoadingIndicator?.({ color: contentColor, size: "small" }) ?? _jsx(ActivityIndicator, { color: contentColor, size: "small" }) }) : null] });
-    const faceStyle = () => ({
+    // (useGlyphAppearance); a glyph given its own colour or size keeps it. The idle row always stays in the layout, so
+    // the button never changes width while the spinner or the result covers it.
+    const slots = _jsx(GlyphAppearanceProvider, { color: contentColor, size: glyph[sizeContract.glyph], children: _jsxs(IconInkProvider, { color: contentColor, children: [_jsxs(SwapLayer, { shown: !loading && !completed, style: [row, { flexGrow: 1, flexShrink: 1, minWidth: 0 }], children: [leading, completion ? _jsxs(View, { style: { flexShrink: 1, minWidth: 0, height: slotHeight }, children: [_jsxs(View, { pointerEvents: "none", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { height: 0, opacity: 0 }, children: [label(content, { flexShrink: 0 }, event => measureLabel("idle", event.nativeEvent.layout.height)), _jsxs(View, { style: [row, { flexShrink: 0 }], children: [check, label(completion.label, undefined, event => measureLabel("complete", event.nativeEvent.layout.height))] })] }), _jsx(View, { pointerEvents: "none", style: { position: "absolute", inset: 0, justifyContent: "center" }, children: label(content, { flexShrink: 0 }) })] }) : textContent ? label(content) : content, trailing] }), completion ? _jsxs(SwapLayer, { shown: completed, unmountHidden: true, style: [row, { position: "absolute", inset: 0, paddingHorizontal }], children: [check, label(completion.label)] }) : null, _jsx(SwapLayer, { shown: loading, unmountHidden: true, style: { alignItems: "center", bottom: 0, justifyContent: "center", left: 0, position: "absolute", right: 0, top: 0 }, children: renderLoadingIndicator?.({ color: contentColor, size: "small" }) ?? _jsx(ActivityIndicator, { color: contentColor, size: "small" }) })] }) });
+    const faceStyle = {
         alignItems: "center",
-        backgroundColor: resolveColor(toneContract.background),
-        borderColor: resolveColor(toneContract.border),
-        borderRadius: tokens.radius[buttonRecipe.shapes[shape]],
+        backgroundColor: paint.background ?? "transparent",
+        borderColor: paint.border ?? "transparent",
+        borderRadius: radius,
         borderWidth: buttonRecipe.frameBorderWidth,
         direction: environment.direction,
         flexDirection: "row",
-        gap: spacing.xs,
         // Wrapped labels need their intrinsic height, especially when large text
         // lifts the line cap. Fixed recipe height clipped the independent 2x fixture.
         ...(growWithContent || textContent ? {} : { height: visibleHeight }),
-        justifyContent: buttonRecipe.aligns[align],
         minHeight: visibleHeight,
         minWidth: control.minTouchTarget,
-        opacity: 1,
-        paddingHorizontal: toneContract.paddingHorizontal ?? sizeContract.paddingHorizontal,
-    });
-    return (_jsx(Pressable, { ...props, ref: ref, accessibilityLabel: accessibilityLabel ??
+        paddingHorizontal,
+    };
+    // Stretch alone fills a column's cross axis, but becomes height in Card's row of actions.
+    // fullWidth is explicitly the parent width in every host (button usage contract).
+    const widthStyle = fullWidth ? { width: "100%", alignSelf: "stretch" } : {};
+    return (_jsx(PressableSurface, { ...props, 
+        // A raised button already answers by sinking.
+        press: depth > 0 ? "none" : resolvePressTarget(pressMotion, fullWidth ? buttonRecipe.press.fullWidthScale : buttonRecipe.press.scale), feedback: !loading, layoutStyle: layoutStyle, ref: ref, accessibilityLabel: accessibilityLabel ??
             (typeof announcedContent === "string" ? announcedContent : undefined), accessibilityRole: "button", accessibilityState: {
             ...accessibilityState,
             ...(selected === undefined ? {} : { selected }),
@@ -104,39 +113,17 @@ export const RecipeButton = forwardRef(function RecipeButton({ children, tone = 
             (sizeContract.hitSlop > 0 ? sizeContract.hitSlop : undefined), onPressIn: event => { if (!disabled && !loading && depth > 0)
             moveFace(depth); onPressIn?.(event); }, onPressOut: event => { if (depth > 0)
             moveFace(0); onPressOut?.(event); }, onPress: loading ? () => undefined : onPress, onLongPress: loading ? () => undefined : onLongPress, style: ({ pressed }) => depth > 0 ? [
-            { paddingBottom: depth, backgroundColor: sideColor, borderRadius: tokens.radius[buttonRecipe.shapes[shape]], opacity: inactive ? buttonRecipe.opacity.disabled : 1,
-                ...(fullWidth ? { width: "100%", alignSelf: "stretch" } : {}) }, style, layoutStyle,
+            { paddingBottom: depth, backgroundColor: sideColor, borderRadius: radius, opacity: inactive ? buttonRecipe.opacity.disabled : 1, ...widthStyle }, style,
         ] : [
+            faceStyle,
             {
-                alignItems: "center",
-                backgroundColor: resolveColor(toneContract.background),
-                borderColor: resolveColor(toneContract.border),
-                borderRadius: tokens.radius[buttonRecipe.shapes[shape]],
-                borderWidth: buttonRecipe.frameBorderWidth,
-                direction: environment.direction,
-                flexDirection: "row",
-                gap: spacing.xs,
-                // Wrapped labels need their intrinsic height, especially when large text
-                // lifts the line cap. Fixed recipe height clipped the independent 2x fixture.
-                ...(growWithContent || textContent ? {} : { height: visibleHeight }),
-                justifyContent: buttonRecipe.aligns[align],
-                minHeight: visibleHeight,
-                minWidth: control.minTouchTarget,
-                opacity: inactive
-                    ? buttonRecipe.opacity.disabled
-                    : pressed
-                        ? buttonRecipe.opacity.pressed
-                        : 1,
-                paddingHorizontal: toneContract.paddingHorizontal ?? sizeContract.paddingHorizontal,
+                opacity: inactive ? buttonRecipe.opacity.disabled : pressed ? buttonRecipe.opacity.pressed : 1,
                 // Edge alignment (resolveButtonEdgeOverhang): a frameless button overhangs by its padding and transparent frame.
                 ...(edgeOverhang > 0 && edge !== "end" ? { marginStart: -edgeOverhang } : {}),
                 ...(edgeOverhang > 0 && edge !== "start" ? { marginEnd: -edgeOverhang } : {}),
-                // Stretch alone fills a column's cross axis, but becomes height in Card's row of actions.
-                // fullWidth is explicitly the parent width in every host (button usage contract).
-                ...(fullWidth ? { width: "100%", alignSelf: "stretch" } : {}),
+                ...widthStyle,
             },
             style,
-            layoutStyle,
-        ], children: depth > 0 ? _jsxs(_Fragment, { children: [_jsx(View, { pointerEvents: "none", style: { position: "absolute", inset: 0, borderRadius: tokens.radius[buttonRecipe.shapes[shape]], backgroundColor: "#000000", opacity: buttonRecipe.raised.sideShade } }), _jsx(Animated.View, { style: [faceStyle(), { transform: [{ translateY: pressOffset }] }], children: slots })] }) : slots }));
+        ], children: depth > 0 ? _jsxs(_Fragment, { children: [_jsx(View, { pointerEvents: "none", style: { position: "absolute", inset: 0, borderRadius: radius, backgroundColor: "#000000", opacity: buttonRecipe.raised.sideShade } }), _jsx(Animated.View, { style: [faceStyle, { transform: [{ translateY: pressOffset }] }], children: slots })] }) : slots }));
 });
 //# sourceMappingURL=recipe-button.js.map

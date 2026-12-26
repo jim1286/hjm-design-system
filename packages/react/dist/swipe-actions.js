@@ -106,8 +106,9 @@ function FoldedRow(props) {
             current.onOpenRowChange?.(null);
     });
     const onKeyDown = (event) => {
-        if (event.key !== "Escape" || !open)
+        if (event.key !== "Escape" || !open || event.defaultPrevented)
             return;
+        event.preventDefault();
         event.stopPropagation();
         setOpen(false);
         more.current?.focus();
@@ -117,7 +118,7 @@ function FoldedRow(props) {
     return _jsxs("div", { "aria-busy": busy, onKeyDown: onKeyDown, style: { ...layoutStyle, display: "flex", alignItems: "stretch", background: colorReferenceCss(swipeActionsRecipe.rowSurfaces[rowSurface]) }, children: [_jsx("div", { style: { flex: "1 1 auto", minWidth: 0 }, children: children }), _jsx("div", { style: { display: "flex", alignItems: "center" }, children: _jsx(IconButton, { ref: more, label: actionsLabel, tone: swipeActionsRecipe.more.tone, size: swipeActionsRecipe.more.size, "aria-expanded": open, "aria-controls": groupId, onClick: () => setOpen(!open), children: _jsx(LucideGlyph, { node: Ellipsis, size: glyph[iconButtonRecipe.sizes[swipeActionsRecipe.more.size].glyph] }) }) }), _jsx("div", { ref: group, id: groupId, role: "group", "aria-label": label, hidden: !open, style: { display: open ? "flex" : "none", alignItems: "stretch", maxWidth: `${swipeActionsRecipe.maxPanelRatio * 100}%` }, children: actions.map(action => {
                     const tone = resolveSwipeActionsTileTone(action.intent);
                     const disabled = Boolean(busy || action.disabled);
-                    return _jsx("button", { type: "button", disabled: disabled, onClick: () => void run(action), style: {
+                    return _jsx("button", { type: "button", className: "hjm-swipe-actions__tile", disabled: disabled, onClick: () => void run(action), style: {
                             flex: "0 1 auto", minWidth: tile.minWidth, paddingInline: tile.paddingHorizontal, border: 0, borderRadius: 0, margin: 0,
                             background: colorReferenceCss(tone.background), color: colorReferenceCss(tone.content), cursor: disabled ? "default" : "pointer",
                             opacity: disabled ? opacity.disabled : 1, overflow: "hidden",

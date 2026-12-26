@@ -1,12 +1,14 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
-import { createContext, useContext, useLayoutEffect, useState } from "react";
+import { useContext, useLayoutEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { mediaAlbumRecipe, resolveMediaAlbumIndex, validateMediaAlbum, validateMediaAlbumPageStatus } from "@hjmds/design-contracts/screen-patterns";
+import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { resolveIconButtonPresentation } from "@hjmds/design-contracts/recipes";
 import { Button, IconButton } from "../actions.js";
 import { Text } from "../primitives.js";
 import { useHjmNativeTheme } from "../provider.js";
 import { ChevronGlyph } from "./lucide-glyph.js";
+import { MediaAlbumPageContext } from "./slot-contexts.js";
 import { Spinner } from "./spinner.js";
 /**
  * Hosts keep the page state so every copy of the album they render (the message and its hold-menu preview, which
@@ -23,8 +25,6 @@ export function useMediaAlbumIndex(album) {
     const current = resolveMediaAlbumIndex(album.count, own);
     return [current, (next) => { setOwn(next); album.onIndexChange?.(next); }];
 }
-/** Lets a page's status tell its frame that the page is not an image yet. */
-const MediaAlbumPageContext = createContext(null);
 /**
  * Loading or failed page of a `mediaAlbum` (2026-10-18 Utilverse). Return it from `renderPage` (or the component it
  * renders) while the photo is not available. While it is shown the frame stops being one accessible image (which
@@ -46,7 +46,8 @@ export function MediaAlbumView({ album, index, onIndexChange, width, radius }) {
     const [statusShown, setStatusShown] = useState(false);
     const label = album.pageLabel(index, album.count);
     const chevron = resolveIconButtonPresentation("ghost", palette, false).content;
-    const frame = { width: "100%", aspectRatio: album.aspectRatio ?? mediaAlbumRecipe.defaultAspectRatio, borderRadius: radius, overflow: "hidden", backgroundColor: colors.surface };
+    const frame = { width: "100%", aspectRatio: album.aspectRatio ?? mediaAlbumRecipe.defaultAspectRatio, borderRadius: radius, overflow: "hidden", backgroundColor: colors.surface,
+        ...(statusShown ? { borderWidth: mediaAlbumRecipe.pageStatus.borderWidth, borderColor: resolveColorReference(mediaAlbumRecipe.pageStatus.border, palette) } : {}) };
     const page = album.renderPage(index);
     const opens = album.onPress !== undefined && !statusShown;
     const image = album.onPress === undefined && !statusShown;

@@ -449,10 +449,6 @@ export function createToastStore(options = {}) {
         createToastSession(descriptor).dismiss("queue-overflow");
         return { outcome: "discarded", id: descriptor.id, reason: "queue-overflow" };
     };
-    const assertActive = () => {
-        if (disposed)
-            throw new Error("Cannot use a disposed Toast store");
-    };
     const store = {
         getSnapshot: snapshot,
         subscribe(listener) {
@@ -460,7 +456,8 @@ export function createToastStore(options = {}) {
             return () => listeners.delete(listener);
         },
         publish(descriptor, publishOptions = {}) {
-            assertActive();
+            if (disposed)
+                return { outcome: "ignored", id: descriptor.id, reason: "disposed" };
             validateToastDescriptor(descriptor);
             const existing = sessions.get(descriptor.id);
             if (existing) {
@@ -523,46 +520,38 @@ export function createToastStore(options = {}) {
             return { outcome: "added", id: descriptor.id, position: "queued" };
         },
         invokePress(id) {
-            assertActive();
             return sessions.get(id)?.invokePress() ?? false;
         },
         invokeAction(id) {
-            assertActive();
             return sessions.get(id)?.invokeAction() ?? false;
         },
         dismiss(id, reason) {
-            assertActive();
             return sessions.get(id)?.dismiss(reason) ?? false;
         },
         close(id) {
-            assertActive();
             return sessions.get(id)?.dismiss("programmatic") ?? false;
         },
         pause(id, reason) {
-            assertActive();
             return sessions.get(id)?.pause(reason) ?? false;
         },
         resume(id, reason) {
-            assertActive();
             return sessions.get(id)?.resume(reason) ?? false;
         },
         pauseAll(reason) {
-            assertActive();
+            if (disposed)
+                return 0;
             globalPauseReasons.add(reason);
             return [...visibleIds].reduce((count, id) => count + (sessions.get(id)?.pause(reason) ? 1 : 0), 0);
         },
         resumeAll(reason) {
-            assertActive();
             globalPauseReasons.delete(reason);
             return [...visibleIds].reduce((count, id) => count + (sessions.get(id)?.resume(reason) ? 1 : 0), 0);
         },
         advanceTime(deltaMs) {
-            assertActive();
             assertElapsedTime(deltaMs);
             return [...visibleIds].reduce((count, id) => count + (sessions.get(id)?.advanceTime(deltaMs) ? 1 : 0), 0);
         },
         completeExit(id) {
-            assertActive();
             return sessions.get(id)?.completeExit() ?? false;
         },
         dispose() {
@@ -573,7 +562,9 @@ export function createToastStore(options = {}) {
             let firstError;
             for (const session of [...sessions.values()]) {
                 try {
-                    session.interrupt();
+                    // One already on its way out was closed for a reason of its own.
+                    if (!session.completeExit())
+                        session.interrupt();
                 }
                 catch (error) {
                     firstError ??= error;

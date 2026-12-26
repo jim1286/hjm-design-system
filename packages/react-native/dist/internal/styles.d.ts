@@ -47,5 +47,13 @@ type ShadowToken = Readonly<{
 }>;
 /** Public `elevation` step → iOS shadow + Android elevation from the (profile-aware) shadow tokens; `none` → no style. */
 export declare function resolveNativeElevationStyle(step: ElevationStep, shadows: Readonly<Record<Exclude<ElevationStep, "none">, ShadowToken>>, profiled: boolean): ViewStyle | undefined;
+/** The one light shadow under a Switch or Slider thumb (thumbContract). */
+export declare function resolveNativeThumbStyle(shadow: Readonly<{
+    color: string;
+    opacity: number;
+    radius: number;
+    offsetY: number;
+    elevation: number;
+}>): ViewStyle;
 export {};
 //# sourceMappingURL=styles.d.ts.map

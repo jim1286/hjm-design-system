@@ -1,7 +1,7 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { control } from "@hjmds/design-contracts/foundations";
-import { useCallback, useLayoutEffect, useRef, useState, useMemo } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
 import { Accessibility } from "@dnd-kit/dom";
 import { DragDropProvider } from "@dnd-kit/react";
 import { useSortable, isSortable } from "@dnd-kit/react/sortable";
@@ -11,6 +11,7 @@ import { Icon } from "./supplemental-display.js";
 import { useHjmTheme } from "./provider.js";
 import { GripVertical } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { listenForEscape } from "./internal/escape.js";
 function Row({ item, index, children, disabled, reduced, labels, move, count }) {
     const { ref, handleRef } = useSortable({ id: item.id, index, disabled: disabled || item.disabled === true,
         ...(reduced ? { transition: null } : {}) });
@@ -84,7 +85,16 @@ export function SortableCollection(props) {
             refocus.current = { id, direction: "next" };
         props.onCommit(intent);
     };
-    return _jsxs(DragDropProvider, { plugins: plugins, onDragStart: () => { snapshot.current = signature; }, onDragEnd: event => {
+    // A pointer drag is cancelled by the sensor's own listeners, which a dialog around the list would come before: the key
+    // may start at the body (Safari does not focus a pressed handle).
+    const releaseEscape = useRef(undefined);
+    useEffect(() => () => releaseEscape.current?.(), []);
+    return _jsxs(DragDropProvider, { plugins: plugins, onDragStart: () => {
+            snapshot.current = signature;
+            releaseEscape.current?.();
+            releaseEscape.current = listenForEscape({ kind: "popup", claims: () => true, contains: () => true });
+        }, onDragEnd: event => {
+            releaseEscape.current?.();
             if (event.canceled || snapshot.current !== signature) {
                 props.onCancel?.();
                 return;

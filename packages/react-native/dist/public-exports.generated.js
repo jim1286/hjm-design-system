@@ -102,6 +102,9 @@ export const publicExportEntries = {
     CellGrid: [
         "./cell-grid"
     ],
+    CellTrace: [
+        "./cell-trace"
+    ],
     ChartLegend: [
         "./chart"
     ],
@@ -180,6 +183,9 @@ export const publicExportEntries = {
     ComparisonTable: [
         "./data-table"
     ],
+    CompletionScreen: [
+        "./completion-screen"
+    ],
     CompositionLayout: [
         "./screens"
     ],
@@ -234,6 +240,12 @@ export const publicExportEntries = {
     ],
     DrawingEditor: [
         "./drawing-editor"
+    ],
+    DrawingPad: [
+        "./drawing-pad"
+    ],
+    DrawingView: [
+        "./drawing-pad"
     ],
     DurationField: [
         "./duration-field"
@@ -352,6 +364,9 @@ export const publicExportEntries = {
     ImageViewer: [
         "./image-viewer"
     ],
+    ImageViewerCore: [
+        "./image-viewer-core"
+    ],
     ImageViewerTrigger: [
         "./image-viewer"
     ],
@@ -370,6 +385,9 @@ export const publicExportEntries = {
     ItemSummary: [
         "./item-summary"
     ],
+    JourneyProgress: [
+        "./journey-progress"
+    ],
     KeyboardAvoidanceContext: [
         "./keyboard"
     ],
@@ -384,6 +402,9 @@ export const publicExportEntries = {
     ],
     KeyboardMotionProvider: [
         "./keyboard-controller"
+    ],
+    LaunchScene: [
+        "./launch-scene"
     ],
     Layout: [
         "./primitives"
@@ -403,6 +424,12 @@ export const publicExportEntries = {
     ],
     ListDetailScreen: [
         "./screen-flows"
+    ],
+    ListMotion: [
+        "./list-motion"
+    ],
+    ListMotionRow: [
+        "./list-motion"
     ],
     ListRow: [
         "./data-display"
@@ -486,6 +513,9 @@ export const publicExportEntries = {
     OverlayRegion: [
         "./overlay-region"
     ],
+    OverlayScopeProvider: [
+        "./overlay-scope"
+    ],
     OverviewScreen: [
         "./design-profile"
     ],
@@ -514,6 +544,9 @@ export const publicExportEntries = {
     PhotoSourceSheet: [
         "./screen-flows"
     ],
+    PieceBoard: [
+        "./piece-board"
+    ],
     PieChart: [
         "./chart"
     ],
@@ -531,6 +564,9 @@ export const publicExportEntries = {
     ],
     ProgressiveBlur: [
         "./progressive-blur"
+    ],
+    ProportionBar: [
+        "./proportion-bar"
     ],
     QRCode: [
         "./qr-code"
@@ -556,6 +592,9 @@ export const publicExportEntries = {
     ReactionPicker: [
         "./reaction-picker"
     ],
+    RefreshingContent: [
+        "./refreshing-content"
+    ],
     RepeatableFieldGroup: [
         "./collection-editing"
     ],
@@ -567,6 +606,9 @@ export const publicExportEntries = {
     ],
     Result: [
         "./feedback"
+    ],
+    RevealText: [
+        "./content-transition"
     ],
     SavedItemsScreen: [
         "./saved-items"
@@ -625,6 +667,9 @@ export const publicExportEntries = {
     SheetScrollView: [
         "./overlays"
     ],
+    SheetSteps: [
+        "./sheet-steps"
+    ],
     ShortcutRail: [
         "./shortcut-rail"
     ],
@@ -638,11 +683,17 @@ export const publicExportEntries = {
     SortableCollection: [
         "./sortable"
     ],
+    SortableCollectionCore: [
+        "./sortable-core"
+    ],
     Sparkline: [
         "./chart"
     ],
     Spinner: [
         "./feedback"
+    ],
+    SpinWheel: [
+        "./spin-wheel"
     ],
     SplitAction: [
         "./task-controls"
@@ -674,8 +725,17 @@ export const publicExportEntries = {
     SwipeActions: [
         "./swipe-actions"
     ],
+    SwipeActionsCore: [
+        "./swipe-actions-core"
+    ],
+    SwipeArea: [
+        "./swipe-area"
+    ],
     SwipeDeck: [
         "./swipe-deck"
+    ],
+    SwipeDeckCore: [
+        "./swipe-deck-core"
     ],
     Switch: [
         "./inputs"

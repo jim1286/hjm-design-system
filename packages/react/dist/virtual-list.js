@@ -1,5 +1,6 @@
 "use client";
 import { jsx as _jsx } from "react/jsx-runtime";
+import { isBrowserChord } from "./internal/key-chord.js";
 import { useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { resolveVirtualListRowHeight, resolveVirtualWindow, validateListKeys } from "@hjmds/design-contracts/components/virtual-list";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
@@ -103,7 +104,7 @@ export function VirtualList({ items, keyExtractor, renderItem, rowHeight: rowHei
         // The viewport clips, so it keeps the shared ListRow bleed room: row text stays on the host's content edge and the
         // row fill is not cut or turned into horizontal scroll (2026-10-17).
         style: { ...listRowScrollRoom(), ...layoutStyle, overflowY: "auto", height: heightProp ?? "100%", position: "relative" }, onScroll: event => setScrollTop(event.currentTarget.scrollTop), onKeyDown: event => {
-            if (height === null || !items.length || !(event.target instanceof HTMLElement) || (event.target !== event.currentTarget && !event.target.hasAttribute("data-virtual-row")))
+            if (isBrowserChord(event) || height === null || !items.length || !(event.target instanceof HTMLElement) || (event.target !== event.currentTarget && !event.target.hasAttribute("data-virtual-row")))
                 return;
             const next = event.key === "ArrowDown" ? Math.min(selected + 1, items.length - 1) : event.key === "ArrowUp" ? Math.max(0, selected - 1) : event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : null;
             if (next === null)

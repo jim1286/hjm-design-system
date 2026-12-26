@@ -1,3 +1,5 @@
+import { type ComponentRef } from "react";
+import type { View } from "react-native";
 /**
  * Inline padding of the nearest ScreenLayout body (0 outside one, with `body-edge`/`none`, and inside overlays).
  * A horizontal rail with `bleed` reaches this far past its box and pads the same amount back inside its scroll
@@ -20,4 +22,22 @@ export declare const ScreenBodyScrollContext: import("react").Context<"screen" |
  * title 24, avatar about 49 from the sheet edge). Web: `.hjm-sheet .hjm-screen` in styles.css.
  */
 export declare const HostInlineInsetContext: import("react").Context<boolean>;
+/**
+ * The visible extent of the nearest screen-scrolled ScreenLayout body (`ScreenBodyScrollContext` is `screen`; read it
+ * only then, since overlays reset that context and not this one). `visibleBottom` is the viewport's height less the
+ * body's bottom padding, in the scroll content's coordinates with the body at rest (null until the viewport is
+ * measured); `content()` is the scroll content view, which `measureLayout` places a descendant against without the
+ * scroll offset. A SwipeDeck sized from its width alone grew past the viewport of a short body and put its button
+ * row under the tab bar (2026-12-17 Utilverse draft preview, about 430pt of body); a flex layout cannot bound it there,
+ * because a scroll body's content has no height to shrink into.
+ */
+export type ScreenBodyViewport = Readonly<{
+    visibleBottom: number | null;
+    content(): ScreenBodyContentHost | null;
+}>;
+export type ScreenBodyContentHost = ComponentRef<typeof View>;
+export declare const ScreenBodyViewportContext: import("react").Context<Readonly<{
+    visibleBottom: number | null;
+    content(): ScreenBodyContentHost | null;
+}> | null>;
 //# sourceMappingURL=screen-body-inset.d.ts.map

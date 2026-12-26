@@ -1,6 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
+import { useMeasureBeforePaint } from "./use-measure-before-paint.js";
 import { ResumableZoom } from "react-native-zoom-toolkit";
 import { resolveImageInspectionGeometry } from "@hjmds/design-contracts/components/image";
 import { spacing } from "@hjmds/design-contracts/foundations";
@@ -10,6 +11,10 @@ import { Surface, Text } from "../primitives.js";
 export function ImageInspection({ imageSize, config, controlsInset, feedbackLabels, renderImage }) {
     const ref = useRef(null);
     const [viewport, setViewport] = useState({ width: 0, height: 0 });
+    // Read before the first paint, so the image is there with its controls (2026-12-23).
+    const stageRef = useRef(null);
+    useMeasureBeforePaint(stageRef, viewport.width === 0, ({ width, height }) => { if (height > 0)
+        setViewport({ width, height }); });
     const [attempt, setAttempt] = useState(0);
     const geometry = viewport.width > 0 && viewport.height > 0
         ? resolveImageInspectionGeometry(imageSize, viewport, config.mode) : null;
@@ -57,10 +62,11 @@ export function ImageInspection({ imageSize, config, controlsInset, feedbackLabe
         maxX: geometry?.panBounds.x ?? 0, maxY: geometry?.panBounds.y ?? 0 });
     if (!positionText.trim())
         throw new TypeError("Image inspection position text must not be empty");
-    return _jsxs(View, { style: { flex: 1, minHeight: 0 }, children: [_jsxs(View, { style: { flex: 1, minHeight: 0, overflow: "hidden" }, onLayout: event => {
+    return _jsxs(View, { style: { flex: 1, minHeight: 0 }, children: [_jsxs(View, { ref: stageRef, style: { flex: 1, minHeight: 0, overflow: "hidden" }, onLayout: event => {
                     const { width, height } = event.nativeEvent.layout;
-                    if (width >= 0 && height >= 0)
-                        setViewport({ width, height });
+                    // The same size keeps its object, and 0 is a hidden parent's answer.
+                    if (width > 0 && height > 0)
+                        setViewport(previous => previous.width === width && previous.height === height ? previous : { width, height });
                 }, children: [geometry ? _jsx(ResumableZoom, { ref: ref, style: { flex: 1 }, minScale: 1, maxScale: 1, pinchEnabled: false, tapsEnabled: false, panEnabled: ready, panMode: "clamp", onGestureEnd: () => {
                             const current = ref.current?.getState();
                             if (current)

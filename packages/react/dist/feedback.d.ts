@@ -7,6 +7,7 @@ export type NoticeProps = Omit<HTMLAttributes<HTMLElement>, "title"> & Readonly<
     title: ReactNode;
     description?: ReactNode;
     action?: ReactNode;
+    /** Replaces the tone's own mark; `null` draws none. The `status` appearance has no default mark. */
     icon?: ReactNode;
     tone?: NoticeTone;
     /** Unframed status beside the result; shares Notice live-region semantics. */
@@ -18,6 +19,7 @@ export declare const Notice: import("react").ForwardRefExoticComponent<Omit<HTML
     title: ReactNode;
     description?: ReactNode;
     action?: ReactNode;
+    /** Replaces the tone's own mark; `null` draws none. The `status` appearance has no default mark. */
     icon?: ReactNode;
     tone?: NoticeTone;
     /** Unframed status beside the result; shares Notice live-region semantics. */

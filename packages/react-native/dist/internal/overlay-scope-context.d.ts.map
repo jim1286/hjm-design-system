@@ -1,0 +1,1 @@
+{"version":3,"file":"overlay-scope-context.d.ts","sourceRoot":"","sources":["../../src/internal/overlay-scope-context.ts"],"names":[],"mappings":"AAEA,MAAM,MAAM,YAAY,GAAG,QAAQ,CAAC;IAClC,gEAAgE;IAChE,MAAM,EAAE,OAAO,CAAC;IAChB,yFAAyF;IACzF,EAAE,CAAC,EAAE,MAAM,CAAC;CACb,CAAC,CAAC;AAEH,MAAM,MAAM,eAAe,GAAG,MAAM,YAAY,GAAG,IAAI,CAAC;AAOxD,eAAO,MAAM,mBAAmB,0CAAoD,CAAC"}

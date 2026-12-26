@@ -86,36 +86,43 @@ export declare const typography: {
         readonly fontSize: 11;
         readonly lineHeight: 16;
         readonly fontWeight: "400";
+        readonly letterSpacing: 0;
     };
     readonly label: {
         readonly fontSize: 12;
         readonly lineHeight: 18;
         readonly fontWeight: "500";
+        readonly letterSpacing: 0;
     };
     readonly body: {
         readonly fontSize: 14;
         readonly lineHeight: 20;
         readonly fontWeight: "400";
+        readonly letterSpacing: 0;
     };
     readonly bodyLarge: {
         readonly fontSize: 16;
         readonly lineHeight: 24;
         readonly fontWeight: "400";
+        readonly letterSpacing: 0;
     };
     readonly title: {
         readonly fontSize: 18;
         readonly lineHeight: 26;
         readonly fontWeight: "500";
+        readonly letterSpacing: -0.2;
     };
     readonly titleLarge: {
         readonly fontSize: 20;
         readonly lineHeight: 28;
         readonly fontWeight: "500";
+        readonly letterSpacing: -0.2;
     };
     readonly heading: {
         readonly fontSize: 24;
         readonly lineHeight: 32;
         readonly fontWeight: "500";
+        readonly letterSpacing: -0.2;
     };
 };
 /**
@@ -130,6 +137,7 @@ export declare const heroNumeric: {
     readonly fontSize: 44;
     readonly lineHeight: 52;
     readonly fontWeight: "600";
+    readonly letterSpacing: -0.2;
 };
 export type TextVariant = keyof typeof typography;
 /** Visual variants choose a default family role; semantics and sizes remain independent. */
@@ -147,27 +155,32 @@ export declare const heading: {
         readonly fontSize: 24;
         readonly lineHeight: 32;
         readonly fontWeight: "500";
+        readonly letterSpacing: -0.2;
     };
     /** @deprecated Same as `level3` since the display tier was removed (was 32/40/600); use `level3`. */
     readonly level2: {
         readonly fontSize: 24;
         readonly lineHeight: 32;
         readonly fontWeight: "500";
+        readonly letterSpacing: -0.2;
     };
     readonly level3: {
         readonly fontSize: 24;
         readonly lineHeight: 32;
         readonly fontWeight: "500";
+        readonly letterSpacing: -0.2;
     };
     readonly level4: {
         readonly fontSize: 20;
         readonly lineHeight: 28;
         readonly fontWeight: "500";
+        readonly letterSpacing: -0.2;
     };
     readonly level5: {
         readonly fontSize: 18;
         readonly lineHeight: 26;
         readonly fontWeight: "500";
+        readonly letterSpacing: -0.2;
     };
 };
 export type HeadingLevel = keyof typeof heading;
@@ -182,11 +195,139 @@ export declare const glyph: {
     readonly xxxl: 48;
 };
 export type GlyphSize = keyof typeof glyph;
+/**
+ * Damped springs (mass 1) for position and size; colour and opacity keep the timed curves. Native drivers take these
+ * numbers directly, Web reads the `linear()` curve `resolveSpringCurve` samples from the same numbers, so both
+ * platforms move alike (2026-12-23 redesign).
+ *
+ * - `press` / `release`: a control shrinking under the finger and coming back.
+ * - `move`: a selection mark sliding to its new place.
+ * - `settle`: a dragged object coming to rest.
+ * - `sheet`: a sheet or another large surface entering.
+ */
+export declare const spring: {
+    readonly responsive: {
+        readonly stiffness: 760;
+        readonly damping: 52;
+        readonly mass: 1;
+    };
+    readonly expressive: {
+        readonly stiffness: 520;
+        readonly damping: 38;
+        readonly mass: 1;
+    };
+    readonly press: {
+        readonly stiffness: 900;
+        readonly damping: 60;
+        readonly mass: 1;
+    };
+    readonly release: {
+        readonly stiffness: 600;
+        readonly damping: 46;
+        readonly mass: 1;
+    };
+    readonly move: {
+        readonly stiffness: 420;
+        readonly damping: 40;
+        readonly mass: 1;
+    };
+    readonly settle: {
+        readonly stiffness: 300;
+        readonly damping: 33;
+        readonly mass: 1;
+    };
+    readonly sheet: {
+        readonly stiffness: 380;
+        readonly damping: 38;
+        readonly mass: 1;
+    };
+};
+export type SpringName = keyof typeof spring;
+/**
+ * All three are required. Reanimated 4 fills a missing one from its own default (damping 120, stiffness 900, mass 4), so
+ * a spring written without its mass moves four times as heavy as it reads (2026-12-23 `SheetPanel`, Diairy bubbles).
+ */
+export type SpringConfig = Readonly<{
+    stiffness: number;
+    damping: number;
+    mass: number;
+}>;
 export declare const motion: {
     readonly fast: 120;
     readonly normal: 200;
     readonly slow: 320;
+    /** Same object as the `spring` export: spring intent sits beside the durations. Skip it when iterating durations. */
+    readonly spring: {
+        readonly responsive: {
+            readonly stiffness: 760;
+            readonly damping: 52;
+            readonly mass: 1;
+        };
+        readonly expressive: {
+            readonly stiffness: 520;
+            readonly damping: 38;
+            readonly mass: 1;
+        };
+        readonly press: {
+            readonly stiffness: 900;
+            readonly damping: 60;
+            readonly mass: 1;
+        };
+        readonly release: {
+            readonly stiffness: 600;
+            readonly damping: 46;
+            readonly mass: 1;
+        };
+        readonly move: {
+            readonly stiffness: 420;
+            readonly damping: 40;
+            readonly mass: 1;
+        };
+        readonly settle: {
+            readonly stiffness: 300;
+            readonly damping: 33;
+            readonly mass: 1;
+        };
+        readonly sheet: {
+            readonly stiffness: 380;
+            readonly damping: 38;
+            readonly mass: 1;
+        };
+    };
 };
+export type MotionDuration = Exclude<keyof typeof motion, "spring">;
+/**
+ * Where a spring stands `timeMs` after leaving `from` with `velocity` (units per ms, positive toward larger values).
+ * The one place spring motion is computed: a released drag continues at the finger's speed with it, and
+ * `resolveSpringCurve` samples it for CSS.
+ */
+export declare function sampleSpring(config: SpringConfig, { from, to, velocity }: Readonly<{
+    from: number;
+    to: number;
+    velocity?: number;
+}>, timeMs: number): number;
+/** Milliseconds until a spring released at rest stays within 0.1% of its target; the length of its `linear()` curve. */
+export declare function springSettleDuration(config: SpringConfig): number;
+/** The spring as a timed CSS curve. Every Web spring value is made here. */
+export declare function resolveSpringCurve(config: SpringConfig, samples?: number): Readonly<{
+    duration: number;
+    easing: string;
+}>;
+/**
+ * How far a pressed control's painted face shrinks. Larger surfaces move the same few points with a smaller share.
+ * Rows never scale (only their fill changes), so neighbouring rows keep their shared edge.
+ */
+export declare const pressScale: {
+    readonly icon: 0.94;
+    readonly control: 0.97;
+    /** A control that fills its row. */
+    readonly wide: 0.985;
+    /** Cards and tiles. */
+    readonly surface: 0.98;
+};
+export type PressScale = keyof typeof pressScale;
+/** `none`: colour only, for keypads, cell boards, steppers and anything tapped in quick succession. */
+export type PressMotion = "scale" | "none";
 /**
  * Curves are stored as normalized cubic-bezier tuples so CSS and native
  * animation drivers can translate the same motion intent without sharing a
@@ -222,18 +363,110 @@ export declare const motionPreset: {
         readonly reducedMotion: "opacity";
     };
 };
-/** Native renderers may use these values directly; web renderers use easing. */
-export declare const spring: {
-    readonly responsive: {
-        readonly stiffness: 760;
-        readonly damping: 52;
-        readonly mass: 1;
+/**
+ * How each kind of overlay arrives and leaves (2026-12-23). Recipes point here, so a number is written once.
+ * `scaleFrom` grows to 1 while fading in; every exit only fades, except the sheet, which slides back down. Under
+ * reduced motion nothing scales or moves and the fade is at most `reduced.duration`.
+ */
+export declare const overlayMotion: {
+    readonly dialog: {
+        readonly scale: 0.96;
+        readonly enter: {
+            readonly scaleFrom: 0.96;
+            readonly duration: 200;
+            readonly easing: "enter";
+            readonly reducedMotion: "opacity";
+        };
+        readonly exit: {
+            readonly reducedMotion: "opacity";
+            readonly duration: 120;
+            readonly easing: "exit";
+        };
     };
-    readonly expressive: {
-        readonly stiffness: 520;
-        readonly damping: 38;
-        readonly mass: 1;
+    /** Menu, Popover, Select and Combobox lists: grows out of the control that opened it. */
+    readonly menu: {
+        readonly scale: 0.97;
+        readonly enter: {
+            readonly scaleFrom: 0.97;
+            readonly duration: 120;
+            readonly easing: "enter";
+            readonly reducedMotion: "opacity";
+        };
+        readonly exit: {
+            readonly duration: 80;
+            readonly easing: "exit";
+            readonly reducedMotion: "opacity";
+        };
     };
+    readonly tooltip: {
+        readonly scale: 0.97;
+        readonly enter: {
+            readonly scaleFrom: 0.97;
+            readonly duration: 120;
+            readonly easing: "enter";
+            readonly reducedMotion: "opacity";
+        };
+        readonly exit: {
+            readonly duration: 80;
+            readonly easing: "exit";
+            readonly reducedMotion: "opacity";
+        };
+    };
+    /** Enters on the `sheet` spring; `enter` is its timed stand-in for a driver without springs. */
+    readonly sheet: {
+        readonly spring: "sheet";
+        readonly enter: {
+            readonly duration: 200;
+            readonly easing: "enter";
+            readonly reducedMotion: "opacity";
+        };
+        readonly exit: {
+            readonly duration: 160;
+            readonly easing: "exit";
+            readonly reducedMotion: "opacity";
+        };
+    };
+    readonly toast: {
+        readonly distance: 12;
+        readonly enter: {
+            readonly duration: 200;
+            readonly easing: "enter";
+            readonly reducedMotion: "opacity";
+        };
+        readonly exit: {
+            readonly reducedMotion: "opacity";
+            readonly duration: 120;
+            readonly easing: "exit";
+        };
+    };
+    /** Collapsible and Accordion: height and chevron together. */
+    readonly disclosure: {
+        readonly enter: {
+            readonly duration: 200;
+            readonly easing: "standard";
+            readonly reducedMotion: "instant";
+        };
+        readonly exit: {
+            readonly duration: 120;
+            readonly easing: "standard";
+            readonly reducedMotion: "instant";
+        };
+    };
+    readonly reduced: {
+        readonly duration: 120;
+    };
+};
+/** Swapping what a control shows (label → spinner → check): the old fades out, the new fades in over `distance`. */
+export declare const progressMotion: {
+    readonly exit: 80;
+    readonly enter: 120;
+    readonly distance: 4;
+};
+/** First load only: content that arrives before `showDelay` shows no placeholder; one that did show stays `minVisible`. */
+export declare const skeletonMotion: {
+    readonly showDelay: 200;
+    readonly minVisible: 300;
+    readonly crossfade: 120;
 };
 /**
  * Sequential entrance (EnterStagger): each direct child fades in and rises `distance` over `motion.normal` with the
@@ -246,6 +479,20 @@ export declare const stagger: {
     readonly maxSteps: 6;
     readonly distance: 8;
 };
+/**
+ * One press for every pressable surface. `pressIn`/`pressOut` name the springs; `opacity` is kept in every motion
+ * setting, so with reduced motion (no scale) the press still shows. Inside a scroller a card or row shows its press
+ * `scrollDelay` ms late and drops it once the finger moves `cancelDistance`, or every scroll would flash.
+ */
+export declare const pressFeedback: {
+    readonly defaultMotion: "scale";
+    readonly pressIn: "press";
+    readonly pressOut: "release";
+    readonly scrollDelay: 70;
+    readonly cancelDistance: 8;
+};
+/** The pressed scale of a face, 1 when it must not change size. */
+export declare function resolvePressScale(size: PressScale, motionMode?: PressMotion, reducedMotion?: boolean): number;
 /** Reusable state strengths. Components still decide which states are valid. */
 export declare const opacity: {
     readonly disabled: 0.5;
@@ -271,13 +518,16 @@ export declare const control: {
     readonly buttonHeight: {
         readonly small: 36;
         readonly medium: 44;
-        readonly large: 52;
+        readonly large: 56;
     };
+    /** Navigation chrome (top bar, bottom bar slots). Split from `buttonHeight.large` when that grew to 56 (2026-12-23). */
+    readonly barHeight: 52;
     readonly buttonHitSlop: {
         readonly small: 4;
         readonly medium: 0;
         readonly large: 0;
     };
+    /** Same as `buttonHeight.medium`: a field and the button beside it stand level. */
     readonly fieldHeight: 44;
     readonly chipHeight: {
         readonly small: 36;
@@ -298,7 +548,7 @@ export declare const layout: {
         readonly regular: 20;
         readonly spacious: 24;
     };
-    readonly sectionGap: 24;
+    readonly sectionGap: 32;
     readonly contentGap: 16;
     readonly rowHeight: {
         readonly singleLine: 56;
@@ -325,7 +575,9 @@ export declare const layer: {
     readonly toast: 1000;
 };
 export declare const overlay: {
-    readonly scrim: 0.6;
+    readonly scrim: 0.4;
+    /** A dark page needs a stronger scrim before the overlay above it separates. */
+    readonly scrimDark: 0.6;
     readonly veil: 0.25;
 };
 export type BackdropReference = Readonly<{
@@ -336,13 +588,16 @@ export type BackdropReference = Readonly<{
 export declare const backdrop: {
     readonly modal: {
         readonly color: "#000000";
-        readonly opacity: 0.6;
+        readonly opacity: 0.4;
     };
     readonly veil: {
         readonly color: "#000000";
         readonly opacity: 0.25;
     };
 };
+/** The modal scrim strength for a theme. `backdrop.modal.opacity` and `scrim` are the light values. */
+export declare function resolveScrimOpacity(theme: "light" | "dark"): number;
+export declare function resolveScrim(theme: "light" | "dark"): string;
 export declare const scrim: string;
 /** Renderers translate this contract to box-shadow or native shadow/elevation properties. */
 export declare const shadow: {

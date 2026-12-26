@@ -3,6 +3,8 @@ export type SwipeDeckDirection = "left" | "right" | "up";
 export type SwipeDeckAxis = "x" | "y" | null;
 /** A direction's colour: its IconButton tone and its hint pill. No `success`: IconButton has no success tone. */
 export type SwipeDeckActionTone = "neutral" | "brand" | "danger";
+/** How the undo control is drawn: an icon-only ghost IconButton (default) or a ghost Button with the label. */
+export type SwipeDeckUndoPresentation = "icon" | "text";
 export declare const swipeDeckBehavior: {
     /** Past this distance the drag locks to one axis, so a diagonal drag never shows two hints. */
     readonly axisLockPx: 8;
@@ -61,23 +63,39 @@ export declare const swipeDeckRecipe: {
     readonly defaults: {
         readonly cardAspectRatio: AspectRatioValue;
         readonly tone: SwipeDeckActionTone;
+        readonly undoPresentation: SwipeDeckUndoPresentation;
     };
     /** Cards drawn at once: the top, the one behind, and the one leaving. Others are not mounted. */
     readonly mountedCards: 3;
+    /**
+     * `minHeight`: the least a card shrinks to so that the deck ends inside a screen-scrolled body's viewport (a deck that
+     * starts lower than that keeps this height and the body scrolls to it). Room for a direction pill in each top corner
+     * (`hint`) above a line of the card's own content.
+     */
     readonly card: {
         readonly radius: "lg";
         readonly tone: "default";
         readonly borderWidth: 1;
+        readonly minHeight: 160;
     };
     /** Space between the card area and the button row. */
     readonly gap: 16;
     /** Left action · (up action) · right action as large IconButtons; undo is a small ghost IconButton at the row start. */
+    /**
+     * `undo.text`: the undo as a small ghost Button with its label (2026-12-13 Utilverse QA: a lone undo glyph beside the
+     * large direction buttons in a quiz was not read as "back to the previous card"). Same size step and tone as the
+     * icon, so the row keeps its weight; the label is the product's.
+     */
     readonly buttons: {
         readonly size: "large";
         readonly gap: 20;
         readonly undo: {
             readonly size: "small";
             readonly tone: "ghost";
+            readonly text: {
+                readonly size: "small";
+                readonly tone: "ghost";
+            };
         };
     };
     /** The flat pill in the card's top corner opposite the drag: the direction's icon and label (Tag recipe size). */
@@ -191,7 +209,11 @@ export declare function swipeDeckFlyTarget(direction: SwipeDeckDirection, width:
 }>;
 /** Arrow keys as the keyboard path (Web). */
 export declare function swipeDeckDirectionForKey(key: string): SwipeDeckDirection | null;
-/** Keys unique and non-empty; every action labelled; undo given as a handler and label together. */
+/**
+ * Keys unique and non-empty; every action labelled; undo given as a handler and label together. With the `icon`
+ * presentation (default) `label` means label and icon; with `text` the icon is not drawn, so passing one is refused
+ * rather than silently dropped (`icon`).
+ */
 export declare function validateSwipeDeck(input: Readonly<{
     label: string;
     keys: readonly string[];
@@ -199,6 +221,8 @@ export declare function validateSwipeDeck(input: Readonly<{
     undo: Readonly<{
         handler: boolean;
         label: boolean;
+        presentation?: SwipeDeckUndoPresentation;
+        icon?: boolean;
     }>;
 }>): void;
 //# sourceMappingURL=swipe-deck.d.ts.map

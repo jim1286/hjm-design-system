@@ -31,6 +31,7 @@ export function Top({ descriptor, trailing, layoutStyle }) {
                             fontSize: title.fontSize,
                             fontWeight: title.fontWeight,
                             lineHeight: title.lineHeight,
+                            letterSpacing: title.letterSpacing,
                         }, children: resolvedTitle.text }), trailing ? _jsx(View, { children: trailing }) : null] }), descriptor.description ? (_jsx(Text, { style: { color: resolveColorReference(topRecipe.description.color, theme.palette) }, variant: topRecipe.description.textVariant, children: descriptor.description })) : null] }));
 }
 //# sourceMappingURL=top.js.map

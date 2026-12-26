@@ -3,7 +3,7 @@
 - 단계: 컴포넌트
 - 상태: 배포
 - 지원: Native
-- 적용: 미게시(2.8.2 이후)
+- 적용: 2.9.0
 - 검토일: 2026-12-08
 - 근거: `src/foundations.ts`(`stagger`·`motion.normal`·`easing.enter`), Native `src/content-transition.tsx`. 독립 계약 문서 없음(supplemental)
 - 스토리북: 없음

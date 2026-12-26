@@ -14,6 +14,7 @@ export declare function resolveTabIndicator(from: GooeyIndicatorRect, to: GooeyI
     readonly width: readonly [number, number, number];
 } | {
     readonly duration: 200;
+    readonly spring: "move";
     readonly input: readonly [0, 1];
     readonly x: readonly [number, number];
     readonly width: readonly [number, number];

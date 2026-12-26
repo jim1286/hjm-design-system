@@ -4,7 +4,10 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 export type ImageViewerItem = {
     id: string;
     uri: string;
+    /** The photo's name: what a screen reader says, and the line under the photo unless `caption` says otherwise. */
     label: string;
+    /** The line under the photo. Omitted, `label` is drawn; null draws none, for photos whose name says nothing to a sighted reader. */
+    caption?: string | null;
 };
 export type ImageViewerProps = {
     actions?: ReactNode;
@@ -12,6 +15,7 @@ export type ImageViewerProps = {
     items: readonly ImageViewerItem[];
     initialIndex?: number;
     onClose: () => void;
+    /** Called once as the viewer opens, or starts over with other photos, with the photo it starts at; then whenever the photo changes. */
     onIndexChange?: (index: number) => void;
     closeLabel: string;
     previousLabel: string;

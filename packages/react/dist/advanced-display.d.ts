@@ -30,6 +30,7 @@ export type AccordionProps = Omit<HTMLAttributes<HTMLDivElement>, "onChange"> & 
     /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
+/** Draws nothing while `items` is empty. */
 export declare const Accordion: import("react").ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLDivElement>, "onChange"> & Readonly<{
     items: readonly AccordionItem[];
     value?: readonly string[];
@@ -229,7 +230,8 @@ export type StatisticGroupProps<Id extends string = string> = Omit<HTMLAttribute
     /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-export declare function StatisticGroup<Id extends string = string>({ label, descriptor, density, presentation, composeAccessibilityLabel, arrangement, renderLeading, getItemAction, getValueColor, renderTrendMark, className, style, layoutStyle, ...props }: StatisticGroupProps<Id>): import("react").JSX.Element;
+/** Draws nothing while `descriptor.items` is empty. */
+export declare function StatisticGroup<Id extends string = string>(props: StatisticGroupProps<Id>): import("react").JSX.Element | null;
 export type DescriptionListProps<Id extends string = string> = Omit<HTMLAttributes<HTMLDListElement>, "children"> & Readonly<{
     items: readonly DescriptionItemDescriptor<Id>[];
     columns?: DescriptionListColumns;
@@ -237,6 +239,7 @@ export type DescriptionListProps<Id extends string = string> = Omit<HTMLAttribut
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
+/** Draws nothing while `items` is empty. */
 export declare const DescriptionList: <Id extends string = string>(props: DescriptionListProps<Id> & RefAttributes<HTMLDListElement>) => ReactElement;
 export type TableSortDirection = "ascending" | "descending";
 export type TableColumn<Row> = Readonly<{
@@ -278,6 +281,7 @@ export type TimelineProps<Id extends string = string> = Omit<HTMLAttributes<HTML
     /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
+/** Draws nothing while `items` is empty. */
 export declare const Timeline: <Id extends string = string>(props: TimelineProps<Id> & RefAttributes<HTMLOListElement>) => ReactElement;
 export {};
 //# sourceMappingURL=advanced-display.d.ts.map

@@ -9,13 +9,17 @@ import { withAlpha } from "@hjmds/design-contracts/colors";
 import { glyph, numeric as numericVariants, resolveTextFontRole, resolveFontFamilyStack, validateElevationStep, } from "@hjmds/design-contracts/foundations";
 import { surfaceDefaults, surfaceGeometry, surfaceRecipe, } from "@hjmds/design-contracts/recipes/base";
 import { resolveTextDefaultWeight, sectionRecipe, stackRecipe, textRecipe, cardEdge, } from "@hjmds/design-contracts/recipes";
+import { FilledSlotContext } from "./internal/filled-slot.js";
+import { drawsSurfaceEdge, FrameContentContext, OpenGroundContext, resolveFrameContent, shadowSeparates, SurfaceFrameContext } from "./internal/surface-frame.js";
 import { RaisedSurfaceContext } from "./internal/raised-surface.js";
-import { Children, Component, Fragment, forwardRef, isValidElement, useContext, useEffect, useMemo, useState, } from "react";
+import { GridCellWidthContext, useContainerWidth } from "./internal/use-measure-before-paint.js";
+import { Children, Component, Fragment, forwardRef, isValidElement, useContext, useEffect, useMemo, useRef, } from "react";
 import { PixelRatio, StyleSheet, Text as NativeText, View, } from "react-native";
 import { useHjmNativeTheme } from "./provider.js";
 import { useInheritedTextColor } from "./internal/text-colors.js";
 // Public: a product glyph adapter reads the enclosing control slot's content colour and glyph edge (icon-button.md).
 export { useGlyphAppearance } from "./internal/glyph-appearance.js";
+import { useIconInk } from "./internal/glyph-appearance.js";
 import { useInheritedTextAlign } from "./internal/text-align.js";
 import { useRegionViewport } from "./internal/overlay-region-context.js";
 import { pretendardNativeFaces, resolvePretendardNativeFace } from "@hjmds/design-contracts/foundations";
@@ -44,7 +48,7 @@ export const Layout = forwardRef(function Layout({ children, header, footer, sid
     return (_jsxs(View, { ...props, ref: ref, style: [{ flex: 1 }, style], children: [hasHeader ? _jsx(View, { ...headerProps, children: header }) : null, sidebar?.mode === "overlay" ? sidebar.renderOverlay(sidebarNode) : sidebarNode, _jsx(View, { ...mainProps, ref: mainRef, style: [{ flex: 1 }, mainProps?.style], children: children }), hasFooter ? _jsx(View, { ...footerProps, children: footer }) : null] }));
 });
 export const Text = forwardRef(function Text({ children, variant = textRecipe.defaults.variant, fontRole, tone = textRecipe.defaults.tone, color, numeric, emphasis: suppliedEmphasis, align, allowFontScaling, layoutStyle, style, ...props }, ref) {
-    const { colors, environment, textScaling, tokens, designProfile } = useHjmNativeTheme();
+    const { colors, environment, palette, textScaling, tokens, designProfile } = useHjmNativeTheme();
     const inheritedAlign = useInheritedTextAlign();
     const inheritedColor = useInheritedTextColor();
     const emphasis = suppliedEmphasis ?? textRecipe.defaults.emphasis;
@@ -56,6 +60,9 @@ export const Text = forwardRef(function Text({ children, variant = textRecipe.de
         subtle: colors.textSub,
         weak: colors.textWeak,
         danger: colors.danger,
+        success: palette.statusAccents.success,
+        info: palette.statusAccents.info,
+        warning: palette.statusAccents.warning,
         brand: colors.contentBrand,
         inverse: colors.onPrimary,
     };
@@ -123,15 +130,28 @@ export function Surface({ tone = surfaceDefaults.tone, padding = surfaceDefaults
     // A `filled` card on a ground of its own colour (a white canvas, or a raised overlay's `surface`) draws its hairline
     // so it does not vanish (surfaceRecipe.filled `edgeOnMatchingGround`, cardEdge).
     const raised = useContext(RaisedSurfaceContext);
+    const fillsSlot = useContext(FilledSlotContext);
     const groundEdge = "edgeOnMatchingGround" in contract
         && cardEdge(resolveThemeColor(colors, contract.background), raised ? colors.surface : colors.bg, borderColor) !== null;
-    const shouldDrawBorder = bordered ?? (surfaceDefaults.bordered || contract.borderAlways || groundEdge);
     // Raised cards use the low elevation token; floating is reserved for floating controls and overlays.
     const step = elevation ?? (contract.elevated ? "raised" : "none");
+    const shadowVisible = shadowSeparates(step === "none" ? null : tokens.shadow[step], environment.theme);
+    const shouldDrawBorder = drawsSurfaceEdge({
+        bordered,
+        edge: surfaceDefaults.bordered || contract.borderAlways || contract.elevated || groundEdge,
+        meaningful: contract.border !== surfaceRecipe.default.border,
+        shadowVisible,
+    });
+    const openGround = useContext(OpenGroundContext);
+    // A card inside this one keeps its own edge only when it is asked for; a `filled` List does not (SurfaceFrameContext).
+    const outerFrame = useContext(SurfaceFrameContext);
+    const framed = !openGround && (shouldDrawBorder || shadowVisible || resolveThemeColor(colors, contract.background) !== (raised ? colors.surface : colors.bg));
+    const innerFrame = framed ? surfaceGeometry.paddings[padding] : outerFrame;
+    const extraEdge = shouldDrawBorder && "borderWidth" in contract ? contract.borderWidth - 1 : 0;
     const elevatedStyle = resolveNativeElevationStyle(step, tokens.shadow, designProfile !== undefined);
     return (_jsxs(View, { ...props, style: [
             {
-                backgroundColor: renderBackdrop ? "transparent" : resolveThemeColor(colors, contract.background),
+                backgroundColor: openGround || renderBackdrop ? "transparent" : resolveThemeColor(colors, contract.background),
                 borderColor: shouldDrawBorder
                     ? contract.borderAlpha === 1
                         ? borderColor
@@ -145,9 +165,10 @@ export function Surface({ tone = surfaceDefaults.tone, padding = surfaceDefaults
                 padding: surfaceGeometry.paddings[padding],
             },
             elevatedStyle,
-            insetStyle,
+            openGround ? null : insetStyle,
+            fillsSlot ? { flexGrow: 1 } : null,
             layoutStyle,
-        ], children: [renderBackdrop && material ? _jsx(View, { pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: tokens.radius[radiusValue], overflow: "hidden" }, children: _jsx(SurfaceBackdropBoundary, { renderBackdrop: renderBackdrop, background: colors.bg, children: _jsx(SurfaceBackdrop, { renderBackdrop: renderBackdrop, strength: material.blurStrength, theme: environment.theme, opacity: material.fillOpacity, background: colors.bg }) }, `${designProfile?.id}:${material.blurStrength}:${material.fillOpacity}`) }, "material") : null, _jsx(Fragment, { children: children }, "content")] }));
+        ], children: [renderBackdrop && material && !openGround ? _jsx(View, { pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: tokens.radius[radiusValue], overflow: "hidden" }, children: _jsx(SurfaceBackdropBoundary, { renderBackdrop: renderBackdrop, background: colors.bg, children: _jsx(SurfaceBackdrop, { renderBackdrop: renderBackdrop, strength: material.blurStrength, theme: environment.theme, opacity: material.fillOpacity, background: colors.bg }) }, `${designProfile?.id}:${material.blurStrength}:${material.fillOpacity}`) }, "material") : null, _jsx(Fragment, { children: _jsx(SurfaceFrameContext.Provider, { value: innerFrame, children: _jsx(FrameContentContext.Provider, { value: framed ? resolveFrameContent(children, surfaceGeometry.paddings[padding]) : null, children: _jsx(OpenGroundContext.Provider, { value: false, children: fillsSlot ? _jsx(FilledSlotContext.Provider, { value: false, children: children }) : children }) }) }) }, "content"), extraEdge > 0 ? _jsx(View, { pointerEvents: "none", style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderWidth: extraEdge, borderColor, borderRadius: Math.max(0, tokens.radius[radiusValue] - 1) } }, "edge") : null] }));
 }
 const surfaceBackdropFill = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 };
 // A whole-surface backdrop differs from EffectSurface/ProgressiveBlur's null
@@ -224,8 +245,11 @@ export function Grid({ children, columns, gap, minColumnWidth, availableWidth, o
     // mini-app body narrower than the window gets its own class rather than the window's (2026-12-08).
     const { width: windowWidth } = useRegionViewport();
     const { environment } = useHjmNativeTheme();
-    const [measuredWidth, setMeasuredWidth] = useState(null);
-    const innerWidth = availableWidth ?? measuredWidth ?? windowWidth;
+    // Cells sized from the window overflow a padded parent and were clipped for four or five frames until `onLayout`
+    // answered (2026-12-23 iOS recordings), so the container is measured before the first paint.
+    const rootRef = useRef(null);
+    const { width: containerWidth, settled, onWidthLayout } = useContainerWidth(rootRef, availableWidth);
+    const innerWidth = containerWidth ?? windowWidth;
     const resolvedDescriptor = useMemo(() => ({
         columns: columns,
         ...(gap === undefined ? {} : { gap }),
@@ -234,14 +258,13 @@ export function Grid({ children, columns, gap, minColumnWidth, availableWidth, o
     const layout = useMemo(() => resolveGridLayout(resolvedDescriptor, { windowWidth, availableWidth: innerWidth }), [innerWidth, resolvedDescriptor, windowWidth]);
     const handleLayout = (event) => {
         onLayout?.(event);
-        if (availableWidth !== undefined)
-            return;
-        const nextWidth = event.nativeEvent.layout.width;
-        if (Number.isFinite(nextWidth) && nextWidth > 0) {
-            setMeasuredWidth((current) => current === nextWidth ? current : nextWidth);
-        }
+        onWidthLayout(event.nativeEvent.layout.width);
     };
-    useEffect(() => onLayoutResolved?.(layout), [
+    useEffect(
+    // Before that the layout comes from the window or a pre-paint reading, not a result to report.
+    () => { if (settled)
+        onLayoutResolved?.(layout); }, [
+        settled,
         layout.columnGap,
         layout.columns,
         layout.columnWidth,
@@ -253,7 +276,7 @@ export function Grid({ children, columns, gap, minColumnWidth, availableWidth, o
     // Floor to a device pixel so fractional widths never wrap the last column.
     const scale = PixelRatio.get();
     const cellWidth = Math.floor(layout.columnWidth * scale) / scale;
-    return (_jsx(View, { ...props, onLayout: handleLayout, style: [
+    return (_jsx(View, { ...props, ref: rootRef, onLayout: handleLayout, style: [
             {
                 direction: environment.direction,
                 flexDirection: "row",
@@ -262,13 +285,14 @@ export function Grid({ children, columns, gap, minColumnWidth, availableWidth, o
                 rowGap: layout.rowGap,
             },
             style,
-        ], children: Children.toArray(children).map((child, index) => (_jsx(View, { style: [{ width: cellWidth }, itemStyle], children: child }, isValidElement(child) && child.key !== null ? child.key : `hjm-grid-${index}`))) }));
+        ], children: _jsx(GridCellWidthContext.Provider, { value: cellWidth, children: Children.toArray(children).map((child, index) => (_jsx(View, { style: [{ width: cellWidth }, itemStyle], children: child }, isValidElement(child) && child.key !== null ? child.key : `hjm-grid-${index}`))) }) }));
 }
 /** Semantic Native icon frame without an Expo or third-party icon dependency. */
 export function Icon({ descriptor, renderGlyph, layoutStyle, ...removedProps }) {
     assertNoRemovedStyleProps("Icon", removedProps, ["style"]);
     const resolved = resolveIconDescriptor(descriptor);
     const theme = useHjmNativeTheme();
+    const slotInk = useIconInk();
     const colors = {
         primary: theme.colors.text,
         secondary: theme.colors.textMuted,
@@ -300,12 +324,12 @@ export function Icon({ descriptor, renderGlyph, layoutStyle, ...removedProps }) 
         ], children: _jsx(View, { accessible: false, children: renderGlyph({
                 name: resolved.name,
                 size,
-                color: colors[resolved.tone],
+                color: descriptor.tone === undefined && slotInk !== null ? slotInk : colors[resolved.tone],
                 strokeWidth: resolved.weight === "strong" ? 2.5 : 2,
             }) }) }));
 }
 /** A large-text-safe content section with a logical header action slot. */
-export function Section({ title, description, action, children, headerStyle, copyStyle, actionStyle, contentStyle, layoutStyle, ...props }) {
+export function Section({ title, titleTone, description, action, children, headerStyle, copyStyle, actionStyle, contentStyle, layoutStyle, ...props }) {
     const theme = useHjmNativeTheme();
     assertNoRemovedStyleProps("Section", props, ["style"]);
     const stackHeader = theme.environment.textScale >= 1.6;
@@ -320,10 +344,10 @@ export function Section({ title, description, action, children, headerStyle, cop
                     headerStyle,
                 ], children: [_jsxs(View, { style: [{ flex: 1, gap: sectionRecipe.copyGap }, copyStyle], children: [title === undefined ? null : _jsx(Text, { accessibilityRole: "header", style: [
                                     {
-                                        color: resolveColorReference(sectionRecipe.title.color, theme.palette),
+                                        ...(titleTone === undefined ? { color: resolveColorReference(sectionRecipe.title.color, theme.palette) } : {}),
                                         fontWeight: sectionRecipe.title.fontWeight,
                                     },
-                                ], variant: sectionRecipe.title.textVariant, children: title }), description ? (_jsx(Text, { style: [
+                                ], ...(titleTone === undefined ? {} : { tone: titleTone }), variant: sectionRecipe.title.textVariant, children: title }), description ? (_jsx(Text, { style: [
                                     {
                                         color: resolveColorReference(sectionRecipe.description.color, theme.palette),
                                     },

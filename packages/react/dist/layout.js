@@ -3,6 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // Layout renderers read profile context; declaring this granular entry keeps server-owned guide text outside the client graph.
 // Root-barrel marking would also move unrelated exports; see docs/qa/2026-10-07-rsc-profile-boundary.md.
 import { useDesignProfileDefaults } from "./internal.js";
+import { isolateValue } from "./internal/isolate-value.js";
 import { resolveGridLayout, } from "@hjmds/design-contracts/grid";
 import { resolveAspectRatioDescriptor, } from "@hjmds/design-contracts/components/aspect-ratio";
 import { resolveContainerDescriptor, } from "@hjmds/design-contracts/components/container";
@@ -10,7 +11,8 @@ import { layoutRecipe, validateLayoutWebDescriptor, } from "@hjmds/design-contra
 import { surfaceDefaults, surfaceGeometry, surfaceRecipe, } from "@hjmds/design-contracts/recipes/base";
 import { resolveTextDefaultWeight, stackRecipe, textRecipe, } from "@hjmds/design-contracts/recipes";
 import { numeric as numericVariants, resolveTextFontRole, typography, validateElevationStep } from "@hjmds/design-contracts/foundations";
-import { createElement, forwardRef, useId, useRef, } from "react";
+import { createElement, forwardRef, useContext, useId, useRef, } from "react";
+import { OpenGroundContext, SurfaceFrameContext } from "./internal/surface-frame.js";
 import { classNames, composeRefs, useElementWidth, useWindowWidth, } from "./internal.js";
 function hasRegionContent(content) {
     return content !== undefined && content !== null && content !== false;
@@ -116,23 +118,32 @@ export const Text = forwardRef(function Text({ as = "span", variant = textRecipe
             ...style,
             ...layoutStyle,
         },
+        ...(numeric === undefined ? {} : { children: isolateValue(props.children) }),
     });
 });
-export const Surface = forwardRef(function Surface({ as = "div", tone = surfaceDefaults.tone, bordered, padding = surfaceDefaults.padding, radius: radiusProp, elevation, className, layoutStyle, style, ...props }, ref) {
+export const Surface = forwardRef(function Surface({ as = "div", tone = surfaceDefaults.tone, bordered, padding = surfaceDefaults.padding, radius: radiusProp, elevation, className, layoutStyle, style, children, ...props }, ref) {
     const contract = surfaceRecipe[tone];
     // The tone owns its corner when the caller omits one: `filled` is a grouped card at `xl`, the rest `lg`.
     const radius = radiusProp ?? contract.radius;
     if (elevation !== undefined)
         validateElevationStep(elevation, "Surface");
     const lifted = elevation === undefined ? contract.elevated : elevation !== "none";
+    // A raised surface is always marked: the stylesheet draws its line only where no shadow separates it.
+    // Canvas framing is the default; preserve the caller's explicit border opt-out. A `filled` card draws its hairline
+    // only on a ground of its own colour (`matching-ground`, surfaceRecipe.filled `edgeOnMatchingGround`, cardEdge).
+    const edge = bordered ?? (surfaceDefaults.bordered || contract.borderAlways || contract.elevated || ("edgeOnMatchingGround" in contract ? "matching-ground" : false));
+    const openGround = useContext(OpenGroundContext);
+    const outerFrame = useContext(SurfaceFrameContext);
+    // A surface that draws nothing is only a box; its content still sits on whatever is around it.
+    const frame = edge !== false || lifted || tone === "filled" ? padding === "none" ? "flush" : "padded" : outerFrame;
     return createElement(as, {
         ...props,
+        children: createElement(SurfaceFrameContext.Provider, { value: frame }, createElement(OpenGroundContext.Provider, { value: false }, children)),
         ref,
         className: classNames("hjm-surface", className),
         "data-tone": tone,
-        // Canvas framing is the default; preserve the caller's explicit border opt-out. A `filled` card draws its hairline
-        // only on a ground of its own colour (`matching-ground`, surfaceRecipe.filled `edgeOnMatchingGround`, cardEdge).
-        "data-bordered": bordered ?? (surfaceDefaults.bordered || contract.borderAlways || ("edgeOnMatchingGround" in contract ? "matching-ground" : false)),
+        "data-bordered": edge,
+        "data-open-ground": openGround || undefined,
         "data-elevated": lifted,
         "data-elevation": elevation,
         "data-clips": contract.clipsContent && !lifted,
@@ -140,6 +151,7 @@ export const Surface = forwardRef(function Surface({ as = "div", tone = surfaceD
         "data-radius": radius,
         style: {
             padding: surfaceGeometry.paddings[padding],
+            "--hjm-frame-inset": `${surfaceGeometry.paddings[padding]}px`,
             borderRadius: `var(--hjm-radius-${radius})`,
             ...style,
             ...layoutStyle,
@@ -215,8 +227,8 @@ export const Grid = forwardRef(function Grid({ columns, gap, minColumnWidth, win
         } }));
 });
 /** Large-text-safe semantic content section with an optional header action. */
-export const Section = forwardRef(function Section({ title, description, action, children, headingLevel = 2, className, layoutStyle, style, ...props }, ref) {
+export const Section = forwardRef(function Section({ title, titleTone, description, action, children, headingLevel = 2, className, layoutStyle, style, ...props }, ref) {
     const hasHeader = title !== undefined || description !== undefined || action !== undefined;
-    return (_jsxs("section", { ...props, style: { ...style, ...layoutStyle }, ref: ref, className: classNames("hjm-section", className), children: [hasHeader ? (_jsxs("header", { className: "hjm-section__header", children: [_jsxs("div", { className: "hjm-section__copy", children: [title === undefined ? null : createElement(`h${headingLevel}`, { className: "hjm-section__title" }, title), description === undefined ? null : (_jsx("div", { className: "hjm-section__description", children: description }))] }), action === undefined ? null : _jsx("div", { className: "hjm-section__action", children: action })] })) : null, _jsx("div", { className: "hjm-section__content", children: children })] }));
+    return (_jsxs("section", { ...props, style: { ...style, ...layoutStyle }, ref: ref, className: classNames("hjm-section", className), children: [hasHeader ? (_jsxs("header", { className: "hjm-section__header", children: [_jsxs("div", { className: "hjm-section__copy", children: [title === undefined ? null : createElement(`h${headingLevel}`, { className: "hjm-section__title", "data-tone": titleTone }, title), description === undefined ? null : (_jsx("div", { className: "hjm-section__description", children: description }))] }), action === undefined ? null : _jsx("div", { className: "hjm-section__action", children: action })] })) : null, _jsx("div", { className: "hjm-section__content", children: children })] }));
 });
 //# sourceMappingURL=layout.js.map

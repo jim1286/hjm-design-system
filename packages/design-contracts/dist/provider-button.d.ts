@@ -92,7 +92,13 @@ export type AuthProviderButtonDescriptor = Readonly<{
     /** 진행 중 표시. 라벨을 지우지 않고 버튼 폭도 유지한다. */
     busy?: boolean;
     disabled?: boolean;
+    /**
+     * `large`는 `Button size="large"`와 같은 높이·글자다. 아래에 고정된 행동(AuthScreenLayout `question`)이 다음 단계의
+     * 큰 버튼과 높이가 달라지지 않게 한다(2026-12-22 유틸버스 로그인 개편). 색·로고 규정은 크기와 무관하다.
+     */
+    size?: AuthProviderButtonSize;
 }>;
+export type AuthProviderButtonSize = "medium" | "large";
 export declare function validateAuthProviderButtonDescriptor(descriptor: AuthProviderButtonDescriptor): void;
 /** 해석된 테마에 맞는 제공자 표면. 테마는 *변형 선택*만 하고 색을 만들지 않는다. */
 export declare function resolveAuthProviderSurface(provider: AuthProviderId, theme: "light" | "dark"): AuthProviderSurface;
@@ -103,6 +109,19 @@ export declare function resolveAuthProviderSurface(provider: AuthProviderId, the
 export declare const authProviderButtonRecipe: {
     readonly slots: readonly ["root", "logo", "label", "spinner"];
     readonly minHeight: 44;
+    /** large는 굵은 제목(question) 아래에 놓이므로 라벨도 semibold다. 400은 큰 버튼의 브랜드색 위에서 얇게 떠 보였다. */
+    readonly sizes: {
+        readonly medium: {
+            readonly minHeight: 44;
+            readonly textVariant: "body";
+            readonly fontWeight: "400";
+        };
+        readonly large: {
+            readonly minHeight: 56;
+            readonly textVariant: "bodyLarge";
+            readonly fontWeight: "600";
+        };
+    };
     readonly minTouchTarget: 44;
     readonly radius: 12;
     readonly paddingHorizontal: 16;
@@ -112,6 +131,7 @@ export declare const authProviderButtonRecipe: {
         readonly fontSize: 14;
         readonly lineHeight: 20;
         readonly fontWeight: "400";
+        readonly letterSpacing: 0;
     };
     readonly borderWidth: 1;
     /** 제공자 색 위에서도 보이도록 포커스 링은 바깥에 그린다. */
@@ -119,7 +139,7 @@ export declare const authProviderButtonRecipe: {
 };
 export declare const authProviderButtonBehavior: {
     readonly controlled: readonly [];
-    readonly inputs: readonly ["provider", "label", "busy", "disabled"];
+    readonly inputs: readonly ["provider", "label", "busy", "disabled", "size"];
     readonly events: readonly ["onPress"];
     readonly stateAxes: {
         readonly availability: readonly ["enabled", "disabled", "busy"];

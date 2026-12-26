@@ -22,8 +22,8 @@ export type SwipeActionsProps = {
     active?: boolean;
 };
 /**
- * SwipeActions (2026-12-08 HJM extension design 2 §2): the row slides toward its start to reveal flat tiles that fill
- * the row height behind it. Whether it opens is decided from where it is let go (`openRatio`), never the speed; a
+ * SwipeActions (2026-12-08 HJM extension design 2 §2): dragging the row toward its start pulls its end edge in to reveal
+ * flat tiles that fill the row height behind it; the row's start stays in place (2026-12-18). Whether it opens is decided from where it is let go (`openRatio`), never the speed; a
  * vertical move first yields to the scroll around it. The row-end more button opens and closes the same tiles without
  * the gesture and is always there (WCAG 2.5.7); the actions are also the button's accessibility actions. Nothing runs
  * from the swipe itself: a tile must be pressed.

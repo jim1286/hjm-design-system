@@ -3,7 +3,7 @@
 - 단계: 컴포넌트
 - 상태: 배포
 - 지원: Web · Native
-- 적용: 미게시(2.9.0 이후)
+- 적용: 2.10.0
 - 검토일: 2026-12-23
 - 근거: `src/proportion-bar.ts`(`proportionBarRecipe`, `resolveProportionBar`)
 - 스토리북: `배포/컴포넌트/데이터 표시/비율 막대`

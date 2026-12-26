@@ -83,7 +83,7 @@ export declare const floatingActionButtonRecipe: {
         readonly layoutMode: "expanded";
     };
     readonly circle: {
-        readonly diameter: 52;
+        readonly diameter: 56;
         readonly hitSlop: 0;
         readonly glyph: "lg";
     };
@@ -94,7 +94,7 @@ export declare const floatingActionButtonRecipe: {
             readonly glyph: "md";
         };
         readonly large: {
-            readonly diameter: 52;
+            readonly diameter: 56;
             readonly hitSlop: 0;
             readonly glyph: "lg";
         };

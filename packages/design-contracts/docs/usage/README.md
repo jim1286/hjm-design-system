@@ -7,7 +7,7 @@
 [선택 기준](SELECTION.md)으로 그대로 사용·공개 슬롯 확장·공통 API 보완·제품 고유 기능 연결을 고른다. 설치 버전의 지침을 본다: `node_modules/@hjmds/design-contracts/docs/usage/`.
 이름을 모르면 [쉬운 말로 찾고 비교하기](FINDING.md)에서 일상 표현과 선택 기준·요청 예시로 시작한다.
 제공 기준은 확인한 기본 API 버전이며 최초 출시 버전이 아니다. 구성·화면은 각 API 지침의 제공 버전을 확인한다.
-API 안정성은 2.9.0의 생성 manifest에서 읽은 정규(canonical) API 기준이다. 동반·선택형 확장은 개별 계약을 확인한다.
+API 안정성은 2.10.0의 생성 manifest에서 읽은 정규(canonical) API 기준이다. 동반·선택형 확장은 개별 계약을 확인한다.
 Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영을 의미하지 않는다.
 `분류`는 Storybook 제목 `배포/<단계>/<분류>/<항목>`의 셋째 마디이고, 토큰·구성·화면은 Storybook 메뉴와 같은 순서다.
 
@@ -57,8 +57,8 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [Card](components/card.md) | 데이터 표시 | 인용문과 출처를 묶으면 미게시 동반 API `QuoteCard`를 사용한다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Carousel](components/carousel.md) | 데이터 표시 | 한 번에 카드 하나만 보이고 사용자가 순서대로 넘겨 보는 유한한 묶음에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Celebration](components/celebration.md) | 구성/직접 조작과 모션 | 목표 달성, 첫 완료처럼 드물게 일어나는 성공 순간에 한 번 터지는 색종이 효과에 쓴다. | 1.12.1 | Web · Native | 개별 API 계약 참조 | 배포 |
-| [CellGrid](components/cell-grid.md) | 입력 | 열 수가 정해진 **칸 격자**를 그릴 때 쓴다. | 미게시(2.8.2 이후) | Native | 개별 API 계약 참조 | 배포 |
-| [CellTrace](components/cell-trace.md) | 입력 | 손가락으로 **칸을 따라 끄는 판**에 쓴다. | 미게시(2.9.0 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [CellGrid](components/cell-grid.md) | 입력 | 열 수가 정해진 **칸 격자**를 그릴 때 쓴다. | 2.9.0 | Native | 개별 API 계약 참조 | 배포 |
+| [CellTrace](components/cell-trace.md) | 입력 | 손가락으로 **칸을 따라 끄는 판**에 쓴다. | 2.10.0 | Native | 개별 API 계약 참조 | 배포 |
 | [Chart](components/chart.md) | 데이터 표시 | 수치의 흐름·비교·몫·모양·관계를 그림으로 읽게 할 때 쓴다. | 1.21.0 | Web · Native | Web stable / Native stable | 배포 |
 | [ChatDateSeparator](components/chat-date-separator.md) | 데이터 표시 | 대화 타임라인에서 날짜(또는 오래 쉰 뒤의 시각)가 바뀌는 자리에 가운데 정렬 구분 줄을 둘 때 쓴다. | 1.31.0 | Web · Native | Web stable / Native stable | 배포 |
 | [ChatMessage](components/chat-message.md) | 데이터 표시 | DM·대화 타임라인의 메시지 한 개에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
@@ -81,12 +81,12 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [CommandPalette](components/command-palette.md) | 오버레이 | ⌘K 스타일로 앱 전체의 **행동**을 검색해 실행하는 모달에 쓴다. | 1.12.1 | Web | Web stable / Native unsupported | 배포 |
 | [CommentThreadRow](components/comment-thread-row.md) | 데이터 표시 | 가상화 목록(FlatList·가상 스크롤러)처럼 제품이 댓글 목록을 직접 그려야 할 때 댓글 한 행을 그린다. | 1.23.0 | Web · Native | Web stable / Native stable | 배포 |
 | [CommentThreadScreen](components/comment-thread-screen.md) | 레이아웃 | 게시물·콘텐츠 아래의 댓글 화면 한 장에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
-| [CompletionScreen](components/completion-screen.md) | 상태와 알림 | 흐름의 마지막에 결과 하나와 다음 행동을 화면 전체로 보일 때 쓴다(편지를 보냄, 주문을 마침). 결과는 가운데, 행동은 아래에 고정된다. | 미게시(2.9.0 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
+| [CompletionScreen](components/completion-screen.md) | 상태와 알림 | 흐름의 마지막에 결과 하나와 다음 행동을 화면 전체로 보일 때 쓴다(편지를 보냄, 주문을 마침). 결과는 가운데, 행동은 아래에 고정된다. | 2.10.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [CompositionLayout](components/composition-layout.md) | 레이아웃 | 카드·패널·화면 본문 안의 콘텐츠 묶음에 제목·배지·행동·안내·본문·하단 영역이 필요할 때 쓴다. | 1.23.0 | Web · Native | Web stable / Native stable | 배포 |
 | [Container](components/container.md) | 레이아웃 | 화면 본문의 최대 폭과 좌우(논리 방향) 여백을 맞출 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [ContentTransition](components/content-transition.md) | 시각 효과 | 같은 자리의 내용이 상태에 따라 바뀔 때(필터 결과 패널, 단계별 본문) 새 내용이 짧게 나타나도록 감싼다. | 1.12.1 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ContextMenu](components/context-menu.md) | 탐색 | Web에서 제품이 소유한 영역(카드·목록 행·캔버스)의 우클릭·길게 누르기·Shift+F10에 명령 목록을 띄울 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native unsupported | 배포 |
-| [ConversationListScreen](components/conversation-list-screen.md) | 화면/소통 | DM·단체방 대화 목록의 공통 화면이다. | 미게시(1.46.1 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
+| [ConversationListScreen](components/conversation-list-screen.md) | 화면/소통 | DM·단체방 대화 목록의 공통 화면이다. | 1.47.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ConversationRow](components/conversation-row.md) | 화면/소통 | 대화 목록에서 상대, 마지막 메시지, 상대 시각, 안 읽음 점을 표시한다. | 1.24.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ConversionFunnel](components/conversion-funnel.md) | 구성/정보 표시 | 순차 단계(열기 → 작성 → 저장 등)의 인원을 가로 막대로 보여 주고, 단계를 골라 전체 대비·직전 대비 전환율과 이탈 수를 문구로 읽을 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [CorrelationMatrix](components/correlation-matrix.md) | 구성/정보 표시 | 여러 지표 사이의 상관계수(-1~1)를 정사각 대칭 표와 양·음 두 방향 heat 색으로 보여 줄 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
@@ -99,19 +99,19 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [Dialog](components/dialog.md) | 오버레이 | 화면 흐름을 잠시 멈추고 사용자의 주의가 필요한 **짧은 작업**에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Divider](components/divider.md) | 레이아웃 | 서로 다른 내용 묶음 사이에 얇은 구분선이 필요할 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [DrawingEditor](components/drawing-editor.md) | 입력 | 펜·지우개로 그림을 그리고 이미지로 저장하는 전체 편집 화면에 쓴다. | 1.49.0 | Web · Native | Web stable / Native stable | 배포 |
-| [DrawingPad](components/drawing-pad.md) | — | 입력 화면 **안에** 손으로 그리거나 쓰는 칸이 필요할 때(그림일기, 낙서, 글자 따라 쓰기, 받아쓰기, 이름 쓰기) 쓴다. | 미게시(2.9.0 이후) | Native | 개별 API 계약 참조 | 배포 |
-| [DrawingView](components/drawing-view.md) | — | DrawingPad가 저장한 그림을 목록 줄의 작은 그림이나 자세히 화면의 큰 그림으로 **보여 줄 때** 쓴다. | 미게시(2.9.0 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [DrawingPad](components/drawing-pad.md) | — | 입력 화면 **안에** 손으로 그리거나 쓰는 칸이 필요할 때(그림일기, 낙서, 글자 따라 쓰기, 받아쓰기, 이름 쓰기) 쓴다. | 2.10.0 | Native | 개별 API 계약 참조 | 배포 |
+| [DrawingView](components/drawing-view.md) | — | DrawingPad가 저장한 그림을 목록 줄의 작은 그림이나 자세히 화면의 큰 그림으로 **보여 줄 때** 쓴다. | 2.10.0 | Native | 개별 API 계약 참조 | 배포 |
 | [EditorScreen](components/editor-screen.md) | 레이아웃 | 글쓰기·프로필 수정처럼 한 화면 전체가 편집 흐름일 때 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [EffectSurface](components/effect-surface.md) | 시각 효과 | 환영·온보딩·빈 히어로처럼 분위기를 주는 배경이 필요할 때 내용 뒤에 장식 레이어(mesh·glow·grain)를 깐다. | 1.12.1 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [EmptyState](components/empty-state.md) | 상태와 알림 | 목록이 비었거나 검색 결과가 0건이라 **아직 없음**을 알릴 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
-| [EnterStagger](components/enter-stagger.md) | — | 화면이 처음 열릴 때 **구획들이 위에서부터 차례로** 나타나게 할 때 쓴다(결과 화면의 요약 → 상세 → 행동). 마운트 때 한 번만 재생하고, 그 뒤에 자식이 늘거나 다시 그려져도 재생하지 않는다. | 미게시(2.8.2 이후) | Native | 개별 API 계약 참조 | 배포 |
-| [EntryFocusBoundary](components/entry-focus-boundary.md) | — | 어떤 화면 안에 **다른 화면이나 입력 폼을 미리보기처럼 끼워 넣을 때**, 그 안의 `ScreenLayout`·입력창이 진입 초점(`initialFocus`)을 가져가지 못하게 감싼다. | 미게시(2.8.2 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
+| [EnterStagger](components/enter-stagger.md) | — | 화면이 처음 열릴 때 **구획들이 위에서부터 차례로** 나타나게 할 때 쓴다(결과 화면의 요약 → 상세 → 행동). 마운트 때 한 번만 재생하고, 그 뒤에 자식이 늘거나 다시 그려져도 재생하지 않는다. | 2.9.0 | Native | 개별 API 계약 참조 | 배포 |
+| [EntryFocusBoundary](components/entry-focus-boundary.md) | — | 어떤 화면 안에 **다른 화면이나 입력 폼을 미리보기처럼 끼워 넣을 때**, 그 안의 `ScreenLayout`·입력창이 진입 초점(`initialFocus`)을 가져가지 못하게 감싼다. | 2.9.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [EventAttendanceCard](components/event-attendance-card.md) | 구성/선택과 필터 | 행사·모임 카드에서 일정, 참석자 수, 참석자 목록을 보여 주고 참석 응답(참석·미정·불참 등)과 캘린더 추가를 실제 요청으로 처리할 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ExpandableSearch](components/expandable-search.md) | 구성/선택과 필터 | 평소에는 검색 열기 버튼 하나만 두고, 누르면 그 자리에서 검색 입력·제안·최근 검색·결과를 펼칠 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Field](components/field.md) | 입력 | 라벨·도움말·오류를 가진 입력 칸에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [FilePicker](components/file-picker.md) | 입력 | 사용자가 업로드할 로컬 파일을 고르게 할 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [FilterRecovery](components/filter-recovery.md) | 구성/피드백과 복구 | 검색·필터 결과가 비었을 때 실제로 결과가 생기는 필터 완화 제안을 보여 주고, 사용자가 고른 하나를 명시적으로 적용할 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
-| [FlipCard](components/flip-card.md) | — | 카드 전체를 눌러 **다른 면을 보는** 암기·퀴즈 카드에 쓴다(문제 ↔ 답). 카드가 세로축(기본) 또는 가로축으로 돌아 뒷면이 나온다. | 미게시(2.8.2 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [FlipCard](components/flip-card.md) | — | 카드 전체를 눌러 **다른 면을 보는** 암기·퀴즈 카드에 쓴다(문제 ↔ 답). 카드가 세로축(기본) 또는 가로축으로 돌아 뒷면이 나온다. | 2.9.0 | Native | 개별 API 계약 참조 | 배포 |
 | [FloatingActionButton](components/floating-action-button.md) | 동작 | 목록·피드처럼 스크롤되는 콘텐츠 위에 떠 있는 **단일 생성 행동**(새 기록 추가, 새 글 작성)에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [FollowListScreen](components/follow-list-screen.md) | 화면/소통 | 팔로워/팔로잉을 전환하고 사람을 검색하며 각 행에서 팔로우할 때 사용한다. | 1.47.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [FollowProfileCard](components/follow-profile-card.md) | 구성/정보 표시 | 프로필 카드에서 팔로우·팔로잉 전환과 팔로워 수를 실제 mutation 결과와 함께 보여 줄 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
@@ -122,26 +122,26 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [Icon](components/icon.md) | 글자와 아이콘 | HJM semantic 이름(`search`, `back`, `chevronEnd`, `notifications` 등 48개)으로 고르는 그림 기호에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [IconButton](components/icon-button.md) | 동작 | 보이는 글자 없이 아이콘만으로 표시하는 행동에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [IconTile](components/icon-tile.md) | 데이터 표시 | 프로필·런처 격자의 아이콘 위/제목 아래 항목에 쓴다. | 1.26.0 | Web · Native | Web stable / Native stable | 배포 |
-| [IconTransition](components/icon-transition.md) | 글자와 아이콘 | 버튼 안의 아이콘이 **상태에 따라 바뀔 때**(복사 → 체크, 재생 ↔ 멈춤, 저장 전 ↔ 후) 바뀐 순간을 짧게 보여 준다. | 미게시(2.8.2 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
-| [IdentityLink](components/identity-link.md) | — | 카드·상세 머리·댓글 줄에서 **작은 아바타와 닉네임을 한 줄로 보이고, 둘을 함께 그 회원의 프로필로 여는 링크 하나**가 필요할 때 쓴다. | 미게시(2.8.2 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
+| [IconTransition](components/icon-transition.md) | 글자와 아이콘 | 버튼 안의 아이콘이 **상태에 따라 바뀔 때**(복사 → 체크, 재생 ↔ 멈춤, 저장 전 ↔ 후) 바뀐 순간을 짧게 보여 준다. | 2.9.0 | Web · Native | 개별 API 계약 참조 | 배포 |
+| [IdentityLink](components/identity-link.md) | — | 카드·상세 머리·댓글 줄에서 **작은 아바타와 닉네임을 한 줄로 보이고, 둘을 함께 그 회원의 프로필로 여는 링크 하나**가 필요할 때 쓴다. | 2.9.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Image](components/image.md) | 데이터 표시 | 원본 크기를 아는 사진·차트 이미지를 로드 전에 자리를 잡아 두고, 실패해도 의미를 잃지 않게 보여 줄 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
-| [ImageChoiceGroup](components/image-choice-group.md) | 입력 | 아바타 얼굴, 프로필 사진, 모음에 넣을 사진처럼 **그림을 보고 고르는** 단일·다중 선택에 쓴다. | 미게시(1.26.1 이후) | Web · Native | Web stable / Native stable | 배포 |
+| [ImageChoiceGroup](components/image-choice-group.md) | 입력 | 아바타 얼굴, 프로필 사진, 모음에 넣을 사진처럼 **그림을 보고 고르는** 단일·다중 선택에 쓴다. | 1.27.0 | Web · Native | Web stable / Native stable | 배포 |
 | [ImageComparison](components/image-comparison.md) | 데이터 표시 | 같은 좌표와 비율의 두 이미지를 겹쳐 변화량을 비교할 때 쓴다. | 1.14.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ImportFieldMapping](components/import-field-mapping.md) | 구성/입력과 작성 | CSV 등 원본 열을 제품의 대상 필드에 연결하고, 검증을 통과한 연결만 가져오기로 넘길 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [InlineEdit](components/inline-edit.md) | 구성/입력과 작성 | 목록·상세의 제목처럼 이미 확정된 짧은 값 하나를 그 자리에서 명시적으로 편집·저장·취소할 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
-| [ItemSummary](components/item-summary.md) | — | 미니앱·저장소·작품처럼 **누가 만든 항목 하나의 상세 화면 머리**에 쓴다. | 미게시(2.8.2 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
-| [JourneyProgress](components/journey-progress.md) | 데이터 표시 | 무언가가 한 곳에서 다른 곳으로 가는 중이고 지금 어디쯤인지 보일 때 쓴다(편지, 비행). **확인한 위치와 계산한 위치를 다르게** 보인다. | 미게시(2.9.0 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
+| [ItemSummary](components/item-summary.md) | — | 미니앱·저장소·작품처럼 **누가 만든 항목 하나의 상세 화면 머리**에 쓴다. | 2.9.0 | Web · Native | 개별 API 계약 참조 | 배포 |
+| [JourneyProgress](components/journey-progress.md) | 데이터 표시 | 무언가가 한 곳에서 다른 곳으로 가는 중이고 지금 어디쯤인지 보일 때 쓴다(편지, 비행). **확인한 위치와 계산한 위치를 다르게** 보인다. | 2.10.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [KeyboardAvoidanceContext](components/keyboard-avoidance-context.md) | — | 제품이 직접 만든 키보드 대응 영역 안에서 HJM `ScreenLayout`·`Sheet`가 여백을 두 번 주지 않게 할 때 쓴다. | 1.27.0 | Native | 개별 API 계약 참조 | 배포 |
 | [KeyboardAvoiding](components/keyboard-avoiding.md) | — | 추가 native peer 없이 하단 행동(BottomCTA, 채팅 입력창)이 소프트웨어 키보드에 가려지지 않게 할 때 쓴다. | 1.12.1 | Native | 개별 API 계약 참조 | 배포 |
 | [KeyboardDock](components/keyboard-dock.md) | 구성/직접 조작과 모션 | `react-native-keyboard-controller`를 설치한 앱에서 화면 하단에 고정된 행동(BottomCTA, 채팅 입력창)이 키보드와 함께 위아래로 움직이게 할 때 쓴다(Native 전용, 별도 보조 기능. 문서화한 선택 peer 계약은 stable). 내부는 `KeyboardStickyView`이며, 여백을 바꾸는 대신 키보드 움직임을 따라 translate 한다. | 1.12.1 | Native | 개별 API 계약 참조 | 배포 |
 | [KeyboardFormScrollView](components/keyboard-form-scroll-view.md) | 구성/직접 조작과 모션 | 입력 필드가 여러 개인 세로 스크롤 폼(가입, 프로필 수정, 주소 입력)에서 포커스된 필드가 키보드에 가려지지 않게 스크롤해 줄 때 쓴다(Native 전용, 별도 보조 기능. 문서화한 선택 peer 계약은 stable). 내부는 `react-native-keyboard-controller`의 `KeyboardAwareScrollView`이고, `keyboardShouldPersistTaps="handled"`로 고정돼 키보드가 열린 채 버튼을 눌러도 탭이 전달된다. | 1.12.1 | Native | 개별 API 계약 참조 | 배포 |
 | [KeyboardMotionProvider](components/keyboard-motion-provider.md) | 구성/직접 조작과 모션 | `@hjmds/react-native/keyboard-controller` 어댑터(KeyboardDock, KeyboardFormScrollView)를 쓰는 앱의 루트에 **한 번** 설치한다(Native 전용, 별도 보조 기능. 문서화한 선택 peer 계약은 stable). 내부는 `react-native-keyboard-controller`의 `KeyboardProvider`이며, 어댑터를 준비하려고 OS 키보드를 미리 띄우지 않도록 `preload={false}`로 고정돼 있다. | 1.12.1 | Native | 개별 API 계약 참조 | 배포 |
-| [LaunchScene](components/launch-scene.md) | — | 앱을 켤 때 시스템 시작 화면(정지 그림)을 이어받아 **브랜드 장면**을 한 번 보여 줄 때 쓴다. | 미게시(2.9.0 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [LaunchScene](components/launch-scene.md) | — | 앱을 켤 때 시스템 시작 화면(정지 그림)을 이어받아 **브랜드 장면**을 한 번 보여 줄 때 쓴다. | 2.10.0 | Native | 개별 API 계약 참조 | 배포 |
 | [Layout](components/layout.md) | 레이아웃 | 앱의 상시 골격(header · sidebar · main · footer)을 한 번 세울 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Link](components/link.md) | 동작 | 사용자가 복사하거나 새 탭으로 열 수 있는 **목적지**로 이동할 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [List](components/list.md) | 데이터 표시 | 이미 다 불러온, 개수가 많지 않은 행들을 이름 있는 목록 하나로 묶을 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [ListDetailScreen](components/list-detail-screen.md) | 레이아웃 | 목록 화면에서 한 항목의 상세를 같은 화면 안에서 열고, 뒤로 오면 목록의 입력·스크롤이 그대로 남아야 할 때 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
-| [ListMotion](components/list-motion.md) | 데이터 표시 | 사용자가 짧은 목록에서 한 줄을 넣거나 빼거나 순서를 바꿨을 때 나머지 줄이 새 자리로 미끄러지게 한다(타순, 저장한 장소). 데이터는 바로 바뀌고 그림만 따라간다. | 미게시(2.9.0 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
+| [ListMotion](components/list-motion.md) | 데이터 표시 | 사용자가 짧은 목록에서 한 줄을 넣거나 빼거나 순서를 바꿨을 때 나머지 줄이 새 자리로 미끄러지게 한다(타순, 저장한 장소). 데이터는 바로 바뀌고 그림만 따라간다. | 2.10.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ListRow](components/list-row.md) | 데이터 표시 | 목록의 한 줄에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [LoadMore](components/load-more.md) | 탐색 | 이미 그린 항목을 그대로 둔 채 목록 끝에서 다음 페이지를 요청하는 footer에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Masonry](components/masonry.md) | 레이아웃 | 높이가 서로 다른 카드(사진 피드, 핀보드, 갤러리)를 여러 열에 빈틈없이 쌓을 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
@@ -152,7 +152,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [Menubar](components/menubar.md) | 탐색 | 데스크톱 Web 앱 상단에 항상 같은 자리에 있는 가로 메뉴 막대(파일·편집·보기)에 쓴다. | 1.12.1 | Web | Web stable / Native unsupported | 배포 |
 | [MessageComposer](components/message-composer.md) | 입력 | 채팅·DM·댓글 입력창에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [ModerationScreen](components/moderation-screen.md) | 레이아웃 | 게시물·댓글·사용자 **신고** 화면에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
-| [NestedKeyboardOwnersContext](components/nested-keyboard-owners-context.md) | — | 제품이 `useKeyboardAvoidanceHost`로 키보드 대응 영역을 직접 만들 때, 그 hook이 돌려준 `nestedOwners`를 이 context로 안쪽에 제공한다. | 미게시(2.8.2 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [NestedKeyboardOwnersContext](components/nested-keyboard-owners-context.md) | — | 제품이 `useKeyboardAvoidanceHost`로 키보드 대응 영역을 직접 만들 때, 그 hook이 돌려준 `nestedOwners`를 이 context로 안쪽에 제공한다. | 2.9.0 | Native | 개별 API 계약 참조 | 배포 |
 | [Notice](components/notice.md) | 상태와 알림 | 저장된 항목·폼 안의 작은 성공 상태는 `appearance="status"`(1.37.0)를 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [NotificationInboxScreen](components/notification-inbox-screen.md) | 레이아웃 | 알림함 화면 전체 틀에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [NotificationItem](components/notification-item.md) | 데이터 표시 | 알림함의 알림 한 행에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
@@ -160,7 +160,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [NumberField](components/number-field.md) | 입력 | 범위가 정해진 **정확한 수 하나**를 입력받을 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [OnboardingScreen](components/onboarding-screen.md) | 레이아웃 | 첫 실행 소개·초기 설정처럼 **몇 단계를 차례로 넘기는 화면**에 쓴다. | 1.14.0 | Web · Native | Web stable / Native stable | 배포 |
 | [OtpField](components/otp-field.md) | 입력 | 문자·메일로 받은 **숫자 인증번호**를 칸 모양으로 입력받을 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
-| [OverlayScopeProvider](components/overlay-scope-provider.md) | — | 화면 이동이 있는 Native 앱의 **루트에 한 번** 둔다. | 미게시(2.8.2 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [OverlayScopeProvider](components/overlay-scope-provider.md) | — | 화면 이동이 있는 Native 앱의 **루트에 한 번** 둔다. | 2.10.0 | Native | 개별 API 계약 참조 | 배포 |
 | [OverviewScreen](components/overview-screen.md) | 레이아웃 | 같은 데이터와 기능을 유지하면서 테마별 행·카드·격자와 도구 배치를 선택하는 목록 화면에 쓴다. | 1.15.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [PageIndicator](components/page-indicator.md) | 탐색 | 제품이 직접 만든 가로 페이저(Native 페이징 `FlatList`, Web scroll-snap 줄) 아래에 지금 몇 번째 페이지인지 점으로 보여 주고, 점을 눌러 그 페이지로 옮길 때 쓴다. | 1.31.0 | Web · Native | Web stable / Native stable | 배포 |
 | [Pagination](components/pagination.md) | 탐색 | 총 개수(또는 총 페이지 수)가 정해진 결과 집합에서 사용자가 **임의의 페이지로 바로 이동**해야 할 때 Web·Native에서 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
@@ -168,25 +168,25 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [PasswordRulesField](components/password-rules-field.md) | 구성/입력과 작성 | 새 비밀번호 입력 아래에 제품이 정한 규칙의 충족 개수와 규칙별 상태를 함께 보여 줄 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [PermissionScreen](components/permission-screen.md) | 레이아웃 | 카메라·위치·알림 같은 권한이 **왜 필요한지 설명하고 다음 행동을 고르게 하는** 화면에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [PhotoSourceSheet](components/photo-source-sheet.md) | 오버레이 | 사진 버튼 하나에서 **앨범에서 고르기 / 촬영하기**를 고르게 할 때 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
-| [PieceBoard](components/piece-board.md) | 입력 | 조각을 집어 **다른 자리로 옮기는** 판에 쓴다. | 미게시(2.9.0 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [PieceBoard](components/piece-board.md) | 입력 | 조각을 집어 **다른 자리로 옮기는** 판에 쓴다. | 2.10.0 | Native | 개별 API 계약 참조 | 배포 |
 | [Popover](components/popover.md) | 오버레이 | 트리거에 붙어 뜨는 비모달 표면 안에 **포커스를 받는 임의 콘텐츠**를 둘 때 쓴다. | 1.12.1 | Web | Web stable / Native unsupported | 배포 |
 | [PricingChoice](components/pricing-choice.md) | 구성/선택과 필터 | 요금제·결제 주기 중 하나를 고르고, 선택한 실제 가격과 혜택을 확인한 뒤 [계속]으로 제품 결제 흐름을 시작할 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ProfileScreen](components/profile-screen.md) | 레이아웃 | 내 프로필(또는 계정) 화면 틀에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [ProfileSummary](components/profile-summary.md) | 데이터 표시 | 프로필의 아바타·이름·배지·통계 수치·행동을 구성한다. | 1.26.0 | Web · Native | Web stable / Native stable | 배포 |
 | [Progress](components/progress.md) | 상태와 알림 | 작업이 얼마나 진행됐는지 보여 줄 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [ProgressiveBlur](components/progressive-blur.md) | 시각 효과 | 스크롤 영역의 바깥에 더 내용이 있음을 알리거나 장식 이미지 가장자리를 흐릴 때 쓴다. | 1.14.0 | Web · Native | 개별 API 계약 참조 | 배포 |
-| [ProportionBar](components/proportion-bar.md) | 데이터 표시 | 하나의 합이 이름 있는 몇 부분으로 나뉘는 비율을 막대 하나로 보일 때 쓴다(이동 구간, 승리 예상, 색 구성). | 미게시(2.9.0 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
+| [ProportionBar](components/proportion-bar.md) | 데이터 표시 | 하나의 합이 이름 있는 몇 부분으로 나뉘는 비율을 막대 하나로 보일 때 쓴다(이동 구간, 승리 예상, 색 구성). | 2.10.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [QRCode](components/qr-code.md) | 데이터 표시 | 문자열(초대 링크, 연결 코드, 결제·체크인 URL)을 다른 기기의 카메라로 스캔하게 할 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
-| [QuickActions](components/quick-actions.md) | — | 항목 상세 화면 머리 아래에 **대등한 동작 2~4개를 같은 폭의 타일 한 줄**로 둘 때 쓴다. | 미게시(2.8.2 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
+| [QuickActions](components/quick-actions.md) | — | 항목 상세 화면 머리 아래에 **대등한 동작 2~4개를 같은 폭의 타일 한 줄**로 둘 때 쓴다. | 2.9.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Radio](components/radio.md) | 입력 | 라디오 한 개를 제품이 직접 배치해야 할 때만 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [RadioGroup](components/radio-group.md) | 입력 | 한 화면에 펼쳐 둔 선택지 중 정확히 하나를 고를 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Rating](components/rating.md) | 입력 | 정수 점수를 선택하거나 계산된 소수 평균을 읽기 전용으로 보여 줄 때 쓴다. | 1.14.0 | Web · Native | 개별 API 계약 참조 | 배포 |
-| [RefreshingContent](components/refreshing-content.md) | 상태와 알림 | 이미 보이는 내용을 새로 받는 동안 **내용을 지우지 않고** 흐리게 두어 계속 읽고 누를 수 있게 할 때 쓴다(지도 조건을 바꾼 뒤의 결과 목록). | 미게시(2.9.0 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
+| [RefreshingContent](components/refreshing-content.md) | 상태와 알림 | 이미 보이는 내용을 새로 받는 동안 **내용을 지우지 않고** 흐리게 두어 계속 읽고 누를 수 있게 할 때 쓴다(지도 조건을 바꾼 뒤의 결과 목록). | 2.10.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [RepeatableFieldGroup](components/repeatable-field-group.md) | 구성/입력과 작성 | 참여자 이름·연락처처럼 같은 입력 행을 사용자가 추가·삭제하는 묶음에 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ReplyComposer](components/reply-composer.md) | 구성/입력과 작성 | 답장 대상(실제 메시지 id·저자·발췌)을 가진 작성창에서 실제 전송 Promise를 기다리고, 실패하면 초안을 보존해 다시 보낼 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ReplyMessage](components/reply-message.md) | 구성/입력과 작성 | 대화 타임라인의 메시지에 실제 메시지 id를 묶은 답장 동작을 붙일 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Result](components/result.md) | 상태와 알림 | 사용자 행동 뒤 흐름이 **끝난** 화면에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
-| [RevealText](components/reveal-text.md) | — | **뽑기·추첨 결과**(점심 메뉴, 팀 나누기, 오늘의 질문)를 보일 때 후보 글자가 잠깐 깜빡이며 느려지다 결과에서 멈추게 한다. | 미게시(2.9.0 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [RevealText](components/reveal-text.md) | — | **뽑기·추첨 결과**(점심 메뉴, 팀 나누기, 오늘의 질문)를 보일 때 후보 글자가 잠깐 깜빡이며 느려지다 결과에서 멈추게 한다. | 2.10.0 | Native | 개별 API 계약 참조 | 배포 |
 | [SavedItemsScreen](components/saved-items-screen.md) | 화면/콘텐츠 | 저장한 이미지·게시물을 컬렉션 표지 → 사진 격자 → 상세 순서로 탐색할 때 쓴다. | 1.17.1 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ScreenLayout](components/screen-layout.md) | 레이아웃 | 한 라우트 화면의 뼈대가 필요할 때 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [SearchField](components/search-field.md) | 입력 | 목록·화면 안에서 검색어를 입력받을 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
@@ -200,7 +200,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [SharedTransitionScreen](components/shared-transition-screen.md) | 구성/직접 조작과 모션 | `createHjmTransitionStack()`으로 만든 stack에서 공유 요소 전환을 쓸 때, **각 라우트 본문**을 감싼다. | 1.12.1 | Native | 개별 API 계약 참조 | 배포 |
 | [ShareSheet](components/share-sheet.md) | 오버레이 | 링크 하나를 **앱 안의 받는 사람에게 보내거나(선택), 링크를 복사하거나, 기기 공유 시트로 내보내는** 공유 시트에 쓴다. | 1.48.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Sheet](components/sheet.md) | 오버레이 | 현재 화면 위에 모달로 띄우는 보조 작업 패널에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
-| [SheetSteps](components/sheet-steps.md) | 오버레이 | 열린 Sheet 안에서 한 작업의 단계를 차례로 바꿀 때 쓴다(방법 고르기 → 쓰기 → 확인, 신고 이유 → 완료). | 미게시(2.9.0 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
+| [SheetSteps](components/sheet-steps.md) | 오버레이 | 열린 Sheet 안에서 한 작업의 단계를 차례로 바꿀 때 쓴다(방법 고르기 → 쓰기 → 확인, 신고 이유 → 완료). | 2.10.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ShortcutRecorder](components/shortcut-recorder.md) | 구성/직접 조작과 모션 | Web 앱에서 사용자가 수정키+키 조합을 눌러 기록하고, 확인 뒤 실제 단축키로 등록하게 할 때 쓴다. | 1.21.0 | Web | 개별 API 계약 참조 | 배포 |
 | [Sidebar](components/sidebar.md) | 탐색 | 데스크톱 Web의 세로 내비게이션에 쓴다. | 1.12.1 | Web | Web stable / Native unsupported | 배포 |
 | [SidePanel](components/side-panel.md) | 오버레이 | Web 화면 가장자리(시작·끝)에 도킹되어 밀려 나오는 보조 패널에 쓴다. | 1.12.1 | Web | Web stable / Native unsupported | 배포 |
@@ -209,17 +209,17 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [Slider](components/slider.md) | 입력 | 범위 안에서 값 하나를 대략적으로, 연속 조작으로 고를 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [SortableCollection](components/sortable-collection.md) | 입력 | 작은 목록의 순서를 사용자가 바꾸고, 그 순서를 제품이 저장할 때 쓴다(즐겨찾기 순서, 할 일 순서 등). 드래그와 함께 각 행에 "앞으로/뒤로" 버튼과 키보드·접근성 action이 항상 붙는다. | 1.12.1 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Spinner](components/spinner.md) | 상태와 알림 | 진행량을 모르고 도착할 내용의 모양도 정해지지 않은 **짧은 대기**를 한 자리에서 알릴 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
-| [SpinWheel](components/spin-wheel.md) | — | 사람이 적은 항목(벌칙·메뉴·차례)을 **돌림판**으로 뽑을 때 쓴다. | 미게시(2.9.0 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [SpinWheel](components/spin-wheel.md) | — | 사람이 적은 항목(벌칙·메뉴·차례)을 **돌림판**으로 뽑을 때 쓴다. | 2.10.0 | Native | 개별 API 계약 참조 | 배포 |
 | [SplitAction](components/split-action.md) | 구성/입력과 작성 | 실행 버튼 하나와 실행 방식 선택 메뉴를 나란히 둔다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Splitter](components/splitter.md) | 레이아웃 | 넓은 Web 화면에서 두 영역의 경계를 사용자가 드래그나 키보드로 옮겨 크기를 정할 때 쓴다. | 1.12.1 | Web | Web stable / Native unsupported | 배포 |
 | [Stack](components/stack.md) | 레이아웃 | 자식들을 한 방향으로 늘어놓고 사이 간격을 토큰으로 맞출 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Statistic](components/statistic.md) | 데이터 표시 | 라벨이 붙은 **숫자 지표 하나**(또는 여러 개)를 보여 줄 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
-| [Steps](components/steps.md) | 탐색 | 여러 단계로 된 **선형 흐름에서 지금 어디인지** 보여 줄 때 쓴다. | 미게시(1.41.2 이후) | Web · Native | Web stable / Native stable | 배포 |
+| [Steps](components/steps.md) | 탐색 | 여러 단계로 된 **선형 흐름에서 지금 어디인지** 보여 줄 때 쓴다. | 1.42.0 | Web · Native | Web stable / Native stable | 배포 |
 | [StreamingAnswer](components/streaming-answer.md) | 구성/피드백과 복구 | AI 응답처럼 제공자가 조각(`delta`)으로 보내는 답을 받는 대로 표시하고, 생성·다시 생성·중지를 한 묶음으로 제공한다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Surface](components/surface.md) | 레이아웃 | 배경·테두리·radius를 가진 **의미 없는 상자**가 필요할 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [SwipeActions](components/swipe-actions.md) | 구성/직접 조작과 모션 | 목록 행 하나에 붙은 **삭제·보관 같은 행 단위 행동**을 행 뒤에 숨겨 둘 때 쓴다. | 1.12.1 | Web · Native | 개별 API 계약 참조 | 배포 |
-| [SwipeArea](components/swipe-area.md) | — | 판 전체를 위·아래·왼쪽·오른쪽으로 **밀어서** 움직이는 놀이(숫자 합치기, 밀어 푸는 판)에 쓴다. | 미게시(2.9.0 이후) | Native | 개별 API 계약 참조 | 배포 |
-| [SwipeDeck](components/swipe-deck.md) | 입력 | 카드 더미의 맨 위 카드를 **좌우(선택적으로 위)로 밀어 고르는** 화면에 쓴다(찜 ↔ 넘기기, 맞음 ↔ 모름). 같은 일을 하는 버튼 줄이 항상 아래에 있고 숨길 수 없다(밀기를 못 쓰는 사람의 경로). | 미게시(2.8.2 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [SwipeArea](components/swipe-area.md) | — | 판 전체를 위·아래·왼쪽·오른쪽으로 **밀어서** 움직이는 놀이(숫자 합치기, 밀어 푸는 판)에 쓴다. | 2.10.0 | Native | 개별 API 계약 참조 | 배포 |
+| [SwipeDeck](components/swipe-deck.md) | 입력 | 카드 더미의 맨 위 카드를 **좌우(선택적으로 위)로 밀어 고르는** 화면에 쓴다(찜 ↔ 넘기기, 맞음 ↔ 모름). 같은 일을 하는 버튼 줄이 항상 아래에 있고 숨길 수 없다(밀기를 못 쓰는 사람의 경로). | 2.9.0 | Native | 개별 API 계약 참조 | 배포 |
 | [Switch](components/switch.md) | 입력 | 켜고 끄는 즉시 반영되는 설정 하나에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [TableColumnSettings](components/table-column-settings.md) | 구성/선택과 필터 | 표의 열마다 보이기 체크박스와 앞으로·뒤로 이동 버튼을 제공해 열 표시와 순서를 바꾼다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Tabs](components/tabs.md) | 탐색 | 같은 화면 안에서 **서로 다른 패널 여러 개 중 하나를 보여 줄 때** 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
@@ -232,8 +232,8 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [TextTransition](components/text-transition.md) | 시각 효과 | 같은 자리의 짧은 문자열이 바뀔 때(상태 문구, 버튼 옆 안내, 단계 이름) 바뀐 순간을 짧은 등장 모션으로 알린다. | 1.12.1 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ThinkingOrb](components/thinking-orb.md) | 상태와 알림 | AI 에이전트가 실제로 검색·생성·듣기 같은 작업을 하는 동안 그 단계를 보여 줄 때만 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Timeline](components/timeline.md) | 데이터 표시 | 이미 일어난 일을 시간 순서대로 보여 줄 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
-| [TimePicker](components/time-picker.md) | 입력 | 하루 중 시각 하나를 시·분 두 열에서 고를 때 쓴다. | 미게시(1.34.0 이후) | Web · Native | Web stable / Native stable | 배포 |
-| [TimerDisplay](components/timer-display.md) | — | 카운트다운(고리)·스톱워치(숫자)·단계 반복 타이머(집중 → 쉬는 시간)의 **남은·지난 시간을 보여 줄 때** 쓴다. | 미게시(2.8.2 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [TimePicker](components/time-picker.md) | 입력 | 하루 중 시각 하나를 시·분 두 열에서 고를 때 쓴다. | 1.35.0 | Web · Native | Web stable / Native stable | 배포 |
+| [TimerDisplay](components/timer-display.md) | — | 카운트다운(고리)·스톱워치(숫자)·단계 반복 타이머(집중 → 쉬는 시간)의 **남은·지난 시간을 보여 줄 때** 쓴다. | 2.9.0 | Native | 개별 API 계약 참조 | 배포 |
 | [Toast](components/toast.md) | 상태와 알림 | 저장 완료의 한 줄형·대상 요약형 선택은 저장 결과 구성을 따른다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [ToggleFeedbackButton](components/toggle-feedback-button.md) | 구성/직접 조작과 모션 | 좋아요·저장·알림 받기처럼 켜고 끄는 선택에 반응 모션과 개수를 붙인다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ToggleGroup](components/toggle-group.md) | 입력 | 여러 개를 동시에 켜고 끄는 짧은 버튼 묶음에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |

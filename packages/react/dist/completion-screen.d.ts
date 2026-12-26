@@ -1,0 +1,23 @@
+import { type CompletionScreenDescriptor } from "@hjmds/design-contracts/components/completion-screen";
+import type { ReactNode } from "react";
+import { type BottomCTAAction } from "./bottom-cta.js";
+import type { HjmCompositionStyleProp } from "./composition-style.js";
+import { type ScreenLayoutProps } from "./screens.js";
+export type CompletionScreenProps = Omit<CompletionScreenDescriptor, "status"> & Readonly<{
+    /** Names the screen; not drawn, because the outcome is the visible title. */
+    screenTitle: string;
+    status?: CompletionScreenDescriptor["status"];
+    icon?: ReactNode;
+    /** What the flow produced (a receipt, the new item). */
+    children?: ReactNode;
+    primaryAction: BottomCTAAction;
+    secondaryAction?: BottomCTAAction;
+    exit?: NonNullable<ScreenLayoutProps["exit"]>;
+    /** A decorative layer over the screen, e.g. `<Celebration eventId={…} />`. Never pressable or spoken. */
+    celebration?: ReactNode;
+    as?: NonNullable<ScreenLayoutProps["as"]>;
+    layoutStyle?: HjmCompositionStyleProp;
+}>;
+/** The end of a flow: one outcome in the middle, the next action fixed at the bottom. */
+export declare function CompletionScreen({ screenTitle, status, title, description, icon, children, primaryAction, secondaryAction, exit, celebration, as, layoutStyle }: CompletionScreenProps): import("react").JSX.Element;
+//# sourceMappingURL=completion-screen.d.ts.map

@@ -33,5 +33,5 @@ export type DatePickerProps<Content = unknown> = Readonly<{
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Native single-date trigger backed by the canonical Sheet overlay. */
-export declare function DatePicker<Content>({ descriptor, monthLabel, composeAccessibleName, previousMonth, nextMonth, monthNavigationLabels, clearLabel, closeLabel, size, description, error, renderCellContent, safeAreaInsets, layoutStyle, }: DatePickerProps<Content>): import("react").JSX.Element;
+export declare function DatePicker<Content>({ descriptor: given, monthLabel, composeAccessibleName, previousMonth, nextMonth, monthNavigationLabels, clearLabel, closeLabel, size, description, error, renderCellContent, safeAreaInsets, layoutStyle, }: DatePickerProps<Content>): import("react").JSX.Element;
 //# sourceMappingURL=date-picker.d.ts.map

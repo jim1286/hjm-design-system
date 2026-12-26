@@ -41,14 +41,19 @@ export function InlineConfirm(props) {
         result.current?.focus();
     } }, [done]);
     if (done)
-        return _jsx("span", { ref: result, tabIndex: -1, role: "status", style: props.layoutStyle, children: props.successLabel });
+        return _jsx("span", { ref: result, className: "hjm-inline-confirm__result", tabIndex: -1, role: "status", style: props.layoutStyle, children: props.successLabel });
     if (!session)
         return _jsx(Button, { ref: trigger, tone: "danger", disabled: props.disabled ?? false, ...(props.layoutStyle === undefined ? {} : { layoutStyle: props.layoutStyle }), onClick: () => setSession(createAlertDialogSession({ mode: "confirm", tone: "danger", title: props.label, description: props.prompt, confirmLabel: props.confirmLabel, cancelLabel: props.cancelLabel, onConfirm: () => confirmRef.current(), fallbackErrorMessage: props.errorLabel })), children: props.label });
     const busy = phase?.status === "busy";
-    return _jsxs("div", { ref: group, role: "group", "aria-label": props.prompt, onKeyDown: event => { if (event.key === "Escape" && !busy) {
+    return _jsxs("div", { ref: group, role: "group", "aria-label": props.prompt, onKeyDown: event => {
+            if (event.key !== "Escape")
+                return;
+            // The open step owns Escape, also while it is pending: there the key does nothing rather than closing the surface around it.
+            event.preventDefault();
             event.stopPropagation();
-            session.cancel("escape");
-        } }, style: { ...props.layoutStyle, display: "grid", gap: "var(--hjm-space-sm)" }, children: [_jsx("span", { children: props.prompt }), phase?.status === "error" && _jsx("span", { role: "alert", children: phase.message }), _jsxs("div", { style: { display: "flex", flexWrap: "wrap", gap: "var(--hjm-space-xs)" }, children: [_jsx(Button, { ref: cancel, tone: "ghost", disabled: busy, onClick: () => session.cancel("cancel-action"), children: props.cancelLabel }), _jsx(Button, { ref: confirm, tone: "danger", loading: busy, disabled: props.disabled ?? false, onClick: event => {
+            if (!busy)
+                session.cancel("escape");
+        }, style: { ...props.layoutStyle, display: "grid", gap: "var(--hjm-space-sm)" }, children: [_jsx("span", { children: props.prompt }), phase?.status === "error" && _jsx("span", { role: "alert", children: phase.message }), _jsxs("div", { style: { display: "flex", flexWrap: "wrap", gap: "var(--hjm-space-xs)" }, children: [_jsx(Button, { ref: cancel, tone: "ghost", disabled: busy, onClick: () => session.cancel("cancel-action"), children: props.cancelLabel }), _jsx(Button, { ref: confirm, tone: "danger", loading: busy, disabled: props.disabled ?? false, onClick: event => {
                             // WebKit pointer activation can leave focus on the now-disabled cancel
                             // button. Transfer it before submitting; loading already blocks repeats.
                             if (event.detail > 0 || group.current?.contains(document.activeElement))

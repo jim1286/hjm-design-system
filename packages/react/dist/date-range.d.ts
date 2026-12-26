@@ -42,7 +42,10 @@ export type DateRangePickerProps<Content = unknown> = Readonly<{
     /** Inclusive calendar span; one year by default, null removes the limit. */
     maxRange?: DateRangeLimit | null;
     renderCellContent?: (date: string) => ReactNode;
-    /** Start/end fields above the grid; the edge the next tap sets is marked (replaces a hint sentence). */
+    /**
+     * Start/end fields above the grid; the edge the next tap sets is marked (replaces a hint sentence). Pressing a field
+     * chooses the edge the next date replaces, except with `collapsible`, where the whole summary is the toggle.
+     */
     summary?: DateRangeSummary;
     /** Shortcut chips between the summary and the grid; each ends on `descriptor.grid.todayDate`. */
     presets?: readonly DateRangePresetOption[];

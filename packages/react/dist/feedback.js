@@ -1,5 +1,9 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { glyph } from "@hjmds/design-contracts/foundations";
+import { Bell, Check, Info, OctagonAlert, TriangleAlert } from "lucide";
+import { wordFloor } from "./internal/word-floor.js";
+import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { emptyStateRecipe, noticeRecipe, progressRecipe, resolveProgressSegments, skeletonRecipe, } from "@hjmds/design-contracts/recipes";
 import { resolveResultDescriptor, resultRecipe, } from "@hjmds/design-contracts/components/result";
 import { forwardRef, useId, } from "react";
@@ -8,12 +12,14 @@ import { classNames } from "./internal.js";
 import { Button } from "./actions.js";
 import { Text } from "./layout.js";
 import { Badge } from "./display.js";
+const noticeGlyphs = { info: Info, success: Check, warning: TriangleAlert, attention: Bell, danger: OctagonAlert };
 export const Notice = forwardRef(function Notice({ title, description, action, icon, tone = noticeRecipe.defaults.tone, appearance = noticeRecipe.defaults.appearance, className, layoutStyle, ...props }, ref) {
     const urgent = tone === "danger";
-    return (_jsxs("section", { ...props, style: { ...props.style, ...layoutStyle }, ref: ref, className: classNames("hjm-notice", className), "data-tone": tone, "data-appearance": appearance, role: urgent ? "alert" : "status", "aria-live": props["aria-live"] ?? (urgent ? "assertive" : "polite"), children: [icon ? _jsx("div", { className: "hjm-notice__icon", "aria-hidden": "true", children: icon }) : null, _jsxs("div", { className: "hjm-notice__content", children: [appearance === "status" ? _jsx(Badge, { tone: tone, size: "small", children: title }) : _jsx("strong", { className: "hjm-notice__title", children: title }), description ? _jsx("div", { className: "hjm-notice__description", children: description }) : null] }), action ? _jsx("div", { className: "hjm-notice__action", children: action }) : null] }));
+    const mark = icon === undefined && appearance === "panel" ? _jsx(LucideGlyph, { node: noticeGlyphs[tone], size: glyph[noticeRecipe.iconSize] }) : icon;
+    return (_jsxs("section", { ...props, style: { ...props.style, ...layoutStyle }, ref: ref, className: classNames("hjm-notice", className), "data-tone": tone, "data-appearance": appearance, role: urgent ? "alert" : "status", "aria-live": props["aria-live"] ?? (urgent ? "assertive" : "polite"), children: [mark ? _jsx("div", { className: "hjm-notice__icon", "aria-hidden": "true", children: mark }) : null, _jsxs("div", { className: "hjm-notice__content", children: [appearance === "status" ? _jsx(Badge, { tone: tone, size: "small", children: title }) : _jsx("strong", { className: "hjm-notice__title", children: title }), description ? _jsx("div", { className: "hjm-notice__description", children: description }) : null] }), action ? _jsx("div", { className: "hjm-notice__action", children: action }) : null] }));
 });
 export const EmptyState = forwardRef(function EmptyState({ title, description, action, icon, density = emptyStateRecipe.defaults.density, className, layoutStyle, ...props }, ref) {
-    return (_jsxs("div", { ...props, style: { ...props.style, ...layoutStyle }, ref: ref, className: classNames("hjm-empty-state", className), "data-density": density, role: "status", children: [icon ? _jsx("div", { className: "hjm-empty-state__icon", "aria-hidden": "true", children: icon }) : null, _jsx("strong", { className: "hjm-empty-state__title", children: title }), description ? _jsx("div", { className: "hjm-empty-state__description", children: description }) : null, action ? _jsx("div", { className: "hjm-empty-state__action", children: action }) : null] }));
+    return (_jsxs("div", { ...props, style: { ...props.style, ...layoutStyle }, ref: ref, className: classNames("hjm-empty-state", className), "data-density": density, role: "status", children: [icon ? _jsx("div", { className: "hjm-empty-state__icon", "aria-hidden": "true", children: icon }) : null, _jsx("strong", { className: "hjm-empty-state__title", ...wordFloor(title), children: title }), description ? _jsx("div", { className: "hjm-empty-state__description", ...wordFloor(description), children: description }) : null, action ? _jsx("div", { className: "hjm-empty-state__action", children: action }) : null] }));
 });
 /** A terminal flow outcome. EmptyState remains reserved for fillable content. */
 export const Result = forwardRef(function Result({ status, title, description, actions, headingLevel = 2, icon, className, role, layoutStyle, ...props }, ref) {
@@ -30,10 +36,11 @@ export const Progress = forwardRef(function Progress({ label, value, valueText, 
     if (typeof max !== "number" || !Number.isFinite(max) || max <= 0) {
         throw new RangeError("Progress max must be a positive finite number");
     }
-    if (value !== undefined &&
-        (!Number.isFinite(value) || value < 0 || value > max)) {
-        throw new RangeError("Progress value must be between zero and max");
+    if (value !== undefined && !Number.isFinite(value)) {
+        throw new RangeError("Progress value must be a finite number");
     }
+    // 12 of a goal of 10 is real data: the bar is full and the text keeps the value given (2026-12-24).
+    const filled = value === undefined ? undefined : Math.min(max, Math.max(0, value));
     const segmentFills = resolveProgressSegments(value, max, segments, shape);
     const labelId = useId();
     // usage/components/progress.md: valueText defaults to the percentage. Only Native applied it, so the same
@@ -44,14 +51,14 @@ export const Progress = forwardRef(function Progress({ label, value, valueText, 
     return (_jsxs("div", { className: classNames("hjm-progress", className), "data-size": size, "data-tone": tone, "data-shape": shape, "data-segmented": segmentFills ? "true" : undefined, "data-state": value === undefined ? "indeterminate" : "determinate", 
         // `layoutStyle` lands on this frame, not on the native <progress> that
         // receives the rest props, so placement moves the label and bar together.
-        style: shape === "circular" ? {
+        style: shape === "circular" || segmentFills ? {
             ...layoutStyle,
-            "--hjm-progress-diameter": `${diameter}px`,
-            "--hjm-progress-stroke": `${strokeWidth}px`,
+            ...(shape === "circular" ? { "--hjm-progress-diameter": `${diameter}px`, "--hjm-progress-stroke": `${strokeWidth}px` } : {}),
             // Conic sweep instead of an SVG arc: the same token drives both
-            // shapes and no second color pipeline appears.
-            "--hjm-progress-sweep": value === undefined ? "25%" : `${(value / max) * 100}%`,
-        } : layoutStyle, children: [label === undefined ? null : (_jsxs("span", { className: "hjm-progress__copy", children: [_jsx(Text, { id: labelId, variant: "label", children: label }), showValue && resolvedValueText ? _jsx(Text, { variant: "caption", tone: "muted", numeric: "tabular", children: resolvedValueText }) : null] })), shape === "circular" ? (_jsx("span", { className: "hjm-progress__ring", "aria-hidden": "true", children: children ? _jsx("span", { className: "hjm-progress__ring-content", children: children }) : null })) : null, segmentFills ? _jsx("span", { className: "hjm-progress__segments", "aria-hidden": "true", style: { gap: progressRecipe.segmented.gap, height: progressRecipe.sizes[size] }, children: segmentFills.map((fill, index) => _jsx("span", { children: _jsx("i", { style: { width: `${fill * 100}%` } }) }, index)) }) : null, _jsx("progress", { ...props, ref: ref, className: "hjm-progress__native", max: max, ...(value === undefined ? {} : { value }), "aria-labelledby": props["aria-labelledby"] ?? (props["aria-label"] === undefined ? labelId : undefined), "aria-valuetext": resolvedValueText })] }));
+            // shapes and no second color pipeline appears. An unknown value leaves it unset (styles.css draws the quarter),
+            // so the first known value is drawn at once instead of moving from the quarter.
+            ...(filled === undefined ? {} : { "--hjm-progress-sweep": `${(filled / max) * 100}%` }),
+        } : layoutStyle, children: [label === undefined ? null : (_jsxs("span", { className: "hjm-progress__copy", children: [_jsx(Text, { id: labelId, variant: "label", children: label }), showValue && resolvedValueText ? _jsx(Text, { variant: "caption", tone: "muted", numeric: "tabular", children: resolvedValueText }) : null] })), shape === "circular" ? (_jsx("span", { className: "hjm-progress__ring", "aria-hidden": "true", children: children ? _jsx("span", { className: "hjm-progress__ring-content", children: children }) : null })) : null, segmentFills ? _jsx("span", { className: "hjm-progress__segments", "aria-hidden": "true", style: { gap: progressRecipe.segmented.gap, height: progressRecipe.sizes[size] }, children: segmentFills.map((_, index) => _jsx("span", { children: _jsx("i", { style: { width: `clamp(0%, calc(var(--hjm-progress-sweep) * ${segmentFills.length} - ${index * 100}%), 100%)` } }) }, index)) }) : null, _jsx("progress", { ...props, ref: ref, className: "hjm-progress__native", max: max, ...(filled === undefined ? {} : { value: filled }), "aria-labelledby": props["aria-labelledby"] ?? (props["aria-label"] === undefined ? labelId : undefined), "aria-valuetext": resolvedValueText })] }));
 });
 export { Spinner } from "./internal/spinner.js";
 export const Skeleton = forwardRef(function Skeleton({ shape = skeletonRecipe.defaults.shape, animated = skeletonRecipe.defaults.animated, lines = skeletonRecipe.defaults.lines, buttonShape = buttonRecipe.defaults.shape, width, height, className, style, layoutStyle, ...props }, ref) {

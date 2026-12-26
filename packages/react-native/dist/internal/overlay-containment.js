@@ -4,12 +4,18 @@ import { jsx as _jsx } from "react/jsx-runtime";
 // paint a fake bar over it. A region (later `OverlayRegion`) supplies this context; overlays then present inside the
 // region's layer instead of a window. Without a region nothing changes: the presenter renders the same Modal.
 // This file never imports a portal library: the region injects the mechanism, so apps without it are unaffected.
+import { RailChipWidthContext } from "./rail-chip.js";
+import { appOrientations } from "./modal-orientations.js";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, } from "react";
 import { Animated, Easing, Keyboard, Modal, Platform, View, useWindowDimensions, } from "react-native";
 import { easing, motionPreset } from "@hjmds/design-contracts/foundations";
 import { focusAccessibleHost } from "./accessible-focus.js";
+import { keyboardTimingOf } from "./keyboard-glide.js";
 import { scheduleAfterNativeModalTeardown } from "./modal-lifecycle.js";
+import { OverlayNestingContext, ParkedQuestionsContext, useParkedQuestions } from "./overlay-nesting.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "../provider.js";
+import { OverlayGround } from "./overlay-ground.js";
+import { createWindowStanding, WindowStandingContext } from "./window-status-bar.js";
 import { useOverlayContainment } from "./overlay-region-context.js";
 // The contained overlay whose content this is, with its region's `register` as that region's identity (the context
 // value itself changes with insets and layer frame).
@@ -22,25 +28,43 @@ export function useOverlaySafeAreaInsets() {
     const windowInsets = useHjmNativeSafeAreaInsets();
     return useOverlayContainment()?.safeAreaInsets ?? windowInsets;
 }
+const noKeyboard = { frame: null, timing: null, event: 0 };
+const sameFrame = (a, b) => a !== null && a.screenX === b.screenX && a.screenY === b.screenY && a.width === b.width && a.height === b.height;
 // Dialog input QA on iOS 26.5 exposed a Save action behind the keyboard.
 // Share Sheet's measured viewport math so centered modals also avoid double
 // clearance on Android adjustResize and ignore undocked/floating keyboards.
-export function useOverlayKeyboardViewport(active, enabled = true) {
+// `glide` is the surface's, made after this hook has said how high its layer is: it hears of the keyboard in the event
+// itself, before the render (keyboard-glide.ts `meet`).
+export function useOverlayKeyboardViewport(active, glide, enabled = true) {
     const containment = useOverlayContainment();
     const { width: windowWidth, height: windowHeight } = useWindowDimensions();
     const [layerHeight, setLayerHeight] = useState(null);
-    const [keyboardFrame, setKeyboardFrame] = useState(null);
+    const [{ frame: keyboardFrame, timing: keyboardTiming, event: keyboardEvent }, setKeyboard] = useState(noKeyboard);
+    const liftAt = useRef(() => ({ inset: 0, docked: false }));
     useEffect(() => {
+        let shown = null;
+        const meet = (frame, timing) => {
+            shown = frame;
+            const event = glide.current?.meet(liftAt.current(frame), timing) ?? 0;
+            // Nothing to render for an overlay that opens or closes without a keyboard.
+            setKeyboard(previous => frame === null && previous.frame === null ? previous : { frame, timing, event });
+        };
         if (!active || !enabled) {
-            setKeyboardFrame(null);
+            meet(null, null);
             return;
         }
         // A modal may open over a keyboard React Native cannot blur (a WebView field; a TextInput under the overlay is
         // blurred by OverlayPresenter). Event-only tracking misses that case; metrics also restores the correct state on reopen.
         // RN Web has no metrics() API; its keyboard events can still update the frame.
-        setKeyboardFrame(Keyboard.metrics?.() ?? null);
-        const change = (event) => setKeyboardFrame(event.endCoordinates);
-        const hide = () => setKeyboardFrame(null);
+        // It already stands there, so the overlay opens on it without a motion of its own (timing null).
+        const open = Keyboard.metrics?.() ?? null;
+        meet(open, null);
+        // On iOS the Will events carry the motion. The Did event of the same frame keeps the state it finds, or it would
+        // start that motion over.
+        const change = (event) => { if (!sameFrame(shown, event.endCoordinates))
+            meet(event.endCoordinates, keyboardTimingOf(event)); };
+        const hide = (event) => { if (shown !== null)
+            meet(null, keyboardTimingOf(event)); };
         const subscriptions = [
             Keyboard.addListener("keyboardDidShow", change),
             Keyboard.addListener("keyboardDidHide", hide),
@@ -50,22 +74,24 @@ export function useOverlayKeyboardViewport(active, enabled = true) {
             ] : []),
         ];
         return () => subscriptions.forEach((subscription) => subscription.remove());
-    }, [enabled, active]);
+    }, [enabled, active, glide]);
     // A Modal owns a full-screen coordinate space (statusBarTranslucent) whose top is the window's; a region's layer
     // starts below the host's chrome and may end above the window bottom. Measure the actual layer height so Android
     // adjustResize (which shrinks the window, and the layer with it) does not subtract the keyboard twice, and compare
     // the keyboard's window-space top with the layer's window-space bottom.
     const viewportHeight = layerHeight ?? containment?.layerFrame?.height ?? windowHeight;
     const viewportBottom = (containment?.layerFrame?.y ?? 0) + viewportHeight;
-    const dockedKeyboard = enabled && keyboardFrame !== null
-        // Android converts IME pixels to float dp independently from window dimensions;
-        // exact width comparison rejected a full-width keyboard by 0.000013 dp on API 36.
-        && keyboardFrame.height > 0 && Math.abs(keyboardFrame.screenX) <= 1
-        && keyboardFrame.width >= windowWidth - 1;
-    const keyboardInset = dockedKeyboard
-        ? Math.max(0, viewportBottom - keyboardFrame.screenY)
-        : 0;
-    return { viewportHeight, keyboardInset, dockedKeyboard, setLayerHeight };
+    const lift = (frame) => {
+        const docked = enabled && frame !== null
+            // Android converts IME pixels to float dp independently from window dimensions;
+            // exact width comparison rejected a full-width keyboard by 0.000013 dp on API 36.
+            && frame.height > 0 && Math.abs(frame.screenX) <= 1
+            && frame.width >= windowWidth - 1;
+        return { inset: docked ? Math.max(0, viewportBottom - frame.screenY) : 0, docked };
+    };
+    liftAt.current = lift;
+    const { inset: keyboardInset, docked: dockedKeyboard } = lift(keyboardFrame);
+    return { viewportHeight, keyboardInset, dockedKeyboard, keyboardTiming, keyboardEvent, setLayerHeight };
 }
 /**
  * The `onShow` event of a contained overlay: a new plain object shaped like Modal's (no payload, `nativeEvent` null).
@@ -95,11 +121,112 @@ function presentedEvent(source) {
     };
 }
 /**
+ * How long a window waits for iOS to report it gone. `onDismiss` normally does; it is not guaranteed when
+ * react-native-screens has already taken the window down for a modal route, and a wait without an end would leave the
+ * window around it standing, invisible, over the new screen.
+ */
+const dismissLimit = 400;
+/**
+ * The life of an overlay's window, and its place among nested ones. One rule on every platform: a window asked to go
+ * first closes the overlays inside it and stays until the last of them is down and has finished its exit. On iOS a
+ * window dismissed while another is presented from it takes only that one down and stays, empty, taking every touch;
+ * on both platforms its content is unmounted with it, and an inner exit cut short there loses its result.
+ *
+ * An inner overlay counts from the commit that shows it, not from `onShow`: UIKit has it presented as soon as its fade
+ * begins. `onDismiss` is reported exactly once for each time the window goes, on Android too, and releases the outer
+ * window only after the overlay has heard it.
+ */
+function useOverlayWindow({ visible: requested, onDismiss, parked: kept, native }) {
+    const outer = useContext(OverlayNestingContext);
+    const [inside, setInside] = useState(0);
+    const visible = requested || inside > 0;
+    const reports = native && Platform.OS === "ios";
+    const callback = useRef(onDismiss);
+    callback.current = onDismiss;
+    const visibleRef = useRef(false);
+    const release = useRef(null);
+    const risen = useRef(false);
+    /** The time it went down that nobody has heard of yet. */
+    const fall = useRef(null);
+    const [end] = useState(() => (from) => {
+        if (from === null || from !== fall.current)
+            return;
+        fall.current = null;
+        callback.current?.();
+        release.current?.();
+        release.current = null;
+    });
+    const holdOuter = outer?.hold;
+    useLayoutEffect(() => {
+        visibleRef.current = visible;
+        if (visible) {
+            risen.current = true;
+            fall.current = null;
+            release.current ??= holdOuter?.() ?? null;
+            return undefined;
+        }
+        if (risen.current) {
+            risen.current = false;
+            fall.current = {};
+        }
+        const from = fall.current;
+        if (from === null)
+            return undefined;
+        if (!reports)
+            return scheduleAfterNativeModalTeardown(() => end(from)).cancel;
+        const timer = setTimeout(() => end(from), dismissLimit);
+        return () => clearTimeout(timer);
+    }, [end, holdOuter, reports, visible]);
+    useLayoutEffect(() => () => {
+        const held = release.current;
+        release.current = null;
+        // Unmounted by its owner with its window up, React Native still animates the window out and reports nothing.
+        if (held && reports)
+            setTimeout(held, dismissLimit);
+        else
+            held?.();
+    }, [reports]);
+    const [own] = useState(() => ({
+        hold: () => {
+            setInside((count) => count + 1);
+            return () => setInside((count) => count - 1);
+        },
+        gone: () => !visibleRef.current,
+    }));
+    const windowParked = useParkedQuestions(visible);
+    const parked = kept ?? windowParked;
+    const nesting = useMemo(() => ({ ...own, closing: !requested }), [own, requested]);
+    return {
+        visible,
+        nesting,
+        parked,
+        onDismiss: () => {
+            // Taken down by the system while it should be up: passed on, but its life has not ended.
+            if (visibleRef.current)
+                callback.current?.();
+            else
+                end(fall.current);
+        },
+    };
+}
+/** The one place that draws a React Native `Modal`: every window of HJM takes its turn in useOverlayWindow. */
+export function WindowModal({ children, parked: kept, ...props }) {
+    const { nesting, parked, ...life } = useOverlayWindow({ visible: props.visible ?? true, onDismiss: props.onDismiss, parked: kept, native: true });
+    const [standing] = useState(createWindowStanding);
+    const { visible } = life;
+    useLayoutEffect(() => (visible ? () => standing.set(false) : undefined), [standing, visible]);
+    const stands = () => { if (visible)
+        standing.set(true); };
+    return (_jsx(Modal, { ...props, ...life, supportedOrientations: props.supportedOrientations ?? appOrientations, 
+        // iOS lays the window out as it begins to present it and says so here; `onShow` comes only after the entry animation.
+        onOrientationChange: (event) => { stands(); props.onOrientationChange?.(event); }, onShow: (event) => { stands(); props.onShow?.(event); }, children: _jsx(WindowStandingContext.Provider, { value: Platform.OS === "ios" ? standing : null, children: _jsx(ParkedQuestionsContext.Provider, { value: parked, children: _jsx(OverlayNestingContext.Provider, { value: nesting, children: children }) }) }) }));
+}
+/**
  * Where an HJM overlay presents. Outside a region it is the very same React Native `Modal` with the same props, so
  * existing behaviour is untouched. Inside one it re-supplies the Modal signals the overlays' state machines rely on
  * (`onShow`, `onDismiss`, `onRequestClose`) in the same order, so those machines stay as they are.
  */
-export function OverlayPresenter(props) {
+export function OverlayPresenter({ ground, ...props }) {
     const containment = useOverlayContainment();
     const visible = props.visible ?? true;
     // Presenting a modal overlay is a focus change: a text input under it gives up focus before it shows (2026-12-13).
@@ -112,20 +239,56 @@ export function OverlayPresenter(props) {
         if (visible)
             Keyboard.dismiss();
     }, [visible]);
+    // The overlay is laid out on its own, not on the sideways row its trigger sits in.
+    const children = _jsx(RailChipWidthContext.Provider, { value: null, children: _jsx(OverlayGround, { ...ground, children: props.children }) });
     if (!containment)
-        return _jsx(Modal, { ...props });
-    return _jsx(ContainedOverlay, { ...props, containment: containment });
+        return _jsx(WindowModal, { ...props, children: _jsx(View, { style: layerBoundaryStyle, ...scrollResponderBoundary, children: children }) });
+    return _jsx(ContainedOverlay, { ...props, containment: containment, children: children });
 }
+/**
+ * An overlay is its own touch layer: a scroll inside it never hands the touch to a scroller of the screen it covers.
+ * React Native negotiates the responder along the React tree, and a Modal or a teleported region keeps its content a
+ * React child of the screen that declared it, usually inside that screen's body ScrollView. On iOS the first scroll of a
+ * Sheet body asked that ScrollView, which took the responder (its `_isTouching` is set by the bubbled touch start), never
+ * saw a scroll of its own and, as a `keyboardShouldPersistTaps="handled"` scroller, blurred the focused field on release:
+ * pushing a Sheet body up to reach a lower field put the keyboard away (2026-12-16 Utilverse QA, 맛집 기록장).
+ * Stopping the scroll negotiation at the layer leaves the scrollers inside the overlay to settle it among themselves.
+ * `onScrollShouldSetResponder` is a responder prop React Native reads from any host view, but its View type omits it.
+ *
+ * That stop holds only in the legacy responder plugin. React Native 0.88 dispatches through EventTarget by default
+ * (`enableNativeEventTargetEventDispatching`), and its `negotiateResponder` asks every ancestor in turn without checking
+ * `stopPropagation` (ReactNativeResponder.js lists it as a TODO). The screen's ScrollView was asked again, answered with
+ * its `_isTouching`, took the scroll and blurred on release: the same keyboard drop returned (2026-12-19 Utilverse QA
+ * round 33, 혈압 기록장 sheet on iOS 27, traced to that ScrollView's onScrollShouldSetResponder → grant → release).
+ * So the layer also keeps its touches to itself: the touch events stop here, and an outer scroller never marks itself
+ * touched by a finger that is in the overlay. EventTarget dispatch honours `stopPropagation` for these, and the
+ * responder negotiation, which runs before them, is unaffected. Nothing above an overlay listens to its touches on
+ * purpose: a screen's entry-focus scope ignores touches while an overlay is above it (initial-focus.tsx).
+ */
+const stopAtLayer = (event) => event.stopPropagation();
+const scrollResponderBoundary = {
+    onScrollShouldSetResponder: (event) => {
+        event.stopPropagation();
+        return false;
+    },
+    onTouchStart: stopAtLayer,
+    onTouchMove: stopAtLayer,
+    onTouchEnd: stopAtLayer,
+    onTouchCancel: stopAtLayer,
+};
+// The Modal's own container is `flex: 1`; this boundary fills it the same way, so the overlay lays out as before.
+const layerBoundaryStyle = { flex: 1 };
 // Window-only Modal props (presentationStyle, supportedOrientations, statusBarTranslucent, transparent, ...) are
 // ignored here: a region does not own the window.
-function ContainedOverlay({ containment, visible = true, animationType, onShow, onDismiss, onRequestClose, children, }) {
+function ContainedOverlay({ containment, visible: requested = true, animationType, onShow, onDismiss, onRequestClose, parked: kept, children, }) {
     const { environment } = useHjmNativeTheme();
-    const callbacks = useRef({ onShow, onDismiss, onRequestClose });
-    callbacks.current = { onShow, onDismiss, onRequestClose };
+    // Its content is a React child of the portal and goes with it, so the same turn-taking applies as between windows.
+    const { visible, nesting, parked } = useOverlayWindow({ visible: requested, onDismiss, parked: kept, native: false });
+    const callbacks = useRef({ onShow, onRequestClose });
+    callbacks.current = { onShow, onRequestClose };
     const [entry] = useState(() => ({ requestClose: () => callbacks.current.onRequestClose?.() }));
     const rootRef = useRef(null);
     const shownRef = useRef(false);
-    const dismissTask = useRef(null);
     // Native Modal fade has no layer equivalent; the same intent as an opacity entry, omitted for reduced motion.
     const fades = animationType === "fade" && !environment.reducedMotion;
     const [opacity] = useState(() => new Animated.Value(fades ? 0 : 1));
@@ -144,19 +307,8 @@ function ContainedOverlay({ containment, visible = true, animationType, onShow, 
     // host's chrome resizing the region), and re-registering then moved an outer overlay above the ones opened after it.
     useEffect(() => (present ? register(entry) : undefined), [register, entry, present]);
     const topmost = useSyncExternalStore(containment.subscribe, () => containment.isTopmost(entry), () => containment.isTopmost(entry));
-    useEffect(() => {
-        if (visible || !shownRef.current)
-            return;
-        shownRef.current = false;
-        // A Modal reports removal only on iOS; the overlays fall back to a teardown timer on Android and drop the
-        // duplicate by token. Report it on both platforms after the portal's removal, like iOS does.
-        dismissTask.current?.cancel();
-        dismissTask.current = scheduleAfterNativeModalTeardown(() => {
-            dismissTask.current = null;
-            callbacks.current.onDismiss?.();
-        });
-    }, [visible]);
-    useEffect(() => () => dismissTask.current?.cancel(), []);
+    useEffect(() => { if (!visible)
+        shownRef.current = false; }, [visible]);
     const show = (event) => {
         if (shownRef.current)
             return;
@@ -180,6 +332,6 @@ function ContainedOverlay({ containment, visible = true, animationType, onShow, 
     const { Portal } = containment;
     return (_jsx(Portal, { children: _jsx(Animated.View, { ref: rootRef, collapsable: false, onLayout: show, onAccessibilityEscape: () => callbacks.current.onRequestClose?.(), 
             // Covers the whole layer so the body underneath cannot scroll or press, as the Modal window did.
-            pointerEvents: topmost ? "auto" : "none", accessibilityElementsHidden: !topmost, importantForAccessibility: topmost ? "auto" : "no-hide-descendants", style: { bottom: 0, left: 0, opacity, position: "absolute", right: 0, top: 0 }, children: _jsx(ContainingOverlayContext.Provider, { value: containing, children: children }) }) }));
+            pointerEvents: topmost ? "auto" : "none", accessibilityElementsHidden: !topmost, importantForAccessibility: topmost ? "auto" : "no-hide-descendants", style: { bottom: 0, left: 0, opacity, position: "absolute", right: 0, top: 0 }, ...scrollResponderBoundary, children: _jsx(ContainingOverlayContext.Provider, { value: containing, children: _jsx(ParkedQuestionsContext.Provider, { value: parked, children: _jsx(OverlayNestingContext.Provider, { value: nesting, children: children }) }) }) }) }));
 }
 //# sourceMappingURL=overlay-containment.js.map

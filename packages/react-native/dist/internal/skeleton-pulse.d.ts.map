@@ -1,1 +1,1 @@
-{"version":3,"file":"skeleton-pulse.d.ts","sourceRoot":"","sources":["../../src/internal/skeleton-pulse.ts"],"names":[],"mappings":"AACA,OAAO,EAAE,QAAQ,EAAU,MAAM,cAAc,CAAC;AAKhD;;;;;GAKG;AACH,wBAAgB,kBAAkB,CAAC,QAAQ,EAAE,OAAO,GAAG,QAAQ,CAAC,qBAAqB,CAAC,MAAM,CAAC,GAAG,MAAM,CAyBrG"}
+{"version":3,"file":"skeleton-pulse.d.ts","sourceRoot":"","sources":["../../src/internal/skeleton-pulse.ts"],"names":[],"mappings":"AACA,OAAO,EAAE,QAAQ,EAAU,MAAM,cAAc,CAAC;AAMhD;;;;;GAKG;AACH,wBAAgB,kBAAkB,CAAC,QAAQ,EAAE,OAAO,GAAG,QAAQ,CAAC,qBAAqB,CAAC,MAAM,CAAC,GAAG,MAAM,CAwBrG"}

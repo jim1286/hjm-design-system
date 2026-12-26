@@ -1,7 +1,11 @@
 "use client";
 import { createElement as _createElement } from "react";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { isBrowserChord } from "./internal/key-chord.js";
+import { CollapsibleMarker } from "./collapsible.js";
+import { Disclosure } from "./internal/disclosure.js";
 import { IdentityAction } from "./internal/identity-action.js";
+import { isolateValue } from "./internal/isolate-value.js";
 import { resolveAvatarInitials } from "@hjmds/design-contracts/avatar-fallback";
 import { TableSortButton } from "./table-sort-button.js";
 import { dataTableColumnDefaults, getNextDataTableSortState } from "@hjmds/design-contracts/components/data-table";
@@ -9,15 +13,14 @@ import { resolveDescriptionListColumnCount, resolveDescriptionListDescriptor, } 
 import { getTimelineSelectionTarget, resolveTimelineDescriptor, timelineDefaults, validateTimelineSelection, } from "@hjmds/design-contracts/components/timeline";
 import { resolveStatisticDescriptor, validateStatisticGroup, validateStatisticGroupDensity, } from "@hjmds/design-contracts/components/statistic";
 import { accordionRecipe, avatarRecipe, resolveAvatarSize, validateAvatarPresentation, dividerRecipe, listRecipe, validateDividerLineStyle, statisticRecipe, } from "@hjmds/design-contracts/recipes";
-import { Children, createElement, forwardRef, Fragment, isValidElement, useId, useLayoutEffect, useMemo, useRef, useState, } from "react";
+import { Children, createElement, forwardRef, Fragment, isValidElement, useContext, useId, useLayoutEffect, useMemo, useRef, useState, } from "react";
+import { SurfaceFrameContext } from "./internal/surface-frame.js";
 import { assignRef, classNames, useControllableState, useElementWidth } from "./internal.js";
 import { useOptionalHjmTheme } from "./provider.js";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Minus, Plus } from "lucide";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { semanticIconNodes } from "./semantic-lucide.js";
 function validateAccordionItems(items) {
-    if (items.length === 0)
-        throw new TypeError("Accordion requires at least one item");
     const ids = new Set();
     for (const item of items) {
         if (item.id.trim().length === 0)
@@ -47,7 +50,11 @@ function accordionFocusTarget(items, currentIndex, key) {
     }
     return currentIndex;
 }
-export const Accordion = forwardRef(function Accordion({ items, value: valueProp, defaultValue = [], onValueChange, allowsMultipleExpanded = accordionRecipe.defaults.allowsMultipleExpanded, density = accordionRecipe.defaults.density, headingLevel = 3, renderIndicator, className, layoutStyle, ...props }, ref) {
+/** Draws nothing while `items` is empty. */
+export const Accordion = forwardRef(function Accordion(props, ref) {
+    return props.items.length === 0 ? null : _jsx(FilledAccordion, { ...props, ref: ref });
+});
+const FilledAccordion = forwardRef(function FilledAccordion({ items, value: valueProp, defaultValue = [], onValueChange, allowsMultipleExpanded = accordionRecipe.defaults.allowsMultipleExpanded, density = accordionRecipe.defaults.density, headingLevel = 3, renderIndicator, className, layoutStyle, ...props }, ref) {
     validateAccordionItems(items);
     const [storedValue, setValue] = useControllableState({
         ...(valueProp === undefined ? {} : { value: valueProp }),
@@ -111,19 +118,17 @@ export const Accordion = forwardRef(function Accordion({ items, value: valueProp
                     else
                         triggerRefs.current.delete(item.id);
                 }, id: triggerId, type: "button", className: "hjm-accordion__trigger", "aria-expanded": expanded, "aria-label": item.accessibilityLabel, "aria-controls": panelId, disabled: item.disabled, onClick: () => toggle(item.id), onKeyDown: (event) => {
-                    const target = accordionFocusTarget(items, index, event.key);
+                    const target = isBrowserChord(event) ? undefined : accordionFocusTarget(items, index, event.key);
                     if (target === undefined || target < 0)
                         return;
                     event.preventDefault();
                     triggerRefs.current.get(items[target].id)?.focus();
-                }, children: [_jsx("span", { className: "hjm-accordion__title", children: item.title }), _jsx("span", { className: "hjm-accordion__indicator", "aria-hidden": "true", children: renderIndicator ? renderIndicator({ value: item.id, expanded, disabled: item.disabled === true }) : _jsx(LucideGlyph, { node: expanded ? Minus : Plus }) })] }));
+                }, children: [_jsx("span", { className: "hjm-accordion__title", children: item.title }), _jsx("span", { className: "hjm-accordion__indicator", "aria-hidden": "true", children: renderIndicator ? renderIndicator({ value: item.id, expanded, disabled: item.disabled === true }) : _jsx(CollapsibleMarker, { open: expanded }) })] }));
             return (_jsxs("div", { onFocusCapture: event => { if (event.target instanceof HTMLElement)
-                    focused.current = { id: item.id, index, node: event.target }; }, className: "hjm-accordion__item", "data-state": item.disabled ? "disabled" : expanded ? "expanded" : "collapsed", children: [createElement(`h${headingLevel}`, { className: "hjm-accordion__header" }, trigger), _jsx("div", { id: panelId, role: "region", className: "hjm-accordion__panel", "aria-labelledby": triggerId, hidden: !expanded, children: item.panel })] }, item.id));
+                    focused.current = { id: item.id, index, node: event.target }; }, className: "hjm-accordion__item", "data-state": item.disabled ? "disabled" : expanded ? "expanded" : "collapsed", children: [createElement(`h${headingLevel}`, { className: "hjm-accordion__header" }, trigger), _jsx(Disclosure, { open: expanded, keepMounted: true, children: ({ hidden }) => _jsx("div", { id: panelId, role: "region", className: "hjm-accordion__panel", "aria-labelledby": triggerId, hidden: hidden, children: item.panel }) })] }, item.id));
         }) }));
 });
 export const Avatar = forwardRef(function Avatar({ name, action, src, imageFit = "cover", alt: altProp, decorative = false, fallback, renderFallback, renderImage, size = avatarRecipe.defaults.size, shape = avatarRecipe.defaults.shape, frame = avatarRecipe.defaults.frame, accessory, accessoryPlacement = avatarRecipe.defaults.accessoryPlacement, imageProps, className, layoutStyle, ...props }, ref) {
-    if (!decorative && (name === undefined || name.trim().length === 0))
-        throw new TypeError("Avatar name must not be empty");
     if (renderImage && imageProps)
         throw new TypeError("Avatar renderImage and imageProps are exclusive; pass image attributes to the host");
     validateAvatarPresentation({ shape, frame, accessoryPlacement });
@@ -147,7 +152,7 @@ export const Avatar = forwardRef(function Avatar({ name, action, src, imageFit =
                     setFailed(generation);
                     onError?.(event);
                 } }))) : (_jsx("span", { className: "hjm-avatar__fallback", role: alt.length > 0 ? "img" : undefined, "aria-label": alt.length > 0 ? alt : undefined, "aria-hidden": alt.length === 0 || undefined, children: renderFallback?.({ size: diameter, decorative: true }) ?? fallback ?? initials })), accessory ? _jsx("span", { className: "hjm-avatar__accessory", "data-placement": accessoryPlacement, children: accessory }) : null] }));
-    return action ? _jsx(IdentityAction, { action: action, ...(layoutStyle ? { layoutStyle } : {}), children: avatarNode }) : avatarNode;
+    return action ? _jsx(IdentityAction, { action: action, visibleSize: diameter, ...(layoutStyle ? { layoutStyle } : {}), children: avatarNode }) : avatarNode;
 });
 /**
  * Overlapping avatars. The overlap comes from the recipe ratio rather than a
@@ -161,7 +166,7 @@ export const AvatarGroup = forwardRef(function AvatarGroup({ label, children, si
     return (_jsxs("span", { ...props, ref: ref, role: "group", "aria-label": label, className: classNames("hjm-avatar-group", className), "data-size": size, 
         // The caller `style` used to be replaced by the overlap variable; merge it
         // and keep the recipe overlap last so it stays size-derived.
-        style: { ...style, ...layoutStyle, "--hjm-avatar-overlap": `${offset}px` }, children: [children, overflow ? _jsx("span", { className: "hjm-avatar-group__overflow", "aria-hidden": "true", children: overflow }) : null] }));
+        style: { ...style, ...layoutStyle, "--hjm-avatar-overlap": `${offset}px`, "--hjm-avatar-group-size": `${avatarRecipe.sizes[size]}px` }, children: [children, overflow ? _jsx("span", { className: "hjm-avatar-group__overflow", "aria-hidden": "true", children: overflow }) : null] }));
 });
 export const Divider = forwardRef(function Divider({ orientation = dividerRecipe.defaults.orientation, inset = dividerRecipe.defaults.inset, lineStyle = dividerRecipe.defaults.lineStyle, decorative = false, className, layoutStyle, ...props }, ref) {
     validateDividerLineStyle(lineStyle);
@@ -193,7 +198,8 @@ export const List = forwardRef(function List({ label, children, separator = list
     if (!label.trim())
         throw new TypeError("List label must not be empty");
     const items = Children.toArray(children);
-    return (_jsx("div", { ...props, style: { ...props.style, ...layoutStyle }, ref: ref, "aria-label": label, className: classNames("hjm-list", className), "data-appearance": appearance, "data-separator": separator, role: "list", children: items.map((item, index) => (_jsx("div", { className: "hjm-list__item", role: "listitem", children: item }, isValidElement(item) && item.key !== null ? item.key : `hjm-list-${index}`))) }));
+    const frame = useContext(SurfaceFrameContext);
+    return (_jsx("div", { ...props, style: { ...props.style, ...layoutStyle }, ref: ref, "aria-label": label, className: classNames("hjm-list", className), "data-frame": appearance === "filled" && frame !== null ? frame : undefined, "data-appearance": appearance, "data-separator": separator, role: "list", children: items.map((item, index) => (_jsx("div", { className: "hjm-list__item", role: "listitem", children: item }, isValidElement(item) && item.key !== null ? item.key : `hjm-list-${index}`))) }));
 });
 export function Statistic(props) {
     return _jsx(StatisticView, { ...props });
@@ -213,9 +219,13 @@ function StatisticView({ descriptor, density = "comfortable", presentation = "pl
     const trendName = resolved.trend
         ? statisticRecipe.trend.marks[resolved.trend.direction]
         : undefined;
-    return (_jsxs("article", { ...props, style: { ...props.style, ...layoutStyle, ...(valueColor ? { "--hjm-statistic-value-color": valueColor } : {}) }, "aria-label": announcement, className: classNames("hjm-statistic", className), "data-arrangement": bar ? "bar" : undefined, "data-density": density, "data-presentation": presentation, children: [_jsx("span", { "aria-hidden": "true", className: "hjm-statistic__label", children: resolved.label }), _jsxs("span", { "aria-hidden": "true", className: "hjm-statistic__value-row", "data-leading": leading === undefined ? undefined : "", children: [leading === undefined ? null : _jsx("span", { className: "hjm-statistic__leading", children: leading }), resolved.prefix ? _jsx("span", { className: "hjm-statistic__affix", children: resolved.prefix }) : null, _jsx("strong", { className: "hjm-statistic__value", children: renderValue?.(resolved.value) ?? resolved.value }), resolved.suffix ? _jsx("span", { className: "hjm-statistic__affix", children: resolved.suffix }) : null] }), resolved.trend ? (_jsxs("span", { "aria-hidden": "true", className: "hjm-statistic__trend", "data-tone": resolved.trend.tone, children: [_jsx("span", { className: "hjm-statistic__trend-mark", children: renderTrendMark?.({ name: trendName, color: "currentColor", size: 16 }) ?? (_jsx(LucideGlyph, { node: semanticIconNodes[trendName], size: 16 })) }), resolved.trend.label] })) : null, resolved.hint ? _jsx("span", { "aria-hidden": "true", className: "hjm-statistic__hint", children: resolved.hint }) : null] }));
+    return (_jsxs("article", { ...props, style: { ...props.style, ...layoutStyle, ...(valueColor ? { "--hjm-statistic-value-color": valueColor } : {}) }, "aria-label": announcement, className: classNames("hjm-statistic", className), "data-arrangement": bar ? "bar" : undefined, "data-density": density, "data-presentation": presentation, children: [_jsx("span", { "aria-hidden": "true", className: "hjm-statistic__label", children: resolved.label }), _jsxs("span", { "aria-hidden": "true", className: "hjm-statistic__value-row", "data-leading": leading === undefined ? undefined : "", children: [leading === undefined ? null : _jsx("span", { className: "hjm-statistic__leading", children: leading }), resolved.prefix ? _jsx("span", { className: "hjm-statistic__affix", children: resolved.prefix }) : null, _jsx("strong", { className: "hjm-statistic__value", children: isolateValue(renderValue?.(resolved.value) ?? resolved.value) }), resolved.suffix ? _jsx("span", { className: "hjm-statistic__affix", children: resolved.suffix }) : null] }), resolved.trend ? (_jsxs("span", { "aria-hidden": "true", className: "hjm-statistic__trend", "data-tone": resolved.trend.tone, children: [_jsx("span", { className: "hjm-statistic__trend-mark", children: renderTrendMark?.({ name: trendName, color: "currentColor", size: 16 }) ?? (_jsx(LucideGlyph, { node: semanticIconNodes[trendName], size: 16 })) }), isolateValue(resolved.trend.label)] })) : null, resolved.hint ? _jsx("span", { "aria-hidden": "true", className: "hjm-statistic__hint", children: resolved.hint }) : null] }));
 }
-export function StatisticGroup({ label, descriptor, density, presentation, composeAccessibilityLabel, arrangement = "grid", renderLeading, getItemAction, getValueColor, renderTrendMark, className, style, layoutStyle, ...props }) {
+/** Draws nothing while `descriptor.items` is empty. */
+export function StatisticGroup(props) {
+    return props.descriptor.items.length === 0 ? null : _jsx(FilledStatisticGroup, { ...props });
+}
+function FilledStatisticGroup({ label, descriptor, density, presentation, composeAccessibilityLabel, arrangement = "grid", renderLeading, getItemAction, getValueColor, renderTrendMark, className, style, layoutStyle, ...props }) {
     validateStatisticGroup(descriptor);
     validateStatisticGroupDensity(density);
     if (!label.trim())
@@ -242,11 +252,11 @@ export function StatisticGroup({ label, descriptor, density, presentation, compo
                 if (!announcement.trim())
                     throw new TypeError("Statistic accessibility label must not be empty");
                 const valueColor = getValueColor?.(item);
-                const content = _jsxs(_Fragment, { children: [renderLeading ? _jsx("span", { className: "hjm-statistic-inline__icon", "aria-hidden": "true", children: renderLeading(item, { color: "currentColor", size: inline.iconSize }) }) : null, _jsx("span", { className: "hjm-statistic-inline__value", "aria-hidden": "true", style: valueColor ? { color: valueColor } : undefined, children: valueCopy }), _jsx("span", { className: "hjm-statistic-inline__label", "aria-hidden": "true", children: resolved.label })] });
+                const content = _jsxs(_Fragment, { children: [renderLeading ? _jsx("span", { className: "hjm-statistic-inline__icon", "aria-hidden": "true", children: renderLeading(item, { color: "currentColor", size: inline.iconSize }) }) : null, _jsx("span", { className: "hjm-statistic-inline__value", "aria-hidden": "true", style: valueColor ? { color: valueColor } : undefined, children: isolateValue(valueCopy) }), _jsx("span", { className: "hjm-statistic-inline__label", "aria-hidden": "true", children: resolved.label })] });
                 return (_jsx("div", { role: "listitem", children: action ? (_jsx("button", { type: "button", className: "hjm-statistic-inline", "aria-label": announcement, disabled: action.disabled, onClick: action.onPress, children: content })) : (_jsxs("span", { className: "hjm-statistic-inline", children: [_jsx("span", { className: "hjm-visually-hidden", children: announcement }), content] })) }, item.id));
             }) }));
     }
-    return (_jsx("div", { ...props, "aria-label": label, className: classNames("hjm-statistic-group", className), role: "list", "data-arrangement": arrangement, style: { ...style, ...layoutStyle, "--hjm-statistic-columns": arrangement === "bar" ? descriptor.items.length : descriptor.columns ?? statisticRecipe.defaults.columns }, children: descriptor.items.map((item) => {
+    return (_jsx("div", { ...props, "aria-label": label, className: classNames("hjm-statistic-group", className), role: "list", "data-arrangement": arrangement, style: { ...style, ...layoutStyle, "--hjm-statistic-min-width": `${statisticRecipe.group.minItemWidth}px`, "--hjm-statistic-columns": arrangement === "bar" ? descriptor.items.length : descriptor.columns ?? statisticRecipe.defaults.columns }, children: descriptor.items.map((item) => {
             const valueColor = getValueColor?.(item);
             return (_jsx("div", { role: "listitem", children: _jsx(StatisticView, { bar: arrangement === "bar", ...(valueColor ? { valueColor } : {}), ...(renderLeading ? { leading: renderLeading(item, { color: valueColor ?? "currentColor", size: statisticRecipe.group.bar.iconSize }) } : {}), contextLabel: label, descriptor: item, ...(composeAccessibilityLabel === undefined ? {} : { composeAccessibilityLabel }), ...(density === undefined ? {} : { density }), ...(presentation === undefined ? {} : { presentation }), ...(renderTrendMark === undefined ? {} : { renderTrendMark }) }) }, item.id));
         }) }));
@@ -265,9 +275,13 @@ function DescriptionListInner({ items, columns, layout, className, layoutStyle, 
         ...layoutStyle,
         "--hjm-description-columns": resolvedColumns,
     };
-    return (_jsx("dl", { ...props, ref: ref, className: classNames("hjm-description-list", className), "data-layout": descriptor.layout, "data-columns": resolvedColumns, "data-state": resolvedColumns < descriptor.columns ? "collapsed" : "ready", style: responsiveStyle, children: descriptor.items.map((item) => (_jsxs("div", { className: "hjm-description-list__item", children: [_jsx("dt", { className: "hjm-description-list__label", children: item.label }), _jsx("dd", { className: "hjm-description-list__value", children: item.value })] }, item.id))) }));
+    return (_jsx("dl", { ...props, ref: ref, className: classNames("hjm-description-list", className), "data-layout": descriptor.layout, "data-columns": resolvedColumns, "data-state": resolvedColumns < descriptor.columns ? "collapsed" : "ready", style: responsiveStyle, children: descriptor.items.map((item) => (_jsxs("div", { className: "hjm-description-list__item", children: [_jsx("dt", { className: "hjm-description-list__label", children: item.label }), _jsx("dd", { className: "hjm-description-list__value", children: isolateValue(item.value) })] }, item.id))) }));
 }
-export const DescriptionList = forwardRef(DescriptionListInner);
+const FilledDescriptionList = forwardRef(DescriptionListInner);
+/** Draws nothing while `items` is empty. */
+export const DescriptionList = forwardRef(function DescriptionList(props, ref) {
+    return props.items.length === 0 ? null : _jsx(FilledDescriptionList, { ...props, ref: ref });
+});
 // Table's callback cannot express null; share the sort policy with a two-state cycle.
 function TableInner({ columns, rows, getRowKey, caption, emptyState, onSortChange, wrapperClassName, className, layoutStyle, ...props }, ref) {
     if (columns.length === 0)
@@ -298,7 +312,7 @@ function TableInner({ columns, rows, getRowKey, caption, emptyState, onSortChang
     _jsx("div", { className: classNames("hjm-table-scroll", wrapperClassName), style: layoutStyle, tabIndex: 0, children: _jsxs("table", { ...props, ref: ref, className: classNames("hjm-table", className), children: [caption ? _jsx("caption", { className: "hjm-table__caption", children: caption }) : null, _jsx("thead", { children: _jsx("tr", { children: columns.map((column) => (_jsx("th", { scope: "col", className: "hjm-table__header", "data-align": column.align ?? dataTableColumnDefaults.align, "aria-sort": column.sortDirection ?? (column.sortable ? "none" : undefined), children: column.sortable ? (_jsx(TableSortButton, { header: column.header, ...(column.sortDirection === undefined ? {} : { direction: column.sortDirection }), glyphs: { ascending: ArrowUp, descending: ArrowDown, none: ArrowUpDown }, className: "hjm-table__sort", onSort: () => {
                                     const next = getNextDataTableSortState(column.sortDirection ? { columnId: column.id, direction: column.sortDirection } : null, column.id, "two-state");
                                     onSortChange?.(column.id, next.direction);
-                                } })) : column.header }, column.id))) }) }), _jsx("tbody", { children: rows.length === 0 ? (_jsx("tr", { children: _jsx("td", { className: "hjm-table__empty", colSpan: columns.length, children: emptyState }) })) : (rows.map((row, rowIndex) => (_jsx("tr", { className: "hjm-table__row", children: columns.map((column) => (_jsx("td", { className: "hjm-table__cell", "data-align": column.align ?? dataTableColumnDefaults.align, children: column.cell(row, rowIndex) }, column.id))) }, rowKeys[rowIndex])))) })] }) }));
+                                } })) : column.header }, column.id))) }) }), _jsx("tbody", { children: rows.length === 0 ? (_jsx("tr", { children: _jsx("td", { className: "hjm-table__empty", colSpan: columns.length, children: emptyState }) })) : (rows.map((row, rowIndex) => (_jsx("tr", { className: "hjm-table__row", children: columns.map((column) => (_jsx("td", { className: "hjm-table__cell", "data-align": column.align ?? dataTableColumnDefaults.align, children: isolateValue(column.cell(row, rowIndex)) }, column.id))) }, rowKeys[rowIndex])))) })] }) }));
 }
 export const Table = forwardRef(TableInner);
 function TimelineInner({ items, variant = timelineDefaults.variant, composeAccessibleName, renderMetadata, renderActions, selectedId, onSelectedIdChange, className, layoutStyle, onKeyDown, ...props }, ref) {
@@ -335,7 +349,7 @@ function TimelineInner({ items, variant = timelineDefaults.variant, composeAcces
             select(event.currentTarget, focusedId, true);
             return;
         }
-        const target = getTimelineSelectionTarget(items, focusedId, event.key);
+        const target = isBrowserChord(event) ? undefined : getTimelineSelectionTarget(items, focusedId, event.key);
         if (target === undefined)
             return;
         event.preventDefault();
@@ -361,5 +375,9 @@ function TimelineInner({ items, variant = timelineDefaults.variant, composeAcces
                 } : {}), children: body }, item.id);
         }) }));
 }
-export const Timeline = forwardRef(TimelineInner);
+const FilledTimeline = forwardRef(TimelineInner);
+/** Draws nothing while `items` is empty. */
+export const Timeline = forwardRef(function Timeline(props, ref) {
+    return props.items.length === 0 ? null : _jsx(FilledTimeline, { ...props, ref: ref });
+});
 //# sourceMappingURL=advanced-display.js.map

@@ -27,4 +27,5 @@ export type TextTransitionProps = {
 };
 /** Whole-text fade preserves graphemes, text wrapping, selection and a single spoken value. */
 export declare function TextTransition({ text, motion: preference, preset, layoutStyle }: TextTransitionProps): import("react").JSX.Element;
+export { IconTransition, type IconTransitionProps } from "./icon-transition.js";
 //# sourceMappingURL=content-transition.d.ts.map

@@ -1,12 +1,17 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { gridRevealTiles, gridRevealDuration } from "@hjmds/design-contracts/grid-reveal";
+import { HeldPictureContext } from "./internal/held-picture.js";
 import { useHjmTheme } from "./provider.js";
+const subscribeNever = () => () => { };
 /** Connect ready to Image.onLoadStatusChange; the image retains loading/error/accessibility. */
 export function GridReveal({ ready, active = true, children, layoutStyle }) {
     const { environment } = useHjmTheme();
     const overlay = useRef(null);
+    // A server-rendered picture can finish before hydration, and its load event is then never seen: do not hold that one.
+    const hydrating = useSyncExternalStore(subscribeNever, () => false, () => true);
+    const [mountedOnClient] = useState(!hydrating);
     useLayoutEffect(() => {
         if (!ready || !active || environment.reducedMotion || document.hidden)
             return;
@@ -25,6 +30,6 @@ export function GridReveal({ ready, active = true, children, layoutStyle }) {
         document.addEventListener("visibilitychange", visibility);
         return () => { stop(); document.removeEventListener("visibilitychange", visibility); };
     }, [ready, active, environment.reducedMotion]);
-    return _jsxs("div", { style: { ...layoutStyle, position: "relative" }, children: [children, _jsx("div", { ref: overlay, "aria-hidden": "true", style: { position: "absolute", inset: 0, pointerEvents: "none", display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gridTemplateRows: "repeat(4, 1fr)" }, children: gridRevealTiles.map(tile => _jsx("span", { style: { opacity: 0, background: "var(--hjm-color-bg)" } }, tile.id)) })] });
+    return _jsxs("div", { style: { ...layoutStyle, position: "relative" }, children: [_jsx(HeldPictureContext.Provider, { value: mountedOnClient && active && !ready && !environment.reducedMotion, children: children }), _jsx("div", { ref: overlay, "aria-hidden": "true", style: { position: "absolute", inset: 0, pointerEvents: "none", display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gridTemplateRows: "repeat(4, 1fr)" }, children: gridRevealTiles.map(tile => _jsx("span", { style: { opacity: 0, background: "var(--hjm-color-bg)" } }, tile.id)) })] });
 }
 //# sourceMappingURL=grid-reveal.js.map

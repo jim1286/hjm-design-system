@@ -1,3 +1,12 @@
+/** Outline of a secondary control: the control outline at half strength, so only the main action reads strong. */
+export declare const quietBorder: {
+    readonly color: Readonly<{
+        source: "theme";
+        key: "borderControl";
+        alpha?: number;
+    }>;
+    readonly opacity: 0.5;
+};
 /**
  * Stable role aliases above the legacy ThemeColors key set. New recipes should
  * prefer these roles so the underlying theme shape can evolve independently.
@@ -131,7 +140,7 @@ export declare const semanticColors: {
             key: "borderControl";
             alpha?: number;
         }>;
-        /** Half-strength control outline, e.g. the outlined Avatar frame (2026-10-25 번뚝 1px line made the default). */
+        /** `quietBorder` as one reference: secondary controls and the outlined Avatar frame (2026-10-25 번뚝 1px line made the default). */
         readonly controlSubtle: Readonly<{
             source: "theme";
             key: "borderControl";

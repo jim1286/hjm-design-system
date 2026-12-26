@@ -103,7 +103,15 @@ export type DrawingEditorLabels = Readonly<{
 export type DrawingEditorProps = Readonly<{
     labels: DrawingEditorLabels;
     onSave(image: DrawingImage): Promise<void>;
+    /** Localized copy for a rejected `onSave`, as AlertDialog and Form take it. Absent, empty or throwing:
+     * `labels.failed`, which a drawing that could not be exported shows too. */
+    resolveErrorMessage?: (error: unknown) => string;
     onCancel(): void;
+    /**
+     * Whether leaving now would lose a drawing: what the close button asks by. `false` again once nothing drawn is left. The
+     * editor starts `false` and calls on changes only. For the product's own leave guard (Android back, browser back).
+     */
+    onDirtyChange?: (dirty: boolean) => void;
     cropPreview?: 'circle' | 'none';
     /** `transparent` for cut-out art such as stickers: PNG with alpha, no background control. Default `paper`. */
     ground?: 'paper' | 'transparent';

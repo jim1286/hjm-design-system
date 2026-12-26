@@ -8,6 +8,7 @@ import { resolveColorReference } from "@hjmds/design-contracts/color-references"
 import { easing, motion } from "@hjmds/design-contracts/foundations";
 import { Surface } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { settleValue } from "./internal/settle-value.js";
 export function FlipCard({ face, onFaceChange, front, back, label, faceLabels, flipHint, pressToFlip = flipCardRecipe.defaults.pressToFlip, axis = flipCardRecipe.defaults.axis, sizing = flipCardRecipe.defaults.sizing, aspectRatio, tone = cardRecipe.defaults.tone, disabled = false, active = true, layoutStyle, }) {
     validateFlipCard({ label, faceLabels, pressToFlip, ...(flipHint === undefined ? {} : { flipHint }), sizing,
         ...(aspectRatio === undefined ? {} : { aspectRatio }), axis });
@@ -20,7 +21,7 @@ export function FlipCard({ face, onFaceChange, front, back, label, faceLabels, f
     const interactive = active && !disabled;
     useEffect(() => {
         angle.stopAnimation();
-        const settle = () => { angle.stopAnimation(); angle.setValue(target); };
+        const settle = () => { settleValue(angle, target); };
         if (!active || AppState.currentState !== "active") {
             settle();
             return;
@@ -74,7 +75,10 @@ export function FlipCard({ face, onFaceChange, front, back, label, faceLabels, f
     ];
     const faces = _jsxs(_Fragment, { children: [renderFace("front", front), renderFace("back", back)] });
     if (!pressToFlip) {
-        return _jsx(View, { accessibilityLabel: label, style: frame, children: faces });
+        // A layer of its own: iOS orders the children of one layer by 3D depth and cuts overlapping ones at the turning axis,
+        // and React Native drops a View that only lays out, so without it the turning card cut through the rest of the screen
+        // (Diairy's envelope, 2026-12-24). The Pressable below always has one.
+        return _jsx(View, { accessibilityLabel: label, collapsable: false, style: frame, children: faces });
     }
     return (_jsx(Pressable, { accessibilityHint: flipHint, accessibilityLabel: label, accessibilityRole: "button", accessibilityState: { disabled: !interactive }, accessibilityValue: { text: faceLabels[face] }, disabled: !interactive, onPress: () => onFaceChange(face === "front" ? "back" : "front"), onPressIn: () => { pressed.stopAnimation(); pressed.setValue(1); }, onPressOut: () => {
             if (reduced) {

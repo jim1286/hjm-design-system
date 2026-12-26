@@ -1,6 +1,6 @@
 import { type ButtonAppearance, type ButtonAlign, type ButtonEdge, type ButtonShape, type ButtonSize, type ButtonTone } from "@hjmds/design-contracts/recipes/base";
 export type { ButtonAlign, ButtonEdge, ButtonShape, ButtonAppearance };
-import type { ElevationStep } from "@hjmds/design-contracts/foundations";
+import type { ElevationStep, PressMotion } from "@hjmds/design-contracts/foundations";
 import { type IconButtonEdge, type IconButtonShape, type IconButtonSize, type IconButtonTone, type LinkSize, type LinkTone, type LinkVariant } from "@hjmds/design-contracts/recipes";
 import { type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ForwardedRef, type ReactElement, type ReactNode } from "react";
 export type { ButtonSize, ButtonTone } from "@hjmds/design-contracts/recipes/base";
@@ -20,7 +20,9 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & Readonly<{
     /** Toggle state. Preserves tone background and sets `aria-pressed`. */
     selected?: boolean;
     loading?: boolean;
-    /** Explicit confirmed mutation result. Both text labels remain measured in every state. */
+    /** `none` answers a press by colour only: keypads, cell boards, steppers and anything tapped in quick succession. */
+    pressMotion?: PressMotion;
+    /** Explicit confirmed mutation result: a check and its label. Both labels remain measured in every state. */
     completion?: Readonly<{
         confirmed: boolean;
         label: string;
@@ -49,7 +51,9 @@ export declare const Button: import("react").ForwardRefExoticComponent<ButtonHTM
     /** Toggle state. Preserves tone background and sets `aria-pressed`. */
     selected?: boolean;
     loading?: boolean;
-    /** Explicit confirmed mutation result. Both text labels remain measured in every state. */
+    /** `none` answers a press by colour only: keypads, cell boards, steppers and anything tapped in quick succession. */
+    pressMotion?: PressMotion;
+    /** Explicit confirmed mutation result: a check and its label. Both labels remain measured in every state. */
     completion?: Readonly<{
         confirmed: boolean;
         label: string;
@@ -65,7 +69,7 @@ export declare const Button: import("react").ForwardRefExoticComponent<ButtonHTM
     layoutStyle?: HjmCompositionStyleProp;
 }> & import("react").RefAttributes<HTMLButtonElement>>;
 /** Web navigation with Button paint. Mutation/loading/toggle semantics belong to Button. */
-export type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & Pick<ButtonProps, "tone" | "size" | "shape" | "appearance" | "fullWidth" | "align" | "leading" | "trailing" | "edge" | "layoutStyle"> & Readonly<{
+export type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & Pick<ButtonProps, "tone" | "size" | "shape" | "appearance" | "fullWidth" | "align" | "leading" | "trailing" | "edge" | "pressMotion" | "layoutStyle"> & Readonly<{
     href: string;
     disabled?: boolean;
     /** Framework routing adapter; HJM still owns the anchor destination, ref and disabled guards. */
@@ -73,7 +77,7 @@ export type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & Pick<But
         ref: ForwardedRef<HTMLAnchorElement>;
     }) => ReactElement;
 }>;
-export declare const ButtonLink: import("react").ForwardRefExoticComponent<AnchorHTMLAttributes<HTMLAnchorElement> & Pick<ButtonProps, "appearance" | "layoutStyle" | "size" | "tone" | "align" | "leading" | "trailing" | "shape" | "fullWidth" | "edge"> & Readonly<{
+export declare const ButtonLink: import("react").ForwardRefExoticComponent<AnchorHTMLAttributes<HTMLAnchorElement> & Pick<ButtonProps, "appearance" | "layoutStyle" | "size" | "tone" | "align" | "leading" | "trailing" | "shape" | "fullWidth" | "pressMotion" | "edge"> & Readonly<{
     href: string;
     disabled?: boolean;
     /** Framework routing adapter; HJM still owns the anchor destination, ref and disabled guards. */
@@ -102,6 +106,8 @@ export type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "ari
      * an elevated ghost button throws.
      */
     elevation?: ElevationStep;
+    /** `none` answers a press by colour only: keypads, cell boards, steppers and anything tapped in quick succession. */
+    pressMotion?: PressMotion;
     children: ReactNode;
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
@@ -127,6 +133,8 @@ export declare const IconButton: import("react").ForwardRefExoticComponent<Omit<
      * an elevated ghost button throws.
      */
     elevation?: ElevationStep;
+    /** `none` answers a press by colour only: keypads, cell boards, steppers and anything tapped in quick succession. */
+    pressMotion?: PressMotion;
     children: ReactNode;
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
@@ -137,7 +145,7 @@ export declare const IconButton: import("react").ForwardRefExoticComponent<Omit<
  * `<a>` with its own radius/size/selected CSS both drifted from IconButton (2026-10-23 Diairy ShellSettingsLink).
  * Toggle, loading and mutation semantics stay on IconButton.
  */
-export type IconButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "aria-label" | "aria-current" | "children"> & Pick<IconButtonProps, "label" | "tone" | "size" | "hitSlop" | "shape" | "edge" | "layoutStyle"> & Readonly<{
+export type IconButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "aria-label" | "aria-current" | "children"> & Pick<IconButtonProps, "label" | "tone" | "size" | "hitSlop" | "shape" | "edge" | "pressMotion" | "layoutStyle"> & Readonly<{
     href: string;
     /** Icon only; `label` is the accessible name. */
     children: ReactNode;
@@ -149,7 +157,7 @@ export type IconButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 
         ref: ForwardedRef<HTMLAnchorElement>;
     }) => ReactElement;
 }>;
-export declare const IconButtonLink: import("react").ForwardRefExoticComponent<Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "children" | "aria-current" | "aria-label"> & Pick<IconButtonProps, "layoutStyle" | "label" | "size" | "tone" | "shape" | "hitSlop" | "edge"> & Readonly<{
+export declare const IconButtonLink: import("react").ForwardRefExoticComponent<Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "children" | "aria-current" | "aria-label"> & Pick<IconButtonProps, "layoutStyle" | "label" | "size" | "tone" | "shape" | "hitSlop" | "pressMotion" | "edge"> & Readonly<{
     href: string;
     /** Icon only; `label` is the accessible name. */
     children: ReactNode;

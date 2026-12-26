@@ -13,6 +13,7 @@ type TypeToken = Readonly<{
     fontSize: number;
     lineHeight: number;
     fontWeight: FontWeightValue;
+    letterSpacing?: number;
 }>;
 type TypographyTokens = Readonly<Record<keyof typeof typography, TypeToken>>;
 type HeadingTokens = Readonly<Record<keyof typeof heading, TypeToken>>;

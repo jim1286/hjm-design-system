@@ -15,8 +15,23 @@ export type CarouselProps = Omit<HTMLAttributes<HTMLDivElement>, "children" | "o
     composeAccessibleName: ComposeCarouselAccessibleName;
     labels: CarouselLabels;
     autoplay?: CarouselAutoplayConfig;
+    /**
+     * Touch swipe between slides, as on Native (2026-12-23: the mobile Web screen is the app's screen). Default true. Turn it
+     * off when a slide draws its own horizontal drag, such as an interactive map. Buttons, dots and arrow keys remain.
+     */
+    swipeEnabled?: boolean;
     /** Available content height in a bounded host. Navigation stays outside the scrolling slide. */
     slideMaxHeight?: number;
+    /**
+     * Keep the height of the tallest slide, so the controls below stay under the same finger while slides of different
+     * heights change (2026-12-23). Default false: the carousel takes the current slide's height.
+     */
+    reserveHeight?: boolean;
+    /**
+     * Position dots, passed to PageIndicator. A dot keeps a 44pt target, so about six slides already wrap to a second
+     * line in a card on a phone: narrow the targets with `density="compact"` or limit the dots with `maxVisibleDots`.
+     */
+    indicator?: Pick<PageIndicatorProps, "density" | "maxVisibleDots">;
     /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;

@@ -38,7 +38,15 @@ function InlineEditBody(props) {
         if (result.status === "success")
             close();
     };
-    return _jsx("div", { ref: group, role: "group", "aria-label": props.label, children: !editing ? _jsxs(Stack, { axis: "inline", gap: "sm", align: "center", children: [_jsxs(Stack, { gap: "xxs", layoutStyle: { flex: 1, minInlineSize: 0 }, children: [_jsx(Text, { variant: "caption", tone: "muted", children: props.label }), _jsx(Text, { emphasis: "strong", children: props.value })] }), _jsx(IconButton, { ref: trigger, label: props.editLabel, tone: "ghost", edge: "end", disabled: props.disabled ?? false, onClick: () => { setDraft(props.value); action.session.reset(null); setEditing(true); }, children: _jsx(Icon, { name: "edit" }) })] })
+    return _jsx("div", { ref: group, role: "group", "aria-label": props.label, onKeyDown: event => {
+            if (!editing || event.key !== "Escape" || event.nativeEvent.isComposing || event.keyCode === 229)
+                return;
+            // From the buttons too, and while saving the key does nothing rather than closing the surface around the draft.
+            event.preventDefault();
+            event.stopPropagation();
+            if (!action.pending)
+                close();
+        }, children: !editing ? _jsxs(Stack, { axis: "inline", gap: "sm", align: "center", children: [_jsxs(Stack, { gap: "xxs", layoutStyle: { flex: 1, minInlineSize: 0 }, children: [_jsx(Text, { variant: "caption", tone: "muted", children: props.label }), _jsx(Text, { emphasis: "strong", children: props.value })] }), _jsx(IconButton, { ref: trigger, label: props.editLabel, tone: "ghost", edge: "end", disabled: props.disabled ?? false, onClick: () => { setDraft(props.value); action.session.reset(null); setEditing(true); }, children: _jsx(Icon, { name: "edit" }) })] })
             : _jsxs(Stack, { gap: collectionEditingRecipe.actionGap, children: [_jsx(TextField, { ref: input, label: props.label, value: draft, disabled: props.disabled ?? false, readOnly: action.pending, ...(error ? { error, "aria-invalid": true } : {}), onValueChange: setDraft, onKeyDown: event => {
                             // Enter during IME composition confirms a character, not the title.
                             if (event.nativeEvent.isComposing || event.keyCode === 229)
@@ -46,11 +54,6 @@ function InlineEditBody(props) {
                             if (event.key === "Enter") {
                                 event.preventDefault();
                                 void save();
-                            }
-                            if (event.key === "Escape" && !action.pending) {
-                                event.preventDefault();
-                                event.stopPropagation();
-                                close();
                             }
                         } }), _jsxs(Stack, { axis: "inline", gap: "xs", wrap: true, children: [_jsx(Button, { tone: "ghost", disabled: action.pending, onClick: close, children: props.cancelLabel }), _jsx(Button, { loading: action.pending, disabled: props.disabled === true || !!error, onClick: () => void save(), children: props.saveLabel })] }), action.failed ? _jsx(ErrorMessage, { children: props.errorLabel }) : null] }) });
 }
@@ -82,7 +85,7 @@ export function RepeatableFieldGroup({ renderField, addLabel, removeLabel, minFi
                                     return;
                                 focus.current = focusAfterRemoval(current.fields.map(field => field.id), binding.id, current.fields.filter(field => field.disabled).map(field => field.id)) ?? null;
                                 current.onRemove(binding.id);
-                            }), children: _jsx(Icon, { name: "delete" }) })] }) }), _jsx(Button, { ref: add, tone: "secondary", disabled: props.descriptor.disabled === true || fields.length >= maxFields, onClick: () => {
+                            }), children: _jsx(Icon, { name: "delete" }) })] }) }), _jsx(Button, { ref: add, tone: "secondary", disabled: props.descriptor.disabled === true, "aria-disabled": fields.length >= maxFields, onClick: () => {
                     const current = policy.current;
                     if (!live.current || current.disabled || current.fields.length >= current.maxFields)
                         return;
@@ -97,13 +100,13 @@ export function SelectionActionBar(props) {
     snapshotSelection(props.selectedIds);
     if (!props.selectedIds.length && !props.recovery && !action.pending && !action.failed)
         return null;
-    return _jsx("div", { role: "group", "aria-label": props.selectionLabel(props.selectedIds.length), children: _jsxs(Stack, { gap: "sm", children: [_jsx(Text, { role: "status", children: props.selectionLabel(props.selectedIds.length) }), _jsxs(Stack, { axis: "inline", gap: "xs", wrap: true, children: [props.actions.map(item => _jsx(Button, { tone: item.destructive ? "danger" : "secondary", loading: action.active === `action:${item.id}`, disabled: props.disabled === true || (action.pending && action.active !== `action:${item.id}`) || !props.selectedIds.length, onClick: () => {
+    return _jsx("div", { role: "group", "aria-label": props.selectionLabel(props.selectedIds.length), children: _jsxs(Stack, { gap: "sm", children: [_jsx(Text, { role: "status", children: props.selectionLabel(props.selectedIds.length) }), _jsxs(Stack, { axis: "inline", gap: "xs", wrap: true, children: [props.actions.map(item => _jsx(Button, { tone: item.destructive ? "danger" : "secondary", loading: action.active === `action:${item.id}`, disabled: props.disabled === true || (action.pending && action.active !== `action:${item.id}`), "aria-disabled": !props.selectedIds.length, onClick: () => {
                                 if (props.disabled)
                                     return;
                                 const scope = snapshotSelection(props.selectedIds);
                                 if (scope.length)
                                     void action.run(`action:${item.id}`, () => props.onAction(item.id, scope));
-                            }, children: item.label }, item.id)), _jsx(Button, { tone: "ghost", disabled: props.disabled === true || action.pending || !props.selectedIds.length, onClick: props.onClear, children: props.clearLabel }), props.recovery ? _jsx(Button, { tone: "ghost", loading: action.active === "undo", disabled: props.disabled === true || (action.pending && action.active !== "undo"), onClick: () => {
+                            }, children: item.label }, item.id)), _jsx(Button, { tone: "ghost", disabled: props.disabled === true || action.pending, "aria-disabled": !props.selectedIds.length, onClick: props.onClear, children: props.clearLabel }), props.recovery ? _jsx(Button, { tone: "ghost", loading: action.active === "undo", disabled: props.disabled === true || (action.pending && action.active !== "undo"), onClick: () => {
                                 if (!props.disabled)
                                     void action.run("undo", () => props.recovery.onUndo());
                             }, children: props.recovery.label }) : null] }), action.failed ? _jsx(ErrorMessage, { children: props.errorLabel }) : null] }) });
@@ -123,10 +126,22 @@ export function TableColumnSettings(props) {
         if (next !== props.columns)
             props.onColumnsChange(next);
     };
+    // Reordering may re-parent the pressed row, which drops its focus to body; hand it back once the new order is in.
+    const pressed = useRef(null);
+    useLayoutEffect(() => {
+        const button = pressed.current;
+        pressed.current = null;
+        if (button?.isConnected && document.activeElement === document.body)
+            button.focus();
+    }, [props.columns]);
+    const reorder = (event, id, kind) => {
+        pressed.current = document.activeElement === event.currentTarget ? event.currentTarget : null;
+        change(id, kind);
+    };
     const labelId = useId(), disabled = props.disabled === true;
     // One row per column: visibility checkbox, then reorder as icon tools (labels stay the accessible names); the last
     // tool takes edge="end" so its glyph slot ends on the group's edge like the checkbox starts on it (2026-10-17 audit).
     // The group label is HJM Text like Native; a browser-default <legend> rendered differently (2026-10-17 review).
-    return _jsxs(Stack, { gap: "sm", role: "group", "aria-labelledby": labelId, children: [_jsx(Text, { id: labelId, emphasis: "strong", children: props.label }), props.columns.map(column => _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", children: [_jsx(Checkbox, { label: column.label, checked: column.visible, layoutStyle: { flex: 1, minInlineSize: 0 }, disabled: disabled || column.locked === true || (column.visible && props.columns.filter(item => item.visible).length === 1), onCheckedChange: () => change(column.id, "toggle") }), _jsx(IconButton, { label: props.earlierLabel(column), tone: "ghost", disabled: disabled || changeColumnSettings(props.columns, column.id, "earlier") === props.columns, onClick: () => change(column.id, "earlier"), children: _jsx(Icon, { name: "chevronUp" }) }), _jsx(IconButton, { label: props.laterLabel(column), tone: "ghost", edge: "end", disabled: disabled || changeColumnSettings(props.columns, column.id, "later") === props.columns, onClick: () => change(column.id, "later"), children: _jsx(Icon, { name: "chevronDown" }) })] }, column.id))] });
+    return _jsxs(Stack, { gap: "sm", role: "group", "aria-labelledby": labelId, children: [_jsx(Text, { id: labelId, emphasis: "strong", children: props.label }), props.columns.map(column => _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", children: [_jsx(Checkbox, { label: column.label, checked: column.visible, layoutStyle: { flex: 1, minInlineSize: 0 }, disabled: disabled || column.locked === true || (column.visible && props.columns.filter(item => item.visible).length === 1), onCheckedChange: () => change(column.id, "toggle") }), _jsx(IconButton, { label: props.earlierLabel(column), tone: "ghost", disabled: disabled, "aria-disabled": changeColumnSettings(props.columns, column.id, "earlier") === props.columns, onClick: event => reorder(event, column.id, "earlier"), children: _jsx(Icon, { name: "chevronUp" }) }), _jsx(IconButton, { label: props.laterLabel(column), tone: "ghost", edge: "end", disabled: disabled, "aria-disabled": changeColumnSettings(props.columns, column.id, "later") === props.columns, onClick: event => reorder(event, column.id, "later"), children: _jsx(Icon, { name: "chevronDown" }) })] }, column.id))] });
 }
 //# sourceMappingURL=collection-editing.js.map

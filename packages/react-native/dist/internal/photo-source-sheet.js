@@ -16,10 +16,11 @@ export function PhotoSourceSheet({ open, onOpenChange, onSelect, onRemove, label
     // dismissal completion (including Android fallback), so a timer is not a safe substitute.
     const select = (choice) => { if (disabled || queued.current)
         return; queued.current = choice; onOpenChange(false); };
-    const complete = () => {
+    // `left`: the screen that asked is covered, and a picker would open over the one in front.
+    const complete = ({ left }) => {
         const choice = queued.current;
         queued.current = null;
-        if (!choice || disabled)
+        if (!choice || disabled || left)
             return;
         if (choice === "remove") {
             onRemove?.();
@@ -44,6 +45,6 @@ export function PhotoSourceSheet({ open, onOpenChange, onSelect, onRemove, label
     const removeRow = onRemove && labels.remove ? _jsx(ListRow, { title: labels.remove, tone: "danger", disabled: disabled, leadingIcon: { presentation: "glyph", render: ({ color, size }) => _jsx(LucideGlyph, { icon: Trash, size: size, color: color }) }, onPress: () => select("remove") }, "remove") : null;
     // Source choices are peer list actions; the shared row owns touch geometry and label alignment. The destructive row
     // stands apart (its own card when filled), as iOS action sheets separate a destructive choice.
-    return _jsx(Sheet, { open: open, onOpenChange: dismiss, title: labels.title, closeLabel: labels.cancel, onDismissComplete: complete, ...(surface === undefined ? {} : { surface }), children: filled ? _jsxs(Stack, { gap: "sm", children: [_jsx(List, { label: labels.title, appearance: "filled", children: sources }), removeRow ? _jsx(List, { label: labels.remove, appearance: "filled", children: removeRow }) : null] }) : _jsxs(Stack, { gap: "xxs", children: [sources, removeRow] }) });
+    return _jsx(Sheet, { open: open, onOpenChange: dismiss, title: labels.title, closeLabel: labels.cancel, onDismissComplete: complete, scrollable: true, ...(surface === undefined ? {} : { surface }), children: filled ? _jsxs(Stack, { gap: "sm", children: [_jsx(List, { label: labels.title, appearance: "filled", children: sources }), removeRow ? _jsx(List, { label: labels.remove, appearance: "filled", children: removeRow }) : null] }) : _jsxs(Stack, { gap: "xxs", children: [sources, removeRow] }) });
 }
 //# sourceMappingURL=photo-source-sheet.js.map

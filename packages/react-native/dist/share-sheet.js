@@ -1,13 +1,18 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
-import { Platform, Share } from "react-native";
-import { glyph } from "@hjmds/design-contracts/foundations";
-import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
-import { filterShareSheetRecipients, resolveShareSheetPickerValue, resolveShareSheetSendOutcome, shareSheetRecipe, validateShareSheet, validateShareSheetRecipients, } from "@hjmds/design-contracts/share-sheet";
+import { Platform, Share, View } from "react-native";
+import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { imageChoiceRecipe, resolveImageChoiceColumns, resolveImageChoiceOuterSize, resolveImageChoiceToggle } from "@hjmds/design-contracts/components/image-choice";
+import { glyph, opacity, spacing } from "@hjmds/design-contracts/foundations";
+import { avatarRecipe, iconButtonRecipe } from "@hjmds/design-contracts/recipes";
+import { filterShareSheetRecipients, resolveShareSheetSendOutcome, shareSheetRecipe, validateShareSheet, validateShareSheetRecipients, } from "@hjmds/design-contracts/share-sheet";
 import { Button, IconButton } from "./actions.js";
 import { EmptyState, Notice } from "./feedback.js";
-import { ImageChoiceGroup } from "./image-choice.js";
+import { AvatarSlotContext } from "./internal/avatar-slot.js";
+import { PressableSurface } from "./internal/pressable-surface.js";
+import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 import { SearchField } from "./inputs.js";
+import Check from "lucide-react-native/icons/check";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { Spinner } from "./internal/spinner.js";
@@ -26,8 +31,32 @@ async function shareWithReactNative(content, dialogTitle) {
     return result.action === Share.dismissedAction ? "dismissed" : "completed";
 }
 /**
+ * People to send to: a round face with the name under it, wrapped into even columns. The choice is a check on the face
+ * and the accessible checkbox state; nothing is filled behind it.
+ */
+function RecipientGrid({ label, items, chosen, sent, sentLabel, disabled, onToggle }) {
+    const { palette } = useHjmNativeTheme();
+    // Read before the first paint: from onLayout alone the people were missing for several frames (2026-12-23).
+    const gridRef = useRef(null);
+    const { width: measuredWidth, onWidthLayout } = useContainerWidth(gridRef, undefined);
+    const width = measuredWidth ?? 0;
+    const { recipient, picker } = shareSheetRecipe;
+    const { check } = recipient;
+    const frame = avatarRecipe.frames.outlined;
+    const tileWidth = resolveImageChoiceOuterSize();
+    const columns = width > 0 ? resolveImageChoiceColumns(width) : 0;
+    const markSize = check.diameter + check.ring.width * 2;
+    return _jsx(View, { ref: gridRef, accessibilityLabel: label, accessibilityRole: "list", onLayout: event => onWidthLayout(event.nativeEvent.layout.width), style: { gap: spacing.md }, children: Array.from({ length: columns ? Math.ceil(items.length / columns) : 0 }, (_, row) => items.slice(row * columns, (row + 1) * columns)).map(people => _jsxs(View, { style: { flexDirection: "row", justifyContent: "space-between", gap: imageChoiceRecipe.gap }, children: [people.map(person => {
+                    const locked = sent.has(person.id), selected = locked || chosen.has(person.id), off = disabled || locked || person.disabled === true;
+                    const description = locked ? sentLabel : person.description;
+                    return _jsxs(PressableSurface, { press: "surface", scrollAware: true, accessibilityRole: "checkbox", accessibilityLabel: person.label, accessibilityHint: description, accessibilityState: { checked: selected, disabled: off }, disabled: off, onPress: () => onToggle(person.id), style: { width: tileWidth, alignItems: "center", gap: imageChoiceRecipe.itemLabelGap, opacity: off && !locked ? opacity.disabled : 1 }, children: [_jsxs(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { width: recipient.avatarSize, height: recipient.avatarSize }, children: [_jsx(View, { style: { width: recipient.avatarSize, height: recipient.avatarSize, borderRadius: recipient.avatarSize / 2, borderWidth: frame.borderWidth, borderColor: resolveColorReference(frame.border, palette), overflow: "hidden", alignItems: "center", justifyContent: "center" }, children: _jsx(AvatarSlotContext.Provider, { value: recipient.avatarSize, children: person.image }) }), selected ? _jsx(View, { testID: "hjm-share-recipient-check", style: { position: "absolute", end: -check.ring.width, bottom: -check.ring.width, width: markSize, height: markSize, borderRadius: markSize / 2, borderWidth: check.ring.width, borderColor: resolveColorReference(check.ring.color, palette),
+                                            backgroundColor: resolveColorReference(check.background, palette), alignItems: "center", justifyContent: "center" }, children: _jsx(LucideGlyph, { icon: Check, size: glyph[check.glyph], color: resolveColorReference(check.content, palette), strokeWidth: 3 }) }) : null] }), picker.showItemLabels ? _jsx(Text, { variant: imageChoiceRecipe.itemLabelVariant, align: "center", numberOfLines: picker.itemLabelLines, accessible: false, importantForAccessibility: "no", children: person.label }) : null, description === undefined ? null : _jsx(Text, { variant: imageChoiceRecipe.itemDescriptionVariant, tone: imageChoiceRecipe.itemDescriptionTone, align: "center", numberOfLines: imageChoiceRecipe.itemDescriptionLines, accessible: false, importantForAccessibility: "no", children: description })] }, person.id);
+                }), Array.from({ length: columns - people.length }, (_, index) => _jsx(View, { accessible: false, style: { width: tileWidth } }, `empty-${index}`))] }, people[0].id)) });
+}
+/**
  * One Sheet for sharing a link (2026-10-26, generalized from BurnTok's share sheets): optional in-app recipients with a
- * batch send, then copy link and the OS share sheet as two round actions in the footer.
+ * batch send, with copy link and the OS share sheet as two round actions right under them. The footer holds only the send
+ * button, and only while someone is chosen.
  */
 export function ShareSheet({ open, onOpenChange, title, labels, link, shareTitle, shareText, copyLink, systemShare, onLinkCopied, onSystemShare, icons, recipients, notice, }) {
     validateShareSheet({ title, link, labels });
@@ -42,6 +71,7 @@ export function ShareSheet({ open, onOpenChange, title, labels, link, shareTitle
     const [sending, setSending] = useState(false);
     const [sendError, setSendError] = useState("");
     const [localQuery, setLocalQuery] = useState("");
+    const [restingHeight, setRestingHeight] = useState(0);
     // Refs close the gap before React re-renders the busy state, so a double tap cannot start a second request.
     const externalInFlight = useRef(false);
     const batchInFlight = useRef(false);
@@ -137,10 +167,12 @@ export function ShareSheet({ open, onOpenChange, title, labels, link, shareTitle
     const status = recipients?.status ?? "ready";
     const actionButton = (action, label, icon) => _jsxs(Stack, { align: "center", gap: shareSheetRecipe.actionCaptionGap, children: [_jsx(IconButton, { label: label, tone: shareSheetRecipe.actionButton.tone, size: shareSheetRecipe.actionButton.size, loading: externalAction === action, disabled: externalAction !== null, onPress: () => void runExternal(action), children: icon }), _jsx(Text, { variant: shareSheetRecipe.actionCaptionVariant, accessible: false, importantForAccessibility: "no", children: label })] });
     const actions = copyLink || share ? _jsxs(Stack, { axis: "inline", justify: "center", gap: shareSheetRecipe.actionGap, children: [copyLink ? actionButton("copy", labels.copyLink, icons.copyLink) : null, share ? actionButton("share", labels.systemShare, icons.systemShare) : null] }) : null;
-    const footer = pending.length > 0 || actions ? _jsxs(Stack, { gap: shareSheetRecipe.footerGap, children: [recipients && pending.length > 0 ? _jsx(Button, { tone: shareSheetRecipe.sendButton.tone, size: shareSheetRecipe.sendButton.size, loading: sending, onPress: () => void sendSelected(), children: recipients.labels.send(pending.length) }) : null, actions] }) : undefined;
-    return _jsx(Sheet, { open: open, onOpenChange: onOpenChange, title: title, closeLabel: labels.close, busy: sending, size: recipients ? shareSheetRecipe.size.recipients : shareSheetRecipe.size.externalOnly, scrollable: recipients !== undefined, footer: footer, children: _jsxs(Stack, { gap: shareSheetRecipe.bodyGap, children: [notice, sendError ? _jsx(Notice, { tone: "danger", announcement: "assertive", title: sendError }) : null, feedback === "copied" ? _jsx(Notice, { tone: "success", appearance: "status", announcement: "polite", title: labels.linkCopied }) : null, feedback === "failed" ? _jsx(Notice, { tone: "danger", announcement: "assertive", title: labels.actionFailed }) : null, recipients ? _jsxs(_Fragment, { children: [_jsx(SearchField, { accessibilityLabel: recipients.labels.search, placeholder: recipients.labels.search, clearLabel: recipients.labels.clearSearch, busyLabel: recipients.labels.loading, busy: recipients.search?.searching === true, value: query, onValueChange: remoteSearch ? recipients.search.onQueryChange : setLocalQuery }), status === "error" ? _jsx(Notice, { tone: "danger", announcement: "polite", title: recipients.labels.loadFailed, ...(recipients.onRetry ? { action: _jsx(IconButton, { label: recipients.labels.retry, tone: "secondary", size: "small", loading: recipients.retrying === true, onPress: recipients.onRetry, children: _jsx(LucideGlyph, { icon: RefreshCw, size: glyph[iconButtonRecipe.sizes.small.glyph], color: colors.text }) }) } : {}) })
-                            : status === "loading" ? _jsx(Spinner, { label: recipients.labels.loading })
-                                : visible.length === 0 ? _jsx(EmptyState, { density: "compact", title: query.trim() ? recipients.labels.noResults : recipients.labels.empty })
-                                    : _jsx(ImageChoiceGroup, { label: recipients.labels.group, selectionMode: "multiple", showItemLabels: shareSheetRecipe.picker.showItemLabels, itemLabelLines: shareSheetRecipe.picker.itemLabelLines, disabled: sending, value: resolveShareSheetPickerValue(selected, sent, visible.map(item => item.id)), onValueChange: next => setSelected(next.filter(id => !sent.has(id))), items: visible.map(item => sent.has(item.id) ? { ...item, description: recipients.labels.sent, disabled: true } : item) })] }) : null] }) });
+    const footer = recipients && pending.length > 0 ? _jsx(Button, { tone: shareSheetRecipe.sendButton.tone, size: shareSheetRecipe.sendButton.size, loading: sending, onPress: () => void sendSelected(), children: recipients.labels.send(pending.length) }) : undefined;
+    const searching = query.trim() !== "";
+    return _jsx(Sheet, { open: open, onOpenChange: onOpenChange, title: title, closeLabel: labels.close, busy: sending, size: recipients ? shareSheetRecipe.size.recipients : shareSheetRecipe.size.externalOnly, scrollable: true, footer: footer, children: _jsxs(Stack, { gap: shareSheetRecipe.bodyGap, children: [notice, sendError ? _jsx(Notice, { tone: "danger", announcement: "assertive", title: sendError }) : null, recipients ? _jsxs(_Fragment, { children: [_jsx(SearchField, { accessibilityLabel: recipients.labels.search, placeholder: recipients.labels.search, clearLabel: recipients.labels.clearSearch, busyLabel: recipients.labels.loading, busy: recipients.search?.searching === true, value: query, onValueChange: remoteSearch ? recipients.search.onQueryChange : setLocalQuery }), _jsx(View, { testID: "hjm-share-recipients", onLayout: event => { if (!searching)
+                                setRestingHeight(event.nativeEvent.layout.height); }, style: searching ? { minHeight: restingHeight } : undefined, children: status === "error" ? _jsx(Notice, { tone: "danger", announcement: "polite", title: recipients.labels.loadFailed, ...(recipients.onRetry ? { action: _jsx(IconButton, { label: recipients.labels.retry, tone: "secondary", size: "small", loading: recipients.retrying === true, onPress: recipients.onRetry, children: _jsx(LucideGlyph, { icon: RefreshCw, size: glyph[iconButtonRecipe.sizes.small.glyph], color: colors.text }) }) } : {}) })
+                                : status === "loading" ? _jsx(Spinner, { label: recipients.labels.loading })
+                                    : visible.length === 0 ? _jsx(EmptyState, { density: "compact", title: query.trim() ? recipients.labels.noResults : recipients.labels.empty })
+                                        : _jsx(RecipientGrid, { label: recipients.labels.group, items: visible, chosen: new Set(pending), sent: sent, sentLabel: recipients.labels.sent, disabled: sending, onToggle: id => setSelected(previous => resolveImageChoiceToggle("multiple", previous, id)) }) })] }) : null, actions, feedback === "copied" ? _jsx(Notice, { tone: "success", appearance: "status", announcement: "polite", title: labels.linkCopied }) : null, feedback === "failed" ? _jsx(Notice, { tone: "danger", announcement: "assertive", title: labels.actionFailed }) : null] }) });
 }
 //# sourceMappingURL=share-sheet.js.map

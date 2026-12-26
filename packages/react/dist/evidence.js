@@ -62,6 +62,7 @@ const claimExtras = {
     "load-more": keyboard("test/load-more.interactions.browser.test.tsx"),
     carousel: keyboard("test/carousel.browser.test.tsx"),
     "floating-action-button": keyboard(),
+    chart: keyboard("test/chart.keyboard.browser.test.tsx"),
     accordion: keyboard("test/accordion.keyboard.browser.test.tsx"),
     "upload-item": keyboard("test/upload-item.browser.test.tsx"),
     // ThinkingOrb runs its whole environment matrix in its own file (canvas timing), not in scenario-matrix.
@@ -135,7 +136,7 @@ const activeWebEntries = componentCatalog.filter((entry) => {
 export const reactRendererEvidence = {
     schemaVersion: reactRendererEvidenceSchemaVersion,
     packageName: "@hjmds/react",
-    packageVersion: "2.9.0",
+    packageVersion: "2.10.0",
     surface: "web",
     components: activeWebEntries.map(derivedClaim),
 };

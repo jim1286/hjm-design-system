@@ -1,4 +1,4 @@
-import { type AuthScreenDensity, type AuthScreenDescriptor, type AuthScreenHeroDescriptor, type AuthScreenPolicyLinkDescriptor } from "@hjmds/design-contracts/components/auth-screen";
+import { type AuthScreenDescriptor, type AuthScreenHeroDescriptor, type AuthScreenPolicyLinkDescriptor } from "@hjmds/design-contracts/components/auth-screen";
 import { type HTMLAttributeAnchorTarget, type HTMLAttributes, type ReactNode } from "react";
 import { type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
 import { type ScreenExit } from "./internal/screen-exit.js";
@@ -15,8 +15,15 @@ export type AuthScreenLayoutProps = Omit<HTMLAttributes<HTMLElement>, "children"
     exit?: ScreenExit;
     /** Product mark, title and description. The product owns every string here. */
     hero: ReactNode;
-    /** The primary action block — provider buttons, or a product's own sign-in bundle. */
+    /**
+     * The primary action block — provider buttons, or a product's own sign-in bundle. In the `question` arrangement it is
+     * the body under the title and fills the space down to `actions`.
+     */
     main: ReactNode;
+    /** `question` only: the buttons at the bottom of the screen. `pendingLabel` replaces these with the one loader. */
+    actions?: ReactNode;
+    /** `question` only: a result notice (a failed sign-in) directly above the actions. */
+    notice?: ReactNode;
     /** Product-localized progress label; presence replaces actions with one centred loader. */
     pendingLabel?: string;
     /** Let the layout own the action card; omit when the product already supplies a surface. */
@@ -38,7 +45,8 @@ export type AuthScreenLayoutProps = Omit<HTMLAttributes<HTMLElement>, "children"
  * properties so the stylesheet keeps one source of truth with the contract.
  */
 export declare const AuthScreenLayout: import("react").ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children" | "title"> & Readonly<{
-    density?: AuthScreenDensity;
+    density?: import("@hjmds/design-contracts/components/auth-screen").AuthScreenDensity;
+    arrangement?: import("@hjmds/design-contracts/components/auth-screen").AuthScreenArrangement;
     hasFooter?: boolean;
 }> & Readonly<{
     /** Use section inside a product shell that already owns the main landmark. */
@@ -52,8 +60,15 @@ export declare const AuthScreenLayout: import("react").ForwardRefExoticComponent
     exit?: ScreenExit;
     /** Product mark, title and description. The product owns every string here. */
     hero: ReactNode;
-    /** The primary action block — provider buttons, or a product's own sign-in bundle. */
+    /**
+     * The primary action block — provider buttons, or a product's own sign-in bundle. In the `question` arrangement it is
+     * the body under the title and fills the space down to `actions`.
+     */
     main: ReactNode;
+    /** `question` only: the buttons at the bottom of the screen. `pendingLabel` replaces these with the one loader. */
+    actions?: ReactNode;
+    /** `question` only: a result notice (a failed sign-in) directly above the actions. */
+    notice?: ReactNode;
     /** Product-localized progress label; presence replaces actions with one centred loader. */
     pendingLabel?: string;
     /** Let the layout own the action card; omit when the product already supplies a surface. */

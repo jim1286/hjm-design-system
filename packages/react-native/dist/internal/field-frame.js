@@ -1,8 +1,10 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 import { withAlpha } from "@hjmds/design-contracts/colors";
-import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
-import { useEffect } from "react";
-import { AccessibilityInfo, Platform, View } from "react-native";
+import { easing, motion, radius as radiusTokens } from "@hjmds/design-contracts/foundations";
+import { fieldRecipe, resolveFieldFrameState } from "@hjmds/design-contracts/recipes/base";
+import { useContext, useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Animated, Easing, Platform, View } from "react-native";
+import { FieldInvalidContext } from "./slot-contexts.js";
 import { webOnly } from "./web-a11y.js";
 import { Text } from "../primitives.js";
 import { useHjmNativeTheme } from "../provider.js";
@@ -15,26 +17,26 @@ export function useFieldErrorAnnouncement(error) {
     useEffect(() => { if (error && Platform.OS === "ios")
         AccessibilityInfo.announceForAccessibility(error); }, [error]);
 }
-/** Error line for controls that draw their own caption (Select, Combobox) with the same announcement. */
-export function FieldErrorText({ error }) {
-    useFieldErrorAnnouncement(error);
-    return _jsx(Text, { accessibilityLiveRegion: "assertive", tone: "danger", variant: "caption", children: error });
-}
 export function FieldMessage({ error, supportText, descriptionAlign = "start" }) {
     const { colors, environment } = useHjmNativeTheme();
     useFieldErrorAnnouncement(error);
     if (!error && !supportText)
         return null;
-    return _jsx(Text, { accessibilityLiveRegion: error ? "assertive" : "none", style: { color: colors[error ? fieldRecipe.support.errorColor : fieldRecipe.support.hintColor], ...(!error && descriptionAlign === "end" ? { textAlign: environment.direction === "rtl" ? "left" : "right", alignSelf: "stretch" } : {}) }, tone: error ? "danger" : "muted", variant: fieldRecipe.support.textVariant, children: error ?? supportText });
+    // The hint stays beside an error, as Web (field.md): it is the text that says how to clear it. Native replaced it.
+    return _jsxs(_Fragment, { children: [supportText ? _jsx(Text, { style: { color: colors[fieldRecipe.support.hintColor], ...(descriptionAlign === "end" ? { textAlign: environment.direction === "rtl" ? "left" : "right", alignSelf: "stretch" } : {}) }, tone: "muted", variant: fieldRecipe.support.textVariant, children: supportText }) : null, error ? _jsx(Text, { accessibilityLiveRegion: "assertive", style: { color: colors[fieldRecipe.support.errorColor] }, tone: "danger", variant: fieldRecipe.support.textVariant, children: error }) : null] });
+}
+/** The one field label (fieldRecipe.label). Select, Combobox and the pickers drew their own at 12, beside TextField's 14. */
+export function FieldLabel({ children, required = false, disabledOpacity }) {
+    const { colors } = useHjmNativeTheme();
+    return _jsxs(Text, { tone: "body", variant: fieldRecipe.label.textVariant, style: { color: colors[fieldRecipe.label.color], fontWeight: fieldRecipe.label.fontWeight, ...(disabledOpacity === undefined ? {} : { opacity: disabledOpacity }) }, children: [children, required ? " *" : ""] });
 }
 // Custom Field and built-in text inputs used separate label/support renderers.
 // Keep the host control in a slot so its keyboard/ref behavior stays unchanged.
 // `disabledOpacity` fades only the label here (fieldRecipe.disabledScope); the caller fades its
 // control, and the hint/error message keeps full contrast.
 export function NativeFieldFrame({ label, required = false, error, description, descriptionAlign = "start", children, style, groupControl = true, disabledOpacity, frameRef }) {
-    const { colors } = useHjmNativeTheme();
     const message = _jsx(FieldMessage, { descriptionAlign: descriptionAlign, ...(error === undefined ? {} : { error }), ...(description === undefined ? {} : { supportText: description }) });
-    return _jsxs(View, { ref: frameRef, collapsable: frameRef ? false : undefined, style: [{ gap: fieldRecipe.label.gap }, style], children: [label ? _jsxs(Text, { tone: "body", variant: fieldRecipe.label.textVariant, style: { color: colors[fieldRecipe.label.color], fontWeight: fieldRecipe.label.fontWeight, ...(disabledOpacity === undefined ? {} : { opacity: disabledOpacity }) }, children: [label, required ? " *" : ""] }) : null, groupControl ? _jsxs(View, { style: { gap: fieldRecipe.support.gap }, children: [children, message] }) : _jsxs(_Fragment, { children: [children, message] })] });
+    return _jsxs(View, { ref: frameRef, collapsable: frameRef ? false : undefined, style: [{ gap: fieldRecipe.label.gap }, style], children: [label ? _jsx(FieldLabel, { required: required, ...(disabledOpacity === undefined ? {} : { disabledOpacity }), children: label }) : null, groupControl ? _jsxs(View, { style: { gap: fieldRecipe.support.gap }, children: [children, message] }) : _jsxs(_Fragment, { children: [children, message] })] });
 }
 /**
  * The field frame's state stroke and focus halo (fieldRecipe.states, fieldRecipe.focusHalo, resolveFieldFrameState),
@@ -43,23 +45,85 @@ export function NativeFieldFrame({ label, required = false, error, description, 
  * frame with `offset` = minus the frame's border width (an absolute child is placed from the padding edge), or as a
  * sibling over a frame that clips its children with `offset` 0. The halo is an `outline`: it follows the radius, takes
  * no space and is not clipped by the frame, though a scroll container flush against the field still clips it.
+ * It fades over the resting border, which never changes colour, so focus arrives as one movement (2026-12-23).
  */
 export function FieldStateRing({ color, state, restWidth, radius, offset }) {
-    if (state.borderWidth <= restWidth && state.halo === null)
+    const active = state.borderWidth > restWidth || state.halo !== null;
+    const [opacity] = useState(() => new Animated.Value(active ? 1 : 0));
+    const [present, setPresent] = useState(active);
+    const wasActive = useRef(active);
+    // The ring that is fading out keeps the colour and width it had.
+    const drawn = useRef({ color, state });
+    if (active)
+        drawn.current = { color, state };
+    useEffect(() => {
+        if (wasActive.current === active)
+            return;
+        wasActive.current = active;
+        if (active)
+            setPresent(true);
+        Animated.timing(opacity, { toValue: active ? 1 : 0, duration: motion.fast, easing: Easing.bezier(...easing.standard), useNativeDriver: true })
+            .start(({ finished }) => { if (finished && !active)
+            setPresent(false); });
+    }, [active, opacity]);
+    useEffect(() => () => opacity.stopAnimation(), [opacity]);
+    if (!active && !present)
         return null;
-    return (_jsx(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", pointerEvents: "none", testID: "hjm-field-state-ring", style: {
+    const ring = drawn.current;
+    return (_jsx(Animated.View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", pointerEvents: "none", testID: "hjm-field-state-ring", style: {
             position: "absolute",
             top: offset,
             right: offset,
             bottom: offset,
             left: offset,
-            borderColor: color,
+            borderColor: ring.color,
             borderRadius: radius,
-            borderWidth: Math.max(state.borderWidth, restWidth),
-            ...(state.halo
-                ? { outlineColor: withAlpha(color, state.halo.opacity), outlineOffset: 0, outlineStyle: "solid", outlineWidth: state.halo.width }
+            borderWidth: Math.max(ring.state.borderWidth, restWidth),
+            opacity,
+            ...(ring.state.halo
+                ? { outlineColor: withAlpha(ring.color, ring.state.halo.opacity), outlineOffset: 0, outlineStyle: "solid", outlineWidth: ring.state.halo.width }
                 : {}),
         } }));
+}
+/**
+ * Line height of a one-line editor. iOS puts the glyphs at the bottom of a taller line instead of its middle, so the
+ * text sat below the icons beside it (2026-12-23 captures); the frame already owns the height, so iOS leaves it out.
+ */
+export function singleLineEditorLineHeight(lineHeight) {
+    return Platform.OS === "ios" ? {} : { lineHeight };
+}
+/**
+ * The one box every field-like control draws: a single resting outline around the theme's base surface, the shared
+ * height and inset, and the state ring. Nothing inside it adds a divider or a second border (2026-12-23). Put `ring`
+ * last inside the element that takes `style`; that element must not clip.
+ */
+export function useFieldControlFrame({ focused = false, invalid = false, minHeight = fieldRecipe.minHeight, radius = "md", background, paddingHorizontal = fieldRecipe.paddingHorizontal, } = {}) {
+    const { colors, environment, tokens } = useHjmNativeTheme();
+    const fieldInvalid = useContext(FieldInvalidContext);
+    const state = resolveFieldFrameState({ focused, invalid: invalid || fieldInvalid });
+    return {
+        style: {
+            alignItems: "center",
+            backgroundColor: background ?? colors[fieldRecipe.variants.surface.background],
+            borderColor: colors[fieldRecipe.states.idle.border],
+            borderRadius: tokens.radius[radius],
+            borderWidth: fieldRecipe.borderWidth,
+            direction: environment.direction,
+            flexDirection: "row",
+            minHeight,
+            paddingHorizontal,
+        },
+        ring: _jsx(FieldStateRing, { color: colors[state.border], state: state, restWidth: fieldRecipe.borderWidth, radius: tokens.radius[radius], offset: -fieldRecipe.borderWidth }),
+    };
+}
+/**
+ * How far a trailing action's target passes the frame's inset. Its glyph sits in the middle of a 36–44 target, so a
+ * target placed inside the inset drew the glyph up to 28 from the frame and one flush with the frame drew it at 12, on
+ * fields stacked in one form (2026-12-23 iOS captures). Negative as `marginEnd`, it puts the glyph's end on the inset,
+ * where the text begins on the other side, and the target keeps its size.
+ */
+export function fieldActionOverhang(target, glyphSize) {
+    return Math.max(0, (target - glyphSize) / 2);
 }
 /**
  * Caret and selection in the focus colour (fieldRecipe.caret). Spread before the caller's props so a product value
@@ -73,9 +137,25 @@ export function fieldCaretProps(colors) {
         : { selectionColor: caret };
 }
 /**
+ * The done key above an iOS number pad, labelled with the provider's `keyboardDoneLabel`. Those pads (number-pad,
+ * decimal-pad, phone-pad) have no return key, so a number field could only be left by tapping another field
+ * (2026-12-16 Utilverse QA). React Native's iOS TextInput already draws a one-button toolbar for exactly these keyboard
+ * types once `inputAccessoryViewButtonLabel` is set. Its button is the field's return key: it submits, and blurs only under
+ * the default `submitBehavior` (`blurAndSubmit`); a field with `submit` keeps focus and the key does not close the keyboard
+ * (2026-12-16 Utilverse QA, a number-pad TextField in a footer). React Native skips the toolbar for every other keyboard
+ * and when the caller links its own `inputAccessoryViewID`. The deprecated
+ * `InputAccessoryView` component (warned on use since RN 0.88, slated for removal) is not needed for this. Spread before
+ * the caller's props so a product's own label still wins.
+ */
+export function keyboardDoneProps(label) {
+    return Platform.OS === "ios" && label !== undefined ? { inputAccessoryViewButtonLabel: label } : {};
+}
+/**
  * react-native-web leaves the browser's own focus outline on the editor's `<input>`/`<textarea>`, a second rectangle
  * inside the frame that already shows focus (2026-12-13 Utilverse web host). The frame is the focus indicator.
  * `outlineStyle: "none"` is a CSS value React Native's style type does not list, hence the web-only spread.
  */
-export const webEditorOutlineReset = webOnly({ outlineStyle: "none" });
+// `minWidth`: an `<input>` keeps an intrinsic width of about 150 as a flex item, so in a narrower field (two in a row) its
+// text ran over the border (2026-12-24 Utilverse player). Native text inputs have no such width.
+export const webEditorReset = webOnly({ outlineStyle: "none", minWidth: 0 });
 //# sourceMappingURL=field-frame.js.map

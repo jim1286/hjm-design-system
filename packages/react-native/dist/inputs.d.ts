@@ -1,4 +1,5 @@
 import type { ComponentRef } from "react";
+import { type PressMotion } from "./internal/pressable-surface.js";
 import { type FieldAlign, type FieldShape, type FieldVariant } from "@hjmds/design-contracts/recipes/base";
 import { type ChipSize, type SearchFieldSize, type SegmentedControlSize, type SelectionControlPresentation, type SelectionGroupOverflow, type SelectionGroupSurface, type SelectionControlSize, type SwitchSize, type SwitchPresentation } from "@hjmds/design-contracts/recipes";
 import { type PasswordFieldAutofillHint, type PasswordFieldSize } from "@hjmds/design-contracts/components/password-field";
@@ -244,12 +245,14 @@ export type CheckboxGroupProps<Value extends string = string> = ChoiceGroupVisua
      * without `grid`.
      */
     overflow?: SelectionGroupOverflow;
+    /** As RadioGroup: brand fill uses primary/onPrimary; brand-outline keeps canvas and emphasizes the primary border. */
+    selectionTone?: "neutral" | "brand" | "brand-outline";
     items: readonly SelectionItemDescriptor<Value>[];
     renderLeading?: (item: SelectionItemDescriptor<Value>, props: ChoiceVisualRenderProps) => ReactNode;
     renderIndicator?: (item: SelectionItemDescriptor<Value>, props: ChoiceVisualRenderProps) => ReactNode;
 }>;
 /** Validated controlled/uncontrolled checkbox collection using immutable Sets. */
-export declare function CheckboxGroup<Value extends string = string>({ label, accessibilityLabel, items, value, defaultValue, onValueChange, required, disabled, readOnly, invalid, description, error, requiredLabel, readOnlyLabel, invalidLabel, orientation, grid, presentation, groupedSurface, overflow, size, indicator, renderLeading, renderIndicator, layoutStyle, ...slotStyles }: CheckboxGroupProps<Value>): import("react").JSX.Element;
+export declare function CheckboxGroup<Value extends string = string>({ label, accessibilityLabel, items, value, defaultValue, onValueChange, required, disabled, readOnly, invalid, description, error, requiredLabel, readOnlyLabel, invalidLabel, orientation, grid, presentation, groupedSurface, overflow, size, indicator, selectionTone, renderLeading, renderIndicator, layoutStyle, ...slotStyles }: CheckboxGroupProps<Value>): import("react").JSX.Element;
 type SwitchBaseProps = Omit<NativeSwitchProps, "accessibilityHint" | "accessibilityLabel" | "defaultValue" | "onValueChange" | "style" | "value"> & Readonly<{
     label: string;
     /** Use inside a labelled ListRow; the accessible name and hint remain present. */
@@ -304,7 +307,7 @@ export type SegmentedControlProps<Value extends string = string> = SegmentedCont
     /** Opaque primary/onPrimary selection, independent of presentation geometry. */
     selectionTone?: "neutral" | "brand";
     textEmphasis?: "regular" | "strong";
-    /** Move only decorative selection artwork, never labels or hit targets. */
+    /** `slide` (default) moves one selection mark between the options, never labels or hit targets; `none` swaps it in place. */
     selectionMotion?: "none" | "slide";
     disabled?: boolean;
     /** Pills wrap by default; a rail keeps one row while actions remain outside the selection group. */
@@ -314,7 +317,8 @@ export type SegmentedControlProps<Value extends string = string> = SegmentedCont
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-export declare function SegmentedControl<Value extends string = string>(props: SegmentedControlProps<Value>): import("react").JSX.Element;
+/** Without options only the row's `actions` remain, as Tabs. */
+export declare function SegmentedControl<Value extends string = string>(props: SegmentedControlProps<Value>): import("react").JSX.Element | null;
 type ChipBaseProps = Readonly<{
     label: string;
     size?: ChipSize;
@@ -323,6 +327,8 @@ type ChipBaseProps = Readonly<{
     trailing?: ReactNode;
     accessibilityLabel?: string;
     accessibilityHint?: string;
+    /** `none` keeps the pressed opacity and drops the shrink. */
+    pressMotion?: PressMotion;
     /** Canonical layout-only placement. Controlled visual and state keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
     leadingStyle?: HjmCompositionStyleProp;

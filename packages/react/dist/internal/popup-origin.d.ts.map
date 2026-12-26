@@ -1,0 +1,1 @@
+{"version":3,"file":"popup-origin.d.ts","sourceRoot":"","sources":["../../src/internal/popup-origin.ts"],"names":[],"mappings":"AAEA;;;GAGG;AACH,wBAAgB,cAAc,CAAC,KAAK,EAAE,OAAO,EAAE,MAAM,EAAE,MAAM,WAAW,GAAG,IAAI,GAAG,IAAI,CAErF;AAED,2EAA2E;AAC3E,wBAAgB,cAAc,CAAC,IAAI,EAAE,OAAO,GAAG,IAAI,GAAG,QAAQ,CAAC;IAAE,KAAK,EAAE,OAAO,CAAC;IAAC,MAAM,EAAE,WAAW,CAAA;CAAE,CAAC,GAAG,IAAI,CAI7G"}

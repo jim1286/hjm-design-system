@@ -1,4 +1,4 @@
-import { motionPreset, spacing } from "./foundations.js";
+import { overlayMotion, spacing } from "./foundations.js";
 export function validateCollapsibleOpenState(state) {
     const hasOpen = Object.prototype.hasOwnProperty.call(state, "open");
     const hasDefault = Object.prototype.hasOwnProperty.call(state, "defaultOpen");
@@ -12,8 +12,8 @@ export function validateCollapsibleOpenState(state) {
 export const collapsibleRecipe = {
     slots: ["root", "trigger", "content"],
     gap: spacing.xs,
-    /** 열고 닫는 것은 같은 자리의 작은 변화라 `enter`/`exit` tier를 쓴다. */
-    transition: { enter: motionPreset.enter, exit: motionPreset.exit },
+    /** 높이와 화살표가 함께 움직인다. 움직임 줄이기에서는 높이를 바로 바꾼다. */
+    transition: { enter: overlayMotion.disclosure.enter, exit: overlayMotion.disclosure.exit },
 };
 export const collapsibleBehavior = {
     controlled: ["open", "defaultOpen", "onOpenChange"],

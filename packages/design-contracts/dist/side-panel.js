@@ -1,5 +1,5 @@
 import { floatingSurfaceContract, focusIndicatorContract } from "./component-contracts.js";
-import { backdrop, control, motionPreset, shadow, spacing, typography, } from "./foundations.js";
+import { backdrop, control, overlayMotion, shadow, spacing, typography, } from "./foundations.js";
 import { semanticColors } from "./semantic-colors.js";
 export const sidePanelBehaviorDefaults = {
     modal: true,
@@ -44,6 +44,7 @@ export const sidePanelRecipe = {
         background: semanticColors.canvas,
         border: semanticColors.border.default,
         borderWidth: floatingSurfaceContract.borderWidth,
+        darkBorderWidth: floatingSurfaceContract.darkBorderWidth,
         /** Flush to the viewport edge it docks to — unlike Sheet's floating `xl` radius. */
         radius: null,
         shadow: shadow.overlay,
@@ -68,7 +69,7 @@ export const sidePanelRecipe = {
         gap: spacing.sm,
         paddingTop: spacing.sm,
     },
-    transition: { enter: motionPreset.enter, exit: motionPreset.exit },
+    transition: { spring: overlayMotion.sheet.spring, enter: overlayMotion.sheet.enter, exit: overlayMotion.sheet.exit },
     states: { focus: focusIndicatorContract },
 };
 /**

@@ -38,7 +38,15 @@ export function AlertDialogQueueProvider({ children, scope, modalPriority, porta
     const context = useMemo(() => ({ open, scope }), [open, scope]);
     const head = entries[0];
     const visible = head !== undefined && head.scope === scope ? head : undefined;
-    return (_jsxs(AlertDialogQueueContext.Provider, { value: context, children: [children, visible ? (_jsx(AlertDialog, { open: true, request: visible.request, returnFocusRef: returnFocusRef, ...(visible.options.icon === undefined ? {} : { icon: visible.options.icon }), ...(visible.options.size === undefined ? {} : { size: visible.options.size }), ...(modalPriority === undefined ? {} : { modalPriority }), ...(portalContainer === undefined ? {} : { portalContainer }), onOpenChange: (next, { reason }) => { if (!next)
-                    queue.settle(visible.id, resultOf(reason)); } }, visible.id)) : null] }));
+    // A settled question leaves the queue at once but stays rendered, closed, until its exit has played.
+    const current = useRef(visible);
+    const leaving = useRef(undefined);
+    if (current.current?.id !== visible?.id) {
+        leaving.current = current.current ?? leaving.current;
+        current.current = visible;
+    }
+    const shown = [leaving.current, visible].filter((entry) => entry !== undefined);
+    return (_jsxs(AlertDialogQueueContext.Provider, { value: context, children: [children, shown.map((entry) => (_jsx(AlertDialog, { open: entry === visible, request: entry.request, returnFocusRef: returnFocusRef, ...(entry.options.icon === undefined ? {} : { icon: entry.options.icon }), ...(entry.options.size === undefined ? {} : { size: entry.options.size }), ...(modalPriority === undefined ? {} : { modalPriority }), ...(portalContainer === undefined ? {} : { portalContainer }), onOpenChange: (next, { reason }) => { if (!next)
+                    queue.settle(entry.id, resultOf(reason)); } }, entry.id)))] }));
 }
 //# sourceMappingURL=alert-dialog-queue.js.map

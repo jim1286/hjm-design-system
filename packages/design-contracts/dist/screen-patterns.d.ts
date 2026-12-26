@@ -83,6 +83,12 @@ export type TopBarActionGroupItemDescriptor = Readonly<{
     id: string;
     /** Product-localized name read by assistive tech, e.g. "더보기", "닫기". */
     accessibilityLabel: string;
+    /**
+     * A short value shown after the icon, such as a balance ("9,999"). 2026-12-17 유틸버스: the 뚝딱권 count and ✕ share
+     * one pill, as "··· | ✕" on the run screen, instead of a separate outlined button beside a lone close.
+     * The label is part of what the tool shows, so `accessibilityLabel` must still say it in words.
+     */
+    label?: string;
     disabled?: boolean;
 }>;
 export declare const topBarActionGroupLimits: {
@@ -202,6 +208,7 @@ export declare const screenPatternRecipe: {
     readonly sectionGap: 24;
     readonly itemGap: 12;
     readonly stateGap: 16;
+    readonly stateCopyGap: 8;
     readonly headerMinWidth: number;
     readonly messageMaxWidth: "84%";
     readonly attachmentSize: 80;
@@ -218,6 +225,8 @@ export declare const screenPatternRecipe: {
      * `<View style={{ minHeight: N }}>` + `layoutStyle={{ flex: 1 }}` with 36–220. The steps follow those values:
      * `compact` 96 (rails, inline save errors, share-card rows: 68–96), `regular` 160 (a list/table section's body:
      * 120–180), `large` 220 (a field or chart panel). `fit` keeps the state's own height (an inline loading line).
+     * `fill` takes the height its column parent has left and centers there, never below `regular`: a state that replaces a
+     * whole list under a search row sat centred in a 220 floor with the rest of the screen empty (2026-12-23 Diairy).
      * Ready content is never stretched by this floor.
      */
     readonly compositionState: {
@@ -226,6 +235,7 @@ export declare const screenPatternRecipe: {
             readonly compact: 96;
             readonly regular: 160;
             readonly large: 220;
+            readonly fill: 160;
         };
     };
     /**
@@ -345,6 +355,8 @@ export declare const chatRoomRecipe: {
     readonly toolGap: 8;
     readonly badgeSize: 24;
     readonly removeBadgeSize: 20;
+    /** Outward shift of that badge from the portrait's corner box, so it does not cover the end of two Latin initials. */
+    readonly removeBadgeOverhang: 4;
     readonly addLeadingSize: 40;
     readonly exitGap: 8;
     readonly groupGap: 20;
@@ -422,6 +434,12 @@ export declare const mediaAlbumRecipe: {
         readonly textVariant: "caption";
         readonly retryTone: "secondary";
         readonly retrySize: "small";
+        readonly border: Readonly<{
+            source: "theme";
+            key: "border";
+            alpha?: number;
+        }>;
+        readonly borderWidth: 1;
     };
 };
 export type MediaAlbumPageStatusKind = "loading" | "error";
@@ -545,10 +563,10 @@ export declare const commentThreadRecipe: {
     readonly panelGap: 8;
     readonly menuGlyphSize: 20;
     /**
-     * Trailing actions (like, product actions, more) centre their 44 targets on the identity's first line instead of
+     * Trailing actions (product actions, more, then the like, always last so hearts share one line) centre their 44 targets on the identity's first line instead of
      * top-aligning the target box (2026-10-17 measured audit: avatar 168 / author line 162 / glyphs 174). The cluster
      * shifts by (first-line height − visible target) / 2 — negative while the line is shorter than the target — and the
-     * last control takes IconButton `edge="end"` so its glyph slot ends on the row inset like the avatar starts on it.
+     * like takes IconButton `edge="end"` so its glyph slot ends on the row inset like the avatar starts on it.
      * The first line is the author caption, or the body line when the author runs inline with `bodyText`.
      */
     readonly actionAnchor: {

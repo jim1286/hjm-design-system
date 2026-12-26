@@ -115,19 +115,19 @@ export function CollectionRail({ label, items, renderItem, labels, density = col
                 event.preventDefault();
                 navigate(intent);
             }
-        }, children: [_jsxs("div", { ref: viewportRef, role: "list", "aria-label": label, tabIndex: 0, "data-collection-rail-viewport": true, "data-bleed": bleed || undefined, className: "hjm-collection-rail__viewport", style: { overflowX: "auto", overscrollBehaviorX: "contain", minWidth: 0 }, onPointerDown: () => { pendingOffset.current = null; }, onWheel: () => { pendingOffset.current = null; }, onScroll: event => {
-                    const offset = direction === "rtl" ? -event.currentTarget.scrollLeft : event.currentTarget.scrollLeft;
-                    if (pendingOffset.current !== null && Math.abs(offset - pendingOffset.current) <= 0.5)
-                        pendingOffset.current = null;
-                    publish(current.current.layout, offset);
-                }, children: [_jsx("div", { style: { display: "flex", gap, width: "max-content", minWidth: "100%", paddingBlock: "var(--hjm-space-xs)" }, children: items.map((item, index) => _jsx("div", { role: "listitem", "data-collection-rail-item": item.id, ref: node => {
-                                if (!node)
-                                    return;
-                                return () => {
-                                    const active = node.ownerDocument.activeElement;
-                                    if (active instanceof HTMLElement && node.contains(active))
-                                        detachedFocus.current = active;
-                                };
-                            }, style: { flex: "0 0 auto", width: position.layout.itemWidth || "auto", minWidth: 0 }, onFocusCapture: () => scrollToOffset(getCollectionRailRevealOffset(current.current.layout, current.current.offset, index), false), children: renderItem(item) }, item.id)) }), items.length === 0 ? emptyContent : null] }), showNavigation && _jsxs("div", { "data-collection-rail-controls": true, role: "group", "aria-label": labels.navigation, style: { display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "var(--hjm-space-xs)", marginBlockStart: "var(--hjm-space-sm)" }, children: [_jsx(IconButton, { label: labels.previous, tone: "ghost", "aria-disabled": resolved.atStart, onClick: () => navigate("previous"), children: _jsx(Icon, { name: "chevronStart" }) }), _jsx(IconButton, { label: labels.next, tone: "ghost", "aria-disabled": resolved.atEnd, onClick: () => navigate("next"), children: _jsx(Icon, { name: "chevronEnd" }) })] })] });
+        }, children: [_jsx("div", { className: "hjm-collection-rail__frame", children: _jsxs("div", { ref: viewportRef, role: "list", "aria-label": label, tabIndex: 0, "data-collection-rail-viewport": true, "data-bleed": bleed || undefined, className: "hjm-collection-rail__viewport", style: { overflowX: "auto", overscrollBehaviorX: "contain", minWidth: 0 }, onPointerDown: () => { pendingOffset.current = null; }, onWheel: () => { pendingOffset.current = null; }, onScroll: event => {
+                        const offset = direction === "rtl" ? -event.currentTarget.scrollLeft : event.currentTarget.scrollLeft;
+                        if (pendingOffset.current !== null && Math.abs(offset - pendingOffset.current) <= 0.5)
+                            pendingOffset.current = null;
+                        publish(current.current.layout, offset);
+                    }, children: [_jsx("div", { style: { display: "flex", gap, width: "max-content", minWidth: "100%", paddingBlock: "var(--hjm-space-xs)" }, children: items.map((item, index) => _jsx("div", { role: "listitem", "data-collection-rail-item": item.id, ref: node => {
+                                    if (!node)
+                                        return;
+                                    return () => {
+                                        const active = node.ownerDocument.activeElement;
+                                        if (active instanceof HTMLElement && node.contains(active))
+                                            detachedFocus.current = active;
+                                    };
+                                }, style: { flex: "0 0 auto", width: position.layout.itemWidth || "auto", minWidth: 0 }, onFocusCapture: () => scrollToOffset(getCollectionRailRevealOffset(current.current.layout, current.current.offset, index), false), children: renderItem(item) }, item.id)) }), items.length === 0 ? emptyContent : null] }) }), showNavigation && _jsxs("div", { "data-collection-rail-controls": true, role: "group", "aria-label": labels.navigation, style: { display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "var(--hjm-space-xs)", marginBlockStart: "var(--hjm-space-sm)" }, children: [_jsx(IconButton, { label: labels.previous, tone: "ghost", "aria-disabled": resolved.atStart, onClick: () => navigate("previous"), children: _jsx(Icon, { name: "chevronStart" }) }), _jsx(IconButton, { label: labels.next, tone: "ghost", "aria-disabled": resolved.atEnd, onClick: () => navigate("next"), children: _jsx(Icon, { name: "chevronEnd" }) })] })] });
 }
 //# sourceMappingURL=collection-rail.js.map

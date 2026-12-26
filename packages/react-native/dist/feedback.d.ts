@@ -181,8 +181,8 @@ export type ToastRegionProps = Readonly<{
     /** Observe the Native keyboard and keep bottom placements above it. */
     avoidKeyboard?: boolean;
     /**
-     * Additional product-owned offset, for example a persistent bottom bar outside a ScreenLayout. A bottom region
-     * already stands above the footer bar of a ScreenLayout inside it (measured, safe area included); do not add it here.
+     * Height of product chrome at the bottom of the region (a tab bar, a ScreenLayout footer) the toasts stand above.
+     * It is not measured. While the keyboard covers that chrome, the toasts stand on the keyboard instead.
      */
     keyboardOffset?: number;
     /**

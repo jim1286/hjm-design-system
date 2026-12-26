@@ -7,7 +7,10 @@ export { CircularPhotoCropper, type CircularPhotoCropperProps } from "./internal
 export type ImageViewerItem = {
     id: string;
     uri: string;
+    /** The photo's name: what a screen reader says, and the line under the photo unless `caption` says otherwise. */
     label: string;
+    /** The line under the photo. Omitted, `label` is drawn; null draws none, for photos whose name says nothing to a sighted reader. */
+    caption?: string | null;
     width?: number;
     height?: number;
 };
@@ -37,6 +40,7 @@ export type ImageViewerProps = {
     /** Per mounted image, including offscreen pages. Not an export approval or visibility proof. */
     onImageStatusChange?: (event: ImageViewerImageStatusEvent) => void;
     onClose: () => void;
+    /** Called once as the viewer opens, or starts over with other photos, with the photo it starts at; then whenever the photo changes. */
     onIndexChange?: (index: number) => void;
     safeAreaInsets: {
         top: number;
@@ -44,7 +48,7 @@ export type ImageViewerProps = {
         left?: number;
         right?: number;
     };
-    /** Allowed orientations still depend on the product manifest and OS rotation lock. */
+    /** Default: every orientation the app allows. Allowed orientations still depend on the product manifest and OS rotation lock. */
     supportedOrientations?: ModalProps["supportedOrientations"];
     closeLabel: string;
     previousLabel: string;
@@ -53,7 +57,11 @@ export type ImageViewerProps = {
     errorLabel: string;
     retryLabel: string;
 };
-/** Unmount the session on close so every open starts at the requested image. */
+/**
+ * Every open is a new session, so it starts at the requested image. Closing lowers `visible` and unmounts once the
+ * window is gone: unmounted at once, the window skipped its turn after a menu or question opened from `actions`
+ * (useOverlayWindow), and could stay over the next screen with nothing in it.
+ */
 export declare function ImageViewer(props: ImageViewerProps): import("react").JSX.Element | null;
 export type { AttachedPhotoProps, PhotoAttachmentFieldProps, PhotoAttachmentImageHost, PhotoAttachmentLabels, PhotoAttachmentPhoto, PhotoAttachmentViewerLabels } from "./internal/photo-attachment.js";
 export declare const PhotoAttachmentField: (props: import("./image-viewer.js").PhotoAttachmentFieldProps) => import("react").JSX.Element;

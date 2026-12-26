@@ -1,7 +1,8 @@
 import { authProviderButtonRecipe } from "./provider-button.js";
-import { control, layout, radius, spacing, typography } from "./foundations.js";
+import { control, fontWeight, layout, radius, spacing, typography } from "./foundations.js";
 export const authScreenDefaults = {
     density: "regular",
+    arrangement: "centered",
     hasFooter: true,
 };
 /**
@@ -10,7 +11,7 @@ export const authScreenDefaults = {
  * 읽기 폭을 쓸 이유가 없다.
  */
 export const authScreenRecipe = {
-    slots: ["root", "hero", "mark", "eyebrow", "title", "description", "main", "footer", "notice", "links"],
+    slots: ["root", "hero", "mark", "eyebrow", "title", "description", "main", "actions", "footer", "notice", "links"],
     defaults: authScreenDefaults,
     maxWidth: 416,
     /** 마크는 아이콘(48)보다 크고 일러스트(120+)보다 작다 — 제품을 알아볼 최소 크기다. */
@@ -51,6 +52,20 @@ export const authScreenRecipe = {
     providerMinHeight: authProviderButtonRecipe.minHeight,
     // 2026-10-01: the action card stays mounted during login so its dimensions and background survive the loader.
     mainCard: { padding: spacing.md, radius: radius.lg },
+    /**
+     * `question` 구성의 값. 제목은 titleLarge 20 · 700, 설명은 body 14다. 처음에는 heading 24 · 700에 bodyLarge
+     * 16을 뒀는데 제목이 한 줄을 꽉 채워 "크기만 하고 애매해" 보였다(2026-12-22 사용자 피드백). 크기를 낮추고
+     * 굵기와 설명과의 차이로 위계를 세운다. 2026-10-17의 medium(500) 결정은 가운데 태그라인의 것이라 따르지 않는다.
+     */
+    question: {
+        titleVariant: "titleLarge",
+        titleWeight: fontWeight.bold,
+        paddingBlockStart: spacing.md,
+        paddingBlockEnd: spacing.md,
+        /** 본문(제목과 main)과 아래 행동 사이의 최소 간격. */
+        actionsGap: spacing.md,
+        footerGap: spacing.sm,
+    },
     densities: {
         regular: {
             heroGap: spacing.md,
@@ -71,6 +86,7 @@ export const authScreenRecipe = {
         },
     },
 };
+const arrangements = new Set(["centered", "question"]);
 const densities = new Set(["compact", "regular"]);
 export function validateAuthScreenDescriptor(descriptor) {
     if (descriptor === null || typeof descriptor !== "object") {
@@ -78,6 +94,9 @@ export function validateAuthScreenDescriptor(descriptor) {
     }
     if (descriptor.density !== undefined && !densities.has(descriptor.density)) {
         throw new TypeError(`Unsupported AuthScreen density: ${String(descriptor.density)}`);
+    }
+    if (descriptor.arrangement !== undefined && !arrangements.has(descriptor.arrangement)) {
+        throw new TypeError(`Unsupported AuthScreen arrangement: ${String(descriptor.arrangement)}`);
     }
     if (descriptor.hasFooter !== undefined && typeof descriptor.hasFooter !== "boolean") {
         throw new TypeError("AuthScreen hasFooter must be a boolean");
@@ -115,22 +134,26 @@ export function validateAuthScreenPolicyLinks(links) {
 export function resolveAuthScreenDescriptor(descriptor = {}) {
     validateAuthScreenDescriptor(descriptor);
     const density = descriptor.density ?? authScreenDefaults.density;
+    const arrangement = descriptor.arrangement ?? authScreenDefaults.arrangement;
     const scale = authScreenRecipe.densities[density];
+    const question = arrangement === "question" ? authScreenRecipe.question : null;
     return {
         density,
+        arrangement,
         hasFooter: descriptor.hasFooter ?? authScreenDefaults.hasFooter,
         heroGap: scale.heroGap,
         mainGap: scale.mainGap,
-        footerGap: scale.footerGap,
+        footerGap: question?.footerGap ?? scale.footerGap,
         paddingInline: scale.paddingInline,
         paddingBlock: scale.paddingBlock,
         maxWidth: authScreenRecipe.maxWidth,
-        titleVariant: scale.titleVariant,
+        titleVariant: question?.titleVariant ?? scale.titleVariant,
+        titleWeight: question?.titleWeight ?? null,
     };
 }
 export const authScreenBehavior = {
     controlled: [],
-    inputs: ["density", "hasFooter"],
+    inputs: ["density", "arrangement", "hasFooter"],
     events: [],
     stateAxes: {},
     web: { roles: ["main"], keyboard: [], focus: "none" },
@@ -145,6 +168,8 @@ export const authScreenBehavior = {
         "policy-links-in-the-footer-keep-the-minimum-touch-target",
         "the-hero-title-uses-the-recipe-title-step-not-a-display-heading",
         "policy-links-are-separated-by-one-recipe-gap-and-a-dot-while-the-touch-area-stays-invisible",
+        "the-question-arrangement-starts-the-title-at-the-top-and-pins-the-actions-to-the-bottom",
+        "question-actions-stay-above-the-keyboard-while-the-body-scrolls",
     ],
 };
 //# sourceMappingURL=auth-screen.js.map

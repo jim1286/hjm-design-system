@@ -76,7 +76,7 @@ export declare const sidePanelRecipe: {
     };
     readonly backdrop: {
         readonly color: "#000000";
-        readonly opacity: 0.6;
+        readonly opacity: 0.4;
     };
     readonly content: {
         readonly background: Readonly<{
@@ -89,7 +89,8 @@ export declare const sidePanelRecipe: {
             key: "border";
             alpha?: number;
         }>;
-        readonly borderWidth: 1;
+        readonly borderWidth: 0;
+        readonly darkBorderWidth: 1;
         /** Flush to the viewport edge it docks to — unlike Sheet's floating `xl` radius. */
         readonly radius: null;
         readonly shadow: {
@@ -135,15 +136,16 @@ export declare const sidePanelRecipe: {
         readonly paddingTop: 12;
     };
     readonly transition: {
+        readonly spring: "sheet";
         readonly enter: {
             readonly duration: 200;
             readonly easing: "enter";
             readonly reducedMotion: "opacity";
         };
         readonly exit: {
-            readonly duration: 120;
+            readonly duration: 160;
             readonly easing: "exit";
-            readonly reducedMotion: "instant";
+            readonly reducedMotion: "opacity";
         };
     };
     readonly states: {

@@ -35,11 +35,13 @@ export declare const DesignProfileContext: import("react").Context<Readonly<{
             fontSize: number;
             lineHeight: number;
             fontWeight: import("@hjmds/design-contracts/foundations").FontWeightValue;
+            letterSpacing?: number;
         }>>>;
         heading: Readonly<Record<"level1" | "level2" | "level3" | "level4" | "level5", Readonly<{
             fontSize: number;
             lineHeight: number;
             fontWeight: import("@hjmds/design-contracts/foundations").FontWeightValue;
+            letterSpacing?: number;
         }>>>;
         shadow: Readonly<Record<"overlay" | "raised" | "floating", Readonly<{
             color: string;

@@ -29,8 +29,9 @@ export function validateStepsDescriptor(descriptor) {
     if (descriptor.navigationMode !== undefined && descriptor.navigationMode !== "linear" && descriptor.navigationMode !== "free") {
         throw new TypeError(`Unsupported Steps navigationMode: ${String(descriptor.navigationMode)}`);
     }
-    if (descriptor.steps.length < 2) {
-        throw new RangeError("Steps must contain at least two steps");
+    // One step is a flow whose other steps are gone or still to come; the renderers draw none of an empty one.
+    if (descriptor.steps.length < 1) {
+        throw new RangeError("Steps must contain at least one step");
     }
     const ids = new Set();
     for (const step of descriptor.steps) {
@@ -134,19 +135,20 @@ export const stepsRecipe = {
         },
         border: {
             pending: semanticColors.border.default,
-            current: semanticColors.content.primary,
+            // Brand, not ink (2026-12-23): a black disc was the heaviest mark on the screen and matched no other "current".
+            current: semanticColors.action.brand.background,
             complete: semanticColors.border.control,
             error: semanticColors.feedback.danger.border,
         },
         background: {
             pending: null,
-            current: semanticColors.content.primary,
+            current: semanticColors.action.brand.background,
             complete: null,
             error: semanticColors.feedback.danger.badgeBackground,
         },
         content: {
             pending: semanticColors.content.secondary,
-            current: semanticColors.canvas,
+            current: semanticColors.action.brand.content,
             complete: semanticColors.content.primary,
             error: semanticColors.feedback.danger.foreground,
         },
@@ -154,7 +156,7 @@ export const stepsRecipe = {
     connector: {
         height: stroke.default,
         tone: {
-            reached: semanticColors.content.primary,
+            reached: semanticColors.action.brand.background,
             unreached: semanticColors.border.default,
         },
     },

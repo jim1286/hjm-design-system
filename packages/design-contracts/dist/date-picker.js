@@ -1,4 +1,4 @@
-import { assertIsoCalendarDate, assertIsoCalendarMonth, shiftCalendarMonth, validateCalendarGridDescriptor, resolveCalendarGridDescriptor, validateCalendarMonthNavigation, } from "./calendar.js";
+import { assertIsoCalendarDate, assertIsoCalendarMonth, shiftCalendarMonth, validateCalendarGridDescriptor, readCalendarSelection, resolveCalendarGridDescriptor, validateCalendarMonthNavigation, } from "./calendar.js";
 import { fieldFrameContract, floatingSurfaceContract, focusIndicatorContract, formSupportContract } from "./component-contracts.js";
 import { control, spacing } from "./foundations.js";
 import { semanticColors } from "./semantic-colors.js";
@@ -24,6 +24,15 @@ export function validateDatePickerDescriptor(descriptor) {
     assertNonEmpty(label, "label or accessibilityLabel");
     validateDatePickerSelection(descriptor);
     validateCalendarMonthNavigation(descriptor);
+}
+/**
+ * The descriptor a renderer draws. A selection that is not a date is no selection (`readCalendarDate`), and its text goes
+ * with it: a formatter given that value returns nothing or "Invalid Date". A blank `displayValue` shows the placeholder.
+ */
+export function readDatePickerDescriptor(descriptor) {
+    const read = readCalendarSelection(descriptor);
+    const { displayValue } = read;
+    return displayValue !== null && (read !== descriptor || !displayValue?.trim()) ? { ...read, displayValue: null } : read;
 }
 /** Trigger copy is the committed display value, or the placeholder when nothing is selected yet. */
 export function resolveDatePickerTriggerText(descriptor) {
@@ -84,7 +93,18 @@ export function resolveDatePickerMonthPage(descriptor, options) {
         ? options.monthLabel(requireVisibleMonth(options.month))
         : options.monthLabel;
     assertNonEmpty(monthLabel, "monthLabel");
-    return { grid, monthLabel };
+    return { grid: fillDatePickerWeeks(grid), monthLabel };
+}
+/** Week rows of a picker page: the most any month spans. */
+export const datePickerPageWeeks = 6;
+/**
+ * Pads a page to `datePickerPageWeeks` rows with blank fillers, as iOS's inline date picker keeps six rows. The picker's
+ * sheet is as tall as its page, so a 5-week month and a 6-week one moved the sheet's top, and the month arrows with it,
+ * under a finger paging months (2026-12-18 Utilverse QA round 17: 12월 → 1월 moved ‹ › 44pt). A longer page is kept.
+ */
+function fillDatePickerWeeks(grid) {
+    const missing = datePickerPageWeeks * 7 - grid.cells.length;
+    return missing > 0 ? { ...grid, cells: [...grid.cells, ...Array.from({ length: missing }, () => ({}))] } : grid;
 }
 /**
  * Previous/next of a picker that pages itself. Without product names, each button is named by the month it opens,

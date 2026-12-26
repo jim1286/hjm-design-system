@@ -1,8 +1,9 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { activityChipRecipe, resolveActivityChipDescriptor, } from "@hjmds/design-contracts/activity-chip";
 import { Text } from "./primitives.js";
+import { PressableSurface } from "./internal/pressable-surface.js";
 import { useHjmNativeTheme } from "./provider.js";
 /**
  * Pressable status of one running task. It is a disclosure trigger for the matching panel toast
@@ -18,26 +19,23 @@ export function ActivityChip({ label, accessibilityLabel, accessibilityHint, emp
     });
     const { root } = activityChipRecipe;
     const colors = activityChipRecipe.emphasis[resolved.emphasis];
-    return (_jsxs(Pressable, { accessibilityHint: accessibilityHint, accessibilityLabel: resolved.accessibilityLabel, accessibilityRole: "button", accessibilityState: { expanded: resolved.expanded, disabled }, disabled: disabled, onPress: onPress, testID: testID, style: ({ pressed }) => [
-            {
-                alignItems: "center",
-                alignSelf: "flex-start",
-                backgroundColor: resolveColorReference(colors.background, theme.palette),
-                borderColor: resolveColorReference(colors.border, theme.palette),
-                borderRadius: theme.tokens.radius[root.radius],
-                borderWidth: root.borderWidth,
-                direction: theme.environment.direction,
-                flexDirection: "row",
-                gap: root.gap,
-                maxWidth: root.maxWidth,
-                // A floor, not a fixed height, so large text grows the pill instead of clipping it (as Chip does).
-                minHeight: root.minHeight,
-                opacity: pressed ? root.pressedOpacity : 1,
-                paddingEnd: root.paddingEnd,
-                paddingStart: media === undefined || media === null ? root.paddingEnd : root.paddingStart,
-            },
-            layoutStyle,
-        ], children: [media === undefined || media === null ? null : (_jsx(View, { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: {
+    return (_jsxs(PressableSurface, { press: "control", layoutStyle: layoutStyle, accessibilityHint: accessibilityHint, accessibilityLabel: resolved.accessibilityLabel, accessibilityRole: "button", accessibilityState: { expanded: resolved.expanded, disabled }, disabled: disabled, onPress: onPress, testID: testID, style: ({ pressed }) => ({
+            alignItems: "center",
+            alignSelf: "flex-start",
+            backgroundColor: resolveColorReference(colors.background, theme.palette),
+            borderColor: resolveColorReference(colors.border, theme.palette),
+            borderRadius: theme.tokens.radius[root.radius],
+            borderWidth: root.borderWidth,
+            direction: theme.environment.direction,
+            flexDirection: "row",
+            gap: root.gap,
+            maxWidth: root.maxWidth,
+            // A floor, not a fixed height, so large text grows the pill instead of clipping it (as Chip does).
+            minHeight: root.minHeight,
+            opacity: pressed ? root.pressedOpacity : 1,
+            paddingEnd: root.paddingEnd,
+            paddingStart: media === undefined || media === null ? root.paddingEnd : root.paddingStart,
+        }), children: [media === undefined || media === null ? null : (_jsx(View, { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: {
                     alignItems: "center",
                     borderRadius: theme.tokens.radius[activityChipRecipe.media.radius],
                     flexShrink: 0,

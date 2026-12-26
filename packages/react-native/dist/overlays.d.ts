@@ -16,14 +16,22 @@ export type OverlayAction = Readonly<{
     accessibilityHint?: string;
 }>;
 type NativeModalProps = Omit<ModalProps, "animationType" | "children" | "onDismiss" | "onRequestClose" | "transparent" | "visible">;
+/**
+ * `moved` comes with `programmatic` when the screen that opened the overlay now shows another target (overlay-scope.tsx).
+ * An owner may refuse to close for a screen that is only covered, never for one that moved: the overlay stays hidden,
+ * and an `open` left true could not open it again for the new target.
+ */
+type OpenChangeDetail<Reason> = Readonly<{
+    reason: Reason;
+    moved?: true;
+}>;
 type ReasonedOpenProps<Reason> = Readonly<{
     open?: boolean;
     defaultOpen?: boolean;
-    onOpenChange?: (open: boolean, detail: Readonly<{
-        reason: Reason;
-    }>) => void;
+    onOpenChange?: (open: boolean, detail: OpenChangeDetail<Reason>) => void;
 }>;
-export type DialogOpenChangeReason = "close-action" | "back" | "outside";
+/** `programmatic`: the screen that opened the Dialog is no longer in front (overlay-scope.tsx). */
+export type DialogOpenChangeReason = "close-action" | "back" | "outside" | "programmatic";
 /**
  * Heading slot shared by Dialog and Sheet. A string is its own accessible name. An
  * element (a product heading with an icon or emphasis) cannot be flattened by the
@@ -97,13 +105,18 @@ export type DialogProps = NativeModalProps & ReasonedOpenProps<DialogOpenChangeR
 }>;
 /** Native modal boundary with one reasoned close intent for each user attempt. */
 export declare function Dialog({ open, defaultOpen, onOpenChange, title, accessibilityTitle, description, children, primaryAction, secondaryAction, dismissible, busy: externalBusy, onActionError, size, motionOrigin, closeLabel, returnFocusRef, contentStyle, onShow, initialFocus, overlayLayer, scrollEnabled, surface, ...modalProps }: DialogProps): import("react").JSX.Element;
+/** `left`: the screen that asked is no longer in front, or shows another target. As Sheet `onDismissComplete`. */
+export type AlertDialogResultDetail = Readonly<{
+    left?: true;
+}>;
 export type AlertDialogProps = NativeModalProps & ReasonedOpenProps<AlertDialogOpenChangeReason> & Readonly<{
     request: AlertDialogRequest;
     /** Product eligibility (for example a retry cooldown); cancel remains available. */
     confirmDisabled?: boolean;
     size?: DialogSize;
     returnFocusRef?: RefObject<ComponentRef<typeof View> | null>;
-    onResult?: (result: AlertDialogResult) => void;
+    /** The callback rendered when the question was answered, so a later target cannot receive its answer. */
+    onResult?: (result: AlertDialogResult, detail: AlertDialogResultDetail) => void;
     /** Layout-only placement; semantic size and the recipe own appearance. */
     contentStyle?: HjmCompositionStyleProp;
     /**
@@ -117,6 +130,7 @@ export type AlertDialogProps = NativeModalProps & ReasonedOpenProps<AlertDialogO
 export declare function AlertDialog({ open, defaultOpen, onOpenChange, request, confirmDisabled, size, returnFocusRef, onResult, contentStyle, onShow, surface, ...modalProps }: AlertDialogProps): import("react").JSX.Element;
 export type SheetPlacement = "bottom" | "start" | "end";
 export type SheetSize = keyof typeof sheetRecipe.sizes;
+export type SheetMinSize = keyof typeof sheetRecipe.minSizes;
 export type SheetProps = NativeModalProps & ReasonedOpenProps<SheetOpenChangeDetails["reason"]> & OverlayTitleProps & Readonly<{
     description?: string;
     children?: ReactNode;
@@ -128,6 +142,11 @@ export type SheetProps = NativeModalProps & ReasonedOpenProps<SheetOpenChangeDet
      * recipe-owned dimension into product code.
      */
     size?: SheetSize;
+    /**
+     * Least height of an `auto` bottom sheet, for a body whose height changes while it is open (search results), so the
+     * sheet does not jump. Without it the sheet is exactly as tall as its content.
+     */
+    minSize?: SheetMinSize;
     busy?: boolean;
     dismissPolicy?: Partial<SheetDismissPolicy>;
     /** Downward handle dismissal. Bottom sheets enable it by default; side reading panels opt in. */
@@ -136,8 +155,13 @@ export type SheetProps = NativeModalProps & ReasonedOpenProps<SheetOpenChangeDet
     closeLabel: string;
     returnFocusRef?: RefObject<ComponentRef<typeof View> | null>;
     safeAreaInsets?: Partial<Insets>;
+    /**
+     * `left`: the screen that opened the Sheet was no longer in front when it finished closing (overlay-scope.tsx).
+     * Clean up, but do not go on to another screen or overlay from here.
+     */
     onDismissComplete?: (detail: Readonly<{
         reason: SheetDismissReason;
+        left?: true;
     }>) => void;
     /** Layout-only placement; semantic size and the recipe own appearance. */
     contentStyle?: HjmCompositionStyleProp;
@@ -162,13 +186,12 @@ export type SheetProps = NativeModalProps & ReasonedOpenProps<SheetOpenChangeDet
     titleVisibility?: "hidden" | "visible";
 }>;
 /** Native Sheet applies policy before emitting a concrete dismissal reason. */
-export declare function Sheet({ open, defaultOpen, onOpenChange, title, accessibilityTitle, description, children, footer, placement, size, busy, dismissPolicy, swipeDirection, closeLabel, returnFocusRef, safeAreaInsets: suppliedSafeAreaInsets, onDismissComplete, contentStyle, keyboardAvoidance, scrollable, showClose, onShow, initialFocus, surface, titleVisibility, ...modalProps }: SheetProps): import("react").JSX.Element;
-export type ImmersiveOverlayOpenChangeReason = "exit-action" | "back";
+export declare function Sheet({ open, defaultOpen, onOpenChange, title, accessibilityTitle, description, children, footer, placement, size, minSize, busy, dismissPolicy, swipeDirection, closeLabel, returnFocusRef, safeAreaInsets: suppliedSafeAreaInsets, onDismissComplete, contentStyle, keyboardAvoidance, scrollable, showClose, onShow, initialFocus, surface, titleVisibility, ...modalProps }: SheetProps): import("react").JSX.Element;
+/** `programmatic`: as DialogOpenChangeReason. */
+export type ImmersiveOverlayOpenChangeReason = "exit-action" | "back" | "programmatic";
 export type ImmersiveOverlayProps = Readonly<{
     open: boolean;
-    onOpenChange: (open: boolean, detail: Readonly<{
-        reason: ImmersiveOverlayOpenChangeReason;
-    }>) => void;
+    onOpenChange: (open: boolean, detail: OpenChangeDetail<ImmersiveOverlayOpenChangeReason>) => void;
     /** Localized accessible name of the presentation. */
     label: string;
     /** Localized visible label of the exit action. */
@@ -187,6 +210,6 @@ export type ImmersiveOverlayProps = Readonly<{
  * no card, scrim or header. It joins the overlay stack (screens below keep a pending entry focus until it has torn
  * down), dismisses on back with a reason, and returns accessibility focus after the native dismissal.
  */
-export declare function ImmersiveOverlay({ open, onOpenChange, label, exitLabel, children, tools, status, returnFocusRef, onShow }: ImmersiveOverlayProps): import("react").JSX.Element;
+export declare function ImmersiveOverlay({ open: opened, onOpenChange, label, exitLabel, children, tools, status, returnFocusRef, onShow }: ImmersiveOverlayProps): import("react").JSX.Element;
 export { SheetScrollView, type SheetScrollViewProps } from "./internal/sheet-scroll-view.js";
 //# sourceMappingURL=overlays.d.ts.map

@@ -215,6 +215,8 @@ export declare const Grid: import("react").ForwardRefExoticComponent<Omit<HTMLAt
 }> & import("react").RefAttributes<HTMLDivElement>>;
 export type SectionProps = Omit<HTMLAttributes<HTMLElement>, "children" | "title"> & Readonly<{
     title?: ReactNode;
+    /** Color of the title, as `Text tone`; size, weight and place stay the section's. Omitted, `sectionRecipe.title.color`. */
+    titleTone?: TextTone;
     description?: ReactNode;
     action?: ReactNode;
     children: ReactNode;
@@ -225,6 +227,8 @@ export type SectionProps = Omit<HTMLAttributes<HTMLElement>, "children" | "title
 /** Large-text-safe semantic content section with an optional header action. */
 export declare const Section: import("react").ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children" | "title"> & Readonly<{
     title?: ReactNode;
+    /** Color of the title, as `Text tone`; size, weight and place stay the section's. Omitted, `sectionRecipe.title.color`. */
+    titleTone?: TextTone;
     description?: ReactNode;
     action?: ReactNode;
     children: ReactNode;

@@ -7,10 +7,12 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // This is the only HJM module that imports react-native-teleport (an optional peer), so it is its own subpath and is
 // not re-exported from the root entry: an app without the peer would fail to bundle the root.
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, } from "react";
-import { BackHandler, StyleSheet, View } from "react-native";
+import { BackHandler, StyleSheet, TextInput, View } from "react-native";
 import { Portal as TeleportPortal, PortalHost, PortalProvider } from "react-native-teleport";
 import { KeyboardAvoidanceContext, NestedKeyboardOwnersContext } from "./keyboard.js";
+import { createRegionKeyboardOwnership, RegionKeyboardOwnershipContext } from "./internal/region-keyboard-ownership.js";
 import { OverlayContainmentContext, } from "./internal/overlay-region-context.js";
+import { isWebRenderer } from "./internal/web-a11y.js";
 // Open order is stack order: a presenter registers (and mounts its portal) only while visible, and teleport appends
 // portals that arrive in later commits after earlier ones, so the last registered entry is also drawn on top. A
 // presenter nested in another waits for that one to register, so nesting never depends on effect order.
@@ -51,13 +53,22 @@ function createOverlayStack() {
  * Grid and DescriptionList/StatisticGroup breakpoints, ToastRegion and FloatingActionButton read the region's measured
  * size instead of the window's. Which public exports present where is listed in `@hjmds/react-native/embeddability.json`.
  */
-export function OverlayRegion({ children, safeAreaInsets, active = true, layoutStyle }) {
+export function OverlayRegion({ children, safeAreaInsets, active = true, onOpenChange, layoutStyle }) {
     // The teleport host registry is process-wide by name, and two hosts sharing one name is undefined behaviour, so
     // every mounted region gets its own name.
     const hostName = `hjm-overlay-region${useId()}`;
     const [stack] = useState(createOverlayStack);
     const entries = useSyncExternalStore(stack.subscribe, stack.getSnapshot, stack.getSnapshot);
     const open = entries.length > 0;
+    const openChange = useRef(onOpenChange);
+    openChange.current = onOpenChange;
+    const reported = useRef(false);
+    useEffect(() => {
+        if (reported.current === open)
+            return;
+        reported.current = open;
+        openChange.current?.(open);
+    }, [open]);
     const rootRef = useRef(null);
     const [layerFrame, setLayerFrame] = useState(null);
     // A field in the region owns the keyboard while it has focus: a keyboard-avoiding layout around the region stays put
@@ -65,6 +76,21 @@ export function OverlayRegion({ children, safeAreaInsets, active = true, layoutS
     const keyboardOwners = useContext(NestedKeyboardOwnersContext);
     const [claimKey] = useState(() => ({}));
     useEffect(() => () => keyboardOwners?.claim(claimKey, false), [claimKey, keyboardOwners]);
+    // The field that took focus, and whether it still has it by React Native's own record. A focused field that unmounts
+    // (a sheet closing on its save) is blurred by React Native from the unmount, and the native blur event then has no
+    // component to reach, so onBlur never comes; the claim holds only while that record names the field. 2026-12-18
+    // Utilverse QA round 19 다1: after a preview sheet was saved with its number field focused, the draft page's 고치기
+    // field stayed under the keyboard and the preview's own footer rose over it instead.
+    const focusedField = useRef(null);
+    const [holds] = useState(() => () => focusedField.current !== null && TextInput.State.currentlyFocusedInput() === focusedField.current);
+    // The other side of that claim, for the layouts inside: with an avoiding layout around the region, a keyboard raised
+    // outside it is that layout's, and the region's screens leave it alone (RegionKeyboardOwnershipContext).
+    const [ownership] = useState(() => createRegionKeyboardOwnership(holds));
+    const claimKeyboard = (field) => {
+        focusedField.current = field;
+        ownership.set(field !== null);
+        keyboardOwners?.claim(claimKey, field !== null, holds);
+    };
     // Keyboards report window coordinates; the layer (an absolute fill of this root) is compared with them. Its size is
     // also the viewport layout below reads instead of the window (useRegionViewport).
     const measure = useCallback(() => {
@@ -115,12 +141,17 @@ export function OverlayRegion({ children, safeAreaInsets, active = true, layoutS
                     // accessibilityViewIsModal is iOS-only and hides only siblings of the view that has it; hide the content
                     // explicitly so both platforms read only the overlay.
                     accessibilityElementsHidden: open, importantForAccessibility: open ? "no-hide-descendants" : "auto", 
-                    // Focus and blur bubble through the React tree, so a field in a portalled overlay reports here as well.
-                    onFocusCapture: keyboardOwners ? () => keyboardOwners.claim(claimKey, true) : undefined, onBlurCapture: keyboardOwners ? () => keyboardOwners.claim(claimKey, false) : undefined, children: _jsx(KeyboardAvoidanceContext.Provider, { value: false, children: _jsx(NestedKeyboardOwnersContext.Provider, { value: null, children: _jsx(OverlayContainmentContext.Provider, { value: containment, children: children }) }) }) }), _jsx(PortalHost, { name: hostName, style: StyleSheet.absoluteFill })] }) }));
+                    // Focus and blur bubble through the React tree, so a field in a portalled overlay reports here as well. In the
+                    // bubble phase, after the field's own handler has recorded the focus with React Native (TextInput.State),
+                    // which `holds` reads; in the capture phase that record still named the field focused before.
+                    onFocus: keyboardOwners ? (event) => claimKeyboard(event.target) : undefined, onBlur: keyboardOwners ? () => claimKeyboard(null) : undefined, children: _jsx(KeyboardAvoidanceContext.Provider, { value: false, children: _jsx(NestedKeyboardOwnersContext.Provider, { value: null, children: _jsx(RegionKeyboardOwnershipContext.Provider, { value: keyboardOwners ? ownership : null, children: _jsx(OverlayContainmentContext.Provider, { value: containment, children: children }) }) }) }) }), _jsx(PortalHost, { name: hostName, style: StyleSheet.absoluteFill })] }) }));
 }
 const styles = StyleSheet.create({
     root: { flex: 1 },
-    clip: { overflow: "hidden" },
+    // On the Web `hidden` is still a scroller: focus going to an option of a sheet that has not risen yet scrolled the whole
+    // region up and left it there (2026-12-25, Select in a Utilverse preview). `clip` cuts the same and cannot scroll.
+    // React Native has no such value or type.
+    clip: { overflow: isWebRenderer ? "clip" : "hidden" },
     content: { flex: 1 },
 });
 //# sourceMappingURL=overlay-region.js.map

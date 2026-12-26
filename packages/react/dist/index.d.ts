@@ -57,5 +57,5 @@ export { ContextMenu, type ContextMenuItem, type ContextMenuProps } from "./cont
 export { Menubar, type MenubarProps } from "./menubar.js";
 export { Asset, AssetGroup, type AssetProps, type AssetGroupProps } from "./asset.js";
 export { StatusText, type StatusTextProps } from "./status-text.js";
-export { TimePicker, type TimePickerProps } from "./time-picker.js";
+export { TimePicker, type TimePickerHandle, type TimePickerProps } from "./time-picker.js";
 //# sourceMappingURL=index.d.ts.map

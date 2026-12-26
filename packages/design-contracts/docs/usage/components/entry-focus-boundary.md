@@ -3,7 +3,7 @@
 - 단계: 컴포넌트
 - 상태: 배포
 - 지원: Web · Native
-- 적용: 미게시(2.8.2 이후)
+- 적용: 2.9.0
 - 검토일: 2026-12-07
 - 근거: 양 renderer `src/screens.tsx`의 `EntryFocusBoundary`(내부 `BottomEntryFocusBoundary` 공개). 2026-12-07 Utilverse 초안 화면에서 화면 머리 아래·작성창 위에 실행 중인 미니앱 미리보기를 넣자, 미리보기 화면의 첫 입력창이 진입 초점을 가져가 화면 위로 키보드가 올라왔다.
 - 스토리북: 없음

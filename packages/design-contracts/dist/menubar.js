@@ -47,7 +47,7 @@ export const menubarRecipe = {
         paddingHorizontal: spacing.sm,
         radius: radius.sm,
         color: semanticColors.content.body,
-        openBackground: semanticColors.canvas,
+        openBackground: semanticColors.interaction.pressed,
     },
     item: collectionItemContract,
     states: { focus: focusIndicatorContract },
@@ -63,7 +63,7 @@ export const menubarBehavior = {
     },
     web: {
         roles: ["menubar", "menuitem", "menu"],
-        keyboard: ["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End", "Enter", "Space", "Escape"],
+        keyboard: ["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End", "Enter", "Space", "Escape", "Typeahead"],
         focus: "roving",
         dismiss: ["escape", "outside"],
     },

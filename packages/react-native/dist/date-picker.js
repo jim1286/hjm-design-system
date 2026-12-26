@@ -1,23 +1,50 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import {} from "@hjmds/design-contracts/components/calendar";
-import { datePickerRecipe, isDatePickerMonthOwned, resolveDatePickerMonthActions, resolveDatePickerMonthPage, resolveDatePickerOpeningMonth, resolveDatePickerTriggerText, validateDatePickerDescriptor, } from "@hjmds/design-contracts/components/date-picker";
+import { datePickerRecipe, readDatePickerDescriptor, isDatePickerMonthOwned, resolveDatePickerMonthActions, resolveDatePickerMonthPage, resolveDatePickerOpeningMonth, resolveDatePickerTriggerText, validateDatePickerDescriptor, } from "@hjmds/design-contracts/components/date-picker";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
-import { glyph } from "@hjmds/design-contracts/foundations";
+import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
+import { visibleControlHeight } from "@hjmds/design-contracts/components/design-system-provider";
+import { glyph, opacity as opacityToken, spacing } from "@hjmds/design-contracts/foundations";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, findNodeHandle, Pressable, View } from "react-native";
 import { IconButton } from "./actions.js";
 import { Calendar } from "./calendar.js";
 import CalendarIcon from "lucide-react-native/icons/calendar";
 import X from "lucide-react-native/icons/x";
+import { warnUnreadValue } from "./internal/diagnostics.js";
+import { fieldActionOverhang, FieldLabel, FieldMessage, useFieldControlFrame } from "./internal/field-frame.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { Sheet } from "./overlays.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
+/**
+ * The picker's sheet in DatePicker's own reasons, which Web uses too: its close button there also reports `trigger`.
+ * A swipe has no Web counterpart and cancels like a press outside.
+ */
+function datePickerDismissReason(reason) {
+    switch (reason) {
+        case "back":
+        case "escape":
+            return "escape";
+        case "outside":
+        case "swipe":
+            return "outside";
+        case "close-action":
+        case "trigger":
+            return "trigger";
+        case "programmatic":
+            return "programmatic";
+    }
+}
 /** Native single-date trigger backed by the canonical Sheet overlay. */
 // UI control labels keep the ui font even when their metric variant is body; content still uses reading.
-export function DatePicker({ descriptor, monthLabel, composeAccessibleName, previousMonth, nextMonth, monthNavigationLabels, clearLabel, closeLabel, size = "medium", description, error, renderCellContent, safeAreaInsets, layoutStyle, }) {
+export function DatePicker({ descriptor: given, monthLabel, composeAccessibleName, previousMonth, nextMonth, monthNavigationLabels, clearLabel, closeLabel, size = "medium", description, error, renderCellContent, safeAreaInsets, layoutStyle, }) {
+    const descriptor = readDatePickerDescriptor(given);
+    const givenDate = given.selectedDate ?? given.defaultSelectedDate;
+    if (givenDate != null && (descriptor.selectedDate ?? descriptor.defaultSelectedDate) == null)
+        warnUnreadValue("DatePicker", givenDate);
     validateDatePickerDescriptor(descriptor);
-    const { colors, environment, tokens } = useHjmNativeTheme();
+    const { colors, environment } = useHjmNativeTheme();
     const controlledOpen = descriptor.open !== undefined;
     const [internalOpen, setInternalOpen] = useState(descriptor.defaultOpen ?? false);
     const open = controlledOpen ? descriptor.open === true : internalOpen;
@@ -90,9 +117,17 @@ export function DatePicker({ descriptor, monthLabel, composeAccessibleName, prev
         : page.grid;
     const label = descriptor.label ?? descriptor.accessibilityLabel;
     const triggerText = resolveDatePickerTriggerText(descriptor);
+    const frame = useFieldControlFrame({ invalid: Boolean(descriptor.invalid || error), minHeight: datePickerRecipe.sizes[size].minHeight, paddingHorizontal: datePickerRecipe.sizes[size].paddingHorizontal });
+    const clearTarget = visibleControlHeight(iconButtonRecipe.sizes.medium.diameter, environment.minimumVisualTarget);
+    /** From the inside of the frame's border to the clear button. */
+    const clearEnd = datePickerRecipe.sizes[size].paddingHorizontal - fieldActionOverhang(clearTarget, glyph.sm);
     // Trigger height and inset use the shared datePickerRecipe instead of the old
     // divergent Web/Native dimensions (2026-10-06 alignment).
-    return (_jsxs(View, { style: [{ gap: 6 }, layoutStyle], children: [descriptor.label === undefined ? null : _jsx(Text, { emphasis: "strong", variant: "label", style: descriptor.disabled ? { opacity: fieldRecipe.disabledOpacity } : undefined, children: descriptor.label }), _jsxs(View, { style: { alignItems: "center", direction: environment.direction, flexDirection: "row", opacity: descriptor.disabled ? fieldRecipe.disabledOpacity : 1 }, children: [_jsxs(Pressable, { accessibilityLabel: descriptor.accessibilityLabel ?? `${label}, ${triggerText}`, accessibilityRole: "button", accessibilityState: { disabled: descriptor.disabled || descriptor.readOnly, expanded: open }, disabled: descriptor.disabled || descriptor.readOnly, onPress: () => !descriptor.readOnly && requestOpen(!open, "trigger"), ref: returnFocusRef, style: ({ pressed }) => ({ alignItems: "center", backgroundColor: colors.bg, borderColor: descriptor.invalid || error ? colors.danger : colors.borderControl, borderRadius: tokens.radius[datePickerRecipe.frame.radius], borderWidth: datePickerRecipe.frame.borderWidth, flex: 1, flexDirection: "row", gap: 8, minHeight: datePickerRecipe.sizes[size].minHeight, opacity: pressed ? 0.72 : 1, paddingHorizontal: datePickerRecipe.sizes[size].paddingHorizontal }), children: [_jsx(LucideGlyph, { icon: CalendarIcon, size: glyph[datePickerRecipe.sizes[size].glyph], color: colors.textMuted }), _jsx(Text, { fontRole: "ui", style: { color: descriptor.displayValue === null ? colors.textMuted : colors.textBody }, children: triggerText })] }), selectedDate === null ? null : (_jsx(IconButton, { label: clearLabel, tone: "ghost", disabled: descriptor.disabled === true || descriptor.readOnly === true, onPress: () => commit(null, "clear"), children: _jsx(LucideGlyph, { icon: X, size: glyph.sm, color: colors.textMuted }) }))] }), description === undefined ? null : _jsx(Text, { tone: "muted", variant: "label", children: description }), error === undefined ? null : _jsx(Text, { accessibilityLiveRegion: "assertive", style: { color: colors.danger }, variant: "label", children: error }), _jsx(Sheet, { closeLabel: closeLabel, onOpenChange: (next) => { if (!next)
-                    requestOpen(false, "outside"); }, open: open, returnFocusRef: returnFocusRef, ...(safeAreaInsets === undefined ? {} : { safeAreaInsets }), title: label, children: _jsx(Calendar, { descriptor: { ...pagedDescriptor, grid: calendarGrid, monthLabel: page.monthLabel, selectedDate, onSelectionChange: (date) => commit(date, "activate") }, composeAccessibleName: composeAccessibleName, size: size, ...monthActions, ...(renderCellContent ? { renderCellContent } : {}) }) })] }));
+    return (_jsxs(View, { style: [{ gap: fieldRecipe.label.gap }, layoutStyle], children: [descriptor.label === undefined ? null : _jsx(FieldLabel, { ...(descriptor.disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {}), children: descriptor.label }), _jsxs(View, { style: { alignItems: "center", direction: environment.direction, flexDirection: "row", opacity: descriptor.disabled ? fieldRecipe.disabledOpacity : 1 }, children: [_jsxs(Pressable, { accessibilityLabel: descriptor.accessibilityLabel ?? `${label}, ${triggerText}`, accessibilityRole: "button", accessibilityState: { disabled: descriptor.disabled || descriptor.readOnly, expanded: open }, disabled: descriptor.disabled || descriptor.readOnly, onPress: () => !descriptor.readOnly && requestOpen(!open, "trigger"), ref: returnFocusRef, style: ({ pressed }) => ({ ...frame.style, flex: 1, gap: spacing.xs, opacity: pressed ? opacityToken.pressed : 1,
+                            // The clear button sits inside the frame, as Web, so picking a date never changes the frame's width.
+                            ...(selectedDate === null ? {} : { paddingEnd: clearEnd + clearTarget }) }), children: [_jsx(LucideGlyph, { icon: CalendarIcon, size: glyph[datePickerRecipe.sizes[size].glyph], color: colors.textMuted }), _jsx(Text, { fontRole: "ui", variant: datePickerRecipe.sizes[size].textVariant, style: { flex: 1, minWidth: 0, color: descriptor.displayValue === null ? colors.textMuted : colors.textBody }, children: triggerText }), frame.ring] }), selectedDate === null ? null : (_jsx(View, { pointerEvents: "box-none", style: { bottom: 0, end: fieldRecipe.borderWidth + clearEnd, justifyContent: "center", position: "absolute", top: 0 }, children: _jsx(IconButton, { label: clearLabel, tone: "ghost", disabled: descriptor.disabled === true || descriptor.readOnly === true, onPress: () => commit(null, "clear"), children: _jsx(LucideGlyph, { icon: X, size: glyph.sm, color: colors.textMuted }) }) }))] }), _jsx(FieldMessage, { ...(error === undefined ? {} : { error }), ...(description === undefined ? {} : { supportText: description }) }), _jsx(Sheet, { closeLabel: closeLabel, onOpenChange: (next, detail) => { if (!next)
+                    requestOpen(false, datePickerDismissReason(detail.reason)); }, open: open, returnFocusRef: returnFocusRef, ...(safeAreaInsets === undefined ? {} : { safeAreaInsets }), 
+                // A month is taller than a landscape phone's sheet; without this its last weeks were cut (2026-12-23 B-02).
+                scrollable: true, title: label, children: _jsx(Calendar, { descriptor: { ...pagedDescriptor, grid: calendarGrid, monthLabel: page.monthLabel, selectedDate, onSelectionChange: (date) => commit(date, "activate") }, composeAccessibleName: composeAccessibleName, size: size, ...monthActions, ...(renderCellContent ? { renderCellContent } : {}) }) })] }));
 }
 //# sourceMappingURL=date-picker.js.map

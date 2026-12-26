@@ -3,7 +3,7 @@
 - 단계: 컴포넌트
 - 상태: 배포
 - 지원: Native
-- 적용: 미게시(2.9.0 이후)
+- 적용: 2.10.0
 - 검토일: 2026-12-25
 - 근거: `src/cell-trace.ts`(`cellTraceRecipe`·`validateCellTrace`·`cellBox`·`cellLine`·`linkCells`), `src/cell-grid.ts`(`cellGridRecipe`·`resolveCellGridLayout`), Native `src/cell-trace.tsx`. 독립 계약 문서 없음(supplemental)
 - 스토리북: `배포/컴포넌트/입력/칸 격자`

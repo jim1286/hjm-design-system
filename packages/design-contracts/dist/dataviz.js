@@ -14,8 +14,8 @@ import { stroke, typography } from "./foundations.js";
  * 색이라 "3번 계열"에 쓰면 사용자가 경고로 읽는다.
  */
 export const datavizSeriesPalette = {
-    light: ["#2563eb", "#db2777", "#0d9488", "#b45309", "#7c3aed", "#0369a1", "#9d174d", "#4d7c0f"],
-    dark: ["#60a5fa", "#f472b6", "#2dd4bf", "#fbbf24", "#a78bfa", "#38bdf8", "#fb7185", "#a3e635"],
+    light: ["#0369a1", "#db2777", "#0d9488", "#b45309", "#7c3aed", "#2563eb", "#9d174d", "#4d7c0f"],
+    dark: ["#38bdf8", "#f472b6", "#2dd4bf", "#fbbf24", "#a78bfa", "#60a5fa", "#fb7185", "#a3e635"],
 };
 export const datavizSeriesCount = datavizSeriesPalette.light.length;
 /**
@@ -35,8 +35,8 @@ export function resolveDatavizSeriesColor(theme, index) {
  * 빨강–파랑은 계열 0번 파랑과 같은 계통이며, 셀에는 `dataTableFamilyRecipe.heatAlpha` 농도로만 칠한다.
  */
 export const datavizDivergingPalette = {
-    light: { high: "#dc2626", low: "#2563eb" },
-    dark: { high: "#f87171", low: "#60a5fa" },
+    light: { high: "#dc2626", low: "#0369a1" },
+    dark: { high: "#f87171", low: "#38bdf8" },
 };
 export function resolveDatavizDivergingColors(theme) {
     return datavizDivergingPalette[theme];

@@ -86,6 +86,7 @@ export type ScreenLayoutProps = Readonly<{
      */
     initialFocus?: ScreenInitialFocus;
 }>;
+/** Shared screen shell. Routing, data, permission checks and mutation state remain product-owned. */
 export declare function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility, headerAlignment, header, contentInset, contentAlignment, surface, presentation: suppliedPresentation, exit, actions, notice, footer, state, stateAction, loadingIndicator, loadingPlaceholder, children, scroll, as: Element, className, layoutStyle, initialFocus }: ScreenLayoutProps): import("react").JSX.Element;
 /**
  * Style for a product scroller that owns the body with `scroll="content"`: it reaches across the body gutter
@@ -301,7 +302,8 @@ export type CompositionLayoutProps = Readonly<{
     stateAction?: ReactNode;
     /**
      * Room the loading/empty/error/restricted replacement keeps in place so it centers without a parent height
-     * (`screenPatternRecipe.compositionState`: compact 96 · regular 160 · large 220; `fit` = its own height).
+     * (`screenPatternRecipe.compositionState`: compact 96 · regular 160 · large 220; `fit` = its own height). `fill` grows into the height the column parent has left
+     * (a ScreenLayout body, or a Stack in it with `layoutStyle={{ flexGrow: 1 }}`).
      * Ready content is not affected.
      */
     stateHeight?: CompositionStateHeight;

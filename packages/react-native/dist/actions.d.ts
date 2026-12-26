@@ -4,10 +4,12 @@ import type { SemanticIconName } from "@hjmds/design-contracts/components/icon";
 import { type ElevationStep } from "@hjmds/design-contracts/foundations";
 import { type LinkSize, type LinkTone, type IconButtonEdge, type IconButtonTone as ContractIconButtonTone, type IconButtonShape, type IconButtonSize } from "@hjmds/design-contracts/recipes";
 import { type ButtonAlign as ContractButtonAlign, type ButtonAppearance as ContractButtonAppearance, type ButtonEdge as ContractButtonEdge, type ButtonShape as ContractButtonShape, type ButtonSize as ContractButtonSize, type ButtonTone as ContractButtonTone } from "@hjmds/design-contracts/recipes/base";
-import { forwardRef, type ReactElement, type ReactNode, type Ref } from "react";
+import { forwardRef, type ReactElement, type ReactNode } from "react";
 import { type View as NativeView, type PressableProps } from "react-native";
+import { type PressMotion } from "./internal/pressable-surface.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { type NativeIconRenderProps } from "./primitives.js";
+export type { PressMotion };
 export type ButtonTone = ContractButtonTone;
 export type ButtonSize = ContractButtonSize;
 export type ButtonShape = ContractButtonShape;
@@ -46,6 +48,8 @@ export type ButtonProps = Omit<PressableProps, "accessibilityRole" | "accessibil
      */
     edge?: ButtonEdge;
     fullWidth?: boolean;
+    /** `none` keeps the pressed opacity and drops the shrink, for a button tapped in quick succession. */
+    pressMotion?: PressMotion;
     hitSlop?: PressableProps["hitSlop"];
     accessibilityState?: PressableProps["accessibilityState"];
     /** Canonical layout-only placement. Controlled visual and state keys are excluded. */
@@ -84,6 +88,8 @@ export type IconButtonProps = Omit<PressableProps, "accessibilityLabel" | "acces
     elevation?: ElevationStep;
     /** Keep the busy control discoverable by default; opt in only for legacy disabled semantics. */
     disableWhileLoading?: boolean;
+    /** `none` keeps the pressed opacity and drops the shrink, for a button tapped in quick succession. */
+    pressMotion?: PressMotion;
     hitSlop?: PressableProps["hitSlop"];
     accessibilityState?: PressableProps["accessibilityState"];
     renderLoadingIndicator?: (props: Readonly<{
@@ -154,37 +160,5 @@ export type LinkProps = Omit<PressableProps, "accessibilityLabel" | "accessibili
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 export declare function Link({ descriptor, onNavigate, leading, trailing, renderIcon, accessibilityHint, tone, size, layoutStyle, ...props }: LinkProps): import("react").JSX.Element;
-export type BottomCTAAction = Readonly<{
-    label: string;
-    onPress: NonNullable<PressableProps["onPress"]>;
-    accessibilityLabel?: string;
-    accessibilityHint?: string;
-    disabled?: boolean;
-    loading?: boolean;
-    loadingLabel?: ReactNode;
-    size?: ButtonSize;
-    tone?: ButtonTone;
-    /** Decorative Button adornments; label remains the action name. */
-    leading?: ReactNode;
-    trailing?: ReactNode;
-    /**
-     * Ref to this action's button. Native overlays return focus only to an explicit target
-     * (`ImmersiveOverlay`/`Dialog` `returnFocusRef`), so the action that opens one must expose its button
-     * (2026-10-18 Utilverse display board: focus did not come back after closing the board).
-     */
-    buttonRef?: Ref<ComponentRef<typeof NativeView>>;
-}>;
-export type BottomCTAProps = Readonly<{
-    primaryAction: BottomCTAAction;
-    /** A second HJM action descriptor or an arbitrary product-owned action node. */
-    secondaryAction?: BottomCTAAction | ReactNode;
-    description?: string;
-    accessibilityLabel?: string;
-    safeAreaBottom?: number;
-    /** Canonical layout-only placement. Controlled visual keys are excluded. */
-    layoutStyle?: HjmCompositionStyleProp;
-    testID?: string;
-}>;
-/** Native sticky-action content; products own its screen-edge positioning. */
-export declare function BottomCTA({ primaryAction, secondaryAction, description, accessibilityLabel, safeAreaBottom, layoutStyle, testID, ...removedProps }: BottomCTAProps): import("react").JSX.Element;
+export { BottomCTA, type BottomCTAAction, type BottomCTAProps } from "./bottom-cta.js";
 //# sourceMappingURL=actions.d.ts.map

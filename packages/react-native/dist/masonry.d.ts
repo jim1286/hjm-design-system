@@ -5,7 +5,7 @@ export type MasonryProps<T> = {
     keyExtractor: (item: T) => string;
     renderItem: (item: T, index: number) => ReactNode;
     getItemHeight: (item: T, itemWidth: number) => number;
-    /** Slot width. Omit it and Masonry measures its own slot with onLayout; before the first measurement nothing is drawn. */
+    /** Slot width. Omit it and Masonry measures its own slot, before the first paint; in a hidden slot nothing is drawn until it is shown. */
     width?: number;
     /** Fixed column count. Omit it and the count follows the width (`masonryRecipe.minItemWidth`). */
     columns?: number;

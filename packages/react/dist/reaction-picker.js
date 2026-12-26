@@ -1,5 +1,6 @@
 "use client";
 import { jsxs as _jsxs, jsx as _jsx } from "react/jsx-runtime";
+import { revealFocused } from "./internal/reveal-focused.js";
 import { useLayoutEffect, useRef, useState } from "react";
 import { nextReaction, validateReactions, resolveReactionOptions } from "@hjmds/design-contracts/reactions";
 import { Button } from "./actions.js";
@@ -26,7 +27,7 @@ export function ReactionPicker({ label, options, value, onValueChange, disabled 
     // A catalog-only button unmounts on collapse: refocus the toggle, not <body>. Inert hosts restore their own trigger.
     useLayoutEffect(() => { const node = root.current; if (refocus.current && !showingAll && node && !node.closest("[inert]") && !node.contains(document.activeElement))
         toggle.current?.focus(); refocus.current = false; });
-    return _jsxs("div", { ref: root, role: "group", "aria-label": label, className: "hjm-reaction-picker", "data-layout": layout, "data-expanded": showingAll || undefined, style: layoutStyle, children: [_jsx("div", { className: "hjm-reaction-picker__options", children: visible.map(option => {
+    return _jsxs("div", { ref: root, role: "group", "aria-label": label, className: "hjm-reaction-picker", "data-layout": layout, "data-expanded": showingAll || undefined, style: layoutStyle, children: [_jsx("div", { className: "hjm-reaction-picker__options", onFocus: revealFocused, children: visible.map(option => {
                     const glyph = _jsxs("span", { "aria-hidden": "true", className: "hjm-reaction-picker__glyph", children: [option.emoji, option.count === undefined ? null : ` ${option.count}`] });
                     const selected = value === option.id;
                     return chips

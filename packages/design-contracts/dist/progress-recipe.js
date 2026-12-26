@@ -36,8 +36,8 @@ export function resolveProgressSegments(value, max, count, shape) {
         throw new RangeError("Progress segments must be an integer of at least two");
     if (shape !== "linear" || value === undefined)
         throw new TypeError("Progress segments require determinate linear progress");
-    if (!Number.isFinite(max) || max <= 0 || !Number.isFinite(value) || value < 0 || value > max)
-        throw new RangeError("Progress value must be between zero and a positive finite max");
+    if (!Number.isFinite(max) || max <= 0 || !Number.isFinite(value))
+        throw new RangeError("Progress needs a finite value and a positive finite max");
     return Array.from({ length: count }, (_, index) => Math.max(0, Math.min(1, value / max * count - index)));
 }
 //# sourceMappingURL=progress-recipe.js.map

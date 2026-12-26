@@ -21,4 +21,5 @@ export const ScreenBodyScrollContext = createContext(null);
  * title 24, avatar about 49 from the sheet edge). Web: `.hjm-sheet .hjm-screen` in styles.css.
  */
 export const HostInlineInsetContext = createContext(false);
+export const ScreenBodyViewportContext = createContext(null);
 //# sourceMappingURL=screen-body-inset.js.map

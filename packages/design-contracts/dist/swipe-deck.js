@@ -64,14 +64,24 @@ const actionTones = {
     },
 };
 export const swipeDeckRecipe = {
-    defaults: { cardAspectRatio: "portrait", tone: "neutral" },
+    defaults: { cardAspectRatio: "portrait", tone: "neutral", undoPresentation: "icon" },
     /** Cards drawn at once: the top, the one behind, and the one leaving. Others are not mounted. */
     mountedCards: 3,
-    card: { radius: "lg", tone: "default", borderWidth: stroke.default },
+    /**
+     * `minHeight`: the least a card shrinks to so that the deck ends inside a screen-scrolled body's viewport (a deck that
+     * starts lower than that keeps this height and the body scrolls to it). Room for a direction pill in each top corner
+     * (`hint`) above a line of the card's own content.
+     */
+    card: { radius: "lg", tone: "default", borderWidth: stroke.default, minHeight: 160 },
     /** Space between the card area and the button row. */
     gap: spacing.md,
     /** Left action · (up action) · right action as large IconButtons; undo is a small ghost IconButton at the row start. */
-    buttons: { size: "large", gap: spacing.lg, undo: { size: "small", tone: "ghost" } },
+    /**
+     * `undo.text`: the undo as a small ghost Button with its label (2026-12-13 Utilverse QA: a lone undo glyph beside the
+     * large direction buttons in a quiz was not read as "back to the previous card"). Same size step and tone as the
+     * icon, so the row keeps its weight; the label is the product's.
+     */
+    buttons: { size: "large", gap: spacing.lg, undo: { size: "small", tone: "ghost", text: { size: "small", tone: "ghost" } } },
     /** The flat pill in the card's top corner opposite the drag: the direction's icon and label (Tag recipe size). */
     hint: {
         inset: spacing.md,
@@ -162,7 +172,11 @@ export function swipeDeckDirectionForKey(key) {
         return "up";
     return null;
 }
-/** Keys unique and non-empty; every action labelled; undo given as a handler and label together. */
+/**
+ * Keys unique and non-empty; every action labelled; undo given as a handler and label together. With the `icon`
+ * presentation (default) `label` means label and icon; with `text` the icon is not drawn, so passing one is refused
+ * rather than silently dropped (`icon`).
+ */
 export function validateSwipeDeck(input) {
     if (!input.label.trim())
         throw new TypeError("SwipeDeck requires a label");
@@ -176,5 +190,10 @@ export function validateSwipeDeck(input) {
         throw new TypeError("SwipeDeck actions require labels");
     if (input.undo.handler !== input.undo.label)
         throw new TypeError("SwipeDeck onUndo and undoLabel go together");
+    const presentation = input.undo.presentation ?? swipeDeckRecipe.defaults.undoPresentation;
+    if (presentation !== "icon" && presentation !== "text")
+        throw new TypeError(`Unsupported SwipeDeck undoPresentation: ${String(presentation)}`);
+    if (presentation === "text" && input.undo.icon)
+        throw new TypeError("SwipeDeck undoPresentation=\"text\" draws no undoIcon; omit it");
 }
 //# sourceMappingURL=swipe-deck.js.map

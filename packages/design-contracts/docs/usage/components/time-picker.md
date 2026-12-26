@@ -3,7 +3,7 @@
 - 단계: 컴포넌트
 - 상태: 배포
 - 지원: Web · Native
-- 적용: 미게시(1.34.0 이후)
+- 적용: 1.35.0
 - 검토일: 2026-10-23
 - 근거: [TimePicker](../../time-picker.md), `src/time-picker.ts`의 `timePickerRecipe`, 양 renderer `src/time-picker.tsx`
 - 스토리북: `배포/컴포넌트/입력/시각 선택`

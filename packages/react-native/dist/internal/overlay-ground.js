@@ -1,0 +1,70 @@
+import { jsx as _jsx } from "react/jsx-runtime";
+import { useContext } from "react";
+import { KeyboardAvoidanceContext } from "../keyboard.js";
+import { AvatarSlotContext } from "./avatar-slot.js";
+import { BottomNavigationInsetContext, BottomNavigationInsetReporterContext } from "./bottom-navigation-inset.js";
+import { CalendarPaintContext } from "./calendar-paint.js";
+import { FilledSlotContext } from "./filled-slot.js";
+import { GlyphAppearanceContext, IconInkContext } from "./glyph-appearance.js";
+import { HiddenPaneContext } from "./hidden-pane.js";
+import { RaisedSurfaceContext } from "./raised-surface.js";
+import { HostInlineInsetContext, ScreenBodyInsetContext, ScreenBodyScrollContext, ScreenBodyViewportContext } from "./screen-body-inset.js";
+import { ScreenFooterContext, ScreenHeaderEdgeReporterContext } from "./screen-footer.js";
+import { ContentBelowContext, ContentBelowReporterContext } from "./scroll-edge-fade.js";
+import { SheetBodyContext, SheetBodyScrollContext } from "./sheet-body-scroll.js";
+import { AuthScreenHeroContext, FieldInvalidContext, ListItemLeadingContext, ListItemMotionContext, MediaAlbumPageContext, ProfileEditContext, ScreenRefreshContext } from "./slot-contexts.js";
+import { FrameContentContext, noFrameEdges, RowFrameEdgesContext, SurfaceFrameContext } from "./surface-frame.js";
+import { InheritedTextAlignContext } from "./text-align.js";
+import { InheritedTextColorContext } from "./text-colors.js";
+const cut = (Target, value) => children => _jsx(Target.Provider, { value: value, children: children });
+/**
+ * Everything a component says to the content of its own box. A new context belongs here unless it is one of those below.
+ *
+ * Left alone, because they are as true inside an overlay as where it was opened: the theme, brand palette and safe area
+ * (provider.tsx); the toast region and the alert queue, services an overlay calls; the region that contains overlays, the
+ * overlay stack and the focus layers, which exist to cross overlays; ListMotion, whose rows are named members and not
+ * whatever happens to be inside; and what coordinates touch and focus events, which bubble along the React tree through
+ * an overlay (SheetScrollOwnership: a drag area in a Dialog opened from a Sheet must still hold that Sheet;
+ * NestedKeyboardOwners, RegionKeyboardOwnership: whose keyboard is up).
+ */
+const cuts = [
+    // The card, list row or slot around it.
+    cut(SurfaceFrameContext, null), cut(FrameContentContext, null), cut(RowFrameEdgesContext, noFrameEdges),
+    cut(ListItemLeadingContext, null), cut(ListItemMotionContext, null), cut(FilledSlotContext, false), cut(AvatarSlotContext, null), cut(MediaAlbumPageContext, null),
+    // The ink and alignment of the ground it was declared on.
+    cut(InheritedTextColorContext, undefined), cut(InheritedTextAlignContext, undefined),
+    cut(GlyphAppearanceContext, null), cut(IconInkContext, null),
+    cut(FieldInvalidContext, false), cut(CalendarPaintContext, null), cut(AuthScreenHeroContext, {}), cut(ProfileEditContext, undefined),
+    // The screen it covers: its body, footer, bars and refresh, and a Sheet's pull.
+    cut(ScreenBodyInsetContext, 0), cut(ScreenBodyScrollContext, null), cut(ScreenBodyViewportContext, null),
+    cut(ScreenFooterContext, null), cut(ScreenHeaderEdgeReporterContext, null), cut(ScreenRefreshContext, null),
+    cut(ContentBelowContext, undefined), cut(ContentBelowReporterContext, null),
+    cut(BottomNavigationInsetContext, 0), cut(BottomNavigationInsetReporterContext, null),
+    cut(SheetBodyContext, false), cut(SheetBodyScrollContext, null), cut(HiddenPaneContext, false),
+    // A layout around it does not lift the overlay above the keyboard; one that lifts itself says so to its own body.
+    cut(KeyboardAvoidanceContext, false),
+];
+/**
+ * An overlay is a ground of its own: what the place it was declared in says to its own content does not reach into it,
+ * although React context does. Every overlay, and every bare `Modal` here, wraps its content in this one.
+ */
+export function OverlayGround({ raised = false, padsInline = false, children }) {
+    return _jsx(RaisedSurfaceContext.Provider, { value: raised, children: _jsx(HostInlineInsetContext.Provider, { value: padsInline, children: cuts.reduceRight((content, apply) => apply(content), children) }) });
+}
+// What decides how content looks where it stands. Nothing here reports back to that place or measures it.
+const look = (Target) => () => cut(Target, useContext(Target));
+const looks = [
+    look(SurfaceFrameContext), look(FrameContentContext), look(RowFrameEdgesContext), look(AvatarSlotContext),
+    look(InheritedTextColorContext), look(InheritedTextAlignContext), look(GlyphAppearanceContext), look(IconInkContext),
+    look(FieldInvalidContext), look(CalendarPaintContext), look(AuthScreenHeroContext), look(ProfileEditContext),
+    look(RaisedSurfaceContext),
+];
+/**
+ * For an overlay that draws the content of the place it was opened from once more (the hold menu's preview): called
+ * where the overlay is declared, it dresses that one copy as the original is, inside an OverlayGround that ends the rest.
+ */
+export function useDeclaredLook() {
+    const worn = looks.map(read => read());
+    return children => worn.reduceRight((content, apply) => apply(content), children);
+}
+//# sourceMappingURL=overlay-ground.js.map

@@ -48,7 +48,7 @@ export function CorrelationMatrix(props) {
 }
 export function TargetSummary(props) {
     const summary = resolveTarget(props.actual, props.target), label = props.summaryLabel(summary);
-    return _jsxs(Stack, { gap: "sm", children: [_jsx(Statistic, { descriptor: { id: "target-summary", label: props.label, value: props.formatActual(summary.actual), hint: label } }), summary.progress === null ? null : _jsx(Progress, { "aria-label": props.label, value: summary.progress, max: 1, valueText: label })] });
+    return _jsxs(Stack, { gap: "sm", children: [_jsx(Statistic, { density: "hero", descriptor: { id: "target-summary", label: props.label, value: props.formatActual(summary.actual), hint: label } }), summary.progress === null ? null : _jsx(Progress, { "aria-label": props.label, value: summary.progress, max: 1, valueText: label })] });
 }
 export function HistogramExplorer(props) {
     if (!props.binCounts.length || !props.binCounts.includes(props.binCount) || new Set(props.binCounts).size !== props.binCounts.length)

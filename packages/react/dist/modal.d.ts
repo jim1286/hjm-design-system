@@ -50,7 +50,7 @@ export declare function useOpenState<Detail>({ open, defaultOpen, onOpenChange, 
     open?: boolean;
     defaultOpen?: boolean;
     onOpenChange?: (open: boolean, detail: Detail) => void;
-}>): readonly [boolean, (nextOpen: boolean, detail: Detail) => void];
+}>): readonly [boolean, (nextOpen: boolean, detail: Detail) => void, number];
 export declare function getFocusable(container: HTMLElement): HTMLElement[];
 export type ActiveModal = Readonly<{
     element: HTMLElement;

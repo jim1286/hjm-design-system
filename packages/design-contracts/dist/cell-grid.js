@@ -32,7 +32,7 @@ const sharedTones = {
 export const cellGridRecipe = {
     /** A board beyond 100 cells is a list or a canvas, not a grid of individually announced buttons. */
     maxCells: 100,
-    defaults: { variant: "board", tone: "neutral" },
+    defaults: { variant: "board", tone: "neutral", selectedEdge: "flush" },
     variants: {
         board: {
             columns: { min: 2, max: 10 },
@@ -69,21 +69,22 @@ export const cellGridRecipe = {
                 unframed: {
                     background: themeColor(buttonRecipe.tones.secondary.background),
                     content: themeColor(buttonRecipe.tones.secondary.content),
-                    border: themeColor(buttonRecipe.tones.secondary.border),
+                    border: themeColor(buttonRecipe.tones.secondary.border, buttonRecipe.tones.secondary.borderAlpha),
                 },
                 framed: {
                     background: themeColor(buttonRecipe.tones.secondary.background),
                     content: themeColor(buttonRecipe.tones.secondary.content),
-                    border: themeColor(buttonRecipe.tones.secondary.border),
+                    border: themeColor(buttonRecipe.tones.secondary.border, buttonRecipe.tones.secondary.borderAlpha),
                 },
             },
             /**
              * A function key (clear, delete, sign) set apart from the outlined digit keys. Body-colour text so it does not
              * read as switched off (`muted` does); not the ghost button's bare key, which leaves a hole in the key rows.
-             * The brand's pale surface, not the neutral sunken grey: grey plates as backgrounds are out (2026-12-08 owner
-             * rule, the Utilverse calculator's C · ⌫ · % · +/− keys, 2026-12-09 QA). A selected key keeps its brand stroke.
+             * The digit key's own surface with the lighter card hairline (2026-12-23). The pale brand plate before it, chosen
+             * because grey plates are out (2026-12-08 owner rule), read as a selected key beside white ones in the iOS captures.
+             * A selected key keeps its brand stroke.
              */
-            quiet: { background: semanticColors.surface.brand, content: semanticColors.content.primary, border: null },
+            quiet: { background: semanticColors.surface.default, content: semanticColors.content.primary, border: semanticColors.border.default },
         },
     },
     tones: sharedTones,
@@ -105,8 +106,11 @@ export const cellGridRecipe = {
     /**
      * On filled tones (`brand`, `category*`) the brand stroke would sit on the same hue as the fill, so a selected filled
      * cell is outlined with its own content ink instead (`cellGridSelectionUsesContent`).
+     *
+     * `insetBy` is how far inside that ink outline stands with `selectedEdge: "inset"`. On the edge it meets the board
+     * frame at about 1.2:1, so the cell only looks 2pt smaller; inside, the fill is on both sides (4.6:1 or more).
      */
-    selected: { border: semanticColors.content.brand, width: stroke.strong },
+    selected: { border: semanticColors.content.brand, width: stroke.strong, insetBy: stroke.strong },
     disabled: { opacity: opacity.disabled },
     /**
      * Pressing is the most frequent action on a board, so the frequency rule allows only the state layer: it appears at
@@ -156,7 +160,8 @@ export function validateCellGrid(input) {
  * Cell and board size for a measured slot. Cell width is `floor((slot − frame padding × 2 − gap × (columns − 1)) /
  * columns)` — whole points, so no fractional seam opens between cells — and the board is centred in what remains. When
  * the slot's height is bounded (`height` > 0) the board also fits the height: a board keeps its cell ratio and shrinks,
- * a keypad shortens its keys. A cell below the variant minimum (board 32, keypad 44 wide / 52 high) is rejected.
+ * a keypad shortens its keys. A cell below the variant minimum (board 32, keypad 44 wide / 52 high) is rejected, or with
+ * `belowMinimum: "shrink"` drawn at the size that fits.
  */
 export function resolveCellGridLayout(input) {
     validateGeometry(input);
@@ -181,7 +186,12 @@ export function resolveCellGridLayout(input) {
                 cellHeight = rowSpace;
         }
     }
-    if (cellWidth < recipe.minCellWidth || cellHeight < recipe.minCellHeight) {
+    if (input.belowMinimum === "shrink") {
+        // A slot narrower than the gaps alone leaves nothing to divide.
+        cellWidth = Math.max(1, cellWidth);
+        cellHeight = Math.max(1, cellHeight);
+    }
+    else if (cellWidth < recipe.minCellWidth || cellHeight < recipe.minCellHeight) {
         throw new RangeError(`CellGrid ${variant} cells would be ${cellWidth}×${cellHeight}, below the ${recipe.minCellWidth}×${recipe.minCellHeight} minimum; use fewer columns or a larger slot`);
     }
     const frameRadius = framed ? cellGridRecipe.frame.radius : null;
@@ -233,6 +243,10 @@ export function resolveCellGridCategoryColors(tone, theme, palette) {
 /** Whether a selected cell of this tone is outlined with its own content ink (filled tones) instead of the brand stroke. */
 export function cellGridSelectionUsesContent(tone) {
     return tone === "brand" || isCellGridCategoryTone(tone);
+}
+/** Distance from a cell's edge to its selected outline. Only the content-ink outline of a filled tone ever moves inside. */
+export function resolveCellGridSelectedInset(tone, edge) {
+    return edge === "inset" && cellGridSelectionUsesContent(tone) ? cellGridRecipe.selected.insetBy : 0;
 }
 /** Glyph size for a cell's content: `glyph.md` (24) from a 44pt-wide cell, `glyph.sm` (20) below. */
 export function resolveCellGridGlyphSize(cellWidth) {

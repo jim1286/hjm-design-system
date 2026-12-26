@@ -3,7 +3,7 @@
 - 단계: 컴포넌트
 - 상태: 배포
 - 지원: Web · Native
-- 적용: 미게시(2.8.2 이후)
+- 적용: 2.9.0
 - 검토일: 2026-12-07
 - 근거: `identityLinkRecipe`·`validateIdentityLink`, 양 renderer `src/identity-link.tsx`. 2026-12-07 Utilverse `MakerLink`(만든 사람 줄)를 흡수했다. 아바타 옆에 텍스트 버튼을 두면 버튼 자체의 좌우 여백 때문에 사진과 이름 사이가 고르지 않았다.
 - 스토리북: 없음

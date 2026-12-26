@@ -1,7 +1,9 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { commitNumberFieldInput, numberFieldRecipe, parseNumberFieldInput, resolveNumberFieldDescriptor, resolveNumberFieldInputStepperState, stepNumberFieldInput, } from "@hjmds/design-contracts/components/number-field";
-import { forwardRef, useEffect, useId, useRef, useState, } from "react";
+import { isBrowserChord } from "./internal/key-chord.js";
+import { fieldGlyphSize } from "./internal/field-end.js";
+import { commitNumberFieldInput, editGroupedNumberFieldText, groupNumberFieldDraft, numberFieldRecipe, resolveNumberFieldHoldInterval, parseNumberFieldInput, isNumberFieldValueOutOfRange, resolveNumberFieldDescriptor, resolveNumberFieldInputStepperState, resolveNumberFieldTypedValue, stepNumberFieldInput, } from "@hjmds/design-contracts/components/number-field";
+import { forwardRef, useEffect, useId, useLayoutEffect, useRef, useState, } from "react";
 import { classNames, composeRefs, isAriaInvalid, useControllableState } from "./internal.js";
 import { FieldError } from "./internal/field-error.js";
 import { Minus, Plus } from "lucide";
@@ -18,7 +20,7 @@ function defaultInputMode(min, step) {
  * Exact numeric entry with a nullable draft and explicit single-step actions.
  * Typing commits on blur; steppers and ArrowUp/ArrowDown commit immediately.
  */
-export const NumberField = forwardRef(function NumberField({ id, label, min, max, step, value, defaultValue = null, onValueChange, description, error, required = false, disabled = false, readOnly = false, size = "medium", decrementLabel, incrementLabel, getValueText, className, inputClassName, layoutStyle, inputMode, onBlur, onFocus, onKeyDown, "aria-describedby": ariaDescribedBy, "aria-invalid": ariaInvalid, ...inputProps }, forwardedRef) {
+export const NumberField = forwardRef(function NumberField({ id, label, min, max, step, stepperStep, value, defaultValue = null, onValueChange, onDraftValidityChange, description, error, required = false, disabled = false, readOnly = false, size = "medium", decrementLabel, incrementLabel, getValueText, grouping = numberFieldRecipe.defaults.grouping, stepperVisibility = numberFieldRecipe.defaults.stepperVisibility, className, inputClassName, layoutStyle, inputMode, onBlur, onFocus, onKeyDown, "aria-describedby": ariaDescribedBy, "aria-invalid": ariaInvalid, ...inputProps }, forwardedRef) {
     const generatedId = useId();
     const controlId = id ?? `hjm-number-${generatedId.replaceAll(":", "")}`;
     const descriptionId = `${controlId}-description`;
@@ -39,6 +41,7 @@ export const NumberField = forwardRef(function NumberField({ id, label, min, max
         min,
         max,
         ...(step === undefined ? {} : { step }),
+        ...(stepperStep === undefined ? {} : { stepperStep }),
     });
     const [draft, setDraft] = useState(() => valueToInput(currentValue));
     const [focused, setFocused] = useState(false);
@@ -46,27 +49,62 @@ export const NumberField = forwardRef(function NumberField({ id, label, min, max
     useEffect(() => {
         setDraft(valueToInput(currentValue));
     }, [currentValue]);
+    // Same signal as Native (resolveNumberFieldTypedValue undefined: text below min awaiting more digits, or incomplete).
+    // A press blurs a Web field first, so blur has corrected such text before a click lands; a form shared with Native
+    // reads the same signal to refuse a save and say why with `error` (2026-12-20 Utilverse QA round 35 B).
+    // Typing never leaves text past a bound (it settles), so `settle` here is a given value outside the range.
+    const typed = resolveNumberFieldTypedValue(draft, descriptor);
+    const draftValid = typed !== undefined && !typed.settle;
+    const draftValidityListener = useRef(onDraftValidityChange);
+    draftValidityListener.current = onDraftValidityChange;
+    const reportedDraftValidity = useRef(true);
+    useEffect(() => {
+        if (reportedDraftValidity.current === draftValid)
+            return;
+        reportedDraftValidity.current = draftValid;
+        draftValidityListener.current?.(draftValid);
+    }, [draftValid]);
     const restoreOrDisplay = (next) => {
         setDraft(valueToInput(controlled ? currentValue : next));
     };
-    // Same rule as Native (2026-12-09 user decision): text past a bound that more typing only moves further from
-    // settles on that bound at once; everything else waits for blur or Enter.
-    const typeDraft = (text) => {
+    // Same settling rule as Native (2026-12-09 user decision, resolveNumberFieldTypedValue): text past a bound that more
+    // typing only moves further from settles on that bound at once; everything else waits for blur or Enter.
+    // Grouping is display only (as Native): `draft` stays the separator-free text the parser reads. A regrouped edit
+    // puts the caret back on the digit just typed once React has written the new value (which moves it to the end).
+    const grouped = grouping === "thousands";
+    const shown = grouped ? groupNumberFieldDraft(draft) : draft;
+    const pendingCaret = useRef(null);
+    useLayoutEffect(() => {
+        const caret = pendingCaret.current;
+        pendingCaret.current = null;
+        if (caret === null || document.activeElement !== inputRef.current)
+            return;
+        inputRef.current?.setSelectionRange(caret, caret);
+    });
+    const typeDraft = (typed, caret, deletion) => {
+        let text = typed;
+        if (grouped) {
+            const edit = editGroupedNumberFieldText(shown, typed, caret ?? undefined, deletion);
+            text = edit.draft;
+            pendingCaret.current = edit.caret;
+        }
         setDraft(text);
         if (disabled || readOnly)
             return;
-        const parsed = parseNumberFieldInput(text);
-        if (typeof parsed !== "number" || !((parsed > max && max >= 0) || (parsed < min && min <= 0)))
+        // Only the settling part of the shared typed-value rule: a press blurs a Web field before it lands, so the other
+        // typed values (off-grid ones snapped) reach the owner from the blur commit, which applies the same snap.
+        const reported = resolveNumberFieldTypedValue(text, descriptor);
+        if (reported === undefined || !reported.settle)
             return;
-        const next = commitNumberFieldInput(text, descriptor);
-        if (typeof next !== "number")
-            return;
-        setDraft(valueToInput(next));
-        if (!Object.is(next, currentValue))
-            setCurrentValue(next);
+        setDraft(valueToInput(reported.value));
+        if (grouped)
+            pendingCaret.current = groupNumberFieldDraft(valueToInput(reported.value)).length;
+        if (!Object.is(reported.value, currentValue))
+            setCurrentValue(reported.value);
     };
     const commitDraft = () => {
-        if (disabled || readOnly)
+        // Leaving a field nobody typed in reports nothing: a given value off the grid or outside the range stays as given.
+        if (disabled || readOnly || draft === valueToInput(currentValue))
             return;
         const next = commitNumberFieldInput(draft, descriptor);
         if (next === undefined) {
@@ -86,6 +124,45 @@ export const NumberField = forwardRef(function NumberField({ id, label, min, max
         restoreOrDisplay(next);
         inputRef.current?.focus({ preventScroll: true });
     };
+    // Holding a stepper repeats it. The release still clicks, so a hold that already stepped swallows that click.
+    const latestStep = useRef(stepValue);
+    latestStep.current = stepValue;
+    const holdTimer = useRef(undefined);
+    const held = useRef(false);
+    const endHold = () => { clearTimeout(holdTimer.current); holdTimer.current = undefined; };
+    useEffect(() => endHold, []);
+    const holdProps = (direction) => ({
+        onPointerDown: (event) => {
+            endHold();
+            held.current = false;
+            if (event.button !== 0)
+                return;
+            const button = event.currentTarget;
+            const repeat = (count) => {
+                if (button.disabled || !button.isConnected) {
+                    endHold();
+                    return;
+                }
+                held.current = true;
+                latestStep.current(direction);
+                holdTimer.current = setTimeout(() => repeat(count + 1), resolveNumberFieldHoldInterval(count));
+            };
+            holdTimer.current = setTimeout(() => repeat(0), numberFieldRecipe.stepper.hold.delay);
+        },
+        onPointerUp: endHold,
+        onPointerLeave: endHold,
+        onPointerCancel: endHold,
+        onClick: (event) => {
+            endHold();
+            // Only the click of that same press is swallowed. A hold may end without one (released outside, or the button
+            // turned off at the bound), and the next keyboard or screen-reader press, which has no pointer (`detail` 0),
+            // was swallowed instead (2026-12-23).
+            const swallowed = held.current && event.detail > 0;
+            held.current = false;
+            if (!swallowed)
+                stepValue(direction);
+        },
+    });
     const handleFocus = (event) => {
         setFocused(true);
         onFocus?.(event);
@@ -99,7 +176,7 @@ export const NumberField = forwardRef(function NumberField({ id, label, min, max
         onKeyDown?.(event);
         if (event.defaultPrevented || disabled || readOnly || event.nativeEvent.isComposing || event.keyCode === 229)
             return;
-        if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !isBrowserChord(event)) {
             event.preventDefault();
             stepValue(event.key === "ArrowUp" ? "increment" : "decrement");
         }
@@ -108,6 +185,7 @@ export const NumberField = forwardRef(function NumberField({ id, label, min, max
         }
     };
     const unavailable = disabled || readOnly;
+    const steppers = stepperVisibility === "visible";
     const hasInvalidState = Boolean(error) || isAriaInvalid(ariaInvalid);
     const state = disabled
         ? "disabled"
@@ -118,18 +196,21 @@ export const NumberField = forwardRef(function NumberField({ id, label, min, max
                 : "idle";
     const describedBy = [
         ariaDescribedBy,
-        error ? errorId : description ? descriptionId : undefined,
+        description ? descriptionId : undefined,
+        error ? errorId : undefined,
     ].filter(Boolean).join(" ") || undefined;
     const parsedDraft = parseNumberFieldInput(draft);
     const announcedValue = typeof parsedDraft === "number" && parsedDraft >= min && parsedDraft <= max
         ? parsedDraft
         : currentValue;
     const valueText = announcedValue === null ? undefined : getValueText?.(announcedValue);
+    // Assistive technology hears that the given value is outside the range; the red frame and words wait for `error`.
+    const outOfRange = !draftValid && isNumberFieldValueOutOfRange(descriptor);
     return (_jsxs("div", { className: classNames("hjm-field", "hjm-number-field", className), 
         // fieldRecipe.disabledScope fades label and control; the amount is this component's
         // recipe (numberFieldRecipe.states), as on Native — the frame default is fieldRecipe's.
         style: disabled
             ? { ...layoutStyle, "--hjm-field-disabled-opacity": numberFieldRecipe.states.disabledOpacity }
-            : layoutStyle, "data-availability": disabled ? "disabled" : readOnly ? "readOnly" : "enabled", "data-size": size, "data-state": state, "data-invalid": hasInvalidState || undefined, "data-value": currentValue === null ? "empty" : "filled", children: [_jsxs("label", { className: "hjm-field__label", htmlFor: controlId, children: [label, required ? _jsx("span", { "aria-hidden": "true", children: " *" }) : null] }), _jsxs("div", { className: "hjm-field__control hjm-number-field__control", children: [_jsx("button", { type: "button", "aria-controls": controlId, "aria-label": decrementLabel, className: "hjm-number-field__stepper", "data-direction": "decrement", disabled: unavailable || stepper.decrementDisabled, onClick: () => stepValue("decrement"), onMouseDown: (event) => event.preventDefault(), tabIndex: -1, children: _jsx(LucideGlyph, { node: Minus }) }), _jsx("input", { ...inputProps, ref: composeRefs(inputRef, forwardedRef), id: controlId, type: "text", role: "spinbutton", className: classNames("hjm-field__input", "hjm-number-field__input", inputClassName), value: draft, inputMode: inputMode ?? defaultInputMode(min, descriptor.step), required: required, disabled: disabled, readOnly: readOnly, "aria-invalid": error ? true : ariaInvalid, "aria-describedby": describedBy, ...(error ? { "aria-errormessage": errorId } : {}), "aria-valuemin": min, "aria-valuemax": max, ...(announcedValue === null ? {} : { "aria-valuenow": announcedValue }), ...(valueText === undefined ? {} : { "aria-valuetext": valueText }), onChange: (event) => typeDraft(event.currentTarget.value), onFocus: handleFocus, onBlur: handleBlur, onKeyDown: handleKeyDown }), _jsx("button", { type: "button", "aria-controls": controlId, "aria-label": incrementLabel, className: "hjm-number-field__stepper", "data-direction": "increment", disabled: unavailable || stepper.incrementDisabled, onClick: () => stepValue("increment"), onMouseDown: (event) => event.preventDefault(), tabIndex: -1, children: _jsx(LucideGlyph, { node: Plus }) })] }), description && !error ? (_jsx("div", { id: descriptionId, className: "hjm-field__description", children: description })) : null, _jsx(FieldError, { id: errorId, error: error })] }));
+            : layoutStyle, "data-availability": disabled ? "disabled" : readOnly ? "readOnly" : "enabled", "data-size": size, "data-steppers": stepperVisibility, "data-state": state, "data-invalid": hasInvalidState || undefined, "data-value": currentValue === null ? "empty" : "filled", children: [_jsxs("label", { className: "hjm-field__label", htmlFor: controlId, children: [label, required ? _jsx("span", { "aria-hidden": "true", children: " *" }) : null] }), _jsxs("div", { className: "hjm-field__control hjm-number-field__control", children: [steppers ? _jsx("button", { type: "button", "aria-controls": controlId, "aria-label": decrementLabel, className: "hjm-number-field__stepper", "data-direction": "decrement", disabled: unavailable || stepper.decrementDisabled, ...holdProps("decrement"), onMouseDown: (event) => event.preventDefault(), tabIndex: -1, children: _jsx(LucideGlyph, { node: Minus, size: fieldGlyphSize }) }) : null, _jsx("input", { ...inputProps, ref: composeRefs(inputRef, forwardedRef), id: controlId, type: "text", role: "spinbutton", className: classNames("hjm-field__input", "hjm-number-field__input", inputClassName), value: shown, inputMode: inputMode ?? defaultInputMode(min, descriptor.step), required: required, disabled: disabled, readOnly: readOnly, "aria-invalid": error || (outOfRange && !isAriaInvalid(ariaInvalid)) ? true : ariaInvalid, "aria-describedby": describedBy, ...(error ? { "aria-errormessage": errorId } : {}), "aria-valuemin": min, "aria-valuemax": max, ...(announcedValue === null ? {} : { "aria-valuenow": announcedValue }), ...(valueText === undefined ? {} : { "aria-valuetext": valueText }), onChange: (event) => typeDraft(event.currentTarget.value, event.currentTarget.selectionStart, event.nativeEvent.inputType === "deleteContentForward" ? "forward" : "backward"), onFocus: handleFocus, onBlur: handleBlur, onKeyDown: handleKeyDown }), steppers ? _jsx("button", { type: "button", "aria-controls": controlId, "aria-label": incrementLabel, className: "hjm-number-field__stepper", "data-direction": "increment", disabled: unavailable || stepper.incrementDisabled, ...holdProps("increment"), onMouseDown: (event) => event.preventDefault(), tabIndex: -1, children: _jsx(LucideGlyph, { node: Plus, size: fieldGlyphSize }) }) : null] }), description ? (_jsx("div", { id: descriptionId, className: "hjm-field__description", children: description })) : null, _jsx(FieldError, { id: errorId, error: error })] }));
 });
 //# sourceMappingURL=number-field.js.map

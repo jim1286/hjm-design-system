@@ -1,3 +1,4 @@
+import { spring } from "./foundations.js";
 export const sheetBehaviorDefaults = {
     dismissible: true,
     dismissWhileBusy: false,
@@ -26,7 +27,23 @@ export const sheetDragRecipe = {
     dismissDistanceRatio: 0.25,
     /** px per millisecond: a quick flick closes before the distance threshold. */
     dismissVelocity: 0.5,
+    /** Pulling past the open height: each point moves less than the last, at most `max` (`resolveSheetOverdrag`). */
+    overdrag: { max: 24, resistance: 0.55 },
+    /** The scrim fades with the dragged distance, and a release continues at the finger's speed on this spring. */
+    scrimFollowsDrag: true,
+    releaseSpring: "sheet",
 };
+/** Visible travel for a pull of `distance` past the open edge: starts at `resistance` of the finger, tends to `max`. */
+export function resolveSheetOverdrag(distance) {
+    const { max, resistance } = sheetDragRecipe.overdrag;
+    const pull = Math.max(0, distance) * resistance;
+    return (max * pull) / (max + pull);
+}
+/**
+ * The panel lands as a released bottom Sheet does. Its own numbers named no mass, so Reanimated 4 used 4: a slow start,
+ * then a stop at full speed on the clamp (2026-12-23). The clamp stays, or the edge would show the map below the panel.
+ */
+const sheetPanelSpring = { ...spring[sheetDragRecipe.releaseSpring], overshootClamping: true };
 /**
  * A persistent map panel folds to its handle instead of dismissing. Preserve the
  * 14pt reading/paging arbitration observed in Diairy: taking a drag after native
@@ -36,7 +53,7 @@ export const sheetPanelBehavior = {
     activationDistance: 14,
     collapseDistanceRatio: 0.5,
     collapseVelocity: 500,
-    spring: { damping: 18, stiffness: 180, overshootClamping: true },
+    spring: sheetPanelSpring,
 };
 /**
  * Resolves an attempted close without platform knowledge. Programmatic close is
@@ -70,11 +87,12 @@ export function createSheetLifecycle(initiallyVisible = false) {
     const dismissingCycles = new Set();
     return {
         open() {
+            // Opened again before its exit began to dismiss it, the same cycle goes on; the close it had agreed to does not.
+            closeRequested = false;
             if (activeCycle !== null)
                 return activeCycle;
             sequence += 1;
             activeCycle = sequence;
-            closeRequested = false;
             return activeCycle;
         },
         beginDismiss() {

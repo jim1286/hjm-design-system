@@ -104,8 +104,6 @@ export const agreementRecipe = {
         color: semanticColors.content.primary,
     },
     item: collectionItemContract,
-    // Reserve most row width for consent text. Long detail labels wrap below it
-    // instead of squeezing large Korean labels into one-character columns.
     // Items share the all row's start inset so every consent mark sits on one line (2026-10-17: items used sm 12, all md 16).
     itemLayout: { labelBasis: "70%", paddingHorizontal: spacing.md },
     detail: {

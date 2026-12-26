@@ -35,6 +35,7 @@ export type ChoiceRowProps<Value extends string = string> = ChoiceRowSave<Value>
      * settings rows around it (2026-12-07 Utilverse settings page). Exclusive with `leading`; item pictures stay in the sheet.
      */
     leadingIcon?: ListRowLeadingIcon;
+    /** Replaces the down arrow that says the row opens its choices; `null` leaves the end empty. */
     trailing?: ReactNode;
     /** ListRow density, so the row matches the surrounding settings rows. */
     density?: ListRowDensity;

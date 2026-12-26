@@ -1,4 +1,4 @@
-import { control, glyph, layout, opacity, radius, spacing } from "./foundations.js";
+import { control, glyph, layout, opacity, radius, spacing, stroke } from "./foundations.js";
 import { avatarRecipe, emptyStateRecipe, spinnerRecipe } from "./component-recipes.js";
 import { semanticColors } from "./semantic-colors.js";
 export function resolveScreenContentState(state = { kind: "ready" }) {
@@ -85,6 +85,9 @@ export function validateTopBarActionGroup(items) {
         if (typeof item.accessibilityLabel !== "string" || !item.accessibilityLabel.trim()) {
             throw new TypeError("TopBarActionGroup action needs a localized accessibilityLabel");
         }
+        if (item.label !== undefined && (typeof item.label !== "string" || !item.label.trim())) {
+            throw new TypeError("TopBarActionGroup action label must not be empty");
+        }
         if (item.disabled !== undefined && typeof item.disabled !== "boolean") {
             throw new TypeError("TopBarActionGroup action disabled must be a boolean");
         }
@@ -157,7 +160,10 @@ export const screenPatternRecipe = {
     padding: spacing.md,
     sectionGap: spacing.xl,
     itemGap: spacing.sm,
+    // One state block for a whole screen and for a section, spaced as EmptyState: title and description read as one group and
+    // the action starts its own. They had 12 and 0 between the lines, so the same failure looked different per screen (2026-12-24).
     stateGap: spacing.md,
+    stateCopyGap: spacing.xs,
     // Compact screens must keep back/title/save on one row; scale this floor for large text instead of reserving a desktop-width title.
     headerMinWidth: layout.readingMaxWidth / 6,
     // Reserve the opposite edge for authorship and cap the composer so history remains visible.
@@ -177,9 +183,11 @@ export const screenPatternRecipe = {
      * `<View style={{ minHeight: N }}>` + `layoutStyle={{ flex: 1 }}` with 36–220. The steps follow those values:
      * `compact` 96 (rails, inline save errors, share-card rows: 68–96), `regular` 160 (a list/table section's body:
      * 120–180), `large` 220 (a field or chart panel). `fit` keeps the state's own height (an inline loading line).
+     * `fill` takes the height its column parent has left and centers there, never below `regular`: a state that replaces a
+     * whole list under a search row sat centred in a 220 floor with the rest of the screen empty (2026-12-23 Diairy).
      * Ready content is never stretched by this floor.
      */
-    compositionState: { minHeight: { fit: null, compact: 96, regular: 160, large: 220 } },
+    compositionState: { minHeight: { fit: null, compact: 96, regular: 160, large: 220, fill: 160 } },
     /**
      * Pull to refresh (Native ScreenLayout `onRefresh`). Without a product `loadingIndicator` the system control spins in
      * the shared brand spinner tone on the surface plate. With one, the system control stays for the gesture but is
@@ -254,6 +262,8 @@ export const chatMessageRecipe = {
     tailCornerRadius: 4,
     jumpToLatestGap: spacing.xs,
     // Timeline side gutter (measured 10pt); header and composer keep the screen padding.
+    // User decision 2026-10-16 (KakaoTalk iOS chat room measurement): the timeline is deliberately wider than the 16 the
+    // title and composer keep. Do not align it to 16 without a new user decision.
     timelineInset: 10,
     // Photos render without the bubble surface (measured reference: ~210pt wide, bubble radius).
     mediaWidth: 210,
@@ -282,6 +292,8 @@ export const chatRoomRecipe = {
     // Corner marks on avatars: edit on the room photo (KakaoTalk camera mark), remove on a selected person.
     badgeSize: 24,
     removeBadgeSize: 20,
+    /** Outward shift of that badge from the portrait's corner box, so it does not cover the end of two Latin initials. */
+    removeBadgeOverhang: spacing.xxs,
     // The invite row's leading circle lines up with member avatars.
     addLeadingSize: avatarRecipe.sizes.medium,
     // Room screens render inside ScreenLayout: header placement and the screen gutter are the shared shell's, like every
@@ -359,7 +371,9 @@ export const mediaAlbumRecipe = {
      * image, so the loading text and retry button inside it were unreachable by screen readers). The status block is
      * centered in the frame (VQ-09); retry is a small secondary Button.
      */
-    pageStatus: { gap: spacing.xs, padding: spacing.sm, textVariant: "caption", retryTone: "secondary", retrySize: "small" },
+    pageStatus: { gap: spacing.xs, padding: spacing.sm, textVariant: "caption", retryTone: "secondary", retrySize: "small",
+        // The frame of a photo that is not there: without an edge a failed page was a white blank (2026-12-23). No grey fill.
+        border: semanticColors.border.default, borderWidth: stroke.subtle },
 };
 /** A page status names what the reader is waiting for or what failed; the label is the only copy. */
 export function validateMediaAlbumPageStatus(kind, label) {
@@ -505,10 +519,10 @@ export const commentThreadRecipe = {
     // The trailing vertical-dots menu glyph; the button keeps the shared 44pt IconButton target.
     menuGlyphSize: glyph.sm,
     /**
-     * Trailing actions (like, product actions, more) centre their 44 targets on the identity's first line instead of
+     * Trailing actions (product actions, more, then the like, always last so hearts share one line) centre their 44 targets on the identity's first line instead of
      * top-aligning the target box (2026-10-17 measured audit: avatar 168 / author line 162 / glyphs 174). The cluster
      * shifts by (first-line height − visible target) / 2 — negative while the line is shorter than the target — and the
-     * last control takes IconButton `edge="end"` so its glyph slot ends on the row inset like the avatar starts on it.
+     * like takes IconButton `edge="end"` so its glyph slot ends on the row inset like the avatar starts on it.
      * The first line is the author caption, or the body line when the author runs inline with `bodyText`.
      */
     actionAnchor: { authorTextVariant: "caption", inlineTextVariant: "body" },

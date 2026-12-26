@@ -1,6 +1,6 @@
 {
   "name": "@hjmds/react-native",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "description": "Expo-independent React Native renderers for HJM design contracts.",
   "license": "MIT",
   "publishConfig": {
@@ -866,7 +866,7 @@
   },
   "peerDependencies": {
     "@gorhom/bottom-sheet": "5.2.14",
-    "@hjmds/design-contracts": ">=2.9.0 <2.10.0",
+    "@hjmds/design-contracts": ">=2.10.0 <2.11.0",
     "@react-native-menu/menu": "1.2.2 || ^2.4.0",
     "@shopify/react-native-skia": "^2.6.2",
     "react": ">=19",

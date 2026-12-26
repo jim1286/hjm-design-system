@@ -1,6 +1,6 @@
-import { listRowRecipe, type BadgeAdornmentContext, type BadgeSize, type BadgeTone, type BadgeVariant as ContractBadgeVariant, type BadgeCategoryColor, type ListRowDensity, type ListRowLeadingShape, type ListRowTrailingAccessory } from "@hjmds/design-contracts/recipes";
+import { listRowRecipe, type BadgeAdornmentContext, type BadgeSize, type BadgeTone, type BadgeVariant as ContractBadgeVariant, type BadgeCategoryColor, type ListRowDensity, type ListRowLeadingShape, type ListRowTrailingAccessory, type ListRowTextSize } from "@hjmds/design-contracts/recipes";
 import { type TagTone, type TagVariant } from "@hjmds/design-contracts/components/tag";
-import { type CardHeadingLevel } from "@hjmds/design-contracts/components/card";
+import { type CardHeadingLevel, type CardTextSize } from "@hjmds/design-contracts/components/card";
 import { type SurfacePadding, type SurfaceRadius, type SurfaceTone } from "@hjmds/design-contracts/recipes/base";
 import { type HTMLAttributes, type MouseEventHandler, type ReactNode } from "react";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -52,6 +52,13 @@ export declare const Tag: import("react").ForwardRefExoticComponent<Omit<HTMLAtt
 export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & Readonly<{
     title?: ReactNode;
     description?: ReactNode;
+    /**
+     * Most lines the title takes before ending in an ellipsis, as ListRow's. A `title` is drawn inside HJM's own text, so
+     * a line limit on a Text passed as the title does nothing. Omit to wrap freely.
+     */
+    titleLines?: number;
+    /** `large`: title and description one type step up (cardRecipe.textSizes). Default `regular`. */
+    textSize?: CardTextSize;
     leading?: ReactNode;
     /** Independent identity destination, outside the card activation host. */
     leadingAction?: Readonly<{
@@ -105,6 +112,13 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & Readonly<{
 export declare const Card: import("react").ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "title"> & Readonly<{
     title?: ReactNode;
     description?: ReactNode;
+    /**
+     * Most lines the title takes before ending in an ellipsis, as ListRow's. A `title` is drawn inside HJM's own text, so
+     * a line limit on a Text passed as the title does nothing. Omit to wrap freely.
+     */
+    titleLines?: number;
+    /** `large`: title and description one type step up (cardRecipe.textSizes). Default `regular`. */
+    textSize?: CardTextSize;
     leading?: ReactNode;
     /** Independent identity destination, outside the card activation host. */
     leadingAction?: Readonly<{
@@ -210,13 +224,28 @@ export type ListRowProps = Omit<HTMLAttributes<HTMLElement>, "title" | "onClick"
     /** Supply a framework Link without replacing the shared row layout. */
     renderLink?: (props: React.ComponentPropsWithRef<"a">) => ReactNode;
     density?: ListRowDensity;
-    /** Semantic emphasis for destructive destinations; selection stays independent. */
+    /** `large`: title, description and a text `trailing` one type step up (listRowRecipe.textSizes, as Native); by slot, `{ title: "large" }`. Default `regular`. */
+    textSize?: ListRowTextSize;
+    /** Title colour: `danger` for destructive destinations, or a meaning colour (Text's tones); selection stays independent. */
     tone?: keyof typeof listRowRecipe.tones;
+    /**
+     * Colour of the `description` / trailing value text, apart from the title (listRowRecipe.valueTones, Text's tone
+     * names; Native twin). Web has no `trailingText`: the value goes in `trailing` and `trailingTextTone` colours the
+     * text that slot inherits, as Native colours `trailingText`. Omit for the recipe ink.
+     */
+    descriptionTone?: keyof typeof listRowRecipe.valueTones;
+    trailingTextTone?: keyof typeof listRowRecipe.valueTones;
     /** Frame the ListRow paints around `leading`; the recipe owns its size. */
     leadingShape?: ListRowLeadingShape;
     /** Large member portraits use the shared 48px frame; icons retain the default frame. */
     leadingSize?: "default" | "large";
     selected?: boolean;
+    /**
+     * A checklist row: `true` draws the done title (tertiary ink, struck through; `listRowRecipe.completed`) and a
+     * button row reports it as `aria-pressed`, so give it whenever the row is in a checklist (`false` for an open item).
+     * Use on rows whose activation toggles completion. Exclusive with `selected` (a pick list).
+     */
+    completed?: boolean;
     disabled?: boolean;
     /**
      * Placeholder row while the real one loads. It keeps the row's own height
@@ -260,13 +289,28 @@ export declare const ListRow: import("react").ForwardRefExoticComponent<Omit<HTM
     /** Supply a framework Link without replacing the shared row layout. */
     renderLink?: (props: React.ComponentPropsWithRef<"a">) => ReactNode;
     density?: ListRowDensity;
-    /** Semantic emphasis for destructive destinations; selection stays independent. */
+    /** `large`: title, description and a text `trailing` one type step up (listRowRecipe.textSizes, as Native); by slot, `{ title: "large" }`. Default `regular`. */
+    textSize?: ListRowTextSize;
+    /** Title colour: `danger` for destructive destinations, or a meaning colour (Text's tones); selection stays independent. */
     tone?: keyof typeof listRowRecipe.tones;
+    /**
+     * Colour of the `description` / trailing value text, apart from the title (listRowRecipe.valueTones, Text's tone
+     * names; Native twin). Web has no `trailingText`: the value goes in `trailing` and `trailingTextTone` colours the
+     * text that slot inherits, as Native colours `trailingText`. Omit for the recipe ink.
+     */
+    descriptionTone?: keyof typeof listRowRecipe.valueTones;
+    trailingTextTone?: keyof typeof listRowRecipe.valueTones;
     /** Frame the ListRow paints around `leading`; the recipe owns its size. */
     leadingShape?: ListRowLeadingShape;
     /** Large member portraits use the shared 48px frame; icons retain the default frame. */
     leadingSize?: "default" | "large";
     selected?: boolean;
+    /**
+     * A checklist row: `true` draws the done title (tertiary ink, struck through; `listRowRecipe.completed`) and a
+     * button row reports it as `aria-pressed`, so give it whenever the row is in a checklist (`false` for an open item).
+     * Use on rows whose activation toggles completion. Exclusive with `selected` (a pick list).
+     */
+    completed?: boolean;
     disabled?: boolean;
     /**
      * Placeholder row while the real one loads. It keeps the row's own height

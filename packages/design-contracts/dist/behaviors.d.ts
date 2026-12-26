@@ -747,7 +747,7 @@ export declare const behaviorRegistry: {
     };
     readonly authProviderButton: {
         readonly controlled: readonly [];
-        readonly inputs: readonly ["provider", "label", "busy", "disabled"];
+        readonly inputs: readonly ["provider", "label", "busy", "disabled", "size"];
         readonly events: readonly ["onPress"];
         readonly stateAxes: {
             readonly availability: readonly ["enabled", "disabled", "busy"];
@@ -767,7 +767,7 @@ export declare const behaviorRegistry: {
     };
     readonly authScreen: {
         readonly controlled: readonly [];
-        readonly inputs: readonly ["density", "hasFooter"];
+        readonly inputs: readonly ["density", "arrangement", "hasFooter"];
         readonly events: readonly [];
         readonly stateAxes: {};
         readonly web: {
@@ -780,7 +780,7 @@ export declare const behaviorRegistry: {
             readonly states: readonly [];
             readonly actions: readonly [];
         };
-        readonly scenarios: readonly ["the-hero-and-the-main-action-stay-one-vertically-centred-block", "the-footer-sits-at-the-bottom-and-never-overlaps-the-main-action", "content-taller-than-the-viewport-scrolls-instead-of-pushing-the-footer-off-screen", "the-product-owns-every-string-and-the-mark-asset-while-the-layout-stays-here", "provider-button-height-comes-from-the-provider-contract-not-from-this-one", "compact-density-shrinks-gaps-without-changing-the-two-region-structure", "policy-links-in-the-footer-keep-the-minimum-touch-target", "the-hero-title-uses-the-recipe-title-step-not-a-display-heading", "policy-links-are-separated-by-one-recipe-gap-and-a-dot-while-the-touch-area-stays-invisible"];
+        readonly scenarios: readonly ["the-hero-and-the-main-action-stay-one-vertically-centred-block", "the-footer-sits-at-the-bottom-and-never-overlaps-the-main-action", "content-taller-than-the-viewport-scrolls-instead-of-pushing-the-footer-off-screen", "the-product-owns-every-string-and-the-mark-asset-while-the-layout-stays-here", "provider-button-height-comes-from-the-provider-contract-not-from-this-one", "compact-density-shrinks-gaps-without-changing-the-two-region-structure", "policy-links-in-the-footer-keep-the-minimum-touch-target", "the-hero-title-uses-the-recipe-title-step-not-a-display-heading", "policy-links-are-separated-by-one-recipe-gap-and-a-dot-while-the-touch-area-stays-invisible", "the-question-arrangement-starts-the-title-at-the-top-and-pins-the-actions-to-the-bottom", "question-actions-stay-above-the-keyboard-while-the-body-scrolls"];
     };
     readonly heading: {
         readonly controlled: readonly [];
@@ -839,7 +839,7 @@ export declare const behaviorRegistry: {
             readonly states: readonly ["disabled"];
             readonly actions: readonly ["commit", "remove"];
         };
-        readonly scenarios: readonly ["enter-commits-the-trimmed-value-and-clears-the-input", "an-empty-or-whitespace-only-value-is-never-committed", "duplicates-are-rejected-by-default-and-the-reason-is-reported-not-swallowed", "backspace-in-an-empty-input-selects-the-last-tag-before-a-second-press-removes-it", "every-tag-carries-its-own-remove-control-with-a-localized-name", "the-policy-judges-and-the-product-writes-the-sentence-the-user-reads", "a-candidate-list-lives-in-this-field-because-the-value-shape-is-this-fields-not-comboboxs", "enter-commits-the-active-candidate-when-one-is-highlighted-and-the-typed-text-otherwise", "candidate-filtering-belongs-to-the-product-the-contract-only-commits-the-choice"];
+        readonly scenarios: readonly ["enter-commits-the-trimmed-value-and-clears-the-input", "an-empty-or-whitespace-only-value-is-never-committed", "a-duplicate-clears-the-draft-because-the-tag-is-already-there", "pressing-the-tag-text-never-removes-it", "duplicates-are-rejected-by-default-and-the-reason-is-reported-not-swallowed", "backspace-in-an-empty-input-selects-the-last-tag-before-a-second-press-removes-it", "every-tag-carries-its-own-remove-control-with-a-localized-name", "the-policy-judges-and-the-product-writes-the-sentence-the-user-reads", "a-candidate-list-lives-in-this-field-because-the-value-shape-is-this-fields-not-comboboxs", "enter-commits-the-active-candidate-when-one-is-highlighted-and-the-typed-text-otherwise", "candidate-filtering-belongs-to-the-product-the-contract-only-commits-the-choice"];
     };
     readonly skipNav: {
         readonly controlled: readonly [];
@@ -1016,7 +1016,7 @@ export declare const behaviorRegistry: {
         };
         readonly web: {
             readonly roles: readonly ["menubar", "menuitem", "menu"];
-            readonly keyboard: readonly ["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End", "Enter", "Space", "Escape"];
+            readonly keyboard: readonly ["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End", "Enter", "Space", "Escape", "Typeahead"];
             readonly focus: "roving";
             readonly dismiss: readonly ["escape", "outside"];
         };
@@ -1029,7 +1029,7 @@ export declare const behaviorRegistry: {
     };
     readonly contextMenu: {
         readonly controlled: readonly ["open", "defaultOpen", "onOpenChange"];
-        readonly inputs: readonly ["items", "sections", "accessibilityLabel"];
+        readonly inputs: readonly ["items", "sections", "accessibilityLabel", "title"];
         readonly events: readonly ["onAction"];
         readonly configuration: {
             readonly openReason: readonly ["pointer", "keyboard", "longPress"];
@@ -1049,7 +1049,7 @@ export declare const behaviorRegistry: {
             readonly states: readonly [];
             readonly actions: readonly [];
         };
-        readonly scenarios: readonly ["a-keyboard-user-can-open-it-or-the-feature-does-not-exist-without-a-mouse", "keyboard-opening-anchors-to-the-focused-elements-box-not-to-the-viewport-origin", "the-item-vocabulary-is-menus-own-there-is-no-second-item-type", "the-browser-context-menu-is-replaced-only-where-the-product-owns-the-surface", "closing-returns-focus-to-the-element-the-menu-was-opened-from"];
+        readonly scenarios: readonly ["a-keyboard-user-can-open-it-or-the-feature-does-not-exist-without-a-mouse", "keyboard-opening-anchors-to-the-focused-elements-box-not-to-the-viewport-origin", "the-item-vocabulary-is-menus-own-there-is-no-second-item-type", "the-browser-context-menu-is-replaced-only-where-the-product-owns-the-surface", "closing-returns-focus-to-the-element-the-menu-was-opened-from", "a-title-names-the-held-thing-and-is-neither-focusable-nor-an-action"];
     };
     readonly breadcrumb: {
         readonly controlled: readonly [];
@@ -1106,7 +1106,7 @@ export declare const behaviorRegistry: {
             readonly states: readonly ["selected"];
             readonly actions: readonly ["increment", "decrement"];
         };
-        readonly scenarios: readonly ["current-position-is-announced-with-a-readable-name-not-dots-alone", "inactive-slide-content-is-excluded-from-focus-and-the-accessibility-tree", "previous-next-and-dot-controls-stay-in-tab-order-regardless-of-current-slide", "arrow-keys-move-one-slide-on-web-swipe-moves-one-slide-on-native", "boundary-slides-clamp-instead-of-wrapping-because-loop-is-out-of-scope", "autoplay-is-opt-in-and-off-by-default", "autoplay-never-runs-when-reduced-motion-is-active", "autoplay-pauses-on-hover-focus-or-drag-and-does-not-announce-automatic-transitions"];
+        readonly scenarios: readonly ["current-position-is-announced-with-a-readable-name-not-dots-alone", "inactive-slide-content-is-excluded-from-focus-and-the-accessibility-tree", "previous-next-and-dot-controls-stay-in-tab-order-regardless-of-current-slide", "arrow-keys-move-one-slide-on-web-and-a-touch-swipe-moves-one-slide-on-both", "boundary-slides-clamp-instead-of-wrapping-because-loop-is-out-of-scope", "autoplay-is-opt-in-and-off-by-default", "autoplay-never-runs-when-reduced-motion-is-active", "autoplay-pauses-on-hover-focus-or-drag-and-does-not-announce-automatic-transitions"];
     };
     readonly commandPalette: {
         readonly controlled: readonly ["open", "defaultOpen", "onOpenChange", "inputValue", "defaultInputValue", "onInputValueChange"];
@@ -1222,7 +1222,7 @@ export declare const behaviorRegistry: {
             readonly states: readonly [];
             readonly actions: readonly ["increment", "decrement"];
         };
-        readonly scenarios: readonly ["missing-values-split-the-line-instead-of-drawing-zero", "bars-and-stacks-always-include-a-zero-baseline", "inverted-scale-puts-the-best-rank-on-top", "scrubbing-reports-the-focused-index-and-releasing-restores-the-latest", "the-focused-point-is-reachable-without-a-drag-via-adjustable-or-arrow-keys", "series-colors-come-from-the-product-or-the-dataviz-palette-never-status-colors", "every-chart-exposes-a-product-formatted-text-alternative", "radar-axes-share-one-domain", "pie-slices-ignore-negative-and-missing-values"];
+        readonly scenarios: readonly ["missing-values-split-the-line-instead-of-drawing-zero", "bars-and-stacks-always-include-a-zero-baseline", "inverted-scale-puts-the-best-rank-on-top", "scrubbing-reports-the-focused-index-and-releasing-restores-the-latest", "the-focused-point-is-reachable-without-a-drag-via-adjustable-or-arrow-keys", "series-colors-come-from-the-product-or-the-dataviz-palette-never-status-colors", "brand-tone-paints-a-single-series-in-the-brand-ink-and-leaves-several-on-the-palette", "every-chart-exposes-a-product-formatted-text-alternative", "radar-axes-share-one-domain", "pie-slices-ignore-negative-and-missing-values"];
     };
     readonly tour: {
         readonly controlled: readonly ["open", "defaultOpen", "onOpenChange", "currentStepId", "defaultCurrentStepId", "onStepChange"];
@@ -1346,7 +1346,7 @@ export declare const behaviorRegistry: {
     };
     readonly timePicker: {
         readonly controlled: readonly ["value", "onValueChange"];
-        readonly inputs: readonly ["labels", "minuteStep", "isTimeUnavailable", "presentation", "selectionStyle"];
+        readonly inputs: readonly ["labels", "minuteStep", "dayPeriod", "isTimeUnavailable", "presentation", "selectionStyle"];
         readonly stateAxes: {
             readonly availability: readonly ["enabled", "disabled", "readOnly"];
             readonly value: readonly ["empty", "partial", "selected"];
@@ -1354,7 +1354,7 @@ export declare const behaviorRegistry: {
         };
         readonly web: {
             readonly roles: readonly ["button", "dialog", "listbox", "option"];
-            readonly keyboard: readonly ["Tab", "Enter", "Space", "Escape", "ArrowUp", "ArrowDown", "Home", "End"];
+            readonly keyboard: readonly ["Tab", "Enter", "Space", "Escape", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"];
             readonly focus: "roving";
             readonly dismiss: readonly ["action", "escape", "outside", "blur"];
         };
@@ -1364,7 +1364,7 @@ export declare const behaviorRegistry: {
             readonly actions: readonly ["activate", "dismiss", "increment", "decrement"];
             readonly dismiss: readonly ["action", "back", "outside"];
         };
-        readonly scenarios: readonly ["two-columns-share-one-draft-and-overlay", "column-selection-never-dismisses", "confirm-commits-a-complete-available-HH:mm", "cancel-discards-edits", "external-value-reconciles-draft", "inline-parent-owns-confirmation", "unavailable-options-never-activate", "midnight-is-a-valid-value", "wheel-centers-available-slots-without-initial-commit", "wheel-adjustment-preserves-confirm-and-cancel"];
+        readonly scenarios: readonly ["two-columns-share-one-draft-and-overlay", "column-selection-never-dismisses", "confirm-commits-a-complete-available-HH:mm", "cancel-discards-edits", "external-value-reconciles-draft", "inline-parent-owns-confirmation", "unavailable-options-never-activate", "midnight-is-a-valid-value", "wheel-centers-available-slots-without-initial-commit", "wheel-adjustment-preserves-confirm-and-cancel", "confirm-waits-for-both-columns-to-stop"];
     };
     readonly sidePanel: {
         readonly controlled: readonly ["open", "defaultOpen", "onOpenChange", "dismissPolicy"];
@@ -1532,6 +1532,7 @@ export declare const behaviorRegistry: {
     };
     readonly numberField: {
         readonly controlled: readonly ["value", "defaultValue", "onValueChange"];
+        readonly events: readonly ["onDraftValidityChange"];
         readonly stateAxes: {
             readonly availability: readonly ["enabled", "disabled", "readOnly"];
             readonly value: readonly ["empty", "filled"];
@@ -1547,7 +1548,7 @@ export declare const behaviorRegistry: {
             readonly states: readonly ["disabled"];
             readonly actions: readonly ["focus", "setText", "increment", "decrement"];
         };
-        readonly scenarios: readonly ["value-and-range-are-independent-controlled-inputs", "stepper-buttons-disable-at-min-and-max", "empty-disables-neither-stepper-direction", "keyboard-arrow-up-down-step-like-the-stepper-buttons", "invalid-is-a-numberfield-only-axis-independent-of-range", "held-repeat-is-not-part-of-the-contract"];
+        readonly scenarios: readonly ["value-and-range-are-independent-controlled-inputs", "stepper-buttons-disable-at-min-and-max", "empty-disables-neither-stepper-direction", "keyboard-arrow-up-down-step-like-the-stepper-buttons", "invalid-is-a-numberfield-only-axis-independent-of-range", "text-that-reports-no-value-is-signalled-to-the-owner", "holding-a-stepper-repeats-the-same-step-and-stops-on-release-or-at-the-bound"];
     };
     readonly slider: {
         readonly controlled: readonly ["value", "defaultValue", "onValueChange"];

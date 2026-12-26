@@ -109,7 +109,12 @@ function collectionTextStartsWith(textValue, query, locale) {
     }
     return false;
 }
-/** Products own buffering; this helper owns matching order and disabled skip. */
+/** Letters as read: a base character with its marks is one, however many code units it takes. */
+const letterCount = (text) => text.normalize("NFC").match(/\P{M}\p{M}*/gu)?.length ?? 0;
+/**
+ * Products own buffering; this helper owns matching order and disabled skip. A one-letter query starts after
+ * `startsAfterKey`, a longer one at it, so pass one letter when the same letter is typed again.
+ */
 export function getCollectionTypeaheadMatch(source, query, options = {}) {
     validateCollection(source);
     if (!query.trim())
@@ -118,8 +123,10 @@ export function getCollectionTypeaheadMatch(source, query, options = {}) {
     if (enabled.length === 0)
         return undefined;
     const currentIndex = enabled.findIndex((item) => item.id === options.startsAfterKey);
-    for (let offset = 1; offset <= enabled.length; offset += 1) {
-        const item = enabled[(currentIndex + offset + enabled.length) % enabled.length];
+    // A longer prefix narrows the search, so the item it already stands on is asked first; one letter goes to the next match.
+    const start = letterCount(query.trim()) > 1 && currentIndex >= 0 ? currentIndex : currentIndex + 1;
+    for (let offset = 0; offset < enabled.length; offset += 1) {
+        const item = enabled[(start + offset) % enabled.length];
         if (item &&
             collectionTextStartsWith(item.textValue, query, options.locale)) {
             return item.id;
@@ -207,5 +214,28 @@ export function resolveComboboxSelectedItem(source, selectedKey, selectedItem) {
     if (itemInResults)
         return itemInResults;
     throw new RangeError(`Selected combobox item is unavailable: ${selectedKey}`);
+}
+/**
+ * Keeps uncontrolled Combobox text in step with a selection its owner changes.
+ *
+ * A changed key rewrites the text to its label, except when typing itself emptied the selection: that text is the
+ * user's search. A changed label of the same key (a translation, or options that arrived late) rewrites only text that
+ * still reads as the old label. While `editing`, a rewrite waits, because replacing the text would break the syllable
+ * being composed. The same `sync` object comes back when nothing changed.
+ */
+export function resolveComboboxInputSync(sync, committed, input) {
+    const keyChanged = committed.key !== sync.key;
+    if (!keyChanged && committed.label === sync.label && (!sync.pending || input.editing)) {
+        return { sync, value: input.value, typed: input.typed };
+    }
+    const rewrites = keyChanged
+        ? committed.key !== null || !input.typed
+        : sync.pending || input.value === (sync.label ?? "");
+    const pending = rewrites && input.editing;
+    return {
+        sync: { key: committed.key, label: committed.label, pending },
+        value: rewrites && !pending ? committed.label ?? "" : input.value,
+        typed: input.typed && (!rewrites || pending),
+    };
 }
 //# sourceMappingURL=collection.js.map

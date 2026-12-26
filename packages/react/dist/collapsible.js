@@ -1,5 +1,6 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { Disclosure } from "./internal/disclosure.js";
 import { collapsibleRecipe, validateCollapsibleOpenState, } from "@hjmds/design-contracts/components/collapsible";
 import { forwardRef, useId, useLayoutEffect, useRef, useState } from "react";
 import { assignRef, classNames } from "./internal.js";
@@ -40,13 +41,13 @@ export const Collapsible = forwardRef(function Collapsible({ trigger, triggerLab
                             if (!controlled)
                                 setInternalOpen(next);
                             openState.onOpenChange?.(next);
-                        }, children: [trigger, marker === "end" ? _jsx(CollapsibleMarker, { open: open }) : null] }) : _jsx("span", { className: "hjm-collapsible__pending", children: _jsx(Spinner, { label: pendingLabel, size: "small" }) })] }), contentOpen || keepMounted ? (_jsx("div", { ref: content, onFocusCapture: () => { focusedContent.current = true; }, onBlurCapture: event => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget))
-                    focusedContent.current = false; }, hidden: !contentOpen, id: `${id}-content`, role: "region", className: "hjm-collapsible__content", children: children })) : null] }));
+                        }, children: [trigger, marker === "end" ? _jsx(CollapsibleMarker, { open: open }) : null] }) : _jsx("span", { className: "hjm-collapsible__pending", children: _jsx(Spinner, { label: pendingLabel, size: "small" }) })] }), _jsx(Disclosure, { open: contentOpen, keepMounted: keepMounted, children: ({ hidden }) => _jsx("div", { ref: content, onFocusCapture: () => { focusedContent.current = true; }, onBlurCapture: event => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget))
+                        focusedContent.current = false; }, hidden: hidden, id: `${id}-content`, role: "region", className: "hjm-collapsible__content", children: children }) })] }));
 });
 /** The decorative open/closed mark; the expanded state itself travels through the trigger's aria-expanded. */
 export function CollapsibleMarker({ open }) {
     // The shared chevron at glyph.sm: the text "▸" rendered about 8px and read as static text (2026-10-17 review).
-    // `chevronEnd` is a logical icon, so Icon mirrors it in RTL.
-    return _jsx("span", { "aria-hidden": "true", className: "hjm-collapsible__marker", "data-state": open ? "open" : "closed", children: _jsx(Icon, { name: open ? "chevronDown" : "chevronEnd", size: "sm", tone: "secondary", decorative: true }) });
+    // `chevronEnd` is a logical icon, so Icon mirrors it in RTL. One chevron turns down instead of swapping glyphs.
+    return _jsx("span", { "aria-hidden": "true", className: "hjm-collapsible__marker", "data-state": open ? "open" : "closed", children: _jsx(Icon, { name: "chevronEnd", size: "sm", tone: "secondary", decorative: true }) });
 }
 //# sourceMappingURL=collapsible.js.map

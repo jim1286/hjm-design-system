@@ -1,5 +1,5 @@
 import { collectionItemContract, fieldFrameContract, floatingSurfaceContract, } from "./component-contracts.js";
-import { backdrop, motionPreset, spacing } from "./foundations.js";
+import { backdrop, overlayMotion, spacing } from "./foundations.js";
 import { semanticColors } from "./semantic-colors.js";
 export const commandPaletteBehaviorDefaults = {
     dismissible: true,
@@ -59,6 +59,7 @@ export const commandPaletteRecipe = {
         background: floatingSurfaceContract.background,
         border: floatingSurfaceContract.border,
         borderWidth: floatingSurfaceContract.borderWidth,
+        darkBorderWidth: floatingSurfaceContract.darkBorderWidth,
         radius: "lg",
         shadow: floatingSurfaceContract.shadow,
         maxWidth: 560,
@@ -81,7 +82,7 @@ export const commandPaletteRecipe = {
         textVariant: "body",
         paddingVertical: spacing.xl,
     },
-    transition: { enter: motionPreset.enter, exit: motionPreset.exit },
+    transition: { enter: overlayMotion.dialog.enter, exit: overlayMotion.dialog.exit },
 };
 export const commandPaletteBehaviorScenarios = [
     "activating-a-result-always-closes-the-palette-regardless-of-dismiss-policy",

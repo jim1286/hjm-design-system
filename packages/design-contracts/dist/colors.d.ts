@@ -69,6 +69,8 @@ export declare const brandGradient: {
     };
 };
 export declare const onBrandGradient = "#ffffff";
+/** `hex` at `alpha` laid over an opaque `ground`, as one opaque colour. */
+export declare function compositeColor(hex: string, alpha: number, ground: string): string;
 /** Add an alpha channel without coupling callers to a CSS or React Native helper. */
 export declare function withAlpha(hex: string, alpha: number): string;
 //# sourceMappingURL=colors.d.ts.map

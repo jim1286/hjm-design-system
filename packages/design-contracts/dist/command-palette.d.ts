@@ -125,7 +125,7 @@ export declare const commandPaletteRecipe: {
     readonly slots: readonly ["backdrop", "positioner", "content", "searchField", "viewport", "section", "sectionLabel", "item", "leading", "copy", "label", "description", "shortcut", "emptyState"];
     readonly backdrop: {
         readonly color: "#000000";
-        readonly opacity: 0.6;
+        readonly opacity: 0.4;
     };
     readonly content: {
         readonly background: Readonly<{
@@ -138,7 +138,8 @@ export declare const commandPaletteRecipe: {
             key: "border";
             alpha?: number;
         }>;
-        readonly borderWidth: 1;
+        readonly borderWidth: 0;
+        readonly darkBorderWidth: 1;
         readonly radius: "lg";
         readonly shadow: {
             readonly color: "#000000";
@@ -230,14 +231,15 @@ export declare const commandPaletteRecipe: {
     };
     readonly transition: {
         readonly enter: {
+            readonly scaleFrom: 0.96;
             readonly duration: 200;
             readonly easing: "enter";
             readonly reducedMotion: "opacity";
         };
         readonly exit: {
+            readonly reducedMotion: "opacity";
             readonly duration: 120;
             readonly easing: "exit";
-            readonly reducedMotion: "instant";
         };
     };
 };

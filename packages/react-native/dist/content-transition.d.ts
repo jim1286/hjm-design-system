@@ -1,4 +1,5 @@
 import { type ContentTransitionPreset } from "@hjmds/design-contracts/content-transition";
+import type { TextVariant } from "@hjmds/design-contracts/foundations";
 import { type ReactNode } from "react";
 import { spacing } from "@hjmds/design-contracts/foundations";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -51,4 +52,31 @@ export type IconTransitionProps = Readonly<{
  * apply. Reduced motion swaps at once. The product decides when to swap back through `stateKey`.
  */
 export declare function IconTransition({ stateKey, children, motion: preference }: IconTransitionProps): import("react").JSX.Element;
+export type RevealTextProps = Readonly<{
+    /** The result. It is the accessible text from the start: the flicker is hidden from assistive tech. */
+    value: string;
+    /** Texts flickered through before `value` lands (shuffle them for a varying order). `value` among them is skipped. */
+    candidates: readonly string[];
+    /** A new key replays the reveal (each draw). The first key shows `value` at once unless `revealOnMount`. */
+    revealKey: string;
+    revealOnMount?: boolean;
+    /** `none` shows `value` at once. */
+    motion?: "system" | "none";
+    /** HJM Text variant of the flicker and the result; the box is as wide as the widest of them, so nothing reflows. */
+    variant?: TextVariant;
+    /** `center` for a result centred in its slot; default follows the reading direction. */
+    align?: "start" | "center";
+    /** Once each reveal lands (at once when it does not animate): the product's haptic or next step. */
+    onSettle?: () => void;
+    /** Canonical layout-only placement. Controlled visual keys are excluded. */
+    layoutStyle?: HjmCompositionStyleProp;
+}>;
+/**
+ * A drawn result revealed in place (2026-12-13 Utilverse round 17): candidate texts flicker, slowing from 40 to 120ms a
+ * frame (`revealTextMotion`, `resolveRevealIntervals`), then `value` lands and settles from
+ * `contentTransitionMotion.scale` over `motion.fast` with the enter curve. Hidden copies of every text reserve the widest
+ * width so the slot never reflows. Assistive tech reads `value` only; announcing it is the product's (as with
+ * TextTransition). Reduced motion, `motion="none"` and an inactive app land at once.
+ */
+export declare function RevealText({ value, candidates, revealKey, revealOnMount, motion: preference, variant, align, onSettle, layoutStyle }: RevealTextProps): import("react").JSX.Element;
 //# sourceMappingURL=content-transition.d.ts.map

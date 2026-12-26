@@ -50,28 +50,55 @@ export function removeTagAt(current, index) {
     }
     return [...current.slice(0, index), ...current.slice(index + 1)];
 }
+const tagMinHeight = 28;
+/**
+ * 거절된 초안을 입력칸에 남길지 정한다. 중복은 원하던 태그가 이미 붙어 있으므로 비운다. 남겨 두면
+ * 다음에 적는 글자가 뒤에 붙는다(2026-12-22 기기 확인). 개수·규칙 거절은 고쳐 쓰거나 다른 태그를
+ * 뗀 뒤 다시 넣을 수 있게 남긴다.
+ */
+export function clearsTagsInputDraft(result) {
+    return result.accepted || result.reason === "duplicate";
+}
+const tagBorderWidth = 0;
 export const tagsInputRecipe = {
     slots: ["root", "frame", "tag", "remove", "input"],
     defaults: { commitKeys: tagsInputBehaviorDefaults.commitKeys },
     frame: {
         minHeight: fieldFrameContract.minHeight,
         paddingHorizontal: fieldFrameContract.paddingHorizontal,
-        paddingVertical: spacing.xxs,
+        /** 태그가 없을 때와 한 줄일 때 틀 높이가 같게 하는 값이다. */
+        paddingVertical: (fieldFrameContract.minHeight - tagMinHeight) / 2 - stroke.default,
         gap: spacing.xs,
         border: fieldFrameContract.border,
         background: fieldFrameContract.background,
     },
     tag: {
-        minHeight: 28,
+        minHeight: tagMinHeight,
         paddingHorizontal: spacing.xs,
         gap: spacing.xxs,
-        background: semanticColors.canvas,
+        // 틀 안에 테두리를 또 그리지 않는다(2026-12-23). 구분은 옅은 브랜드 면이 맡는다.
+        background: semanticColors.surface.brand,
         color: semanticColors.content.body,
         border: semanticColors.border.control,
-        borderWidth: stroke.default,
+        borderWidth: tagBorderWidth,
     },
-    /** 삭제 버튼은 태그보다 작아도 되지만 포인터 타깃은 공용 최소값을 지킨다. */
-    remove: { minTouchTarget: control.minTouchTarget, color: semanticColors.content.secondary },
+    /**
+     * 삭제 버튼은 칩의 끝을 채우고, 타깃은 이웃과의 빈틈까지만 넓힌다. 사방으로 같은 값을 넓히면 태그
+     * 글자와 옆 태그까지 덮어 글자를 눌러도 지워진다(2026-12-22 기기 확인).
+     */
+    remove: {
+        minTouchTarget: control.minTouchTarget,
+        paddingStart: spacing.xs,
+        paddingEnd: spacing.sm,
+        /** 칩 안쪽(테두리가 있으면 그 안)에서 잰, 타깃이 버튼 밖으로 나가는 길이. */
+        outset: {
+            block: (control.minTouchTarget - tagMinHeight) / 2 + tagBorderWidth,
+            start: spacing.xxs,
+            end: spacing.xs + tagBorderWidth,
+        },
+        color: semanticColors.content.secondary,
+    },
+    input: { placeholder: semanticColors.content.secondary },
     selectedTagOutline: semanticColors.border.focus,
     states: { focus: focusIndicatorContract },
 };
@@ -98,6 +125,8 @@ export const tagsInputBehavior = {
     scenarios: [
         "enter-commits-the-trimmed-value-and-clears-the-input",
         "an-empty-or-whitespace-only-value-is-never-committed",
+        "a-duplicate-clears-the-draft-because-the-tag-is-already-there",
+        "pressing-the-tag-text-never-removes-it",
         "duplicates-are-rejected-by-default-and-the-reason-is-reported-not-swallowed",
         "backspace-in-an-empty-input-selects-the-last-tag-before-a-second-press-removes-it",
         "every-tag-carries-its-own-remove-control-with-a-localized-name",

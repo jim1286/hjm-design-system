@@ -3,7 +3,7 @@
 - 단계: 컴포넌트
 - 상태: 배포
 - 지원: Web · Native
-- 적용: 미게시(2.8.2 이후)
+- 적용: 2.9.0
 - 검토일: 2026-12-07
 - 근거: `quickActionsRecipe`·`validateQuickActions`, 양 renderer `src/quick-actions.tsx`. 2026-12-07 Utilverse 미니앱 정보 화면의 동작 타일(좋아요 · 리믹스 · 홈에 추가 · 공유하기)을 GitHub Mobile 저장소 머리(Star · Fork · Watch)와 같은 구성으로 흡수했다.
 - 스토리북: 없음

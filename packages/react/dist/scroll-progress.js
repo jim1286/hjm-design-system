@@ -3,8 +3,9 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { useEffect, useState } from 'react';
 import { resolveScrollProgress } from '@hjmds/design-contracts/scroll-progress';
 import { Progress } from './feedback.js';
-/** Existing Progress owns its accessible name, range and visual presentation. */
-export function ScrollProgress({ metrics, ...props }) { return _jsx(Progress, { ...props, value: resolveScrollProgress(metrics), max: 1 }); }
+import { classNames } from './internal.js';
+/** Existing Progress owns its accessible name, range and visual presentation. The value already follows the scroll, so easing towards it would trail the finger. */
+export function ScrollProgress({ metrics, className, ...props }) { return _jsx(Progress, { ...props, className: classNames('hjm-progress--follow', className), value: resolveScrollProgress(metrics), max: 1 }); }
 const empty = { offset: 0, contentSize: 0, viewportSize: 0 };
 /** Pass an actual vertical scroll host; never implicitly attach to window. */
 export function useScrollMetrics(host) {

@@ -1,11 +1,12 @@
 import { resolveSurfaceFillOpacity } from "@hjmds/design-contracts/palette-contrast";
-import { backdrop, control, easing, glyph, fontFamily, resolveFontFamilyStack, fontWeight, heroNumeric, motion, layer, radius, shadow, spacing, stroke, typography, } from "@hjmds/design-contracts/foundations";
+import { backdrop, pressFeedback, pressScale, resolvePressScale, resolveScrimOpacity, resolveSpringCurve, spring, control, easing, glyph, fontFamily, resolveFontFamilyStack, fontWeight, heroNumeric, motion, opacity, layer, radius, shadow, spacing, stroke, typography, } from "@hjmds/design-contracts/foundations";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { semanticColors } from "@hjmds/design-contracts/tokens";
 import { withAlpha } from "@hjmds/design-contracts/colors";
 import { focusIndicatorContract, selectionTreatmentContract } from "@hjmds/design-contracts/contracts";
 import { visibleControlHeight, } from "@hjmds/design-contracts/components/design-system-provider";
-import { buttonRecipe, fieldRecipe, resolveButtonEdgeOverhang } from "@hjmds/design-contracts/recipes/base";
-import { bottomNavigationRecipe, cardEdge, iconButtonRecipe, resolveIconButtonBadgeOffset, resolveIconButtonDotOffset, resolveIconButtonEdgeOverhang, comboboxRecipe, dialogRecipe, listRecipe, listRowRecipe, choiceRowRecipe, dividerRecipe, menuRecipe, searchFieldRecipe, selectRecipe, sheetRecipe, skeletonRecipe, tooltipRecipe, switchRecipe, toastRecipe, textRecipe, } from "@hjmds/design-contracts/recipes";
+import { buttonRecipe, fieldRecipe, resolveButtonColors, resolveButtonEdgeOverhang, resolveButtonRadius, resolveSurfaceEdge } from "@hjmds/design-contracts/recipes/base";
+import { bottomNavigationRecipe, cardEdge, chipRecipe, iconButtonRecipe, resolveIconButtonBadgeOffset, resolveIconButtonDotOffset, resolveIconButtonEdgeOverhang, comboboxRecipe, dialogRecipe, listRecipe, avatarRecipe, listRowRecipe, choiceRowRecipe, dividerRecipe, menuRecipe, searchFieldRecipe, selectRecipe, sheetRecipe, skeletonRecipe, tooltipRecipe, resolveSwitchThumbColor, switchRecipe, resolveToastMaterial, toastRecipe, textRecipe, } from "@hjmds/design-contracts/recipes";
 function kebab(value) {
     return value.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 }
@@ -18,11 +19,13 @@ function shadowCss(token, offsetX = 0) {
 function rem(value) {
     return `${Number((value / 16).toFixed(5))}rem`;
 }
+// Constant tokens, so each curve is sampled once per page instead of on every Provider render.
+const springCurves = Object.fromEntries(Object.entries(spring).map(([name, config]) => [name, resolveSpringCurve(config)]));
 export function createHjmThemeStyle(value) {
     const { environment, palette } = value;
     const profileTokens = value.designProfile?.tokens;
     const style = {
-        "--hjm-backdrop-modal": `color-mix(in srgb, ${backdrop.modal.color} ${backdrop.modal.opacity * 100}%, transparent)`,
+        "--hjm-backdrop-modal": `color-mix(in srgb, ${backdrop.modal.color} ${resolveScrimOpacity(environment.theme) * 100}%, transparent)`,
         "--hjm-text-scale": environment.textScale,
         "--hjm-motion-scale": environment.reducedMotion ? 0 : 1,
         colorScheme: environment.theme,
@@ -50,18 +53,28 @@ export function createHjmThemeStyle(value) {
         style[`--hjm-type-${kebab(name)}-line-height`] =
             `calc(${rem(value.lineHeight)} * var(--hjm-text-scale))`;
         style[`--hjm-type-${kebab(name)}-weight`] = value.fontWeight;
+        style[`--hjm-type-${kebab(name)}-letter-spacing`] = `${value.letterSpacing ?? 0}px`;
     }
     // The single result number above the type scale (Statistic density="hero", 2026-12-07 exception to the 24 cap).
     // Not a profile typography step, so it does not follow `profileTokens.typography`.
     style["--hjm-type-hero-numeric-size"] = `calc(${rem(heroNumeric.fontSize)} * var(--hjm-text-scale))`;
     style["--hjm-type-hero-numeric-line-height"] = `calc(${rem(heroNumeric.lineHeight)} * var(--hjm-text-scale))`;
+    style["--hjm-type-hero-numeric-letter-spacing"] = `${heroNumeric.letterSpacing}px`;
     for (const [name, value] of Object.entries(fontWeight)) {
         style[`--hjm-font-weight-${kebab(name)}`] = value;
     }
-    for (const [name, value] of Object.entries(motion)) {
+    for (const name of ["fast", "normal", "slow"]) {
+        const value = motion[name];
         style[`--hjm-motion-${kebab(name)}`] = environment.reducedMotion
             ? "0ms"
             : `${value}ms`;
+    }
+    for (const [name, curve] of Object.entries(springCurves)) {
+        style[`--hjm-motion-spring-${kebab(name)}`] = curve.easing;
+        style[`--hjm-motion-spring-${kebab(name)}-duration`] = environment.reducedMotion ? "0ms" : `${curve.duration}ms`;
+    }
+    for (const size of Object.keys(pressScale)) {
+        style[`--hjm-press-scale-${size}`] = resolvePressScale(size, "scale", environment.reducedMotion);
     }
     style["--hjm-font-family-ui"] = (profileTokens?.fontFamily.ui ?? fontFamily.ui).join(", ");
     style["--hjm-font-family-code"] = (profileTokens?.fontFamily.code ?? fontFamily.code).join(", ");
@@ -75,6 +88,28 @@ export function createHjmThemeStyle(value) {
     // A `surface` card on a canvas of the same colour draws its hairline; on a grey grouped canvas none (cardEdge, 2026-12-09).
     // Inside an elevated overlay the ground is always `surface`, so those rules use `--hjm-color-border` directly.
     style["--hjm-card-edge"] = cardEdge(palette.theme.surface, palette.theme.bg, palette.theme.border) ?? "transparent";
+    // State fills and quiet outlines read the active palette, so a product theme tints them (2026-12-23).
+    style["--hjm-color-interaction-hover"] = resolveColorReference(semanticColors.interaction.hover, palette);
+    style["--hjm-color-interaction-pressed"] = resolveColorReference(semanticColors.interaction.pressed, palette);
+    style["--hjm-color-quiet-border"] = resolveColorReference(semanticColors.border.controlSubtle, palette);
+    // An overlay is told from the page by its shadow; where none shows (dark, a profile without shadows) by a hairline.
+    const shadows = profileTokens?.shadow ?? shadow;
+    const edgeFor = (step) => resolveSurfaceEdge({ elevated: true, shadowVisible: shadows[step].opacity > 0, theme: environment.theme });
+    const overlayEdge = edgeFor("floating");
+    style["--hjm-overlay-edge"] = overlayEdge ? palette.theme.border : "transparent";
+    // The two steps differ: a profile can drop the raised shadow and keep the floating one (editorial).
+    style["--hjm-surface-raised-edge"] = edgeFor("raised") ? palette.theme.border : "transparent";
+    const cardLine = style["--hjm-card-edge"];
+    style["--hjm-card-overlay-edge"] = overlayEdge ? cardLine : "transparent";
+    style["--hjm-card-raised-edge"] = edgeFor("raised") ? cardLine : "transparent";
+    style["--hjm-press-scroll-delay"] = `${pressFeedback.scrollDelay}ms`;
+    style["--hjm-switch-thumb-on"] = resolveSwitchThumbColor(true, palette);
+    style["--hjm-switch-thumb-off"] = resolveSwitchThumbColor(false, palette);
+    style["--hjm-switch-track-off"] = resolveColorReference(switchRecipe.colors.trackOff, palette);
+    const weak = resolveButtonColors("weak", palette.theme, environment.theme);
+    style["--hjm-color-weak"] = weak.background ?? "transparent";
+    style["--hjm-color-weak-content"] = weak.content;
+    style["--hjm-color-danger-weak"] = resolveButtonColors("dangerWeak", palette.theme, environment.theme).background ?? "transparent";
     // Unset before 1.4.1, so focus rules were invalid and drew no ring.
     style["--hjm-color-focus"] = resolveColorReference(focusIndicatorContract.color, palette);
     style["--hjm-focus-width"] = `${focusIndicatorContract.width}px`;
@@ -88,13 +123,14 @@ export function createHjmThemeStyle(value) {
     style["--hjm-selection-current-background"] = resolveColorReference(current.background, palette);
     style["--hjm-selection-current-content"] = resolveColorReference(current.content, palette);
     style["--hjm-selection-current-weight"] = current.labelFontWeight;
-    style["--hjm-selection-active-background"] = resolveColorReference(active.background, palette);
     style["--hjm-selection-active-ring"] = `${active.ring.inset ? "inset " : ""}0 0 0 ${active.ring.width}px ${resolveColorReference(active.ring.color, palette)}`;
     style["--hjm-bottom-navigation-pressed-background"] = resolveColorReference(bottomNavigationRecipe.states.pressedBackground, palette);
     // Row rhythm and the leading frame come from the recipe so the stylesheet
     // does not carry a second copy of the same numbers.
     style["--hjm-list-row-gap"] = rem(listRowRecipe.gap);
     style["--hjm-list-row-leading-size"] = rem(listRowRecipe.leadingSize);
+    style["--hjm-list-row-leading-size-large"] = rem(avatarRecipe.sizes.large);
+    style["--hjm-opacity-disabled"] = opacity.disabled;
     // Trailing value → disclosure chevron spacing (listRowRecipe.accessories), tighter than the row gap as on iOS.
     style["--hjm-list-row-accessory-gap"] = rem(listRowRecipe.accessories.disclosure.gap);
     // ChoiceRow sheet item pictures share the row leading box (choiceRowRecipe.itemLeading).
@@ -164,12 +200,8 @@ export function createHjmThemeStyle(value) {
     style["--hjm-surface-inset-shadow"] = insetShadow || "none";
     // Raised cards share the low elevation token with Native; overlays retain floating.
     style["--hjm-surface-raised-shadow"] = shadowCss(profileTokens?.shadow.raised ?? shadow.raised) + (insetShadow ? `, ${insetShadow}` : "");
-    // BottomCTA overlaps content above it (bottomCtaRecipe rationale). Profile
-    // strength is shared, but its shadow must cast upward rather than behind the
-    // footer; preserve the stylesheet-only legacy path when no profile is supplied.
-    style["--hjm-bottom-cta-shadow"] = profileTokens
-        ? shadowCss({ ...profileTokens.shadow.floating, offsetY: -Math.abs(profileTokens.shadow.floating.offsetY) })
-        : "none";
+    // Kept for stylesheets that read it; the footer separates by fading the content (bottomCtaRecipe.fade).
+    style["--hjm-bottom-cta-shadow"] = "none";
     // Toast body metrics follow a selected profile; emit legacy values when no profile is selected
     // instead of inheriting a parent profile or changing standalone presentation.
     style["--hjm-toast-title-line-height"] = profileTokens ? "var(--hjm-type-body-line-height)" : "1.35";
@@ -178,13 +210,13 @@ export function createHjmThemeStyle(value) {
     for (const [name, chrome] of [["dialog", dialogRecipe.content], ["sheet", sheetRecipe.content], ["toast", toastRecipe.surface]]) {
         style[`--hjm-${name}-background`] = resolveColorReference(chrome.background, palette);
         style[`--hjm-${name}-border`] = resolveColorReference(chrome.border, palette);
-        style[`--hjm-${name}-border-width`] = `${chrome.borderWidth}px`;
+        style[`--hjm-${name}-border-width`] = `${overlayEdge ? chrome.darkBorderWidth : chrome.borderWidth}px`;
         style[`--hjm-${name}-radius`] = `var(--hjm-radius-${chrome.radius})`;
         // Recipes select the floating role. Resolve its value from the profile so
         // dialogs, sheets and toasts cannot retain neutral shadows after a theme switch.
         style[`--hjm-${name}-shadow`] = shadowCss(profileTokens?.shadow.floating ?? chrome.shadow);
     }
-    const toastMaterial = toastRecipe.material[value.environment.theme];
+    const toastMaterial = resolveToastMaterial(environment.theme, palette);
     style["--hjm-toast-background"] = toastMaterial.background;
     style["--hjm-toast-border"] = toastMaterial.border;
     style["--hjm-toast-radius"] = `${toastRecipe.material.radius}px`;
@@ -195,6 +227,7 @@ export function createHjmThemeStyle(value) {
     style["--hjm-toast-fill-opacity"] = toastRecipe.material.opacity;
     style["--hjm-immersive-background"] = resolveColorReference(dialogRecipe.immersive.background, palette);
     style["--hjm-sheet-max-height"] = `${sheetRecipe.content.maxHeightRatio * 100}dvh`;
+    style["--hjm-chip-rail-max-width"] = `${chipRecipe.railMaxWidth}px`;
     style["--hjm-sheet-max-width"] = `${sheetRecipe.web.maxWidth}px`;
     style["--hjm-sheet-handle-width"] = `${sheetRecipe.handle.width}px`;
     style["--hjm-sheet-handle-height"] = `${sheetRecipe.handle.height}px`;
@@ -219,7 +252,7 @@ export function createHjmThemeStyle(value) {
     style["--hjm-toast-close-size"] = `${toastRecipe.close.diameter}px`;
     style["--hjm-toast-close-block-overhang"] = `${toastRecipe.close.blockOverhang}px`;
     style["--hjm-toast-close-inline-overhang"] = `${toastRecipe.close.inlineOverhang}px`;
-    style["--hjm-toast-action-background"] = resolveColorReference(toastRecipe.action.background, palette);
+    style["--hjm-toast-action-background"] = toastRecipe.action.background === null ? "transparent" : resolveColorReference(toastRecipe.action.background, palette);
     style["--hjm-toast-action-color"] = resolveColorReference(toastRecipe.action.color, palette);
     style["--hjm-toast-description-color"] = toastMaterial.secondary;
     // Panel toast (2026-10-10): media column, step progress and action alignment come from the same recipe Native reads.
@@ -289,6 +322,7 @@ export function createHjmThemeStyle(value) {
         style[`--hjm-icon-button-dot-inline-end-${size}`] = `${dot.inlineEnd}px`;
     }
     for (const size of Object.keys(buttonRecipe.sizes)) {
+        style[`--hjm-button-radius-${size}`] = `${resolveButtonRadius("rounded", size, profileTokens?.radius)}px`;
         style[`--hjm-button-edge-${size}`] = `${resolveButtonEdgeOverhang("ghost", size)}px`;
     }
     return style;

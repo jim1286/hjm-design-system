@@ -70,5 +70,6 @@ export type TabPanelProps = ExternalTabPanelBaseProps & (Readonly<{
 }>);
 /** External panel host for products that keep routing, query, or scroll state outside Tabs. */
 export declare function TabPanel(props: TabPanelProps): import("react").JSX.Element | null;
+/** Draws nothing while `items` is empty: a list still on its way or emptied by its reader must not take the page down. */
 export declare const Tabs: import("react").ForwardRefExoticComponent<TabsProps & import("react").RefAttributes<HTMLDivElement>>;
 //# sourceMappingURL=navigation.d.ts.map

@@ -61,9 +61,12 @@ export type ShareSheetRecipientLabels = Readonly<{
     send: (count: number) => string;
 }>;
 export declare const shareSheetRecipe: {
-    /** The picker scrolls in a tall sheet; external actions alone keep the sheet at its content height. */
+    /**
+     * As tall as its content (2026-12-23). The fixed `large` step left most of the sheet empty for a few recipients; the
+     * auto cap (`sheetRecipe.content.maxHeightRatio`) still makes a long list scroll.
+     */
     readonly size: {
-        recipients: "large";
+        recipients: "auto";
         externalOnly: "auto";
     };
     /** Body regions (notices, search, list) and footer rows (send button above the action row). */
@@ -80,6 +83,42 @@ export declare const shareSheetRecipe: {
     readonly sendButton: {
         readonly tone: "primary";
         readonly size: "large";
+    };
+    /**
+     * Copy link and the OS share are part of the choice, so they sit in the body after the recipients; the footer holds
+     * only the send button, and only while someone is selected.
+     */
+    readonly actionsPlacement: "body";
+    /** One person: a round avatar on the sheet itself, no plate. Selection is a brand check on the avatar's edge. */
+    readonly recipient: {
+        readonly background: null;
+        readonly selectedBackground: null;
+        readonly avatarSize: 56;
+        readonly avatarShape: "circle";
+        readonly check: {
+            readonly icon: "check";
+            readonly diameter: 20;
+            readonly glyph: "xs";
+            readonly placement: "bottom-end";
+            readonly background: Readonly<{
+                source: "theme";
+                key: "primary";
+                alpha?: number;
+            }>;
+            readonly content: Readonly<{
+                source: "theme";
+                key: "onPrimary";
+                alpha?: number;
+            }>;
+            readonly ring: {
+                readonly color: Readonly<{
+                    source: "theme";
+                    key: "surface";
+                    alpha?: number;
+                }>;
+                readonly width: 2;
+            };
+        };
     };
     /**
      * Recipients are picked by face and name. Two name lines: a 12-character nickname ends near six Hangul glyphs on

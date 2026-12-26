@@ -40,7 +40,7 @@ export declare const menubarRecipe: {
         }>;
         readonly openBackground: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "text";
             alpha?: number;
         }>;
     };
@@ -118,7 +118,7 @@ export declare const menubarBehavior: {
     };
     readonly web: {
         readonly roles: readonly ["menubar", "menuitem", "menu"];
-        readonly keyboard: readonly ["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End", "Enter", "Space", "Escape"];
+        readonly keyboard: readonly ["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End", "Enter", "Space", "Escape", "Typeahead"];
         readonly focus: "roving";
         readonly dismiss: readonly ["escape", "outside"];
     };

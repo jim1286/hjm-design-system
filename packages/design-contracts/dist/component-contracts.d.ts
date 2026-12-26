@@ -1,3 +1,22 @@
+/**
+ * The white thumb of Switch and Slider (2026-12-23): no outline, one light shadow, the same in both themes. The 3:1
+ * needed to find the control comes from the track beside it, not from a line around the thumb.
+ */
+export declare const thumbContract: {
+    readonly background: Readonly<{
+        source: "fixed";
+        key: `#${string}`;
+        alpha?: number;
+    }>;
+    readonly borderWidth: 0;
+    readonly shadow: {
+        readonly color: "#000000";
+        readonly opacity: 0.2;
+        readonly radius: 3;
+        readonly offsetY: 1;
+        readonly elevation: 2;
+    };
+};
 /** Internal visual fragments keep future recipes from inventing new chrome. */
 export declare const focusIndicatorContract: {
     readonly color: Readonly<{
@@ -11,7 +30,7 @@ export declare const focusIndicatorContract: {
 export declare const fieldFrameContract: {
     readonly background: Readonly<{
         source: "theme";
-        key: "bg";
+        key: "surface";
         alpha?: number;
     }>;
     readonly border: Readonly<{
@@ -73,8 +92,9 @@ export declare const floatingSurfaceContract: {
         key: "border";
         alpha?: number;
     }>;
-    readonly borderWidth: 1;
-    readonly radius: "md";
+    readonly borderWidth: 0;
+    readonly darkBorderWidth: 1;
+    readonly radius: "lg";
     readonly shadow: {
         readonly color: "#000000";
         readonly opacity: 0.12;
@@ -98,8 +118,8 @@ export declare const floatingSurfaceContract: {
  *   Timeline record, DataTable row, Sidebar item). Borderless fill plus one weight step on the main label (500 → 600):
  *   the fill alone is ≈1.1:1 against the canvas, so the weight is the non-colour cue (WCAG 1.4.1).
  * - `active`: the temporary keyboard position — Enter would run it (active descendant, roving focus, pointer hover
- *   inside a popup). Brand 1px inset ring on the canvas, unchanged. It layers over the other two: the ring always draws,
- *   and a `current` fill wins over the canvas fill. DOM focus stays `focusIndicatorContract` (2px outer outline).
+ *   inside a popup). Brand 1px inset ring. Web draws the ring alone, over whatever face the row lies on (2026-12-24);
+ *   `background` is Native's press fill, which has no ring. DOM focus stays `focusIndicatorContract` (2px outer outline).
  */
 export declare const selectionTreatmentContract: {
     readonly chosen: {

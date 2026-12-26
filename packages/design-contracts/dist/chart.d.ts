@@ -46,6 +46,16 @@ export type ChartInsets = Readonly<{
     left: number;
 }>;
 export type ChartCurve = "linear" | "monotone" | "step";
+/**
+ * Where a series without its own `color` takes its colour. `dataviz` (default): the series palette by index, as before.
+ * `brand`: a chart with one series draws it in the theme's brand ink (`chartRecipe.brandSeries`), so a record chart on a
+ * green product reads as the product's own instead of the palette's blue (2026-12-13 Utilverse QA). Two or more series
+ * keep the palette even with `brand`: they must stay apart, and one brand series among palette colours would read as
+ * the highlighted one. A series' own `color` wins either way.
+ */
+export type ChartTone = "dataviz" | "brand";
+/** True when `tone` paints this chart's series in the brand ink (only a single-series chart). */
+export declare function usesChartBrandSeries(tone: ChartTone, seriesCount: number): boolean;
 export type ChartOrientation = "vertical" | "horizontal";
 export type ChartBarLayout = "grouped" | "stacked";
 /**
@@ -126,12 +136,57 @@ export declare function resolveChartSummary(categories: readonly string[], serie
  * As many readable category labels as the measured plot width fits, without shrinking typography. A fixed cap of four
  * and a 48px minimum step hid months that fit (2026-11-06 user request: show every month of a season), so the step is
  * the widest label plus a gap and every category shows when they all fit; longer or denser labels still thin out.
+ *
+ * `width` is the distance from the first category's label position to the last one's: the plot width for LineChart
+ * (points on the plot edges), the span between the first and last band centers for vertical BarChart. `fontSize` is the
+ * label size the renderer draws (profile typography and text scale included); it defaults to the contract caption size.
+ *
+ * Shown labels sit on whole category positions, so two neighbours can be fewer positions apart than the average spread.
+ * Counting labels from the average let 26 daily bars put two labels one position apart and overlap (2026-12-19 Utilverse
+ * trend screen), so the count comes from the smallest whole stride whose width clears `step`.
+ *
+ * @deprecated Use `resolveChartCategoryLabels`, which also places each label. This function spaces label centres only and
+ * leaves the end labels' placement to the caller, so an end label drawn centred on a bar ran past the chart's edge and an
+ * end label pulled inside could crowd its neighbour (2026-12-19 Utilverse trend screen). Kept because 2.8 published it.
  */
-export declare function resolveChartCategoryTicks(categories: readonly string[], width: number): readonly number[];
+export declare function resolveChartCategoryTicks(categories: readonly string[], width: number, fontSize?: number): readonly number[];
+/** A category label to draw: its category index and the x of its centre (draw it with a middle anchor). */
+export type ChartCategoryLabel = Readonly<{
+    index: number;
+    x: number;
+}>;
+/**
+ * The category labels drawn under a Cartesian plot, and where. `positions` is each category's x (LineChart points, or
+ * vertical BarChart band centres); `bounds` is the horizontal room the labels may use. Both charts pass the chart's
+ * whole width; vertical BarChart's geometry has narrowed the plot so the end labels fit there centred
+ * (`resolveBarGeometry` `categoryLabels`). `fontSize` is the label size the renderer draws.
+ *
+ * Each label is centred on its category unless that would cross a bound; then it is pulled in just far enough to touch
+ * it. LineChart's end points sit on the plot edges. It used to pass those edges, so "2021" began at its point although
+ * the value-axis gutter left room to centre it (2026-12-24 Yajalal player OPS); now only a label the chart would cut
+ * moves. Bars must not rely on the pull: with 28 narrow bands a pulled-in "12/19" stood over the
+ * 12/18 bar (2026-12-19 Utilverse trend screen, QA round 30), so their geometry leaves the room instead.
+ *
+ * Which labels show: the smallest whole stride (both ends included) whose neighbours pass two checks. Their categories
+ * keep the rhythm `resolveChartCategoryTicks` has used since 2026-11-06 — at least the widest label plus `spacing.sm`
+ * apart — and their drawn boxes, after an end is pulled in, keep `spacing.xxs` apart. Spacing positions alone ignored
+ * the pull: a pulled-in "11. 22." (about 49px wide) could reach into its neighbour. The box check is only that the
+ * labels never touch, not a second rhythm: requiring 12px there would drop a season's eight months to four on a 300px
+ * plot where the pulled-in "10월" sits 7px from "9월" (the 2026-11-06 request to show every month). When even the two
+ * end labels cannot pass, only the first shows.
+ *
+ * Equal gaps come first: a stride that divides the span shows every label the same number of categories apart. Spreading
+ * a count over a span it does not divide alternated the gaps, 28 days reading 11/22, 11/27, 12/3, 12/8, 12/14, 12/19
+ * (5, 6, 5, 6, 5 days; 2026-12-19 Utilverse 「추세」 QA round 31), as if a day were missing. Only when no dividing stride
+ * leaves more than the two ends (a span of 7 has no divisor but 1 and 7) is the spread count used, since four uneven
+ * months say more than two.
+ */
+export declare function resolveChartCategoryLabels(categories: readonly string[], positions: readonly number[], bounds: readonly [number, number], fontSize?: number): readonly ChartCategoryLabel[];
 /**
  * Width an SVG chart label will take, from its characters and the label font size actually drawn. SVG text cannot be
- * measured before layout on Native, so both renderers reserve room from this one estimate: `chartRecipe.axis`'s
- * per-character advance in em, with CJK and other wide scripts counted as full-width.
+ * measured before layout on Native, so both renderers reserve room from this one estimate. It is an upper bound: too
+ * narrow cuts a label or lets two touch, too wide only leaves a few pixels. A profile may set the UI font to a
+ * monospace face (`terminal`), whose space and full stop are as wide as its letters, so the wider of the two totals counts.
  */
 export declare function estimateChartLabelWidth(label: string, fontSize: number): number;
 /** Formatted value-axis labels a Cartesian geometry reserves its left gutter for. */
@@ -142,6 +197,12 @@ export type ChartValueLabels = Readonly<{
     /** Ticks the renderer labels instead of the geometry's own (LineChart `ticks`). */
     ticks?: readonly number[] | undefined;
 }>;
+/**
+ * `label` as drawn in `maxWidth`: whole when the estimate fits, otherwise cut at a character and ended with an ellipsis.
+ * SVG text has no line clamp on Native, so a too-long category label would run under the plot. The full label stays in
+ * the chart's accessible description.
+ */
+export declare function fitChartLabel(label: string, fontSize: number, maxWidth: number): string;
 export type ChartPlot = Readonly<{
     index: number;
     seriesIndex: number;
@@ -165,27 +226,37 @@ export declare const chartRecipe: {
     readonly insets: {
         readonly plot: {
             readonly top: 20;
-            readonly right: 8;
-            readonly bottom: 8;
-            readonly left: 8;
+            readonly right: 9;
+            readonly bottom: 9;
+            readonly left: 9;
         };
         readonly axis: {
             readonly top: 16;
-            readonly right: 8;
+            readonly right: 9;
             readonly bottom: 20;
             readonly left: 8;
         };
     };
     /**
-     * Value-axis labels end `labelGap` before the plot edge. `labelAdvance` is the em width per character used to size
-     * label room: the 7px Latin / 12px wide advances category ticks have used at the 11px caption since 2026-11-06,
-     * kept as em so profile typography and text scale carry into the estimate.
+     * Value-axis labels end `labelGap` before the plot edge. `labelAdvance` is the em width per character class used to
+     * size label room, in em so profile typography and text scale carry into the estimate. Each value is the widest glyph
+     * of its class, rounded up, in the regular and medium weights of Pretendard and the fonts drawn without it: SF at 11pt,
+     * Apple SD Gothic Neo, Noto Sans CJK KR, Helvetica and Arial (font files read 2026-12-24). One 7/11 for Latin and one
+     * 12/11 for the rest counted a space and a Hangul syllable a quarter to twice too wide, which pushed an uncut
+     * "2021년 정규시즌 전체" 14px off its point, yet counted W, m and % too narrow. `other` keeps the 12/11 for scripts not
+     * listed; `monospace` covers Menlo and SF Mono.
      */
     readonly axis: {
         readonly labelGap: 6;
         readonly labelAdvance: {
-            readonly narrow: number;
-            readonly wide: number;
+            readonly slim: 0.41;
+            readonly regular: 0.67;
+            readonly capital: 0.83;
+            readonly full: 1.03;
+            readonly hangul: 0.92;
+            readonly emoji: 1.37;
+            readonly other: number;
+            readonly monospace: 0.62;
         };
     };
     readonly line: {
@@ -205,12 +276,21 @@ export declare const chartRecipe: {
         readonly topOpacity: 0.32;
         readonly bottomOpacity: 0;
     };
+    /**
+     * `valueGap`: from a horizontal bar's end to its `showValues` label (the 4px both renderers drew). `categoryGap`: from
+     * a horizontal bar's category label to the plot (the 8px both renderers drew). `categoryMaxRatio`: the most of the
+     * chart width the category label gutter may take, so a long name is shortened instead of squeezing the bars.
+     */
     readonly bar: {
+        readonly stackGap: 1;
         readonly radius: number;
         readonly maxWidth: 28;
         readonly bandPadding: 0.36;
         readonly groupGap: 2;
         readonly restOpacity: 0.4;
+        readonly valueGap: 4;
+        readonly categoryGap: 12;
+        readonly categoryMaxRatio: number;
     };
     readonly pie: {
         readonly donutRatio: 0.62;
@@ -222,6 +302,8 @@ export declare const chartRecipe: {
         readonly strokeWidth: 2;
         readonly fillOpacity: 0.22;
         readonly labelOffset: 12;
+        readonly minRadiusRatio: 0.6;
+        readonly valueLine: 14;
     };
     readonly scatter: {
         readonly radius: 5;
@@ -314,6 +396,15 @@ export declare const chartRecipe: {
         readonly labelVariant: "caption";
         readonly legendVariant: "label";
     };
+    readonly defaults: {
+        readonly tone: "dataviz";
+    };
+    /** `tone="brand"`: the brand content ink, the colour HJM already uses for brand marks on the canvas (Rating stars). */
+    readonly brandSeries: Readonly<{
+        source: "theme";
+        key: "contentBrand";
+        alpha?: number;
+    }>;
 };
 export declare function validateChartLegendLayout(value: unknown): asserts value is ChartLegendLayout;
 export declare function validateChartSeries(categories: readonly string[], series: readonly ChartSeries[]): void;
@@ -335,6 +426,7 @@ export type ChartDomainOptions = Readonly<{
 /**
  * Value domain. Lines zoom to the observed range (stock charts) unless `includeZero`; bars always
  * include zero so heights compare honestly. `padding` widens a flat series so it is not drawn on an edge.
+ * `nice` rounds the ends out to the ticks; vertical bars and stacked areas do so by default.
  */
 export declare function resolveChartDomain(values: readonly ChartValue[], { domain, includeZero, nice, padding }?: ChartDomainOptions): readonly [number, number];
 /** Linear scale from value domain to pixel range; `invert` puts the minimum at the top (ranks, ERA). */
@@ -401,6 +493,8 @@ export type ChartBar = Readonly<{
     y: number;
     width: number;
     height: number;
+    /** Stacked: only the piece that ends its stack, per direction from zero. Grouped bars always end themselves. */
+    outerEnd: boolean;
 }>;
 export type BarGeometryInput = Readonly<{
     categories: readonly string[];
@@ -412,7 +506,26 @@ export type BarGeometryInput = Readonly<{
     layout?: ChartBarLayout;
     /** Vertical bars: value-axis labels to reserve room for; `insets.left` is then the margin outside them. */
     valueLabels?: ChartValueLabels | undefined;
+    /**
+     * Horizontal bars with `showValues`: the labels drawn `chartRecipe.bar.valueGap` past each bar's end (each value, or
+     * each stack's total when stacked). The right gutter follows the widest one; `insets.right` is the margin outside it.
+     * Vertical grouped bars: the labels drawn centred `chartRecipe.bar.valueGap` above each bar. They take no room; the
+     * result says in `valueLabelsFit` whether to draw them.
+     */
+    barValueLabels?: Omit<ChartValueLabels, "ticks"> | undefined;
+    /**
+     * Horizontal bars: the category labels drawn `chartRecipe.bar.categoryGap` before the plot. The left gutter follows
+     * the widest one up to `chartRecipe.bar.categoryMaxRatio` of `width`; `insets.left` is the margin outside it.
+     * Vertical bars: the labels drawn under the bars. The plot narrows just enough that the first and last can be centred
+     * on their bars inside `[0, width]`; draw them with `resolveChartCategoryLabels(…, [0, width], …)`.
+     */
+    categoryLabels?: ChartCategoryLabels | undefined;
 } & ChartDomainOptions>;
+/** Category labels a horizontal bar geometry reserves its left gutter for. */
+export type ChartCategoryLabels = Readonly<{
+    /** The label font size the renderer draws, text scale included. */
+    fontSize: number;
+}>;
 export type BarGeometry = Readonly<{
     plot: Readonly<{
         left: number;
@@ -425,9 +538,32 @@ export type BarGeometry = Readonly<{
     bars: readonly ChartBar[];
     /** Category band centers along the category axis (x for vertical, y for horizontal). */
     centers: readonly number[];
+    /** Horizontal bars with `categoryLabels`: the width a category label may take; draw it through `fitChartLabel`. 0 otherwise. */
+    categoryLabelWidth: number;
+    /**
+     * False when the `barValueLabels` of vertical grouped bars with two or more series would lie on another bar or on each
+     * other: draw none of them then. Always true for one series, stacked and horizontal bars.
+     */
+    valueLabelsFit: boolean;
     value(value: number): number;
 }>;
-export declare function resolveBarGeometry({ categories, series, width, height, insets, orientation, layout, valueLabels, ...domainOptions }: BarGeometryInput): BarGeometry;
+export declare function resolveBarGeometry({ categories, series, width, height, insets, orientation, layout, valueLabels, barValueLabels, categoryLabels, ...domainOptions }: BarGeometryInput): BarGeometry;
+/**
+ * SVG path of one bar. A grouped bar rounds all four corners; a stack is one bar, so only the piece at its outer end is
+ * rounded, on the two corners away from zero. The radius never passes half of either side.
+ */
+export declare function chartBarPath({ x, y, width, height }: Readonly<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}>, { radius: requested, vertical, layout, outerEnd, negative }: Readonly<{
+    radius: number;
+    vertical: boolean;
+    layout: ChartBarLayout;
+    outerEnd: boolean;
+    negative: boolean;
+}>): string;
 export type PieSlice = Readonly<{
     index: number;
     value: number;
@@ -447,9 +583,11 @@ export declare function resolvePieGeometry(values: readonly ChartValue[], { cx, 
     innerRadius?: number;
     padAngle?: number;
 }>): PieSlice[];
+/** `drawnLabel` is `label`, shortened when `axisLabels` leaves it no room. */
 export type RadarAxis = Readonly<{
     index: number;
     label: string;
+    drawnLabel: string;
     angle: number;
     end: XY;
     labelAt: XY;
@@ -470,8 +608,13 @@ export type RadarGeometry = Readonly<{
 /**
  * Radar (spider) chart. All axes share one domain (0..max by default) because the products'
  * ratings are on one 0–100 scale; per-axis scales would make the polygon area meaningless.
+ *
+ * `axisLabels` keeps the labels inside a drawing `width` wide (the width the chart is given, not the polygon's square): `radius` shrinks until each axis name (and its line in
+ * `values`) fits beside the polygon, down to `chartRecipe.radar.minRadiusRatio` of it, and a name still too long is cut.
+ * `values` are drawn `chartRecipe.radar.valueLine` under the name; the name over the top axis moves up by that much, or its
+ * value would lie on the polygon.
  */
-export declare function resolveRadarGeometry({ categories, series, cx, cy, radius: outer, domain, levels, labelOffset }: Readonly<{
+export declare function resolveRadarGeometry({ categories, series, cx, cy, radius, domain, levels, labelOffset, axisLabels }: Readonly<{
     categories: readonly string[];
     series: readonly ChartSeries[];
     cx: number;
@@ -480,6 +623,11 @@ export declare function resolveRadarGeometry({ categories, series, cx, cy, radiu
     domain?: readonly [number, number];
     levels?: number;
     labelOffset?: number;
+    axisLabels?: Readonly<{
+        width: number;
+        fontSize: number;
+        values?: readonly string[];
+    }> | undefined;
 }>): RadarGeometry;
 export type ScatterDatum = Readonly<{
     id: string;
@@ -561,7 +709,7 @@ export declare const chartBehavior: {
         readonly states: readonly [];
         readonly actions: readonly ["increment", "decrement"];
     };
-    readonly scenarios: readonly ["missing-values-split-the-line-instead-of-drawing-zero", "bars-and-stacks-always-include-a-zero-baseline", "inverted-scale-puts-the-best-rank-on-top", "scrubbing-reports-the-focused-index-and-releasing-restores-the-latest", "the-focused-point-is-reachable-without-a-drag-via-adjustable-or-arrow-keys", "series-colors-come-from-the-product-or-the-dataviz-palette-never-status-colors", "every-chart-exposes-a-product-formatted-text-alternative", "radar-axes-share-one-domain", "pie-slices-ignore-negative-and-missing-values"];
+    readonly scenarios: readonly ["missing-values-split-the-line-instead-of-drawing-zero", "bars-and-stacks-always-include-a-zero-baseline", "inverted-scale-puts-the-best-rank-on-top", "scrubbing-reports-the-focused-index-and-releasing-restores-the-latest", "the-focused-point-is-reachable-without-a-drag-via-adjustable-or-arrow-keys", "series-colors-come-from-the-product-or-the-dataviz-palette-never-status-colors", "brand-tone-paints-a-single-series-in-the-brand-ink-and-leaves-several-on-the-palette", "every-chart-exposes-a-product-formatted-text-alternative", "radar-axes-share-one-domain", "pie-slices-ignore-negative-and-missing-values"];
 };
 /** Excluding a slice changes the denominator; selecting one only emphasizes it (Lucian 097). */
 export declare function resolvePieVisibility(data: readonly Readonly<{
@@ -577,5 +725,10 @@ export type PieVisibilitySummary = ReturnType<typeof resolvePieVisibility>;
 /** Match both actual polyline vertices before period morphing. Union knots preserve
  * every observation for linear paths; work is bounded by the caller for large data. */
 export declare function prepareChartLineMorph(from: readonly XY[], to: readonly XY[]): ((progress: number) => XY[]) | null;
+/**
+ * A bar out of focus: its colour at `restOpacity` over the ground, as one opaque colour, so grid lines do not show through
+ * it. A product colour that is not `#rrggbb` cannot be mixed here and comes back `null`; draw it at `restOpacity`.
+ */
+export declare function resolveChartRestFill(color: string, ground: string): string | null;
 export {};
 //# sourceMappingURL=chart.d.ts.map

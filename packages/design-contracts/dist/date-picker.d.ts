@@ -69,6 +69,11 @@ export type DatePickerDescriptor<Content = unknown> = Readonly<{
     invalid?: boolean;
 }> & DatePickerLabel & DatePickerOpenState & DatePickerSelection & CalendarMonthNavigation;
 export declare function validateDatePickerDescriptor<Content>(descriptor: DatePickerDescriptor<Content>): void;
+/**
+ * The descriptor a renderer draws. A selection that is not a date is no selection (`readCalendarDate`), and its text goes
+ * with it: a formatter given that value returns nothing or "Invalid Date". A blank `displayValue` shows the placeholder.
+ */
+export declare function readDatePickerDescriptor<Content>(descriptor: DatePickerDescriptor<Content>): DatePickerDescriptor<Content>;
 /** Trigger copy is the committed display value, or the placeholder when nothing is selected yet. */
 export declare function resolveDatePickerTriggerText(descriptor: Pick<DatePickerDescriptor, "displayValue" | "placeholder">): string;
 /**
@@ -96,6 +101,8 @@ export declare function resolveDatePickerMonthPage<Content>(descriptor: Pick<Dat
     grid: CalendarGridDescriptor<Content>;
     monthLabel: string;
 }>;
+/** Week rows of a picker page: the most any month spans. */
+export declare const datePickerPageWeeks = 6;
 /** Optional names for the two paging buttons of a picker that pages itself ("이전 달"/"다음 달" from the product's copy). */
 export type DatePickerMonthNavigationLabels = Readonly<{
     previous: string;
@@ -146,7 +153,7 @@ export declare const datePickerRecipe: {
     readonly frame: {
         readonly background: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "surface";
             alpha?: number;
         }>;
         readonly border: Readonly<{
@@ -177,7 +184,7 @@ export declare const datePickerRecipe: {
             readonly glyph: "sm";
         };
         readonly large: {
-            readonly minHeight: 52;
+            readonly minHeight: 56;
             readonly paddingHorizontal: 20;
             readonly textVariant: "bodyLarge";
             readonly glyph: "md";
@@ -263,8 +270,9 @@ export declare const datePickerRecipe: {
             key: "border";
             alpha?: number;
         }>;
-        readonly borderWidth: 1;
-        readonly radius: "md";
+        readonly borderWidth: 0;
+        readonly darkBorderWidth: 1;
+        readonly radius: "lg";
         readonly shadow: {
             readonly color: "#000000";
             readonly opacity: 0.12;

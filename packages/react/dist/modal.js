@@ -1,11 +1,13 @@
 "use client";
 import { jsx as _jsx } from "react/jsx-runtime";
+import { getPopupOrigin } from "./internal/popup-origin.js";
+import { listenForEscape, settleEscape } from "./internal/escape.js";
+import { PortalGround } from "./internal/portal-ground.js";
 import { layer } from "@hjmds/design-contracts/foundations";
 import { isLargeTextScale } from "@hjmds/design-contracts/components/design-system-provider";
 import { cloneElement, useCallback, useEffect, useRef, useState, } from "react";
 import { createPortal } from "react-dom";
 import { composeRefs } from "./internal.js";
-import { getPopoverOwner } from "./portal.js";
 import { useOptionalHjmTheme } from "./provider.js";
 import { createHjmThemeStyle } from "./theme.js";
 export function containsEventTarget(container, target) {
@@ -19,35 +21,30 @@ export function HjmPortal({ children, container }) {
     useEffect(() => setMounted(true), []);
     if (!mounted)
         return null;
-    return createPortal(theme ? (_jsx("div", { className: "hjm-root hjm-portal", "data-hjm-portal": "", "data-motion": theme.environment.reducedMotion ? "reduced" : "full", "data-theme": theme.environment.theme, "data-text-scale": theme.environment.textScale, "data-large-text": isLargeTextScale(theme.environment.textScale) ? "true" : undefined, dir: theme.environment.direction, style: createHjmThemeStyle(theme), children: children })) : children, container ?? document.body);
+    const content = _jsx(PortalGround, { children: children });
+    return createPortal(theme ? (_jsx("div", { className: "hjm-root hjm-portal", "data-hjm-portal": "", "data-motion": theme.environment.reducedMotion ? "reduced" : "full", "data-theme": theme.environment.theme, "data-text-scale": theme.environment.textScale, "data-large-text": isLargeTextScale(theme.environment.textScale) ? "true" : undefined, dir: theme.environment.direction, style: createHjmThemeStyle(theme), onKeyDown: settleEscape, children: content })) : _jsx("div", { style: { display: "contents" }, onKeyDown: settleEscape, children: content }), container ?? document.body);
 }
 export function useOpenState({ open, defaultOpen = false, onOpenChange, }) {
     const [internalOpen, setInternalOpen] = useState(defaultOpen);
     const controlled = open !== undefined;
     const currentOpen = controlled ? open : internalOpen;
     const pendingRequestRef = useRef(undefined);
-    useEffect(() => {
-        if (pendingRequestRef.current === currentOpen) {
-            pendingRequestRef.current = undefined;
-        }
-    }, [currentOpen]);
+    // Counted in the same call as `onOpenChange`, so React commits it with the owner's answer. A microtask judged it
+    // before, which runs ahead of a render scheduled outside a user event (a promise, a timer).
+    const [asks, setAsks] = useState(0);
+    useEffect(() => { pendingRequestRef.current = undefined; }, [asks, currentOpen]);
     const changeOpen = useCallback((nextOpen, detail) => {
         if (nextOpen === currentOpen ||
             pendingRequestRef.current === nextOpen)
             return;
         pendingRequestRef.current = nextOpen;
-        if (!controlled)
+        if (controlled)
+            setAsks((count) => count + 1);
+        else
             setInternalOpen(nextOpen);
         onOpenChange?.(nextOpen, detail);
-        if (controlled) {
-            queueMicrotask(() => {
-                if (pendingRequestRef.current === nextOpen) {
-                    pendingRequestRef.current = undefined;
-                }
-            });
-        }
     }, [controlled, currentOpen, onOpenChange]);
-    return [currentOpen, changeOpen];
+    return [currentOpen, changeOpen, asks];
 }
 const focusableSelector = [
     "a[href]",
@@ -199,6 +196,17 @@ export function useModalFocus({ active, priority = 0, contentRef, initialFocusRe
     escapeRef.current = onEscape;
     const resolveInitialFocusRef = useRef(resolveInitialFocus);
     resolveInitialFocusRef.current = resolveInitialFocus;
+    // Read when needed: a question that changes its mode while open changes this ref, and activating again for it took a
+    // control inside the dialog for the one to return focus to.
+    const initialFocus = useRef(initialFocusRef);
+    useEffect(() => {
+        if (initialFocus.current === initialFocusRef)
+            return;
+        initialFocus.current = initialFocusRef;
+        const top = getTopModal();
+        if (active && top?.element === contentRef.current)
+            initialFocusRef?.current?.focus();
+    }, [active, contentRef, initialFocusRef]);
     useEffect(() => {
         if (!active)
             return;
@@ -224,7 +232,7 @@ export function useModalFocus({ active, priority = 0, contentRef, initialFocusRe
             if (layerRef)
                 layerRef.current = modal;
             synchronizeModalBackgroundIsolation();
-            const explicit = initialFocusRef?.current ?? null;
+            const explicit = initialFocus.current?.current ?? null;
             const resolved = resolveInitialFocusRef.current?.(explicit !== null) ?? null;
             const initial = explicit ?? resolved ?? getFocusable(content)[0] ?? content;
             if (getTopModal() === modal)
@@ -232,29 +240,15 @@ export function useModalFocus({ active, priority = 0, contentRef, initialFocusRe
             const handleKeyDown = (event) => {
                 if (getTopModal() !== modal || event.isComposing || event.keyCode === 229)
                     return;
-                if (event.key === "Escape") {
-                    // A focused non-modal child owns its first Escape. Let its content (or
-                    // nested menu) handle it before dismissing the containing modal.
-                    if (event.target instanceof Node && (getPopoverOwner(event.target) ||
-                        getOwnedPopupHosts(modal).some((host) => host.contains(event.target))))
-                        return;
-                    // Menubar keeps focus on its expanded trigger while its menu is portaled.
-                    const trigger = event.target instanceof Element
-                        ? event.target.closest('[aria-expanded="true"][aria-controls]') : null;
-                    const popup = trigger ? document.getElementById(trigger.getAttribute("aria-controls")) : null;
-                    if (popup && getOwnedPopupHosts(modal).some((host) => host.contains(popup)))
-                        return;
-                    const descriptions = event.target instanceof Element
-                        ? event.target.getAttribute("aria-describedby")?.split(/\s+/) ?? [] : [];
-                    if (descriptions.some((id) => document.getElementById(id)?.getAttribute("role") === "tooltip"))
-                        return;
-                    event.preventDefault();
-                    escapeRef.current();
-                    return;
-                }
                 if (event.key !== "Tab")
                     return;
-                const focusable = getModalFocusable(modal);
+                // A menu panel is portalled past the modal; its step in the Tab order is the place that opened it, and its items are
+                // no stops of their own. A Popover's fields and buttons are stops themselves, already in the list.
+                const held = document.activeElement;
+                const opened = getPopupOrigin(held);
+                const menu = opened && modalContainsNode(modal, opened.origin) ? opened : null;
+                const current = menu?.origin ?? held;
+                const focusable = getModalFocusable(modal).filter((stop) => !menu?.panel.contains(stop));
                 if (focusable.length === 0) {
                     event.preventDefault();
                     content.focus();
@@ -262,7 +256,6 @@ export function useModalFocus({ active, priority = 0, contentRef, initialFocusRe
                 }
                 const first = focusable[0];
                 const last = focusable.at(-1);
-                const current = document.activeElement;
                 if (event.shiftKey && (current === first || !(current instanceof Node) || !modalContainsNode(modal, current))) {
                     event.preventDefault();
                     last.focus();
@@ -276,13 +269,20 @@ export function useModalFocus({ active, priority = 0, contentRef, initialFocusRe
                 if (getTopModal() !== modal)
                     return;
                 if (event.target instanceof Node && !modalContainsNode(modal, event.target)) {
-                    (initialFocusRef?.current ?? getFocusable(content)[0] ?? content).focus();
+                    (initialFocus.current?.current ?? getFocusable(content)[0] ?? content).focus();
                 }
             };
+            const releaseEscape = listenForEscape({
+                kind: "surface",
+                claims: () => getTopModal() === modal,
+                contains: (target) => modalContainsNode(modal, target),
+                dismiss: () => escapeRef.current(),
+            });
             document.addEventListener("keydown", handleKeyDown, true);
             document.addEventListener("focusin", handleFocusIn, true);
             release = () => {
                 const wasTop = !activeModalStack.some((candidate) => candidate !== modal && candidate.element.isConnected && modalRanksAbove(candidate, modal));
+                releaseEscape();
                 document.removeEventListener("keydown", handleKeyDown, true);
                 document.removeEventListener("focusin", handleFocusIn, true);
                 const stackIndex = activeModalStack.lastIndexOf(modal);
@@ -320,7 +320,7 @@ export function useModalFocus({ active, priority = 0, contentRef, initialFocusRe
                 clearTimeout(retryTimer);
             release?.();
         };
-    }, [active, contentRef, fallbackReturnRef, initialFocusRef, layerRef, priority, returnFocusRef]);
+    }, [active, contentRef, fallbackReturnRef, layerRef, priority, returnFocusRef]);
 }
 export function renderTrigger(trigger, triggerRef, open, contentId, popup, onOpen) {
     const props = trigger.props;

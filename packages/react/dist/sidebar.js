@@ -1,9 +1,13 @@
 "use client";
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { isolateValue } from "./internal/isolate-value.js";
 import { sidebarDefaults, sidebarRecipe, validateSidebarDescriptor, } from "@hjmds/design-contracts/components/sidebar";
 import { forwardRef, useState, } from "react";
 import { useOptionalHjmTheme } from "./provider.js";
 import { classNames, useControllableState } from "./internal.js";
+import { ChevronsLeft, ChevronsRight } from "lucide";
+import { glyph } from "@hjmds/design-contracts/foundations";
+import { LucideGlyph } from "./internal/lucide-glyph.js";
 export const Sidebar = forwardRef(function Sidebar({ descriptor, appearance = "standard", size = sidebarDefaults.size, collapsed: controlledCollapsed, defaultCollapsed, onCollapsedChange, collapseLabels, onNavigate, renderLink, renderIcon, renderBadge, header, footer, className, layoutStyle, }, forwardedRef) {
     validateSidebarDescriptor(descriptor);
     const theme = useOptionalHjmTheme();
@@ -34,10 +38,10 @@ export const Sidebar = forwardRef(function Sidebar({ descriptor, appearance = "s
             "--hjm-sidebar-item-radius": `var(--hjm-radius-md, ${sidebarRecipe.itemRadius}px)`,
             "--hjm-sidebar-gap": `${sidebarRecipe.gap}px`,
             "--hjm-sidebar-group-gap": `${sidebarRecipe.groupGap}px`,
-        }, children: [collapseLabels ? (_jsx("button", { type: "button", className: "hjm-sidebar__toggle", "aria-expanded": !collapsed, "aria-label": collapsed ? collapseLabels.expand : collapseLabels.collapse, onClick: () => setCollapsed(!collapsed), children: _jsx("span", { "aria-hidden": "true", children: collapsed ? "»" : "«" }) })) : null, header ? _jsx("div", { className: "hjm-sidebar__header", children: header }) : null, descriptor.groups.map((group) => (_jsxs("div", { className: "hjm-sidebar__group", role: "group", "aria-label": group.label, children: [group.label ? _jsx("p", { className: "hjm-sidebar__group-label", "aria-hidden": "true", children: group.label }) : null, _jsx("ul", { className: "hjm-sidebar__list", children: group.items.map((item) => {
+        }, children: [collapseLabels ? (_jsx("button", { type: "button", className: "hjm-sidebar__toggle", "aria-expanded": !collapsed, "aria-label": collapsed ? collapseLabels.expand : collapseLabels.collapse, onClick: () => setCollapsed(!collapsed), children: _jsx(LucideGlyph, { node: collapsed ? ChevronsRight : ChevronsLeft, size: glyph.md, mirrored: true }) })) : null, header ? _jsx("div", { className: "hjm-sidebar__header", children: header }) : null, descriptor.groups.map((group) => (_jsxs("div", { className: "hjm-sidebar__group", role: "group", "aria-label": group.label, children: [group.label ? _jsx("p", { className: "hjm-sidebar__group-label", "aria-hidden": "true", children: group.label }) : null, _jsx("ul", { className: "hjm-sidebar__list", children: group.items.map((item) => {
                             const current = descriptor.currentId === item.id;
                             const href = item.destination?.href;
-                            const content = (_jsxs(_Fragment, { children: [renderIcon ? _jsx("span", { "aria-hidden": "true", className: "hjm-sidebar__icon", children: renderIcon(item) }) : null, _jsx("span", { className: "hjm-sidebar__label hjm-selection-label", children: item.label }), item.badgeCount !== undefined ? (_jsx("span", { className: "hjm-sidebar__badge", children: renderBadge?.(item.badgeCount, item) ?? item.badgeCount })) : null] }));
+                            const content = (_jsxs(_Fragment, { children: [renderIcon ? _jsx("span", { "aria-hidden": "true", className: "hjm-sidebar__icon", children: renderIcon(item) }) : null, _jsx("span", { className: "hjm-sidebar__label hjm-selection-label", children: item.label }), item.badgeCount !== undefined ? (_jsx("span", { className: "hjm-sidebar__badge", children: isolateValue(renderBadge?.(item.badgeCount, item) ?? item.badgeCount) })) : null] }));
                             const linkProps = {
                                 // The page shown now is the shared `current` treatment (selectionTreatmentContract.current, 2026-12-08):
                                 // borderless fill and a 600 label. The brand ring it drew before was the keyboard-position picture.

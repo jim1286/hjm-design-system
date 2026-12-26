@@ -21,7 +21,7 @@ export type StepsProps<Id extends string = string> = Omit<HTMLAttributes<HTMLOLi
     statusLabelVisibility?: "visible" | "hidden";
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-/** Presentation never changes the shared single-cursor state or validation/navigation policy. */
+/** Draws nothing while `descriptor.steps` is empty. */
 export declare const Steps: import("react").ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLOListElement>, "children"> & Readonly<{
     descriptor: Readonly<{
         steps: readonly Readonly<{

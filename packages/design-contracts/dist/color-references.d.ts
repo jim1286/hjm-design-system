@@ -18,7 +18,16 @@ export type AccentFillReference = Readonly<{
     key: AccentTone;
     alpha?: number;
 }>;
-export type ColorReference = ThemeColorReference | AccentColorReference | AccentFillReference;
+/**
+ * A colour that must not follow the palette: the thumb of a Switch or Slider is white in both themes, because it reads
+ * as an object lying on the track and a product's dark canvas would turn it into a hole (2026-12-23).
+ */
+export type FixedColorReference = Readonly<{
+    source: "fixed";
+    key: `#${string}`;
+    alpha?: number;
+}>;
+export type ColorReference = FixedColorReference | ThemeColorReference | AccentColorReference | AccentFillReference;
 export type ColorReferencePalette = Readonly<{
     theme: Readonly<ThemeColors>;
     /** Generic feedback roles. Product aliases belong in a separate product map. */
@@ -41,6 +50,7 @@ export declare function solidAccentColor<K extends AccentTone>(key: K, alpha?: n
     key: K;
     alpha?: number;
 }>;
+export declare function fixedColor(key: `#${string}`, alpha?: number): FixedColorReference;
 /** Resolve a recipe color without coupling the recipe to CSS or React Native. */
 export declare function resolveColorReference(reference: ColorReference, palette: ColorReferencePalette): string;
 //# sourceMappingURL=color-references.d.ts.map

@@ -4,6 +4,7 @@ import { AccessibilityInfo, Animated, AppState, Easing, View } from "react-nativ
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { splitTimerValue, timerElapsedMs, timerNextChangeMs, timerRecipe, timerRemainingMs, validateTimerDuration, validateTimerSnapshot, } from "@hjmds/design-contracts/components/timer";
 import { ProgressRing } from "./internal/progress-ring.js";
+import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 function useAppActive() {
@@ -20,7 +21,7 @@ function clockText(ms, precision, rounding) {
     const whole = parts.hours > 0 ? `${parts.hours}:${pad(parts.minutes)}:${pad(parts.seconds)}` : `${parts.minutes}:${pad(parts.seconds)}`;
     return { whole, hundredths: precision === "centiseconds" ? `.${pad(parts.centiseconds)}` : null };
 }
-export function TimerDisplay({ label, snapshot, durationMs, presentation: suppliedPresentation, size = timerRecipe.defaults.size, precision: suppliedPrecision, tone = timerRecipe.defaults.tone, phase, formatAccessibleValue, statusLabels, announceRemainingAt = [], active = true, onFinish, layoutStyle, }) {
+export function TimerDisplay({ label, snapshot, durationMs, presentation: suppliedPresentation, size = timerRecipe.defaults.size, precision: suppliedPrecision, tone = timerRecipe.defaults.tone, phase, formatAccessibleValue, statusLabels, announceStatus = timerRecipe.defaults.announceStatus, announceRemainingAt = [], active = true, onFinish, layoutStyle, }) {
     validateTimerSnapshot(snapshot);
     const countdown = durationMs !== undefined;
     if (countdown)
@@ -28,7 +29,12 @@ export function TimerDisplay({ label, snapshot, durationMs, presentation: suppli
     const presentation = suppliedPresentation ?? (countdown ? "ring" : "digits");
     if (presentation === "ring" && !countdown)
         throw new TypeError("TimerDisplay presentation=\"ring\" needs durationMs: a stopwatch has no end to fill");
-    if (!label.trim() || !statusLabels.running.trim() || !statusLabels.paused.trim() || !statusLabels.finished.trim())
+    if (!label.trim())
+        throw new TypeError("TimerDisplay requires a label");
+    // Status labels are checked whenever given; a display that speaks its status must have them.
+    if (announceStatus && !statusLabels)
+        throw new TypeError("TimerDisplay requires statusLabels unless announceStatus is false");
+    if (statusLabels && (!statusLabels.running.trim() || !statusLabels.paused.trim() || !statusLabels.finished.trim()))
         throw new TypeError("TimerDisplay requires a label and status labels");
     if (phase && (!phase.label.trim() || !Number.isInteger(phase.count) || phase.count < 1 || !Number.isInteger(phase.index) || phase.index < 0 || phase.index >= phase.count)) {
         throw new RangeError("TimerDisplay phase needs a label and an index inside its count");
@@ -80,9 +86,9 @@ export function TimerDisplay({ label, snapshot, durationMs, presentation: suppli
         if (previousStatus.current === snapshot.status)
             return;
         previousStatus.current = snapshot.status;
-        if (snapshot.status !== "idle" && AppState.currentState === "active")
+        if (announceStatus && statusLabels && snapshot.status !== "idle" && AppState.currentState === "active")
             announce(statusLabels[snapshot.status]);
-    }, [snapshot.status, statusLabels]);
+    }, [snapshot.status, statusLabels, announceStatus]);
     const previousValue = useRef(value);
     useEffect(() => {
         const before = previousValue.current;
@@ -129,9 +135,9 @@ function TimerRing({ size, strokeWidth, trackColor, color, snapshot, durationMs,
     // capped by a genuinely narrower slot. It used to take min(recipe, the timer's measured width), but a content-sized
     // parent takes its width from the timer, so the ring followed its own contents: 24pt before start (only the phase
     // dots) and 110pt after (the digits). The measured square is only read back to draw the arc at the size laid out.
-    const [diameter, setDiameter] = useState(0);
-    const measure = (event) => setDiameter(event.nativeEvent.layout.width);
-    return (_jsx(View, { style: { flexDirection: "row", maxWidth: "100%" }, children: _jsxs(View, { onLayout: measure, style: { width: size, flexShrink: 1, aspectRatio: 1, alignItems: "center", justifyContent: "center" }, children: [diameter > 0 ? (_jsx(ProgressRing, { diameter: diameter, strokeWidth: strokeWidth, fraction: startFraction, trackColor: trackColor, color: color, linecap: timerRecipe.ring.linecap, driver: driver })) : null, children] }) }));
+    const squareRef = useRef(null);
+    const { width: diameter, onWidthLayout } = useContainerWidth(squareRef, undefined);
+    return (_jsx(View, { style: { flexDirection: "row", maxWidth: "100%" }, children: _jsxs(View, { ref: squareRef, onLayout: (event) => onWidthLayout(event.nativeEvent.layout.width), style: { width: size, flexShrink: 1, aspectRatio: 1, alignItems: "center", justifyContent: "center" }, children: [diameter !== null ? (_jsx(ProgressRing, { diameter: diameter, strokeWidth: strokeWidth, fraction: startFraction, trackColor: trackColor, color: color, linecap: timerRecipe.ring.linecap, driver: driver })) : null, children] }) }));
 }
 /** Only this redraws on hundredths: at most every `timerRecipe.centisecondFrameMs` on animation frames. */
 const TimerDigits = memo(function TimerDigits({ snapshot, durationMs, precision, rounding, size, secondNow, run, phaseLabel }) {
@@ -158,6 +164,6 @@ const TimerDigits = memo(function TimerDigits({ snapshot, durationMs, precision,
     const large = size === "large";
     return (_jsxs(View, { accessible: false, style: { alignItems: "center", gap: timerRecipe.phase.gap }, children: [phaseLabel ? _jsx(Text, { variant: "caption", tone: "muted", numberOfLines: 1, children: phaseLabel }) : null, _jsxs(Text, { numeric: "tabular", tone: tone, numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.5, variant: large ? "heading" : timerRecipe.digits.medium.variant, 
                 // `large` is the screen's one value: heroNumeric, the 2026-12-07 exception above the type scale (as Statistic hero).
-                style: large ? { fontSize: timerRecipe.digits.large.fontSize, lineHeight: timerRecipe.digits.large.lineHeight, fontWeight: timerRecipe.digits.large.fontWeight } : undefined, children: [text.whole, text.hundredths ? _jsx(Text, { numeric: "tabular", tone: "muted", variant: timerRecipe.digits.centiseconds[size], children: text.hundredths }) : null] })] }));
+                style: large ? { fontSize: timerRecipe.digits.large.fontSize, lineHeight: timerRecipe.digits.large.lineHeight, fontWeight: timerRecipe.digits.large.fontWeight, letterSpacing: timerRecipe.digits.large.letterSpacing } : undefined, children: [text.whole, text.hundredths ? _jsx(Text, { numeric: "tabular", tone: "muted", variant: timerRecipe.digits.centiseconds[size], children: text.hundredths }) : null] })] }));
 });
 //# sourceMappingURL=timer.js.map

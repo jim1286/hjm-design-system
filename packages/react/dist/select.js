@@ -1,13 +1,19 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { resolveTypeaheadQuery } from "./menu-typeahead.js";
+import { isBrowserChord, isDropDownChord } from "./internal/key-chord.js";
+import { fieldGlyphSize } from "./internal/field-end.js";
+import { exitingProps, useOverlayMotion } from "./internal/overlay-origin-motion.js";
+import { useOptionalHjmTheme } from "./provider.js";
 import { layer } from "@hjmds/design-contracts/foundations";
 import { getCollectionNavigationIntent, getCollectionNavigationTarget, getCollectionTypeaheadMatch, reconcileSelectSelection, resolveCollectionItem, resolveSelectSelectedItem, validateCollection, } from "@hjmds/design-contracts/components/collection";
 import { resolveControlAccessibleName, selectBehaviorDefaults, } from "@hjmds/design-contracts/behaviors";
-import { iconRecipe, selectRecipe, } from "@hjmds/design-contracts/recipes";
+import { iconRecipe, selectRecipe, menuRecipe, } from "@hjmds/design-contracts/recipes";
 import { forwardRef, useCallback, useEffect, useId, useRef, useState, } from "react";
 import { classNames, useControllableState } from "./internal.js";
 import { AnchoredPortal, useAnchoredPopup, } from "./portal.js";
 import { FieldError } from "./internal/field-error.js";
+import { useActiveRowInView } from "./internal/reveal-in-scroller.js";
 import { ChevronDown } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
@@ -120,7 +126,6 @@ function SelectInner(props, forwardedRef) {
     const triggerRef = useRef(null);
     const listboxRef = useRef(null);
     const [listboxNode, setListboxNode] = useState(null);
-    const optionRefs = useRef(new Map());
     const typeaheadRef = useRef({ value: "", time: 0 });
     const restoreFocusRef = useRef(false);
     const showOptions = asyncState.status === "idle" || asyncState.status === "loadingMore";
@@ -155,10 +160,15 @@ function SelectInner(props, forwardedRef) {
         matchAnchorWidth: true,
         zIndex: layer.dropdown,
     });
+    const theme = useOptionalHjmTheme();
+    const { visible, setNode: setMotionNode } = useOverlayMotion(open, {
+        kind: "menu", reduced: theme?.environment.reducedMotion, ready: popupPosition.style.visibility === "visible",
+    });
     const setListboxRef = useCallback((node) => {
         listboxRef.current = node;
         setListboxNode(node);
-    }, []);
+        setMotionNode(node);
+    }, [setMotionNode]);
     useEffect(() => {
         if (!open) {
             if (restoreFocusRef.current) {
@@ -170,11 +180,7 @@ function SelectInner(props, forwardedRef) {
         if (activeKey === null && showOptions)
             setHighlightedKey(initialHighlight);
     }, [activeKey, initialHighlight, open, showOptions]);
-    useEffect(() => {
-        if (open && activeKey !== null) {
-            optionRefs.current.get(activeKey)?.scrollIntoView({ block: "nearest" });
-        }
-    }, [activeKey, open]);
+    const { pointedAt, followKey } = useActiveRowInView(open ? activeOptionId : undefined, popupPosition.style.visibility === "visible", showOptions);
     useEffect(() => {
         if (!open)
             return;
@@ -282,13 +288,8 @@ function SelectInner(props, forwardedRef) {
         changeOpen(false, "selection");
     };
     const runTypeahead = (key) => {
-        const now = Date.now();
-        const previous = now - typeaheadRef.current.time < 500
-            ? typeaheadRef.current.value
-            : "";
-        const combined = `${previous}${key}`;
-        const query = new Set(combined.toLocaleLowerCase()).size === 1 ? key : combined;
-        typeaheadRef.current = { value: combined, time: now };
+        const { state, query } = resolveTypeaheadQuery(key, typeaheadRef.current, Date.now(), locale);
+        typeaheadRef.current = state;
         const match = getCollectionTypeaheadMatch(source, query, {
             startsAfterKey: activeKey === emptySelectionKey
                 ? reconciledSelectedKey
@@ -297,6 +298,7 @@ function SelectInner(props, forwardedRef) {
         });
         if (match !== undefined) {
             setHighlightedKey(match);
+            followKey();
             if (!open)
                 changeOpen(true, "keyboard");
         }
@@ -307,14 +309,18 @@ function SelectInner(props, forwardedRef) {
             return;
         const navigationIntent = getCollectionNavigationIntent(event.key);
         if (navigationIntent !== undefined) {
+            if (isBrowserChord(event) && !isDropDownChord(event))
+                return;
             event.preventDefault();
             if (!open) {
                 openWithIntent(navigationIntent === "previous" || navigationIntent === "last"
                     ? "last"
                     : "first");
             }
-            else
+            else {
                 moveHighlight(navigationIntent);
+                followKey();
+            }
             return;
         }
         if (event.key === "Enter" || event.key === " ") {
@@ -334,9 +340,7 @@ function SelectInner(props, forwardedRef) {
         }
         else if (event.key.length === 1 &&
             event.key !== " " &&
-            !event.altKey &&
-            !event.ctrlKey &&
-            !event.metaKey) {
+            !isBrowserChord(event)) {
             event.preventDefault();
             runTypeahead(event.key);
         }
@@ -353,7 +357,7 @@ function SelectInner(props, forwardedRef) {
                 changeOpen(false, "blur");
         });
     };
-    const describedBy = error ? errorId : description ? descriptionId : undefined;
+    const describedBy = [description ? descriptionId : undefined, error ? errorId : undefined].filter(Boolean).join(" ") || undefined;
     const renderOption = (item) => {
         const selected = multiple ? chosenKeys.has(item.id) : item.id === reconciledSelectedKey;
         const active = item.id === activeKey;
@@ -365,18 +369,11 @@ function SelectInner(props, forwardedRef) {
             color: "currentColor",
             size: leadingSize,
         });
-        return (_jsxs("div", { ref: (node) => {
-                if (node)
-                    optionRefs.current.set(item.id, node);
-                else
-                    optionRefs.current.delete(item.id);
-            }, id: optionId(item.id), role: "option", 
+        return (_jsxs("div", { id: optionId(item.id), role: "option", 
             // Shared selection treatments (selectionTreatmentContract): the chosen option is the trailing check only, and
             // `data-active` (keyboard candidate / pointer hover) draws the brand inset ring.
-            className: "hjm-select__option hjm-selection-row", "aria-selected": selected, "aria-disabled": item.disabled || undefined, "data-state": item.disabled ? "disabled" : selected ? "selected" : "idle", "data-active": active || undefined, onMouseDown: (event) => event.preventDefault(), onMouseMove: () => {
-                if (!item.disabled)
-                    setHighlightedKey(item.id);
-            }, onClick: () => commit(item.id), children: [leading ? (_jsx("span", { className: "hjm-select__option-leading", "aria-hidden": "true", children: leading })) : null, _jsxs("span", { className: "hjm-select__option-copy", children: [_jsx("span", { children: item.label }), item.description ? (_jsx("span", { className: "hjm-select__option-description", children: item.description })) : null] }), _jsx(ChosenMark, { selected: selected, className: "hjm-select__check" })] }, item.id));
+            className: "hjm-select__option hjm-selection-row", "aria-selected": selected, "aria-disabled": item.disabled || undefined, "data-state": item.disabled ? "disabled" : selected ? "selected" : "idle", "data-active": active || undefined, onMouseDown: (event) => event.preventDefault(), onMouseMove: (event) => { if (!item.disabled && pointedAt(event, optionId(item.id)))
+                setHighlightedKey(item.id); }, onClick: () => commit(item.id), children: [leading ? (_jsx("span", { className: "hjm-select__option-leading", "aria-hidden": "true", children: leading })) : null, _jsxs("span", { className: "hjm-select__option-copy", children: [_jsx("span", { children: item.label }), item.description ? (_jsx("span", { className: "hjm-select__option-description", children: item.description })) : null] }), _jsx(ChosenMark, { selected: selected, className: "hjm-select__check" })] }, item.id));
     };
     const triggerLeadingSize = iconRecipe.sizes[selectRecipe.sizes[size].glyph];
     const triggerLeading = renderLeading?.(resolvedSelectedItem, {
@@ -402,15 +399,11 @@ function SelectInner(props, forwardedRef) {
                                 changeOpen(false, "trigger");
                             else
                                 openWithIntent();
-                        }, children: [triggerLeading ? (_jsx("span", { className: "hjm-select__leading", "aria-hidden": "true", children: triggerLeading })) : null, _jsx("span", { className: "hjm-select__value", "data-state": triggerText ? "selected" : "placeholder", children: triggerText ?? placeholder }), busy ? (_jsx("span", { className: "hjm-select__busy-overlay", "aria-hidden": "true", children: _jsx("span", { className: "hjm-select__busy-indicator" }) })) : (_jsx("span", { className: "hjm-select__indicator", "aria-hidden": "true", children: _jsx(LucideGlyph, { node: ChevronDown }) }))] }), open ? (_jsx(AnchoredPortal, { anchorRef: triggerRef, ssrFallback: "inline", ...(portalContainer === undefined ? {} : { container: portalContainer }), children: _jsxs("div", { ref: setListboxRef, id: listboxId, role: "listbox", "aria-label": accessibleName, "aria-multiselectable": multiple || undefined, className: "hjm-select__listbox", "data-density": density, "data-placement": popupPosition.placement, "data-align": popupPosition.align, style: popupPosition.style, children: [asyncState.status !== "idle" ? (_jsx("div", { className: "hjm-select__message", role: asyncState.status === "error" ? "alert" : "status", children: asyncState.status === "loading" || asyncState.status === "loadingMore" ? _jsx("span", { className: "hjm-visually-hidden", children: asyncState.message }) : asyncState.message })) : null, emptySelectionAvailable ? (_jsx("div", { ref: (node) => {
-                                        if (node)
-                                            optionRefs.current.set(emptySelectionKey, node);
-                                        else
-                                            optionRefs.current.delete(emptySelectionKey);
-                                    }, id: `${controlId}-option-empty`, role: "option", className: "hjm-select__option hjm-select__option--empty", "aria-selected": reconciledSelectedKey === null, "data-state": reconciledSelectedKey === null ? "selected" : "idle", "data-active": activeKey === emptySelectionKey || undefined, onMouseDown: (event) => event.preventDefault(), onMouseMove: () => setHighlightedKey(emptySelectionKey), onClick: () => commit(emptySelectionKey), children: emptySelectionLabel })) : null, showOptions ? (source.sections ? source.sections.map((section) => {
+                        }, children: [triggerLeading ? (_jsx("span", { className: "hjm-select__leading", "aria-hidden": "true", children: triggerLeading })) : null, _jsx("span", { className: "hjm-select__value", "data-state": triggerText ? "selected" : "placeholder", children: triggerText ?? placeholder }), busy ? (_jsx("span", { className: "hjm-select__busy-overlay", "aria-hidden": "true", children: _jsx("span", { className: "hjm-select__busy-indicator" }) })) : (_jsx("span", { className: "hjm-select__indicator", "aria-hidden": "true", children: _jsx(LucideGlyph, { node: ChevronDown, size: fieldGlyphSize }) }))] }), visible ? (_jsx(AnchoredPortal, { anchorRef: triggerRef, ssrFallback: "inline", ...(portalContainer === undefined ? {} : { container: portalContainer }), children: _jsxs("div", { ref: setListboxRef, id: listboxId, role: "listbox", ...exitingProps(open), "aria-label": accessibleName, "aria-multiselectable": multiple || undefined, className: "hjm-select__listbox", "data-density": density, "data-placement": popupPosition.placement, "data-align": popupPosition.align, style: { ...popupPosition.style, "--hjm-anchored-row-height": `${menuRecipe.presentations.anchored.rowHeight}px` }, children: [asyncState.status !== "idle" ? (_jsx("div", { className: "hjm-select__message", role: asyncState.status === "error" ? "alert" : "status", children: asyncState.status === "loading" || asyncState.status === "loadingMore" ? _jsx("span", { className: "hjm-visually-hidden", children: asyncState.message }) : asyncState.message })) : null, emptySelectionAvailable ? (_jsx("div", { id: `${controlId}-option-empty`, role: "option", className: "hjm-select__option hjm-select__option--empty", "aria-selected": reconciledSelectedKey === null, "data-state": reconciledSelectedKey === null ? "selected" : "idle", "data-active": activeKey === emptySelectionKey || undefined, onMouseDown: (event) => event.preventDefault(), onMouseMove: (event) => { if (pointedAt(event, `${controlId}-option-empty`))
+                                        setHighlightedKey(emptySelectionKey); }, onClick: () => commit(emptySelectionKey), children: emptySelectionLabel })) : null, showOptions ? (source.sections ? source.sections.map((section) => {
                                     const sectionLabelId = `${controlId}-section-${section.id}`;
                                     return (_jsxs("div", { role: "group", "aria-labelledby": section.label ? sectionLabelId : undefined, "aria-label": section.label ? undefined : section.accessibilityLabel, className: "hjm-select__section", children: [section.label ? (_jsx("div", { id: sectionLabelId, className: "hjm-select__section-label", children: section.label })) : null, section.items.map(renderOption)] }, section.id));
-                                }) : source.items.map(renderOption)) : null] }) })) : null] }), description && !error ? (_jsx("div", { id: descriptionId, className: "hjm-field__description", children: description })) : null, _jsx(FieldError, { id: errorId, error: error }), name ? multiple
+                                }) : source.items.map(renderOption)) : null] }) })) : null] }), description ? (_jsx("div", { id: descriptionId, className: "hjm-field__description", children: description })) : null, _jsx(FieldError, { id: errorId, error: error }), name ? multiple
                 ? chosenItems.map((item) => _jsx("input", { type: "hidden", name: name, value: item.id }, item.id))
                 : _jsx("input", { type: "hidden", name: name, value: reconciledSelectedKey ?? "" }) : null] }));
 }

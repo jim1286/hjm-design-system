@@ -19,7 +19,8 @@ export function resolveContextMenuAnchor(reason, pointer, focusedRect) {
 }
 export const contextMenuBehavior = {
     controlled: ["open", "defaultOpen", "onOpenChange"],
-    inputs: ["items", "sections", "accessibilityLabel"],
+    // `title` (2026-12-18): optional visible name of the thing the menu acts on, drawn above the items and never an item.
+    inputs: ["items", "sections", "accessibilityLabel", "title"],
     events: ["onAction"],
     configuration: { openReason: ["pointer", "keyboard", "longPress"] },
     stateAxes: {
@@ -39,6 +40,7 @@ export const contextMenuBehavior = {
         "the-item-vocabulary-is-menus-own-there-is-no-second-item-type",
         "the-browser-context-menu-is-replaced-only-where-the-product-owns-the-surface",
         "closing-returns-focus-to-the-element-the-menu-was-opened-from",
+        "a-title-names-the-held-thing-and-is-neither-focusable-nor-an-action",
     ],
 };
 //# sourceMappingURL=context-menu.js.map

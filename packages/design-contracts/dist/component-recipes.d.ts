@@ -1,10 +1,11 @@
+import { type ColorReferencePalette } from "./color-references.js";
 import { type ResolvedTheme, type ThemeColors } from "./colors.js";
 import { control, spacing, type FontWeightValue, type TextVariant } from "./foundations.js";
 export { iconButtonEdges, iconButtonRecipe, resolveIconButtonBadgeOffset, resolveIconButtonDotOffset, resolveIconButtonEdgeOverhang, resolveIconButtonPresentation, validateIconButtonElevation, type IconButtonEdge, type IconButtonShape, type IconButtonSize, type IconButtonTone, type ResolvedIconButtonPresentation, } from "./icon-button-recipe.js";
 export { counterBadgeDefaults, counterBadgeRecipe, formatCounterBadgeCount, type CounterBadgeSize, type CounterBadgeTone, type CounterBadgeVariant, } from "./counter-badge-recipe.js";
 export { progressRecipe, resolveProgressSegments, type ProgressShape, type ProgressSize, type ProgressTone, } from "./progress-recipe.js";
 export type { BottomNavigationDensity, BottomNavigationDistribution, BottomNavigationPresentation, } from "./bottom-navigation-defaults.js";
-export type TextTone = "primary" | "body" | "muted" | "subtle" | "weak" | "brand" | "danger" | "inverse";
+export type TextTone = "primary" | "body" | "muted" | "subtle" | "weak" | "brand" | "danger" | "success" | "info" | "warning" | "inverse";
 export type TextEmphasis = "regular" | "medium" | "strong";
 export declare const textRecipe: {
     readonly slots: readonly ["root"];
@@ -47,6 +48,21 @@ export declare const textRecipe: {
         readonly danger: Readonly<{
             source: "theme";
             key: "danger";
+            alpha?: number;
+        }>;
+        readonly success: Readonly<{
+            source: "accent";
+            key: "success";
+            alpha?: number;
+        }>;
+        readonly info: Readonly<{
+            source: "accent";
+            key: "info";
+            alpha?: number;
+        }>;
+        readonly warning: Readonly<{
+            source: "accent";
+            key: "warning";
             alpha?: number;
         }>;
         readonly inverse: Readonly<{
@@ -267,7 +283,7 @@ export declare const selectionGroupRecipe: {
         readonly horizontal: {
             readonly direction: "row";
             readonly gap: {
-                readonly plain: 12;
+                readonly plain: 24;
                 readonly card: 8;
                 readonly grouped: 0;
                 readonly chips: 8;
@@ -314,9 +330,10 @@ export declare const selectionGroupRecipe: {
      * CheckboxGroup `presentation="chips"` overflow (2026-10-23), the same meaning as SegmentedControl `overflow`:
      * `wrap` breaks chips onto more lines, `scroll` keeps one horizontal line. Yajalal TeamGameFilter.tsx built a
      * multi-select chip rail from a raw ScrollView because only single-select SegmentedControl could scroll.
-     * The scroll content keeps `scrollInset` on every side (and the scroller pulls back by the same amount, so the
-     * chips stay aligned with the column): the focus ring (2 + offset 2) and the small chip hit slop (4) would
-     * otherwise be clipped by the scrollport, and the last chip ends with the same gap as the first starts.
+     * The scroll content keeps `scrollInset` (and the scroller pulls back by the same amount, so the chips stay aligned
+     * with the column): the small chip hit slop (4) would otherwise be clipped by the scrollport. Native keeps it on every
+     * side. Web keeps it above and below only and draws the focus ring inside the chip: pulled back sideways, the
+     * scroller made a screen without padding scroll sideways (2026-12-24).
      */
     readonly overflow: {
         readonly default: "wrap";
@@ -638,7 +655,7 @@ export declare const searchFieldRecipe: {
     readonly sizes: {
         readonly medium: {
             readonly minHeight: 44;
-            readonly paddingHorizontal: 12;
+            readonly paddingHorizontal: 16;
             readonly gap: 8;
             readonly glyph: "sm";
             readonly clearDiameter: 36;
@@ -646,7 +663,7 @@ export declare const searchFieldRecipe: {
             readonly textVariant: "body";
         };
         readonly large: {
-            readonly minHeight: 52;
+            readonly minHeight: 56;
             readonly paddingHorizontal: 16;
             readonly gap: 12;
             readonly glyph: "sm";
@@ -740,6 +757,7 @@ export declare const chipRecipe: {
             readonly height: 36;
             readonly hitSlop: 4;
             readonly paddingHorizontal: 12;
+            readonly paddingVertical: 4;
             readonly gap: 4;
             readonly textVariant: "body";
         };
@@ -747,10 +765,12 @@ export declare const chipRecipe: {
             readonly height: 44;
             readonly hitSlop: 0;
             readonly paddingHorizontal: 16;
+            readonly paddingVertical: 4;
             readonly gap: 8;
             readonly textVariant: "body";
         };
     };
+    readonly pressScale: "control";
     readonly states: {
         readonly idle: {
             readonly background: Readonly<{
@@ -820,6 +840,12 @@ export declare const chipRecipe: {
         }>;
         readonly glyph: "xs";
     };
+    /**
+     * The widest a chip gets on a row that scrolls sideways; a longer name ends in an ellipsis and stays whole for a
+     * screen reader. Without it an 80-character nickname outgrew the screen and showed neither end (Choose Window saved
+     * places, 2026-12-23). Wrapping rows are bounded by their parent and keep wrapping the label.
+     */
+    readonly railMaxWidth: 240;
     readonly focus: {
         readonly color: Readonly<{
             source: "theme";
@@ -871,6 +897,13 @@ export declare const listRecipe: {
         readonly appearance: "filled";
     };
     /**
+     * What a `filled` list becomes inside a Card or Surface (2026-12-23): the outer card is already its frame, and a card
+     * drawn inside a card read as two nested boxes. A nested Card the product writes itself keeps its own frame.
+     */
+    readonly nestedAppearance: {
+        readonly filled: "plain";
+    };
+    /**
      * Separators are measured from the list's content edge, where the row text sits, and each one belongs to the row
      * above it (iOS cell separator). "full" spans the row surface (content edge ± bleed). "indented" follows that row's
      * text column: it starts at the text — `leadingInsetStart` (leading 40 + gap 12) when the row has a leading
@@ -902,11 +935,11 @@ export declare const listRecipe: {
     /**
      * The rounded card each appearance paints behind its rows (`null`: rows sit on the host); every card clips.
      * `grouped` keeps only the row bleed (`grouped.paddingInline`). `filled` is Surface tone `filled` for a list: the
-     * theme's `surface` role with the large radius on a grey grouped canvas (2026-12-07 user approval, Utilverse
+     * theme's `surface` role on a grey grouped canvas (2026-12-07 user approval, Utilverse
      * mini-apps: `grouped` paints the canvas `bg`, so on a grey canvas the rows had no card and products wrapped the
      * list in their own white View). Its row text sits `md` 16 inside the card, the same inset as a filled Surface's
      * `padding="md"` content, so text lines up between a card and a list; `xs` above and below keeps the first and last
-     * row off the 24 corner.
+     * row off the corner. The corner is `lg` 16, the same as a card (2026-12-23; it was 24, rounder than the cards beside it).
      */
     /**
      * `raisedBackground`: the card's fill when the list sits on a raised overlay (Sheet or Dialog `surface="elevated"`),
@@ -932,7 +965,7 @@ export declare const listRecipe: {
             readonly background: "surface";
             readonly raisedBackground: "surface";
             readonly edge: "border";
-            readonly radius: "xl";
+            readonly radius: "lg";
             readonly paddingInline: 16;
             readonly paddingBlock: 8;
         };
@@ -955,6 +988,13 @@ export type ListRowLeadingShape = "square" | "circle";
  * Utilverse UiGlyph "next" ×24, Spint ×3), each with its own size, color and RTL handling.
  */
 export type ListRowTrailingAccessory = "none" | "disclosure";
+/** One type step of a row's text (listRowRecipe.textSizes). */
+export type ListRowTextStep = "regular" | "large";
+/**
+ * One step for every text of the row, or a step for each slot by name; a slot left out is `regular`. By slot since
+ * 2026-12-24: a Utilverse 고치기 asking for one value larger (「쓴 곳 글씨를 더 크게」) could only raise all three.
+ */
+export type ListRowTextSize = ListRowTextStep | Readonly<Partial<Record<"title" | "description" | "trailing", ListRowTextStep>>>;
 export declare const listRowRecipe: {
     readonly slots: readonly ["root", "leading", "content", "title", "description", "trailing", "accessory"];
     readonly defaults: {
@@ -962,6 +1002,7 @@ export declare const listRowRecipe: {
         readonly selected: false;
         readonly tone: "default";
         readonly trailingAccessory: "none";
+        readonly textSize: "regular";
     };
     readonly tones: {
         readonly default: {
@@ -985,6 +1026,74 @@ export declare const listRowRecipe: {
                 alpha?: number;
             }>;
         };
+        readonly warning: {
+            readonly titleColor: Readonly<{
+                source: "accent";
+                key: "warning";
+                alpha?: number;
+            }>;
+        };
+        readonly success: {
+            readonly titleColor: Readonly<{
+                source: "accent";
+                key: "success";
+                alpha?: number;
+            }>;
+        };
+        readonly info: {
+            readonly titleColor: Readonly<{
+                source: "accent";
+                key: "info";
+                alpha?: number;
+            }>;
+        };
+        readonly subtle: {
+            readonly titleColor: Readonly<{
+                source: "theme";
+                key: "textSub";
+                alpha?: number;
+            }>;
+        };
+    };
+    /**
+     * `descriptionTone` / `trailingTextTone`: the colour of the value text, apart from the title (2026-12-20 Utilverse QA
+     * round 35). Only the title took a tone, so a mini-app asked to "show unpaid amounts in blue" moved the amount out of
+     * `trailingText` into a `trailing` node to colour it, and with both given `trailingText` wins: the amount vanished
+     * from the row and from its spoken name. Same names and colours as Text's tones; omitted, the slot keeps its recipe ink
+     * (`description.color`, `trailing.textColor`). The text itself carries the meaning (an amount, "미납"), so the colour
+     * is never the only evidence.
+     */
+    readonly valueTones: {
+        readonly danger: Readonly<{
+            source: "theme";
+            key: "danger";
+            alpha?: number;
+        }>;
+        readonly warning: Readonly<{
+            source: "accent";
+            key: "warning";
+            alpha?: number;
+        }>;
+        readonly success: Readonly<{
+            source: "accent";
+            key: "success";
+            alpha?: number;
+        }>;
+        readonly info: Readonly<{
+            source: "accent";
+            key: "info";
+            alpha?: number;
+        }>;
+        readonly brand: Readonly<{
+            source: "theme";
+            key: "contentBrand";
+            alpha?: number;
+        }>;
+        readonly subtle: Readonly<{
+            source: "theme";
+            key: "textSub";
+            alpha?: number;
+        }>;
     };
     readonly density: {
         readonly compact: {
@@ -997,7 +1106,7 @@ export declare const listRowRecipe: {
             readonly oneLineMinHeight: 56;
             readonly twoLineMinHeight: 68;
             readonly paddingHorizontal: 8;
-            readonly paddingVertical: 8;
+            readonly paddingVertical: 12;
         };
         readonly relaxed: {
             readonly oneLineMinHeight: number;
@@ -1094,6 +1203,24 @@ export declare const listRowRecipe: {
         }>;
         readonly textVariant: "body";
     };
+    /**
+     * `textSize`: the type step of each text slot. `regular` is the `title` / `description` / `trailing` variants above;
+     * `large` moves each one step up the type scale (2026-12-18 Utilverse QA round 18: a "목록 글씨 크게" 고치기 could
+     * raise every Text on the screen except the rows, whose sizes only the recipe set). Row heights are minimums, so a
+     * larger line grows the row instead of clipping it.
+     */
+    readonly textSizes: {
+        readonly regular: {
+            readonly title: "bodyLarge";
+            readonly description: "body";
+            readonly trailing: "body";
+        };
+        readonly large: {
+            readonly title: "title";
+            readonly description: "bodyLarge";
+            readonly trailing: "bodyLarge";
+        };
+    };
     readonly trailing: {
         readonly textColor: Readonly<{
             source: "theme";
@@ -1106,7 +1233,9 @@ export declare const listRowRecipe: {
             alpha?: number;
         }>;
         readonly glyph: "sm";
-        readonly textVariant: "caption";
+        readonly textVariant: "body";
+        readonly fontWeight: "500";
+        readonly numericVariant: "tabular";
     };
     /**
      * Order inside the row command: leading → content → trailing → accessory; a `trailingAction` stays outside, after
@@ -1150,15 +1279,52 @@ export declare const listRowRecipe: {
         }>;
         readonly gap: 8;
     };
-    readonly states: {
-        readonly pressedBackground: Readonly<{
+    /**
+     * `completed`: a checklist row that is done (2026-12-13 Utilverse QA: a finished item looked the same as an open one
+     * apart from the product's leading circle). The title takes the tertiary ink with a line through it, the iOS
+     * Reminders / Things pattern; the row keeps full opacity because half opacity already means `disabled` and a done
+     * item is still pressable (to undo it). The leading mark stays the product's. The state is spoken through the row
+     * command's checked / pressed state, so the strike is the visual twin, not the only evidence.
+     * Tertiary, not secondary (same day, device check): `textMuted` sat so close to the title ink that the strike, drawn
+     * in the text colour, merged into the Hangul strokes and a done "우유" was read as unstruck. `textSub` is the lightest
+     * ink still held to text AA 4.5 (palette-contrast `readable`); `textWeak` is the disabled/decorative tier, exempt.
+     */
+    readonly completed: {
+        readonly titleColor: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "textSub";
             alpha?: number;
         }>;
+        readonly titleDecoration: "line-through";
+    };
+    readonly states: {
+        /** Fill only: a row never changes size, or it would pull away from its neighbours. */
+        readonly pressedBackground: Readonly<{
+            source: "theme";
+            key: "text";
+            alpha?: number;
+        }>;
+        /** The fill is drawn over the row's surface bleed, so it is a rounded plate inside the card, not a full-width band. */
+        readonly pressedRadius: "md";
+        /** Extra inset of that plate from the row's edges: none, so 8 (`surfaceBleed`) stays beyond the text. */
+        readonly pressedInset: 0;
         readonly disabledOpacity: 0.5;
     };
 };
+/**
+ * `selected` marks the chosen value of a pick list; `completed` marks a done item of a checklist. A row is in one kind of
+ * list, and both would claim the same command state (Native checked/selected, Web aria-pressed), so a row takes one.
+ */
+export declare function validateListRowCompletion(selected: boolean | undefined, completed: boolean | undefined): void;
+/** The step of each text slot a row's `textSize` asks for. */
+export declare function resolveListRowTextSteps(textSize: ListRowTextSize): Readonly<Record<"title" | "description" | "trailing", ListRowTextStep>>;
+/**
+ * The width, in the title's own em, that a ListRow title keeps beside a long value (2026-12-24 web sweep: an e-mail
+ * address as the value left "로그인 이메일" one letter wide, six lines tall). The value takes its own width until the
+ * title would go below this, then wraps. The estimate stays under the title's real width, so a row that fits on one line
+ * never changes; a title that is not plain text has no floor.
+ */
+export declare function resolveListRowTitleFloor(title: unknown): number;
 /**
  * ChoiceRow per-item picture (2026-10-23: utilverse's shell theme row showed ThemeArtwork per choice and so rebuilt
  * ListRow + Sheet + RadioGroup instead of ChoiceRow). The sheet draws each item's `leading` in the same box as the
@@ -1226,7 +1392,7 @@ export declare const accordionRecipe: {
     readonly states: {
         readonly pressedBackground: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "text";
             alpha?: number;
         }>;
         readonly focus: {
@@ -1240,15 +1406,26 @@ export declare const accordionRecipe: {
         };
         readonly disabledOpacity: 0.5;
     };
+    /** `enter` / `exit` as Collapsible. The flat fields repeat `enter` for API compatibility. */
     readonly transition: {
+        readonly enter: {
+            readonly duration: 200;
+            readonly easing: "standard";
+            readonly reducedMotion: "instant";
+        };
+        readonly exit: {
+            readonly duration: 120;
+            readonly easing: "standard";
+            readonly reducedMotion: "instant";
+        };
         readonly duration: 200;
-        readonly easing: "enter";
-        readonly reducedMotion: "opacity";
+        readonly easing: "standard";
+        readonly reducedMotion: "instant";
     };
 };
 export type MenuItemTone = "neutral" | "danger";
 export declare const menuRecipe: {
-    readonly slots: readonly ["trigger", "content", "viewport", "section", "sectionLabel", "item", "leading", "copy", "label", "description", "trailing", "shortcut", "indicator", "dangerIndicator", "separator"];
+    readonly slots: readonly ["trigger", "content", "title", "viewport", "section", "sectionLabel", "item", "leading", "copy", "label", "description", "trailing", "shortcut", "indicator", "dangerIndicator", "separator"];
     readonly defaults: {
         readonly density: "comfortable";
         readonly itemTone: "neutral";
@@ -1284,8 +1461,9 @@ export declare const menuRecipe: {
             key: "border";
             alpha?: number;
         }>;
-        readonly borderWidth: 1;
-        readonly radius: "md";
+        readonly borderWidth: 0;
+        readonly darkBorderWidth: 1;
+        readonly radius: "lg";
         readonly shadow: {
             readonly color: "#000000";
             readonly opacity: 0.12;
@@ -1420,6 +1598,17 @@ export declare const menuRecipe: {
         readonly paddingHorizontal: 12;
         readonly paddingVertical: 8;
     };
+    readonly title: {
+        readonly color: Readonly<{
+            source: "theme";
+            key: "textMuted";
+            alpha?: number;
+        }>;
+        readonly textVariant: "label";
+        readonly paddingHorizontal: 16;
+        readonly paddingVertical: 8;
+        readonly maxLines: 1;
+    };
     readonly leading: {
         readonly color: Readonly<{
             source: "theme";
@@ -1468,14 +1657,15 @@ export declare const menuRecipe: {
     };
     readonly transition: {
         readonly enter: {
-            readonly duration: 200;
+            readonly scaleFrom: 0.97;
+            readonly duration: 120;
             readonly easing: "enter";
             readonly reducedMotion: "opacity";
         };
         readonly exit: {
-            readonly duration: 120;
+            readonly duration: 80;
             readonly easing: "exit";
-            readonly reducedMotion: "instant";
+            readonly reducedMotion: "opacity";
         };
     };
 };
@@ -1500,7 +1690,7 @@ export declare const selectRecipe: {
     readonly frame: {
         readonly background: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "surface";
             alpha?: number;
         }>;
         readonly border: Readonly<{
@@ -1531,7 +1721,7 @@ export declare const selectRecipe: {
             readonly glyph: "sm";
         };
         readonly large: {
-            readonly minHeight: 52;
+            readonly minHeight: 56;
             readonly paddingHorizontal: 20;
             readonly textVariant: "bodyLarge";
             readonly glyph: "md";
@@ -1616,8 +1806,9 @@ export declare const selectRecipe: {
             key: "border";
             alpha?: number;
         }>;
-        readonly borderWidth: 1;
-        readonly radius: "md";
+        readonly borderWidth: 0;
+        readonly darkBorderWidth: 1;
+        readonly radius: "lg";
         readonly shadow: {
             readonly color: "#000000";
             readonly opacity: 0.12;
@@ -1773,12 +1964,12 @@ export declare const selectRecipe: {
     readonly states: {
         readonly hoverBackground: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "text";
             alpha?: number;
         }>;
         readonly pressedBackground: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "text";
             alpha?: number;
         }>;
         readonly focus: {
@@ -1800,14 +1991,15 @@ export declare const selectRecipe: {
     readonly transition: {
         readonly web: {
             readonly enter: {
+                readonly scaleFrom: 0.97;
                 readonly duration: 120;
-                readonly easing: "standard";
-                readonly reducedMotion: "instant";
+                readonly easing: "enter";
+                readonly reducedMotion: "opacity";
             };
             readonly exit: {
-                readonly duration: 120;
+                readonly duration: 80;
                 readonly easing: "exit";
-                readonly reducedMotion: "instant";
+                readonly reducedMotion: "opacity";
             };
         };
         readonly native: {
@@ -1817,9 +2009,9 @@ export declare const selectRecipe: {
                 readonly reducedMotion: "opacity";
             };
             readonly exit: {
-                readonly duration: 120;
+                readonly duration: 160;
                 readonly easing: "exit";
-                readonly reducedMotion: "instant";
+                readonly reducedMotion: "opacity";
             };
         };
     };
@@ -1838,7 +2030,7 @@ export declare const comboboxRecipe: {
     readonly frame: {
         readonly background: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "surface";
             alpha?: number;
         }>;
         readonly border: Readonly<{
@@ -1869,7 +2061,7 @@ export declare const comboboxRecipe: {
             readonly glyph: "sm";
         };
         readonly large: {
-            readonly minHeight: 52;
+            readonly minHeight: 56;
             readonly paddingHorizontal: 20;
             readonly textVariant: "bodyLarge";
             readonly glyph: "md";
@@ -1964,8 +2156,9 @@ export declare const comboboxRecipe: {
             key: "border";
             alpha?: number;
         }>;
-        readonly borderWidth: 1;
-        readonly radius: "md";
+        readonly borderWidth: 0;
+        readonly darkBorderWidth: 1;
+        readonly radius: "lg";
         readonly shadow: {
             readonly color: "#000000";
             readonly opacity: 0.12;
@@ -2121,12 +2314,12 @@ export declare const comboboxRecipe: {
     readonly states: {
         readonly hoverBackground: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "text";
             alpha?: number;
         }>;
         readonly pressedBackground: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "text";
             alpha?: number;
         }>;
         readonly focus: {
@@ -2148,14 +2341,15 @@ export declare const comboboxRecipe: {
     readonly transition: {
         readonly web: {
             readonly enter: {
+                readonly scaleFrom: 0.97;
                 readonly duration: 120;
-                readonly easing: "standard";
-                readonly reducedMotion: "instant";
+                readonly easing: "enter";
+                readonly reducedMotion: "opacity";
             };
             readonly exit: {
-                readonly duration: 120;
+                readonly duration: 80;
                 readonly easing: "exit";
-                readonly reducedMotion: "instant";
+                readonly reducedMotion: "opacity";
             };
         };
         readonly native: {
@@ -2165,9 +2359,9 @@ export declare const comboboxRecipe: {
                 readonly reducedMotion: "opacity";
             };
             readonly exit: {
-                readonly duration: 120;
+                readonly duration: 160;
                 readonly easing: "exit";
-                readonly reducedMotion: "instant";
+                readonly reducedMotion: "opacity";
             };
         };
     };
@@ -2192,7 +2386,10 @@ export declare const segmentedControlRecipe: {
     readonly slots: readonly ["root", "item", "label", "indicator"];
     readonly defaults: {
         readonly size: "medium";
+        readonly selectionMotion: "slide";
     };
+    /** Spring that carries the thumb (`spring.move`). Selection itself changes at once. */
+    readonly indicatorSpring: "move";
     readonly selectedBrand: {
         readonly background: Readonly<{
             source: "theme";
@@ -2253,7 +2450,7 @@ export declare const segmentedControlRecipe: {
     readonly container: {
         readonly background: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "surface";
             alpha?: number;
         }>;
         readonly border: Readonly<{
@@ -2298,27 +2495,27 @@ export declare const segmentedControlRecipe: {
             alpha?: number;
         }>;
         readonly fontWeight: "500";
+        /**
+         * The brand fill is the selection signal and reaches 3:1 against the groove by itself. The neutral thumb before it
+         * could not, so it carried a 2px ring, which put three outlines (track, thumb, ring) on one control.
+         */
         readonly selectedBackground: Readonly<{
             source: "theme";
-            key: "surfaceSelected";
+            key: "primary";
             alpha?: number;
         }>;
         readonly selectedContent: Readonly<{
             source: "theme";
-            key: "text";
+            key: "onPrimary";
             alpha?: number;
         }>;
-        /**
-         * The ring stays the selection signal so the control keeps a non-text
-         * contrast of at least 3:1; a fill-only thumb cannot reach that against a
-         * neutral track.
-         */
+        /** Kept for API compatibility; `selectedBorderWidth` 0 draws nothing. */
         readonly selectedBorder: Readonly<{
             source: "theme";
             key: "contentBrand";
             alpha?: number;
         }>;
-        readonly selectedBorderWidth: 2;
+        readonly selectedBorderWidth: 0;
         readonly selectedFontWeight: "600";
         readonly focusRing: Readonly<{
             source: "theme";
@@ -2339,6 +2536,20 @@ export declare const switchRecipe: {
         readonly web: "row";
         readonly native: "row";
     };
+    readonly minTouchTarget: 44;
+    /** Spring that carries the thumb (`spring.move`). */
+    readonly thumbSpring: "move";
+    /** Every outline of the track and thumb. The off track is a plate of its own now, so nothing needs a line. */
+    readonly borderWidth: 0;
+    readonly thumbShadow: {
+        readonly color: "#000000";
+        readonly opacity: 0.2;
+        readonly radius: 3;
+        readonly offsetY: 1;
+        readonly elevation: 2;
+    };
+    /** Below this a white thumb is lost on its track (`resolveSwitchThumbColor`). Its place and the track colour say the rest. */
+    readonly thumbMinimumContrast: 1.8;
     readonly stackedTextScale: 1.6;
     readonly sizes: {
         readonly small: {
@@ -2348,21 +2559,21 @@ export declare const switchRecipe: {
             readonly inset: 2;
         };
         readonly medium: {
-            readonly width: 52;
-            readonly height: 32;
-            readonly thumb: 28;
+            readonly width: 48;
+            readonly height: 28;
+            readonly thumb: 24;
             readonly inset: 2;
         };
     };
     readonly colors: {
         readonly trackOff: Readonly<{
             source: "theme";
-            key: "surfaceAlt";
+            key: "borderControl";
             alpha?: number;
         }>;
         readonly trackOffBorder: Readonly<{
             source: "theme";
-            key: "textMuted";
+            key: "borderControl";
             alpha?: number;
         }>;
         readonly trackOn: Readonly<{
@@ -2372,22 +2583,22 @@ export declare const switchRecipe: {
         }>;
         readonly trackOnBorder: Readonly<{
             source: "theme";
-            key: "contentBrand";
+            key: "primary";
             alpha?: number;
         }>;
         readonly thumbOff: Readonly<{
-            source: "theme";
-            key: "bg";
+            source: "fixed";
+            key: `#${string}`;
             alpha?: number;
         }>;
         readonly thumbOffBorder: Readonly<{
-            source: "theme";
-            key: "textMuted";
+            source: "fixed";
+            key: `#${string}`;
             alpha?: number;
         }>;
         readonly thumbOn: Readonly<{
-            source: "theme";
-            key: "bg";
+            source: "fixed";
+            key: `#${string}`;
             alpha?: number;
         }>;
         readonly trackOffDisabled: Readonly<{
@@ -2411,13 +2622,13 @@ export declare const switchRecipe: {
             readonly key: "primary";
         };
         readonly thumbDisabled: Readonly<{
-            source: "theme";
-            key: "bg";
+            source: "fixed";
+            key: `#${string}`;
             alpha?: number;
         }>;
         readonly thumbDisabledBorder: Readonly<{
-            source: "theme";
-            key: "textWeak";
+            source: "fixed";
+            key: `#${string}`;
             alpha?: number;
         }>;
     };
@@ -2429,6 +2640,12 @@ export declare const switchRecipe: {
     readonly rowPaddingVertical: 8;
     readonly rowTwoLineMinHeight: number;
 };
+/**
+ * The switch thumb: white in both themes, unless the product's plate under it is itself so light that a white thumb
+ * disappears (a mono or lemon dark theme paints `primary` near white: 1.1:1, so on and off looked the same). There it
+ * takes the ink the palette already guarantees on that plate: `onPrimary` when on, the page colour when off.
+ */
+export declare function resolveSwitchThumbColor(checked: boolean, palette: ColorReferencePalette): string;
 export type SelectionControlKind = "checkbox" | "radio";
 export declare const selectionControlRecipe: {
     readonly slots: readonly ["root", "control", "indicator", "leading", "content", "label", "description"];
@@ -2609,12 +2826,12 @@ export declare const selectionControlRecipe: {
         }>;
         readonly hoverBackground: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "text";
             alpha?: number;
         }>;
         readonly pressedBackground: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "text";
             alpha?: number;
         }>;
         readonly invalidBorder: Readonly<{
@@ -2708,7 +2925,7 @@ export declare const bottomNavigationRecipe: {
         }>;
     };
     /**
-     * Raised center destination (`prominent` item, Diairy write tab, 2026-10-18). The circle is the large control
+     * Raised center destination (`prominent` item, Diairy write tab, 2026-10-18). The circle is the bar
      * height plus one 4pt step so it outranks the 40pt indicators beside it. Renderers lift it by
      * `diameter - indicator.minHeight` so its label stays on the same line as the other labels. It keeps brand
      * fill in both states because a dimmed circle would read as a large idle icon, not the product's main entry;
@@ -2736,7 +2953,7 @@ export declare const bottomNavigationRecipe: {
     };
     /**
      * App-icon slots for `configuration.iconSize` (Utilverse dock artwork, 2026-10-18). `standard` keeps the
-     * density glyph; 44 is the minimum touch target and 52 the large control height, the sizes the dock used.
+     * density glyph; 44 is the minimum touch target and 52 the bar height, the sizes the dock used.
      */
     readonly iconSizes: {
         readonly large: 44;
@@ -2792,7 +3009,8 @@ export declare const bottomNavigationRecipe: {
                 key: "border";
                 alpha?: number;
             }>;
-            readonly borderWidth: 1;
+            readonly borderWidth: 0;
+            readonly darkBorderWidth: 1;
             readonly borderEdges: readonly ["all"];
             readonly radius: "full";
             readonly shadow: {
@@ -2841,7 +3059,8 @@ export declare const bottomNavigationRecipe: {
                 key: "border";
                 alpha?: number;
             }>;
-            readonly borderWidth: 1;
+            readonly borderWidth: 0;
+            readonly darkBorderWidth: 1;
             readonly borderEdges: readonly ["all"];
             readonly radius: "xl";
             readonly shadow: {
@@ -2981,12 +3200,12 @@ export declare const bottomNavigationRecipe: {
     readonly states: {
         readonly hoverBackground: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "text";
             alpha?: number;
         }>;
         readonly pressedBackground: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "text";
             alpha?: number;
         }>;
         readonly focus: {
@@ -3023,7 +3242,10 @@ export declare const tabsRecipe: {
         readonly layout: "content";
         readonly overflow: "scroll";
         readonly indicator: "underline";
+        readonly selectionMotion: "slide";
     };
+    /** Spring that carries the mark (`spring.move`). */
+    readonly indicatorSpring: "move";
     /**
      * Selection mark. `filled` paints the selected tab as a brand-tinted pill instead of the 2pt underline and
      * drops the list divider, which only anchors underlines (Diairy nest tabs, 2026-10-18: the app's tab bar
@@ -3094,7 +3316,7 @@ export declare const tabsRecipe: {
         }>;
         readonly indicator: Readonly<{
             source: "theme";
-            key: "contentBrand";
+            key: "text";
             alpha?: number;
         }>;
         readonly divider: Readonly<{
@@ -3130,10 +3352,12 @@ export declare const tabsRecipe: {
         };
     };
     readonly indicatorHeight: 2;
+    /** `appearance="gooey"`: a little more than the plain line, so its stretch reads; 6 weighed more than the labels. */
+    readonly gooeyIndicatorHeight: 3;
     readonly states: {
         readonly pressedBackground: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "text";
             alpha?: number;
         }>;
         readonly focus: {
@@ -3167,11 +3391,11 @@ export declare const noticeRecipe: {
     };
     readonly tones: {
         readonly info: {
-            readonly background: Readonly<{
-                source: "theme";
-                key: "surfaceAccent";
-                alpha?: number;
-            }>;
+            readonly background: {
+                readonly alpha: 0.1;
+                readonly source: "theme";
+                readonly key: "contentBrand";
+            };
             readonly foreground: Readonly<{
                 source: "accent";
                 key: "info";
@@ -3283,7 +3507,7 @@ export declare const noticeRecipe: {
     readonly contentGap: 4;
     readonly iconSize: "sm";
     readonly accentBar: {
-        readonly width: 4;
+        readonly width: 0;
         readonly radius: "full";
     };
     readonly contentMinWidthPercent: 60;
@@ -3354,6 +3578,15 @@ export declare const skeletonRecipe: {
         readonly fromOpacity: 0.56;
         readonly toOpacity: 1;
         readonly reducedMotion: "static";
+    };
+    /**
+     * First load only (`skeletonMotion`): nothing for `delay`, then at least `minimum`, then a `crossfade` to the content.
+     * A placeholder that flashed for a moment on a fast load read as a flicker.
+     */
+    readonly timing: {
+        readonly delay: 200;
+        readonly minimum: 300;
+        readonly crossfade: 120;
     };
 };
 export declare const emptyStateRecipe: {
@@ -3820,9 +4053,18 @@ export declare const sheetRecipe: {
         readonly large: 0.85;
         readonly full: 1;
     };
+    /**
+     * `minSize`: the least height a content-sized sheet opens at, apart from the fixed `sizes`. For a body whose height
+     * changes while open (search results), so the sheet does not jump. Omitted by default: a sheet is as tall as its content.
+     */
+    readonly minSizes: {
+        readonly small: 0.4;
+        readonly medium: 0.6;
+        readonly large: 0.85;
+    };
     readonly backdrop: {
         readonly color: "#000000";
-        readonly opacity: 0.6;
+        readonly opacity: 0.4;
     };
     readonly content: {
         readonly background: Readonly<{
@@ -3845,7 +4087,9 @@ export declare const sheetRecipe: {
             key: "border";
             alpha?: number;
         }>;
-        readonly borderWidth: 1;
+        readonly borderWidth: 0;
+        /** For the canvas-coloured sheet; `elevatedBackground` already stands apart by its fill and takes no line. */
+        readonly darkBorderWidth: 1;
         readonly radius: "xl";
         readonly shadow: {
             readonly color: "#000000";
@@ -3856,6 +4100,7 @@ export declare const sheetRecipe: {
         /** Caps `size="auto"` only; fixed `sizes` (medium/large/full) are bounded by the safe-area viewport instead. */
         readonly maxHeightRatio: 0.9;
         readonly paddingHorizontal: 20;
+        /** Without a handle. A visible handle's `areaHeight` + `contentGap` takes its place. */
         readonly paddingTop: 12;
         readonly paddingBottom: 12;
     };
@@ -3873,9 +4118,17 @@ export declare const sheetRecipe: {
         readonly radius: "full";
         readonly color: Readonly<{
             source: "theme";
-            key: "textMuted";
+            key: "borderControl";
             alpha?: number;
         }>;
+        /**
+         * Layout height of the strip at the sheet's top edge, bar centred in it, and the gap below it to the first content.
+         * Together 24; the bar, the 44 target and the header gap used to add up to about 40 of empty space. The target
+         * keeps `touchHeight` by overlapping the content's edge, not by taking layout.
+         */
+        readonly areaHeight: 20;
+        readonly contentGap: 4;
+        readonly touchHeight: 44;
         readonly visibleByDefault: true;
         readonly showWhen: "swipe-dismiss-enabled";
     };
@@ -3916,17 +4169,33 @@ export declare const sheetRecipe: {
         readonly textVariant: "body";
         readonly gap: 8;
         readonly paddingTop: 12;
+        /**
+         * On a sheet narrower than this the actions fill it (2026-12-23): one spans the width, two share it in equal
+         * columns, more stack. From this width on, Web keeps content-width actions at the end edge and Native stacks them.
+         * Actions keep the order they are given in, so the secondary one comes first and the primary last on both platforms.
+         */
+        readonly fillBelow: 480;
+        readonly narrow: {
+            readonly one: "full-width";
+            readonly two: "equal-columns";
+            readonly more: "stacked";
+            readonly columnGap: 8;
+        };
+        readonly button: {
+            readonly size: "large";
+        };
     };
     readonly transition: {
+        readonly spring: "sheet";
         readonly enter: {
             readonly duration: 200;
             readonly easing: "enter";
             readonly reducedMotion: "opacity";
         };
         readonly exit: {
-            readonly duration: 120;
+            readonly duration: 160;
             readonly easing: "exit";
-            readonly reducedMotion: "instant";
+            readonly reducedMotion: "opacity";
         };
     };
 };
@@ -3952,7 +4221,7 @@ export declare const dialogRecipe: {
     };
     readonly backdrop: {
         readonly color: "#000000";
-        readonly opacity: 0.6;
+        readonly opacity: 0.4;
     };
     readonly content: {
         readonly background: Readonly<{
@@ -3976,8 +4245,10 @@ export declare const dialogRecipe: {
             key: "border";
             alpha?: number;
         }>;
-        readonly borderWidth: 1;
-        readonly radius: "lg";
+        readonly borderWidth: 0;
+        /** For the canvas-coloured card only, as on Sheet. */
+        readonly darkBorderWidth: 1;
+        readonly radius: "xl";
         readonly gap: 16;
         readonly shadow: {
             readonly color: "#000000";
@@ -3986,16 +4257,22 @@ export declare const dialogRecipe: {
             readonly offsetY: 4;
         };
     };
+    /** Native drew the title at the body weight; both renderers read this one (2026-12-23). */
+    readonly title: {
+        readonly textVariant: "title";
+        readonly fontWeight: "500";
+    };
     readonly transition: {
         readonly enter: {
+            readonly scaleFrom: 0.96;
             readonly duration: 200;
             readonly easing: "enter";
             readonly reducedMotion: "opacity";
         };
         readonly exit: {
+            readonly reducedMotion: "opacity";
             readonly duration: 120;
             readonly easing: "exit";
-            readonly reducedMotion: "instant";
         };
     };
     /**
@@ -4052,7 +4329,7 @@ export declare const alertDialogRecipe: {
     };
     readonly backdrop: {
         readonly color: "#000000";
-        readonly opacity: 0.6;
+        readonly opacity: 0.4;
     };
     readonly content: {
         readonly background: Readonly<{
@@ -4076,8 +4353,10 @@ export declare const alertDialogRecipe: {
             key: "border";
             alpha?: number;
         }>;
-        readonly borderWidth: 1;
-        readonly radius: "lg";
+        readonly borderWidth: 0;
+        /** For the canvas-coloured card only, as on Sheet. */
+        readonly darkBorderWidth: 1;
+        readonly radius: "xl";
         readonly gap: 16;
         readonly shadow: {
             readonly color: "#000000";
@@ -4215,14 +4494,15 @@ export declare const alertDialogRecipe: {
     };
     readonly transition: {
         readonly enter: {
+            readonly scaleFrom: 0.96;
             readonly duration: 200;
             readonly easing: "enter";
             readonly reducedMotion: "opacity";
         };
         readonly exit: {
+            readonly reducedMotion: "opacity";
             readonly duration: 120;
             readonly easing: "exit";
-            readonly reducedMotion: "instant";
         };
     };
 };
@@ -4376,18 +4656,58 @@ export declare const toastRecipe: {
         readonly blur: 20;
         readonly opacity: 0.96;
         readonly light: {
-            readonly background: "#FAFBFE";
-            readonly border: "#E3E6EB";
-            readonly foreground: "#202124";
-            readonly secondary: "#626873";
-            readonly close: "#696F79";
+            readonly background: Readonly<{
+                source: "theme";
+                key: "surface";
+                alpha?: number;
+            }>;
+            readonly border: Readonly<{
+                source: "theme";
+                key: "border";
+                alpha?: number;
+            }>;
+            readonly foreground: Readonly<{
+                source: "theme";
+                key: "text";
+                alpha?: number;
+            }>;
+            readonly secondary: Readonly<{
+                source: "theme";
+                key: "textMuted";
+                alpha?: number;
+            }>;
+            readonly close: Readonly<{
+                source: "theme";
+                key: "textMuted";
+                alpha?: number;
+            }>;
         };
         readonly dark: {
-            readonly background: "#27282B";
-            readonly border: "#4D4F54";
-            readonly foreground: "#F6F7F9";
-            readonly secondary: "#B4B8C0";
-            readonly close: "#B4B8C0";
+            readonly background: Readonly<{
+                source: "theme";
+                key: "surface";
+                alpha?: number;
+            }>;
+            readonly border: Readonly<{
+                source: "theme";
+                key: "border";
+                alpha?: number;
+            }>;
+            readonly foreground: Readonly<{
+                source: "theme";
+                key: "text";
+                alpha?: number;
+            }>;
+            readonly secondary: Readonly<{
+                source: "theme";
+                key: "textMuted";
+                alpha?: number;
+            }>;
+            readonly close: Readonly<{
+                source: "theme";
+                key: "textMuted";
+                alpha?: number;
+            }>;
         };
     };
     readonly surface: {
@@ -4398,10 +4718,11 @@ export declare const toastRecipe: {
         }>;
         readonly border: Readonly<{
             source: "theme";
-            key: "textWeak";
+            key: "border";
             alpha?: number;
         }>;
-        readonly borderWidth: 1;
+        readonly borderWidth: 0;
+        readonly darkBorderWidth: 1;
         readonly radius: "xl";
         readonly shadow: {
             readonly color: "#000000";
@@ -4490,17 +4811,13 @@ export declare const toastRecipe: {
             key: "contentBrand";
             alpha?: number;
         }>;
-        readonly background: Readonly<{
-            source: "theme";
-            key: "surfaceAccent";
-            alpha?: number;
-        }>;
-        readonly radius: "full";
+        readonly background: null;
+        readonly radius: "md";
         readonly align: "start";
         readonly textVariant: "body";
         readonly fontWeight: "500";
         readonly minHeight: 44;
-        readonly paddingHorizontal: 16;
+        readonly paddingHorizontal: 0;
     };
     readonly close: {
         readonly color: Readonly<{
@@ -4530,16 +4847,18 @@ export declare const toastRecipe: {
         readonly dismissThreshold: 50;
     };
     readonly transition: {
+        /** Travel from the edge it is anchored to while fading in. */
+        readonly distance: 12;
         readonly web: {
             readonly enter: {
-                readonly duration: 120;
-                readonly easing: "standard";
-                readonly reducedMotion: "instant";
+                readonly duration: 200;
+                readonly easing: "enter";
+                readonly reducedMotion: "opacity";
             };
             readonly exit: {
+                readonly reducedMotion: "opacity";
                 readonly duration: 120;
                 readonly easing: "exit";
-                readonly reducedMotion: "instant";
             };
         };
         readonly native: {
@@ -4549,13 +4868,15 @@ export declare const toastRecipe: {
                 readonly reducedMotion: "opacity";
             };
             readonly exit: {
+                readonly reducedMotion: "opacity";
                 readonly duration: 120;
                 readonly easing: "exit";
-                readonly reducedMotion: "instant";
             };
         };
     };
 };
+/** Toast paint in the active palette. */
+export declare function resolveToastMaterial(theme: ResolvedTheme, palette: ColorReferencePalette): Readonly<Record<"background" | "border" | "foreground" | "secondary" | "close", string>>;
 export declare const tooltipRecipe: {
     readonly slots: readonly ["provider", "trigger", "content", "arrow"];
     readonly defaults: {
@@ -4576,7 +4897,8 @@ export declare const tooltipRecipe: {
         }>;
         readonly radius: "sm";
         readonly padding: 8;
-        readonly borderWidth: 1;
+        readonly borderWidth: 0;
+        readonly darkBorderWidth: 1;
         readonly shadow: {
             readonly color: "#000000";
             readonly opacity: 0.12;
@@ -4609,14 +4931,15 @@ export declare const tooltipRecipe: {
     };
     readonly transition: {
         readonly enter: {
+            readonly scaleFrom: 0.97;
             readonly duration: 120;
-            readonly easing: "standard";
-            readonly reducedMotion: "instant";
+            readonly easing: "enter";
+            readonly reducedMotion: "opacity";
         };
         readonly exit: {
-            readonly duration: 120;
+            readonly duration: 80;
             readonly easing: "exit";
-            readonly reducedMotion: "instant";
+            readonly reducedMotion: "opacity";
         };
     };
 };
@@ -4677,6 +5000,11 @@ export declare const topBarRecipe: {
         readonly hitSlop: 0;
         readonly segmentMinWidth: 44;
         readonly paddingHorizontal: 4;
+        readonly labeledSegment: {
+            readonly paddingHorizontal: 12;
+            readonly gap: 4;
+            readonly typography: "label";
+        };
         readonly radius: "full";
         readonly background: Readonly<{
             source: "theme";
@@ -4728,7 +5056,7 @@ export declare const topBarRecipe: {
     }>;
 };
 export declare const bottomCtaRecipe: {
-    readonly slots: readonly ["root", "description", "secondaryAction", "primaryAction"];
+    readonly slots: readonly ["root", "topAccessory", "description", "secondaryAction", "primaryAction", "bottomAccessory"];
     readonly minHeight: 64;
     readonly paddingHorizontal: 16;
     readonly paddingTop: 12;
@@ -4740,18 +5068,32 @@ export declare const bottomCtaRecipe: {
         key: "bg";
         alpha?: number;
     }>;
+    /**
+     * What separates the footer from content scrolling under it (2026-12-23): the content fades into the page colour over
+     * this height, above the bar and outside its layout. The hairline and upward shadow before it cut a line of text in
+     * half wherever the reader stopped. No fade once the end of the content is reached.
+     */
+    readonly fade: {
+        readonly height: 24;
+    };
+    /** Size of the actions the bar draws itself. */
+    readonly button: {
+        readonly size: "large";
+    };
+    /** Between the actions and `topAccessory` (a consent, a total) or `bottomAccessory` (a quiet link). */
+    readonly accessoryGap: 8;
     readonly border: Readonly<{
         source: "theme";
         key: "border";
         alpha?: number;
     }>;
-    readonly borderWidth: 1;
+    readonly borderWidth: 0;
     readonly shadow: {
         readonly color: "#000000";
-        readonly opacity: 0.08;
-        readonly radius: 8;
-        readonly offsetY: -2;
-        readonly elevation: 8;
+        readonly opacity: 0;
+        readonly radius: 0;
+        readonly offsetY: 0;
+        readonly elevation: 0;
     };
 };
 export declare const sectionRecipe: {

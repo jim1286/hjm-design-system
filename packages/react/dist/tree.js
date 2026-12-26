@@ -1,12 +1,13 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { resolveTypeaheadQuery } from "./menu-typeahead.js";
+import { isBrowserChord } from "./internal/key-chord.js";
 import { getTreeArrowKeyIntent, getTreeArrowResult, getVisibleTreeNavigationTarget, getVisibleTreeTypeaheadMatch, reconcileTreeExpansion, resolveTreeDescriptor, treeRecipe, } from "@hjmds/design-contracts/components/tree";
 import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState, } from "react";
 import { classNames, composeRefs, useControllableState } from "./internal.js";
 import { useOptionalHjmTheme } from "./provider.js";
 import { ChevronDown, ChevronRight } from "lucide";
 import { CheckGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
-const typeaheadResetMs = 500;
 function selectedIds(selection) {
     if (!selection || selection.mode === "none")
         return new Set();
@@ -64,7 +65,7 @@ export const Tree = forwardRef(function Tree({ label, nodes, composeAccessibleNa
     const activeId = fallbackId ?? visible[0]?.id ?? null;
     const focusWithin = useRef(false);
     const rootRef = useRef(null);
-    const typeahead = useRef({ query: "", at: 0 });
+    const typeahead = useRef({ value: "", time: 0 });
     useLayoutEffect(() => {
         previousResolved.current = resolved;
         if (focusedId === null || activeId === null || focusedId === activeId)
@@ -110,6 +111,18 @@ export const Tree = forwardRef(function Tree({ label, nodes, composeAccessibleNa
     };
     const onKeyDown = (event, node) => {
         const key = event.key;
+        if (key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            if (checkedStates && onCheckedToggle) {
+                if (!node.disabled)
+                    onCheckedToggle(node.id);
+            }
+            else
+                toggleSelection(node);
+            return;
+        }
+        if (isBrowserChord(event))
+            return;
         const arrow = getTreeArrowKeyIntent(key, direction);
         if (arrow) {
             const result = getTreeArrowResult(visible, node.id, arrow);
@@ -131,21 +144,10 @@ export const Tree = forwardRef(function Tree({ label, nodes, composeAccessibleNa
             focusNode(target);
             return;
         }
-        if (key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            if (checkedStates && onCheckedToggle) {
-                if (!node.disabled)
-                    onCheckedToggle(node.id);
-            }
-            else
-                toggleSelection(node);
+        if (event.key.length !== 1)
             return;
-        }
-        if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey)
-            return;
-        const now = Date.now();
-        const query = now - typeahead.current.at > typeaheadResetMs ? event.key : typeahead.current.query + event.key;
-        typeahead.current = { query, at: now };
+        const { state, query } = resolveTypeaheadQuery(event.key, typeahead.current, Date.now());
+        typeahead.current = state;
         const match = getVisibleTreeTypeaheadMatch(visible, query, { startsAfterKey: node.id });
         if (match !== undefined) {
             event.preventDefault();

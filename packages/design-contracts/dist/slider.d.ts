@@ -22,7 +22,7 @@ export type ResolvedSliderDescriptor = Omit<SliderDescriptor, "step"> & Readonly
 }>;
 export declare function validateSliderDescriptor(descriptor: SliderDescriptor): void;
 export declare function resolveSliderDescriptor(descriptor: SliderDescriptor): ResolvedSliderDescriptor;
-/** 0..1 position of `value` between `min` and `max`, for track fill — not a display string. */
+/** 0..1 position of `value` between `min` and `max`, for track fill — not a display string. Outside the range: its nearer end. */
 export declare function resolveSliderFillFraction(descriptor: SliderDescriptor): number;
 /**
  * Snaps user-originated input with NumberField's min-origin range math while
@@ -69,22 +69,22 @@ export declare const sliderRecipe: {
         }>;
         readonly trackUnfilled: Readonly<{
             source: "theme";
-            key: "surfaceAlt";
+            key: "borderControl";
             alpha?: number;
         }>;
         readonly trackUnfilledBorder: Readonly<{
             source: "theme";
-            key: "textMuted";
+            key: "borderControl";
             alpha?: number;
         }>;
         readonly thumb: Readonly<{
-            source: "theme";
-            key: "bg";
+            source: "fixed";
+            key: `#${string}`;
             alpha?: number;
         }>;
         readonly thumbBorder: Readonly<{
-            source: "theme";
-            key: "contentBrand";
+            source: "fixed";
+            key: `#${string}`;
             alpha?: number;
         }>;
         readonly label: Readonly<{
@@ -110,6 +110,15 @@ export declare const sliderRecipe: {
         };
         readonly disabledOpacity: 0.5;
         readonly draggedOpacity: 0.64;
+    };
+    /** Track and thumb outlines: none, the thumb is lifted by `thumbShadow`. */
+    readonly borderWidth: 0;
+    readonly thumbShadow: {
+        readonly color: "#000000";
+        readonly opacity: 0.2;
+        readonly radius: 3;
+        readonly offsetY: 1;
+        readonly elevation: 2;
     };
     readonly radius: "full";
     /**

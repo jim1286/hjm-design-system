@@ -55,9 +55,10 @@ export declare const toggleGroupRecipe: {
         }>;
         readonly border: Readonly<{
             source: "theme";
-            key: "borderControl";
+            key: "border";
             alpha?: number;
         }>;
+        readonly fontWeight: "500";
     };
     readonly pressed: {
         readonly background: Readonly<{
@@ -75,6 +76,7 @@ export declare const toggleGroupRecipe: {
             key: "borderControl";
             alpha?: number;
         }>;
+        readonly fontWeight: "600";
     };
     readonly states: {
         readonly focus: {

@@ -33,7 +33,7 @@ export declare const iconButtonRecipe: {
         readonly secondary: {
             readonly background: Readonly<{
                 source: "theme";
-                key: "bg";
+                key: "surface";
                 alpha?: number;
             }>;
             readonly content: Readonly<{
@@ -99,7 +99,7 @@ export declare const iconButtonRecipe: {
             readonly glyph: "md";
         };
         readonly large: {
-            readonly diameter: 52;
+            readonly diameter: 56;
             readonly hitSlop: 0;
             readonly glyph: "lg";
         };

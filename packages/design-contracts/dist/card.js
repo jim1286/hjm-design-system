@@ -22,20 +22,21 @@ export const cardRecipe = {
         "actions",
     ],
     defaults: {
-        // Today Baseball's schedule cards establish the shared raised card treatment.
-        // Keep plain Surface defaults independent so layout containers stay flat.
-        tone: "raised",
+        // One light line, no shadow (2026-12-23): a card lies on the page, and only things that float cast a shadow.
+        // `raised` stays for a card that does float. It was the default, so every list of cards drew a line and a shadow.
+        tone: "default",
         selected: false,
         bordered: true,
         headingLevel: 3,
         badgesAlign: "start",
         badgesPlacement: "body",
         padding: "md",
+        textSize: "regular",
     },
     selectedTone: "selected",
     // BurnTok's compact 3-column picker (2026-10-10) needs the whole card to activate.
     // Reuse control state opacity instead of a product Pressable with a second visual contract.
-    interaction: { disabledOpacity: buttonRecipe.opacity.disabled, pressedOpacity: buttonRecipe.opacity.pressed },
+    interaction: { disabledOpacity: buttonRecipe.opacity.disabled, pressedOpacity: buttonRecipe.opacity.pressed, pressScale: "surface" },
     // A playable cover is one target beside independent creator/comment actions (BurnTok screen migration).
     mediaAction: { inset: spacing.sm, diameter: control.minTouchTarget, iconSize: glyph.sm },
     // Decorative artwork needs fixed contrast independent of brand onPrimary (which can be dark).
@@ -64,9 +65,19 @@ export const cardRecipe = {
         tone: "muted",
         emphasis: "regular",
     },
+    /**
+     * `textSize`: `regular` is the `title` / `description` variants above, `large` one step up each. A Utilverse "글씨 크게"
+     * raised every Text but the card titles, the names people read, because only this recipe set them (2026-12-23).
+     */
+    textSizes: {
+        regular: { title: "bodyLarge", description: "body" },
+        large: { title: "title", description: "bodyLarge" },
+    },
     actions: {
         // Button groups share the 8px actionGroupRecipe contract in both renderers (2026-10-21 audit).
         gap: spacing.xs,
+        // The insets of a card without padding. Any other `padding` applies to the actions too: these fixed 16 put the
+        // buttons of a `padding="sm"` card 4 past its body (2026-12-23 layout review).
         paddingHorizontal: spacing.md,
         paddingBottom: spacing.md,
     },

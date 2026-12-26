@@ -223,7 +223,8 @@ export function validatePhotoAttachment(labels, photo) {
     if (photo && (!photo.uri.trim() || !(photo.width > 0 && photo.height > 0)))
         throw new TypeError("PhotoAttachmentField needs a sized photo");
 }
-/** Preview frame size for Image: the photo's own size, or a 3:4 frame of the same width for taller photos. */
+/** Preview frame size for Image: the photo's own size, or a 3:4 frame of the same width for taller photos. `uri` is unused:
+ * a photo still waiting for its address has none, and callers that pass the whole photo keep compiling. */
 export function resolvePhotoAttachmentPreviewSize(photo) {
     const height = Math.min(photo.height, Math.round(photo.width / photoAttachmentRecipe.previewMinAspectRatio));
     return { width: photo.width, height, fit: "cover" };

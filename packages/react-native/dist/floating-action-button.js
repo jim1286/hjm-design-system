@@ -8,6 +8,7 @@ import { useRegionViewport } from "./internal/overlay-region-context.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { resolveNativeShadowElevation } from "./internal/styles.js";
+import { settleValue } from "./internal/settle-value.js";
 export { resolveFloatingActionButtonContentClearance };
 /** Place after the ScrollView in a positioned screen; reserve the reported content clearance. */
 export const FloatingActionButton = forwardRef(function FloatingActionButton({ descriptor, size = "large", renderIcon, safeAreaBottomInset = 0, onContentClearanceChange, ...props }, ref) {
@@ -21,13 +22,14 @@ export const FloatingActionButton = forwardRef(function FloatingActionButton({ d
     const resolved = resolveFloatingActionButtonDescriptor(descriptor);
     const minimumClearance = resolveFloatingActionButtonContentClearance(safeAreaBottomInset, size);
     const collapsed = resolved.layoutMode === "collapsed";
-    const labelOpacity = useRef(new Animated.Value(1)).current;
+    // The label fades in from its first frame, so nothing is written on mount.
+    const [labelOpacity] = useState(() => new Animated.Value(collapsed || environment.reducedMotion ? 1 : 0));
     useEffect(() => {
         if (collapsed || environment.reducedMotion) {
-            labelOpacity.setValue(1);
+            settleValue(labelOpacity, 1);
             return;
         }
-        labelOpacity.setValue(0);
+        settleValue(labelOpacity, 0);
         const animation = Animated.timing(labelOpacity, { toValue: 1, duration: recipe.transition.duration,
             easing: Easing.bezier(...easing[recipe.transition.easing]), useNativeDriver: true });
         animation.start();

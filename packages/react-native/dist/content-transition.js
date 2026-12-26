@@ -1,22 +1,24 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { contentTransitionMotion, resolveContentTransition } from "@hjmds/design-contracts/content-transition";
+import { contentTransitionMotion, resolveContentTransition, resolveRevealFrames, resolveRevealIntervals, revealTextMotion } from "@hjmds/design-contracts/content-transition";
 import { Children, isValidElement, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Animated, AppState, Easing, View } from "react-native";
 import { easing, motion as timing, spacing, stagger } from "@hjmds/design-contracts/foundations";
 import { useHjmNativeTheme } from "./provider.js";
 import { Text } from "./primitives.js";
+import { settleValue } from "./internal/settle-value.js";
 export function ContentTransition({ stateKey, children, motion: preference = "system", preset: suppliedPreset, travelDirection = "forward", animateHeight = false, enterOnMount = false }) {
     const { environment, designProfile } = useHjmNativeTheme();
     const preset = suppliedPreset ?? designProfile?.interactions.contentTransition ?? "fade";
     const from = resolveContentTransition(preset, environment.direction, travelDirection);
-    const opacity = useRef(new Animated.Value(1)).current;
+    // An entrance starts at its first frame, so nothing is written on mount.
+    const [opacity] = useState(() => new Animated.Value(enterOnMount && !environment.reducedMotion && preference !== "none" ? 0 : 1));
     const height = useRef(new Animated.Value(0)).current;
     const targetHeight = useRef(null);
     const [measured, setMeasured] = useState(false);
     const heightEnabled = animateHeight && !environment.reducedMotion && preference !== "none";
     useEffect(() => {
         const settle = () => { height.stopAnimation(); if (targetHeight.current !== null)
-            height.setValue(targetHeight.current); };
+            settleValue(height, targetHeight.current); };
         if (!heightEnabled) {
             settle();
             return;
@@ -48,10 +50,10 @@ export function ContentTransition({ stateKey, children, motion: preference = "sy
         const changed = previous.current === null ? enterOnMount : previous.current !== stateKey;
         previous.current = stateKey;
         if (!changed || environment.reducedMotion || preference === "none" || AppState.currentState !== "active") {
-            opacity.setValue(1);
+            settleValue(opacity, 1);
             return;
         }
-        opacity.setValue(0);
+        settleValue(opacity, 0);
         // RN's implicit easing differs from Web. Translate the shared curve instead
         // of introducing another engine for a single opacity/transform transition.
         const animation = Animated.timing(opacity, { toValue: 1, duration: timing.normal, easing: Easing.bezier(...easing.enter), useNativeDriver: true });
@@ -155,5 +157,67 @@ export function IconTransition({ stateKey, children, motion: preference = "syste
     useEffect(() => () => running.current?.stop(), []);
     const scale = (value) => value.interpolate({ inputRange: [0, 1], outputRange: [contentTransitionMotion.icon, 1] });
     return (_jsxs(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", children: [_jsx(Animated.View, { style: { opacity: enter, transform: [{ scale: scale(enter) }] }, children: children }), previous ? (_jsx(Animated.View, { pointerEvents: "none", style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", opacity: exit, transform: [{ scale: scale(exit) }] }, children: previous.node })) : null] }));
+}
+/**
+ * A drawn result revealed in place (2026-12-13 Utilverse round 17): candidate texts flicker, slowing from 40 to 120ms a
+ * frame (`revealTextMotion`, `resolveRevealIntervals`), then `value` lands and settles from
+ * `contentTransitionMotion.scale` over `motion.fast` with the enter curve. Hidden copies of every text reserve the widest
+ * width so the slot never reflows. Assistive tech reads `value` only; announcing it is the product's (as with
+ * TextTransition). Reduced motion, `motion="none"` and an inactive app land at once.
+ */
+export function RevealText({ value, candidates, revealKey, revealOnMount = false, motion: preference = "system", variant, align = "start", onSettle, layoutStyle }) {
+    const { environment } = useHjmNativeTheme();
+    const frames = resolveRevealFrames(candidates, value);
+    const [frame, setFrame] = useState(null);
+    const settle = useRef(new Animated.Value(1)).current;
+    const played = useRef(revealOnMount ? null : revealKey);
+    const latest = useRef({ frames, onSettle });
+    latest.current = { frames, onSettle };
+    useLayoutEffect(() => {
+        if (played.current === revealKey)
+            return;
+        played.current = revealKey;
+        const timers = [];
+        let landing = null;
+        const land = (animate) => {
+            for (const timer of timers.splice(0))
+                clearTimeout(timer);
+            setFrame(null);
+            if (animate) {
+                settle.setValue(0);
+                landing = Animated.timing(settle, { toValue: 1, duration: revealTextMotion.settleMs, easing: Easing.bezier(...easing.enter), useNativeDriver: true });
+                landing.start();
+            }
+            else {
+                settleValue(settle, 1);
+            }
+            latest.current.onSettle?.();
+        };
+        const { frames: sequence } = latest.current;
+        if (environment.reducedMotion || preference === "none" || AppState.currentState !== "active" || sequence.length === 0) {
+            land(false);
+            return;
+        }
+        const intervals = resolveRevealIntervals(sequence.length);
+        setFrame(sequence[0]);
+        let at = 0;
+        sequence.forEach((_, index) => {
+            at += intervals[index];
+            timers.push(setTimeout(() => (index + 1 < sequence.length ? setFrame(sequence[index + 1]) : land(true)), at));
+        });
+        // Leaving the app lands the result: timers do not run in the background and the flicker has no end state there.
+        const subscription = AppState.addEventListener("change", (state) => { if (state !== "active" && timers.length > 0)
+            land(false); });
+        return () => {
+            subscription.remove();
+            for (const timer of timers.splice(0))
+                clearTimeout(timer);
+            landing?.stop();
+            settle.setValue(1);
+        };
+    }, [revealKey]);
+    const textAlign = align === "center" ? "center" : undefined;
+    const scale = settle.interpolate({ inputRange: [0, 1], outputRange: [contentTransitionMotion.scale, 1] });
+    return (_jsxs(View, { accessible: true, accessibilityRole: "text", accessibilityLabel: value, style: layoutStyle, children: [_jsx(Animated.View, { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { transform: [{ scale }] }, children: _jsx(Text, { ...(variant ? { variant } : {}), align: textAlign, children: frame ?? value }) }), [...new Set([value, ...candidates])].map((text) => (_jsx(Text, { ...(variant ? { variant } : {}), accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { height: 0, opacity: 0 }, children: text }, text)))] }));
 }
 //# sourceMappingURL=content-transition.js.map

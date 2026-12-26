@@ -6,6 +6,11 @@ export type SheetDismissReason = "close-action" | "escape" | "back" | "outside" 
  */
 export type SheetOpenChangeDetails = Readonly<{
     reason: "trigger" | SheetDismissReason;
+    /**
+     * Native, with `programmatic`: the screen that opened the Sheet now shows another target. A controlled owner must
+     * close; it may refuse a `programmatic` close only without this.
+     */
+    moved?: true;
 }>;
 /** User-dismiss policy. A controlled owner may always close programmatically. */
 export type SheetDismissPolicy = Readonly<{
@@ -47,7 +52,17 @@ export declare const sheetDragRecipe: {
     readonly dismissDistanceRatio: 0.25;
     /** px per millisecond: a quick flick closes before the distance threshold. */
     readonly dismissVelocity: 0.5;
+    /** Pulling past the open height: each point moves less than the last, at most `max` (`resolveSheetOverdrag`). */
+    readonly overdrag: {
+        readonly max: 24;
+        readonly resistance: 0.55;
+    };
+    /** The scrim fades with the dragged distance, and a release continues at the finger's speed on this spring. */
+    readonly scrimFollowsDrag: true;
+    readonly releaseSpring: "sheet";
 };
+/** Visible travel for a pull of `distance` past the open edge: starts at `resistance` of the finger, tends to `max`. */
+export declare function resolveSheetOverdrag(distance: number): number;
 /**
  * A persistent map panel folds to its handle instead of dismissing. Preserve the
  * 14pt reading/paging arbitration observed in Diairy: taking a drag after native
@@ -58,9 +73,10 @@ export declare const sheetPanelBehavior: {
     readonly collapseDistanceRatio: 0.5;
     readonly collapseVelocity: 500;
     readonly spring: {
-        readonly damping: 18;
-        readonly stiffness: 180;
         readonly overshootClamping: true;
+        readonly stiffness: 380;
+        readonly damping: 38;
+        readonly mass: 1;
     };
 };
 /**

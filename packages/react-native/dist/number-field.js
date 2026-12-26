@@ -1,14 +1,18 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { resolveFieldFrameState } from "@hjmds/design-contracts/recipes/base";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { glyph } from "@hjmds/design-contracts/foundations";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
-import { commitNumberFieldInput, numberFieldRecipe, parseNumberFieldInput, resolveNumberFieldDescriptor, resolveNumberFieldInputStepperState, stepNumberFieldInput, } from "@hjmds/design-contracts/components/number-field";
-import { forwardRef, useEffect, useRef, useState } from "react";
+import { commitNumberFieldInput, editGroupedNumberFieldText, groupNumberFieldDraft, numberFieldRecipe, parseNumberFieldInput, resolveNumberFieldDescriptor, resolveNumberFieldInputStepperState, resolveNumberFieldTypedValue, inferNumberFieldEditCaret, resolveNumberFieldHoldInterval, stepNumberFieldInput, trimNumberFieldLeadingZeros, } from "@hjmds/design-contracts/components/number-field";
+import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Text as NativeText, TextInput, View, } from "react-native";
+import Minus from "lucide-react-native/icons/minus";
+import Plus from "lucide-react-native/icons/plus";
 import { useControllableState } from "./internal/state.js";
 import { logicalTextAlign, minimumTargetStyle, resolveNativeFontStyle, resolveNativeTextScaleProps, } from "./internal/styles.js";
 import { useHjmNativeTheme } from "./provider.js";
-import { FieldStateRing, fieldCaretProps, useFieldErrorAnnouncement, webEditorOutlineReset } from "./internal/field-frame.js";
+import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { FieldMessage, fieldCaretProps, keyboardDoneProps, singleLineEditorLineHeight, useFieldControlFrame, webEditorReset } from "./internal/field-frame.js";
+import { setInputVisibilityFrame } from "./internal/field-visibility.js";
 function valueToInput(value) {
     return value === null ? "" : String(value);
 }
@@ -17,10 +21,61 @@ function defaultInputMode(min, step) {
         return "text";
     return Number.isInteger(step) ? "numeric" : "decimal";
 }
+/**
+ * One −/+ button. A press steps once; holding steps again and again, faster each time, until the finger lifts, the
+ * value reaches its end or the field locks. Only the fill answers a press: a moving box under a repeated tap is noise.
+ */
+function Stepper({ icon, label, disabled, width, edge, onStep }) {
+    const { palette, tokens } = useHjmNativeTheme();
+    const timer = useRef(null);
+    const repeated = useRef(false);
+    // Each repeat steps from the value the previous one rendered.
+    const step = useRef(onStep);
+    step.current = onStep;
+    const stop = () => { if (timer.current !== null)
+        clearTimeout(timer.current); timer.current = null; };
+    const repeat = (count) => {
+        repeated.current = true;
+        timer.current = setTimeout(() => repeat(count + 1), resolveNumberFieldHoldInterval(count));
+        step.current();
+    };
+    // Reaching the end disables the button under the finger, and then no release arrives.
+    useEffect(() => { if (disabled) {
+        stop();
+        repeated.current = false;
+    } }, [disabled]);
+    useEffect(() => stop, []);
+    return (_jsx(Pressable, { accessibilityLabel: label, accessibilityRole: "button", accessibilityState: { disabled }, disabled: disabled, onPressIn: () => {
+            stop();
+            repeated.current = false;
+            timer.current = setTimeout(() => repeat(0), numberFieldRecipe.stepper.hold.delay);
+        }, onPressOut: () => {
+            stop();
+            // A hold that ends off the button gets no onPress to clear this, and an assistive activation has no press-in.
+            setTimeout(() => { repeated.current = false; }, 0);
+        }, 
+        // The release that ends a hold is not another step.
+        onPress: () => { if (!repeated.current)
+            onStep(); }, hitSlop: { top: numberFieldRecipe.frame.borderWidth, bottom: numberFieldRecipe.frame.borderWidth }, style: ({ pressed }) => [
+            minimumTargetStyle,
+            {
+                // The fill reaches the frame, and the glyph keeps the frame's inset like the text of the field above it.
+                ...(edge === "start"
+                    ? { alignItems: "flex-start", paddingStart: numberFieldRecipe.stepperless.paddingHorizontal }
+                    : { alignItems: "flex-end", paddingEnd: numberFieldRecipe.stepperless.paddingHorizontal }),
+                alignSelf: "stretch",
+                backgroundColor: pressed ? resolveColorReference(numberFieldRecipe.stepper.pressedBackground, palette) : "transparent",
+                borderRadius: tokens.radius[numberFieldRecipe.frame.radius] - numberFieldRecipe.frame.borderWidth,
+                justifyContent: "center",
+                opacity: disabled ? numberFieldRecipe.states.disabledOpacity : 1,
+                width,
+            },
+        ], children: _jsx(LucideGlyph, { icon: icon, size: glyph.sm, color: resolveColorReference(numberFieldRecipe.stepper.color, palette) }) }));
+}
 /** Expo-independent exact numeric input sharing the Web range/step resolver. */
-export const NumberField = forwardRef(function NumberField({ label, min, max, step, value, defaultValue = null, onValueChange, description, error, required = false, disabled = false, readOnly = false, size = "medium", decrementLabel, incrementLabel, accessibilityLabel, accessibilityHint, getValueText, inputMode, layoutStyle, onBlur, onFocus, onSubmitEditing, ...inputProps }, forwardedRef) {
+export const NumberField = forwardRef(function NumberField({ label, min, max, step, stepperStep, value, defaultValue = null, onValueChange, onDraftValidityChange, description, error, required = false, disabled = false, readOnly = false, size = "medium", decrementLabel, incrementLabel, accessibilityLabel, accessibilityHint, getValueText, inputMode, grouping = numberFieldRecipe.defaults.grouping, stepperVisibility = numberFieldRecipe.defaults.stepperVisibility, layoutStyle, onBlur, onChange, onFocus, onSubmitEditing, onSelectionChange, ...inputProps }, forwardedRef) {
     assertNoRemovedStyleProps("NumberField", inputProps, ["inputStyle", "containerStyle"]);
-    const { colors, environment, palette, textScaling, tokens } = useHjmNativeTheme();
+    const { colors, environment, keyboardDoneLabel, textScaling, tokens } = useHjmNativeTheme();
     const controlled = value !== undefined;
     const [currentValue, setCurrentValue] = useControllableState({
         ...(value === undefined ? {} : { value }),
@@ -32,20 +87,28 @@ export const NumberField = forwardRef(function NumberField({ label, min, max, st
         min,
         max,
         ...(step === undefined ? {} : { step }),
+        ...(stepperStep === undefined ? {} : { stepperStep }),
     });
     const recipe = numberFieldRecipe.sizes[size];
     const [draft, setDraft] = useState(() => valueToInput(currentValue));
     const [focused, setFocused] = useState(false);
     const stepper = resolveNumberFieldInputStepperState(draft, descriptor);
-    const editing = focused && !disabled;
-    const frameState = resolveFieldFrameState({ focused: editing, invalid: Boolean(error) });
-    // numberFieldRecipe.frame (fieldFrameContract) names the same roles as fieldRecipe.states.
-    const frameColor = resolveColorReference(error
-        ? numberFieldRecipe.frame.invalidBorder
-        : editing
-            ? numberFieldRecipe.frame.focusBorder
-            : numberFieldRecipe.frame.border, palette);
-    const frameRadius = tokens.radius[numberFieldRecipe.frame.radius];
+    const frame = useFieldControlFrame({ focused: focused && !disabled, invalid: Boolean(error), minHeight: recipe.minHeight, paddingHorizontal: 0 });
+    // A keyboard host reveals the whole field (label, frame, support or error line), as for TextField: revealing the
+    // editor alone left the error under a sheet's footer. The editor maps to this frame (setInputVisibilityFrame).
+    const fieldFrameRef = useRef(null);
+    const editorRef = useRef(null);
+    const attachEditor = useCallback((node) => {
+        if (editorRef.current)
+            setInputVisibilityFrame(editorRef.current, null);
+        editorRef.current = node;
+        if (node)
+            setInputVisibilityFrame(node, fieldFrameRef);
+        if (typeof forwardedRef === "function")
+            forwardedRef(node);
+        else if (forwardedRef)
+            forwardedRef.current = node;
+    }, [forwardedRef]);
     // The value last reported while typing. Its echo through a controlled `value` must not rewrite the text being
     // typed ("1.0" would become "1", "12." would lose its point).
     const typedValue = useRef(undefined);
@@ -65,42 +128,79 @@ export const NumberField = forwardRef(function NumberField({ label, min, max, st
         typedValue.current = undefined;
         setDraft(valueToInput(currentValue));
     });
-    // Typed text that is already a valid value (in range, on the step grid, or empty) is reported as it is typed; text
-    // that blur would clamp or snap waits for blur. Inside a form whose taps keep the keyboard
+    // Text that reports no value (min 1 holding "0", min 10 while "1" is typed toward "15") leaves the owner with the
+    // value from before it, and a save pressed with the keyboard up stored that value under the shown text (2026-12-20
+    // Utilverse QA round 35 B: 0 shown, 1 saved). The field cannot report the text (it is outside the range) nor settle
+    // it (more digits may still bring it in), so it tells the owner the text is not a value yet. Derived from the draft,
+    // so typing, blur's correction and an outside value change all move it the same way.
+    // Typing never leaves text past a bound (it settles), so `settle` here is a given value outside the range.
+    const typed = resolveNumberFieldTypedValue(draft, descriptor);
+    const draftValid = typed !== undefined && !typed.settle;
+    const draftValidityListener = useRef(onDraftValidityChange);
+    draftValidityListener.current = onDraftValidityChange;
+    const reportedDraftValidity = useRef(true);
+    useEffect(() => {
+        if (reportedDraftValidity.current === draftValid)
+            return;
+        reportedDraftValidity.current = draftValid;
+        draftValidityListener.current?.(draftValid);
+    }, [draftValid]);
+    // Typed text reports the value blur would commit as it is typed, keeping the text (off-grid 62.47 at step 0.1
+    // reports 62.5 and still shows 62.47 until blur). Inside a form whose taps keep the keyboard
     // (keyboardShouldPersistTaps, as in every HJM ScreenLayout and Sheet) pressing a button does not blur the field, so
     // a submit button gated or read on the value saw the value from before the typing (2026-12-08 Utilverse: 기록하기
-    // stayed disabled after 12000 until the field lost focus). On Web the press blurs the field first.
-    const typeDraft = (text) => {
+    // stayed disabled after 12000 until the field lost focus; 2026-12-19 round 29: 62.47 saved as the last on-grid 62.4).
+    // On Web the press blurs the field first.
+    // Grouping is display only: `draft` stays the separator-free text the parser reads, and `shown` is what the input
+    // holds. A regrouped edit sets the caret once (`pendingCaret`) and lets go at the next selection event, so the
+    // person can still move it: a fixed `selection` prop would snap every caret move back (RN TextInput re-applies a
+    // `selection` that differs from the last native one). iOS keeps the caret's distance from the end on its own, but
+    // Android keeps its index, which put the caret before the digit just typed once a comma appeared to its left.
+    const grouped = grouping === "thousands";
+    const shown = grouped ? groupNumberFieldDraft(draft) : draft;
+    const shownRef = useRef(shown);
+    shownRef.current = shown;
+    const [pendingCaret, setPendingCaret] = useState(null);
+    // The caret after the edit, from the change event RN hands to `onChange` just before `onChangeText`.
+    const editCaret = useRef(undefined);
+    const typeDraft = (typed) => {
+        const caret = editCaret.current;
+        editCaret.current = undefined;
+        let text = typed;
+        if (grouped) {
+            const edit = editGroupedNumberFieldText(shownRef.current, typed, caret);
+            text = edit.draft;
+            setPendingCaret(edit.text === typed ? null : edit.caret);
+        }
+        else {
+            // Leading zeros go at once (the grouped edit does the same): iOS keeps the caret's distance from the end and
+            // Android clamps it, so either way it stays after the digit just typed.
+            text = trimNumberFieldLeadingZeros(typed, inferNumberFieldEditCaret(shownRef.current, typed));
+        }
         setDraft(text);
         if (disabled || readOnly)
             return;
-        const parsed = parseNumberFieldInput(text);
-        if (parsed === undefined)
+        // The value blur would commit, reported now (resolveNumberFieldTypedValue): off-grid text keeps its draft and
+        // reports its nearest grid value; text past a bound that more typing only moves from settles on that bound.
+        const reported = resolveNumberFieldTypedValue(text, descriptor);
+        if (reported === undefined)
             return;
-        const committed = commitNumberFieldInput(text, descriptor);
-        // Past a bound that more typing can only move further from (above a non-negative max, below a non-positive min),
-        // the field settles on that bound at once, text included. Waiting for blur let a sheet's save, pressed with the
-        // keyboard up, store the value from before the typing (999999999990 saved as 0, 2026-12-09 Utilverse QA; user
-        // decision: clamp at once). Text below min (or above a negative max) can still reach the range, so it waits.
-        if (typeof parsed === "number" && typeof committed === "number" && ((parsed > max && max >= 0) || (parsed < min && min <= 0))) {
-            typedValue.current = committed;
-            setDraft(valueToInput(committed));
-            if (!Object.is(committed, currentValue))
-                setCurrentValue(committed);
-            return;
+        typedValue.current = reported.value;
+        if (reported.settle) {
+            setDraft(valueToInput(reported.value));
+            if (grouped)
+                setPendingCaret(groupNumberFieldDraft(valueToInput(reported.value)).length);
         }
-        if (!Object.is(committed, parsed))
-            return;
-        typedValue.current = parsed;
-        if (!Object.is(parsed, currentValue))
-            setCurrentValue(parsed);
+        if (!Object.is(reported.value, currentValue))
+            setCurrentValue(reported.value);
     };
     const restoreOrDisplay = (next) => {
         setDraft(valueToInput(controlled ? currentValue : next));
     };
     const commitDraft = () => {
         typedValue.current = undefined;
-        if (disabled || readOnly)
+        // Leaving a field nobody typed in reports nothing: a given value off the grid or outside the range stays as given.
+        if (disabled || readOnly || draft === valueToInput(currentValue))
             return;
         const next = commitNumberFieldInput(draft, descriptor);
         if (next === undefined) {
@@ -120,9 +220,9 @@ export const NumberField = forwardRef(function NumberField({ label, min, max, st
         restoreOrDisplay(next);
     };
     const unavailable = disabled || readOnly;
+    const steppers = stepperVisibility === "visible";
     const visibleLabel = `${label}${required ? " *" : ""}`;
     const hint = accessibilityHint ?? error ?? description;
-    useFieldErrorAnnouncement(error);
     const parsedDraft = parseNumberFieldInput(draft);
     const announcedValue = typeof parsedDraft === "number" && parsedDraft >= min && parsedDraft <= max
         ? parsedDraft
@@ -132,11 +232,12 @@ export const NumberField = forwardRef(function NumberField({ label, min, max, st
     // value is the number itself, so fall back to the same string the field shows.
     const valueText = announcedValue === null
         ? undefined
-        : getValueText?.(announcedValue) ?? (parsedDraft === announcedValue ? draft.trim() : valueToInput(announcedValue));
+        : getValueText?.(announcedValue) ?? (parsedDraft === announcedValue ? shown.trim() : grouped ? groupNumberFieldDraft(valueToInput(announcedValue)) : valueToInput(announcedValue));
     const accessibilityValue = {
         min,
         max,
-        ...(announcedValue === null ? {} : { now: announcedValue }),
+        // The platforms expect `now` inside min–max; `text` carries the value itself.
+        ...(announcedValue === null ? {} : { now: Math.min(max, Math.max(min, announcedValue)) }),
         ...(valueText === undefined ? {} : { text: valueText }),
     };
     const actionProps = unavailable
@@ -154,7 +255,9 @@ export const NumberField = forwardRef(function NumberField({ label, min, max, st
             },
         };
     const scaledText = (style, allowFontScaling) => resolveNativeTextScaleProps(textScaling, [resolveNativeFontStyle(tokens.fontFamily.ui), style], allowFontScaling);
-    return (_jsxs(View, { style: [{ gap: numberFieldRecipe.support.gap }, layoutStyle], children: [_jsx(NativeText, { ...scaledText([
+    // The frame owns the height; what it holds fills the room its border leaves (a full minHeight here drew 46 and 54).
+    const innerMinHeight = recipe.minHeight - 2 * numberFieldRecipe.frame.borderWidth;
+    return (_jsxs(View, { ref: fieldFrameRef, collapsable: false, style: [{ gap: numberFieldRecipe.support.gap }, layoutStyle], children: [_jsx(NativeText, { ...scaledText([
                     tokens.typography[numberFieldRecipe.support.label.textVariant],
                     {
                         color: colors.textBody,
@@ -164,78 +267,41 @@ export const NumberField = forwardRef(function NumberField({ label, min, max, st
                         opacity: disabled ? numberFieldRecipe.states.disabledOpacity : 1,
                         textAlign: logicalTextAlign(environment.direction),
                     },
-                ]), children: visibleLabel }), _jsxs(View, { style: { opacity: disabled ? numberFieldRecipe.states.disabledOpacity : 1 }, children: [_jsxs(View, { style: {
-                            alignItems: "center",
-                            backgroundColor: colors.bg,
-                            // The recipe's field frame (control border), as TextField and Web; idle drew the lighter divider color
-                            // (2026-10-17 review).
-                            borderColor: frameColor,
-                            borderRadius: frameRadius,
-                            borderWidth: numberFieldRecipe.frame.borderWidth,
-                            direction: environment.direction,
-                            flexDirection: "row",
-                            minHeight: recipe.minHeight,
-                            overflow: "hidden",
-                        }, children: [_jsx(Pressable, { accessibilityLabel: decrementLabel, accessibilityRole: "button", accessibilityState: { disabled: unavailable || stepper.decrementDisabled }, disabled: unavailable || stepper.decrementDisabled, onPress: () => stepValue("decrement"), style: ({ pressed }) => [
-                                    minimumTargetStyle,
-                                    {
-                                        alignItems: "center",
-                                        alignSelf: "stretch",
-                                        backgroundColor: pressed ? colors.bg : "transparent",
-                                        borderEndColor: colors.border,
-                                        borderEndWidth: 1,
-                                        justifyContent: "center",
-                                        opacity: unavailable || stepper.decrementDisabled ? 0.5 : 1,
-                                        width: recipe.stepperDiameter,
-                                    },
-                                ], children: _jsx(NativeText, { ...scaledText([
-                                        tokens.typography.title,
-                                        { color: colors.textMuted, textAlign: "center" },
-                                    ]), accessible: false, children: "\u2212" }) }), _jsx(TextInput, { keyboardAppearance: environment.theme, ...fieldCaretProps(colors), ...inputProps, ...actionProps, ...scaledText([
-                                    {
-                                        color: colors.text,
-                                        flex: 1,
-                                        fontSize: tokens.typography[recipe.textVariant].fontSize,
-                                        fontWeight: tokens.typography[recipe.textVariant].fontWeight,
-                                        fontVariant: ["tabular-nums"],
-                                        lineHeight: tokens.typography[recipe.textVariant].lineHeight,
-                                        minHeight: recipe.minHeight,
-                                        paddingHorizontal: recipe.paddingHorizontal,
-                                        paddingVertical: 0,
-                                        textAlign: "center",
-                                        ...webEditorOutlineReset,
-                                    },
-                                ], inputProps.allowFontScaling), ref: forwardedRef, accessibilityHint: hint, accessibilityLabel: accessibilityLabel ?? visibleLabel, accessibilityRole: "text", accessibilityState: { disabled }, accessibilityValue: accessibilityValue, editable: !disabled, readOnly: readOnly, inputMode: inputMode ?? defaultInputMode(min, descriptor.step), multiline: false, onChangeText: typeDraft, onFocus: (event) => {
-                                    setFocused(true);
-                                    onFocus?.(event);
-                                }, onBlur: (event) => {
-                                    setFocused(false);
-                                    commitDraft();
-                                    onBlur?.(event);
-                                }, onSubmitEditing: (event) => {
-                                    commitDraft();
-                                    onSubmitEditing?.(event);
-                                }, placeholderTextColor: colors.textWeak, value: draft }), _jsx(Pressable, { accessibilityLabel: incrementLabel, accessibilityRole: "button", accessibilityState: { disabled: unavailable || stepper.incrementDisabled }, disabled: unavailable || stepper.incrementDisabled, onPress: () => stepValue("increment"), style: ({ pressed }) => [
-                                    minimumTargetStyle,
-                                    {
-                                        alignItems: "center",
-                                        alignSelf: "stretch",
-                                        backgroundColor: pressed ? colors.bg : "transparent",
-                                        borderStartColor: colors.border,
-                                        borderStartWidth: 1,
-                                        justifyContent: "center",
-                                        opacity: unavailable || stepper.incrementDisabled ? 0.5 : 1,
-                                        width: recipe.stepperDiameter,
-                                    },
-                                ], children: _jsx(NativeText, { ...scaledText([
-                                        tokens.typography.title,
-                                        { color: colors.textMuted, textAlign: "center" },
-                                    ]), accessible: false, children: "+" }) })] }), _jsx(FieldStateRing, { color: frameColor, state: frameState, restWidth: numberFieldRecipe.frame.borderWidth, radius: frameRadius, offset: 0 })] }), error ? (_jsx(NativeText, { ...scaledText([
-                    tokens.typography.caption,
-                    { color: colors.danger, textAlign: logicalTextAlign(environment.direction) },
-                ]), accessibilityLiveRegion: "assertive", children: error })) : description ? (_jsx(NativeText, { ...scaledText([
-                    tokens.typography.caption,
-                    { color: colors.textMuted, textAlign: logicalTextAlign(environment.direction) },
-                ]), children: description })) : null] }));
+                ]), children: visibleLabel }), _jsxs(View, { style: { ...frame.style, opacity: disabled ? numberFieldRecipe.states.disabledOpacity : 1 }, children: [steppers ? _jsx(Stepper, { edge: "start", icon: Minus, label: decrementLabel, disabled: unavailable || stepper.decrementDisabled, width: recipe.stepperDiameter, onStep: () => stepValue("decrement") }) : null, _jsx(TextInput, { keyboardAppearance: environment.theme, 
+                        // Focus selects the value, as iOS number fields do: a tap put the caret where it landed, usually before a
+                        // centred "20", so typing 1 made "120" or "201" instead of replacing it (2026-12-18 Utilverse QA round 17).
+                        // Before inputProps, so a caller can still turn it off.
+                        selectTextOnFocus: true, ...fieldCaretProps(colors), ...keyboardDoneProps(keyboardDoneLabel), ...inputProps, ...actionProps, ...scaledText([
+                            {
+                                color: colors.text,
+                                flex: 1,
+                                fontSize: tokens.typography[recipe.textVariant].fontSize,
+                                fontWeight: tokens.typography[recipe.textVariant].fontWeight,
+                                fontVariant: ["tabular-nums"],
+                                ...singleLineEditorLineHeight(tokens.typography[recipe.textVariant].lineHeight),
+                                minHeight: innerMinHeight,
+                                paddingHorizontal: steppers ? recipe.paddingHorizontal : numberFieldRecipe.stepperless.paddingHorizontal,
+                                paddingVertical: 0,
+                                textAlign: steppers ? "center" : logicalTextAlign(environment.direction),
+                                ...webEditorReset,
+                            },
+                        ], inputProps.allowFontScaling), ref: attachEditor, accessibilityHint: hint, accessibilityLabel: accessibilityLabel ?? visibleLabel, accessibilityRole: "text", accessibilityState: { disabled }, accessibilityValue: accessibilityValue, editable: !disabled, readOnly: readOnly, inputMode: inputMode ?? defaultInputMode(min, descriptor.step), multiline: false, onChange: (event) => {
+                            editCaret.current = event.nativeEvent.selection?.end;
+                            onChange?.(event);
+                        }, onChangeText: typeDraft, onFocus: (event) => {
+                            setFocused(true);
+                            onFocus?.(event);
+                        }, onBlur: (event) => {
+                            setFocused(false);
+                            commitDraft();
+                            onBlur?.(event);
+                        }, onSubmitEditing: (event) => {
+                            commitDraft();
+                            onSubmitEditing?.(event);
+                        }, onSelectionChange: (event) => {
+                            if (pendingCaret !== null)
+                                setPendingCaret(null);
+                            onSelectionChange?.(event);
+                        }, ...(pendingCaret === null ? {} : { selection: { start: pendingCaret, end: pendingCaret } }), placeholderTextColor: colors.textWeak, value: shown }), steppers ? _jsx(Stepper, { edge: "end", icon: Plus, label: incrementLabel, disabled: unavailable || stepper.incrementDisabled, width: recipe.stepperDiameter, onStep: () => stepValue("increment") }) : null, frame.ring] }), _jsx(FieldMessage, { ...(error === undefined ? {} : { error }), ...(description === undefined ? {} : { supportText: description }) })] }));
 });
 //# sourceMappingURL=number-field.js.map

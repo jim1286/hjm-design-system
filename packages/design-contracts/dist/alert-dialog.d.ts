@@ -83,6 +83,11 @@ export type AlertDialogPhase = Readonly<{
 }>;
 export type AlertDialogSession = Readonly<{
     request: AlertDialogRequest;
+    /**
+     * The question as it reads now. A retry runs the action of the copy on screen, not the one the dialog opened with.
+     * Ignored from confirming on: what runs and what is reported belong to the question that was answered.
+     */
+    update(request: AlertDialogRequest): void;
     result: Promise<AlertDialogResult>;
     getSnapshot(): AlertDialogPhase;
     subscribe(listener: () => void): () => void;
@@ -97,7 +102,7 @@ export type AlertDialogSession = Readonly<{
  * Owns a complete AlertDialog lifecycle, including side-effect de-duplication
  * and settling only after the renderer reports that exit motion completed.
  */
-export declare function createAlertDialogSession(request: AlertDialogRequest): AlertDialogSession;
+export declare function createAlertDialogSession(initialRequest: AlertDialogRequest): AlertDialogSession;
 /**
  * A FIFO of AlertDialog requests where each `enqueue` returns the dialog's result. 2026-10-23: BurnTok web and app
  * AppDialog (321 and 293 lines) each rebuilt this around AlertDialog: a result Promise, one dialog at a time in

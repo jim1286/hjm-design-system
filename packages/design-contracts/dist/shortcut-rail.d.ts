@@ -34,6 +34,8 @@ export declare const shortcutRailRecipe: {
     readonly gap: 8;
     readonly glyph: 14;
     readonly actionMinWidth: 44;
+    /** `layout="scroll"`: the widest item, its × included, or the visible width when that is narrower. `wrap` has none. */
+    readonly itemMaxWidth: 240;
     /**
      * Visible width of the × part. The full 44pt target used to be painted, so a removable chip ("퓨처스 ×") looked about
      * twice its label (오늘야구 기록실, 2026-11-04). The target keeps 44pt through `removeHitSlop` past the trailing edge,

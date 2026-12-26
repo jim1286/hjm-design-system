@@ -21,16 +21,16 @@ export declare function validateCollapsibleOpenState(state: CollapsibleOpenState
 export declare const collapsibleRecipe: {
     readonly slots: readonly ["root", "trigger", "content"];
     readonly gap: 8;
-    /** 열고 닫는 것은 같은 자리의 작은 변화라 `enter`/`exit` tier를 쓴다. */
+    /** 높이와 화살표가 함께 움직인다. 움직임 줄이기에서는 높이를 바로 바꾼다. */
     readonly transition: {
         readonly enter: {
             readonly duration: 200;
-            readonly easing: "enter";
-            readonly reducedMotion: "opacity";
+            readonly easing: "standard";
+            readonly reducedMotion: "instant";
         };
         readonly exit: {
             readonly duration: 120;
-            readonly easing: "exit";
+            readonly easing: "standard";
             readonly reducedMotion: "instant";
         };
     };

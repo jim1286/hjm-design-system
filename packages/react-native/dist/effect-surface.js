@@ -6,6 +6,7 @@ import { resolveEffectSurface } from "@hjmds/design-contracts/effect-surface";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { surfaceDefaults, surfaceGeometry } from "@hjmds/design-contracts/recipes/base";
 import { useHjmNativeTheme } from "./provider.js";
+import { settleValue } from "./internal/settle-value.js";
 export function EffectSurface({ descriptor = {}, children, style, padding = "none", radius = surfaceDefaults.radius, visible = true }) {
     const { palette, tokens } = useHjmNativeTheme();
     // Validate caller input outside the fallback; a broken descriptor is not a host failure.
@@ -26,7 +27,7 @@ function EffectDecoration({ effect, visible }) {
     const hasAtmosphere = effect.layers.some(value => value !== "ruled");
     useEffect(() => {
         if (!hasAtmosphere || !effect.active || environment.reducedMotion || !visible) {
-            progress.setValue(0);
+            settleValue(progress, 0);
             return;
         }
         // Core Animated avoids a GPU/Worklets dependency for a decorative transform.
@@ -35,7 +36,7 @@ function EffectDecoration({ effect, visible }) {
         let failed = false;
         const sync = (state) => {
             animation?.stop();
-            progress.setValue(0);
+            settleValue(progress, 0);
             if (state === "active" && !failed) {
                 // AppState callbacks run outside React error boundaries. A failed start keeps
                 // the static layer and must not crash when the app returns to the foreground.

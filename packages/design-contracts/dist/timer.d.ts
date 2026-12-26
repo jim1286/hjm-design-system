@@ -15,9 +15,15 @@ export declare const timerRecipe: {
         readonly minMs: 1000;
         readonly maxMs: number;
     };
+    /**
+     * `announceStatus`: whether a status change is spoken. On by default; one screen with several displays (a
+     * stopwatch's lap rows, 2026-12-13 Utilverse QA) turns it off on all but the one that owns the status, or each
+     * display queues the same "paused" again.
+     */
     readonly defaults: {
         readonly size: "large";
         readonly tone: "brand";
+        readonly announceStatus: true;
     };
     readonly ring: {
         readonly sizes: {
@@ -64,6 +70,7 @@ export declare const timerRecipe: {
             readonly fontSize: 44;
             readonly lineHeight: 52;
             readonly fontWeight: "600";
+            readonly letterSpacing: -0.2;
         };
         readonly medium: {
             readonly variant: "title";

@@ -1,14 +1,17 @@
+import { type PressMotion } from "./internal/pressable-surface.js";
 import { type AvatarFallbackContext } from "@hjmds/design-contracts/avatar-fallback";
+import { type TextVariant } from "@hjmds/design-contracts/foundations";
 import { type DescriptionListDescriptor } from "@hjmds/design-contracts/components/description-list";
 import { type ResolvedStatisticDescriptor, type StatisticDescriptor, type StatisticGroupDescriptor } from "@hjmds/design-contracts/components/statistic";
 import { type TagTone as ContractTagTone, type TagVariant } from "@hjmds/design-contracts/components/tag";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
+import { type CardTextSize } from "@hjmds/design-contracts/components/card";
 import { type ImageDescriptor, type ImageFit, type ImageLoadStatus, type ResolvedImageDescriptor } from "@hjmds/design-contracts/components/image";
 import { type ComposeTimelineAccessibleName, type ResolvedTimelineItemDescriptor, type TimelineItemDescriptor } from "@hjmds/design-contracts/components/timeline";
 import { type AvatarFrame, type AvatarShape, type AvatarSize, type CornerAccessoryPlacement } from "@hjmds/design-contracts/recipes";
-import { listRecipe, listRowRecipe, statisticRecipe, type AccordionDensity, type BadgeAdornmentContext, type BadgeSize, type BadgeTone, type BadgeVariant as ContractBadgeVariant, type CounterBadgeSize, type CounterBadgeTone, type CounterBadgeVariant, type DividerLineStyle, type BadgeCategoryColor, type ListRowDensity, type ListRowLeadingShape, type ListRowTrailingAccessory, type StatisticDensity, type StatisticPresentation } from "@hjmds/design-contracts/recipes";
+import { listRecipe, listRowRecipe, statisticRecipe, type AccordionDensity, type BadgeAdornmentContext, type BadgeSize, type BadgeTone, type BadgeVariant as ContractBadgeVariant, type CounterBadgeSize, type CounterBadgeTone, type CounterBadgeVariant, type DividerLineStyle, type BadgeCategoryColor, type ListRowDensity, type ListRowLeadingShape, type ListRowTrailingAccessory, type ListRowTextSize, type StatisticDensity, type StatisticPresentation } from "@hjmds/design-contracts/recipes";
 import { type ReactNode } from "react";
-import { type ImageProps as NativeImageProps, type ImageSourcePropType, type ImageStyle, type PressableProps, type StyleProp, type ViewProps } from "react-native";
+import { type ImageProps as NativeImageProps, type ImageSourcePropType, type ImageStyle, type PressableProps, type StyleProp, type TextStyle, type ViewProps } from "react-native";
 import { type SurfacePadding, type SurfaceProps } from "./primitives.js";
 export type StatusTone = BadgeTone;
 export type BadgeVariant = ContractBadgeVariant;
@@ -43,6 +46,13 @@ export type CardProps = Omit<SurfaceProps, "children" | "padding"> & Readonly<{
     children?: ReactNode;
     title?: ReactNode;
     description?: ReactNode;
+    /**
+     * Most lines the title takes before ending in an ellipsis, as ListRow's. A `title` is drawn inside HJM's own text, so
+     * a line limit on a Text passed as the title does nothing. Omit to wrap freely.
+     */
+    titleLines?: number;
+    /** `large`: title and description one type step up (cardRecipe.textSizes). Default `regular`. */
+    textSize?: CardTextSize;
     leading?: ReactNode;
     /** Independent identity destination, outside the card activation host. */
     leadingAction?: Readonly<{
@@ -82,11 +92,13 @@ export type CardProps = Omit<SurfaceProps, "children" | "padding"> & Readonly<{
      */
     onActivate?: () => void;
     disabled?: boolean;
+    /** Press response of a whole-card target. `none` keeps the fade and drops the shrink. */
+    pressMotion?: PressMotion;
     padding?: SurfacePadding;
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-export declare function Card({ children, title, description, leading, leadingAction, media, backgroundMedia, backgroundInteraction, mediaBadges, badges, badgesAlign, badgesPlacement, mediaAction, actions, headerActions, selected, onActivate, disabled, accessibilityLabel, accessibilityHint, tone, bordered: borderedProp, padding, layoutStyle, radius: radiusProp, ...props }: CardProps): import("react").JSX.Element;
+export declare function Card({ children, title, description, titleLines, textSize, leading, leadingAction, media, backgroundMedia, backgroundInteraction, mediaBadges, badges, badgesAlign, badgesPlacement, mediaAction, actions, headerActions, selected, onActivate, disabled, pressMotion, accessibilityLabel, accessibilityHint, tone, bordered: borderedProp, padding, layoutStyle, radius: radiusProp, ...props }: CardProps): import("react").JSX.Element;
 export type QuoteCardProps = Omit<ViewProps, "children" | "style"> & Readonly<{
     children: ReactNode;
     attribution?: string;
@@ -113,6 +125,14 @@ export type ListRowLeadingIcon = Readonly<{
     render: (props: ListRowLeadingIconRenderProps) => ReactNode;
     color?: string;
     presentation?: "plate" | "glyph";
+}>;
+/**
+ * One piece of a row's value. A row that writes two values as one text ("3,000원 · 2개") had one colour for both, so
+ * "개수만 파란색으로" could not be drawn without taking the value out of `trailingText` (2026-12-24, Utilverse 간식 장부).
+ */
+export type ListRowValuePart = Readonly<{
+    text: string;
+    tone?: keyof typeof listRowRecipe.valueTones;
 }>;
 export type ListRowProps = Omit<PressableProps, "accessibilityLabel" | "accessibilityRole" | "children" | "disabled" | "style"> & Readonly<{
     title: string;
@@ -144,7 +164,8 @@ export type ListRowProps = Omit<PressableProps, "accessibilityLabel" | "accessib
     titleMetadata?: ReactNode;
     /** A separate accessible target rendered beside, never inside, the row command. */
     trailingAction?: ReactNode;
-    trailingText?: string;
+    /** The row's value. Parts are drawn as one text, each in its own `tone`, or in `trailingTextTone` without one. */
+    trailingText?: string | readonly ListRowValuePart[];
     /** Spoken equivalent for meaningful metadata or decorative trailing content. */
     metadataLabel?: string;
     trailingLabel?: string;
@@ -153,8 +174,16 @@ export type ListRowProps = Omit<PressableProps, "accessibilityLabel" | "accessib
     accessibilityHint?: string;
     disabled?: boolean;
     density?: ListRowDensity;
-    /** Semantic emphasis for destructive destinations; selection stays independent. */
+    /** `large`: title, description and trailing text one type step up (listRowRecipe.textSizes); by slot, `{ title: "large" }`. Default `regular`. */
+    textSize?: ListRowTextSize;
+    /** Title colour: `danger` for destructive destinations, or a meaning colour (Text's tones); selection stays independent. */
     tone?: keyof typeof listRowRecipe.tones;
+    /**
+     * Colour of the `description` / `trailingText` value, apart from the title (listRowRecipe.valueTones, Text's tone names).
+     * Omit for the recipe ink. The text stays in place, so the spoken name still reads it.
+     */
+    descriptionTone?: keyof typeof listRowRecipe.valueTones;
+    trailingTextTone?: keyof typeof listRowRecipe.valueTones;
     /** Reserve the real row geometry without exposing its commands or content. */
     loading?: boolean;
     /** Localized status name; omit on duplicate placeholder rows. */
@@ -166,6 +195,12 @@ export type ListRowProps = Omit<PressableProps, "accessibilityLabel" | "accessib
      */
     loadingLeading?: ReactNode;
     selected?: boolean;
+    /**
+     * A checklist row: `true` draws the done title (tertiary ink, struck through; `listRowRecipe.completed`) and a
+     * pressable row reports `checked`, so give it whenever the row is in a checklist (`false` for an open item). Use on
+     * rows whose press toggles completion. Exclusive with `selected` (a pick list).
+     */
+    completed?: boolean;
     /** Frame the ListRow paints around `leading`; the recipe owns its size. */
     leadingShape?: ListRowLeadingShape;
     /** Large member portraits use the shared 48px frame; icons retain the default frame. */
@@ -179,7 +214,7 @@ export type ListRowProps = Omit<PressableProps, "accessibilityLabel" | "accessib
     trailingActionStyle?: HjmCompositionStyleProp;
     containerProps?: Omit<ViewProps, "children" | "style">;
 }>;
-export declare function ListRow({ title, tone, description, titleLines, descriptionLines, leading: leadingProp, leadingIcon, leadingAction, trailing, trailingAccessory, titleMetadata, trailingAction, trailingText, metadataLabel, trailingLabel, onPress, accessibilityLabel, accessibilityHint, disabled, density: suppliedDensity, loading, loadingLabel, loadingLeading, selected: selectedProp, leadingShape, leadingSize, layoutStyle, leadingStyle, contentStyle, titleRowStyle, trailingStyle, trailingActionStyle, containerProps, accessibilityState, ...forwarded }: ListRowProps): import("react").JSX.Element;
+export declare function ListRow({ title, tone, description, descriptionTone, trailingTextTone, titleLines, descriptionLines, leading: leadingProp, leadingIcon, leadingAction, trailing, trailingAccessory, titleMetadata, trailingAction, trailingText: trailingValue, metadataLabel, trailingLabel, onPress, accessibilityLabel, accessibilityHint, disabled, density: suppliedDensity, textSize, loading, loadingLabel, loadingLeading, selected: selectedProp, completed, leadingShape, leadingSize, layoutStyle, leadingStyle, contentStyle, titleRowStyle, trailingStyle, trailingActionStyle, containerProps, accessibilityState, ...forwarded }: ListRowProps): import("react").JSX.Element;
 export type AvatarImageRenderProps = Readonly<{
     source: ImageSourcePropType;
     size: number;
@@ -271,7 +306,8 @@ export type AccordionProps<Value extends string = string> = Readonly<{
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-export declare function Accordion<Value extends string = string>({ label, items, expandedValues, defaultExpandedValues, onExpandedValuesChange, multiple, density, renderIndicator, layoutStyle, }: AccordionProps<Value>): import("react").JSX.Element;
+/** Draws nothing while `items` is empty. */
+export declare function Accordion<Value extends string = string>(props: AccordionProps<Value>): import("react").JSX.Element | null;
 export type DescriptionListProps<Id extends string = string> = Omit<ViewProps, "accessibilityLabel" | "accessibilityRole" | "children" | "style"> & Readonly<{
     label: string;
     descriptor: DescriptionListDescriptor<Id>;
@@ -280,7 +316,8 @@ export type DescriptionListProps<Id extends string = string> = Omit<ViewProps, "
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-export declare function DescriptionList<Id extends string = string>({ label, descriptor, availableWidth, layoutStyle, onLayout, ...props }: DescriptionListProps<Id>): import("react").JSX.Element;
+/** Draws nothing while `descriptor.items` is empty. */
+export declare function DescriptionList<Id extends string = string>(props: DescriptionListProps<Id>): import("react").JSX.Element | null;
 type ImageNativeProps = Omit<NativeImageProps, "accessibilityElementsHidden" | "accessibilityLabel" | "accessibilityRole" | "accessible" | "alt" | "aria-hidden" | "aria-label" | "height" | "importantForAccessibility" | "onError" | "onLoad" | "resizeMode" | "role" | "source" | "src" | "srcSet" | "style" | "width">;
 type ImageAdapterBaseProps = Readonly<{
     source: ImageSourcePropType;
@@ -361,7 +398,7 @@ export type ListProps = Omit<ViewProps, "accessibilityLabel" | "accessibilityRol
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Semantic list container that owns separator rhythm around composed rows. */
-export declare function List({ label, children, separator, appearance, layoutStyle, ...props }: ListProps): import("react").JSX.Element;
+export declare function List(listProps: ListProps): import("react").JSX.Element;
 export type ListSeparatorProps = Readonly<{
     /** content: already padded rows; full: ListRow surface; indented: ListRow text column. */
     separator?: keyof typeof listRecipe.separators;
@@ -391,6 +428,11 @@ export type StatisticProps<Id extends string = string> = Readonly<{
     /** Product-owned series/category color shared by value and leading. */
     valueColor?: string;
     renderTrendMark?: (props: StatisticTrendMarkRenderProps) => ReactNode;
+    /** Draws the value itself (e.g. digit by digit) from the text style it would have had; the announcement stays here. */
+    renderValue?: (value: string, text: Readonly<{
+        variant: TextVariant;
+        style: TextStyle;
+    }>) => ReactNode;
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
@@ -428,7 +470,8 @@ export type StatisticGroupProps<Id extends string = string> = Omit<ViewProps, "a
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-export declare function StatisticGroup<Id extends string = string>({ label, descriptor, availableWidth, density, presentation, composeAccessibilityLabel, arrangement, renderLeading, getItemAction, getValueColor, renderTrendMark, layoutStyle, onLayout, ...props }: StatisticGroupProps<Id>): import("react").JSX.Element;
+/** Draws nothing while `descriptor.items` is empty. */
+export declare function StatisticGroup<Id extends string = string>(props: StatisticGroupProps<Id>): import("react").JSX.Element | null;
 export type TimelineProps<Id extends string = string> = Omit<ViewProps, "children" | "style"> & Readonly<{
     items: readonly TimelineItemDescriptor<Id>[];
     /** Unfilled reading rows with selected-record disclosure. */
@@ -453,7 +496,7 @@ export type TimelineProps<Id extends string = string> = Omit<ViewProps, "childre
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-/** Ordered record of completed events; unlike Steps it has no current cursor. */
-export declare function Timeline<Id extends string = string>({ items, variant, composeAccessibleName, renderMetadata, renderActions, renderList, selectedId, onSelectedIdChange, layoutStyle, ...props }: TimelineProps<Id>): import("react").JSX.Element;
+/** Ordered record of completed events; unlike Steps it has no current cursor. Draws nothing while `items` is empty. */
+export declare function Timeline<Id extends string = string>(props: TimelineProps<Id>): import("react").JSX.Element | null;
 export {};
 //# sourceMappingURL=data-display.d.ts.map

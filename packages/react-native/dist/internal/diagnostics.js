@@ -10,6 +10,10 @@ export function warnOnce(key, message) {
     warned.add(key);
     console.warn(`[@hjmds/react-native] ${message}`);
 }
+/** A date or time field was given a value it cannot read, so the screen shows an empty field while the data is not empty. */
+export function warnUnreadValue(component, value) {
+    warnOnce(`${component} unread ${String(value)}`, `${component}: ${JSON.stringify(value)} cannot be read; drawn as not chosen. Pass null for an unset value.`);
+}
 /** Prevent untyped callers from sending a removed visual override through host props. */
 export function assertNoRemovedStyleProps(component, props, names) {
     const removed = names.filter(name => name in props);

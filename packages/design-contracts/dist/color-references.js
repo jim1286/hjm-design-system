@@ -22,13 +22,21 @@ export function solidAccentColor(key, alpha) {
     assertAlpha(alpha);
     return { source: "accentFill", key, alpha };
 }
+export function fixedColor(key, alpha) {
+    if (alpha === undefined)
+        return { source: "fixed", key };
+    assertAlpha(alpha);
+    return { source: "fixed", key, alpha };
+}
 /** Resolve a recipe color without coupling the recipe to CSS or React Native. */
 export function resolveColorReference(reference, palette) {
-    const value = reference.source === "theme"
-        ? palette.theme[reference.key]
-        : reference.source === "accent"
-            ? palette.statusAccents[reference.key]
-            : palette.statusAccentFills[reference.key];
+    const value = reference.source === "fixed"
+        ? reference.key
+        : reference.source === "theme"
+            ? palette.theme[reference.key]
+            : reference.source === "accent"
+                ? palette.statusAccents[reference.key]
+                : palette.statusAccentFills[reference.key];
     if (typeof value !== "string") {
         throw new TypeError(`Missing ${reference.source} color for semantic key \"${reference.key}\"`);
     }

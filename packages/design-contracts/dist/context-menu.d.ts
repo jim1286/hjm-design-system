@@ -28,7 +28,7 @@ export declare function resolveContextMenuAnchor(reason: ContextMenuOpenReason, 
 }> | null): ContextMenuAnchor;
 export declare const contextMenuBehavior: {
     readonly controlled: readonly ["open", "defaultOpen", "onOpenChange"];
-    readonly inputs: readonly ["items", "sections", "accessibilityLabel"];
+    readonly inputs: readonly ["items", "sections", "accessibilityLabel", "title"];
     readonly events: readonly ["onAction"];
     readonly configuration: {
         readonly openReason: readonly ["pointer", "keyboard", "longPress"];
@@ -48,6 +48,6 @@ export declare const contextMenuBehavior: {
         readonly states: readonly [];
         readonly actions: readonly [];
     };
-    readonly scenarios: readonly ["a-keyboard-user-can-open-it-or-the-feature-does-not-exist-without-a-mouse", "keyboard-opening-anchors-to-the-focused-elements-box-not-to-the-viewport-origin", "the-item-vocabulary-is-menus-own-there-is-no-second-item-type", "the-browser-context-menu-is-replaced-only-where-the-product-owns-the-surface", "closing-returns-focus-to-the-element-the-menu-was-opened-from"];
+    readonly scenarios: readonly ["a-keyboard-user-can-open-it-or-the-feature-does-not-exist-without-a-mouse", "keyboard-opening-anchors-to-the-focused-elements-box-not-to-the-viewport-origin", "the-item-vocabulary-is-menus-own-there-is-no-second-item-type", "the-browser-context-menu-is-replaced-only-where-the-product-owns-the-surface", "closing-returns-focus-to-the-element-the-menu-was-opened-from", "a-title-names-the-held-thing-and-is-neither-focusable-nor-an-action"];
 };
 //# sourceMappingURL=context-menu.d.ts.map

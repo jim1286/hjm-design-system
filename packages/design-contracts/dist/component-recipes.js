@@ -1,8 +1,8 @@
-import { solidAccentColor } from "./color-references.js";
-import { THEMES } from "./colors.js";
+import { resolveColorReference, solidAccentColor } from "./color-references.js";
+import { accentTint, THEMES } from "./colors.js";
 import { contrastRatio } from "./palette-contrast.js";
-import { collectionItemContract, fieldFrameContract, floatingSurfaceContract, focusIndicatorContract, formSupportContract, selectionTreatmentContract, } from "./component-contracts.js";
-import { backdrop, breakpoint, control, glyph, heroNumeric, layer, largeTextThreshold, layout, fontWeight, motion, motionPreset, opacity, radius, spacing, stroke, typography, } from "./foundations.js";
+import { thumbContract, collectionItemContract, fieldFrameContract, floatingSurfaceContract, focusIndicatorContract, formSupportContract, selectionTreatmentContract, } from "./component-contracts.js";
+import { backdrop, breakpoint, control, glyph, heroNumeric, layer, largeTextThreshold, layout, fontWeight, motion, motionPreset, opacity, overlayMotion, skeletonMotion, radius, spacing, stroke, typography, } from "./foundations.js";
 import { buttonRecipe } from "./base-recipes.js";
 import { semanticColors } from "./semantic-colors.js";
 import { tooltipDescriptorDefaults } from "./tooltip.js";
@@ -21,6 +21,9 @@ export const textRecipe = {
         weak: semanticColors.content.decorative,
         brand: semanticColors.content.brand,
         danger: semanticColors.content.danger,
+        success: semanticColors.feedback.success.foreground,
+        info: semanticColors.feedback.info.foreground,
+        warning: semanticColors.feedback.warning.foreground,
         inverse: semanticColors.content.inverse,
     },
     // 2026-10-17 user decisions: the strongest inline emphasis matches the title weight. strong=700 made unread
@@ -137,7 +140,9 @@ export const selectionGroupRecipe = {
             direction: "row",
             // A horizontal card rail (오늘야구 일자 카드) read as scattered cards at 16; it now matches the vertical card gap
             // (2026-11-04 user request).
-            gap: { plain: spacing.sm, card: spacing.xs, grouped: 0, chips: spacing.xs },
+            // A plain option has no frame, so the space between options has to outweigh the 12 inside one, or a mark reads as the
+            // previous name's (2026-12-23). Options that wrap sit as far apart as stacked ones (`vertical.gap`).
+            gap: { plain: spacing.xl, card: spacing.xs, grouped: 0, chips: spacing.xs },
         },
     },
     label: formSupportContract.label,
@@ -150,9 +155,10 @@ export const selectionGroupRecipe = {
      * CheckboxGroup `presentation="chips"` overflow (2026-10-23), the same meaning as SegmentedControl `overflow`:
      * `wrap` breaks chips onto more lines, `scroll` keeps one horizontal line. Yajalal TeamGameFilter.tsx built a
      * multi-select chip rail from a raw ScrollView because only single-select SegmentedControl could scroll.
-     * The scroll content keeps `scrollInset` on every side (and the scroller pulls back by the same amount, so the
-     * chips stay aligned with the column): the focus ring (2 + offset 2) and the small chip hit slop (4) would
-     * otherwise be clipped by the scrollport, and the last chip ends with the same gap as the first starts.
+     * The scroll content keeps `scrollInset` (and the scroller pulls back by the same amount, so the chips stay aligned
+     * with the column): the small chip hit slop (4) would otherwise be clipped by the scrollport. Native keeps it on every
+     * side. Web keeps it above and below only and draws the focus ring inside the chip: pulled back sideways, the
+     * scroller made a screen without padding scroll sideways (2026-12-24).
      */
     overflow: { default: "wrap", scrollInset: spacing.xxs },
     /**
@@ -256,8 +262,8 @@ export const searchFieldRecipe = {
     defaults: { size: "medium", shape: "medium" },
     sizes: {
         medium: {
-            minHeight: control.minTouchTarget,
-            paddingHorizontal: spacing.sm,
+            minHeight: fieldFrameContract.minHeight,
+            paddingHorizontal: fieldFrameContract.paddingHorizontal,
             gap: spacing.xs,
             glyph: "sm",
             clearDiameter: 36,
@@ -322,6 +328,8 @@ export const chipRecipe = {
             height: control.chipHeight.small,
             hitSlop: 4,
             paddingHorizontal: spacing.sm,
+            // Only a label that wraps to a second line reaches it; one line keeps `height`.
+            paddingVertical: spacing.xxs,
             gap: spacing.xxs,
             textVariant: "body",
         },
@@ -329,10 +337,12 @@ export const chipRecipe = {
             height: control.chipHeight.medium,
             hitSlop: 0,
             paddingHorizontal: spacing.md,
+            paddingVertical: spacing.xxs,
             gap: spacing.xs,
             textVariant: "body",
         },
     },
+    pressScale: "control",
     states: {
         idle: {
             background: semanticColors.canvas,
@@ -366,6 +376,12 @@ export const chipRecipe = {
         color: semanticColors.selection.content,
         glyph: "xs",
     },
+    /**
+     * The widest a chip gets on a row that scrolls sideways; a longer name ends in an ellipsis and stays whole for a
+     * screen reader. Without it an 80-character nickname outgrew the screen and showed neither end (Choose Window saved
+     * places, 2026-12-23). Wrapping rows are bounded by their parent and keep wrapping the label.
+     */
+    railMaxWidth: 240,
     focus: focusIndicatorContract,
 };
 export const dividerRecipe = {
@@ -405,6 +421,11 @@ export const listRecipe = {
     // card or sheet, or one that wants bare rows, states `appearance="plain"`.
     defaults: { separator: "indented", appearance: "filled" },
     /**
+     * What a `filled` list becomes inside a Card or Surface (2026-12-23): the outer card is already its frame, and a card
+     * drawn inside a card read as two nested boxes. A nested Card the product writes itself keeps its own frame.
+     */
+    nestedAppearance: { filled: "plain" },
+    /**
      * Separators are measured from the list's content edge, where the row text sits, and each one belongs to the row
      * above it (iOS cell separator). "full" spans the row surface (content edge ± bleed). "indented" follows that row's
      * text column: it starts at the text — `leadingInsetStart` (leading 40 + gap 12) when the row has a leading
@@ -425,11 +446,11 @@ export const listRecipe = {
     /**
      * The rounded card each appearance paints behind its rows (`null`: rows sit on the host); every card clips.
      * `grouped` keeps only the row bleed (`grouped.paddingInline`). `filled` is Surface tone `filled` for a list: the
-     * theme's `surface` role with the large radius on a grey grouped canvas (2026-12-07 user approval, Utilverse
+     * theme's `surface` role on a grey grouped canvas (2026-12-07 user approval, Utilverse
      * mini-apps: `grouped` paints the canvas `bg`, so on a grey canvas the rows had no card and products wrapped the
      * list in their own white View). Its row text sits `md` 16 inside the card, the same inset as a filled Surface's
      * `padding="md"` content, so text lines up between a card and a list; `xs` above and below keeps the first and last
-     * row off the 24 corner.
+     * row off the corner. The corner is `lg` 16, the same as a card (2026-12-23; it was 24, rounder than the cards beside it).
      */
     /**
      * `raisedBackground`: the card's fill when the list sits on a raised overlay (Sheet or Dialog `surface="elevated"`),
@@ -444,7 +465,7 @@ export const listRecipe = {
     appearances: {
         plain: null,
         grouped: { background: "bg", raisedBackground: "bg", edge: null, radius: "lg", paddingInline: listRowSurfaceBleed, paddingBlock: 0 },
-        filled: { background: "surface", raisedBackground: "surface", edge: "border", radius: "xl", paddingInline: spacing.md, paddingBlock: spacing.xs },
+        filled: { background: "surface", raisedBackground: "surface", edge: "border", radius: "lg", paddingInline: spacing.md, paddingBlock: spacing.xs },
     },
     background: null,
 };
@@ -461,10 +482,38 @@ export function cardEdge(fill, ground, edge) {
 }
 export const listRowRecipe = {
     slots: ["root", "leading", "content", "title", "description", "trailing", "accessory"],
-    defaults: { density: "comfortable", selected: false, tone: "default", trailingAccessory: "none" },
+    defaults: { density: "comfortable", selected: false, tone: "default", trailingAccessory: "none", textSize: "regular" },
     // Destructive destinations keep semantic emphasis without renderer-specific title styles.
     // `brand` marks an in-list command such as Telegram's "Add Members" above a member list (2026-10-23 chat room).
-    tones: { default: { titleColor: semanticColors.content.body }, danger: { titleColor: semanticColors.content.danger }, brand: { titleColor: semanticColors.content.brand } },
+    // warning·success·info (2026-12-20 Utilverse QA round 35): a mini-app asked for an orange / green / purple row and the
+    // title had no tone to answer with. They read Text's tones of the same name, so a row and a Text in one colour match.
+    tones: {
+        default: { titleColor: semanticColors.content.body },
+        danger: { titleColor: textRecipe.tones.danger },
+        brand: { titleColor: textRecipe.tones.brand },
+        warning: { titleColor: textRecipe.tones.warning },
+        success: { titleColor: textRecipe.tones.success },
+        info: { titleColor: textRecipe.tones.info },
+        // subtle (2026-12-23 Utilverse QA): "다 읽은 책은 회색으로" had no grey to answer with and was drawn in the accent.
+        // Text's `muted` sits too close to the title ink to read as grey, as `completed` found, so this is the step below it.
+        subtle: { titleColor: textRecipe.tones.subtle },
+    },
+    /**
+     * `descriptionTone` / `trailingTextTone`: the colour of the value text, apart from the title (2026-12-20 Utilverse QA
+     * round 35). Only the title took a tone, so a mini-app asked to "show unpaid amounts in blue" moved the amount out of
+     * `trailingText` into a `trailing` node to colour it, and with both given `trailingText` wins: the amount vanished
+     * from the row and from its spoken name. Same names and colours as Text's tones; omitted, the slot keeps its recipe ink
+     * (`description.color`, `trailing.textColor`). The text itself carries the meaning (an amount, "미납"), so the colour
+     * is never the only evidence.
+     */
+    valueTones: {
+        danger: textRecipe.tones.danger,
+        warning: textRecipe.tones.warning,
+        success: textRecipe.tones.success,
+        info: textRecipe.tones.info,
+        brand: textRecipe.tones.brand,
+        subtle: textRecipe.tones.subtle,
+    },
     density: {
         compact: {
             oneLineMinHeight: control.minTouchTarget,
@@ -476,7 +525,8 @@ export const listRowRecipe = {
             oneLineMinHeight: layout.rowHeight.singleLine,
             twoLineMinHeight: layout.rowHeight.twoLine,
             paddingHorizontal: listRowSurfaceBleed,
-            paddingVertical: spacing.xs,
+            // 12 since 2026-12-23. The minimum heights already hold it, so only rows with wrapped copy grow.
+            paddingVertical: spacing.sm,
         },
         /*
           토스 TDS의 ListRow는 세로 여백을 네 단계로 둔다. HJM이 두 단계만 갖고 있던 동안
@@ -529,11 +579,25 @@ export const listRowRecipe = {
     },
     title: { color: semanticColors.content.body, textVariant: "bodyLarge", fontWeight: typography.title.fontWeight },
     description: { color: semanticColors.content.secondary, textVariant: "body" },
+    /**
+     * `textSize`: the type step of each text slot. `regular` is the `title` / `description` / `trailing` variants above;
+     * `large` moves each one step up the type scale (2026-12-18 Utilverse QA round 18: a "목록 글씨 크게" 고치기 could
+     * raise every Text on the screen except the rows, whose sizes only the recipe set). Row heights are minimums, so a
+     * larger line grows the row instead of clipping it.
+     */
+    textSizes: {
+        regular: { title: "bodyLarge", description: "body", trailing: "body" },
+        large: { title: "title", description: "bodyLarge", trailing: "bodyLarge" },
+    },
     trailing: {
         textColor: semanticColors.content.secondary,
         iconColor: semanticColors.content.decorative,
         glyph: "sm",
-        textVariant: "caption",
+        // The value is what the row is read for (an amount, a time), and at caption 11 it was the smallest text in it
+        // (2026-12-23). Tabular digits keep values aligned down the column.
+        textVariant: "body",
+        fontWeight: fontWeight.medium,
+        numericVariant: "tabular",
     },
     /**
      * Order inside the row command: leading → content → trailing → accessory; a `trailingAction` stays outside, after
@@ -557,11 +621,97 @@ export const listRowRecipe = {
      * detail → accessory pairing; otherwise the row gap applies.
      */
     selectionMark: selectionTreatmentContract.chosen.mark,
+    /**
+     * `completed`: a checklist row that is done (2026-12-13 Utilverse QA: a finished item looked the same as an open one
+     * apart from the product's leading circle). The title takes the tertiary ink with a line through it, the iOS
+     * Reminders / Things pattern; the row keeps full opacity because half opacity already means `disabled` and a done
+     * item is still pressable (to undo it). The leading mark stays the product's. The state is spoken through the row
+     * command's checked / pressed state, so the strike is the visual twin, not the only evidence.
+     * Tertiary, not secondary (same day, device check): `textMuted` sat so close to the title ink that the strike, drawn
+     * in the text colour, merged into the Hangul strokes and a done "우유" was read as unstruck. `textSub` is the lightest
+     * ink still held to text AA 4.5 (palette-contrast `readable`); `textWeak` is the disabled/decorative tier, exempt.
+     */
+    completed: { titleColor: semanticColors.content.tertiary, titleDecoration: "line-through" },
     states: {
-        pressedBackground: semanticColors.canvas,
+        /** Fill only: a row never changes size, or it would pull away from its neighbours. */
+        pressedBackground: semanticColors.interaction.pressed,
+        /** The fill is drawn over the row's surface bleed, so it is a rounded plate inside the card, not a full-width band. */
+        pressedRadius: "md",
+        /** Extra inset of that plate from the row's edges: none, so 8 (`surfaceBleed`) stays beyond the text. */
+        pressedInset: 0,
         disabledOpacity: opacity.disabled,
     },
 };
+/**
+ * `selected` marks the chosen value of a pick list; `completed` marks a done item of a checklist. A row is in one kind of
+ * list, and both would claim the same command state (Native checked/selected, Web aria-pressed), so a row takes one.
+ */
+export function validateListRowCompletion(selected, completed) {
+    if (selected !== undefined && completed !== undefined)
+        throw new TypeError("ListRow takes selected (a pick list) or completed (a checklist), not both");
+}
+/** The step of each text slot a row's `textSize` asks for. */
+export function resolveListRowTextSteps(textSize) {
+    if (typeof textSize === "string")
+        return { title: textSize, description: textSize, trailing: textSize };
+    return { title: textSize.title ?? "regular", description: textSize.description ?? "regular", trailing: textSize.trailing ?? "regular" };
+}
+/**
+ * The width, in the title's own em, that a ListRow title keeps beside a long value (2026-12-24 web sweep: an e-mail
+ * address as the value left "로그인 이메일" one letter wide, six lines tall). The value takes its own width until the
+ * title would go below this, then wraps. The estimate stays under the title's real width, so a row that fits on one line
+ * never changes; a title that is not plain text has no floor.
+ */
+export function resolveListRowTitleFloor(title) {
+    if (typeof title !== "string")
+        return 0;
+    let width = 0, joined = false, flag = false;
+    for (const letter of title.trim().normalize("NFC")) {
+        const mark = drawnOnLetter.test(letter), region = /[\u{1f1e6}-\u{1f1ff}]/u.test(letter), pair = flag && region;
+        if (!joined && !pair && (!mark || besideLetter.test(letter)))
+            width += titleLetterFloor(letter);
+        // A ZWJ picture is one glyph, together with the selectors and skin tones after it; so may two consonants round a virama be.
+        if (stacksNext.test(letter))
+            joined = true;
+        else if (!mark)
+            joined = false;
+        flag = !pair && region;
+    }
+    return Math.min(listRowTitleFloorMax, Math.round(width * 100) / 100);
+}
+/** Accents, vowel signs, joiners, skin tones, and the vowels and finals of a decomposed Hangul syllable. */
+const drawnOnLetter = /[\p{M}\p{Cf}\u{1f3fb}-\u{1f3ff}\u1160-\u11ff\ud7b0-\ud7fb]/u;
+/** Vowel signs drawn beside their letter in Devanagari, Bengali, Gujarati, Telugu and Malayalam; narrower ones count as none. */
+const besideLetter = /(?=\p{Mc})[\u0900-\u09ff\u0a80-\u0aff\u0c00-\u0c7f\u0d00-\u0d7f]/u;
+/** ZWJ and the viramas of South and South-East Asian scripts, but not Tamil, which shows its own as a dot. */
+const stacksNext = /[\u200d\u094d\u09cd\u0a4d\u0acd\u0b4d\u0c4d\u0ccd\u0d4d\u0dca\u1039\u17d2]/;
+/**
+ * Widths in em a letter is never drawn narrower than, measured per letter in the Apple system fonts, Arial, Times and
+ * Noto at 400 and 600 (2026-12-24); Arabic in every joined form. The first match wins; a script not listed takes 0.15.
+ */
+const titleLetterFloors = [
+    // Hangul, kana, Han, full-width forms and pictures. Half-width kana sit outside the ranges.
+    [/[\u1100-\u115f\u3041-\u30fa\u3400-\u9fff\uac00-\ud7a3\uf900-\ufaff\uff10-\uff5a\u{1f000}-\u{3ffff}]/u, 0.85],
+    [/[ijlftrI\u0131\u0142\u0399\u03b9\u0406\u0456-\u0458\u04c0\u05d2\u05d5\u05d6\u05d9\u05df\u05e0\u0559\u056c\u0575\u0579\u0582]/, 0.2],
+    [/[A-Za-z0-9+=<>~#$%&@?_\u00c0-\u024f\u0370-\u052f\u1e00-\u1fff]/, 0.4],
+    [/[ -~]/, 0.2],
+    [/[\u0633-\u0636]/, 0.5],
+    [/[\u062c-\u0632\u0637-\u063a\u0643\u0645\u0648]/, 0.3],
+    // The four letters of "Allah" are one ligature 0.79 wide.
+    [/[\u0620-\u06d5]/, 0.19],
+    [besideLetter, 0.2],
+    [/[\u0eb3\u0d3d\u0d4e]/, 0.15],
+    [/[\u0e40\u0ec0-\u0ec4\u0930\u0931\u0c80\u179a\u179c]/, 0.3],
+    // Hebrew, Armenian, Georgian, Ethiopic, Devanagari to Sinhala, Thai, Lao, Tibetan, Myanmar, Khmer.
+    [/[\u0531-\u0587\u05d0-\u05f2\u0904-\u0dc6\u0e01-\u0e46\u0e81-\u0edf\u0f40-\u0f6c\u1000-\u10ff\u1200-\u135a\u1780-\u17b3\u1c90-\u1cbf]/, 0.4],
+];
+/** By the letter under the accent. */
+function titleLetterFloor(letter) {
+    const base = letter.normalize("NFD")[0];
+    return titleLetterFloors.find(([script]) => script.test(/[\u00c0-\u1fff]/.test(letter) ? base : letter))?.[1] ?? 0.15;
+}
+/** Five Hangul syllables: enough for a short label to stay whole and for a longer one to break into readable lines. */
+const listRowTitleFloorMax = 5;
 /**
  * ChoiceRow per-item picture (2026-10-23: utilverse's shell theme row showed ThemeArtwork per choice and so rebuilt
  * ListRow + Sheet + RadioGroup instead of ChoiceRow). The sheet draws each item's `leading` in the same box as the
@@ -594,16 +744,18 @@ export const accordionRecipe = {
     },
     divider: semanticColors.border.default,
     states: {
-        pressedBackground: semanticColors.canvas,
+        pressedBackground: semanticColors.interaction.pressed,
         focus: focusIndicatorContract,
         disabledOpacity: opacity.disabled,
     },
-    transition: motionPreset.enter,
+    /** `enter` / `exit` as Collapsible. The flat fields repeat `enter` for API compatibility. */
+    transition: { ...overlayMotion.disclosure.enter, enter: overlayMotion.disclosure.enter, exit: overlayMotion.disclosure.exit },
 };
 export const menuRecipe = {
     slots: [
         "trigger",
         "content",
+        "title",
         "viewport",
         "section",
         "sectionLabel",
@@ -623,6 +775,8 @@ export const menuRecipe = {
     presentations: {
         grouped: { maxWidth: 288, padding: spacing.sm, gap: spacing.xs, rowHeight: 52 },
         anchored: { maxWidth: 280, padding: spacing.xs, gap: spacing.xs, rowHeight: 48 },
+        // `padding` is a card without a heading. A title or subtitle stands on the same card as the items, never on the
+        // scrim, and insets it by `spacing.sm`; the footer close is a card of its own `gap` below.
         bottom: { maxWidth: 420, padding: 0, gap: spacing.xs, rowHeight: 56 },
     },
     surface: floatingSurfaceContract,
@@ -640,6 +794,16 @@ export const menuRecipe = {
         paddingHorizontal: spacing.sm,
         paddingVertical: spacing.xs,
     },
+    // ContextMenu's `title`: what the held thing is, above the items (2026-12-18 Utilverse QA round 15: a tile's hold menu
+    // listed 홈에서 빼기 with nothing saying which mini app it was about). One muted line, not an item: it is not focusable
+    // and runs nothing, like the iOS context menu's title.
+    title: {
+        color: semanticColors.content.secondary,
+        textVariant: "label",
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.xs,
+        maxLines: 1,
+    },
     leading: { color: semanticColors.content.secondary, glyph: "sm" },
     shortcut: { color: semanticColors.content.secondary, textVariant: "caption" },
     // The chosen item's check (selectionTreatmentContract.chosen): brand colour, `glyph.sm`, no fill or weight change.
@@ -656,7 +820,7 @@ export const menuRecipe = {
     sideOffset: spacing.xs,
     collisionPadding: spacing.xs,
     states: { disabledOpacity: opacity.disabled },
-    transition: { enter: motionPreset.enter, exit: motionPreset.exit },
+    transition: { enter: overlayMotion.menu.enter, exit: overlayMotion.menu.exit },
 };
 /**
  * Select is visually one field plus one collection, even though Web renders
@@ -744,15 +908,15 @@ export const selectRecipe = {
         paddingVertical: spacing.sm,
     },
     states: {
-        hoverBackground: semanticColors.canvas,
-        pressedBackground: semanticColors.canvas,
+        hoverBackground: semanticColors.interaction.hover,
+        pressedBackground: semanticColors.interaction.pressed,
         focus: focusIndicatorContract,
         invalidBorder: semanticColors.border.danger,
         disabledOpacity: opacity.disabled,
     },
     transition: {
-        web: { enter: motionPreset.micro, exit: motionPreset.exit },
-        native: { enter: motionPreset.enter, exit: motionPreset.exit },
+        web: { enter: overlayMotion.menu.enter, exit: overlayMotion.menu.exit },
+        native: { enter: overlayMotion.sheet.enter, exit: overlayMotion.sheet.exit },
     },
 };
 /** Editable input anatomy layered on the exact same collection grammar. */
@@ -818,7 +982,10 @@ export const segmentedControlRecipe = {
     text: { gap: spacing.md, indicatorWidth: 16, indicatorHeight: 2, indicatorRadius: radius.full,
         minHeight: control.minTouchTarget, labelGap: spacing.xxs, regular: { idle: "400", selected: "600" }, strong: { idle: "500", selected: "700" } },
     slots: ["root", "item", "label", "indicator"],
-    defaults: { size: "medium" },
+    // The thumb slides to its new place by default (2026-12-23); `selectionMotion="none"` still switches it instantly.
+    defaults: { size: "medium", selectionMotion: "slide" },
+    /** Spring that carries the thumb (`spring.move`). Selection itself changes at once. */
+    indicatorSpring: "move",
     // Category filters share the single-selection engine, with a compact surface inside a 44 target.
     // See usage/components/segmented-control.md; no separate filter-selection state is introduced.
     // Match Chip's visible size step in mixed filter rails; the inset keeps a separate 44pt touch box.
@@ -848,9 +1015,9 @@ export const segmentedControlRecipe = {
         largeTextLayout: "stacked",
         stackAtFontScale: largeTextThreshold,
     },
-    // The neutral selected surface is shared with pills and Chip; the ring remains a separate selection cue.
+    // A white groove with one light line, holding one brand thumb (2026-12-23).
     container: {
-        background: semanticColors.canvas,
+        background: semanticColors.surface.default,
         border: semanticColors.border.default,
         borderWidth: stroke.subtle,
         radius: "lg",
@@ -885,15 +1052,15 @@ export const segmentedControlRecipe = {
         gap: spacing.xxs,
         idleContent: semanticColors.content.secondary,
         fontWeight: fontWeight.medium,
-        selectedBackground: semanticColors.selection.background,
-        selectedContent: semanticColors.selection.content,
         /**
-         * The ring stays the selection signal so the control keeps a non-text
-         * contrast of at least 3:1; a fill-only thumb cannot reach that against a
-         * neutral track.
+         * The brand fill is the selection signal and reaches 3:1 against the groove by itself. The neutral thumb before it
+         * could not, so it carried a 2px ring, which put three outlines (track, thumb, ring) on one control.
          */
+        selectedBackground: semanticColors.action.brand.background,
+        selectedContent: semanticColors.action.brand.content,
+        /** Kept for API compatibility; `selectedBorderWidth` 0 draws nothing. */
         selectedBorder: semanticColors.border.focus,
-        selectedBorderWidth: stroke.strong,
+        selectedBorderWidth: 0,
         selectedFontWeight: fontWeight.semibold,
         focusRing: semanticColors.border.focus,
         pressedOpacity: opacity.pressed,
@@ -912,60 +1079,73 @@ export const switchRecipe = {
     presentationDefaults: { web: "row", native: "row" },
     // Descriptions beside a fixed track become a narrow column at larger text sizes.
     // Reuse the provider's large-text boundary so Web CSS and Native reflow together.
+    minTouchTarget: control.minTouchTarget,
+    /** Spring that carries the thumb (`spring.move`). */
+    thumbSpring: "move",
+    /** Every outline of the track and thumb. The off track is a plate of its own now, so nothing needs a line. */
+    borderWidth: 0,
+    thumbShadow: thumbContract.shadow,
+    /** Below this a white thumb is lost on its track (`resolveSwitchThumbColor`). Its place and the track colour say the rest. */
+    thumbMinimumContrast: 1.8,
     stackedTextScale: largeTextThreshold,
     sizes: {
         small: { width: 44, height: 26, thumb: 22, inset: 2 },
-        medium: { width: 52, height: 32, thumb: 28, inset: 2 },
+        medium: { width: 48, height: 28, thumb: 24, inset: 2 },
     },
     colors: {
-        // The off state is two unsaturated planes — a `surfaceAlt` track holding a `bg`
-        // thumb — so on a dark palette both collapse into the card behind them: measured
-        // 1.10:1 track-to-surface and 1.20:1 thumb-to-track on the canonical dark theme,
-        // where the thumb is actually *darker* than its own track. The `*OffBorder`
-        // hairlines are what keep the shape readable, so they are part of the contract
-        // rather than a renderer flourish. A consumer settings screen shipped with the web
-        // renderer ignoring them and the control was invisible (2026-09-14); the web
-        // stylesheet now paints them and `action-contrast.browser.test.tsx` holds the line.
-        trackOff: semanticColors.surface.sunken,
-        trackOffBorder: semanticColors.content.secondary,
+        // Off is one mid-tone plate, 3:1 against the surface it sits on, holding a white thumb in both themes (2026-12-23).
+        // Before that both planes were near the page colour (1.10:1 on dark) and only outlines kept the shape readable.
+        // The border roles repeat their own plate, so a renderer that still strokes them shows no line.
+        trackOff: semanticColors.border.control,
+        trackOffBorder: semanticColors.border.control,
         // A lit track is a filled brand plate, same role as a checked checkbox
-        // (`selectionControlRecipe.states.checkedBackground`). Was `content.brand`, a
-        // content role; both renderers painted `primary` anyway, so this is a no-op.
+        // (`selectionControlRecipe.states.checkedBackground`).
         trackOn: semanticColors.action.brand.background,
-        trackOnBorder: semanticColors.border.focus,
-        thumbOff: semanticColors.canvas,
-        thumbOffBorder: semanticColors.content.secondary,
-        thumbOn: semanticColors.canvas,
+        trackOnBorder: semanticColors.action.brand.background,
+        thumbOff: thumbContract.background,
+        thumbOffBorder: thumbContract.background,
+        thumbOn: thumbContract.background,
         // A disabled switch still has to report what it is set to, so disabled
         // state changes hue instead of fading uniformly with `states.disabledOpacity`
         // — a product author found that a flat opacity made "on" and "off" nearly
         // identical, turning a saved setting unreadable while its backing request
-        // was in flight. The on track keeps a recognisable (if muted) brand wash,
-        // the off track and both thumbs drop to neutral tones, and every part
-        // keeps a hairline border so the shape stays legible at reduced contrast.
+        // was in flight. The on track keeps a recognisable (if muted) brand wash
+        // and the off track drops to the hairline tone.
         trackOffDisabled: semanticColors.border.default,
         trackOffBorderDisabled: semanticColors.border.default,
         trackOnDisabled: { ...semanticColors.action.brand.background, alpha: 0.38 },
         trackOnBorderDisabled: { ...semanticColors.action.brand.background, alpha: 0.38 },
-        thumbDisabled: semanticColors.canvas,
-        thumbDisabledBorder: semanticColors.content.decorative,
+        thumbDisabled: thumbContract.background,
+        thumbDisabledBorder: thumbContract.background,
     },
     states: {
         disabledOpacity: opacity.disabled,
         pressedOpacity: opacity.pressed,
     },
     rowMinHeight: control.minTouchTarget,
-    // A described switch is a two-line row: the copy (body 20 + gap 4 + caption 16 = 40) with the
-    // comfortable list-row vertical padding (8) on both sides. The padding is drawn by the row itself
+    // A described switch is a two-line row: the copy (body 20 + gap 4 + caption 16 = 40) with 8 on both sides
+    // (its own value since list rows moved to 12, because 8 answers the spacing report below). The padding is drawn by the row itself
     // so it survives larger text, and the minimum keeps neighbouring rows equal (a product author found
     // content-only height gave them different heights). It used to borrow ListRow's 68, which is sized
     // for a bodyLarge title + body description; on the smaller switch copy that left 14 above and below,
     // and stacked rows read as widely spaced (2026-10-17 user report, notification settings: 84 pitch
     // for 40 of copy, together with a Stack gap the rows must not have).
-    rowPaddingVertical: listRowRecipe.density.comfortable.paddingVertical,
+    rowPaddingVertical: spacing.xs,
     rowTwoLineMinHeight: typography.body.lineHeight + spacing.xxs + typography.caption.lineHeight
-        + 2 * listRowRecipe.density.comfortable.paddingVertical,
+        + 2 * spacing.xs,
 };
+/**
+ * The switch thumb: white in both themes, unless the product's plate under it is itself so light that a white thumb
+ * disappears (a mono or lemon dark theme paints `primary` near white: 1.1:1, so on and off looked the same). There it
+ * takes the ink the palette already guarantees on that plate: `onPrimary` when on, the page colour when off.
+ */
+export function resolveSwitchThumbColor(checked, palette) {
+    const thumb = resolveColorReference(checked ? switchRecipe.colors.thumbOn : switchRecipe.colors.thumbOff, palette);
+    const track = resolveColorReference(checked ? switchRecipe.colors.trackOn : switchRecipe.colors.trackOff, palette);
+    if (contrastRatio(thumb, track) >= switchRecipe.thumbMinimumContrast)
+        return thumb;
+    return checked ? palette.theme.onPrimary : palette.theme.bg;
+}
 export const selectionControlRecipe = {
     slots: [
         "root",
@@ -1079,8 +1259,8 @@ export const selectionControlRecipe = {
         // The full plate uses neutral selection; the compact checked glyph remains primary.
         selectedBackground: semanticColors.selection.background,
         selectedBorder: semanticColors.selection.border,
-        hoverBackground: semanticColors.canvas,
-        pressedBackground: semanticColors.canvas,
+        hoverBackground: semanticColors.interaction.hover,
+        pressedBackground: semanticColors.interaction.pressed,
         invalidBorder: semanticColors.border.danger,
         focus: focusIndicatorContract,
         disabledOpacity: opacity.disabled,
@@ -1129,14 +1309,14 @@ export const bottomNavigationRecipe = {
         selectedDepthColor: semanticColors.interaction.depth,
     },
     /**
-     * Raised center destination (`prominent` item, Diairy write tab, 2026-10-18). The circle is the large control
+     * Raised center destination (`prominent` item, Diairy write tab, 2026-10-18). The circle is the bar
      * height plus one 4pt step so it outranks the 40pt indicators beside it. Renderers lift it by
      * `diameter - indicator.minHeight` so its label stays on the same line as the other labels. It keeps brand
      * fill in both states because a dimmed circle would read as a large idle icon, not the product's main entry;
      * selection evidence stays on the label (weight and color), as for other items.
      */
     prominentDestination: {
-        diameter: control.buttonHeight.large + spacing.xxs,
+        diameter: control.barHeight + spacing.xxs,
         icon: "lg",
         background: semanticColors.action.brand.background,
         content: semanticColors.action.brand.content,
@@ -1144,11 +1324,11 @@ export const bottomNavigationRecipe = {
     },
     /**
      * App-icon slots for `configuration.iconSize` (Utilverse dock artwork, 2026-10-18). `standard` keeps the
-     * density glyph; 44 is the minimum touch target and 52 the large control height, the sizes the dock used.
+     * density glyph; 44 is the minimum touch target and 52 the bar height, the sizes the dock used.
      */
     iconSizes: {
         large: control.minTouchTarget,
-        xlarge: control.buttonHeight.large,
+        xlarge: control.barHeight,
     },
     /**
      * Floating frames for `configuration.shape` (Utilverse home shells, 2026-10-18). `surfacePadding` is the inner
@@ -1180,7 +1360,9 @@ export const bottomNavigationRecipe = {
         capsule: {
             background: semanticColors.surface.default,
             border: semanticColors.border.default,
-            borderWidth: stroke.default,
+            // Floats on its shadow alone; the line is for a dark theme (floatingSurfaceContract).
+            borderWidth: floatingSurfaceContract.borderWidth,
+            darkBorderWidth: floatingSurfaceContract.darkBorderWidth,
             borderEdges: ["all"],
             radius: "full",
             shadow: floatingSurfaceContract.shadow,
@@ -1208,7 +1390,9 @@ export const bottomNavigationRecipe = {
         floating: {
             background: semanticColors.canvas,
             border: semanticColors.border.default,
-            borderWidth: stroke.default,
+            // Floats on its shadow alone; the line is for a dark theme (floatingSurfaceContract).
+            borderWidth: floatingSurfaceContract.borderWidth,
+            darkBorderWidth: floatingSurfaceContract.darkBorderWidth,
             borderEdges: ["all"],
             radius: "xl",
             shadow: floatingSurfaceContract.shadow,
@@ -1221,7 +1405,7 @@ export const bottomNavigationRecipe = {
     distributions: {
         equal: { centerGap: 0, requiresEvenItemCount: false },
         "center-gap": {
-            centerGap: control.buttonHeight.large + spacing.md,
+            centerGap: control.barHeight + spacing.md,
             requiresEvenItemCount: true,
         },
     },
@@ -1317,8 +1501,8 @@ export const bottomNavigationRecipe = {
         badgeAnchor: "inline-end",
     },
     states: {
-        hoverBackground: semanticColors.canvas,
-        pressedBackground: semanticColors.canvas,
+        hoverBackground: semanticColors.interaction.hover,
+        pressedBackground: semanticColors.interaction.pressed,
         focus: focusIndicatorContract,
         disabledOpacity: opacity.disabled,
         selectedNonColorEvidence: {
@@ -1336,7 +1520,9 @@ export const bottomNavigationRecipe = {
 };
 export const tabsRecipe = {
     slots: ["root", "list", "tab", "label", "indicator", "panel"],
-    defaults: { size: "medium", layout: "content", overflow: "scroll", indicator: "underline" },
+    defaults: { size: "medium", layout: "content", overflow: "scroll", indicator: "underline", selectionMotion: "slide" },
+    /** Spring that carries the mark (`spring.move`). */
+    indicatorSpring: "move",
     /**
      * Selection mark. `filled` paints the selected tab as a brand-tinted pill instead of the 2pt underline and
      * drops the list divider, which only anchors underlines (Diairy nest tabs, 2026-10-18: the app's tab bar
@@ -1362,7 +1548,8 @@ export const tabsRecipe = {
     colors: {
         idle: semanticColors.content.secondary,
         selected: semanticColors.content.primary,
-        indicator: semanticColors.border.focus,
+        // Body ink, not the brand: the label already turns primary, and a brand line under every tab bar spent the accent.
+        indicator: semanticColors.content.primary,
         divider: semanticColors.border.default,
     },
     gap: spacing.xs,
@@ -1377,8 +1564,10 @@ export const tabsRecipe = {
         clip: { scrollable: false, wrap: false },
     },
     indicatorHeight: stroke.strong,
+    /** `appearance="gooey"`: a little more than the plain line, so its stretch reads; 6 weighed more than the labels. */
+    gooeyIndicatorHeight: 3,
     states: {
-        pressedBackground: semanticColors.canvas,
+        pressedBackground: semanticColors.interaction.pressed,
         focus: focusIndicatorContract,
         disabledOpacity: opacity.disabled,
     },
@@ -1389,16 +1578,16 @@ export const noticeRecipe = {
     // Saved results belong beside their owner without a second banner-sized surface.
     // Both renderers reuse Badge for the short status; panels remain the default for guidance/errors.
     // 2026-10-25 개편(다에리 오프라인 오류 화면 사용자 지적): tint 면 + tone 테두리 + tone 색 제목이 겹쳐
-    // 오류 한 줄이 화면에서 가장 시끄러웠다. 테두리를 없애고 tone은 면·앞쪽 막대·아이콘에만 남긴다.
+    // 오류 한 줄이 화면에서 가장 시끄러웠다. 테두리를 없애고 tone은 면·아이콘에만 남긴다.
     appearances: { panel: { padding: spacing.md, borderWidth: 0 }, status: { padding: 0, borderWidth: 0 } },
     tones: {
         ...semanticColors.feedback,
         info: {
             ...semanticColors.feedback.info,
-            // 파란 wash는 선택 상태 tint보다 진해 안내가 조작 대상을 앞섰다. info는 accent를 막대·아이콘에 남기고
-            // 면은 테마의 옅은 브랜드 색조(surface.brand)를 쓴다. 테두리가 없어 canvas 면으로는 경계가 사라진다.
-            // 2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지 않는다"로 중립 sunken(회색)에서 바꿨다(유틸버스 C13 H3).
-            background: semanticColors.surface.brand,
+            // 파란 wash는 선택 상태 tint보다 진해 안내가 조작 대상을 앞섰다. info는 accent를 아이콘에 남기고
+            // 면은 브랜드 색을 다른 tone과 같은 비율(accentTint.weak)로 옅게 섞는다. surface.brand는 고른 상태의 짙기라
+            // info만 다른 네 tone보다 진했다(2026-12-23). 회색 면은 쓰지 않는다(2026-12-08 포트폴리오 규칙).
+            background: { ...semanticColors.content.brand, alpha: accentTint.weak },
         },
     },
     radius: "md",
@@ -1406,11 +1595,11 @@ export const noticeRecipe = {
     gap: spacing.sm,
     contentGap: spacing.xxs,
     iconSize: "sm",
-    // 앞쪽 tone 막대: 아이콘이 없는 안내도 tone을 색 하나로 알린다(Toast toneMark와 같은 역할).
-    accentBar: { width: 4, radius: "full" },
+    // 앞쪽 막대는 그리지 않는다(2026-12-23). 옅은 면과 아이콘이 이미 tone을 전해 막대가 세 번째 표시였다. 이름은 호환용.
+    accentBar: { width: 0, radius: "full" },
     // 행동은 문구와 같은 줄 끝(두 플랫폼 공통). 문구 칸이 이 비율보다 좁아지면 다음 줄로 감긴다.
     contentMinWidthPercent: 60,
-    // 제목은 본문색이다. 붉은 문장은 경고 강도보다 읽기 부담이 컸고, tone은 막대·아이콘이 이미 전한다.
+    // 제목은 본문색이다. 붉은 문장은 경고 강도보다 읽기 부담이 컸고, tone은 면·아이콘이 이미 전한다.
     title: { textVariant: "body", color: semanticColors.content.primary, fontWeight: typography.title.fontWeight },
     description: { color: semanticColors.content.body, textVariant: "body" },
 };
@@ -1442,6 +1631,11 @@ export const skeletonRecipe = {
         toOpacity: 1,
         reducedMotion: "static",
     },
+    /**
+     * First load only (`skeletonMotion`): nothing for `delay`, then at least `minimum`, then a `crossfade` to the content.
+     * A placeholder that flashed for a moment on a fast load read as a flicker.
+     */
+    timing: { delay: skeletonMotion.showDelay, minimum: skeletonMotion.minVisible, crossfade: skeletonMotion.crossfade },
 };
 export const emptyStateRecipe = {
     slots: ["root", "icon", "title", "description", "action"],
@@ -1740,6 +1934,11 @@ export const sheetRecipe = {
         large: 0.85,
         full: 1,
     },
+    /**
+     * `minSize`: the least height a content-sized sheet opens at, apart from the fixed `sizes`. For a body whose height
+     * changes while open (search results), so the sheet does not jump. Omitted by default: a sheet is as tall as its content.
+     */
+    minSizes: { small: 0.4, medium: 0.6, large: 0.85 },
     backdrop: backdrop.modal,
     content: {
         background: semanticColors.canvas,
@@ -1751,11 +1950,14 @@ export const sheetRecipe = {
         elevatedBackground: semanticColors.surface.default,
         border: semanticColors.border.default,
         borderWidth: floatingSurfaceContract.borderWidth,
+        /** For the canvas-coloured sheet; `elevatedBackground` already stands apart by its fill and takes no line. */
+        darkBorderWidth: floatingSurfaceContract.darkBorderWidth,
         radius: "xl",
         shadow: floatingSurfaceContract.shadow,
         /** Caps `size="auto"` only; fixed `sizes` (medium/large/full) are bounded by the safe-area viewport instead. */
         maxHeightRatio: 0.9,
         paddingHorizontal: spacing.lg,
+        /** Without a handle. A visible handle's `areaHeight` + `contentGap` takes its place. */
         paddingTop: spacing.sm,
         paddingBottom: spacing.sm,
     },
@@ -1769,7 +1971,16 @@ export const sheetRecipe = {
         width: 36,
         height: 4,
         radius: "full",
-        color: semanticColors.content.secondary,
+        // Light, because it only hints: dragging works on the whole sheet (2026-12-23).
+        color: semanticColors.border.controlSubtle,
+        /**
+         * Layout height of the strip at the sheet's top edge, bar centred in it, and the gap below it to the first content.
+         * Together 24; the bar, the 44 target and the header gap used to add up to about 40 of empty space. The target
+         * keeps `touchHeight` by overlapping the content's edge, not by taking layout.
+         */
+        areaHeight: 20,
+        contentGap: spacing.xxs,
+        touchHeight: control.minTouchTarget,
         // Bottom sheets now always offer drag-to-dismiss, so the handle is visible whenever it is allowed.
         visibleByDefault: true,
         showWhen: "swipe-dismiss-enabled",
@@ -1796,11 +2007,19 @@ export const sheetRecipe = {
     footer: {
         color: semanticColors.content.body,
         textVariant: "body",
-        // Native stacks footer actions in a column.
+        // Between stacked actions; two side by side use narrow.columnGap.
         gap: actionGroupRecipe.stackedGap,
         paddingTop: spacing.sm,
+        /**
+         * On a sheet narrower than this the actions fill it (2026-12-23): one spans the width, two share it in equal
+         * columns, more stack. From this width on, Web keeps content-width actions at the end edge and Native stacks them.
+         * Actions keep the order they are given in, so the secondary one comes first and the primary last on both platforms.
+         */
+        fillBelow: 480,
+        narrow: { one: "full-width", two: "equal-columns", more: "stacked", columnGap: actionGroupRecipe.inlineGap },
+        button: { size: "large" },
     },
-    transition: { enter: motionPreset.enter, exit: motionPreset.exit },
+    transition: { spring: overlayMotion.sheet.spring, enter: overlayMotion.sheet.enter, exit: overlayMotion.sheet.exit },
 };
 export const dialogRecipe = {
     slots: ["backdrop", "positioner", "content", "header", "title", "description", "body", "footer", "close"],
@@ -1822,11 +2041,15 @@ export const dialogRecipe = {
         elevatedBackground: semanticColors.surface.default,
         border: semanticColors.border.default,
         borderWidth: floatingSurfaceContract.borderWidth,
-        radius: "lg",
+        /** For the canvas-coloured card only, as on Sheet. */
+        darkBorderWidth: floatingSurfaceContract.darkBorderWidth,
+        radius: "xl",
         gap: spacing.md,
         shadow: floatingSurfaceContract.shadow,
     },
-    transition: { enter: motionPreset.enter, exit: motionPreset.exit },
+    /** Native drew the title at the body weight; both renderers read this one (2026-12-23). */
+    title: { textVariant: "title", fontWeight: typography.title.fontWeight },
+    transition: { enter: overlayMotion.dialog.enter, exit: overlayMotion.dialog.exit },
     /**
      * ImmersiveOverlay (Dialog companion, 1.31.0): an edge-to-edge stage with a control bar and no card, scrim or
      * header, for presentations such as a display board (utilverse used a raw RN Modal because Dialog/Sheet always
@@ -1913,6 +2136,13 @@ export const alertDialogRecipe = {
 const toastBadgeDiameter = 32;
 const toastCloseDiameter = control.minTouchTarget;
 const toastCloseGlyph = "xs";
+const toastMaterialColors = {
+    background: semanticColors.surface.default,
+    border: semanticColors.border.default,
+    foreground: semanticColors.content.primary,
+    secondary: semanticColors.content.secondary,
+    close: semanticColors.content.secondary,
+};
 export const toastRecipe = {
     slots: [
         "viewport",
@@ -1984,16 +2214,19 @@ export const toastRecipe = {
         radius: 24,
         blur: 20,
         opacity: 0.96,
-        light: { background: "#FAFBFE", border: "#E3E6EB", foreground: "#202124", secondary: "#626873", close: "#696F79" },
-        dark: { background: "#27282B", border: "#4D4F54", foreground: "#F6F7F9", secondary: "#B4B8C0", close: "#B4B8C0" },
+        // Palette roles since 2026-12-23: the fixed greys before them ignored every product theme. Read the resolved colours
+        // through `resolveToastMaterial`.
+        light: toastMaterialColors,
+        dark: toastMaterialColors,
     },
     surface: {
         background: semanticColors.canvas,
         // Legacy semantic references remain available; renderers resolve the theme material above.
         // 1.10.0 softened the shape to lg; 1.20 makes every toast the "panel" (xl) that BurnTok designed for its
         // review status, by user request on 2026-10-10 ("패널이 토스트가 되는거지").
-        border: semanticColors.border.strong,
-        borderWidth: stroke.default,
+        border: semanticColors.border.default,
+        borderWidth: floatingSurfaceContract.borderWidth,
+        darkBorderWidth: floatingSurfaceContract.darkBorderWidth,
         radius: "xl",
         shadow: floatingSurfaceContract.shadow,
         minHeight: layout.rowHeight.singleLine,
@@ -2042,18 +2275,18 @@ export const toastRecipe = {
         currentLabelColor: semanticColors.content.primary,
         textVariant: "caption",
     },
-    // 1.10.0: a tinted pill button instead of a bare text link, so the one thing a toast asks for is
-    // recognisable as a control. Hit area stays the 44pt touch target. 1.20 panel: it sits under the copy
-    // at the start edge, where the eye already is, instead of the far end.
+    // A brand text button (2026-12-23; it was a tinted pill, a second plate inside the panel). Colour and weight mark it
+    // as a control, and the hit area stays 44. It sits under the copy at the start edge, so it has no inline padding of
+    // its own and its label lines up with the copy.
     action: {
         color: semanticColors.content.brand,
-        background: semanticColors.surface.brand,
-        radius: "full",
+        background: null,
+        radius: "md",
         align: "start",
         textVariant: "body",
         fontWeight: fontWeight.medium,
         minHeight: control.minTouchTarget,
-        paddingHorizontal: spacing.md,
+        paddingHorizontal: 0,
     },
     close: {
         color: semanticColors.content.secondary,
@@ -2071,10 +2304,23 @@ export const toastRecipe = {
     },
     gesture: { dismissThreshold: 50 },
     transition: {
-        web: { enter: motionPreset.micro, exit: motionPreset.exit },
-        native: { enter: motionPreset.enter, exit: motionPreset.exit },
+        /** Travel from the edge it is anchored to while fading in. */
+        distance: overlayMotion.toast.distance,
+        web: { enter: overlayMotion.toast.enter, exit: overlayMotion.toast.exit },
+        native: { enter: overlayMotion.toast.enter, exit: overlayMotion.toast.exit },
     },
 };
+/** Toast paint in the active palette. */
+export function resolveToastMaterial(theme, palette) {
+    const colors = toastRecipe.material[theme];
+    return {
+        background: resolveColorReference(colors.background, palette),
+        border: resolveColorReference(colors.border, palette),
+        foreground: resolveColorReference(colors.foreground, palette),
+        secondary: resolveColorReference(colors.secondary, palette),
+        close: resolveColorReference(colors.close, palette),
+    };
+}
 export const tooltipRecipe = {
     slots: ["provider", "trigger", "content", "arrow"],
     defaults: tooltipDescriptorDefaults,
@@ -2101,7 +2347,7 @@ export const tooltipRecipe = {
         sideOffset: spacing.xxs,
         collisionPadding: spacing.sm,
     },
-    transition: { enter: motionPreset.micro, exit: motionPreset.exit },
+    transition: { enter: overlayMotion.tooltip.enter, exit: overlayMotion.tooltip.exit },
 };
 export const topBarRecipe = {
     slots: [
@@ -2115,7 +2361,7 @@ export const topBarRecipe = {
         "actionLabel",
     ],
     defaults: { centered: true },
-    minHeight: control.buttonHeight.large,
+    minHeight: control.barHeight,
     sideMinWidth: control.buttonHeight.small,
     paddingHorizontal: spacing.md,
     gap: spacing.xxs,
@@ -2156,6 +2402,8 @@ export const topBarRecipe = {
         hitSlop: 0,
         segmentMinWidth: control.minTouchTarget,
         paddingHorizontal: spacing.xxs,
+        // A tool with a visible label (a count) pads its own segment so the text does not meet the divider or the edge.
+        labeledSegment: { paddingHorizontal: spacing.sm, gap: spacing.xxs, typography: "label" },
         radius: "full",
         background: semanticColors.surface.default,
         border: semanticColors.border.default,
@@ -2171,7 +2419,7 @@ export const topBarRecipe = {
     background: semanticColors.canvas,
 };
 export const bottomCtaRecipe = {
-    slots: ["root", "description", "secondaryAction", "primaryAction"],
+    slots: ["root", "topAccessory", "description", "secondaryAction", "primaryAction", "bottomAccessory"],
     minHeight: 64,
     // A standalone bar shares ScreenLayout's 16pt content edges. The general 20pt page gutter
     // narrowed the pinned action below the search field (Unairplane simulator review, 2026-10-20).
@@ -2182,29 +2430,21 @@ export const bottomCtaRecipe = {
     // ScreenLayout's reading width includes its two body gutters. Subtract them here because this
     // max width measures the actions themselves; otherwise tablet buttons extend 16pt beyond each body edge.
     contentMaxWidth: layout.readingMaxWidth - spacing.md * 2,
-    // A footer painted in the canvas tone left only a 1pt hairline between it
-    // and the content scrolling underneath — a product author found that the
-    // line cut a glyph in half at whatever scroll position the reader stopped
-    // at, reading as a broken card rather than a footer. Layering by surface
-    // (one step up from canvas) instead of by shadow alone is how this
-    // component builds the separation; `shadow` below is reserved for the one
-    // case that still needs it — see its comment.
     background: semanticColors.canvas,
+    /**
+     * What separates the footer from content scrolling under it (2026-12-23): the content fades into the page colour over
+     * this height, above the bar and outside its layout. The hairline and upward shadow before it cut a line of text in
+     * half wherever the reader stopped. No fade once the end of the content is reached.
+     */
+    fade: { height: 24 },
+    /** Size of the actions the bar draws itself. */
+    button: { size: "large" },
+    /** Between the actions and `topAccessory` (a consent, a total) or `bottomAccessory` (a quiet link). */
+    accessoryGap: spacing.xs,
+    // Kept for API compatibility: both draw nothing.
     border: semanticColors.border.default,
-    borderWidth: stroke.default,
-    // The cut described above is the scroll viewport's edge, not a spacing
-    // problem — content clips mid-glyph, and a hairline between two
-    // similarly-light planes can't carry that on its own. The footer casts
-    // upward instead: the one case where a shadow, rather than a surface step,
-    // is the right tool, because the footer genuinely overlaps the content
-    // beneath it.
-    shadow: {
-        color: "#000000",
-        opacity: 0.08,
-        radius: 8,
-        offsetY: -2,
-        elevation: 8,
-    },
+    borderWidth: 0,
+    shadow: { color: "#000000", opacity: 0, radius: 0, offsetY: 0, elevation: 0 },
 };
 export const sectionRecipe = {
     slots: ["root", "header", "copy", "title", "description", "action", "content"],

@@ -3,7 +3,7 @@
 - 단계: 컴포넌트
 - 상태: 배포
 - 지원: Native
-- 적용: 미게시(2.8.2 이후)
+- 적용: 2.9.0
 - 검토일: 2026-12-17
 - 근거: Native `src/keyboard.tsx`(`useKeyboardAvoidanceHost`), `src/overlay-region.tsx`, `src/screens.tsx`. 2026-12-08 Utilverse 초안 미리보기에서 `OverlayRegion` 안 시트의 입력을 누르자 바깥 `ScreenLayout`의 footer까지 키보드 위로 올라가 영역이 눌리고 시트의 아래 칸과 버튼이 가려져 추가
 - 스토리북: 없음

@@ -1,4 +1,4 @@
-import { type AsyncCollectionState, type CollectionItemDescriptor, type CollectionSectionDescriptor, type CollectionSelectionModel, type TabsActivationMode, type TabsDirection, type TabsMountPolicy, type TabsOrientation, type TabsPanelMode } from "@hjmds/design-contracts/behaviors";
+import { type AsyncCollectionState, type CollectionItemDescriptor, type CollectionSelectionModel, type TabsActivationMode, type TabsDirection, type TabsMountPolicy, type TabsOrientation, type TabsPanelMode } from "@hjmds/design-contracts/behaviors";
 import { type BottomNavigationActivation, type BottomNavigationConfiguration, type BottomNavigationDescriptor, type ResolvedBottomNavigationCounterBadge, type ResolvedBottomNavigationItemDescriptor } from "@hjmds/design-contracts/components/bottom-navigation";
 import { type CollectionSource } from "@hjmds/design-contracts/components/collection";
 import type { LinkDestination } from "@hjmds/design-contracts/components/link";
@@ -47,6 +47,8 @@ type TabsBaseProps<Value extends string> = Readonly<{
     mountPolicy?: TabsMountPolicy;
     panelMode?: TabsPanelMode;
     appearance?: TabsAppearance;
+    /** How the mark reaches the chosen tab. Default `slide`; `none` places it at once. */
+    selectionMotion?: "slide" | "none";
     /** Fractional pager position; selection commits through onValueChange. Horizontal only. */
     swipePosition?: TabSwipePosition;
     orientation?: TabsOrientation;
@@ -89,7 +91,8 @@ export type TabPanelProps = ExternalTabPanelBaseProps & (Readonly<{
 }>);
 /** External panel host for products that keep routing, query, or list state outside Tabs. */
 export declare function TabPanel(props: TabPanelProps): import("react").JSX.Element | null;
-export declare function Tabs<Value extends string = string>(props: TabsProps<Value>): import("react").JSX.Element;
+/** Draws nothing while `items` is empty: a list still on its way or emptied by its reader must not take the screen down. */
+export declare function Tabs<Value extends string = string>(props: TabsProps<Value>): import("react").JSX.Element | null;
 export type BottomNavigationIconRenderProps<Key extends string = string, IconName extends string = string> = Readonly<{
     item: ResolvedBottomNavigationItemDescriptor<Key, IconName>;
     name: IconName;
@@ -242,7 +245,16 @@ export declare function TopBar({ title, titleContent: customTitleContent, subtit
 export type MenuItem<Value extends string = string> = Omit<CollectionItemDescriptor<Value>, "textValue"> & Readonly<{
     textValue?: string;
 }>;
-export type MenuSection<Value extends string = string, SectionKey extends string = string> = CollectionSectionDescriptor<Value, SectionKey>;
+export type MenuSection<Value extends string = string, SectionKey extends string = string> = Readonly<{
+    id: SectionKey;
+    items: readonly MenuItem<Value>[];
+}> & (Readonly<{
+    label: string;
+    accessibilityLabel?: string;
+}> | Readonly<{
+    label?: string;
+    accessibilityLabel: string;
+}>);
 export type MenuOpenChangeReason = "trigger" | "selection" | "escape" | "outside" | "programmatic";
 export type MenuItemRenderProps = Readonly<{
     selected: boolean;
@@ -289,6 +301,7 @@ export type MenuProps<Value extends string = string, SectionKey extends string =
     renderTrailing?: (item: CollectionItemDescriptor<Value>) => ReactNode;
     /** Localized accessible name and visible label for dismissing the menu. */
     dismissLabel: string;
+    /** What the menu button looks like; the menu owns the press, even over a pressable such as IconButton. */
     trigger?: ReactNode;
     renderTrigger?: (props: MenuTriggerRenderProps) => ReactElement;
     /** Canonical layout-only placement. Controlled visual keys are excluded. */

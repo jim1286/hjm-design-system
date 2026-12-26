@@ -34,16 +34,38 @@ export declare const colorPickerRecipe: {
     readonly background: "bg";
     readonly border: "border";
     readonly minTargetSize: 44;
+    /** The area keeps its ratio until `maxHeight`, then only widens: at full ratio it filled a landscape phone (2026-12-24). */
     readonly area: {
         readonly aspectRatio: number;
+        readonly maxHeight: 280;
         readonly thumbDiameter: 24;
         readonly thumbBorder: 3;
         readonly radius: "md";
+    };
+    /** With room for two columns of `minWidth`, the bars, HEX row and presets stand beside the area, not below it. */
+    readonly columns: {
+        readonly minWidth: 300;
+        readonly gap: 16;
     };
     readonly bar: {
         readonly height: 24;
         readonly thumbDiameter: 28;
         readonly thumbBorder: 3;
+    };
+    /** Fixed in both themes, because a handle stands on any colour: one of the two lines always contrasts with it. */
+    readonly thumb: {
+        readonly ring: "#ffffff";
+        readonly outlineWidth: 1;
+        readonly outlineColor: "rgba(0, 0, 0, 0.5)";
+    };
+    /**
+     * Line inside the rim of every colour surface (area, bars, preview, swatches), mixed from the theme's text colour: a
+     * fixed black one vanished around a navy swatch in the dark theme. A colour like the ground needs 3:1 (WCAG 1.4.11).
+     */
+    readonly edge: {
+        readonly width: 1;
+        readonly color: "text";
+        readonly opacity: 0.5;
     };
     /** Area keyboard / accessibility step in percent. */
     readonly step: 1;
@@ -53,9 +75,18 @@ export declare const colorPickerRecipe: {
         readonly diameter: 32;
         readonly ringWidth: 2;
         readonly ringGap: 2;
+        readonly gap: 4;
     };
     readonly preview: {
         readonly size: 44;
     };
 };
+/** Height of the area at its own width, for renderers whose layout cannot cap a ratio's height and keep its width (Yoga). */
+export declare function resolveColorPickerAreaHeight(width: number): number;
+/**
+ * Width of one target in a `layout="scroll"` row. The row shows whole swatches only: when the colours do not fit, the
+ * targets share the width of the ones that do, so the last visible swatch keeps the same distance to the control beside
+ * the row instead of being cut against it. Rows with room to spare keep the wrapped layout's pitch.
+ */
+export declare function resolveColorSwatchPitch(width: number, count: number): number;
 //# sourceMappingURL=color-picker.d.ts.map

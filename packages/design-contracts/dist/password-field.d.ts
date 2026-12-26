@@ -58,7 +58,7 @@ export declare const passwordFieldRecipe: {
     readonly frame: {
         readonly background: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "surface";
             alpha?: number;
         }>;
         readonly border: Readonly<{
@@ -117,7 +117,7 @@ export declare const passwordFieldRecipe: {
             readonly toggleDiameter: 44;
         };
         readonly large: {
-            readonly minHeight: 52;
+            readonly minHeight: 56;
             readonly paddingHorizontal: 20;
             readonly textVariant: "bodyLarge";
             readonly toggleDiameter: 44;

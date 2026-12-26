@@ -1,9 +1,15 @@
-import { accentTint } from "./colors.js";
-import { control, fontWeight, radius, spacing, stroke, typography } from "./foundations.js";
+import { accentTint, compositeColor, withAlpha } from "./colors.js";
+import { control, easing, fontWeight, motion, progressMotion, radius, spacing, stroke, typography } from "./foundations.js";
+import { quietBorder } from "./semantic-colors.js";
+/** A tinted plate is a share of its colour; a dark page needs twice the share before the plate shows. */
+const weakFill = { light: accentTint.weak, dark: accentTint.strong };
+/** `danger` text is its own plate's colour, so on dark it stops at 12%: from 14% the label drops under 4.5:1. */
+const dangerWeakFill = { light: accentTint.weak, dark: 0.12 };
+const solidFill = { light: 1, dark: 1 };
 /** Small renderer entry point for the three foundational visual recipes. */
 export const buttonRecipe = {
     slots: ["root", "face", "side", "leading", "label", "trailing", "spinner"],
-    defaults: { tone: "primary", size: "medium", shape: "rounded", align: "center", appearance: "flat" },
+    defaults: { tone: "primary", size: "medium", shape: "rounded", align: "center", appearance: "flat", pressMotion: "scale" },
     // A solid underside belongs to the button, rather than a product's second press/state engine.
     raised: { depths: { small: 3, medium: 4, large: 5 }, sideShade: 0.25, settleDuration: 120 },
     // Every tone keeps this frame, transparent where the tone has no border, so swapping tone never changes the
@@ -11,22 +17,27 @@ export const buttonRecipe = {
     // 팔로우 (primary) one in the same column (2026-12-09 Utilverse QA). Web's `.hjm-button` always had it.
     frameBorderWidth: 1,
     tones: {
-        primary: { background: "primary", content: "onPrimary", border: null, paddingHorizontal: null },
-        // The outline is a border role, not a text color. Drawing it in `textSub`
-        // made a resting control read heavier than the selected one beside it.
-        secondary: { background: "bg", content: "text", border: "borderControl", paddingHorizontal: null },
+        primary: { background: "primary", backgroundAlpha: solidFill, content: "onPrimary", border: null, borderAlpha: 1, paddingHorizontal: null },
+        // The quieter partner of `primary`: the base surface, body-coloured copy and the control outline at half strength
+        // (2026-12-23; the full outline read as strong as the main action). Neutral on purpose, so two actions side by
+        // side never share the brand colour; the tinted alternative is `weak`.
+        secondary: { background: "surface", backgroundAlpha: solidFill, content: "text", border: "borderControl", borderAlpha: quietBorder.opacity, paddingHorizontal: null },
         // secondary ringed by the card hairline, as IconButton `outline`: header chrome beside the round screen exit
         // (2026-12-09 Utilverse 만들기 뚝딱권 count, "옅게 바꿔줘"), where the icon and label already name the control.
-        outline: { background: "bg", content: "text", border: "border", paddingHorizontal: null },
-        ghost: { background: null, content: "textMuted", border: null, paddingHorizontal: null },
-        danger: { background: "dangerFill", content: "onDanger", border: null, paddingHorizontal: null },
+        outline: { background: "bg", backgroundAlpha: solidFill, content: "text", border: "border", borderAlpha: 1, paddingHorizontal: null },
+        ghost: { background: null, backgroundAlpha: solidFill, content: "textMuted", border: null, borderAlpha: 1, paddingHorizontal: null },
+        // Brand action that must not compete with the screen's main one: a tinted plate instead of a second solid fill.
+        weak: { background: "primary", backgroundAlpha: weakFill, content: "contentBrand", border: null, borderAlpha: 1, paddingHorizontal: null },
+        danger: { background: "dangerFill", backgroundAlpha: solidFill, content: "onDanger", border: null, borderAlpha: 1, paddingHorizontal: null },
+        // Tinted with `danger`, the text role, not `dangerFill`: the fill is a fixed dark red that vanishes on a dark page.
+        dangerWeak: { background: "danger", backgroundAlpha: dangerWeakFill, content: "danger", border: null, borderAlpha: 1, paddingHorizontal: null },
         // The destructive action beside a screen's primary one (2026-12-08 Utilverse draft 삭제 next to 홈에 추가하기):
         // secondary's hierarchy in the theme's danger colour. No fill, so it never reads as a second filled action and
         // never puts a plate behind the label; `danger` text on `bg`/`surface` clears 4.5:1 in both themes.
-        dangerSecondary: { background: null, content: "danger", border: "danger", paddingHorizontal: null },
+        dangerSecondary: { background: null, backgroundAlpha: solidFill, content: "danger", border: "danger", borderAlpha: 1, paddingHorizontal: null },
         // A link-tone control is inline copy, so the size axis' horizontal padding
         // would push it out of alignment with the text around it.
-        link: { background: null, content: "contentBrand", border: null, paddingHorizontal: 0 },
+        link: { background: null, backgroundAlpha: solidFill, content: "contentBrand", border: null, borderAlpha: 1, paddingHorizontal: 0 },
     },
     // 2026-10-28: selecting a toggle must preserve its tone's background/border; a second selection plate
     // obscured Spint's already-filled flower. Accessible state and foreground/glyph evidence remain.
@@ -57,6 +68,20 @@ export const buttonRecipe = {
         },
     },
     shapes: { rounded: "md", pill: "full" },
+    /**
+     * `rounded` corners per size (10 / 12 / 16): one corner on every height made the small button look like a pill and
+     * the large one square (2026-12-23). `share` scales the radius token, so a profile's own radii still decide.
+     * Read through `resolveButtonRadius`; `shapes.rounded` stays the medium token.
+     */
+    corners: {
+        small: { token: "md", share: 10 / 12 },
+        medium: { token: "md", share: 1 },
+        large: { token: "lg", share: 1 },
+    },
+    /** Press scale role: a full-width button moves by the smaller `wide` share. `pressMotion: "none"` keeps colour only. */
+    press: { scale: "control", fullWidthScale: "wide" },
+    /** Label → spinner → check at a fixed width. A result is never held back to finish the motion. */
+    progress: progressMotion,
     aligns: { center: "center", leading: "flex-start" },
     opacity: { disabled: 0.5, pressed: 0.86 },
     /**
@@ -73,14 +98,38 @@ export const buttonRecipe = {
      */
     label: { overflow: "wrap", maxLines: 2, liftCapOnLargeText: true },
 };
+/** Corner radius of a button in the active radius tokens (a design profile's, or the defaults). */
+export function resolveButtonRadius(shape, size, radii = radius) {
+    if (shape === "pill")
+        return radii.full;
+    const corner = buttonRecipe.corners[size];
+    return Math.round(radii[corner.token] * corner.share);
+}
+/**
+ * Paint of one tone in the active palette; `null` paints nothing. Danger and filled tones keep their ink when selected.
+ * A tinted plate is mixed over the theme's `surface` and stays opaque: a see-through one took the page's own tint too,
+ * which put its label at 4.39:1 on Diairy's grey-blue page.
+ */
+export function resolveButtonColors(tone, palette, theme, selected = false) {
+    const contract = buttonRecipe.tones[tone];
+    const paint = (key, alpha) => key === null ? null : alpha === 1 ? palette[key] : withAlpha(palette[key], alpha);
+    const keepsInk = tone === "primary" || tone === "danger" || tone === "dangerWeak" || tone === "dangerSecondary";
+    return {
+        background: contract.background === null ? null : compositeColor(palette[contract.background], contract.backgroundAlpha[theme], palette.surface),
+        content: palette[selected && !keepsInk ? buttonRecipe.states.selected.content : contract.content],
+        border: paint(contract.border, contract.borderAlpha),
+    };
+}
 /**
  * Raised paint needs a filled face to cover its side, so unfilled tones stay flat: frameless ghost/link and the
- * outlined dangerSecondary (a raised face would show the side colour through its transparent face).
+ * outlined dangerSecondary (the side colour would show through). The tinted weak tones stay flat too: they are the
+ * quiet partner of a raised action.
  */
 export function resolveButtonDepth(appearance, tone, size) {
     if (appearance !== "flat" && appearance !== "raised")
         throw new TypeError("Unknown Button appearance");
-    if (appearance === "flat" || buttonRecipe.tones[tone].background === null)
+    const { background, backgroundAlpha } = buttonRecipe.tones[tone];
+    if (appearance === "flat" || background === null || backgroundAlpha.light !== 1)
         return 0;
     return buttonRecipe.raised.depths[size];
 }
@@ -111,7 +160,9 @@ export const surfaceRecipe = {
         border: "border",
         borderAlpha: 1,
         elevated: true,
-        borderAlways: true,
+        // The shadow alone lifts it (2026-12-23): with a line as well the card had two outlines. `resolveSurfaceEdge` adds
+        // the line back where the shadow cannot be seen.
+        borderAlways: false,
         // An elevated surface must not clip: `overflow: hidden` cuts off its own
         // shadow. Every other tone clips so a child image cannot spill past the
         // rounded corner, which consumers were fixing in product styles.
@@ -138,9 +189,13 @@ export const surfaceRecipe = {
         clipsContent: true,
         radius: "lg",
     },
-    // Selected cards need their own surface role, without repurposing a brand accent.
+    // The chosen card of a set: the plain card with a brand line. A grey plate made the chosen card look switched off
+    // beside white ones (2026-12-24 Utilverse balance game), and content blocks are not filled grey. `surface` and not `bg`,
+    // so it stays white on a grey canvas; `contentBrand` because that role is checked for contrast on it. The line is twice
+    // as wide because some themes draw every card in the brand colour (Utilverse lemon, brutalist), where colour alone says
+    // nothing. Renderers add the width inward, so choosing a card does not move its content.
     selected: {
-        background: "surfaceSelected", border: "borderControl", borderAlpha: 1,
+        background: "surface", border: "contentBrand", borderAlpha: 1, borderWidth: stroke.strong,
         elevated: false, borderAlways: true, clipsContent: true, radius: "lg",
     },
     subtle: {
@@ -155,11 +210,12 @@ export const surfaceRecipe = {
     // A white card on a grey grouped canvas (iOS inset-grouped, Toss). 2026-12-07 user approval for the Utilverse
     // mini-app UI: every other tone paints the canvas `bg` with a border, so on a theme whose canvas is grey
     // (bg #f2f2f7, surface #ffffff) a card read as an outline on the same grey, and products drew their own
-    // `surface`-filled View. It fills the theme's `surface` role with the large radius; the fill is the hierarchy where
+    // `surface`-filled View. It fills the theme's `surface` role; the fill is the hierarchy where
     // the ground differs from `surface` (grey grouped canvases, dark). Where the ground is the same colour (a white canvas,
     // the HJM default light theme; or a raised overlay that paints `surface`) the card draws its `border` hairline instead
     // (`edgeOnMatchingGround`, `cardEdge`), so it never vanishes and never needs a grey fill (2026-12-09 Utilverse white
     // canvas; before this, products had to switch to `default` per theme). `bordered` still forces either way.
+    // Corner 24 → 16 (2026-12-23), the same as every other card and the `filled` List, so mixed cards line up.
     filled: {
         background: "surface",
         border: "border",
@@ -168,9 +224,21 @@ export const surfaceRecipe = {
         borderAlways: false,
         edgeOnMatchingGround: true,
         clipsContent: true,
-        radius: "xl",
+        radius: "lg",
     },
 };
+/**
+ * Whether a surface draws its hairline. A shadow and a line around one card read as two outlines (2026-12-23), so an
+ * elevated surface takes the line only where its shadow cannot separate it: on a dark theme, or when the design profile
+ * draws no shadow. Flat surfaces follow `bordered`, then the tone. Overlays pass `elevated: true`.
+ */
+export function resolveSurfaceEdge({ elevated, shadowVisible, theme, bordered, borderAlways = false }) {
+    if (bordered === false)
+        return false;
+    if (elevated)
+        return theme === "dark" || !shadowVisible;
+    return bordered ?? borderAlways;
+}
 export const fieldRecipe = {
     slots: [
         "root",
@@ -228,7 +296,9 @@ export const fieldRecipe = {
      * highlight from the tint, and Web only takes the caret.
      */
     caret: { color: "contentBrand", highlightOpacity: accentTint.border },
-    minHeight: control.minTouchTarget,
+    minHeight: control.fieldHeight,
+    /** Stroke and halo colour ease in; the frame never resizes. Reduced motion keeps this colour-only change. */
+    transition: { duration: motion.fast, easing: "standard" },
     multilineMinHeight: 80,
     /**
      * Upper bound for a growing multiline field, expressed in visible lines. A
@@ -246,6 +316,11 @@ export const fieldRecipe = {
     focusRingOffset: 2,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+    /**
+     * One-line inset. `paddingVertical` is the multiline one. Smaller so larger text, not the inset, is what grows a
+     * one-line field past `minHeight`.
+     */
+    singleLinePaddingVertical: spacing.xs,
     textVariant: "body",
     label: {
         color: "textBody",
@@ -257,7 +332,8 @@ export const fieldRecipe = {
         hintColor: "textMuted",
         errorColor: "danger",
         textVariant: "label",
-        gap: 6,
+        // formSupportContract.gap: 6 put a TextField's hint 2 above a Select's or NumberField's beside it, and off Web's 8.
+        gap: spacing.xs,
     },
     placeholder: { color: "textMuted" },
     disabledOpacity: 0.6,

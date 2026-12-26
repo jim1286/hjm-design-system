@@ -1,5 +1,6 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { isBrowserChord, isDropDownChord } from "./internal/key-chord.js";
 import { resolveMenuTypeahead } from "./menu-typeahead.js";
 import { Menu as Bloom } from "bloom-menu";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -16,6 +17,7 @@ export function MorphingMenu({ label, items, onAction, disabled = false, open: c
     const root = useRef(null);
     const previousOpen = useRef(false);
     const restoreFocus = useRef(true);
+    const entry = useRef("first");
     const search = useRef({ value: "", time: 0 });
     // Bloom needs numeric closed geometry. A hidden HJM secondary Button with the same label measures it, so the
     // morph trigger and the canonical fallback trigger keep one size (2026-10-17 composition review).
@@ -48,7 +50,9 @@ export function MorphingMenu({ label, items, onAction, disabled = false, open: c
         if (open) {
             search.current = { value: "", time: 0 };
             host?.querySelector('[role="menu"]')?.setAttribute("aria-label", label);
-            host?.querySelector('[role="menuitem"]:not([disabled])')?.focus();
+            const nodes = host?.querySelectorAll('[role="menuitem"]:not([disabled])');
+            nodes?.[entry.current === "last" ? nodes.length - 1 : 0]?.focus();
+            entry.current = "first";
         }
         else if (previousOpen.current && restoreFocus.current && (host?.contains(document.activeElement) || document.activeElement === document.body))
             host?.querySelector('[role="button"]')?.focus();
@@ -61,13 +65,16 @@ export function MorphingMenu({ label, items, onAction, disabled = false, open: c
     }
     const keyDown = (event) => {
         if (!open) {
-            if (!disabled && ["ArrowDown", "ArrowUp"].includes(event.key)) {
-                event.preventDefault();
-                event.stopPropagation();
-                change(true);
-            }
+            if (disabled || (event.key !== "ArrowDown" && event.key !== "ArrowUp") || (isBrowserChord(event) && !isDropDownChord(event)))
+                return;
+            event.preventDefault();
+            event.stopPropagation();
+            entry.current = event.key === "ArrowUp" ? "last" : "first";
+            change(true);
             return;
         }
+        if (event.key !== "Escape" && event.key !== "Tab" && isBrowserChord(event))
+            return;
         const nodes = Array.from(root.current?.querySelectorAll('[role="menuitem"]:not([disabled])') ?? []);
         const index = nodes.indexOf(document.activeElement);
         let next;
@@ -86,7 +93,7 @@ export function MorphingMenu({ label, items, onAction, disabled = false, open: c
             if (event.key === "Escape")
                 event.preventDefault();
         }
-        if (event.key.length === 1 && !event.altKey && !event.ctrlKey && !event.metaKey && event.key !== " ") {
+        if (event.key.length === 1 && event.key !== " ") {
             const result = resolveMenuTypeahead(items.filter(item => !item.disabled).map(item => ({
                 textValue: item.textValue ?? (typeof item.label === "string" ? item.label : ""),
             })), index, event.key, search.current, Date.now());

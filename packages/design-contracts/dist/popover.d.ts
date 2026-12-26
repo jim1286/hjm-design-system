@@ -126,8 +126,9 @@ export declare const popoverRecipe: {
             key: "border";
             alpha?: number;
         }>;
-        readonly borderWidth: 1;
-        readonly radius: "md";
+        readonly borderWidth: 0;
+        readonly darkBorderWidth: 1;
+        readonly radius: "lg";
         readonly shadow: {
             readonly color: "#000000";
             readonly opacity: 0.12;
@@ -146,14 +147,15 @@ export declare const popoverRecipe: {
     readonly maxWidth: 360;
     readonly transition: {
         readonly enter: {
-            readonly duration: 200;
+            readonly scaleFrom: 0.97;
+            readonly duration: 120;
             readonly easing: "enter";
             readonly reducedMotion: "opacity";
         };
         readonly exit: {
-            readonly duration: 120;
+            readonly duration: 80;
             readonly easing: "exit";
-            readonly reducedMotion: "instant";
+            readonly reducedMotion: "opacity";
         };
     };
 };

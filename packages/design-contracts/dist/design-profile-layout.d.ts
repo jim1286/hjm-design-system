@@ -32,8 +32,9 @@ export type DesignProfileCollectionItem = Readonly<{
  * Rows read as one list divided by rule lines; cards and grid are separate framed surfaces. Rows used to be a stack
  * of small bordered boxes, which made them look like cramped cards and left editorial without its rule lines
  * (2026-10-17 review: presets looked alike). The rule sits halfway in the row gap, so the gap stays the only spacing.
- * Every collection keeps the same Surface host so a profile change never remounts item content; an unframed row
- * Surface is filled with the canvas colour and padded by nothing, so its text starts at the tools' edge.
+ * Every collection keeps the same Surface host so a profile change never remounts item content; OverviewScreen
+ * tells an unframed row Surface to paint nothing, so a ruled or grained canvas continues behind it, and it is padded by
+ * nothing, so its text starts at the tools' edge.
  */
 export declare function resolveDesignProfileCollectionItem(collection?: HjmDesignProfile["compositions"]["collection"]): DesignProfileCollectionItem;
 //# sourceMappingURL=design-profile-layout.d.ts.map

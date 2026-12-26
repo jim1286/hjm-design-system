@@ -1,4 +1,4 @@
-import { backdrop, motionPreset, spacing } from "./foundations.js";
+import { backdrop, motionPreset, overlayMotion, spacing } from "./foundations.js";
 import { floatingSurfaceContract } from "./component-contracts.js";
 /**
  * The only fixed policy this contract has: outside dismiss is never allowed.
@@ -190,7 +190,7 @@ export const tourRecipe = {
      * screen, the same "큰 화면 요소와 맥락 전환" tier Sheet/Dialog use, not a
      * small in-place state change.
      */
-    transition: { enter: motionPreset.context, exit: motionPreset.exit },
+    transition: { enter: motionPreset.context, exit: overlayMotion.menu.exit },
 };
 /**
  * Literal scenario names for behaviorRegistry.tour (lead wires into

@@ -64,6 +64,12 @@ export type TagsInputPolicy = Readonly<{
 export declare function resolveTagsInputCommit(current: readonly string[], rawValue: string, policy?: TagsInputPolicy): TagsInputCommitResult;
 /** 태그 하나를 뺀 목록. 같은 값이 여러 개면 해당 위치 하나만 지운다. */
 export declare function removeTagAt(current: readonly string[], index: number): readonly string[];
+/**
+ * 거절된 초안을 입력칸에 남길지 정한다. 중복은 원하던 태그가 이미 붙어 있으므로 비운다. 남겨 두면
+ * 다음에 적는 글자가 뒤에 붙는다(2026-12-22 기기 확인). 개수·규칙 거절은 고쳐 쓰거나 다른 태그를
+ * 뗀 뒤 다시 넣을 수 있게 남긴다.
+ */
+export declare function clearsTagsInputDraft(result: TagsInputCommitResult): boolean;
 export declare const tagsInputRecipe: {
     readonly slots: readonly ["root", "frame", "tag", "remove", "input"];
     readonly defaults: {
@@ -72,7 +78,8 @@ export declare const tagsInputRecipe: {
     readonly frame: {
         readonly minHeight: 44;
         readonly paddingHorizontal: 16;
-        readonly paddingVertical: 4;
+        /** 태그가 없을 때와 한 줄일 때 틀 높이가 같게 하는 값이다. */
+        readonly paddingVertical: number;
         readonly gap: 8;
         readonly border: Readonly<{
             source: "theme";
@@ -81,7 +88,7 @@ export declare const tagsInputRecipe: {
         }>;
         readonly background: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "surface";
             alpha?: number;
         }>;
     };
@@ -91,7 +98,7 @@ export declare const tagsInputRecipe: {
         readonly gap: 4;
         readonly background: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "surfaceAccent";
             alpha?: number;
         }>;
         readonly color: Readonly<{
@@ -104,12 +111,30 @@ export declare const tagsInputRecipe: {
             key: "borderControl";
             alpha?: number;
         }>;
-        readonly borderWidth: 1;
+        readonly borderWidth: 0;
     };
-    /** 삭제 버튼은 태그보다 작아도 되지만 포인터 타깃은 공용 최소값을 지킨다. */
+    /**
+     * 삭제 버튼은 칩의 끝을 채우고, 타깃은 이웃과의 빈틈까지만 넓힌다. 사방으로 같은 값을 넓히면 태그
+     * 글자와 옆 태그까지 덮어 글자를 눌러도 지워진다(2026-12-22 기기 확인).
+     */
     readonly remove: {
         readonly minTouchTarget: 44;
+        readonly paddingStart: 8;
+        readonly paddingEnd: 12;
+        /** 칩 안쪽(테두리가 있으면 그 안)에서 잰, 타깃이 버튼 밖으로 나가는 길이. */
+        readonly outset: {
+            readonly block: number;
+            readonly start: 4;
+            readonly end: number;
+        };
         readonly color: Readonly<{
+            source: "theme";
+            key: "textMuted";
+            alpha?: number;
+        }>;
+    };
+    readonly input: {
+        readonly placeholder: Readonly<{
             source: "theme";
             key: "textMuted";
             alpha?: number;
@@ -158,6 +183,6 @@ export declare const tagsInputBehavior: {
         readonly states: readonly ["disabled"];
         readonly actions: readonly ["commit", "remove"];
     };
-    readonly scenarios: readonly ["enter-commits-the-trimmed-value-and-clears-the-input", "an-empty-or-whitespace-only-value-is-never-committed", "duplicates-are-rejected-by-default-and-the-reason-is-reported-not-swallowed", "backspace-in-an-empty-input-selects-the-last-tag-before-a-second-press-removes-it", "every-tag-carries-its-own-remove-control-with-a-localized-name", "the-policy-judges-and-the-product-writes-the-sentence-the-user-reads", "a-candidate-list-lives-in-this-field-because-the-value-shape-is-this-fields-not-comboboxs", "enter-commits-the-active-candidate-when-one-is-highlighted-and-the-typed-text-otherwise", "candidate-filtering-belongs-to-the-product-the-contract-only-commits-the-choice"];
+    readonly scenarios: readonly ["enter-commits-the-trimmed-value-and-clears-the-input", "an-empty-or-whitespace-only-value-is-never-committed", "a-duplicate-clears-the-draft-because-the-tag-is-already-there", "pressing-the-tag-text-never-removes-it", "duplicates-are-rejected-by-default-and-the-reason-is-reported-not-swallowed", "backspace-in-an-empty-input-selects-the-last-tag-before-a-second-press-removes-it", "every-tag-carries-its-own-remove-control-with-a-localized-name", "the-policy-judges-and-the-product-writes-the-sentence-the-user-reads", "a-candidate-list-lives-in-this-field-because-the-value-shape-is-this-fields-not-comboboxs", "enter-commits-the-active-candidate-when-one-is-highlighted-and-the-typed-text-otherwise", "candidate-filtering-belongs-to-the-product-the-contract-only-commits-the-choice"];
 };
 //# sourceMappingURL=tags-input.d.ts.map

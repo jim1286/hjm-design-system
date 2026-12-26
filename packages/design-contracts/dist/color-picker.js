@@ -1,3 +1,4 @@
+import { spacing } from "./foundations.js";
 /** sRGB hex is the interchange format; the HSV editor below converts at the edge without changing stored values. */
 export function normalizePickerColor(value, alpha = false) {
     const hex = value.trim().replace(/^#/, "");
@@ -63,12 +64,38 @@ export const colorPickerRecipe = {
     background: "bg",
     border: "border",
     minTargetSize: 44,
-    area: { aspectRatio: 4 / 3, thumbDiameter: 24, thumbBorder: 3, radius: "md" },
+    /** The area keeps its ratio until `maxHeight`, then only widens: at full ratio it filled a landscape phone (2026-12-24). */
+    area: { aspectRatio: 4 / 3, maxHeight: 280, thumbDiameter: 24, thumbBorder: 3, radius: "md" },
+    /** With room for two columns of `minWidth`, the bars, HEX row and presets stand beside the area, not below it. */
+    columns: { minWidth: 300, gap: spacing.md },
     bar: { height: 24, thumbDiameter: 28, thumbBorder: 3 },
+    /** Fixed in both themes, because a handle stands on any colour: one of the two lines always contrasts with it. */
+    thumb: { ring: "#ffffff", outlineWidth: 1, outlineColor: "rgba(0, 0, 0, 0.5)" },
+    /**
+     * Line inside the rim of every colour surface (area, bars, preview, swatches), mixed from the theme's text colour: a
+     * fixed black one vanished around a navy swatch in the dark theme. A colour like the ground needs 3:1 (WCAG 1.4.11).
+     */
+    edge: { width: 1, color: "text", opacity: 0.5 },
     /** Area keyboard / accessibility step in percent. */
     step: 1,
     largeStep: 10,
-    swatch: { target: 44, diameter: 32, ringWidth: 2, ringGap: 2 },
+    swatch: { target: 44, diameter: 32, ringWidth: 2, ringGap: 2, gap: spacing.xxs },
     preview: { size: 44 },
 };
+/** Height of the area at its own width, for renderers whose layout cannot cap a ratio's height and keep its width (Yoga). */
+export function resolveColorPickerAreaHeight(width) {
+    return Math.min(colorPickerRecipe.area.maxHeight, width / colorPickerRecipe.area.aspectRatio);
+}
+/**
+ * Width of one target in a `layout="scroll"` row. The row shows whole swatches only: when the colours do not fit, the
+ * targets share the width of the ones that do, so the last visible swatch keeps the same distance to the control beside
+ * the row instead of being cut against it. Rows with room to spare keep the wrapped layout's pitch.
+ */
+export function resolveColorSwatchPitch(width, count) {
+    const { target, gap } = colorPickerRecipe.swatch;
+    if (!(width >= target) || count < 1)
+        return target;
+    const fit = Math.floor(width / target);
+    return count <= fit ? Math.min(target + gap, width / count) : width / fit;
+}
 //# sourceMappingURL=color-picker.js.map

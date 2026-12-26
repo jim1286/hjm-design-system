@@ -1,5 +1,6 @@
 "use client";
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { isBrowserChord } from "./internal/key-chord.js";
 import { moveTransferListSelection, reconcileTransferListSelection, resolveTransferListFocusAfterMove, resolveTransferListPanels, resolveTransferListSelectAllState, toggleTransferListSelectAll, toggleTransferListSelection, validateTransferListDescriptor, } from "@hjmds/design-contracts/components/transfer-list";
 import { reconcileCheckboxSelection } from "@hjmds/design-contracts/behaviors";
 import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState, } from "react";
@@ -141,6 +142,8 @@ export const TransferList = forwardRef(function TransferList({ items, labels, ta
                     focusRow(panel, target.id);
                 }
             };
+            if (isBrowserChord(event) && event.key !== " " && event.key !== "Enter")
+                return;
             if (event.key === "ArrowDown")
                 goto(index + 1);
             else if (event.key === "ArrowUp")

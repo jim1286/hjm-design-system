@@ -4,12 +4,13 @@ import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
 // Interactive identity marks reserve the standard control target; navigation stays outside bubble gestures.
 // `visibleSize`: laid out at the mark's drawn size in a row built around it (chat runs, comment rows); a ::before
 // reaches the 44 target (styles.css `[data-visible-size]`), as Native's hitSlop does (2026-12-08 Utilverse device QA:
-// the 44 box inset the avatar and made a run's first row taller than its bubble).
+// the 44 box inset the avatar and made a run's first row taller than its bubble). A minimum, so a ListRow leading that
+// composes a rank beside the portrait keeps its own width.
 export function IdentityAction({ action, children, layoutStyle, visibleSize }) {
     if (!action.label.trim())
         throw new TypeError("Member profile action requires a localized label");
     const target = iconButtonRecipe.sizes.medium.diameter;
-    const box = visibleSize === undefined ? { minInlineSize: target, minBlockSize: target } : { inlineSize: visibleSize, blockSize: visibleSize };
+    const box = visibleSize === undefined ? { minInlineSize: target, minBlockSize: target } : { minInlineSize: visibleSize, minBlockSize: visibleSize };
     return _jsx("button", { type: "button", className: "hjm-identity-action", "data-visible-size": visibleSize === undefined ? undefined : "", style: { ...layoutStyle, ...box, opacity: action.disabled ? iconButtonRecipe.states.disabledOpacity : undefined, "--hjm-identity-pressed-opacity": iconButtonRecipe.states.pressedOpacity, "--hjm-identity-target": `${iconButtonRecipe.sizes.medium.diameter}px` }, disabled: action.disabled, "aria-label": action.label, title: action.label, onClick: event => { event.stopPropagation(); if (!action.disabled)
             action.onPress(); }, children: _jsx("span", { "aria-hidden": "true", children: children }) });
 }

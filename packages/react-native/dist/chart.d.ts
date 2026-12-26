@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { type ChartSummaryOptions, type PieVisibilitySummary, type ChartLegendLayout, type ChartBarLayout, type ChartCurve, type ChartOrientation, type ChartSeries, type ScatterDatum } from "@hjmds/design-contracts/components/chart";
+import { type ChartSummaryOptions, type PieVisibilitySummary, type ChartLegendLayout, type ChartBarLayout, type ChartCurve, type ChartOrientation, type ChartSeries, type ScatterDatum, type ChartTone } from "@hjmds/design-contracts/components/chart";
 type FocusProps = Readonly<{
     /** Keep the selected-point tooltip visible after release, including tap selection. */
     showFocusLabel?: boolean;
@@ -51,8 +51,10 @@ export type LineChartProps = Readonly<{
     animateChanges?: boolean;
     /** Keep the chosen side in series color; mute the other side. */
     scrubEmphasis?: "before" | "after";
+    /** `brand`: a single series without its own `color` is drawn in the brand ink. Default `dataviz` (the palette). */
+    tone?: ChartTone;
 } & FocusProps>;
-export declare function LineChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height, curve, missingConnection, area, stacked, invert, domain, includeZero, referenceValue, extremes, summary, showLegend, showAxis, valueAxis, ticks: tickOverride, cursorLabel, animateChanges, scrubEmphasis, ...focusProps }: LineChartProps): import("react").JSX.Element;
+export declare function LineChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height, curve, missingConnection, area, stacked, invert, domain, includeZero, referenceValue, extremes, summary, showLegend, showAxis, valueAxis, ticks: tickOverride, cursorLabel, animateChanges, scrubEmphasis, tone, ...focusProps }: LineChartProps): import("react").JSX.Element;
 export type BarChartProps = Readonly<{
     /** Fixed selected value, aligned comparison legend and axes; data and wording stay with the product. */
     summary?: ChartSummaryOptions;
@@ -71,15 +73,28 @@ export type BarChartProps = Readonly<{
     layout?: ChartBarLayout;
     domain?: readonly [number, number];
     showAxis?: boolean;
+    /**
+     * Value label at each bar end (the stack total for stacked bars). Vertical bars side by side draw none when any would
+     * lie on another bar or value (`valueLabelsFit`); the bubble, the summary and the description still say them.
+     */
     showValues?: boolean;
+    /**
+     * Bubble text above the pressed vertical bar, as LineChart's `cursorLabel`. Defaults to the category and its values
+     * joined by " · "; a product that needs its own wording (a full date, a unit) gives it here (2026-12-19 Utilverse trend).
+     */
+    cursorLabel?: (index: number) => string;
     animateChanges?: boolean;
+    /** `brand`: a single series without its own `color` is drawn in the brand ink. Default `dataviz` (the palette). */
+    tone?: ChartTone;
 } & FocusProps>;
-export declare function BarChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height, orientation, layout, domain, summary, showLegend, showAxis, showValues, animateChanges, ...focusProps }: BarChartProps): import("react").JSX.Element;
+export declare function BarChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height, orientation, layout, domain, summary, showLegend, showAxis, showValues, cursorLabel, animateChanges, tone, ...focusProps }: BarChartProps): import("react").JSX.Element;
 export type ChartLegendItem = Readonly<{
     id: string;
     label: string;
     color: string;
     value?: string;
+    /** Hairline inside the swatch, for a colour that can match the ground (a white team colour). None by default. */
+    outlineColor?: string;
 }>;
 export type ChartLegendProps = Readonly<{
     items: readonly ChartLegendItem[];
@@ -155,7 +170,9 @@ export type SparklineProps = Readonly<{
     missingConnection?: "none" | "bridge";
     /** Omit when the adjacent text already states the value; the sparkline is then decorative. */
     accessibilityLabel?: string;
+    /** `brand`: the line in the brand ink when no `color` is given. Default `dataviz` (the palette's first colour). */
+    tone?: ChartTone;
 }>;
-export declare function Sparkline({ values, color, invert, domain, width, height, accessibilityLabel, missingConnection }: SparklineProps): import("react").JSX.Element;
+export declare function Sparkline({ values, color, invert, domain, width, height, accessibilityLabel, missingConnection, tone }: SparklineProps): import("react").JSX.Element;
 export {};
 //# sourceMappingURL=chart.d.ts.map

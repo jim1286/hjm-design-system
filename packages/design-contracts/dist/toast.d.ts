@@ -161,7 +161,7 @@ export type ToastPublishResult = Readonly<{
 }> | Readonly<{
     outcome: "ignored";
     id: ToastId;
-    reason: "duplicate" | "closing";
+    reason: "duplicate" | "closing" | "disposed";
 }> | Readonly<{
     outcome: "discarded";
     id: ToastId;
@@ -186,7 +186,11 @@ export type ToastStore = Readonly<{
     resumeAll(reason: ToastPauseReason): number;
     advanceTime(elapsedMs: number): number;
     completeExit(id: ToastId): boolean;
-    /** Provider teardown closes every item exactly once without waiting for motion. */
+    /**
+     * Provider teardown closes every item exactly once without waiting for motion. The store is over, not broken: whoever
+     * still holds it (a child's effect cleanup, a request that comes back late) is told that nothing was published, closed
+     * or counted. It used to throw, and took the whole tree down from such a cleanup (2026-12-24 review).
+     */
     dispose(): boolean;
 }>;
 /**

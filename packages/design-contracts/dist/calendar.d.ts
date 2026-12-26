@@ -6,6 +6,17 @@ import type { DesignSystemDirection } from "./design-system-provider.js";
  */
 export declare function isIsoCalendarDate(value: string): boolean;
 export declare function assertIsoCalendarDate(value: string, field: string): void;
+/**
+ * The date a picker draws for the value a product holds: a real civil date as it is, anything else ("", "2026-1-5",
+ * "2026-02-31") as no selection. Stored data outlives the code that wrote it, and one bad key took the whole screen down
+ * (2026-12-25, a Utilverse mini-app that kept "" for an unset date).
+ */
+export declare function readCalendarDate(value: string | null | undefined): string | null;
+/** The same descriptor with its selection read by `readCalendarDate`; the given object when nothing changes. */
+export declare function readCalendarSelection<Selection extends Readonly<{
+    selectedDate?: string | null;
+    defaultSelectedDate?: string | null;
+}>>(selection: Selection): Selection;
 export declare function isIsoCalendarMonth(value: string): boolean;
 export declare function assertIsoCalendarMonth(value: string, field: string): void;
 /**
@@ -194,6 +205,7 @@ export declare const calendarRecipe: {
                 key: "textMuted";
                 alpha?: number;
             }>;
+            readonly disabledOpacity: 0.5;
         };
         readonly navIcon: {
             readonly previous: "chevronStart";
@@ -217,7 +229,7 @@ export declare const calendarRecipe: {
         };
         readonly medium: {
             readonly cellDiameter: 44;
-            readonly indicatorDiameter: 44;
+            readonly indicatorDiameter: number;
             readonly textVariant: "body";
             readonly glyph: "sm";
         };
@@ -231,6 +243,27 @@ export declare const calendarRecipe: {
     readonly day: {
         readonly radius: "full";
         readonly contentGap: 4;
+        readonly contentRowGap: 12;
+        /**
+         * Dot of a marked day (`isMarked`), `gap` under the number's line box (whose own leading already
+         * leaves about 5 under the digits) and drawn over the date circle, so it belongs to the number and the row
+         * keeps its height. Inside a selected circle it takes `selectedColor`; where the circle is
+         * too small to hold it (compact) it sits below and keeps `color`.
+         */
+        readonly marker: {
+            readonly diameter: 4;
+            readonly gap: 0;
+            readonly color: Readonly<{
+                source: "theme";
+                key: "primary";
+                alpha?: number;
+            }>;
+            readonly selectedColor: Readonly<{
+                source: "theme";
+                key: "onPrimary";
+                alpha?: number;
+            }>;
+        };
         readonly label: {
             readonly color: Readonly<{
                 source: "theme";
@@ -330,6 +363,25 @@ export declare function calendarFoldStep(view: Readonly<{
 }> | Readonly<{
     focusedMonth: string;
 }>;
+/** First and last day a folding calendar may show; the shape `calendarVisibleDateRange` returns. */
+export type CalendarBounds = Readonly<{
+    from: string;
+    to: string;
+}>;
+/**
+ * `calendarFoldStep` inside `bounds`: `null` when the week (folded) or month (unfolded) it would show lies wholly past the
+ * bound in that direction, so the header turns the arrow off (2026-12-23: 오늘야구's next arrow looked pressable on its last
+ * day and did nothing). A week or month that only straddles a bound stays reachable, and the step lands on its nearest day
+ * in bounds. A view already outside keeps the arrow that leads back. `weekStartsOn` matches `createCalendarMonthCells`.
+ */
+export declare function resolveCalendarFoldStep(view: Readonly<{
+    expanded: boolean;
+    selectedDate: string;
+    focusedMonth: string;
+}>, direction: -1 | 1, { bounds, weekStartsOn }?: Readonly<{
+    bounds?: CalendarBounds | undefined;
+    weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | undefined;
+}>): ReturnType<typeof calendarFoldStep> | null;
 /**
  * Calendar is `shared`, not `adaptive`: the grid is always visible inline
  * (no popup/Sheet choice to make). Web gets `grid` role + roving-tabindex

@@ -13,8 +13,8 @@ import type { ResolvedTheme } from "./colors.js";
  * 색이라 "3번 계열"에 쓰면 사용자가 경고로 읽는다.
  */
 export declare const datavizSeriesPalette: {
-    readonly light: readonly ["#2563eb", "#db2777", "#0d9488", "#b45309", "#7c3aed", "#0369a1", "#9d174d", "#4d7c0f"];
-    readonly dark: readonly ["#60a5fa", "#f472b6", "#2dd4bf", "#fbbf24", "#a78bfa", "#38bdf8", "#fb7185", "#a3e635"];
+    readonly light: readonly ["#0369a1", "#db2777", "#0d9488", "#b45309", "#7c3aed", "#2563eb", "#9d174d", "#4d7c0f"];
+    readonly dark: readonly ["#38bdf8", "#f472b6", "#2dd4bf", "#fbbf24", "#a78bfa", "#60a5fa", "#fb7185", "#a3e635"];
 };
 export declare const datavizSeriesCount: 8;
 /**
@@ -30,11 +30,11 @@ export declare function resolveDatavizSeriesColor(theme: ResolvedTheme, index: n
 export declare const datavizDivergingPalette: {
     readonly light: {
         readonly high: "#dc2626";
-        readonly low: "#2563eb";
+        readonly low: "#0369a1";
     };
     readonly dark: {
         readonly high: "#f87171";
-        readonly low: "#60a5fa";
+        readonly low: "#38bdf8";
     };
 };
 export declare function resolveDatavizDivergingColors(theme: ResolvedTheme): Readonly<{

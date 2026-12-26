@@ -50,7 +50,9 @@ export const TopBarActionGroup = forwardRef(function TopBarActionGroup({ actions
             "--hjm-top-bar-action-group-segment": `${recipe.segmentMinWidth}px`,
             "--hjm-top-bar-action-group-padding": `${recipe.paddingHorizontal}px`,
             "--hjm-top-bar-action-group-divider-height": `${recipe.divider.height}px`,
+            "--hjm-top-bar-action-group-labeled-padding": `${recipe.labeledSegment.paddingHorizontal}px`,
+            "--hjm-top-bar-action-group-labeled-gap": `${recipe.labeledSegment.gap}px`,
             ...style, ...layoutStyle,
-        }, children: actions.map((action, index) => _jsxs(Fragment, { children: [index > 0 ? _jsx("span", { "aria-hidden": "true", className: "hjm-top-bar-action-group__divider" }) : null, _jsx("button", { type: "button", className: "hjm-top-bar-action-group__action", "aria-label": action.accessibilityLabel, disabled: action.disabled, onClick: action.onClick, children: action.renderIcon({ color: "currentColor", size: iconRecipe.sizes[recipe.glyph], strokeWidth: recipe.iconStrokeWidth, disabled: action.disabled === true }) })] }, action.id)) });
+        }, children: actions.map((action, index) => _jsxs(Fragment, { children: [index > 0 ? _jsx("span", { "aria-hidden": "true", className: "hjm-top-bar-action-group__divider" }) : null, _jsxs("button", { type: "button", className: "hjm-top-bar-action-group__action", "aria-label": action.accessibilityLabel, "data-labeled": action.label !== undefined ? "" : undefined, disabled: action.disabled, onClick: action.onClick, children: [action.renderIcon({ color: "currentColor", size: iconRecipe.sizes[recipe.glyph], strokeWidth: recipe.iconStrokeWidth, disabled: action.disabled === true }), action.label !== undefined ? _jsx("span", { "aria-hidden": "true", className: "hjm-top-bar-action-group__label", children: action.label }) : null] })] }, action.id)) });
 });
 //# sourceMappingURL=top-bar.js.map

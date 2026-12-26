@@ -53,8 +53,12 @@ export function reconcileCheckboxSelection(items, current) {
  * Smallest scroll offset that shows an item inside a horizontal rail (SegmentedControl / CheckboxGroup
  * `overflow="scroll"`). `start`/`size` are the item's position and width in content coordinates; `inset` keeps
  * that much room around the item (focus ring, hit slop). Returns the current offset when the item is already shown.
+ * An item wider than the viewport cannot be shown whole: it always rests on its reading start, the right side in `rtl`
+ * (coordinates stay physical), so repeated calls agree instead of alternating between its two ends.
  */
-export function resolveScrollRevealOffset(offset, viewport, start, size, inset = 0) {
+export function resolveScrollRevealOffset(offset, viewport, start, size, inset = 0, direction = "ltr") {
+    if (size + 2 * inset > viewport)
+        return Math.max(0, direction === "rtl" ? start + size + inset - viewport : start - inset);
     if (start - inset < offset)
         return Math.max(0, start - inset);
     if (start + size + inset > offset + viewport)

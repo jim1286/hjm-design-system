@@ -33,26 +33,31 @@ export declare const headingRecipe: {
             readonly fontSize: 24;
             readonly lineHeight: 32;
             readonly fontWeight: "500";
+            readonly letterSpacing: -0.2;
         };
         readonly level2: {
             readonly fontSize: 24;
             readonly lineHeight: 32;
             readonly fontWeight: "500";
+            readonly letterSpacing: -0.2;
         };
         readonly level3: {
             readonly fontSize: 24;
             readonly lineHeight: 32;
             readonly fontWeight: "500";
+            readonly letterSpacing: -0.2;
         };
         readonly level4: {
             readonly fontSize: 20;
             readonly lineHeight: 28;
             readonly fontWeight: "500";
+            readonly letterSpacing: -0.2;
         };
         readonly level5: {
             readonly fontSize: 18;
             readonly lineHeight: 26;
             readonly fontWeight: "500";
+            readonly letterSpacing: -0.2;
         };
     };
     readonly color: Readonly<{

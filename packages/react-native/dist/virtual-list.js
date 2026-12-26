@@ -1,18 +1,26 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { useContext, useImperativeHandle, useRef, useState } from "react";
-import { FlatList, View } from "react-native";
+import { FlatList, RefreshControl, View } from "react-native";
+import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
 import { resolveVirtualListRowHeight, resolveVirtualWindow, validateListKeys } from "@hjmds/design-contracts/components/virtual-list";
 import { listRowRecipe } from "@hjmds/design-contracts/recipes";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { ScreenBodyInsetContext, ScreenBodyScrollContext } from "./internal/screen-body-inset.js";
-import { SheetScrollOwnershipContext } from "./internal/sheet-body-scroll.js";
+import { ContentBelowReporterContext, useContentBelowTracker } from "./internal/scroll-edge-fade.js";
+import { SheetBodyContext, SheetScrollOwnershipContext } from "./internal/sheet-body-scroll.js";
+import { useHjmNativeTheme } from "./provider.js";
+import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 /** FlatList owns recycling and native assistive scrolling; rowHeight must fit the host's current text scale. */
-export function VirtualList({ items, keyExtractor, renderItem, rowHeight: rowHeightProp, height, label, empty, overscan = 3, scrollRef }) {
+export function VirtualList({ items, keyExtractor, renderItem, rowHeight: rowHeightProp, height, label, empty, overscan = 3, scrollRef, onRefresh, refreshing = false, refreshLabel }) {
     const rowHeight = resolveVirtualListRowHeight(rowHeightProp);
     const bodyScroll = useContext(ScreenBodyScrollContext);
     const bodyInset = useContext(ScreenBodyInsetContext);
-    const inSheet = useContext(SheetScrollOwnershipContext) !== null;
+    // Two questions: whether a pull here is the sheet's, and whether a touch here must hold a sheet around it, which is
+    // also so in an overlay opened from that sheet.
+    const inSheetBody = useContext(SheetBodyContext);
+    const holdsSheet = useContext(SheetScrollOwnershipContext) !== null;
     const list = useRef(null);
     const [measured, setMeasured] = useState(null);
     useImperativeHandle(scrollRef, () => ({
@@ -21,17 +29,37 @@ export function VirtualList({ items, keyExtractor, renderItem, rowHeight: rowHei
         scrollToEnd: options => list.current?.scrollToEnd(options),
     }), []);
     const fill = height === undefined;
+    // Only the list that fills the screen body says whether content continues under the footer; a fixed-height one is not
+    // what the footer covers. The reporter is the nearest screen's, also inside a sheet: an overlay drops the covered one's.
+    const reportBelow = useContext(ContentBelowReporterContext);
+    const reports = fill && reportBelow !== null;
+    const below = useContentBelowTracker(reports ? reportBelow : null);
     // A screen-scrolled body wraps its children in an unbounded ScrollView: a filling list there gets no height and
     // would neither bound nor virtualise (2026-12-08 HJM extension design 2 §3). A fixed-height list stays allowed.
     if (fill && bodyScroll === "screen")
         throw new TypeError("VirtualList needs ScreenLayout scroll=\"content\"");
     if (fill && measured === 0)
         throw new TypeError("VirtualList without height needs a bounded slot");
+    if (onRefresh && !refreshLabel?.trim())
+        throw new TypeError("VirtualList onRefresh requires a localized refreshLabel");
+    // Both would answer the same downward pull.
+    if (onRefresh && inSheetBody)
+        throw new TypeError("VirtualList onRefresh conflicts with a Sheet's pull to dismiss");
+    if (onRefresh && bodyScroll === "screen")
+        throw new TypeError("VirtualList onRefresh needs ScreenLayout scroll=\"content\"; a scrolling screen refreshes through its own onRefresh");
     validateListKeys(items.map(keyExtractor), label);
     const viewport = fill ? measured : height;
-    // The first screenful is sized from the slot's first layout, so the fill list mounts after that layout.
+    // The first screenful is sized from the slot, so the fill list mounts once the slot is measured: before the first
+    // paint, or from the first layout where the slot was hidden. Only onLayout may say the slot has no height; a parent
+    // that is still measuring itself can answer 0 before the paint.
+    const slotRef = useRef(null);
+    useMeasureBeforePaint(slotRef, viewport === null, (frame) => { if (frame.height > 0)
+        setMeasured(frame.height); });
+    // A hidden slot (`display: none`) is 0 wide too; that is not an unbounded slot.
+    const measureSlot = ({ width, height: next }) => { if (width === 0 && next === 0)
+        return false; setMeasured(next); return true; };
     if (viewport === null)
-        return _jsx(View, { style: { flex: 1, minHeight: 0 }, onLayout: event => setMeasured(event.nativeEvent.layout.height) });
+        return _jsx(View, { ref: slotRef, style: { flex: 1, minHeight: 0 }, onLayout: event => { measureSlot(event.nativeEvent.layout); } });
     resolveVirtualWindow(items.length, rowHeight, viewport, 0, overscan);
     // FlatList clips its rows, so it keeps the shared ListRow bleed room (row text on the host's content edge, the row
     // fill not cut; 2026-10-17, as Web). Filling a `scroll="content"` body, it reaches across the body gutter as
@@ -41,6 +69,13 @@ export function VirtualList({ items, keyExtractor, renderItem, rowHeight: rowHei
     const frame = fill ? { flex: 1, minHeight: 0 } : { height, flexGrow: 0, flexShrink: 0 };
     return _jsx(FlatList, { ref: list, data: items, accessibilityLabel: label, keyExtractor: keyExtractor, style: { ...frame, ...room.viewport }, getItemLayout: (_data, index) => ({ length: rowHeight, offset: index * rowHeight, index }), 
         // Empty guidance occupies the viewport, not a zero-height first row.
-        contentContainerStyle: [room.content, items.length === 0 ? { flexGrow: 1, justifyContent: "center", alignItems: "center" } : undefined], initialNumToRender: Math.ceil(viewport / rowHeight) + overscan, ListEmptyComponent: _jsx(View, { children: empty }), ...(fill ? { onLayout: (event) => setMeasured(event.nativeEvent.layout.height) } : {}), ...(inSheet ? { renderScrollComponent: props => _jsx(SheetScrollView, { ...props }) } : {}), renderItem: ({ item, index }) => _jsx(View, { style: { height: rowHeight }, children: renderItem(item, index) }) });
+        contentContainerStyle: [room.content, items.length === 0 ? { flexGrow: 1, justifyContent: "center", alignItems: "center" } : undefined], initialNumToRender: Math.ceil(viewport / rowHeight) + overscan, ListEmptyComponent: _jsx(View, { children: empty }), ...(fill ? { onLayout: (event) => { if (measureSlot(event.nativeEvent.layout))
+                below.onViewport(event.nativeEvent.layout.height); } } : {}), ...(reports ? { onContentSizeChange: (_width, next) => below.onContent(next), onScroll: (event) => below.onOffset(event.nativeEvent.contentOffset.y), scrollEventThrottle: 16 } : {}), ...(onRefresh ? { refreshControl: _jsx(ListRefreshControl, { refreshing: refreshing, onRefresh: onRefresh, accessibilityLabel: refreshLabel }) } : {}), ...(holdsSheet ? { renderScrollComponent: props => _jsx(SheetScrollView, { ...props }) } : {}), renderItem: ({ item, index }) => _jsx(View, { style: { height: rowHeight }, children: renderItem(item, index) }) });
+}
+// The scroll view clones this element with `style` (and itself as `children` on Android); pass them on.
+function ListRefreshControl(props) {
+    const { palette } = useHjmNativeTheme();
+    const tint = resolveColorReference(screenPatternRecipe.refresh.tint, palette);
+    return _jsx(RefreshControl, { ...props, tintColor: tint, colors: [tint], progressBackgroundColor: resolveColorReference(screenPatternRecipe.refresh.background, palette) });
 }
 //# sourceMappingURL=virtual-list.js.map

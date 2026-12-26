@@ -3,7 +3,7 @@
 - 단계: 컴포넌트
 - 상태: 배포
 - 지원: Web · Native
-- 적용: 미게시(2.8.2 이후)
+- 적용: 2.9.0
 - 검토일: 2026-12-23
 - 근거: `src/content-transition.ts`(`contentTransitionMotion.icon`), Native `src/content-transition.tsx`, Web `src/icon-transition.tsx`. 독립 계약 문서 없음(supplemental)
 - 스토리북: `배포/컴포넌트/글자와 아이콘/아이콘 전환`

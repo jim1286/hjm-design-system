@@ -25,6 +25,6 @@ export type GestureSheetProps = {
     safeAreaInsets?: HjmNativeSafeAreaInsets;
 };
 /** Explicit gesture variant: it does not silently change the canonical Sheet. */
-export declare function GestureSheet({ open, onOpenChange, title, closeLabel, children, snapPoints, initialIndex, busy, safeAreaInsets }: GestureSheetProps): import("react").JSX.Element;
+export declare function GestureSheet({ open: opened, onOpenChange, title, closeLabel, children, snapPoints, initialIndex, busy, safeAreaInsets }: GestureSheetProps): import("react").JSX.Element;
 export {};
 //# sourceMappingURL=sheet-gesture.d.ts.map

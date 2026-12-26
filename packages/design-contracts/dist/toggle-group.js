@@ -1,5 +1,5 @@
 import { focusIndicatorContract } from "./component-contracts.js";
-import { control, radius, spacing } from "./foundations.js";
+import { control, fontWeight, radius, spacing } from "./foundations.js";
 import { semanticColors } from "./semantic-colors.js";
 import { reconcileCheckboxSelection, toggleCheckboxSelection, } from "./selection-helpers.js";
 function assertNonEmpty(value, field) {
@@ -40,15 +40,19 @@ export const toggleGroupRecipe = {
     },
     radius: radius.md,
     gap: spacing.xxs,
+    // chipRecipe's rule (2026-12-23): only the pressed item wears the strong outline and the heavier label. With the control
+    // outline on every item, a light gray plate was the only sign of what is on.
     idle: {
         background: semanticColors.canvas,
         color: semanticColors.content.body,
-        border: semanticColors.border.control,
+        border: semanticColors.border.default,
+        fontWeight: fontWeight.medium,
     },
     pressed: {
         background: semanticColors.selection.background,
         color: semanticColors.selection.content,
         border: semanticColors.selection.border,
+        fontWeight: fontWeight.semibold,
     },
     states: { focus: focusIndicatorContract },
 };

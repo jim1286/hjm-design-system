@@ -1,13 +1,16 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, } from "react";
+import { isBrowserChord } from "./internal/key-chord.js";
+import { CheckGlyph } from "./internal/lucide-glyph.js";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, } from "react";
 import { resolveDatavizSeriesColor } from "@hjmds/design-contracts/dataviz";
-import { resolveChartSummary, resolveChartCategoryTicks, prepareChartLineMorph, areaPath, chartRecipe, validateChartLegendLayout, describeChart, isChartNumber, linePath, nearestChartIndex, nearestScatterPoint, observedIndices, resolveBarGeometry, resolveLineGeometry, resolvePieGeometry, resolvePieVisibility, resolveRadarGeometry, resolveScatterGeometry, scaleLinear, seriesExtremes, splitSegments, stackValues, stepChartIndex, validateChartSeries, } from "@hjmds/design-contracts/components/chart";
-import { spacing, typography } from "@hjmds/design-contracts/foundations";
+import { resolveChartSummary, resolveChartCategoryLabels, prepareChartLineMorph, areaPath, chartRecipe, validateChartLegendLayout, describeChart, fitChartLabel, isChartNumber, linePath, nearestChartIndex, nearestScatterPoint, observedIndices, resolveBarGeometry, resolveLineGeometry, resolvePieGeometry, resolvePieVisibility, resolveRadarGeometry, resolveScatterGeometry, scaleLinear, seriesExtremes, splitSegments, stackValues, stepChartIndex, usesChartBrandSeries, validateChartSeries, chartBarPath, } from "@hjmds/design-contracts/components/chart";
+import { glyph, spacing, typography } from "@hjmds/design-contracts/foundations";
 import { useOptionalHjmTheme } from "./provider.js";
 import { classNames } from "./internal.js";
 import { ArrowRight, ArrowUp } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { isolateValue } from "./internal/isolate-value.js";
 /*
  * Web chart renderers (2026-10-14). Geometry, domains, stacking, gaps and the text alternative come
  * from `@hjmds/design-contracts/components/chart`; this file only paints plain SVG and translates
@@ -48,9 +51,14 @@ const chromeStyle = {
     "--hjm-chart-label-surface": cssColor(chrome.labelSurface),
     "--hjm-chart-label-content": cssColor(chrome.labelContent),
 };
-function useSeriesColor() {
+/**
+ * `tone` and the series count decide whether the one series takes the brand ink (`usesChartBrandSeries`). The brand ink
+ * is the provider's CSS variable, as the chrome colours, so a theme switch repaints without re-rendering.
+ */
+function useSeriesColor(tone = chartRecipe.defaults.tone, seriesCount = 0) {
     const theme = useOptionalHjmTheme()?.environment.theme ?? "light";
-    return useCallback((series, index) => series.color ?? resolveDatavizSeriesColor(theme, index), [theme]);
+    const brand = usesChartBrandSeries(tone, seriesCount) ? cssColor(chartRecipe.brandSeries) : null;
+    return useCallback((series, index) => series.color ?? brand ?? resolveDatavizSeriesColor(theme, index), [theme, brand]);
 }
 function useSvgId() {
     return useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -82,36 +90,61 @@ function useMeasuredWidth(fallback) {
     }, [node]);
     return [setNode, width];
 }
-/** Controlled/uncontrolled focus plus a transient scrub index (same model as the Native renderer). */
+/**
+ * Controlled/uncontrolled focus plus a transient scrub index (same model as the Native renderer).
+ *
+ * An uncontrolled selection is a category, not a position: when the data changes it follows its label (and which of
+ * equal labels) to the label's new index, so a re-ordered or extended bar morph keeps the reader's bar (Lucian 095).
+ * When the label is gone the selection ends for good and `onFocusChange(null)` reports it, as a release does. It used
+ * to stay stored while hidden, so a day picked in the 7-day view came back two periods later in 4 weeks after 13 and 26 weeks had no such
+ * day (2026-12-19 Utilverse trend screen). A product whose periods reuse a label for something else (the day "12. 13."
+ * and the week "12. 13.") knows that, not the chart: it controls `focusIndex`.
+ */
 function useFocus({ focusIndex, defaultFocusIndex = null, onFocusChange, holdOnRelease = false }, fallback, categories) {
     const categoryKey = (index) => index === null || categories?.[index] === undefined ? null : JSON.stringify([categories[index], categories.slice(0, index).filter(value => value === categories[index]).length]);
-    const selectedKey = useRef(categoryKey(defaultFocusIndex));
-    const [own, setOwn] = useState(defaultFocusIndex);
+    const [own, setOwn] = useState(() => ({ index: defaultFocusIndex, key: categoryKey(defaultFocusIndex) }));
     const [scrub, setScrub] = useState(null);
     const last = useRef(null);
-    const mapped = categories && selectedKey.current !== null ? categories.findIndex((_, index) => categoryKey(index) === selectedKey.current) : own;
+    /** The settled index the current scrub started from, so a scrub the page scroll takes over leaves no trace. */
+    const origin = useRef(null);
+    const released = useRef(false);
+    const mapped = categories && own.key !== null ? categories.findIndex((_, index) => categoryKey(index) === own.key) : own.index;
+    if (mapped === -1) {
+        // React's update-during-render pattern: the selection whose label is gone is dropped before anything is drawn.
+        if (focusIndex === undefined)
+            released.current = true;
+        setOwn({ index: null, key: null });
+    }
     const ownSelection = mapped === -1 ? null : mapped;
     const settled = focusIndex !== undefined ? (categories && (focusIndex === null || categories[focusIndex] === undefined) ? null : focusIndex) : ownSelection;
     const focus = scrub ?? settled ?? fallback;
+    useEffect(() => {
+        if (!released.current)
+            return;
+        released.current = false;
+        onFocusChange?.(null, { scrubbing: false });
+    }, [categories]);
     const set = useCallback((index, scrubbing) => {
         if (scrubbing) {
+            origin.current ??= { index: settled };
             setScrub(index);
             last.current = index;
         }
         else {
+            origin.current = null;
             setScrub(null);
-            if (focusIndex === undefined) {
-                selectedKey.current = categoryKey(index);
-                setOwn(index);
-            }
+            if (focusIndex === undefined)
+                setOwn({ index, key: categoryKey(index) });
         }
         onFocusChange?.(index, { scrubbing });
-    }, [focusIndex, onFocusChange, categories]);
+    }, [focusIndex, onFocusChange, categories, settled]);
     const release = useCallback(() => set(holdOnRelease ? last.current : null, false), [set, holdOnRelease]);
-    return { focus, scrubbing: scrub !== null, set, release };
+    const cancel = useCallback(() => { if (origin.current)
+        set(origin.current.index, false); }, [set]);
+    return { focus, scrubbing: scrub !== null, set, release, cancel };
 }
 /** Press-and-drag; the pointer is captured so a drag that leaves the plot keeps scrubbing. */
-function useScrub(pick, onScrub, onEnd) {
+function useScrub(pick, onScrub, onEnd, onCancel) {
     const active = useRef(null);
     const at = (event) => {
         const rect = event.currentTarget.getBoundingClientRect();
@@ -136,11 +169,12 @@ function useScrub(pick, onScrub, onEnd) {
             active.current = null;
             onEnd();
         },
+        // The browser cancels the pointer when a touch turns into a page scroll: that is not a selection (2026-12-22).
         onPointerCancel(event) {
             if (active.current !== event.pointerId)
                 return;
             active.current = null;
-            onEnd();
+            onCancel();
         },
     };
 }
@@ -150,6 +184,8 @@ function valueText(categories, series, index, format, missing) {
 }
 /** Arrow/Home/End stepping over observed indices only; returns undefined for unrelated keys. */
 function keyStep(event, available, focus, nextKeys, previousKeys) {
+    if (isBrowserChord(event))
+        return undefined;
     if (nextKeys.includes(event.key))
         return stepChartIndex(available, focus, 1);
     if (previousKeys.includes(event.key))
@@ -163,7 +199,7 @@ function keyStep(event, available, focus, nextKeys, previousKeys) {
 function CursorBubble({ x, width, text }) {
     // Clamped like the Native bubble so the label never leaves the plot.
     const half = 44, center = Math.min(width - half, Math.max(half, x));
-    return _jsx("span", { className: "hjm-chart__bubble", "aria-hidden": "true", style: { left: center }, children: text });
+    return _jsx("span", { className: "hjm-chart__bubble", "aria-hidden": "true", style: { left: center }, children: isolateValue(text) });
 }
 // Paths/rectangles update their host attributes directly; values, axes and accessibility
 // always come from the latest real data. No per-frame React reconciliation.
@@ -204,22 +240,23 @@ function MotionLinePath({ points, lower, floor, curve, animate, ...rest }) {
     }, [signature, animate, reducedMotion]);
     return _jsx("path", { ...rest, ref: node, d: path(points, floor, lower) });
 }
-function MotionBar({ bar, animate, vertical = true, rounded = true, ...rest }) {
+function MotionBar({ bar, animate, vertical, layout, ...rest }) {
     const reducedMotion = useOptionalHjmTheme()?.environment.reducedMotion;
     const node = useRef(null), previous = useRef(null);
-    const signature = JSON.stringify([bar, vertical, rounded]);
+    const pathOf = (box) => chartBarPath(box, { radius: chartRecipe.bar.radius, vertical, layout, outerEnd: bar.outerEnd, negative: bar.value < 0 });
+    const signature = JSON.stringify([bar, vertical, layout]);
     useLayoutEffect(() => {
         const before = previous.current;
         previous.current = bar;
         if (!animate || reducedMotion || !before || document.hidden) {
-            node.current?.setAttribute("d", barPath(bar, vertical, bar.value < 0, rounded));
+            node.current?.setAttribute("d", pathOf(bar));
             return;
         }
         let frame = 0, start;
         const paint = (t) => {
             const value = { ...bar, x: before.x + (bar.x - before.x) * t, y: before.y + (bar.y - before.y) * t, width: before.width + (bar.width - before.width) * t, height: before.height + (bar.height - before.height) * t };
             previous.current = value;
-            node.current?.setAttribute("d", barPath(value, vertical, value.value < 0, rounded));
+            node.current?.setAttribute("d", pathOf(value));
         };
         const tick = (now) => { start ??= now; const t = Math.min(1, (now - start) / 220); paint(1 - (1 - t) ** 3); if (t < 1)
             frame = requestAnimationFrame(tick); };
@@ -232,25 +269,25 @@ function MotionBar({ bar, animate, vertical = true, rounded = true, ...rest }) {
         document.addEventListener("visibilitychange", visibility);
         return () => { cancelAnimationFrame(frame); document.removeEventListener("visibilitychange", visibility); };
     }, [signature, animate, reducedMotion]);
-    return _jsx("path", { ...rest, ref: node, d: barPath(bar, vertical, bar.value < 0, rounded) });
+    return _jsx("path", { ...rest, ref: node, d: pathOf(bar) });
 }
 function FixedChartSummary({ data, colorOf, format, missingLabel, compact }) {
-    return _jsxs("div", { className: "hjm-chart__summary", "data-compact": compact || undefined, children: [_jsxs("span", { className: "hjm-chart__summary-label", children: [data.label, data.category === null ? "" : ` · ${data.category}`] }), _jsx("span", { className: "hjm-chart__summary-value", children: data.value === null ? missingLabel : format(data.value) }), data.items.length > 1 && _jsx(ChartLegend, { layout: "stack", items: data.items.map(item => ({ id: item.series.id, label: item.series.label, color: colorOf(item.series, item.index), value: item.value === null ? missingLabel : format(item.value) })) })] });
+    return _jsxs("div", { className: "hjm-chart__summary", "data-compact": compact || undefined, children: [_jsxs("span", { className: "hjm-chart__summary-label", children: [data.label, data.category === null ? "" : ` · ${data.category}`] }), _jsx("span", { className: "hjm-chart__summary-value", children: isolateValue(data.value === null ? missingLabel : format(data.value)) }), data.items.length > 1 && _jsx(ChartLegend, { layout: "stack", items: data.items.map(item => ({ id: item.series.id, label: item.series.label, color: colorOf(item.series, item.index), value: item.value === null ? missingLabel : format(item.value) })) })] });
 }
 function FixedChartExtremes({ data, labels, format }) {
-    return _jsxs("div", { className: "hjm-chart__summary-extremes", children: [data.high && _jsx("span", { children: `${data.primary.label} · ${labels.high} ${data.high.category} ${format(data.high.value)}` }), data.low && _jsx("span", { children: `${data.primary.label} · ${labels.low} ${data.low.category} ${format(data.low.value)}` })] });
+    return _jsxs("div", { className: "hjm-chart__summary-extremes", children: [data.high && _jsxs("span", { children: [`${data.primary.label} · ${labels.high} ${data.high.category} `, isolateValue(format(data.high.value))] }), data.low && _jsxs("span", { children: [`${data.primary.label} · ${labels.low} ${data.low.category} `, isolateValue(format(data.low.value))] })] });
 }
 /** Cartesian series legend: names and colors only, since values follow focus in the summary or cursor. */
 function SeriesLegend({ series, colorOf }) {
     return _jsx(ChartLegend, { layout: "inline", items: series.map((item, s) => ({ id: item.id, label: item.label, color: colorOf(item, s) })) });
 }
-export function LineChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height = chartRecipe.heights.regular, width: fallbackWidth = 320, curve = "linear", missingConnection = "none", area, stacked = false, invert = false, domain, includeZero, referenceValue, extremes, summary, showLegend, showAxis = !!summary, valueAxis = false, ticks: tickOverride, cursorLabel, animateChanges = false, scrubEmphasis, className, layoutStyle, ...focusProps }) {
+export function LineChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height = chartRecipe.heights.regular, width: fallbackWidth = 320, curve = "linear", missingConnection = "none", area, stacked = false, invert = false, domain, includeZero, referenceValue, extremes, summary, showLegend, showAxis = !!summary, valueAxis = false, ticks: tickOverride, cursorLabel, animateChanges = false, scrubEmphasis, tone, className, layoutStyle, ...focusProps }) {
     validateChartSeries(categories, series);
-    const colorOf = useSeriesColor(), id = useSvgId(), descriptionId = `${id}-description`;
+    const colorOf = useSeriesColor(tone, series.length), id = useSvgId(), descriptionId = `${id}-description`;
     const [measure, width] = useMeasuredWidth(fallbackWidth);
     const labelFontSize = useChartLabelFontSize(), labelled = showAxis || valueAxis;
     const available = useMemo(() => observedIndices(series), [series]);
-    const { focus, scrubbing, set, release } = useFocus({ ...focusProps, holdOnRelease: focusProps.holdOnRelease ?? !!summary }, available.at(-1) ?? null, categories);
+    const { focus, scrubbing, set, release, cancel } = useFocus({ ...focusProps, holdOnRelease: focusProps.holdOnRelease ?? !!summary }, available.at(-1) ?? null, categories);
     // The persistent cursor bubble occupies the top row. Reserve it in the geometry,
     // plus room below the low point, so neither extreme label is covered or clipped.
     const insets = useMemo(() => {
@@ -267,7 +304,7 @@ export function LineChart({ categories, series, accessibilityLabel, formatValue,
         ...(labelled ? { valueLabels: { format: formatValue, fontSize: labelFontSize, ticks: tickOverride } } : {}),
     }), [categories, series, width, height, insets, invert, stacked, domain, includeZero, labelled, formatValue, labelFontSize, tickOverride]);
     // Release returns to the default (latest) focus unless holdOnRelease keeps the scrubbed point.
-    const handlers = useScrub((x) => nearestChartIndex(g.xs, x, available), (index) => set(index, true), release);
+    const handlers = useScrub((x) => nearestChartIndex(g.xs, x, available), (index) => set(index, true), release, cancel);
     const showArea = area ?? series.length === 1;
     const reference = referenceValue === "first" ? series[0]?.values.find(isChartNumber) : referenceValue;
     const summaryData = summary ? resolveChartSummary(categories, series, focus, summary) : null;
@@ -307,63 +344,38 @@ export function LineChart({ categories, series, accessibilityLabel, formatValue,
                                 // Place extrema on opposite sides even in a compressed, inverted rank domain.
                                 const dy = index === (invert ? marks.min : marks.max) ? -10 : 16;
                                 return (_jsx("text", { className: "hjm-chart__label hjm-chart__extreme", x: Math.min(g.plot.right - 4, Math.max(g.plot.left + 4, p.x)), y: Math.max(10, Math.min(height - 2, p.y + dy)), textAnchor: p.x < width * 0.2 ? "start" : p.x > width * 0.8 ? "end" : "middle", children: `${label} ${formatValue(p.value)}` }, label));
-                            }) : null, showAxis && resolveChartCategoryTicks(categories, g.plot.right - g.plot.left).map(index => _jsx("text", { className: "hjm-chart__label", x: g.xs[index], y: height - 4, textAnchor: index === 0 ? "start" : index === categories.length - 1 ? "end" : "middle", children: categories[index] }, index))] }), !summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && g.xs[focus] !== undefined ? _jsx(CursorBubble, { x: g.xs[focus], width: width, text: cursorLabel?.(focus) ?? categories[focus] }) : null] }), summaryData && extremes && _jsx(FixedChartExtremes, { data: summaryData, labels: extremes, format: formatValue }), _jsx("p", { id: descriptionId, className: "hjm-visually-hidden", children: describeChart(categories, series, formatValue, missingLabel) })] }));
+                            }) : null, showAxis && resolveChartCategoryLabels(categories, g.xs, [0, width], labelFontSize).map(({ index, x }) => _jsx("text", { className: "hjm-chart__label", x: x, y: height - 4, textAnchor: "middle", children: categories[index] }, index))] }), !summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && g.xs[focus] !== undefined ? _jsx(CursorBubble, { x: g.xs[focus], width: width, text: cursorLabel?.(focus) ?? categories[focus] }) : null] }), summaryData && extremes && _jsx(FixedChartExtremes, { data: summaryData, labels: extremes, format: formatValue }), _jsx("p", { id: descriptionId, className: "hjm-visually-hidden", children: describeChart(categories, series, formatValue, missingLabel) })] }));
 }
-/** Rounds only the value end of a bar so stacks read as one column. */
-function barPath(bar, vertical, negative, round) {
-    const { x, y, width: w, height: h } = bar;
-    const r = round ? Math.min(chartRecipe.bar.radius, vertical ? w / 2 : h / 2, vertical ? h : w) : 0;
-    const n = (value) => Number(value.toFixed(2));
-    if (r <= 0)
-        return `M${n(x)},${n(y)}h${n(w)}v${n(h)}h${n(-w)}Z`;
-    if (vertical && !negative)
-        return `M${n(x)},${n(y + h)}V${n(y + r)}Q${n(x)},${n(y)} ${n(x + r)},${n(y)}H${n(x + w - r)}Q${n(x + w)},${n(y)} ${n(x + w)},${n(y + r)}V${n(y + h)}Z`;
-    if (vertical)
-        return `M${n(x)},${n(y)}H${n(x + w)}V${n(y + h - r)}Q${n(x + w)},${n(y + h)} ${n(x + w - r)},${n(y + h)}H${n(x + r)}Q${n(x)},${n(y + h)} ${n(x)},${n(y + h - r)}Z`;
-    if (!negative)
-        return `M${n(x)},${n(y)}H${n(x + w - r)}Q${n(x + w)},${n(y)} ${n(x + w)},${n(y + r)}V${n(y + h - r)}Q${n(x + w)},${n(y + h)} ${n(x + w - r)},${n(y + h)}H${n(x)}Z`;
-    return `M${n(x + w)},${n(y)}V${n(y + h)}H${n(x + r)}Q${n(x)},${n(y + h)} ${n(x)},${n(y + h - r)}V${n(y + r)}Q${n(x)},${n(y)} ${n(x + r)},${n(y)}Z`;
-}
-export function BarChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height, width: fallbackWidth = 320, orientation = "vertical", layout = "grouped", domain, summary, showLegend, showAxis = !!summary, showValues = false, animateChanges = false, className, layoutStyle, ...focusProps }) {
+export function BarChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height, width: fallbackWidth = 320, orientation = "vertical", layout = "grouped", domain, summary, showLegend, showAxis = !!summary, showValues = false, cursorLabel, animateChanges = false, tone, className, layoutStyle, ...focusProps }) {
     validateChartSeries(categories, series);
-    const colorOf = useSeriesColor(), id = useSvgId(), descriptionId = `${id}-description`;
+    const colorOf = useSeriesColor(tone, series.length), id = useSvgId(), descriptionId = `${id}-description`;
     const [measure, width] = useMeasuredWidth(fallbackWidth);
     const labelFontSize = useChartLabelFontSize();
     const vertical = orientation === "vertical", valueAxis = showAxis && vertical;
     // Horizontal bars grow with the category count so labels never overlap (same rule as Native).
     const resolvedHeight = height ?? (vertical ? chartRecipe.heights.regular : Math.max(chartRecipe.heights.compact, categories.length * 36 + spacing.lg));
     const available = useMemo(() => observedIndices(series), [series]);
-    const { focus, scrubbing, set } = useFocus(focusProps, summary ? available.at(-1) ?? null : null, categories);
+    const { focus, scrubbing, set, cancel } = useFocus(focusProps, summary ? available.at(-1) ?? null : null, categories);
     const summaryData = summary ? resolveChartSummary(categories, series, focus, summary) : null;
-    const insets = vertical
-        ? (showAxis ? chartRecipe.insets.axis : { ...chartRecipe.insets.plot, bottom: spacing.lg })
-        : { top: spacing.xs, right: showValues ? 48 : spacing.sm, bottom: spacing.xs, left: 72 };
+    // The persistent bubble over a pressed vertical bar takes the top row, reserved as LineChart's is (same rule as Native).
+    const bubbleRow = vertical && !summary && focusProps.showFocusLabel ? spacing.xxxl : 0;
+    const insets = useMemo(() => vertical
+        ? (showAxis ? { ...chartRecipe.insets.axis, top: chartRecipe.insets.axis.top + bubbleRow } : { ...chartRecipe.insets.plot, top: chartRecipe.insets.plot.top + bubbleRow, bottom: spacing.lg })
+        // Horizontal: the geometry sizes the category name gutter (categoryLabels), as Native. A fixed 72px left empty room
+        // beside short names, and longer ones ran out of the chart's start edge.
+        : { top: spacing.xs, right: spacing.sm, bottom: spacing.xs, left: spacing.xs }, [vertical, showAxis, bubbleRow]);
+    // Horizontal value labels past the bar ends: the geometry sizes the right gutter to the widest one (barEndGutter).
+    const endLabels = showValues && !vertical;
     const g = useMemo(() => resolveBarGeometry({ categories, series, width, height: resolvedHeight, insets, orientation, layout, ...(domain ? { domain } : {}),
-        ...(valueAxis ? { valueLabels: { format: formatValue, fontSize: labelFontSize } } : {}) }), [categories, series, width, resolvedHeight, insets, orientation, layout, domain, valueAxis, formatValue, labelFontSize]);
+        ...(valueAxis ? { valueLabels: { format: formatValue, fontSize: labelFontSize } } : {}),
+        ...(showValues ? { barValueLabels: { format: formatValue, fontSize: labelFontSize } } : {}),
+        // Vertical: room for the end labels to sit centred on their bars; horizontal: the start gutter for the names.
+        categoryLabels: { fontSize: labelFontSize } }), [categories, series, width, resolvedHeight, insets, orientation, layout, domain, valueAxis, showValues, formatValue, labelFontSize]);
     const categoryKeys = useMemo(() => {
         const occurrences = new Map();
         return categories.map(label => { const occurrence = occurrences.get(label) ?? 0; occurrences.set(label, occurrence + 1); return JSON.stringify([label, occurrence]); });
     }, [categories]);
-    // Only the outermost segment of each stack (per sign) gets rounded corners.
-    const outer = useMemo(() => {
-        if (layout !== "stacked")
-            return null;
-        const stacks = stackValues(series), result = new Set();
-        categories.forEach((_, i) => {
-            let positive = -1, negative = -1;
-            series.forEach((item, s) => { const v = item.values[i]; if (!isChartNumber(v) || !stacks[s][i])
-                return; if (v >= 0)
-                positive = s;
-            else
-                negative = s; });
-            if (positive >= 0)
-                result.add(`${positive}-${i}`);
-            if (negative >= 0)
-                result.add(`${negative}-${i}`);
-        });
-        return result;
-    }, [categories, series, layout]);
-    const handlers = useScrub((x, y) => nearestChartIndex(g.centers, vertical ? x : y, available), (index) => set(index, true), () => set(focus, false));
+    const handlers = useScrub((x, y) => nearestChartIndex(g.centers, vertical ? x : y, available), (index) => set(index, true), () => set(focus, false), cancel);
     const onKeyDown = (event) => {
         if (event.key === "Escape" && focus !== null) {
             event.preventDefault();
@@ -381,19 +393,20 @@ export function BarChart({ categories, series, accessibilityLabel, formatValue, 
     const totals = layout === "stacked" && showValues
         ? categories.map((_, i) => series.reduce((sum, item) => sum + (isChartNumber(item.values[i]) ? item.values[i] : 0), 0))
         : null;
-    return (_jsxs("div", { ref: measure, className: classNames("hjm-chart", "hjm-chart--bar", className), style: { ...chromeStyle, ...layoutStyle }, "data-orientation": orientation, "data-scrubbing": scrubbing || undefined, children: [summaryData && _jsx(FixedChartSummary, { compact: summary?.compact, data: summaryData, colorOf: colorOf, format: formatValue, missingLabel: missingLabel }), (showLegend ?? (!summary && series.length > 1)) && _jsx(SeriesLegend, { series: series, colorOf: colorOf }), _jsxs("div", { className: "hjm-chart__plot", role: "slider", tabIndex: 0, "aria-label": accessibilityLabel, "aria-describedby": descriptionId, "aria-orientation": vertical ? "horizontal" : "vertical", "aria-valuemin": 0, "aria-valuemax": Math.max(0, categories.length - 1), "aria-valuenow": focus ?? 0, "aria-valuetext": focus === null ? accessibilityLabel : valueText(categories, series, focus, formatValue, missingLabel), style: { blockSize: resolvedHeight }, onKeyDown: onKeyDown, ...handlers, children: [_jsxs("svg", { width: width, height: resolvedHeight, viewBox: `0 0 ${width} ${resolvedHeight}`, "aria-hidden": "true", focusable: "false", children: [g.ticks.map((tick) => vertical
+    return (_jsxs("div", { ref: measure, className: classNames("hjm-chart", "hjm-chart--bar", className), style: { ...chromeStyle, ...layoutStyle }, "data-orientation": orientation, "data-scrubbing": scrubbing || undefined, children: [summaryData && _jsx(FixedChartSummary, { compact: summary?.compact, data: summaryData, colorOf: colorOf, format: formatValue, missingLabel: missingLabel }), (showLegend ?? (!summary && series.length > 1)) && _jsx(SeriesLegend, { series: series, colorOf: colorOf }), _jsxs("div", { className: "hjm-chart__plot", role: "slider", tabIndex: 0, "aria-label": accessibilityLabel, "aria-describedby": descriptionId, "aria-orientation": vertical ? "horizontal" : "vertical", "aria-valuemin": 0, "aria-valuemax": Math.max(0, categories.length - 1), "aria-valuenow": focus ?? 0, "aria-valuetext": focus === null ? accessibilityLabel : valueText(categories, series, focus, formatValue, missingLabel), style: { blockSize: resolvedHeight }, onKeyDown: onKeyDown, ...handlers, children: [_jsxs("svg", { width: width, height: resolvedHeight, viewBox: `0 0 ${width} ${resolvedHeight}`, "aria-hidden": "true", focusable: "false", children: [endLabels ? null : g.ticks.map((tick) => vertical
                                 ? _jsx("line", { className: "hjm-chart__grid", x1: g.plot.left, x2: g.plot.right, y1: g.value(tick), y2: g.value(tick) }, tick)
-                                : _jsx("line", { className: "hjm-chart__grid", y1: g.plot.top, y2: g.plot.bottom, x1: g.value(tick), x2: g.value(tick) }, tick)), valueAxis ? g.ticks.map((tick) => _jsx("text", { className: "hjm-chart__label", x: g.plot.left - chartRecipe.axis.labelGap, y: g.value(tick), dominantBaseline: "middle", textAnchor: "end", children: formatValue(tick) }, `t${tick}`)) : null, g.bars.map((bar) => (_jsx(MotionBar, { bar: bar, animate: animateChanges && g.bars.length <= 200, vertical: vertical, rounded: outer ? outer.has(`${bar.seriesIndex}-${bar.index}`) : true, className: "hjm-chart__bar", "data-index": bar.index, fill: colorOf(series[bar.seriesIndex], bar.seriesIndex), opacity: focus === null || focus === bar.index ? 1 : chartRecipe.bar.restOpacity }, `${series[bar.seriesIndex].id}-${categoryKeys[bar.index]}`))), showValues && layout === "grouped" ? g.bars.map((bar) => (_jsx("text", { className: "hjm-chart__label hjm-chart__value", x: vertical ? bar.x + bar.width / 2 : bar.x + bar.width + 4, y: vertical ? bar.y - 4 : bar.y + bar.height / 2, dominantBaseline: vertical ? undefined : "middle", textAnchor: vertical ? "middle" : "start", children: formatValue(bar.value) }, `v${bar.seriesIndex}-${bar.index}`))) : null, totals ? totals.map((total, i) => {
+                                : _jsx("line", { className: "hjm-chart__grid", y1: g.plot.top, y2: g.plot.bottom, x1: g.value(tick), x2: g.value(tick) }, tick)), valueAxis ? g.ticks.map((tick) => _jsx("text", { className: "hjm-chart__label", x: g.plot.left - chartRecipe.axis.labelGap, y: g.value(tick), dominantBaseline: "middle", textAnchor: "end", children: formatValue(tick) }, `t${tick}`)) : null, g.bars.map((bar) => (_jsx(MotionBar, { bar: bar, animate: animateChanges && g.bars.length <= 200, vertical: vertical, layout: layout, className: "hjm-chart__bar", "data-index": bar.index, 
+                                // Mixed into the ground, not transparent: the grid lines showed through a resting bar (resolveChartRestFill).
+                                fill: focus === null || focus === bar.index ? colorOf(series[bar.seriesIndex], bar.seriesIndex)
+                                    : `color-mix(in srgb, ${colorOf(series[bar.seriesIndex], bar.seriesIndex)} ${chartRecipe.bar.restOpacity * 100}%, var(--hjm-color-bg))` }, `${series[bar.seriesIndex].id}-${categoryKeys[bar.index]}`))), showValues && layout === "grouped" && g.valueLabelsFit ? g.bars.map((bar) => (_jsx("text", { className: "hjm-chart__label hjm-chart__value", x: vertical ? bar.x + bar.width / 2 : bar.x + bar.width + chartRecipe.bar.valueGap, y: vertical ? bar.y - chartRecipe.bar.valueGap : bar.y + bar.height / 2, dominantBaseline: vertical ? undefined : "middle", textAnchor: vertical ? "middle" : "start", children: formatValue(bar.value) }, `v${bar.seriesIndex}-${bar.index}`))) : null, totals ? totals.map((total, i) => {
                                 if (!available.includes(i))
                                     return null;
                                 const end = g.value(Math.max(0, ...stackValues(series).map((row) => row[i]?.[1] ?? 0)));
-                                return (_jsx("text", { className: "hjm-chart__label hjm-chart__value", x: vertical ? g.centers[i] : end + 4, y: vertical ? end - 4 : g.centers[i], dominantBaseline: vertical ? undefined : "middle", textAnchor: vertical ? "middle" : "start", children: formatValue(total) }, `total${i}`));
-                            }) : null, categories.map((category, i) => vertical
-                                ? (categories.length <= 12 || i % Math.ceil(categories.length / 12) === 0)
-                                    ? _jsx("text", { className: "hjm-chart__label", "data-focused": focus === i || undefined, x: g.centers[i], y: resolvedHeight - 4, textAnchor: "middle", children: category }, `c${i}`)
-                                    : null
-                                : _jsx("text", { className: "hjm-chart__label", "data-focused": focus === i || undefined, x: g.plot.left - 8, y: g.centers[i], dominantBaseline: "middle", textAnchor: "end", children: category }, `c${i}`))] }), !summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && vertical && g.centers[focus] !== undefined
-                        ? _jsx(CursorBubble, { x: g.centers[focus], width: width, text: valueText(categories, series, focus, formatValue, missingLabel) })
+                                return (_jsx("text", { className: "hjm-chart__label hjm-chart__value", x: vertical ? g.centers[i] : end + chartRecipe.bar.valueGap, y: vertical ? end - 4 : g.centers[i], dominantBaseline: vertical ? undefined : "middle", textAnchor: vertical ? "middle" : "start", children: formatValue(total) }, `total${i}`));
+                            }) : null, vertical
+                                ? resolveChartCategoryLabels(categories, g.centers, [0, width], labelFontSize).map(({ index: i, x }) => _jsx("text", { className: "hjm-chart__label", "data-focused": focus === i || undefined, x: x, y: resolvedHeight - 4, textAnchor: "middle", children: categories[i] }, `c${i}`))
+                                : categories.map((category, i) => _jsx("text", { className: "hjm-chart__label", "data-focused": focus === i || undefined, x: g.plot.left - chartRecipe.bar.categoryGap, y: g.centers[i], dominantBaseline: "middle", textAnchor: "end", children: fitChartLabel(category, labelFontSize, g.categoryLabelWidth) }, `c${i}`))] }), !summary && (scrubbing || focusProps.showFocusLabel) && focus !== null && vertical && g.centers[focus] !== undefined
+                        ? _jsx(CursorBubble, { x: g.centers[focus], width: width, text: cursorLabel?.(focus) ?? valueText(categories, series, focus, formatValue, missingLabel) })
                         : null] }), _jsx("p", { id: descriptionId, className: "hjm-visually-hidden", children: describeChart(categories, series, formatValue, missingLabel) })] }));
 }
 /** Swatch + label (+ value). Color is never the only encoding: every row carries its label. */
@@ -401,9 +414,9 @@ export function ChartLegend({ items, selectedId, onSelect, exclusion, layout: la
     const layout = layoutProp ?? (onSelect ? "stack" : "inline");
     validateChartLegendLayout(layout);
     return (_jsx("ul", { className: classNames("hjm-chart-legend", className), style: { ...chromeStyle, ...layoutStyle }, "data-interactive": onSelect ? "" : undefined, "data-layout": layout, children: items.map((item) => {
-            const content = (_jsxs(_Fragment, { children: [_jsx("span", { className: "hjm-chart-legend__swatch", "aria-hidden": "true", style: { background: item.color } }), _jsx("span", { className: "hjm-chart-legend__label", children: item.label }), item.value !== undefined ? _jsx("span", { className: "hjm-chart-legend__value", children: item.value }) : null] }));
+            const content = (_jsxs(_Fragment, { children: [_jsx("span", { className: "hjm-chart-legend__swatch", "aria-hidden": "true", style: { background: item.color, ...(item.outlineColor === undefined ? {} : { boxShadow: `inset 0 0 0 1px ${item.outlineColor}` }) } }), _jsx("span", { className: "hjm-chart-legend__label", children: item.label }), item.value !== undefined ? _jsx("span", { className: "hjm-chart-legend__value", children: isolateValue(item.value) }) : null] }));
             const dimmed = selectedId != null && selectedId !== item.id;
-            return (_jsxs("li", { className: "hjm-chart-legend__item", "data-dimmed": dimmed || undefined, children: [exclusion ? _jsx("input", { type: "checkbox", checked: !exclusion.excludedIds.includes(item.id), "aria-label": exclusion.label(item, !exclusion.excludedIds.includes(item.id)), onChange: () => exclusion.onToggle(item.id) }) : null, onSelect ? (_jsx("button", { type: "button", className: "hjm-chart-legend__button", "aria-pressed": selectedId === item.id, onClick: () => onSelect(selectedId === item.id ? null : item.id), children: content })) : content] }, item.id));
+            return (_jsxs("li", { className: "hjm-chart-legend__item", "data-dimmed": dimmed || undefined, children: [exclusion ? _jsxs("label", { className: "hjm-chart-legend__include", children: [_jsx("input", { type: "checkbox", className: "hjm-choice__input", checked: !exclusion.excludedIds.includes(item.id), "aria-label": exclusion.label(item, !exclusion.excludedIds.includes(item.id)), onChange: () => exclusion.onToggle(item.id) }), _jsx("span", { className: "hjm-choice__indicator", "data-kind": "checkbox", "data-state": exclusion.excludedIds.includes(item.id) ? "unchecked" : "checked", "aria-hidden": "true", children: _jsx(CheckGlyph, { state: !exclusion.excludedIds.includes(item.id) }) })] }) : null, onSelect ? (_jsx("button", { type: "button", className: "hjm-chart-legend__button", "aria-pressed": selectedId === item.id, onClick: () => onSelect(selectedId === item.id ? null : item.id), children: content })) : content] }, item.id));
         }) }));
 }
 export function PieChart({ data, accessibilityLabel, formatValue, donut = true, size = 180, centerContent, selectedId, defaultSelectedId = null, onSelect, showLegend = true, exclusion, className, layoutStyle, }) {
@@ -459,16 +472,20 @@ export function PieChart({ data, accessibilityLabel, formatValue, donut = true, 
 export function RadarChart({ categories, series, accessibilityLabel, formatValue, missingLabel, domain, levels = chartRecipe.radar.levels, size = 240, showLegend, className, layoutStyle, }) {
     validateChartSeries(categories, series);
     const colorOf = useSeriesColor(), id = useSvgId(), descriptionId = `${id}-description`;
-    // Room around the polygon for axis labels (same reservation as Native).
-    const pad = 44, center = size / 2;
-    const g = resolveRadarGeometry({ categories, series, cx: center, cy: center, radius: center - pad, levels, ...(domain ? { domain } : {}) });
-    return (_jsxs("div", { className: classNames("hjm-chart", "hjm-chart--radar", className), style: { ...chromeStyle, ...layoutStyle }, children: [_jsx("div", { className: "hjm-chart__radar", role: "img", "aria-label": accessibilityLabel, "aria-describedby": descriptionId, style: { inlineSize: size, blockSize: size }, children: _jsxs("svg", { width: size, height: size, viewBox: `0 0 ${size} ${size}`, "aria-hidden": "true", focusable: "false", children: [g.rings.map((ring, i) => _jsx("path", { className: "hjm-chart__grid", d: ring, fill: "none" }, i)), g.axes.map((axis) => _jsx("line", { className: "hjm-chart__grid", x1: center, y1: center, x2: axis.end.x, y2: axis.end.y }, axis.index)), g.polygons.map((polygon) => {
-                            const color = colorOf(series[polygon.seriesIndex], polygon.seriesIndex);
-                            return (_jsxs("g", { "data-series": series[polygon.seriesIndex].id, children: [_jsx("path", { className: "hjm-chart__polygon", d: polygon.path, fill: color, fillOpacity: chartRecipe.radar.fillOpacity, stroke: color, strokeWidth: chartRecipe.radar.strokeWidth, strokeLinejoin: "round" }), polygon.points.map((p) => p.value !== null ? _jsx("circle", { cx: p.x, cy: p.y, r: 3, fill: color }, p.index) : null)] }, polygon.seriesIndex));
-                        }), g.axes.map((axis) => {
-                            const first = series[0]?.values[axis.index];
-                            return (_jsxs("g", { children: [_jsx("text", { className: "hjm-chart__label hjm-chart__axis-name", x: axis.labelAt.x, y: axis.labelAt.y, dominantBaseline: "middle", textAnchor: axis.anchor, children: axis.label }), series.length === 1 ? (_jsx("text", { className: "hjm-chart__label", x: axis.labelAt.x, y: axis.labelAt.y + 14, dominantBaseline: "middle", textAnchor: axis.anchor, children: isChartNumber(first) ? formatValue(first) : missingLabel })) : null] }, `l${axis.index}`));
-                        })] }) }), showLegend ?? series.length > 1 ? _jsx(ChartLegend, { items: series.map((item, s) => ({ id: item.id, label: item.label, color: colorOf(item, s) })) }) : null, _jsx("p", { id: descriptionId, className: "hjm-visually-hidden", children: describeChart(categories, series, formatValue, missingLabel) })] }));
+    // `size` is the height, the polygon and the width the chart asks of its parent; the names may use all the width it is
+    // given (same rule as Native). The spacer asks for `size`, so drawing wider never changes the layout around it.
+    const [measure, width] = useMeasuredWidth(size);
+    const pad = 44, center = width / 2, middle = size / 2, labelFontSize = useChartLabelFontSize();
+    const single = series.length === 1 ? series[0] : undefined;
+    const g = resolveRadarGeometry({ categories, series, cx: center, cy: middle, radius: middle - pad, levels, ...(domain ? { domain } : {}),
+        axisLabels: { width, fontSize: labelFontSize, ...(single ? { values: single.values.map((value) => isChartNumber(value) ? formatValue(value) : missingLabel) } : {}) } });
+    return (_jsxs("div", { className: classNames("hjm-chart", "hjm-chart--radar", className), style: { ...chromeStyle, ...layoutStyle }, children: [_jsxs("div", { ref: measure, className: "hjm-chart__radar", role: "img", "aria-label": accessibilityLabel, "aria-describedby": descriptionId, children: [_jsx("div", { className: "hjm-chart__radar-space", style: { inlineSize: size, blockSize: size } }), _jsxs("svg", { width: width, height: size, viewBox: `0 0 ${width} ${size}`, "aria-hidden": "true", focusable: "false", children: [g.rings.map((ring, i) => _jsx("path", { className: "hjm-chart__grid", d: ring, fill: "none" }, i)), g.axes.map((axis) => _jsx("line", { className: "hjm-chart__grid", x1: center, y1: middle, x2: axis.end.x, y2: axis.end.y }, axis.index)), g.polygons.map((polygon) => {
+                                const color = colorOf(series[polygon.seriesIndex], polygon.seriesIndex);
+                                return (_jsxs("g", { "data-series": series[polygon.seriesIndex].id, children: [_jsx("path", { className: "hjm-chart__polygon", d: polygon.path, fill: color, fillOpacity: chartRecipe.radar.fillOpacity, stroke: color, strokeWidth: chartRecipe.radar.strokeWidth, strokeLinejoin: "round" }), polygon.points.map((p) => p.value !== null ? _jsx("circle", { cx: p.x, cy: p.y, r: 3, fill: color }, p.index) : null)] }, polygon.seriesIndex));
+                            }), g.axes.map((axis) => {
+                                const first = series[0]?.values[axis.index];
+                                return (_jsxs("g", { children: [_jsx("text", { className: "hjm-chart__label hjm-chart__axis-name", x: axis.labelAt.x, y: axis.labelAt.y, dominantBaseline: "middle", textAnchor: axis.anchor, children: axis.drawnLabel }), series.length === 1 ? (_jsx("text", { className: "hjm-chart__label", x: axis.labelAt.x, y: axis.labelAt.y + chartRecipe.radar.valueLine, dominantBaseline: "middle", textAnchor: axis.anchor, children: isChartNumber(first) ? formatValue(first) : missingLabel })) : null] }, `l${axis.index}`));
+                            })] })] }), showLegend ?? series.length > 1 ? _jsx(ChartLegend, { items: series.map((item, s) => ({ id: item.id, label: item.label, color: colorOf(item, s) })) }) : null, _jsx("p", { id: descriptionId, className: "hjm-visually-hidden", children: describeChart(categories, series, formatValue, missingLabel) })] }));
 }
 export function ScatterChart({ points, accessibilityLabel, xLabel, yLabel, formatX, formatY, height = chartRecipe.heights.tall, width: fallbackWidth = 320, seriesLabels, focusId, onFocusChange, className, layoutStyle, }) {
     const colorOf = useSeriesColor(), id = useSvgId(), descriptionId = `${id}-description`;
@@ -481,14 +498,20 @@ export function ScatterChart({ points, accessibilityLabel, xLabel, yLabel, forma
     const g = useMemo(() => resolveScatterGeometry({ points, width, height, yLabels: { format: formatY, fontSize: labelFontSize } }), [points, width, height, formatY, labelFontSize]);
     // Keyboard order follows the x axis so arrows read left to right.
     const ordered = useMemo(() => [...points].sort((a, b) => a.x - b.x || a.y - b.y), [points]);
-    const handlers = useScrub((x, y) => nearestScatterPoint(g.points, x, y), (index) => { if (index !== null)
-        choose(points[index].id); }, () => undefined);
+    const origin = useRef(null);
+    const handlers = useScrub((x, y) => nearestScatterPoint(g.points, x, y), (index) => { if (index !== null) {
+        origin.current ??= { id: focused };
+        choose(points[index].id);
+    } }, () => { origin.current = null; }, () => { if (origin.current)
+        choose(origin.current.id); origin.current = null; });
     const focusPoint = g.points.find((p) => p.id === focused);
     const sx = scaleLinear(g.xDomain, [g.plot.left, g.plot.right]), sy = scaleLinear(g.yDomain, [g.plot.bottom, g.plot.top]);
     const describe = (p) => `${p.label}, ${xLabel} ${formatX(p.x)}, ${yLabel} ${formatY(p.y)}`;
     const position = ordered.findIndex((p) => p.id === focused);
     const onKeyDown = (event) => {
         let next;
+        if (isBrowserChord(event))
+            return;
         if (event.key === "ArrowRight" || event.key === "ArrowUp")
             next = ordered[Math.min(ordered.length - 1, position + 1)];
         else if (event.key === "ArrowLeft" || event.key === "ArrowDown")
@@ -511,10 +534,10 @@ export function ScatterChart({ points, accessibilityLabel, xLabel, yLabel, forma
     return (_jsxs("div", { ref: measure, className: classNames("hjm-chart", "hjm-chart--scatter", className), style: { ...chromeStyle, ...layoutStyle }, children: [_jsxs("div", { className: "hjm-chart__plot", role: "slider", tabIndex: 0, "aria-label": accessibilityLabel, "aria-describedby": descriptionId, "aria-valuemin": 0, "aria-valuemax": Math.max(0, points.length - 1), "aria-valuenow": Math.max(0, position), "aria-valuetext": focusPoint ? describe(focusPoint) : accessibilityLabel, style: { blockSize: height }, onKeyDown: onKeyDown, ...handlers, children: [_jsxs("svg", { width: width, height: height, viewBox: `0 0 ${width} ${height}`, "aria-hidden": "true", focusable: "false", children: [g.yTicks.map((tick) => (_jsxs("g", { children: [_jsx("line", { className: "hjm-chart__grid", x1: g.plot.left, x2: g.plot.right, y1: sy(tick), y2: sy(tick) }), _jsx("text", { className: "hjm-chart__label", x: g.plot.left - chartRecipe.axis.labelGap, y: sy(tick), dominantBaseline: "middle", textAnchor: "end", children: formatY(tick) })] }, `y${tick}`))), g.xTicks.map((tick) => _jsx("text", { className: "hjm-chart__label", x: sx(tick), y: height - 4, textAnchor: "middle", children: formatX(tick) }, `x${tick}`)), g.points.map((p) => {
                                 const isFocused = p.id === focused;
                                 return (_jsx("circle", { className: classNames("hjm-chart__point", isFocused && "hjm-chart__dot"), "data-id": p.id, cx: p.px, cy: p.py, r: isFocused ? chartRecipe.scatter.focusRadius : chartRecipe.scatter.radius, fill: colorOf({}, p.seriesIndex ?? 0), opacity: focused !== null && !isFocused ? 0.45 : 0.9, strokeWidth: isFocused ? 2 : 0 }, p.id));
-                            })] }), focusPoint ? _jsx(CursorBubble, { x: focusPoint.px, width: width, text: `${focusPoint.label} · ${formatX(focusPoint.x)} / ${formatY(focusPoint.y)}` }) : null] }), _jsxs("div", { className: "hjm-chart__axis-titles", "aria-hidden": "true", children: [_jsxs("span", { children: [yLabel, " ", _jsx(LucideGlyph, { node: ArrowUp })] }), _jsxs("span", { children: [xLabel, " ", _jsx(LucideGlyph, { node: ArrowRight })] })] }), seriesLabels && seriesLabels.length > 1 ? _jsx(ChartLegend, { items: seriesLabels.map((label, i) => ({ id: String(i), label, color: colorOf({}, i) })) }) : null, _jsx("p", { id: descriptionId, className: "hjm-visually-hidden", children: points.map(describe).join(". ") })] }));
+                            })] }), focusPoint ? _jsx(CursorBubble, { x: focusPoint.px, width: width, text: `${focusPoint.label} · ${formatX(focusPoint.x)} / ${formatY(focusPoint.y)}` }) : null] }), _jsxs("div", { className: "hjm-chart__axis-titles", "aria-hidden": "true", children: [_jsxs("span", { children: [_jsx("span", { dir: "auto", children: yLabel }), _jsx(LucideGlyph, { node: ArrowUp, size: glyph.xs })] }), _jsxs("span", { children: [_jsx("span", { dir: "auto", children: xLabel }), _jsx(LucideGlyph, { node: ArrowRight, size: glyph.xs })] })] }), seriesLabels && seriesLabels.length > 1 ? _jsx(ChartLegend, { items: seriesLabels.map((label, i) => ({ id: String(i), label, color: colorOf({}, i) })) }) : null, _jsx("p", { id: descriptionId, className: "hjm-visually-hidden", children: points.map(describe).join(". ") })] }));
 }
-export function Sparkline({ values, color, invert = false, domain, width = chartRecipe.sparkline.width, height = chartRecipe.sparkline.height, accessibilityLabel, missingConnection = "bridge", className, layoutStyle, }) {
-    const colorOf = useSeriesColor(), id = useSvgId();
+export function Sparkline({ values, color, invert = false, domain, width = chartRecipe.sparkline.width, height = chartRecipe.sparkline.height, accessibilityLabel, missingConnection = "bridge", tone, className, layoutStyle, }) {
+    const colorOf = useSeriesColor(tone, 1), id = useSvgId();
     const stroke = color ?? colorOf({}, 0);
     const pad = chartRecipe.sparkline.padding;
     const g = resolveLineGeometry({

@@ -21,6 +21,27 @@ export function assertIsoCalendarDate(value, field) {
         throw new TypeError(`Calendar ${field} must be an ISO "YYYY-MM-DD" date string`);
     }
 }
+/**
+ * The date a picker draws for the value a product holds: a real civil date as it is, anything else ("", "2026-1-5",
+ * "2026-02-31") as no selection. Stored data outlives the code that wrote it, and one bad key took the whole screen down
+ * (2026-12-25, a Utilverse mini-app that kept "" for an unset date).
+ */
+export function readCalendarDate(value) {
+    if (typeof value !== "string" || !ISO_DATE_PATTERN.test(value))
+        return null;
+    const time = Date.parse(`${value}T00:00:00Z`);
+    // A day past its month's end is NaN in some engines and rolls into the next month in others.
+    return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value ? value : null;
+}
+/** The same descriptor with its selection read by `readCalendarDate`; the given object when nothing changes. */
+export function readCalendarSelection(selection) {
+    const { selectedDate, defaultSelectedDate } = selection;
+    const read = {
+        ...(selectedDate != null && readCalendarDate(selectedDate) === null ? { selectedDate: null } : {}),
+        ...(defaultSelectedDate != null && readCalendarDate(defaultSelectedDate) === null ? { defaultSelectedDate: null } : {}),
+    };
+    return Object.keys(read).length === 0 ? selection : { ...selection, ...read };
+}
 export function isIsoCalendarMonth(value) {
     return typeof value === "string" && ISO_MONTH_PATTERN.test(value);
 }
@@ -268,7 +289,7 @@ export const calendarRecipe = {
             fontWeight: typography.title.fontWeight,
             color: semanticColors.content.primary,
         },
-        navButton: { diameter: control.buttonHeight.medium, color: semanticColors.content.secondary },
+        navButton: { diameter: control.buttonHeight.medium, color: semanticColors.content.secondary, disabledOpacity: opacity.disabled },
         navIcon: { previous: "chevronStart", next: "chevronEnd" },
     },
     weekdayLabel: {
@@ -278,7 +299,9 @@ export const calendarRecipe = {
     sizes: {
         // Dense annotated calendars need a smaller visual marker without shrinking the hit target.
         compact: { cellDiameter: control.minTouchTarget, indicatorDiameter: 28, textVariant: "body", glyph: "sm" },
-        medium: { cellDiameter: control.minTouchTarget, indicatorDiameter: control.minTouchTarget, textVariant: "body", glyph: "sm" },
+        // The circle stops short of the 44 target (2026-12-23 iOS captures): filling it, a selected day touched the dot of
+        // the day above.
+        medium: { cellDiameter: control.minTouchTarget, indicatorDiameter: glyph.xxl - spacing.xxs, textVariant: "body", glyph: "sm" },
         large: { cellDiameter: glyph.xxl, indicatorDiameter: glyph.xxl, textVariant: "bodyLarge", glyph: "md" },
     },
     day: {
@@ -286,6 +309,16 @@ export const calendarRecipe = {
         // Space between the date circle and product content (dots, results). Native drew content flush against a
         // selected circle while Web already used this gap (2026-11-04 오늘야구 games screen).
         contentGap: spacing.xxs,
+        // Between week rows that hold content. With none, content stood nearer to the date under it than to its own
+        // (2026-12-25 Utilverse work rota: 33 up, 29 down).
+        contentRowGap: spacing.sm,
+        /**
+         * Dot of a marked day (`isMarked`), `gap` under the number's line box (whose own leading already
+         * leaves about 5 under the digits) and drawn over the date circle, so it belongs to the number and the row
+         * keeps its height. Inside a selected circle it takes `selectedColor`; where the circle is
+         * too small to hold it (compact) it sits below and keeps `color`.
+         */
+        marker: { diameter: 4, gap: 0, color: semanticColors.action.brand.background, selectedColor: semanticColors.action.brand.content },
         label: { color: semanticColors.content.body, numericVariant: "tabular" },
         outsideFocusedMonthOpacity: opacity.muted,
         disabledOpacity: opacity.disabled,
@@ -347,6 +380,33 @@ export function calendarFoldStep(view, direction) {
         return { focusedMonth: new Date(Date.UTC(year, month - 1 + direction, 1)).toISOString().slice(0, 7) };
     }
     return { selectedDate: new Date(Date.parse(`${view.selectedDate}T00:00:00Z`) + direction * 7 * 86_400_000).toISOString().slice(0, 10) };
+}
+/**
+ * `calendarFoldStep` inside `bounds`: `null` when the week (folded) or month (unfolded) it would show lies wholly past the
+ * bound in that direction, so the header turns the arrow off (2026-12-23: 오늘야구's next arrow looked pressable on its last
+ * day and did nothing). A week or month that only straddles a bound stays reachable, and the step lands on its nearest day
+ * in bounds. A view already outside keeps the arrow that leads back. `weekStartsOn` matches `createCalendarMonthCells`.
+ */
+export function resolveCalendarFoldStep(view, direction, { bounds, weekStartsOn = 0 } = {}) {
+    const next = calendarFoldStep(view, direction);
+    if (!bounds)
+        return next;
+    assertIsoCalendarDate(bounds.from, "bounds.from");
+    assertIsoCalendarDate(bounds.to, "bounds.to");
+    if (bounds.from > bounds.to)
+        throw new RangeError("Calendar bounds.from must not be after bounds.to");
+    const clamp = (value, from, to) => value < from ? from : value > to ? to : value;
+    if ("focusedMonth" in next) {
+        const from = bounds.from.slice(0, 7), to = bounds.to.slice(0, 7);
+        if (direction > 0 ? next.focusedMonth > to : next.focusedMonth < from)
+            return null;
+        return { focusedMonth: clamp(next.focusedMonth, from, to) };
+    }
+    const day = Date.parse(`${next.selectedDate}T00:00:00Z`), column = (new Date(day).getUTCDay() - weekStartsOn + 7) % 7;
+    const iso = (offset) => new Date(day + offset * 86_400_000).toISOString().slice(0, 10);
+    if (direction > 0 ? iso(-column) > bounds.to : iso(GRID_COLUMNS - 1 - column) < bounds.from)
+        return null;
+    return { selectedDate: clamp(next.selectedDate, bounds.from, bounds.to) };
 }
 /**
  * Calendar is `shared`, not `adaptive`: the grid is always visible inline

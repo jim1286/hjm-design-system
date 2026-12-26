@@ -119,6 +119,7 @@ export type GridProps = Omit<ViewProps, "children"> & GridCanonicalDescriptorPro
     children?: ReactNode;
     /** Inner width after page padding. When omitted, the rendered container is measured. */
     availableWidth?: number;
+    /** Called once the width is final (`availableWidth` or `onLayout`), then whenever the resolved layout changes. */
     onLayoutResolved?: (layout: ResolvedGridLayout) => void;
     itemStyle?: StyleProp<ViewStyle>;
 }>;
@@ -140,6 +141,8 @@ export type IconProps<Name extends string = string> = Readonly<{
 export declare function Icon<Name extends string = string>({ descriptor, renderGlyph, layoutStyle, ...removedProps }: IconProps<Name>): import("react").JSX.Element;
 export type SectionProps = Omit<ViewProps, "children" | "style"> & Readonly<{
     title?: string;
+    /** Color of the title, as `Text tone`; size, weight and place stay the section's. Omitted, `sectionRecipe.title.color`. */
+    titleTone?: TextTone;
     description?: string;
     action?: ReactNode;
     children: ReactNode;
@@ -158,6 +161,6 @@ export type SectionProps = Omit<ViewProps, "children" | "style"> & Readonly<{
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** A large-text-safe content section with a logical header action slot. */
-export declare function Section({ title, description, action, children, headerStyle, copyStyle, actionStyle, contentStyle, layoutStyle, ...props }: SectionProps): import("react").JSX.Element;
+export declare function Section({ title, titleTone, description, action, children, headerStyle, copyStyle, actionStyle, contentStyle, layoutStyle, ...props }: SectionProps): import("react").JSX.Element;
 export type { AspectRatioValue, ContainerGutter, ContainerSize };
 //# sourceMappingURL=primitives.d.ts.map

@@ -16,6 +16,13 @@ export type OverlayRegionProps = Readonly<{
     }>;
     /** Whether the region is in front. A region that is not takes no Android back press. Default true. */
     active?: boolean;
+    /**
+     * Called when the region goes from nothing open to an overlay open, and back. A host whose own controls sit beside the
+     * region (a docked panel under a preview) can step aside so the overlay gets the region's height: Utilverse's draft
+     * screen left a mini-app's Sheet two or three lines (2026-12-18 QA round 15). Not called for the region's first
+     * state while nothing is open.
+     */
+    onOpenChange?: (open: boolean) => void;
     /** Placement only (default `flex: 1`). */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
@@ -31,5 +38,5 @@ export type OverlayRegionProps = Readonly<{
  * Grid and DescriptionList/StatisticGroup breakpoints, ToastRegion and FloatingActionButton read the region's measured
  * size instead of the window's. Which public exports present where is listed in `@hjmds/react-native/embeddability.json`.
  */
-export declare function OverlayRegion({ children, safeAreaInsets, active, layoutStyle }: OverlayRegionProps): import("react").JSX.Element;
+export declare function OverlayRegion({ children, safeAreaInsets, active, onOpenChange, layoutStyle }: OverlayRegionProps): import("react").JSX.Element;
 //# sourceMappingURL=overlay-region.d.ts.map

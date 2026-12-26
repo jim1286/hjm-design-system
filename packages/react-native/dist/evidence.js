@@ -45,6 +45,9 @@ const claimExtras = {
     combobox: nativeAction(),
     chip: nativeAction(),
     tabs: nativeAction("test/tabs-actions.test.tsx"),
+    pagination: nativeAction("test/pagination.test.tsx"),
+    "data-table": nativeAction("test/data-table-native.test.tsx"),
+    chart: nativeAction("test/chart.test.tsx"),
     carousel: nativeAction("test/carousel.test.tsx"),
     "floating-action-button": nativeAction(),
     menu: nativeActionAndLongCopy("test/menu-actions.test.tsx"),
@@ -112,7 +115,7 @@ const activeNativeEntries = componentCatalog.filter((entry) => {
 export const reactNativeRendererEvidence = {
     schemaVersion: reactNativeRendererEvidenceSchemaVersion,
     packageName: "@hjmds/react-native",
-    packageVersion: "2.9.0",
+    packageVersion: "2.10.0",
     surface: "native",
     components: activeNativeEntries.map(derivedClaim),
 };

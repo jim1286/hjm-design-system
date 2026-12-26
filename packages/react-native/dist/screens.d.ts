@@ -17,7 +17,7 @@ export declare function EntryFocusBoundary({ children }: Readonly<{
 }>): import("react").JSX.Element;
 import type { ReactionPickerProps } from "./reaction-picker.js";
 import { type Ref, type ReactNode } from "react";
-import { ScrollView, type RefreshControlProps, type TextInput, type ScrollViewProps } from "react-native";
+import { Animated, ScrollView, TextInput, type RefreshControlProps, type ScrollViewProps } from "react-native";
 import { type ScreenExit } from "./internal/screen-exit.js";
 import { type MessageAttachmentDescriptor, type CompositionStateHeight, type ChatReactionSummary, type ScreenHostEdge, type ScreenHostSurface, type ChatMessageDescriptor, type MessageComposerDescriptor, type ScreenContentState, type ScreenContentInset, type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
 import { type ListRowProps } from "./data-display.js";
@@ -27,11 +27,35 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
  * `hjmExitSlot`: lay the compact header out as if an exit were there, without one. A flow whose later steps put "back"
  * in the header (OnboardingScreen backPlacement="header") keeps the first step's heading at the same height
  * (2026-12-09, Diairy onboarding: step 1 had no header row, so its title sat higher and jumped on the next step).
+ * `hjmBodyFollowsKeyboard`: the ready body stands on the footer (a timeline that starts at its end), so it goes up with it.
  */
 type ScreenLayoutPrivateProps = Readonly<{
     hjmBodyInlinePadding?: number;
     hjmExitSlot?: boolean;
+    hjmBodyFollowsKeyboard?: boolean;
 }>;
+export type ScreenRefreshPull = Readonly<{
+    /** How far the body is dragged below its top (pt, 0 at rest). iOS only: Android's control does not move the body, so it stays 0. */
+    pull: Animated.Value;
+    refreshing: boolean;
+}>;
+/**
+ * For a `loadingIndicator` that follows the finger: the distance the enclosing ScreenLayout's body is pulled down
+ * (2026-12-22 Utilverse: its mascot rises over the content's edge as far as the pull). An Animated.Value, so following it
+ * renders nothing again. A `scroll="content"` list reports its scroll through `useScreenRefreshScroll`.
+ */
+export declare function useScreenRefreshPull(): ScreenRefreshPull;
+/**
+ * The scroll report a `scroll="content"` list owes its ScreenLayout, beside `<ScreenRefreshControl />`: call it from the
+ * list's `onScroll`. The layout owns no scroll view there, so without it the product indicator shows only while refreshing.
+ */
+export declare function useScreenRefreshScroll(): (event: Readonly<{
+    nativeEvent: Readonly<{
+        contentOffset: Readonly<{
+            y: number;
+        }>;
+    }>;
+}>) => void;
 export type ScreenRefreshControlProps = Omit<RefreshControlProps, "refreshing" | "onRefresh" | "tintColor" | "colors" | "progressBackgroundColor" | "progressViewOffset">;
 /**
  * The enclosing ScreenLayout's pull to refresh for a `scroll="content"` list: `<FlatList refreshControl={<ScreenRefreshControl />} />`.
@@ -104,7 +128,7 @@ export type ScreenLayoutProps = Readonly<{
     /**
      * Bottom safe-area inset of the window edge this screen reaches (`useSafeAreaInsets().bottom`; 0 above a tab bar
      * or inside a host that already insets the bottom). The footer — or the body when there is none — pads
-     * max(16, inset) instead of the host's inset plus 16, matching Web's `max(padding, env(safe-area-inset-bottom))`
+     * max(16, inset) instead of the host's inset plus 16 (a footer stands 16 above Android's navigation buttons), matching Web's `max(padding, env(safe-area-inset-bottom))`
      * (2026-10-17 user report: too much space below buttons). Pass it instead of a bottom SafeAreaView edge, never both.
      */
     safeAreaBottom?: number;
@@ -141,7 +165,7 @@ export type ScreenLayoutProps = Readonly<{
     refreshLabel?: string;
     scrollProps?: Pick<ScrollViewProps, "refreshControl" | "keyboardDismissMode" | "showsVerticalScrollIndicator" | "showsHorizontalScrollIndicator" | "onScroll" | "onScrollBeginDrag" | "onScrollEndDrag" | "scrollEventThrottle" | "alwaysBounceVertical" | "automaticallyAdjustKeyboardInsets">;
 }>;
-export declare function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility, headerAlignment, header, headerPosition, scrollEdgeEffect, contentInset, contentAlignment, surface, presentation: suppliedPresentation, exit, actions, notice, footer, state, stateAction, loadingIndicator, loadingPlaceholder, children, scroll, layoutStyle, testID, scrollRef, scrollProps, pullToDismiss, keyboardAvoidance, safeAreaBottom, safeAreaTop, initialFocus, onRefresh, refreshing, refreshLabel, hjmBodyInlinePadding, hjmExitSlot }: ScreenLayoutProps & ScreenLayoutPrivateProps): import("react").JSX.Element;
+export declare function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility, headerAlignment, header, headerPosition, scrollEdgeEffect, contentInset, contentAlignment, surface, presentation: suppliedPresentation, exit, actions, notice, footer, state, stateAction, loadingIndicator, loadingPlaceholder, children, scroll, layoutStyle, testID, scrollRef, scrollProps, pullToDismiss, keyboardAvoidance, safeAreaBottom, safeAreaTop, initialFocus, onRefresh, refreshing, refreshLabel, hjmBodyInlinePadding, hjmExitSlot, hjmBodyFollowsKeyboard }: ScreenLayoutProps & ScreenLayoutPrivateProps): import("react").JSX.Element;
 export type { ScreenHostEdge, ScreenHostSurface } from "@hjmds/design-contracts/screen-patterns";
 export type ScreenHostProps = Readonly<{
     children?: ReactNode;
@@ -370,7 +394,8 @@ export type CompositionLayoutProps = Readonly<{
     stateAction?: ReactNode;
     /**
      * Room the loading/empty/error/restricted replacement keeps in place so it centers without a parent height
-     * (`screenPatternRecipe.compositionState`: compact 96 · regular 160 · large 220; `fit` = its own height).
+     * (`screenPatternRecipe.compositionState`: compact 96 · regular 160 · large 220; `fit` = its own height). `fill` grows into the height the column parent has left
+     * (a ScreenLayout body, or a Stack in it with `layoutStyle={{ flexGrow: 1 }}`).
      * Ready content is not affected.
      */
     stateHeight?: CompositionStateHeight;
@@ -431,6 +456,14 @@ export type IconTileProps = Readonly<{
     shape?: IconTileShape;
     /** `fill`: the icon spans the grid cell between iconTileRecipe.fillMinSize and fillMaxSize. */
     size?: IconTileSize;
+    /**
+     * Native, `size="fill"` only: the width the tile's box is laid out at, when the product placing the grid already
+     * knows it. The icon then has its edge on the first frame instead of fillMinSize until the box is measured; a launcher
+     * whose rows are cut from its first measured tile drew every row short and then jumped (2026-12-18 Utilverse home on
+     * every cold start). The measured width still rules once it arrives. Web needs no such value: CSS sizes the frame and
+     * the edge is read before paint.
+     */
+    fillWidth?: number;
     /** Activation is HJM-owned; omit for product drag gesture hosts. */
     onActivate?: () => void;
     activationLabel?: string;
@@ -454,7 +487,7 @@ export type IconTileProps = Readonly<{
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Shared launcher/profile tile; simple activation and gesture-only presentation reuse identical content. */
-export declare function IconTile({ icon, label, overlay, labelLines, labelHeight, ghost, frame, shape, size, onActivate, activationLabel, activationHint, onLongPress, disabled, locked, lockedLabel, accessory, accessoryPlacement, startAccessory, layoutStyle }: IconTileProps): import("react").JSX.Element;
+export declare function IconTile({ icon, label, overlay, labelLines, labelHeight, ghost, frame, shape, size, fillWidth, onActivate, activationLabel, activationHint, onLongPress, disabled, locked, lockedLabel, accessory, accessoryPlacement, startAccessory, layoutStyle }: IconTileProps): import("react").JSX.Element;
 export type TypingIndicatorProps = Readonly<{
     /** Localized status read by assistive tech ("Seoyeon is typing"); the visible row shows only the dots. */
     label: string;

@@ -15,15 +15,18 @@ import { LucideGlyph } from "./internal/lucide-glyph.js";
 // Default glyphs are the Lucide icons contracts `toggleFeedbackLucideNames` names (Lucide only, 2026-11-05).
 const effectIcons = { ripple: Bell, ribbon: Bookmark, burst: Heart };
 function FeedbackGlyph({ effect, selected, active, icon }) {
-    const glyph = useRef(null), circle = useRef(null), rays = useRef(null), previous = useRef(selected);
+    const glyph = useRef(null), circle = useRef(null), rays = useRef(null), previous = useRef(selected), drawn = useRef(false);
     const [value] = useState(() => new Animated.Value(1));
     const theme = useHjmNativeTheme(), reduced = theme.environment.reducedMotion;
     useEffect(() => {
         const entering = selected && !previous.current;
         previous.current = selected;
-        const draw = (p) => { const f = resolveToggleFeedbackFrame(effect, p); glyph.current?.setNativeProps?.({ style: { transform: [{ translateY: f.translateY }, { scale: f.scale }] } }); circle.current?.setNativeProps?.({ r: f.radius, opacity: effect === "ripple" ? f.opacity : 0 }); rays.current?.setNativeProps?.({ d: f.rays, opacity: effect === "burst" ? f.opacity : 0 }); };
+        const draw = (p) => { drawn.current = true; const f = resolveToggleFeedbackFrame(effect, p); glyph.current?.setNativeProps?.({ style: { transform: [{ translateY: f.translateY }, { scale: f.scale }] } }); circle.current?.setNativeProps?.({ r: f.radius, opacity: effect === "ripple" ? f.opacity : 0 }); rays.current?.setNativeProps?.({ d: f.rays, opacity: effect === "burst" ? f.opacity : 0 }); };
         const listener = value.addListener(({ value: p }) => draw(p));
-        const settle = () => { value.stopAnimation(); value.setValue(1); draw(1); };
+        // Nothing drawn yet: the render already stands at rest, and a host write on mount shows a tree still being measured
+        // (see `settleValue`).
+        const settle = () => { if (!drawn.current)
+            return; value.stopAnimation(); value.setValue(1); draw(1); };
         // SVG geometry cannot use the native driver. Only host props change on each frame.
         if (!entering || reduced || !active || AppState.currentState !== "active")
             settle();

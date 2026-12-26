@@ -57,7 +57,10 @@ export type CollectionTypeaheadOptions<Key extends CollectionKey = CollectionKey
     locale?: string | readonly string[];
     startsAfterKey?: Key | null;
 }>;
-/** Products own buffering; this helper owns matching order and disabled skip. */
+/**
+ * Products own buffering; this helper owns matching order and disabled skip. A one-letter query starts after
+ * `startsAfterKey`, a longer one at it, so pass one letter when the same letter is typed again.
+ */
 export declare function getCollectionTypeaheadMatch<Key extends CollectionKey, SectionKey extends CollectionKey>(source: CollectionSource<Key, SectionKey>, query: string, options?: CollectionTypeaheadOptions<Key>): Key | undefined;
 /** Missing keys clear; disabled-but-still-present selections are retained. */
 export declare function reconcileSelectSelection<Key extends CollectionKey, SectionKey extends CollectionKey>(source: SelectCollectionSource<Key, SectionKey>, selectedKey: Key | null, options?: ReconcileSelectOptions<Key>): Key | null;
@@ -120,4 +123,38 @@ export declare function isComboboxResultCurrent(queryValue: string, resultQuery:
  * A product may supply the committed descriptor while a different query is
  */
 export declare function resolveComboboxSelectedItem<Key extends CollectionKey, SectionKey extends CollectionKey>(source: SelectCollectionSource<Key, SectionKey>, selectedKey: Key | null, selectedItem?: SelectItemDescriptor<Key>): SelectItemDescriptor<Key> | null;
+/** The committed selection the input text was last matched to. */
+export type ComboboxInputSync = Readonly<{
+    /** `null` when nothing is selected. */
+    key: string | null;
+    /** `null` while the option of a selected key is still unknown, for example while its list loads. */
+    label: string | null;
+    /** The text still has to take `label`; it waits for the end of the current edit. */
+    pending: boolean;
+}>;
+/**
+ * Keeps uncontrolled Combobox text in step with a selection its owner changes.
+ *
+ * A changed key rewrites the text to its label, except when typing itself emptied the selection: that text is the
+ * user's search. A changed label of the same key (a translation, or options that arrived late) rewrites only text that
+ * still reads as the old label. While `editing`, a rewrite waits, because replacing the text would break the syllable
+ * being composed. The same `sync` object comes back when nothing changed.
+ */
+export declare function resolveComboboxInputSync(sync: ComboboxInputSync, committed: Readonly<{
+    key: string | null;
+    label: string | null;
+}>, input: Readonly<{
+    value: string;
+    /**
+     * The user has edited the text since it last followed the selection, and an edit empties the selection. Always false
+     * for a renderer whose edits leave the selection alone: there an emptied key is the owner's change.
+     */
+    typed: boolean;
+    /** The text must not be replaced now. */
+    editing: boolean;
+}>): Readonly<{
+    sync: ComboboxInputSync;
+    value: string;
+    typed: boolean;
+}>;
 //# sourceMappingURL=collection.d.ts.map

@@ -67,6 +67,7 @@ export declare const topRecipe: {
                 readonly fontSize: 20;
                 readonly lineHeight: 28;
                 readonly fontWeight: "500";
+                readonly letterSpacing: -0.2;
             };
             readonly paddingTop: 16;
             readonly paddingBottom: 12;
@@ -76,6 +77,7 @@ export declare const topRecipe: {
                 readonly fontSize: 24;
                 readonly lineHeight: 32;
                 readonly fontWeight: "500";
+                readonly letterSpacing: -0.2;
             };
             readonly paddingTop: 24;
             readonly paddingBottom: 16;

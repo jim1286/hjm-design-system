@@ -1,0 +1,22 @@
+import { type StatusBarProps } from "react-native";
+/** Whether an iOS window stands: UIKit has begun to present it and nobody has asked it to go. */
+export type WindowStanding = Readonly<{
+    get: () => boolean;
+    set: (standing: boolean) => void;
+    subscribe: (listener: () => void) => () => void;
+}>;
+export declare function createWindowStanding(): WindowStanding;
+/** The nearest iOS window; null outside one and on Android. */
+export declare const WindowStandingContext: import("react").Context<Readonly<{
+    get: () => boolean;
+    set: (standing: boolean) => void;
+    subscribe: (listener: () => void) => () => void;
+}> | null>;
+/**
+ * The status bar over a window's own ground. React Native applies a mounted `StatusBar` before it presents the window of
+ * the same commit. Its iOS Modal (0.88.2, RCTFabricModalHostViewController) then keeps the bar it finds on the screen until
+ * JS changes the style again, and what it finds is still the app's: dark glyphs stayed on the black photo surfaces
+ * (2026-12-25 Spint, iPhone, light theme). So on iOS this one is set once the window stands.
+ */
+export declare function WindowStatusBar(props: StatusBarProps): import("react").JSX.Element | null;
+//# sourceMappingURL=window-status-bar.d.ts.map

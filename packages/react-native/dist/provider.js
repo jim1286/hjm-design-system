@@ -79,9 +79,14 @@ function toEnvironmentInput(props) {
             : { minimumVisualTarget: props.minimumVisualTarget }),
     };
 }
-export function HjmNativeProvider({ children, theme, direction, textScale, reducedMotion, minimumVisualTarget, density, brandPalette: suppliedBrandPalette, brandPaletteMode, designProfile: suppliedDesignProfile, value: suppliedValue, safeAreaInsets: suppliedInsets, surfaceEffects: suppliedSurfaceEffects, fonts: suppliedFonts, }) {
+export function HjmNativeProvider({ children, theme, direction, textScale, reducedMotion, minimumVisualTarget, density, brandPalette: suppliedBrandPalette, brandPaletteMode, designProfile: suppliedDesignProfile, value: suppliedValue, safeAreaInsets: suppliedInsets, surfaceEffects: suppliedSurfaceEffects, fonts: suppliedFonts, keyboardDoneLabel: suppliedKeyboardDoneLabel, }) {
     const parent = useContext(HjmNativeThemeContext);
     const fonts = suppliedFonts ?? parent?.fonts ?? "system";
+    // The label is the key's only content and accessible name; an empty one would draw a blank, unnamed button.
+    if (suppliedKeyboardDoneLabel !== undefined && suppliedKeyboardDoneLabel.trim() === "") {
+        throw new TypeError("HjmNativeProvider keyboardDoneLabel must not be empty");
+    }
+    const keyboardDoneLabel = suppliedKeyboardDoneLabel ?? parent?.keyboardDoneLabel;
     const designProfile = suppliedDesignProfile ?? parent?.designProfile;
     const surfaceEffects = suppliedSurfaceEffects ?? parent?.surfaceEffects;
     const observeTransparency = Boolean(surfaceEffects?.renderBackdrop) && (parent === null || surfaceEffects !== parent.surfaceEffects);
@@ -139,6 +144,7 @@ export function HjmNativeProvider({ children, theme, direction, textScale, reduc
                 scale: resolved.environment.textScale,
             },
             fonts,
+            ...(keyboardDoneLabel === undefined ? {} : { keyboardDoneLabel }),
             // A profile that only selects controls inherits the neutral font stack. Keep the host's loaded
             // Pretendard there; a custom profile UI stack still wins (including separately registered assets).
             tokens: { spacing, radius, typography, shadow, ...resolved.designProfile?.tokens,
@@ -149,7 +155,7 @@ export function HjmNativeProvider({ children, theme, direction, textScale, reduc
                 },
             },
         };
-    }, [brandPalette, designProfile, environment, parent, suppliedValue, systemReducedMotion, systemTextScale, systemTheme, surfaceEffects, reducedTransparency, fonts]);
+    }, [brandPalette, designProfile, environment, parent, suppliedValue, systemReducedMotion, systemTextScale, systemTheme, surfaceEffects, reducedTransparency, fonts, keyboardDoneLabel]);
     return (_jsx(HjmNativeThemeContext.Provider, { value: contextValue, children: _jsx(HjmNativeBrandPaletteContext.Provider, { value: brandPalette, children: _jsx(HjmNativeSafeAreaContext.Provider, { value: safeAreaInsets, children: children }) }) }));
 }
 export function useHjmNativeTheme() {

@@ -21,7 +21,13 @@ type ViewerProps = Readonly<{
     Viewer: (props: ImageViewerProps) => ReactNode;
 }>;
 export type AttachedPhotoProps = Omit<ViewerProps, "Viewer"> & Readonly<{
-    photo: PhotoAttachmentPhoto;
+    /**
+     * Leave `uri` undefined while an authorized address is on its way: the same frame is held with a loading fill, so the
+     * content below does not move when the photo arrives. An empty string stays an error.
+     */
+    photo: Omit<PhotoAttachmentPhoto, "uri"> & Readonly<{
+        uri?: string | undefined;
+    }>;
     /** Accessible name of the photo button and the viewer item, e.g. "View attached photo". */
     label: string;
     /** Load result of the photo under the text, e.g. to offer a retry when an authorized address is refused. */

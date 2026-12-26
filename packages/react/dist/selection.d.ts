@@ -118,6 +118,8 @@ type CheckboxGroupBaseProps<Key extends string> = Omit<FieldsetHTMLAttributes<HT
      */
     overflow?: SelectionGroupOverflow;
     size?: SelectionControlSize;
+    /** As RadioGroup: brand fill uses primary/onPrimary; brand-outline keeps canvas and emphasizes the primary border. */
+    selectionTone?: "neutral" | "brand" | "brand-outline";
     name?: string;
     required?: boolean;
     readOnly?: boolean;
@@ -237,6 +239,7 @@ export type SegmentedControlProps = Omit<FieldsetHTMLAttributes<HTMLFieldSetElem
     /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
+/** Without options only the row's `actions` remain, as Tabs. */
 export declare const SegmentedControl: import("react").ForwardRefExoticComponent<Omit<FieldsetHTMLAttributes<HTMLFieldSetElement>, "value" | "defaultValue" | "onChange"> & Readonly<{
     label: string;
     items: readonly SegmentedControlItem[];

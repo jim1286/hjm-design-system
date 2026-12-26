@@ -3,7 +3,7 @@
 - 단계: 컴포넌트
 - 상태: 배포
 - 지원: Native
-- 적용: 미게시(2.8.2 이후)
+- 적용: 2.9.0
 - 검토일: 2026-12-13
 - 근거: `src/timer.ts`(`timerRecipe`·스냅숏 순수 함수·`resolvePhasedTimer`), Native `src/timer.tsx`, 고리 `src/internal/progress-ring.tsx`
 - 스토리북: 없음

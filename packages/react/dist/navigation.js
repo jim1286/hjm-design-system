@@ -1,15 +1,14 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { isBrowserChord } from "./internal/key-chord.js";
 import { resolveSwipeTabIndicator, resolveTabIndicator, resolveTabsAppearance } from "@hjmds/design-contracts/gooey-navigation";
-import { easing } from "@hjmds/design-contracts/foundations";
+import { springTiming } from "./internal/motion.js";
 import { getTabNavigationIntent, getTabNavigationTarget, resolveInitialTabValue, tabsBehaviorDefaults, } from "@hjmds/design-contracts/behaviors";
 import { iconRecipe, tabsRecipe, } from "@hjmds/design-contracts/recipes";
 import { forwardRef, useEffect, useLayoutEffect, useId, useRef, useState, } from "react";
 import { classNames, useControllableState } from "./internal.js";
 import { useOptionalHjmTheme } from "./provider.js";
 function validateItems(items) {
-    if (items.length === 0)
-        throw new TypeError("Tabs requires at least one item");
     const ids = new Set();
     for (const item of items) {
         if (item.id.trim().length === 0)
@@ -81,7 +80,11 @@ export function TabPanel(props) {
         return null;
     return (_jsx(TabPanelHost, { ...hostProps, id: getTabPanelId(tabsId, value, dynamic ? "dynamic" : "keyed"), labelledBy: getTabId(tabsId, dynamic ? activeValue : value), selected: selected, dynamic: dynamic, children: children }));
 }
+/** Draws nothing while `items` is empty: a list still on its way or emptied by its reader must not take the page down. */
 export const Tabs = forwardRef(function Tabs(props, ref) {
+    return props.items.length === 0 ? null : _jsx(FilledTabs, { ...props, ref: ref });
+});
+const FilledTabs = forwardRef(function FilledTabs(props, ref) {
     const { label, items, activationMode = tabsBehaviorDefaults.activationMode, mountPolicy = tabsBehaviorDefaults.mountPolicy, panelMode = tabsBehaviorDefaults.panelMode, appearance: suppliedAppearance, swipePosition, orientation = tabsBehaviorDefaults.orientation, direction: directionProp, loop = tabsBehaviorDefaults.loop, size = tabsRecipe.defaults.size, layout = tabsRecipe.defaults.layout, overflow = tabsRecipe.defaults.overflow, indicator = tabsRecipe.defaults.indicator, renderPanels = true, className, id, value: valueProp, defaultValue, onValueChange, layoutStyle, ...rest } = props;
     validateItems(items);
     if (label.trim().length === 0)
@@ -188,9 +191,11 @@ export const Tabs = forwardRef(function Tabs(props, ref) {
             indicator.style.left = `${rect.x}px`;
             indicator.style.width = `${rect.width}px`;
             const previous = previousIndicator.current;
-            if (animate && previous && previous.value !== value && !theme?.environment.reducedMotion && !document.hidden) {
-                const recipe = resolveTabIndicator(current ?? previous.rect, rect, appearance);
-                animation = indicator.animate(recipe.input.map((offset, index) => ({ offset, left: `${recipe.x[index]}px`, width: `${recipe.width[index]}px` })), { duration: recipe.duration, easing: appearance === "slide" ? `cubic-bezier(${easing.standard.join(",")})` : "ease-out" });
+            // A mark on its way takes a relayout (a late font, a resized row) as its new target; one at rest follows it at once.
+            const from = current ?? (animate && previous && previous.value !== value ? previous.rect : null);
+            if (from && !theme?.environment.reducedMotion && !document.hidden) {
+                const recipe = resolveTabIndicator(from, rect, appearance);
+                animation = indicator.animate(recipe.input.map((offset, index) => ({ offset, left: `${recipe.x[index]}px`, width: `${recipe.width[index]}px` })), "spring" in recipe ? springTiming(recipe.spring) : { duration: recipe.duration, easing: "ease-out" });
             }
             previousIndicator.current = { value, rect };
         };
@@ -285,6 +290,8 @@ export const Tabs = forwardRef(function Tabs(props, ref) {
         });
     };
     const handleKeyDown = (event, id) => {
+        if (isBrowserChord(event))
+            return;
         const intent = getTabNavigationIntent(event.key === " " ? "Space" : event.key, orientation, direction);
         if (intent !== undefined) {
             const target = getTabNavigationTarget(descriptors, id, intent, loop);
@@ -328,7 +335,7 @@ export const Tabs = forwardRef(function Tabs(props, ref) {
                     suppressDragClick.current = false;
                     event.preventDefault();
                     event.stopPropagation();
-                }, role: "tablist", "aria-label": label, "aria-orientation": orientation, children: [movingIndicator ? _jsx("span", { ref: indicatorRef, "aria-hidden": "true", className: classNames("hjm-tabs__indicator", appearance === "gooey" && "hjm-tabs__gooey") }) : null, items.map((item) => {
+                }, role: "tablist", "aria-label": label, "aria-orientation": orientation, children: [movingIndicator ? _jsx("span", { ref: indicatorRef, "aria-hidden": "true", className: classNames("hjm-tabs__indicator", appearance === "gooey" && "hjm-tabs__gooey"), style: appearance === "gooey" ? { height: tabsRecipe.gooeyIndicatorHeight } : undefined }) : null, items.map((item) => {
                         const selected = item.id === value;
                         const tabId = getTabId(baseId, item.id);
                         const leadingSize = iconRecipe.sizes[tabsRecipe.icon.glyph];

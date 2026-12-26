@@ -26,6 +26,8 @@ export type HjmNativeTheme = DesignSystemProviderValue & Readonly<{
     textScaling: NativeTextScaling;
     /** Which UI face renders text: the OS font, or the bundled Pretendard faces once the host has loaded them. */
     fonts: HjmNativeFonts;
+    /** The product's label for the iOS number pad's done key (HjmNativeProviderProps.keyboardDoneLabel); none: no key. */
+    keyboardDoneLabel?: string;
     tokens: Readonly<{
         spacing: typeof spacing;
         radius: HjmDesignProfile["tokens"]["radius"];
@@ -100,8 +102,16 @@ export type HjmNativeProviderProps = Readonly<{
     /** Register optional native effects once; nested providers inherit them.
      * No Expo/Skia peer enters the core graph. `{}` opts this subtree out. */
     surfaceEffects?: NativeSurfaceEffects;
+    /**
+     * The localized label of the done key HJM text inputs put above an iOS number pad (number-pad, decimal-pad,
+     * phone-pad), which has no return key: a number typed into a NumberField or a numeric TextField could only be left by
+     * tapping another field (2026-12-16 Utilverse QA). Pressing it ends editing like a return key: `onSubmitEditing`, then
+     * blur (NumberField commits there). Copy is the product's (brand-boundary §4), so without a label no key is drawn.
+     * Nested providers inherit it. Android number keyboards carry their own done key; Web is unaffected.
+     */
+    keyboardDoneLabel?: string;
 }> & (HjmNativeProviderEnvironmentProps | HjmNativeProviderValueProps);
-export declare function HjmNativeProvider({ children, theme, direction, textScale, reducedMotion, minimumVisualTarget, density, brandPalette: suppliedBrandPalette, brandPaletteMode, designProfile: suppliedDesignProfile, value: suppliedValue, safeAreaInsets: suppliedInsets, surfaceEffects: suppliedSurfaceEffects, fonts: suppliedFonts, }: HjmNativeProviderProps): import("react").JSX.Element;
+export declare function HjmNativeProvider({ children, theme, direction, textScale, reducedMotion, minimumVisualTarget, density, brandPalette: suppliedBrandPalette, brandPaletteMode, designProfile: suppliedDesignProfile, value: suppliedValue, safeAreaInsets: suppliedInsets, surfaceEffects: suppliedSurfaceEffects, fonts: suppliedFonts, keyboardDoneLabel: suppliedKeyboardDoneLabel, }: HjmNativeProviderProps): import("react").JSX.Element;
 export declare function useHjmNativeTheme(): HjmNativeTheme;
 /** Insets supplied to the nearest HjmNativeProvider; `{}` when the host supplied none. */
 export declare function useHjmNativeSafeAreaInsets(): HjmNativeSafeAreaInsets;

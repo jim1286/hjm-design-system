@@ -32,4 +32,26 @@ export declare function resolveOriginTransition(origin: TransitionRect | null | 
     scaleX: number;
     scaleY: number;
 }> | null;
+/**
+ * RevealText (2026-12-13 Utilverse round 17: a draw result — lunch menu, team pick — appeared at once, with nothing to
+ * say "this was drawn"). Candidate texts flicker in place, slowing, and the result lands. The flicker intervals grow from
+ * `stagger.step` (40) to `motion.fast` (120) on a quadratic curve over `steps` frames, so the slowing reads before the
+ * stop (≈ 0.6 s in all). A draw is the "가끔" row of motion.md's frequency rule (a user action now and then, not a tick),
+so it must not run on every keystroke or timer tick; the result then settles from
+ * `contentTransitionMotion.scale` over `motion.fast` with the enter curve. Reduced motion shows the result at once.
+ */
+export declare const revealTextMotion: {
+    readonly steps: 8;
+    readonly firstIntervalMs: 40;
+    readonly lastIntervalMs: 120;
+    readonly settleMs: 120;
+};
+/** How long each flicker frame stays, in order: `firstIntervalMs` growing to `lastIntervalMs`. */
+export declare function resolveRevealIntervals(frameCount?: number): number[];
+/**
+ * The texts shown before `value` lands, in order (the product shuffles `candidates` when the order should vary). Never
+ * the same text twice in a row and never `value` last, so the landing is a visible change. Empty when no candidate
+ * differs from `value`: there is nothing to flicker through.
+ */
+export declare function resolveRevealFrames(candidates: readonly string[], value: string, steps?: number): string[];
 //# sourceMappingURL=content-transition.d.ts.map

@@ -1,6 +1,6 @@
-import { focusIndicatorContract } from "./component-contracts.js";
+import { focusIndicatorContract, thumbContract } from "./component-contracts.js";
 import { control, opacity, spacing } from "./foundations.js";
-import { assertFiniteNumber, numericRangeDefaults, snapToStep, stepNumericValue, validateNumericRangeConfig, } from "./number-field.js";
+import { assertFiniteNumber, clampToRange, numericRangeDefaults, snapToStep, stepNumericValue, validateNumericRangeConfig, } from "./number-field.js";
 import { semanticColors } from "./semantic-colors.js";
 function assertNonEmptyCopy(value, field) {
     if (value.trim().length === 0) {
@@ -10,10 +10,8 @@ function assertNonEmptyCopy(value, field) {
 export function validateSliderDescriptor(descriptor) {
     assertNonEmptyCopy(descriptor.label, "label");
     validateNumericRangeConfig(descriptor);
+    // Outside the range is drawn, as NumberField (validateNumberFieldDescriptor): the text shows the value as given.
     assertFiniteNumber(descriptor.value, "value");
-    if (descriptor.value < descriptor.min || descriptor.value > descriptor.max) {
-        throw new RangeError("Slider value must be within min and max");
-    }
     if (descriptor.valueText !== undefined) {
         assertNonEmptyCopy(descriptor.valueText, "valueText");
     }
@@ -22,10 +20,12 @@ export function resolveSliderDescriptor(descriptor) {
     validateSliderDescriptor(descriptor);
     return { ...descriptor, step: descriptor.step ?? numericRangeDefaults.step };
 }
-/** 0..1 position of `value` between `min` and `max`, for track fill — not a display string. */
+/** 0..1 position of `value` between `min` and `max`, for track fill — not a display string. Outside the range: its nearer end. */
 export function resolveSliderFillFraction(descriptor) {
     validateSliderDescriptor(descriptor);
-    return (descriptor.value - descriptor.min) / (descriptor.max - descriptor.min);
+    const span = descriptor.max - descriptor.min;
+    // One selectable number: the handle rests at the start, where a native range input puts it.
+    return span === 0 ? 0 : (clampToRange(descriptor.value, descriptor) - descriptor.min) / span;
 }
 /**
  * Snaps user-originated input with NumberField's min-origin range math while
@@ -91,10 +91,11 @@ export const sliderRecipe = {
     },
     colors: {
         trackFilled: semanticColors.content.brand,
-        trackUnfilled: semanticColors.surface.sunken,
-        trackUnfilledBorder: semanticColors.content.secondary,
-        thumb: semanticColors.canvas,
-        thumbBorder: semanticColors.border.focus,
+        // One solid layer (2026-12-23). The track was a near-page fill inside a text-strength outline, two lines for one rail.
+        trackUnfilled: semanticColors.border.control,
+        trackUnfilledBorder: semanticColors.border.control,
+        thumb: thumbContract.background,
+        thumbBorder: thumbContract.background,
         label: semanticColors.content.body,
         valueLabel: semanticColors.content.secondary,
     },
@@ -103,6 +104,9 @@ export const sliderRecipe = {
         disabledOpacity: opacity.disabled,
         draggedOpacity: opacity.dragged,
     },
+    /** Track and thumb outlines: none, the thumb is lifted by `thumbShadow`. */
+    borderWidth: thumbContract.borderWidth,
+    thumbShadow: thumbContract.shadow,
     radius: "full",
     /**
      * Header row [label ……… value] and its distance to the track. Added 2026-10-06: Web drew a 16px

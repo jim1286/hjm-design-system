@@ -11,6 +11,7 @@ export type DurationFieldLabels = Readonly<{
     increment: (unit: DurationUnit) => string;
     decrement: (unit: DurationUnit) => string;
 }>;
+/** A value past `min`/`max` keeps its own parts (as NumberField, 2026-12-24); the next edit brings the total into range. */
 export declare function resolveDuration(value: number, range: DurationRange): {
     min: number;
     max: number;

@@ -1,5 +1,15 @@
-import { fontWeight, shadow, spacing, stroke } from "./foundations.js";
+import { fixedColor } from "./color-references.js";
+import { control, fontWeight, shadow, spacing, stroke } from "./foundations.js";
 import { semanticColors } from "./semantic-colors.js";
+/**
+ * The white thumb of Switch and Slider (2026-12-23): no outline, one light shadow, the same in both themes. The 3:1
+ * needed to find the control comes from the track beside it, not from a line around the thumb.
+ */
+export const thumbContract = {
+    background: fixedColor("#ffffff"),
+    borderWidth: 0,
+    shadow: { color: "#000000", opacity: 0.2, radius: 3, offsetY: 1, elevation: 2 },
+};
 /** Internal visual fragments keep future recipes from inventing new chrome. */
 export const focusIndicatorContract = {
     color: semanticColors.border.focus,
@@ -7,14 +17,15 @@ export const focusIndicatorContract = {
     offset: 2,
 };
 export const fieldFrameContract = {
-    // White in the light theme, theme canvas in dark; selection/focus remains an outline signal.
-    background: semanticColors.canvas,
+    // The theme's `surface`, as fieldRecipe.variants (2026-12-09 "입력창 안쪽은 흰색이 기본이다"). This stayed on the canvas when
+    // that rule landed, so Select, DatePicker, NumberField and the others took a tinted page's colour beside a white TextField.
+    background: semanticColors.surface.default,
     border: semanticColors.border.control,
     focusBorder: semanticColors.border.focus,
     invalidBorder: semanticColors.border.danger,
     radius: "md",
     borderWidth: stroke.default,
-    minHeight: 44,
+    minHeight: control.fieldHeight,
     paddingHorizontal: spacing.md,
 };
 export const formSupportContract = {
@@ -30,8 +41,11 @@ export const formSupportContract = {
 export const floatingSurfaceContract = {
     background: semanticColors.canvas,
     border: semanticColors.border.default,
-    borderWidth: stroke.default,
-    radius: "md",
+    // One shadow and no line (2026-12-23); drawing both gave every popup two outlines. `darkBorderWidth` is the line where
+    // no shadow shows: a dark theme or a profile without shadows (`resolveSurfaceEdge`).
+    borderWidth: 0,
+    darkBorderWidth: stroke.default,
+    radius: "lg",
     shadow: shadow.floating,
     padding: spacing.xs,
 };
@@ -50,8 +64,8 @@ export const floatingSurfaceContract = {
  *   Timeline record, DataTable row, Sidebar item). Borderless fill plus one weight step on the main label (500 → 600):
  *   the fill alone is ≈1.1:1 against the canvas, so the weight is the non-colour cue (WCAG 1.4.1).
  * - `active`: the temporary keyboard position — Enter would run it (active descendant, roving focus, pointer hover
- *   inside a popup). Brand 1px inset ring on the canvas, unchanged. It layers over the other two: the ring always draws,
- *   and a `current` fill wins over the canvas fill. DOM focus stays `focusIndicatorContract` (2px outer outline).
+ *   inside a popup). Brand 1px inset ring. Web draws the ring alone, over whatever face the row lies on (2026-12-24);
+ *   `background` is Native's press fill, which has no ring. DOM focus stays `focusIndicatorContract` (2px outer outline).
  */
 export const selectionTreatmentContract = {
     chosen: {

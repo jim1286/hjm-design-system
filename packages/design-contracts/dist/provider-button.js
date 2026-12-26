@@ -1,5 +1,5 @@
 import { buttonRecipe } from "./base-recipes.js";
-import { control, radius, spacing, typography } from "./foundations.js";
+import { control, fontWeight, radius, spacing, typography } from "./foundations.js";
 /**
  * 값의 출처는 각 제공자의 공개 브랜드 가이드라인이다(2026-09 확인).
  * 로고 이미지는 포함하지 않는다 — 배포 조건이 제공자마다 다르고, HJM이 재배포할 권리가
@@ -44,6 +44,9 @@ export function validateAuthProviderButtonDescriptor(descriptor) {
     if (typeof descriptor.label !== "string" || descriptor.label.trim().length === 0) {
         throw new TypeError("AuthProviderButton label must not be empty");
     }
+    if (descriptor.size !== undefined && !Object.prototype.hasOwnProperty.call(authProviderButtonRecipe.sizes, descriptor.size)) {
+        throw new TypeError(`Unsupported AuthProviderButton size: ${String(descriptor.size)}`);
+    }
 }
 /** 해석된 테마에 맞는 제공자 표면. 테마는 *변형 선택*만 하고 색을 만들지 않는다. */
 export function resolveAuthProviderSurface(provider, theme) {
@@ -56,6 +59,11 @@ export function resolveAuthProviderSurface(provider, theme) {
 export const authProviderButtonRecipe = {
     slots: ["root", "logo", "label", "spinner"],
     minHeight: buttonRecipe.sizes.medium.height,
+    /** large는 굵은 제목(question) 아래에 놓이므로 라벨도 semibold다. 400은 큰 버튼의 브랜드색 위에서 얇게 떠 보였다. */
+    sizes: {
+        medium: { minHeight: buttonRecipe.sizes.medium.height, textVariant: "body", fontWeight: fontWeight.regular },
+        large: { minHeight: buttonRecipe.sizes.large.height, textVariant: "bodyLarge", fontWeight: fontWeight.semibold },
+    },
     minTouchTarget: control.minTouchTarget,
     radius: radius.md,
     paddingHorizontal: spacing.md,
@@ -71,7 +79,7 @@ export const authProviderButtonRecipe = {
 };
 export const authProviderButtonBehavior = {
     controlled: [],
-    inputs: ["provider", "label", "busy", "disabled"],
+    inputs: ["provider", "label", "busy", "disabled", "size"],
     events: ["onPress"],
     stateAxes: {
         availability: ["enabled", "disabled", "busy"],

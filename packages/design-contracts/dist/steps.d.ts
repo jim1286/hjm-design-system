@@ -98,7 +98,7 @@ export declare const stepsRecipe: {
             }>;
             readonly current: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "primary";
                 alpha?: number;
             }>;
             readonly complete: Readonly<{
@@ -116,7 +116,7 @@ export declare const stepsRecipe: {
             readonly pending: null;
             readonly current: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "primary";
                 alpha?: number;
             }>;
             readonly complete: null;
@@ -134,7 +134,7 @@ export declare const stepsRecipe: {
             }>;
             readonly current: Readonly<{
                 source: "theme";
-                key: "bg";
+                key: "onPrimary";
                 alpha?: number;
             }>;
             readonly complete: Readonly<{
@@ -154,7 +154,7 @@ export declare const stepsRecipe: {
         readonly tone: {
             readonly reached: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "primary";
                 alpha?: number;
             }>;
             readonly unreached: Readonly<{

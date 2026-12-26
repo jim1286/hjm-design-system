@@ -1,19 +1,13 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { isolateValue } from "./internal/isolate-value.js";
 import { resolveBottomNavigationActivation, resolveBottomNavigationConfiguration, resolveBottomNavigationDescriptor, validateBottomNavigationProminence, resolveBottomNavigationInlineActionIndex, validateBottomNavigationLeadingAction, } from "@hjmds/design-contracts/components/bottom-navigation";
 import { bottomNavigationRecipe, counterBadgeRecipe, iconRecipe, } from "@hjmds/design-contracts/recipes";
-import { createContext, forwardRef, Fragment, useContext, useEffect, useMemo, useRef, useState, } from "react";
+import { forwardRef, Fragment, useContext, useEffect, useMemo, useRef, useState, } from "react";
+import { BottomNavigationInsetContext, BottomNavigationInsetReporterContext } from "./internal/slot-contexts.js";
 import { assignRef, classNames } from "./internal.js";
 import { useOptionalHjmTheme } from "./provider.js";
 const virtualKeyboardMinimumOcclusion = 120;
-/**
- * Height of the viewport bottom covered by the fixed bar (safe area and a raised center circle included); 0 when
- * there is no bar or it is hidden for the keyboard. The provider also exposes it as `--hjm-bottom-navigation-inset`,
- * which ScreenLayout's last region adds to its bottom padding, so products stop hand-keeping a bottom spacer
- * (2026-10-18; Native shares the same API for its `placement="overlay"` bar).
- */
-const BottomNavigationInsetContext = createContext(0);
-const BottomNavigationInsetReporterContext = createContext(null);
 /** Wrap the app shell that holds both the screens and the BottomNavigation. */
 export function BottomNavigationInsetProvider({ children }) {
     const [inset, setInset] = useState(0);
@@ -181,7 +175,7 @@ function BottomNavigationInner({ descriptor, configuration = {}, getHref, render
                                             scale: selected
                                                 ? bottomNavigationRecipe.icon.selectedEmphasis.scale.selected
                                                 : bottomNavigationRecipe.icon.selectedEmphasis.scale.idle,
-                                        }), item.badge ? (_jsx("span", { "aria-hidden": "true", className: "hjm-bottom-navigation__badge", "data-dot": item.badge.dot ? "" : undefined, style: item.badge.dot ? { "--hjm-counter-dot-size": `${counterBadgeRecipe.dotSize}px` } : undefined, children: item.badge.dot ? null : item.badge.visibleLabel })) : null] }), presentation.labels === "visible" ? (_jsx("span", { className: "hjm-bottom-navigation__label", children: item.label })) : null] }));
+                                        }), item.badge ? (_jsx("span", { "aria-hidden": "true", className: "hjm-bottom-navigation__badge", "data-dot": item.badge.dot ? "" : undefined, style: item.badge.dot ? { "--hjm-counter-dot-size": `${counterBadgeRecipe.dotSize}px` } : undefined, children: item.badge.dot ? null : isolateValue(item.badge.visibleLabel) })) : null] }), presentation.labels === "visible" ? (_jsx("span", { className: "hjm-bottom-navigation__label", children: item.label })) : null] }));
                         const itemStyle = {
                             gridColumn: getBottomNavigationGridColumn(index, resolved.items.length, presentation.distribution),
                         };

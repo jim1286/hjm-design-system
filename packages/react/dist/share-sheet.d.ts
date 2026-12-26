@@ -59,7 +59,8 @@ export type ShareSheetProps = Readonly<{
 }>;
 /**
  * One Sheet for sharing a link (2026-10-26, generalized from BurnTok's share sheets): optional in-app recipients with a
- * batch send, then copy link and the OS share sheet as two round actions in the footer.
+ * batch send, with copy link and the OS share sheet as two round actions right under them. The footer holds only the send
+ * button, and only while someone is chosen.
  */
 export declare function ShareSheet({ open, onOpenChange, title, labels, link, shareTitle, shareText, copyLink, systemShare, onLinkCopied, onSystemShare, icons, recipients, notice, }: ShareSheetProps): import("react").JSX.Element;
 //# sourceMappingURL=share-sheet.d.ts.map

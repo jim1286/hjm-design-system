@@ -1,17 +1,20 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
+import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { getSliderStepTarget, resolveSliderDescriptor, resolveSliderFillFraction, resolveSliderValueFromOffset, sliderRecipe, } from "@hjmds/design-contracts/components/slider";
-import { forwardRef, useEffect, useMemo, useRef, useState, } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, } from "react";
 import { PanResponder, Text as NativeText, View, } from "react-native";
+import { ColorEdge, ColorThumb } from "./internal/color-thumb.js";
 import { useControllableState } from "./internal/state.js";
-import { logicalTextAlign, resolveNativeFontStyle, resolveNativeTextScaleProps } from "./internal/styles.js";
+import { logicalTextAlign, resolveNativeFontStyle, resolveNativeTextScaleProps, resolveNativeThumbStyle } from "./internal/styles.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 /** Points of travel before a drag counts as horizontal or vertical intent. */
 const sliderIntentSlop = 6;
 /** Dependency-free horizontal Slider using the Native responder system. */
 export const Slider = forwardRef(function Slider({ label, min, max, step, value, defaultValue, onValueChange, onValueChangeEnd, decrementLabel, incrementLabel, getValueText, disabled = false, onFocus, onBlur, onLayout, layoutStyle, hjmColorTrack, ...viewProps }, forwardedRef) {
     assertNoRemovedStyleProps("Slider", viewProps, ["containerStyle", "controlStyle"]);
-    const { colors, environment, textScaling, tokens } = useHjmNativeTheme();
+    const { colors, environment, palette, textScaling, tokens } = useHjmNativeTheme();
     // Painted colour tracks define a physical colour axis independently of the
     // surrounding labels' reading order; gestures and thumb geometry share it.
     const trackDirection = hjmColorTrack?.direction ?? environment.direction;
@@ -31,7 +34,11 @@ export const Slider = forwardRef(function Slider({ label, min, max, step, value,
     });
     const recipe = sliderRecipe.sizes.medium;
     const thumbDiameter = hjmColorTrack?.thumbDiameter ?? recipe.thumbDiameter;
-    const [layoutWidth, setLayoutWidth] = useState(0);
+    // Read before the first paint: from onLayout alone the thumb stood at the start and then jumped (2026-12-23).
+    const hostRef = useRef(null);
+    useImperativeHandle(forwardedRef, () => hostRef.current, []);
+    const { width: measuredWidth, onWidthLayout } = useContainerWidth(hostRef, undefined);
+    const layoutWidth = measuredWidth ?? 0;
     const [dragging, setDragging] = useState(false);
     const [focused, setFocused] = useState(false);
     const activeGestureRef = useRef(false);
@@ -152,6 +159,9 @@ export const Slider = forwardRef(function Slider({ label, min, max, step, value,
     const visualFraction = trackDirection === "rtl" ? 1 - fraction : fraction;
     const thumbLeft = travel * visualFraction;
     const visibleValue = valueText ?? String(currentValue);
+    // A given value outside the range is read as text; the numeric value stays inside min–max.
+    const rangeValue = Math.min(max, Math.max(min, currentValue));
+    const announcedText = valueText ?? (rangeValue === currentValue ? undefined : visibleValue);
     const actionProps = disabled
         ? {}
         : {
@@ -192,11 +202,11 @@ export const Slider = forwardRef(function Slider({ label, min, max, step, value,
                     flexDirection: "row",
                     gap: sliderRecipe.header.gap,
                     justifyContent: "space-between",
-                }, children: [_jsx(NativeText, { ...labelTextScaleProps, children: label }), _jsx(NativeText, { ...valueTextScaleProps, children: visibleValue })] })), _jsx(View, { ...viewProps, ...panResponder.panHandlers, ...actionProps, ref: forwardedRef, accessible: true, accessibilityLabel: label, accessibilityRole: "adjustable", accessibilityState: { disabled }, accessibilityValue: {
+                }, children: [_jsx(NativeText, { ...labelTextScaleProps, style: [labelTextScaleProps.style, { flexShrink: 1, minWidth: 0 }], children: label }), _jsx(NativeText, { ...valueTextScaleProps, style: [valueTextScaleProps.style, { flexShrink: 0 }], children: visibleValue })] })), _jsx(View, { ...viewProps, ...panResponder.panHandlers, ...actionProps, ref: hostRef, accessible: true, accessibilityLabel: label, accessibilityRole: "adjustable", accessibilityState: { disabled }, accessibilityValue: {
                     min,
                     max,
-                    now: currentValue,
-                    ...(valueText === undefined ? {} : { text: valueText }),
+                    now: rangeValue,
+                    ...(announcedText === undefined ? {} : { text: announcedText }),
                 }, onBlur: (event) => {
                     setFocused(false);
                     onBlur?.(event);
@@ -204,48 +214,36 @@ export const Slider = forwardRef(function Slider({ label, min, max, step, value,
                     setFocused(true);
                     onFocus?.(event);
                 }, onLayout: (event) => {
-                    setLayoutWidth(event.nativeEvent.layout.width);
+                    onWidthLayout(event.nativeEvent.layout.width);
                     onLayout?.(event);
                 }, style: [
                     {
                         justifyContent: "center",
                         minHeight: recipe.hitTarget,
                         minWidth: recipe.hitTarget,
-                        direction: trackDirection,
+                        // Every part stands at a physical `left` or `right` (`visualFraction` already mirrors the value), which a
+                        // right-to-left device would mirror again in a right-to-left track (PhysicalLayer).
+                        direction: "ltr",
                     },
-                ], children: hjmColorTrack ? (_jsxs(_Fragment, { children: [_jsx(View, { pointerEvents: "none", style: {
+                ], children: hjmColorTrack ? (_jsxs(_Fragment, { children: [_jsxs(View, { pointerEvents: "none", style: {
                                 borderRadius: tokens.radius.full,
                                 height: hjmColorTrack.height,
                                 left: 0,
                                 overflow: "hidden",
                                 position: "absolute",
                                 right: 0,
-                            }, children: hjmColorTrack.fill }), _jsx(View, { pointerEvents: "none", style: {
-                                borderColor: focused ? colors.contentBrand : "#ffffff",
+                            }, children: [hjmColorTrack.fill, _jsx(ColorEdge, { color: hjmColorTrack.edgeColor, radius: hjmColorTrack.height / 2 })] }), _jsx(ColorThumb, { border: hjmColorTrack.thumbBorder, diameter: thumbDiameter, ...(focused ? { ring: colors.contentBrand } : {}), 
+                            // A share of the track, not `thumbLeft`: the ColorPicker narrows the track into a column after the slider has
+                            // measured itself, and the handle stood outside it until `onLayout` (2026-12-24).
+                            style: { left: `${visualFraction * 100}%`, marginLeft: -thumbDiameter * visualFraction, zIndex: 2 }, children: hjmColorTrack.thumbFill })] })) : (_jsxs(_Fragment, { children: [_jsx(View, { pointerEvents: "none", style: {
+                                backgroundColor: resolveColorReference(sliderRecipe.colors.trackUnfilled, palette),
                                 borderRadius: tokens.radius.full,
-                                borderWidth: hjmColorTrack.thumbBorder,
-                                elevation: 2,
-                                height: thumbDiameter,
-                                left: thumbLeft,
-                                overflow: "hidden",
-                                position: "absolute",
-                                shadowColor: "#000000",
-                                shadowOffset: { width: 0, height: 1 },
-                                shadowOpacity: 0.3,
-                                shadowRadius: 2,
-                                width: thumbDiameter,
-                                zIndex: 2,
-                            }, children: hjmColorTrack.thumbFill })] })) : (_jsxs(_Fragment, { children: [_jsx(View, { pointerEvents: "none", style: {
-                                backgroundColor: colors.surfaceAlt,
-                                borderColor: colors.textMuted,
-                                borderRadius: tokens.radius.full,
-                                borderWidth: 1,
                                 height: recipe.trackHeight,
                                 left: thumbDiameter / 2,
                                 position: "absolute",
                                 right: thumbDiameter / 2,
                             } }), _jsx(View, { pointerEvents: "none", style: {
-                                backgroundColor: colors.contentBrand,
+                                backgroundColor: resolveColorReference(sliderRecipe.colors.trackFilled, palette),
                                 borderRadius: tokens.radius.full,
                                 height: recipe.trackHeight,
                                 ...(environment.direction === "rtl"
@@ -263,10 +261,9 @@ export const Slider = forwardRef(function Slider({ label, min, max, step, value,
                                 width: thumbDiameter + sliderRecipe.states.focus.offset * 2,
                                 zIndex: 1,
                             } })) : null, _jsx(View, { pointerEvents: "none", style: {
-                                backgroundColor: colors.bg,
-                                borderColor: colors.contentBrand,
+                                ...resolveNativeThumbStyle(sliderRecipe.thumbShadow),
+                                backgroundColor: resolveColorReference(sliderRecipe.colors.thumb, palette),
                                 borderRadius: tokens.radius.full,
-                                borderWidth: 2,
                                 height: thumbDiameter,
                                 left: thumbLeft,
                                 opacity: dragging ? sliderRecipe.states.draggedOpacity : 1,

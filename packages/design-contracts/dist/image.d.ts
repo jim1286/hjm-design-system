@@ -211,8 +211,11 @@ export type PhotoAttachmentLabels = Readonly<{
     preview: string;
 }>;
 export declare function validatePhotoAttachment(labels: PhotoAttachmentLabels, photo: PhotoAttachmentPhoto | null): void;
-/** Preview frame size for Image: the photo's own size, or a 3:4 frame of the same width for taller photos. */
-export declare function resolvePhotoAttachmentPreviewSize(photo: PhotoAttachmentPhoto): Readonly<{
+/** Preview frame size for Image: the photo's own size, or a 3:4 frame of the same width for taller photos. `uri` is unused:
+ * a photo still waiting for its address has none, and callers that pass the whole photo keep compiling. */
+export declare function resolvePhotoAttachmentPreviewSize(photo: Pick<PhotoAttachmentPhoto, "width" | "height"> & Readonly<{
+    uri?: string | undefined;
+}>): Readonly<{
     width: number;
     height: number;
     fit: "cover";

@@ -1,3 +1,4 @@
+import { type FontWeightValue } from "./foundations.js";
 /**
  * 로그인 화면의 골격이다. 제품이 화면을 다시 조립하지 않게 **배치만** 소유한다.
  *
@@ -20,16 +21,26 @@
  * 결국 이름만 붙은 Stack이 된다.
  */
 export type AuthScreenDensity = "compact" | "regular";
+/**
+ * `centered`(기본): 히어로와 주 행동이 한 덩어리로 가운데에 선다. 제품을 처음 여는 로그인 벽에 맞는다.
+ * `question`: 제목이 위에서 시작 쪽으로 정렬되고 행동은 화면 아래에 고정된다. 가입 단계처럼 화면마다 질문 하나를
+ * 묻는 흐름에 쓴다. 2026-12-22 사용자 요청(유틸버스 로그인을 "토스 느낌으로"): 쓰던 중에 여는 로그인은 제품 소개가
+ * 아니라 "왜 로그인하는지"가 첫 줄이라, 가운데 24/500 태그라인으로는 제목이 얇고 떠 보였다.
+ */
+export type AuthScreenArrangement = "centered" | "question";
 export type AuthScreenDescriptor = Readonly<{
     /**
      * 세로 공간이 좁은 기기에서 간격을 줄인다. 제품이 화면 높이를 보고 고르며, HJM은
      * 기기 종류를 추측하지 않는다(같은 폭이라도 키보드가 올라오면 좁아진다).
      */
     density?: AuthScreenDensity;
+    /** 화면 구성. 기존 화면이 바뀌지 않도록 기본은 `centered`다. */
+    arrangement?: AuthScreenArrangement;
     /** 아래 영역(동의 고지·정책 링크)을 둘지. 계정 생성이 없는 화면은 없을 수 있다. */
     hasFooter?: boolean;
 }>;
 export type ResolvedAuthScreenDescriptor = Readonly<{
+    arrangement: AuthScreenArrangement;
     density: AuthScreenDensity;
     hasFooter: boolean;
     /** 위 영역 안쪽 간격(마크→제목→설명→주 행동). */
@@ -43,6 +54,8 @@ export type ResolvedAuthScreenDescriptor = Readonly<{
     maxWidth: number;
     /** 히어로 제목의 글자 단계. `AuthScreenHero`가 이 값으로 그린다. */
     titleVariant: AuthScreenTitleVariant;
+    /** 제목 굵기. `null`이면 글자 단계의 굵기를 그대로 쓴다. */
+    titleWeight: FontWeightValue | null;
 }>;
 export type AuthScreenTitleVariant = "heading" | "titleLarge";
 /**
@@ -68,6 +81,7 @@ export type AuthScreenPolicyLinkDescriptor = Readonly<{
 }>;
 export declare const authScreenDefaults: {
     readonly density: "regular";
+    readonly arrangement: "centered";
     readonly hasFooter: true;
 };
 /**
@@ -76,9 +90,10 @@ export declare const authScreenDefaults: {
  * 읽기 폭을 쓸 이유가 없다.
  */
 export declare const authScreenRecipe: {
-    readonly slots: readonly ["root", "hero", "mark", "eyebrow", "title", "description", "main", "footer", "notice", "links"];
+    readonly slots: readonly ["root", "hero", "mark", "eyebrow", "title", "description", "main", "actions", "footer", "notice", "links"];
     readonly defaults: {
         readonly density: "regular";
+        readonly arrangement: "centered";
         readonly hasFooter: true;
     };
     readonly maxWidth: 416;
@@ -95,11 +110,13 @@ export declare const authScreenRecipe: {
         readonly fontSize: 24;
         readonly lineHeight: 32;
         readonly fontWeight: "500";
+        readonly letterSpacing: -0.2;
     };
     readonly description: {
         readonly fontSize: 14;
         readonly lineHeight: 20;
         readonly fontWeight: "400";
+        readonly letterSpacing: 0;
     };
     readonly hero: {
         readonly eyebrow: {
@@ -123,6 +140,7 @@ export declare const authScreenRecipe: {
         readonly fontSize: 11;
         readonly lineHeight: 16;
         readonly fontWeight: "400";
+        readonly letterSpacing: 0;
     };
     /**
      * 동의 고지와 정책 링크(LS §3: 고지 `caption` 흐린 색, 링크와 gap `xxs`, 링크 `caption` 브랜드색·밑줄,
@@ -151,6 +169,20 @@ export declare const authScreenRecipe: {
         readonly padding: 16;
         readonly radius: 16;
     };
+    /**
+     * `question` 구성의 값. 제목은 titleLarge 20 · 700, 설명은 body 14다. 처음에는 heading 24 · 700에 bodyLarge
+     * 16을 뒀는데 제목이 한 줄을 꽉 채워 "크기만 하고 애매해" 보였다(2026-12-22 사용자 피드백). 크기를 낮추고
+     * 굵기와 설명과의 차이로 위계를 세운다. 2026-10-17의 medium(500) 결정은 가운데 태그라인의 것이라 따르지 않는다.
+     */
+    readonly question: {
+        readonly titleVariant: "titleLarge";
+        readonly titleWeight: "700";
+        readonly paddingBlockStart: 16;
+        readonly paddingBlockEnd: 16;
+        /** 본문(제목과 main)과 아래 행동 사이의 최소 간격. */
+        readonly actionsGap: 16;
+        readonly footerGap: 12;
+    };
     readonly densities: {
         readonly regular: {
             readonly heroGap: 16;
@@ -177,7 +209,7 @@ export declare function validateAuthScreenPolicyLinks(links: readonly AuthScreen
 export declare function resolveAuthScreenDescriptor(descriptor?: AuthScreenDescriptor): ResolvedAuthScreenDescriptor;
 export declare const authScreenBehavior: {
     readonly controlled: readonly [];
-    readonly inputs: readonly ["density", "hasFooter"];
+    readonly inputs: readonly ["density", "arrangement", "hasFooter"];
     readonly events: readonly [];
     readonly stateAxes: {};
     readonly web: {
@@ -190,6 +222,6 @@ export declare const authScreenBehavior: {
         readonly states: readonly [];
         readonly actions: readonly [];
     };
-    readonly scenarios: readonly ["the-hero-and-the-main-action-stay-one-vertically-centred-block", "the-footer-sits-at-the-bottom-and-never-overlaps-the-main-action", "content-taller-than-the-viewport-scrolls-instead-of-pushing-the-footer-off-screen", "the-product-owns-every-string-and-the-mark-asset-while-the-layout-stays-here", "provider-button-height-comes-from-the-provider-contract-not-from-this-one", "compact-density-shrinks-gaps-without-changing-the-two-region-structure", "policy-links-in-the-footer-keep-the-minimum-touch-target", "the-hero-title-uses-the-recipe-title-step-not-a-display-heading", "policy-links-are-separated-by-one-recipe-gap-and-a-dot-while-the-touch-area-stays-invisible"];
+    readonly scenarios: readonly ["the-hero-and-the-main-action-stay-one-vertically-centred-block", "the-footer-sits-at-the-bottom-and-never-overlaps-the-main-action", "content-taller-than-the-viewport-scrolls-instead-of-pushing-the-footer-off-screen", "the-product-owns-every-string-and-the-mark-asset-while-the-layout-stays-here", "provider-button-height-comes-from-the-provider-contract-not-from-this-one", "compact-density-shrinks-gaps-without-changing-the-two-region-structure", "policy-links-in-the-footer-keep-the-minimum-touch-target", "the-hero-title-uses-the-recipe-title-step-not-a-display-heading", "policy-links-are-separated-by-one-recipe-gap-and-a-dot-while-the-touch-area-stays-invisible", "the-question-arrangement-starts-the-title-at-the-top-and-pins-the-actions-to-the-bottom", "question-actions-stay-above-the-keyboard-while-the-body-scrolls"];
 };
 //# sourceMappingURL=auth-screen.d.ts.map

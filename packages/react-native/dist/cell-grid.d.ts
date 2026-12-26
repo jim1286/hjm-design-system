@@ -1,8 +1,8 @@
 import { type ReactNode } from "react";
 import type { AspectRatioValue } from "@hjmds/design-contracts/components/aspect-ratio";
-import { type CellGridCategoryTone, type CellGridCellDescriptor, type CellGridContentAppearance, type CellGridGap, type CellGridTone, type CellGridVariant } from "@hjmds/design-contracts/components/cell-grid";
+import { type CellGridCategoryTone, type CellGridCellDescriptor, type CellGridContentAppearance, type CellGridGap, type CellGridSelectedEdge, type CellGridTone, type CellGridVariant } from "@hjmds/design-contracts/components/cell-grid";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
-export type { CellGridCategoryTone, CellGridContentAppearance, CellGridGap, CellGridTone, CellGridVariant };
+export type { CellGridCategoryTone, CellGridContentAppearance, CellGridGap, CellGridSelectedEdge, CellGridTone, CellGridVariant };
 export type CellGridCell = CellGridCellDescriptor;
 /**
  * CellGrid (beta): a fixed number of pressable cells — a board (puzzle, tic-tac-toe) or a keypad (calculator). The
@@ -36,6 +36,11 @@ export type CellGridProps = Readonly<{
     gap?: CellGridGap;
     /** Sunken frame around the cells. Board `true`, keypad `false`. */
     framed?: boolean;
+    /**
+     * Where a selected `brand` or `category` cell is outlined. `"flush"` (default) is the cell's edge, where the outline can
+     * look like part of the frame; `"inset"` stands inside the cell with its fill on both sides. Other tones do not change.
+     */
+    selectedEdge?: CellGridSelectedEdge;
     disabled?: boolean;
     /** Canonical layout-only placement. Give the grid `flex: 1` to fit a bounded height (it then fits the smaller side). */
     layoutStyle?: HjmCompositionStyleProp;

@@ -13,7 +13,10 @@ export type DataTableProps<ColumnKey extends string = string, RowKey extends str
     labels: NativeDataTableLabels;
     /** Strings and numbers render with the recipe's cell text; any other node is placed as-is. */
     renderCell: (rowId: RowKey, columnId: ColumnKey) => ReactNode;
-    /** Text for rich cells. Native composes the row name; Web labels each cell. Omit to use visible primitive text. */
+    /**
+     * Text for rich cells. Native composes the row name; Web labels each cell. Omit to use visible primitive text. A rich
+     * cell stays reachable beside the name unless its column is `readAsText`.
+     */
     getCellText?: (rowId: RowKey, columnId: ColumnKey) => string | undefined;
     sortState?: DataTableSortState<ColumnKey>;
     sortCycle?: DataTableSortCycle;

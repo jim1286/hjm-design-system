@@ -20,6 +20,12 @@ export type ContextMenuProps = Readonly<{
     onAction(id: string): void;
     /** Localized name of the accessibility action that opens the menu. */
     accessibilityLabel: string;
+    /**
+     * The held thing's name, drawn as one muted line above the items (unreleased, 2026-12-18 Utilverse QA round 15: a
+     * tile's menu said 홈에서 빼기 without naming the mini app). Not an item: it runs nothing and a screen reader reads it
+     * as the menu's header. Omit when the host is the only thing on screen the menu can be about.
+     */
+    title?: string;
     disabled?: boolean;
     onOpenChange?: (open: boolean) => void;
     /**
@@ -37,6 +43,6 @@ export type ContextMenuProps = Readonly<{
  * same hold menu as chat). Reply/report-style rows match the chat hold menu; danger rows are last by product order.
  * Screen-reader users open it from the host's accessibility action instead of a long press.
  */
-export declare function ContextMenu({ children, items, onAction, accessibilityLabel, disabled, onOpenChange, open: controlledOpen, anchorY }: ContextMenuProps): import("react").JSX.Element;
+export declare function ContextMenu({ children, items, onAction, accessibilityLabel, title, disabled, onOpenChange, open: controlledOpen, anchorY }: ContextMenuProps): import("react").JSX.Element;
 export {};
 //# sourceMappingURL=context-menu.d.ts.map

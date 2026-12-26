@@ -1,10 +1,10 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState } from "react";
-import { photoAttachmentRecipe, resolvePhotoAttachmentActions, resolvePhotoAttachmentPreviewSize, validatePhotoAttachment, } from "@hjmds/design-contracts/components/image";
+import { photoAttachmentRecipe, resolveImageAspectRatio, resolvePhotoAttachmentActions, resolvePhotoAttachmentPreviewSize, validatePhotoAttachment, } from "@hjmds/design-contracts/components/image";
 import { glyph } from "@hjmds/design-contracts/foundations";
 import { Button, IconButton } from "../actions.js";
-import { Notice } from "../feedback.js";
+import { Notice, Skeleton } from "../feedback.js";
 import { Stack } from "../layout.js";
 import { Image } from "../supplemental-display.js";
 import { PhotoSourceGlyph } from "./photo-source-icon.js";
@@ -18,12 +18,20 @@ function PhotoPreview({ photo, label, onLoadStatusChange, viewerLabels, imageHos
     const decorate = decoratePreview ?? ((image) => image);
     return _jsxs("div", { className: "hjm-photo-attachment__preview", children: [_jsx(Trigger, { label: label, onClick: () => setOpen(true), children: decorate(_jsx(Image, { src: photo.uri, width: frame.width, height: frame.height, fit: frame.fit, decorative: true, ...(onLoadStatusChange ? { onLoadStatusChange } : {}), ...(imageHost?.renderImage ? { renderImage: imageHost.renderImage } : {}) })) }), corner ? _jsx("div", { className: "hjm-photo-attachment__corner", children: corner }) : null, _jsx(Viewer, { open: open, onClose: () => setOpen(false), items: [{ id: photo.uri, uri: photo.uri, label }], ...viewerLabels, ...(imageHost?.renderViewerImage ? { renderImage: imageHost.renderViewerImage } : {}) })] });
 }
+/** The preview's own frame without an address: same width, ratio and corner as its Image. */
+function PendingPhoto({ photo, label, decoratePreview }) {
+    const frame = resolvePhotoAttachmentPreviewSize(photo);
+    const fill = _jsx(Skeleton, { style: { inlineSize: frame.width, maxInlineSize: "100%", minBlockSize: 0, aspectRatio: resolveImageAspectRatio(frame.width, frame.height) } });
+    return _jsx("div", { role: "img", "aria-busy": "true", "aria-label": label, children: decoratePreview ? decoratePreview(fill) : fill });
+}
 export function createAttachedPhoto(parts) {
     /** A posted photo under its text: click to open the shared viewer. */
     return function AttachedPhoto({ photo, label, layoutStyle, ...viewer }) {
-        if (!label.trim() || !photo.uri.trim() || !(photo.width > 0 && photo.height > 0))
+        if (!label.trim() || photo.uri?.trim() === "" || !(photo.width > 0 && photo.height > 0))
             throw new TypeError("AttachedPhoto needs a label and a sized photo");
-        return _jsx(Stack, { ...(layoutStyle ? { layoutStyle } : {}), children: _jsx(PhotoPreview, { photo: photo, label: label, parts: parts, ...viewer }) });
+        return _jsx(Stack, { ...(layoutStyle ? { layoutStyle } : {}), children: photo.uri === undefined
+                ? _jsx(PendingPhoto, { photo: photo, label: label, ...(viewer.decoratePreview ? { decoratePreview: viewer.decoratePreview } : {}) })
+                : _jsx(PhotoPreview, { photo: { uri: photo.uri, width: photo.width, height: photo.height }, label: label, parts: parts, ...viewer }) });
     };
 }
 export function createPhotoAttachmentField(parts) {

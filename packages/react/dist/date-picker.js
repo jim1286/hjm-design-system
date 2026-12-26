@@ -1,7 +1,11 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { iconRecipe } from "@hjmds/design-contracts/recipes";
+import { CalendarHeaderEndContext } from "./internal/calendar-header.js";
+import { exitingProps, useOverlayMotion } from "./internal/overlay-origin-motion.js";
+import { useOptionalHjmTheme } from "./provider.js";
 import { shiftCalendarDate, } from "@hjmds/design-contracts/components/calendar";
-import { datePickerRecipe, isDatePickerMonthOwned, resolveDatePickerMonthActions, resolveDatePickerMonthPage, resolveDatePickerOpeningMonth, resolveDatePickerTriggerText, validateDatePickerDescriptor, } from "@hjmds/design-contracts/components/date-picker";
+import { datePickerRecipe, readDatePickerDescriptor, isDatePickerMonthOwned, resolveDatePickerMonthActions, resolveDatePickerMonthPage, resolveDatePickerOpeningMonth, resolveDatePickerTriggerText, validateDatePickerDescriptor, } from "@hjmds/design-contracts/components/date-picker";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, } from "react";
 import { IconButton } from "./actions.js";
 import { Calendar } from "./calendar.js";
@@ -11,7 +15,8 @@ const popoverViewportInset = 16;
 // Arrow keys past the page edge of a picker that pages itself land on the adjacent day or week in the next page.
 const overflowDays = { "next-day": 1, "previous-day": -1, "next-week": 7, "previous-week": -7 };
 /** Single-date field with an anchored, focus-bearing calendar dialog. */
-export function DatePicker({ descriptor, monthLabel, composeAccessibleName, previousMonth, nextMonth, monthNavigationLabels, clearLabel, closeLabel, size = "medium", description, error, renderCellContent, onNavigateBeyondGrid, className, layoutStyle, }) {
+export function DatePicker({ descriptor: given, monthLabel, composeAccessibleName, previousMonth, nextMonth, monthNavigationLabels, clearLabel, closeLabel, size = "medium", description, error, renderCellContent, onNavigateBeyondGrid, className, layoutStyle, }) {
+    const descriptor = readDatePickerDescriptor(given);
     validateDatePickerDescriptor(descriptor);
     const generatedId = useId().replaceAll(":", "");
     const dialogId = `hjm-date-picker-${generatedId}`;
@@ -61,6 +66,13 @@ export function DatePicker({ descriptor, monthLabel, composeAccessibleName, prev
         if (reason === "clear")
             triggerRef.current?.focus();
     };
+    const theme = useOptionalHjmTheme();
+    const { visible, setNode: setMotionNode } = useOverlayMotion(open, { kind: "menu", reduced: theme?.environment.reducedMotion });
+    const popoverRefs = useCallback((node) => { dialogRef.current = node; setMotionNode(node); }, [setMotionNode]);
+    // Each opening is a new calendar (it focuses the committed date as it mounts), also when it interrupts the exit.
+    const opening = useRef({ open, count: 0 });
+    if (opening.current.open !== open)
+        opening.current = { open, count: opening.current.count + (open ? 1 : 0) };
     const wasOpenRef = useRef(open);
     useEffect(() => {
         const wasOpen = wasOpenRef.current;
@@ -103,10 +115,12 @@ export function DatePicker({ descriptor, monthLabel, composeAccessibleName, prev
             popover.style.insetInlineStart = shift === 0 ? "" : `${logical}px`;
             popover.style.insetBlockStart = "";
             popover.style.insetBlockEnd = "";
+            popover.dataset.placement = "bottom";
             const box = popover.getBoundingClientRect();
             const bottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) - popoverViewportInset;
             const anchor = popover.parentElement?.getBoundingClientRect();
             if (anchor && box.bottom > bottom && anchor.top - box.height - popoverViewportInset >= (viewport?.offsetTop ?? 0)) {
+                popover.dataset.placement = "top";
                 popover.style.insetBlockStart = "auto";
                 popover.style.insetBlockEnd = "calc(100% + var(--hjm-space-xs))";
             }
@@ -152,15 +166,19 @@ export function DatePicker({ descriptor, monthLabel, composeAccessibleName, prev
         : page.grid;
     const label = descriptor.label ?? descriptor.accessibilityLabel;
     const triggerText = resolveDatePickerTriggerText(descriptor);
-    return (_jsxs("div", { style: layoutStyle, className: classNames("hjm-date-picker", className), onBlur: (event) => {
+    return (_jsxs("div", { style: { "--hjm-date-picker-glyph": `${iconRecipe.sizes[datePickerRecipe.sizes[size].glyph]}px`, ...layoutStyle }, className: classNames("hjm-date-picker", className), onBlur: (event) => {
             const field = event.currentTarget;
+            // During a real press or Tab the next element is not `document.activeElement` yet, not even a microtask later.
+            const next = event.relatedTarget;
             queueMicrotask(() => {
-                if (open && dialogRef.current && !field.contains(document.activeElement))
+                if (open && dialogRef.current && !field.contains(next ?? document.activeElement))
                     requestOpen(false, "blur");
             });
-        }, "data-disabled": descriptor.disabled || undefined, "data-invalid": descriptor.invalid || error !== undefined || undefined, "data-size": size, children: [descriptor.label === undefined ? null : _jsx("span", { className: "hjm-date-picker__label", children: descriptor.label }), _jsxs("div", { className: "hjm-date-picker__anchor", children: [_jsxs("button", { "aria-controls": open ? dialogId : undefined, "aria-expanded": open, "aria-haspopup": "dialog", "aria-label": descriptor.accessibilityLabel ?? `${label}, ${triggerText}`, className: "hjm-date-picker__trigger", disabled: descriptor.disabled, onClick: () => !descriptor.readOnly && requestOpen(!open, "trigger"), ref: triggerRef, type: "button", children: [_jsx(Icon, { name: "calendar", size: datePickerRecipe.sizes[size].glyph }), _jsx("span", { "data-placeholder": descriptor.displayValue === null || undefined, children: triggerText })] }), selectedDate === null ? null : (_jsx(IconButton, { label: clearLabel, tone: "ghost", className: "hjm-date-picker__clear", disabled: descriptor.disabled || descriptor.readOnly, onClick: () => commit(null, "clear"), children: _jsx(Icon, { name: "close" }) })), open ? (_jsxs("div", { "aria-label": label, className: "hjm-date-picker__popover", id: dialogId, ref: dialogRef, role: "dialog", onKeyDown: (event) => { if (event.key === "Escape") {
-                            event.preventDefault();
-                            requestOpen(false, "escape");
-                        } }, children: [_jsx(IconButton, { label: closeLabel, tone: "ghost", className: "hjm-date-picker__calendar-close", onClick: () => requestOpen(false, "trigger"), children: _jsx(Icon, { name: "close" }) }), _jsx(Calendar, { descriptor: { ...pagedDescriptor, grid: calendarGrid, monthLabel: page.monthLabel, selectedDate, onSelectionChange: (date) => commit(date, "activate") }, composeAccessibleName: composeAccessibleName, size: size, autoFocus: true, ...monthActions, ...(renderCellContent ? { renderCellContent } : {}), ...(navigateBeyondGrid ? { onNavigateBeyondGrid: navigateBeyondGrid } : {}) })] })) : null] }), description === undefined ? null : _jsx("span", { className: "hjm-date-picker__description", children: description }), error === undefined ? null : _jsx("span", { className: "hjm-date-picker__error", role: "alert", children: error })] }));
+        }, "data-disabled": descriptor.disabled || undefined, "data-invalid": descriptor.invalid || error !== undefined || undefined, "data-size": size, children: [descriptor.label === undefined ? null : _jsx("span", { className: "hjm-date-picker__label", children: descriptor.label }), _jsxs("div", { className: "hjm-date-picker__anchor", tabIndex: open ? -1 : undefined, onKeyDown: (event) => {
+                    if (!open || event.key !== "Escape" || event.defaultPrevented)
+                        return;
+                    event.preventDefault();
+                    requestOpen(false, "escape");
+                }, children: [_jsxs("button", { "aria-controls": open ? dialogId : undefined, "aria-expanded": open, "aria-haspopup": "dialog", "aria-label": descriptor.accessibilityLabel ?? `${label}, ${triggerText}`, className: "hjm-date-picker__trigger", disabled: descriptor.disabled, onClick: () => !descriptor.readOnly && requestOpen(!open, "trigger"), ref: triggerRef, type: "button", children: [_jsx(Icon, { name: "calendar", size: datePickerRecipe.sizes[size].glyph }), _jsx("span", { "data-placeholder": descriptor.displayValue === null || undefined, children: triggerText })] }), selectedDate === null ? null : (_jsx(IconButton, { label: clearLabel, tone: "ghost", className: "hjm-date-picker__clear", disabled: descriptor.disabled || descriptor.readOnly, onClick: () => commit(null, "clear"), children: _jsx(Icon, { name: "close", size: datePickerRecipe.sizes[size].glyph }) })), visible ? (_jsx("div", { ...exitingProps(open), "aria-label": label, className: "hjm-date-picker__popover", id: dialogId, ref: popoverRefs, role: "dialog", tabIndex: -1, children: _jsx(CalendarHeaderEndContext.Provider, { value: _jsx(IconButton, { label: closeLabel, tone: "ghost", className: "hjm-date-picker__calendar-close", onClick: () => requestOpen(false, "trigger"), children: _jsx(Icon, { name: "close" }) }), children: _jsx(Calendar, { descriptor: { ...pagedDescriptor, grid: calendarGrid, monthLabel: page.monthLabel, selectedDate, onSelectionChange: (date) => commit(date, "activate") }, composeAccessibleName: composeAccessibleName, size: size, autoFocus: true, ...monthActions, ...(renderCellContent ? { renderCellContent } : {}), ...(navigateBeyondGrid ? { onNavigateBeyondGrid: navigateBeyondGrid } : {}) }, opening.current.count) }) })) : null] }), description === undefined ? null : _jsx("span", { className: "hjm-date-picker__description", children: description }), error === undefined ? null : _jsx("span", { className: "hjm-date-picker__error", role: "alert", children: error })] }));
 }
 //# sourceMappingURL=date-picker.js.map

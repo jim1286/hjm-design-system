@@ -1,7 +1,12 @@
 import { validateImageChoiceItems } from "./image-choice.js";
+import { stroke } from "./foundations.js";
+import { semanticColors } from "./semantic-colors.js";
 export const shareSheetRecipe = {
-    /** The picker scrolls in a tall sheet; external actions alone keep the sheet at its content height. */
-    size: { recipients: "large", externalOnly: "auto" },
+    /**
+     * As tall as its content (2026-12-23). The fixed `large` step left most of the sheet empty for a few recipients; the
+     * auto cap (`sheetRecipe.content.maxHeightRatio`) still makes a long list scroll.
+     */
+    size: { recipients: "auto", externalOnly: "auto" },
     /** Body regions (notices, search, list) and footer rows (send button above the action row). */
     bodyGap: "md",
     footerGap: "xs",
@@ -11,6 +16,27 @@ export const shareSheetRecipe = {
     actionButton: { tone: "secondary", size: "large" },
     actionCaptionVariant: "caption",
     sendButton: { tone: "primary", size: "large" },
+    /**
+     * Copy link and the OS share are part of the choice, so they sit in the body after the recipients; the footer holds
+     * only the send button, and only while someone is selected.
+     */
+    actionsPlacement: "body",
+    /** One person: a round avatar on the sheet itself, no plate. Selection is a brand check on the avatar's edge. */
+    recipient: {
+        background: null,
+        selectedBackground: null,
+        avatarSize: 56,
+        avatarShape: "circle",
+        check: {
+            icon: "check",
+            diameter: 20,
+            glyph: "xs",
+            placement: "bottom-end",
+            background: semanticColors.action.brand.background,
+            content: semanticColors.action.brand.content,
+            ring: { color: semanticColors.surface.default, width: stroke.strong },
+        },
+    },
     /**
      * Recipients are picked by face and name. Two name lines: a 12-character nickname ends near six Hangul glyphs on
      * one 80-wide caption line (BurnTok share recipients, 2026-10-18).

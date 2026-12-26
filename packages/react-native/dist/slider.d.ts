@@ -34,6 +34,7 @@ export type SliderPrivateProps = Readonly<{
         height: number;
         thumbDiameter: number;
         thumbBorder: number;
+        edgeColor: string;
         direction: "ltr" | "rtl";
     }>;
 }>;

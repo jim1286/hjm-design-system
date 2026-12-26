@@ -1,6 +1,8 @@
 import { stateLayer } from "./foundations.js";
 import { accentTint } from "./colors.js";
 import { accentColor, themeColor } from "./color-references.js";
+/** Outline of a secondary control: the control outline at half strength, so only the main action reads strong. */
+export const quietBorder = { color: themeColor("borderControl"), opacity: 0.5 };
 /**
  * Stable role aliases above the legacy ThemeColors key set. New recipes should
  * prefer these roles so the underlying theme shape can evolve independently.
@@ -45,8 +47,8 @@ export const semanticColors = {
         default: themeColor("border"),
         /** Resting outline of an interactive control. */
         control: themeColor("borderControl"),
-        /** Half-strength control outline, e.g. the outlined Avatar frame (2026-10-25 번뚝 1px line made the default). */
-        controlSubtle: themeColor("borderControl", 0.5),
+        /** `quietBorder` as one reference: secondary controls and the outlined Avatar frame (2026-10-25 번뚝 1px line made the default). */
+        controlSubtle: themeColor("borderControl", quietBorder.opacity),
         strong: themeColor("textWeak"),
         focus: themeColor("contentBrand"),
         danger: themeColor("danger"),
@@ -60,8 +62,9 @@ export const semanticColors = {
             background: themeColor("bg"),
             content: themeColor("text"),
             // A control outline is a border role. `textSub` made a resting neutral
-            // action read heavier than the selected control beside it.
-            border: themeColor("borderControl"),
+            // action read heavier than the selected control beside it, and the full
+            // control outline still read as strong as the main action (2026-12-23).
+            border: themeColor("borderControl", quietBorder.opacity),
         },
         danger: {
             background: themeColor("dangerFill"),

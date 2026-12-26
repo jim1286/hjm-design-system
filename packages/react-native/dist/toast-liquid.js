@@ -42,7 +42,7 @@ function LiquidSurface({ anchor, ...props }) {
     // Accessibility and constrained layouts keep the same store entry with standard chrome.
     const fallback = reader || osReduced || theme.environment.reducedMotion || (height > 0 && !layout.fits);
     const drop = useSharedValue(0), expand = useSharedValue(0), reveal = useSharedValue(0), tint = useSharedValue(0), drag = useSharedValue(0);
-    const geometry = useDerivedValue(() => buildLiquidToastGeometry(drop.value, expand.value, layout, cardRadius), [layout, cardRadius]);
+    const geometry = useDerivedValue(() => buildLiquidToastGeometry(drop.value, expand.value, layout, cardRadius));
     // 2026-10-02: the neutral fill looked muddy. Use clean white in the default light
     // theme and a blue-tinted dark surface; keep the outline so white-on-white stays legible.
     const cardColor = theme.environment.theme === "dark" ? theme.colors.surfaceAccent : theme.colors.bg;

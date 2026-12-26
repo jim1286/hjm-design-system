@@ -21,8 +21,16 @@ export type AuthScreenLayoutProps = AuthScreenDescriptor & Readonly<{
     backdrop?: ReactNode;
     /** Product mark, title and description. The product owns every string here. */
     hero: ReactNode;
-    /** The primary action block — provider buttons, or a product's own sign-in bundle. */
+    /**
+     * The primary action block — provider buttons, or a product's own sign-in bundle. In the `question` arrangement it is
+     * the body under the title (an illustration, rules to read, one field) and fills the space down to `actions`.
+     */
     main: ReactNode;
+    /**
+     * `question` only: the buttons, pinned to the bottom of the screen and lifted above the keyboard. `pendingLabel`
+     * replaces these with the one loader; the title and body stay.
+     */
+    actions?: ReactNode;
     /** Product-localized progress label; presence replaces actions with one centred loader. */
     pendingLabel?: string;
     /** Let the layout own the action card; omit when the product already supplies a surface. */
@@ -61,8 +69,12 @@ export type AuthScreenLayoutProps = AuthScreenDescriptor & Readonly<{
  * Safe areas follow ScreenLayout: the host owns the top edge and `safeAreaBottom` the bottom. iOS automatic content
  * inset adjustment is off because it added the home-indicator inset on iOS only, on top of paddingBlock, which made
  * every product add its own Android inset (spint) or wrap the layout (diairy, utilverse) — 2026-10-17.
+ *
+ * `arrangement="question"` (2026-12-22): the title starts at the top, `main` is the body under it, and `actions` stay at
+ * the bottom outside the ScrollView. Its keyboard handling is ScreenLayout's (the root pads by the real overlap), since
+ * the ScrollView's own inset would leave the pinned buttons under the keyboard.
  */
-export declare function AuthScreenLayout({ title, exit, backdrop, hero, main, footer, notice, density, hasFooter, pendingLabel, mainCard, safeAreaBottom, layoutStyle, testID, initialFocus, }: AuthScreenLayoutProps): import("react").JSX.Element;
+export declare function AuthScreenLayout({ title, exit, backdrop, hero, main, actions, footer, notice, density, arrangement, hasFooter, pendingLabel, mainCard, safeAreaBottom, layoutStyle, testID, initialFocus, }: AuthScreenLayoutProps): import("react").JSX.Element;
 export type AuthScreenHeroProps = AuthScreenHeroDescriptor & Readonly<{
     /** Product mark asset. HJM never ships product marks. */
     mark?: ReactNode;

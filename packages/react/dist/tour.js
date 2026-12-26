@@ -1,7 +1,9 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { exitingProps, useOverlayMotion } from "./internal/overlay-origin-motion.js";
+import { useOptionalHjmTheme } from "./provider.js";
 import { resolveTourAdvance, resolveTourDescriptor, tourRecipe, validateTourOpenState, } from "@hjmds/design-contracts/components/tour";
-import { forwardRef, useCallback, useEffect, useId, useRef, useState, } from "react";
+import { forwardRef, useCallback, useEffect, useId, useRef, useState, useLayoutEffect, } from "react";
 import { Button } from "./actions.js";
 import { classNames, composeRefs } from "./internal.js";
 import { AnchoredPortal, useAnchoredPopup } from "./portal.js";
@@ -48,9 +50,13 @@ export const Tour = forwardRef(function Tour({ descriptor, resolveAnchor, compos
     const anchorRef = useRef(null);
     const [card, setCard] = useState(null);
     const id = `${useId().replaceAll(":", "")}-tour`;
-    const anchor = open ? resolveAnchor(step.anchorId) : null;
+    const theme = useOptionalHjmTheme();
+    const [ready, setReady] = useState(false);
+    const { visible, setNode: setMotionNode, scrimRef } = useOverlayMotion(open, { kind: "menu", reduced: theme?.environment.reducedMotion, ready });
+    // The exit plays where the last step stood.
+    const anchor = open ? resolveAnchor(step.anchorId) : visible ? anchorRef.current : null;
     anchorRef.current = anchor;
-    const anchorRect = useAnchorRect(anchor, open);
+    const anchorRect = useAnchorRect(anchor, visible);
     const [, refreshAnchor] = useState(0);
     useEffect(() => {
         if (!open)
@@ -113,25 +119,27 @@ export const Tour = forwardRef(function Tour({ descriptor, resolveAnchor, compos
         if (open)
             cardRef.current?.focus({ preventScroll: true });
     }, [open, step.id]);
-    const position = useAnchoredPopup(anchorRef, open ? card : null, {
+    const position = useAnchoredPopup(anchorRef, card, {
         ...(step.placement === undefined ? {} : { placement: step.placement }),
         ...(step.align === undefined ? {} : { align: step.align }),
         gap: tourRecipe.sideOffset,
         zIndex: getModalLayer(0) + 1,
         fallbackAxis: true,
     });
-    const cardRefs = useCallback(composeRefs(setCard, cardRef, forwardedRef), [forwardedRef]);
+    const placed = position.style.visibility === "visible";
+    useLayoutEffect(() => setReady(placed), [placed]);
+    const cardRefs = useCallback(composeRefs(setCard, cardRef, forwardedRef, setMotionNode), [forwardedRef, setMotionNode]);
     const renderedTrigger = trigger === undefined
         ? null
         : renderTrigger(trigger, triggerRef, open, id, "dialog", () => change(true, "trigger"));
-    if (!open)
+    if (!visible)
         return renderedTrigger;
-    return (_jsxs(_Fragment, { children: [renderedTrigger, _jsx(HjmPortal, { ...(portalContainer === undefined ? {} : { container: portalContainer }), children: _jsx("div", { className: "hjm-tour-backdrop", "data-state": "open", style: { zIndex: getModalLayer(0) }, children: anchorRect ? (_jsx("div", { className: "hjm-tour-highlight", "aria-hidden": "true", style: {
+    return (_jsxs(_Fragment, { children: [renderedTrigger, _jsx(HjmPortal, { ...(portalContainer === undefined ? {} : { container: portalContainer }), children: _jsx("div", { ref: scrimRef, className: "hjm-tour-backdrop", "data-state": open ? "open" : "closed", style: { zIndex: getModalLayer(0) }, children: anchorRect ? (_jsx("div", { className: "hjm-tour-highlight", "aria-hidden": "true", style: {
                             // DOMRect uses physical coordinates even when the provider direction is RTL.
                             top: anchorRect.top,
                             left: anchorRect.left,
                             inlineSize: anchorRect.width,
                             blockSize: anchorRect.height,
-                        } })) : null }) }), _jsx(AnchoredPortal, { anchorRef: anchorRef, ...(portalContainer ? { container: portalContainer } : {}), children: _jsxs("div", { ref: cardRefs, id: id, role: "dialog", "aria-modal": "true", "aria-label": resolved.accessibilityLabel, "aria-describedby": `${id}-announcement`, tabIndex: -1, "data-hjm-modal-content": "", "data-placement": position.placement, "data-align": position.align, className: classNames("hjm-tour", className), style: { ...position.style, maxInlineSize: tourRecipe.maxWidth }, children: [_jsx("span", { id: `${id}-announcement`, className: "hjm-visually-hidden", children: step.announcement }), _jsxs("div", { "aria-hidden": "true", children: [_jsxs("p", { className: "hjm-tour__counter", children: [step.position, " / ", step.total] }), _jsx("h2", { className: "hjm-tour__title", children: step.title }), _jsx("p", { className: "hjm-tour__description", children: step.description })] }), _jsxs("div", { className: "hjm-tour__actions", children: [_jsx(Button, { tone: "ghost", onClick: () => close("skip"), children: descriptor.labels.skip }), _jsx(Button, { tone: "secondary", "aria-disabled": resolved.isFirstStep || undefined, onClick: () => advance("previous"), children: descriptor.labels.previous }), _jsx(Button, { onClick: () => advance("next"), children: resolved.isLastStep ? descriptor.labels.done : descriptor.labels.next })] })] }) })] }));
+                        } })) : null }) }), _jsx(AnchoredPortal, { anchorRef: anchorRef, ...(portalContainer ? { container: portalContainer } : {}), children: _jsxs("div", { ref: cardRefs, id: id, role: "dialog", "aria-modal": open || undefined, ...exitingProps(open), "aria-label": resolved.accessibilityLabel, "aria-describedby": `${id}-announcement`, tabIndex: -1, "data-hjm-modal-content": "", "data-placement": position.placement, "data-align": position.align, className: classNames("hjm-tour", className), style: { ...position.style, maxInlineSize: tourRecipe.maxWidth }, children: [_jsx("span", { id: `${id}-announcement`, className: "hjm-visually-hidden", children: step.announcement }), _jsxs("div", { "aria-hidden": "true", children: [_jsxs("p", { className: "hjm-tour__counter", children: [step.position, " / ", step.total] }), _jsx("h2", { className: "hjm-tour__title", children: step.title }), _jsx("p", { className: "hjm-tour__description", children: step.description })] }), _jsxs("div", { className: "hjm-tour__actions", children: [_jsx(Button, { tone: "ghost", onClick: () => close("skip"), children: descriptor.labels.skip }), _jsx(Button, { tone: "secondary", "aria-disabled": resolved.isFirstStep || undefined, onClick: () => advance("previous"), children: descriptor.labels.previous }), _jsx(Button, { onClick: () => advance("next"), children: resolved.isLastStep ? descriptor.labels.done : descriptor.labels.next })] })] }) })] }));
 });
 //# sourceMappingURL=tour.js.map

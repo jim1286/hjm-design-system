@@ -368,13 +368,14 @@ export const dataTableFamilyRecipe = {
         negative: { color: accentColor("info"), fontWeight: fontWeight.medium },
         muted: { color: semanticColors.content.tertiary, fontWeight: fontWeight.regular },
     },
-    groupRow: { background: semanticColors.surface.sunken, color: semanticColors.content.secondary, textVariant: "label" },
+    // Canvas, not a sunken band: content blocks take no neutral grey fill (2026-12-08); the label and row borders divide.
+    groupRow: { background: semanticColors.canvas, color: semanticColors.content.secondary, textVariant: "label" },
     /** Indent per sub-row depth level (substitutes under a starter, players under a team). */
     depthIndent: spacing.md,
     headerBand: { color: semanticColors.content.secondary, borderBottom: semanticColors.border.subtle },
     /**
-     * Live period (LineScore) and "my team" row (MatrixTable). These tables sit on the surface tone, where DataTable's
-     * canvas-colored selected row read as a white gap that split the table (2026-10-17 review E17).
+     * Live period (LineScore) and "my team" row (MatrixTable). The tables stand on the canvas, as cards and DataTable's header
+     * do: on the surface tone they were a lighter panel of their own in the dark theme (2026-12-24 오늘야구).
      */
     highlight: { background: semanticColors.surface.brand },
     // 2026-10-26: current inning follows category selection; my-team emphasis retains its brand role.

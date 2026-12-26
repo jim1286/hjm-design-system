@@ -41,6 +41,6 @@ export function GravityLetters({ glyphs, active = false, replayKey = 0, level })
     return _jsx(View, { pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { flexDirection: "row", flexWrap: "wrap", paddingTop: 36 }, children: units.map((unit, index) => _jsx(Animated.View, { style: { transform: [
                     { translateY: values[index].interpolate({ inputRange: [...gravityLetterMotion.input], outputRange: [...gravityLetterMotion.y] }) },
                     { rotate: values[index].interpolate({ inputRange: [0, 0.55, 1], outputRange: [`${unit.rotation}deg`, "0deg", "0deg"] }) },
-                ] }, children: metrics ? _jsx(Text, { fontRole: "display", style: { color: resolveColorReference(headingRecipe.color, theme.palette), fontSize: metrics.fontSize, fontWeight: metrics.fontWeight, lineHeight: metrics.lineHeight }, children: unit.glyph }) : _jsx(Text, { variant: "heading", children: unit.glyph }) }, index)) });
+                ] }, children: metrics ? _jsx(Text, { fontRole: "display", style: { color: resolveColorReference(headingRecipe.color, theme.palette), fontSize: metrics.fontSize, fontWeight: metrics.fontWeight, lineHeight: metrics.lineHeight, letterSpacing: metrics.letterSpacing }, children: unit.glyph }) : _jsx(Text, { variant: "heading", children: unit.glyph }) }, index)) });
 }
 //# sourceMappingURL=gravity-letters.js.map

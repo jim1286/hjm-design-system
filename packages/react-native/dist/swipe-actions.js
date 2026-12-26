@@ -15,8 +15,8 @@ import { SheetScrollOwnershipContext } from "./internal/sheet-body-scroll.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 /**
- * SwipeActions (2026-12-08 HJM extension design 2 §2): the row slides toward its start to reveal flat tiles that fill
- * the row height behind it. Whether it opens is decided from where it is let go (`openRatio`), never the speed; a
+ * SwipeActions (2026-12-08 HJM extension design 2 §2): dragging the row toward its start pulls its end edge in to reveal
+ * flat tiles that fill the row height behind it; the row's start stays in place (2026-12-18). Whether it opens is decided from where it is let go (`openRatio`), never the speed; a
  * vertical move first yields to the scroll around it. The row-end more button opens and closes the same tiles without
  * the gesture and is always there (WCAG 2.5.7); the actions are also the button's accessibility actions. Nothing runs
  * from the swipe itself: a tile must be pressed.
@@ -56,7 +56,7 @@ export function SwipeActions(props) {
     const measured = props.actions.every(action => labelWidths[action.id] !== undefined);
     const tileWidths = measured && rowWidth > 0 ? resolveSwipeActionsTileWidths(props.actions.map(action => labelWidths[action.id]), rowWidth) : null;
     const panelWidth = tileWidths ? tileWidths.reduce((sum, width) => sum + width, 0) : 0;
-    // Offset in LTR terms (open is negative); the row's translateX is `sign × offset`.
+    // Offset in LTR terms (open is negative); the row's end edge moves in by `-offset` (rowStyle).
     const offset = useSharedValue(0);
     const start = useSharedValue(0);
     const armed = useSharedValue(0);
@@ -123,9 +123,9 @@ export function SwipeActions(props) {
         try {
             await props.onAction(action.id);
         }
+        // A failure belongs to the press, not to the row: the product may have removed the row before the server refused.
         catch (error) {
-            if (activeGeneration.current === generation)
-                props.onError(error);
+            props.onError(error);
         }
         finally {
             // Recycled rows must not let an earlier request close or unlock their new action. A row that left while this
@@ -172,7 +172,14 @@ export function SwipeActions(props) {
         }
         scheduleOnRN(release, opened);
     });
-    const rowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: sign * offset.value }] }));
+    // The row's end edge moves in and the tiles show in the room it leaves; the row's start stays where it is. Sliding the
+    // whole row moved its start out of the clip by the panel's width (up to 60% of the row), so an open row showed only its
+    // trailing value and the more button, and which record it was could not be read (2026-12-18 Utilverse QA round 19
+    // 다3: a record list's date title went out of view). The children keep the width they have closed (contentWidth),
+    // so an opening row does not wrap its text into another height; its end is clipped under the tiles instead.
+    const rowStyle = useAnimatedStyle(() => (rtl ? { marginLeft: -offset.value } : { marginRight: -offset.value }));
+    const [moreWidth, setMoreWidth] = useState(0);
+    const contentWidth = rowWidth > 0 && moreWidth > 0 ? rowWidth - moreWidth : null;
     const toggle = () => {
         if (open) {
             animateTo(0);
@@ -203,7 +210,7 @@ export function SwipeActions(props) {
     return _jsxs(View, { accessibilityLabel: props.label, onLayout: measureRow, style: { overflow: "hidden" }, children: [_jsx(View, { pointerEvents: "none", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", top: 0, left: 0, right: 0, opacity: 0, alignItems: "flex-start" }, children: props.actions.map(action => _jsx(View, { onLayout: measureLabel(action.id), children: _jsx(Text, { variant: swipeActionsRecipe.tile.textVariant, numberOfLines: 1, children: action.label }) }, action.id)) }), tileWidths ? (
             // Behind the row at its end edge (left in RTL); the tiles fill the row height. Closed tiles are out of focus and
             // hit testing even while a drag shows them.
-            _jsx(View, { accessibilityElementsHidden: !shown, importantForAccessibility: shown ? "auto" : "no-hide-descendants", pointerEvents: shown ? "auto" : "none", style: { position: "absolute", top: 0, bottom: 0, ...(rtl ? { left: 0 } : { right: 0 }), width: panelWidth, flexDirection: "row", direction: environment.direction }, children: props.actions.map((action, index) => (_jsx(Tile, { action: action, width: tileWidths[index], offset: offset, panelWidth: panelWidth, busy: props.busy === true, palette: palette, reduced: reduced, onPress: () => void run(action) }, action.id))) })) : null, _jsx(GestureDetector, { gesture: pan, children: _jsxs(Animated.View, { style: [{ backgroundColor: surface, flexDirection: "row", alignItems: "center", direction: environment.direction }, rowStyle], children: [_jsx(View, { style: { flex: 1, minWidth: 0 }, children: props.children }), _jsx(IconButton, { label: props.actionsLabel, tone: swipeActionsRecipe.more.tone, size: swipeActionsRecipe.more.size, accessibilityState: { expanded: open }, accessibilityActions: props.busy ? [] : accessibilityActions, onAccessibilityAction: onAccessibilityAction, onPress: toggle, children: _jsx(LucideGlyph, { icon: Ellipsis, size: moreGlyph, color: resolveColorReference(iconButtonRecipe.tones[swipeActionsRecipe.more.tone].content, palette) }) })] }) })] });
+            _jsx(View, { accessibilityElementsHidden: !shown, importantForAccessibility: shown ? "auto" : "no-hide-descendants", pointerEvents: shown ? "auto" : "none", style: { position: "absolute", top: 0, bottom: 0, ...(rtl ? { left: 0 } : { right: 0 }), width: panelWidth, flexDirection: "row", direction: environment.direction }, children: props.actions.map((action, index) => (_jsx(Tile, { action: action, width: tileWidths[index], offset: offset, panelWidth: panelWidth, busy: props.busy === true, palette: palette, reduced: reduced, onPress: () => void run(action) }, action.id))) })) : null, _jsx(GestureDetector, { gesture: pan, children: _jsxs(Animated.View, { style: [{ backgroundColor: surface, flexDirection: "row", alignItems: "center", direction: environment.direction }, rowStyle], children: [_jsx(View, { style: { flex: 1, minWidth: 0, overflow: "hidden" }, children: _jsx(View, { style: contentWidth === null ? undefined : { width: contentWidth }, children: props.children }) }), _jsx(View, { onLayout: (event) => { const width = event.nativeEvent.layout.width; setMoreWidth(previous => (previous === width ? previous : width)); }, children: _jsx(IconButton, { label: props.actionsLabel, tone: swipeActionsRecipe.more.tone, size: swipeActionsRecipe.more.size, accessibilityState: { expanded: open }, accessibilityActions: props.busy ? [] : accessibilityActions, onAccessibilityAction: onAccessibilityAction, onPress: toggle, children: _jsx(LucideGlyph, { icon: Ellipsis, size: moreGlyph, color: resolveColorReference(iconButtonRecipe.tones[swipeActionsRecipe.more.tone].content, palette) }) }) })] }) })] });
 }
 /** One flat action tile: the row height, its label on one line, the pressed layer at once and faded on release. */
 function Tile({ action, width, offset, panelWidth, busy, palette, reduced, onPress }) {

@@ -7,6 +7,8 @@ import { glyph } from "@hjmds/design-contracts/foundations";
 import { resolveIconButtonPresentation } from "@hjmds/design-contracts/recipes";
 import { ChevronGlyph } from "./internal/lucide-glyph.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useContainerWidth } from "./internal/use-measure-before-paint.js";
+import { FilledSlotContext } from "./internal/filled-slot.js";
 import { ScreenBodyInsetContext } from "./internal/screen-body-inset.js";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 export function CollectionRail({ label, items, renderItem, labels, density = collectionRailRecipe.defaults.density, emptyContent, defaultStartKey, onStartKeyChange, bleed = false, showNavigation = true, layoutStyle, testID }) {
@@ -21,7 +23,10 @@ export function CollectionRail({ label, items, renderItem, labels, density = col
     const bodyInset = useContext(ScreenBodyInsetContext);
     const room = listRowScrollRoom(bleed ? bodyInset : 0);
     const outset = room.content.paddingHorizontal;
-    const [width, setWidth] = useState(0), [offset, setOffset] = useState(0);
+    // Read before the first paint: from onLayout alone the items were drawn without a width (2026-12-23).
+    const { width: viewportWidth, onWidthLayout } = useContainerWidth(scroll, undefined);
+    const width = Math.max(0, (viewportWidth ?? 0) - outset * 2);
+    const [offset, setOffset] = useState(0);
     const gap = tokens.spacing[collectionRailRecipe.gapSteps[density]];
     const layout = resolveCollectionRailLayout(items.length, width, density, gap);
     const geometry = useRef(layout);
@@ -73,7 +78,7 @@ export function CollectionRail({ label, items, renderItem, labels, density = col
     // Use one physical coordinate system on iOS/Android. Reverse only row
     // placement in RTL; keep data, reading order and child state keyed by ID.
     const contentWidth = useRef(0);
-    return _jsxs(View, { testID: testID, style: [{ direction, minWidth: 0 }, layoutStyle], children: [_jsxs(ScrollView, { ref: scroll, horizontal: true, accessibilityRole: "list", accessibilityLabel: label, onLayout: event => setWidth(Math.max(0, event.nativeEvent.layout.width - outset * 2)), onContentSizeChange: nextWidth => {
+    return _jsxs(View, { testID: testID, style: [{ direction, minWidth: 0 }, layoutStyle], children: [_jsxs(ScrollView, { ref: scroll, horizontal: true, accessibilityRole: "list", accessibilityLabel: label, onLayout: event => onWidthLayout(event.nativeEvent.layout.width), onContentSizeChange: nextWidth => {
                     // The physical scroll range exists after content layout. Re-align only
                     // for width changes; an edited card's height must not reset touch scroll.
                     if (nextWidth !== contentWidth.current) {
@@ -87,6 +92,6 @@ export function CollectionRail({ label, items, renderItem, labels, density = col
                     publish(next);
                 }, scrollEventThrottle: 16, keyboardShouldPersistTaps: "handled", removeClippedSubviews: false, style: { direction: "ltr", ...room.viewport }, contentContainerStyle: { direction: "ltr", flexDirection: direction === "rtl" ? "row-reverse" : "row",
                     gap, width: Math.max(layout.contentWidth, width) + outset * 2, paddingVertical: tokens.spacing.xs, ...room.content }, children: [items.map((item, index) => _jsx(View, { style: { width: layout.itemWidth, direction }, onFocus: () => { focusedKey.current = item.id; scrollToOffset(getCollectionRailRevealOffset(geometry.current, logicalOffset.current, index), false); }, onBlur: () => { if (focusedKey.current === item.id)
-                            focusedKey.current = null; }, children: renderItem(item) }, item.id)), items.length === 0 ? emptyContent : null] }), showNavigation && _jsxs(View, { accessibilityLabel: labels.navigation, style: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: tokens.spacing.xs, marginTop: tokens.spacing.sm }, children: [_jsx(IconButton, { label: labels.previous, tone: "ghost", disabled: state.atStart, onPress: () => navigate("previous"), children: _jsx(ChevronGlyph, { direction: "start", size: glyph.sm, color: chevronColor }) }), _jsx(IconButton, { label: labels.next, tone: "ghost", disabled: state.atEnd, onPress: () => navigate("next"), children: _jsx(ChevronGlyph, { direction: "end", size: glyph.sm, color: chevronColor }) })] })] });
+                            focusedKey.current = null; }, children: _jsx(FilledSlotContext.Provider, { value: true, children: renderItem(item) }) }, item.id)), items.length === 0 ? emptyContent : null] }), showNavigation && _jsxs(View, { accessibilityLabel: labels.navigation, style: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: tokens.spacing.xs, marginTop: tokens.spacing.sm }, children: [_jsx(IconButton, { label: labels.previous, tone: "ghost", disabled: state.atStart, onPress: () => navigate("previous"), children: _jsx(ChevronGlyph, { direction: "start", size: glyph.sm, color: chevronColor }) }), _jsx(IconButton, { label: labels.next, tone: "ghost", disabled: state.atEnd, onPress: () => navigate("next"), children: _jsx(ChevronGlyph, { direction: "end", size: glyph.sm, color: chevronColor }) })] })] });
 }
 //# sourceMappingURL=collection-rail.js.map

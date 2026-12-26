@@ -1,8 +1,10 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { holdRangeOnChord } from "./internal/key-chord.js";
 import { getSliderStepTarget, resolveSliderDescriptor, resolveSliderFillFraction, resolveSliderValue, } from "@hjmds/design-contracts/components/slider";
 import { forwardRef, useEffect, useId, useRef, useState, } from "react";
 import { classNames, useControllableState } from "./internal.js";
+import { isolateValue } from "./internal/isolate-value.js";
 const sliderKeys = new Set([
     "ArrowLeft",
     "ArrowRight",
@@ -97,7 +99,7 @@ export const Slider = forwardRef(function Slider({ id, label, min, max, step, va
     };
     const handleKeyDown = (event) => {
         onKeyDown?.(event);
-        if (event.defaultPrevented || disabled)
+        if (event.defaultPrevented || disabled || holdRangeOnChord(event))
             return;
         const intent = intentForKey(event.key);
         if (intent === undefined)
@@ -139,7 +141,10 @@ export const Slider = forwardRef(function Slider({ id, label, min, max, step, va
         "--hjm-slider-fill": `${fill * 100}%`,
     };
     const visibleValue = valueText ?? String(currentValue);
-    return (_jsxs("div", { className: classNames("hjm-slider", className), "data-disabled": disabled ? "true" : "false", "data-focused": focused ? "true" : "false", "data-interaction": interaction ?? "idle", style: rootStyle, children: [_jsxs("div", { className: "hjm-slider__header", children: [_jsx("label", { className: "hjm-slider__label", id: labelId, htmlFor: controlId, children: label }), _jsx("output", { className: "hjm-slider__value", id: valueId, htmlFor: controlId, children: visibleValue })] }), _jsx("div", { className: "hjm-slider__control", children: _jsxs("div", { className: "hjm-slider__interactive", children: [_jsx("div", { "aria-hidden": "true", className: "hjm-slider__track", children: _jsx("div", { className: "hjm-slider__filled-track" }) }), _jsx("div", { "aria-hidden": "true", className: "hjm-slider__thumb" }), _jsx("input", { ...inputProps, ref: forwardedRef, id: controlId, type: "range", className: classNames("hjm-slider__input", inputClassName), min: min, max: max, step: "any", value: currentValue, disabled: disabled, "aria-labelledby": labelId, "aria-orientation": "horizontal", "aria-valuemin": min, "aria-valuemax": max, "aria-valuenow": currentValue, ...(valueText === undefined ? {} : { "aria-valuetext": valueText }), onChange: (event) => {
+    // A given value outside the range is read as text; the numeric value stays inside min–max.
+    const rangeValue = Math.min(max, Math.max(min, currentValue));
+    const announcedText = valueText ?? (rangeValue === currentValue ? undefined : visibleValue);
+    return (_jsxs("div", { className: classNames("hjm-slider", className), "data-disabled": disabled ? "true" : "false", "data-focused": focused ? "true" : "false", "data-interaction": interaction ?? "idle", style: rootStyle, children: [_jsxs("div", { className: "hjm-slider__header", children: [_jsx("label", { className: "hjm-slider__label", id: labelId, htmlFor: controlId, children: label }), _jsx("output", { className: "hjm-slider__value", id: valueId, htmlFor: controlId, children: isolateValue(visibleValue) })] }), _jsx("div", { className: "hjm-slider__control", children: _jsxs("div", { className: "hjm-slider__interactive", children: [_jsx("div", { "aria-hidden": "true", className: "hjm-slider__track", children: _jsx("div", { className: "hjm-slider__filled-track" }) }), _jsx("div", { "aria-hidden": "true", className: "hjm-slider__thumb" }), _jsx("input", { ...inputProps, ref: forwardedRef, id: controlId, type: "range", className: classNames("hjm-slider__input", inputClassName), min: min, max: max, step: "any", value: rangeValue, disabled: disabled, "aria-labelledby": labelId, "aria-orientation": "horizontal", "aria-valuemin": min, "aria-valuemax": max, "aria-valuenow": rangeValue, ...(announcedText === undefined ? {} : { "aria-valuetext": announcedText }), onChange: (event) => {
                                 if (disabled)
                                     return;
                                 const next = resolveSliderValue(descriptor, event.currentTarget.valueAsNumber);

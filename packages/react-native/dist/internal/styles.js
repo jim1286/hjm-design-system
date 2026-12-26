@@ -89,4 +89,14 @@ export function resolveNativeElevationStyle(step, shadows, profiled) {
         shadowRadius: token.radius,
     };
 }
+/** The one light shadow under a Switch or Slider thumb (thumbContract). */
+export function resolveNativeThumbStyle(shadow) {
+    return {
+        elevation: shadow.elevation,
+        shadowColor: shadow.color,
+        shadowOffset: { width: 0, height: shadow.offsetY },
+        shadowOpacity: shadow.opacity,
+        shadowRadius: shadow.radius,
+    };
+}
 //# sourceMappingURL=styles.js.map

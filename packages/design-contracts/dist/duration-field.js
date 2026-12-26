@@ -1,7 +1,8 @@
+/** A value past `min`/`max` keeps its own parts (as NumberField, 2026-12-24); the next edit brings the total into range. */
 export function resolveDuration(value, range) {
     const min = range.min ?? 0;
-    if (![min, range.max, value].every(Number.isSafeInteger) || min < 0 || range.max <= min || value < min || value > range.max)
-        throw new RangeError("Duration requires integer seconds within a nonnegative min/max range");
+    if (![min, range.max, value].every(Number.isSafeInteger) || min < 0 || range.max < min || value < 0)
+        throw new RangeError("Duration requires nonnegative integer seconds and min no greater than max");
     return { min, max: range.max, hours: Math.floor(value / 3600), minutes: Math.floor(value / 60) % 60, seconds: value % 60 };
 }
 export function changeDurationUnit(value, unit, next, range) {

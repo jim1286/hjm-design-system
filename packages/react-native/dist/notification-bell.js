@@ -7,6 +7,7 @@ import { iconButtonRecipe, resolveIconButtonBadgeOffset, resolveIconButtonDotOff
 import { visibleControlHeight } from "@hjmds/design-contracts/components/design-system-provider";
 import { useHjmNativeTheme } from "./provider.js";
 import { iconButtonEdgeMargins } from "./internal/icon-button-edge.js";
+import { settleValue } from "./internal/settle-value.js";
 export function NotificationBell({ label, count, icon, onPress, disabled = false, active = true, edge, indicator = "count" }) {
     if (indicator !== "count" && indicator !== "dot")
         throw new TypeError(`Unknown NotificationBell indicator: ${String(indicator)}`);
@@ -18,7 +19,7 @@ export function NotificationBell({ label, count, icon, onPress, disabled = false
     useEffect(() => {
         const increased = count > previous.current;
         previous.current = count;
-        angle.setValue(0);
+        settleValue(angle, 0);
         if (!increased || !active || environment.reducedMotion || AppState.currentState !== 'active')
             return;
         // Match the Web's one-shot notification, without adding a motion engine.

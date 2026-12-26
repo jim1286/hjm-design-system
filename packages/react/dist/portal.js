@@ -3,6 +3,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { layer } from "@hjmds/design-contracts/foundations";
 import { useCallback, useEffect, useRef, useState, } from "react";
 import { createPortal } from "react-dom";
+import { PortalGround } from "./internal/portal-ground.js";
 /** Nearest interactive popover, including descendants rendered through another portal. */
 export function getPopoverOwner(node) {
     const element = node instanceof Element ? node : node?.parentElement;
@@ -90,8 +91,8 @@ export function AnchoredPortal({ anchorRef, children, container, ssrFallback = "
         return () => observer.disconnect();
     }, [anchorRef, mounted]);
     if (!mounted)
-        return ssrFallback === "inline" ? children : null;
-    return createPortal(_jsx("div", { ref: setHostRef, className: "hjm-root hjm-portal", "data-hjm-portal": "", children: children }), container ?? document.body);
+        return ssrFallback === "inline" ? _jsx(PortalGround, { children: children }) : null;
+    return createPortal(_jsx("div", { ref: setHostRef, className: "hjm-root hjm-portal", "data-hjm-portal": "", children: _jsx(PortalGround, { children: children }) }), container ?? document.body);
 }
 const hiddenPopupPosition = {
     align: "start",
@@ -120,7 +121,7 @@ function samePosition(previous, next) {
  * The popup flips vertically and shifts horizontally to stay inside the visual
  * viewport, then follows every scroll/resize source that can move either node.
  */
-export function useAnchoredPopup(anchorRef, popup, { align = "start", fallbackAxis = false, layoutDimensions = false, gap = 8, matchAnchorWidth = false, placement: preferredPlacement = "bottom", viewportPadding = 16, zIndex = layer.dropdown, } = {}) {
+export function useAnchoredPopup(anchorRef, popup, { align = "start", fallbackAxis = false, gap = 8, matchAnchorWidth = false, placement: preferredPlacement = "bottom", viewportPadding = 16, zIndex = layer.dropdown, } = {}) {
     const [position, setPosition] = useState(() => ({
         ...hiddenPopupPosition,
         align,
@@ -130,9 +131,9 @@ export function useAnchoredPopup(anchorRef, popup, { align = "start", fallbackAx
         if (!anchor || !popup || !anchor.isConnected || !popup.isConnected)
             return;
         const anchorRect = anchor.getBoundingClientRect();
-        // Origin transitions may temporarily shrink/enlarge the surface. Collision
-        // placement needs its final layout size, otherwise resize/scroll makes it drift.
-        const popupRect = layoutDimensions ? { width: popup.offsetWidth, height: popup.offsetHeight } : popup.getBoundingClientRect();
+        // Popups scale while they open and close. Collision placement needs the final layout size, or a resize or scroll
+        // in between makes them drift.
+        const popupRect = { width: popup.offsetWidth, height: popup.offsetHeight };
         const visualViewport = window.visualViewport;
         const viewportLeft = visualViewport?.offsetLeft ?? 0;
         const viewportTop = visualViewport?.offsetTop ?? 0;
@@ -253,7 +254,6 @@ export function useAnchoredPopup(anchorRef, popup, { align = "start", fallbackAx
         align,
         anchorRef,
         fallbackAxis,
-        layoutDimensions,
         gap,
         matchAnchorWidth,
         popup,

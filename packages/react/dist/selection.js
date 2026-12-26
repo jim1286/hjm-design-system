@@ -1,11 +1,23 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { wordFloor } from "./internal/word-floor.js";
+import { revealInScroller, useChosenInRail } from "./internal/reveal-in-scroller.js";
 import { Grid } from "./layout.js";
 import { Button } from "./actions.js";
 import { useDesignProfileDefaults } from "./internal.js";
 import { chipRecipe, iconRecipe, segmentedControlRecipe, selectionControlRecipe, selectionGroupRecipe, switchRecipe, } from "@hjmds/design-contracts/recipes";
-import { Check } from "lucide";
+import { Check, Minus } from "lucide";
 import { CheckGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
+/** A selected chip's mark: Chip and the `chips` presentation draw the same one. */
+function ChipMark({ mixed = false }) {
+    return _jsx(LucideGlyph, { node: mixed ? Minus : Check, size: iconRecipe.sizes[chipRecipe.selectionIndicator.glyph] });
+}
+function ChoiceIndicator({ kind, state, presentation }) {
+    if (presentation === "chips") {
+        return state ? _jsx("span", { className: "hjm-chip__indicator", "aria-hidden": "true", children: _jsx(ChipMark, { mixed: state === "mixed" }) }) : null;
+    }
+    return _jsx("span", { className: "hjm-choice__indicator", "aria-hidden": "true", children: kind === "checkbox" ? _jsx(CheckGlyph, { state: state }) : null });
+}
 import { resolveControlAccessibleName, reconcileCheckboxSelection, reconcileRadioSelection, resolveInitialRadioValue, toggleCheckboxSelection, validateCheckboxSelection, validateRadioSelection, } from "@hjmds/design-contracts/behaviors";
 import { forwardRef, useEffect, useLayoutEffect, useId, useRef, } from "react";
 import { classNames, composeRefs, useControllableState } from "./internal.js";
@@ -22,7 +34,7 @@ export const Chip = forwardRef(function Chip({ label, size = chipRecipe.defaults
                     selected: true,
                     color: "currentColor",
                     size: iconRecipe.sizes[chipRecipe.selectionIndicator.glyph],
-                }) ?? _jsx(LucideGlyph, { node: Check }) })) : null, leading === undefined ? null : _jsx("span", { "aria-hidden": "true", className: "hjm-chip__leading", children: leading }), _jsx("span", { className: "hjm-chip__label", children: label }), trailing === undefined ? null : _jsx("span", { "aria-hidden": "true", className: "hjm-chip__trailing", children: trailing })] }));
+                }) ?? _jsx(ChipMark, {}) })) : null, leading === undefined ? null : _jsx("span", { "aria-hidden": "true", className: "hjm-chip__leading", children: leading }), _jsx("span", { className: "hjm-chip__label", children: label }), trailing === undefined ? null : _jsx("span", { "aria-hidden": "true", className: "hjm-chip__trailing", children: trailing })] }));
 });
 export const Checkbox = forwardRef(function Checkbox({ label, description, checked: checkedProp, defaultChecked = false, indeterminate = false, onCheckedChange, onChange, disabled, readOnly = false, presentation = selectionControlRecipe.defaults.presentation, size = selectionControlRecipe.defaults.size, renderLeading, className, onClick, layoutStyle, ...props }, forwardedRef) {
     const [checked, setChecked] = useControllableState({
@@ -45,11 +57,11 @@ export const Checkbox = forwardRef(function Checkbox({ label, description, check
                     if (!readOnly)
                         setChecked(event.currentTarget.checked);
                     onChange?.(event);
-                } }), _jsx("span", { className: "hjm-choice__indicator", "aria-hidden": "true", children: _jsx(CheckGlyph, { state: indeterminate ? "mixed" : checked }) }), renderLeading ? (_jsx("span", { className: "hjm-choice__leading", "aria-hidden": "true", children: renderLeading({
+                } }), _jsx(ChoiceIndicator, { kind: "checkbox", state: indeterminate ? "mixed" : checked, presentation: presentation }), renderLeading ? (_jsx("span", { className: "hjm-choice__leading", "aria-hidden": "true", children: renderLeading({
                     selected,
                     color: "currentColor",
                     size: leadingSize,
-                }) })) : null, _jsxs("span", { className: "hjm-choice__copy", children: [_jsx("span", { children: label }), description ? _jsx("span", { className: "hjm-choice__description", children: description }) : null] })] }));
+                }) })) : null, _jsxs("span", { className: "hjm-choice__copy", children: [_jsx("span", { ...wordFloor(label), children: label }), description ? _jsx("span", { className: "hjm-choice__description", ...wordFloor(description), children: description }) : null] })] }));
 });
 /** Native radio item primitive. Use RadioGroup when the renderer owns group state. */
 export const Radio = forwardRef(function Radio({ label, description, checked: checkedProp, defaultChecked = false, onCheckedChange, onChange, disabled, readOnly = false, presentation = selectionControlRecipe.defaults.presentation, size = selectionControlRecipe.defaults.size, renderLeading, className, onClick, layoutStyle, ...props }, ref) {
@@ -68,27 +80,16 @@ export const Radio = forwardRef(function Radio({ label, description, checked: ch
                     if (!readOnly && event.currentTarget.checked)
                         setChecked(true);
                     onChange?.(event);
-                } }), _jsx("span", { className: "hjm-choice__indicator", "aria-hidden": "true" }), renderLeading ? (_jsx("span", { className: "hjm-choice__leading", "aria-hidden": "true", children: renderLeading({
+                } }), _jsx(ChoiceIndicator, { kind: "radio", state: checked, presentation: presentation }), renderLeading ? (_jsx("span", { className: "hjm-choice__leading", "aria-hidden": "true", children: renderLeading({
                     selected: checked,
                     color: "currentColor",
                     size: iconRecipe.sizes[selectionControlRecipe.leading.size],
-                }) })) : null, _jsxs("span", { className: "hjm-choice__copy", children: [_jsx("span", { children: label }), description ? _jsx("span", { className: "hjm-choice__description", children: description }) : null] })] }));
+                }) })) : null, _jsxs("span", { className: "hjm-choice__copy", children: [_jsx("span", { ...wordFloor(label), children: label }), description ? _jsx("span", { className: "hjm-choice__description", ...wordFloor(description), children: description }) : null] })] }));
 });
-/**
- * Minimal horizontal scroll that shows `option` inside `viewport` with `inset` room around it. Shared by
- * SegmentedControl and CheckboxGroup `overflow="scroll"`; rect deltas work in both reading directions.
- */
-function revealInScroller(viewport, option, inset = 0) {
-    const frame = viewport.getBoundingClientRect(), bounds = option.getBoundingClientRect();
-    const delta = bounds.left - inset < frame.left ? bounds.left - inset - frame.left
-        : bounds.right + inset > frame.right ? bounds.right + inset - frame.right : 0;
-    if (delta)
-        viewport.scrollBy({ left: delta, behavior: "instant" });
-}
 function ChoiceItems({ grid, className, children }) {
     return grid ? _jsx(Grid, { ...grid, children: children }) : _jsx("div", { className: className, children: children });
 }
-function CheckboxGroupInner({ items, label, accessibilityLabel, description, error, orientation = selectionGroupRecipe.defaults.orientation, grid, presentation = selectionGroupRecipe.defaults.presentation, groupedSurface, overflow = selectionGroupRecipe.overflow.default, size = selectionControlRecipe.defaults.size, name, required = false, readOnly = false, renderLeading, value: valueProp, defaultValue, onValueChange, disabled, className, layoutStyle, style, ...props }, ref) {
+function CheckboxGroupInner({ items, label, accessibilityLabel, description, error, orientation = selectionGroupRecipe.defaults.orientation, grid, presentation = selectionGroupRecipe.defaults.presentation, groupedSurface, overflow = selectionGroupRecipe.overflow.default, size = selectionControlRecipe.defaults.size, selectionTone = "neutral", name, required = false, readOnly = false, renderLeading, value: valueProp, defaultValue, onValueChange, disabled, className, layoutStyle, style, ...props }, ref) {
     const resolvedLabel = resolveControlAccessibleName(label, accessibilityLabel, "CheckboxGroup");
     if (overflow === "scroll" && (presentation !== "chips" || grid)) {
         throw new TypeError('CheckboxGroup overflow="scroll" requires presentation="chips" without grid');
@@ -118,18 +119,18 @@ function CheckboxGroupInner({ items, label, accessibilityLabel, description, err
             props.onFocusCapture?.(event);
             const option = event.target.closest(".hjm-choice");
             if (overflow === "scroll" && scrollerRef.current && option)
-                revealInScroller(scrollerRef.current, option, selectionGroupRecipe.overflow.scrollInset);
-        }, "data-size": size, "data-state": error ? "invalid" : disabled ? "disabled" : "idle", disabled: disabled, "aria-label": accessibilityLabel, "aria-describedby": error ? errorId : description ? descriptionId : undefined, "aria-required": required || undefined, "aria-readonly": readOnly || undefined, children: [_jsx("legend", { className: label === undefined ? "hjm-visually-hidden" : undefined, children: label ?? resolvedLabel }), description && !error ? (_jsx("div", { id: descriptionId, className: "hjm-field__description", children: description })) : null, wrapChipScroller(overflow === "scroll", scrollerRef, _jsx(ChoiceItems, { grid: grid, className: "hjm-checkbox-group__items", children: items.map((item) => {
+                revealInScroller(scrollerRef.current, option, "inline");
+        }, "data-size": size, "data-state": error ? "invalid" : disabled ? "disabled" : "idle", disabled: disabled, "aria-label": accessibilityLabel, "aria-describedby": [description ? descriptionId : undefined, error ? errorId : undefined].filter(Boolean).join(" ") || undefined, "aria-required": required || undefined, "aria-readonly": readOnly || undefined, children: [_jsx("legend", { className: label === undefined ? "hjm-visually-hidden" : undefined, ...wordFloor(label), children: label ?? resolvedLabel }), description ? (_jsx("div", { id: descriptionId, className: "hjm-field__description", children: description })) : null, wrapChipScroller(overflow === "scroll", scrollerRef, _jsx(ChoiceItems, { grid: grid, className: "hjm-checkbox-group__items", children: items.map((item) => {
                     const checked = reconciledValue.has(item.id);
-                    return (_jsxs("label", { className: "hjm-choice", "data-kind": "checkbox", "data-state": checked ? "checked" : "unchecked", "data-disabled": item.disabled || undefined, "data-readonly": readOnly || undefined, "data-presentation": presentation, "data-size": size, children: [_jsx("input", { className: "hjm-choice__input", type: "checkbox", name: name, value: item.id, checked: checked, disabled: item.disabled, "aria-readonly": readOnly || undefined, onChange: () => {
+                    return (_jsxs("label", { className: "hjm-choice", "data-kind": "checkbox", "data-selection-tone": selectionTone, "data-state": checked ? "checked" : "unchecked", "data-disabled": item.disabled || undefined, "data-readonly": readOnly || undefined, "data-presentation": presentation, "data-size": size, children: [_jsx("input", { className: "hjm-choice__input", type: "checkbox", name: name, value: item.id, checked: checked, disabled: item.disabled, "aria-readonly": readOnly || undefined, onChange: () => {
                                     if (!readOnly) {
                                         setValue(toggleCheckboxSelection(items, reconciledValue, item.id));
                                     }
-                                }, onClick: readOnly ? (event) => event.preventDefault() : undefined }), _jsx("span", { className: "hjm-choice__indicator", "aria-hidden": "true", children: _jsx(CheckGlyph, { state: checked }) }), renderLeading ? (_jsx("span", { className: "hjm-choice__leading", "aria-hidden": "true", children: renderLeading(item, {
+                                }, onClick: readOnly ? (event) => event.preventDefault() : undefined }), _jsx(ChoiceIndicator, { kind: "checkbox", state: checked, presentation: presentation }), renderLeading ? (_jsx("span", { className: "hjm-choice__leading", "aria-hidden": "true", children: renderLeading(item, {
                                     selected: checked,
                                     color: "currentColor",
                                     size: iconRecipe.sizes[selectionControlRecipe.leading.size],
-                                }) })) : null, _jsxs("span", { className: "hjm-choice__copy", children: [_jsx("span", { children: item.label }), item.description ? (_jsx("span", { className: "hjm-choice__description", children: item.description })) : null] })] }, item.id));
+                                }) })) : null, _jsxs("span", { className: "hjm-choice__copy", children: [_jsx("span", { ...wordFloor(item.label), children: item.label }), item.description ? (_jsx("span", { className: "hjm-choice__description", ...wordFloor(item.description), children: item.description })) : null] })] }, item.id));
                 }) })), _jsx(FieldError, { id: errorId, error: error })] }));
 }
 /** The scrollport is separate from the items row so its inset keeps focus rings and chip hit slop unclipped. */
@@ -203,29 +204,23 @@ export const RadioGroup = forwardRef(function RadioGroup({ label, accessibilityL
     if (groupedSurface !== undefined && presentation !== "grouped")
         throw new TypeError('groupedSurface requires presentation="grouped"');
     const scrollerRef = useRef(null);
-    useLayoutEffect(() => {
-        const scroller = scrollerRef.current;
-        const option = scroller?.querySelector('[data-state="checked"]');
-        if (overflow === "scroll" && scroller && option)
-            revealInScroller(scroller, option, selectionGroupRecipe.overflow.scrollInset);
-    }, [value, items, overflow]);
+    const revealOption = useChosenInRail(scrollerRef, overflow === "scroll", value, items);
     const descriptionId = `${generatedName}-radio-description`;
     const errorId = `${generatedName}-radio-error`;
     return (_jsxs("fieldset", { ...props, ref: ref, style: { ...style, ...layoutStyle }, className: classNames("hjm-radio-group", className), "data-orientation": orientation, "data-overflow": overflow, onFocusCapture: event => {
             props.onFocusCapture?.(event);
-            const option = event.target.closest(".hjm-choice");
-            if (overflow === "scroll" && scrollerRef.current && option)
-                revealInScroller(scrollerRef.current, option, selectionGroupRecipe.overflow.scrollInset);
-        }, "data-presentation": presentation, "data-grouped-surface": presentation === "grouped" ? groupedSurface ?? "card" : undefined, "data-size": size, "data-state": error ? "invalid" : disabled ? "disabled" : "idle", disabled: disabled, "aria-label": accessibilityLabel, "aria-describedby": error ? errorId : description ? descriptionId : undefined, "aria-readonly": readOnly || undefined, children: [_jsx("legend", { className: label == null ? "hjm-visually-hidden" : undefined, children: resolvedLabel }), description && !error ? _jsx("div", { id: descriptionId, className: "hjm-field__description", children: description }) : null, wrapChipScroller(overflow === "scroll", scrollerRef, _jsx(ChoiceItems, { grid: grid, className: "hjm-radio-group__items", children: items.map((item) => {
+            revealOption(event.target.closest(".hjm-choice"));
+        }, "data-presentation": presentation, "data-grouped-surface": presentation === "grouped" ? groupedSurface ?? "card" : undefined, "data-size": size, "data-state": error ? "invalid" : disabled ? "disabled" : "idle", disabled: disabled, "aria-label": accessibilityLabel, "aria-describedby": [description ? descriptionId : undefined, error ? errorId : undefined].filter(Boolean).join(" ") || undefined, "aria-readonly": readOnly || undefined, children: [_jsx("legend", { className: label == null ? "hjm-visually-hidden" : undefined, ...wordFloor(label), children: resolvedLabel }), description ? _jsx("div", { id: descriptionId, className: "hjm-field__description", children: description }) : null, wrapChipScroller(overflow === "scroll", scrollerRef, _jsx(ChoiceItems, { grid: grid, className: "hjm-radio-group__items", children: items.map((item) => {
                     const selected = item.value === value;
+                    const drawnLabel = renderLabel?.(item) ?? item.label;
                     const choice = (_jsxs("label", { className: item.action ? "hjm-choice__target" : "hjm-choice", "data-kind": "radio", "data-selection-tone": selectionTone, "data-state": selected ? "checked" : "unchecked", "data-disabled": item.disabled || undefined, "data-readonly": readOnly || undefined, "data-presentation": presentation, "data-size": size, children: [_jsx("input", { className: "hjm-choice__input", type: "radio", name: name ?? generatedName, value: item.value, checked: selected, disabled: item.disabled, required: required, ...(renderLabel && typeof item.label === "string" ? { "aria-label": item.label } : {}), "aria-readonly": readOnly || undefined, onClick: readOnly ? (event) => event.preventDefault() : undefined, onChange: () => {
                                     if (!readOnly)
                                         setValue(item.value);
-                                } }), indicator === "default" ? _jsx("span", { className: "hjm-choice__indicator", "aria-hidden": "true" }) : null, renderLeading ? (_jsx("span", { className: "hjm-choice__leading", "aria-hidden": "true", children: renderLeading(item, {
+                                } }), indicator === "default" ? _jsx(ChoiceIndicator, { kind: "radio", state: selected, presentation: presentation }) : null, renderLeading ? (_jsx("span", { className: "hjm-choice__leading", "aria-hidden": "true", children: renderLeading(item, {
                                     selected,
                                     color: "currentColor",
                                     size: iconRecipe.sizes[selectionControlRecipe.leading.size],
-                                }) })) : null, _jsxs("span", { className: "hjm-choice__copy", children: [_jsx("span", { children: renderLabel?.(item) ?? item.label }), item.description ? (_jsx("span", { className: "hjm-choice__description", children: item.description })) : null] })] }, item.value));
+                                }) })) : null, _jsxs("span", { className: "hjm-choice__copy", children: [_jsx("span", { ...wordFloor(drawnLabel), children: drawnLabel }), item.description ? (_jsx("span", { className: "hjm-choice__description", ...wordFloor(item.description), children: item.description })) : null] })] }, item.value));
                     if (!item.action)
                         return choice;
                     // A button inside a label can activate its radio. Keep two independent targets
@@ -245,13 +240,19 @@ export const Switch = forwardRef(function Switch({ label, labelVisibility = "vis
     return (_jsxs("button", { ...props, style: { ...style, ...layoutStyle }, ref: ref, type: type, role: "switch", className: classNames("hjm-switch", className), "data-size": size, "data-presentation": presentation, "data-label-visibility": labelVisibility, "data-two-line": (hasDescription && labelVisibility === "visible") || undefined, "aria-labelledby": props["aria-labelledby"] ?? (props["aria-label"] ? undefined : labelId), "aria-describedby": [props["aria-describedby"], hasDescription ? descriptionId : undefined].filter(Boolean).join(" ") || undefined, "data-state": checked ? "checked" : "unchecked", "aria-checked": checked, disabled: disabled, onClick: (event) => {
             setChecked((current) => !current);
             onClick?.(event);
-        }, children: [_jsx("span", { className: "hjm-switch__track", "aria-hidden": "true", children: _jsx("span", { className: "hjm-switch__thumb" }) }), _jsxs("span", { className: classNames("hjm-switch__copy", labelVisibility === "hidden" && "hjm-visually-hidden"), children: [_jsx("span", { id: labelId, className: classNames("hjm-switch__label", presentation === "row" && "hjm-text"), "data-font-role": presentation === "row" ? "ui" : undefined, "data-variant": presentation === "row" ? switchRecipe.rowLabelTextVariant : undefined, children: label }), hasDescription ? _jsx("span", { id: descriptionId, className: "hjm-switch__description", children: description }) : null] })] }));
+        }, children: [_jsx("span", { className: "hjm-switch__track", "aria-hidden": "true", children: _jsx("span", { className: "hjm-switch__thumb" }) }), _jsxs("span", { className: classNames("hjm-switch__copy", labelVisibility === "hidden" && "hjm-visually-hidden"), children: [_jsx("span", { id: labelId, className: classNames("hjm-switch__label", presentation === "row" && "hjm-text"), "data-font-role": presentation === "row" ? "ui" : undefined, "data-variant": presentation === "row" ? switchRecipe.rowLabelTextVariant : undefined, ...wordFloor(label), children: label }), hasDescription ? _jsx("span", { id: descriptionId, className: "hjm-switch__description", ...wordFloor(description), children: description }) : null] })] }));
 });
-export const SegmentedControl = forwardRef(function SegmentedControl({ label, items, value: valueProp, defaultValue, onValueChange, size = segmentedControlRecipe.defaults.size, presentation = "connected", 
+/** Without options only the row's `actions` remain, as Tabs. */
+export const SegmentedControl = forwardRef(function SegmentedControl(props, ref) {
+    if (props.items.length === 0)
+        return props.actions ? _jsx("div", { style: props.layoutStyle, children: props.actions }) : null;
+    return _jsx(FilledSegmentedControl, { ...props, ref: ref });
+});
+const FilledSegmentedControl = forwardRef(function FilledSegmentedControl({ label, items, value: valueProp, defaultValue, onValueChange, size = segmentedControlRecipe.defaults.size, presentation = "connected", 
 // 2026-10-23 user review: filled brand selection is the default; neutral remains opt-in.
 selectionTone = "brand", textEmphasis = "strong", selectionMotion: suppliedSelectionMotion, name, overflow = "wrap", actions, disabled = false, className, layoutStyle, style, ...props }, ref) {
     const designProfile = useDesignProfileDefaults();
-    const selectionMotion = presentation === "text" ? "none" : suppliedSelectionMotion ?? designProfile?.interactions.selectionMotion ?? "none";
+    const selectionMotion = presentation === "text" ? "none" : suppliedSelectionMotion ?? designProfile?.interactions.selectionMotion ?? segmentedControlRecipe.defaults.selectionMotion;
     validateItems("SegmentedControl", items);
     const descriptors = items.map((item) => ({
         id: item.value,
@@ -335,15 +336,12 @@ selectionTone = "brand", textEmphasis = "strong", selectionMotion: suppliedSelec
         document.addEventListener("visibilitychange", visibility);
         return () => { observer?.disconnect(); document.removeEventListener("visibilitychange", visibility); };
     }, [value, items, presentation, selectionMotion, disabled]);
-    const revealOption = (option) => {
-        if (overflow !== "scroll" || !option)
-            return;
-        const viewport = trackRef.current?.parentElement;
-        if (viewport)
-            revealInScroller(viewport, option);
-    };
-    useLayoutEffect(() => { revealOption(trackRef.current?.querySelector('[data-state="checked"]') ?? null); }, [value, items, overflow]);
-    const group = (_jsxs("fieldset", { ...props, disabled: disabled, ref: ref, style: { ...style, ...(actions == null ? layoutStyle : { flex: 1, minInlineSize: 0 }) }, className: classNames("hjm-segmented", className), "data-overflow": overflow, onFocusCapture: event => { props.onFocusCapture?.(event); revealOption(event.target.closest(".hjm-segmented__item")); }, "data-size": size, "data-presentation": presentation, "data-selection-tone": selectionTone, "data-text-emphasis": presentation === "text" ? textEmphasis : undefined, role: presentation === "text" ? "radiogroup" : undefined, children: [_jsx("legend", { className: "hjm-visually-hidden", children: label }), _jsx("div", { className: "hjm-segmented__scroller", children: _jsxs("div", { className: "hjm-segmented__items", ref: trackRef, children: [selectionMotion === "slide" ? _jsx("span", { ref: highlightRef, className: "hjm-segmented__highlight", "aria-hidden": "true" }) : null, items.map((item) => (_jsxs("label", { className: "hjm-segmented__item", "data-state": item.value === value ? "checked" : "unchecked", "data-disabled": item.disabled || disabled || undefined, children: [_jsx("input", { type: "radio", name: name ?? generatedName, value: item.value, "aria-label": item.accessibilityLabel, checked: item.value === value, disabled: item.disabled || disabled, required: true, onChange: () => setValue(item.value) }), _jsx("span", { children: item.label })] }, item.value)))] }) })] }));
-    return actions == null ? group : _jsxs("div", { className: "hjm-segmented-rail", style: layoutStyle, children: [group, actions] });
+    const scrollerRef = useRef(null);
+    // Only wrapping pills never scroll: `connected` and `text` keep one line and scroll it when it does not fit.
+    const revealOption = useChosenInRail(scrollerRef, overflow === "scroll" || presentation !== "pills", value, items);
+    const group = (_jsxs("fieldset", { ...props, disabled: disabled, ref: ref, style: { ...style, ...(actions == null ? layoutStyle : { flex: 1, minInlineSize: 0 }) }, className: classNames("hjm-segmented", className), "data-overflow": overflow, onFocusCapture: event => { props.onFocusCapture?.(event); revealOption(event.target.closest(".hjm-segmented__item")); }, "data-size": size, "data-presentation": presentation, "data-selection-tone": selectionTone, "data-text-emphasis": presentation === "text" ? textEmphasis : undefined, role: presentation === "text" ? "radiogroup" : undefined, children: [_jsx("legend", { className: "hjm-visually-hidden", children: label }), _jsx("div", { className: "hjm-segmented__scroller", ref: scrollerRef, children: _jsxs("div", { className: "hjm-segmented__items", ref: trackRef, children: [selectionMotion === "slide" ? _jsx("span", { ref: highlightRef, className: "hjm-segmented__highlight", "aria-hidden": "true" }) : null, items.map((item) => (_jsxs("label", { className: "hjm-segmented__item", "data-state": item.value === value ? "checked" : "unchecked", "data-disabled": item.disabled || disabled || undefined, children: [_jsx("input", { type: "radio", name: name ?? generatedName, value: item.value, "aria-label": item.accessibilityLabel, checked: item.value === value, disabled: item.disabled || disabled, required: true, onChange: () => setValue(item.value) }), _jsx("span", { children: item.label })] }, item.value)))] }) })] }));
+    // One tree with and without actions: a remounted row would lose its scroll, its focus and what watches its size. Without
+    // them the frame has no box (display: contents), so the fieldset takes `layoutStyle` as the parent's own child.
+    return _jsxs("div", { className: "hjm-segmented-rail", "data-actions": actions == null ? undefined : "true", style: actions == null ? undefined : layoutStyle, children: [group, actions] });
 });
 //# sourceMappingURL=selection.js.map

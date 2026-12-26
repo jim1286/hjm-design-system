@@ -3,6 +3,7 @@ import { Animated, Easing } from "react-native";
 import { easing } from "@hjmds/design-contracts/foundations";
 import { skeletonRecipe } from "@hjmds/design-contracts/recipes";
 import { useHjmNativeTheme } from "../provider.js";
+import { settleValue } from "./settle-value.js";
 /**
  * The placeholder pulse of `skeletonRecipe.animation`, shared by Skeleton and ListRow `loading` (2026-12-12). ListRow
  * drew the same fill without the pulse, so a loading screen mixing both showed a steady darker grey beside the pulsing
@@ -16,8 +17,7 @@ export function useSkeletonOpacity(animated) {
     const [pulse] = useState(() => new Animated.Value(shouldAnimate ? 0 : 1));
     useEffect(() => {
         if (!shouldAnimate) {
-            pulse.stopAnimation();
-            pulse.setValue(1);
+            settleValue(pulse, 1);
             return undefined;
         }
         const curve = easing[easingName];

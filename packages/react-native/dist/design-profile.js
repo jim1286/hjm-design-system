@@ -5,6 +5,7 @@ import { Collapsible } from "./collapsible.js";
 import { EffectSurface } from "./effect-surface.js";
 import { Grid, Stack, Surface } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { OpenGroundContext } from "./internal/surface-frame.js";
 import { resolveDesignProfileCollection, resolveDesignProfileCollectionItem, overviewContentLayout } from "@hjmds/design-contracts/design-profile-layout";
 import { Divider } from "./data-display.js";
 /** Optional collection screen; ScreenLayout still owns loading/error/scrolling.
@@ -24,6 +25,6 @@ export function OverviewScreen({ items, toolbar, toolbarLabel, collection: suppl
     // decoration can disappear without remounting fields, focus or local state.
     const itemLayout = resolveDesignProfileCollectionItem(collection);
     const canvas = designProfile?.material.canvas ?? { layers: ["mesh"], intensity: 0, active: false };
-    return _jsx(EffectSurface, { descriptor: canvas, radius: "none", style: { flex: 1 }, children: _jsx(ScreenLayout, { ...screen, children: _jsxs(Stack, { gap: "xl", layoutStyle: overviewContentLayout, children: [toolbar ? _jsx(Collapsible, { trigger: toolbarLabel, open: toolsOpen, onOpenChange: setToolsOpen, presentation: toolbarPresentation === "inline" ? "inline" : "disclosure", keepMounted: true, children: toolbar }) : null, _jsx(Grid, { ...resolveDesignProfileCollection(collection), children: items.map((item, index) => _jsxs(Surface, { padding: itemLayout.padding, tone: itemLayout.tone, bordered: itemLayout.bordered, radius: "lg", children: [itemLayout.ruled && index > 0 ? _jsx(Divider, { layoutStyle: { marginBottom: itemLayout.ruleGap } }) : null, _jsx(EffectSurface, { radius: "none", descriptor: designProfile?.material.card ?? { layers: ["mesh"], intensity: 0, active: false }, style: { backgroundColor: "transparent" }, children: item.children })] }, item.id)) })] }) }) });
+    return _jsx(EffectSurface, { descriptor: canvas, radius: "none", style: { flex: 1 }, children: _jsx(ScreenLayout, { ...screen, children: _jsxs(Stack, { gap: "xl", layoutStyle: overviewContentLayout, children: [toolbar ? _jsx(Collapsible, { trigger: toolbarLabel, open: toolsOpen, onOpenChange: setToolsOpen, presentation: toolbarPresentation === "inline" ? "inline" : "disclosure", keepMounted: true, children: toolbar }) : null, _jsx(OpenGroundContext.Provider, { value: collection === "rows", children: _jsx(Grid, { ...resolveDesignProfileCollection(collection), children: items.map((item, index) => _jsxs(Surface, { padding: itemLayout.padding, tone: itemLayout.tone, bordered: itemLayout.bordered, radius: "lg", children: [itemLayout.ruled && index > 0 ? _jsx(Divider, { layoutStyle: { marginBottom: itemLayout.ruleGap } }) : null, _jsx(EffectSurface, { radius: "none", descriptor: designProfile?.material.card ?? { layers: ["mesh"], intensity: 0, active: false }, style: { backgroundColor: "transparent" }, children: item.children })] }, item.id)) }) })] }) }) });
 }
 //# sourceMappingURL=design-profile.js.map

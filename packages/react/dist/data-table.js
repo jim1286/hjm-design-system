@@ -1,10 +1,11 @@
 "use client";
-import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { TableSortButton } from "./table-sort-button.js";
 import { dataTableColumnDefaults, dataTableDefaults, dataTableFamilyRecipe, dataTableFirstSortDirection, getNextDataTableSortState, resolveDataTableBody, resolveDataTableHeaderBands, splitPinnedDataTableColumns, resolveDataTableSelectAllState, validateDataTableColumns, validateDataTableRows, validateDataTableSortState, } from "@hjmds/design-contracts/components/data-table";
 import { forwardRef, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useHjmDensityDefault } from "./provider.js";
 import { classNames } from "./internal.js";
+import { isolateValue } from "./internal/isolate-value.js";
 import { tableCellEmphasis, useTableHeatColors } from "./table-family.js";
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide";
 import { CheckGlyph } from "./internal/lucide-glyph.js";
@@ -17,14 +18,9 @@ function selectedRowKeysFrom(selection) {
     }
     return selection.selectedKeys ?? selection.defaultSelectedKeys ?? new Set();
 }
-/**
- * Pinned columns and bounded heights need their own scroll box (sticky cells stick to it);
- * other tables keep the original DOM.
- */
-function TableScroll({ scroll, maxBodyHeight, children }) {
-    if (!scroll && maxBodyHeight === undefined)
-        return _jsx(_Fragment, { children: children });
-    return (_jsx("div", { className: "hjm-data-table__scroll", "data-bounded": maxBodyHeight !== undefined || undefined, style: maxBodyHeight !== undefined ? { maxBlockSize: maxBodyHeight } : undefined, children: children }));
+/** Every table owns its scroll box, so a narrow screen scrolls the table instead of cutting words or widening the page. */
+function TableScroll({ pinned, maxBodyHeight, children }) {
+    return (_jsx("div", { className: "hjm-data-table__scroll", "data-pinned": pinned || undefined, "data-bounded": maxBodyHeight !== undefined || undefined, style: maxBodyHeight !== undefined ? { maxBlockSize: maxBodyHeight } : undefined, children: children }));
 }
 /** Splits the resolved body into `tbody` sections: loose rows first, then one per row group. */
 function bodySections(items) {
@@ -141,7 +137,7 @@ export const DataTable = forwardRef(function DataTable({ columns, rows, labels, 
         commitSelection(next);
         selection.onSelectionChange?.(next);
     };
-    return (_jsxs("div", { className: classNames("hjm-data-table", className), style: layoutStyle, "data-density": density, "data-fill": fill ? undefined : "false", children: [asyncState.status === "idle" ? null : (_jsx("p", { className: "hjm-data-table__state", role: asyncState.status === "error" ? "alert" : "status", children: asyncState.message })), _jsx(TableScroll, { scroll: pinnedCount > 0, maxBodyHeight: maxBodyHeight, children: _jsxs("table", { ref: forwardedRef, className: "hjm-data-table__table", "aria-label": labels.table, "aria-busy": asyncState.status === "loading" || undefined, children: [_jsxs("thead", { children: [bands ? (_jsxs("tr", { className: "hjm-data-table__bands", children: [hasSelector ? _jsx("td", { "aria-hidden": "true", className: classNames("hjm-data-table__selector", selectorSticky.className), style: selectorSticky.style }) : null, bands.map((band) => {
+    return (_jsxs("div", { className: classNames("hjm-data-table", className), style: layoutStyle, "data-density": density, "data-fill": fill ? undefined : "false", children: [asyncState.status === "idle" ? null : (_jsx("p", { className: "hjm-data-table__state", role: asyncState.status === "error" ? "alert" : "status", children: asyncState.message })), _jsx(TableScroll, { pinned: pinnedCount > 0, maxBodyHeight: maxBodyHeight, children: _jsxs("table", { ref: forwardedRef, className: "hjm-data-table__table", "aria-label": labels.table, "aria-busy": asyncState.status === "loading" || undefined, children: [_jsxs("thead", { children: [bands ? (_jsxs("tr", { className: "hjm-data-table__bands", children: [hasSelector ? _jsx("td", { "aria-hidden": "true", className: classNames("hjm-data-table__selector", selectorSticky.className), style: selectorSticky.style }) : null, bands.map((band) => {
                                             const first = columns.findIndex((column) => column.id === band.columnIds[0]);
                                             // A band sticks only when every column under it is pinned; otherwise it scrolls with them.
                                             const sticky = first + band.span <= pinnedCount ? columnSticky(first + band.span - 1) : {};
@@ -170,10 +166,10 @@ export const DataTable = forwardRef(function DataTable({ columns, rows, labels, 
                                                     ...emphasis.style,
                                                     ...(depth > 0 ? { "--hjm-data-table-indent": `${depth * dataTableFamilyRecipe.depthIndent}px` } : {}),
                                                     ...sticky.style,
-                                                }, children: renderCell(row.id, column.id) }, column.id));
+                                                }, children: isolateValue(renderCell(row.id, column.id)) }, column.id));
                                         })] }, row.id)))] }, section.group?.id ?? "rows"))), summaryRow ? (_jsx("tfoot", { children: _jsxs("tr", { className: "hjm-data-table__summary", children: [hasSelector ? _jsx("td", { className: classNames("hjm-data-table__selector", selectorSticky.className), style: selectorSticky.style }) : null, columns.map((column, columnIndex) => {
                                         const sticky = columnSticky(columnIndex);
-                                        return (_jsx("td", { className: sticky.className, style: { textAlign: column.align ?? dataTableColumnDefaults.align, ...sticky.style }, children: summaryRow(column.id) }, column.id));
+                                        return (_jsx("td", { className: sticky.className, style: { textAlign: column.align ?? dataTableColumnDefaults.align, ...sticky.style }, children: isolateValue(summaryRow(column.id)) }, column.id));
                                     })] }) })) : null] }) }), footer ? _jsx("div", { className: "hjm-data-table__footer", children: footer }) : null] }));
 });
 export { LineScore, MatrixTable, ComparisonTable, } from "./table-family.js";

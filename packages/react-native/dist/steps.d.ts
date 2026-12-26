@@ -28,6 +28,6 @@ export type StepsProps<Id extends string = string> = Readonly<{
     onStepPress?: (id: Id) => void;
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-/** All presentations share one resolver: changing the layout never skips form validation. */
-export declare function Steps<Id extends string>({ descriptor, statusLabels, composeAccessibleName, presentation, overviewLabel, renderStepContent, renderStepTrailing, renderMark, onStepPress, statusLabelVisibility, layoutStyle }: StepsProps<Id>): import("react").JSX.Element;
+/** Draws nothing while `descriptor.steps` is empty. */
+export declare function Steps<Id extends string>(props: StepsProps<Id>): import("react").JSX.Element | null;
 //# sourceMappingURL=steps.d.ts.map

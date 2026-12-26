@@ -1,11 +1,14 @@
 import { type ReactNode } from "react";
 import { type AspectRatioValue } from "@hjmds/design-contracts/components/aspect-ratio";
-import { type SwipeDeckActionTone, type SwipeDeckDirection } from "@hjmds/design-contracts/components/swipe-deck";
+import { type SwipeDeckActionTone, type SwipeDeckDirection, type SwipeDeckUndoPresentation } from "@hjmds/design-contracts/components/swipe-deck";
+import type { LucideIcon } from "lucide-react-native";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
-export type { SwipeDeckActionTone, SwipeDeckDirection };
+export type { SwipeDeckActionTone, SwipeDeckDirection, SwipeDeckUndoPresentation };
+/** A Lucide component (`Heart`) is drawn in the colour and size of the place it stands in; an element keeps its own. */
+export type SwipeDeckIcon = LucideIcon | ReactNode;
 export type SwipeDeckAction = Readonly<{
     label: string;
-    icon: ReactNode;
+    icon: SwipeDeckIcon;
     tone?: SwipeDeckActionTone;
 }>;
 export type SwipeDeckCommitSource = "swipe" | "button" | "accessibility-action";
@@ -34,14 +37,28 @@ export type SwipeDeckProps<T> = Readonly<{
     onCommit: (key: string, direction: SwipeDeckDirection, source: SwipeDeckCommitSource) => void;
     /** Once each time a drag crosses the commit distance or comes back under it: the product's haptic. */
     onArmedChange?: (direction: SwipeDeckDirection | null) => void;
-    /** Undo: `onUndo`, `undoLabel` and `undoIcon` together or none. `canUndo={false}` disables the button. */
+    /**
+     * Undo: `onUndo` and `undoLabel` together or none; the default `icon` presentation also needs `undoIcon`.
+     * `canUndo={false}` disables it.
+     */
     onUndo?: () => void;
     undoLabel?: string;
-    undoIcon?: ReactNode;
+    undoIcon?: SwipeDeckIcon;
+    /**
+     * `text`: the undo as a small ghost Button showing `undoLabel`, for a deck whose undo glyph alone would not say what
+     * it does (2026-12-13 Utilverse quiz); it takes no `undoIcon` (refused at runtime). Default `icon`
+     * (`swipeDeckRecipe.defaults.undoPresentation`): the icon-only ghost IconButton.
+     */
+    undoPresentation?: SwipeDeckUndoPresentation;
     canUndo?: boolean;
     /** Shown in the card area once no card is left. */
     empty: ReactNode;
-    /** Card area: slot width × this ratio (width ÷ height). Default `portrait` (3:4). */
+    /**
+     * Card area: this ratio (width ÷ height) at the slot's width, or smaller at the same ratio, centred, where the height
+     * is short: in a bounded column the deck shrinks with the space it gets, and in a screen-scrolled ScreenLayout body it
+     * ends inside the viewport (card at least `swipeDeckRecipe.card.minHeight`). The button row always keeps its size.
+     * Default `portrait` (3:4).
+     */
     cardAspectRatio?: AspectRatioValue;
     disabled?: boolean;
     /** `false` while the screen is out of focus: no drag, a flying card lands at once. */
@@ -49,5 +66,5 @@ export type SwipeDeckProps<T> = Readonly<{
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-export declare function SwipeDeck<T>({ label, items, keyExtractor, renderCard, getCardLabel, actions, onCommit, onArmedChange, onUndo, undoLabel, undoIcon, canUndo, empty, cardAspectRatio, disabled, active, layoutStyle, }: SwipeDeckProps<T>): import("react").JSX.Element;
+export declare function SwipeDeck<T>({ label, items, keyExtractor, renderCard, getCardLabel, actions, onCommit, onArmedChange, onUndo, undoLabel, undoIcon, canUndo, undoPresentation, empty, cardAspectRatio, disabled, active, layoutStyle, }: SwipeDeckProps<T>): import("react").JSX.Element;
 //# sourceMappingURL=swipe-deck.d.ts.map

@@ -79,16 +79,23 @@ export declare const otpFieldRecipe: {
     readonly sizes: {
         readonly medium: {
             readonly slotSize: 44;
+            readonly slotHeight: 44;
             readonly gap: 8;
             readonly textVariant: "title";
         };
         readonly large: {
             readonly slotSize: 52;
+            readonly slotHeight: 56;
             readonly gap: 12;
             readonly textVariant: "titleLarge";
         };
     };
     readonly slot: {
+        readonly background: Readonly<{
+            source: "theme";
+            key: "surface";
+            alpha?: number;
+        }>;
         readonly border: Readonly<{
             source: "theme";
             key: "borderControl";

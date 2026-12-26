@@ -1,5 +1,11 @@
 import { datavizChromeTokens } from "./dataviz.js";
 import { radius, spacing, stroke, typography } from "./foundations.js";
+import { compositeColor } from "./colors.js";
+import { semanticColors } from "./semantic-colors.js";
+/** True when `tone` paints this chart's series in the brand ink (only a single-series chart). */
+export function usesChartBrandSeries(tone, seriesCount) {
+    return tone === "brand" && seriesCount === 1;
+}
 /** Preserve missing values and numeric extrema; paint order must not choose the product's primary series. */
 export function resolveChartSummary(categories, series, focus, options) {
     const primary = options.seriesId === undefined ? series[0] : series.find(item => item.id === options.seriesId);
@@ -26,28 +32,147 @@ export function resolveChartSummary(categories, series, focus, options) {
  * As many readable category labels as the measured plot width fits, without shrinking typography. A fixed cap of four
  * and a 48px minimum step hid months that fit (2026-11-06 user request: show every month of a season), so the step is
  * the widest label plus a gap and every category shows when they all fit; longer or denser labels still thin out.
+ *
+ * `width` is the distance from the first category's label position to the last one's: the plot width for LineChart
+ * (points on the plot edges), the span between the first and last band centers for vertical BarChart. `fontSize` is the
+ * label size the renderer draws (profile typography and text scale included); it defaults to the contract caption size.
+ *
+ * Shown labels sit on whole category positions, so two neighbours can be fewer positions apart than the average spread.
+ * Counting labels from the average let 26 daily bars put two labels one position apart and overlap (2026-12-19 Utilverse
+ * trend screen), so the count comes from the smallest whole stride whose width clears `step`.
+ *
+ * @deprecated Use `resolveChartCategoryLabels`, which also places each label. This function spaces label centres only and
+ * leaves the end labels' placement to the caller, so an end label drawn centred on a bar ran past the chart's edge and an
+ * end label pulled inside could crowd its neighbour (2026-12-19 Utilverse trend screen). Kept because 2.8 published it.
  */
-export function resolveChartCategoryTicks(categories, width) {
-    if (!categories.length || width <= 0)
+export function resolveChartCategoryTicks(categories, width, fontSize = typography[chartRecipe.chrome.labelVariant].fontSize) {
+    if (!categories.length)
         return [];
     if (categories.length === 1)
         return [0];
-    const estimatedWidth = (label) => estimateChartLabelWidth(label, typography[chartRecipe.chrome.labelVariant].fontSize);
+    if (width <= 0)
+        return [];
+    const estimatedWidth = (label) => estimateChartLabelWidth(label, fontSize);
     const gap = spacing.sm;
     if (estimatedWidth(categories[0]) + estimatedWidth(categories.at(-1)) + gap > width)
         return [0];
     const step = Math.max(...categories.map(label => estimatedWidth(label) + gap));
-    const count = Math.min(categories.length, Math.max(2, Math.floor(width / step) + 1));
-    return Array.from({ length: count }, (_, index) => Math.round(index * (categories.length - 1) / (count - 1)));
+    const intervals = categories.length - 1;
+    const stride = Math.max(1, Math.ceil(step * intervals / width));
+    const count = Math.max(2, Math.floor(intervals / stride) + 1);
+    return Array.from({ length: count }, (_, index) => Math.round(index * intervals / (count - 1)));
+}
+/**
+ * The category labels drawn under a Cartesian plot, and where. `positions` is each category's x (LineChart points, or
+ * vertical BarChart band centres); `bounds` is the horizontal room the labels may use. Both charts pass the chart's
+ * whole width; vertical BarChart's geometry has narrowed the plot so the end labels fit there centred
+ * (`resolveBarGeometry` `categoryLabels`). `fontSize` is the label size the renderer draws.
+ *
+ * Each label is centred on its category unless that would cross a bound; then it is pulled in just far enough to touch
+ * it. LineChart's end points sit on the plot edges. It used to pass those edges, so "2021" began at its point although
+ * the value-axis gutter left room to centre it (2026-12-24 Yajalal player OPS); now only a label the chart would cut
+ * moves. Bars must not rely on the pull: with 28 narrow bands a pulled-in "12/19" stood over the
+ * 12/18 bar (2026-12-19 Utilverse trend screen, QA round 30), so their geometry leaves the room instead.
+ *
+ * Which labels show: the smallest whole stride (both ends included) whose neighbours pass two checks. Their categories
+ * keep the rhythm `resolveChartCategoryTicks` has used since 2026-11-06 — at least the widest label plus `spacing.sm`
+ * apart — and their drawn boxes, after an end is pulled in, keep `spacing.xxs` apart. Spacing positions alone ignored
+ * the pull: a pulled-in "11. 22." (about 49px wide) could reach into its neighbour. The box check is only that the
+ * labels never touch, not a second rhythm: requiring 12px there would drop a season's eight months to four on a 300px
+ * plot where the pulled-in "10월" sits 7px from "9월" (the 2026-11-06 request to show every month). When even the two
+ * end labels cannot pass, only the first shows.
+ *
+ * Equal gaps come first: a stride that divides the span shows every label the same number of categories apart. Spreading
+ * a count over a span it does not divide alternated the gaps, 28 days reading 11/22, 11/27, 12/3, 12/8, 12/14, 12/19
+ * (5, 6, 5, 6, 5 days; 2026-12-19 Utilverse 「추세」 QA round 31), as if a day were missing. Only when no dividing stride
+ * leaves more than the two ends (a span of 7 has no divisor but 1 and 7) is the spread count used, since four uneven
+ * months say more than two.
+ */
+export function resolveChartCategoryLabels(categories, positions, bounds, fontSize = typography[chartRecipe.chrome.labelVariant].fontSize) {
+    if (positions.length !== categories.length)
+        throw new RangeError(`Chart category labels have ${positions.length} positions for ${categories.length} categories`);
+    const [start, end] = bounds;
+    if (!categories.length || !(end > start))
+        return [];
+    const widths = categories.map(label => estimateChartLabelWidth(label, fontSize));
+    const room = end - start;
+    const place = (index) => widths[index] >= room ? start + room / 2 : Math.min(end - widths[index] / 2, Math.max(start + widths[index] / 2, positions[index]));
+    const label = (index) => ({ index, x: place(index) });
+    const step = Math.max(...widths) + spacing.sm;
+    // A hundredth of a pixel absorbs float error in positions that sit exactly a step or a gap apart.
+    const clear = (ticks) => ticks.every((index, k) => {
+        if (k === 0)
+            return true;
+        const before = ticks[k - 1];
+        return positions[index] - positions[before] + 0.01 >= step
+            && place(index) - widths[index] / 2 - (place(before) + widths[before] / 2) + 0.01 >= spacing.xxs;
+    });
+    const intervals = categories.length - 1;
+    for (let stride = 1; stride < intervals; stride += 1) {
+        if (intervals % stride !== 0)
+            continue;
+        const ticks = Array.from({ length: intervals / stride + 1 }, (_, i) => i * stride);
+        if (clear(ticks))
+            return ticks.map(label);
+    }
+    let tried = 0;
+    for (let stride = 1; stride <= intervals; stride += 1) {
+        const count = Math.floor(intervals / stride) + 1;
+        if (count === tried)
+            continue;
+        tried = count;
+        const ticks = Array.from({ length: count }, (_, i) => Math.round(i * intervals / (count - 1)));
+        if (clear(ticks))
+            return ticks.map(label);
+    }
+    return [label(0)];
+}
+const SLIM_LABEL_CHARS = " .,:;'!|()[]/\\Ifijlrt‘’";
+const REGULAR_LABEL_CHARS = "0123456789abcdeghknopqsuvxyz-\"*?`{}$_°·£¥–−";
+const CAPITAL_LABEL_CHARS = "ABCDEFGHJKLNOPQRSTUVXYZw&+<=>~^#€";
+/** The most one character of a label takes in the proportional fonts `chartRecipe.axis.labelAdvance` was measured on. */
+function labelCharAdvance(char) {
+    const advance = chartRecipe.axis.labelAdvance;
+    const code = char.codePointAt(0);
+    if (SLIM_LABEL_CHARS.includes(char))
+        return advance.slim;
+    if (REGULAR_LABEL_CHARS.includes(char))
+        return advance.regular;
+    if (CAPITAL_LABEL_CHARS.includes(char))
+        return advance.capital;
+    // What is left of ASCII is m, M, W, @ and %.
+    if (code < 0x80 || "—…₩".includes(char))
+        return advance.full;
+    if ((code >= 0xac00 && code <= 0xd7a3) || (code >= 0x3131 && code <= 0x318e))
+        return advance.hangul;
+    if ((code >= 0x3000 && code <= 0x9fff) || (code >= 0xf900 && code <= 0xfaff) || (code >= 0xff01 && code <= 0xff60))
+        return advance.full;
+    if (code > 0xffff || (code >= 0x2300 && code <= 0x23ff) || (code >= 0x2600 && code <= 0x2bff))
+        return advance.emoji;
+    if ((code >= 0xc0 && code <= 0x24f) || (code >= 0x1e00 && code <= 0x1eff)) {
+        // An accent sits over its letter, but can overhang a slim one (ť); a horn (ơ, ư) and the ď apostrophe stand beside it.
+        const parts = char.normalize("NFD"), letter = parts[0];
+        const beside = parts.includes("\u031b") || char === "ď" ? 0.1 : 0;
+        if (letter !== char && letter.charCodeAt(0) < 0x80)
+            return Math.max(advance.regular, labelCharAdvance(letter)) + beside;
+    }
+    return code <= 0xff ? advance.full : advance.other;
 }
 /**
  * Width an SVG chart label will take, from its characters and the label font size actually drawn. SVG text cannot be
- * measured before layout on Native, so both renderers reserve room from this one estimate: `chartRecipe.axis`'s
- * per-character advance in em, with CJK and other wide scripts counted as full-width.
+ * measured before layout on Native, so both renderers reserve room from this one estimate. It is an upper bound: too
+ * narrow cuts a label or lets two touch, too wide only leaves a few pixels. A profile may set the UI font to a
+ * monospace face (`terminal`), whose space and full stop are as wide as its letters, so the wider of the two totals counts.
  */
 export function estimateChartLabelWidth(label, fontSize) {
-    const { narrow, wide } = chartRecipe.axis.labelAdvance;
-    return Array.from(label).reduce((sum, char) => sum + (char.codePointAt(0) > 255 ? wide : narrow) * fontSize, 0);
+    const { monospace } = chartRecipe.axis.labelAdvance;
+    let proportional = 0, fixed = 0;
+    for (const char of Array.from(label)) {
+        const advance = labelCharAdvance(char);
+        proportional += advance;
+        fixed += char.codePointAt(0) < 0x80 ? monospace : advance;
+    }
+    return Math.max(proportional, fixed) * fontSize;
 }
 /**
  * Left gutter for value labels that end `axis.labelGap` before the plot. A fixed 36px gutter cut a formatted label
@@ -57,25 +182,102 @@ function valueAxisGutter(ticks, labels) {
     const widest = Math.max(0, ...(labels.ticks ?? ticks).map(tick => estimateChartLabelWidth(labels.format(tick), labels.fontSize)));
     return Math.ceil(widest) + chartRecipe.axis.labelGap;
 }
+/**
+ * Right gutter for the value labels past horizontal bars (`showValues`): each value, or each stack's total. A fixed 48px
+ * cut "1시간 30분" to "1시간 30" at the longest bar on iPhone (2026-12-14 Utilverse study-time QA), so the gutter follows
+ * the widest label drawn, as `valueAxisGutter` does for the vertical axis.
+ */
+function barEndGutter(categories, series, layout, labels) {
+    const drawn = layout === "stacked"
+        ? categories.flatMap((_, i) => series.some(item => isChartNumber(item.values[i])) ? [series.reduce((sum, item) => sum + (isChartNumber(item.values[i]) ? item.values[i] : 0), 0)] : [])
+        : series.flatMap(item => item.values.filter(isChartNumber));
+    const widest = Math.max(0, ...drawn.map(value => estimateChartLabelWidth(labels.format(value), labels.fontSize)));
+    return drawn.length === 0 ? 0 : Math.ceil(widest) + chartRecipe.bar.valueGap;
+}
+/**
+ * Left gutter for horizontal bars' category labels, which end `bar.categoryGap` before the plot. A fixed 72px left a
+ * band of empty room beside "수학" and cut longer names (2026-12-16 Utilverse QA), so the gutter follows the widest label,
+ * as `barEndGutter` does on the right. It stops at `bar.categoryMaxRatio` of the chart width so the bars keep the larger
+ * part of it; a label longer than the room left is shortened with `fitChartLabel`.
+ */
+function categoryGutter(categories, width, labels) {
+    if (categories.length === 0)
+        return 0;
+    const widest = Math.max(0, ...categories.map(label => estimateChartLabelWidth(label, labels.fontSize)));
+    return Math.min(Math.ceil(widest) + chartRecipe.bar.categoryGap, Math.floor(width * chartRecipe.bar.categoryMaxRatio));
+}
+/**
+ * The plot's left and right edges for vertical bars whose first and last category labels must sit centred on their bars
+ * within the chart's whole width `[0, width]`. A reader takes a label for the bar right above it. When the end bands sat
+ * half a narrow step inside the plot, the end labels were pulled inward past a whole bar: with 28 daily bars on an
+ * iPhone "12/19" stood over the 12/18 bar, so its bubble ("12월 18일") read as a day off (2026-12-19 Utilverse trend
+ * screen, QA round 30). The plot only gives up the room the end labels lack; seven wide bands give up nothing.
+ *
+ * The band centres are `left + step / 2` and `right - step / 2` with `step = (right - left) / n`, so each end depends on
+ * the other; a few alternate passes settle both (each only moves its edge inward, by less each time).
+ */
+function centredEndLabelPlot(categories, left, right, width, labels) {
+    const n = categories.length;
+    if (n === 0 || right <= left)
+        return [left, right];
+    const half = (label) => estimateChartLabelWidth(label, labels.fontSize) / 2;
+    const first = half(categories[0]), last = half(categories.at(-1));
+    const a = 1 / (2 * n);
+    for (let pass = 0; pass < 4; pass += 1) {
+        if (left * (1 - a) + a * right < first)
+            left = (first - a * right) / (1 - a);
+        if (right * (1 - a) + a * left > width - last)
+            right = (width - last - a * left) / (1 - a);
+    }
+    return right > left ? [left, right] : [left, left];
+}
+/**
+ * `label` as drawn in `maxWidth`: whole when the estimate fits, otherwise cut at a character and ended with an ellipsis.
+ * SVG text has no line clamp on Native, so a too-long category label would run under the plot. The full label stays in
+ * the chart's accessible description.
+ */
+export function fitChartLabel(label, fontSize, maxWidth) {
+    if (estimateChartLabelWidth(label, fontSize) <= maxWidth)
+        return label;
+    const chars = Array.from(label);
+    const cut = (kept) => chars.slice(0, kept).join("").trimEnd() + "\u2026";
+    let kept = chars.length - 1;
+    while (kept > 0 && estimateChartLabelWidth(cut(kept), fontSize) > maxWidth)
+        kept -= 1;
+    return cut(kept);
+}
+// The ring of a focused point at the edge of the plot must fit inside the drawing, which clips (2026-12-23: the last
+// point's ring was cut at the right).
+const FOCUS_HALO_RADIUS = 9;
 export const chartRecipe = {
     summary: { gap: spacing.sm, labelVariant: "caption", valueVariant: "title", compactValueVariant: "bodyLarge" },
     heights: { sparkline: 28, compact: 128, regular: 180, tall: 240 },
     insets: {
-        plot: { top: spacing.lg, right: spacing.xs, bottom: spacing.xs, left: spacing.xs },
+        plot: { top: spacing.lg, right: FOCUS_HALO_RADIUS, bottom: FOCUS_HALO_RADIUS, left: FOCUS_HALO_RADIUS },
         // `left` is the margin outside the value labels; the geometry adds the label gutter from `ChartValueLabels`.
-        axis: { top: spacing.md, right: spacing.xs, bottom: spacing.lg, left: spacing.xs },
+        axis: { top: spacing.md, right: FOCUS_HALO_RADIUS, bottom: spacing.lg, left: spacing.xs },
     },
     /**
-     * Value-axis labels end `labelGap` before the plot edge. `labelAdvance` is the em width per character used to size
-     * label room: the 7px Latin / 12px wide advances category ticks have used at the 11px caption since 2026-11-06,
-     * kept as em so profile typography and text scale carry into the estimate.
+     * Value-axis labels end `labelGap` before the plot edge. `labelAdvance` is the em width per character class used to
+     * size label room, in em so profile typography and text scale carry into the estimate. Each value is the widest glyph
+     * of its class, rounded up, in the regular and medium weights of Pretendard and the fonts drawn without it: SF at 11pt,
+     * Apple SD Gothic Neo, Noto Sans CJK KR, Helvetica and Arial (font files read 2026-12-24). One 7/11 for Latin and one
+     * 12/11 for the rest counted a space and a Hangul syllable a quarter to twice too wide, which pushed an uncut
+     * "2021년 정규시즌 전체" 14px off its point, yet counted W, m and % too narrow. `other` keeps the 12/11 for scripts not
+     * listed; `monospace` covers Menlo and SF Mono.
      */
-    axis: { labelGap: 6, labelAdvance: { narrow: 7 / 11, wide: 12 / 11 } },
-    line: { strokeWidth: 2.4, contextStrokeWidth: 1.5, contextPointRadius: 3.5, dash: [5, 4], lowSampleRadius: 3.5, lowSampleStrokeWidth: 1.5, pointRadius: 4.5, focusHaloRadius: 9, focusHaloOpacity: 0.25, missingDash: [1, 5], missingOpacity: 0.55 },
+    axis: { labelGap: 6, labelAdvance: { slim: 0.41, regular: 0.67, capital: 0.83, full: 1.03, hangul: 0.92, emoji: 1.37, other: 12 / 11, monospace: 0.62 } },
+    line: { strokeWidth: 2.4, contextStrokeWidth: 1.5, contextPointRadius: 3.5, dash: [5, 4], lowSampleRadius: 3.5, lowSampleStrokeWidth: 1.5, pointRadius: 4.5, focusHaloRadius: FOCUS_HALO_RADIUS, focusHaloOpacity: 0.25, missingDash: [1, 5], missingOpacity: 0.55 },
     area: { topOpacity: 0.32, bottomOpacity: 0 },
-    bar: { radius: radius.sm / 2, maxWidth: 28, bandPadding: 0.36, groupGap: 2, restOpacity: 0.4 },
+    /**
+     * `valueGap`: from a horizontal bar's end to its `showValues` label (the 4px both renderers drew). `categoryGap`: from
+     * a horizontal bar's category label to the plot (the 8px both renderers drew). `categoryMaxRatio`: the most of the
+     * chart width the category label gutter may take, so a long name is shortened instead of squeezing the bars.
+     */
+    // `stackGap`: the split between the pieces of one stack, taken from the inner piece so the stack keeps its length.
+    bar: { stackGap: 1, radius: radius.sm / 2, maxWidth: 28, bandPadding: 0.36, groupGap: 2, restOpacity: 0.4, valueGap: 4, categoryGap: spacing.sm, categoryMaxRatio: 1 / 3 },
     pie: { donutRatio: 0.62, padAngle: 0.012, minLabelPercent: 4 },
-    radar: { levels: 4, strokeWidth: 2, fillOpacity: 0.22, labelOffset: spacing.sm },
+    radar: { levels: 4, strokeWidth: 2, fillOpacity: 0.22, labelOffset: spacing.sm, minRadiusRatio: 0.6, valueLine: 14 },
     scatter: { radius: 5, focusRadius: 8 },
     sparkline: { width: 72, height: 28, strokeWidth: 1.8, padding: 2 },
     cursor: { strokeWidth: stroke.subtle, dash: [2, 3] },
@@ -95,6 +297,9 @@ export const chartRecipe = {
         },
     },
     chrome: datavizChromeTokens,
+    defaults: { tone: "dataviz" },
+    /** `tone="brand"`: the brand content ink, the colour HJM already uses for brand marks on the canvas (Rating stars). */
+    brandSeries: semanticColors.content.brand,
 };
 export function validateChartLegendLayout(value) {
     if (value !== "stack" && value !== "inline")
@@ -155,6 +360,7 @@ export function niceTicks(min, max, count = 4, whole = false) {
 /**
  * Value domain. Lines zoom to the observed range (stock charts) unless `includeZero`; bars always
  * include zero so heights compare honestly. `padding` widens a flat series so it is not drawn on an edge.
+ * `nice` rounds the ends out to the ticks; vertical bars and stacked areas do so by default.
  */
 export function resolveChartDomain(values, { domain, includeZero = false, nice = false, padding = 0 } = {}) {
     if (domain)
@@ -181,12 +387,22 @@ export function resolveChartDomain(values, { domain, includeZero = false, nice =
             min -= pad;
         max += pad;
     }
-    if (nice) {
-        const step = niceStep(max - min, 4, whole);
-        min = Math.floor(min / step) * step;
-        max = Math.ceil(max / step) * step;
+    return nice ? roundDomainToTicks(min, max, whole) : [min, max];
+}
+/**
+ * Widens a domain so both ends sit on its own ticks (`niceTicks` with the same count). Widening can move the span past
+ * the next nice step (−10.5…29.5 rounds to −20…30, whose ticks are 20 apart), so it repeats until the step holds.
+ */
+function roundDomainToTicks(min, max, whole) {
+    // The tolerance and precision match niceTicks: 0.3 / 0.1 is 2.9999…, and must not gain a step.
+    const end = (value, step, round, slack) => Number((round(value / step + slack) * step).toPrecision(12)) || 0;
+    let step = niceStep(max - min, 4, whole);
+    for (;;) {
+        const low = end(min, step, Math.floor, 1e-9), high = end(max, step, Math.ceil, -1e-9), next = niceStep(high - low, 4, whole);
+        if (next <= step)
+            return [low, high];
+        step = next;
     }
-    return [min, max];
 }
 /** Whether ticks between these observations must stay whole (counts, won amounts). No observation counts as whole. */
 function hasWholeValues(values) {
@@ -287,7 +503,9 @@ export function resolveLineGeometry({ categories, series, width, height, insets 
     // A stacked total has no single observation to set apart, so stacked charts plot every value on the line.
     const isLowSample = (item, i) => !stacked && item.lowSample?.[i] === true;
     const domainValues = totals ? totals.flatMap(row => row.map(cell => cell?.[1] ?? null)) : series.flatMap(item => item.values.map((value, i) => isLowSample(item, i) ? null : value));
-    const domain = resolveChartDomain(domainValues, { includeZero: stacked || domainOptions.includeZero, ...domainOptions });
+    // A stack is read from zero up, like a bar, so it starts at zero and ends on a tick. `??`, not a spread default: the
+    // native chart passes `includeZero: undefined`, which overwrote the default and cut the bottom off its stacked areas.
+    const domain = resolveChartDomain(domainValues, { ...domainOptions, includeZero: domainOptions.includeZero ?? stacked, nice: domainOptions.nice ?? stacked });
     // Domain and ticks do not depend on the plot box, so the label gutter is known before the plot is laid out.
     const ticks = niceTicks(domain[0], domain[1], 4, hasWholeValues(domainValues));
     const plot = { left: insets.left + (valueLabels ? valueAxisGutter(ticks, valueLabels) : 0), right: width - insets.right, top: insets.top, bottom: height - insets.bottom };
@@ -316,32 +534,88 @@ export function stackValues(series) {
         return [base, top];
     }));
 }
-export function resolveBarGeometry({ categories, series, width, height, insets = chartRecipe.insets.plot, orientation = "vertical", layout = "grouped", valueLabels, ...domainOptions }) {
+/**
+ * Whether every value above vertical grouped bars stays clear of the other bars and values. One answer for the whole
+ * chart: dropping only the crossing ones would read as missing data (2026-12-24: "60점" lay on the taller bar beside it).
+ */
+function groupedValueLabelsFit(bars, labels) {
+    const boxes = bars.map(bar => {
+        const half = estimateChartLabelWidth(labels.format(bar.value), labels.fontSize) / 2, center = bar.x + bar.width / 2;
+        return { x: center - half, y: bar.y - chartRecipe.bar.valueGap - labels.fontSize, width: half * 2, height: labels.fontSize };
+    });
+    const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    return boxes.every((box, i) => bars.every((bar, j) => i === j || (!overlaps(box, bar) && !overlaps(box, boxes[j]))));
+}
+export function resolveBarGeometry({ categories, series, width, height, insets = chartRecipe.insets.plot, orientation = "vertical", layout = "grouped", valueLabels, barValueLabels, categoryLabels, ...domainOptions }) {
     validateChartSeries(categories, series);
     const stacks = layout === "stacked" ? stackValues(series) : null;
     const values = stacks ? stacks.flatMap(row => row.flatMap(cell => cell ? [cell[0], cell[1]] : [])) : series.flatMap(item => item.values);
-    const domain = resolveChartDomain(values, { includeZero: true, ...domainOptions });
-    const ticks = niceTicks(domain[0], domain[1], 4, hasWholeValues(values));
     const vertical = orientation === "vertical";
-    // Value labels sit left of a vertical plot only; horizontal bars label categories there.
-    const gutter = vertical && valueLabels ? valueAxisGutter(ticks, valueLabels) : 0;
-    const plot = { left: insets.left + gutter, right: width - insets.right, top: insets.top, bottom: height - insets.bottom };
+    // Vertical bars end on a tick: a stack of 39 passed its top grid line at 30 (2026-12-23 screen review). Horizontal bars
+    // draw no tick labels, so rounding would only shorten them (a longest bar of 41 would fill 68% of a 0–60 domain).
+    const domain = resolveChartDomain(values, { ...domainOptions, includeZero: domainOptions.includeZero ?? true, nice: domainOptions.nice ?? vertical });
+    const ticks = niceTicks(domain[0], domain[1], 4, hasWholeValues(values));
+    // Left of the plot: value labels for vertical bars, category labels for horizontal ones.
+    const gutter = vertical
+        ? (valueLabels ? valueAxisGutter(ticks, valueLabels) : 0)
+        : (categoryLabels ? categoryGutter(categories, width, categoryLabels) : 0);
+    const endGutter = !vertical && barValueLabels ? barEndGutter(categories, series, layout, barValueLabels) : 0;
+    const [left, right] = vertical && categoryLabels
+        ? centredEndLabelPlot(categories, insets.left + gutter, width - insets.right - endGutter, width, categoryLabels)
+        : [insets.left + gutter, width - insets.right - endGutter];
+    const plot = { left, right, top: insets.top, bottom: height - insets.bottom };
     const valueScale = vertical ? scaleLinear(domain, [plot.bottom, plot.top]) : scaleLinear(domain, [plot.left, plot.right]);
     const band = scaleBand(categories.length, vertical ? [plot.left, plot.right] : [plot.top, plot.bottom]);
     const thickness = Math.min(chartRecipe.bar.maxWidth * (layout === "grouped" ? series.length : 1), band.bandwidth);
     const each = layout === "grouped" ? Math.max(1, (thickness - chartRecipe.bar.groupGap * (series.length - 1)) / series.length) : thickness;
     const bars = [];
+    // A bar's length is its value. A non-zero value keeps at least 1px so a tiny one stays visible, but a zero has no
+    // length: the old 1px floor for every value drew a coloured line for each zero, on the baseline of an empty day and
+    // on top of a stack under its zero series (2026-12-19 Utilverse trend screen). The zero bar stays in `bars` with no
+    // length, so it is still focused, labelled by `showValues` and grows from the baseline when its value changes.
+    const length = (value, a, b) => value === 0 ? 0 : Math.max(1, Math.abs(a - b));
+    // Zero pieces draw nothing, so they never end a stack.
+    const endsStack = (value, s, i) => value !== 0 && !series.slice(s + 1).some(({ values }) => {
+        const next = values[i];
+        return isChartNumber(next) && next !== 0 && next > 0 === value > 0;
+    });
     series.forEach((item, s) => item.values.forEach((value, i) => {
         if (!isChartNumber(value))
             return;
         const [from, to] = stacks ? stacks[s][i] : [0, value];
         const a = valueScale(from), b = valueScale(to);
         const offset = band.center(i) - thickness / 2 + (layout === "grouped" ? s * (each + chartRecipe.bar.groupGap) : 0);
+        const outerEnd = !stacks || endsStack(value, s, i);
+        const full = length(value, a, b);
+        const drawn = outerEnd || value === 0 ? full : Math.max(1, full - chartRecipe.bar.stackGap);
+        // The gap comes off the end away from zero; that end is the box's start for a rising vertical or a negative horizontal bar.
+        const start = Math.min(a, b) + (vertical === value > 0 ? full - drawn : 0);
         bars.push(vertical
-            ? { index: i, seriesIndex: s, value, x: offset, y: Math.min(a, b), width: each, height: Math.max(1, Math.abs(a - b)) }
-            : { index: i, seriesIndex: s, value, x: Math.min(a, b), y: offset, width: Math.max(1, Math.abs(a - b)), height: each });
+            ? { index: i, seriesIndex: s, value, x: offset, y: start, width: each, height: drawn, outerEnd }
+            : { index: i, seriesIndex: s, value, x: start, y: offset, width: drawn, height: each, outerEnd });
     }));
-    return { plot, domain, ticks, bars, centers: categories.map((_, i) => band.center(i)), value: valueScale };
+    const categoryLabelWidth = !vertical && categoryLabels ? Math.max(0, gutter - chartRecipe.bar.categoryGap) : 0;
+    const valueLabelsFit = !vertical || layout === "stacked" || series.length < 2 || !barValueLabels || groupedValueLabelsFit(bars, barValueLabels);
+    return { plot, domain, ticks, bars, centers: categories.map((_, i) => band.center(i)), categoryLabelWidth, valueLabelsFit, value: valueScale };
+}
+/**
+ * SVG path of one bar. A grouped bar rounds all four corners; a stack is one bar, so only the piece at its outer end is
+ * rounded, on the two corners away from zero. The radius never passes half of either side.
+ */
+export function chartBarPath({ x, y, width, height }, { radius: requested, vertical, layout, outerEnd, negative }) {
+    const r = Math.max(0, Math.min(requested, width / 2, height / 2));
+    const all = layout === "grouped";
+    const end = !all && outerEnd;
+    const topEnd = vertical ? !negative : null;
+    const rightEnd = vertical ? null : !negative;
+    const topLeft = all || (end && (topEnd === true || rightEnd === false)) ? r : 0;
+    const topRight = all || (end && (topEnd === true || rightEnd === true)) ? r : 0;
+    const bottomRight = all || (end && (topEnd === false || rightEnd === true)) ? r : 0;
+    const bottomLeft = all || (end && (topEnd === false || rightEnd === false)) ? r : 0;
+    const corner = (size, toX, toY) => size > 0 ? `A${size} ${size} 0 0 1 ${toX} ${toY}` : "";
+    return `M${x + topLeft} ${y}H${x + width - topRight}${corner(topRight, x + width, y + topRight)}`
+        + `V${y + height - bottomRight}${corner(bottomRight, x + width - bottomRight, y + height)}`
+        + `H${x + bottomLeft}${corner(bottomLeft, x, y + height - bottomLeft)}V${y + topLeft}${corner(topLeft, x + topLeft, y)}Z`;
 }
 const polar = (cx, cy, r, angle) => ({ x: cx + r * Math.sin(angle), y: cy - r * Math.cos(angle) });
 /** Annular sector from 12 o'clock clockwise. `innerRadius` 0 draws a pie wedge. */
@@ -379,17 +653,41 @@ export function resolvePieGeometry(values, { cx, cy, radius: outer, innerRadius 
 /**
  * Radar (spider) chart. All axes share one domain (0..max by default) because the products'
  * ratings are on one 0–100 scale; per-axis scales would make the polygon area meaningless.
+ *
+ * `axisLabels` keeps the labels inside a drawing `width` wide (the width the chart is given, not the polygon's square): `radius` shrinks until each axis name (and its line in
+ * `values`) fits beside the polygon, down to `chartRecipe.radar.minRadiusRatio` of it, and a name still too long is cut.
+ * `values` are drawn `chartRecipe.radar.valueLine` under the name; the name over the top axis moves up by that much, or its
+ * value would lie on the polygon.
  */
-export function resolveRadarGeometry({ categories, series, cx, cy, radius: outer, domain, levels = chartRecipe.radar.levels, labelOffset = chartRecipe.radar.labelOffset }) {
+export function resolveRadarGeometry({ categories, series, cx, cy, radius, domain, levels = chartRecipe.radar.levels, labelOffset = chartRecipe.radar.labelOffset, axisLabels }) {
     validateChartSeries(categories, series);
     if (categories.length < 3)
         throw new RangeError("Radar chart needs at least three axes");
     const [min, max] = domain ?? [0, Math.max(...series.flatMap(item => item.values.filter(isChartNumber)), 1)];
     const step = Math.PI * 2 / categories.length;
+    const anchorOf = (sin) => Math.abs(sin) < 0.2 ? "middle" : sin > 0 ? "start" : "end";
+    // From the centre to the edge the label grows towards; a centred label has to clear the nearer edge.
+    const roomOf = (sin, width) => anchorOf(sin) === "middle" ? Math.min(cx, width - cx) : sin > 0 ? width - cx : cx;
+    let outer = radius;
+    if (axisLabels) {
+        const { width, fontSize, values } = axisLabels;
+        categories.forEach((label, index) => {
+            const sin = Math.sin(index * step), reach = Math.abs(sin);
+            if (reach < 1e-6)
+                return;
+            const drawn = Math.max(estimateChartLabelWidth(label, fontSize), estimateChartLabelWidth(values?.[index] ?? "", fontSize));
+            const beside = anchorOf(sin) === "middle" ? drawn / 2 : drawn;
+            outer = Math.min(outer, (roomOf(sin, width) - beside) / reach - labelOffset);
+        });
+        outer = Math.max(outer, radius * chartRecipe.radar.minRadiusRatio);
+    }
     const axes = categories.map((label, index) => {
         const angle = index * step, end = polar(cx, cy, outer, angle), labelAt = polar(cx, cy, outer + labelOffset, angle);
-        const sin = Math.sin(angle);
-        return { index, label, angle, end, labelAt, anchor: Math.abs(sin) < 0.2 ? "middle" : sin > 0 ? "start" : "end" };
+        const sin = Math.sin(angle), anchor = anchorOf(sin);
+        // The hundredth absorbs rounding: the label that set the radius fills its room exactly.
+        const room = axisLabels ? (roomOf(sin, axisLabels.width) - Math.abs(sin) * (outer + labelOffset)) * (anchor === "middle" ? 2 : 1) + 0.01 : 0;
+        const lift = axisLabels?.values && anchor === "middle" && Math.cos(angle) > 0 ? chartRecipe.radar.valueLine : 0;
+        return { index, label, drawnLabel: axisLabels ? fitChartLabel(label, axisLabels.fontSize, room) : label, angle, end, labelAt: { x: labelAt.x, y: labelAt.y - lift }, anchor };
     });
     const rings = Array.from({ length: levels }, (_, level) => {
         const r = outer * (level + 1) / levels;
@@ -487,6 +785,7 @@ export const chartBehavior = {
         "scrubbing-reports-the-focused-index-and-releasing-restores-the-latest",
         "the-focused-point-is-reachable-without-a-drag-via-adjustable-or-arrow-keys",
         "series-colors-come-from-the-product-or-the-dataviz-palette-never-status-colors",
+        "brand-tone-paints-a-single-series-in-the-brand-ink-and-leaves-several-on-the-palette",
         "every-chart-exposes-a-product-formatted-text-alternative",
         "radar-axes-share-one-domain",
         "pie-slices-ignore-negative-and-missing-values",
@@ -521,5 +820,12 @@ export function prepareChartLineMorph(from, to) {
         const t = Math.max(0, Math.min(1, progress));
         return first.map((point, i) => ({ x: point.x + (last[i].x - point.x) * t, y: point.y + (last[i].y - point.y) * t }));
     };
+}
+/**
+ * A bar out of focus: its colour at `restOpacity` over the ground, as one opaque colour, so grid lines do not show through
+ * it. A product colour that is not `#rrggbb` cannot be mixed here and comes back `null`; draw it at `restOpacity`.
+ */
+export function resolveChartRestFill(color, ground) {
+    return [color, ground].every(value => /^#[0-9a-f]{6}$/iu.test(value)) ? compositeColor(color, chartRecipe.bar.restOpacity, ground) : null;
 }
 //# sourceMappingURL=chart.js.map
