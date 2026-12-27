@@ -2310,8 +2310,15 @@ function FilledSegmentedControl<Value extends string = string>(props: SegmentedC
   useEffect(() => {
     if (!controlled && !storedValueValid) setSelected(collectionFallback);
   }, [collectionFallback, controlled, setSelected, storedValueValid]);
+  const borderWidth = pills || textOnly ? 0 : segmentedControlRecipe.container.borderWidth;
   const selectionMotion = textOnly ? "none" : suppliedSelectionMotion ?? theme.designProfile?.interactions.selectionMotion ?? segmentedControlRecipe.defaults.selectionMotion;
-  const indicator = useSelectionIndicator({ selected, items: resolvedItems.map(item => item.value), motion: selectionMotion, ...(pills ? { resolveRect: resolvePillRect } : {}) });
+  // Items report from the track's outer edge; an absolute mark inside PhysicalLayer starts inside its border.
+  const resolveRect = pills
+    ? resolvePillRect
+    : borderWidth > 0
+      ? (rect: SelectionRect): SelectionRect => ({ ...rect, x: rect.x - borderWidth, y: rect.y - borderWidth })
+      : undefined;
+  const indicator = useSelectionIndicator({ selected, items: resolvedItems.map(item => item.value), motion: selectionMotion, ...(resolveRect ? { resolveRect } : {}) });
   // Connected rows follow Web .hjm-segmented__items: items never shrink below their label (min-inline-size:
   // max-content), spare width is shared, and an over-wide row scrolls instead of breaking labels mid-word
   // (2026-10-17 review N6). Labels are not truncated; the horizontal scroll content leaves them unconstrained.
@@ -2319,7 +2326,6 @@ function FilledSegmentedControl<Value extends string = string>(props: SegmentedC
   const rail = useChipRail(scrollRow, { selected, order: resolvedItems.map(item => item.value).join("\n"), inset: 0, waitsForContent: false });
   const hostRailWidth = useContext(RailChipWidthContext);
   const pillRailWidth = !pills ? null : scrollRow ? chipRecipe.railMaxWidth : hostRailWidth;
-  const borderWidth = pills || textOnly ? 0 : segmentedControlRecipe.container.borderWidth;
   const containerStyle = {
           backgroundColor: pills || textOnly ? "transparent" : resolveColorReference(
             segmentedControlRecipe.container.background,

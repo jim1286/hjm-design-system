@@ -1,5 +1,11 @@
 # @hjmds/react-native
 
+## 2.10.1
+
+### Patch Changes
+
+- Native `SegmentedControl` (`presentation="connected"`): subtract the track `borderWidth` from measured item coordinates before placing the sliding selection indicator inside `PhysicalLayer`, restoring symmetric top/bottom and left/right track padding (2pt on all sides instead of 3pt/1pt).
+
 ## 2.10.0
 
 ### Minor Changes
