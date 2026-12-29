@@ -54,6 +54,24 @@ it("keeps the pressed bubble in place, its actions under it while they fit and o
   act(() => tree.unmount());
 });
 
+// 2026-12-29 Utilverse DM QA: a 1000-character message filled the window and its actions lay below the edge.
+it("shows the beginning of a message taller than the window, so its actions stay on screen", () => {
+  let tree!: ReactTestRenderer;
+  act(() => { tree = create(<HjmNativeProvider><MessageReactions label="반응" closeLabel="닫기" options={[]} value={null} onValueChange={() => undefined} menuActions={[{ id: "delete", label: "지우기", onPress: () => undefined }]}><Text>긴 메시지</Text></MessageReactions></HjmNativeProvider>); });
+  act(() => tree.root.findAllByType(Pressable).find(node => node.props.onLongPress)!.props.onLongPress({ nativeEvent: { pageY: 100 } }));
+  const menu = tree.root.findByType(ScrollView).findAll(node => typeof node.props.onLayout === "function" && node.props.style?.width === holdMenuRecipe.actionWidth)[0]!;
+  const preview = () => tree.root.findAllByType(View).find(node => node.props.testID === "hjm-hold-menu-preview")!;
+  act(() => {
+    menu.props.onLayout({ nativeEvent: { layout: { height: 110 } } });
+    preview().props.onLayout({ nativeEvent: { layout: { height: 1400 } } });
+  });
+  const clip = preview().parent!.parent!.props.style as { maxHeight: number; overflow?: string };
+  // The mock window is 600 high.
+  expect(clip.maxHeight).toBeLessThanOrEqual(600 - 110 - holdMenuRecipe.gap);
+  expect(clip.overflow).toBe("hidden");
+  act(() => tree.unmount());
+});
+
 // 2026-12-23 Utilverse DM: the preview lay at the menu's own edge, over the avatar column, with the original beside it.
 it("draws the preview over the pressed bubble and lines the actions up with it", () => {
   // The mock window is 800 wide.

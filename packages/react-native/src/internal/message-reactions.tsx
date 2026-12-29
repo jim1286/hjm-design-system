@@ -79,6 +79,11 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   const lower = height - (insets.bottom ?? 0) - tokens.spacing.sm;
   // The comment preview's own surface goes around the text, which stays where it was.
   const surfacePadding = previewSurface ? tokens.spacing.sm : 0;
+  // A message taller than the screen shows its beginning: at full height it filled the window and its actions lay below
+  // the edge with nothing to say so (2026-12-29 Utilverse DM QA). The floor keeps a glimpse of it in a very low window,
+  // where the menu scrolls instead.
+  const [previewHeight, setPreviewHeight] = useState(0);
+  const previewRoom = Math.max(holdMenuRecipe.actionRowHeight, lower - upper - stripOffset - surfacePadding * 2 - (menuHeight > 0 ? menuHeight + holdMenuRecipe.gap : 0));
   // A window of another size (rotation, split view) laid the original out anew, so the old frame says nothing about it:
   // the menu opens from the middle, and by the message's own side.
   const heldY = frame?.windowWidth === windowWidth && frame.windowHeight === height ? frame.y : undefined;
@@ -155,7 +160,11 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
           {/* The pressed bubble itself is the preview, over the original. */}
           <View style={[previewPlace, previewSurface ? { backgroundColor: colors.bg, borderRadius: tokens.radius.lg, padding: surfacePadding } : null]}>
             {/* On a surface of its own the preview stands on the page colour, whatever the thread itself stood on. */}
-            {asDeclared(previewSurface ? <RaisedSurfaceContext.Provider value={false}>{children}</RaisedSurfaceContext.Provider> : children)}
+            <View style={{ maxHeight: previewRoom, ...(previewHeight > previewRoom ? { overflow: "hidden", borderRadius: previewSurface ? 0 : chatMessageRecipe.bubbleRadius } : {}) }}>
+              <View testID="hjm-hold-menu-preview" onLayout={event => { const next = event.nativeEvent.layout.height; setPreviewHeight(held => steadySize(held, next)); }}>
+                {asDeclared(previewSurface ? <RaisedSurfaceContext.Provider value={false}>{children}</RaisedSurfaceContext.Provider> : children)}
+              </View>
+            </View>
           </View>
           {menuAbove ? null : menu}
           </View>
