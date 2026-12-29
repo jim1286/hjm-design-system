@@ -226,27 +226,30 @@ export function ReactionSummaryButton({ label, items, selected, disabled, onPres
 
 const attachedOverlap = (overText: boolean) => chatMessageRecipe.attachedReactions[overText ? "textOverlap" : "overlap"];
 /** How far the attached reactions reach below the bubble. */
-export const attachedReactionsReach = (overText: boolean) => chatMessageRecipe.attachedReactions.height + chatMessageRecipe.attachedReactions.ring - attachedOverlap(overText);
+export const attachedReactionsReach = (overText: boolean) => chatMessageRecipe.attachedReactions.height - attachedOverlap(overText);
 
 /**
  * The reactions on the bubble's own lower edge (Instagram, 2026-12-29): up to three different emoji and how many people
- * reacted once there is more than one. The canvas-coloured ring cuts the pill out of the bubble it overlaps.
+ * reacted once there is more than one.
  */
 export function AttachedReactions({ label, items, disabled, overText, onPress }: Readonly<{ overText: boolean; label: string; items: readonly ChatReactionSummaryItem[]; disabled: boolean; onPress?(): void }>) {
   const { colors, tokens } = useHjmNativeTheme();
   const r = chatMessageRecipe.attachedReactions;
   const total = items.reduce((sum, item) => sum + item.count, 0);
-  const slop = Math.max(0, (control.minTouchTarget - r.height - r.ring * 2) / 2);
-  const pill = (pressed: boolean) => <View style={{ flexDirection: "row", alignItems: "center", gap: r.itemGap, height: r.height, paddingHorizontal: r.paddingInline, borderRadius: tokens.radius.full, backgroundColor: pressed ? colors.surfaceSelected : colors.surfaceAccent }}>
+  const slop = Math.max(0, (control.minTouchTarget - r.height) / 2);
+  const content = <>
     {items.slice(0, r.maxEmoji).map(item => <FixedGlyph key={item.id} fontSize={r.emojiSize} lineHeight={r.emojiSize + 4}>{item.emoji}</FixedGlyph>)}
     {total > 1 ? <Text variant="label">{String(total)}</Text> : null}
-  </View>;
-  const ring: ViewStyle = { padding: r.ring, borderRadius: tokens.radius.full, backgroundColor: colors.bg, alignSelf: "flex-start",
+  </>;
+  const pill = (pressed: boolean): ViewStyle => ({
+    flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: r.itemGap, height: r.height, paddingHorizontal: r.paddingInline,
+    borderRadius: tokens.radius.full, borderWidth: r.borderWidth, borderColor: colors.border, backgroundColor: pressed ? colors.surfaceAccent : colors.bg,
     // The margins cancel its height: the time beside the bubble stays on the bubble's own last line.
-    marginStart: r.inset - r.ring, marginTop: -(attachedOverlap(overText) + r.ring), marginBottom: -attachedReactionsReach(overText) };
+    marginStart: r.inset, marginTop: -attachedOverlap(overText), marginBottom: -attachedReactionsReach(overText),
+  });
   return onPress
-    ? <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={{ bottom: slop, left: slop, right: slop }} style={ring}>{({ pressed }) => pill(pressed)}</Pressable>
-    : <View accessible accessibilityRole="text" accessibilityLabel={label} style={ring}>{pill(false)}</View>;
+    ? <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={{ bottom: slop, left: slop, right: slop }} style={({ pressed }) => pill(pressed)}>{content}</Pressable>
+    : <View accessible accessibilityRole="text" accessibilityLabel={label} style={pill(false)}>{content}</View>;
 }
 
 /**
