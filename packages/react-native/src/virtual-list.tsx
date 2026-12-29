@@ -84,6 +84,8 @@ export function VirtualList<T>({ items, keyExtractor, renderItem, rowHeight: row
   // ScrollView defaults to flexGrow: 1; a fixed list disables it so the declared viewport stays `height` in a tall host.
   const frame = fill ? { flex: 1, minHeight: 0 } : { height, flexGrow: 0, flexShrink: 0 };
   return <FlatList ref={list} data={items} accessibilityLabel={label} keyExtractor={keyExtractor}
+    // A list under a search field: the first press on a row chooses it instead of only closing the keyboard.
+    keyboardShouldPersistTaps="handled"
     style={{ ...frame, ...room.viewport }} getItemLayout={(_data, index) => ({ length: rowHeight, offset: index * rowHeight, index })}
     // Empty guidance occupies the viewport, not a zero-height first row.
     contentContainerStyle={[room.content, items.length === 0 ? { flexGrow: 1, justifyContent: "center", alignItems: "center" } : undefined]}

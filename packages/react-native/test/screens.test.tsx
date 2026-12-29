@@ -1,7 +1,7 @@
 import { Animated, View } from "react-native";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { describe, expect, it, vi } from "vitest";
-import { Keyboard, ScrollView, TextInput } from "react-native";
+import { Keyboard, Modal, Pressable, ScrollView, TextInput } from "react-native";
 import { ConversationRow } from "../src/conversation-row.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { ConversationListScreen, NotificationRow, CompositionLayout, ChatScreen, MessageComposer, NotificationInboxScreen, NotificationItem, ScreenLayout, SettingsScreen } from "../src/screens.js";
@@ -350,6 +350,21 @@ it.each(["incoming", "outgoing"] as const)("shares the swipe: right answers, lef
     act(()=>host.props.onResponderRelease({}, {dx,dy:4}));
     expect(reply).toHaveBeenCalledTimes(dx > 0 ? 1 : 0);
   }
+  act(() => tree.unmount());
+});
+
+it("attaches the reactions to the bubble and opens the product's own picker from +", async () => {
+  const {ChatMessage} = await import("../src/screens.js");
+  const more = vi.fn(), who = vi.fn();
+  const tree = render(<ChatMessage direction="incoming" author="" timestamp="23:45" reactions={{label:"반응",closeLabel:"닫기",options:[{id:"❤️",emoji:"❤️",label:"하트"}],more:{label:"다른 반응",onPress:more},value:"🍡",onValueChange:vi.fn(),summary:{label:"반응 보기",placement:"attached",items:[{id:"🍡",emoji:"🍡",count:2},{id:"❤️",emoji:"❤️",count:1}],onPress:who}}}><Text>본문</Text></ChatMessage>);
+  const pressable = (label: string) => tree.root.findAllByType(Pressable).find(node => node.props.accessibilityLabel === label)!;
+  act(() => pressable("반응 보기").props.onPress());
+  expect(who).toHaveBeenCalledTimes(1);
+  act(() => tree.root.findAllByType(Pressable).find(node => node.props.onLongPress)!.props.onLongPress({ nativeEvent: { pageY: 250 } }));
+  act(() => pressable("다른 반응").props.onPress());
+  expect(more).not.toHaveBeenCalled();
+  act(() => tree.root.findByType(Modal).props.onDismiss());
+  expect(more).toHaveBeenCalledTimes(1);
   act(() => tree.unmount());
 });
 

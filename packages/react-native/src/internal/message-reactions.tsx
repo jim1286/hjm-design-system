@@ -10,6 +10,7 @@ import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical";
 import { OverlayGround, useDeclaredLook } from "./overlay-ground.js";
 import { RaisedSurfaceContext } from "./raised-surface.js";
 import { ChevronGlyph, LucideGlyph } from "./lucide-glyph.js";
+import { FixedGlyph } from "./fixed-glyph.js";
 import { WindowModal } from "./overlay-containment.js";
 import { steadySize } from "./use-measure-before-paint.js";
 import { useOverlayGate } from "./overlay-gate.js";
@@ -68,6 +69,8 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   const runQueuedAction = () => { const action = queuedAction.current; queuedAction.current = null; if (stillHere.current()) action?.(); };
   useEffect(() => () => { queuedAction.current = null; }, []);
   useEffect(() => { if (picker.disabled) setAnchor(undefined); }, [picker.disabled]);
+  /** The product's picker is another modal, so it waits for this one to be gone like the rows' actions do. */
+  const queueMore = () => { if (departedRef.current || !picker.more || !("onPress" in picker.more)) return; queuedAction.current = picker.more.onPress; close(); };
   const restore = () => { if (!stillHere.current()) return; const handle = findNodeHandle(trigger.current); if (handle) AccessibilityInfo.setAccessibilityFocus(handle); };
   const focusPicker = () => { const handle = findNodeHandle(firstAction.current); if (handle) AccessibilityInfo.setAccessibilityFocus(handle); };
   // The anchor is the pressed content's top edge, so the preview stays where it was (strip above it,
@@ -166,8 +169,8 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
           <View pointerEvents="box-none" style={{gap:holdMenuRecipe.gap}} onLayout={event => { const next = event.nativeEvent.layout.height; setContentHeight(held => steadySize(held, next)); }}>
           {menuAbove ? menu : null}
           {/* Action-only menus (comments, 2026-10-16 reference) pass no options and show no strip. */}
-          {picker.options.length ? <View style={{ marginStart: startInset, marginEnd: endInset, backgroundColor: colors.bg, borderRadius: picker.more ? tokens.radius.lg : tokens.radius.full, minHeight: holdMenuRecipe.stripHeight, justifyContent: "center", paddingHorizontal: tokens.spacing.xs }}>
-            <ReactionPicker {...picker} layout="strip" onValueChange={value => { if (departedRef.current) return; picker.onValueChange(value); close(); }} />
+          {picker.options.length ? <View style={{ marginStart: startInset, marginEnd: endInset, backgroundColor: colors.bg, borderRadius: picker.more && !("onPress" in picker.more) ? tokens.radius.lg : tokens.radius.full, minHeight: holdMenuRecipe.stripHeight, justifyContent: "center", paddingHorizontal: tokens.spacing.xs }}>
+            <ReactionPicker {...picker} {...(picker.more && "onPress" in picker.more ? { more: { label: picker.more.label, onPress: queueMore } } : {})} layout="strip" onValueChange={value => { if (departedRef.current) return; picker.onValueChange(value); close(); }} />
           </View> : null}
           {/* The pressed bubble itself is the preview, over the original. */}
           <View style={[previewPlace, previewSurface ? { backgroundColor: colors.bg, borderRadius: tokens.radius.lg, padding: surfacePadding } : null]}>
@@ -213,6 +216,25 @@ export function ReactionSummaryButton({ label, items, selected, disabled, onPres
     style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: r.itemGap, minHeight: r.minHeight, paddingHorizontal: r.paddingInline, borderRadius: tokens.radius.full, borderWidth: 1, borderColor: mine ? colors.contentBrand : colors.border, backgroundColor: pressed ? colors.surfaceAlt : colors.surface, opacity: disabled ? 0.5 : 1 })}>
     {items.map(item => <View key={item.id} style={{ flexDirection: "row", alignItems: "center", gap: r.emojiGap }}><Text variant="caption">{item.emoji}</Text>{item.showCount ? <Text variant="caption">{String(item.count)}</Text> : null}</View>)}
   </Pressable>;
+}
+
+/**
+ * The reactions on the bubble's own lower edge (Instagram, 2026-12-29): up to three different emoji and how many people
+ * reacted once there is more than one. The canvas-coloured ring cuts the pill out of the bubble it overlaps.
+ */
+export function AttachedReactions({ label, items, disabled, onPress }: Readonly<{ label: string; items: readonly ChatReactionSummaryItem[]; disabled: boolean; onPress?(): void }>) {
+  const { colors, tokens } = useHjmNativeTheme();
+  const r = chatMessageRecipe.attachedReactions;
+  const total = items.reduce((sum, item) => sum + item.count, 0);
+  const slop = Math.max(0, (control.minTouchTarget - r.height - r.ring * 2) / 2);
+  const pill = (pressed: boolean) => <View style={{ flexDirection: "row", alignItems: "center", gap: r.itemGap, height: r.height, paddingHorizontal: r.paddingInline, borderRadius: tokens.radius.full, backgroundColor: pressed ? colors.surfaceSelected : colors.surfaceAccent }}>
+    {items.slice(0, r.maxEmoji).map(item => <FixedGlyph key={item.id} fontSize={r.emojiSize} lineHeight={r.emojiSize + 4}>{item.emoji}</FixedGlyph>)}
+    {total > 1 ? <Text variant="caption">{String(total)}</Text> : null}
+  </View>;
+  const ring = { padding: r.ring, borderRadius: tokens.radius.full, backgroundColor: colors.bg };
+  return onPress
+    ? <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={{ bottom: slop, left: slop, right: slop }} style={ring}>{({ pressed }) => pill(pressed)}</Pressable>
+    : <View accessible accessibilityRole="text" accessibilityLabel={label} style={ring}>{pill(false)}</View>;
 }
 
 /**
