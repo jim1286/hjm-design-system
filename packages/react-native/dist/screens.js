@@ -10,7 +10,7 @@ import { cornerAccessoryPlacements, iconButtonRecipe, topBarRecipe } from "@hjmd
 import { resolveComposerLimit } from "@hjmds/design-contracts/communication";
 import { Progress } from "./feedback.js";
 import { resolveDesignProfileScreen } from "@hjmds/design-contracts/design-profile-layout";
-import { MessageReactions, ReactionSummaryButton, ReactionSummaryText, omitReactionSummary } from "./internal/message-reactions.js";
+import { AttachedReactions, attachedReactionsReach, MessageReactions, ReactionSummaryButton, ReactionSummaryText, omitReactionSummary } from "./internal/message-reactions.js";
 import { MediaAlbumView, useMediaAlbumIndex } from "./internal/media-album.js";
 import { mediaAlbumRecipe, validateMediaSetChoice } from "@hjmds/design-contracts/screen-patterns";
 import { visibleControlHeight } from "@hjmds/design-contracts/components/design-system-provider";
@@ -502,17 +502,26 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
     useEffect(() => () => offset.stopAnimation(), [offset]);
     // SwipeActions reveals row controls and requires an optional gesture peer; reply commits
     // on release and stays in the core timeline without capturing vertical scrolling.
-    const gesture = useMemo(() => PanResponder.create({
-        // Capture horizontal intent before nested message Pressables can retain the touch.
-        onMoveShouldSetPanResponderCapture: (_, state) => revealTime && timestampRevealOffset(outgoing ? -state.dx : state.dx, state.dy) > 0,
-        onMoveShouldSetPanResponder: (_, state) => revealTime ? timestampRevealOffset(outgoing ? -state.dx : state.dx, state.dy) > 0 : !!replyAction && !replyAction.disabled && Math.abs(state.dx) > 12 && Math.abs(state.dx) > Math.abs(state.dy) * 2,
-        onPanResponderGrant: () => offset.stopAnimation(),
-        onPanResponderMove: (_, state) => offset.setValue(revealTime ? (outgoing ? -1 : 1) * timestampRevealOffset(outgoing ? -state.dx : state.dx, state.dy) : Math.max(-72, Math.min(72, state.dx))),
-        onPanResponderRelease: (_, state) => { resetOffset(); if (!revealTime && replyAction && !replyAction.disabled && isReplySwipe(state.dx, state.dy))
-            replyAction.onPress(); },
-        onPanResponderTerminate: resetOffset,
-        onPanResponderTerminationRequest: () => true,
-    }), [replyAction, revealTime, outgoing, environment.reducedMotion, offset]);
+    const sharedSwipe = revealTime && !!replyAction?.swipeWithTimestamp && !replyAction.disabled;
+    // The side the time is dragged out from: toward the open space, or always from the end edge when a reply owns the other way.
+    const timeFromEnd = outgoing || sharedSwipe;
+    const gesture = useMemo(() => {
+        const timeOffset = (dx, dy) => (timeFromEnd ? -1 : 1) * timestampRevealOffset(timeFromEnd ? -dx : dx, dy);
+        const replies = !!replyAction && !replyAction.disabled && (!revealTime || sharedSwipe);
+        // Sharing the row, the reply is one way only and starts as late as the time does.
+        const replyIntent = (dx, dy) => replies && (sharedSwipe ? timestampRevealOffset(dx, dy) > 0 : Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 2);
+        return PanResponder.create({
+            // Capture horizontal intent before nested message Pressables can retain the touch.
+            onMoveShouldSetPanResponderCapture: (_, state) => revealTime && (timeOffset(state.dx, state.dy) !== 0 || (sharedSwipe && replyIntent(state.dx, state.dy))),
+            onMoveShouldSetPanResponder: (_, state) => (revealTime && timeOffset(state.dx, state.dy) !== 0) || replyIntent(state.dx, state.dy),
+            onPanResponderGrant: () => offset.stopAnimation(),
+            onPanResponderMove: (_, state) => offset.setValue(!revealTime || (sharedSwipe && state.dx > 0) ? Math.max(-72, Math.min(72, state.dx)) : timeOffset(state.dx, state.dy)),
+            onPanResponderRelease: (_, state) => { resetOffset(); if (replies && (!sharedSwipe || state.dx > 0) && isReplySwipe(state.dx, state.dy))
+                replyAction.onPress(); },
+            onPanResponderTerminate: resetOffset,
+            onPanResponderTerminationRequest: () => true,
+        });
+    }, [replyAction, revealTime, sharedSwipe, timeFromEnd, environment.reducedMotion, offset]);
     const canReply = !!replyAction && !replyAction.disabled;
     // The in-bubble quote link is merged into the bubble element, so expose it as a bubble action too.
     const quoteLink = replyLink && (replyQuote || reply) ? replyLink : undefined;
@@ -531,7 +540,12 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
     const summary = reactions?.summary;
     const reactionMenu = reactions ? omitReactionSummary(reactions) : undefined;
     const summaryItems = summary ? resolveChatReactionSummary(summary) : [];
-    const summaryButton = reactions && summary && summaryItems.length ? (summary.readOnly ? _jsx(ReactionSummaryText, { label: summary.label, items: summaryItems }) : _jsx(ReactionSummaryButton, { label: summary.label, items: summaryItems, selected: reactions.value, disabled: reactions.disabled ?? false, onPress: () => menu.current?.open() })) : null;
+    const openSummary = () => { if (summary?.onPress)
+        summary.onPress();
+    else
+        menu.current?.open(); };
+    const attached = summary?.placement === "attached" && summaryItems.length > 0;
+    const summaryButton = reactions && summary && summaryItems.length && !attached ? (summary.readOnly ? _jsx(ReactionSummaryText, { label: summary.label, items: summaryItems }) : _jsx(ReactionSummaryButton, { label: summary.label, items: summaryItems, selected: reactions.value, disabled: reactions.disabled ?? false, onPress: openSummary })) : null;
     // A run shows its time once, beside its last bubble; delivery state stays on every bubble.
     const visibleTime = revealTime || !display.showTimestamp ? "" : timestamp;
     const meta = [visibleTime, deliveryLabel].filter(Boolean).join(" · ");
@@ -573,7 +587,7 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
     return _jsxs(View, { style: { position: "relative", overflow: "hidden", marginTop: display.spacingBefore,
             // Reserve tip room only where it protrudes: the trailing edge of own messages, or the leading edge
             // when no avatar column hosts it. Symmetric 8pt padding narrowed every row (2026-10-16 review).
-            ...(bubbleTail ? (outgoing ? { paddingEnd: chatMessageRecipe.tailWidth } : avatar ? {} : { paddingStart: chatMessageRecipe.tailWidth }) : {}) }, children: [revealTime ? _jsx(Animated.View, { pointerEvents: "none", style: { position: "absolute", ...(outgoing ? { right: 0, alignItems: "flex-end" } : { left: 0 }), top: 0, bottom: 0, width: 80, justifyContent: "center", opacity: offset.interpolate({ inputRange: [-16, 0, 16], outputRange: [1, 0, 1], extrapolate: "clamp" }) }, children: _jsx(Text, { variant: "caption", tone: "muted", children: timestamp }) }) : null, _jsxs(Animated.View, { style: { transform: [{ translateX: offset }], flexDirection: "row", justifyContent: outgoing ? "flex-end" : "flex-start", alignItems: "flex-start", gap: chatMessageRecipe.avatarGap }, children: [!outgoing ? avatarSlot : null, _jsxs(View, { ...gesture.panHandlers, style: { maxWidth: screenPatternRecipe.messageMaxWidth, flexShrink: 1, gap: chatMessageRecipe.authorGap, alignItems: outgoing ? "flex-end" : "flex-start" }, children: [author && display.showAuthor && !outgoing ? _jsx(Text, { variant: "caption", tone: "muted", ...(captionCarriesReply && !meta ? replyAccessibility : {}), children: author }) : null, _jsxs(View, { style: { flexDirection: outgoing ? "row-reverse" : "row", alignItems: "flex-end", gap: chatMessageRecipe.metaGap, alignSelf: "stretch" }, children: [reactionMenu ? _jsx(MessageReactions, { ...reactionMenu, menuRef: menu, align: outgoing ? "end" : "start", interactiveContent: interactive, ...(timestamp ? { menuTitle: timestamp } : {}), ...(replyAction && !replyAction.disabled ? { replyAction } : {}), children: _jsx(View, { style: bare ? { flexShrink: 1 } : bubbleStyle, children: bubbleContent }) }) : _jsx(View, { style: bare ? { flexShrink: 1 } : bubbleStyle, accessible: !interactive, ...(interactive ? {} : replyAccessibility), children: bubbleContent }), meta || actions || summaryButton ? _jsx(View, { style: { flexShrink: 0, ...(besideControls ? { minHeight: albumControlHeight, justifyContent: "center" } : {}) }, children: _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", layoutStyle: { flexShrink: 0 }, children: [summaryButton, meta ? _jsx(Text, { variant: "caption", tone: "muted", ...(captionCarriesReply ? replyAccessibility : {}), children: meta }) : null, actions] }) }) : null] })] }), outgoing ? avatarSlot : null] })] });
+            ...(bubbleTail ? (outgoing ? { paddingEnd: chatMessageRecipe.tailWidth } : avatar ? {} : { paddingStart: chatMessageRecipe.tailWidth }) : {}) }, children: [revealTime ? _jsx(Animated.View, { pointerEvents: "none", style: { position: "absolute", ...(timeFromEnd ? { right: 0, alignItems: "flex-end" } : { left: 0 }), top: 0, bottom: 0, width: 80, justifyContent: "center", opacity: offset.interpolate({ inputRange: [-16, 0, 16], outputRange: [1, 0, sharedSwipe ? 0 : 1], extrapolate: "clamp" }) }, children: _jsx(Text, { variant: "caption", tone: "muted", children: timestamp }) }) : null, _jsxs(Animated.View, { style: { transform: [{ translateX: offset }], flexDirection: "row", justifyContent: outgoing ? "flex-end" : "flex-start", alignItems: "flex-start", gap: chatMessageRecipe.avatarGap }, children: [!outgoing ? avatarSlot : null, _jsxs(View, { ...gesture.panHandlers, style: { maxWidth: screenPatternRecipe.messageMaxWidth, flexShrink: 1, gap: chatMessageRecipe.authorGap, alignItems: outgoing ? "flex-end" : "flex-start", ...(attached ? { paddingBottom: attachedReactionsReach(!bare) } : {}) }, children: [author && display.showAuthor && !outgoing ? _jsx(Text, { variant: "caption", tone: "muted", ...(captionCarriesReply && !meta ? replyAccessibility : {}), children: author }) : null, _jsxs(View, { style: { flexDirection: outgoing ? "row-reverse" : "row", alignItems: "flex-end", gap: chatMessageRecipe.metaGap, alignSelf: "stretch" }, children: [reactionMenu ? _jsx(MessageReactions, { ...reactionMenu, menuRef: menu, ...(summary?.placement === "attached" ? { attachment: attached ? _jsx(AttachedReactions, { overText: !bare, label: summary.label, items: summaryItems, disabled: reactionMenu.disabled ?? false, ...(summary.readOnly ? {} : { onPress: openSummary }) }) : null } : {}), align: outgoing ? "end" : "start", interactiveContent: interactive, ...(timestamp ? { menuTitle: timestamp } : {}), ...(replyAction && !replyAction.disabled ? { replyAction } : {}), children: _jsx(View, { style: bare ? { flexShrink: 1 } : bubbleStyle, children: bubbleContent }) }) : _jsx(View, { style: bare ? { flexShrink: 1 } : bubbleStyle, accessible: !interactive, ...(interactive ? {} : replyAccessibility), children: bubbleContent }), meta || actions || summaryButton ? _jsx(View, { style: { flexShrink: 0, ...(besideControls ? { minHeight: albumControlHeight, justifyContent: "center" } : {}) }, children: _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", layoutStyle: { flexShrink: 0 }, children: [summaryButton, meta ? _jsx(Text, { variant: "caption", tone: "muted", ...(captionCarriesReply ? replyAccessibility : {}), children: meta }) : null, actions] }) }) : null] })] }), outgoing ? avatarSlot : null] })] });
 }
 /**
  * Empty, error and restricted copy, shared by ScreenLayout and CompositionLayout. `accessibilityLiveRegion` is Android-only,

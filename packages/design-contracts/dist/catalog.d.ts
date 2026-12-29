@@ -10738,6 +10738,17 @@ export declare const recipeRegistry: {
             readonly emojiGap: 2;
             readonly minCount: 2;
         };
+        readonly attachedReactions: {
+            readonly height: 26;
+            readonly borderWidth: 1;
+            readonly overlap: 10;
+            readonly textOverlap: 6;
+            readonly inset: 6;
+            readonly paddingInline: 6;
+            readonly itemGap: 2;
+            readonly emojiSize: 15;
+            readonly maxEmoji: 3;
+        };
     };
     readonly commentThreadRecipe: {
         readonly avatarSize: 32;

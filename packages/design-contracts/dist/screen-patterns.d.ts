@@ -339,6 +339,23 @@ export declare const chatMessageRecipe: {
         readonly emojiGap: 2;
         readonly minCount: 2;
     };
+    /**
+     * Reactions on the bubble's lower edge instead of beside it (Instagram, 2026-12-29 Utilverse request). Native. Measured
+     * on the user's iPhone screenshot; the pill stands at the bubble's start for sent and received messages alike.
+     * `overlap` is measured on a shared card; over a text bubble the pill stops at the padding under the words.
+     * The pill is the page colour with a hairline, so it reads on both bubble colours (2026-12-29 user decision).
+     */
+    readonly attachedReactions: {
+        readonly height: 26;
+        readonly borderWidth: 1;
+        readonly overlap: 10;
+        readonly textOverlap: 6;
+        readonly inset: 6;
+        readonly paddingInline: 6;
+        readonly itemGap: 2;
+        readonly emojiSize: 15;
+        readonly maxEmoji: 3;
+    };
 };
 /**
  * Room info, group creation and invitation (2026-10-23 redesign). 실제 화면 비교: Telegram 방 정보(구성원 위 "구성원 추가" 행, 역할 표기),

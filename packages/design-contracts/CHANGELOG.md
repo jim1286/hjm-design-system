@@ -1,5 +1,11 @@
 # @hjmds/design-contracts
 
+## 2.10.2
+
+### Patch Changes
+
+- `chatMessageRecipe.attachedReactions`: sizes for reactions attached to the bubble's lower edge (`reactions.summary.placement: "attached"`, React Native).
+
 ## 2.10.0
 
 ### Minor Changes

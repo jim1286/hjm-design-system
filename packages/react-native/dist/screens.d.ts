@@ -326,6 +326,12 @@ export type ChatMessageProps = ChatMessageDescriptor & Readonly<{
         onPress(): void;
         disabled?: boolean;
         icon?: ReactNode;
+        /**
+         * With `timestampPresentation="swipe"`, the two share the row by direction, as in Instagram DMs (2026-12-29 Utilverse
+         * group chat): dragging right replies and dragging left shows the time, for received and own messages alike. Omitted,
+         * the time owns the swipe and the reply stays in the hold menu.
+         */
+        swipeWithTimestamp?: boolean;
     }>;
     replyLink?: Readonly<{
         label: string;
@@ -357,6 +363,8 @@ export type ChatMessageProps = ChatMessageDescriptor & Readonly<{
             icon?: ReactNode;
         }>;
         summary?: ChatMessageReactionSummary;
+        /** The option two quick taps on the bubble give (Instagram's heart). It only adds: taking it back is in the hold menu. */
+        doubleTapValue?: string;
     }>;
 }> & Readonly<{
     /**
@@ -370,7 +378,12 @@ export type ChatMessageProps = ChatMessageDescriptor & Readonly<{
  * showed counts as status tags because the menu could not be opened from outside). Counts and the localized
  * accessible name ("Reactions: heart 2. Open menu") come from the product; `items` in display order.
  */
-export type ChatMessageReactionSummary = ChatReactionSummary;
+export type ChatMessageReactionSummary = ChatReactionSummary & Readonly<{
+    /** Opens something else than the hold menu, such as who reacted (Instagram). `label` names what it opens. */
+    onPress?(): void;
+    /** `attached` puts the reactions on the bubble's lower edge, at its start (Instagram); `beside` (default) next to its time. */
+    placement?: "beside" | "attached";
+}>;
 export declare function ChatMessage({ direction, author, timestamp, timestampPresentation, bubbleTail, groupPosition, deliveryLabel, avatar, avatarAction, reply, replyQuote, media, mediaAlbum, actions, replyAction, replyLink, reactions, children, interactiveContent, contentSurface }: ChatMessageProps): import("react").JSX.Element;
 /** Shared structure for embedded compositions. The parent supplies size; this never creates a second scroller. */
 export type CompositionLayoutProps = Readonly<{

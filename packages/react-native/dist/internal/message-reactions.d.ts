@@ -45,10 +45,14 @@ type Props = ReactionPickerProps & Readonly<{
     align?: "start" | "end";
     /** Comments are plain text, so their preview gets a surface; chat bubbles already have one. */
     previewSurface?: boolean;
+    /** The option two quick taps on the content give; it only adds. */
+    doubleTapValue?: string;
+    /** Hangs on the content's lower edge without taking height. `null` keeps its place, so the content is not remounted when one comes. */
+    attachment?: ReactNode;
     menuRef?: Ref<MessageReactionsHandle>;
 }>;
 /** Core RN composition: no optional context-menu/Expo dependency enters the screens subpath. */
-export declare function MessageReactions({ children, closeLabel, replyAction, menuAction, menuTitle, menuActions, reportAction, interactiveContent, align, previewSurface, menuRef, ...picker }: Props): import("react").JSX.Element;
+export declare function MessageReactions({ children, closeLabel, replyAction, menuAction, menuTitle, menuActions, reportAction, interactiveContent, align, previewSurface, doubleTapValue, attachment, menuRef, ...picker }: Props): import("react").JSX.Element;
 /** ChatMessage strips its summary before spreading the rest into the hold menu. */
 export declare function omitReactionSummary<T extends Readonly<{
     summary?: unknown;
@@ -66,6 +70,19 @@ export declare function ReactionSummaryButton({ label, items, selected, disabled
     selected: string | null;
     disabled: boolean;
     onPress(): void;
+}>): import("react").JSX.Element;
+/** How far the attached reactions reach below the bubble. */
+export declare const attachedReactionsReach: (overText: boolean) => number;
+/**
+ * The reactions on the bubble's own lower edge (Instagram, 2026-12-29): up to three different emoji and how many people
+ * reacted once there is more than one.
+ */
+export declare function AttachedReactions({ label, items, disabled, overText, onPress }: Readonly<{
+    overText: boolean;
+    label: string;
+    items: readonly ChatReactionSummaryItem[];
+    disabled: boolean;
+    onPress?(): void;
 }>): import("react").JSX.Element;
 /**
  * Read-only counts (`summary.readOnly`, 2026-10-18 Utilverse guests who cannot react): the same place and items as

@@ -67,7 +67,9 @@ export function VirtualList({ items, keyExtractor, renderItem, rowHeight: rowHei
     const room = fill && bodyScroll === "content" ? listRowScrollRoom(Math.max(bodyInset, listRowRecipe.surfaceBleed)) : listRowScrollRoom();
     // ScrollView defaults to flexGrow: 1; a fixed list disables it so the declared viewport stays `height` in a tall host.
     const frame = fill ? { flex: 1, minHeight: 0 } : { height, flexGrow: 0, flexShrink: 0 };
-    return _jsx(FlatList, { ref: list, data: items, accessibilityLabel: label, keyExtractor: keyExtractor, style: { ...frame, ...room.viewport }, getItemLayout: (_data, index) => ({ length: rowHeight, offset: index * rowHeight, index }), 
+    return _jsx(FlatList, { ref: list, data: items, accessibilityLabel: label, keyExtractor: keyExtractor, 
+        // A list under a search field: the first press on a row chooses it instead of only closing the keyboard.
+        keyboardShouldPersistTaps: "handled", style: { ...frame, ...room.viewport }, getItemLayout: (_data, index) => ({ length: rowHeight, offset: index * rowHeight, index }), 
         // Empty guidance occupies the viewport, not a zero-height first row.
         contentContainerStyle: [room.content, items.length === 0 ? { flexGrow: 1, justifyContent: "center", alignItems: "center" } : undefined], initialNumToRender: Math.ceil(viewport / rowHeight) + overscan, ListEmptyComponent: _jsx(View, { children: empty }), ...(fill ? { onLayout: (event) => { if (measureSlot(event.nativeEvent.layout))
                 below.onViewport(event.nativeEvent.layout.height); } } : {}), ...(reports ? { onContentSizeChange: (_width, next) => below.onContent(next), onScroll: (event) => below.onOffset(event.nativeEvent.contentOffset.y), scrollEventThrottle: 16 } : {}), ...(onRefresh ? { refreshControl: _jsx(ListRefreshControl, { refreshing: refreshing, onRefresh: onRefresh, accessibilityLabel: refreshLabel }) } : {}), ...(holdsSheet ? { renderScrollComponent: props => _jsx(SheetScrollView, { ...props }) } : {}), renderItem: ({ item, index }) => _jsx(View, { style: { height: rowHeight }, children: renderItem(item, index) }) });

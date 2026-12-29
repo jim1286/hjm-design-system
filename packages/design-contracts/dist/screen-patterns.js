@@ -273,6 +273,13 @@ export const chatMessageRecipe = {
      * Counts below `minCount` show the emoji alone, as the measured DM references do for a single reaction.
      */
     reactionSummary: { minHeight: 24, paddingInline: spacing.xs, itemGap: spacing.xxs, emojiGap: 2, minCount: 2 },
+    /**
+     * Reactions on the bubble's lower edge instead of beside it (Instagram, 2026-12-29 Utilverse request). Native. Measured
+     * on the user's iPhone screenshot; the pill stands at the bubble's start for sent and received messages alike.
+     * `overlap` is measured on a shared card; over a text bubble the pill stops at the padding under the words.
+     * The pill is the page colour with a hairline, so it reads on both bubble colours (2026-12-29 user decision).
+     */
+    attachedReactions: { height: 26, borderWidth: 1, overlap: 10, textOverlap: 6, inset: 6, paddingInline: 6, itemGap: 2, emojiSize: 15, maxEmoji: 3 },
 };
 /**
  * Room info, group creation and invitation (2026-10-23 redesign). 실제 화면 비교: Telegram 방 정보(구성원 위 "구성원 추가" 행, 역할 표기),

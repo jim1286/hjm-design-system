@@ -1,5 +1,17 @@
 # @hjmds/react-native
 
+## 2.10.2
+
+### Patch Changes
+
+- Native `ChatMessage`: `replyAction.swipeWithTimestamp` shares the row swipe by direction with `timestampPresentation="swipe"`. For received and own messages alike, swiping right replies and swiping left shows the time.
+- Native `ChatMessage`: `reactions.doubleTapValue` gives that reaction on two quick taps (300ms) on the bubble. It only adds; taking it back stays in the hold menu.
+- Native `ChatMessage`: `reactions.summary.onPress` opens something else than the hold menu, such as who reacted.
+- Native `ChatMessage`: `reactions.summary.placement: "attached"` hangs the reactions on the bubble's lower edge at its start side, for sent and received messages alike, on the page colour with a hairline. The default stays `"beside"`.
+- Native `ChatMessage` and `ReactionPicker`: `more.onPress` (instead of `more.options`) makes + close the menu and open the product's own emoji picker; `value` may then be an emoji outside `options`.
+- Native hold menu: a message taller than the screen shows its beginning, so the actions stay in view.
+- Native `VirtualList`: `keyboardShouldPersistTaps="handled"`, so the first press on a row chooses it instead of only closing the keyboard.
+
 ## 2.10.1
 
 ### Patch Changes
