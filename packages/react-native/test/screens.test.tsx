@@ -339,6 +339,20 @@ it.each(["incoming", "outgoing"] as const)("reveals time only during an inward d
   expect(tree.root.findAllByType(Animated.View).some(view=>view.props.style?.transform?.[0]?.translateX?.current===0)).toBe(true);
 });
 
+it.each(["incoming", "outgoing"] as const)("shares the swipe: right answers, left only shows the time", async (direction) => {
+  const {ChatMessage} = await import("../src/screens.js");
+  const reply = vi.fn();
+  const tree = render(<ChatMessage direction={direction} author="" timestamp="23:45" timestampPresentation="swipe" replyAction={{label:"답장",onPress:reply,swipeWithTimestamp:true}}><Text>본문</Text></ChatMessage>);
+  const host = tree.root.findAllByType(View).find(view=>view.props.onMoveShouldSetResponder)!;
+  for (const dx of [-80, 80]) {
+    expect(host.props.onMoveShouldSetResponder({}, {dx,dy:4})).toBe(true);
+    act(()=>host.props.onResponderMove({}, {dx,dy:4}));
+    act(()=>host.props.onResponderRelease({}, {dx,dy:4}));
+    expect(reply).toHaveBeenCalledTimes(dx > 0 ? 1 : 0);
+  }
+  act(() => tree.unmount());
+});
+
 it("moves the swipe layer without rendering message content for every drag frame", async () => {
   const { ChatMessage } = await import("../src/screens.js");
   const renders = vi.fn();

@@ -1,6 +1,6 @@
 import type { ComponentRef } from "react";
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions, type GestureResponderEvent } from "react-native";
 import { control, glyph, resolveScrim } from "@hjmds/design-contracts/foundations";
 import { chatMessageRecipe, holdMenuRecipe, screenPatternRecipe, type ChatReactionSummaryItem } from "@hjmds/design-contracts/screen-patterns";
 import { resolveIconButtonPresentation, type MenuItemTone } from "@hjmds/design-contracts/recipes";
@@ -31,9 +31,14 @@ type Props = ReactionPickerProps & Readonly<{ closeLabel: string; menuAction?: R
   align?: "start" | "end";
   /** Comments are plain text, so their preview gets a surface; chat bubbles already have one. */
   previewSurface?: boolean;
+  /** The option two quick taps on the content give; it only adds. */
+  doubleTapValue?: string;
   menuRef?: Ref<MessageReactionsHandle> }>;
+/** The platforms' own double-tap window. */
+const DOUBLE_TAP_MS = 300;
+
 /** Core RN composition: no optional context-menu/Expo dependency enters the screens subpath. */
-export function MessageReactions({ children, closeLabel, replyAction, menuAction, menuTitle, menuActions = [], reportAction, interactiveContent=false, align = "start", previewSurface = false, menuRef, ...picker }: Props) {
+export function MessageReactions({ children, closeLabel, replyAction, menuAction, menuTitle, menuActions = [], reportAction, interactiveContent=false, align = "start", previewSurface = false, doubleTapValue, menuRef, ...picker }: Props) {
   // Reply leads and report trails; legacy single menuAction keeps its place before report.
   const rows: MessageMenuAction[] = [
     ...(replyAction ? [{ id: "reply", ...replyAction }] : []),
@@ -116,6 +121,12 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   };
   // Opened from the summary, the menu still anchors on the pressed bubble so the preview stays in place.
   useImperativeHandle(menuRef, () => ({ open: () => { if (!picker.disabled) openAt(height / 2); } }), [picker.disabled, height, windowWidth]);
+  const lastTap = useRef(0);
+  const onTap = (time: number) => {
+    const second = time - lastTap.current <= DOUBLE_TAP_MS;
+    lastTap.current = second ? 0 : time;
+    if (second && picker.value !== doubleTapValue) picker.onValueChange(doubleTapValue!);
+  };
   const menu = menuTitle || rows.length ? <View onLayout={event => { const next = event.nativeEvent.layout.height; setMenuHeight(held => steadySize(held, next)); }} style={{ ...menuPlace, width: holdMenuRecipe.actionWidth, backgroundColor: colors.bg, borderRadius: holdMenuRecipe.actionRadius, paddingVertical: tokens.spacing.xs, overflow: "hidden" }}>
             {menuTitle ? <View style={{ paddingHorizontal: tokens.spacing.md, paddingVertical: tokens.spacing.xs }}><Text variant="caption" tone="muted">{menuTitle}</Text></View> : null}
             {/* Queue the action until the modal is gone: iOS cannot present a product sheet over it. */}
@@ -134,6 +145,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
     <Pressable ref={trigger} style={{ flexShrink: 1 }} accessible={!interactiveContent} disabled={picker.disabled ?? false} accessibilityRole="button" accessibilityHint={picker.label}
       accessibilityState={{ disabled: picker.disabled ?? false }} delayLongPress={screenPatternRecipe.reactionHoldMs}
       onLongPress={event => openAt(event.nativeEvent.pageY)}
+      {...(doubleTapValue === undefined ? {} : { onPress: (event: GestureResponderEvent) => onTap(event.nativeEvent.timestamp) })}
       accessibilityActions={[{ name: "activate", label: picker.label }, ...(replyAction && !replyAction.disabled ? [{name:"reply",label:replyAction.label}] : [])]}
       onAccessibilityAction={event => { if(event.nativeEvent.actionName === "reply") { if(replyAction && !replyAction.disabled) replyAction.onPress(); } else if (!picker.disabled) openAt(height / 2); }}>{children}</Pressable>
     {/* An interactive album must keep its own page buttons in the AX tree. A separate menu target

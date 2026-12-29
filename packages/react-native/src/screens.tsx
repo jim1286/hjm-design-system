@@ -738,7 +738,15 @@ export type ChatMessageProps = ChatMessageDescriptor & Readonly<{ children: Reac
    * `none` draws the content without the bubble plate, as a photo-only message already is: for a message that is
    * itself a card (a shared mini-app, a link preview). A card inside the grey received plate read as a grey block
    * around a card (2026-12-09 Utilverse DM QA, the no-grey-fill rule). Default `bubble`.
-   */ contentSurface?: "bubble" | "none"; avatar?: ReactNode; avatarAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>;  reply?: ReactNode; actions?: ReactNode; replyAction?: Readonly<{label:string; onPress():void; disabled?:boolean; icon?:ReactNode}>; replyLink?: Readonly<{label:string; onPress():void}>; /** HJM-drawn quote ("Replying to X" + one-line excerpt) heading the bubble; preferred over a custom `reply` node. */ replyQuote?: Readonly<{ title: string; excerpt: string }>; /** Photos sent in the message. Products own the image source, viewer and upload; HJM owns the layout. */ media?: readonly Readonly<{ id: string; label: string; preview: ReactNode; aspectRatio?: number; onPress?(): void }>[]; reactions?: ReactionPickerProps & Readonly<{ closeLabel: string; menuAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>; menuActions?: readonly MessageMenuAction[]; reportAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean; icon?: ReactNode }>; summary?: ChatMessageReactionSummary }> }> & Readonly<{
+   */ contentSurface?: "bubble" | "none"; avatar?: ReactNode; avatarAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>;  reply?: ReactNode; actions?: ReactNode; replyAction?: Readonly<{label:string; onPress():void; disabled?:boolean; icon?:ReactNode;
+  /**
+   * With `timestampPresentation="swipe"`, the two share the row by direction, as in Instagram DMs (2026-12-29 Utilverse
+   * group chat): dragging right replies and dragging left shows the time, for received and own messages alike. Omitted,
+   * the time owns the swipe and the reply stays in the hold menu.
+   */
+  swipeWithTimestamp?: boolean}>; replyLink?: Readonly<{label:string; onPress():void}>; /** HJM-drawn quote ("Replying to X" + one-line excerpt) heading the bubble; preferred over a custom `reply` node. */ replyQuote?: Readonly<{ title: string; excerpt: string }>; /** Photos sent in the message. Products own the image source, viewer and upload; HJM owns the layout. */ media?: readonly Readonly<{ id: string; label: string; preview: ReactNode; aspectRatio?: number; onPress?(): void }>[]; reactions?: ReactionPickerProps & Readonly<{ closeLabel: string; menuAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>; menuActions?: readonly MessageMenuAction[]; reportAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean; icon?: ReactNode }>; summary?: ChatMessageReactionSummary;
+  /** The option two quick taps on the bubble give (Instagram's heart). It only adds: taking it back is in the hold menu. */
+  doubleTapValue?: string }> }> & Readonly<{
   /**
    * Paged alternative to `media` (2026-10-18, Utilverse): HJM mounts only the shown photo, so a product that authorizes
    * each image fetches one page at a time. Exclusive with `media` (validated at render): one message has one photo set.
@@ -749,7 +757,10 @@ export type ChatMessageProps = ChatMessageDescriptor & Readonly<{ children: Reac
  * showed counts as status tags because the menu could not be opened from outside). Counts and the localized
  * accessible name ("Reactions: heart 2. Open menu") come from the product; `items` in display order.
  */
-export type ChatMessageReactionSummary = ChatReactionSummary;
+export type ChatMessageReactionSummary = ChatReactionSummary & Readonly<{
+  /** Opens something else than the hold menu, such as who reacted (Instagram). `label` names what it opens. */
+  onPress?(): void;
+}>;
 export function ChatMessage({ direction, author, timestamp, timestampPresentation = "always", bubbleTail = true, groupPosition = "single", deliveryLabel, avatar, avatarAction, reply, replyQuote, media = [], mediaAlbum, actions, replyAction, replyLink, reactions, children, interactiveContent=false, contentSurface = "bubble" }: ChatMessageProps) {
   const { colors, tokens, environment } = useHjmNativeTheme();
   const display = resolveChatMessageGroupDisplay(groupPosition);
@@ -764,16 +775,25 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
   useEffect(() => () => offset.stopAnimation(), [offset]);
   // SwipeActions reveals row controls and requires an optional gesture peer; reply commits
   // on release and stays in the core timeline without capturing vertical scrolling.
-  const gesture = useMemo(() => PanResponder.create({
-    // Capture horizontal intent before nested message Pressables can retain the touch.
-    onMoveShouldSetPanResponderCapture: (_, state) => revealTime && timestampRevealOffset(outgoing ? -state.dx : state.dx, state.dy) > 0,
-    onMoveShouldSetPanResponder: (_, state) => revealTime ? timestampRevealOffset(outgoing ? -state.dx : state.dx, state.dy) > 0 : !!replyAction && !replyAction.disabled && Math.abs(state.dx)>12 && Math.abs(state.dx)>Math.abs(state.dy)*2,
-    onPanResponderGrant: () => offset.stopAnimation(),
-    onPanResponderMove: (_, state) => offset.setValue(revealTime ? (outgoing ? -1 : 1) * timestampRevealOffset(outgoing ? -state.dx : state.dx, state.dy) : Math.max(-72,Math.min(72,state.dx))),
-    onPanResponderRelease: (_, state) => { resetOffset(); if (!revealTime && replyAction && !replyAction.disabled && isReplySwipe(state.dx,state.dy)) replyAction.onPress(); },
-    onPanResponderTerminate: resetOffset,
-    onPanResponderTerminationRequest: () => true,
-  }), [replyAction, revealTime, outgoing, environment.reducedMotion, offset]);
+  const sharedSwipe = revealTime && !!replyAction?.swipeWithTimestamp && !replyAction.disabled;
+  // The side the time is dragged out from: toward the open space, or always from the end edge when a reply owns the other way.
+  const timeFromEnd = outgoing || sharedSwipe;
+  const gesture = useMemo(() => {
+    const timeOffset = (dx: number, dy: number) => (timeFromEnd ? -1 : 1) * timestampRevealOffset(timeFromEnd ? -dx : dx, dy);
+    const replies = !!replyAction && !replyAction.disabled && (!revealTime || sharedSwipe);
+    // Sharing the row, the reply is one way only and starts as late as the time does.
+    const replyIntent = (dx: number, dy: number) => replies && (sharedSwipe ? timestampRevealOffset(dx, dy) > 0 : Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 2);
+    return PanResponder.create({
+      // Capture horizontal intent before nested message Pressables can retain the touch.
+      onMoveShouldSetPanResponderCapture: (_, state) => revealTime && (timeOffset(state.dx, state.dy) !== 0 || (sharedSwipe && replyIntent(state.dx, state.dy))),
+      onMoveShouldSetPanResponder: (_, state) => (revealTime && timeOffset(state.dx, state.dy) !== 0) || replyIntent(state.dx, state.dy),
+      onPanResponderGrant: () => offset.stopAnimation(),
+      onPanResponderMove: (_, state) => offset.setValue(!revealTime || (sharedSwipe && state.dx > 0) ? Math.max(-72, Math.min(72, state.dx)) : timeOffset(state.dx, state.dy)),
+      onPanResponderRelease: (_, state) => { resetOffset(); if (replies && (!sharedSwipe || state.dx > 0) && isReplySwipe(state.dx, state.dy)) replyAction.onPress(); },
+      onPanResponderTerminate: resetOffset,
+      onPanResponderTerminationRequest: () => true,
+    });
+  }, [replyAction, revealTime, sharedSwipe, timeFromEnd, environment.reducedMotion, offset]);
   const canReply = !!replyAction && !replyAction.disabled;
   // The in-bubble quote link is merged into the bubble element, so expose it as a bubble action too.
   const quoteLink = replyLink && (replyQuote || reply) ? replyLink : undefined;
@@ -789,7 +809,7 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
   const summary = reactions?.summary;
   const reactionMenu = reactions ? omitReactionSummary(reactions) : undefined;
   const summaryItems = summary ? resolveChatReactionSummary(summary) : [];
-  const summaryButton = reactions && summary && summaryItems.length ? (summary.readOnly ? <ReactionSummaryText label={summary.label} items={summaryItems} /> : <ReactionSummaryButton label={summary.label} items={summaryItems} selected={reactions.value} disabled={reactions.disabled ?? false} onPress={() => menu.current?.open()} />) : null;
+  const summaryButton = reactions && summary && summaryItems.length ? (summary.readOnly ? <ReactionSummaryText label={summary.label} items={summaryItems} /> : <ReactionSummaryButton label={summary.label} items={summaryItems} selected={reactions.value} disabled={reactions.disabled ?? false} onPress={() => { if (summary.onPress) summary.onPress(); else menu.current?.open(); }} />) : null;
   // A run shows its time once, beside its last bubble; delivery state stays on every bubble.
   const visibleTime = revealTime || !display.showTimestamp ? "" : timestamp;
   const meta = [visibleTime, deliveryLabel].filter(Boolean).join(" · ");
@@ -834,7 +854,7 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
     // Reserve tip room only where it protrudes: the trailing edge of own messages, or the leading edge
     // when no avatar column hosts it. Symmetric 8pt padding narrowed every row (2026-10-16 review).
     ...(bubbleTail ? (outgoing ? { paddingEnd: chatMessageRecipe.tailWidth } : avatar ? {} : { paddingStart: chatMessageRecipe.tailWidth }) : {}) }}>
-    {revealTime ? <Animated.View pointerEvents="none" style={{ position: "absolute", ...(outgoing ? { right: 0, alignItems: "flex-end" as const } : { left: 0 }), top: 0, bottom: 0, width: 80, justifyContent: "center", opacity: offset.interpolate({ inputRange: [-16, 0, 16], outputRange: [1, 0, 1], extrapolate: "clamp" }) }}><Text variant="caption" tone="muted">{timestamp}</Text></Animated.View> : null}
+    {revealTime ? <Animated.View pointerEvents="none" style={{ position: "absolute", ...(timeFromEnd ? { right: 0, alignItems: "flex-end" as const } : { left: 0 }), top: 0, bottom: 0, width: 80, justifyContent: "center", opacity: offset.interpolate({ inputRange: [-16, 0, 16], outputRange: [1, 0, sharedSwipe ? 0 : 1], extrapolate: "clamp" }) }}><Text variant="caption" tone="muted">{timestamp}</Text></Animated.View> : null}
     <Animated.View style={{ transform:[{translateX:offset}], flexDirection: "row", justifyContent: outgoing ? "flex-end" : "flex-start", alignItems: "flex-start", gap: chatMessageRecipe.avatarGap }}>
     {!outgoing ? avatarSlot : null}
     {/* Accessibility (2026-10-06 review): a row-level accessible View named by `author`, and a reaction
