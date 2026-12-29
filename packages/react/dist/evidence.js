@@ -136,7 +136,7 @@ const activeWebEntries = componentCatalog.filter((entry) => {
 export const reactRendererEvidence = {
     schemaVersion: reactRendererEvidenceSchemaVersion,
     packageName: "@hjmds/react",
-    packageVersion: "2.10.2",
+    packageVersion: "2.10.3",
     surface: "web",
     components: activeWebEntries.map(derivedClaim),
 };

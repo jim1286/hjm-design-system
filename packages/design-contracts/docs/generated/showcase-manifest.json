@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "designSystemVersion": "2.10.2",
+  "designSystemVersion": "2.10.3",
   "packageName": "@hjmds/design-contracts",
   "components": [
     {

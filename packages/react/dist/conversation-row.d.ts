@@ -5,6 +5,8 @@ export type ConversationRowProps = Readonly<{
     metadata: string;
     avatar: ReactNode;
     unread?: boolean;
+    /** The viewer turned this conversation's notifications off: a crossed bell after the title. The host's name says it too. */
+    muted?: boolean;
     avatarAction?: Readonly<{
         label: string;
         onPress(): void;
@@ -13,5 +15,5 @@ export type ConversationRowProps = Readonly<{
     renderBody?: (body: ReactNode) => ReactNode;
 }>;
 /** Presentation inside a router-owned link: the host supplies its full accessible name. */
-export declare function ConversationRow({ title, preview, metadata, avatar, avatarAction, renderBody, unread }: ConversationRowProps): import("react").JSX.Element;
+export declare function ConversationRow({ title, preview, metadata, avatar, avatarAction, renderBody, unread, muted }: ConversationRowProps): import("react").JSX.Element;
 //# sourceMappingURL=conversation-row.d.ts.map

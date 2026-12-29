@@ -1,5 +1,11 @@
 # @hjmds/design-contracts
 
+## 2.10.3
+
+### Patch Changes
+
+- `conversationRowRecipe.mutedSize` and `mutedGap`: size and spacing of `ConversationRow`'s `muted` mark.
+
 ## 2.10.2
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @hjmds/react
 
+## 2.10.3
+
+### Patch Changes
+
+- Web `ConversationRow`: `muted` draws a crossed bell after the title of a conversation whose notifications are off; a long title is cut before it. The default is `false`, and the host's accessible name should say it too.
+
 ## 2.10.0
 
 ### Minor Changes
