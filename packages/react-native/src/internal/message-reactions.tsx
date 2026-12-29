@@ -1,6 +1,6 @@
 import type { ComponentRef } from "react";
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions, type GestureResponderEvent } from "react-native";
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions, type GestureResponderEvent, type ViewStyle } from "react-native";
 import { control, glyph, resolveScrim } from "@hjmds/design-contracts/foundations";
 import { chatMessageRecipe, holdMenuRecipe, screenPatternRecipe, type ChatReactionSummaryItem } from "@hjmds/design-contracts/screen-patterns";
 import { resolveIconButtonPresentation, type MenuItemTone } from "@hjmds/design-contracts/recipes";
@@ -34,12 +34,14 @@ type Props = ReactionPickerProps & Readonly<{ closeLabel: string; menuAction?: R
   previewSurface?: boolean;
   /** The option two quick taps on the content give; it only adds. */
   doubleTapValue?: string;
+  /** Hangs on the content's lower edge without taking height. `null` keeps its place, so the content is not remounted when one comes. */
+  attachment?: ReactNode;
   menuRef?: Ref<MessageReactionsHandle> }>;
 /** The platforms' own double-tap window. */
 const DOUBLE_TAP_MS = 300;
 
 /** Core RN composition: no optional context-menu/Expo dependency enters the screens subpath. */
-export function MessageReactions({ children, closeLabel, replyAction, menuAction, menuTitle, menuActions = [], reportAction, interactiveContent=false, align = "start", previewSurface = false, doubleTapValue, menuRef, ...picker }: Props) {
+export function MessageReactions({ children, closeLabel, replyAction, menuAction, menuTitle, menuActions = [], reportAction, interactiveContent=false, align = "start", previewSurface = false, doubleTapValue, attachment, menuRef, ...picker }: Props) {
   // Reply leads and report trails; legacy single menuAction keeps its place before report.
   const rows: MessageMenuAction[] = [
     ...(replyAction ? [{ id: "reply", ...replyAction }] : []),
@@ -141,7 +143,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
               {row.submenu ? <ChevronGlyph direction="end" size={glyph.sm} color={colors.textMuted} /> : null}
             </Pressable>)}
           </View> : null;
-  return <>
+  const target = <>
     {/* No accessibilityLabel: the platform names the target from the bubble text, so the message is
         read. picker.label was the name before and hid the body (2026-10-06 review); it is now the hint. */}
     {/* flexShrink lets a long bubble wrap beside its time instead of pushing the time off screen. */}
@@ -151,6 +153,10 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
       {...(doubleTapValue === undefined ? {} : { onPress: (event: GestureResponderEvent) => onTap(event.nativeEvent.timestamp) })}
       accessibilityActions={[{ name: "activate", label: picker.label }, ...(replyAction && !replyAction.disabled ? [{name:"reply",label:replyAction.label}] : [])]}
       onAccessibilityAction={event => { if(event.nativeEvent.actionName === "reply") { if(replyAction && !replyAction.disabled) replyAction.onPress(); } else if (!picker.disabled) openAt(height / 2); }}>{children}</Pressable>
+  </>;
+  return <>
+    {/* As wide as the wider of the two, so a long row of reactions on a one-letter message stays inside the screen. */}
+    {attachment === undefined ? target : <View style={{ flexShrink: 1, alignItems: align === "end" ? "flex-end" : "flex-start" }}>{target}{attachment}</View>}
     {/* An interactive album must keep its own page buttons in the AX tree. A separate menu target
         preserves reaction/reply access instead of merging the whole album into one button. */}
     {/* Match the comment menu's vertical dots (2026-10-25 user decision): the same Lucide EllipsisVertical, independent of font metrics. */}
@@ -218,20 +224,26 @@ export function ReactionSummaryButton({ label, items, selected, disabled, onPres
   </Pressable>;
 }
 
+const attachedOverlap = (overText: boolean) => chatMessageRecipe.attachedReactions[overText ? "textOverlap" : "overlap"];
+/** How far the attached reactions reach below the bubble. */
+export const attachedReactionsReach = (overText: boolean) => chatMessageRecipe.attachedReactions.height + chatMessageRecipe.attachedReactions.ring - attachedOverlap(overText);
+
 /**
  * The reactions on the bubble's own lower edge (Instagram, 2026-12-29): up to three different emoji and how many people
  * reacted once there is more than one. The canvas-coloured ring cuts the pill out of the bubble it overlaps.
  */
-export function AttachedReactions({ label, items, disabled, onPress }: Readonly<{ label: string; items: readonly ChatReactionSummaryItem[]; disabled: boolean; onPress?(): void }>) {
+export function AttachedReactions({ label, items, disabled, overText, onPress }: Readonly<{ overText: boolean; label: string; items: readonly ChatReactionSummaryItem[]; disabled: boolean; onPress?(): void }>) {
   const { colors, tokens } = useHjmNativeTheme();
   const r = chatMessageRecipe.attachedReactions;
   const total = items.reduce((sum, item) => sum + item.count, 0);
   const slop = Math.max(0, (control.minTouchTarget - r.height - r.ring * 2) / 2);
   const pill = (pressed: boolean) => <View style={{ flexDirection: "row", alignItems: "center", gap: r.itemGap, height: r.height, paddingHorizontal: r.paddingInline, borderRadius: tokens.radius.full, backgroundColor: pressed ? colors.surfaceSelected : colors.surfaceAccent }}>
     {items.slice(0, r.maxEmoji).map(item => <FixedGlyph key={item.id} fontSize={r.emojiSize} lineHeight={r.emojiSize + 4}>{item.emoji}</FixedGlyph>)}
-    {total > 1 ? <Text variant="caption">{String(total)}</Text> : null}
+    {total > 1 ? <Text variant="label">{String(total)}</Text> : null}
   </View>;
-  const ring = { padding: r.ring, borderRadius: tokens.radius.full, backgroundColor: colors.bg };
+  const ring: ViewStyle = { padding: r.ring, borderRadius: tokens.radius.full, backgroundColor: colors.bg, alignSelf: "flex-start",
+    // The margins cancel its height: the time beside the bubble stays on the bubble's own last line.
+    marginStart: r.inset - r.ring, marginTop: -(attachedOverlap(overText) + r.ring), marginBottom: -attachedReactionsReach(overText) };
   return onPress
     ? <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={{ bottom: slop, left: slop, right: slop }} style={ring}>{({ pressed }) => pill(pressed)}</Pressable>
     : <View accessible accessibilityRole="text" accessibilityLabel={label} style={ring}>{pill(false)}</View>;

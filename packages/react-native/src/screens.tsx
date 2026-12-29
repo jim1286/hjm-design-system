@@ -10,7 +10,7 @@ import { cornerAccessoryPlacements, iconButtonRecipe, topBarRecipe, type CornerA
 import { resolveComposerLimit, type ComposerLengthFeedback } from "@hjmds/design-contracts/communication";
 import { Progress } from "./feedback.js";
 import { resolveDesignProfileScreen, type DesignProfileScreenPresentation } from "@hjmds/design-contracts/design-profile-layout";
-import { AttachedReactions, MessageReactions, ReactionSummaryButton, ReactionSummaryText, omitReactionSummary, type MessageMenuAction, type MessageReactionsHandle } from "./internal/message-reactions.js";
+import { AttachedReactions, attachedReactionsReach, MessageReactions, ReactionSummaryButton, ReactionSummaryText, omitReactionSummary, type MessageMenuAction, type MessageReactionsHandle } from "./internal/message-reactions.js";
 import { MediaAlbumView, useMediaAlbumIndex, type MediaAlbum } from "./internal/media-album.js";
 import { mediaAlbumRecipe, validateMediaSetChoice } from "@hjmds/design-contracts/screen-patterns";
 import { visibleControlHeight } from "@hjmds/design-contracts/components/design-system-provider";
@@ -760,7 +760,7 @@ export type ChatMessageProps = ChatMessageDescriptor & Readonly<{ children: Reac
 export type ChatMessageReactionSummary = ChatReactionSummary & Readonly<{
   /** Opens something else than the hold menu, such as who reacted (Instagram). `label` names what it opens. */
   onPress?(): void;
-  /** `attached` puts the reactions on the bubble's lower edge, on the author's side (Instagram); `beside` (default) next to its time. */
+  /** `attached` puts the reactions on the bubble's lower edge, at its start (Instagram); `beside` (default) next to its time. */
   placement?: "beside" | "attached";
 }>;
 export function ChatMessage({ direction, author, timestamp, timestampPresentation = "always", bubbleTail = true, groupPosition = "single", deliveryLabel, avatar, avatarAction, reply, replyQuote, media = [], mediaAlbum, actions, replyAction, replyLink, reactions, children, interactiveContent=false, contentSurface = "bubble" }: ChatMessageProps) {
@@ -869,20 +869,17 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
         the reply action moves to the time (or author) caption instead of a new visible button. */}
     {/* Bubble gestures stay on the content column so the avatar profile control owns its touch. */}
     {/* Leave a visible opposite edge so authorship survives monochrome themes; never truncate message text. */}
-    <View {...gesture.panHandlers} style={{ maxWidth: screenPatternRecipe.messageMaxWidth, flexShrink: 1, gap: chatMessageRecipe.authorGap, alignItems: outgoing ? "flex-end" : "flex-start" }}>
+    <View {...gesture.panHandlers} style={{ maxWidth: screenPatternRecipe.messageMaxWidth, flexShrink: 1, gap: chatMessageRecipe.authorGap, alignItems: outgoing ? "flex-end" : "flex-start", ...(attached ? { paddingBottom: attachedReactionsReach(!bare) } : {}) }}>
       {author && display.showAuthor && !outgoing?<Text variant="caption" tone="muted" {...(captionCarriesReply && !meta ? replyAccessibility : {})}>{author}</Text>:null}
       {/* Time and delivery sit beside the bubble's bottom edge, on the side facing the open space. */}
       {/* Stretch to the column's resolved width: a percentage max width here is unresolved while Yoga
           measures an auto-width column, so long bubbles pushed the time off screen. */}
       <View style={{ flexDirection: outgoing ? "row-reverse" : "row", alignItems: "flex-end", gap: chatMessageRecipe.metaGap, alignSelf: "stretch" }}>
-      {reactionMenu ? <MessageReactions {...reactionMenu} menuRef={menu} align={outgoing ? "end" : "start"} interactiveContent={interactive} {...(timestamp ? { menuTitle: timestamp } : {})} {...(replyAction && !replyAction.disabled ? {replyAction} : {})}>
+      {reactionMenu ? <MessageReactions {...reactionMenu} menuRef={menu} {...(summary?.placement === "attached" ? { attachment: attached ? <AttachedReactions overText={!bare} label={summary.label} items={summaryItems} disabled={reactionMenu.disabled ?? false} {...(summary.readOnly ? {} : { onPress: openSummary })} /> : null } : {})} align={outgoing ? "end" : "start"} interactiveContent={interactive} {...(timestamp ? { menuTitle: timestamp } : {})} {...(replyAction && !replyAction.disabled ? {replyAction} : {})}>
         <View style={bare ? { flexShrink: 1 } : bubbleStyle}>{bubbleContent}</View>
       </MessageReactions> : <View style={bare ? { flexShrink: 1 } : bubbleStyle} accessible={!interactive} {...(interactive ? {} : replyAccessibility)}>{bubbleContent}</View>}
       {meta||actions||summaryButton?<View style={{ flexShrink: 0, ...(besideControls ? { minHeight: albumControlHeight, justifyContent: "center" } : {}) }}><Stack axis="inline" gap="xs" align="center" layoutStyle={{ flexShrink: 0 }}>{summaryButton}{meta?<Text variant="caption" tone="muted" {...(captionCarriesReply ? replyAccessibility : {})}>{meta}</Text>:null}{actions}</Stack></View>:null}
       </View>
-      {attached && reactions && summary ? <View style={{ alignSelf: outgoing ? "flex-end" : "flex-start", marginTop: -(chatMessageRecipe.authorGap + chatMessageRecipe.attachedReactions.overlap), marginHorizontal: chatMessageRecipe.attachedReactions.inset }}>
-        <AttachedReactions label={summary.label} items={summaryItems} disabled={reactions.disabled ?? false} {...(summary.readOnly ? {} : { onPress: openSummary })} />
-      </View> : null}
     </View>
     {outgoing ? avatarSlot : null}
     </Animated.View>

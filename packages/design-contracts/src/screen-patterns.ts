@@ -403,8 +403,12 @@ export const chatMessageRecipe = {
    * Counts below `minCount` show the emoji alone, as the measured DM references do for a single reaction.
    */
   reactionSummary: { minHeight: 24, paddingInline: spacing.xs, itemGap: spacing.xxs, emojiGap: 2, minCount: 2 },
-  /** Reactions on the bubble's lower edge instead of beside it (Instagram, 2026-12-29 Utilverse request). Native. */
-  attachedReactions: { height: 22, ring: 2, overlap: 8, inset: spacing.xs, paddingInline: 6, itemGap: 2, emojiSize: 14, maxEmoji: 3 },
+  /**
+   * Reactions on the bubble's lower edge instead of beside it (Instagram, 2026-12-29 Utilverse request). Native. Measured
+   * on the user's iPhone screenshot; the pill stands at the bubble's start for sent and received messages alike.
+   * `overlap` is measured on a shared card; over a text bubble the pill and its ring stop at the padding under the words.
+   */
+  attachedReactions: { height: 26, ring: 2, overlap: 9, textOverlap: 5, inset: 6, paddingInline: 8, itemGap: 6, emojiSize: 15, maxEmoji: 3 },
 } as const;
 
 /**
