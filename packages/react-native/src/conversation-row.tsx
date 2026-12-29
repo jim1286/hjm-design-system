@@ -1,5 +1,7 @@
 import { IdentityAction } from "./internal/identity-action.js";
 import type { ReactNode } from "react";
+import BellOff from "lucide-react-native/icons/bell-off";
+import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { View } from "react-native";
 import { conversationRowRecipe as recipe } from "@hjmds/design-contracts/conversation-row";
 import { Text } from "./primitives.js";
@@ -7,20 +9,25 @@ import { useHjmNativeTheme } from "./provider.js";
 
 export type ConversationRowProps = Readonly<{
   title: string; preview: string; metadata: string; avatar: ReactNode; unread?: boolean;
+  /** The viewer turned this conversation's notifications off: a crossed bell after the title. The host's name says it too. */
+  muted?: boolean;
   avatarAction?: Readonly<{label:string;onPress():void}>;
   /** Router host for the body, separate from the member avatar destination. */
   renderBody?: (body:ReactNode)=>ReactNode;
 }>;
 
 /** Presentation inside a router-owned pressable: the host supplies its full accessible name. */
-export function ConversationRow({ title, preview, metadata, avatar, avatarAction, renderBody, unread = false }: ConversationRowProps) {
+export function ConversationRow({ title, preview, metadata, avatar, avatarAction, renderBody, unread = false, muted = false }: ConversationRowProps) {
   const {colors}=useHjmNativeTheme();
   // Separators join visible fields; a missing preview must not leave a leading dot.
   const hasPreview = preview.trim().length > 0;
   const hasMetadata = metadata.trim().length > 0;
   const body = <View style={{flexDirection:"row",alignItems:"center",gap:recipe.gap,flex:1,minWidth:0}}>
     <View style={{gap:recipe.contentGap,flex:1,minWidth:0}}>
-      <Text numberOfLines={1} style={{fontWeight:unread?recipe.unreadTitleWeight:recipe.titleWeight}}>{title}</Text>
+      <View style={{flexDirection:"row",alignItems:"center",gap:recipe.mutedGap,minWidth:0}}>
+        <Text numberOfLines={1} style={{flexShrink:1,fontWeight:unread?recipe.unreadTitleWeight:recipe.titleWeight}}>{title}</Text>
+        {muted ? <LucideGlyph icon={BellOff} size={recipe.mutedSize} color={colors.textSub}/> : null}
+      </View>
       <View style={{flexDirection:"row",minWidth:0}}>
         {hasPreview ? <Text numberOfLines={1} variant="label" tone={unread?"primary":"subtle"} style={{flexShrink:1,fontWeight:unread?recipe.unreadPreviewWeight:recipe.titleWeight}}>{preview}</Text> : null}
         {hasMetadata ? <Text variant="label" tone={unread?"primary":"subtle"} style={{flexShrink:0,fontWeight:unread?recipe.unreadPreviewWeight:recipe.titleWeight}}>{hasPreview ? ` · ${metadata}` : metadata}</Text> : null}

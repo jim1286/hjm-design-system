@@ -14,7 +14,7 @@ export function ConversationPane({ selected, onSelect }: { selected: string; onS
     state={rows.length ? { kind: "ready" } : { kind: "empty", title: copy.noMatch }}>
     {rows.map(row => <a key={row.id} className="hjm-showcase-conversation" href={`#${row.id}`} aria-current={row.id === selected ? "true" : undefined}
       aria-label={conversationRowSummary(row)} onClick={event => { event.preventDefault(); onSelect(row.id); }}>
-      <ConversationRow title={row.name} preview={row.preview} metadata={row.time} unread={row.unread && row.id !== selected} avatar={<Avatar name={row.name} size="large" decorative src={row.photo} />} />
+      <ConversationRow title={row.name} preview={row.preview} metadata={row.time} muted={row.muted} unread={row.unread && row.id !== selected} avatar={<Avatar name={row.name} size="large" decorative src={row.photo} />} />
     </a>)}
   </ConversationListScreen>;
 }
