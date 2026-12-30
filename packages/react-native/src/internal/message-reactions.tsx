@@ -63,6 +63,11 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   const firstAction = useRef<ComponentRef<typeof View>>(null);
   const close = () => setAnchor(undefined);
   const { shown: open, departedRef, capture } = useOverlayGate({ open: anchor !== undefined && !picker.disabled, windowOnly: true, notifyLeave: close });
+  // Once the menu is up its preview stands for the pressed content, so the original is not drawn: opening the menu puts
+  // the keyboard away, the thread moves down, and the same message showed twice (2026-12-30 Utilverse DM QA).
+  const [presented, setPresented] = useState(false);
+  useEffect(() => { if (!open) setPresented(false); }, [open]);
+  const lifted = open && presented ? { opacity: 0 } : null;
   /** Whether the screen has stayed in front since the menu came up: neither focus nor a row's action belongs over the next one. */
   const stillHere = useRef<() => boolean>(() => true);
   useEffect(() => { if (open) stillHere.current = capture(); }, [capture, open]);
@@ -147,7 +152,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
     {/* No accessibilityLabel: the platform names the target from the bubble text, so the message is
         read. picker.label was the name before and hid the body (2026-10-06 review); it is now the hint. */}
     {/* flexShrink lets a long bubble wrap beside its time instead of pushing the time off screen. */}
-    <Pressable ref={trigger} style={{ flexShrink: 1 }} accessible={!interactiveContent} disabled={picker.disabled ?? false} accessibilityRole="button" accessibilityHint={picker.label}
+    <Pressable ref={trigger} style={attachment === undefined && lifted ? { flexShrink: 1, ...lifted } : { flexShrink: 1 }} accessible={!interactiveContent} disabled={picker.disabled ?? false} accessibilityRole="button" accessibilityHint={picker.label}
       accessibilityState={{ disabled: picker.disabled ?? false }} delayLongPress={screenPatternRecipe.reactionHoldMs}
       onLongPress={event => openAt(event.nativeEvent.pageY)}
       {...(doubleTapValue === undefined ? {} : { onPress: (event: GestureResponderEvent) => onTap(event.nativeEvent.timestamp) })}
@@ -156,13 +161,13 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   </>;
   return <>
     {/* As wide as the wider of the two, so a long row of reactions on a one-letter message stays inside the screen. */}
-    {attachment === undefined ? target : <View style={{ flexShrink: 1, alignItems: align === "end" ? "flex-end" : "flex-start" }}>{target}{attachment}</View>}
+    {attachment === undefined ? target : <View style={{ flexShrink: 1, alignItems: align === "end" ? "flex-end" : "flex-start", ...lifted }}>{target}{attachment}</View>}
     {/* An interactive album must keep its own page buttons in the AX tree. A separate menu target
         preserves reaction/reply access instead of merging the whole album into one button. */}
     {/* Match the comment menu's vertical dots (2026-10-25 user decision): the same Lucide EllipsisVertical, independent of font metrics. */}
     {interactiveContent?<IconButton label={picker.label} tone="ghost" size="small" disabled={picker.disabled??false} onPress={()=>openAt(height / 2)} accessibilityActions={replyAction&&!replyAction.disabled?[{name:"reply",label:replyAction.label}]:[]} onAccessibilityAction={event=>{if(event.nativeEvent.actionName==="reply"&&replyAction&&!replyAction.disabled)replyAction.onPress();}}><LucideGlyph icon={EllipsisVertical} size={glyph.sm} color={resolveIconButtonPresentation("ghost",palette).content}/></IconButton>:null}
     <WindowModal visible={open} transparent statusBarTranslucent animationType={environment.reducedMotion ? "none" : "fade"}
-      onRequestClose={close} onDismiss={() => { restore(); runQueuedAction(); }} onShow={() => { if (open) focusPicker(); }}>
+      onRequestClose={close} onDismiss={() => { restore(); runQueuedAction(); }} onShow={() => { if (open) { setPresented(true); focusPicker(); } }}>
       <OverlayGround><View style={{ flex: 1 }}>
         <Pressable accessible={false} importantForAccessibility="no-hide-descendants" onPress={close} style={{ position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) }} />
         <View pointerEvents="box-none" accessibilityViewIsModal onAccessibilityEscape={close} style={{ position: "absolute", top, left: 0, right: 0, direction: environment.direction, maxHeight: Math.max(0,height-top-(insets.bottom??0)-tokens.spacing.sm) }}>
