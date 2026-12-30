@@ -322,7 +322,7 @@ export { Carousel, PageIndicator, type CarouselProps, type CarouselLabels, type 
 
 export { FloatingActionButton, useFloatingActionButtonScroll, resolveFloatingActionButtonContentClearance, type FloatingActionButtonProps } from "./floating-action-button.js";
 
-export { Calendar, CalendarFoldHeader, type CalendarProps, type CalendarFoldHeaderProps, type CalendarMonthAction, type CalendarHandle, type CalendarOverflow } from "./calendar.js";
+export { Calendar, CalendarFoldHeader, MultiDateCalendar, type MultiDateCalendarProps, type CalendarProps, type CalendarFoldHeaderProps, type CalendarMonthAction, type CalendarHandle, type CalendarOverflow } from "./calendar.js";
 
 export { Anchor, type AnchorProps } from "./anchor.js";
 

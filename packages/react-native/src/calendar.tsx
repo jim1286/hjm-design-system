@@ -5,8 +5,9 @@ import { useContext, useImperativeHandle, useRef, useEffect, useState, type Reac
 import { AccessibilityInfo, Pressable, ScrollView, View, findNodeHandle } from "react-native";
 import { PressableSurface } from "./internal/pressable-surface.js";
 import {
-  calendarRecipe as recipe, assertIsoCalendarMonth, validateCalendarDescriptor, readCalendarSelection, resolveCalendarGridDescriptor,
-  resolveCalendarVisibleRows, resolveCalendarFoldStep, type CalendarBounds, type CalendarDescriptor, type CalendarFold, type CalendarSize, type ComposeCalendarAccessibleName, type ResolvedCalendarDateCell,
+  calendarRecipe as recipe, assertIsoCalendarMonth, validateCalendarDescriptor, readCalendarSelection, createMultiDateCalendarCells, resolveMultiDateCalendarMonths,
+  resolveMultiDateCalendarOpeningMonth, resolveCalendarGridDescriptor,
+  resolveCalendarVisibleRows, resolveCalendarFoldStep, type CalendarBounds, type CalendarDescriptor, type CalendarFold, type CalendarSize, type CalendarWeekdayLabels, type ComposeCalendarAccessibleName, type ResolvedCalendarDateCell,
 } from "@hjmds/design-contracts/components/calendar";
 import { dateRangeRecipe } from "@hjmds/design-contracts/components/date-range";
 import { glyph } from "@hjmds/design-contracts/foundations";
@@ -204,4 +205,54 @@ export function CalendarFoldHeader({ monthLabel, expanded, selectedDate, focused
     <Text accessibilityRole="header" accessibilityLiveRegion="polite" variant={recipe.header.monthLabel.textVariant} emphasis="strong" align="center">{monthLabel}</Text>
     {arrow(1)}
   </View>;
+}
+
+export type MultiDateCalendarProps = Readonly<{
+  /** The picked days, kept by the host. */
+  selectedDates: readonly string[];
+  /** A day was pressed: `picked` is what it becomes. */
+  onDateToggle: (date: string, picked: boolean) => void;
+  todayDate: string;
+  /** Days before `minDate` or after `maxDate` cannot be picked, and months without a day to pick cannot be opened. */
+  minDate?: string;
+  maxDate?: string;
+  weekdayLabels: CalendarWeekdayLabels;
+  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  /** Heading of a "YYYY-MM" month. */
+  monthLabel: (month: string) => string;
+  monthNavigationLabels: Readonly<{ previous: string; next: string }>;
+  composeAccessibleName: ComposeCalendarAccessibleName;
+  /** A dot under a day, such as one a friend picked. Pressing it still only toggles the host's own day. */
+  isMarked?: (date: string) => boolean;
+  size?: CalendarSize;
+  layoutStyle?: HjmCompositionStyleProp;
+}>;
+
+/**
+ * A month on which several days are picked. It keeps its own month, disables the days out of range and always draws six
+ * weeks, because hosts that built this from Calendar left past days on and let the page move under a second press.
+ */
+export function MultiDateCalendar({ selectedDates, onDateToggle, todayDate, minDate, maxDate, weekdayLabels, weekStartsOn = 0,
+  monthLabel, monthNavigationLabels, composeAccessibleName, isMarked, size = "medium", layoutStyle }: MultiDateCalendarProps) {
+  const bounds = { ...(minDate === undefined ? {} : { minDate }), ...(maxDate === undefined ? {} : { maxDate }) };
+  const [month, setMonth] = useState(() => resolveMultiDateCalendarOpeningMonth({ selectedDates, todayDate, ...bounds }));
+  const picked = new Set(selectedDates);
+  const { previous, next } = resolveMultiDateCalendarMonths(month, bounds);
+  return <Calendar
+    descriptor={{
+      grid: { cells: createMultiDateCalendarCells(month, { ...bounds, weekStartsOn }), weekdayLabels, todayDate },
+      monthLabel: monthLabel(month),
+      focusedMonth: month,
+      onFocusedMonthChange: setMonth,
+      selectedDate: null,
+      onSelectionChange: (date) => { if (date !== null) onDateToggle(date, !picked.has(date)); },
+    }}
+    composeAccessibleName={(info) => composeAccessibleName({ ...info, isSelected: picked.has(info.date) })}
+    isPicked={(date) => picked.has(date)}
+    {...(isMarked ? { isMarked } : {})}
+    {...(previous ? { previousMonth: { month: previous, label: monthNavigationLabels.previous } } : {})}
+    {...(next ? { nextMonth: { month: next, label: monthNavigationLabels.next } } : {})}
+    size={size}
+    {...(layoutStyle === undefined ? {} : { layoutStyle })}
+  />;
 }

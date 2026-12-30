@@ -137,6 +137,50 @@ export function shiftCalendarDate(date: string, days: number): string | undefine
   return year < 0 || year > 9999 ? undefined : value.toISOString().slice(0, 10);
 }
 
+/** The days a calendar that picks several days lets people pick; a missing end is open. */
+export type MultiDateCalendarBounds = Readonly<{ minDate?: string; maxDate?: string }>;
+
+/** Week rows of a page that several days are picked on: the most any month spans, so paging never moves what is below. */
+export const multiDateCalendarPageWeeks = 6;
+
+/** A `minDate` with fewer days than this left in its month opens the next month: on the 30th, two days are a poor page. */
+export const multiDateCalendarOpeningDays = 7;
+
+/** The month to open on: the first picked day still inside the bounds, else where picking starts. */
+export function resolveMultiDateCalendarOpeningMonth(
+  { selectedDates, todayDate, minDate, maxDate }: MultiDateCalendarBounds & Readonly<{ selectedDates: readonly string[]; todayDate: string }>,
+): string {
+  for (const date of [todayDate, minDate, maxDate]) if (date !== undefined) assertIsoCalendarDate(date, "bound");
+  if (minDate !== undefined && maxDate !== undefined && minDate > maxDate) throw new RangeError("Calendar minDate must not be after maxDate");
+  const picked = selectedDates.filter((date) => (minDate === undefined || date >= minDate) && (maxDate === undefined || date <= maxDate)).sort()[0];
+  if (picked !== undefined) return picked.slice(0, 7);
+  const start = maxDate !== undefined && todayDate > maxDate ? maxDate : minDate !== undefined && todayDate < minDate ? minDate : todayDate;
+  const month = start.slice(0, 7);
+  const later = shiftCalendarDate(start, multiDateCalendarOpeningDays - 1)?.slice(0, 7);
+  return minDate !== undefined && later !== undefined && later !== month && (maxDate === undefined || later <= maxDate.slice(0, 7)) ? later : month;
+}
+
+/** One month of days to pick: days outside the bounds are disabled, days of other months are blank, always six weeks. */
+export function createMultiDateCalendarCells(
+  month: string,
+  { minDate, maxDate, weekStartsOn = 0 }: MultiDateCalendarBounds & Readonly<{ weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6 }>,
+): readonly CalendarDateCellDescriptor[] {
+  const cells = createCalendarMonthCells(month, { weekStartsOn, outsideMonth: "blank" }).map((cell) =>
+    cell.date !== undefined && ((minDate !== undefined && cell.date < minDate) || (maxDate !== undefined && cell.date > maxDate))
+      ? { ...cell, disabled: true } : cell);
+  return [...cells, ...Array.from({ length: multiDateCalendarPageWeeks * 7 - cells.length }, () => ({}))];
+}
+
+/** The months either side that still hold a day inside the bounds. */
+export function resolveMultiDateCalendarMonths(month: string, { minDate, maxDate }: MultiDateCalendarBounds): Readonly<{ previous?: string; next?: string }> {
+  const previous = shiftCalendarMonth(month, -1);
+  const next = shiftCalendarMonth(month, 1);
+  return {
+    ...(previous !== undefined && (minDate === undefined || previous >= minDate.slice(0, 7)) ? { previous } : {}),
+    ...(next !== undefined && (maxDate === undefined || next <= maxDate.slice(0, 7)) ? { next } : {}),
+  };
+}
+
 export type CalendarWeekdayLabels = readonly [
   string,
   string,

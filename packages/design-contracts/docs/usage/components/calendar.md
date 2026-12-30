@@ -99,11 +99,35 @@ import { Calendar } from "@hjmds/react-native/calendar";
 | `renderCellContent` | `(cell: ResolvedCalendarDateCell<Content>) => ReactNode` | — | `cell`은 셀 descriptor에 `date`·`row`·`column`·`isToday`·`isSelected`·`selectable`·`accessibleName`이 더해진 값. 결과는 접근성에서 숨는다 |
 | Web `onNavigateBeyondGrid` | `(detail: { date: string; intent: "next-day" \| "previous-day" \| "next-week" \| "previous-week" \| "first-of-week" \| "last-of-week"; overflow: "before" \| "after" }, focusDate: (date: string) => void) => void` | — | 방향키가 격자 밖으로 나갈 때. 제품이 다음 달 grid를 넘긴 뒤 `focusDate`를 부른다 |
 | `isMarked`(미게시) | `(date: string) => boolean` | — | 기록이 있는 날에 숫자 바로 아래 점을 그린다(`calendarRecipe.day.marker`). 점은 칸 안에 놓여 행 높이가 변하지 않고 선택한 날에는 채운 원 위의 글자색을 쓴다. 점은 접근성에서 숨으므로 뜻은 `composeAccessibleName`에 넣는다. `renderCellContent`로 점을 직접 그리지 않는다 |
-| `isPicked`(미게시) | `(date: string) => boolean` | — | 날을 여러 개 고를 때 고른 날마다 고른 날과 같은 채움을 그린다. `selectedDate`는 `null`로 두고 `onSelectionChange`에서 제품의 고른 날 묶음을 바꾼다. 행 높이가 변하지 않아 `renderCellContent`로 체크를 그리지 않는다. |
+| `isPicked`(미게시) | `(date: string) => boolean` | — | 날을 여러 개 고를 때 고른 날마다 고른 날과 같은 채움을 그린다. `selectedDate`는 `null`로 두고 `onSelectionChange`에서 제품의 고른 날 묶음을 바꾼다. 행 높이가 변하지 않아 `renderCellContent`로 체크를 그리지 않는다. 화면이 여러 날 고르기뿐이면 아래 `MultiDateCalendar`를 쓴다. |
 | `size` | `compact` · `medium` · `large` | `medium` | — |
 | `ref` | `{ focusDate(date: string): void }` | — | 날짜에 초점을 요청한다 |
 | Web `autoFocus` | `boolean` | `false` | — |
 | `layoutStyle` | margin·width·flex·`alignSelf` | — | 배치 전용. Native도 같은 배치 슬롯을 받는다 |
+
+## 여러 날 고르기: `MultiDateCalendar`(미게시)
+
+갈 수 있는 날, 당번 날처럼 날을 여러 개 고르는 달력이다. 보이는 달, 고를 수 없는 날, 칸 만들기를 부품이 맡고 제품은 고른 날만 저장한다. 제품마다 `Calendar`로 직접 그리면서 지난 날이 켜져 있거나, 고르는 동안 달력이 밀려 옆 날이 눌린 일(2026-12-30 유틸버스 QA) 때문에 만들었다.
+
+```tsx
+<MultiDateCalendar
+  selectedDates={myDays}
+  onDateToggle={(date, picked) => (picked ? add(date) : remove(date))}
+  todayDate={today}
+  minDate={today}
+  weekdayLabels={["일", "월", "화", "수", "목", "금", "토"]}
+  monthLabel={(month) => `${month.slice(0, 4)}년 ${Number(month.slice(5))}월`}
+  monthNavigationLabels={{ previous: "이전 달", next: "다음 달" }}
+  composeAccessibleName={({ date, isSelected }) => (isSelected ? `${dayName(date)}, 고른 날` : dayName(date))}
+  isMarked={(date) => friendDays.has(date)}
+/>
+```
+
+- 한 날짜를 고르면 `DatePicker`, 시작과 끝을 고르면 `DateRangePicker`다.
+- `minDate`·`maxDate` 밖의 날은 꺼지고, 고를 날이 없는 달로는 넘어가지 않는다. 오늘을 자동으로 하한으로 삼지 않는다.
+- 처음 보이는 달은 고를 수 있는 첫 고른 날의 달이다. 없으면 오늘의 달이고, `minDate`부터 그 달에 남은 날이 이레가 안 되면 다음 달이다. 화면에 놓일 때 한 번 정하므로 고른 날을 읽은 뒤에 그린다.
+- 늘 여섯 주를 그려 달을 넘겨도 아래가 움직이지 않는다. 고른 날의 목록을 달력 위에 두면 고를 때마다 달력이 밀리므로 아래에 둔다.
+- 여럿이 함께 쓰면 `selectedDates`에는 내 날만 주고 남이 고른 날은 `isMarked`의 점으로 보인다. 누르기는 내 날만 바꾼다. 점의 뜻은 `composeAccessibleName`에도 넣는다.
 
 ## 배치
 
