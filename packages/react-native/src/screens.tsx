@@ -546,7 +546,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
       {/* On its way the footer passes over the body, which is cut only once it has arrived. A screen drawn over a
           wallpaper or a material has no colour to cover it with. */}
       {footerGlide.moving && ground !== undefined ? <View testID="hjm-screen-footer-cover" pointerEvents="none" style={{ position: "absolute", top: 0, bottom: -windowHeight, left: 0, right: 0, backgroundColor: ground }} /> : null}
-      {contentInset === "none" ? null : <ScrollEdgeFade testID="hjm-screen-footer-fade" visible={contentBelow} color={colors.bg} gap={screenScrolls ? 0 : bodyPaddingBottom} />}
+      {contentInset === "none" ? null : <ScrollEdgeFade testID="hjm-screen-footer-fade" visible={contentBelow} color={ground ?? colors.bg} gap={screenScrolls ? 0 : bodyPaddingBottom} />}
       <ContentBelowContext.Provider value={contentBelow}><ScreenFooterContext.Provider value={contentInset === "none" ? null : { bottomPadding }}><BottomEntryFocusBoundary>{footer}</BottomEntryFocusBoundary></ScreenFooterContext.Provider></ContentBelowContext.Provider></View></Animated.View> : null}
     </InitialFocusProvider></NestedKeyboardOwnersHost></KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider></ScreenRefreshContext.Provider>
   </Root>;

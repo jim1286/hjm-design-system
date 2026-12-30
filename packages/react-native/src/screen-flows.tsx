@@ -472,6 +472,10 @@ export function SearchScreen<F = unknown>({embedded=false,query,queryLabel,query
  // Inside a Sheet's plain body the results scroller adopts the sheet's pull wiring, so the sheet reads this list's
  // offset instead of taking downward scrolls of a scrolled list as a drag (2026-10-30 Spint city sheet).
  const scrollRef=(node:ComponentRef<typeof ScrollView>|null)=>{scrollView.current=node;const own=screen.scrollRef;if(typeof own==="function")own(node);else if(own)(own as {current:ComponentRef<typeof ScrollView>|null}).current=node;};
+ // Other words are another list: opened below the browsing content someone had scrolled, it began at its second result
+ // (2026-12-30 Utilverse QA).
+ const searched=useRef(query);
+ useEffect(()=>{if(searched.current===query)return;searched.current=query;scrollView.current?.scrollTo?.({y:0,animated:false});},[query]);
  // A new order starts at the top; the previous offset would land mid-list in unrelated results.
  const changeSort=(id:string)=>{resultSummary?.sort?.onChange(id);scrollView.current?.scrollTo?.({y:0,animated:false});};
  const idle=<SearchIdleSections recent={recentQueries} suggested={suggestedQueries} legacy={recentSearches} onCommit={commit}/>;
