@@ -4810,7 +4810,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 
 /* Narrow pager placement without shrinking the vertical tap target or overlapping adjacent buttons. */
 .hjm-page-indicator[data-density="compact"][data-interactive="true"], .hjm-carousel__dots[data-density="compact"] { gap: 0; }
-:is(.hjm-page-indicator, .hjm-carousel__dots)[data-density="compact"] :is(.hjm-page-indicator__dot, .hjm-carousel__dot) { min-inline-size: var(--hjm-space-lg); inline-size: var(--hjm-space-lg); padding-inline: 0; }
+:is(.hjm-page-indicator, .hjm-carousel__dots)[data-density="compact"] :is(.hjm-page-indicator__dot, .hjm-carousel__dot) { min-inline-size: var(--hjm-space-md); inline-size: var(--hjm-space-md); padding-inline: 0; }
 
 /* Takes its place at once and is seen after the wait (skeletonRecipe.timing); a fast load never shows it. */
 .hjm-loading-placeholder { animation: hjm-placeholder-in var(--hjm-placeholder-fade) var(--hjm-placeholder-delay) both; }

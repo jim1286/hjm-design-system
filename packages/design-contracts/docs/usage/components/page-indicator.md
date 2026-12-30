@@ -65,7 +65,7 @@ import { PageIndicator } from "@hjmds/react-native/carousel";
 | --- | --- | --- | --- |
 | `label` | `string` | 필수 | 페이지 묶음의 이름. Web은 group 이름, Native는 `label: 현재 페이지 이름`으로 읽힌다. 비면 `TypeError` |
 | `count` | 1 이상 정수 | 필수 | 페이지 수. 밖이면 `RangeError` |
-| `maxVisibleDots` | 1 이상 정수 | 전체 | 현재 페이지를 포함하는 연속 창만 표시. 이름·이동은 전체 페이지 기준이며 창 크기는 페이지 수를 넘지 않는다(checkout 미게시) |
+| `maxVisibleDots` | 1 이상 정수 | 전체 | 현재 페이지를 포함하는 연속 창만 표시. 이름·이동은 전체 페이지 기준이며 창 크기는 페이지 수를 넘지 않는다. 점이 5개 이상 보이는 창에서 숨은 페이지가 있는 쪽 끝의 두 점은 iPhone 홈처럼 작아진다(checkout 미게시, 2026-12-30) |
 | `interactive` | `boolean` | `true` | `false`이면 위치만 표시하며 점은 누름 대상/키보드/조절 행동을 만들지 않는다. 별도 이전·다음 컨트롤이 있는 작은 표시용(checkout 미게시) |
 | `density` | `comfortable / compact` | `comfortable` | compact는 점 중심 간격과 가로 누름 영역을 24로 줄이고 세로 44는 유지한다. 좁은 상단 표시용 개발 API |
 | `currentIndex` | 0부터 `count - 1` | 필수 | 페이저가 확정한 현재 페이지. 컴포넌트는 따로 기억하지 않는다 |
@@ -109,7 +109,7 @@ import { PageIndicator } from "@hjmds/react-native/carousel";
 ## 별도 이동 컨트롤이 있는 작은 위치 표시
 
 번뚝처럼 이전·다음 버튼과 페이저를 이미 제공하는 화면은 `interactive={false}`와
-`maxVisibleDots={5}`를 사용한다. 8px 점과 8px 간격은 그대로이며 44px 버튼을 작게 만들지 않는다.
+`maxVisibleDots={5}`를 사용한다. 8px 점과 8px 간격은 그대로이며 44px 버튼을 작게 만들지 않는다. 숨은 페이지가 있는 쪽 끝의 두 점만 작아진다.
 Web은 현재 페이지 이름을 갖는 `img`, Native는 같은 이름의 `image`이다. 이동은 별도 공통
 IconButton 또는 제품 페이저가 소유한다. `interactive`를 생략하면 기존 점 선택·키보드·Native 조절이 유지된다.
 이 옵션은 2026-10-19 번뚝 앱·웹에 각각 있던 5개 점 창과 직접 스타일을 제거하기 위해 추가했으며 미게시다.

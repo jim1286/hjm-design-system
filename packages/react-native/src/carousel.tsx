@@ -83,7 +83,7 @@ export function PageIndicator({ label, count, currentIndex, maxVisibleDots, inte
     style={[{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: carouselRecipe.dot.compactGap }, layoutStyle]}>
     {dots.map(dot => <View key={dot.index} accessible={false} style={{ width: carouselRecipe.dot.diameter, height: carouselRecipe.dot.diameter,
       borderRadius: carouselRecipe.dot.diameter / 2,
-      backgroundColor: resolveColorReference(dot.current ? currentColor : carouselRecipe.dot.color.inactive, palette) }} />)}
+      backgroundColor: resolveColorReference(dot.current ? currentColor : carouselRecipe.dot.color.inactive, palette), transform: [{ scale: dot.scale }] }} />)}
   </View>;
   return <View testID={testID} accessible accessibilityRole="adjustable" accessibilityLabel={`${label}: ${current.accessibleName}`}
     accessibilityValue={{ min: 1, max: count, now: current.position, text: current.accessibleName }}
@@ -92,7 +92,7 @@ export function PageIndicator({ label, count, currentIndex, maxVisibleDots, inte
     style={[{ flexDirection: "row", flexShrink: 1, flexWrap: "wrap", justifyContent: "center" }, layoutStyle]}>
     {dots.map((dot) => <Pressable key={dot.index} accessible={false} accessibilityLabel={dot.accessibleName} onPress={() => onCurrentIndexChange(dot.index)}
       style={{ alignItems: "center", height: carouselRecipe.dot.hitTarget, justifyContent: "center", width: density === "compact" ? carouselRecipe.dot.compactHitWidth : carouselRecipe.dot.hitTarget }}>
-      <View style={{ backgroundColor: resolveColorReference(dot.current ? currentColor : carouselRecipe.dot.color.inactive, palette), borderRadius: carouselRecipe.dot.diameter / 2, height: carouselRecipe.dot.diameter, width: carouselRecipe.dot.diameter }} />
+      <View style={{ backgroundColor: resolveColorReference(dot.current ? currentColor : carouselRecipe.dot.color.inactive, palette), borderRadius: carouselRecipe.dot.diameter / 2, height: carouselRecipe.dot.diameter, width: carouselRecipe.dot.diameter, transform: [{ scale: dot.scale }] }} />
     </Pressable>)}
   </View>;
 }

@@ -72,7 +72,7 @@ function PageDots({ dots, onSelect, dotClassName, keys }: Readonly<{
 }>) {
   return <>{dots.map((dot) => <button key={keys?.[dot.index] ?? dot.index} type="button" aria-label={dot.accessibleName}
     aria-disabled={dot.current} data-current={dot.current} className={dotClassName}
-    onClick={() => onSelect(dot.index)}><span aria-hidden="true" /></button>)}</>;
+    onClick={() => onSelect(dot.index)}><span aria-hidden="true" style={dot.scale === 1 ? undefined : { transform: `scale(${dot.scale})` }} /></button>)}</>;
 }
 
 /**
@@ -111,7 +111,7 @@ export const PageIndicator = forwardRef<HTMLDivElement, PageIndicatorProps>(func
         (event.key === "ArrowRight") !== (theme?.environment.direction === "rtl") ? "next" : "previous"));
     }}>
     {interactive ? <PageDots dots={dots} onSelect={onCurrentIndexChange} dotClassName="hjm-page-indicator__dot" />
-      : dots.map(dot => <span key={dot.index} aria-hidden="true" data-current={dot.current} className="hjm-page-indicator__marker"><span /></span>)}
+      : dots.map(dot => <span key={dot.index} aria-hidden="true" data-current={dot.current} className="hjm-page-indicator__marker"><span style={dot.scale === 1 ? undefined : { transform: `scale(${dot.scale})` }} /></span>)}
   </div>;
 });
 
