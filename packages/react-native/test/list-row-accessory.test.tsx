@@ -143,3 +143,18 @@ it("colours the value text with Text's tone of the same name and keeps it in pla
   const rows = tree!.root.findAllByType(Pressable);
   expect(rows[1]!.props.accessibilityLabel).toBe("미납, 5월, 300,000원");
 });
+
+it("draws description parts as one text, each in its own tone, and speaks them joined", () => {
+  let palette!: ReturnType<typeof useHjmNativeTheme>["colors"];
+  function Probe() { palette = useHjmNativeTheme().colors; return null; }
+  act(() => { tree = create(<HjmNativeProvider><Probe />
+    <ListRow title="과자" description={[{ text: "3,000원 · " }, { text: "2개", tone: "danger" }]} descriptionTone="subtle" descriptionLines={1} onPress={() => {}} />
+    <ListRow title="빈 설명" description={[{ text: "" }]} onPress={() => {}} />
+  </HjmNativeProvider>); });
+  const host = (text: string) => tree!.root.findAll(node => node.type === NativeText && [node.props.children].flat().includes(text))[0]!;
+  expect(flat(host("3,000원 · ").props.style).color).toBe(palette.textSub);
+  expect(host("3,000원 · ").props.numberOfLines).toBe(1);
+  expect(flat(host("2개").props.style).color).toBe(palette.danger);
+  const rows = tree!.root.findAllByType(Pressable);
+  expect(rows.map(row => row.props.accessibilityLabel)).toEqual(["과자, 3,000원 · 2개", "빈 설명"]);
+});

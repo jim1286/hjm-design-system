@@ -616,6 +616,9 @@ export const publicExportEntries = {
   ScatterChart: [
     "./chart"
   ],
+  ScratchReveal: [
+    "./scratch-reveal"
+  ],
   ScreenHost: [
     "./screens"
   ],
@@ -813,6 +816,9 @@ export const publicExportEntries = {
   TopBarActionGroup: [
     "./top-bar",
     "./navigation"
+  ],
+  TouchPicker: [
+    "./touch-picker"
   ],
   TransferList: [
     "./transfer-list"

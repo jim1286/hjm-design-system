@@ -214,6 +214,7 @@ export {
   type CardProps,
   type QuoteCardProps,
   type ListRowProps,
+  type ListRowValuePart,
   type TagProps,
   type TagTone,
 } from "./display.js";

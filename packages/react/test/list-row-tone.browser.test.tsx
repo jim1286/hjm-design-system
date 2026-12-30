@@ -86,3 +86,23 @@ it("colours the description and trailing value with Text's tone of the same name
     expect(host.querySelector('[data-row="info"]')!.textContent).toContain("300,000원");
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
+
+it("draws description parts as one text, each in its own tone, and still takes any node", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
+  try {
+    await act(async () => root.render(<HjmProvider>
+      <Text tone="danger" data-probe="">probe</Text>
+      <ListRow title="과자" description={[{ text: "3,000원 · " }, { text: "2개", tone: "danger" }]} descriptionTone="subtle" data-row="parts" />
+      <ListRow title="빈 설명" description={[{ text: "" }]} data-row="empty" />
+      <ListRow title="노드" description={[<b key="a">굵게</b>, " 이어서"]} data-row="nodes" />
+    </HjmProvider>));
+    const at = (selector: string) => host.querySelector<HTMLElement>(selector)!;
+    const parts = '[data-row="parts"] .hjm-list-row__description';
+    expect(at(parts).textContent).toBe("3,000원 · 2개");
+    expect(getComputedStyle(at(`${parts} > :first-child`)).color).toBe(getComputedStyle(at(parts)).color);
+    expect(getComputedStyle(at(`${parts} > :last-child`)).color).toBe(getComputedStyle(at("[data-probe]")).color);
+    expect(at('[data-row="empty"]').dataset.lines).toBe("one");
+    expect(at('[data-row="nodes"] .hjm-list-row__description').textContent).toBe("굵게 이어서");
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});

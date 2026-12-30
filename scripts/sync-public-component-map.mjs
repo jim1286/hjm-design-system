@@ -81,6 +81,12 @@ const supplemental = new Set([
   // 2026-12-25 Utilverse parts, Native Beta, own subpath: PieceBoard (pieces covering several cells dragged between a board
   // and its tray; CellGrid presses cells, SwipeArea moves the whole board, SortableCollection has an order and no places).
   "PieceBoard",
+  // 2026-12-30 Utilverse parts, Native Beta, own subpath: ScratchReveal (a cover rubbed off with a finger; FlipCard turns on a
+  // press and DrawingPad keeps what was drawn).
+  "ScratchReveal",
+  // 2026-12-30 Utilverse parts, Native Beta, own subpath: TouchPicker (people put a finger each on one pad and one is picked;
+  // SpinWheel picks from a list of names, and every other touch part follows one finger).
+  "TouchPicker",
   // 2026-12-23 redesign, Beta, own subpaths: ProportionBar (one total split into parts; Progress is one value, BarChart has
   // axes), JourneyProgress (a traveller on a line, guessed or observed), RefreshingContent, and the compositions SheetSteps,
   // CompletionScreen and ListMotion/ListMotionRow (SortableCollection owns dragging).

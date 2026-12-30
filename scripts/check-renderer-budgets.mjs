@@ -811,6 +811,8 @@ async function checkRenderer(renderer) {
         "./drawing-pad": ["react-native-gesture-handler"],
         "./cell-trace": ["react-native-gesture-handler"],
         "./piece-board": ["react-native-gesture-handler"],
+        "./scratch-reveal": ["react-native-gesture-handler"],
+        "./touch-picker": ["react-native-gesture-handler"],
         // The second renderers of the motion parts exist to run without Reanimated and Worklets, so only this peer is theirs
         // and the other two stay forbidden here (bc6ab5a6, 2026-12-26).
         "./swipe-actions-core": ["react-native-gesture-handler"],

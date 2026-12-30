@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-12-20
+- 검토일: 2026-12-30
 - 근거: [ListRow](../../list-row.md), recipe `listRowRecipe`(`src/component-recipes.ts`)
 - 스토리북: `배포/컴포넌트/데이터 표시/목록 행`
 
@@ -67,6 +67,7 @@ import { Avatar, ListRow } from "@hjmds/react-native/data-display";
 | `leadingShape` | `square` · `circle` | `square` | leading 프레임 크기는 recipe가 그린다 |
 | `leadingIcon` | `{ render({ color, size, strokeWidth }), color?, presentation?: "plate" \| "glyph" }` | — | 개발 소스·미게시(2026-12-07, Web·Native). HJM이 그리는 행 표시. `plate`(기본)는 설정 화면 표시: 30 정사각 판(모서리 30×0.22, 연속 곡선)에 제품 `color` 한 가지 평면색, 흰 glyph 18·굵기 2(`listRowRecipe.leadingIcon.plate`). `color`가 없으면 옅은 브랜드 색조 판(`surface.brand`)에 본문색 glyph(2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지 않는다"로 중성 `surfaceAlt`에서 바꿨다). `glyph`는 판 없이 `glyph.sm` 20 glyph, 색은 `color` 또는 본문색, `tone="danger"` 행은 위험 색. glyph는 Lucide만 쓰고 `render`가 받은 값을 그대로 넘긴다. `leading`과 함께 주면 `TypeError`. 그러데이션·그림자 판은 없다(2026-12-07 사용자 방향) |
 | `tone` | `default` · `danger` · `brand` · `warning` · `success` · `info` · `subtle` | `default` | 제목 글자색. 탈퇴 같은 파괴적 목적지 제목은 `danger`로 강조한다. `warning`·`success`·`info`는 개발 소스·미게시(2026-12-20)이며 [Text](text.md) `tone`의 같은 이름과 같은 색이다(`listRowRecipe.tones`). 선택·잠금·밀도와 독립적이고 `completed`가 우선한다 |
+| `description` | 문자열(Web은 ReactNode도) · `readonly ListRowValuePart[]` | 생략 | 조각 `{ text, tone? }`의 배열을 주면 한 글로 이어 그리고 조각마다 색을 준다(개발 소스·미게시 2.10.3 이후). 줄 수(`descriptionLines`)와 읽어 주는 이름은 이어 붙인 글로 센다. 글자가 하나도 없는 배열은 설명이 없는 것과 같다 |
 | `descriptionTone` | `danger` · `warning` · `success` · `info` · `brand` · `subtle` | 생략 | `description` 글자색(개발 소스·미게시 2026-12-20, `listRowRecipe.valueTones`). Text `tone`의 같은 이름과 같은 색이다. 생략하면 recipe 색(`content.secondary`) 그대로다. 아래 [값 글자 색](#값-글자-색descriptiontone--trailingtexttone) |
 | `trailingTextTone` | `danger` · `warning` · `success` · `info` · `brand` · `subtle` | 생략 | 뒤 값 글자색. Native는 `trailingText`, Web은 `trailing` 칸이 물려받는 글자색이다. 생략하면 recipe 색(`content.secondary`) 그대로다 |
 | `selected` | `true` · `false` | 생략 | 고른 값(`chosen`)에만 준다: 여러 선택지 중 사용자가 고르고 제품이 유지하는 값(설정값·필터·정렬 옵션 묶음). 지금 열어 보거나 편집 중인 행(`current`)에는 쓰지 않는다. 그런 행은 `current` 면을 그리는 Tree(선택 모드)·선택형 Timeline·DataTable 행·Sidebar 항목으로 표현한다. 선택된 행은 끝에 브랜드색 Lucide `check`(`glyph.sm` 20, Icon `strong` 굵기 2.5, `content.brand`)를 HJM이 그리고 배경·테두리는 칠하지 않는다(`listRowRecipe.selectionMark` = `selectionTreatmentContract.chosen.mark`, 개발 소스·미게시 2026-12-08). 같은 날 Select·Combobox·Menu·ChoiceRow 옵션도 이 `chosen` 표시로 통일했다([선택 행의 세 종류](../../theme-palette.md#선택-행의-세-종류-2026-12-08)). `false`인 행도 같은 크기의 빈 상자를 둬서 선택이 바뀌어도 trailing·제목 줄바꿈·행 높이가 움직이지 않는다. 생략한 행은 상자가 없다. 체크는 장식이라 보조기기 이름에 더하지 않는다(선택 상태는 Web `aria-pressed`·`aria-current`, Native `accessibilityState.selected`가 읽힌다) |
@@ -118,12 +119,14 @@ import { Avatar, ListRow } from "@hjmds/react-native/data-display";
   descriptionTone={food.stock <= 1 ? "danger" : undefined} />
 ```
 
-두 값을 한 글자로 이어 쓰면서 하나만 칠할 때는 Native `trailingText`에 조각을 준다. 색이 없는 조각은 `trailingTextTone`을, 그것도
-없으면 recipe 색을 따른다. 접근성 이름은 조각을 이은 글이다. Web은 `trailing` 칸에 색을 가진 글자를 넣는다. 2026-12-24 유틸버스
+두 값을 한 글자로 이어 쓰면서 하나만 칠할 때는 `description`(Web·Native)이나 Native `trailingText`에 조각을 준다. 색이 없는 조각은
+`descriptionTone`·`trailingTextTone`을, 그것도 없으면 recipe 색을 따른다. 접근성 이름은 조각을 이은 글이다. 조각 사이에 빈칸이나 ` · `를
+넣어 주지 않으므로 글자에 함께 적는다. Web의 뒤 값은 `trailing` 칸에 색을 가진 글자를 넣는다. 2026-12-24 유틸버스
 「간식 장부」에서 "개수는 파란색으로"를 그릴 방법이 없어 추가했다.
 
 ```tsx
 <ListRow title={snack.name} trailingText={[{ text: formatWon(snack.price) }, { text: ` · ${snack.count}개`, tone: "info" }]} />
+<ListRow title={snack.name} description={[{ text: `${formatWon(snack.price)} · ` }, { text: t("snack.left", { count: snack.count }), tone: "info" }]} />
 ```
 
 - 끝났거나 지난 줄을 회색으로 낮출 때는 `subtle`이다(개발 소스·미게시 2026-12-23, 제목 `tone`에도 있다). 체크해서 끝낸 줄이면 `completed`를 쓴다.
@@ -131,7 +134,7 @@ import { Avatar, ListRow } from "@hjmds/react-native/data-display";
 - 배치·크기·줄 수·접근성 이름은 그대로다. 값이 제자리에 있으니 접근성 이름에도 그대로 읽힌다.
 - 색만으로 뜻을 전하지 않는다. 값 글자 자체가 조건을 말하므로(금액, "1kg", "미납") 색을 위한 접근성 문구를 따로 더하지
   않는다. 글자가 조건을 말하지 않으면 그 사실을 글자로 둔다.
-- `description`에 값이 여럿이면(「남은 양 1kg · 12월 3일」) 그 줄 전체가 칠해진다. 일부만 칠하는 것은 뒤 값(`trailingText` 조각)만 된다.
+- `description`에 값이 여럿이면(「남은 양 1kg · 12월 3일」) 문자열로 주면 그 줄 전체가 칠해진다. 일부만 칠하려면 조각으로 준다.
 - Native에서 `trailingText`와 `trailing`을 함께 주면 `trailingText`만 그리고 `trailing`은 그리지 않는다(접근성 이름에도 없다).
   값의 색 때문에 `trailing`에 글자를 직접 넣지 않는다.
 

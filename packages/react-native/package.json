@@ -88,6 +88,18 @@
       "import": "./dist/piece-board.js",
       "default": "./dist/piece-board.js"
     },
+    "./scratch-reveal": {
+      "types": "./dist/scratch-reveal.d.ts",
+      "react-native": "./dist/scratch-reveal.js",
+      "import": "./dist/scratch-reveal.js",
+      "default": "./dist/scratch-reveal.js"
+    },
+    "./touch-picker": {
+      "types": "./dist/touch-picker.d.ts",
+      "react-native": "./dist/touch-picker.js",
+      "import": "./dist/touch-picker.js",
+      "default": "./dist/touch-picker.js"
+    },
     "./launch-scene": {
       "types": "./dist/launch-scene.d.ts",
       "react-native": "./dist/launch-scene.js",

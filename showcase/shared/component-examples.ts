@@ -702,6 +702,16 @@ export const cardTitleLinesExample = {
   ],
 } as const;
 
+/** One text of several values, each in its own colour; a part without one keeps the row's. */
+export const listRowPartsExample = {
+  label: "간식 장부",
+  rows: [
+    { title: "초코 과자", description: [{ text: "3,000원 · " }, { text: "2개 남음", tone: "info" }] },
+    { title: "젤리", description: [{ text: "1,200원 · " }, { text: "다 떨어짐", tone: "danger" }] },
+    { title: "귤", description: [{ text: "5,000원 · " }, { text: "9개 남음", tone: "info" }, { text: " · 어제 삼" }], descriptionTone: "subtle" },
+  ],
+} as const;
+
 /** `subtle` lowers a finished row, or only one of its texts, beside a row in the usual ink. */
 export const listRowSubtleExample = {
   label: "읽은 책",

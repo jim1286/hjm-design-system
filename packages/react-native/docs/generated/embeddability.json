@@ -5013,6 +5013,21 @@
       }
     },
     {
+      "subpath": "./scratch-reveal",
+      "name": "ScratchReveal",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-gesture-handler"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./screen-flows",
       "name": "CommentThreadRow",
       "presentation": "window",
@@ -6306,6 +6321,21 @@
       "name": "useBottomNavigationInset",
       "presentation": "none",
       "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./touch-picker",
+      "name": "TouchPicker",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-gesture-handler"
+      ],
       "takesAddress": false,
       "handsOutRef": false,
       "evidence": {

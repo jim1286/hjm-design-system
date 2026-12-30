@@ -4356,6 +4356,15 @@
         "role": "companion-or-alternative"
       },
       {
+        "name": "ScratchReveal",
+        "source": "packages/react-native/src/scratch-reveal.tsx",
+        "entries": [
+          "./scratch-reveal"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "ScreenHost",
         "source": "packages/react-native/src/screens.tsx",
         "entries": [
@@ -4971,6 +4980,15 @@
         ],
         "canonicalComponent": "TopBar",
         "role": "companion-or-alternative"
+      },
+      {
+        "name": "TouchPicker",
+        "source": "packages/react-native/src/touch-picker.tsx",
+        "entries": [
+          "./touch-picker"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
       },
       {
         "name": "TransferList",

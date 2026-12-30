@@ -45,6 +45,7 @@ import {
 import {
   createElement,
   forwardRef,
+  isValidElement,
   type CSSProperties,
   type HTMLAttributes,
   type MouseEventHandler,
@@ -413,10 +414,27 @@ function lineClamp(lines: number | undefined): CSSProperties | undefined {
   return lines === undefined ? undefined : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lines, overflow: "hidden" };
 }
 
+/** One piece of a row's description, in its own colour or in the row's `descriptionTone` without one (Native twin). */
+export type ListRowValuePart = Readonly<{ text: string; tone?: keyof typeof listRowRecipe.valueTones }>;
+
+/** A list of React nodes is an array too, so every item has to look like a part. */
+function isListRowValueParts(value: ReactNode | readonly ListRowValuePart[]): value is readonly ListRowValuePart[] {
+  return Array.isArray(value) && (value as readonly unknown[]).every((part) =>
+    typeof part === "object" && part !== null && !isValidElement(part) && typeof (part as { text?: unknown }).text === "string");
+}
+
+function listRowDescription(value: ReactNode | readonly ListRowValuePart[]): ReactNode {
+  if (!isListRowValueParts(value)) return value;
+  // Parts without any text are no description: the row keeps its one-line height, as Native.
+  if (value.every((part) => part.text === "")) return null;
+  return value.map((part, index) => <span key={index} className="hjm-list-row__part" data-tone={part.tone}>{part.text}</span>);
+}
+
 export type ListRowProps = Omit<HTMLAttributes<HTMLElement>, "title" | "onClick"> &
   Readonly<{
     title: ReactNode;
-    description?: ReactNode;
+    /** Parts are drawn as one text, each in its own `tone`, or in `descriptionTone` without one. */
+    description?: ReactNode | readonly ListRowValuePart[];
     /**
      * Most lines the title / description take before ending in an ellipsis (unreleased, 2026-12-09, Native twin:
      * Utilverse MINIAPP_LIST_BROWSING_DESIGN §2-6 keeps dense rows at the two-line height). Omit to wrap freely.
@@ -479,7 +497,7 @@ export type ListRowProps = Omit<HTMLAttributes<HTMLElement>, "title" | "onClick"
 export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
   {
     title,
-    description,
+    description: descriptionValue,
     titleLines,
     descriptionLines,
     leading: leadingProp,
@@ -522,6 +540,7 @@ export const ListRow = forwardRef<HTMLElement, ListRowProps>(function ListRow(
   validateListRowCompletion(selected, completed);
   if (leadingIcon !== undefined && leadingProp !== undefined) throw new TypeError("ListRow takes leading or leadingIcon, not both");
   const leading = leadingIcon ? <ListRowLeadingIconMark icon={leadingIcon} /> : leadingProp;
+  const description = listRowDescription(descriptionValue);
   const accessory = trailingAccessory === "none" ? null : listRowRecipe.accessories[trailingAccessory];
   const textSteps = resolveListRowTextSteps(textSize);
   // A row that states `selected` belongs to a selectable set: it keeps the check's box while unselected so choosing it

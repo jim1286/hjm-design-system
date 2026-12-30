@@ -1416,12 +1416,12 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-list-row__trailing { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); font-weight: var(--hjm-text-emphasis-medium); font-variant-numeric: tabular-nums; }
 .hjm-list-row__description { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); }
 /* listRowRecipe.valueTones (2026-12-20): descriptionTone / trailingTextTone, the value text's colour, Text's tone inks. */
-.hjm-list-row__description[data-tone="danger"], .hjm-list-row__trailing[data-tone="danger"] { color: var(--hjm-color-danger); }
-.hjm-list-row__description[data-tone="warning"], .hjm-list-row__trailing[data-tone="warning"] { color: var(--hjm-accent-warning); }
-.hjm-list-row__description[data-tone="success"], .hjm-list-row__trailing[data-tone="success"] { color: var(--hjm-accent-success); }
-.hjm-list-row__description[data-tone="info"], .hjm-list-row__trailing[data-tone="info"] { color: var(--hjm-accent-info); }
-.hjm-list-row__description[data-tone="brand"], .hjm-list-row__trailing[data-tone="brand"] { color: var(--hjm-color-content-brand); }
-.hjm-list-row__description[data-tone="subtle"], .hjm-list-row__trailing[data-tone="subtle"] { color: var(--hjm-color-text-sub); }
+.hjm-list-row__description[data-tone="danger"], .hjm-list-row__part[data-tone="danger"], .hjm-list-row__trailing[data-tone="danger"] { color: var(--hjm-color-danger); }
+.hjm-list-row__description[data-tone="warning"], .hjm-list-row__part[data-tone="warning"], .hjm-list-row__trailing[data-tone="warning"] { color: var(--hjm-accent-warning); }
+.hjm-list-row__description[data-tone="success"], .hjm-list-row__part[data-tone="success"], .hjm-list-row__trailing[data-tone="success"] { color: var(--hjm-accent-success); }
+.hjm-list-row__description[data-tone="info"], .hjm-list-row__part[data-tone="info"], .hjm-list-row__trailing[data-tone="info"] { color: var(--hjm-accent-info); }
+.hjm-list-row__description[data-tone="brand"], .hjm-list-row__part[data-tone="brand"], .hjm-list-row__trailing[data-tone="brand"] { color: var(--hjm-color-content-brand); }
+.hjm-list-row__description[data-tone="subtle"], .hjm-list-row__part[data-tone="subtle"], .hjm-list-row__trailing[data-tone="subtle"] { color: var(--hjm-color-text-sub); }
 /* listRowRecipe.textSizes.large (2026-12-18), by slot since 2026-12-24: the text one type step up. A trailing control keeps its own. */
 .hjm-list-row[data-title-size="large"] .hjm-list-row__content { min-inline-size: calc(var(--hjm-list-row-title-floor, 0) * var(--hjm-type-title-size)); }
 .hjm-list-row[data-title-size="large"] .hjm-list-row__title { font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); }
