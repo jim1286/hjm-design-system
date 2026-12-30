@@ -32,6 +32,7 @@ import {
 import { IconButton } from "./actions.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { SheetScrollOwnershipContext } from "./internal/sheet-body-scroll.js";
+import { useScreenReader } from "./internal/use-screen-reader.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 // A type only, so nothing of the Reanimated renderer is loaded: the two take the same props by construction.
@@ -47,6 +48,9 @@ export function SwipeActionsCore(props: SwipeActionsProps) {
   const theme = useHjmNativeTheme();
   const { palette, environment } = theme;
   const reduced = environment.reducedMotion;
+  // Where the row cannot be dragged (reduced motion) or a drag cannot be found (a screen reader), the button stays.
+  const screenReader = useScreenReader();
+  const moreShown = props.moreButton !== "assistive" || reduced || screenReader;
   const rtl = environment.direction === "rtl";
   const sign = rtl ? -1 : 1;
   const active = props.active ?? true;
@@ -237,7 +241,7 @@ export function SwipeActionsCore(props: SwipeActionsProps) {
     };
   }, [offset, panelWidth]);
   const [moreWidth, setMoreWidth] = useState(0);
-  const contentWidth = rowWidth > 0 && moreWidth > 0 ? rowWidth - moreWidth : null;
+  const contentWidth = rowWidth > 0 && (moreWidth > 0 || !moreShown) ? rowWidth - (moreShown ? moreWidth : 0) : null;
   const toggle = () => {
     if (open) { animateTo(0); props.onOpenRowChange(null); return; }
     if (panelWidth > 0) animateTo(-panelWidth);
@@ -287,7 +291,7 @@ export function SwipeActionsCore(props: SwipeActionsProps) {
         <View style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
           <Animated.View style={{ ...(contentWidth === null ? {} : { width: contentWidth }), transform: [{ translateX: unshift }] }}>{props.children}</Animated.View>
         </View>
-        <View onLayout={(event) => { const width = event.nativeEvent.layout.width; setMoreWidth(previous => (previous === width ? previous : width)); }}>
+        {moreShown ? <View onLayout={(event) => { const width = event.nativeEvent.layout.width; setMoreWidth(previous => (previous === width ? previous : width)); }}>
         <IconButton
           label={props.actionsLabel}
           tone={swipeActionsRecipe.more.tone}
@@ -299,7 +303,7 @@ export function SwipeActionsCore(props: SwipeActionsProps) {
         >
           <LucideGlyph icon={Ellipsis} size={moreGlyph} color={resolveColorReference(iconButtonRecipe.tones[swipeActionsRecipe.more.tone].content, palette)} />
         </IconButton>
-        </View>
+        </View> : null}
       </Animated.View>
     </GestureDetector>
   </View>;

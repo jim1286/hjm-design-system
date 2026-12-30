@@ -22,6 +22,7 @@ import {
 import { IconButton } from "./actions.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { SheetScrollOwnershipContext } from "./internal/sheet-body-scroll.js";
+import { useScreenReader } from "./internal/use-screen-reader.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 
@@ -33,6 +34,12 @@ export type SwipeActionsProps = {
   openRowId: string | null; onOpenRowChange(id: string | null): void;
   /** Name of the row-end more button (before 2026-12-08: the text of a button under the row). */
   actionsLabel: string;
+  /**
+   * `"assistive"` draws the more button only while the drag is not a way in: reduced motion or a screen reader. For a
+   * list whose rows should end clean and whose action has another visible path (the row's own page, a clear-all).
+   * Default `"always"`.
+   */
+  moreButton?: "always" | "assistive";
   onAction(id: string): void | Promise<void>; onError(error: unknown): void;
   /** Once each time a drag crosses the open threshold or comes back under it: the product's haptic. */
   onArmedChange?: (armed: boolean) => void;
@@ -46,7 +53,7 @@ export type SwipeActionsProps = {
  * SwipeActions (2026-12-08 HJM extension design 2 §2): dragging the row toward its start pulls its end edge in to reveal
  * flat tiles that fill the row height behind it; the row's start stays in place (2026-12-18). Whether it opens is decided from where it is let go (`openRatio`), never the speed; a
  * vertical move first yields to the scroll around it. The row-end more button opens and closes the same tiles without
- * the gesture and is always there (WCAG 2.5.7); the actions are also the button's accessibility actions. Nothing runs
+ * the gesture and is there unless the product asks for `moreButton="assistive"` (WCAG 2.5.7); the actions are also the button's accessibility actions. Nothing runs
  * from the swipe itself: a tile must be pressed.
  */
 export function SwipeActions(props: SwipeActionsProps) {
@@ -54,6 +61,9 @@ export function SwipeActions(props: SwipeActionsProps) {
   const theme = useHjmNativeTheme();
   const { palette, environment } = theme;
   const reduced = environment.reducedMotion;
+  // Where the row cannot be dragged (reduced motion) or a drag cannot be found (a screen reader), the button stays.
+  const screenReader = useScreenReader();
+  const moreShown = props.moreButton !== "assistive" || reduced || screenReader;
   const rtl = environment.direction === "rtl";
   const sign = rtl ? -1 : 1;
   const active = props.active ?? true;
@@ -199,7 +209,7 @@ export function SwipeActions(props: SwipeActionsProps) {
   // so an opening row does not wrap its text into another height; its end is clipped under the tiles instead.
   const rowStyle = useAnimatedStyle(() => (rtl ? { marginLeft: -offset.value } : { marginRight: -offset.value }));
   const [moreWidth, setMoreWidth] = useState(0);
-  const contentWidth = rowWidth > 0 && moreWidth > 0 ? rowWidth - moreWidth : null;
+  const contentWidth = rowWidth > 0 && (moreWidth > 0 || !moreShown) ? rowWidth - (moreShown ? moreWidth : 0) : null;
   const toggle = () => {
     if (open) { animateTo(0); props.onOpenRowChange(null); return; }
     if (panelWidth > 0) animateTo(-panelWidth);
@@ -249,7 +259,7 @@ export function SwipeActions(props: SwipeActionsProps) {
         <View style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
           <View style={contentWidth === null ? undefined : { width: contentWidth }}>{props.children}</View>
         </View>
-        <View onLayout={(event) => { const width = event.nativeEvent.layout.width; setMoreWidth(previous => (previous === width ? previous : width)); }}>
+        {moreShown ? <View onLayout={(event) => { const width = event.nativeEvent.layout.width; setMoreWidth(previous => (previous === width ? previous : width)); }}>
         <IconButton
           label={props.actionsLabel}
           tone={swipeActionsRecipe.more.tone}
@@ -261,7 +271,7 @@ export function SwipeActions(props: SwipeActionsProps) {
         >
           <LucideGlyph icon={Ellipsis} size={moreGlyph} color={resolveColorReference(iconButtonRecipe.tones[swipeActionsRecipe.more.tone].content, palette)} />
         </IconButton>
-        </View>
+        </View> : null}
       </Animated.View>
     </GestureDetector>
   </View>;
