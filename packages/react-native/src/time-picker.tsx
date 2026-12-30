@@ -61,7 +61,7 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...giv
     // another scroll event: left to a later render, a row still passing by joined the new time (2026-12-23 Choose Window:
     // a 19:08 preset became 19:45), and a column whose value happened to match was never stopped.
     motion.cancel();
-    const start = value === null && open && presentation === "field" && selectionStyle === "wheel" ? resolveTimePickerStart(clockTime(), props) : value;
+    const start = value === null && open && presentation === "field" && selectionStyle === "wheel" ? resolveTimePickerStart(readTimePickerValue(props.openAt) ?? clockTime(), props) : value;
     update(timePickerDraft(start));
     for (const part of parts) columns[part].current?.place();
   }, [value, open, presentation]);

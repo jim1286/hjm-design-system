@@ -24,6 +24,12 @@ export type TimePickerOptions = Readonly<{
   selectionStyle?: "list" | "wheel";
   minuteStep?: number;
   /**
+   * HH:mm an empty `field`'s wheel opens on, instead of the clock's time: a start set for another day opened on 18:45, and
+   * turning only the hour saved 10:45 (2026-12-30). Never a value: nothing is sent before confirmation. A `list` and an
+   * `inline` picker start empty and do not read it.
+   */
+  openAt?: string;
+  /**
    * 12-hour reading: an 오전/오후 column before the hour, and hours 12, 1-11. Only what is shown and spoken changes; `value`
    * stays 24-hour HH:mm. The word comes before the time, the Korean, Japanese and Chinese order.
    */
@@ -158,7 +164,7 @@ export function resolveTimePickerValue(draft: TimePickerDraft, options: Pick<Tim
 }
 /**
  * The time an empty field's wheel opens on. A wheel always shows some row in its centre, so the session starts on a real
- * time instead of framing one that is not chosen: `now` on the minute grid, else the next available time, else the last
+ * time instead of framing one that is not chosen: `now` (or the product's `openAt`) on the minute grid, else the next available time, else the last
  * one before it. Null when no time is available. The product still receives nothing until confirmation.
  */
 export function resolveTimePickerStart(now: string, options: Pick<TimePickerOptions, "minuteStep" | "isTimeUnavailable">): string | null {
