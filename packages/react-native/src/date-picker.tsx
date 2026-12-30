@@ -39,6 +39,12 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useHjmNativeTheme } from "./provider.js";
 
 /**
+ * The date as it is drawn: a number stays with the unit after it (4일), which iOS otherwise breaks between in a narrow
+ * field (「1월 4 / 일 (월)」), as it may between any digit and Hangul. U+2060 is only drawn; what a reader says has none.
+ */
+const unbrokenDate = (text: string): string => text.replace(/(\d)(?=[년월일])/g, "$1\u2060");
+
+/**
  * The picker's sheet in DatePicker's own reasons, which Web uses too: its close button there also reports `trigger`.
  * A swipe has no Web counterpart and cancels like a press outside.
  */
@@ -211,7 +217,7 @@ export function DatePicker<Content>({
         >
           <LucideGlyph icon={CalendarIcon} size={glyph[datePickerRecipe.sizes[size].glyph]} color={colors.textMuted} />
           <Text
-              fontRole="ui" variant={datePickerRecipe.sizes[size].textVariant} style={{ flex: 1, minWidth: 0, color: descriptor.displayValue === null ? colors.textMuted : colors.textBody }}>{triggerText}</Text>
+              fontRole="ui" variant={datePickerRecipe.sizes[size].textVariant} style={{ flex: 1, minWidth: 0, color: descriptor.displayValue === null ? colors.textMuted : colors.textBody }}>{unbrokenDate(triggerText)}</Text>
           {frame.ring}
         </Pressable>
         {selectedDate === null || !clearable ? null : (
