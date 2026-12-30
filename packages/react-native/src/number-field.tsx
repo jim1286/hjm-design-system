@@ -6,6 +6,7 @@ import {
   commitNumberFieldInput,
   editGroupedNumberFieldText,
   groupNumberFieldDraft,
+  isNumberFieldEditRefused,
   numberFieldRecipe,
   parseNumberFieldInput,
   resolveNumberFieldDescriptor,
@@ -273,7 +274,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
     // Utilverse QA round 35 B: 0 shown, 1 saved). The field cannot report the text (it is outside the range) nor settle
     // it (more digits may still bring it in), so it tells the owner the text is not a value yet. Derived from the draft,
     // so typing, blur's correction and an outside value change all move it the same way.
-    // Typing never leaves text past a bound (it settles), so `settle` here is a given value outside the range.
+    // Typing never leaves text past a bound (it is refused or settles), so `settle` here is a given value outside the range.
     const typed = resolveNumberFieldTypedValue(draft, descriptor);
     const draftValid = typed !== undefined && !typed.settle;
     const draftValidityListener = useRef(onDraftValidityChange);
@@ -309,11 +310,14 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
       if (grouped) {
         const edit = editGroupedNumberFieldText(shownRef.current, typed, caret);
         text = edit.draft;
+        if (isNumberFieldEditRefused(draft, text, descriptor)) return;
         setPendingCaret(edit.text === typed ? null : edit.caret);
       } else {
         // Leading zeros go at once (the grouped edit does the same): iOS keeps the caret's distance from the end and
         // Android clamps it, so either way it stays after the digit just typed.
         text = trimNumberFieldLeadingZeros(typed, inferNumberFieldEditCaret(shownRef.current, typed));
+        // `value` stays, and RN's TextInput writes it back over the refused digits.
+        if (isNumberFieldEditRefused(draft, text, descriptor)) return;
       }
       setDraft(text);
       if (disabled || readOnly) return;

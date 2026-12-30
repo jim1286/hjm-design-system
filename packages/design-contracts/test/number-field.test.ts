@@ -11,6 +11,7 @@ import {
   isNumberFieldValueOutOfRange,
   resolveNumberFieldInputStepperState,
   resolveNumberFieldStepperState,
+  isNumberFieldEditRefused,
   resolveNumberFieldTypedValue,
   snapToStep,
   stepNumberFieldInput,
@@ -169,6 +170,19 @@ describe("NumberField descriptor", () => {
     // Below a positive min, more digits can still reach the range: nothing until blur.
     expect(resolveNumberFieldTypedValue("5", { value: 50, min: 20, max: 200 })).toBeUndefined();
     expect(resolveNumberFieldTypedValue("-5", { value: 0, min: -1, max: 10 })).toEqual({ value: -1, settle: true });
+  });
+
+  it("refuses digits added past a bound and lets a replaced or pasted number settle", () => {
+    const pressure = { value: 140, min: 1, max: 999 };
+    expect(isNumberFieldEditRefused("140", "1400", pressure)).toBe(true);
+    expect(isNumberFieldEditRefused("140", "5140", pressure)).toBe(true);
+    expect(isNumberFieldEditRefused("140", "14000", pressure)).toBe(true);
+    expect(isNumberFieldEditRefused("", "9", { value: null, min: 0, max: 5 })).toBe(true);
+    expect(isNumberFieldEditRefused("14", "140", pressure)).toBe(false);
+    expect(isNumberFieldEditRefused("140", "2500", pressure)).toBe(false);
+    expect(isNumberFieldEditRefused("", "2500", pressure)).toBe(false);
+    expect(isNumberFieldEditRefused("0", "999999999990", { value: 0, min: 0, max: 30 })).toBe(false);
+    expect(isNumberFieldEditRefused("50", "501", { value: 50, min: 0, max: 30 })).toBe(false);
   });
 
   it("keeps value and range validation independent, and allows an unset value", () => {
