@@ -908,6 +908,9 @@ export function BottomNavigation<
     : presentationRecipe.borderWidth;
   // The tile or capsule behind the current destination travels to the next one, as in Tabs.
   const listBorder = capsule ? frameWidth : 0;
+  // The capsule's line comes out of its padding, so the bar is as tall in a dark theme as in a light one. Added outside, it
+  // took 2pt from the screen above, and a launcher that just fitted four rows showed three in dark (2026-12-30 Utilverse QA).
+  const capsulePadding = spacing.xxs - listBorder;
   const markFill = tile ? tileRecipe.selectedBackground : capsule ? bottomNavigationRecipe.selectionCapsule.background : null;
   const travellingMark = useSelectionIndicator({
     selected: resolved.selectedKey == null ? null : String(resolved.selectedKey),
@@ -922,7 +925,7 @@ export function BottomNavigation<
     ? bottomNavigationRecipe.icon.liftEmphasis
     : null;
   const middleIndex = resolved.items.length / 2 - 1;
-  const leadingDiameter = density.itemMinHeight + spacing.xxs * 2 + frameWidth * 2;
+  const leadingDiameter = density.itemMinHeight + spacing.xxs * 2;
   const idleColor = resolveColorReference(
     bottomNavigationRecipe.colors.idle,
     theme.palette,
@@ -1046,7 +1049,7 @@ export function BottomNavigation<
               borderRadius: theme.tokens.radius[bottomNavigationRecipe.leadingAction.radius],
               borderWidth: frameWidth,
               flexShrink: 0,
-              // Same height as the capsule list: destination min height + its xxs inner padding + its hairline.
+              // Same height as the capsule list: destination min height + xxs around it, the line included.
               height: leadingDiameter,
               justifyContent: "center",
               width: leadingDiameter,
@@ -1073,7 +1076,7 @@ export function BottomNavigation<
               alignSelf: capsule ? undefined : "center",
               flex: capsule ? 1 : undefined,
               minWidth: 0,
-              padding: tile ? tileRecipe.padding : capsule ? spacing.xxs : surfacePadding,
+              padding: tile ? tileRecipe.padding : capsule ? capsulePadding : surfacePadding,
               gap: tile ? tileRecipe.gap : 0,
               backgroundColor: capsule ? surfaceBackground : undefined,
               borderRadius: capsule ? radius.full : undefined,

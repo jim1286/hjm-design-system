@@ -18,6 +18,7 @@ import {
   fieldCaretProps,
   keyboardDoneProps,
   useFieldErrorAnnouncement,
+  useFieldErrorReveal,
   singleLineEditorLineHeight,
   useFieldControlFrame,
   webEditorReset,
@@ -1721,6 +1722,7 @@ function ChoiceGroupFrame({
       backgroundColor: resolveColorReference(selectionGroupRecipe.grouped.separator.color, theme.palette) }} /> : null;
   const rows = separator ? Children.toArray(children).map((child, index) => <Fragment key={index}>{index > 0 ? separator : null}{child}</Fragment>) : children;
   useFieldErrorAnnouncement(error);
+  const errorLine = useFieldErrorReveal(error);
   return (
     <View
       accessibilityHint={[error ?? description, readOnly ? readOnlyLabel : undefined]
@@ -1783,7 +1785,7 @@ function ChoiceGroupFrame({
         </View>
       )}
       {error ? (
-        <Text accessibilityLiveRegion="assertive" accessibilityRole="alert" tone="danger" variant={selectionGroupRecipe.error.textVariant}>
+        <Text ref={errorLine} accessibilityLiveRegion="assertive" accessibilityRole="alert" tone="danger" variant={selectionGroupRecipe.error.textVariant}>
           {error}
         </Text>
       ) : null}

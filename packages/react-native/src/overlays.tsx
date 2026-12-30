@@ -77,6 +77,7 @@ import X from "lucide-react-native/icons/x";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
+import { FieldErrorRevealContext } from "./internal/slot-contexts.js";
 import { SheetBodyContext, SheetBodyScrollContext, SheetScrollOwnershipContext, createBodyPulls, type BodyPull, type SheetBodyScroll } from "./internal/sheet-body-scroll.js";
 import { useScrollerState } from "./internal/scroller-state.js";
 import { useInnerScrollYield } from "./internal/inner-scroll-yield.js";
@@ -2139,6 +2140,7 @@ export function Sheet({
             // Reset ownership for every new touch before a nested scroller marks its own.
             // Resetting only the body left a previous list touch blocking later handle/header drags.
             onTouchStartCapture={() => {
+              focusedInputReveal.onPressStart();
               dragActivationY.current = 0;
               nestedTouch.current = false;
               keyboardTouch.current = dockedKeyboardRef.current;
@@ -2328,7 +2330,7 @@ export function Sheet({
               >
                 <Animated.View style={{ flexGrow: 1, gap: sheetRecipe.body.gap, transform: [{ translateY: bodyPulls.own.pin }] }}>
                 {/* The body already scrolls; a scroller nested in it must not adopt the sheet's pull a second time. */}
-                <SheetBodyContext.Provider value><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={null}><KeyboardGlideContext.Provider value={null}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}>{children}</KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider></SheetBodyContext.Provider>
+                <SheetBodyContext.Provider value><SheetScrollOwnershipContext.Provider value={{ keepScroll }}><SheetBodyScrollContext.Provider value={null}><KeyboardGlideContext.Provider value={null}><KeyboardAvoidanceContext.Provider value={keyboardAvoidance}><FieldErrorRevealContext.Provider value={focusedInputReveal.onError}>{children}</FieldErrorRevealContext.Provider></KeyboardAvoidanceContext.Provider></KeyboardGlideContext.Provider></SheetBodyScrollContext.Provider></SheetScrollOwnershipContext.Provider></SheetBodyContext.Provider>
                 {/* `auto`: at the sheet's end where the body leaves room, which is where it stood. */}
                 {footerScrolls ? <View ref={footerPlaceRef} testID="hjm-sheet-footer" collapsable={false} onLayout={measureEnds} style={{ ...footerStyle, marginTop: "auto" }}>{footerContent}</View> : null}
                 </Animated.View>

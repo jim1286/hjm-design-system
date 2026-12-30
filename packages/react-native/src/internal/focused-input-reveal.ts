@@ -80,6 +80,15 @@ export type FocusedInputRevealHost = Readonly<{
   comeBack(cover: number): boolean;
   /** A finger may have stopped the scroll of ours that was running. */
   interrupted(): void;
+  /**
+   * The line of an error that has just come up. The topmost of those that came together is brought in, at the end of the
+   * viewport, so its field shows above it. 2026-12-30 Utilverse QA: 저장하기 pressed with the number pad up said nothing,
+   * since the choice that was missing, and why, stood under the footer. Someone who has gone on to another field, whose
+   * error is about the one they left, is left there: with an input focused only a press that moved no focus counts.
+   */
+  onError(line: unknown): void;
+  /** A finger came down anywhere in the surface: see `onError`. */
+  onPressStart(): void;
 }>;
 
 export function useFocusedInputReveal(
@@ -108,6 +117,8 @@ export function useFocusedInputReveal(
     // A `focus` host only moves for the input whose focus came through it; the keyboard event alone does not say whose
     // input it is. Comparing identities needs no blur bookkeeping, whichever order a focus switch reports blur and focus.
     focusedInside: null as unknown,
+    pressed: false,
+    errors: [] as unknown[],
   }));
   // Also true for a host mounted while the keyboard is up (the next step of a form), which hears no event for it.
   const raised = useRef(false);
@@ -261,6 +272,37 @@ export function useFocusedInputReveal(
     if (!asked) halt();
     return true;
   }, [at, halt, returnToContent]);
+  const showError = useCallback(() => {
+    const state = at(), lines = state.errors;
+    state.errors = [];
+    if (state.focusedInside !== null && state.focusedInside === TextInput.State.currentlyFocusedInput?.() && !state.pressed) return;
+    const view = scroll.current as unknown as ComponentRef<typeof View> | null;
+    const inner = scroll.current?.getInnerViewRef?.() ?? null;
+    if (!view || !inner) return;
+    view.measureInWindow((_sx, _sy, _sw, scrollHeight) => inner.measureInWindow((_cx, contentTop, _cw, contentHeight) => {
+      let first: Readonly<{ top: number; bottom: number }> | null = null;
+      for (const line of lines) {
+        (line as Partial<ComponentRef<typeof View>>).measureInWindow?.((_x, y, _w, height) => {
+          const top = y - contentTop;
+          if (height > 0 && (first === null || top < first.top)) first = { top, bottom: top + height };
+        });
+      }
+      const place = first as Readonly<{ top: number; bottom: number }> | null;
+      if (!place) return;
+      const cutOff = cut.current.pendingCut?.() ?? 0;
+      const room = scrollHeight - cutOff - cut.current.covered, from = state.aim ?? state.offset;
+      if (place.top >= from && place.bottom <= from + room) return;
+      scrollTo(Math.min(place.bottom + margin - room, contentHeight - scrollHeight + cutOff), true);
+    }));
+  }, [at, margin, scroll, scrollTo]);
+  const errorTask = useRef<(() => void) | null>(null);
+  useEffect(() => () => errorTask.current?.(), []);
+  const onError = useCallback((line: unknown) => {
+    const { errors } = at();
+    errors.push(line);
+    // Once mounted: until then the scroller has the content's old height, and could not go to a line at its end.
+    if (errors.length === 1) errorTask.current = afterMount(showError);
+  }, [at, showError]);
   useEffect(() => {
     if (!enabled) return;
     // After the keyboard settles; a shrunken ScrollView does not reveal its input by itself (2026-10-16 keyboard audit).
@@ -295,6 +337,7 @@ export function useFocusedInputReveal(
           return;
         }
         at().focusedInside = TextInput.State.currentlyFocusedInput?.() ?? null;
+        at().pressed = false;
         reveal(true);
       },
     },
@@ -305,7 +348,9 @@ export function useFocusedInputReveal(
     returnToContent,
     comeBack,
     interrupted: () => { at().aim = null; },
-  }), [at, carryOver, comeBack, follow, measure, mode, returnToContent, reveal, systemReveals]);
+    onError,
+    onPressStart: () => { at().pressed = true; },
+  }), [at, carryOver, comeBack, follow, measure, mode, onError, returnToContent, reveal, systemReveals]);
 }
 
 /**

@@ -27,6 +27,9 @@ export const ListItemMotionContext = createContext<readonly ListItemMotion[] | n
 /** `Field` with an `error` marks the HJM control it wraps, so message and border never disagree. */
 export const FieldInvalidContext = createContext(false);
 
+/** A scrollable Sheet body: takes the line of an error that has just come up, to show it (FocusedInputRevealHost.onError). */
+export const FieldErrorRevealContext = createContext<((line: unknown) => void) | null>(null);
+
 /** Lets a page's status tell its media album frame that the page is not an image yet. */
 export const MediaAlbumPageContext = createContext<((shown: boolean) => void) | null>(null);
 

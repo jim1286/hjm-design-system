@@ -190,6 +190,7 @@ Native 스크롤 본문은 viewport 높이만큼 content를 채운다(미게시)
 - 입력 폼 Native Sheet는 `keyboardAvoidance`와 `scrollable`을 함께 켜고, 제품의 키보드 listener·maxHeight·
   중첩 ScrollView를 지운다. 본문이 FlatList 등 가상화 목록이면 `scrollable={false}`로 둔다.
 - 저장 버튼은 `footer`에 둔다. 저장 중에는 `busy`로 닫기를 막는다.
+- `scrollable` 본문은 저장을 눌러 새로 생긴 오류 가운데 맨 위 것이 가려져 있으면 그 문구까지 스크롤한다(Native, 개발 소스·미게시). 키보드가 뜬 채 저장하면 고르지 않은 칸과 이유가 버튼 아래에 가려 아무 일도 없는 것처럼 보였다(2026-12-30 Utilverse QA). 다른 칸으로 옮겨 쓰는 중에 앞 칸의 오류가 생기면 움직이지 않는다. 제품은 칸의 `error`만 주고 따로 스크롤하지 않는다.
 - 키보드가 시트에 붙어 있는 동안 본문을 아래로 끌면 시트가 아니라 키보드가 내려간다. 키보드가 내려간 뒤의 다음 끌기가 지금처럼 시트를 닫는다. 손잡이·머리 줄을 끌면 키보드가 있어도 시트가 움직인다(시트의 손잡이). 사용자는 키보드를 내리려고 끌었는데 시트가 닫히기 시작했다(2026-12-16 Utilverse QA). 제품이 본문에 따로 키보드 닫기 제스처를 붙이지 않는다(개발 소스·미게시).
 - 입력 시트에는 키보드를 닫는 길이 있어야 한다. iOS 숫자 패드는 return 키가 없어 숫자를 친 뒤 키보드를 내릴 수 없었다(2026-12-16 Utilverse QA). 앱 루트 Provider에 `keyboardDoneLabel`을 주면 HJM 숫자 입력 위에 완료 키가 붙는다([DesignSystemProvider](design-system-provider.md)). 제품이 시트 안에 따로 "완료" 버튼이나 키보드 listener를 만들지 않는다.
 - 닫힌 뒤 다른 modal을 열거나 화면 이동은 `onDismissComplete`에서 한다. 두 modal을 동시에 띄우지 않는다.

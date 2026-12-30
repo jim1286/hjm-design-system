@@ -2,9 +2,9 @@ import type { ComponentRef } from "react";
 import { withAlpha, type ThemeColors } from "@hjmds/design-contracts/colors";
 import { easing, motion, radius as radiusTokens } from "@hjmds/design-contracts/foundations";
 import { fieldRecipe, resolveFieldFrameState, type FieldFrameState } from "@hjmds/design-contracts/recipes/base";
-import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
-import { FieldInvalidContext } from "./slot-contexts.js";
+import { FieldErrorRevealContext, FieldInvalidContext } from "./slot-contexts.js";
 import { webOnly } from "./web-a11y.js";
 import { Text } from "../primitives.js";
 import { useHjmNativeTheme } from "../provider.js";
@@ -18,16 +18,30 @@ export function useFieldErrorAnnouncement(error: string | undefined) {
   useEffect(() => { if (error && Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(error); }, [error]);
 }
 
+/** Tells the Sheet body around the field of an error that comes up. One the field opened with moves nothing. */
+export function useFieldErrorReveal(error: string | undefined) {
+  const line = useRef<ComponentRef<typeof Text>>(null);
+  const reveal = useContext(FieldErrorRevealContext);
+  const invalid = Boolean(error);
+  const was = useRef(invalid);
+  useLayoutEffect(() => {
+    if (invalid && !was.current) reveal?.(line.current);
+    was.current = invalid;
+  }, [invalid, reveal]);
+  return line;
+}
+
 export function FieldMessage({ error, supportText, descriptionAlign = "start" }: Readonly<{ error?: string; supportText?: string; descriptionAlign?: "start" | "end" }>) {
   const { colors, environment } = useHjmNativeTheme();
   useFieldErrorAnnouncement(error);
+  const line = useFieldErrorReveal(error);
   if (!error && !supportText) return null;
   // The hint stays beside an error, as Web (field.md): it is the text that says how to clear it. Native replaced it.
   return <>
     {supportText ? <Text
       style={{ color: colors[fieldRecipe.support.hintColor], ...(descriptionAlign === "end" ? { textAlign: environment.direction === "rtl" ? "left" as const : "right" as const, alignSelf: "stretch" as const } : {}) }}
       tone="muted" variant={fieldRecipe.support.textVariant}>{supportText}</Text> : null}
-    {error ? <Text accessibilityLiveRegion="assertive" style={{ color: colors[fieldRecipe.support.errorColor] }}
+    {error ? <Text ref={line} accessibilityLiveRegion="assertive" style={{ color: colors[fieldRecipe.support.errorColor] }}
       tone="danger" variant={fieldRecipe.support.textVariant}>{error}</Text> : null}
   </>;
 }
