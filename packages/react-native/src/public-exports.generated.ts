@@ -532,6 +532,9 @@ export const publicExportEntries = {
   PasswordRulesField: [
     "./task-controls"
   ],
+  PatternBoard: [
+    "./pattern-board"
+  ],
   PendingContent: [
     "./feedback"
   ],

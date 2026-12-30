@@ -25,7 +25,8 @@
 | 대등한 동작 2~4개 | [QuickActions](quick-actions.md) |
 | 손가락으로 칸을 따라 끌기(한붓그리기·낱말 찾기·쓸어 칠하기) | [CellTrace](cell-trace.md) |
 | 여러 칸을 덮는 조각이나 말을 집어 다른 자리로 옮기기 | [PieceBoard](piece-board.md) |
-| 칸이 100개를 넘는 그림판·지도 | 제품 캔버스 |
+| 칸마다 색 하나뿐인 큰 도안(비즈·코바늘·십자수, 최대 40×40) | [PatternBoard](pattern-board.md) |
+| 그 밖에 칸이 100개를 넘는 그림판·지도 | 제품 캔버스 |
 
 ## 공개 이름과 import
 

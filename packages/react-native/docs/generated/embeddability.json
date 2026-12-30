@@ -4675,6 +4675,21 @@
       }
     },
     {
+      "subpath": "./pattern-board",
+      "name": "PatternBoard",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-gesture-handler"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./piece-board",
       "name": "PieceBoard",
       "presentation": "none",

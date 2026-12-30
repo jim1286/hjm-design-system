@@ -595,6 +595,12 @@
       "import": "./dist/piece-board.js",
       "default": "./dist/piece-board.js"
     },
+    "./components/pattern-board": {
+      "types": "./dist/pattern-board.d.ts",
+      "react-native": "./dist/pattern-board.js",
+      "import": "./dist/pattern-board.js",
+      "default": "./dist/pattern-board.js"
+    },
     "./components/scratch-reveal": {
       "types": "./dist/scratch-reveal.d.ts",
       "react-native": "./dist/scratch-reveal.js",

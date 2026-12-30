@@ -4098,6 +4098,15 @@
         "role": "supplemental"
       },
       {
+        "name": "PatternBoard",
+        "source": "packages/react-native/src/pattern-board.tsx",
+        "entries": [
+          "./pattern-board"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "PendingContent",
         "source": "packages/react-native/src/internal/pending-content.tsx",
         "entries": [

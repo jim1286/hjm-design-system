@@ -87,6 +87,9 @@ const supplemental = new Set([
   // 2026-12-30 Utilverse parts, Native Beta, own subpath: TouchPicker (people put a finger each on one pad and one is picked;
   // SpinWheel picks from a list of names, and every other touch part follows one finger).
   "TouchPicker",
+  // 2026-12-30 Utilverse parts, Native Beta, own subpath: PatternBoard (a pattern of up to 1,600 coloured cells as one picture
+  // and one painted window; CellGrid and CellTrace stop at 100 cells, each a View of its own).
+  "PatternBoard",
   // 2026-12-23 redesign, Beta, own subpaths: ProportionBar (one total split into parts; Progress is one value, BarChart has
   // axes), JourneyProgress (a traveller on a line, guessed or observed), RefreshingContent, and the compositions SheetSteps,
   // CompletionScreen and ListMotion/ListMotionRow (SortableCollection owns dragging).
