@@ -608,7 +608,10 @@ export type CommentThreadScreenProps = Base & {items:readonly CommentThreadItem[
   * `commentThreadRecipe.replyPageSize` at a time). Without it the branch keeps the earlier show-all behaviour.
   */
  moreRepliesLabel?(remaining:number):string;
- /** A reply that must stay shown even past the opened page (just sent, opened from a notification); expansion stays product-controlled. */
+ /**
+  * A reply that must stay shown even past the opened page (just sent, opened from a notification); expansion stays
+  * product-controlled. The thread scrolls to it once, when it is drawn out of view.
+  */
  revealedReplyId?:string};
 export type CommentThreadRowProps = Readonly<{ layoutStyle?: ScreenLayoutProps["layoutStyle"]; item: CommentThreadItem; onLike(id: string): void; onReply(id: string): void; replyLabel: string; commentMenu?: CommentMenu }>;
 /** Quiet secondary actions (reply, expand) read as muted copy beside the body, not as filled buttons. */
@@ -666,8 +669,33 @@ export function CommentThreadRow({ item, onLike, onReply, replyLabel, layoutStyl
 }
 
 /** Controlled thread: server ordering, permission checks and receipt-based draft clearing belong to the product. */
-export function CommentThreadScreen({items,expandedIds,onExpandedChange,onLike,onReply,replyLabel,repliesLabel,composer,threadHeader,threadFooter,commentMenu,moreRepliesLabel,revealedReplyId,...screen}:CommentThreadScreenProps){
+/**
+ * Brings the revealed reply into the thread's view, once per id: one just sent came in under the composer, and nothing
+ * on the page said it was sent (2026-12-30 Utilverse QA). A reply already in view moves nothing.
+ */
+function RevealedReply({ id, revealed, body, children }: Readonly<{ id: string; revealed: { current: string | undefined }; body: { readonly current: ComponentRef<typeof ScrollView> | null }; children: ReactNode }>) {
+  const { environment: { reducedMotion } } = useHjmNativeTheme();
+  const host = useRef<ComponentRef<typeof View>>(null);
+  const reveal = () => {
+    const scroll = body.current, content = scroll?.getInnerViewRef?.(), frame = scroll?.getNativeScrollRef?.();
+    if (revealed.current === id || !scroll || !content || !frame || !host.current?.measureLayout) return;
+    revealed.current = id;
+    // Where it stands in the content, then how much of the content is on screen: both are native reads.
+    host.current.measureLayout(content, (_x, top, _width, height) => {
+      host.current?.measureInWindow((_wx, shownTop) => frame.measureInWindow((_fx, frameTop, _fw, frameHeight) => {
+        if (shownTop < frameTop) scroll.scrollTo({ y: Math.max(0, top), animated: !reducedMotion });
+        else if (shownTop + height > frameTop + frameHeight) scroll.scrollTo({ y: Math.max(0, top + height + commentThreadRecipe.rowGap - frameHeight), animated: !reducedMotion });
+      }));
+    });
+  };
+  return <View ref={host} collapsable={false} onLayout={reveal}>{children}</View>;
+}
+
+export function CommentThreadScreen({items,expandedIds,onExpandedChange,onLike,onReply,replyLabel,repliesLabel,composer,threadHeader,threadFooter,commentMenu,moreRepliesLabel,revealedReplyId,scrollRef,...screen}:CommentThreadScreenProps){
  validateCommentThread(items);
+ const body=useRef<ComponentRef<typeof ScrollView>|null>(null);
+ const revealed=useRef<string|undefined>(undefined);
+ const shareBody=(scroll:ComponentRef<typeof ScrollView>|null)=>{body.current=scroll;if(typeof scrollRef==="function")scrollRef(scroll);else if(scrollRef)scrollRef.current=scroll;};
  // How far the reader opened each branch is presentation state; data, ordering and expansion stay with the product.
  const [openedReplies,setOpenedReplies]=useState<Readonly<Record<string,number>>>({});
  // Index replies once; rescanning every item for each root makes long threads quadratic.
@@ -678,9 +706,10 @@ export function CommentThreadScreen({items,expandedIds,onExpandedChange,onLike,o
   else {const siblings=repliesByParent.get(item.parentId);if(siblings)siblings.push(item);else repliesByParent.set(item.parentId,[item]);}
  }
  const row=(item:CommentThreadItem)=><CommentThreadRow key={item.id} item={item} onLike={onLike} onReply={onReply} replyLabel={replyLabel} {...(commentMenu===undefined?{}:{commentMenu})}/>;
+ const replyRow=(item:CommentThreadItem)=>item.id===revealedReplyId?<RevealedReply key={item.id} id={item.id} revealed={revealed} body={body}>{row(item)}</RevealedReply>:row(item);
  // Product context belongs in the same scroll body as comments. Putting a tall
  // overview in the fixed header forced a second scroll region in Spint (2026-10-08).
- return <ScreenLayout {...screen} footer={!screen.state||screen.state.kind==="ready"||screen.state.kind==="empty"?composer:null}><Stack gap="lg">{threadHeader}<View style={{gap:commentThreadRecipe.rowGap}}>{roots.map(item=>{const replies=repliesByParent.get(item.id)??[];const total=item.repliesCount;if(total!==undefined&&(!Number.isSafeInteger(total)||total<0))throw new RangeError("CommentThreadItem repliesCount must be nonnegative");const count=Math.max(replies.length,total??0);return <View key={item.id} style={{gap:commentThreadRecipe.rowGap}}>{row(item)}{count||item.repliesNotice||item.repliesFooter?<View style={{gap:commentThreadRecipe.rowGap,marginStart:commentThreadRecipe.replyIndent}}><CommentTextAction label={repliesLabel(count,expanded.has(item.id))} expanded={expanded.has(item.id)} onPress={()=>onExpandedChange(item.id)}/>{expanded.has(item.id)?<>{item.repliesNotice}{(()=>{if(!moreRepliesLabel)return replies.map(row);const visible=openedReplies[item.id]??commentThreadRecipe.replyPageSize;const page=resolveCommentReplyPage({loaded:replies.length,total:count,visible,revealIndex:replies.findIndex(reply=>reply.id===revealedReplyId),canFetch:item.repliesPage!==undefined});return <>{replies.slice(0,page.shown).map(row)}{page.more?<CommentTextAction label={moreRepliesLabel(page.remaining)} disabled={page.more==="fetch"&&!!item.repliesPage?.pending} onPress={()=>{setOpenedReplies(current=>({...current,[item.id]:page.shown+commentThreadRecipe.replyPageSize}));if(page.more==="fetch")item.repliesPage?.onLoadMore();}}/>:null}</>;})()}{item.repliesFooter}</>:null}</View>:null}</View>;})}</View>{threadFooter}</Stack></ScreenLayout>;
+ return <ScreenLayout {...screen} scrollRef={shareBody} footer={!screen.state||screen.state.kind==="ready"||screen.state.kind==="empty"?composer:null}><Stack gap="lg">{threadHeader}<View style={{gap:commentThreadRecipe.rowGap}}>{roots.map(item=>{const replies=repliesByParent.get(item.id)??[];const total=item.repliesCount;if(total!==undefined&&(!Number.isSafeInteger(total)||total<0))throw new RangeError("CommentThreadItem repliesCount must be nonnegative");const count=Math.max(replies.length,total??0);return <View key={item.id} style={{gap:commentThreadRecipe.rowGap}}>{row(item)}{count||item.repliesNotice||item.repliesFooter?<View style={{gap:commentThreadRecipe.rowGap,marginStart:commentThreadRecipe.replyIndent}}><CommentTextAction label={repliesLabel(count,expanded.has(item.id))} expanded={expanded.has(item.id)} onPress={()=>onExpandedChange(item.id)}/>{expanded.has(item.id)?<>{item.repliesNotice}{(()=>{if(!moreRepliesLabel)return replies.map(replyRow);const visible=openedReplies[item.id]??commentThreadRecipe.replyPageSize;const page=resolveCommentReplyPage({loaded:replies.length,total:count,visible,revealIndex:replies.findIndex(reply=>reply.id===revealedReplyId),canFetch:item.repliesPage!==undefined});return <>{replies.slice(0,page.shown).map(replyRow)}{page.more?<CommentTextAction label={moreRepliesLabel(page.remaining)} disabled={page.more==="fetch"&&!!item.repliesPage?.pending} onPress={()=>{setOpenedReplies(current=>({...current,[item.id]:page.shown+commentThreadRecipe.replyPageSize}));if(page.more==="fetch")item.repliesPage?.onLoadMore();}}/>:null}</>;})()}{item.repliesFooter}</>:null}</View>:null}</View>;})}</View>{threadFooter}</Stack></ScreenLayout>;
 }
 
 export type ProfileSummaryProps = Readonly<{

@@ -95,6 +95,7 @@ import { Pressable } from "react-native";
 | `title` (Web · Native canonical) | `string` | 없음 | 미게시(2026-12-18). 누른 대상의 이름을 항목 위에 흐린 한 줄(`menuRecipe.title`: `label` 글자, 좌우 `spacing.md` 16 · 위아래 `spacing.xs` 8, 넘치면 말줄임)로 보인다. 항목이 아니라 눌리지 않고 키보드 이동·타이핑 검색에서도 건너뛴다. Native는 화면 읽기 도구가 머리글로 읽고, Web은 메뉴 이름(`accessibilityLabel`)이 이미 있으니 장식으로 둔다. 여러 대상이 한 화면에 있어 메뉴만 보고 무엇에 대한 행동인지 알 수 없을 때(격자의 타일·폴더) 쓴다 |
 | Native `onOpenChange` | `(open: boolean) => void` | — | OS 메뉴가 열리고 닫힐 때 |
 | Native canonical `open` · `anchorY` | `boolean` · `number` | 없음(비제어) | 미게시(2026-12-08). `open`을 주면 제어형이다: 자식에 `onLongPress`를 붙이지 않고 `open`·`onOpenChange`로만 여닫는다. 접근성 동작("메뉴")은 그대로 자식에 붙어 `onOpenChange(true)`를 부른다. `anchorY`는 메뉴를 여는 창 기준 y(놓은 지점), 없으면 창 가운데. 제품 제스처 host가 "들었다가 뗄 때" 메뉴를 여는 경우(유틸버스 홈 폴더 설계 H1)에 쓰며, 가짜 이벤트로 `onLongPress`를 부르지 않는다 |
+| Native canonical `anchorX` | `number` | 없음(읽기 시작 쪽 여백) | 미게시(2026-12-30). 제어형 메뉴를 거는 창 기준 x. 창 가운데보다 오른쪽이면 메뉴 오른쪽 끝이, 왼쪽이면 왼쪽 끝이 그 자리에 오고 화면 여백 안에 머문다. 위쪽 끝의 ＋처럼 버튼이 여는 메뉴에 버튼의 바깥쪽 끝을 준다 |
 | Web `layoutStyle` | 배치 전용 style | — | 영역 래퍼(흐름 안)에 붙는다. 떠 있는 메뉴는 배치하지 않는다 |
 | Web `className` | `string` | — | 영역 래퍼 |
 
