@@ -112,6 +112,7 @@ import { DatePicker } from "@hjmds/react-native/date-picker";
 | `descriptor.focusedMonth` / `defaultFocusedMonth` / `onFocusedMonthChange` | `YYYY-MM` · `(month: string, reason: "previous" \| "next" \| "jump") => void` | — | 표시 달. 제어 또는 비제어 한 쌍만 쓴다. 달 함수 `grid`에 비제어면 DatePicker가 달을 들고 넘길 때 `onFocusedMonthChange`로 알린다 |
 | `descriptor.disabled` · `readOnly` | `boolean` | `false` | 트리거를 열지 않고 모든 날짜 셀을 비활성으로 그린다. `disabled`는 라벨과 트리거 줄을 `fieldRecipe.disabledOpacity`(0.6)로 흐리고 도움말·오류는 그대로 둔다([Field](field.md)) |
 | `required`(미게시, 2026-12-30) | `boolean` | `false` | 보이는 라벨에 다른 입력칸과 같은 `*`를 붙인다. 채웠는지는 제품이 확인하고 `error`로 알린다 |
+| `clearable`(미게시, 2026-12-30) | `boolean` | `true` | `false`면 값이 있어도 지우기 버튼을 그리지 않는다. 늘 날짜가 있어야 하는 칸(기록한 날·시작일)에 쓴다. 다른 날을 고르면 그대로 바뀐다 |
 | `descriptor.invalid` · `error` | `boolean` · 오류 문구(Web `ReactNode`, Native `string`) | — | 둘 중 하나가 있으면 오류 테두리 |
 | `monthLabel` | `string` 또는 `(month: string) => string` | — (필수) | 제품이 포맷한 달 제목. 달 함수 `grid`에 비제어면 함수여야 한다(아니면 `TypeError`) |
 | `composeAccessibleName` | `(info: { date, isToday, isSelected, disabled, content? }) => string` | — (필수) | 셀 이름 |

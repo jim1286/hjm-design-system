@@ -71,6 +71,8 @@ export type DatePickerProps<Content = unknown> = Readonly<{
   /** Names of the paging buttons when the picker pages itself; by default each is named by the month it opens. */
   monthNavigationLabels?: DatePickerMonthNavigationLabels;
   clearLabel: string;
+  /** `false` leaves the ✕ out of a field that always holds a date (default `true`). Choosing another day still changes it. */
+  clearable?: boolean;
   closeLabel: string;
   size?: DatePickerSize;
   /** Marks the visible label with *, as the other fields do. The product decides and checks what a form needs. */
@@ -99,6 +101,7 @@ export function DatePicker<Content>({
   nextMonth,
   monthNavigationLabels,
   clearLabel,
+  clearable = true,
   closeLabel,
   size = "medium",
   required = false,
@@ -204,14 +207,14 @@ export function DatePicker<Content>({
           ref={returnFocusRef}
           style={({ pressed }) => ({ ...frame.style, flex: 1, gap: spacing.xs, opacity: pressed ? opacityToken.pressed : 1,
             // The clear button sits inside the frame, as Web, so picking a date never changes the frame's width.
-            ...(selectedDate === null ? {} : { paddingEnd: clearEnd + clearTarget }) })}
+            ...(selectedDate === null || !clearable ? {} : { paddingEnd: clearEnd + clearTarget }) })}
         >
           <LucideGlyph icon={CalendarIcon} size={glyph[datePickerRecipe.sizes[size].glyph]} color={colors.textMuted} />
           <Text
               fontRole="ui" variant={datePickerRecipe.sizes[size].textVariant} style={{ flex: 1, minWidth: 0, color: descriptor.displayValue === null ? colors.textMuted : colors.textBody }}>{triggerText}</Text>
           {frame.ring}
         </Pressable>
-        {selectedDate === null ? null : (
+        {selectedDate === null || !clearable ? null : (
           <View pointerEvents="box-none" style={{ bottom: 0, end: fieldRecipe.borderWidth + clearEnd, justifyContent: "center", position: "absolute", top: 0 }}>
           <IconButton label={clearLabel} tone="ghost" disabled={descriptor.disabled === true || descriptor.readOnly === true} onPress={() => commit(null, "clear")}>
             <LucideGlyph icon={X} size={glyph.sm} color={colors.textMuted} />

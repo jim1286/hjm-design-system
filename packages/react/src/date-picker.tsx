@@ -57,6 +57,8 @@ export type DatePickerProps<Content = unknown> = Readonly<{
   /** Names of the paging buttons when the picker pages itself; by default each is named by the month it opens. */
   monthNavigationLabels?: DatePickerMonthNavigationLabels;
   clearLabel: string;
+  /** `false` leaves the ✕ out of a field that always holds a date (default `true`). Choosing another day still changes it. */
+  clearable?: boolean;
   closeLabel: string;
   size?: DatePickerSize;
   /** Marks the visible label with *, as the other fields do. The product decides and checks what a form needs. */
@@ -82,6 +84,7 @@ export function DatePicker<Content>({
   nextMonth,
   monthNavigationLabels,
   clearLabel,
+  clearable = true,
   closeLabel,
   size = "medium",
   required = false,
@@ -271,7 +274,7 @@ export function DatePicker<Content>({
           <Icon name="calendar" size={datePickerRecipe.sizes[size].glyph} />
           <span data-placeholder={descriptor.displayValue === null || undefined}>{triggerText}</span>
         </button>
-        {selectedDate === null ? null : (
+        {selectedDate === null || !clearable ? null : (
           <IconButton label={clearLabel} tone="ghost" className="hjm-date-picker__clear" disabled={descriptor.disabled || descriptor.readOnly} onClick={() => commit(null, "clear")}><Icon name="close" size={datePickerRecipe.sizes[size].glyph} /></IconButton>
         )}
         {visible ? (
