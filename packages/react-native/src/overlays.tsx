@@ -106,6 +106,10 @@ function ModalInteractionBoundary({ visible, onTouchStart, children }: { visible
     accessibilityElementsHidden={!visible}
     importantForAccessibility={visible ? "auto" : "no-hide-descendants"}
     pointerEvents={visible ? "auto" : "none"}
+    // `pointerEvents` holds only once the native view has it. A second press on a save button that closes its sheet can
+    // start before that, and saved twice (2026-12-30 Utilverse, two of two on a busy machine); this answers in the
+    // render that closed it.
+    onStartShouldSetResponderCapture={() => !visible}
     style={{ flex: 1 }}
   >{children}</View>;
 }
