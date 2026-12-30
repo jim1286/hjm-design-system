@@ -1716,9 +1716,9 @@ function ChoiceGroupFrame({
   const groupedCard = presentation === "grouped" ? selectionGroupRecipe.grouped.surfaces[groupedSurface ?? "card"] : null;
   const vertical = !(orientation === "horizontal" && theme.environment.textScale < 1.6);
   const metrics = selectionControlRecipe.sizes[size];
-  // Between stacked grouped rows: a rule from the label's start (row padding + mark + gap) to the trailing edge.
+  // Between stacked grouped rows: a rule from the label's start (row padding + mark + gap) to the trailing padding, as a List draws.
   const separator = presentation === "grouped" && vertical ? <View accessible={false} importantForAccessibility="no-hide-descendants"
-    style={{ height: selectionGroupRecipe.grouped.separator.width, marginStart: metrics.paddingHorizontal + metrics.control + metrics.gap,
+    style={{ height: selectionGroupRecipe.grouped.separator.width, marginStart: metrics.paddingHorizontal + metrics.control + metrics.gap, marginEnd: metrics.paddingHorizontal,
       backgroundColor: resolveColorReference(selectionGroupRecipe.grouped.separator.color, theme.palette) }} /> : null;
   const rows = separator ? Children.toArray(children).map((child, index) => <Fragment key={index}>{index > 0 ? separator : null}{child}</Fragment>) : children;
   useFieldErrorAnnouncement(error);

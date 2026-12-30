@@ -1099,8 +1099,8 @@
    the label's start (row padding + indicator + gap), the iOS grouped list rule. */
 :is(.hjm-radio-group, .hjm-checkbox-group)[data-grouped-surface="none"] :is(.hjm-radio-group__items, .hjm-checkbox-group__items) { border: 0; border-radius: 0; background: transparent; }
 :is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="grouped"]:not([data-orientation="horizontal"]) :is(.hjm-radio-group__items, .hjm-checkbox-group__items) > * + * { position: relative; }
-:is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="grouped"]:not([data-orientation="horizontal"]) :is(.hjm-radio-group__items, .hjm-checkbox-group__items) > * + *::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: calc(var(--hjm-space-md) + 24px + var(--hjm-space-sm)) 0; border-block-start: 1px solid var(--hjm-color-border); pointer-events: none; }
-:is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="grouped"][data-size="small"]:not([data-orientation="horizontal"]) :is(.hjm-radio-group__items, .hjm-checkbox-group__items) > * + *::before { inset-inline-start: calc(var(--hjm-space-sm) + 20px + var(--hjm-space-xs)); }
+:is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="grouped"]:not([data-orientation="horizontal"]) :is(.hjm-radio-group__items, .hjm-checkbox-group__items) > * + *::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: calc(var(--hjm-space-md) + 24px + var(--hjm-space-sm)) var(--hjm-space-md); border-block-start: 1px solid var(--hjm-color-border); pointer-events: none; }
+:is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="grouped"][data-size="small"]:not([data-orientation="horizontal"]) :is(.hjm-radio-group__items, .hjm-checkbox-group__items) > * + *::before { inset-inline: calc(var(--hjm-space-sm) + 20px + var(--hjm-space-xs)) var(--hjm-space-sm); }
 
 .hjm-switch { display: inline-flex; align-items: center; gap: var(--hjm-space-sm); min-block-size: var(--hjm-switch-row-min-height); padding: 0; border: 0; color: inherit; background: transparent; font: inherit; cursor: pointer; }
 /* Disabled switch colors preserve on/off contrast; row opacity would erase state

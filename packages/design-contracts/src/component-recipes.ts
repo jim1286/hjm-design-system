@@ -336,7 +336,8 @@ export const selectionGroupRecipe = {
    * bordered canvas card, as Web always drew it; Native drew none until 2026-12-07, so grouped rows floated on the
    * page (Utilverse 신고 reasons). `none` is for a group whose host already is the card (a product grouped card, a
    * sheet section): the group then draws only its rows. The separator is indented to the label's start, the iOS
-   * grouped list rule, so the selection marks stand in one uninterrupted column.
+   * grouped list rule, so the selection marks stand in one uninterrupted column, and ends at the row's own padding as
+   * a List's does (2026-12-30: it ran into the card's border).
    */
   grouped: {
     surfaces: {
