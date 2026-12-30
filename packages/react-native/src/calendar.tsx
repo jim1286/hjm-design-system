@@ -33,6 +33,11 @@ export type CalendarProps<Content = unknown> = Readonly<{
    * height. It is decoration; `composeAccessibleName` says what the day holds.
    */
   isMarked?: (date: string) => boolean;
+  /**
+   * Several days at once (a duty roster's dates): each is filled like the selected day, so weeks keep one height. Give
+   * `descriptor.selectedDate` null and toggle your own set in `onSelectionChange`, which then fires on every press.
+   */
+  isPicked?: (date: string) => boolean;
   size?: CalendarSize;
   /** Shows one week with a handle that unfolds the month in place (see `CalendarFold`). */
   fold?: CalendarFold;
@@ -49,7 +54,7 @@ export type CalendarProps<Content = unknown> = Readonly<{
 
 // UI control labels keep the ui font even when their metric variant is body; content still uses reading.
 export function Calendar<Content>({ descriptor: given, composeAccessibleName, previousMonth, nextMonth,
-  renderCellContent, isMarked, size = "medium", fold, monthLabelVisibility = "visible", ref, layoutStyle }: CalendarProps<Content>) {
+  renderCellContent, isMarked, isPicked, size = "medium", fold, monthLabelVisibility = "visible", ref, layoutStyle }: CalendarProps<Content>) {
   const descriptor = readCalendarSelection(given);
   if (descriptor !== given) warnUnreadValue("Calendar", given.selectedDate ?? given.defaultSelectedDate);
   validateCalendarDescriptor(descriptor);
@@ -121,7 +126,7 @@ export function Calendar<Content>({ descriptor: given, composeAccessibleName, pr
             ? <View accessible={false} key={`filler-${column}`} style={{ ...columnStyle, minHeight: diameter }} />
             : (() => {
               const range = paint?.(cell.date);
-              const filled = range ? range.edge : cell.isSelected;
+              const filled = range ? range.edge : cell.isSelected || Boolean(isPicked?.(cell.date));
               const cap = indicatorDiameter / 2;
               return <Pressable key={cell.date} ref={(node) => { if (node) targets.current.set(cell.date, node); else targets.current.delete(cell.date); }}
               accessibilityRole="button" accessibilityLabel={cell.accessibleName}

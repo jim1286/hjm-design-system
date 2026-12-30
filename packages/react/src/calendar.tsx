@@ -32,6 +32,11 @@ export type CalendarProps<Content = unknown> = Readonly<{
    * hidden from assistive tech, so say it in `composeAccessibleName`.
    */
   isMarked?: (date: string) => boolean;
+  /**
+   * Several days at once (a duty roster's dates): each is filled like the selected day, so weeks keep one height. Give
+   * `descriptor.selectedDate` null and toggle your own set in `onSelectionChange`, which then fires on every press.
+   */
+  isPicked?: (date: string) => boolean;
   size?: CalendarSize;
   /** Shows one week with a handle that unfolds the month in place (see `CalendarFold`). */
   fold?: CalendarFold;
@@ -46,7 +51,7 @@ export type CalendarProps<Content = unknown> = Readonly<{
 
 /** Inline single-date grid shared with DatePicker; month data remains product-owned. */
 export function Calendar<Content>({ descriptor: given, composeAccessibleName, previousMonth, nextMonth,
-  onNavigateBeyondGrid, renderCellContent, isMarked, size = "medium", fold, monthLabelVisibility = "visible", autoFocus = false, className, layoutStyle, ref }: CalendarProps<Content>) {
+  onNavigateBeyondGrid, renderCellContent, isMarked, isPicked, size = "medium", fold, monthLabelVisibility = "visible", autoFocus = false, className, layoutStyle, ref }: CalendarProps<Content>) {
   const descriptor = readCalendarSelection(given);
   validateCalendarDescriptor(descriptor);
   for (const action of [previousMonth, nextMonth]) {
@@ -106,7 +111,7 @@ export function Calendar<Content>({ descriptor: given, composeAccessibleName, pr
       {headerEnd}
     </div>
     <div className="hjm-calendar__viewport">
-      <div role="grid" id={gridId} aria-labelledby={titleId} className="hjm-calendar__grid">
+      <div role="grid" id={gridId} aria-labelledby={titleId} aria-multiselectable={isPicked ? true : undefined} className="hjm-calendar__grid">
         <div role="row" className="hjm-calendar__week">
           {descriptor.grid.weekdayLabels.map((label, index) => <span role="columnheader" className="hjm-calendar__weekday" key={index}>{label}</span>)}
         </div>
@@ -115,7 +120,7 @@ export function Calendar<Content>({ descriptor: given, composeAccessibleName, pr
             ? <span role="gridcell" aria-hidden="true" key={`filler-${column}`} />
             : (() => {
               const range = rangePaint?.paint(cell.date);
-              const filled = range ? range.edge : cell.isSelected;
+              const filled = range ? range.edge : cell.isSelected || Boolean(isPicked?.(cell.date));
               return <button type="button" role="gridcell" key={cell.date} className="hjm-calendar__day"
               data-date={cell.date} data-focus-date={cell.date === active || undefined}
               data-today={cell.isToday || undefined} data-selected={filled || undefined}
