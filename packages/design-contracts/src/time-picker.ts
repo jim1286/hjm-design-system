@@ -31,6 +31,8 @@ export type TimePickerOptions = Readonly<{
   isTimeUnavailable?: (value: string) => boolean;
   disabled?: boolean;
   readOnly?: boolean;
+  /** Marks the visible field label with *, as the other fields do. The product decides and checks what a form needs. */
+  required?: boolean;
   description?: string;
   error?: string;
 }>;

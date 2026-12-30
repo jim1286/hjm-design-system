@@ -29,7 +29,7 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...giv
   const props = { ...given, value: readTimePickerValue(given.value), selectionStyle };
   if (props.value === null && given.value != null) warnUnreadValue("TimePicker", given.value);
   validateTimePicker(props);
-  const { value, onValueChange, labels, disabled, readOnly, description, error, presentation = "field", layoutStyle, safeAreaInsets } = props;
+  const { value, onValueChange, labels, disabled, readOnly, required = false, description, error, presentation = "field", layoutStyle, safeAreaInsets } = props;
   const { colors, environment } = useHjmNativeTheme();
   const [open, setOpen] = useState(false), [draft, setDraft] = useState(() => timePickerDraft(value));
   /** The draft as of the last scroll event, which a confirmation can read before that event's render. */
@@ -92,7 +92,7 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...giv
   return <View style={[{ gap: fieldRecipe.label.gap }, layoutStyle]}>
     {/* fieldRecipe.disabledScope: label and control fade; the description says why it is locked, so it does not. */}
     {presentation === "inline" ? <View style={dimmed}>{panel}</View> : <>
-      <FieldLabel {...(disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {})}>{labels.label}</FieldLabel>
+      <FieldLabel required={required} {...(disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {})}>{labels.label}</FieldLabel>
       <Pressable ref={triggerRef} accessibilityRole="button" accessibilityLabel={`${labels.label}, ${shown}`} accessibilityState={{ disabled: locked, expanded: open }} disabled={locked} onPress={() => setOpen(true)}
         style={({ pressed }) => ({ ...frame.style, gap: spacing.xs, opacity: disabled ? fieldRecipe.disabledOpacity : pressed ? opacityToken.pressed : 1 })}>
         {/* Same place, size and ink as DatePicker's calendar: without it the closed field read as one to type in. */}

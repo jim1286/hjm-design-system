@@ -59,6 +59,8 @@ export type DatePickerProps<Content = unknown> = Readonly<{
   clearLabel: string;
   closeLabel: string;
   size?: DatePickerSize;
+  /** Marks the visible label with *, as the other fields do. The product decides and checks what a form needs. */
+  required?: boolean;
   description?: ReactNode;
   error?: ReactNode;
   onNavigateBeyondGrid?: (detail: CalendarOverflow, focusDate: CalendarHandle["focusDate"]) => void;
@@ -82,6 +84,7 @@ export function DatePicker<Content>({
   clearLabel,
   closeLabel,
   size = "medium",
+  required = false,
   description,
   error,
   renderCellContent,
@@ -246,7 +249,7 @@ export function DatePicker<Content>({
         if (open && dialogRef.current && !field.contains(next ?? document.activeElement)) requestOpen(false, "blur");
       });
     }} data-disabled={descriptor.disabled || undefined} data-invalid={descriptor.invalid || error !== undefined || undefined} data-size={size}>
-      {descriptor.label === undefined ? null : <span className="hjm-date-picker__label">{descriptor.label}</span>}
+      {descriptor.label === undefined ? null : <span className="hjm-date-picker__label">{descriptor.label}{required ? <span aria-hidden="true"> *</span> : null}</span>}
       {/* While open, a press on something here that takes no focus (Safari: any button) leaves it inside the field; on the
           body it would read as leaving the calendar. */}
       <div className="hjm-date-picker__anchor" tabIndex={open ? -1 : undefined} onKeyDown={(event) => {

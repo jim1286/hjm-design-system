@@ -73,6 +73,8 @@ export type DatePickerProps<Content = unknown> = Readonly<{
   clearLabel: string;
   closeLabel: string;
   size?: DatePickerSize;
+  /** Marks the visible label with *, as the other fields do. The product decides and checks what a form needs. */
+  required?: boolean;
   description?: string;
   error?: string;
   renderCellContent?: (cell: ResolvedCalendarDateCell<Content>) => ReactNode;
@@ -99,6 +101,7 @@ export function DatePicker<Content>({
   clearLabel,
   closeLabel,
   size = "medium",
+  required = false,
   description,
   error,
   renderCellContent,
@@ -190,7 +193,7 @@ export function DatePicker<Content>({
     <View style={[{ gap: fieldRecipe.label.gap }, layoutStyle]}>
       {/* fieldRecipe.disabledScope: label and trigger row fade, description and error keep full contrast.
           datePickerRecipe has no amount, so the field default applies; before 2026-10-06 nothing dimmed. */}
-      {descriptor.label === undefined ? null : <FieldLabel {...(descriptor.disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {})}>{descriptor.label}</FieldLabel>}
+      {descriptor.label === undefined ? null : <FieldLabel required={required} {...(descriptor.disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {})}>{descriptor.label}</FieldLabel>}
       <View style={{ alignItems: "center", direction: environment.direction, flexDirection: "row", opacity: descriptor.disabled ? fieldRecipe.disabledOpacity : 1 }}>
         <Pressable
           accessibilityLabel={descriptor.accessibilityLabel ?? `${label}, ${triggerText}`}

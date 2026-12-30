@@ -22,7 +22,7 @@ const clockTime = () => { const now = new Date(); return `${String(now.getHours(
 export function TimePicker({ ref, ...given }: TimePickerProps) {
   const props = { ...given, value: readTimePickerValue(given.value) };
   validateTimePicker(props);
-  const { value, onValueChange, labels, disabled, readOnly, description, error, presentation = "field", layoutStyle, className } = props;
+  const { value, onValueChange, labels, disabled, readOnly, required = false, description, error, presentation = "field", layoutStyle, className } = props;
   const [open, setOpen] = useState(false), [draft, setDraft] = useState(() => timePickerDraft(value));
   const locked = !!(disabled || readOnly);
   const firstRef = useRef<HTMLButtonElement>(null);
@@ -90,7 +90,7 @@ export function TimePicker({ ref, ...given }: TimePickerProps) {
     {presentation === "field" ? <Button disabled={locked || resolved === null} onClick={commit}>{labels.confirm}</Button> : null}
   </div>;
   return <div className={`hjm-time-picker ${className ?? ""}`} style={layoutStyle} data-disabled={disabled || undefined}>
-    {presentation === "inline" ? panel : <><span className="hjm-time-picker__label">{labels.label}</span><Popover title={labels.label} closeLabel={labels.cancel} closeIcon={<Icon name="close" />} open={open} onOpenChange={setOpen} initialFocusRef={firstRef}
+    {presentation === "inline" ? panel : <><span className="hjm-time-picker__label">{labels.label}{required ? <span aria-hidden="true"> *</span> : null}</span><Popover title={labels.label} closeLabel={labels.cancel} closeIcon={<Icon name="close" />} open={open} onOpenChange={setOpen} initialFocusRef={firstRef}
       trigger={<button type="button" className="hjm-time-picker__trigger" disabled={locked} aria-label={`${labels.label}, ${shown}`} aria-invalid={!!error}><LucideGlyph node={Clock} size={iconRecipe.sizes[datePickerRecipe.sizes.medium.glyph]} /><span data-placeholder={value === null || undefined}>{shown}</span></button>}>{panel}</Popover></>}
     {description ? <span className="hjm-time-picker__description">{description}</span> : null}
     {error ? <span role="alert" className="hjm-time-picker__error">{error}</span> : null}

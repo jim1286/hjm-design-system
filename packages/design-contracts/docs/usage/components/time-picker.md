@@ -38,7 +38,7 @@ Web은 마우스로 누르고 방향키로 옮기며 스크롤 막대가 보이�
 필수: `value: string | null`, `onValueChange(value: string | null)`,
 `labels: { label, hour, minute, placeholder, confirm, cancel }`.
 선택: `presentation`(`field` 기본/`inline`), `selectionStyle`(Native 기본 `wheel`, Web 기본 `list`), `minuteStep`(1 기본), `dayPeriod`(미게시, 2026-12-24), `isTimeUnavailable`,
-`disabled`, `readOnly`, `description`, `error`, 외부 배치용 `layoutStyle`,
+`disabled`, `readOnly`, `required`(미게시, 2026-12-30. 라벨에 `*`를 붙인다. `inline`은 라벨이 없어 그리지 않는다), `description`, `error`, 외부 배치용 `layoutStyle`,
 `ref: Ref<TimePickerHandle>`(미게시, 2026-12-23). `settle(): Promise<string | null>`은 휠이 멈춘 시각을 준다. 멈춰 있으면 바로 끝난다.
 Native `safeAreaInsets`는 단독 Sheet에 전달한다.
 
