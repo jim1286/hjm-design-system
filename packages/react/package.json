@@ -649,6 +649,11 @@
       "import": "./dist/proportion-bar.js",
       "default": "./dist/proportion-bar.js"
     },
+    "./range-bar": {
+      "types": "./dist/range-bar.d.ts",
+      "import": "./dist/range-bar.js",
+      "default": "./dist/range-bar.js"
+    },
     "./journey-progress": {
       "types": "./dist/journey-progress.d.ts",
       "import": "./dist/journey-progress.js",

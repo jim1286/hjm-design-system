@@ -925,6 +925,12 @@
       "import": "./dist/proportion-bar.js",
       "default": "./dist/proportion-bar.js"
     },
+    "./components/range-bar": {
+      "types": "./dist/range-bar.d.ts",
+      "react-native": "./dist/range-bar.js",
+      "import": "./dist/range-bar.js",
+      "default": "./dist/range-bar.js"
+    },
     "./components/journey-progress": {
       "types": "./dist/journey-progress.d.ts",
       "react-native": "./dist/journey-progress.js",

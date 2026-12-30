@@ -589,6 +589,9 @@ export const publicExportEntries = {
   RadioGroup: [
     "./inputs"
   ],
+  RangeBar: [
+    "./range-bar"
+  ],
   Rating: [
     "./rating"
   ],

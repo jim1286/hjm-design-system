@@ -21,6 +21,7 @@
 | --- | --- |
 | 숫자 지표 하나 또는 몇 개(현재 값·증감) | [Statistic](statistic.md) |
 | 진행률·완료 비율 하나 | [Progress](progress.md) |
+| 여러 줄이 한 눈금을 나눠 쓰는 최저~최고 | [RangeBar](range-bar.md) |
 | 1년 단위 날짜별 활동 밀도 | [ActivityHeatmap](activity-heatmap.md) |
 | 정확한 값을 읽고 정렬·비교해야 하는 기록 | [DataTable](data-table.md) |
 | 계열이 8개(`datavizSeriesCount`)를 넘는 비교 | [DataTable](data-table.md) — 팔레트가 순환해 색으로 구분되지 않는다 |

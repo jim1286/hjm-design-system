@@ -4953,6 +4953,17 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 /* proportionBarRecipe.content.minSegmentWidth; a container query cannot read a custom property (proportion-bar.browser.test.tsx compares them). */
 @container (min-width: 22px) { .hjm-proportion-bar__content { display: inline-flex; } }
 
+.hjm-range-bar { min-inline-size: 0; block-size: var(--hjm-range-bar-marker); padding-inline: var(--hjm-range-bar-inset); box-sizing: border-box; }
+.hjm-range-bar__scale { display: block; position: relative; block-size: 100%; }
+.hjm-range-bar__line, .hjm-range-bar__fill, .hjm-range-bar__marker { position: absolute; box-sizing: border-box; }
+.hjm-range-bar__line { inset-inline: 0; inset-block-start: calc(50% - var(--hjm-range-bar-line) / 2); block-size: var(--hjm-range-bar-line); background: var(--hjm-range-bar-line-color); }
+.hjm-range-bar__fill { inset-block-start: calc(50% - var(--hjm-range-bar-height) / 2); block-size: var(--hjm-range-bar-height); border-radius: var(--hjm-range-bar-radius); background: var(--hjm-range-bar-fill); }
+.hjm-range-bar__marker { inset-block-start: 0; inline-size: var(--hjm-range-bar-marker); block-size: var(--hjm-range-bar-marker); border: var(--hjm-range-bar-marker-border) solid var(--hjm-range-bar-marker-ink); border-radius: var(--hjm-range-bar-radius); background: var(--hjm-range-bar-marker-ground); }
+@media (forced-colors: active) {
+  .hjm-range-bar__line { background: CanvasText; forced-color-adjust: none; }
+  .hjm-range-bar__fill { background: Highlight; forced-color-adjust: none; }
+}
+
 .hjm-journey { display: flex; flex-direction: column; min-inline-size: 0; }
 /* The side windows and the carrier travel by their own width, so their boxes leave the rail and widened the page
    (2026-12-23). The rail includes half a marker at each end, so clipping it sideways cuts nothing that is drawn. */

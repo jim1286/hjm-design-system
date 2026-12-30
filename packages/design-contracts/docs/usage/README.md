@@ -181,6 +181,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [QuickActions](components/quick-actions.md) | — | 항목 상세 화면 머리 아래에 **대등한 동작 2~4개를 같은 폭의 타일 한 줄**로 둘 때 쓴다. | 2.9.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Radio](components/radio.md) | 입력 | 라디오 한 개를 제품이 직접 배치해야 할 때만 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [RadioGroup](components/radio-group.md) | 입력 | 한 화면에 펼쳐 둔 선택지 중 정확히 하나를 고를 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
+| [RangeBar](components/range-bar.md) | 데이터 표시 | 여러 줄이 **같은 눈금**을 나눠 쓰고 줄마다 최저~최고를 막대로 견줄 때 쓴다(한 주의 최저·최고 기온, 혈압 위·아래, 값의 폭). 줄 하나의 막대만 그린다. | 미게시(2.10.3 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Rating](components/rating.md) | 입력 | 정수 점수를 선택하거나 계산된 소수 평균을 읽기 전용으로 보여 줄 때 쓴다. | 1.14.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [RefreshingContent](components/refreshing-content.md) | 상태와 알림 | 이미 보이는 내용을 새로 받는 동안 **내용을 지우지 않고** 흐리게 두어 계속 읽고 누를 수 있게 할 때 쓴다(지도 조건을 바꾼 뒤의 결과 목록). | 2.10.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [RepeatableFieldGroup](components/repeatable-field-group.md) | 구성/입력과 작성 | 참여자 이름·연락처처럼 같은 입력 행을 사용자가 추가·삭제하는 묶음에 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |

@@ -4974,6 +4974,19 @@
       }
     },
     {
+      "subpath": "./range-bar",
+      "name": "RangeBar",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./rating",
       "name": "Rating",
       "presentation": "none",

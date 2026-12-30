@@ -1730,6 +1730,15 @@
         "role": "canonical"
       },
       {
+        "name": "RangeBar",
+        "source": "packages/react/src/range-bar.tsx",
+        "entries": [
+          "./range-bar"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "Rating",
         "source": "packages/react/src/rating.tsx",
         "entries": [
@@ -4272,6 +4281,15 @@
         ],
         "canonicalComponent": "RadioGroup",
         "role": "canonical"
+      },
+      {
+        "name": "RangeBar",
+        "source": "packages/react-native/src/range-bar.tsx",
+        "entries": [
+          "./range-bar"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
       },
       {
         "name": "Rating",

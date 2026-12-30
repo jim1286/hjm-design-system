@@ -94,6 +94,9 @@ const supplemental = new Set([
   // axes), JourneyProgress (a traveller on a line, guessed or observed), RefreshingContent, and the compositions SheetSteps,
   // CompletionScreen and ListMotion/ListMotionRow (SortableCollection owns dragging).
   "ProportionBar", "JourneyProgress", "RefreshingContent", "SheetSteps", "CompletionScreen", "ListMotion", "ListMotionRow",
+  // 2026-12-30, Beta, own subpath: RangeBar (one row's low to high on a scale several rows share; ProportionBar divides one
+  // total, Progress fills from zero, BarChart owns its axes and rows).
+  "RangeBar",
   // 2026-12-23 LaunchScene, Native Beta, own subpath: the shell every app's launch animation shares (clock, touch to skip,
   // leaving, reduced motion). It draws only its ground; the scene is the app's brand.
   "LaunchScene",

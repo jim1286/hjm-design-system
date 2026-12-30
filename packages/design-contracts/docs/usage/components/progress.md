@@ -23,6 +23,7 @@
 | 파일 하나의 업로드 상태·재시도 | [UploadItem](upload-item.md) |
 | 단계 이름이 있는 흐름 | [Steps](steps.md) |
 | 사용자가 값을 조절 | [Slider](slider.md) |
+| 여러 줄이 한 눈금을 나눠 쓰는 최저~최고 | [RangeBar](range-bar.md) |
 | 수치 강조 | [Statistic](statistic.md) |
 
 ## 공개 이름과 import
