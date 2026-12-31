@@ -4392,6 +4392,15 @@
         "role": "companion-or-alternative"
       },
       {
+        "name": "SceneBackdrop",
+        "source": "packages/react-native/src/scene-backdrop.tsx",
+        "entries": [
+          "./scene-backdrop"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "ScratchReveal",
         "source": "packages/react-native/src/scratch-reveal.tsx",
         "entries": [

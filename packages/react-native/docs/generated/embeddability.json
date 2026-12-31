@@ -5057,6 +5057,22 @@
       }
     },
     {
+      "subpath": "./scene-backdrop",
+      "name": "SceneBackdrop",
+      "presentation": "none",
+      "optionalPeers": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./scratch-reveal",
       "name": "ScratchReveal",
       "presentation": "none",

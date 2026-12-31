@@ -100,6 +100,12 @@
       "import": "./dist/pattern-board.js",
       "default": "./dist/pattern-board.js"
     },
+    "./scene-backdrop": {
+      "types": "./dist/scene-backdrop.d.ts",
+      "react-native": "./dist/scene-backdrop.js",
+      "import": "./dist/scene-backdrop.js",
+      "default": "./dist/scene-backdrop.js"
+    },
     "./scratch-reveal": {
       "types": "./dist/scratch-reveal.d.ts",
       "react-native": "./dist/scratch-reveal.js",

@@ -271,7 +271,7 @@
 
 ## @hjmds/react-native
 
-고유 공개 컴포넌트 및 provider 이름 275개. 재노출된 이름은 한 번만 센다.
+고유 공개 컴포넌트 및 provider 이름 276개. 재노출된 이름은 한 번만 센다.
 
 | 공개 API | 계약 | 역할 | import 경로 |
 | --- | --- | --- | --- |
@@ -478,6 +478,7 @@
 | RevealText | 별도 보조 기능 | supplemental | ./content-transition |
 | SavedItemsScreen | 별도 보조 기능 | supplemental | ./saved-items |
 | ScatterChart | Chart | companion-or-alternative | ./chart |
+| SceneBackdrop | 별도 보조 기능 | supplemental | ./scene-backdrop |
 | ScratchReveal | 별도 보조 기능 | supplemental | ./scratch-reveal |
 | ScreenHost | ScreenLayout | companion-or-alternative | ./screens |
 | ScreenLayout | ScreenLayout | canonical | ./screens |

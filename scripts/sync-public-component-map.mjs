@@ -93,6 +93,9 @@ const supplemental = new Set([
   // 2026-12-31 Utilverse parts, Native Beta, own subpath: NodeDiagram (names in boxes joined by lines and placed by the
   // component; Tree is an indented list, JourneyProgress one line).
   "NodeDiagram",
+  // 2026-12-31 Utilverse parts, Native Beta, own subpath: SceneBackdrop (rain, snow, stars… behind content, chosen by name;
+  // EffectSurface is a still glow).
+  "SceneBackdrop",
   // 2026-12-23 redesign, Beta, own subpaths: ProportionBar (one total split into parts; Progress is one value, BarChart has
   // axes), JourneyProgress (a traveller on a line, guessed or observed), RefreshingContent, and the compositions SheetSteps,
   // CompletionScreen and ListMotion/ListMotionRow (SortableCollection owns dragging).

@@ -17,6 +17,7 @@
 
 | 상황 | 대신 쓸 것 |
 | --- | --- |
+| 비·눈·별처럼 무엇인지 보이는 장면 | [SceneBackdrop](scene-backdrop.md) |
 | 일반 카드·패널 면 | [Surface](surface.md), [Card](card.md) |
 | 실제 작업(생성·분석) 진행 표시 | [ThinkingOrb](thinking-orb.md) |
 | 성공 순간의 축하 효과 | [Celebration](celebration.md) |

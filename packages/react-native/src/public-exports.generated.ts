@@ -625,6 +625,9 @@ export const publicExportEntries = {
   ScatterChart: [
     "./chart"
   ],
+  SceneBackdrop: [
+    "./scene-backdrop"
+  ],
   ScratchReveal: [
     "./scratch-reveal"
   ],
