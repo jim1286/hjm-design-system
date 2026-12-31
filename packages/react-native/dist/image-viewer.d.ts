@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 import { type ModalProps } from "react-native";
+import { type ImageViewerDismissDetail } from "./internal/viewer-dismissal.js";
 import { type ImageViewerInspection } from "./internal/image-inspection.js";
 export type { ImageViewerInspection } from "./internal/image-inspection.js";
 export { ImageViewerTrigger, type ImageViewerTriggerProps } from "./internal/image-viewer-trigger.js";
@@ -40,6 +41,12 @@ export type ImageViewerProps = {
     /** Per mounted image, including offscreen pages. Not an export approval or visibility proof. */
     onImageStatusChange?: (event: ImageViewerImageStatusEvent) => void;
     onClose: () => void;
+    /**
+     * The viewer is gone from the screen; called once for each closing, as Sheet `onDismissComplete`. Focus a field or open
+     * another overlay here, not in `onClose`: its window is still up then. Keep the viewer rendered with `open={false}`, or
+     * there is nothing left to tell. `left`: another screen is in front by now, so clean up only.
+     */
+    onDismissComplete?: (detail: ImageViewerDismissDetail) => void;
     /** Called once as the viewer opens, or starts over with other photos, with the photo it starts at; then whenever the photo changes. */
     onIndexChange?: (index: number) => void;
     safeAreaInsets: {

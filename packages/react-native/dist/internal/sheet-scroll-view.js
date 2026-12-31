@@ -5,6 +5,8 @@ import { useInnerScrollYield } from "./inner-scroll-yield.js";
 import { SheetBodyScrollContext, SheetScrollOwnershipContext } from "./sheet-body-scroll.js";
 const horizontalMarginKeys = ["marginHorizontal", "marginLeft", "marginRight", "marginStart", "marginEnd"];
 const wrapperLayoutKeys = ["flex", "flexGrow", "flexBasis", ...horizontalMarginKeys];
+// How the content container places its children, which are the pinned view's once there is one.
+const childLayoutKeys = ["gap", "rowGap", "columnGap", "alignItems", "justifyContent"];
 const noHorizontalMargins = { marginHorizontal: 0, marginLeft: 0, marginRight: 0, marginStart: 0, marginEnd: 0 };
 /** The scrollers of a Sheet's body lend their offsets to dismissal; deeper scrollers keep their own gesture. */
 export const SheetScrollView = forwardRef(function SheetScrollView({ gestureRole = "body", children, ...props }, ref) {
@@ -39,6 +41,9 @@ export const SheetScrollView = forwardRef(function SheetScrollView({ gestureRole
     const layout = StyleSheet.flatten(props.style) ?? {};
     const wrapperLayout = Object.fromEntries(wrapperLayoutKeys.flatMap(key => layout[key] === undefined ? [] : [[key, layout[key]]]));
     const movesMargins = horizontalMarginKeys.some(key => layout[key] !== undefined);
+    const content = StyleSheet.flatten(props.contentContainerStyle) ?? {};
+    // Without these the rows of a photo grid lost the gap between them, and an empty list's line its centre (2026-12-31).
+    const childLayout = Object.fromEntries(childLayoutKeys.flatMap(key => content[key] === undefined ? [] : [[key, content[key]]]));
     const ScrollHost = wiring ? Animated.ScrollView : ScrollView;
     return _jsx(View, { ...wiring?.wrapperProps, 
         // Capture runs from outer to inner: the deepest scroller decides ownership before any responder claims it.
@@ -47,6 +52,6 @@ export const SheetScrollView = forwardRef(function SheetScrollView({ gestureRole
         else
             ownership.keepScroll(); }, style: { flexShrink: 1, minHeight: 0, ...wrapperLayout }, children: _jsx(ScrollHost, { ...props, ...responderProps, style: movesMargins ? [props.style, noHorizontalMargins] : props.style, ref: ref, scrollEnabled: props.scrollEnabled !== false && scrollProps?.scrollEnabled !== false, onLayout: event => { scrollProps?.onLayout?.(event); props.onLayout?.(event); }, 
             // The AnimatedEvent itself, so iOS keeps the offset and the pin on the native driver. Its type is that of a handler.
-            onScroll: (onScroll ?? props.onScroll), scrollEventThrottle: wiring ? 16 : props.scrollEventThrottle, onScrollBeginDrag: event => { scrollProps?.onScrollBeginDrag?.(event); props.onScrollBeginDrag?.(event); }, onScrollEndDrag: event => { scrollProps?.onScrollEndDrag?.(event); props.onScrollEndDrag?.(event); }, children: _jsx(SheetBodyScrollContext.Provider, { value: null, children: pull ? _jsx(Animated.View, { style: [{ flexGrow: 1 }, { transform: [{ translateY: pull.pin }] }], children: children }) : children }) }) });
+            onScroll: (onScroll ?? props.onScroll), scrollEventThrottle: wiring ? 16 : props.scrollEventThrottle, onScrollBeginDrag: event => { scrollProps?.onScrollBeginDrag?.(event); props.onScrollBeginDrag?.(event); }, onScrollEndDrag: event => { scrollProps?.onScrollEndDrag?.(event); props.onScrollEndDrag?.(event); }, children: _jsx(SheetBodyScrollContext.Provider, { value: null, children: pull ? _jsx(Animated.View, { style: [{ flexGrow: 1 }, childLayout, { transform: [{ translateY: pull.pin }] }], children: children }) : children }) }) });
 });
 //# sourceMappingURL=sheet-scroll-view.js.map

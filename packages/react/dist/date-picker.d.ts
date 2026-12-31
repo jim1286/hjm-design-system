@@ -18,8 +18,12 @@ export type DatePickerProps<Content = unknown> = Readonly<{
     /** Names of the paging buttons when the picker pages itself; by default each is named by the month it opens. */
     monthNavigationLabels?: DatePickerMonthNavigationLabels;
     clearLabel: string;
+    /** `false` leaves the ✕ out of a field that always holds a date (default `true`). Choosing another day still changes it. */
+    clearable?: boolean;
     closeLabel: string;
     size?: DatePickerSize;
+    /** Marks the visible label with *, as the other fields do. The product decides and checks what a form needs. */
+    required?: boolean;
     description?: ReactNode;
     error?: ReactNode;
     onNavigateBeyondGrid?: (detail: CalendarOverflow, focusDate: CalendarHandle["focusDate"]) => void;
@@ -29,5 +33,5 @@ export type DatePickerProps<Content = unknown> = Readonly<{
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Single-date field with an anchored, focus-bearing calendar dialog. */
-export declare function DatePicker<Content>({ descriptor: given, monthLabel, composeAccessibleName, previousMonth, nextMonth, monthNavigationLabels, clearLabel, closeLabel, size, description, error, renderCellContent, onNavigateBeyondGrid, className, layoutStyle, }: DatePickerProps<Content>): import("react").JSX.Element;
+export declare function DatePicker<Content>({ descriptor: given, monthLabel, composeAccessibleName, previousMonth, nextMonth, monthNavigationLabels, clearLabel, clearable, closeLabel, size, required, description, error, renderCellContent, onNavigateBeyondGrid, className, layoutStyle, }: DatePickerProps<Content>): import("react").JSX.Element;
 //# sourceMappingURL=date-picker.d.ts.map

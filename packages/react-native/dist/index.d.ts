@@ -16,7 +16,7 @@ export { EmptyState, Notice, Progress, Result, Skeleton, Spinner, PendingContent
 export { AlertDialog, Dialog, ImmersiveOverlay, Sheet, SheetScrollView, type SheetScrollViewProps, type AlertDialogProps, type AlertDialogResultDetail, type DialogOpenChangeReason, type DialogProps, type ImmersiveOverlayOpenChangeReason, type ImmersiveOverlayProps, type OverlayAction, type OverlayTitleProps, type SheetPlacement, type SheetMinSize, type SheetSize, type SheetProps, } from "./overlays.js";
 export { Carousel, PageIndicator, type CarouselProps, type CarouselLabels, type PageIndicatorProps, type PageIndicatorLabels } from "./carousel.js";
 export { FloatingActionButton, useFloatingActionButtonScroll, resolveFloatingActionButtonContentClearance, type FloatingActionButtonProps } from "./floating-action-button.js";
-export { Calendar, CalendarFoldHeader, type CalendarProps, type CalendarFoldHeaderProps, type CalendarMonthAction, type CalendarHandle } from "./calendar.js";
+export { Calendar, CalendarFoldHeader, MultiDateCalendar, type MultiDateCalendarProps, type CalendarProps, type CalendarFoldHeaderProps, type CalendarMonthAction, type CalendarHandle } from "./calendar.js";
 export { Agreement, type AgreementProps } from "./agreement.js";
 export { Top, type TopProps } from "./top.js";
 export { Heading, type HeadingProps } from "./heading.js";

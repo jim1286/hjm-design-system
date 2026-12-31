@@ -12,7 +12,7 @@ import { RailChipWidthContext } from "./internal/rail-chip.js";
 import { physicalScrollOffset, readingScrollOffset, scrollToX } from "./internal/reading-scroll.js";
 import { useSelectionIndicator } from "./internal/selection-indicator.js";
 import { PressableSurface, resolvePressTarget } from "./internal/pressable-surface.js";
-import { FieldMessage, FieldStateRing, NativeFieldFrame, fieldCaretProps, keyboardDoneProps, useFieldErrorAnnouncement, singleLineEditorLineHeight, useFieldControlFrame, webEditorReset, fieldActionOverhang, } from "./internal/field-frame.js";
+import { FieldMessage, FieldStateRing, NativeFieldFrame, fieldCaretProps, keyboardDoneProps, useFieldErrorAnnouncement, useFieldErrorReveal, singleLineEditorLineHeight, useFieldControlFrame, webEditorReset, fieldActionOverhang, } from "./internal/field-frame.js";
 import { HELD_TEXT_APPLY_MS, wasMadeOnHeldText } from "./internal/held-text.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { control, glyph, opacity as opacityToken, spacing, spring, typography, } from "@hjmds/design-contracts/foundations";
@@ -698,11 +698,12 @@ function ChoiceGroupFrame({ label, accessibilityLabel, required, requiredLabel, 
     const groupedCard = presentation === "grouped" ? selectionGroupRecipe.grouped.surfaces[groupedSurface ?? "card"] : null;
     const vertical = !(orientation === "horizontal" && theme.environment.textScale < 1.6);
     const metrics = selectionControlRecipe.sizes[size];
-    // Between stacked grouped rows: a rule from the label's start (row padding + mark + gap) to the trailing edge.
-    const separator = presentation === "grouped" && vertical ? _jsx(View, { accessible: false, importantForAccessibility: "no-hide-descendants", style: { height: selectionGroupRecipe.grouped.separator.width, marginStart: metrics.paddingHorizontal + metrics.control + metrics.gap,
+    // Between stacked grouped rows: a rule from the label's start (row padding + mark + gap) to the trailing padding, as a List draws.
+    const separator = presentation === "grouped" && vertical ? _jsx(View, { accessible: false, importantForAccessibility: "no-hide-descendants", style: { height: selectionGroupRecipe.grouped.separator.width, marginStart: metrics.paddingHorizontal + metrics.control + metrics.gap, marginEnd: metrics.paddingHorizontal,
             backgroundColor: resolveColorReference(selectionGroupRecipe.grouped.separator.color, theme.palette) } }) : null;
     const rows = separator ? Children.toArray(children).map((child, index) => _jsxs(Fragment, { children: [index > 0 ? separator : null, child] }, index)) : children;
     useFieldErrorAnnouncement(error);
+    const errorLine = useFieldErrorReveal(error);
     return (_jsxs(View, { accessibilityHint: [error ?? description, readOnly ? readOnlyLabel : undefined]
             .filter(Boolean).join(". ") || undefined, accessibilityLabel: announcedName, accessibilityLabelledBy: label ? labelId : undefined, accessibilityRole: role, accessibilityState: { disabled: disabled || readOnly }, accessibilityValue: error ? { text: error } : undefined, style: [{ direction: theme.environment.direction, gap: selectionGroupRecipe.supportGap }, layoutStyle], children: [label ? (_jsxs(Text, { nativeID: labelId, tone: "primary", variant: selectionGroupRecipe.label.textVariant, children: [label, required ? requiredLabel ? ` (${requiredLabel})` : " *" : ""] })) : null, description ? (_jsx(Text, { tone: "muted", variant: selectionGroupRecipe.description.textVariant, children: description })) : null, rail ? (
             // Same scroller as SegmentedControl overflow="scroll": the scroll view reads in the row's direction, so it opens
@@ -722,7 +723,7 @@ function ChoiceGroupFrame({ label, accessibilityLabel, required, requiredLabel, 
                         borderWidth: groupedCard.borderWidth,
                         borderRadius: theme.tokens.radius[groupedCard.radius],
                     } : {}),
-                }, children: rows })), error ? (_jsx(Text, { accessibilityLiveRegion: "assertive", accessibilityRole: "alert", tone: "danger", variant: selectionGroupRecipe.error.textVariant, children: error })) : null] }));
+                }, children: rows })), error ? (_jsx(Text, { ref: errorLine, accessibilityLiveRegion: "assertive", accessibilityRole: "alert", tone: "danger", variant: selectionGroupRecipe.error.textVariant, children: error })) : null] }));
 }
 export function RadioGroup(props) {
     const { label, accessibilityLabel, items, value, defaultValue, onValueChange, required = false, disabled = false, readOnly = false, invalid = false, description, error, requiredLabel, readOnlyLabel, invalidLabel, orientation = selectionGroupBehaviorDefaults.orientation, grid, overflow = selectionGroupRecipe.overflow.default, presentation = selectionGroupRecipe.defaults.presentation, groupedSurface, size = selectionControlRecipe.defaults.size, indicator = "default", selectionTone = "neutral", renderLeading, renderLabel, renderIndicator, layoutStyle, ...slotStyles } = props;

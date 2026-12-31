@@ -136,7 +136,8 @@ export type ListRowValuePart = Readonly<{
 }>;
 export type ListRowProps = Omit<PressableProps, "accessibilityLabel" | "accessibilityRole" | "children" | "disabled" | "style"> & Readonly<{
     title: string;
-    description?: string;
+    /** Parts are drawn as one text, each in its own `tone`, or in `descriptionTone` without one, like `trailingText`. */
+    description?: string | readonly ListRowValuePart[];
     /**
      * Most lines the title / description take before ending in an ellipsis (unreleased, 2026-12-09 Utilverse
      * MINIAPP_LIST_BROWSING_DESIGN §2-6: a dense list of hundreds of rows keeps every row at the two-line height, so a
@@ -214,7 +215,7 @@ export type ListRowProps = Omit<PressableProps, "accessibilityLabel" | "accessib
     trailingActionStyle?: HjmCompositionStyleProp;
     containerProps?: Omit<ViewProps, "children" | "style">;
 }>;
-export declare function ListRow({ title, tone, description, descriptionTone, trailingTextTone, titleLines, descriptionLines, leading: leadingProp, leadingIcon, leadingAction, trailing, trailingAccessory, titleMetadata, trailingAction, trailingText: trailingValue, metadataLabel, trailingLabel, onPress, accessibilityLabel, accessibilityHint, disabled, density: suppliedDensity, textSize, loading, loadingLabel, loadingLeading, selected: selectedProp, completed, leadingShape, leadingSize, layoutStyle, leadingStyle, contentStyle, titleRowStyle, trailingStyle, trailingActionStyle, containerProps, accessibilityState, ...forwarded }: ListRowProps): import("react").JSX.Element;
+export declare function ListRow({ title, tone, description: descriptionValue, descriptionTone, trailingTextTone, titleLines, descriptionLines, leading: leadingProp, leadingIcon, leadingAction, trailing, trailingAccessory, titleMetadata, trailingAction, trailingText: trailingValue, metadataLabel, trailingLabel, onPress, accessibilityLabel, accessibilityHint, disabled, density: suppliedDensity, textSize, loading, loadingLabel, loadingLeading, selected: selectedProp, completed, leadingShape, leadingSize, layoutStyle, leadingStyle, contentStyle, titleRowStyle, trailingStyle, trailingActionStyle, containerProps, accessibilityState, ...forwarded }: ListRowProps): import("react").JSX.Element;
 export type AvatarImageRenderProps = Readonly<{
     source: ImageSourcePropType;
     size: number;

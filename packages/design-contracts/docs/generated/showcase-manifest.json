@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "designSystemVersion": "2.10.3",
+  "designSystemVersion": "2.11.0",
   "packageName": "@hjmds/design-contracts",
   "components": [
     {
@@ -4134,7 +4134,8 @@
       "name": "Calendar",
       "label": "달력",
       "companions": [
-        "CalendarFoldHeader"
+        "CalendarFoldHeader",
+        "MultiDateCalendar"
       ],
       "extensions": [],
       "category": "data-display",

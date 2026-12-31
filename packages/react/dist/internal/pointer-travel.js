@@ -1,4 +1,3 @@
-"use client";
 /*
  * Whether the pointer itself travelled. WebKit sends mousemove again to whatever a scroll, a reposition or a new popup puts
  * under a resting pointer (2026-12-24: End in a menu gave the focus to the row under the cursor), and its movementX/Y are

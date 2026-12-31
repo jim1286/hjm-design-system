@@ -269,6 +269,14 @@ export const chatMessageRecipe = {
     mediaWidth: 210,
     mediaGap: 2,
     /**
+     * `mediaLayout="stack"` (Instagram DMs, 2026-12-31 Utilverse request): photos of one message as overlapping cards, the
+     * shown one in front and up to `maxBehind` of the next ones showing past its end edge. Our own values, not measured on
+     * Instagram. A drag of `commitDistance` of the travel, or `commitVelocity` (px/ms), turns the photo.
+     */
+    mediaStack: { aspectRatio: 3 / 4, peek: 8, scaleStep: 0.06, maxBehind: 2, travel: 0.75, fadeFrom: 0.5, startDistance: 10, commitDistance: 0.25, commitVelocity: 0.3 },
+    /** Two taps this close together are a double tap (`reactions.doubleTapValue`), the platforms' own window. */
+    doubleTapMs: 300,
+    /**
      * Reaction summary pill beside the time (2026-10-18 BurnTok DM): one button that opens the same hold menu.
      * Counts below `minCount` show the emoji alone, as the measured DM references do for a single reaction.
      */
@@ -358,6 +366,37 @@ export function resolveChatMediaColumns(count) {
     if (!Number.isSafeInteger(count) || count < 1)
         throw new RangeError("Chat media requires at least one item");
     return count === 1 ? 1 : count === 2 || count === 4 ? 2 : 3;
+}
+/** The front card's size and how far it travels when it is turned away. The cards behind fill the rest of `mediaWidth`. */
+export function resolveChatMediaStackFrame(count) {
+    if (!Number.isSafeInteger(count) || count < 1)
+        throw new RangeError("Chat media requires at least one item");
+    const r = chatMessageRecipe.mediaStack;
+    const width = chatMessageRecipe.mediaWidth - r.peek * Math.min(r.maxBehind, count - 1);
+    return { width, height: width / r.aspectRatio, travel: width * r.travel };
+}
+/**
+ * Where a card is drawn, by its distance from the front: 0 is the shown photo, 1 the next one behind it, -1 the previous
+ * one, turned away. Fractions are positions during a drag. `offset` grows toward the reading end.
+ */
+export function resolveChatMediaStackCard(distance, count) {
+    const r = chatMessageRecipe.mediaStack;
+    const { width, travel } = resolveChatMediaStackFrame(count);
+    if (distance <= 0)
+        return { offset: Math.max(-1, distance) * travel, scale: 1, opacity: Math.max(0, Math.min(1, (distance + 1) / (1 - r.fadeFrom))) };
+    const depth = Math.min(r.maxBehind, distance);
+    return {
+        // Scaling about the centre pulls the end edge in; the offset gives it back so each card shows `peek` of itself.
+        offset: depth * (r.peek + width * r.scaleStep / 2), scale: 1 - r.scaleStep * depth,
+        opacity: Math.max(0, Math.min(1, r.maxBehind + 1 - distance)),
+    };
+}
+/** The photo shown after a drag ends. `distance` and `velocity` (px/ms) are positive toward the next photo. */
+export function resolveChatMediaStackIndex(index, count, drag) {
+    const r = chatMessageRecipe.mediaStack;
+    const step = Math.sign(drag.distance);
+    const turned = Math.abs(drag.distance) >= resolveChatMediaStackFrame(count).travel * r.commitDistance || drag.velocity * step >= r.commitVelocity;
+    return turned ? Math.max(0, Math.min(count - 1, index + step)) : index;
 }
 /**
  * Paged photo album for ChatMessage `mediaAlbum` and CommentThreadItem `mediaAlbum` (2026-10-18, Utilverse social

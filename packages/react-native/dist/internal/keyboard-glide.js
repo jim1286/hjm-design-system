@@ -160,6 +160,8 @@ class GlideEngine {
     leaving = false;
     placed;
     starting = false;
+    /** The layout has left the screen. Its parts leave after it, and each one asks whether the rise is over. */
+    gone = false;
     constructor(lift, viewport) {
         this.goal = lift;
         this.layout = lift;
@@ -222,7 +224,7 @@ class GlideEngine {
     }
     /** Everything stands where the new layout will put it: cut the layout. A held surface waits for its release. */
     finish = () => {
-        if (this.starting || this.clock.running || this.held())
+        if (this.gone || this.starting || this.clock.running || this.held())
             return;
         for (const part of this.parts)
             if (part.running)
@@ -301,7 +303,11 @@ export function useKeyboardGlide({ target, timing, event, viewport = 0, held = n
         engine.settle(instant);
         // `event`: a goal of `meet` that was taken back before any render saw it leaves everything else here as it was.
     }, [engine, event, goal, instant, isHeld, next, viewport]);
-    useLayoutEffect(() => () => engine.halt(), [engine]);
+    useLayoutEffect(() => {
+        engine.gone = false;
+        // Halted alone, a screen closed during the rise measured and cut itself once more for every part that left it.
+        return () => { engine.gone = true; engine.halt(); };
+    }, [engine]);
     const [api] = useState(() => ({
         scope: engine.scope,
         meet: engine.meet,

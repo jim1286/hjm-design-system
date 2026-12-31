@@ -50,6 +50,15 @@ export type FocusedInputRevealHost = Readonly<{
     comeBack(cover: number): boolean;
     /** A finger may have stopped the scroll of ours that was running. */
     interrupted(): void;
+    /**
+     * The line of an error that has just come up. The topmost of those that came together is brought in, at the end of the
+     * viewport, so its field shows above it. 2026-12-30 Utilverse QA: 저장하기 pressed with the number pad up said nothing,
+     * since the choice that was missing, and why, stood under the footer. Someone who has gone on to another field, whose
+     * error is about the one they left, is left there: with an input focused only a press that moved no focus counts.
+     */
+    onError(line: unknown): void;
+    /** A finger came down anywhere in the surface: see `onError`. */
+    onPressStart(): void;
 }>;
 export declare function useFocusedInputReveal(scroll: RefObject<ComponentRef<typeof ScrollView> | null>, options: Readonly<{
     enabled?: boolean;

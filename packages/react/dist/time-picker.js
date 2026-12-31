@@ -16,7 +16,7 @@ const clockTime = () => { const now = new Date(); return `${String(now.getHours(
 export function TimePicker({ ref, ...given }) {
     const props = { ...given, value: readTimePickerValue(given.value) };
     validateTimePicker(props);
-    const { value, onValueChange, labels, disabled, readOnly, description, error, presentation = "field", layoutStyle, className } = props;
+    const { value, onValueChange, labels, disabled, readOnly, required = false, description, error, presentation = "field", layoutStyle, className } = props;
     const [open, setOpen] = useState(false), [draft, setDraft] = useState(() => timePickerDraft(value));
     const locked = !!(disabled || readOnly);
     const firstRef = useRef(null);
@@ -60,7 +60,7 @@ export function TimePicker({ ref, ...given }) {
         // another scroll event: left to a later render, a row still passing by joined the new time (2026-12-23 Choose Window:
         // a 19:08 preset became 19:45), and a column whose value happened to match was never stopped.
         motion.cancel();
-        const start = value === null && open && presentation === "field" && props.selectionStyle === "wheel" ? resolveTimePickerStart(clockTime(), props) : value;
+        const start = value === null && open && presentation === "field" && props.selectionStyle === "wheel" ? resolveTimePickerStart(readTimePickerValue(props.openAt) ?? clockTime(), props) : value;
         update(timePickerDraft(start));
         place();
     }, [value, open, presentation]);
@@ -91,7 +91,7 @@ export function TimePicker({ ref, ...given }) {
     }
     const shown = value === null ? labels.placeholder : timePickerText(timePickerDraft(value), props);
     const panel = _jsxs("div", { style: { "--hjm-time-row": `${timePickerRecipe.rowHeight}px`, "--hjm-time-height": `${timePickerRecipe.rowHeight * timePickerRecipe.visibleRows}px`, "--hjm-time-summary": `${timePickerRecipe.readoutSize}px`, "--hjm-time-summary-line-height": `${timePickerRecipe.readoutLineHeight}px`, maxWidth: timePickerRecipe.panelWidth }, className: "hjm-time-picker__panel", role: "group", "aria-label": labels.label, children: [_jsxs("div", { className: "hjm-time-picker__readout", "aria-live": "polite", "aria-atomic": "true", children: [timePickerText(draft, props).split(":")[0], _jsx("span", { children: ":" }), draft.minute ?? "--"] }), _jsx("div", { className: "hjm-time-picker__columns", children: parts.map(part => _jsx(TimeColumn, { ref: columns[part], motion: motion, part: part, draft: draft, latest: latest, options: props, locked: locked, firstRef: part === parts[0] ? firstRef : undefined, onSelect: next => select(part, next) }, part)) }), presentation === "field" ? _jsx(Button, { disabled: locked || resolved === null, onClick: commit, children: labels.confirm }) : null] });
-    return _jsxs("div", { className: `hjm-time-picker ${className ?? ""}`, style: layoutStyle, "data-disabled": disabled || undefined, children: [presentation === "inline" ? panel : _jsxs(_Fragment, { children: [_jsx("span", { className: "hjm-time-picker__label", children: labels.label }), _jsx(Popover, { title: labels.label, closeLabel: labels.cancel, closeIcon: _jsx(Icon, { name: "close" }), open: open, onOpenChange: setOpen, initialFocusRef: firstRef, trigger: _jsxs("button", { type: "button", className: "hjm-time-picker__trigger", disabled: locked, "aria-label": `${labels.label}, ${shown}`, "aria-invalid": !!error, children: [_jsx(LucideGlyph, { node: Clock, size: iconRecipe.sizes[datePickerRecipe.sizes.medium.glyph] }), _jsx("span", { "data-placeholder": value === null || undefined, children: shown })] }), children: panel })] }), description ? _jsx("span", { className: "hjm-time-picker__description", children: description }) : null, error ? _jsx("span", { role: "alert", className: "hjm-time-picker__error", children: error }) : null] });
+    return _jsxs("div", { className: `hjm-time-picker ${className ?? ""}`, style: layoutStyle, "data-disabled": disabled || undefined, children: [presentation === "inline" ? panel : _jsxs(_Fragment, { children: [_jsxs("span", { className: "hjm-time-picker__label", children: [labels.label, required ? _jsx("span", { "aria-hidden": "true", children: " *" }) : null] }), _jsx(Popover, { title: labels.label, closeLabel: labels.cancel, closeIcon: _jsx(Icon, { name: "close" }), open: open, onOpenChange: setOpen, initialFocusRef: firstRef, trigger: _jsxs("button", { type: "button", className: "hjm-time-picker__trigger", disabled: locked, "aria-label": `${labels.label}, ${shown}`, "aria-invalid": !!error, children: [_jsx(LucideGlyph, { node: Clock, size: iconRecipe.sizes[datePickerRecipe.sizes.medium.glyph] }), _jsx("span", { "data-placeholder": value === null || undefined, children: shown })] }), children: panel })] }), description ? _jsx("span", { className: "hjm-time-picker__description", children: description }) : null, error ? _jsx("span", { role: "alert", className: "hjm-time-picker__error", children: error }) : null] });
 }
 /**
  * Wheel events closer together than this belong to one turn. An event carries no mark of a new gesture, and neither

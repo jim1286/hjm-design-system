@@ -25,6 +25,20 @@ export const ImageViewerTrigger = forwardRef(function ImageViewerTrigger({ label
 /** Full viewport photo presentation; shares modal isolation, focus return and Escape with Dialog. */
 export function ImageViewer(props) {
     const viewer = useViewerCycle(props);
+    const complete = useRef(props.onDismissComplete);
+    complete.current = props.onDismissComplete;
+    const wasVisible = useRef(viewer.visible);
+    useEffect(() => {
+        if (viewer.visible) {
+            wasVisible.current = true;
+            return;
+        }
+        if (!wasVisible.current)
+            return;
+        wasVisible.current = false;
+        // After useModalFocus has restored focus in its own microtask, as Dialog does.
+        queueMicrotask(() => queueMicrotask(() => complete.current?.({})));
+    }, [viewer.visible]);
     if (!viewer.visible)
         return null;
     return _jsx(OpenImageViewer, { ...viewer.shown, open: props.open, surfaceRef: viewer.setNode }, viewer.cycle);

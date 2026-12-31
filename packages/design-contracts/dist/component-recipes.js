@@ -1,5 +1,5 @@
 import { resolveColorReference, solidAccentColor } from "./color-references.js";
-import { accentTint, THEMES } from "./colors.js";
+import { accentTint, compositeColor, THEMES } from "./colors.js";
 import { contrastRatio } from "./palette-contrast.js";
 import { thumbContract, collectionItemContract, fieldFrameContract, floatingSurfaceContract, focusIndicatorContract, formSupportContract, selectionTreatmentContract, } from "./component-contracts.js";
 import { backdrop, breakpoint, control, glyph, heroNumeric, layer, largeTextThreshold, layout, fontWeight, motion, motionPreset, opacity, overlayMotion, skeletonMotion, radius, spacing, stroke, typography, } from "./foundations.js";
@@ -166,7 +166,8 @@ export const selectionGroupRecipe = {
      * bordered canvas card, as Web always drew it; Native drew none until 2026-12-07, so grouped rows floated on the
      * page (Utilverse 신고 reasons). `none` is for a group whose host already is the card (a product grouped card, a
      * sheet section): the group then draws only its rows. The separator is indented to the label's start, the iOS
-     * grouped list rule, so the selection marks stand in one uninterrupted column.
+     * grouped list rule, so the selection marks stand in one uninterrupted column, and ends at the row's own padding as
+     * a List's does (2026-12-30: it ran into the card's border).
      */
     grouped: {
         surfaces: {
@@ -479,6 +480,17 @@ export function cardEdge(fill, ground, edge) {
     if (edge === null)
         return null;
     return fill.toLowerCase() === ground.toLowerCase() ? edge : null;
+}
+/** How much of `surface.brand` a grouped canvas takes: enough to set white cards off, short of reading as a blue page. */
+export const groupedCanvasShare = 0.3;
+/**
+ * The page colour behind carded groups (2026-12-31 user: "배경색도 대비가 있게"). A theme whose `bg` already differs from its cards
+ * keeps it (dark, Diairy's cream). Where both are the same white the canvas takes a light brand tint, not a neutral grey
+ * (2026-12-08 portfolio rule "회색 채움을 배경색으로 쓰지 않는다"). A host that paints beside the screen (status bar strip,
+ * bottom navigation) uses the same function.
+ */
+export function groupedCanvas({ bg, surface, surfaceAccent }) {
+    return bg.toLowerCase() === surface.toLowerCase() ? compositeColor(surfaceAccent, groupedCanvasShare, bg) : bg;
 }
 export const listRowRecipe = {
     slots: ["root", "leading", "content", "title", "description", "trailing", "accessory"],

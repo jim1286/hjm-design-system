@@ -2,9 +2,9 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
 import { withAlpha } from "@hjmds/design-contracts/colors";
 import { easing, motion, radius as radiusTokens } from "@hjmds/design-contracts/foundations";
 import { fieldRecipe, resolveFieldFrameState } from "@hjmds/design-contracts/recipes/base";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform, View } from "react-native";
-import { FieldInvalidContext } from "./slot-contexts.js";
+import { FieldErrorRevealContext, FieldInvalidContext } from "./slot-contexts.js";
 import { webOnly } from "./web-a11y.js";
 import { Text } from "../primitives.js";
 import { useHjmNativeTheme } from "../provider.js";
@@ -17,13 +17,27 @@ export function useFieldErrorAnnouncement(error) {
     useEffect(() => { if (error && Platform.OS === "ios")
         AccessibilityInfo.announceForAccessibility(error); }, [error]);
 }
+/** Tells the Sheet body around the field of an error that comes up. One the field opened with moves nothing. */
+export function useFieldErrorReveal(error) {
+    const line = useRef(null);
+    const reveal = useContext(FieldErrorRevealContext);
+    const invalid = Boolean(error);
+    const was = useRef(invalid);
+    useLayoutEffect(() => {
+        if (invalid && !was.current)
+            reveal?.(line.current);
+        was.current = invalid;
+    }, [invalid, reveal]);
+    return line;
+}
 export function FieldMessage({ error, supportText, descriptionAlign = "start" }) {
     const { colors, environment } = useHjmNativeTheme();
     useFieldErrorAnnouncement(error);
+    const line = useFieldErrorReveal(error);
     if (!error && !supportText)
         return null;
     // The hint stays beside an error, as Web (field.md): it is the text that says how to clear it. Native replaced it.
-    return _jsxs(_Fragment, { children: [supportText ? _jsx(Text, { style: { color: colors[fieldRecipe.support.hintColor], ...(descriptionAlign === "end" ? { textAlign: environment.direction === "rtl" ? "left" : "right", alignSelf: "stretch" } : {}) }, tone: "muted", variant: fieldRecipe.support.textVariant, children: supportText }) : null, error ? _jsx(Text, { accessibilityLiveRegion: "assertive", style: { color: colors[fieldRecipe.support.errorColor] }, tone: "danger", variant: fieldRecipe.support.textVariant, children: error }) : null] });
+    return _jsxs(_Fragment, { children: [supportText ? _jsx(Text, { style: { color: colors[fieldRecipe.support.hintColor], ...(descriptionAlign === "end" ? { textAlign: environment.direction === "rtl" ? "left" : "right", alignSelf: "stretch" } : {}) }, tone: "muted", variant: fieldRecipe.support.textVariant, children: supportText }) : null, error ? _jsx(Text, { ref: line, accessibilityLiveRegion: "assertive", style: { color: colors[fieldRecipe.support.errorColor] }, tone: "danger", variant: fieldRecipe.support.textVariant, children: error }) : null] });
 }
 /** The one field label (fieldRecipe.label). Select, Combobox and the pickers drew their own at 12, beside TextField's 14. */
 export function FieldLabel({ children, required = false, disabledOpacity }) {

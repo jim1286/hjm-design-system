@@ -179,7 +179,7 @@ export const componentCatalog = [
     { name: "Tree", label: "트리 목록", category: "data-display", platform: "web", status: "stable", ...surfaceMaturity("stable", "unsupported"), recipe: "treeRecipe", behavior: "tree" },
     // CalendarFoldHeader (2026-11-04) is the folding month header a host places in its own header line; it was exported
     // without a catalog family, which stopped the public component map from syncing (found 2026-12-07).
-    { name: "Calendar", label: "달력", companions: ["CalendarFoldHeader"], category: "data-display", platform: "shared", status: "stable", ...surfaceMaturity("stable", "stable"), recipe: "calendarRecipe", behavior: "calendar" },
+    { name: "Calendar", label: "달력", companions: ["CalendarFoldHeader", "MultiDateCalendar"], category: "data-display", platform: "shared", status: "stable", ...surfaceMaturity("stable", "stable"), recipe: "calendarRecipe", behavior: "calendar" },
     { name: "Carousel", label: "캐러셀", extensions: ["CarouselMotion"], category: "data-display", platform: "adaptive", status: "stable", ...surfaceMaturity("stable", "stable"), recipe: "carouselRecipe", behavior: "carousel" },
     { name: "DescriptionList", label: "설명 목록", category: "data-display", platform: "shared", status: "stable", ...surfaceMaturity("stable", "stable"), recipe: "descriptionListRecipe", aliases: ["Descriptions"] },
     // Image alt is accessibility copy, not visible renderer text; load and fallback behavior remain covered.

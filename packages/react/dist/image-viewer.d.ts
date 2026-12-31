@@ -15,6 +15,13 @@ export type ImageViewerProps = {
     items: readonly ImageViewerItem[];
     initialIndex?: number;
     onClose: () => void;
+    /**
+     * The viewer is gone and focus is back where it was; called once for each closing. Focus a field or open another overlay
+     * here. Keep the viewer rendered with `open={false}`. `left` is Native's (another screen came in front) and never set on Web.
+     */
+    onDismissComplete?: (detail: Readonly<{
+        left?: true;
+    }>) => void;
     /** Called once as the viewer opens, or starts over with other photos, with the photo it starts at; then whenever the photo changes. */
     onIndexChange?: (index: number) => void;
     closeLabel: string;

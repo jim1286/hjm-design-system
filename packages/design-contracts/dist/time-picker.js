@@ -126,7 +126,7 @@ export function resolveTimePickerValue(draft, options) {
 }
 /**
  * The time an empty field's wheel opens on. A wheel always shows some row in its centre, so the session starts on a real
- * time instead of framing one that is not chosen: `now` on the minute grid, else the next available time, else the last
+ * time instead of framing one that is not chosen: `now` (or the product's `openAt`) on the minute grid, else the next available time, else the last
  * one before it. Null when no time is available. The product still receives nothing until confirmation.
  */
 export function resolveTimePickerStart(now, options) {

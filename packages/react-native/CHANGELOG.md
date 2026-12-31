@@ -1,5 +1,49 @@
 # @hjmds/react-native
 
+## 2.11.0
+
+### Minor Changes
+
+- A Card without `tone` is `raised` again: a shadow and no line. `tone="default"` keeps the flat outlined card.
+- a18ec18: Barcode (Native beta, `@hjmds/react-native/barcode`): EAN-13 and Code 128 bars for product and member numbers, black on white in every theme, with an empty slot and a message for a value it cannot draw. Needs `react-native-svg`.
+- 64615bd: Calendar takes `isPicked`: several days can be picked at once, each filled like the selected day.
+- e413582: ChatMessage photos can work as in Instagram DMs. `reactions.mediaHold`: holding a `media` photo opens the message menu and `doubleTapValue` works on it, without the ⋮ button on Native. `mediaLayout="stack"`: several photos are overlapping cards turned by a sideways drag (`grid` stays the default). Web gains `reactions.doubleTapValue`.
+- ac8fec1: CommentThreadScreen: the thread scrolls once to `revealedReplyId` when that reply is drawn out of view, so a reply just sent is not left under the composer.
+- e413582: MessageComposer `attachmentAction` takes `persistent`: in icon mode the attachment button stays in the field, before the send button, once there is something to send. Default unchanged.
+- ac8fec1: ContextMenu: a controlled menu takes `anchorX`, so a menu opened by a button at the end of the screen hangs under that button.
+- fb7fcc8: DatePicker takes `clearable={false}`: a field that always holds a date shows no clear button.
+- f735cc7: Handwriting (Native beta, `@hjmds/react-native/handwriting`): what a person wrote, in Nanum Pen Script (SIL OFL 1.1). The 3.2 MB face has its own entry, so only an app that shows handwriting carries it.
+- e413582: ImageViewer (and ImageViewerCore) takes `onDismissComplete`, called once the viewer is gone from the screen: the place to focus a field or open another overlay.
+- a18ec18: MarqueeText (Native beta, `@hjmds/react-native/marquee-text`): a line longer than its box passes slowly; with reduced motion it stands with an ellipsis and a screen reader hears it once.
+- 5ccc4a8: `MultiDateCalendar` picks several days on one month: days out of range are disabled, a month with under a week left opens the next one, and paging keeps one height. On Web a week of blanks in any Calendar now keeps its row.
+- 1511c89: NodeDiagram (Native beta, `@hjmds/react-native/node-diagram`): names in boxes joined by lines, for families, organisations and steps. The component places them; it needs `@dagrejs/dagre` and `d3-hierarchy`.
+- PatternBoard (Native beta, `pattern-board` subpath): a pattern of up to 40 by 40 coloured cells, painted through a window.
+- RangeBar (web and native beta, `range-bar` subpath): one row's low to high on a scale several rows share.
+- a18ec18: RulerPicker (Native beta, `@hjmds/react-native/ruler-picker`): a value chosen by sliding a ruler under a needle, with `onValueCommitted` when it rests and adjustable actions for screen readers.
+- 4a6b1da: SceneBackdrop (Native beta, `@hjmds/react-native/scene-backdrop`): rain, snow, stars, waves, bubbles, leaves or petals moving slowly behind content, chosen by name. It needs `@shopify/react-native-skia` and `react-native-reanimated`.
+- ScratchReveal and TouchPicker (Native beta), and coloured parts in a ListRow `description` on Web and Native.
+- eddd66d: SettingsScreen: a section takes `rows`, drawn as one List card named by the section's title, with `children` under it for a caption or notice. Sections that pass only `children` are drawn as before. `footnote` ends the page with one quiet line, for the app version. `ScreenLayout surface="grouped"`, the default for a settings screen with `rows`, tints the canvas where `bg` equals the cards (`groupedCanvas`).
+- 0638ba3: SwipeActions takes `moreButton="assistive"`: the row-end more button is drawn only under reduced motion or a screen reader, for lists with another visible path to the same action.
+- 6a68705: TimePicker takes `openAt`, the time an empty field's wheel opens on. Without it the wheel still opens on the clock's time.
+
+### Patch Changes
+
+- Screens no longer measure and commit again after they close while the keyboard is still coming up.
+- `DatePicker` keeps a number together with any Hangul unit that follows it.
+- ad67f67: The capsule BottomNavigation is as tall in a dark theme as in a light one: its outline no longer adds to its height.
+- e132bc0: A closing Sheet, Dialog or AlertDialog takes no further press from the moment it closes, so a quick second press on its button does not run it twice.
+- 7c1282d: DatePicker keeps a number and its unit (4일) on one line in a narrow field.
+- 5ca4497: ScreenLayout: the fade above the footer of a transparent screen in a Sheet takes the sheet's colour instead of the page's, which drew a dark band across a dark sheet.
+- 294bce5: RadioGroup and CheckboxGroup, grouped: the rule between rows ends at the row padding as a List separator does, instead of running into the card border.
+- b687611: Hold menu (ChatMessage, CommentThread): while the menu is up the pressed message itself is not drawn, so it no longer shows twice when the keyboard closes and the thread moves down.
+- 80ea7e6: NumberField keeps the number when a further digit would carry it past `max` (or a non-positive `min`), instead of replacing it with the bound. A replaced or pasted number still settles on the bound.
+- e413582: An overlay opened from a focused field no longer starts on that field's keyboard: a Sheet used to stand up on it, drop with it and rise again.
+- b7001ae: PageIndicator: compact dots stand 16 apart as on the platform page control, and with maxVisibleDots the dots by an edge that hides more pages get smaller.
+- DatePicker and TimePicker: `required` marks the label with `*`, as the other fields do.
+- 5ca4497: SearchScreen: other words scroll the body back to its top, so results opened below scrolled browsing content no longer begin mid-list.
+- e413582: A list in a Sheet (`SheetScrollView`) keeps the `gap`, `alignItems` and `justifyContent` of its `contentContainerStyle`. A visible Sheet title shows the string `title`; `accessibilityTitle` is only what a screen reader says.
+- ad67f67: A scrollable Sheet scrolls to the first field error that has just come up when it is out of view, so a refused save says why.
+
 ## 2.10.3
 
 ### Patch Changes

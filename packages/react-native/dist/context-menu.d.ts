@@ -37,12 +37,18 @@ export type ContextMenuProps = Readonly<{
     open?: boolean;
     /** Window y the controlled menu opens at (the release point); the window's middle when omitted. */
     anchorY?: number;
+    /**
+     * Window x the controlled menu hangs from: past the middle of the window its right edge is there, before it its left
+     * (unreleased, 2026-12-30 Utilverse QA round 6: the menu of a + at the top right opened on the left of the screen).
+     * The reading-start inset when omitted.
+     */
+    anchorX?: number;
 }>;
 /**
  * Canonical long-press menu without native modules (2026-10-16: conversation lists and comments need the
  * same hold menu as chat). Reply/report-style rows match the chat hold menu; danger rows are last by product order.
  * Screen-reader users open it from the host's accessibility action instead of a long press.
  */
-export declare function ContextMenu({ children, items, onAction, accessibilityLabel, title, disabled, onOpenChange, open: controlledOpen, anchorY }: ContextMenuProps): import("react").JSX.Element;
+export declare function ContextMenu({ children, items, onAction, accessibilityLabel, title, disabled, onOpenChange, open: controlledOpen, anchorY, anchorX }: ContextMenuProps): import("react").JSX.Element;
 export {};
 //# sourceMappingURL=context-menu.d.ts.map

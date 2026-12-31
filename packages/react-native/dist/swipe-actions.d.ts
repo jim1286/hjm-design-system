@@ -12,6 +12,12 @@ export type SwipeActionsProps = {
     onOpenRowChange(id: string | null): void;
     /** Name of the row-end more button (before 2026-12-08: the text of a button under the row). */
     actionsLabel: string;
+    /**
+     * `"assistive"` draws the more button only while the drag is not a way in: reduced motion or a screen reader. For a
+     * list whose rows should end clean and whose action has another visible path (the row's own page, a clear-all).
+     * Default `"always"`.
+     */
+    moreButton?: "always" | "assistive";
     onAction(id: string): void | Promise<void>;
     onError(error: unknown): void;
     /** Once each time a drag crosses the open threshold or comes back under it: the product's haptic. */
@@ -25,7 +31,7 @@ export type SwipeActionsProps = {
  * SwipeActions (2026-12-08 HJM extension design 2 §2): dragging the row toward its start pulls its end edge in to reveal
  * flat tiles that fill the row height behind it; the row's start stays in place (2026-12-18). Whether it opens is decided from where it is let go (`openRatio`), never the speed; a
  * vertical move first yields to the scroll around it. The row-end more button opens and closes the same tiles without
- * the gesture and is always there (WCAG 2.5.7); the actions are also the button's accessibility actions. Nothing runs
+ * the gesture and is there unless the product asks for `moreButton="assistive"` (WCAG 2.5.7); the actions are also the button's accessibility actions. Nothing runs
  * from the swipe itself: a tile must be pressed.
  */
 export declare function SwipeActions(props: SwipeActionsProps): import("react").JSX.Element;

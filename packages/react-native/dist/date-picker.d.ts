@@ -18,8 +18,12 @@ export type DatePickerProps<Content = unknown> = Readonly<{
     /** Names of the paging buttons when the picker pages itself; by default each is named by the month it opens. */
     monthNavigationLabels?: DatePickerMonthNavigationLabels;
     clearLabel: string;
+    /** `false` leaves the ✕ out of a field that always holds a date (default `true`). Choosing another day still changes it. */
+    clearable?: boolean;
     closeLabel: string;
     size?: DatePickerSize;
+    /** Marks the visible label with *, as the other fields do. The product decides and checks what a form needs. */
+    required?: boolean;
     description?: string;
     error?: string;
     renderCellContent?: (cell: ResolvedCalendarDateCell<Content>) => ReactNode;
@@ -33,5 +37,5 @@ export type DatePickerProps<Content = unknown> = Readonly<{
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Native single-date trigger backed by the canonical Sheet overlay. */
-export declare function DatePicker<Content>({ descriptor: given, monthLabel, composeAccessibleName, previousMonth, nextMonth, monthNavigationLabels, clearLabel, closeLabel, size, description, error, renderCellContent, safeAreaInsets, layoutStyle, }: DatePickerProps<Content>): import("react").JSX.Element;
+export declare function DatePicker<Content>({ descriptor: given, monthLabel, composeAccessibleName, previousMonth, nextMonth, monthNavigationLabels, clearLabel, clearable, closeLabel, size, required, description, error, renderCellContent, safeAreaInsets, layoutStyle, }: DatePickerProps<Content>): import("react").JSX.Element;
 //# sourceMappingURL=date-picker.d.ts.map

@@ -47,12 +47,27 @@ type Props = ReactionPickerProps & Readonly<{
     previewSurface?: boolean;
     /** The option two quick taps on the content give; it only adds. */
     doubleTapValue?: string;
+    /** The content's photos carry the hold, the double tap and the menu's accessibility action themselves, so no ⋮ button is drawn. */
+    mediaHold?: boolean;
     /** Hangs on the content's lower edge without taking height. `null` keeps its place, so the content is not remounted when one comes. */
     attachment?: ReactNode;
     menuRef?: Ref<MessageReactionsHandle>;
 }>;
+/** True inside the hold menu's preview, a second copy of the content that is only looked at. */
+export declare const HoldMenuPreviewContext: import("react").Context<boolean>;
+/**
+ * A press on something that opens, inside content that also takes a double tap: it opens once the double-tap window has
+ * passed without a second tap. Taps that go on after the second one open nothing. Without `react` it opens at once.
+ */
+export declare function useHeldTap(react: (() => void) | undefined): {
+    /** A finger is down again: until it is known for a tap or a hold, nothing may open under it. */
+    press(): void;
+    tap(open: (() => void) | undefined): void;
+    /** It became a hold: the tap before it opens nothing. */
+    drop: () => void;
+};
 /** Core RN composition: no optional context-menu/Expo dependency enters the screens subpath. */
-export declare function MessageReactions({ children, closeLabel, replyAction, menuAction, menuTitle, menuActions, reportAction, interactiveContent, align, previewSurface, doubleTapValue, attachment, menuRef, ...picker }: Props): import("react").JSX.Element;
+export declare function MessageReactions({ children, closeLabel, replyAction, menuAction, menuTitle, menuActions, reportAction, interactiveContent, align, previewSurface, doubleTapValue, mediaHold, attachment, menuRef, ...picker }: Props): import("react").JSX.Element;
 /** ChatMessage strips its summary before spreading the rest into the hold menu. */
 export declare function omitReactionSummary<T extends Readonly<{
     summary?: unknown;

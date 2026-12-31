@@ -267,6 +267,11 @@ export function SearchScreen({ embedded = false, query, queryLabel, queryField, 
         own(node);
     else if (own)
         own.current = node; };
+    // Other words are another list: opened below the browsing content someone had scrolled, it began at its second result
+    // (2026-12-30 Utilverse QA).
+    const searched = useRef(query);
+    useEffect(() => { if (searched.current === query)
+        return; searched.current = query; scrollView.current?.scrollTo?.({ y: 0, animated: false }); }, [query]);
     // A new order starts at the top; the previous offset would land mid-list in unrelated results.
     const changeSort = (id) => { resultSummary?.sort?.onChange(id); scrollView.current?.scrollTo?.({ y: 0, animated: false }); };
     const idle = _jsx(SearchIdleSections, { recent: recentQueries, suggested: suggestedQueries, legacy: recentSearches, onCommit: commit });
@@ -366,8 +371,38 @@ export function CommentThreadRow({ item, onLike, onReply, replyLabel, layoutStyl
                     })(), item.mediaAlbum ? _jsx(View, { style: { marginTop: commentThreadRecipe.avatarGap / 2, alignSelf: "flex-start" }, children: _jsx(MediaAlbumView, { album: item.mediaAlbum, index: albumIndex, onIndexChange: setAlbumIndex, width: commentThreadRecipe.mediaMaxWidth, radius: commentThreadRecipe.mediaRadius }) }) : null, (timeInActions && item.timeLabel) || (item.canReply ?? item.parentId === null) || item.reactionSummary || item.textActions?.length ? _jsxs(Stack, { axis: "inline", gap: "sm", align: "center", layoutStyle: { flexWrap: "wrap" }, children: [timeInActions && item.timeLabel ? _jsx(Text, { variant: "caption", tone: "muted", children: item.timeLabel }) : null, item.reactionSummary, (item.canReply ?? item.parentId === null) ? _jsx(CommentTextAction, { label: replyLabel, disabled: item.replyDisabled ?? false, onPress: () => onReply(item.id) }) : null, item.textActions?.map(action => _jsx(CommentTextAction, { label: action.label, disabled: action.disabled ?? false, onPress: action.onPress }, action.id))] }) : null, item.panel != null ? _jsx(View, { style: { marginTop: commentThreadRecipe.panelGap - commentThreadRecipe.lineGap }, children: item.panel }) : null] }), _jsxs(View, { style: { flexShrink: 0, marginTop: anchorOffset, ...(edgeOverhang ? { marginEnd: -edgeOverhang } : {}) }, children: [_jsxs(Stack, { axis: "inline", gap: 0, align: "center", layoutStyle: { flexShrink: 0, alignSelf: "flex-end" }, children: [item.actions, commentMenu && menuItems.length ? _jsx(CommentMenuButton, { item: item, menu: commentMenu, items: menuItems }) : null, item.likeAction !== undefined ? item.likeAction : _jsx(IconButton, { label: item.likeLabel, tone: "ghost", size: commentThreadRecipe.actionButtonSize, onPress: () => onLike(item.id), children: item.likeIcon })] }), item.likeCountLabel ? _jsx(View, { style: { minWidth: commentThreadRecipe.likeColumnWidth - edgeOverhang * 2, marginEnd: edgeOverhang, alignSelf: "flex-end", alignItems: "center", marginTop: -commentThreadRecipe.likeCountRise }, children: _jsx(Text, { variant: "caption", tone: "muted", numberOfLines: 1, children: item.likeCountLabel }) }) : null] })] }, item.id);
 }
 /** Controlled thread: server ordering, permission checks and receipt-based draft clearing belong to the product. */
-export function CommentThreadScreen({ items, expandedIds, onExpandedChange, onLike, onReply, replyLabel, repliesLabel, composer, threadHeader, threadFooter, commentMenu, moreRepliesLabel, revealedReplyId, ...screen }) {
+/**
+ * Brings the revealed reply into the thread's view, once per id: one just sent came in under the composer, and nothing
+ * on the page said it was sent (2026-12-30 Utilverse QA). A reply already in view moves nothing.
+ */
+function RevealedReply({ id, revealed, body, children }) {
+    const { environment: { reducedMotion } } = useHjmNativeTheme();
+    const host = useRef(null);
+    const reveal = () => {
+        const scroll = body.current, content = scroll?.getInnerViewRef?.(), frame = scroll?.getNativeScrollRef?.();
+        if (revealed.current === id || !scroll || !content || !frame || !host.current?.measureLayout)
+            return;
+        revealed.current = id;
+        // Where it stands in the content, then how much of the content is on screen: both are native reads.
+        host.current.measureLayout(content, (_x, top, _width, height) => {
+            host.current?.measureInWindow((_wx, shownTop) => frame.measureInWindow((_fx, frameTop, _fw, frameHeight) => {
+                if (shownTop < frameTop)
+                    scroll.scrollTo({ y: Math.max(0, top), animated: !reducedMotion });
+                else if (shownTop + height > frameTop + frameHeight)
+                    scroll.scrollTo({ y: Math.max(0, top + height + commentThreadRecipe.rowGap - frameHeight), animated: !reducedMotion });
+            }));
+        });
+    };
+    return _jsx(View, { ref: host, collapsable: false, onLayout: reveal, children: children });
+}
+export function CommentThreadScreen({ items, expandedIds, onExpandedChange, onLike, onReply, replyLabel, repliesLabel, composer, threadHeader, threadFooter, commentMenu, moreRepliesLabel, revealedReplyId, scrollRef, ...screen }) {
     validateCommentThread(items);
+    const body = useRef(null);
+    const revealed = useRef(undefined);
+    const shareBody = (scroll) => { body.current = scroll; if (typeof scrollRef === "function")
+        scrollRef(scroll);
+    else if (scrollRef)
+        scrollRef.current = scroll; };
     // How far the reader opened each branch is presentation state; data, ordering and expansion stay with the product.
     const [openedReplies, setOpenedReplies] = useState({});
     // Index replies once; rescanning every item for each root makes long threads quadratic.
@@ -385,11 +420,12 @@ export function CommentThreadScreen({ items, expandedIds, onExpandedChange, onLi
         }
     }
     const row = (item) => _jsx(CommentThreadRow, { item: item, onLike: onLike, onReply: onReply, replyLabel: replyLabel, ...(commentMenu === undefined ? {} : { commentMenu }) }, item.id);
+    const replyRow = (item) => item.id === revealedReplyId ? _jsx(RevealedReply, { id: item.id, revealed: revealed, body: body, children: row(item) }, item.id) : row(item);
     // Product context belongs in the same scroll body as comments. Putting a tall
     // overview in the fixed header forced a second scroll region in Spint (2026-10-08).
-    return _jsx(ScreenLayout, { ...screen, footer: !screen.state || screen.state.kind === "ready" || screen.state.kind === "empty" ? composer : null, children: _jsxs(Stack, { gap: "lg", children: [threadHeader, _jsx(View, { style: { gap: commentThreadRecipe.rowGap }, children: roots.map(item => { const replies = repliesByParent.get(item.id) ?? []; const total = item.repliesCount; if (total !== undefined && (!Number.isSafeInteger(total) || total < 0))
+    return _jsx(ScreenLayout, { ...screen, scrollRef: shareBody, footer: !screen.state || screen.state.kind === "ready" || screen.state.kind === "empty" ? composer : null, children: _jsxs(Stack, { gap: "lg", children: [threadHeader, _jsx(View, { style: { gap: commentThreadRecipe.rowGap }, children: roots.map(item => { const replies = repliesByParent.get(item.id) ?? []; const total = item.repliesCount; if (total !== undefined && (!Number.isSafeInteger(total) || total < 0))
                         throw new RangeError("CommentThreadItem repliesCount must be nonnegative"); const count = Math.max(replies.length, total ?? 0); return _jsxs(View, { style: { gap: commentThreadRecipe.rowGap }, children: [row(item), count || item.repliesNotice || item.repliesFooter ? _jsxs(View, { style: { gap: commentThreadRecipe.rowGap, marginStart: commentThreadRecipe.replyIndent }, children: [_jsx(CommentTextAction, { label: repliesLabel(count, expanded.has(item.id)), expanded: expanded.has(item.id), onPress: () => onExpandedChange(item.id) }), expanded.has(item.id) ? _jsxs(_Fragment, { children: [item.repliesNotice, (() => { if (!moreRepliesLabel)
-                                                return replies.map(row); const visible = openedReplies[item.id] ?? commentThreadRecipe.replyPageSize; const page = resolveCommentReplyPage({ loaded: replies.length, total: count, visible, revealIndex: replies.findIndex(reply => reply.id === revealedReplyId), canFetch: item.repliesPage !== undefined }); return _jsxs(_Fragment, { children: [replies.slice(0, page.shown).map(row), page.more ? _jsx(CommentTextAction, { label: moreRepliesLabel(page.remaining), disabled: page.more === "fetch" && !!item.repliesPage?.pending, onPress: () => { setOpenedReplies(current => ({ ...current, [item.id]: page.shown + commentThreadRecipe.replyPageSize })); if (page.more === "fetch")
+                                                return replies.map(replyRow); const visible = openedReplies[item.id] ?? commentThreadRecipe.replyPageSize; const page = resolveCommentReplyPage({ loaded: replies.length, total: count, visible, revealIndex: replies.findIndex(reply => reply.id === revealedReplyId), canFetch: item.repliesPage !== undefined }); return _jsxs(_Fragment, { children: [replies.slice(0, page.shown).map(replyRow), page.more ? _jsx(CommentTextAction, { label: moreRepliesLabel(page.remaining), disabled: page.more === "fetch" && !!item.repliesPage?.pending, onPress: () => { setOpenedReplies(current => ({ ...current, [item.id]: page.shown + commentThreadRecipe.replyPageSize })); if (page.more === "fetch")
                                                             item.repliesPage?.onLoadMore(); } }) : null] }); })(), item.repliesFooter] }) : null] }) : null] }, item.id); }) }), threadFooter] }) });
 }
 function ProfileStatCopy({ stat }) {

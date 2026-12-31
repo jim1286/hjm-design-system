@@ -1,5 +1,29 @@
 # @hjmds/react
 
+## 2.11.0
+
+### Minor Changes
+
+- A Card without `tone` is `raised` again: a shadow and no line. `tone="default"` keeps the flat outlined card.
+- 64615bd: Calendar takes `isPicked`: several days can be picked at once, each filled like the selected day.
+- e413582: ChatMessage photos can work as in Instagram DMs. `reactions.mediaHold`: holding a `media` photo opens the message menu and `doubleTapValue` works on it, without the ⋮ button on Native. `mediaLayout="stack"`: several photos are overlapping cards turned by a sideways drag (`grid` stays the default). Web gains `reactions.doubleTapValue`.
+- e413582: MessageComposer `attachmentAction` takes `persistent`: in icon mode the attachment button stays in the field, before the send button, once there is something to send. Default unchanged.
+- fb7fcc8: DatePicker takes `clearable={false}`: a field that always holds a date shows no clear button.
+- e413582: ImageViewer (and ImageViewerCore) takes `onDismissComplete`, called once the viewer is gone from the screen: the place to focus a field or open another overlay.
+- 5ccc4a8: `MultiDateCalendar` picks several days on one month: days out of range are disabled, a month with under a week left opens the next one, and paging keeps one height. On Web a week of blanks in any Calendar now keeps its row.
+- RangeBar (web and native beta, `range-bar` subpath): one row's low to high on a scale several rows share.
+- ScratchReveal and TouchPicker (Native beta), and coloured parts in a ListRow `description` on Web and Native.
+- eddd66d: SettingsScreen: a section takes `rows`, drawn as one List card named by the section's title, with `children` under it for a caption or notice. Sections that pass only `children` are drawn as before. `footnote` ends the page with one quiet line, for the app version. `ScreenLayout surface="grouped"`, the default for a settings screen with `rows`, tints the canvas where `bg` equals the cards (`groupedCanvas`).
+- 6a68705: TimePicker takes `openAt`, the time an empty field's wheel opens on. Without it the wheel still opens on the clock's time.
+
+### Patch Changes
+
+- Web `NumberField`: the stepper buttons take presses up to the field's edge again, so the target is 44 in the 44-high field.
+- 294bce5: RadioGroup and CheckboxGroup, grouped: the rule between rows ends at the row padding as a List separator does, instead of running into the card border.
+- 80ea7e6: NumberField keeps the number when a further digit would carry it past `max` (or a non-positive `min`), instead of replacing it with the bound. A replaced or pasted number still settles on the bound.
+- b7001ae: PageIndicator: compact dots stand 16 apart as on the platform page control, and with maxVisibleDots the dots by an edge that hides more pages get smaller.
+- DatePicker and TimePicker: `required` marks the label with `*`, as the other fields do.
+
 ## 2.10.3
 
 ### Patch Changes

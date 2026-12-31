@@ -18,7 +18,7 @@ export { Pagination, type PaginationProps } from "./pagination.js";
 export { LoadMore, type LoadMoreProps, } from "./supplemental-navigation.js";
 export { Steps, type StepsProps, } from "./steps.js";
 export { BottomNavigation, BottomNavigationInsetProvider, useBottomNavigationInset, getBottomNavigationGridColumn, isUnmodifiedPrimaryBottomNavigationClick, shouldHideBottomNavigationForKeyboard, type BottomNavigationIconRenderProps, type BottomNavigationInsetProviderProps, type BottomNavigationLinkRenderProps, type BottomNavigationProps, } from "./bottom-navigation.js";
-export { Badge, Card, QuoteCard, ListRow, Tag, type BadgeProps, type BadgeVariant, type CardHeadingLevel, type CardProps, type QuoteCardProps, type ListRowProps, type TagProps, type TagTone, } from "./display.js";
+export { Badge, Card, QuoteCard, ListRow, Tag, type BadgeProps, type BadgeVariant, type CardHeadingLevel, type CardProps, type QuoteCardProps, type ListRowProps, type ListRowValuePart, type TagProps, type TagTone, } from "./display.js";
 export { CounterBadge, Icon, Image, type CounterBadgeProps, type IconProps, type ImageAdapterProps, type ImageProps, } from "./supplemental-display.js";
 export { Accordion, Avatar, AvatarGroup, type AvatarGroupProps, DescriptionList, Divider, List, ListSeparator, Statistic, StatisticGroup, Table, Timeline, type AccordionItem, type AccordionProps, type AvatarProps, type AvatarImageRenderProps, type DescriptionListProps, type DividerInset, type DividerOrientation, type DividerProps, type ListAppearance, type ListProps, type ListSeparatorProps, type StatisticProps, type StatisticGroupProps, type StatisticTrendMarkRenderProps, type ComposeStatisticAccessibilityLabel, type TableColumn, type TableProps, type TableSortDirection, type TimelineProps, } from "./advanced-display.js";
 export { UploadItem, type UploadItemProps, } from "./upload-item.js";
@@ -27,7 +27,7 @@ export { Toast, ToastProvider, useToast, type ToastApi, type ToastProps, type To
 export { AlertDialog, Dialog, ImmersiveOverlay, Menu, Sheet, Tooltip, type AlertDialogProps, type DialogOpenChangeReason, type DialogProps, type ImmersiveOverlayOpenChangeReason, type ImmersiveOverlayProps, type MenuItem, type MenuAsyncState, type MenuOpenChangeReason, type MenuProps, type MenuSection, type OverlayTrigger, type SheetPlacement, type SheetProps, type SheetSize, type TooltipProps, } from "./overlays.js";
 export { Carousel, PageIndicator, type CarouselProps, type CarouselLabels, type PageIndicatorProps } from "./carousel.js";
 export { FloatingActionButton, useFloatingActionButtonScroll, resolveFloatingActionButtonContentClearance, type FloatingActionButtonProps } from "./floating-action-button.js";
-export { Calendar, CalendarFoldHeader, type CalendarProps, type CalendarFoldHeaderProps, type CalendarMonthAction, type CalendarHandle, type CalendarOverflow } from "./calendar.js";
+export { Calendar, CalendarFoldHeader, MultiDateCalendar, type MultiDateCalendarProps, type CalendarProps, type CalendarFoldHeaderProps, type CalendarMonthAction, type CalendarHandle, type CalendarOverflow } from "./calendar.js";
 export { Anchor, type AnchorProps } from "./anchor.js";
 export { Popover, type PopoverProps, type PopoverContentActions } from "./popover.js";
 export { SidePanel, type SidePanelProps } from "./side-panel.js";

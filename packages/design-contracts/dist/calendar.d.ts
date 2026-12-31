@@ -46,6 +46,29 @@ export declare function createCalendarMonthCells(month: string, { weekStartsOn, 
 export declare function shiftCalendarMonth(month: string, delta: number): string | undefined;
 /** The civil date `days` days away, or `undefined` past the four-digit years (same UTC day arithmetic as the month cells). */
 export declare function shiftCalendarDate(date: string, days: number): string | undefined;
+/** The days a calendar that picks several days lets people pick; a missing end is open. */
+export type MultiDateCalendarBounds = Readonly<{
+    minDate?: string;
+    maxDate?: string;
+}>;
+/** Week rows of a page that several days are picked on: the most any month spans, so paging never moves what is below. */
+export declare const multiDateCalendarPageWeeks = 6;
+/** A `minDate` with fewer days than this left in its month opens the next month: on the 30th, two days are a poor page. */
+export declare const multiDateCalendarOpeningDays = 7;
+/** The month to open on: the first picked day still inside the bounds, else where picking starts. */
+export declare function resolveMultiDateCalendarOpeningMonth({ selectedDates, todayDate, minDate, maxDate }: MultiDateCalendarBounds & Readonly<{
+    selectedDates: readonly string[];
+    todayDate: string;
+}>): string;
+/** One month of days to pick: days outside the bounds are disabled, days of other months are blank, always six weeks. */
+export declare function createMultiDateCalendarCells(month: string, { minDate, maxDate, weekStartsOn }: MultiDateCalendarBounds & Readonly<{
+    weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+}>): readonly CalendarDateCellDescriptor[];
+/** The months either side that still hold a day inside the bounds. */
+export declare function resolveMultiDateCalendarMonths(month: string, { minDate, maxDate }: MultiDateCalendarBounds): Readonly<{
+    previous?: string;
+    next?: string;
+}>;
 export type CalendarWeekdayLabels = readonly [
     string,
     string,

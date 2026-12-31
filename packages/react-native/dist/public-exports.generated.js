@@ -59,6 +59,9 @@ export const publicExportEntries = {
     BarChart: [
         "./chart"
     ],
+    Barcode: [
+        "./barcode"
+    ],
     BezierEditor: [
         "./authoring-tools"
     ],
@@ -323,6 +326,9 @@ export const publicExportEntries = {
     GridReveal: [
         "./grid-reveal"
     ],
+    Handwriting: [
+        "./handwriting"
+    ],
     Heading: [
         "./heading"
     ],
@@ -441,6 +447,9 @@ export const publicExportEntries = {
         "./top-bar",
         "./navigation"
     ],
+    MarqueeText: [
+        "./marquee-text"
+    ],
     Masonry: [
         "./masonry"
     ],
@@ -475,6 +484,9 @@ export const publicExportEntries = {
     ModerationScreen: [
         "./screen-flows"
     ],
+    MultiDateCalendar: [
+        "./calendar"
+    ],
     NativeContextMenu: [
         "./context-menu-native"
     ],
@@ -483,6 +495,9 @@ export const publicExportEntries = {
     ],
     NestedKeyboardOwnersContext: [
         "./keyboard"
+    ],
+    NodeDiagram: [
+        "./node-diagram"
     ],
     Notice: [
         "./feedback"
@@ -531,6 +546,9 @@ export const publicExportEntries = {
     ],
     PasswordRulesField: [
         "./task-controls"
+    ],
+    PatternBoard: [
+        "./pattern-board"
     ],
     PendingContent: [
         "./feedback"
@@ -586,6 +604,9 @@ export const publicExportEntries = {
     RadioGroup: [
         "./inputs"
     ],
+    RangeBar: [
+        "./range-bar"
+    ],
     Rating: [
         "./rating"
     ],
@@ -610,11 +631,20 @@ export const publicExportEntries = {
     RevealText: [
         "./content-transition"
     ],
+    RulerPicker: [
+        "./ruler-picker"
+    ],
     SavedItemsScreen: [
         "./saved-items"
     ],
     ScatterChart: [
         "./chart"
+    ],
+    SceneBackdrop: [
+        "./scene-backdrop"
+    ],
+    ScratchReveal: [
+        "./scratch-reveal"
     ],
     ScreenHost: [
         "./screens"
@@ -813,6 +843,9 @@ export const publicExportEntries = {
     TopBarActionGroup: [
         "./top-bar",
         "./navigation"
+    ],
+    TouchPicker: [
+        "./touch-picker"
     ],
     TransferList: [
         "./transfer-list"

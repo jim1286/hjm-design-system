@@ -9,7 +9,7 @@ import { assignRef, classNames, useControllableState } from "./internal.js";
 import { useOptionalHjmTheme } from "./provider.js";
 /** The dot buttons shared by Carousel and PageIndicator, so both rows keep one markup and one recipe. */
 function PageDots({ dots, onSelect, dotClassName, keys }) {
-    return _jsx(_Fragment, { children: dots.map((dot) => _jsx("button", { type: "button", "aria-label": dot.accessibleName, "aria-disabled": dot.current, "data-current": dot.current, className: dotClassName, onClick: () => onSelect(dot.index), children: _jsx("span", { "aria-hidden": "true" }) }, keys?.[dot.index] ?? dot.index)) });
+    return _jsx(_Fragment, { children: dots.map((dot) => _jsx("button", { type: "button", "aria-label": dot.accessibleName, "aria-disabled": dot.current, "data-current": dot.current, className: dotClassName, onClick: () => onSelect(dot.index), children: _jsx("span", { "aria-hidden": "true", style: dot.scale === 1 ? undefined : { transform: `scale(${dot.scale})` } }) }, keys?.[dot.index] ?? dot.index)) });
 }
 /**
  * Carousel's position dots for a product-owned pager (scroll-snap row, virtualized pager). Arrow keys on a dot move
@@ -43,7 +43,7 @@ export const PageIndicator = forwardRef(function PageIndicator({ label, count, c
             event.preventDefault();
             onCurrentIndexChange(getPageIndicatorTarget(descriptor, (event.key === "ArrowRight") !== (theme?.environment.direction === "rtl") ? "next" : "previous"));
         }, children: interactive ? _jsx(PageDots, { dots: dots, onSelect: onCurrentIndexChange, dotClassName: "hjm-page-indicator__dot" })
-            : dots.map(dot => _jsx("span", { "aria-hidden": "true", "data-current": dot.current, className: "hjm-page-indicator__marker", children: _jsx("span", {}) }, dot.index)) });
+            : dots.map(dot => _jsx("span", { "aria-hidden": "true", "data-current": dot.current, className: "hjm-page-indicator__marker", children: _jsx("span", { style: dot.scale === 1 ? undefined : { transform: `scale(${dot.scale})` } }) }, dot.index)) });
 });
 /**
  * A drag belongs to this carousel's slides unless a carousel inside a slide, a portal or something that is dragged itself

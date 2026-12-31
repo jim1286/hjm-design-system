@@ -22,6 +22,7 @@ import { resolveSwipeActionsOffset, resolveSwipeActionsRelease, resolveSwipeActi
 import { IconButton } from "./actions.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { SheetScrollOwnershipContext } from "./internal/sheet-body-scroll.js";
+import { useScreenReader } from "./internal/use-screen-reader.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 /** See the file header and ./swipe-actions: a row whose end edge is dragged in to reveal its action tiles. */
@@ -30,6 +31,9 @@ export function SwipeActionsCore(props) {
     const theme = useHjmNativeTheme();
     const { palette, environment } = theme;
     const reduced = environment.reducedMotion;
+    // Where the row cannot be dragged (reduced motion) or a drag cannot be found (a screen reader), the button stays.
+    const screenReader = useScreenReader();
+    const moreShown = props.moreButton !== "assistive" || reduced || screenReader;
     const rtl = environment.direction === "rtl";
     const sign = rtl ? -1 : 1;
     const active = props.active ?? true;
@@ -229,7 +233,7 @@ export function SwipeActionsCore(props) {
         };
     }, [offset, panelWidth]);
     const [moreWidth, setMoreWidth] = useState(0);
-    const contentWidth = rowWidth > 0 && moreWidth > 0 ? rowWidth - moreWidth : null;
+    const contentWidth = rowWidth > 0 && (moreWidth > 0 || !moreShown) ? rowWidth - (moreShown ? moreWidth : 0) : null;
     const toggle = () => {
         if (open) {
             animateTo(0);
@@ -260,7 +264,7 @@ export function SwipeActionsCore(props) {
     return _jsxs(View, { accessibilityLabel: props.label, onLayout: measureRow, style: { overflow: "hidden" }, children: [_jsx(View, { pointerEvents: "none", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", top: 0, left: 0, right: 0, opacity: 0, alignItems: "flex-start" }, children: props.actions.map(action => _jsx(View, { onLayout: measureLabel(action.id), children: _jsx(Text, { variant: swipeActionsRecipe.tile.textVariant, numberOfLines: 1, children: action.label }) }, action.id)) }), tileWidths && reveal ? (
             // Behind the row at its end edge (left in RTL); the tiles fill the row height. Closed tiles are out of focus and
             // hit testing even while a drag shows them.
-            _jsx(View, { accessibilityElementsHidden: !tilesShown, importantForAccessibility: tilesShown ? "auto" : "no-hide-descendants", pointerEvents: tilesShown ? "auto" : "none", style: { position: "absolute", top: 0, bottom: 0, ...(rtl ? { left: 0 } : { right: 0 }), width: panelWidth, flexDirection: "row", direction: environment.direction }, children: props.actions.map((action, index) => (_jsx(Tile, { action: action, width: tileWidths[index], reveal: reveal, busy: props.busy === true, palette: palette, reduced: reduced, onPress: () => void run(action) }, action.id))) })) : null, _jsx(GestureDetector, { gesture: pan, children: _jsxs(Animated.View, { style: { backgroundColor: surface, flexDirection: "row", alignItems: "center", direction: environment.direction, transform: [{ translateX: shift }] }, children: [_jsx(View, { style: { flex: 1, minWidth: 0, overflow: "hidden" }, children: _jsx(Animated.View, { style: { ...(contentWidth === null ? {} : { width: contentWidth }), transform: [{ translateX: unshift }] }, children: props.children }) }), _jsx(View, { onLayout: (event) => { const width = event.nativeEvent.layout.width; setMoreWidth(previous => (previous === width ? previous : width)); }, children: _jsx(IconButton, { label: props.actionsLabel, tone: swipeActionsRecipe.more.tone, size: swipeActionsRecipe.more.size, accessibilityState: { expanded: open }, accessibilityActions: props.busy ? [] : accessibilityActions, onAccessibilityAction: onAccessibilityAction, onPress: toggle, children: _jsx(LucideGlyph, { icon: Ellipsis, size: moreGlyph, color: resolveColorReference(iconButtonRecipe.tones[swipeActionsRecipe.more.tone].content, palette) }) }) })] }) })] });
+            _jsx(View, { accessibilityElementsHidden: !tilesShown, importantForAccessibility: tilesShown ? "auto" : "no-hide-descendants", pointerEvents: tilesShown ? "auto" : "none", style: { position: "absolute", top: 0, bottom: 0, ...(rtl ? { left: 0 } : { right: 0 }), width: panelWidth, flexDirection: "row", direction: environment.direction }, children: props.actions.map((action, index) => (_jsx(Tile, { action: action, width: tileWidths[index], reveal: reveal, busy: props.busy === true, palette: palette, reduced: reduced, onPress: () => void run(action) }, action.id))) })) : null, _jsx(GestureDetector, { gesture: pan, children: _jsxs(Animated.View, { style: { backgroundColor: surface, flexDirection: "row", alignItems: "center", direction: environment.direction, transform: [{ translateX: shift }] }, children: [_jsx(View, { style: { flex: 1, minWidth: 0, overflow: "hidden" }, children: _jsx(Animated.View, { style: { ...(contentWidth === null ? {} : { width: contentWidth }), transform: [{ translateX: unshift }] }, children: props.children }) }), moreShown ? _jsx(View, { onLayout: (event) => { const width = event.nativeEvent.layout.width; setMoreWidth(previous => (previous === width ? previous : width)); }, children: _jsx(IconButton, { label: props.actionsLabel, tone: swipeActionsRecipe.more.tone, size: swipeActionsRecipe.more.size, accessibilityState: { expanded: open }, accessibilityActions: props.busy ? [] : accessibilityActions, onAccessibilityAction: onAccessibilityAction, onPress: toggle, children: _jsx(LucideGlyph, { icon: Ellipsis, size: moreGlyph, color: resolveColorReference(iconButtonRecipe.tones[swipeActionsRecipe.more.tone].content, palette) }) }) }) : null] }) })] });
 }
 /** One flat action tile: the row height, its label on one line, the pressed layer at once and faded on release. */
 function Tile({ action, width, reveal, busy, palette, reduced, onPress }) {

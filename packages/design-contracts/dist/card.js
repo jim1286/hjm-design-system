@@ -22,9 +22,9 @@ export const cardRecipe = {
         "actions",
     ],
     defaults: {
-        // One light line, no shadow (2026-12-23): a card lies on the page, and only things that float cast a shadow.
-        // `raised` stays for a card that does float. It was the default, so every list of cards drew a line and a shadow.
-        tone: "default",
+        // A shadow, no line (2026-12-31 user decision). The outlined card of 2026-12-23 read as an empty frame on a white page.
+        // The doubled line and shadow it was meant to end is gone anyway: `raised` draws a line only where its shadow cannot be seen.
+        tone: "raised",
         selected: false,
         bordered: true,
         headingLevel: 3,

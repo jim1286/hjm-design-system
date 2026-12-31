@@ -147,13 +147,24 @@ export function resolvePageIndicator(descriptor, composeAccessibleName) {
     // renumbering it: accessibility names and navigation still address the complete pager.
     const length = Math.min(descriptor.count, descriptor.maxVisibleDots ?? descriptor.count);
     const start = Math.max(0, Math.min(descriptor.currentIndex - Math.floor(length / 2), descriptor.count - length));
+    // The two dots by an edge with pages past it get smaller, which says the row goes on. Under five dots there is no
+    // room for that beside the current one.
+    const [outer, inner] = carouselRecipe.dot.windowEdgeScale;
+    const scaleAt = (offset) => {
+        if (length < 5)
+            return 1;
+        const before = start > 0 ? offset : 2;
+        const after = start + length < descriptor.count ? length - 1 - offset : 2;
+        const fromEdge = Math.min(before, after);
+        return fromEdge === 0 ? outer : fromEdge === 1 ? inner : 1;
+    };
     return Array.from({ length }, (_, offset) => {
         const index = start + offset;
         const accessibleName = composeAccessibleName({ position: index + 1, total: descriptor.count });
         if (typeof accessibleName !== "string" || accessibleName.trim().length === 0) {
             throw new TypeError("PageIndicator composeAccessibleName must return a non-empty string");
         }
-        return { index, position: index + 1, total: descriptor.count, current: index === descriptor.currentIndex, accessibleName };
+        return { index, position: index + 1, total: descriptor.count, current: index === descriptor.currentIndex, accessibleName, scale: scaleAt(offset) };
     });
 }
 /** Clamps like getCarouselNavigationTarget: a pager indicator has an end, it never wraps. */
@@ -187,7 +198,10 @@ export const carouselRecipe = {
         diameter: 8,
         compactGap: spacing.xs,
         hitTarget: control.minTouchTarget,
-        compactHitWidth: spacing.lg,
+        /** The platform page control's pitch; 20 made a launcher's row of pages much longer than the iOS home's (2026-12-30). */
+        compactHitWidth: spacing.md,
+        /** The outermost dot and the one beside it where a limited window hides more pages. */
+        windowEdgeScale: [0.5, 0.75],
         color: {
             inactive: semanticColors.border.strong,
             current: semanticColors.content.brand,

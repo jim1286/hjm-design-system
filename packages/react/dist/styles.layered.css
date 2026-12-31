@@ -865,7 +865,8 @@
 .hjm-number-field__control {
   /* 44 targets with their glyphs 16 from the edge, where the text of the other fields begins. */
   padding-inline: var(--hjm-space-xxs);
-  overflow: hidden;
+  /* Not clipped: a stepper's 44 target reaches over the border (`::after` below). */
+  min-inline-size: 0;
 }
 .hjm-number-field[data-size="large"] .hjm-number-field__control {
   min-block-size: var(--hjm-control-button-large);
@@ -897,6 +898,7 @@
 .hjm-number-field[data-steppers="hidden"] .hjm-number-field__input:dir(rtl),
 .hjm-number-field[data-steppers="hidden"][data-size="large"] .hjm-number-field__input:dir(rtl) { text-align: right; }
 .hjm-number-field__stepper {
+  position: relative;
   align-self: stretch;
   flex: 0 0 var(--hjm-control-min-touch-target);
   display: inline-grid;
@@ -913,6 +915,9 @@
   font-size: var(--hjm-type-title-size);
   cursor: pointer;
 }
+/* The room inside a 44 frame is 42, so the target takes the border too, as the other fields' actions do (2026-12-31). The
+   pressed face stays inside the border. */
+.hjm-number-field__stepper::after { content: ""; position: absolute; inset-inline: 0; inset-block: calc(-1 * var(--hjm-field-resolved-border-width)); }
 .hjm-number-field__stepper { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* One frame: no rules between the value and its steppers. Repeated presses answer by colour only. */
 .hjm-number-field__stepper:active:not(:disabled) { background: var(--hjm-color-interaction-pressed); }
@@ -1100,8 +1105,8 @@
    the label's start (row padding + indicator + gap), the iOS grouped list rule. */
 :is(.hjm-radio-group, .hjm-checkbox-group)[data-grouped-surface="none"] :is(.hjm-radio-group__items, .hjm-checkbox-group__items) { border: 0; border-radius: 0; background: transparent; }
 :is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="grouped"]:not([data-orientation="horizontal"]) :is(.hjm-radio-group__items, .hjm-checkbox-group__items) > * + * { position: relative; }
-:is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="grouped"]:not([data-orientation="horizontal"]) :is(.hjm-radio-group__items, .hjm-checkbox-group__items) > * + *::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: calc(var(--hjm-space-md) + 24px + var(--hjm-space-sm)) 0; border-block-start: 1px solid var(--hjm-color-border); pointer-events: none; }
-:is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="grouped"][data-size="small"]:not([data-orientation="horizontal"]) :is(.hjm-radio-group__items, .hjm-checkbox-group__items) > * + *::before { inset-inline-start: calc(var(--hjm-space-sm) + 20px + var(--hjm-space-xs)); }
+:is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="grouped"]:not([data-orientation="horizontal"]) :is(.hjm-radio-group__items, .hjm-checkbox-group__items) > * + *::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: calc(var(--hjm-space-md) + 24px + var(--hjm-space-sm)) var(--hjm-space-md); border-block-start: 1px solid var(--hjm-color-border); pointer-events: none; }
+:is(.hjm-radio-group, .hjm-checkbox-group)[data-presentation="grouped"][data-size="small"]:not([data-orientation="horizontal"]) :is(.hjm-radio-group__items, .hjm-checkbox-group__items) > * + *::before { inset-inline: calc(var(--hjm-space-sm) + 20px + var(--hjm-space-xs)) var(--hjm-space-sm); }
 
 .hjm-switch { display: inline-flex; align-items: center; gap: var(--hjm-space-sm); min-block-size: var(--hjm-switch-row-min-height); padding: 0; border: 0; color: inherit; background: transparent; font: inherit; cursor: pointer; }
 /* Disabled switch colors preserve on/off contrast; row opacity would erase state
@@ -1417,12 +1422,12 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-list-row__trailing { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); font-weight: var(--hjm-text-emphasis-medium); font-variant-numeric: tabular-nums; }
 .hjm-list-row__description { font-size: var(--hjm-type-body-size); line-height: var(--hjm-type-body-line-height); }
 /* listRowRecipe.valueTones (2026-12-20): descriptionTone / trailingTextTone, the value text's colour, Text's tone inks. */
-.hjm-list-row__description[data-tone="danger"], .hjm-list-row__trailing[data-tone="danger"] { color: var(--hjm-color-danger); }
-.hjm-list-row__description[data-tone="warning"], .hjm-list-row__trailing[data-tone="warning"] { color: var(--hjm-accent-warning); }
-.hjm-list-row__description[data-tone="success"], .hjm-list-row__trailing[data-tone="success"] { color: var(--hjm-accent-success); }
-.hjm-list-row__description[data-tone="info"], .hjm-list-row__trailing[data-tone="info"] { color: var(--hjm-accent-info); }
-.hjm-list-row__description[data-tone="brand"], .hjm-list-row__trailing[data-tone="brand"] { color: var(--hjm-color-content-brand); }
-.hjm-list-row__description[data-tone="subtle"], .hjm-list-row__trailing[data-tone="subtle"] { color: var(--hjm-color-text-sub); }
+.hjm-list-row__description[data-tone="danger"], .hjm-list-row__part[data-tone="danger"], .hjm-list-row__trailing[data-tone="danger"] { color: var(--hjm-color-danger); }
+.hjm-list-row__description[data-tone="warning"], .hjm-list-row__part[data-tone="warning"], .hjm-list-row__trailing[data-tone="warning"] { color: var(--hjm-accent-warning); }
+.hjm-list-row__description[data-tone="success"], .hjm-list-row__part[data-tone="success"], .hjm-list-row__trailing[data-tone="success"] { color: var(--hjm-accent-success); }
+.hjm-list-row__description[data-tone="info"], .hjm-list-row__part[data-tone="info"], .hjm-list-row__trailing[data-tone="info"] { color: var(--hjm-accent-info); }
+.hjm-list-row__description[data-tone="brand"], .hjm-list-row__part[data-tone="brand"], .hjm-list-row__trailing[data-tone="brand"] { color: var(--hjm-color-content-brand); }
+.hjm-list-row__description[data-tone="subtle"], .hjm-list-row__part[data-tone="subtle"], .hjm-list-row__trailing[data-tone="subtle"] { color: var(--hjm-color-text-sub); }
 /* listRowRecipe.textSizes.large (2026-12-18), by slot since 2026-12-24: the text one type step up. A trailing control keeps its own. */
 .hjm-list-row[data-title-size="large"] .hjm-list-row__content { min-inline-size: calc(var(--hjm-list-row-title-floor, 0) * var(--hjm-type-title-size)); }
 .hjm-list-row[data-title-size="large"] .hjm-list-row__title { font-size: var(--hjm-type-title-size); line-height: var(--hjm-type-title-line-height); letter-spacing: var(--hjm-type-title-letter-spacing); }
@@ -3832,6 +3837,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-calendar__viewport { overflow-x: auto; padding-block: var(--hjm-space-xxs); }
 .hjm-calendar__grid { min-inline-size: calc(7 * var(--hjm-calendar-cell-size)); }
 .hjm-calendar__week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+/* A week of blanks keeps its row, as on Native: pages padded to six weeks (DatePicker, MultiDateCalendar) stay one height. */
+.hjm-calendar__week > [role="gridcell"][aria-hidden="true"] { min-block-size: var(--hjm-calendar-cell-size); }
 .hjm-calendar__week:has(.hjm-calendar__content) + .hjm-calendar__week { margin-block-start: var(--hjm-calendar-content-row-gap, var(--hjm-space-sm)); }
 .hjm-calendar__weekday { padding-block: var(--hjm-space-xs); text-align: center; color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); overflow-wrap: anywhere; }
 /* Alone, the day's circle sits in the middle of its cell; above cell content it stays at the top (as Native). */
@@ -4254,6 +4261,15 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-chat-message__media-item > img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
 button.hjm-chat-message__media-item { cursor: pointer; }
 button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm-color-focus, currentColor); outline-offset: -2px; }
+/* Photos as overlapping cards (mediaLayout="stack", 2026-12-31): places and sizes inline from chatMessageRecipe.mediaStack. */
+.hjm-chat-message__stack { position: relative; max-inline-size: 100%; touch-action: pan-y; }
+.hjm-chat-message__stack-card { position: absolute; inset-block-start: 0; inset-inline-start: 0; box-sizing: border-box; overflow: hidden; pointer-events: none; border: var(--hjm-chat-media-gap) solid var(--hjm-color-bg); border-radius: var(--hjm-chat-bubble-radius); background: var(--hjm-color-bg); transition: transform var(--hjm-motion-normal, 200ms) ease-out, opacity var(--hjm-motion-normal, 200ms) ease-out; }
+.hjm-chat-message__stack-card > img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.hjm-chat-message__stack-face { position: absolute; inset-block-start: 0; inset-inline-start: 0; margin: 0; padding: 0; border: 0; border-radius: var(--hjm-chat-bubble-radius); background: none; }
+button.hjm-chat-message__stack-face { cursor: pointer; }
+.hjm-chat-message__stack-face:focus-visible { outline: 2px solid var(--hjm-color-focus, currentColor); outline-offset: -2px; }
+/* A hold on a photo opens the message menu, so the browser's own image menu and selection stay out of it. */
+.hjm-chat-message__stack, [data-media-hold] .hjm-chat-message__media-item { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* Paged media album (2026-10-18, mediaAlbumRecipe): one mounted page in the host's media width, counter row below. */
 .hjm-media-album { display: flex; flex-direction: column; max-inline-size: 100%; }
 .hjm-media-album__page { position: relative; display: block; inline-size: 100%; overflow: hidden; padding: 0; border: 0; background: transparent; }
@@ -4330,6 +4346,7 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-message-composer__quick-item:disabled { opacity: 0.5; cursor: default; }
 .hjm-message-composer__trailing { display: inline-grid; place-items: center; }
 .hjm-message-composer__trailing > * { grid-area: 1 / 1; }
+.hjm-message-composer__visible[data-persistent] { display: flex; align-items: center; }
 
 .hjm-message-composer__reply-card { display: flex; flex-direction: column; gap: var(--hjm-space-sm); }
 /* The card grows outward from the input, which keeps the width it had before the reply (2026-12-23). A spread shadow,
@@ -4811,7 +4828,7 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 
 /* Narrow pager placement without shrinking the vertical tap target or overlapping adjacent buttons. */
 .hjm-page-indicator[data-density="compact"][data-interactive="true"], .hjm-carousel__dots[data-density="compact"] { gap: 0; }
-:is(.hjm-page-indicator, .hjm-carousel__dots)[data-density="compact"] :is(.hjm-page-indicator__dot, .hjm-carousel__dot) { min-inline-size: var(--hjm-space-lg); inline-size: var(--hjm-space-lg); padding-inline: 0; }
+:is(.hjm-page-indicator, .hjm-carousel__dots)[data-density="compact"] :is(.hjm-page-indicator__dot, .hjm-carousel__dot) { min-inline-size: var(--hjm-space-md); inline-size: var(--hjm-space-md); padding-inline: 0; }
 
 /* Takes its place at once and is seen after the wait (skeletonRecipe.timing); a fast load never shows it. */
 .hjm-loading-placeholder { animation: hjm-placeholder-in var(--hjm-placeholder-fade) var(--hjm-placeholder-delay) both; }
@@ -4953,6 +4970,17 @@ button.hjm-statistic-inline:focus-visible { outline: var(--hjm-focus-width) soli
 .hjm-proportion-bar__content { display: none; }
 /* proportionBarRecipe.content.minSegmentWidth; a container query cannot read a custom property (proportion-bar.browser.test.tsx compares them). */
 @container (min-width: 22px) { .hjm-proportion-bar__content { display: inline-flex; } }
+
+.hjm-range-bar { min-inline-size: 0; block-size: var(--hjm-range-bar-marker); padding-inline: var(--hjm-range-bar-inset); box-sizing: border-box; }
+.hjm-range-bar__scale { display: block; position: relative; block-size: 100%; }
+.hjm-range-bar__line, .hjm-range-bar__fill, .hjm-range-bar__marker { position: absolute; box-sizing: border-box; }
+.hjm-range-bar__line { inset-inline: 0; inset-block-start: calc(50% - var(--hjm-range-bar-line) / 2); block-size: var(--hjm-range-bar-line); background: var(--hjm-range-bar-line-color); }
+.hjm-range-bar__fill { inset-block-start: calc(50% - var(--hjm-range-bar-height) / 2); block-size: var(--hjm-range-bar-height); border-radius: var(--hjm-range-bar-radius); background: var(--hjm-range-bar-fill); }
+.hjm-range-bar__marker { inset-block-start: 0; inline-size: var(--hjm-range-bar-marker); block-size: var(--hjm-range-bar-marker); border: var(--hjm-range-bar-marker-border) solid var(--hjm-range-bar-marker-ink); border-radius: var(--hjm-range-bar-radius); background: var(--hjm-range-bar-marker-ground); }
+@media (forced-colors: active) {
+  .hjm-range-bar__line { background: CanvasText; forced-color-adjust: none; }
+  .hjm-range-bar__fill { background: Highlight; forced-color-adjust: none; }
+}
 
 .hjm-journey { display: flex; flex-direction: column; min-inline-size: 0; }
 /* The side windows and the carrier travel by their own width, so their boxes leave the rail and widened the page

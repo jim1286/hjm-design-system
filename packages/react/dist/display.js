@@ -11,7 +11,7 @@ import { glyph } from "@hjmds/design-contracts/foundations";
 import { resolveTagDescriptor, } from "@hjmds/design-contracts/components/tag";
 import { cardRecipe, } from "@hjmds/design-contracts/components/card";
 import { surfaceGeometry, } from "@hjmds/design-contracts/recipes/base";
-import { createElement, forwardRef, } from "react";
+import { createElement, forwardRef, isValidElement, } from "react";
 import { classNames } from "./internal.js";
 import { useHjmDensityDefault, useOptionalHjmTheme } from "./provider.js";
 import { Surface, Text } from "./layout.js";
@@ -106,7 +106,19 @@ function ListRowLeadingIconMark({ icon }) {
 function lineClamp(lines) {
     return lines === undefined ? undefined : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lines, overflow: "hidden" };
 }
-export const ListRow = forwardRef(function ListRow({ title, description, titleLines, descriptionLines, leading: leadingProp, leadingIcon, leadingAction, trailing, trailingAccessory = listRowRecipe.defaults.trailingAccessory, trailingAction, renderLink, density: densityProp, textSize = listRowRecipe.defaults.textSize, tone = listRowRecipe.defaults.tone, descriptionTone, trailingTextTone, leadingShape = "square", leadingSize = leadingShape === "circle" ? "large" : "default", selected, completed, disabled = false, loading = false, loadingLabel, href, onClick, className, layoutStyle, style, ...props }, ref) {
+/** A list of React nodes is an array too, so every item has to look like a part. */
+function isListRowValueParts(value) {
+    return Array.isArray(value) && value.every((part) => typeof part === "object" && part !== null && !isValidElement(part) && typeof part.text === "string");
+}
+function listRowDescription(value) {
+    if (!isListRowValueParts(value))
+        return value;
+    // Parts without any text are no description: the row keeps its one-line height, as Native.
+    if (value.every((part) => part.text === ""))
+        return null;
+    return value.map((part, index) => _jsx("span", { className: "hjm-list-row__part", "data-tone": part.tone, children: part.text }, index));
+}
+export const ListRow = forwardRef(function ListRow({ title, description: descriptionValue, titleLines, descriptionLines, leading: leadingProp, leadingIcon, leadingAction, trailing, trailingAccessory = listRowRecipe.defaults.trailingAccessory, trailingAction, renderLink, density: densityProp, textSize = listRowRecipe.defaults.textSize, tone = listRowRecipe.defaults.tone, descriptionTone, trailingTextTone, leadingShape = "square", leadingSize = leadingShape === "circle" ? "large" : "default", selected, completed, disabled = false, loading = false, loadingLabel, href, onClick, className, layoutStyle, style, ...props }, ref) {
     // The hook runs unconditionally — `??` would short-circuit it and break the
     // rules of hooks on the very first row that passes `density`.
     const separateActions = Boolean(trailingAction || leadingAction);
@@ -120,6 +132,7 @@ export const ListRow = forwardRef(function ListRow({ title, description, titleLi
     if (leadingIcon !== undefined && leadingProp !== undefined)
         throw new TypeError("ListRow takes leading or leadingIcon, not both");
     const leading = leadingIcon ? _jsx(ListRowLeadingIconMark, { icon: leadingIcon }) : leadingProp;
+    const description = listRowDescription(descriptionValue);
     const accessory = trailingAccessory === "none" ? null : listRowRecipe.accessories[trailingAccessory];
     const textSteps = resolveListRowTextSteps(textSize);
     // A row that states `selected` belongs to a selectable set: it keeps the check's box while unselected so choosing it

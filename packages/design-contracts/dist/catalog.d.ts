@@ -1149,7 +1149,7 @@ export declare const componentCatalog: readonly [{
     };
     readonly name: "Calendar";
     readonly label: "달력";
-    readonly companions: readonly ["CalendarFoldHeader"];
+    readonly companions: readonly ["CalendarFoldHeader", "MultiDateCalendar"];
     readonly category: "data-display";
     readonly platform: "shared";
     readonly status: "stable";
@@ -3928,7 +3928,7 @@ export declare const recipeRegistry: {
     readonly cardRecipe: {
         readonly slots: readonly ["root", "media", "backgroundMedia", "backgroundInteraction", "mediaBadges", "badges", "mediaAction", "body", "header", "leading", "title", "description", "content", "actions"];
         readonly defaults: {
-            readonly tone: "default";
+            readonly tone: "raised";
             readonly selected: false;
             readonly bordered: true;
             readonly headingLevel: 3;
@@ -4200,7 +4200,8 @@ export declare const recipeRegistry: {
             readonly diameter: 8;
             readonly compactGap: 8;
             readonly hitTarget: 44;
-            readonly compactHitWidth: 20;
+            readonly compactHitWidth: 16;
+            readonly windowEdgeScale: readonly [0.5, 0.75];
             readonly color: {
                 readonly inactive: Readonly<{
                     source: "theme";
@@ -10731,6 +10732,18 @@ export declare const recipeRegistry: {
         readonly timelineInset: 10;
         readonly mediaWidth: 210;
         readonly mediaGap: 2;
+        readonly mediaStack: {
+            readonly aspectRatio: number;
+            readonly peek: 8;
+            readonly scaleStep: 0.06;
+            readonly maxBehind: 2;
+            readonly travel: 0.75;
+            readonly fadeFrom: 0.5;
+            readonly startDistance: 10;
+            readonly commitDistance: 0.25;
+            readonly commitVelocity: 0.3;
+        };
+        readonly doubleTapMs: 300;
         readonly reactionSummary: {
             readonly minHeight: 24;
             readonly paddingInline: 8;

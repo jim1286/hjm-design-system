@@ -1,3 +1,4 @@
+"use client";
 import { revealInScroller } from "./reveal-in-scroller.js";
 /**
  * `onFocus` of a row that scrolls sideways: brings the control reached by key whole into view. Chromium scrolls only to a

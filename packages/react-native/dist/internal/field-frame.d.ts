@@ -4,12 +4,15 @@ import { radius as radiusTokens } from "@hjmds/design-contracts/foundations";
 import { type FieldFrameState } from "@hjmds/design-contracts/recipes/base";
 import { type ReactNode, type RefObject } from "react";
 import { View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { Text } from "../primitives.js";
 /**
  * The shared Field error announcement (Web: internal/field-error.tsx). Android announces the assertive
  * live region; iOS ignores live regions, so each new or changed error is announced once. Before 1.31
  * only MessageComposer and FieldGroup announced on iOS (2026-10-18), so other field errors were silent.
  */
 export declare function useFieldErrorAnnouncement(error: string | undefined): void;
+/** Tells the Sheet body around the field of an error that comes up. One the field opened with moves nothing. */
+export declare function useFieldErrorReveal(error: string | undefined): RefObject<ComponentRef<typeof Text> | null>;
 export declare function FieldMessage({ error, supportText, descriptionAlign }: Readonly<{
     error?: string;
     supportText?: string;

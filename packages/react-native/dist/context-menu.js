@@ -16,7 +16,7 @@ import { useOverlayGate } from "./internal/overlay-gate.js";
  * same hold menu as chat). Reply/report-style rows match the chat hold menu; danger rows are last by product order.
  * Screen-reader users open it from the host's accessibility action instead of a long press.
  */
-export function ContextMenu({ children, items, onAction, accessibilityLabel, title, disabled = false, onOpenChange, open: controlledOpen, anchorY }) {
+export function ContextMenu({ children, items, onAction, accessibilityLabel, title, disabled = false, onOpenChange, open: controlledOpen, anchorY, anchorX }) {
     if (!items.length || new Set(items.map(item => item.id)).size !== items.length || items.some(item => !item.id.trim() || !item.label.trim())) {
         throw new TypeError("ContextMenu needs unique, named items");
     }
@@ -29,8 +29,11 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
     const queued = useRef(null);
     // Its place outlives the anchor, which the owner clears the moment it closes.
     const place = useRef(height / 2);
-    if (anchor !== undefined)
+    const across = useRef(undefined);
+    if (anchor !== undefined) {
         place.current = anchor;
+        across.current = controlled ? anchorX : undefined;
+    }
     const show = (y) => { if (!controlled)
         setAnchor(y); onOpenChange?.(true); };
     const close = () => { if (!controlled)
@@ -58,6 +61,11 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
     // Beside a landscape camera the menu starts inside the safe area.
     const start = tokens.spacing.md + ((environment.direction === "rtl" ? insets.right : insets.left) ?? 0);
     const menuWidth = Math.min(width - tokens.spacing.md * 2 - (insets.left ?? 0) - (insets.right ?? 0), 280);
+    const leftmost = tokens.spacing.md + (insets.left ?? 0);
+    const rightmost = width - tokens.spacing.md - (insets.right ?? 0) - menuWidth;
+    const hangsRight = across.current !== undefined && across.current > width / 2;
+    const left = across.current === undefined ? undefined
+        : Math.max(leftmost, Math.min(hangsRight ? across.current - menuWidth : across.current, rightmost));
     const edgeWidth = resolveOverlayEdgeWidth(menuRecipe.surface, environment.theme, tokens.shadow.floating.opacity > 0);
     const host = children.props;
     const trigger = cloneElement(children, {
@@ -76,10 +84,10 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
             host.onAccessibilityAction?.(event);
         },
     });
-    return _jsxs(_Fragment, { children: [trigger, _jsx(WindowModal, { visible: presented, transparent: true, statusBarTranslucent: true, animationType: "none", onRequestClose: close, onDismiss: runQueued, children: _jsx(OverlayGround, { children: _jsxs(View, { style: { flex: 1, direction: environment.direction }, pointerEvents: open ? "auto" : "none", children: [_jsx(Animated.View, { style: { position: "absolute", inset: 0, opacity: popup.progress }, children: _jsx(Pressable, { accessible: false, importantForAccessibility: "no-hide-descendants", onPress: close, style: { position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) } }) }), _jsxs(Animated.View, { accessibilityViewIsModal: true, onAccessibilityEscape: close, style: { position: "absolute", top, start, width: menuWidth,
+    return _jsxs(_Fragment, { children: [trigger, _jsx(WindowModal, { visible: presented, transparent: true, statusBarTranslucent: true, animationType: "none", onRequestClose: close, onDismiss: runQueued, children: _jsx(OverlayGround, { children: _jsxs(View, { style: { flex: 1, direction: environment.direction }, pointerEvents: open ? "auto" : "none", children: [_jsx(Animated.View, { style: { position: "absolute", inset: 0, opacity: popup.progress }, children: _jsx(Pressable, { accessible: false, importantForAccessibility: "no-hide-descendants", onPress: close, style: { position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) } }) }), _jsxs(Animated.View, { accessibilityViewIsModal: true, onAccessibilityEscape: close, style: { position: "absolute", top, ...(left === undefined ? { start } : { left }), width: menuWidth,
                                     opacity: popup.progress, transform: [{ scale: popup.scale }],
                                     // Out of the held row: the edge it starts from, at the height of the finger.
-                                    transformOrigin: [environment.direction === "rtl" ? menuWidth : 0, Math.max(0, Math.min(place.current - top, menuHeight)), 0],
+                                    transformOrigin: [(left === undefined ? environment.direction === "rtl" : hangsRight) ? menuWidth : 0, Math.max(0, Math.min(place.current - top, menuHeight)), 0],
                                     ...(edgeWidth ? { borderWidth: edgeWidth, borderColor: resolveColorReference(menuRecipe.surface.border, palette) } : {}), backgroundColor: colors.bg, borderRadius: tokens.radius.xl, paddingVertical: tokens.spacing.xs, overflow: "hidden" }, children: [heading ? _jsx(View, { style: { paddingHorizontal: menuRecipe.title.paddingHorizontal, paddingVertical: menuRecipe.title.paddingVertical }, children: _jsx(Text, { accessibilityRole: "header", fontRole: "ui", variant: menuRecipe.title.textVariant, tone: "muted", numberOfLines: menuRecipe.title.maxLines, children: heading }) }) : null, items.map(item => _jsxs(Pressable, { accessibilityRole: "menuitem", accessibilityLabel: item.label, accessibilityState: { disabled: item.disabled ?? false }, disabled: item.disabled ?? false, onPress: () => { if (departedRef.current)
                                             return; queued.current = item.id; close(); }, style: ({ pressed }) => ({ minHeight: rowHeight, flexDirection: "row", alignItems: "center", gap: tokens.spacing.sm, paddingHorizontal: tokens.spacing.md, opacity: item.disabled ? 0.5 : 1, backgroundColor: pressed ? colors.surface : "transparent" }), children: [item.icon ? _jsx(View, { style: { width: 24, alignItems: "center" }, children: item.icon }) : null, _jsx(Text, { tone: item.tone === "danger" ? "danger" : "body", children: item.label })] }, item.id))] })] }) }) })] });
 }

@@ -7,7 +7,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { RailChipWidthContext } from "./rail-chip.js";
 import { appOrientations } from "./modal-orientations.js";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, } from "react";
-import { Animated, Easing, Keyboard, Modal, Platform, View, useWindowDimensions, } from "react-native";
+import { Animated, Easing, Keyboard, Modal, Platform, TextInput, View, useWindowDimensions, } from "react-native";
 import { easing, motionPreset } from "@hjmds/design-contracts/foundations";
 import { focusAccessibleHost } from "./accessible-focus.js";
 import { keyboardTimingOf } from "./keyboard-glide.js";
@@ -30,6 +30,9 @@ export function useOverlaySafeAreaInsets() {
 }
 const noKeyboard = { frame: null, timing: null, event: 0 };
 const sameFrame = (a, b) => a !== null && a.screenX === b.screenX && a.screenY === b.screenY && a.width === b.width && a.height === b.height;
+const focusedInput = () => TextInput.State?.currentlyFocusedInput?.() ?? null;
+/** The keyboard of the field an opening overlay has just blurred. It still answers `Keyboard.metrics()` until it is down. */
+let leavingKeyboard = null;
 // Dialog input QA on iOS 26.5 exposed a Save action behind the keyboard.
 // Share Sheet's measured viewport math so centered modals also avoid double
 // clearance on Android adjustResize and ignore undocked/floating keyboards.
@@ -57,8 +60,10 @@ export function useOverlayKeyboardViewport(active, glide, enabled = true) {
         // blurred by OverlayPresenter). Event-only tracking misses that case; metrics also restores the correct state on reopen.
         // RN Web has no metrics() API; its keyboard events can still update the frame.
         // It already stands there, so the overlay opens on it without a motion of its own (timing null).
-        const open = Keyboard.metrics?.() ?? null;
-        meet(open, null);
+        // Not the one on its way out: a Sheet opened from a focused message field stood up on it, fell with it and then rose
+        // again (2026-12-31 Utilverse photo sheet). A field of the overlay that takes the keyboard over is heard below.
+        const standing = Keyboard.metrics?.() ?? null;
+        meet(standing !== null && sameFrame(leavingKeyboard, standing) ? null : standing, null);
         // On iOS the Will events carry the motion. The Did event of the same frame keeps the state it finds, or it would
         // start that motion over.
         const change = (event) => { if (!sameFrame(shown, event.endCoordinates))
@@ -236,8 +241,10 @@ export function OverlayPresenter({ ground, ...props }) {
     // layout effect runs before React Native mounts the commit that presents the overlay, so the blur reaches the input
     // before the Modal is presented; focus then returns to the overlay's returnFocusRef as each overlay already does.
     useLayoutEffect(() => {
-        if (visible)
-            Keyboard.dismiss();
+        if (!visible)
+            return;
+        leavingKeyboard = focusedInput() === null ? null : Keyboard.metrics?.() ?? null;
+        Keyboard.dismiss();
     }, [visible]);
     // The overlay is laid out on its own, not on the sideways row its trigger sits in.
     const children = _jsx(RailChipWidthContext.Provider, { value: null, children: _jsx(OverlayGround, { ...ground, children: props.children }) });

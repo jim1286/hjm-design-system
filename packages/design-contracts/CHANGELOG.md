@@ -1,5 +1,37 @@
 # @hjmds/design-contracts
 
+## 2.11.0
+
+### Minor Changes
+
+- A Card without `tone` is `raised` again: a shadow and no line. `tone="default"` keeps the flat outlined card.
+- a18ec18: Barcode (Native beta, `@hjmds/react-native/barcode`): EAN-13 and Code 128 bars for product and member numbers, black on white in every theme, with an empty slot and a message for a value it cannot draw. Needs `react-native-svg`.
+- e413582: ChatMessage photos can work as in Instagram DMs. `reactions.mediaHold`: holding a `media` photo opens the message menu and `doubleTapValue` works on it, without the ⋮ button on Native. `mediaLayout="stack"`: several photos are overlapping cards turned by a sideways drag (`grid` stays the default). Web gains `reactions.doubleTapValue`.
+- f735cc7: Handwriting (Native beta, `@hjmds/react-native/handwriting`): what a person wrote, in Nanum Pen Script (SIL OFL 1.1). The 3.2 MB face has its own entry, so only an app that shows handwriting carries it.
+- a18ec18: MarqueeText (Native beta, `@hjmds/react-native/marquee-text`): a line longer than its box passes slowly; with reduced motion it stands with an ellipsis and a screen reader hears it once.
+- 5ccc4a8: `MultiDateCalendar` picks several days on one month: days out of range are disabled, a month with under a week left opens the next one, and paging keeps one height. On Web a week of blanks in any Calendar now keeps its row.
+- 1511c89: NodeDiagram (Native beta, `@hjmds/react-native/node-diagram`): names in boxes joined by lines, for families, organisations and steps. The component places them; it needs `@dagrejs/dagre` and `d3-hierarchy`.
+- PatternBoard (Native beta, `pattern-board` subpath): a pattern of up to 40 by 40 coloured cells, painted through a window.
+- RangeBar (web and native beta, `range-bar` subpath): one row's low to high on a scale several rows share.
+- a18ec18: RulerPicker (Native beta, `@hjmds/react-native/ruler-picker`): a value chosen by sliding a ruler under a needle, with `onValueCommitted` when it rests and adjustable actions for screen readers.
+- 4a6b1da: SceneBackdrop (Native beta, `@hjmds/react-native/scene-backdrop`): rain, snow, stars, waves, bubbles, leaves or petals moving slowly behind content, chosen by name. It needs `@shopify/react-native-skia` and `react-native-reanimated`.
+- ScratchReveal and TouchPicker (Native beta), and coloured parts in a ListRow `description` on Web and Native.
+- eddd66d: SettingsScreen: a section takes `rows`, drawn as one List card named by the section's title, with `children` under it for a caption or notice. Sections that pass only `children` are drawn as before. `footnote` ends the page with one quiet line, for the app version. `ScreenLayout surface="grouped"`, the default for a settings screen with `rows`, tints the canvas where `bg` equals the cards (`groupedCanvas`).
+- 6a68705: TimePicker takes `openAt`, the time an empty field's wheel opens on. Without it the wheel still opens on the clock's time.
+
+### Patch Changes
+
+- ac8fec1: CommentThreadScreen: the thread scrolls once to `revealedReplyId` when that reply is drawn out of view, so a reply just sent is not left under the composer.
+- e413582: MessageComposer `attachmentAction` takes `persistent`: in icon mode the attachment button stays in the field, before the send button, once there is something to send. Default unchanged.
+- ac8fec1: ContextMenu: a controlled menu takes `anchorX`, so a menu opened by a button at the end of the screen hangs under that button.
+- 294bce5: RadioGroup and CheckboxGroup, grouped: the rule between rows ends at the row padding as a List separator does, instead of running into the card border.
+- 80ea7e6: NumberField keeps the number when a further digit would carry it past `max` (or a non-positive `min`), instead of replacing it with the bound. A replaced or pasted number still settles on the bound.
+- b7001ae: PageIndicator: compact dots stand 16 apart as on the platform page control, and with maxVisibleDots the dots by an edge that hides more pages get smaller.
+- DatePicker and TimePicker: `required` marks the label with `*`, as the other fields do.
+- 5ca4497: SearchScreen: other words scroll the body back to its top, so results opened below scrolled browsing content no longer begin mid-list.
+- ad67f67: A scrollable Sheet scrolls to the first field error that has just come up when it is out of view, so a refused save says why.
+- 0638ba3: SwipeActions takes `moreButton="assistive"`: the row-end more button is drawn only under reduced motion or a screen reader, for lists with another visible path to the same action.
+
 ## 2.10.3
 
 ### Patch Changes

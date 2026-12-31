@@ -2,7 +2,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { isBrowserChord } from "./internal/key-chord.js";
 import { fieldGlyphSize } from "./internal/field-end.js";
-import { commitNumberFieldInput, editGroupedNumberFieldText, groupNumberFieldDraft, numberFieldRecipe, resolveNumberFieldHoldInterval, parseNumberFieldInput, isNumberFieldValueOutOfRange, resolveNumberFieldDescriptor, resolveNumberFieldInputStepperState, resolveNumberFieldTypedValue, stepNumberFieldInput, } from "@hjmds/design-contracts/components/number-field";
+import { commitNumberFieldInput, editGroupedNumberFieldText, groupNumberFieldDraft, isNumberFieldEditRefused, numberFieldRecipe, resolveNumberFieldHoldInterval, parseNumberFieldInput, isNumberFieldValueOutOfRange, resolveNumberFieldDescriptor, resolveNumberFieldInputStepperState, resolveNumberFieldTypedValue, stepNumberFieldInput, } from "@hjmds/design-contracts/components/number-field";
 import { forwardRef, useEffect, useId, useLayoutEffect, useRef, useState, } from "react";
 import { classNames, composeRefs, isAriaInvalid, useControllableState } from "./internal.js";
 import { FieldError } from "./internal/field-error.js";
@@ -52,7 +52,7 @@ export const NumberField = forwardRef(function NumberField({ id, label, min, max
     // Same signal as Native (resolveNumberFieldTypedValue undefined: text below min awaiting more digits, or incomplete).
     // A press blurs a Web field first, so blur has corrected such text before a click lands; a form shared with Native
     // reads the same signal to refuse a save and say why with `error` (2026-12-20 Utilverse QA round 35 B).
-    // Typing never leaves text past a bound (it settles), so `settle` here is a given value outside the range.
+    // Typing never leaves text past a bound (it is refused or settles), so `settle` here is a given value outside the range.
     const typed = resolveNumberFieldTypedValue(draft, descriptor);
     const draftValid = typed !== undefined && !typed.settle;
     const draftValidityListener = useRef(onDraftValidityChange);
@@ -86,8 +86,12 @@ export const NumberField = forwardRef(function NumberField({ id, label, min, max
         if (grouped) {
             const edit = editGroupedNumberFieldText(shown, typed, caret ?? undefined, deletion);
             text = edit.draft;
+            if (isNumberFieldEditRefused(draft, text, descriptor))
+                return;
             pendingCaret.current = edit.caret;
         }
+        else if (isNumberFieldEditRefused(draft, text, descriptor))
+            return;
         setDraft(text);
         if (disabled || readOnly)
             return;

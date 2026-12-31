@@ -61,12 +61,22 @@ export type NumberFieldTypedValue = Readonly<{
  * this, never from blur. It is the value blur would commit: text off the `step` grid reports its nearest grid value
  * while the text stays as typed (62.47 at step 0.1 reports 62.5; reporting the last on-grid value saved 62.4, 2026-12-19
  * Utilverse QA round 29 B). Text past a bound that more typing can only move further from (above a non-negative max,
- * below a non-positive min) settles on that bound, text included (999999999990 saved as 0, 2026-12-09 QA; user
+ * below a non-positive min) settles on that bound, text included, unless the field refuses the edit
+ * (`isNumberFieldEditRefused`) (999999999990 saved as 0, 2026-12-09 QA; user
  * decision). Incomplete text, and text below min (or above a negative max) that more digits can still bring into the
  * range, report nothing (`undefined`) until blur. The owner then still holds the value from before that text, so
  * renderers tell it with `onDraftValidityChange(false)` (min 1 showing "0" saved 1, 2026-12-20 Utilverse QA round 35 B).
  */
 export declare function resolveNumberFieldTypedValue(input: string, descriptor: NumberFieldDescriptor): NumberFieldTypedValue | undefined;
+/**
+ * Whether an edit only adds digits that carry the number past its bound: the field then keeps what it showed. Settling
+ * on the bound there replaced a finished 140 with 999 when 0 was pressed once too often, a wrong value that no range
+ * check can tell (2026-12-30 Utilverse QA; owner decision, narrowing that of 2026-12-09). Text that replaces the number
+ * or fills an empty or 0 field (a paste) has no number to keep and still settles (`resolveNumberFieldTypedValue`), except
+ * a single digit, which is a keystroke. Several digits may arrive in one edit when typing outruns the restored text.
+ * Both drafts are without separators.
+ */
+export declare function isNumberFieldEditRefused(previousDraft: string, nextDraft: string, descriptor: NumberFieldDescriptor): boolean;
 /**
  * Digit grouping shown while editing (2026-12-13 Utilverse 더치페이 QA: "100000" could not be read at a glance as
  * 100,000). `thousands` inserts the ASCII comma every three integer digits. It is the counterpart of the parser's

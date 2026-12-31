@@ -18,6 +18,7 @@ export declare const publicExportEntries: {
     readonly Avatar: readonly ["./data-display"];
     readonly Badge: readonly ["./data-display"];
     readonly BarChart: readonly ["./chart"];
+    readonly Barcode: readonly ["./barcode"];
     readonly BezierEditor: readonly ["./authoring-tools"];
     readonly BottomCTA: readonly ["./bottom-cta", "./actions"];
     readonly BottomInfo: readonly ["./bottom-info"];
@@ -104,6 +105,7 @@ export declare const publicExportEntries: {
     readonly GravityLetters: readonly ["./gravity-letters"];
     readonly Grid: readonly ["./primitives"];
     readonly GridReveal: readonly ["./grid-reveal"];
+    readonly Handwriting: readonly ["./handwriting"];
     readonly Heading: readonly ["./heading"];
     readonly HistogramExplorer: readonly ["./data-workflows"];
     readonly HjmNativeProvider: readonly ["./provider"];
@@ -142,6 +144,7 @@ export declare const publicExportEntries: {
     readonly ListRow: readonly ["./data-display"];
     readonly ListSeparator: readonly ["./data-display"];
     readonly LoadMore: readonly ["./top-bar", "./navigation"];
+    readonly MarqueeText: readonly ["./marquee-text"];
     readonly Masonry: readonly ["./masonry"];
     readonly MatrixTable: readonly ["./data-table"];
     readonly MediaAlbumPageStatus: readonly ["./screens"];
@@ -153,9 +156,11 @@ export declare const publicExportEntries: {
     readonly MessageComposer: readonly ["./screens"];
     readonly ModerationForm: readonly ["./screen-flows"];
     readonly ModerationScreen: readonly ["./screen-flows"];
+    readonly MultiDateCalendar: readonly ["./calendar"];
     readonly NativeContextMenu: readonly ["./context-menu-native"];
     readonly NavigationBar: readonly ["./navigation-bar"];
     readonly NestedKeyboardOwnersContext: readonly ["./keyboard"];
+    readonly NodeDiagram: readonly ["./node-diagram"];
     readonly Notice: readonly ["./feedback"];
     readonly NotificationBell: readonly ["./notification-bell"];
     readonly NotificationInboxScreen: readonly ["./screens"];
@@ -171,6 +176,7 @@ export declare const publicExportEntries: {
     readonly Pagination: readonly ["./pagination"];
     readonly PasswordField: readonly ["./password-field", "./inputs"];
     readonly PasswordRulesField: readonly ["./task-controls"];
+    readonly PatternBoard: readonly ["./pattern-board"];
     readonly PendingContent: readonly ["./feedback"];
     readonly PermissionScreen: readonly ["./screen-flows"];
     readonly PhotoAttachmentField: readonly ["./image-viewer"];
@@ -189,6 +195,7 @@ export declare const publicExportEntries: {
     readonly RadarChart: readonly ["./chart"];
     readonly Radio: readonly ["./inputs"];
     readonly RadioGroup: readonly ["./inputs"];
+    readonly RangeBar: readonly ["./range-bar"];
     readonly Rating: readonly ["./rating"];
     readonly ReactionPicker: readonly ["./reaction-picker"];
     readonly RefreshingContent: readonly ["./refreshing-content"];
@@ -197,8 +204,11 @@ export declare const publicExportEntries: {
     readonly ReplyMessage: readonly ["./communication"];
     readonly Result: readonly ["./feedback"];
     readonly RevealText: readonly ["./content-transition"];
+    readonly RulerPicker: readonly ["./ruler-picker"];
     readonly SavedItemsScreen: readonly ["./saved-items"];
     readonly ScatterChart: readonly ["./chart"];
+    readonly SceneBackdrop: readonly ["./scene-backdrop"];
+    readonly ScratchReveal: readonly ["./scratch-reveal"];
     readonly ScreenHost: readonly ["./screens"];
     readonly ScreenLayout: readonly ["./screens"];
     readonly ScreenRefreshControl: readonly ["./screens"];
@@ -263,6 +273,7 @@ export declare const publicExportEntries: {
     readonly TopBar: readonly ["./top-bar", "./navigation"];
     readonly TopBarAction: readonly ["./top-bar", "./navigation"];
     readonly TopBarActionGroup: readonly ["./top-bar", "./navigation"];
+    readonly TouchPicker: readonly ["./touch-picker"];
     readonly TransferList: readonly ["./transfer-list"];
     readonly TransferTask: readonly ["./transfer-task"];
     readonly TypingIndicator: readonly ["./screens"];

@@ -1,7 +1,7 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useContext, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
-import { calendarRecipe as recipe, assertIsoCalendarMonth, validateCalendarDescriptor, readCalendarSelection, resolveCalendarGridDescriptor, getCalendarNavigationIntent, getCalendarNavigationTarget, resolveCalendarVisibleRows, resolveCalendarFoldStep, } from "@hjmds/design-contracts/components/calendar";
+import { calendarRecipe as recipe, assertIsoCalendarMonth, validateCalendarDescriptor, readCalendarSelection, createMultiDateCalendarCells, resolveMultiDateCalendarMonths, resolveMultiDateCalendarOpeningMonth, shiftCalendarDate, resolveCalendarGridDescriptor, getCalendarNavigationIntent, getCalendarNavigationTarget, resolveCalendarVisibleRows, resolveCalendarFoldStep, } from "@hjmds/design-contracts/components/calendar";
 import { breakpoint } from "@hjmds/design-contracts/foundations";
 import { classNames, useControllableState } from "./internal.js";
 import { CalendarHeaderEndContext } from "./internal/calendar-header.js";
@@ -10,7 +10,7 @@ import { colorReferenceCss } from "./internal/color-reference-css.js";
 import { Icon } from "./supplemental-display.js";
 import { useOptionalHjmTheme } from "./provider.js";
 /** Inline single-date grid shared with DatePicker; month data remains product-owned. */
-export function Calendar({ descriptor: given, composeAccessibleName, previousMonth, nextMonth, onNavigateBeyondGrid, renderCellContent, isMarked, size = "medium", fold, monthLabelVisibility = "visible", autoFocus = false, className, layoutStyle, ref }) {
+export function Calendar({ descriptor: given, composeAccessibleName, previousMonth, nextMonth, onNavigateBeyondGrid, renderCellContent, isMarked, isPicked, size = "medium", fold, monthLabelVisibility = "visible", autoFocus = false, className, layoutStyle, ref }) {
     const descriptor = readCalendarSelection(given);
     validateCalendarDescriptor(descriptor);
     for (const action of [previousMonth, nextMonth]) {
@@ -68,11 +68,11 @@ export function Calendar({ descriptor: given, composeAccessibleName, previousMon
             "--hjm-calendar-fill-below": `${breakpoint.medium}px`,
             "--hjm-calendar-marker-size": `${recipe.day.marker.diameter}px`, "--hjm-calendar-marker-gap": `${recipe.day.marker.gap}px`,
             "--hjm-calendar-marker-color": colorReferenceCss(recipe.day.marker.color), "--hjm-calendar-marker-selected": colorReferenceCss(recipe.day.marker.selectedColor),
-        }, children: [_jsxs("div", { className: "hjm-calendar__header", "data-end": headerEnd ? true : undefined, children: [previousMonth ? _jsx("button", { type: "button", "aria-label": previousMonth.label, disabled: !descriptor.onFocusedMonthChange, onClick: () => descriptor.onFocusedMonthChange?.(previousMonth.month, "previous"), children: _jsx(Icon, { name: recipe.header.navIcon.previous, size: recipe.sizes[size].glyph, tone: "secondary", decorative: true }) }) : _jsx("span", {}), _jsx("strong", { id: titleId, "aria-live": "polite", "aria-atomic": "true", className: monthLabelVisibility === "hidden" ? "hjm-visually-hidden" : undefined, children: descriptor.monthLabel }), nextMonth ? _jsx("button", { type: "button", "aria-label": nextMonth.label, disabled: !descriptor.onFocusedMonthChange, onClick: () => descriptor.onFocusedMonthChange?.(nextMonth.month, "next"), children: _jsx(Icon, { name: recipe.header.navIcon.next, size: recipe.sizes[size].glyph, tone: "secondary", decorative: true }) }) : headerEnd ? null : _jsx("span", {}), headerEnd] }), _jsx("div", { className: "hjm-calendar__viewport", children: _jsxs("div", { role: "grid", id: gridId, "aria-labelledby": titleId, className: "hjm-calendar__grid", children: [_jsx("div", { role: "row", className: "hjm-calendar__week", children: descriptor.grid.weekdayLabels.map((label, index) => _jsx("span", { role: "columnheader", className: "hjm-calendar__weekday", children: label }, index)) }), visibleRows.map((row) => _jsx("div", { role: "row", className: "hjm-calendar__week", children: cells.slice(row * 7, row * 7 + 7).map((cell, column) => "filler" in cell
+        }, children: [_jsxs("div", { className: "hjm-calendar__header", "data-end": headerEnd ? true : undefined, children: [previousMonth ? _jsx("button", { type: "button", "aria-label": previousMonth.label, disabled: !descriptor.onFocusedMonthChange, onClick: () => descriptor.onFocusedMonthChange?.(previousMonth.month, "previous"), children: _jsx(Icon, { name: recipe.header.navIcon.previous, size: recipe.sizes[size].glyph, tone: "secondary", decorative: true }) }) : _jsx("span", {}), _jsx("strong", { id: titleId, "aria-live": "polite", "aria-atomic": "true", className: monthLabelVisibility === "hidden" ? "hjm-visually-hidden" : undefined, children: descriptor.monthLabel }), nextMonth ? _jsx("button", { type: "button", "aria-label": nextMonth.label, disabled: !descriptor.onFocusedMonthChange, onClick: () => descriptor.onFocusedMonthChange?.(nextMonth.month, "next"), children: _jsx(Icon, { name: recipe.header.navIcon.next, size: recipe.sizes[size].glyph, tone: "secondary", decorative: true }) }) : headerEnd ? null : _jsx("span", {}), headerEnd] }), _jsx("div", { className: "hjm-calendar__viewport", children: _jsxs("div", { role: "grid", id: gridId, "aria-labelledby": titleId, "aria-multiselectable": isPicked ? true : undefined, className: "hjm-calendar__grid", children: [_jsx("div", { role: "row", className: "hjm-calendar__week", children: descriptor.grid.weekdayLabels.map((label, index) => _jsx("span", { role: "columnheader", className: "hjm-calendar__weekday", children: label }, index)) }), visibleRows.map((row) => _jsx("div", { role: "row", className: "hjm-calendar__week", children: cells.slice(row * 7, row * 7 + 7).map((cell, column) => "filler" in cell
                                 ? _jsx("span", { role: "gridcell", "aria-hidden": "true" }, `filler-${column}`)
                                 : (() => {
                                     const range = rangePaint?.paint(cell.date);
-                                    const filled = range ? range.edge : cell.isSelected;
+                                    const filled = range ? range.edge : cell.isSelected || Boolean(isPicked?.(cell.date));
                                     return _jsxs("button", { type: "button", role: "gridcell", className: "hjm-calendar__day", "data-date": cell.date, "data-focus-date": cell.date === active || undefined, "data-today": cell.isToday || undefined, "data-selected": filled || undefined, "data-range-band": range && range.band !== "none" ? range.band : undefined, "data-disabled": !cell.selectable || undefined, "data-outside": cell.outsideFocusedMonth || undefined, "aria-label": cell.accessibleName, "aria-selected": filled, "aria-disabled": !cell.selectable || undefined, "aria-current": cell.isToday ? "date" : undefined, tabIndex: cell.date === active ? 0 : -1, onMouseEnter: rangePaint ? () => rangePaint.onDayHover(cell.date) : undefined, onFocus: () => setFocused(cell.date), onClick: () => {
                                             if (!cell.selectable)
                                                 return;
@@ -112,5 +112,32 @@ export function CalendarFoldHeader({ monthLabel, expanded, selectedDate, focused
     // aria-disabled, not disabled: the pressed arrow may reach the bounds, and a disabled button drops focus to body.
     // `step` ignores a press past the bounds.
     return _jsxs("div", { className: classNames("hjm-calendar__header hjm-calendar-fold-header", className), style: { "--hjm-calendar-max-width": `${recipe.maxWidth}px`, "--hjm-calendar-fill-below": `${breakpoint.medium}px`, ...layoutStyle }, children: [_jsx("button", { type: "button", "aria-label": expanded ? labels.previousMonth : labels.previousWeek, "aria-disabled": !target(-1) || undefined, onClick: () => step(-1), children: _jsx(Icon, { name: recipe.header.navIcon.previous, size: recipe.sizes.medium.glyph, tone: "secondary", decorative: true }) }), _jsx("strong", { "aria-live": "polite", "aria-atomic": "true", children: monthLabel }), _jsx("button", { type: "button", "aria-label": expanded ? labels.nextMonth : labels.nextWeek, "aria-disabled": !target(1) || undefined, onClick: () => step(1), children: _jsx(Icon, { name: recipe.header.navIcon.next, size: recipe.sizes.medium.glyph, tone: "secondary", decorative: true }) })] });
+}
+/**
+ * A month on which several days are picked. It keeps its own month, disables the days out of range and always draws six
+ * weeks, because hosts that built this from Calendar left past days on and let the page move under a second press.
+ */
+export function MultiDateCalendar({ selectedDates, onDateToggle, todayDate, minDate, maxDate, weekdayLabels, weekStartsOn = 0, monthLabel, monthNavigationLabels, composeAccessibleName, isMarked, size = "medium", layoutStyle }) {
+    const bounds = { ...(minDate === undefined ? {} : { minDate }), ...(maxDate === undefined ? {} : { maxDate }) };
+    const [month, setMonth] = useState(() => resolveMultiDateCalendarOpeningMonth({ selectedDates, todayDate, ...bounds }));
+    const picked = new Set(selectedDates);
+    const { previous, next } = resolveMultiDateCalendarMonths(month, bounds);
+    return _jsx(Calendar, { descriptor: {
+            grid: { cells: createMultiDateCalendarCells(month, { ...bounds, weekStartsOn }), weekdayLabels, todayDate },
+            monthLabel: monthLabel(month),
+            focusedMonth: month,
+            onFocusedMonthChange: setMonth,
+            selectedDate: null,
+            onSelectionChange: (date) => { if (date !== null)
+                onDateToggle(date, !picked.has(date)); },
+        }, composeAccessibleName: (info) => composeAccessibleName({ ...info, isSelected: picked.has(info.date) }), isPicked: (date) => picked.has(date), ...(isMarked ? { isMarked } : {}), ...(previous ? { previousMonth: { month: previous, label: monthNavigationLabels.previous } } : {}), ...(next ? { nextMonth: { month: next, label: monthNavigationLabels.next } } : {}), onNavigateBeyondGrid: ({ date, intent, overflow }, focusDate) => {
+            const target = overflow === "before" ? previous : next;
+            const days = intent === "next-day" ? 1 : intent === "previous-day" ? -1 : intent === "next-week" ? 7 : intent === "previous-week" ? -7 : 0;
+            const day = shiftCalendarDate(date, days);
+            if (target && day?.startsWith(target)) {
+                setMonth(target);
+                focusDate(day);
+            }
+        }, size: size, ...(layoutStyle === undefined ? {} : { layoutStyle }) });
 }
 //# sourceMappingURL=calendar.js.map

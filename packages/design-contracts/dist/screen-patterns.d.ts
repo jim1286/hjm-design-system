@@ -329,6 +329,24 @@ export declare const chatMessageRecipe: {
     readonly mediaWidth: 210;
     readonly mediaGap: 2;
     /**
+     * `mediaLayout="stack"` (Instagram DMs, 2026-12-31 Utilverse request): photos of one message as overlapping cards, the
+     * shown one in front and up to `maxBehind` of the next ones showing past its end edge. Our own values, not measured on
+     * Instagram. A drag of `commitDistance` of the travel, or `commitVelocity` (px/ms), turns the photo.
+     */
+    readonly mediaStack: {
+        readonly aspectRatio: number;
+        readonly peek: 8;
+        readonly scaleStep: 0.06;
+        readonly maxBehind: 2;
+        readonly travel: 0.75;
+        readonly fadeFrom: 0.5;
+        readonly startDistance: 10;
+        readonly commitDistance: 0.25;
+        readonly commitVelocity: 0.3;
+    };
+    /** Two taps this close together are a double tap (`reactions.doubleTapValue`), the platforms' own window. */
+    readonly doubleTapMs: 300;
+    /**
      * Reaction summary pill beside the time (2026-10-18 BurnTok DM): one button that opens the same hold menu.
      * Counts below `minCount` show the emoji alone, as the measured DM references do for a single reaction.
      */
@@ -426,6 +444,28 @@ export declare const chatDateSeparatorRecipe: {
 };
 /** Column count for a photo set: pairs read as 2-up, other counts as 3-up; one photo spans the width. */
 export declare function resolveChatMediaColumns(count: number): 1 | 2 | 3;
+/** How ChatMessage lays out several `media` photos: every photo in a grid, or overlapping cards turned sideways. */
+export type ChatMediaLayout = "grid" | "stack";
+/** The front card's size and how far it travels when it is turned away. The cards behind fill the rest of `mediaWidth`. */
+export declare function resolveChatMediaStackFrame(count: number): Readonly<{
+    width: number;
+    height: number;
+    travel: number;
+}>;
+/**
+ * Where a card is drawn, by its distance from the front: 0 is the shown photo, 1 the next one behind it, -1 the previous
+ * one, turned away. Fractions are positions during a drag. `offset` grows toward the reading end.
+ */
+export declare function resolveChatMediaStackCard(distance: number, count: number): Readonly<{
+    offset: number;
+    scale: number;
+    opacity: number;
+}>;
+/** The photo shown after a drag ends. `distance` and `velocity` (px/ms) are positive toward the next photo. */
+export declare function resolveChatMediaStackIndex(index: number, count: number, drag: Readonly<{
+    distance: number;
+    velocity: number;
+}>): number;
 /**
  * Paged photo album for ChatMessage `mediaAlbum` and CommentThreadItem `mediaAlbum` (2026-10-18, Utilverse social
  * photos). Only the shown page is rendered, so a product that authorizes each image can fetch one photo at a time

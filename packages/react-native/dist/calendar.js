@@ -4,7 +4,7 @@ import { isWebRenderer, webOnly } from "./internal/web-a11y.js";
 import { useContext, useImperativeHandle, useRef, useEffect, useState } from "react";
 import { AccessibilityInfo, Pressable, ScrollView, View, findNodeHandle } from "react-native";
 import { PressableSurface } from "./internal/pressable-surface.js";
-import { calendarRecipe as recipe, assertIsoCalendarMonth, validateCalendarDescriptor, readCalendarSelection, resolveCalendarGridDescriptor, resolveCalendarVisibleRows, resolveCalendarFoldStep, } from "@hjmds/design-contracts/components/calendar";
+import { calendarRecipe as recipe, assertIsoCalendarMonth, validateCalendarDescriptor, readCalendarSelection, createMultiDateCalendarCells, resolveMultiDateCalendarMonths, resolveMultiDateCalendarOpeningMonth, resolveCalendarGridDescriptor, resolveCalendarVisibleRows, resolveCalendarFoldStep, } from "@hjmds/design-contracts/components/calendar";
 import { dateRangeRecipe } from "@hjmds/design-contracts/components/date-range";
 import { glyph } from "@hjmds/design-contracts/foundations";
 import { warnUnreadValue } from "./internal/diagnostics.js";
@@ -16,7 +16,7 @@ import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 /** Inline dates stay individually accessible; Native month paging uses explicit buttons. */
 // UI control labels keep the ui font even when their metric variant is body; content still uses reading.
-export function Calendar({ descriptor: given, composeAccessibleName, previousMonth, nextMonth, renderCellContent, isMarked, size = "medium", fold, monthLabelVisibility = "visible", ref, layoutStyle }) {
+export function Calendar({ descriptor: given, composeAccessibleName, previousMonth, nextMonth, renderCellContent, isMarked, isPicked, size = "medium", fold, monthLabelVisibility = "visible", ref, layoutStyle }) {
     const descriptor = readCalendarSelection(given);
     if (descriptor !== given)
         warnUnreadValue("Calendar", given.selectedDate ?? given.defaultSelectedDate);
@@ -78,7 +78,7 @@ export function Calendar({ descriptor: given, composeAccessibleName, previousMon
                                 ? _jsx(View, { accessible: false, style: { ...columnStyle, minHeight: diameter } }, `filler-${column}`)
                                 : (() => {
                                     const range = paint?.(cell.date);
-                                    const filled = range ? range.edge : cell.isSelected;
+                                    const filled = range ? range.edge : cell.isSelected || Boolean(isPicked?.(cell.date));
                                     const cap = indicatorDiameter / 2;
                                     return _jsxs(Pressable, { ref: (node) => { if (node)
                                             targets.current.set(cell.date, node);
@@ -119,5 +119,24 @@ export function CalendarFoldHeader({ monthLabel, expanded, selectedDate, focused
     };
     // The grid stops at maxWidth, so the header does too and its month stays over the grid's middle.
     return _jsxs(View, { style: [{ maxWidth: recipe.maxWidth, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: recipe.header.gap, direction: environment.direction }, layoutStyle], children: [arrow(-1), _jsx(Text, { accessibilityRole: "header", accessibilityLiveRegion: "polite", variant: recipe.header.monthLabel.textVariant, emphasis: "strong", align: "center", children: monthLabel }), arrow(1)] });
+}
+/**
+ * A month on which several days are picked. It keeps its own month, disables the days out of range and always draws six
+ * weeks, because hosts that built this from Calendar left past days on and let the page move under a second press.
+ */
+export function MultiDateCalendar({ selectedDates, onDateToggle, todayDate, minDate, maxDate, weekdayLabels, weekStartsOn = 0, monthLabel, monthNavigationLabels, composeAccessibleName, isMarked, size = "medium", layoutStyle }) {
+    const bounds = { ...(minDate === undefined ? {} : { minDate }), ...(maxDate === undefined ? {} : { maxDate }) };
+    const [month, setMonth] = useState(() => resolveMultiDateCalendarOpeningMonth({ selectedDates, todayDate, ...bounds }));
+    const picked = new Set(selectedDates);
+    const { previous, next } = resolveMultiDateCalendarMonths(month, bounds);
+    return _jsx(Calendar, { descriptor: {
+            grid: { cells: createMultiDateCalendarCells(month, { ...bounds, weekStartsOn }), weekdayLabels, todayDate },
+            monthLabel: monthLabel(month),
+            focusedMonth: month,
+            onFocusedMonthChange: setMonth,
+            selectedDate: null,
+            onSelectionChange: (date) => { if (date !== null)
+                onDateToggle(date, !picked.has(date)); },
+        }, composeAccessibleName: (info) => composeAccessibleName({ ...info, isSelected: picked.has(info.date) }), isPicked: (date) => picked.has(date), ...(isMarked ? { isMarked } : {}), ...(previous ? { previousMonth: { month: previous, label: monthNavigationLabels.previous } } : {}), ...(next ? { nextMonth: { month: next, label: monthNavigationLabels.next } } : {}), size: size, ...(layoutStyle === undefined ? {} : { layoutStyle }) });
 }
 //# sourceMappingURL=calendar.js.map

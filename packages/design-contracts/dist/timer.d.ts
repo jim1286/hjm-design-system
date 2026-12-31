@@ -88,7 +88,8 @@ export declare const timerRecipe: {
             readonly diameter: 8;
             readonly compactGap: 8;
             readonly hitTarget: 44;
-            readonly compactHitWidth: 20;
+            readonly compactHitWidth: 16;
+            readonly windowEdgeScale: readonly [0.5, 0.75];
             readonly color: {
                 readonly inactive: Readonly<{
                     source: "theme";

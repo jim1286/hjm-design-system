@@ -1,5 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import { createContext, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions } from "react-native";
 import { control, glyph, resolveScrim } from "@hjmds/design-contracts/foundations";
 import { chatMessageRecipe, holdMenuRecipe, screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
@@ -16,10 +16,46 @@ import { steadySize } from "./use-measure-before-paint.js";
 import { useOverlayGate } from "./overlay-gate.js";
 import { Text } from "../primitives.js";
 import { ReactionPicker } from "../reaction-picker.js";
-/** The platforms' own double-tap window. */
-const DOUBLE_TAP_MS = 300;
+/** True inside the hold menu's preview, a second copy of the content that is only looked at. */
+export const HoldMenuPreviewContext = createContext(false);
+/**
+ * A press on something that opens, inside content that also takes a double tap: it opens once the double-tap window has
+ * passed without a second tap. Taps that go on after the second one open nothing. Without `react` it opens at once.
+ */
+export function useHeldTap(react) {
+    const waiting = useRef(null);
+    const reacted = useRef(false);
+    const drop = () => { if (waiting.current)
+        clearTimeout(waiting.current.timer); waiting.current = null; };
+    useEffect(() => drop, []);
+    const wait = (open, ms) => {
+        drop();
+        waiting.current = { open, timer: setTimeout(() => { waiting.current = null; open?.(); }, ms) };
+    };
+    return {
+        /** A finger is down again: until it is known for a tap or a hold, nothing may open under it. */
+        press() { if (waiting.current)
+            wait(waiting.current.open, screenPatternRecipe.reactionHoldMs + chatMessageRecipe.doubleTapMs); },
+        tap(open) {
+            if (!react) {
+                open?.();
+                return;
+            }
+            const first = waiting.current === null;
+            if (first)
+                reacted.current = false;
+            else if (!reacted.current) {
+                reacted.current = true;
+                react();
+            }
+            wait(first ? open : undefined, chatMessageRecipe.doubleTapMs);
+        },
+        /** It became a hold: the tap before it opens nothing. */
+        drop,
+    };
+}
 /** Core RN composition: no optional context-menu/Expo dependency enters the screens subpath. */
-export function MessageReactions({ children, closeLabel, replyAction, menuAction, menuTitle, menuActions = [], reportAction, interactiveContent = false, align = "start", previewSurface = false, doubleTapValue, attachment, menuRef, ...picker }) {
+export function MessageReactions({ children, closeLabel, replyAction, menuAction, menuTitle, menuActions = [], reportAction, interactiveContent = false, align = "start", previewSurface = false, doubleTapValue, mediaHold = false, attachment, menuRef, ...picker }) {
     // Reply leads and report trails; legacy single menuAction keeps its place before report.
     const rows = [
         ...(replyAction ? [{ id: "reply", ...replyAction }] : []),
@@ -42,6 +78,12 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
     const firstAction = useRef(null);
     const close = () => setAnchor(undefined);
     const { shown: open, departedRef, capture } = useOverlayGate({ open: anchor !== undefined && !picker.disabled, windowOnly: true, notifyLeave: close });
+    // Once the menu is up its preview stands for the pressed content, so the original is not drawn: opening the menu puts
+    // the keyboard away, the thread moves down, and the same message showed twice (2026-12-30 Utilverse DM QA).
+    const [presented, setPresented] = useState(false);
+    useEffect(() => { if (!open)
+        setPresented(false); }, [open]);
+    const lifted = open && presented ? { opacity: 0 } : null;
     /** Whether the screen has stayed in front since the menu came up: neither focus nor a row's action belongs over the next one. */
     const stillHere = useRef(() => true);
     useEffect(() => { if (open)
@@ -116,23 +158,25 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
             openAt(height / 2); } }), [picker.disabled, height, windowWidth]);
     const lastTap = useRef(0);
     const onTap = (time) => {
-        const second = time - lastTap.current <= DOUBLE_TAP_MS;
+        const second = time - lastTap.current <= chatMessageRecipe.doubleTapMs;
         lastTap.current = second ? 0 : time;
         if (second && picker.value !== doubleTapValue)
             picker.onValueChange(doubleTapValue);
     };
     const menu = menuTitle || rows.length ? _jsxs(View, { onLayout: event => { const next = event.nativeEvent.layout.height; setMenuHeight(held => steadySize(held, next)); }, style: { ...menuPlace, width: holdMenuRecipe.actionWidth, backgroundColor: colors.bg, borderRadius: holdMenuRecipe.actionRadius, paddingVertical: tokens.spacing.xs, overflow: "hidden" }, children: [menuTitle ? _jsx(View, { style: { paddingHorizontal: tokens.spacing.md, paddingVertical: tokens.spacing.xs }, children: _jsx(Text, { variant: "caption", tone: "muted", children: menuTitle }) }) : null, rows.map(row => _jsxs(Pressable, { accessibilityRole: "button", accessibilityLabel: row.label, accessibilityState: { disabled: row.disabled ?? false }, disabled: row.disabled ?? false, onPress: () => { if (departedRef.current)
                     return; queuedAction.current = row.onPress; close(); }, style: ({ pressed }) => ({ minHeight: holdMenuRecipe.actionRowHeight, flexDirection: "row", alignItems: "center", gap: tokens.spacing.sm, paddingHorizontal: tokens.spacing.md, opacity: row.disabled ? 0.5 : 1, backgroundColor: pressed ? colors.surface : "transparent" }), children: [row.icon ? _jsx(View, { style: { width: holdMenuRecipe.iconSize, alignItems: "center" }, children: row.icon }) : null, _jsx(View, { style: { flex: 1, minWidth: 0 }, children: _jsx(Text, { tone: row.tone === "danger" ? "danger" : "body", children: row.label }) }), row.submenu ? _jsx(ChevronGlyph, { direction: "end", size: glyph.sm, color: colors.textMuted }) : null] }, row.id))] }) : null;
-    const target = _jsx(_Fragment, { children: _jsx(Pressable, { ref: trigger, style: { flexShrink: 1 }, accessible: !interactiveContent, disabled: picker.disabled ?? false, accessibilityRole: "button", accessibilityHint: picker.label, accessibilityState: { disabled: picker.disabled ?? false }, delayLongPress: screenPatternRecipe.reactionHoldMs, onLongPress: event => openAt(event.nativeEvent.pageY), ...(doubleTapValue === undefined ? {} : { onPress: (event) => onTap(event.nativeEvent.timestamp) }), accessibilityActions: [{ name: "activate", label: picker.label }, ...(replyAction && !replyAction.disabled ? [{ name: "reply", label: replyAction.label }] : [])], onAccessibilityAction: event => { if (event.nativeEvent.actionName === "reply") {
+    const target = _jsx(_Fragment, { children: _jsx(Pressable, { ref: trigger, style: attachment === undefined && lifted ? { flexShrink: 1, ...lifted } : { flexShrink: 1 }, accessible: !interactiveContent, disabled: picker.disabled ?? false, accessibilityRole: "button", accessibilityHint: picker.label, accessibilityState: { disabled: picker.disabled ?? false }, delayLongPress: screenPatternRecipe.reactionHoldMs, onLongPress: event => openAt(event.nativeEvent.pageY), ...(doubleTapValue === undefined ? {} : { onPress: (event) => onTap(event.nativeEvent.timestamp) }), accessibilityActions: [{ name: "activate", label: picker.label }, ...(replyAction && !replyAction.disabled ? [{ name: "reply", label: replyAction.label }] : [])], onAccessibilityAction: event => { if (event.nativeEvent.actionName === "reply") {
                 if (replyAction && !replyAction.disabled)
                     replyAction.onPress();
             }
             else if (!picker.disabled)
                 openAt(height / 2); }, children: children }) });
-    return _jsxs(_Fragment, { children: [attachment === undefined ? target : _jsxs(View, { style: { flexShrink: 1, alignItems: align === "end" ? "flex-end" : "flex-start" }, children: [target, attachment] }), interactiveContent ? _jsx(IconButton, { label: picker.label, tone: "ghost", size: "small", disabled: picker.disabled ?? false, onPress: () => openAt(height / 2), accessibilityActions: replyAction && !replyAction.disabled ? [{ name: "reply", label: replyAction.label }] : [], onAccessibilityAction: event => { if (event.nativeEvent.actionName === "reply" && replyAction && !replyAction.disabled)
-                    replyAction.onPress(); }, children: _jsx(LucideGlyph, { icon: EllipsisVertical, size: glyph.sm, color: resolveIconButtonPresentation("ghost", palette).content }) }) : null, _jsx(WindowModal, { visible: open, transparent: true, statusBarTranslucent: true, animationType: environment.reducedMotion ? "none" : "fade", onRequestClose: close, onDismiss: () => { restore(); runQueuedAction(); }, onShow: () => { if (open)
-                    focusPicker(); }, children: _jsx(OverlayGround, { children: _jsxs(View, { style: { flex: 1 }, children: [_jsx(Pressable, { accessible: false, importantForAccessibility: "no-hide-descendants", onPress: close, style: { position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) } }), _jsxs(View, { pointerEvents: "box-none", accessibilityViewIsModal: true, onAccessibilityEscape: close, style: { position: "absolute", top, left: 0, right: 0, direction: environment.direction, maxHeight: Math.max(0, height - top - (insets.bottom ?? 0) - tokens.spacing.sm) }, children: [_jsxs(ScrollView, { style: { flexShrink: 1 }, keyboardShouldPersistTaps: "handled", showsVerticalScrollIndicator: false, children: [_jsx(Pressable, { accessible: false, importantForAccessibility: "no-hide-descendants", onPress: close, style: { position: "absolute", inset: 0 } }), _jsxs(View, { pointerEvents: "box-none", style: { gap: holdMenuRecipe.gap }, onLayout: event => { const next = event.nativeEvent.layout.height; setContentHeight(held => steadySize(held, next)); }, children: [menuAbove ? menu : null, picker.options.length ? _jsx(View, { style: { marginStart: startInset, marginEnd: endInset, backgroundColor: colors.bg, borderRadius: picker.more && !("onPress" in picker.more) ? tokens.radius.lg : tokens.radius.full, minHeight: holdMenuRecipe.stripHeight, justifyContent: "center", paddingHorizontal: tokens.spacing.xs }, children: _jsx(ReactionPicker, { ...picker, ...(picker.more && "onPress" in picker.more ? { more: { label: picker.more.label, onPress: queueMore } } : {}), layout: "strip", onValueChange: value => { if (departedRef.current)
-                                                                return; picker.onValueChange(value); close(); } }) }) : null, _jsx(View, { style: [previewPlace, previewSurface ? { backgroundColor: colors.bg, borderRadius: tokens.radius.lg, padding: surfacePadding } : null], children: _jsx(View, { style: { maxHeight: previewRoom, ...(previewHeight > previewRoom ? { overflow: "hidden", borderRadius: previewSurface ? 0 : chatMessageRecipe.bubbleRadius } : {}) }, children: _jsx(View, { testID: "hjm-hold-menu-preview", onLayout: event => { const next = event.nativeEvent.layout.height; setPreviewHeight(held => steadySize(held, next)); }, children: asDeclared(previewSurface ? _jsx(RaisedSurfaceContext.Provider, { value: false, children: children }) : children) }) }) }), menuAbove ? null : menu] })] }), _jsx(View, { ref: firstAction, accessible: true, accessibilityRole: "button", accessibilityLabel: closeLabel, accessibilityActions: [{ name: "activate" }], onAccessibilityAction: event => { if (event.nativeEvent.actionName === "activate")
+    return _jsxs(_Fragment, { children: [attachment === undefined ? target : _jsxs(View, { style: { flexShrink: 1, alignItems: align === "end" ? "flex-end" : "flex-start", ...lifted }, children: [target, attachment] }), interactiveContent && !mediaHold ? _jsx(IconButton, { label: picker.label, tone: "ghost", size: "small", disabled: picker.disabled ?? false, onPress: () => openAt(height / 2), accessibilityActions: replyAction && !replyAction.disabled ? [{ name: "reply", label: replyAction.label }] : [], onAccessibilityAction: event => { if (event.nativeEvent.actionName === "reply" && replyAction && !replyAction.disabled)
+                    replyAction.onPress(); }, children: _jsx(LucideGlyph, { icon: EllipsisVertical, size: glyph.sm, color: resolveIconButtonPresentation("ghost", palette).content }) }) : null, _jsx(WindowModal, { visible: open, transparent: true, statusBarTranslucent: true, animationType: environment.reducedMotion ? "none" : "fade", onRequestClose: close, onDismiss: () => { restore(); runQueuedAction(); }, onShow: () => { if (open) {
+                    setPresented(true);
+                    focusPicker();
+                } }, children: _jsx(OverlayGround, { children: _jsxs(View, { style: { flex: 1 }, children: [_jsx(Pressable, { accessible: false, importantForAccessibility: "no-hide-descendants", onPress: close, style: { position: "absolute", inset: 0, backgroundColor: resolveScrim(environment.theme) } }), _jsxs(View, { pointerEvents: "box-none", accessibilityViewIsModal: true, onAccessibilityEscape: close, style: { position: "absolute", top, left: 0, right: 0, direction: environment.direction, maxHeight: Math.max(0, height - top - (insets.bottom ?? 0) - tokens.spacing.sm) }, children: [_jsxs(ScrollView, { style: { flexShrink: 1 }, keyboardShouldPersistTaps: "handled", showsVerticalScrollIndicator: false, children: [_jsx(Pressable, { accessible: false, importantForAccessibility: "no-hide-descendants", onPress: close, style: { position: "absolute", inset: 0 } }), _jsxs(View, { pointerEvents: "box-none", style: { gap: holdMenuRecipe.gap }, onLayout: event => { const next = event.nativeEvent.layout.height; setContentHeight(held => steadySize(held, next)); }, children: [menuAbove ? menu : null, picker.options.length ? _jsx(View, { style: { marginStart: startInset, marginEnd: endInset, backgroundColor: colors.bg, borderRadius: picker.more && !("onPress" in picker.more) ? tokens.radius.lg : tokens.radius.full, minHeight: holdMenuRecipe.stripHeight, justifyContent: "center", paddingHorizontal: tokens.spacing.xs }, children: _jsx(ReactionPicker, { ...picker, ...(picker.more && "onPress" in picker.more ? { more: { label: picker.more.label, onPress: queueMore } } : {}), layout: "strip", onValueChange: value => { if (departedRef.current)
+                                                                return; picker.onValueChange(value); close(); } }) }) : null, _jsx(View, { style: [previewPlace, previewSurface ? { backgroundColor: colors.bg, borderRadius: tokens.radius.lg, padding: surfacePadding } : null], children: _jsx(View, { style: { maxHeight: previewRoom, ...(previewHeight > previewRoom ? { overflow: "hidden", borderRadius: previewSurface ? 0 : chatMessageRecipe.bubbleRadius } : {}) }, children: _jsx(View, { testID: "hjm-hold-menu-preview", onLayout: event => { const next = event.nativeEvent.layout.height; setPreviewHeight(held => steadySize(held, next)); }, children: _jsx(HoldMenuPreviewContext.Provider, { value: true, children: asDeclared(previewSurface ? _jsx(RaisedSurfaceContext.Provider, { value: false, children: children }) : children) }) }) }) }), menuAbove ? null : menu] })] }), _jsx(View, { ref: firstAction, accessible: true, accessibilityRole: "button", accessibilityLabel: closeLabel, accessibilityActions: [{ name: "activate" }], onAccessibilityAction: event => { if (event.nativeEvent.actionName === "activate")
                                             close(); }, style: { position: "absolute", top: 0, start: 0, width: 1, height: 1, overflow: "hidden" } })] })] }) }) })] });
 }
 /** ChatMessage strips its summary before spreading the rest into the hold menu. */

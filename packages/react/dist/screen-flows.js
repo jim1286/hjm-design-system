@@ -258,7 +258,7 @@ function SearchIdleSections({ recent, suggested, legacy, onCommit, hostRef, onRe
     if (!visible.length && !suggested?.items.length)
         return _jsx(_Fragment, { children: legacy });
     // Recent queries come first: they are capped (`maxVisible`), while the host slot can be any length and pushed them off
-    // the screen under a long followed-player list (2026-12-26, 오늘야구).
+    // the screen under a long followed-player list (2026-12-26, yajalal).
     return _jsxs(Stack, { gap: "xl", children: [recent && visible.length ? _jsxs(Stack, { gap: "sm", ref: hostRef, children: [_jsxs(Stack, { axis: "inline", justify: "between", align: "center", gap: "sm", children: [_jsx(Heading, { level: "level5", semanticLevel: 2, children: recent.title }), _jsx(Button, { tone: "ghost", size: "small", edge: "end", onClick: onClearAll, children: recent.clearAllLabel })] }), _jsx(Stack, { gap: "xxs", children: visible.map((item, index) => _jsx(ListRow, { density: "compact", leading: recent.icon, title: item, onClick: () => onCommit(item), trailingAction: _jsx(IconButton, { "data-search-recent-remove": "", label: recent.removeLabel(item), tone: "ghost", edge: "end", onClick: () => onRemove(item, index), children: recent.removeIcon ?? _jsx(LucideGlyph, { node: X }) }) }, item)) })] }) : null, legacy, suggested?.items.length ? _jsx(SearchSuggestedChips, { suggested: suggested, onCommit: onCommit }) : null] });
 }
 function SearchSuggestedChips({ suggested, onCommit }) {

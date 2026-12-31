@@ -503,7 +503,10 @@ export type CommentThreadScreenProps = Base & {
      * `commentThreadRecipe.replyPageSize` at a time). Without it the branch keeps the earlier show-all behaviour.
      */
     moreRepliesLabel?(remaining: number): string;
-    /** A reply that must stay shown even past the opened page (just sent, opened from a notification); expansion stays product-controlled. */
+    /**
+     * A reply that must stay shown even past the opened page (just sent, opened from a notification); expansion stays
+     * product-controlled. The thread scrolls to it once, when it is drawn out of view.
+     */
     revealedReplyId?: string;
 };
 export type CommentThreadRowProps = Readonly<{
@@ -523,8 +526,7 @@ export type CommentTextActionDescriptor = Readonly<{
 }>;
 /** Virtualized hosts reuse the same row as CommentThreadScreen; product slots add content, not a second layout. */
 export declare function CommentThreadRow({ item, onLike, onReply, replyLabel, layoutStyle, commentMenu }: CommentThreadRowProps): import("react").JSX.Element;
-/** Controlled thread: server ordering, permission checks and receipt-based draft clearing belong to the product. */
-export declare function CommentThreadScreen({ items, expandedIds, onExpandedChange, onLike, onReply, replyLabel, repliesLabel, composer, threadHeader, threadFooter, commentMenu, moreRepliesLabel, revealedReplyId, ...screen }: CommentThreadScreenProps): import("react").JSX.Element;
+export declare function CommentThreadScreen({ items, expandedIds, onExpandedChange, onLike, onReply, replyLabel, repliesLabel, composer, threadHeader, threadFooter, commentMenu, moreRepliesLabel, revealedReplyId, scrollRef, ...screen }: CommentThreadScreenProps): import("react").JSX.Element;
 export type ProfileSummaryProps = Readonly<{
     name: string;
     headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;

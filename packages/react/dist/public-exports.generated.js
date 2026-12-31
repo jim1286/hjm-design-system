@@ -450,6 +450,9 @@ export const publicExportEntries = {
     MorphingMenu: [
         "./menu-morph"
     ],
+    MultiDateCalendar: [
+        "./calendar"
+    ],
     NativeSelect: [
         "./forms"
     ],
@@ -555,6 +558,9 @@ export const publicExportEntries = {
     ],
     RadioGroup: [
         "./selection"
+    ],
+    RangeBar: [
+        "./range-bar"
     ],
     Rating: [
         "./rating"

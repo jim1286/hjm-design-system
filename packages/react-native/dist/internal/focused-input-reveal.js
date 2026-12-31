@@ -42,6 +42,8 @@ export function useFocusedInputReveal(scroll, options) {
         // A `focus` host only moves for the input whose focus came through it; the keyboard event alone does not say whose
         // input it is. Comparing identities needs no blur bookkeeping, whichever order a focus switch reports blur and focus.
         focusedInside: null,
+        pressed: false,
+        errors: [],
     }));
     // Also true for a host mounted while the keyboard is up (the next step of a form), which hears no event for it.
     const raised = useRef(false);
@@ -231,6 +233,43 @@ export function useFocusedInputReveal(scroll, options) {
             halt();
         return true;
     }, [at, halt, returnToContent]);
+    const showError = useCallback(() => {
+        const state = at(), lines = state.errors;
+        state.errors = [];
+        if (state.focusedInside !== null && state.focusedInside === TextInput.State.currentlyFocusedInput?.() && !state.pressed)
+            return;
+        const view = scroll.current;
+        const inner = scroll.current?.getInnerViewRef?.() ?? null;
+        if (!view || !inner)
+            return;
+        view.measureInWindow((_sx, _sy, _sw, scrollHeight) => inner.measureInWindow((_cx, contentTop, _cw, contentHeight) => {
+            let first = null;
+            for (const line of lines) {
+                line.measureInWindow?.((_x, y, _w, height) => {
+                    const top = y - contentTop;
+                    if (height > 0 && (first === null || top < first.top))
+                        first = { top, bottom: top + height };
+                });
+            }
+            const place = first;
+            if (!place)
+                return;
+            const cutOff = cut.current.pendingCut?.() ?? 0;
+            const room = scrollHeight - cutOff - cut.current.covered, from = state.aim ?? state.offset;
+            if (place.top >= from && place.bottom <= from + room)
+                return;
+            scrollTo(Math.min(place.bottom + margin - room, contentHeight - scrollHeight + cutOff), true);
+        }));
+    }, [at, margin, scroll, scrollTo]);
+    const errorTask = useRef(null);
+    useEffect(() => () => errorTask.current?.(), []);
+    const onError = useCallback((line) => {
+        const { errors } = at();
+        errors.push(line);
+        // Once mounted: until then the scroller has the content's old height, and could not go to a line at its end.
+        if (errors.length === 1)
+            errorTask.current = afterMount(showError);
+    }, [at, showError]);
     useEffect(() => {
         if (!enabled)
             return;
@@ -272,6 +311,7 @@ export function useFocusedInputReveal(scroll, options) {
                     return;
                 }
                 at().focusedInside = TextInput.State.currentlyFocusedInput?.() ?? null;
+                at().pressed = false;
                 reveal(true);
             },
         },
@@ -282,7 +322,9 @@ export function useFocusedInputReveal(scroll, options) {
         returnToContent,
         comeBack,
         interrupted: () => { at().aim = null; },
-    }), [at, carryOver, comeBack, follow, measure, mode, returnToContent, reveal, systemReveals]);
+        onError,
+        onPressStart: () => { at().pressed = true; },
+    }), [at, carryOver, comeBack, follow, measure, mode, onError, returnToContent, reveal, systemReveals]);
 }
 /**
  * Whether a scroller at `offset` has nothing left to go to `target`. Android rounds a target to a whole pixel. Above it, no

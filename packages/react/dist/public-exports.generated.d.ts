@@ -147,6 +147,7 @@ export declare const publicExportEntries: {
     readonly ModerationForm: readonly ["./screen-flows"];
     readonly ModerationScreen: readonly ["./screen-flows"];
     readonly MorphingMenu: readonly ["./menu-morph"];
+    readonly MultiDateCalendar: readonly ["./calendar"];
     readonly NativeSelect: readonly ["./forms"];
     readonly NavigationBar: readonly ["./navigation-bar"];
     readonly Notice: readonly ["./feedback"];
@@ -181,6 +182,7 @@ export declare const publicExportEntries: {
     readonly RadarChart: readonly ["./chart"];
     readonly Radio: readonly ["./selection"];
     readonly RadioGroup: readonly ["./selection"];
+    readonly RangeBar: readonly ["./range-bar"];
     readonly Rating: readonly ["./rating"];
     readonly ReactionPicker: readonly ["./reaction-picker"];
     readonly RefreshingContent: readonly ["./refreshing-content"];

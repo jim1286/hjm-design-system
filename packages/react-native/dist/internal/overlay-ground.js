@@ -12,7 +12,7 @@ import { HostInlineInsetContext, ScreenBodyInsetContext, ScreenBodyScrollContext
 import { ScreenFooterContext, ScreenHeaderEdgeReporterContext } from "./screen-footer.js";
 import { ContentBelowContext, ContentBelowReporterContext } from "./scroll-edge-fade.js";
 import { SheetBodyContext, SheetBodyScrollContext } from "./sheet-body-scroll.js";
-import { AuthScreenHeroContext, FieldInvalidContext, ListItemLeadingContext, ListItemMotionContext, MediaAlbumPageContext, ProfileEditContext, ScreenRefreshContext } from "./slot-contexts.js";
+import { AuthScreenHeroContext, FieldErrorRevealContext, FieldInvalidContext, ListItemLeadingContext, ListItemMotionContext, MediaAlbumPageContext, ProfileEditContext, ScreenRefreshContext } from "./slot-contexts.js";
 import { FrameContentContext, noFrameEdges, RowFrameEdgesContext, SurfaceFrameContext } from "./surface-frame.js";
 import { InheritedTextAlignContext } from "./text-align.js";
 import { InheritedTextColorContext } from "./text-colors.js";
@@ -34,7 +34,7 @@ const cuts = [
     // The ink and alignment of the ground it was declared on.
     cut(InheritedTextColorContext, undefined), cut(InheritedTextAlignContext, undefined),
     cut(GlyphAppearanceContext, null), cut(IconInkContext, null),
-    cut(FieldInvalidContext, false), cut(CalendarPaintContext, null), cut(AuthScreenHeroContext, {}), cut(ProfileEditContext, undefined),
+    cut(FieldInvalidContext, false), cut(FieldErrorRevealContext, null), cut(CalendarPaintContext, null), cut(AuthScreenHeroContext, {}), cut(ProfileEditContext, undefined),
     // The screen it covers: its body, footer, bars and refresh, and a Sheet's pull.
     cut(ScreenBodyInsetContext, 0), cut(ScreenBodyScrollContext, null), cut(ScreenBodyViewportContext, null),
     cut(ScreenFooterContext, null), cut(ScreenHeaderEdgeReporterContext, null), cut(ScreenRefreshContext, null),

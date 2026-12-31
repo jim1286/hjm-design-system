@@ -148,6 +148,8 @@ export type ResolvedPageIndicatorDot = Readonly<{
     total: number;
     current: boolean;
     accessibleName: string;
+    /** Size of the dot, 1 at full size: smaller at an edge past which the window hides pages, as on the iOS home. */
+    scale: number;
 }>;
 export declare function validatePageIndicatorDescriptor(descriptor: PageIndicatorDescriptor): void;
 export declare function resolvePageIndicator(descriptor: PageIndicatorDescriptor, composeAccessibleName: ComposePageIndicatorAccessibleName): readonly ResolvedPageIndicatorDot[];
@@ -170,7 +172,10 @@ export declare const carouselRecipe: {
         readonly diameter: 8;
         readonly compactGap: 8;
         readonly hitTarget: 44;
-        readonly compactHitWidth: 20;
+        /** The platform page control's pitch; 20 made a launcher's row of pages much longer than the iOS home's (2026-12-30). */
+        readonly compactHitWidth: 16;
+        /** The outermost dot and the one beside it where a limited window hides more pages. */
+        readonly windowEdgeScale: readonly [0.5, 0.75];
         readonly color: {
             readonly inactive: Readonly<{
                 source: "theme";

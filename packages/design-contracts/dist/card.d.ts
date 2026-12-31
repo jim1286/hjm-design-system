@@ -8,7 +8,7 @@ export type CardTextSize = "regular" | "large";
 export declare const cardRecipe: {
     readonly slots: readonly ["root", "media", "backgroundMedia", "backgroundInteraction", "mediaBadges", "badges", "mediaAction", "body", "header", "leading", "title", "description", "content", "actions"];
     readonly defaults: {
-        readonly tone: "default";
+        readonly tone: "raised";
         readonly selected: false;
         readonly bordered: true;
         readonly headingLevel: 3;

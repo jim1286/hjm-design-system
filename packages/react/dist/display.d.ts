@@ -195,9 +195,15 @@ export type ListRowLeadingIcon = Readonly<{
     color?: string;
     presentation?: "plate" | "glyph";
 }>;
+/** One piece of a row's description, in its own colour or in the row's `descriptionTone` without one (Native twin). */
+export type ListRowValuePart = Readonly<{
+    text: string;
+    tone?: keyof typeof listRowRecipe.valueTones;
+}>;
 export type ListRowProps = Omit<HTMLAttributes<HTMLElement>, "title" | "onClick"> & Readonly<{
     title: ReactNode;
-    description?: ReactNode;
+    /** Parts are drawn as one text, each in its own `tone`, or in `descriptionTone` without one. */
+    description?: ReactNode | readonly ListRowValuePart[];
     /**
      * Most lines the title / description take before ending in an ellipsis (unreleased, 2026-12-09, Native twin:
      * Utilverse MINIAPP_LIST_BROWSING_DESIGN §2-6 keeps dense rows at the two-line height). Omit to wrap freely.
@@ -262,7 +268,8 @@ export type ListRowProps = Omit<HTMLAttributes<HTMLElement>, "title" | "onClick"
 }>;
 export declare const ListRow: import("react").ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "title" | "onClick"> & Readonly<{
     title: ReactNode;
-    description?: ReactNode;
+    /** Parts are drawn as one text, each in its own `tone`, or in `descriptionTone` without one. */
+    description?: ReactNode | readonly ListRowValuePart[];
     /**
      * Most lines the title / description take before ending in an ellipsis (unreleased, 2026-12-09, Native twin:
      * Utilverse MINIAPP_LIST_BROWSING_DESIGN §2-6 keeps dense rows at the two-line height). Omit to wrap freely.

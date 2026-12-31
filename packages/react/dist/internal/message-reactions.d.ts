@@ -42,10 +42,19 @@ type Props = ReactionPickerProps & Readonly<{
         disabled?: boolean;
         icon?: ReactNode;
     }>;
+    /** The option a double click or tap on the content gives; it only adds. */
+    doubleTapValue?: string;
+    /** Photos in the content that open something take the hold and the double click as well. */
+    mediaHold?: boolean;
     menuRef?: Ref<MessageReactionsHandle>;
 }>;
+/**
+ * A click on something that opens, inside content that also takes a double click: it opens once the double-click window
+ * has passed without a second one. Clicks that go on after the second one open nothing.
+ */
+export declare function useHeldTap(react: () => void): (open: () => void) => void;
 /** Chat-specific trigger translation; Popover retains collision, focus, Escape and outside dismissal. */
-export declare function MessageReactions({ children, closeLabel, menuAction, interactiveContent, triggerClassName, replyAction, menuTitle, menuActions, reportAction, menuRef, ...picker }: Props): import("react").JSX.Element;
+export declare function MessageReactions({ children, closeLabel, menuAction, interactiveContent, triggerClassName, replyAction, menuTitle, menuActions, reportAction, doubleTapValue, mediaHold, menuRef, ...picker }: Props): import("react").JSX.Element;
 /** ChatMessage strips its summary before spreading the rest into the hold menu. */
 export declare function omitReactionSummary<T extends Readonly<{
     summary?: unknown;

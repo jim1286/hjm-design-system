@@ -19,7 +19,7 @@ import type { ReactionPickerProps } from "./reaction-picker.js";
 import { type Ref, type ReactNode } from "react";
 import { Animated, ScrollView, TextInput, type RefreshControlProps, type ScrollViewProps } from "react-native";
 import { type ScreenExit } from "./internal/screen-exit.js";
-import { type MessageAttachmentDescriptor, type CompositionStateHeight, type ChatReactionSummary, type ScreenHostEdge, type ScreenHostSurface, type ChatMessageDescriptor, type MessageComposerDescriptor, type ScreenContentState, type ScreenContentInset, type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
+import { type MessageAttachmentDescriptor, type CompositionStateHeight, type ChatMediaLayout, type ChatReactionSummary, type ScreenHostEdge, type ScreenHostSurface, type ChatMessageDescriptor, type MessageComposerDescriptor, type ScreenContentState, type ScreenContentInset, type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
 import { type ListRowProps } from "./data-display.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 /** Internal: lets ChatScreen narrow only the timeline gutter without a public spacing escape hatch. */
@@ -96,8 +96,8 @@ export type ScreenLayoutProps = Readonly<{
     contentInset?: ScreenContentInset;
     /** Center a product prompt in the available body without inventing a query state. */
     contentAlignment?: "start" | "center";
-    /** Keep a product wallpaper supplied by the outer host visible. */
-    surface?: "default" | "transparent";
+    /** `transparent` keeps a product wallpaper supplied by the outer host visible; `grouped` sets carded groups off the page (groupedCanvas). */
+    surface?: "default" | "transparent" | "grouped";
     /** Explicit layout wins over the nearest design profile. */
     presentation?: DesignProfileScreenPresentation;
     /** @deprecated Screen headers no longer show supporting copy (2026-10-18). Move required guidance into body content. Retained until the next major API cleanup. */
@@ -199,17 +199,26 @@ export declare function useScreenBodyScrollRoom(): {
         paddingHorizontal: number;
     };
 };
+/**
+ * `rows`: the group's rows, drawn as one List card named by `title` (2026-12-31 user: the default settings page is laid out as
+ * Diairy's). Every product wrapped its groups in List itself, and a one-row group left bare stood off the carded ones.
+ * Pass a keyed array or siblings, not a fragment. `children` follow the card: a caption or a failure notice, or a group
+ * the product draws whole.
+ */
 export type SettingsScreenSection = Readonly<{
     id: string;
     title: string;
     description?: string;
-    children: ReactNode;
+    rows?: ReactNode;
+    children?: ReactNode;
 }>;
 export type SettingsScreenProps = Omit<ScreenLayoutProps, "children" | "scroll"> & Readonly<{
     profile?: ReactNode;
     sections: readonly SettingsScreenSection[];
+    /** One quiet line that ends the page after every group: the app version. */
+    footnote?: string;
 }>;
-export declare function SettingsScreen({ profile, sections, ...props }: SettingsScreenProps): import("react").JSX.Element;
+export declare function SettingsScreen({ profile, sections, footnote, ...props }: SettingsScreenProps): import("react").JSX.Element;
 /** Conversation rows own their inset; products supply routing/data and the optional virtualized host.
  * Keep this composition shared with Showcase: rebuilding it in BurnTok doubled gutters (2026-10-25).
  */
@@ -298,6 +307,12 @@ export type MessageComposerProps = Omit<MessageComposerDescriptor, "attachmentCo
         icon: ReactNode;
         onPress(): void;
         disabled?: boolean;
+        /**
+         * Icon mode only: the button keeps its place in the field, before the send button, once there is something to send.
+         * A reply that opens with "@name " otherwise never shows it (2026-12-31 Utilverse comment photos). Default false:
+         * the send button takes its place.
+         */
+        persistent?: boolean;
     }>;
     attachments?: readonly (MessageAttachmentDescriptor & Readonly<{
         preview: ReactNode;
@@ -347,7 +362,11 @@ export type ChatMessageProps = ChatMessageDescriptor & Readonly<{
         preview: ReactNode;
         aspectRatio?: number;
         onPress?(): void;
-    }>[];
+    }>[]; /**
+     * Several `media` photos: `grid` (default) shows them all, `stack` as overlapping cards turned by a sideways drag
+     * (Instagram, 2026-12-31). Every card has the same frame, so `aspectRatio` applies to a single photo only.
+     */
+    mediaLayout?: ChatMediaLayout;
     reactions?: ReactionPickerProps & Readonly<{
         closeLabel: string;
         menuAction?: Readonly<{
@@ -365,6 +384,11 @@ export type ChatMessageProps = ChatMessageDescriptor & Readonly<{
         summary?: ChatMessageReactionSummary;
         /** The option two quick taps on the bubble give (Instagram's heart). It only adds: taking it back is in the hold menu. */
         doubleTapValue?: string;
+        /**
+         * Holding a `media` photo opens the menu and `doubleTapValue` works on it, as on a text bubble; its `onPress` then waits
+         * out the double-tap window. The ⋮ button that otherwise stands beside pressable photos is not drawn. Default `false`.
+         */
+        mediaHold?: boolean;
     }>;
 }> & Readonly<{
     /**
@@ -384,7 +408,7 @@ export type ChatMessageReactionSummary = ChatReactionSummary & Readonly<{
     /** `attached` puts the reactions on the bubble's lower edge, at its start (Instagram); `beside` (default) next to its time. */
     placement?: "beside" | "attached";
 }>;
-export declare function ChatMessage({ direction, author, timestamp, timestampPresentation, bubbleTail, groupPosition, deliveryLabel, avatar, avatarAction, reply, replyQuote, media, mediaAlbum, actions, replyAction, replyLink, reactions, children, interactiveContent, contentSurface }: ChatMessageProps): import("react").JSX.Element;
+export declare function ChatMessage({ direction, author, timestamp, timestampPresentation, bubbleTail, groupPosition, deliveryLabel, avatar, avatarAction, reply, replyQuote, media, mediaLayout, mediaAlbum, actions, replyAction, replyLink, reactions, children, interactiveContent, contentSurface }: ChatMessageProps): import("react").JSX.Element;
 /** Shared structure for embedded compositions. The parent supplies size; this never creates a second scroller. */
 export type CompositionLayoutProps = Readonly<{
     title?: string;
