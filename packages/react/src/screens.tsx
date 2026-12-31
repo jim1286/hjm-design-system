@@ -359,7 +359,7 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
   // Sending empties the field and the attach button takes the send button's place, so the second tap of a double tap
   // opened the photo picker (2027-01-01 Utilverse QA).
   const sentAt = useRef(0);
-  const doublePressWindow = 500;
+  const doublePressWindow = 800;
   const sendDiameter = iconButtonRecipe.sizes[sendPresentation === "circle" ? "small" : "medium"].diameter;
   // A bounded corner radius keeps multiline/large-text content inside the field instead of a tall pill.
   const hasContent = !!value.trim() || attachments.length > 0 || additionalContent;
