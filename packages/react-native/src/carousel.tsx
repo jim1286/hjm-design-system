@@ -89,7 +89,9 @@ export function PageIndicator({ label, count, currentIndex, maxVisibleDots, inte
     accessibilityValue={{ min: 1, max: count, now: current.position, text: current.accessibleName }}
     accessibilityActions={[{ name: "increment", label: labels.next }, { name: "decrement", label: labels.previous }]}
     onAccessibilityAction={({ nativeEvent }) => { if (nativeEvent.actionName === "increment") move("next"); if (nativeEvent.actionName === "decrement") move("previous"); }}
-    style={[{ flexDirection: "row", flexShrink: 1, flexWrap: "wrap", justifyContent: "center" }, layoutStyle]}>
+    // A bounded window of dots is one row: in a pill as wide as the dots, the pill's border left less than that and the
+    // last dot wrapped out of sight (2027-01-01 Utilverse home, one dot for two pages).
+    style={[{ flexDirection: "row", flexShrink: maxVisibleDots === undefined ? 1 : 0, flexWrap: maxVisibleDots === undefined ? "wrap" : "nowrap", justifyContent: "center" }, layoutStyle]}>
     {dots.map((dot) => <Pressable key={dot.index} accessible={false} accessibilityLabel={dot.accessibleName} onPress={() => onCurrentIndexChange(dot.index)}
       style={{ alignItems: "center", height: carouselRecipe.dot.hitTarget, justifyContent: "center", width: density === "compact" ? carouselRecipe.dot.compactHitWidth : carouselRecipe.dot.hitTarget }}>
       <View style={{ backgroundColor: resolveColorReference(dot.current ? currentColor : carouselRecipe.dot.color.inactive, palette), borderRadius: carouselRecipe.dot.diameter / 2, height: carouselRecipe.dot.diameter, width: carouselRecipe.dot.diameter, transform: [{ scale: dot.scale }] }} />

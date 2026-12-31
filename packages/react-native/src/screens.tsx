@@ -72,7 +72,7 @@ import { settleValue } from "./internal/settle-value.js";
  * (2026-12-09, Diairy onboarding: step 1 had no header row, so its title sat higher and jumped on the next step).
  * `hjmBodyFollowsKeyboard`: the ready body stands on the footer (a timeline that starts at its end), so it goes up with it.
  */
-type ScreenLayoutPrivateProps = Readonly<{ hjmBodyInlinePadding?: number; hjmExitSlot?: boolean; hjmBodyFollowsKeyboard?: boolean }>;
+type ScreenLayoutPrivateProps = Readonly<{ hjmBodyInlinePadding?: number; hjmExitSlot?: boolean; hjmBodyFollowsKeyboard?: boolean; hjmSingleLineTitle?: boolean }>;
 
 export type ScreenRefreshPull = Readonly<{
   /** How far the body is dragged below its top (pt, 0 at rest). iOS only: Android's control does not move the body, so it stays 0. */
@@ -252,7 +252,7 @@ function NestedKeyboardOwnersHost({ avoiding, owners, children }: Readonly<{ avo
  */
 let lastOverlayHeaderHeight = 0;
 
-export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility = "visible", headerAlignment = "center", header, headerPosition = "flow", scrollEdgeEffect, contentInset = "default", contentAlignment = "start", surface = "default", presentation: suppliedPresentation, exit, actions, notice, footer, state = { kind: "ready" }, stateAction, loadingIndicator, loadingPlaceholder, children, scroll = "screen", layoutStyle, testID, scrollRef, scrollProps, pullToDismiss = false, keyboardAvoidance = true, safeAreaBottom = 0, safeAreaTop = 0, initialFocus = initialFocusDefaults.screen, onRefresh, refreshing = false, refreshLabel, hjmBodyInlinePadding, hjmExitSlot = false, hjmBodyFollowsKeyboard = false }: ScreenLayoutProps & ScreenLayoutPrivateProps) {
+export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility = "visible", headerAlignment = "center", header, headerPosition = "flow", scrollEdgeEffect, contentInset = "default", contentAlignment = "start", surface = "default", presentation: suppliedPresentation, exit, actions, notice, footer, state = { kind: "ready" }, stateAction, loadingIndicator, loadingPlaceholder, children, scroll = "screen", layoutStyle, testID, scrollRef, scrollProps, pullToDismiss = false, keyboardAvoidance = true, safeAreaBottom = 0, safeAreaTop = 0, initialFocus = initialFocusDefaults.screen, onRefresh, refreshing = false, refreshLabel, hjmBodyInlinePadding, hjmExitSlot = false, hjmBodyFollowsKeyboard = false, hjmSingleLineTitle = false }: ScreenLayoutProps & ScreenLayoutPrivateProps) {
   if (exit) validateScreenExit(exit, false);
   if (!Number.isFinite(safeAreaTop) || safeAreaTop < 0) throw new RangeError("ScreenLayout safeAreaTop must be non-negative");
   if (!Number.isFinite(safeAreaBottom) || safeAreaBottom < 0) throw new RangeError("ScreenLayout safeAreaBottom must be non-negative");
@@ -516,7 +516,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
         <View ref={leadingRef} onLayout={event => { const { width } = event.nativeEvent.layout; setLeadingWidth(held => steadySize(held, width)); }} style={{ alignSelf: "flex-start", flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{leading}</View>
       </View>
       <View style={{ flex: 1, minWidth: 0, minHeight: headerBand, alignItems: "center", justifyContent: "center", gap: 4 }}>
-        {titleVisibility === "visible" ? <Stack axis="inline" gap="xs" align="center" justify="center" layoutStyle={{flexWrap: "wrap"}}>{markedTitle(<Heading level={screenHeaderRecipe.centeredTitleLevel} semanticLevel={1} align="center">{namedTitle}</Heading>)}{badge}</Stack> : standaloneMark(true)}
+        {titleVisibility === "visible" ? <Stack axis="inline" gap="xs" align="center" justify="center" layoutStyle={{flexWrap: hjmSingleLineTitle ? "nowrap" : "wrap", maxWidth: "100%"}}>{markedTitle(<Heading level={screenHeaderRecipe.centeredTitleLevel} semanticLevel={1} align="center" {...(hjmSingleLineTitle ? { numberOfLines: 1 } : {})}>{namedTitle}</Heading>)}{badge}</Stack> : standaloneMark(true)}
       </View>
       <View style={{ minWidth: sideWidth, minHeight: headerBand, flexShrink: 0, alignItems: "flex-end", justifyContent: "center" }}>
         <View ref={actionsRef} onLayout={event => { const { width } = event.nativeEvent.layout; setActionsWidth(held => steadySize(held, width)); }} style={{ alignSelf: "flex-end", flexShrink: 0, flexDirection: "row", alignItems: "center", gap: topBarRecipe.gap }}>{actions}</View>
@@ -673,7 +673,8 @@ export function ChatScreen({ composer, jumpToLatest, avatar, avatarAction, scrol
   const showComposer = !props.state || props.state.kind === "ready" || props.state.kind === "empty" || placeholderLoad;
   // Anchor the jump control to the composer edge so it floats over the timeline without measuring the footer.
   // Conversations center the peer between back and tools and use the measured 10pt timeline gutter (2026-10-16).
-  return <ScreenLayout {...props} scroll={scroll} hjmBodyFollowsKeyboard hjmBodyInlinePadding={chatMessageRecipe.timelineInset} titleLeading={avatar} {...(avatarAction ? { titleLeadingAction: avatarAction } : {})} footer={showComposer ? <View style={{ position: "relative" }} {...(placeholderLoad ? { pointerEvents: "none" as const, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const } : {})}>
+  // A room named after its people is longer than the row: it is cut, and the count stays beside it (2027-01-01 QA).
+  return <ScreenLayout {...props} scroll={scroll} hjmSingleLineTitle hjmBodyFollowsKeyboard hjmBodyInlinePadding={chatMessageRecipe.timelineInset} titleLeading={avatar} {...(avatarAction ? { titleLeadingAction: avatarAction } : {})} footer={showComposer ? <View style={{ position: "relative" }} {...(placeholderLoad ? { pointerEvents: "none" as const, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const } : {})}>
     {jumpToLatest && !placeholderLoad ? <View style={{ position: "absolute", bottom: "100%", end: 0, marginBottom: chatMessageRecipe.jumpToLatestGap + screenPatternRecipe.padding }}><IconButton label={jumpToLatest.label} size="small" shape="circle" tone="secondary" onPress={jumpToLatest.onPress}>{jumpToLatest.icon}</IconButton></View> : null}
     {composer}</View> : null} />;
 }

@@ -17,9 +17,11 @@ export type HeadingProps = HeadingDescriptor &
     layoutStyle?: HjmCompositionStyleProp;
     /** Text alignment inside the heading box; Web inherits it from the container's text-align. */
     align?: "start" | "center";
+    /** Cut the text with an ellipsis after this many lines; wraps in full when omitted. */
+    numberOfLines?: number;
   }>;
 
-export function Heading({ level, semanticLevel, children, layoutStyle, align }: HeadingProps) {
+export function Heading({ level, semanticLevel, children, layoutStyle, align, numberOfLines }: HeadingProps) {
   const descriptor: HeadingDescriptor = {
     level,
     ...(semanticLevel === undefined ? {} : { semanticLevel }),
@@ -44,6 +46,7 @@ export function Heading({ level, semanticLevel, children, layoutStyle, align }: 
       ]}
       {...(layoutStyle === undefined ? {} : { layoutStyle })}
       {...(align === "center" ? { align: "center" as const } : {})}
+      {...(numberOfLines === undefined ? {} : { numberOfLines })}
     >
       {children}
     </Text>
