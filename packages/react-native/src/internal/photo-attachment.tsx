@@ -60,7 +60,7 @@ function PhotoPreview({ photo, label, onLoadStatusChange, viewerLabels, safeArea
     {/* A sibling over the trigger, not inside it: nesting a button in the preview button would merge their names. */}
     {corner ? <View style={{ position: "absolute", top: inset, end: inset }}>{corner}</View> : null}
     <Viewer open={open} onClose={() => setOpen(false)} safeAreaInsets={safeAreaInsets}
-      items={[{ id: photo.uri, uri: photo.uri, label, width: photo.width, height: photo.height }]} {...viewerLabels}
+      items={[{ id: photo.uri, uri: photo.uri, label, caption: null, width: photo.width, height: photo.height }]} {...viewerLabels}
       {...(imageHost?.renderViewerImage ? { renderImage: imageHost.renderViewerImage } : {})} />
   </View>;
 }
