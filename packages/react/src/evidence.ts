@@ -187,7 +187,7 @@ const activeWebEntries: readonly ComponentCatalogEntry[] = componentCatalog.filt
 export const reactRendererEvidence = {
   schemaVersion: reactRendererEvidenceSchemaVersion,
   packageName: "@hjmds/react",
-  packageVersion: "2.11.1",
+  packageVersion: "2.11.2",
   surface: "web",
   components: activeWebEntries.map(derivedClaim),
 } as const satisfies ReactRendererEvidenceManifest;

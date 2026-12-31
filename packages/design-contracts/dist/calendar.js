@@ -350,9 +350,11 @@ export const calendarRecipe = {
          * Dot of a marked day (`isMarked`), `gap` under the number's line box (whose own leading already
          * leaves about 5 under the digits) and drawn over the date circle, so it belongs to the number and the row
          * keeps its height. Inside a selected circle it takes `selectedColor`; where the circle is
-         * too small to hold it (compact) it sits below and keeps `color`.
+         * too small to hold it (compact) it sits below and keeps `color`. `clearance` is the least room between the dot and
+         * the circle's edge, on either side: compact's 28 circle ended exactly where the dot did, so the dot counted as inside
+         * and stuck to the rim of the selected day (2026-12-31 오늘야구 games screen).
          */
-        marker: { diameter: 4, gap: 0, color: semanticColors.action.brand.background, selectedColor: semanticColors.action.brand.content },
+        marker: { diameter: 4, gap: 0, clearance: 2, color: semanticColors.action.brand.background, selectedColor: semanticColors.action.brand.content },
         label: { color: semanticColors.content.body, numericVariant: "tabular" },
         outsideFocusedMonthOpacity: opacity.muted,
         disabledOpacity: opacity.disabled,

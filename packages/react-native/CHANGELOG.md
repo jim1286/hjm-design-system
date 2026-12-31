@@ -1,5 +1,11 @@
 # @hjmds/react-native
 
+## 2.11.2
+
+### Patch Changes
+
+- Calendar: the mark dot keeps clear of the day circle (compact). MessageComposer: one-line height no longer grows on the first letter, and the leading action sits on the text inset. SearchScreen: cards' shadows are no longer cut inside a sheet.
+
 ## 2.11.1
 
 ### Patch Changes

@@ -3851,6 +3851,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-calendar__day-label { position: relative; }
 /* Under the number's own line, over the circle, so it adds nothing to the row. */
 .hjm-calendar__marker { position: absolute; inset-block-start: calc(50% + 0.5lh + var(--hjm-calendar-marker-gap)); inset-inline-start: calc(50% - var(--hjm-calendar-marker-size) / 2); inline-size: var(--hjm-calendar-marker-size); block-size: var(--hjm-calendar-marker-size); border-radius: 50%; background: var(--hjm-calendar-marker-color); }
+/* Compact's circle cannot hold the dot, so it sits under the circle (1px: the label's own border). */
+.hjm-calendar[data-size="compact"] .hjm-calendar__marker { inset-block-start: calc(100% + 1px + var(--hjm-calendar-marker-clearance)); }
 .hjm-calendar:not([data-size="compact"]) .hjm-calendar__day[data-selected] .hjm-calendar__marker { background: var(--hjm-calendar-marker-selected); }
 @media (forced-colors: active) { .hjm-calendar__marker { background: CanvasText; } }
 .hjm-calendar__content { max-inline-size: 100%; min-block-size: var(--hjm-type-label-line-height); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); overflow-wrap: anywhere; }
@@ -4412,6 +4414,8 @@ button.hjm-chat-message__stack-face { cursor: pointer; }
 .hjm-field__control--multiline > .hjm-field__trailing { align-self: flex-end; }
 /* TextArea leadingAction: an action, so no muted .hjm-field__affix color; centred on the growing text. */
 .hjm-field__control--multiline > .hjm-field__leading { display: flex; align-self: center; }
+/* The mark itself, not its blank target, stands on the field's text inset (2026-12-31). */
+.hjm-message-composer__row > .hjm-field .hjm-field__leading { margin-inline-start: calc(var(--hjm-space-xxs) - var(--hjm-space-md)); }
 .hjm-message-composer__attachments { display: flex; gap: var(--hjm-space-sm); align-items: center; overflow-x: auto; }
 .hjm-message-composer__attachment { position: relative; flex: 0 0 var(--hjm-attachment-size); inline-size: var(--hjm-attachment-size); block-size: var(--hjm-attachment-size); }
 .hjm-message-composer__preview { inline-size: 100%; block-size: 100%; border-radius: var(--hjm-radius-md); overflow: hidden; }

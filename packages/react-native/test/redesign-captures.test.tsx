@@ -41,6 +41,8 @@ describe("Calendar day circle", () => {
     const dot = flat(day.findAllByProps({ testID: "hjm-calendar-marker" })[0]!.props.style);
     // The dot stays inside the target, so it can never reach the next row's circle.
     expect(top + dot.top + 1 + dot.height).toBeLessThanOrEqual(44);
+    // It is wholly inside the circle or wholly under it, never on the rim.
+    expect(dot.top + 1 + dot.height < diameter || dot.top + 1 > diameter).toBe(true);
   });
   it("starts the circle at the top when content follows it", () => {
     show(calendar("medium", true));

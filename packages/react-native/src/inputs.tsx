@@ -492,7 +492,9 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
           ...(multiline ? { lineHeight: textStyle.lineHeight } : singleLineEditorLineHeight(textStyle.lineHeight)),
           minHeight: minHeight - borderWidth * 2,
           // Explicit line bounds opt into content-driven composer sizing, without changing ordinary editors.
-          ...(multiline && minVisibleLines !== undefined ? { height: Math.max(minHeight - borderWidth * 2, Math.min(currentValue ? contentHeight : 0, textStyle.lineHeight * (resolvedMaxVisibleLines ?? 1000) + fieldRecipe.paddingVertical * 2)) } : {}),
+          // The frame's border comes out of the content's height as it does out of the minimum: left in, the first letter
+          // typed made a one-line composer 2pt taller than the empty one (2026-12-31 오늘야구 chat).
+          ...(multiline && minVisibleLines !== undefined ? { height: Math.max(minHeight - borderWidth * 2, Math.min(currentValue ? contentHeight : 0, textStyle.lineHeight * (resolvedMaxVisibleLines ?? 1000) + fieldRecipe.paddingVertical * 2) - borderWidth * 2) } : {}),
           ...(multiline &&
           resolvedMaxVisibleLines !== null &&
           resolvedMaxVisibleLines !== undefined

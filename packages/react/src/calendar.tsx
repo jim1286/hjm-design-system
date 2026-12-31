@@ -100,7 +100,7 @@ export function Calendar<Content>({ descriptor: given, composeAccessibleName, pr
       "--hjm-calendar-outside-opacity": recipe.day.outsideFocusedMonthOpacity, "--hjm-calendar-content-gap": `${recipe.day.contentGap}px`, "--hjm-calendar-content-row-gap": `${recipe.day.contentRowGap}px`,
       // The cap keeps a wide host scannable; a phone-width one is filled, or the grid ends short of the cards around it.
       "--hjm-calendar-fill-below": `${breakpoint.medium}px`,
-      "--hjm-calendar-marker-size": `${recipe.day.marker.diameter}px`, "--hjm-calendar-marker-gap": `${recipe.day.marker.gap}px`,
+      "--hjm-calendar-marker-size": `${recipe.day.marker.diameter}px`, "--hjm-calendar-marker-gap": `${recipe.day.marker.gap}px`, "--hjm-calendar-marker-clearance": `${recipe.day.marker.clearance}px`,
       "--hjm-calendar-marker-color": colorReferenceCss(recipe.day.marker.color), "--hjm-calendar-marker-selected": colorReferenceCss(recipe.day.marker.selectedColor),
     } as CSSProperties}>
     <div className="hjm-calendar__header" data-end={headerEnd ? true : undefined}>

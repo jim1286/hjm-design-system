@@ -90,11 +90,12 @@ export function Calendar<Content>({ descriptor: given, composeAccessibleName, pr
   const diameter = recipe.sizes[size].cellDiameter;
   const indicatorDiameter = recipe.sizes[size].indicatorDiameter;
   const marker = recipe.day.marker;
-  // The number is centred in the day circle; the dot hangs from its line box.
-  const markerTop = (indicatorDiameter + tokens.typography[recipe.sizes[size].textVariant].lineHeight * environment.textScale) / 2 + marker.gap;
+  // The number is centred in the day circle; the dot hangs from its line box, or from the circle where that cannot hold it.
+  const markerUnderNumber = (indicatorDiameter + tokens.typography[recipe.sizes[size].textVariant].lineHeight * environment.textScale) / 2 + marker.gap;
   // A circle smaller than the target sits in its middle; content under the date starts right below the circle instead.
   const indicatorTop = renderCellContent ? 0 : (diameter - indicatorDiameter) / 2;
-  const markerInside = markerTop + marker.diameter <= indicatorDiameter;
+  const markerInside = markerUnderNumber + marker.diameter + marker.clearance <= indicatorDiameter;
+  const markerTop = markerInside ? markerUnderNumber : indicatorDiameter + marker.clearance;
   // Yoga distributes remaining space after minimum widths: omitting the minimum on
   // fillers collapses them and shifts partial weeks away from the weekday columns.
   const columnStyle = { flex: 1, minWidth: diameter };

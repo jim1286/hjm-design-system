@@ -294,8 +294,11 @@ export function SearchScreen({ embedded = false, query, queryLabel, queryField, 
     const notice = _jsxs(Stack, { gap: "sm", children: [queryRow, filterSlot, screen.notice] });
     // A virtualized host needs the full remaining body height; without this flex the FlatList measured at zero.
     const results = _jsx(Stack, { gap: "lg", layoutStyle: screen.scroll === "content" || embedded ? { flex: 1 } : centerResults ? { flexGrow: 1 } : undefined, children: body });
+    // The scroller clips at its own edge, so inside a Sheet a card's shadow was cut at both sides (2026-12-31 Yajalal). It reaches
+    // the host edge by `hostGutter` and gives the same inset back to the rows.
+    const hostInset = containerRecipe.gutters[hostGutter];
     const embeddedResults = screen.scroll === "content" ? results
-        : _jsx(SheetScrollView, { ref: scrollRef, keyboardShouldPersistTaps: "handled", style: { flex: 1, minHeight: 0 }, contentContainerStyle: { flexGrow: 1 }, children: results });
+        : _jsx(SheetScrollView, { ref: scrollRef, keyboardShouldPersistTaps: "handled", style: { flex: 1, minHeight: 0, marginHorizontal: -hostInset }, contentContainerStyle: { flexGrow: 1, paddingHorizontal: hostInset }, children: results });
     return _jsxs(_Fragment, { children: [embedded ? _jsx(CompositionLayout, { notice: notice, ...(screen.state === undefined ? {} : { state: screen.state }), stateAction: screen.stateAction, loadingIndicator: screen.loadingIndicator, footer: screen.footer, layoutStyle: [{ flex: 1 }, screen.layoutStyle], children: embeddedResults })
                 : _jsx(ScreenLayout, { ...screen, contentAlignment: centerResults ? "start" : screen.contentAlignment ?? "start", initialFocus: initialFocus, ...(inlineNavigation ? { header: _jsx(_Fragment, {}) } : {}), scrollRef: scrollRef, notice: notice, children: results }), filterSheet ? _jsx(FilterSheet, { ...filterSheet }) : null] });
 }

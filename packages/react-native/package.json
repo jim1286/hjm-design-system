@@ -1,6 +1,6 @@
 {
   "name": "@hjmds/react-native",
-  "version": "2.11.1",
+  "version": "2.11.2",
   "description": "Expo-independent React Native renderers for HJM design contracts.",
   "license": "MIT",
   "publishConfig": {

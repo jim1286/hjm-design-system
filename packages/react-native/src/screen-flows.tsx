@@ -499,8 +499,11 @@ export function SearchScreen<F = unknown>({embedded=false,query,queryLabel,query
  const notice=<Stack gap="sm">{queryRow}{filterSlot}{screen.notice}</Stack>;
  // A virtualized host needs the full remaining body height; without this flex the FlatList measured at zero.
  const results=<Stack gap="lg" layoutStyle={screen.scroll==="content"||embedded?{flex:1}:centerResults?{flexGrow:1}:undefined}>{body}</Stack>;
+ // The scroller clips at its own edge, so inside a Sheet a card's shadow was cut at both sides (2026-12-31 Yajalal). It reaches
+ // the host edge by `hostGutter` and gives the same inset back to the rows.
+ const hostInset=containerRecipe.gutters[hostGutter];
  const embeddedResults=screen.scroll==="content"?results
-  :<SheetScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" style={{flex:1,minHeight:0}} contentContainerStyle={{flexGrow:1}}>{results}</SheetScrollView>;
+  :<SheetScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" style={{flex:1,minHeight:0,marginHorizontal:-hostInset}} contentContainerStyle={{flexGrow:1,paddingHorizontal:hostInset}}>{results}</SheetScrollView>;
  return <>{embedded?<CompositionLayout notice={notice} {...(screen.state===undefined?{}:{state:screen.state})} stateAction={screen.stateAction}
    loadingIndicator={screen.loadingIndicator} footer={screen.footer} layoutStyle={[{flex:1},screen.layoutStyle]}>{embeddedResults}</CompositionLayout>
    :<ScreenLayout {...screen} contentAlignment={centerResults?"start":screen.contentAlignment??"start"} initialFocus={initialFocus} {...(inlineNavigation?{header:<></>}: {})} scrollRef={scrollRef} notice={notice}>{results}</ScreenLayout>}

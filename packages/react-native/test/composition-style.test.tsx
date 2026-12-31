@@ -327,7 +327,8 @@ it("grows, caps and shrinks a bounded composer with its measured content", () =>
   };
   expect(input().props.scrollEnabled).toBe(false);
   act(() => measurement().props.onTextLayout({nativeEvent:{lines:Array.from({length:50},()=>({height:20}))}}));
-  expect(style().height).toBe(style().maxHeight);
+  // The frame draws its 1pt border around the editor, so the capped editor is that much shorter.
+  expect(style().height).toBe(style().maxHeight - 2);
   expect(input().props.scrollEnabled).toBe(true);
   act(() => measurement().props.onTextLayout({nativeEvent:{lines:[{height:20}]}}));
   expect(style().height).toBe(initial);

@@ -3858,6 +3858,7 @@ export declare const recipeRegistry: {
             readonly marker: {
                 readonly diameter: 4;
                 readonly gap: 0;
+                readonly clearance: 2;
                 readonly color: Readonly<{
                     source: "theme";
                     key: "primary";

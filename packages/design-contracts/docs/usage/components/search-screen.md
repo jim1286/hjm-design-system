@@ -222,6 +222,7 @@ import { SearchScreen } from "@hjmds/react-native/screen-flows";
 - 적용 조건은 `appliedFilters`로 넘긴다. 0건 원인(필터면 칩 줄 유지 + `모두 해제`, 검색어면 칩 줄 숨김 + 추천 검색어)을 이 개수로 판정한다.
 - 검색 종류·지역·지도 영역처럼 무엇을 찾을지 고르는 필터는 `filtersRole="scope"`로 표시한다. 무엇을 찾을지 먼저 골라야 하므로 두 단계 검색의 첫 검색 전·입력 중에도 보이고(2026-12-10 비행중 날짜 칩: 조회 뒤에만 보여 날짜를 바꾸려면 유료 조회를 한 번 헛돌려야 했다), 검색어 때문인 0건에도 필터 줄이 남아 바꿔 볼 수 있다. 이 때문에 `resultSummary`를 버리고 0건·로딩을 `children`에 다시 그리지 않는다(2026-10-18 choose-window 장소명/주소 전환).
 - 시트 `count`와 결과 개수는 같은 계산에서 나와야 한다. 다르면 "N개 결과 보기"와 적용 뒤 개수가 어긋난다.
+- `embedded`로 시트 안에 넣을 때도 `hostGutter`(Sheet는 `regular`)를 넘긴다. 결과 목록이 시트 가장자리까지 넓어져 카드 그림자가 양옆에서 잘리지 않는다(2026-12-31).
 - `contentInset="none"`으로 host가 여백을 주는 화면은 `hostGutter`에 그 여백 이름을 넘긴다. 없으면 `scroll` 줄이 host 여백 안에서 잘린다.
 - 칩이 여러 개인 필터 줄은 `filtersOverflow="scroll"`로 한 줄에 둔다. 제품이 CSS·ScrollView로 가로 스크롤을 따로 만들지 않는다
   (가장자리 여백·포커스 링 잘림·RTL이 제품마다 갈린다).
