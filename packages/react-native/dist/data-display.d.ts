@@ -10,8 +10,8 @@ import { type ImageDescriptor, type ImageFit, type ImageLoadStatus, type Resolve
 import { type ComposeTimelineAccessibleName, type ResolvedTimelineItemDescriptor, type TimelineItemDescriptor } from "@hjmds/design-contracts/components/timeline";
 import { type AvatarFrame, type AvatarShape, type AvatarSize, type CornerAccessoryPlacement } from "@hjmds/design-contracts/recipes";
 import { listRecipe, listRowRecipe, statisticRecipe, type AccordionDensity, type BadgeAdornmentContext, type BadgeSize, type BadgeTone, type BadgeVariant as ContractBadgeVariant, type CounterBadgeSize, type CounterBadgeTone, type CounterBadgeVariant, type DividerLineStyle, type BadgeCategoryColor, type ListRowDensity, type ListRowLeadingShape, type ListRowTrailingAccessory, type ListRowTextSize, type StatisticDensity, type StatisticPresentation } from "@hjmds/design-contracts/recipes";
-import { type ReactNode } from "react";
-import { type ImageProps as NativeImageProps, type ImageSourcePropType, type ImageStyle, type PressableProps, type StyleProp, type TextStyle, type ViewProps } from "react-native";
+import { type ComponentRef, type ReactNode, type Ref } from "react";
+import { View, type ImageProps as NativeImageProps, type ImageSourcePropType, type ImageStyle, type PressableProps, type StyleProp, type TextStyle, type ViewProps } from "react-native";
 import { type SurfacePadding, type SurfaceProps } from "./primitives.js";
 export type StatusTone = BadgeTone;
 export type BadgeVariant = ContractBadgeVariant;
@@ -135,6 +135,11 @@ export type ListRowValuePart = Readonly<{
     tone?: keyof typeof listRowRecipe.valueTones;
 }>;
 export type ListRowProps = Omit<PressableProps, "accessibilityLabel" | "accessibilityRole" | "children" | "disabled" | "style"> & Readonly<{
+    /**
+     * The row's press target, for `returnFocusRef` and `setAccessibilityFocus`. It is already forwarded with the other
+     * press props; RN 0.88 generated types leave `ref` out of `PressableProps`, so it is declared here.
+     */
+    ref?: Ref<ComponentRef<typeof View>>;
     title: string;
     /** Parts are drawn as one text, each in its own `tone`, or in `descriptionTone` without one, like `trailingText`. */
     description?: string | readonly ListRowValuePart[];

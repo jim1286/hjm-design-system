@@ -1,5 +1,11 @@
 # @hjmds/react
 
+## 2.11.1
+
+### Patch Changes
+
+- Native `ListRow`: `ref` is declared on the props. It already reached the press target; only the type refused it.
+
 ## 2.11.0
 
 ### Minor Changes

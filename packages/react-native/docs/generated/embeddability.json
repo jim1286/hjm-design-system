@@ -777,11 +777,13 @@
       "presentation": "none",
       "optionalPeers": [],
       "takesAddress": false,
-      "handsOutRef": false,
+      "handsOutRef": true,
       "evidence": {
         "presentation": [],
         "address": [],
-        "ref": []
+        "ref": [
+          "ref"
+        ]
       }
     },
     {
@@ -2782,11 +2784,13 @@
       "presentation": "none",
       "optionalPeers": [],
       "takesAddress": false,
-      "handsOutRef": false,
+      "handsOutRef": true,
       "evidence": {
         "presentation": [],
         "address": [],
-        "ref": []
+        "ref": [
+          "ref"
+        ]
       }
     },
     {
@@ -5617,11 +5621,13 @@
       "presentation": "none",
       "optionalPeers": [],
       "takesAddress": false,
-      "handsOutRef": false,
+      "handsOutRef": true,
       "evidence": {
         "presentation": [],
         "address": [],
-        "ref": []
+        "ref": [
+          "ref"
+        ]
       }
     },
     {
