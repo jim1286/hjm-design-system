@@ -142,7 +142,8 @@ it.each([["static", true], ["static", false], ["disabled", true]] as const)("kee
     {...(kind === "disabled" ? { onRowPress: () => {} } : {})} getCellText={(row, column) => column === "more" ? "상세" : data[row]![column]}
     renderCell={(row, column) => column === "more" ? <Pressable accessibilityRole="button" accessibilityLabel="상세 보기" /> : data[row]![column]!} /></HjmNativeProvider>); });
   try {
-    const blocked = (node: ReactTestRenderer["root"]) => { for (let at = node.parent; at; at = at.parent) if (at.props["aria-hidden"] === true || at.props.accessible === true) return true; return false; };
+    // Host views alone: the component around a host has the same props and would count it as inside itself.
+    const blocked = (node: ReactTestRenderer["root"]) => { for (let at = node.parent; at; at = at.parent) if (typeof at.type === "string" && (at.props["aria-hidden"] === true || at.props.accessible === true)) return true; return false; };
     expect(tree.root.findAllByType(Pressable).filter(n => n.props.accessibilityLabel === "상세 보기").map(blocked)).toEqual([false]);
     // The words are said once, by the row's name.
     expect(tree.root.findAll(n => typeof n.type === "string" && n.props.accessible === true && n.props.accessibilityLabel === "선수 구자욱, 타율 .361, 관리 상세")).toHaveLength(1);
@@ -161,7 +162,7 @@ it.each([[true, "좋아짐 .012", 0], [undefined, "좋아짐 .012", 1], [true, u
     renderCell={(row, column) => column === "change" ? <View accessible accessibilityLabel="증감 그림" /> : column === "more" ? <Pressable accessibilityRole="button" accessibilityLabel="구자욱 상세" /> : data[row]![column]!} /></HjmNativeProvider>;
   act(() => { tree = create(draw(false)); });
   try {
-    const blocked = (node: ReactTestRenderer["root"]) => { for (let at = node.parent; at; at = at.parent) if (at.props["aria-hidden"] === true || at.props.accessible === true) return true; return false; };
+    const blocked = (node: ReactTestRenderer["root"]) => { for (let at = node.parent; at; at = at.parent) if (typeof at.type === "string" && (at.props["aria-hidden"] === true || at.props.accessible === true)) return true; return false; };
     const open = (label: string) => tree.root.findAll(n => typeof n.type === "string" && n.props.accessibilityLabel === label && !blocked(n)).length;
     expect(open("증감 그림")).toBe(reachable);
     if (text) expect(open(`선수 구자욱, 증감 ${text}`)).toBe(1);

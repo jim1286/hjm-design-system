@@ -194,8 +194,10 @@ describe("a drag that goes as far as closes the sheet", () => {
     let finger = hold();
     act(() => finger.move(300));
     act(() => keyboard.__emit("keyboardDidHide"));
-    finger.release(300);
     expect(lift()).toBe(260);
+    // Refused by the commit that follows the request, with no timer to wait for.
+    finger.release(300);
+    expect(lift()).toBe(0);
     act(() => { vi.runOnlyPendingTimers(); });
     expect(lift()).toBe(0);
     act(() => tree!.unmount());

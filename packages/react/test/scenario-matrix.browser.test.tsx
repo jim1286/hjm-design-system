@@ -49,9 +49,10 @@ const themeInvariantPaint: Readonly<Record<string, string>> = {
  * needs a reason; everything else must inherit the provider direction.
  */
 const ltrIsolates: Readonly<Record<string, string>> = {
-  "hjm-time-picker__readout": "HH:mm numeric order is left to right in every locale.",
-  "hjm-otp-field__control": "Numeric verification codes are entered left to right in RTL locales (docs/otp-field.md).",
-  "hjm-otp-field__slots": "One-time codes are entered and read left to right in RTL locales too.",
+  ".hjm-time-picker__readout": "HH:mm numeric order is left to right in every locale.",
+  ".hjm-otp-field__control": "Numeric verification codes are entered left to right in RTL locales (docs/otp-field.md).",
+  ".hjm-otp-field__slots": "One-time codes are entered and read left to right in RTL locales too.",
+  ".hjm-chart svg": "Charts place x left to right in every locale; each label keeps its own reading order (chart.md, 1913986d 2026-12-24).",
 };
 
 function rgbOf(hex: string): string {
@@ -311,8 +312,7 @@ const checks: Readonly<Record<Exclude<ReactRendererEvidenceScenario, "default" |
     const elements = await snapshot(fixture, environment);
     for (const element of elements) {
       if (element.closest("[dir=ltr]") || !isOwned(element)) continue;
-      if (Array.from(element.classList).some((name) => name in ltrIsolates)) continue;
-      if (element.parentElement?.closest(Object.keys(ltrIsolates).map((name) => `.${name}`).join(","))) continue;
+      if (element.closest(Object.keys(ltrIsolates).join(","))) continue;
       const style = getComputedStyle(element);
       expect(style.direction, `${element.className} forces ltr`).toBe("rtl");
       expect(["left", "right"], `${element.className} uses physical text-align`).not.toContain(style.textAlign);

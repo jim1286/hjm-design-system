@@ -19,7 +19,7 @@ export function useFieldErrorAnnouncement(error: string | undefined) {
 }
 
 /** Tells the Sheet body around the field of an error that comes up. One the field opened with moves nothing. */
-export function useFieldErrorReveal(error: string | undefined) {
+export function useFieldErrorReveal(error: string | undefined): RefObject<ComponentRef<typeof Text> | null> {
   const line = useRef<ComponentRef<typeof Text>>(null);
   const reveal = useContext(FieldErrorRevealContext);
   const invalid = Boolean(error);

@@ -235,6 +235,8 @@ it.each(["답장 열기", "읽음 표시"])("answers %s on a toast that a suspen
     expect(onDismiss).not.toHaveBeenCalled();
     control(label).props.onPress();
     expect([onPress.mock.calls.length, onAction.mock.calls.length]).toEqual(label === "답장 열기" ? [1, 0] : [0, 1]);
+    // Told once the exit is over, which starts in an effect: nothing runs those at once outside `act`.
+    await vi.waitFor(() => expect(onDismiss).toHaveBeenCalled());
     expect(onDismiss.mock.calls).toEqual([[label === "답장 열기" ? "press" : "action"]]);
   } finally { env.IS_REACT_ACT_ENVIRONMENT = true; }
 });

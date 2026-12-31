@@ -154,14 +154,18 @@ describe("@hjmds/react-native vertical slice", () => {
     ).toBe(true);
   });
 
-  it("announces determinate progress and rejects invalid values", () => {
+  it("announces determinate progress, past its goal too, and rejects what is not a number", () => {
     // max defaults to the shared contract value (100), the same as Web. It used to be 1 on Native.
     const renderer = renderWithProvider(<Progress label="업로드" value={42} />);
     const progress = renderer.root.find((node) => node.props.accessibilityRole === "progressbar");
     expect(progress.props.accessibilityValue).toEqual({ min: 0, max: 100, now: 42, text: "42%" });
     const fraction = renderWithProvider(<Progress label="분수" value={0.42} max={1} />);
     expect(fraction.root.find((node) => node.props.accessibilityRole === "progressbar").props.accessibilityValue.now).toBe(42);
-    expect(() => renderWithProvider(<Progress label="오류" value={101} />)).toThrow(RangeError);
+    // 12 of a goal of 10 is real data (2026-12-24): the bar is full and the text keeps the value given.
+    const past = renderWithProvider(<Progress label="초과" value={12} max={10} />);
+    expect(past.root.find((node) => node.props.accessibilityRole === "progressbar").props.accessibilityValue).toEqual({ min: 0, max: 100, now: 100, text: "120%" });
+    expect(() => renderWithProvider(<Progress label="오류" value={Number.NaN} />)).toThrow(RangeError);
+    expect(() => renderWithProvider(<Progress label="오류" value={1} max={0} />)).toThrow(RangeError);
   });
 
   it("maps Dialog to a modal accessibility boundary and closes uncontrolled state", () => {

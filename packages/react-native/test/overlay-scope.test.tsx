@@ -1,7 +1,7 @@
 // Overlays and the screen that opened them (overlay-scope.tsx, 2026-12-23): on an iOS stack push a presented Modal stays
 // where it is, so a menu opened on one letter stood over the next one and acted on the wrong person. The Modal is a
 // stand-in here: these tests prove the wiring and the order of the props, not what UIKit does with them.
-import { Activity, createContext, StrictMode, Suspense, use, useEffect, useState, type ReactNode } from "react";
+import { Activity, createContext, createElement, StrictMode, Suspense, use, useContext, useEffect, useState, type ReactNode } from "react";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import { AccessibilityInfo, Modal, Platform, Pressable, View } from "react-native";
 import type { ComponentRef } from "react";
@@ -19,12 +19,22 @@ import { AlertDialog, Dialog, ImmersiveOverlay, Sheet } from "../src/overlays.js
 import { HjmNativeProvider } from "../src/provider.js";
 import { driveAnimations } from "./driven-animations.js";
 
+// ImageViewer is here for its window alone; its gesture packages need the native runtime (as in image-viewer-host.test.tsx).
+vi.mock("react-native-reanimated", () => import("./reanimated.stub.js"));
+vi.mock("react-native-gesture-handler", () => ({ GestureHandlerRootView: "GestureRoot" }));
+vi.mock("react-native-zoom-toolkit", () => ({
+  Gallery: (props: { data: unknown[]; renderItem: (item: unknown) => ReactNode; initialIndex: number }) =>
+    createElement("Gallery", props, props.renderItem(props.data[props.initialIndex])),
+}));
+
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const front: OverlayScope = { active: true, id: "letter-1" };
 const covered: OverlayScope = { active: false, id: "letter-1" };
 let scope: OverlayScope | null = front;
-const useScope = () => scope;
+// A context, as a router's route is: a screen that leaves is heard by overlays whose own props did not change.
+const ScreenScope = createContext<OverlayScope | null>(null);
+const useScope = () => useContext(ScreenScope);
 let renderer: ReactTestRenderer | undefined;
 
 beforeEach(() => { vi.useFakeTimers(); scope = front; });
@@ -37,7 +47,7 @@ afterEach(() => {
 });
 
 const tree = (node: ReactNode) => (
-  <OverlayScopeProvider useScope={useScope}><HjmNativeProvider reducedMotion theme="light">{node}</HjmNativeProvider></OverlayScopeProvider>
+  <ScreenScope.Provider value={scope}><OverlayScopeProvider useScope={useScope}><HjmNativeProvider reducedMotion theme="light">{node}</HjmNativeProvider></OverlayScopeProvider></ScreenScope.Provider>
 );
 function render(node: ReactNode, next: OverlayScope | null = scope) {
   scope = next;
@@ -88,7 +98,8 @@ it("hides at once, asks its owner to close once per departure, and stays hidden 
 
 it("does not ask about work in progress or an overlay that cannot be dismissed", () => {
   const notifyLeave = vi.fn();
-  for (const state of [{ busy: true }, { keeps: true }]) {
+  // The busy one last: it has to be the one still mounted when its work ends below.
+  for (const state of [{ keeps: true }, { busy: true }]) {
     render(<Probe key={JSON.stringify(state)} open {...state} notifyLeave={notifyLeave} />, front);
     render(<Probe key={JSON.stringify(state)} open {...state} notifyLeave={notifyLeave} />, covered);
     expect(gate.shown).toBe(false);

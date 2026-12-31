@@ -31,7 +31,7 @@ it("reads Text's tones of the same name for the meaning title tones and the valu
   for (const tone of ["danger", "brand", "warning", "success", "info"] as const) {
     expect(listRowRecipe.tones[tone].titleColor).toEqual(textRecipe.tones[tone]);
   }
-  expect(Object.keys(listRowRecipe.valueTones).sort()).toEqual(["brand", "danger", "info", "success", "warning"]);
+  expect(Object.keys(listRowRecipe.valueTones).sort()).toEqual(["brand", "danger", "info", "subtle", "success", "warning"]);
   for (const tone of Object.keys(listRowRecipe.valueTones) as (keyof typeof listRowRecipe.valueTones)[]) {
     expect(listRowRecipe.valueTones[tone]).toEqual(textRecipe.tones[tone]);
   }

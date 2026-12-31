@@ -1,3 +1,5 @@
+"use client";
+
 import type { FocusEvent } from "react";
 import { revealInScroller } from "./reveal-in-scroller.js";
 

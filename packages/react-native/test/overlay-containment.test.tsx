@@ -23,7 +23,11 @@ it("renders the same Modal with its props when no region is present", () => {
   });
   const modal = renderer!.root.findByType(Modal);
   expect(modal.props).toMatchObject({ visible: true, transparent: true, statusBarTranslucent: true, animationType: "none",
-    supportedOrientations: ["portrait"], onShow, onRequestClose });
+    supportedOrientations: ["portrait"], onRequestClose });
+  // Wrapped, to count the window as standing first; the owner still hears it with its event.
+  const shown = { nativeEvent: null };
+  act(() => modal.props.onShow(shown));
+  expect(onShow).toHaveBeenCalledExactlyOnceWith(shown);
   // Wrapped, to be reported once on both platforms (useOverlayWindow); one that comes while it is up is passed on.
   act(() => modal.props.onDismiss());
   expect(onDismiss).toHaveBeenCalledOnce();

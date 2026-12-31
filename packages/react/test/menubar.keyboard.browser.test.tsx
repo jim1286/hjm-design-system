@@ -201,8 +201,8 @@ it("mirrors horizontal arrow navigation in RTL while Home and End keep logical e
 
 it("reaches the first and last item of the open menu with Home and End", async () => {
   await act(async () => root.render(<HjmProvider><Menubar descriptor={{ accessibilityLabel: "메뉴", menus: [
-    { id: "file", label: "파일", items: [{ id: "a", label: "하나" }, { id: "b", label: "둘" }, { id: "c", label: "셋" }, { id: "d", label: "넷", disabled: true }] },
-    { id: "view", label: "보기", items: [{ id: "e", label: "다섯" }] },
+    { id: "file", label: "파일", items: [{ id: "a", label: "하나", textValue: "하나" }, { id: "b", label: "둘", textValue: "둘" }, { id: "c", label: "셋", textValue: "셋" }, { id: "d", label: "넷", textValue: "넷", disabled: true }] },
+    { id: "view", label: "보기", items: [{ id: "e", label: "다섯", textValue: "다섯" }] },
   ] }} onAction={() => {}} /></HjmProvider>));
   await act(async () => host.querySelector<HTMLButtonElement>(".hjm-menubar__label")!.focus());
   const active = () => document.getElementById(document.querySelector('[role="menu"]')!.getAttribute("aria-activedescendant")!)?.textContent;

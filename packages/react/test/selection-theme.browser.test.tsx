@@ -72,8 +72,9 @@ it("keeps committed combobox selection distinct from the keyboard's active candi
     const active = document.querySelector('.hjm-combobox__option[data-state="active"]')!;
     expect(active.getAttribute("aria-selected")).toBe("false");
     expect(check(active)).toBeNull();
-    // The keyboard candidate is the brand inset ring on the canvas; the chosen option keeps no fill and no ring.
-    expect(getComputedStyle(active).backgroundColor).toBe("rgb(255, 255, 255)");
+    // The keyboard candidate is the brand inset ring alone (d042a2c1: a canvas fill cut a hole on another face); the chosen
+    // option keeps no fill and no ring.
+    expect(getComputedStyle(active).backgroundColor).toBe("rgba(0, 0, 0, 0)");
     expect(getComputedStyle(active).boxShadow).toBe("rgb(7, 89, 133) 0px 0px 0px 1px inset");
     expect(getComputedStyle(chosen).backgroundColor).toBe("rgba(0, 0, 0, 0)");
     expect(getComputedStyle(chosen).boxShadow).toBe("none");

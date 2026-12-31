@@ -28,6 +28,6 @@ it.each(["ripple", "ribbon", "burst"] as const)("starts %s host animation only f
 it("clears SVG host transients on background and does not replay on foreground", () => {
  const listeners: ((state: string) => void)[] = [], setNativeProps = vi.fn();
  vi.spyOn(AppState, "addEventListener").mockImplementation((_event, listener) => { listeners.push(listener); return { remove: () => undefined }; });
- const view = (selected: boolean) => <HjmNativeProvider><ToggleFeedbackButton entityId="a" state={{ selected, count: selected ? 11 : 10 }} effect="burst" locale="ko-KR" labels={labels} onSelectedChange={() => undefined} /></HjmNativeProvider>;
+ const view = (selected: boolean) => <HjmNativeProvider reducedMotion={false}><ToggleFeedbackButton entityId="a" state={{ selected, count: selected ? 11 : 10 }} effect="burst" locale="ko-KR" labels={labels} onSelectedChange={() => undefined} /></HjmNativeProvider>;
  act(() => { tree = create(view(false), { createNodeMock: () => ({ setNativeProps }) }); }); act(() => tree!.update(view(true))); const before = startedAnimatedTimings.length; setNativeProps.mockClear(); act(() => listeners.forEach(listener => listener("background"))); expect(setNativeProps).toHaveBeenCalledWith(expect.objectContaining({ opacity: 0 })); act(() => listeners.forEach(listener => listener("active"))); expect(startedAnimatedTimings.length).toBe(before);
 });

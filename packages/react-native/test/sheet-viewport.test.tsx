@@ -54,7 +54,7 @@ afterEach(() => {
 describe("Sheet input viewport", () => {
   // iOS writes a view's transform again from its props when its size changes, so what moves must not be what resizes.
   it("moves the layer and not the panel, and leaves at the height it was seen at", () => {
-    const at = (open: boolean) => <HjmNativeProvider><Sheet open={open} title="설정" closeLabel="닫기"><Text>본문</Text></Sheet></HjmNativeProvider>;
+    const at = (open: boolean) => <HjmNativeProvider reducedMotion={false}><Sheet open={open} title="설정" closeLabel="닫기"><Text>본문</Text></Sheet></HjmNativeProvider>;
     render(at(true));
     expect(style().transform).toBeUndefined();
     expect(positioner().props.style.transform).toHaveLength(3);
@@ -215,7 +215,10 @@ describe("A scrolling body that ends the sheet", () => {
     // The indicator ends at the safe area, counted once: UIKit adds nothing of its own.
     expect(body()).toMatchObject({ automaticallyAdjustsScrollIndicatorInsets: false, scrollIndicatorInsets: { bottom: 24 + reach } });
     act(() => keyboard.__emit("keyboardDidShow", 200));
-    expect(body().contentContainerStyle.paddingBottom).toBe(end + reach);
+    // The keyboard stands in for the safe area, and the content keeps its height: shorter at the cut, it made UIKit take the
+    // scroll back (2026-12-24). What was safe area is further reach past the edge.
+    expect(body().contentContainerStyle.paddingBottom).toBe(end + 24 + reach);
+    expect(body().style.marginBottom).toBe(-(reach + 24));
     expect(style().paddingBottom).toBe(0);
   });
   it.each([["above a footer", {}], ["in a side sheet, whose lower corners are round", { footer: undefined, placement: "end" as const }]])("stays inside the panel's own padding %s", (_, props) => {
@@ -414,14 +417,14 @@ describe("Sheet swipe continuity", () => {
     const onOpenChange = vi.fn();
     function NestedScroller() {
       const wiring = useSheetBodyScroll();
-      return <View testID="nested-scroller" {...wiring?.wrapperProps}><Text>도시 목록</Text></View>;
+      return <View testID="nested-scroller" {...wiring?.wrapperProps} onTouchStartCapture={() => wiring?.startTouch(0)}><Text>도시 목록</Text></View>;
     }
     render(<HjmNativeProvider reducedMotion><Sheet open title="도시" closeLabel="닫기" onOpenChange={onOpenChange}>
       <NestedScroller />
     </Sheet></HjmNativeProvider>);
     act(() => dialog().props.onLayout({ nativeEvent: { layout: { height: 600 } } }));
     const scroller = renderer!.root.findAllByType(View).find(view => view.props.testID === "nested-scroller")!;
-    act(() => scroller.props.onTouchStart());
+    act(() => scroller.props.onTouchStartCapture());
     // The plain body must yield the current touch to the nested list.
     expect(zone().props.onMoveShouldSetResponder({}, { dy: 200, dx: 0 })).toBe(false);
     // A later touch starts on the handle instead of the list.

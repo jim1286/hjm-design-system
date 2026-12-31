@@ -19,7 +19,7 @@ it("TagsInput remove target is 44 and stays off the tag text and the next tag", 
   expect(parseFloat(after.height)).toBeCloseTo(44, 0);
   expect(box.left + parseFloat(after.left)).toBeGreaterThanOrEqual(text.right - 0.5);
   expect(box.left + parseFloat(after.left) + parseFloat(after.width)).toBeLessThanOrEqual(second!.getBoundingClientRect().left + 0.5);
-  expect(host.querySelector(".hjm-tags-input__frame")!.getBoundingClientRect().height).toBeCloseTo(48, 0);
+  expect(host.querySelector(".hjm-tags-input__frame")!.getBoundingClientRect().height).toBeCloseTo(44, 0); // The one-line field height (bd7de18b, 2026-12-24).
 });
 it("TagsInput remove button fills its chip, whose wrapped text keeps room above and below", async () => {
   await render(<TagsInput label="Tags" defaultTags={["Soup", "A long tag that wraps ".repeat(6).trim()]} composeRemoveLabel={s => `Remove ${s}`} />);

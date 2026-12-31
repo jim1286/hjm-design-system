@@ -73,9 +73,10 @@ describe("List in a card", () => {
     show(list);
     expect(margins("다").marginBottom).toBeUndefined();
   });
-  it("draws the same line around a filled list and a card", () => {
+  it("draws the same line around a filled list and an outlined card", () => {
+    // The default Card casts a shadow (2026-12-31); the filled list keeps the line of the outlined tone.
     const frame = (node: ReactTestInstance) => { const { borderWidth, borderColor } = flat(node.props.style); return { borderWidth, borderColor }; };
-    show(<>{list}<Card testID="card"><View /></Card></>);
+    show(<>{list}<Card testID="card" tone="default"><View /></Card></>);
     const card = tree!.root.findAllByType(View).find(node => node.props.testID === "card")!;
     expect(frame(tree!.root.findAllByType(View).find(node => node.props.accessibilityRole === "list")!)).toEqual(frame(card));
   });

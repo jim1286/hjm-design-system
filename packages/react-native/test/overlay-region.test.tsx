@@ -322,8 +322,10 @@ it("takes no back press while inactive or while nothing is open", () => {
 
 it("gives overlays the region's insets and measures the keyboard against the region's window frame", () => {
   let probe: { insets: ReturnType<typeof useOverlaySafeAreaInsets>; keyboard: ReturnType<typeof useOverlayKeyboardViewport> } | undefined;
+  // A surface's glide hears of the keyboard before the render that follows it, by the same inset.
+  const glide = { current: { meet: vi.fn(() => 1) } };
   function Probe() {
-    probe = { insets: useOverlaySafeAreaInsets(), keyboard: useOverlayKeyboardViewport(true) };
+    probe = { insets: useOverlaySafeAreaInsets(), keyboard: useOverlayKeyboardViewport(true, glide) };
     return null;
   }
   render(<Probe />);
@@ -333,6 +335,7 @@ it("gives overlays the region's insets and measures the keyboard against the reg
   // A docked 300pt keyboard starts at y 300 in the 600pt window; the region ends at 50 + 450 = 500.
   act(() => (Keyboard as unknown as { __emit(event: string, height: number): void }).__emit("keyboardDidShow", 300));
   expect(probe!.keyboard.keyboardInset).toBe(200);
+  expect(glide.current.meet).toHaveBeenLastCalledWith({ inset: 200, docked: true }, expect.anything());
   act(() => (Keyboard as unknown as { __emit(event: string, height: number): void }).__emit("keyboardDidHide", 0));
 });
 

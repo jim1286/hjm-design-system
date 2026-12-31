@@ -76,13 +76,14 @@ describe("cross-platform core normalization", () => {
       "actions",
     ]);
     expect(cardRecipe.defaults).toEqual({
-      tone: "default",
+      tone: "raised",
       selected: false,
       bordered: true,
       headingLevel: 3,
       badgesAlign: "start",
       badgesPlacement: "body",
       padding: "md",
+      textSize: "regular",
     });
     expect(cardRecipe.selectedTone).toBe("selected");
   });

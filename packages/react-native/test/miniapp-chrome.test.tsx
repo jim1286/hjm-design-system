@@ -1,6 +1,7 @@
 // 2026-12-07 Utilverse mini-app launcher: capsule leading/inline actions, and grouped TopBar tools.
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Pressable, StyleSheet, View } from "react-native";
+import { spacing } from "@hjmds/design-contracts/foundations";
 import { bottomNavigationRecipe, topBarRecipe } from "@hjmds/design-contracts/recipes";
 import { afterEach, expect, it, vi } from "vitest";
 import { BottomNavigation, HjmNativeProvider, Text, TopBar, TopBarActionGroup } from "../src/index.js";
@@ -40,13 +41,16 @@ it("draws the leading round frame in capsule paint and puts an inline primary ac
   const frame = tree.root.findByProps({ testID: "hjm-bottom-navigation-leading-action" });
   const style = StyleSheet.flatten(frame.props.style);
   const density = bottomNavigationRecipe.density.regular;
-  const diameter = density.itemMinHeight + 4 * 2 + bottomNavigationRecipe.presentations.capsule.darkBorderWidth * 2; // dark theme: the shadow does not read, so the frame has its line
+  // The dark theme's line comes out of the padding, so the bar is as tall as in a light one (2026-12-30).
+  const diameter = density.itemMinHeight + spacing.xxs * 2;
   expect(style).toMatchObject({ width: diameter, height: diameter, borderRadius: 999 });
   // Same paint as the capsule list beside it, so dark mode and profiles cannot make the two drift apart.
   const list = tree.root.find((node) => node.props.accessibilityRole === "tablist");
   const listStyle = StyleSheet.flatten(list.props.style);
   expect(style.backgroundColor).toBe(listStyle.backgroundColor);
   expect(style.borderColor).toBe(listStyle.borderColor);
+  expect(listStyle.borderWidth).toBe(bottomNavigationRecipe.presentations.capsule.darkBorderWidth);
+  expect(listStyle.padding + listStyle.borderWidth).toBe(spacing.xxs);
   expect(frame.findByProps({ testID: "home" }).props.accessibilityLabel).toBe("홈으로");
 
   // Inline action renders once, inside the destination row before index floor(3 / 2) = 1, not after the capsule.

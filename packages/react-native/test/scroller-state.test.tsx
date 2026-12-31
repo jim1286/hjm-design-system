@@ -119,10 +119,14 @@ it("lets a list that took another's place in a sheet be pulled from its own top"
 
 const listOf = (id: string) => tree!.root.findAllByType(Animated.ScrollView).find(node => node.props.testID === id)!;
 const scrollList = (id: string, y: number) => act(() => listOf(id).props.onScroll({ nativeEvent: { contentOffset: { x: 0, y } } }));
-const pullsFrom = (id: string) => {
-  const around = tree!.root.findAll(node => node.type === View && node.props.onMoveShouldSetResponderCapture && node.props.onTouchStartCapture && node.findAllByType(Animated.ScrollView).includes(listOf(id)))[0]!;
+/** The view around a list, which hears the finger first. Only Android's also asks for the pull. */
+const touchList = (id: string) => {
+  const around = tree!.root.findAll(node => node.type === View && node.props.onTouchStartCapture && node.findAllByType(Animated.ScrollView).includes(listOf(id))).at(-1)!;
   act(() => around.props.onTouchStartCapture());
-  return around.props.onMoveShouldSetResponderCapture({}, { dx: 0, dy: 40, numberActiveTouches: 1 }) as boolean;
+  return around;
+};
+const pullsFrom = (id: string) => {
+  return touchList(id).props.onMoveShouldSetResponderCapture({}, { dx: 0, dy: 40, numberActiveTouches: 1 }) as boolean;
 };
 
 // 2026-12-24 review: an effect's cleanup took the list's listener off the sheet's event, and nothing put it back.
@@ -160,7 +164,7 @@ it("closes the sheet by the list under the finger while another still glides", (
     act(() => listOf(id).props[handler]({ nativeEvent: { contentOffset: { x: 0, y }, velocity: { x: 0, y: 0 }, layout: { height: 300 } } }));
   tell("left", "onLayout"); tell("right", "onLayout");
   tell("left", "onScroll", 200);
-  pullsFrom("right");
+  touchList("right");
   tell("right", "onScrollBeginDrag");
   tell("right", "onScroll", -10);
   tell("left", "onScroll", 260);

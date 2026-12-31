@@ -2,6 +2,7 @@ import { act, create, type ReactTestInstance, type ReactTestRenderer } from "rea
 import { Pressable, StyleSheet, View } from "react-native";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { DatePicker } from "../src/date-picker.js";
 import { Combobox, Select } from "../src/forms.js";
 import { PasswordField, SearchField } from "../src/inputs.js";
@@ -25,7 +26,7 @@ const glyphInset = (box: Box) => {
 const frameOf = (node: ReactTestInstance): Box => {
   for (let at = node.parent; at; at = at.parent) {
     const box = at.props.style === undefined ? {} : styleOf(at);
-    if (box.borderWidth === 1 && box.borderColor !== undefined && Number(box.minHeight) >= 48) return box;
+    if (box.borderWidth === 1 && box.borderColor !== undefined && Number(box.minHeight) >= fieldRecipe.minHeight) return box;
   }
   throw new Error("no field frame");
 };

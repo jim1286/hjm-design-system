@@ -71,7 +71,7 @@ export function SettingsPagePreview({ exit, state, stateAction }: Props) {
           // The split has no top bar, so the way back stands with the list's title. The title keeps its line beside the
           // section's: the taller button does not push it down.
           header={<Stack axis="inline" gap="xxs" align="center"><IconButton label={exit.label} tone="ghost" size="small" edge="start" layoutStyle={{ marginBlock: "calc(-1 * var(--hjm-space-xs))" }} onClick={exit.onClick}><Icon name="back" /></IconButton><Heading level="level4" semanticLevel={1}>설정</Heading></Stack>} renderIcon={item => <Icon name={sectionIcons[item.id] ?? "info"} />} onNavigate={setSectionId} />
-        <ScreenLayout as="section" title={current.title} headerAlignment="start"><Stack gap="xs"><List label={current.title}>{current.rows}</List>{current.children}</Stack></ScreenLayout>
+        <ScreenLayout as="section" title={current.title} headerAlignment="start"><Stack gap="xs"><List label={current.title}>{current.rows}</List></Stack></ScreenLayout>
       </div>
     : <SettingsScreen title="설정" exit={exit} state={state} stateAction={stateAction} sections={sections} footnote="앱 버전 1.0.0" />}
     <Sheet open={panel !== null} onOpenChange={open => { if (!open) setPanel(null); }} title={panel ? titles[panel] : "설정"} closeLabel="닫기"

@@ -77,7 +77,8 @@ it("scrolls a narrow table instead of cutting its words", async () => {
   expect(box.scrollWidth).toBeGreaterThan(200);
   expect(box.scrollHeight).toBe(box.clientHeight);
   for (const cell of all("tbody td")) {
-    const range = document.createRange(); range.selectNodeContents(cell);
+    // The text node itself: since 568e3048 a <bdi> holds the value, and a range over the cell reports that box as well.
+    const range = document.createRange(); range.selectNodeContents(cell.querySelector("bdi")!);
     expect(range.getClientRects()).toHaveLength(1);
   }
 });

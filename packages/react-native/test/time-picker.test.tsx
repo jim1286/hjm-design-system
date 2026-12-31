@@ -10,11 +10,12 @@ import { createHostNodeMock } from "./host-node-mock.js";
 // Proof marker read by evidence.test.ts for the native-actions claim.
 // componentId: "time-picker"
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+// These tests turn wheels with motion on. Unset, the provider reads as reduced until the OS answers, a promise later.
 const labels = { label: "Time", hour: "Hour", minute: "Minute", placeholder: "Choose time", confirm: "Confirm", cancel: "Cancel" };
 let tree: ReactTestRenderer | undefined;
 afterEach(() => { act(() => tree?.unmount()); tree = undefined; vi.useRealTimers(); });
 const render = (props: Partial<TimePickerProps> = {}) => act(() => {
-  const ui = <HjmNativeProvider><TimePicker value="14:30" labels={labels} onValueChange={() => {}} {...props} /></HjmNativeProvider>;
+  const ui = <HjmNativeProvider reducedMotion={false}><TimePicker value="14:30" labels={labels} onValueChange={() => {}} {...props} /></HjmNativeProvider>;
   if (tree) tree.update(ui); else tree = create(ui, { createNodeMock: createHostNodeMock });
 });
 const option = (label: string) => tree!.root.findAllByType(Pressable).find(n => n.props.accessibilityLabel === label)!;
@@ -35,7 +36,7 @@ it("time-picker discards edits on dismissal and resets to the latest external va
 it("time-picker exposes radio checked/disabled state and preserves partial inline edits", () => {
   const changed = vi.fn();
   function Consumer() { const [value, setValue] = useState<string | null>(null); return <TimePicker presentation="inline" value={value} labels={labels} minuteStep={15} isTimeUnavailable={v => v === "00:15"} onValueChange={v => { changed(v); setValue(v); }} />; }
-  act(() => { tree = create(<HjmNativeProvider><Consumer /></HjmNativeProvider>, { createNodeMock: createHostNodeMock }); });
+  act(() => { tree = create(<HjmNativeProvider reducedMotion={false}><Consumer /></HjmNativeProvider>, { createNodeMock: createHostNodeMock }); });
   press("00 Hour"); expect(changed).toHaveBeenLastCalledWith(null);
   expect(option("15 Minute").props.accessibilityState.disabled).toBe(true); press("15 Minute"); expect(changed).toHaveBeenCalledTimes(1);
   press("00 Minute"); expect(changed).toHaveBeenLastCalledWith("00:00");
@@ -139,7 +140,7 @@ it("a fast wheel keeps following when the next value is sent before the last ech
     useLayoutEffect(() => { if (value === "14:31") minutes().props.onScroll(at(32)); }, [value]);
     return <TimePicker presentation="inline" selectionStyle="wheel" value={value} labels={labels} onValueChange={next => { changed(next); setValue(next); }} />;
   }
-  act(() => { tree = create(<HjmNativeProvider><Consumer /></HjmNativeProvider>, { createNodeMock: createHostNodeMock }); });
+  act(() => { tree = create(<HjmNativeProvider reducedMotion={false}><Consumer /></HjmNativeProvider>, { createNodeMock: createHostNodeMock }); });
   act(() => minutes().props.onScrollBeginDrag());
   act(() => minutes().props.onScroll(at(31)));
   expect(option("32 Minute").props.accessibilityState.checked).toBe(true);
@@ -198,7 +199,7 @@ it("frames a column only once it holds a time", () => {
 it("names the row in the frame through a glide, whatever target the drag reported", () => {
   const changed = vi.fn();
   function Consumer() { const [value, setValue] = useState<string | null>("14:30"); return <TimePicker presentation="inline" value={value} labels={labels} onValueChange={next => { changed(next); setValue(next); }} />; }
-  act(() => { tree = create(<HjmNativeProvider><Consumer /></HjmNativeProvider>, { createNodeMock: createHostNodeMock }); });
+  act(() => { tree = create(<HjmNativeProvider reducedMotion={false}><Consumer /></HjmNativeProvider>, { createNodeMock: createHostNodeMock }); });
   const minutes = () => tree!.root.findAllByType(ScrollView)[1]!;
   act(() => minutes().props.onScrollBeginDrag());
   act(() => minutes().props.onScroll(release(33)));
@@ -235,6 +236,8 @@ it("waits for both columns when they turn in the same batch", () => {
   act(() => {
     column(0).props.onScrollBeginDrag(); column(1).props.onScrollBeginDrag();
     column(0).props.onScroll(release(9)); column(1).props.onScroll(release(45));
+    // The host reports each drag's end before its glide's; without it the finger is still down and no end counts.
+    column(0).props.onScrollEndDrag(release(9)); column(1).props.onScrollEndDrag(release(45));
   });
   act(() => confirmButton().props.onPress());
   act(() => column(0).props.onMomentumScrollEnd(release(9)));
@@ -246,7 +249,7 @@ it("waits for both columns when they turn in the same batch", () => {
 const finger = { nativeEvent: { touches: [{}] } };
 const inline = (props: Partial<TimePickerProps> = {}) => {
   const handle = createRef<TimePickerHandle>(), scrollTo = vi.fn();
-  const element = (more: Partial<TimePickerProps> = {}) => <HjmNativeProvider><TimePicker ref={handle} presentation="inline" value="14:30" labels={labels} onValueChange={() => {}} {...props} {...more} /></HjmNativeProvider>;
+  const element = (more: Partial<TimePickerProps> = {}) => <HjmNativeProvider reducedMotion={false}><TimePicker ref={handle} presentation="inline" value="14:30" labels={labels} onValueChange={() => {}} {...props} {...more} /></HjmNativeProvider>;
   act(() => { tree = create(element(), { createNodeMock: node => String(node.type) === "ScrollView" ? { ...createHostNodeMock(node), scrollTo } : createHostNodeMock(node) }); });
   scrollTo.mockClear();
   return { handle, scrollTo, minutes: () => tree!.root.findAllByType(ScrollView)[1]!, update: (more: Partial<TimePickerProps>) => act(() => tree!.update(element(more))) };
@@ -352,7 +355,7 @@ it("never mixes a passing row into a time set from outside, not even right after
     useEffect(() => { if (value === "19:08") minutes().props.onScroll(release(45)); }, [value]);
     return <TimePicker presentation="inline" value={value} labels={labels} onValueChange={next => { changed(next); setValue(next); }} />;
   }
-  act(() => { tree = create(<HjmNativeProvider><Consumer /></HjmNativeProvider>, { createNodeMock: createHostNodeMock }); });
+  act(() => { tree = create(<HjmNativeProvider reducedMotion={false}><Consumer /></HjmNativeProvider>, { createNodeMock: createHostNodeMock }); });
   act(() => minutes().props.onScrollBeginDrag());
   act(() => minutes().props.onScrollEndDrag(release(33)));
   act(() => minutes().props.onScroll(release(44)));

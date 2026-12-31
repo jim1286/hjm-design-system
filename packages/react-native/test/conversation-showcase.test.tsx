@@ -6,6 +6,8 @@ import { Chip } from "@hjmds/react-native/inputs";
 import { Button, IconButton } from '@hjmds/react-native/actions';
 import { ChatMessage, MessageComposer, NotificationItem } from '@hjmds/react-native/screens';
 import { ChatMessagePreview, ComposerPreview, NotificationItemPreview } from '../../../showcase/native/src/conversation-previews';
+// Metro turns a required photo into an opaque id. The previews require theirs as the module loads, so before any import.
+await vi.hoisted(async()=>{const {createRequire}=await import('node:module');createRequire(import.meta.url).extensions['.jpg']=module=>{module.exports=1;};});
 // Photo pixels are outside these composer callback/lifecycle tests.
 vi.mock('../../../showcase/native/src/reference-screen-parts',()=>({PreviewPhoto:()=>null}));
 vi.mock('react-native-svg',async (importOriginal) => {const {View}=await import('react-native');return { ...(await importOriginal<Record<string, unknown>>()),default:View,Svg:View,Circle:View,Path:View,G:View,Rect:View,Line:View,Polyline:View,Polygon:View,Ellipse:View};});

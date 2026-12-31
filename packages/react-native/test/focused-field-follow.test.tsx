@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Animated, Keyboard, Platform, ScrollView, Text, TextInput, View } from "react-native";
+import { Animated, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AuthScreenLayout } from "../src/auth-screen.js";
 import { Sheet } from "../src/overlays.js";
@@ -114,7 +114,10 @@ describe.each(Object.keys(screens) as (keyof typeof screens)[])("%s", name => {
     expect(scrolls).toEqual([from + line]);
     field = { ...field, top: field.top + 20 };
     contentChanged();
-    expect(scrolls).toEqual([from + line, from + line + 20]);
+    // Another place than the one on the way there: that scroll is ended first, by a line's step aside, an animated start
+    // and the place itself (`halt`). All in one go, and never by the same line twice.
+    const to = from + line + 20;
+    expect(scrolls).toEqual([from + line, to - StyleSheet.hairlineWidth, to, to]);
   });
 
   it("keeps the end of a field taller than the room, line after line", () => {

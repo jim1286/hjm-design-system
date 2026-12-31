@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AccessibilityInfo, Platform } from "react-native";
 import { HjmNativeProvider } from "@hjmds/react-native/provider";
@@ -63,6 +63,7 @@ it("announces saving and its outcome on iOS without replaying them on a profile-
 
 const renderComparison = () => act(() => { tree = create(<HjmNativeProvider reducedMotion><DesignProfileComparison /></HjmNativeProvider>, { createNodeMock: () => ({ focus: vi.fn(), scrollTo: vi.fn() }) }); });
 const button = (label: string) => tree!.root.findAllByType(Button).find(node => node.props.children === label)!;
+const windowOf = (overlay: ReactTestInstance) => overlay.findAll(node => (node.type as unknown) === "Modal")[0]!.props.onDismiss as () => void;
 const press = (label: string) => act(() => button(label).props.onPress());
 
 it("preserves actual comparison overlay drafts and invoking return targets through profile changes", async () => {
@@ -73,7 +74,9 @@ it("preserves actual comparison overlay drafts and invoking return targets throu
   act(() => dialog.findAllByType(Button).find(node => node.props.children === copy.nextTheme)!.props.onPress());
   expect(tree!.root.findByType(Dialog)).toBe(dialog); expect(dialog.props.open).toBe(true);
   expect(dialog.findByType(TextField).props.value).toBe("오버레이 초안 유지");
-  act(() => dialog.props.onOpenChange(false)); await tick(); expect(focus).toHaveBeenCalled();
+  // iOS reports the window gone after its exit, and only then takes focus; the double sends nothing by itself.
+  const gone = windowOf(dialog); act(() => dialog.props.onOpenChange(false)); await tick(); expect(focus).not.toHaveBeenCalled();
+  act(() => gone()); expect(focus).toHaveBeenCalled();
   press(copy.sheet); const sheet = tree!.root.findByType(Sheet);
   expect(sheet.props.returnFocusRef.current).not.toBe(target); expect(sheet.findByType(TextField).props.value).toBe("오버레이 초안 유지");
   act(() => sheet.findAllByType(Button).find(node => node.props.children === copy.nextTheme)!.props.onPress());

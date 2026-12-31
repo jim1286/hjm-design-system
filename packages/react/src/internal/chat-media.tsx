@@ -1,3 +1,5 @@
+"use client";
+
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { chatMessageRecipe, resolveChatMediaColumns, resolveChatMediaStackCard, resolveChatMediaStackFrame, resolveChatMediaStackIndex, type ChatMediaLayout } from "@hjmds/design-contracts/screen-patterns";
 import { useOptionalHjmTheme } from "../provider.js";

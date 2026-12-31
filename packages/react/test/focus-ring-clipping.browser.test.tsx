@@ -7,7 +7,7 @@ import { Carousel } from "../src/carousel.js";
 import { CodeBlock } from "../src/code-block.js";
 import { CollectionRail } from "../src/collection-rail.js";
 import { ColorSwatchPicker } from "../src/color-picker.js";
-import { Icon, ListRow } from "../src/display.js";
+import { ListRow } from "../src/display.js";
 import { EmptyState } from "../src/feedback.js";
 import { wordFloor } from "../src/internal/word-floor.js";
 import { Text } from "../src/layout.js";
@@ -17,6 +17,7 @@ import { Form } from "../src/advanced-forms.js";
 import { Checkbox, CheckboxGroup, RadioGroup, SegmentedControl, Switch } from "../src/selection.js";
 import { ShortcutRail } from "../src/shortcut-rail.js";
 import { Splitter } from "../src/splitter.js";
+import { Icon } from "../src/supplemental-display.js";
 import "../src/styles.css";
 
 let container: HTMLDivElement;
@@ -36,6 +37,16 @@ afterEach(async () => {
 });
 
 const show = (node: ReactNode) => act(async () => root.render(<HjmProvider theme="light">{node}</HjmProvider>));
+
+/** The words of `box` that stand on more than one line. */
+const brokenWords = (box: Element) => {
+  const broken: string[] = [], texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let text = texts.nextNode(); text; text = texts.nextNode()) for (const word of text.textContent!.matchAll(/\S+/g)) {
+    range.setStart(text, word.index); range.setEnd(text, word.index + word[0].length);
+    if (new Set([...range.getClientRects()].map(line => line.top)).size > 1) broken.push(word[0]);
+  }
+  return broken;
+};
 
 const rail = Array.from({ length: 12 }, (_, i) => ({ id: String(i), value: String(i), label: `항목 ${i}` }));
 
@@ -144,7 +155,8 @@ describe("a label beside a long text", () => {
 
 describe("ListRow value beside its title", () => {
   it("wraps a long value once the title is down to its floor", async () => {
-    await show(<ListRow title="로그인 이메일" trailing="firstname.lastname@example.com" />);
+    // In a screen's gutter: the row's surface reaches 8 past its parent's content edge (list-row.md).
+    await show(<div style={{ paddingInline: 16 }}><ListRow title="로그인 이메일" trailing="firstname.lastname@example.com" /></div>);
     expect(container.querySelector(".hjm-list-row__title")!.getBoundingClientRect().height).toBeLessThan(50);
     expect(container.scrollWidth).toBeLessThanOrEqual(320);
   });
@@ -159,13 +171,15 @@ describe("ListRow value beside its title", () => {
 
 describe("a box that scrolls content edge to edge", () => {
   const fill = (inlineSize: string) => <div style={{ position: "relative", blockSize: 600, inlineSize, background: "#dde" }} />;
+  // A computed length has six significant digits (106.656) and a rect has all of them (106.65625).
+  const rounded = (value: string | number) => typeof value === "number" ? Math.round(value * 100) / 100 : value;
   // The ring is the frame's second item: it fills the frame's one cell, wider by the bleed.
   const ringBox = (box: HTMLElement) => {
     const frame = box.parentElement!, ring = getComputedStyle(frame, "::after"), at = frame.getBoundingClientRect();
-    return [ring.outlineStyle, ring.position, at.left + parseFloat(ring.marginLeft), at.top, parseFloat(ring.width), parseFloat(ring.height)];
+    return [ring.outlineStyle, ring.position, at.left + parseFloat(ring.marginLeft), at.top, parseFloat(ring.width), parseFloat(ring.height)].map(rounded);
   };
   const expectRingHeld = async (box: HTMLElement) => {
-    const at = box.getBoundingClientRect(), whole = ["solid", "static", at.left, at.top, at.width, at.height];
+    const at = box.getBoundingClientRect(), whole = ["solid", "static", at.left, at.top, at.width, at.height].map(rounded);
     expect(ringBox(box)).toEqual(whole);
     await act(async () => { box.scrollTo({ left: 60, top: 60, behavior: "instant" }); });
     expect(box.scrollLeft + box.scrollTop).toBeGreaterThan(0);
@@ -213,7 +227,7 @@ describe("focus and layout", () => {
 
 describe("a slide's box", () => {
   const carousel = (slide: ReactNode, props = {}) => <Carousel label="카드" slides={[{ id: "a", label: "가" }, { id: "b", label: "나" }]} renderSlide={() => slide}
-    composeAccessibleName={() => "칸"} labels={{ previous: "이전", next: "다음", navigation: "이동" }} {...props} />;
+    composeAccessibleName={() => "칸"} labels={{ previous: "이전", next: "다음", pause: "멈춤", resume: "재생", navigation: "이동" }} {...props} />;
   const top = (selector: string) => container.querySelector(selector)!.getBoundingClientRect().top;
   const bottom = (selector: string) => container.querySelector(selector)!.getBoundingClientRect().bottom;
 
@@ -253,14 +267,17 @@ describe("a label given as a node", () => {
     expect(second).toBe(first);
     await show(<RadioGroup label="요금" items={[{ value: "a", label: "연" }]} value="a" onValueChange={() => {}}
       renderLabel={() => <span style={{ display: "flex", gap: 8 }}><span>처음 한 달 무료로 써 보고 언제든 해지할 수 있는 연간 요금제</span><span data-price="">119,000원</span></span>} />);
-    expect(container.querySelector("[data-price]")!.getBoundingClientRect().height).toBeLessThan(30);
+    // By its text: the cell itself is stretched to the three lines beside it.
+    const price = document.createRange(); price.selectNodeContents(container.querySelector("[data-price]")!);
+    expect(price.getClientRects()).toHaveLength(1);
   });
 
   it("keeps its words whole however they are drawn", async () => {
     const long = <span>{"옆에 놓인 아주 긴 설명 ".repeat(6)}</span>;
     for (const label of [<>개인정보처리방침 {"동의"}</>, <Text numeric="tabular">111,111원</Text>, <Link href="#a">이용약관</Link>, <strong style={{ fontSize: 24 }}>이용약관</strong>]) {
       await show(<div style={{ display: "flex", gap: 12 }}><Checkbox label={label} checked onCheckedChange={() => {}} />{long}</div>);
-      expect(container.querySelector(".hjm-choice__copy")!.getBoundingClientRect().height).toBeLessThan(40);
+      // The first label is two words, which may stand on two lines.
+      expect(brokenWords(container.querySelector(".hjm-choice__copy")!)).toEqual([]);
     }
   });
 

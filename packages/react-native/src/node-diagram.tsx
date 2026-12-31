@@ -1,6 +1,6 @@
 import { nodeDiagramRecipe, resolveNodeDiagram, type DiagramDirection, type DiagramLink, type DiagramNode } from "@hjmds/design-contracts/components/node-diagram";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -39,7 +39,7 @@ export function NodeDiagram({ label, nodes, links, direction = "down", arrows = 
   const color = (reference: Parameters<typeof resolveColorReference>[0]) => resolveColorReference(reference, theme.palette);
   const height = nodes.some(node => node.detail) ? box.detailHeight : box.height;
   const [room, setRoom] = useState(0);
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   // Once: a node added later must not take the reader back to the top one.
   const centred = useRef(false);
   const first = diagram.nodes[0];

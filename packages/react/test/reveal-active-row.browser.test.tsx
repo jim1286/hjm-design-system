@@ -326,9 +326,10 @@ it.each(["ltr", "rtl"] as const)("rests an option wider than its rail on its rea
   const item = document.querySelectorAll<HTMLElement>(".hjm-segmented__item")[1]!;
   expect(item.getBoundingClientRect().width).toBeGreaterThan(200);
   const start = () => direction === "ltr" ? item.getBoundingClientRect().left - box.left : box.right - item.getBoundingClientRect().right;
-  expect(Math.abs(start() - 4)).toBeLessThanOrEqual(1);
+  // No padding before it: the ring is drawn inside the pill, so the rail keeps no room for one (03531a37, 2026-12-24).
+  expect(Math.abs(start())).toBeLessThanOrEqual(1);
   await act(async () => { item.querySelector("input")!.focus(); });
-  expect(Math.abs(start() - 4)).toBeLessThanOrEqual(1);
+  expect(Math.abs(start())).toBeLessThanOrEqual(1);
 });
 
 it.each(["grouped", "bottom"] as const)("draws a %s Menu's focus ring inside its item, whose scroller would clip it", async presentation => {

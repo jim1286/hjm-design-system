@@ -39,10 +39,11 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useHjmNativeTheme } from "./provider.js";
 
 /**
- * The date as it is drawn: a number stays with the unit after it (4일), which iOS otherwise breaks between in a narrow
- * field (「1월 4 / 일 (월)」), as it may between any digit and Hangul. U+2060 is only drawn; what a reader says has none.
+ * The date as it is drawn: a number stays with the Korean unit after it, day or month, which iOS otherwise breaks between
+ * in a narrow field, as it may between any digit and Hangul. Told by the script: the renderer spells no Korean of its own.
+ * U+2060 is only drawn; what a reader says has none.
  */
-const unbrokenDate = (text: string): string => text.replace(/(\d)(?=[년월일])/g, "$1\u2060");
+const unbrokenDate = (text: string): string => text.replace(/(\d)(?=\p{Script=Hangul})/gu, "$1\u2060");
 
 /**
  * The picker's sheet in DatePicker's own reasons, which Web uses too: its close button there also reports `trigger`.

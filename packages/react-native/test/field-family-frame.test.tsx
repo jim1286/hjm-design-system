@@ -35,19 +35,19 @@ it.each([
   expect(root.findAll(item => typeof item.type === "string" && flat(item).backgroundColor === canvas)).toHaveLength(0);
 });
 
-// The border counts inside minHeight; an editor of the full minHeight stood 2 taller than the Button beside it.
+// 44, level with the medium Button beside it (bd7de18b). The border counts inside minHeight; an editor of the full minHeight stood 2 taller than the Button beside it.
 it.each([
   ["TextField", <TextField key="t" label="이름" />],
   ["SearchField", <SearchField key="s" label="찾기" clearLabel="지우기" busyLabel="찾는 중" />],
   ["NumberField", <NumberField key="n" label="수" min={0} max={9} {...steppers} />],
   ["Combobox", <Combobox key="c" label="구" items={[{ id: "a", label: "가", textValue: "가" }]} clearLabel="지우기" dismissLabel="닫기" emptyMessage="없음" loadingMessage="찾는 중" />],
-] as [string, ReactElement][])("%s keeps a 48 frame around its editor", (_name, node) => {
+] as [string, ReactElement][])("%s keeps a 44 frame around its editor", (_name, node) => {
   const root = render(node);
   const editor = flat(root.findByType(TextInput));
-  expect(flat(frames(root)[0]!).minHeight).toBe(48);
-  expect(editor.minHeight).toBe(46);
+  expect(flat(frames(root)[0]!).minHeight).toBe(44);
+  expect(editor.minHeight).toBe(42);
   const padding = Number(editor.paddingVertical ?? 0) * 2;
-  expect(Number(editor.lineHeight) + padding).toBeLessThanOrEqual(46);
+  expect(Number(editor.lineHeight) + padding).toBeLessThanOrEqual(42);
 });
 
 it("marks the active OTP slot and a focused TagsInput with the field focus ring", () => {

@@ -864,7 +864,8 @@
 .hjm-number-field__control {
   /* 44 targets with their glyphs 16 from the edge, where the text of the other fields begins. */
   padding-inline: var(--hjm-space-xxs);
-  overflow: hidden;
+  /* Not clipped: a stepper's 44 target reaches over the border (`::after` below). */
+  min-inline-size: 0;
 }
 .hjm-number-field[data-size="large"] .hjm-number-field__control {
   min-block-size: var(--hjm-control-button-large);
@@ -896,6 +897,7 @@
 .hjm-number-field[data-steppers="hidden"] .hjm-number-field__input:dir(rtl),
 .hjm-number-field[data-steppers="hidden"][data-size="large"] .hjm-number-field__input:dir(rtl) { text-align: right; }
 .hjm-number-field__stepper {
+  position: relative;
   align-self: stretch;
   flex: 0 0 var(--hjm-control-min-touch-target);
   display: inline-grid;
@@ -912,6 +914,9 @@
   font-size: var(--hjm-type-title-size);
   cursor: pointer;
 }
+/* The room inside a 44 frame is 42, so the target takes the border too, as the other fields' actions do (2026-12-31). The
+   pressed face stays inside the border. */
+.hjm-number-field__stepper::after { content: ""; position: absolute; inset-inline: 0; inset-block: calc(-1 * var(--hjm-field-resolved-border-width)); }
 .hjm-number-field__stepper { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* One frame: no rules between the value and its steppers. Repeated presses answer by colour only. */
 .hjm-number-field__stepper:active:not(:disabled) { background: var(--hjm-color-interaction-pressed); }

@@ -296,7 +296,7 @@ describe("NumberField visual and behavior contract", () => {
   it("gives both stepper buttons a 44-unit target and disables by opacity only alongside a state change", () => {
     expect(numberFieldRecipe.stepper.minTarget).toBe(44);
     expect(numberFieldRecipe.sizes.medium.stepperDiameter).toBeGreaterThanOrEqual(44);
-    expect(numberFieldRecipe.frame.minHeight).toBe(48);
+    expect(numberFieldRecipe.frame.minHeight).toBe(44);
   });
 
   it("exposes validation as a NumberField-only axis and repeats a held stepper as the same step", () => {

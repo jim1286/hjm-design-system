@@ -121,14 +121,18 @@ it("scrolls the whole card, actions included, when the keyboard leaves its body 
 });
 
 it("gives a labelled field one scroll, to where the whole card shows it, whichever of focus and keyboard comes first", () => {
-  for (const steps of [[() => rise(), () => focusField()], [() => focusField(), () => rise()]]) {
+  const there = { y: 56, animated: true };
+  // Focused first, the field asked for the body's own 16, which nothing had to scroll for. Still on its way as far as the
+  // screen knows, that one is ended before the next (`halt`): a line's step aside, seen by nobody.
+  const ended = { y: StyleSheet.hairlineWidth, animated: false };
+  for (const [steps, asks] of [[[() => rise(), () => focusField()], [there]], [[() => focusField(), () => rise()], [ended, there]]] as const) {
     offset = reported = 0;
     show(field);
     steps[0]!();
     scrollTo.mockClear();
     steps[1]!();
     // Field 72...144 of the content, 146 of the card left: 16 above it. The body alone would have gone to 98.
-    expect(scrollTo.mock.calls.map(([to]) => to).filter(to => to.y !== 0)).toEqual([{ y: 56, animated: true }]);
+    expect(scrollTo.mock.calls.map(([to]) => to).filter(to => to.y !== 0)).toEqual(asks);
     scrolled();
     motion.finish();
     expect(offset).toBe(56);

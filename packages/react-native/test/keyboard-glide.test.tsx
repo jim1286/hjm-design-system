@@ -470,8 +470,10 @@ describe("screens", () => {
   it("leaves a screen without a footer whole until the keyboard stands, and scrolls its low field along", () => {
     const scrollTo = vi.fn();
     const input = { measureInWindow: (read: (...frame: number[]) => void) => read(0, 700, 300, 40) };
+    // Content taller than the body: how far it may stay scrolled at the cut is measured against its height.
+    const inner = { measureInWindow: (read: (...frame: number[]) => void) => read(0, TOP, 390, 900) };
     show(<ScreenLayout testID="screen" title="Settings"><TextInput /></ScreenLayout>, (_props, type) => type === "ScrollView"
-      ? { scrollTo, measureInWindow: (read: (...frame: number[]) => void) => read(0, TOP, 390, body()) } : {});
+      ? { scrollTo, getInnerViewRef: () => inner, measureInWindow: (read: (...frame: number[]) => void) => read(0, TOP, 390, body()) } : {});
     rise();
     expect(pad()).toBe(0);
     focused = input;

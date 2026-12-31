@@ -203,7 +203,8 @@ it("NumberField repeats while a stepper is held and does not step once more on r
   await press("pointerdown"); await expect.poll(() => change.mock.calls.at(-1)![0], { timeout: 3000 }).toBeGreaterThan(4); await press("pointerup");
   const held = change.mock.calls.at(-1)![0] as number;
   expect(held).toBeGreaterThan(2);
-  await act(async () => more.click());
+  // The release of a pointer clicks with `detail` 1; `click()` has 0, which is a keyboard press and steps (83dfcdce).
+  await act(async () => more.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })));
   expect(change.mock.calls.at(-1)![0]).toBe(held);
   await pause(200);
   expect(change.mock.calls.at(-1)![0]).toBe(held);

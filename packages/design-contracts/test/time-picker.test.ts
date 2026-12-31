@@ -78,9 +78,9 @@ it("reads 12-hour times under dayPeriod and keeps the value 24-hour", () => {
   expect(["00:30", "12:30", "14:05", "23:59"].map(value => timePickerText(timePickerDraft(value), options))).toEqual(["오전 12:30", "오후 12:30", "오후 2:05", "오후 11:59"]);
   expect(timePickerItems("hour", timePickerDraft("14:30"), options).map(x => x.value)).toEqual(["12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"]);
   const afternoon = selectTimePickerPart(timePickerDraft("00:30"), "period", "pm", options);
-  expect(resolveTimePickerValue(afternoon, options)).toBe("12:30");
+  expect(resolveTimePickerValue(afternoon, {})).toBe("12:30");
   // An hour column still turning reports the morning row it was drawn with; the half stays.
-  expect(resolveTimePickerValue(selectTimePickerPart(afternoon, "hour", "02", options), options)).toBe("14:30");
+  expect(resolveTimePickerValue(selectTimePickerPart(afternoon, "hour", "02", options), {})).toBe("14:30");
   expect(selectTimePickerPart(afternoon, "hour", "00", options)).toBe(afternoon);
 });
 it("draws a value that is not HH:mm as no time", () => {

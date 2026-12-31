@@ -37,7 +37,7 @@ const down = (x: number, y: number) => act(() => pan.on.onBegin!({ x, y }));
 const move = (x: number, y: number) => act(() => pan.on.onUpdate!({ x, y }));
 const lift = (x: number, y: number) => act(() => { pan.on.onEnd!({ x, y }, true); pan.on.onFinalize!({ x, y, state: 5, numberOfPointers: 0 }); });
 const covers = () => tree!.root.findAll((node) => typeof node.type === "string" && node.props.accessibilityLabel === "긁어 보세요");
-const marks = () => tree!.root.findAll((node) => typeof node.type === "string" && node.type === "Path").map((node) => node.props.d as string);
+const marks = () => tree!.root.findAll((node) => (node.type as unknown) === "Path").map((node) => node.props.d as string);
 const content = () => tree!.root.findAll((node) => typeof node.type === "string" && node.props.importantForAccessibility !== undefined)[0]!;
 
 it("asks once when half of the cover is scratched and keeps the scratches apart", () => {

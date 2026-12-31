@@ -80,7 +80,7 @@ it("DataTable sizes a column from its text on the first frame, and reads only te
     labels={{ table: "표", sortColumn: header => `${header} 정렬` }} renderCell={(_, column) => column === "memo" ? value : "가"} /></HjmNativeProvider>;
   show(<HostText>빈 화면</HostText>, props => {
     // Wider than the table, so the column's width is its text's and not a share of the room left.
-    if (props.children === "긴 메모") { reads += 1; return { width: 400, height: 16 }; }
+    if (props.children === "긴 메모" || props.children === "더 긴 메모") { reads += 1; return { width: 400, height: 16 }; }
     return props.accessibilityLabel === "표" ? { width: 329, height: 400 } : { width: 20, height: 16 };
   });
   act(() => renderer!.update(table("긴 메모")));
@@ -93,12 +93,12 @@ it("DataTable sizes a column from its text on the first frame, and reads only te
 });
 
 it("Agreement stands a link that does not fit under its label on the first frame", () => {
-  const descriptor = { accessibilityLabel: "약관 동의", allLabel: "전체 동의", items: [{ id: "terms", label: "서비스 이용약관", required: true, detail: "자세히 보기" }] } as const;
+  const descriptor = { accessibilityLabel: "약관 동의", allLabel: "전체 동의", items: [{ id: "terms", label: "서비스 이용약관", required: true, detail: { label: "자세히 보기" } }] } as const;
   const stacked = () => hosts(node => styleOf(node).flexDirection === "column" && typeof node.props.onLayout === "function").length;
   const widths = (label: number) => (props: Record<string, unknown>) => props.onTextLayout ? { width: label, height: 20 } : props.accessibilityRole === "button" ? { width: 90, height: 44 } : { width: 329, height: 44 };
-  show(<Agreement descriptor={descriptor} onDetail={() => undefined} />, widths(280));
+  show(<Agreement descriptor={descriptor} requiredLabel="(필수)" optionalLabel="(선택)" onDetail={() => undefined} />, widths(280));
   expect(stacked()).toBe(1);
   act(() => renderer!.unmount());
-  show(<Agreement descriptor={descriptor} onDetail={() => undefined} />, widths(80));
+  show(<Agreement descriptor={descriptor} requiredLabel="(필수)" optionalLabel="(선택)" onDetail={() => undefined} />, widths(80));
   expect(stacked()).toBe(0);
 });

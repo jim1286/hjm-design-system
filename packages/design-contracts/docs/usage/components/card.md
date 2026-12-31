@@ -74,13 +74,13 @@ import { Button } from "@hjmds/react-native/actions";
 
 ## 축과 기본값
 
-`tone`을 생략한 카드는 가는 테두리만 있는 평면 카드다(2026-12-23 전면 개편, 미게시. 2026-10-18부터는 `raised`였다).
-떠 있어야 하는 카드만 `tone="raised"`를 명시한다. `raised`는 그림자로만 구분하고, 그림자가 보이지 않는 어두운 테마에서는
+`tone`을 생략한 카드는 그림자로 뜬 `raised`다(2026-12-31 사용자 결정, 미게시). 2026-12-23 전면 개편에서 가는 테두리의
+평면 카드로 바꿨으나 흰 화면에서 빈 틀처럼 보여 되돌렸다. 평면 카드가 필요하면 `tone="default"`를 명시한다. `raised`는 그림자로만 구분하고, 그림자가 보이지 않는 어두운 테마에서는
 선을 그린다. 그림자는 바깥 프레임에, 콘텐츠의 둥근 모서리 클리핑은 안쪽에 유지한다.
 
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `tone` | `default` · `raised` · `accent` · `sunken` · `subtle` · `selected` · `filled`(Surface tone) | `default` | 가는 테두리의 평면 카드. 떠 있는 카드만 `raised`(그림자)를 지정. `filled`는 회색 바탕 위 테두리 없는 흰 카드([Surface `filled`](surface.md#filled-회색-바탕-위-흰-카드-미게시-2026-12-07-사용자-승인), 미게시 2026-12-07) |
+| `tone` | `default` · `raised` · `accent` · `sunken` · `subtle` · `selected` · `filled`(Surface tone) | `raised` | 그림자로 뜬 카드. 가는 테두리의 평면 카드는 `default`를 지정. `filled`는 회색 바탕 위 테두리 없는 흰 카드([Surface `filled`](surface.md#filled-회색-바탕-위-흰-카드-미게시-2026-12-07-사용자-승인), 미게시 2026-12-07) |
 | `badgesPlacement` | `body` · `corner` | `body` | 개발 소스·미게시. `corner`는 짧은 비상호작용 배지를 카드 우상단 8px에 12도 기울여 겹친다. 본문 높이를 늘리지 않는다. 다에리 NEW 배지 유무로 카드 높이가 달라진 문제를 해결하며 기존 `mediaBadges`의 배경 그림 전용 분류와 구분한다 |
 | `badgesAlign` | `start` · `center` | `start` | 미게시. 들판 대표 카드처럼 그림 아래의 배지 묶음을 가운데 배치할 때 `center` 사용. 줄바꿈된 행에도 적용 |
 | `bordered` | `boolean` | 생략 시 Surface가 tone에 맞게 정함 | [Surface `bordered`](surface.md)와 같다 |

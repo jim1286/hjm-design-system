@@ -39,7 +39,10 @@ for (const theme of ["light", "dark"] as const) {
     // Screenshot tolerance passes a pale tint, so the rows are read directly.
     probe.style.color = "var(--hjm-color-surface-selected)";
     const chosen = getComputedStyle(probe).color;
-    const rememberMe = page.getByRole("checkbox", { name: "Remember me" });
+    // Found by its label text: vitest's own role-name engine also counts the `visibility: hidden` `::before` copy that keeps
+    // the longest word whole (word-floor.ts) and reads the name twice. Chromium's accessibility tree has it once (2026-12-31).
+    const rememberMe = page.getByLabelText("Remember me");
+    expect(rememberMe.element().matches('input[type="checkbox"]')).toBe(true);
     await expect.element(rememberMe).toBeChecked();
     for (const element of [rememberMe.element().closest(".hjm-choice")!, host.querySelector(".hjm-chip")!]) {
       expect(getComputedStyle(element).backgroundColor, element.className).toBe(chosen);

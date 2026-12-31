@@ -41,7 +41,9 @@ it("locks duplicate poster saves and discards the encoded result after image rem
  await render(ui(null));await act(async()=>pending.resolve(new Blob(['png'])));expect(downloadStudioBlob).not.toHaveBeenCalled();
 });
 it("downloads a real PNG with the scene dimensions and releases the poster lock",async()=>{
- const actual=await vi.importActual<typeof import("../../../showcase/web/src/studio/draw-mockup.js")>("../../../showcase/web/src/studio/draw-mockup.js");vi.mocked(mockupPng).mockImplementation(actual.mockupPng);await render(ui());await act(async()=>{button("포스터 PNG 저장").click();await expect.poll(()=>vi.mocked(downloadStudioBlob).mock.calls.length).toBe(1);});
+ const actual=await vi.importActual<typeof import("../../../showcase/web/src/studio/draw-mockup.js")>("../../../showcase/web/src/studio/draw-mockup.js");vi.mocked(mockupPng).mockImplementation(actual.mockupPng);await render(ui());
+ // Waits for the encoder itself: Chromium encodes `toBlob` in idle time, which came later than a poll's second on a busy Mac (2026-12-31).
+ await act(async()=>{button("포스터 PNG 저장").click();await vi.mocked(mockupPng).mock.results[0]!.value;});expect(downloadStudioBlob).toHaveBeenCalledTimes(1);
  const [blob,name]=vi.mocked(downloadStudioBlob).mock.calls[0]!;expect(name).toBe('hjm-poster.png');expect(blob.type).toBe('image/png');const decoded=await createImageBitmap(blob);expect([decoded.width,decoded.height]).toEqual([1080,1440]);decoded.close();expect(refuses(button('포스터 PNG 저장'))).toBe(false);
 });
 it("aborts pending video and ignores poster completion after unmount",async()=>{

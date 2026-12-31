@@ -23,7 +23,7 @@ it("confirms an AlertDialog mounted open under StrictMode", async () => {
 
 it("retries with the action of the render on screen", async () => {
   const signedOut = vi.fn(async () => { throw new Error("no session"); }), signedIn = vi.fn(async () => undefined);
-  const render = (onConfirm: () => Promise<void>) => act(async () => root.render(<HjmProvider><AlertDialog defaultOpen
+  const render = (onConfirm: () => Promise<void>) => act(async () => root.render(<HjmProvider><AlertDialog defaultOpen trigger={<button type="button">열기</button>}
     request={{ mode: "confirm", title: "삭제할까요?", description: "되돌릴 수 없어요.", confirmLabel: "삭제", cancelLabel: "취소", onConfirm, fallbackErrorMessage: "지우지 못했어요." }} /></HjmProvider>));
   const confirm = () => [...document.querySelectorAll<HTMLButtonElement>(".hjm-alert-dialog button")].find((button) => button.textContent === "삭제")!;
   await render(signedOut);

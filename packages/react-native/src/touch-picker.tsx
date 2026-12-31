@@ -135,7 +135,7 @@ export function TouchPicker({
 function Ring({ finger, result, swell, width, reducedMotion }: Readonly<{ finger: Seated; result: TouchPickerResult | null; swell: Animated.Value; width: number; reducedMotion: boolean }>) {
   const { environment, palette, tokens } = useHjmNativeTheme();
   const { ring, tone, text } = resolveTouchPickerRing(finger.number, result);
-  const { background, content } = resolveCellGridCategoryColors(tone, environment.theme, palette);
+  const { background, content } = resolveCellGridCategoryColors(tone, environment.theme, palette.theme);
   const { size, width: line, opacity } = touchPickerRecipe.rings[ring];
   const { badge } = touchPickerRecipe;
   const pop = useRef(new Animated.Value(1)).current;

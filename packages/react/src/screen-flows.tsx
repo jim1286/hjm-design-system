@@ -425,7 +425,7 @@ function SearchIdleSections({ recent, suggested, legacy, onCommit, hostRef, onRe
   // Without the structured sections the legacy `recentSearches` slot renders exactly as before 2026-10-06.
   if (!visible.length && !suggested?.items.length) return <>{legacy}</>;
   // Recent queries come first: they are capped (`maxVisible`), while the host slot can be any length and pushed them off
-  // the screen under a long followed-player list (2026-12-26, 오늘야구).
+  // the screen under a long followed-player list (2026-12-26, yajalal).
   return <Stack gap="xl">
     {recent && visible.length ? <Stack gap="sm" ref={hostRef}>
       <Stack axis="inline" justify="between" align="center" gap="sm">

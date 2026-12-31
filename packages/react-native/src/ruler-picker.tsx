@@ -1,6 +1,6 @@
 import { resolveRulerIndex, resolveRulerScale, resolveRulerTick, resolveRulerWindow, rulerPickerRecipe, type RulerTickKind } from "@hjmds/design-contracts/components/ruler-picker";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useControllableState } from "./internal/state.js";
@@ -65,7 +65,7 @@ export function RulerPicker({ label, min, max, step = 1, value, defaultValue, on
   const [width, setWidth] = useState(0);
   // Bumped when a turn ends, so a controlled value the product did not accept puts the ruler back.
   const [rest, setRest] = useState(0);
-  const ruler = useRef<ScrollView>(null);
+  const ruler = useRef<ComponentRef<typeof ScrollView>>(null);
   // The finger owns the ruler from the start of a drag until it rests; only then do scroll events mean a choice.
   const turning = useRef(false);
   const shown = useRef(index);

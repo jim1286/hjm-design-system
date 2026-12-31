@@ -87,10 +87,11 @@ it("pauses an initially hidden document before its first visibility event", asyn
 
 // 2026-12-24 review: a provider that an Activity hid came back with a store that was over, and one that was gone threw at
 // whoever still called it.
+// Two are shown at once here: by default the second would wait in the queue behind the first (toastBehaviorDefaults).
 it("takes toasts again after a hidden Activity, and answers late calls once it is gone", async () => {
   let api!: ToastApi;
   function Capture() { api = useToast(); return null; }
-  const ui = (mode: "visible" | "hidden" | "gone") => <HjmProvider reducedMotion>{mode === "gone" ? null : <Activity mode={mode}><ToastProvider label="알림"><Capture /></ToastProvider></Activity>}</HjmProvider>;
+  const ui = (mode: "visible" | "hidden" | "gone") => <HjmProvider reducedMotion>{mode === "gone" ? null : <Activity mode={mode}><ToastProvider label="알림" maxVisible={2}><Capture /></ToastProvider></Activity>}</HjmProvider>;
   await act(async () => root.render(ui("visible")));
   await act(async () => { api.publish(message({ durationMs: null })); });
   await act(async () => root.render(ui("hidden")));

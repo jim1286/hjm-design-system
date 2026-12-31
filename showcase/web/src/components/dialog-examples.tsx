@@ -4,7 +4,7 @@ import { Button as HjmButton } from "@hjmds/react/actions";
 import { TextField as HjmTextField } from "@hjmds/react/forms";
 import { Stack as HjmStack, Text as HjmText } from "@hjmds/react/layout";
 import { AlertDialog as HjmAlertDialog, Dialog as HjmDialog } from "@hjmds/react/overlays";
-import { dialogLongFormExample as form, dialogTitleOnlyExample as titleOnly } from "../../../shared/dialog-examples";
+import { dialogLongFormExample as form, dialogTitleOnlyExample as titleOnly } from "../../../shared/dialog-examples.js";
 
 // The live region stays mounted (outside the Stack) so the first result is announced, but an empty region takes no
 // row or stack gap; the always-rendered <p> used to open a blank line between the triggers (2026-10-17 review D9).

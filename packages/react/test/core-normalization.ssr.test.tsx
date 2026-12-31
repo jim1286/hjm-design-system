@@ -61,7 +61,7 @@ describe("Web core normalization", () => {
     expect(markup).toContain('class="hjm-tag__label"');
     expect(markup).toContain('data-state="selected"');
     expect(markup).toContain('data-tone="selected" data-bordered="true"');
-    expect(markup).toContain('<h3 class="hjm-card__title" data-slot="title">제목</h3>');
+    expect(markup).toContain('<h3 class="hjm-card__title" data-slot="title" data-text-size="regular">제목</h3>');
     for (const slot of [
       "media",
       "body",
