@@ -271,7 +271,7 @@
 
 ## @hjmds/react-native
 
-고유 공개 컴포넌트 및 provider 이름 276개. 재노출된 이름은 한 번만 센다.
+고유 공개 컴포넌트 및 provider 이름 277개. 재노출된 이름은 한 번만 센다.
 
 | 공개 API | 계약 | 역할 | import 경로 |
 | --- | --- | --- | --- |
@@ -380,6 +380,7 @@
 | GravityLetters | Text | optional-extension | ./gravity-letters |
 | Grid | Grid | canonical | root, ./primitives |
 | GridReveal | Image | optional-extension | ./grid-reveal |
+| Handwriting | 별도 보조 기능 | supplemental | ./handwriting |
 | Heading | Heading | canonical | root, ./heading |
 | HistogramExplorer | 별도 보조 기능 | supplemental | ./data-workflows |
 | HjmNativeProvider | DesignSystemProvider | canonical | root, ./provider |

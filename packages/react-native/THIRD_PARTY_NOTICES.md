@@ -141,3 +141,10 @@ SOFTWARE.
 - License: SIL Open Font License 1.1 — full text in `assets/fonts/LICENSE.txt`
 - Copyright (c) 2021 Kil Hyung-jin, with Reserved Font Name Pretendard.
 - Bundled unmodified: Regular, Medium, SemiBold, Bold and ExtraBold static OTF faces
+
+## Nanum Pen Script
+
+- Source: https://github.com/google/fonts/tree/main/ofl/nanumpenscript
+- License: SIL Open Font License 1.1 — full text in `assets/fonts/NanumPenScript-LICENSE.txt`
+- Copyright (c) 2010, NHN Corporation, with Reserved Font Names listed in the license file.
+- Bundled unmodified: `NanumPenScript-Regular.ttf`, reached only through `./handwriting`

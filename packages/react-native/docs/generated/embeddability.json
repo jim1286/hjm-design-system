@@ -3480,6 +3480,19 @@
       }
     },
     {
+      "subpath": "./handwriting",
+      "name": "Handwriting",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./heading",
       "name": "Heading",
       "presentation": "none",

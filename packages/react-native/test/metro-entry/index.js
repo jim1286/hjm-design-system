@@ -37,6 +37,7 @@ import * as optionalFamily41 from "@hjmds/react-native/sheet-steps";
 import * as optionalFamily42 from "@hjmds/react-native/completion-screen";
 import * as optionalFamily43 from "@hjmds/react-native/list-motion";
 import * as optionalFamily44 from "@hjmds/react-native/range-bar";
+import * as optionalFamily45 from "@hjmds/react-native/handwriting";
 // react-native-svg and lucide-react-native are required peers since 2026-11-05 (Lucide is the only icon source), so
 // SVG-drawn families are part of the baseline graph too.
 import * as svgFamily0 from "@hjmds/react-native/effect-surface";
@@ -130,7 +131,7 @@ import { StatusText } from "@hjmds/react-native/status-text";
 import { HjmNativeProvider } from "@hjmds/react-native/provider";
 
 // Keep peer-free optional exports reachable so Metro checks their actual dependency graph.
-const optionalFamilyNames = [svgFamily0, svgFamily1, svgFamily2, svgFamily3, svgFamily4, svgFamily5, svgFamily6, svgFamily7, svgFamily8, svgFamily9, followListFamily, shortcutRailFamily, shareSheetFamily, timePickerFamily, optionalFamily15, optionalFamily16, optionalFamily17, optionalFamily18, optionalFamily19, optionalFamily20, optionalFamily21, optionalFamily22, optionalFamily23, optionalFamily25, optionalFamily26, optionalFamily27, optionalFamily28, optionalFamily29, optionalFamily30, optionalFamily31, optionalFamily32, optionalFamily33, optionalFamily34, optionalFamily35, optionalFamily36, optionalFamily37, optionalFamily38, optionalFamily39, optionalFamily40, optionalFamily41, optionalFamily42, optionalFamily43, optionalFamily44, optionalFamily0, optionalFamily1, optionalFamily2, optionalFamily3, optionalFamily4, optionalFamily5, optionalFamily6, optionalFamily7, optionalFamily8, optionalFamily9, optionalFamily10, optionalFamily11, optionalFamily12, optionalFamily13, optionalFamily14].flatMap(family => Object.keys(family));
+const optionalFamilyNames = [svgFamily0, svgFamily1, svgFamily2, svgFamily3, svgFamily4, svgFamily5, svgFamily6, svgFamily7, svgFamily8, svgFamily9, followListFamily, shortcutRailFamily, shareSheetFamily, timePickerFamily, optionalFamily15, optionalFamily16, optionalFamily17, optionalFamily18, optionalFamily19, optionalFamily20, optionalFamily21, optionalFamily22, optionalFamily23, optionalFamily25, optionalFamily26, optionalFamily27, optionalFamily28, optionalFamily29, optionalFamily30, optionalFamily31, optionalFamily32, optionalFamily33, optionalFamily34, optionalFamily35, optionalFamily36, optionalFamily37, optionalFamily38, optionalFamily39, optionalFamily40, optionalFamily41, optionalFamily42, optionalFamily43, optionalFamily44, optionalFamily45, optionalFamily0, optionalFamily1, optionalFamily2, optionalFamily3, optionalFamily4, optionalFamily5, optionalFamily6, optionalFamily7, optionalFamily8, optionalFamily9, optionalFamily10, optionalFamily11, optionalFamily12, optionalFamily13, optionalFamily14].flatMap(family => Object.keys(family));
 
 const noop = () => undefined;
 const calendarGrid = {

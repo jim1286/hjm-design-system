@@ -323,6 +323,9 @@ export const publicExportEntries = {
   GridReveal: [
     "./grid-reveal"
   ],
+  Handwriting: [
+    "./handwriting"
+  ],
   Heading: [
     "./heading"
   ],

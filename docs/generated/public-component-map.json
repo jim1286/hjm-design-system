@@ -3472,6 +3472,15 @@
         "role": "optional-extension"
       },
       {
+        "name": "Handwriting",
+        "source": "packages/react-native/src/handwriting.tsx",
+        "entries": [
+          "./handwriting"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "Heading",
         "source": "packages/react-native/src/heading.tsx",
         "entries": [

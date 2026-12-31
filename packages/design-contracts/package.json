@@ -595,6 +595,12 @@
       "import": "./dist/piece-board.js",
       "default": "./dist/piece-board.js"
     },
+    "./components/handwriting": {
+      "types": "./dist/handwriting.d.ts",
+      "react-native": "./dist/handwriting.js",
+      "import": "./dist/handwriting.js",
+      "default": "./dist/handwriting.js"
+    },
     "./components/node-diagram": {
       "types": "./dist/node-diagram.d.ts",
       "react-native": "./dist/node-diagram.js",
