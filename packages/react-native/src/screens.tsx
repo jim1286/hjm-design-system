@@ -724,6 +724,10 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
   const exceeds = (text: string) => maxLength !== undefined && text.length > maxLength;
   const canSend = !sendDisabled && !exceeds(value) && canSubmitMessage({ value, label, sendLabel, disabled, pending, attachmentCount: attachments.length + (additionalContent ? 1 : 0) });
   const locked = disabled || pending;
+  // Sending empties the field and the attach button takes the send button's place, so the second tap of a double tap
+  // opened the photo picker (2027-01-01 Utilverse QA).
+  const sentAt = useRef(0);
+  const doublePressWindow = 500;
   const sendDiameter = iconButtonRecipe.sizes[sendPresentation === "circle" ? "small" : "medium"].diameter;
   // A bounded corner radius keeps multiline/large-text content inside the field instead of a tall pill.
   const hasContent = !!value.trim() || attachments.length > 0 || additionalContent;
@@ -732,8 +736,8 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
   const compactField: FieldPrivateProps = { hjmCompactMultiline: true, hjmHeld: pending, hjmDescriptionAlign: descriptionAlign };
   // Drawn once: a kept button is not repeated at the end of the attachment strip.
   const keepsAttach = !!sendIcon && !!attachmentAction?.persistent;
-  const attach = attachmentAction ? <IconButton label={attachmentAction.label} tone="ghost" disabled={locked || (attachmentAction.disabled ?? false)} onPress={attachmentAction.onPress}>{attachmentAction.icon}</IconButton> : null;
-  const send = sendIcon ? <IconButton label={sendLabel} size={sendPresentation === "circle" ? "small" : "medium"} shape="circle" tone={sendPresentation === "circle" ? "primary" : "ghost"} disabled={!canSend} loading={pending} onPress={() => { if (canSend) onSend(value); }}>{sendIcon}</IconButton> : <Button disabled={!canSend} loading={pending} onPress={() => { if (canSend) onSend(value); }}>{sendLabel}</Button>;
+  const attach = attachmentAction ? <IconButton label={attachmentAction.label} tone="ghost" disabled={locked || (attachmentAction.disabled ?? false)} onPress={() => { if (Date.now() - sentAt.current > doublePressWindow) attachmentAction.onPress(); }}>{attachmentAction.icon}</IconButton> : null;
+  const send = sendIcon ? <IconButton label={sendLabel} size={sendPresentation === "circle" ? "small" : "medium"} shape="circle" tone={sendPresentation === "circle" ? "primary" : "ghost"} disabled={!canSend} loading={pending} onPress={() => { if (canSend) { sentAt.current = Date.now(); onSend(value); } }}>{sendIcon}</IconButton> : <Button disabled={!canSend} loading={pending} onPress={() => { if (canSend) { sentAt.current = Date.now(); onSend(value); } }}>{sendLabel}</Button>;
   // The mark itself stands on the field's text inset: its blank target came on top of the inset and the + floated 25 in
   // (2026-12-31 Yajalal).
   const startAction = leadingAction ? <View style={{ marginStart: tokens.spacing.xxs - tokens.spacing.md }}>{leadingAction}</View> : undefined;

@@ -356,13 +356,17 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
   const exceeds = (text: string) => maxLength !== undefined && text.length > maxLength;
   const canSend = !sendDisabled && !exceeds(value) && canSubmitMessage({ value, label, sendLabel, disabled, pending, attachmentCount: attachments.length + (additionalContent ? 1 : 0) });
   const locked = disabled || pending;
+  // Sending empties the field and the attach button takes the send button's place, so the second tap of a double tap
+  // opened the photo picker (2027-01-01 Utilverse QA).
+  const sentAt = useRef(0);
+  const doublePressWindow = 500;
   const sendDiameter = iconButtonRecipe.sizes[sendPresentation === "circle" ? "small" : "medium"].diameter;
   // A bounded corner radius keeps multiline/large-text content inside the field instead of a tall pill.
   const hasContent = !!value.trim() || attachments.length > 0 || additionalContent;
   // Drawn once: a kept button is not repeated at the end of the attachment strip.
   const keepsAttach = !!sendIcon && !!attachmentAction?.persistent;
-  const attach = attachmentAction ? <IconButton label={attachmentAction.label} tone="ghost" disabled={locked || attachmentAction.disabled} onClick={attachmentAction.onPress}>{attachmentAction.icon}</IconButton> : null;
-  const send = sendIcon ? <IconButton label={sendLabel} size={sendPresentation === "circle" ? "small" : "medium"} shape="circle" tone={sendPresentation === "circle" ? "primary" : "ghost"} disabled={!canSend} loading={pending} onClick={() => { if (canSend) onSend(value); }}>{sendIcon}</IconButton> : <Button disabled={!canSend} loading={pending} onClick={() => { if (canSend) onSend(value); }}>{sendLabel}</Button>;
+  const attach = attachmentAction ? <IconButton label={attachmentAction.label} tone="ghost" disabled={locked || attachmentAction.disabled} onClick={() => { if (Date.now() - sentAt.current > doublePressWindow) attachmentAction.onPress(); }}>{attachmentAction.icon}</IconButton> : null;
+  const send = sendIcon ? <IconButton label={sendLabel} size={sendPresentation === "circle" ? "small" : "medium"} shape="circle" tone={sendPresentation === "circle" ? "primary" : "ghost"} disabled={!canSend} loading={pending} onClick={() => { if (canSend) { sentAt.current = Date.now(); onSend(value); } }}>{sendIcon}</IconButton> : <Button disabled={!canSend} loading={pending} onClick={() => { if (canSend) { sentAt.current = Date.now(); onSend(value); } }}>{sendLabel}</Button>;
   // Readonly pending input preserves the keyboard/focus for receipt failure recovery; disabling it would blur desktop chat.
   // Enter is opt-in and IME-safe; receipt-driven clearing and failed-send recovery belong to the host.
   const composerBody = <>{attachments.length ? <div className="hjm-message-composer__attachments" onFocus={revealFocused}>{attachments.map(item => <div key={item.id} className="hjm-message-composer__attachment"><div className="hjm-message-composer__preview">{item.preview}</div><span className="hjm-message-composer__remove"><IconButton label={item.removeLabel} tone="ghost" size="small" disabled={locked || item.disabled} onClick={() => { if (!locked && !item.disabled) onRemoveAttachment?.(item.id); }}><span className="hjm-message-composer__remove-glyph" aria-hidden="true"><LucideGlyph node={X} /></span></IconButton></span></div>)}{keepsAttach ? null : attach}</div> : null}
