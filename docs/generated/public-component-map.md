@@ -271,7 +271,7 @@
 
 ## @hjmds/react-native
 
-고유 공개 컴포넌트 및 provider 이름 274개. 재노출된 이름은 한 번만 센다.
+고유 공개 컴포넌트 및 provider 이름 275개. 재노출된 이름은 한 번만 센다.
 
 | 공개 API | 계약 | 역할 | import 경로 |
 | --- | --- | --- | --- |
@@ -432,6 +432,7 @@
 | NativeContextMenu | ContextMenu | optional-extension | ./context-menu-native |
 | NavigationBar | TopBar | companion-or-alternative | ./navigation-bar |
 | NestedKeyboardOwnersContext | 별도 보조 기능 | supplemental | ./keyboard |
+| NodeDiagram | 별도 보조 기능 | supplemental | ./node-diagram |
 | Notice | Notice | canonical | root, ./feedback |
 | NotificationBell | IconButton | optional-extension | ./notification-bell |
 | NotificationInboxScreen | NotificationInboxScreen | canonical | ./screens |

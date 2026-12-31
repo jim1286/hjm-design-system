@@ -136,6 +136,7 @@ export const PLATFORM_ONLY = {
     "컴포넌트/입력/단계별 선택": NATIVE_API,
     "컴포넌트/입력/칸 격자": "CellGrid·CellTrace 베타. Web renderer가 아직 없다(usage/components/cell-grid.md D4)",
     "컴포넌트/입력/조각 판": "PieceBoard 베타. Web renderer가 아직 없다(usage/components/piece-board.md)",
+    "컴포넌트/데이터 표시/관계도": "NodeDiagram 베타. Web renderer가 아직 없다(usage/components/node-diagram.md)",
     "컴포넌트/입력/도안 판": "PatternBoard 베타. Web renderer가 아직 없다(usage/components/pattern-board.md)",
     "컴포넌트/입력/긁어서 보기": "ScratchReveal 베타. Web renderer가 아직 없다(usage/components/scratch-reveal.md)",
     "컴포넌트/입력/손가락으로 뽑기": "TouchPicker 베타. Web renderer가 아직 없다(usage/components/touch-picker.md)",

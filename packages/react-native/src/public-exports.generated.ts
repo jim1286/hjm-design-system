@@ -484,6 +484,9 @@ export const publicExportEntries = {
   NestedKeyboardOwnersContext: [
     "./keyboard"
   ],
+  NodeDiagram: [
+    "./node-diagram"
+  ],
   Notice: [
     "./feedback"
   ],

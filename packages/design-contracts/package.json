@@ -595,6 +595,12 @@
       "import": "./dist/piece-board.js",
       "default": "./dist/piece-board.js"
     },
+    "./components/node-diagram": {
+      "types": "./dist/node-diagram.d.ts",
+      "react-native": "./dist/node-diagram.js",
+      "import": "./dist/node-diagram.js",
+      "default": "./dist/node-diagram.js"
+    },
     "./components/pattern-board": {
       "types": "./dist/pattern-board.d.ts",
       "react-native": "./dist/pattern-board.js",

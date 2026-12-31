@@ -153,6 +153,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [MessageComposer](components/message-composer.md) | 입력 | 채팅·DM·댓글 입력창에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [ModerationScreen](components/moderation-screen.md) | 레이아웃 | 게시물·댓글·사용자 **신고** 화면에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [NestedKeyboardOwnersContext](components/nested-keyboard-owners-context.md) | — | 제품이 `useKeyboardAvoidanceHost`로 키보드 대응 영역을 직접 만들 때, 그 hook이 돌려준 `nestedOwners`를 이 context로 안쪽에 제공한다. | 2.9.0 | Native | 개별 API 계약 참조 | 배포 |
+| [NodeDiagram](components/node-diagram.md) | 데이터 표시 | 가계도·조직도·순서도처럼 **누가 누구 아래인지, 무엇 다음이 무엇인지**를 상자와 선으로 보일 때 쓴다. 자리는 부품이 정한다. | 미게시(2.10.3 이후) | Native | 개별 API 계약 참조 | 배포 |
 | [Notice](components/notice.md) | 상태와 알림 | 저장된 항목·폼 안의 작은 성공 상태는 `appearance="status"`(1.37.0)를 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [NotificationInboxScreen](components/notification-inbox-screen.md) | 레이아웃 | 알림함 화면 전체 틀에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [NotificationItem](components/notification-item.md) | 데이터 표시 | 알림함의 알림 한 행에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |

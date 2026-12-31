@@ -3963,6 +3963,15 @@
         "role": "supplemental"
       },
       {
+        "name": "NodeDiagram",
+        "source": "packages/react-native/src/node-diagram.tsx",
+        "entries": [
+          "./node-diagram"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "Notice",
         "source": "packages/react-native/src/feedback.tsx",
         "entries": [
