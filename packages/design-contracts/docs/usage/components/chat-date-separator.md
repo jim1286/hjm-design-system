@@ -57,6 +57,7 @@ const renderItem = ({ item }: { item: Row }) => <>
 | --- | --- | --- | --- |
 | `label` | `string` | 필수 | 제품이 포맷한 날짜·시각. 빈 문자열은 `TypeError` |
 | `dateTime` | `string` | 없음 | Web `<time dateTime>` 값(예: `2026-10-18`). Native는 쓰지 않는다 |
+| `links` | `{ text, label, onPress }[]` | 없음 | 「○○ 님이 ○○ 님을 초대했어요」 같은 안내 글 속 회원 이름을 프로필로 연결한다. 이름이 나오는 차례대로 준다(2026-12-31 사용자 지시) |
 | `layoutStyle` | `HjmCompositionStyleProp` | 없음 | 행 배치 전용. 색·여백을 덮지 않는다 |
 
 ## 배치

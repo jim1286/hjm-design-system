@@ -1,7 +1,7 @@
 "use client";
 import { revealFocused } from "./internal/reveal-focused.js";
 import { useLoadingPlaceholder } from "./internal/loading-placeholder.js";
-import { IdentityAction } from "./internal/identity-action.js";
+import { IdentityAction, IdentityNameAction } from "./internal/identity-action.js";
 
 import { cornerAccessoryPlacements, type CornerAccessoryPlacement } from "@hjmds/design-contracts/recipes";
 import { iconTileRecipe, notificationRowRecipe as notificationRecipe, initialFocusDefaults, type ScreenInitialFocus, type IconTileArtwork, type IconTileFrame, type IconTileShape, type IconTileSize } from "@hjmds/design-contracts/screen-patterns";
@@ -169,7 +169,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     ? <Stack axis="inline" gap="xs" align="center" justify={justify} wrap>{mark
       // A mark labels its title: one non-wrapping group whose heading shrinks and wraps beside the mark. In the wrapping
       // row the heading's max-content basis dropped a long title under a lone mark (2026-10-23, as CompositionLayout).
-      ? <Stack axis="inline" gap="xs" align="center" layoutStyle={{flexShrink: 1, minWidth: 0, maxWidth: "100%"}}>{mark}<Heading level={level} semanticLevel={1} id={id} layoutStyle={{minWidth: 0}}>{title}</Heading></Stack>
+      ? <Stack axis="inline" gap="xs" align="center" layoutStyle={{flexShrink: 1, minWidth: 0, maxWidth: "100%"}}>{mark}<Heading level={level} semanticLevel={1} id={id} layoutStyle={{minWidth: 0}}>{/* The name opens what the picture beside it opens (2026-12-31). */}{titleLeadingAction ? <IdentityNameAction action={titleLeadingAction}>{title}</IdentityNameAction> : title}</Heading></Stack>
       : <Heading level={level} semanticLevel={1} id={id}>{title}</Heading>}{titleBadge}</Stack>
     : mark ? <div role="heading" aria-level={1} aria-label={title} style={{ display: "flex", justifyContent: justify === "center" ? "center" : "flex-start" }}>{mark}</div> : null;
   return <Element aria-labelledby={header || titleVisibility === "hidden" ? undefined : id} aria-label={header || titleVisibility === "hidden" ? title : undefined} data-content-inset={contentInset} data-presentation={presentation} className={classNames("hjm-screen", className)}
@@ -446,7 +446,7 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
     <div className="hjm-chat-message" style={{ transform: `translateX(${offset}px)`, transition: start.current || theme?.environment.reducedMotion ? "none" : "transform var(--hjm-motion-normal, 200ms) ease-out", "--hjm-message-max-width": screenPatternRecipe.messageMaxWidth, "--hjm-chat-avatar-size": `${chatMessageRecipe.avatarSize}px` } as React.CSSProperties} data-direction={direction} data-tail={(bubbleTail && contentSurface === "bubble" && display.showTail) || undefined} data-content-surface={contentSurface === "none" || photoOnly ? "none" : undefined}>
     {/* Later bubbles of a run keep the avatar column so their edges line up under the first bubble. */}
     {avatar ? <div className="hjm-chat-message__avatar" aria-hidden={display.showAvatar ? undefined : true}>{display.showAvatar ? avatarAction ? <IdentityAction action={avatarAction} visibleSize={chatMessageRecipe.avatarSize}>{avatar}</IdentityAction> : avatar : null}</div> : null}
-    <div className="hjm-chat-message__content">{author && display.showAuthor && direction !== "outgoing"?<Text variant="caption" tone="muted">{author}</Text>:null}
+    <div className="hjm-chat-message__content">{author && display.showAuthor && direction !== "outgoing"?<Text variant="caption" tone="muted">{avatarAction ? <IdentityNameAction action={avatarAction}>{author}</IdentityNameAction> : author}</Text>:null}
       {/* Time and delivery sit beside the bubble's bottom edge, on the side facing the open space. */}
       <div className="hjm-chat-message__body">
       {reactionMenu ? <MessageReactions {...reactionMenu} mediaHold={mediaHold} menuRef={menu} interactiveContent={interactiveContent || mediaAlbum !== undefined || (mediaLayout === "stack" && media.length > 1)} {...(timestamp ? { menuTitle: timestamp } : {})} {...(replyAction && !replyAction.disabled ? {replyAction} : {})}>{quoteBlock}{mediaBlock}{photoOnly ? null : children}</MessageReactions> : <div className="hjm-chat-message__bubble" data-photo-only={photoOnly || undefined}>{quoteBlock}{mediaBlock}{photoOnly ? null : children}</div>}
@@ -689,16 +689,35 @@ export type ChatDateSeparatorProps = Readonly<{
   label: string;
   /** Machine-readable value for the Web `<time>` element; Native ignores it. */
   dateTime?: string;
+  /**
+   * Members named in a system line ("A invited B"), each opening their profile (2026-12-31, Instagram). List them in the
+   * order the label names them; a name the label does not carry is left out.
+   */
+  links?: readonly Readonly<{ text: string; label: string; onPress(): void }>[];
   layoutStyle?: HjmCompositionStyleProp;
 }>;
+/** The label cut at each linked name, searched from where the previous one ended so equal names keep their own link. */
+function linkedLabel(label: string, links: NonNullable<ChatDateSeparatorProps["links"]>) {
+  const parts: { text: string; link?: (typeof links)[number] }[] = [];
+  let from = 0;
+  for (const link of links) {
+    const at = link.text ? label.indexOf(link.text, from) : -1;
+    if (at < 0) continue;
+    if (at > from) parts.push({ text: label.slice(from, at) });
+    parts.push({ text: link.text, link });
+    from = at + link.text.length;
+  }
+  if (from < label.length) parts.push({ text: label.slice(from) });
+  return parts;
+}
 /**
  * Centered date (or time) row between ChatScreen timeline groups (2026-10-18 Utilverse chat drew a caption). Grouping
  * rules stay with the product; the next message keeps its own group gap, so this row adds only the space before it.
  */
-export function ChatDateSeparator({ label, dateTime, layoutStyle }: ChatDateSeparatorProps) {
+export function ChatDateSeparator({ label, dateTime, links = [], layoutStyle }: ChatDateSeparatorProps) {
   if (!label.trim()) throw new TypeError("ChatDateSeparator requires a localized label");
   const r = chatDateSeparatorRecipe;
   return <div className="hjm-chat-date-separator" style={{ display: "flex", justifyContent: "center", textAlign: "center", paddingBlockStart: r.paddingTop, paddingBlockEnd: r.paddingBottom, ...layoutStyle }}>
-    <Text variant={r.textVariant} tone={r.tone}>{dateTime ? <time dateTime={dateTime}>{label}</time> : label}</Text>
+    <Text variant={r.textVariant} tone={r.tone}>{dateTime ? <time dateTime={dateTime}>{label}</time> : links.length ? linkedLabel(label, links).map(({ text, link }, index) => link ? <IdentityNameAction key={index} action={link}>{text}</IdentityNameAction> : text) : label}</Text>
   </div>;
 }

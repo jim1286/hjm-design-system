@@ -1,7 +1,7 @@
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 import { ContentBelowContext, ContentBelowReporterContext, ScrollEdgeFade, useContentBelowTracker } from "./internal/scroll-edge-fade.js";
 import { SurfaceFrameContext } from "./internal/surface-frame.js";
-import { IdentityAction } from "./internal/identity-action.js";
+import { IdentityAction, IdentityNameAction } from "./internal/identity-action.js";
 import { withAlpha } from "@hjmds/design-contracts/colors";
 import type { ComponentRef } from "react";
 import { iconTileRecipe, resolveIconTileFillEdge, notificationRowRecipe as notificationRecipe, type IconTileArtwork, type IconTileFrame, type IconTileShape, type IconTileSize } from "@hjmds/design-contracts/screen-patterns";
@@ -482,6 +482,8 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   // A mark labels its title, so the two form one non-wrapping group whose heading shrinks and wraps beside the mark.
   // In the wrapping title row the heading kept its natural width and a long title dropped under a lone mark
   // (2026-10-23, same fault as StatisticGroup and CompositionLayout); the badge still wraps after the group.
+  // The name opens what the picture beside it opens (2026-12-31: the 1:1 header name did nothing when tapped).
+  const namedTitle = titleLeadingAction && hasMark ? <IdentityNameAction action={titleLeadingAction}>{title}</IdentityNameAction> : title;
   const markedTitle = (heading: ReactNode) => mark ? <Stack axis="inline" gap="xs" align="center" layoutStyle={{flexShrink: 1, minWidth: 0, maxWidth: "100%"}}>{mark}<View style={{ flexShrink: 1, minWidth: 0 }}>{heading}</View></Stack> : heading;
   const badge = <TitleBadge>{titleBadge}</TitleBadge>;
   const standaloneMark = (centered: boolean) => mark ? <View accessible accessibilityRole="header" accessibilityLabel={title} style={{ alignItems: centered ? "center" : "flex-start" }}>{mark}</View> : null;
@@ -514,7 +516,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
         <View ref={leadingRef} onLayout={event => { const { width } = event.nativeEvent.layout; setLeadingWidth(held => steadySize(held, width)); }} style={{ alignSelf: "flex-start", flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{leading}</View>
       </View>
       <View style={{ flex: 1, minWidth: 0, minHeight: headerBand, alignItems: "center", justifyContent: "center", gap: 4 }}>
-        {titleVisibility === "visible" ? <Stack axis="inline" gap="xs" align="center" justify="center" layoutStyle={{flexWrap: "wrap"}}>{markedTitle(<Heading level={screenHeaderRecipe.centeredTitleLevel} semanticLevel={1} align="center">{title}</Heading>)}{badge}</Stack> : standaloneMark(true)}
+        {titleVisibility === "visible" ? <Stack axis="inline" gap="xs" align="center" justify="center" layoutStyle={{flexWrap: "wrap"}}>{markedTitle(<Heading level={screenHeaderRecipe.centeredTitleLevel} semanticLevel={1} align="center">{namedTitle}</Heading>)}{badge}</Stack> : standaloneMark(true)}
       </View>
       <View style={{ minWidth: sideWidth, minHeight: headerBand, flexShrink: 0, alignItems: "flex-end", justifyContent: "center" }}>
         <View ref={actionsRef} onLayout={event => { const { width } = event.nativeEvent.layout; setActionsWidth(held => steadySize(held, width)); }} style={{ alignSelf: "flex-end", flexShrink: 0, flexDirection: "row", alignItems: "center", gap: topBarRecipe.gap }}>{actions}</View>
@@ -523,7 +525,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
       {/* Reserve a readable title column; wrapping moves actions below it at large text. */}
       {leading}<View style={{ flexGrow: 1, flexShrink: 1, ...(profileLayout?.headerAxis === "column" ? { width: "100%" as const } : { flexBasis: recipe.headerMinWidth * environment.textScale }) }}>
         {/* Same Heading level as Web (screenHeaderRecipe.titleLevel), with or without a design profile. */}
-        {titleVisibility === "visible" ? <Stack axis="inline" gap="xs" align="center" justify={profileLayout?.centered ? "center" : "start"} wrap>{markedTitle(<Heading level={screenHeaderRecipe.titleLevel} semanticLevel={1} {...(profileLayout?.centered ? { align: "center" as const } : {})}>{title}</Heading>)}{badge}</Stack> : standaloneMark(!!profileLayout?.centered)}
+        {titleVisibility === "visible" ? <Stack axis="inline" gap="xs" align="center" justify={profileLayout?.centered ? "center" : "start"} wrap>{markedTitle(<Heading level={screenHeaderRecipe.titleLevel} semanticLevel={1} {...(profileLayout?.centered ? { align: "center" as const } : {})}>{namedTitle}</Heading>)}{badge}</Stack> : standaloneMark(!!profileLayout?.centered)}
       </View><Stack axis="inline" align="center" gap={topBarRecipe.gap}>{actions}</Stack>
     </View>)}
     {/* A bleeding body has no top gutter, so the notice keeps its own below it instead of touching the map or canvas
@@ -905,7 +907,7 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
     {/* Bubble gestures stay on the content column so the avatar profile control owns its touch. */}
     {/* Leave a visible opposite edge so authorship survives monochrome themes; never truncate message text. */}
     <View {...gesture.panHandlers} style={{ maxWidth: screenPatternRecipe.messageMaxWidth, flexShrink: 1, gap: chatMessageRecipe.authorGap, alignItems: outgoing ? "flex-end" : "flex-start", ...(attached ? { paddingBottom: attachedReactionsReach(!bare) } : {}) }}>
-      {author && display.showAuthor && !outgoing?<Text variant="caption" tone="muted" {...(captionCarriesReply && !meta ? replyAccessibility : {})}>{author}</Text>:null}
+      {author && display.showAuthor && !outgoing?<Text variant="caption" tone="muted" {...(captionCarriesReply && !meta ? replyAccessibility : {})}>{avatarAction ? <IdentityNameAction action={avatarAction}>{author}</IdentityNameAction> : author}</Text>:null}
       {/* Time and delivery sit beside the bubble's bottom edge, on the side facing the open space. */}
       {/* Stretch to the column's resolved width: a percentage max width here is unresolved while Yoga
           measures an auto-width column, so long bubbles pushed the time off screen. */}
@@ -1203,16 +1205,35 @@ export type ChatDateSeparatorProps = Readonly<{
   label: string;
   /** Machine-readable value for the Web `<time>` element; Native ignores it. */
   dateTime?: string;
+  /**
+   * Members named in a system line ("A invited B"), each opening their profile (2026-12-31, Instagram). List them in the
+   * order the label names them; a name the label does not carry is left out.
+   */
+  links?: readonly Readonly<{ text: string; label: string; onPress(): void }>[];
   layoutStyle?: HjmCompositionStyleProp;
 }>;
+/** The label cut at each linked name, searched from where the previous one ended so equal names keep their own link. */
+function linkedLabel(label: string, links: NonNullable<ChatDateSeparatorProps["links"]>) {
+  const parts: { text: string; link?: (typeof links)[number] }[] = [];
+  let from = 0;
+  for (const link of links) {
+    const at = link.text ? label.indexOf(link.text, from) : -1;
+    if (at < 0) continue;
+    if (at > from) parts.push({ text: label.slice(from, at) });
+    parts.push({ text: link.text, link });
+    from = at + link.text.length;
+  }
+  if (from < label.length) parts.push({ text: label.slice(from) });
+  return parts;
+}
 /**
  * Centered date (or time) row between ChatScreen timeline groups (2026-10-18 Utilverse chat drew a caption). Grouping
  * rules stay with the product; the next message keeps its own group gap, so this row adds only the space before it.
  */
-export function ChatDateSeparator({ label, layoutStyle }: ChatDateSeparatorProps) {
+export function ChatDateSeparator({ label, links = [], layoutStyle }: ChatDateSeparatorProps) {
   if (!label.trim()) throw new TypeError("ChatDateSeparator requires a localized label");
   const r = chatDateSeparatorRecipe;
   return <View style={[{ alignItems: "center", paddingTop: r.paddingTop, paddingBottom: r.paddingBottom }, layoutStyle]}>
-    <Text variant={r.textVariant} tone={r.tone} align="center">{label}</Text>
+    <Text variant={r.textVariant} tone={r.tone} align="center">{links.length ? linkedLabel(label, links).map(({ text, link }, index) => link ? <IdentityNameAction key={index} action={link}>{text}</IdentityNameAction> : text) : label}</Text>
   </View>;
 }

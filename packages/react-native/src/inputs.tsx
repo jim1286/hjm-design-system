@@ -364,6 +364,8 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
     const { colors, environment, textScaling } = theme;
     const [focused, setFocused] = useState(false);
     const [contentHeight, setContentHeight] = useState(0);
+    // The content height the editor's own frame has caught up with (bounded composers).
+    const [laidOutHeight, setLaidOutHeight] = useState(0);
     const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
     const fieldFrameRef = useRef<ComponentRef<typeof View>>(null);
     const restoreFocusRef = useRef(false);
@@ -540,8 +542,12 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
             accessibilityState={{ busy: busy || hjmHeld, disabled }}
             editable={!disabled && !props.readOnly && props.editable !== false && (search || !busy)}
             multiline={multiline}
+            // An unscrollable UITextView draws only the lines that fitted its previous height: each line the field grew for
+            // stayed blank until it grew again (2026-12-31 Yajalal chat). Turning scrolling on once the editor has the new
+            // frame lays every line out, and with nothing left over there is nothing to scroll.
+            {...(multiline && minVisibleLines !== undefined ? { onLayout: () => setLaidOutHeight(contentHeight) } : {})}
             scrollEnabled={multiline && minVisibleLines !== undefined
-              ? !!currentValue && contentHeight > textStyle.lineHeight * (resolvedMaxVisibleLines ?? 1000) + fieldRecipe.paddingVertical * 2
+              ? !!currentValue && Platform.OS === "ios" && contentHeight > minHeight && laidOutHeight === contentHeight || !!currentValue && contentHeight > textStyle.lineHeight * (resolvedMaxVisibleLines ?? 1000) + fieldRecipe.paddingVertical * 2
               : props.scrollEnabled}
             onBlur={(event) => {
               setFocused(false);
