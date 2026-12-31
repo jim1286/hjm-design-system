@@ -621,8 +621,10 @@ export type ConversationListScreenProps = Omit<ScreenLayoutProps, "contentInset"
   search?: ReactNode;
   notice?: ReactNode;
 }>;
-export function ConversationListScreen({ search, notice, ...props }: ConversationListScreenProps) {
-  return <ScreenLayout {...props} contentInset="body-edge"
+export function ConversationListScreen({ search, notice, initialFocus = "none", ...props }: ConversationListScreenProps) {
+  // The list is what the reader came for; its search field is a tool. The screen default put the cursor there on every
+  // visit, and the keyboard covered half the conversations (2027-01-01 Yajalal).
+  return <ScreenLayout {...props} initialFocus={initialFocus} contentInset="body-edge"
     notice={search || notice ? <Stack gap="sm">{search}{notice}</Stack> : undefined} />;
 }
 
@@ -633,6 +635,8 @@ export function NotificationInboxScreen({ filters, children, notice, rowPresenta
 }
 
 export type NotificationItemProps = Omit<ListRowProps, "description" | "selected" | "titleStyle"> & Readonly<{
+  /** The member's name inside the sentence. Pressing it runs `leadingAction`, as pressing the picture does (2026-12-31). */
+  actorName?: string;
   read: boolean;
   statusLabel: string;
   timestamp: string;
@@ -640,10 +644,11 @@ export type NotificationItemProps = Omit<ListRowProps, "description" | "selected
   /** Localized name of the unread dot. When given, an unread item draws the dot after the status·time line. */
   unreadLabel?: string;
 }>;
-export function NotificationItem({ read, statusLabel, timestamp, description, unreadLabel, ...props }: NotificationItemProps) {
+export function NotificationItem({ actorName, read, statusLabel, timestamp, description, unreadLabel, ...props }: NotificationItemProps) {
   if (unreadLabel !== undefined && unreadLabel.trim().length === 0) throw new TypeError("NotificationItem unreadLabel must not be empty");
   // Status·time is a separate muted caption, as on Web, not a second description line.
   const privateProps: ListRowPrivateProps = { hjmTitleEmphasis: read ? "regular" : "strong", hjmMeta: `${statusLabel} · ${timestamp}`,
+    ...(actorName && props.leadingAction ? { hjmTitle: actorSentence(props.title, actorName, props.leadingAction) } : {}),
     ...(!read && unreadLabel !== undefined ? { hjmUnreadLabel: unreadLabel } : {}) };
   return <ListRow {...props} /* Unread weight and meta: renderer-private inputs, not deprecated titleStyle (list-row-private.ts). */ {...privateProps}
     {...(description === undefined ? {} : { description })} />;
@@ -1032,7 +1037,19 @@ export function CompositionLayout({title, titleSize = "default", headingLevel = 
   </Stack>;
 }
 
+/**
+ * The actor's name in a notification sentence as a second place to press for their profile. The row is one control, so
+ * the name adds no control of its own: the picture beside it already names the same action for assistive technology.
+ */
+function actorSentence(sentence: string, actorName: string | undefined, action: Readonly<{ onPress(): void; disabled?: boolean }> | undefined): ReactNode {
+  const at = actorName && action ? sentence.indexOf(actorName) : -1;
+  if (!actorName || !action || at < 0) return sentence;
+  return <>{sentence.slice(0, at)}<Text suppressHighlighting onPress={event => { event.stopPropagation(); if (!action.disabled) action.onPress(); }}>{actorName}</Text>{sentence.slice(at + actorName.length)}</>;
+}
+
 export type NotificationRowProps = Readonly<{
+  /** The member's name inside the sentence. Pressing it runs `avatarAction`, as pressing the picture does (2026-12-31). */
+  actorName?: string;
   /** Text and inline emphasis only; interactive content belongs outside the row. */
   preview: ReactNode;
   metadata: string;
@@ -1049,14 +1066,14 @@ export type NotificationRowProps = Readonly<{
 }>;
 
 /** Optional shared command host; passive previews remain compatible with existing router/gesture hosts. */
-export function NotificationRow({ preview, metadata, avatar, avatarAction, avatarBadge, thumbnail, unread = false, separator = false, action }: NotificationRowProps) {
+export function NotificationRow({ preview, actorName, metadata, avatar, avatarAction, avatarBadge, thumbnail, unread = false, separator = false, action }: NotificationRowProps) {
   const r = notificationRecipe, { colors, tokens } = useHjmNativeTheme();
   if (action && !action.label.trim()) throw new TypeError("NotificationRow action requires a localized label");
   const portrait = <View style={{width:r.avatarSize,height:r.avatarSize,flexShrink:0}}>
     <View style={{width:"100%",height:"100%",overflow:"hidden",borderRadius:r.avatarSize/2}}>{avatar}</View>
     {avatarBadge?<View style={{position:"absolute",bottom:0,right:0,alignItems:"center",justifyContent:"center",width:r.avatarBadgeSize,height:r.avatarBadgeSize,borderRadius:r.avatarBadgeSize/2,backgroundColor:colors.surface,borderWidth:2,borderColor:colors.surface}}>{avatarBadge}</View>:null}
   </View>;
-  const copy = <View style={{flex:1,minWidth:0,gap:r.contentGap}}><Text numberOfLines={r.previewLines}>{preview}</Text>
+  const copy = <View style={{flex:1,minWidth:0,gap:r.contentGap}}><Text numberOfLines={r.previewLines}>{typeof preview === "string" ? actorSentence(preview, actorName, avatarAction) : preview}</Text>
     <View style={{flexDirection:"row",alignItems:"center",gap:r.contentGap}}><Text variant="caption" tone="muted">{metadata}</Text>{unread?<View testID="hjm-unread-dot" style={{width:r.unreadSize,height:r.unreadSize,borderRadius:r.unreadSize/2,flexShrink:0,backgroundColor:colors.contentBrand}}/>:null}</View>
   </View>;
   const image = thumbnail?<View style={{width:r.thumbnailSize,height:r.thumbnailSize,flexShrink:0,overflow:"hidden",borderRadius:tokens.radius.sm}}>{thumbnail}</View>:null;

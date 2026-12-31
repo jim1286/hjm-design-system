@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /**
  * Renderer-private ListRow input. It is not part of the public `ListRowProps`, so products keep
  * using `density`/`selected` and cannot restyle the title. NotificationItem needs a read/unread
@@ -6,6 +8,8 @@
  */
 export type ListRowPrivateProps = Readonly<{
   hjmTitleEmphasis?: "regular" | "strong";
+  /** NotificationItem `actorName`: the drawn title, with the name as its own press. `title` stays the spoken name. */
+  hjmTitle?: ReactNode;
   /** NotificationItem status·time line, drawn as a muted caption under the description like Web (2026-10-17). */
   hjmMeta?: string;
   /**

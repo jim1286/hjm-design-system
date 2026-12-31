@@ -1,6 +1,6 @@
 import type { ComponentRef } from "react";
 import { createContext, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions, type GestureResponderEvent, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Keyboard, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions, type GestureResponderEvent, type ViewStyle } from "react-native";
 import { control, glyph, resolveScrim } from "@hjmds/design-contracts/foundations";
 import { chatMessageRecipe, holdMenuRecipe, screenPatternRecipe, type ChatReactionSummaryItem } from "@hjmds/design-contracts/screen-patterns";
 import { resolveIconButtonPresentation, type MenuItemTone } from "@hjmds/design-contracts/recipes";
@@ -154,10 +154,26 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
     ? ownSide
     : { alignSelf: "flex-start" as const, marginStart: Math.max(startInset, Math.min(windowWidth - endInset - holdMenuRecipe.actionWidth,
         align === "end" ? heldStart + heldWidth + surfacePadding - holdMenuRecipe.actionWidth : heldStart - surfacePadding)) };
+  // Opening the menu puts the keyboard away and the thread follows it down, so a frame measured before that held the
+  // preview hundreds of points above the message's own place (2026-12-31 Yajalal chat). The keyboard goes first.
+  const awaitingKeyboard = useRef<{ remove(): void } | null>(null);
+  useEffect(() => () => awaitingKeyboard.current?.remove(), []);
   const openAt = (fallbackY: number) => {
-    const node = trigger.current;
-    if (node && typeof node.measureInWindow === "function") node.measureInWindow((x, y, width) => setAnchor({ x, y, width, windowWidth, windowHeight: height }));
-    else setAnchor({ y: fallbackY, windowWidth, windowHeight: height });
+    const measure = () => {
+      const node = trigger.current;
+      if (node && typeof node.measureInWindow === "function") node.measureInWindow((x, y, width) => setAnchor({ x, y, width, windowWidth, windowHeight: height }));
+      else setAnchor({ y: fallbackY, windowWidth, windowHeight: height });
+    };
+    awaitingKeyboard.current?.remove();
+    awaitingKeyboard.current = null;
+    if (!Keyboard.isVisible()) { measure(); return; }
+    awaitingKeyboard.current = Keyboard.addListener("keyboardDidHide", () => {
+      awaitingKeyboard.current?.remove();
+      awaitingKeyboard.current = null;
+      // One frame later the thread has taken its new height.
+      requestAnimationFrame(measure);
+    });
+    Keyboard.dismiss();
   };
   // Opened from the summary, the menu still anchors on the pressed bubble so the preview stays in place.
   useImperativeHandle(menuRef, () => ({ open: () => { if (!picker.disabled) openAt(height / 2); } }), [picker.disabled, height, windowWidth]);

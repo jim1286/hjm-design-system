@@ -57,6 +57,7 @@ import { ConversationListScreen } from '@hjmds/react-native/screens';
 | actions | ReactNode | 없음 | 새 대화 등 헤더 도구 |
 | state, stateAction | ScreenLayout 계약 | ready, 없음 | 로딩·빈 상태·오류·권한 상태와 행동 |
 | scroll | screen · content | screen | 가상화 host만 content |
+| initialFocus | ScreenLayout 계약 | none | 받은 대화를 읽으러 오는 화면이라 검색칸이 있어도 자판을 먼저 열지 않는다 |
 
 
 나머지 prop은 [ScreenLayout](screen-layout.md)을 따른다. contentInset은 받지 않고 body-edge를 고정한다.

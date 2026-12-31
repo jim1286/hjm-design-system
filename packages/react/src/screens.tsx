@@ -246,8 +246,9 @@ export type ConversationListScreenProps = Omit<ScreenLayoutProps, "contentInset"
   search?: ReactNode;
   notice?: ReactNode;
 }>;
-export function ConversationListScreen({ search, notice, ...props }: ConversationListScreenProps) {
-  return <ScreenLayout {...props} contentInset="body-edge"
+export function ConversationListScreen({ search, notice, initialFocus = "none", ...props }: ConversationListScreenProps) {
+  // The list is what the reader came for; entry must not open the search field (2027-01-01 Yajalal).
+  return <ScreenLayout {...props} initialFocus={initialFocus} contentInset="body-edge"
     notice={search || notice ? <Stack gap="sm">{search}{notice}</Stack> : undefined} />;
 }
 
@@ -264,6 +265,8 @@ export function NotificationInboxScreen({ filters, children, notice, rowPresenta
 
 /** Read/unread is announced in localized copy as well as emphasis; rendering never marks an item read. */
 export type NotificationItemProps = Omit<ListRowProps, "description" | "selected"> & Readonly<{
+  /** The member's name inside the sentence. Pressing it runs `leadingAction`, as pressing the picture does (2026-12-31). */
+  actorName?: string;
   read: boolean;
   statusLabel: string;
   timestamp: string;
@@ -275,13 +278,13 @@ export type NotificationItemProps = Omit<ListRowProps, "description" | "selected
    */
   unreadLabel?: string;
 }>;
-export function NotificationItem({ read, statusLabel, timestamp, description, unreadLabel, title, className, ...props }: NotificationItemProps) {
+export function NotificationItem({ actorName, read, statusLabel, timestamp, description, unreadLabel, title, className, ...props }: NotificationItemProps) {
   if (unreadLabel !== undefined && unreadLabel.trim().length === 0) throw new TypeError("NotificationItem unreadLabel must not be empty");
   const meta = <Text variant="caption" tone="muted">{statusLabel} · {timestamp}</Text>;
   const dot = !read && unreadLabel !== undefined
     ? <span role="img" aria-label={unreadLabel} data-hjm-unread-dot="true" style={{ inlineSize: notificationRecipe.unreadSize, blockSize: notificationRecipe.unreadSize, borderRadius: "50%", flexShrink: 0, background: "var(--hjm-color-content-brand)" }} />
     : null;
-  return <ListRow {...props} className={classNames("hjm-notification-item", className)} data-unread={!read || undefined} title={<Text variant={listRowRecipe.title.textVariant} emphasis={read ? "regular" : "strong"}>{title}</Text>}
+  return <ListRow {...props} className={classNames("hjm-notification-item", className)} data-unread={!read || undefined} title={<Text variant={listRowRecipe.title.textVariant} emphasis={read ? "regular" : "strong"}>{typeof title === "string" ? actorSentence(title, actorName, props.leadingAction) : title}</Text>}
     description={<Stack gap="xxs">{description}{dot ? <span style={{ display: "flex", alignItems: "center", gap: notificationRecipe.contentGap }}>{meta}{dot}</span> : meta}</Stack>} />;
 }
 
@@ -545,7 +548,19 @@ export function CompositionLayout({title, titleSize = "default", headingLevel = 
   </Stack>;
 }
 
+/**
+ * The actor's name in a notification sentence as a second place to press for their profile. The row is one control, so
+ * the name adds no control of its own: the picture beside it already names the same action for assistive technology.
+ */
+function actorSentence(sentence: string, actorName: string | undefined, action: Readonly<{ onPress(): void; disabled?: boolean }> | undefined): ReactNode {
+  const at = actorName && action ? sentence.indexOf(actorName) : -1;
+  if (!actorName || !action || at < 0) return sentence;
+  return <>{sentence.slice(0, at)}<span className="hjm-identity-name-action" onClick={event => { event.stopPropagation(); if (!action.disabled) action.onPress(); }}>{actorName}</span>{sentence.slice(at + actorName.length)}</>;
+}
+
 export type NotificationRowProps = Readonly<{
+  /** The member's name inside the sentence. Pressing it runs `avatarAction`, as pressing the picture does (2026-12-31). */
+  actorName?: string;
   /** Text and inline emphasis only; interactive content belongs outside the row. */
   preview: ReactNode;
   metadata: string;
@@ -563,7 +578,7 @@ export type NotificationRowProps = Readonly<{
 }>;
 
 /** Optional shared command host; passive previews remain compatible with existing router/gesture hosts. */
-export function NotificationRow({ preview, metadata, avatar, avatarAction, avatarBadge, thumbnail, unread = false, separator = false, action, layoutStyle }: NotificationRowProps) {
+export function NotificationRow({ preview, actorName, metadata, avatar, avatarAction, avatarBadge, thumbnail, unread = false, separator = false, action, layoutStyle }: NotificationRowProps) {
   const r = notificationRecipe;
   if (action && !action.label.trim()) throw new TypeError("NotificationRow action requires a localized label");
   const portrait = <span style={{position:"relative",display:"flex",width:r.avatarSize,height:r.avatarSize,flexShrink:0}}>
@@ -571,7 +586,7 @@ export function NotificationRow({ preview, metadata, avatar, avatarAction, avata
     {avatarBadge?<span style={{position:"absolute",bottom:0,right:0,display:"flex",alignItems:"center",justifyContent:"center",width:r.avatarBadgeSize,height:r.avatarBadgeSize,borderRadius:"50%",background:"var(--hjm-color-surface)",border:"2px solid var(--hjm-color-surface)",boxSizing:"border-box"}}>{avatarBadge}</span>:null}
   </span>;
   const copy = <span data-hjm-notification-copy="true" style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",gap:r.contentGap}}>
-    <Text style={{display:"-webkit-box",WebkitBoxOrient:"vertical",WebkitLineClamp:r.previewLines,overflow:"hidden"}}>{preview}</Text>
+    <Text style={{display:"-webkit-box",WebkitBoxOrient:"vertical",WebkitLineClamp:r.previewLines,overflow:"hidden"}}>{typeof preview === "string" ? actorSentence(preview, actorName, avatarAction) : preview}</Text>
     <span style={{display:"flex",alignItems:"center",gap:r.contentGap}}><Text variant="caption" tone="muted">{metadata}</Text>{unread?<span data-hjm-unread-dot="true" style={{width:r.unreadSize,height:r.unreadSize,borderRadius:"50%",flexShrink:0,background:"var(--hjm-color-content-brand)"}}/>:null}</span>
   </span>;
   const image = thumbnail?<span style={{width:r.thumbnailSize,height:r.thumbnailSize,flexShrink:0,overflow:"hidden",borderRadius:"var(--hjm-radius-sm)"}}>{thumbnail}</span>:null;

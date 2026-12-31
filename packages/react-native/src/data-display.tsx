@@ -801,7 +801,7 @@ export function ListRow({
   ...forwarded
 }: ListRowProps) {
   assertNoRemovedStyleProps("ListRow", forwarded, ["titleStyle","descriptionStyle"]);
-  const { hjmTitleEmphasis, hjmMeta, hjmUnreadLabel, ...props } = forwarded as typeof forwarded & ListRowPrivateProps;
+  const { hjmTitleEmphasis, hjmTitle, hjmMeta, hjmUnreadLabel, ...props } = forwarded as typeof forwarded & ListRowPrivateProps;
   const theme = useHjmNativeTheme();
   if (leadingIcon && leadingProp) throw new TypeError("ListRow takes either leading or leadingIcon, not both");
   const leading = leadingIcon ? <ListRowLeadingIconMark icon={leadingIcon} danger={tone === "danger"} /> : leadingProp;
@@ -971,7 +971,7 @@ export function ListRow({
             variant={textVariants.title}
             {...(titleLines === undefined ? {} : { numberOfLines: titleLines })}
           >
-            {title}
+            {hjmTitle ?? title}
           </Text>
           {resolvedMetadata === undefined ? null : (
             <View
