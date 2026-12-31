@@ -2,9 +2,9 @@ import { useState, type ReactNode } from "react";
 import { ScreenLayout, SettingsScreen, type ScreenLayoutProps } from "@hjmds/react/screens";
 import { Button, IconButton } from "@hjmds/react/actions";
 import { Stack, Text } from "@hjmds/react/layout";
-import { Avatar, ListRow } from "@hjmds/react/display";
+import { Avatar, List, ListRow } from "@hjmds/react/display";
 import { Sheet } from "@hjmds/react/overlays";
-import { Bell, ChevronLeft, ChevronRight, Globe2, HelpCircle, Info, ShieldCheck, Volume2, Palette, UserRound } from "lucide-react";
+import { Bell, ChevronLeft, Globe2, HelpCircle, Info, ShieldCheck, Volume2, Palette, UserRound } from "lucide-react";
 import type { ScreenContentState } from "@hjmds/design-contracts/screen-patterns";
 import { HjmProvider } from "@hjmds/react/provider";
 import { Switch } from "@hjmds/react/selection";
@@ -14,7 +14,7 @@ import { Heading } from "@hjmds/react/heading";
 import { Sidebar } from "@hjmds/react/sidebar";
 import { useExpanded } from "../runtime/use-expanded.js";
 
-const icons = { bell: Bell, back: ChevronLeft, next: ChevronRight, language: Globe2, help: HelpCircle, shield: ShieldCheck, sound: Volume2, palette: Palette, user: UserRound, info: Info };
+const icons = { bell: Bell, back: ChevronLeft, language: Globe2, help: HelpCircle, shield: ShieldCheck, sound: Volume2, palette: Palette, user: UserRound, info: Info };
 const sectionIcons: Readonly<Record<string, keyof typeof icons>> = { account: "user", display: "palette", sound: "sound", notifications: "bell", privacy: "shield", support: "help" };
 function Icon({ name }: { name: keyof typeof icons }) {
   const Component = icons[name];
@@ -42,20 +42,23 @@ export function SettingsPagePreview({ exit, state, stateAction }: Props) {
   // The default inherits Storybook's environment, so dark/large-text previews remain faithful.
   const themeOverride = theme === "dark" || theme === "light" ? { theme } as const : {};
   const editProfile = () => { setDraftName(name); setPanel("profile"); };
-  const profile = <Stack gap="md" align="center"><Avatar name={name} size="xlarge"/><Text variant="title" emphasis="strong">{name}</Text><Button size="small" tone="secondary" onClick={editProfile}>프로필 수정</Button></Stack>;
   // Shared settings group ids, names and order (common-settings.md 설정 그룹 표준); groups without an item are left out.
+  // `rows` makes each group one card (2026-12-31). The person is the account card's first row, not a block above the groups.
   // Choice and navigation rows carry a leading icon, switch rows do not.
   const sections = [
-      { id: "account", title: "계정", children: <ListRow title="연결한 계정" leading={<Icon name="user" />} trailing="Apple" /> },
+      { id: "account", title: "계정", rows: [
+        <ListRow key="profile" title={name} description="프로필 수정" leading={<Avatar decorative name={name} />} leadingShape="circle" leadingSize="default" trailingAccessory="disclosure" onClick={editProfile} />,
+        <ListRow key="linked" title="연결한 계정" leading={<Icon name="user" />} trailing="Apple" />,
+      ] },
       // One-value settings (theme, language) use ChoiceRow: the row shows the confirmed value and owns its choice sheet.
-      { id: "display", title: "화면", children: <Stack gap="xxs">
-        <ChoiceRow title="화면 모드" leading={<Icon name="palette" />} trailing={<Icon name="next" />} items={themes} value={theme} onValueChange={setTheme} closeLabel="닫기" />
-        <ChoiceRow title="언어" leading={<Icon name="language" />} trailing={<Icon name="next" />} items={languages} value={language} onValueChange={setLanguage} closeLabel="닫기" />
-      </Stack> },
-      { id: "sound", title: "소리와 진동", children: <ListRow title="효과음" trailing={<Switch label="효과음" labelVisibility="hidden" checked={sounds} onCheckedChange={setSounds} />} /> },
-      { id: "notifications", title: "알림", children: <ListRow title="답글과 메시지" trailing={<Switch label="답글과 메시지 알림" labelVisibility="hidden" checked={replies} onCheckedChange={setReplies} />} /> },
-      { id: "privacy", title: "개인정보", children: <ListRow title="활동 상태 공개" description="대화 상대가 접속 중인지 볼 수 있어요" trailing={<Switch label="활동 상태 공개" labelVisibility="hidden" checked={activityVisible} onCheckedChange={setActivityVisible} />} /> },
-      { id: "support", title: "도움과 약관", children: <Stack gap="xxs"><ListRow title="도움말" leading={<Icon name="help" />} trailing={<Icon name="next" />} onClick={() => setPanel("help")} /><ListRow title="앱 버전" leading={<Icon name="info" />} trailing="1.0.0" /></Stack> },
+      { id: "display", title: "화면", rows: [
+        <ChoiceRow key="theme" title="화면 모드" leading={<Icon name="palette" />} items={themes} value={theme} onValueChange={setTheme} closeLabel="닫기" />,
+        <ChoiceRow key="language" title="언어" leading={<Icon name="language" />} items={languages} value={language} onValueChange={setLanguage} closeLabel="닫기" />,
+      ] },
+      { id: "sound", title: "소리와 진동", rows: <ListRow title="효과음" trailing={<Switch label="효과음" labelVisibility="hidden" checked={sounds} onCheckedChange={setSounds} />} /> },
+      { id: "notifications", title: "알림", rows: <ListRow title="답글과 메시지" trailing={<Switch label="답글과 메시지 알림" labelVisibility="hidden" checked={replies} onCheckedChange={setReplies} />} /> },
+      { id: "privacy", title: "개인정보", rows: <ListRow title="활동 상태 공개" description="대화 상대가 접속 중인지 볼 수 있어요" trailing={<Switch label="활동 상태 공개" labelVisibility="hidden" checked={activityVisible} onCheckedChange={setActivityVisible} />} /> },
+      { id: "support", title: "도움과 약관", rows: <ListRow title="도움말" leading={<Icon name="help" />} trailingAccessory="disclosure" onClick={() => setPanel("help")} /> },
   ];
   const current = sections.find(section => section.id === sectionId) ?? sections[0]!;
   // Desktop: the group list stays beside the open group. Loading, error and signed-out states replace the whole screen.
@@ -68,9 +71,9 @@ export function SettingsPagePreview({ exit, state, stateAction }: Props) {
           // The split has no top bar, so the way back stands with the list's title. The title keeps its line beside the
           // section's: the taller button does not push it down.
           header={<Stack axis="inline" gap="xxs" align="center"><IconButton label={exit.label} tone="ghost" size="small" edge="start" layoutStyle={{ marginBlock: "calc(-1 * var(--hjm-space-xs))" }} onClick={exit.onClick}><Icon name="back" /></IconButton><Heading level="level4" semanticLevel={1}>설정</Heading></Stack>} renderIcon={item => <Icon name={sectionIcons[item.id] ?? "info"} />} onNavigate={setSectionId} />
-        <ScreenLayout as="section" title={current.title} headerAlignment="start"><Stack gap="xl">{current.id === "account" ? profile : null}{current.children}</Stack></ScreenLayout>
+        <ScreenLayout as="section" title={current.title} headerAlignment="start"><Stack gap="xs"><List label={current.title}>{current.rows}</List>{current.children}</Stack></ScreenLayout>
       </div>
-    : <SettingsScreen title="설정" exit={exit} state={state} stateAction={stateAction} profile={profile} sections={sections} />}
+    : <SettingsScreen title="설정" exit={exit} state={state} stateAction={stateAction} sections={sections} footnote="앱 버전 1.0.0" />}
     <Sheet open={panel !== null} onOpenChange={open => { if (!open) setPanel(null); }} title={panel ? titles[panel] : "설정"} closeLabel="닫기"
       // Sheet actions live in the pinned footer, not at the end of the scrolling body (sheet usage guide).
       {...(panel === "profile" ? { footer: <Button disabled={!draftName.trim()} onClick={() => { setName(draftName.trim()); setPanel(null); }}>저장</Button> } : {})}>

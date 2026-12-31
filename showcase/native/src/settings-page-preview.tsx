@@ -5,14 +5,13 @@ import { Stack, Text } from "@hjmds/react-native/primitives";
 import { Heading } from "@hjmds/react-native/heading";
 import { Avatar, ListRow } from "@hjmds/react-native/data-display";
 import { Sheet } from "@hjmds/react-native/overlays";
-import { Bell, ChevronRight, Globe2, HelpCircle, Info, ShieldCheck, Volume2, Palette, UserRound } from "lucide-react-native";
+import { Bell, Globe2, HelpCircle, Info, ShieldCheck, Volume2, Palette, UserRound } from "lucide-react-native";
 import type { ScreenContentState } from "@hjmds/design-contracts/screen-patterns";
-import { avatarRecipe } from "@hjmds/design-contracts/recipes";
 import { HjmNativeProvider, useHjmNativeTheme } from "@hjmds/react-native/provider";
 import { Switch, TextField } from "@hjmds/react-native/inputs";
 import { ChoiceRow } from "@hjmds/react-native/choice-row";
 
-const icons = { bell: Bell, next: ChevronRight, language: Globe2, help: HelpCircle, shield: ShieldCheck, sound: Volume2, palette: Palette, user: UserRound, info: Info };
+const icons = { bell: Bell, language: Globe2, help: HelpCircle, shield: ShieldCheck, sound: Volume2, palette: Palette, user: UserRound, info: Info };
 function Icon({ name }: { name: keyof typeof icons }) {
   const Component = icons[name];
   const { colors } = useHjmNativeTheme();
@@ -37,22 +36,25 @@ export function SettingsPagePreview({ exit, state, stateAction }: Props) {
   // The default inherits Storybook's environment, so dark/large-text previews remain faithful.
   const themeOverride = theme === "dark" || theme === "light" ? { theme } as const : {};
   const editProfile = () => { setDraftName(name); setPanel("profile"); };
-  const profile = <Stack gap="md" align="center"><Avatar decorative name={name} size={avatarRecipe.sizes.xlarge}/><Text variant="title" emphasis="strong">{name}</Text><Button size="small" tone="secondary" onPress={editProfile}>프로필 수정</Button></Stack>;
   // Shared settings group ids, names and order (common-settings.md 설정 그룹 표준); groups without an item are left out.
+  // `rows` makes each group one card (2026-12-31). The person is the account card's first row, not a block above the groups.
   // Choice and navigation rows carry a leading icon, switch rows do not.
   const sections = [
-      { id: "account", title: "계정", children: <ListRow title="연결한 계정" leading={<Icon name="user" />} trailingText="Apple" /> },
+      { id: "account", title: "계정", rows: [
+        <ListRow key="profile" title={name} description="프로필 수정" leading={<Avatar decorative name={name} />} leadingShape="circle" leadingSize="default" trailingAccessory="disclosure" onPress={editProfile} />,
+        <ListRow key="linked" title="연결한 계정" leading={<Icon name="user" />} trailingText="Apple" />,
+      ] },
       // One-value settings (theme, language) use ChoiceRow: the row shows the confirmed value and owns its choice sheet.
-      { id: "display", title: "화면", children: <Stack gap="xxs">
-        <ChoiceRow title="화면 모드" leading={<Icon name="palette" />} trailing={<Icon name="next" />} items={themes} value={theme} onValueChange={setTheme} closeLabel="닫기" />
-        <ChoiceRow title="언어" leading={<Icon name="language" />} trailing={<Icon name="next" />} items={languages} value={language} onValueChange={setLanguage} closeLabel="닫기" />
-      </Stack> },
-      { id: "sound", title: "소리와 진동", children: <ListRow title="효과음" trailing={<Switch label="효과음" labelVisibility="hidden" checked={sounds} onCheckedChange={setSounds} />} /> },
-      { id: "notifications", title: "알림", children: <ListRow title="답글과 메시지" trailing={<Switch label="답글과 메시지 알림" labelVisibility="hidden" checked={replies} onCheckedChange={setReplies} />} /> },
-      { id: "privacy", title: "개인정보", children: <ListRow title="활동 상태 공개" description="대화 상대가 접속 중인지 볼 수 있어요" trailing={<Switch label="활동 상태 공개" labelVisibility="hidden" checked={activityVisible} onCheckedChange={setActivityVisible} />} /> },
-      { id: "support", title: "도움과 약관", children: <Stack gap="xxs"><ListRow title="도움말" leading={<Icon name="help" />} trailing={<Icon name="next" />} onPress={() => setPanel("help")} /><ListRow title="앱 버전" leading={<Icon name="info" />} trailingText="1.0.0" /></Stack> },
+      { id: "display", title: "화면", rows: [
+        <ChoiceRow key="theme" title="화면 모드" leading={<Icon name="palette" />} items={themes} value={theme} onValueChange={setTheme} closeLabel="닫기" />,
+        <ChoiceRow key="language" title="언어" leading={<Icon name="language" />} items={languages} value={language} onValueChange={setLanguage} closeLabel="닫기" />,
+      ] },
+      { id: "sound", title: "소리와 진동", rows: <ListRow title="효과음" trailing={<Switch label="효과음" labelVisibility="hidden" checked={sounds} onCheckedChange={setSounds} />} /> },
+      { id: "notifications", title: "알림", rows: <ListRow title="답글과 메시지" trailing={<Switch label="답글과 메시지 알림" labelVisibility="hidden" checked={replies} onCheckedChange={setReplies} />} /> },
+      { id: "privacy", title: "개인정보", rows: <ListRow title="활동 상태 공개" description="대화 상대가 접속 중인지 볼 수 있어요" trailing={<Switch label="활동 상태 공개" labelVisibility="hidden" checked={activityVisible} onCheckedChange={setActivityVisible} />} /> },
+      { id: "support", title: "도움과 약관", rows: <ListRow title="도움말" leading={<Icon name="help" />} trailingAccessory="disclosure" onPress={() => setPanel("help")} /> },
   ];
-  return <HjmNativeProvider {...themeOverride}><SettingsScreen title="설정" exit={exit} state={state} stateAction={stateAction} profile={profile} sections={sections} />
+  return <HjmNativeProvider {...themeOverride}><SettingsScreen title="설정" exit={exit} state={state} stateAction={stateAction} sections={sections} footnote="앱 버전 1.0.0" />
     <Sheet open={panel !== null} onOpenChange={open => { if (!open) setPanel(null); }} title={panel ? titles[panel] : "설정"} closeLabel="닫기"
       // Sheet actions live in the pinned footer, not at the end of the scrolling body (sheet usage guide).
       {...(panel === "profile" ? { footer: <Button disabled={!draftName.trim()} onPress={() => { setName(draftName.trim()); setPanel(null); }}>저장</Button> } : {})}>

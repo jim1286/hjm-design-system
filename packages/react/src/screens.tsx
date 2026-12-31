@@ -33,6 +33,7 @@ import { useContentBelow } from "./internal/content-below.js";
 import { ScreenFooterContext } from "./internal/screen-footer.js";
 import { SurfaceFrameContext } from "./internal/surface-frame.js";
 import { Section, Stack, Text, VisuallyHidden } from "./layout.js";
+import { List } from "./advanced-display.js";
 import { ListRow, type ListRowProps } from "./display.js";
 import { classNames, useDesignProfileDefaults } from "./internal.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -72,7 +73,8 @@ export type ScreenLayoutProps = Readonly<{
   /** Center a product prompt in the available body without inventing a query state. */
   contentAlignment?: "start" | "center";
   /** Keep a product wallpaper supplied by the outer host visible. */
-  surface?: "default" | "transparent";
+  /** `grouped` sets carded groups off the page (groupedCanvas). */
+  surface?: "default" | "transparent" | "grouped";
   /** Explicit layout wins over the nearest design profile. */
   presentation?: DesignProfileScreenPresentation;
   /** @deprecated Screen headers no longer show supporting copy (2026-10-18). Move required guidance into body content. Retained until the next major API cleanup. */
@@ -171,7 +173,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
       : <Heading level={level} semanticLevel={1} id={id}>{title}</Heading>}{titleBadge}</Stack>
     : mark ? <div role="heading" aria-level={1} aria-label={title} style={{ display: "flex", justifyContent: justify === "center" ? "center" : "flex-start" }}>{mark}</div> : null;
   return <Element aria-labelledby={header || titleVisibility === "hidden" ? undefined : id} aria-label={header || titleVisibility === "hidden" ? title : undefined} data-content-inset={contentInset} data-presentation={presentation} className={classNames("hjm-screen", className)}
-    style={{ backgroundColor: surface === "transparent" || designProfile?.material.canvas ? "transparent" : undefined, "--hjm-screen-width": `${profileLayout?.maxWidth ?? recipe.maxWidth}px`, "--hjm-screen-padding": `${contentInset === "none" ? 0 : recipe.padding}px`, "--hjm-screen-gap": `${profileLayout?.gap ?? recipe.sectionGap}px`, "--hjm-screen-item-gap": `${recipe.itemGap}px`, "--hjm-screen-state-gap": `${recipe.stateGap}px`, "--hjm-screen-header-min": `${recipe.headerMinWidth}px`, ...layoutStyle } as React.CSSProperties}><SurfaceFrameContext.Provider value={null}><InitialFocusScope mode={initialFocus}>
+    style={{ backgroundColor: surface === "transparent" || designProfile?.material.canvas ? "transparent" : surface === "grouped" ? "var(--hjm-canvas-grouped, var(--hjm-color-bg))" : undefined, "--hjm-screen-width": `${profileLayout?.maxWidth ?? recipe.maxWidth}px`, "--hjm-screen-padding": `${contentInset === "none" ? 0 : recipe.padding}px`, "--hjm-screen-gap": `${profileLayout?.gap ?? recipe.sectionGap}px`, "--hjm-screen-item-gap": `${recipe.itemGap}px`, "--hjm-screen-state-gap": `${recipe.stateGap}px`, "--hjm-screen-header-min": `${recipe.headerMinWidth}px`, ...layoutStyle } as React.CSSProperties}><SurfaceFrameContext.Provider value={null}><InitialFocusScope mode={initialFocus}>
     {header ?? (showHeader ? headerAlignment === "center" ? <header className="hjm-screen__header" style={{ display: "grid", gridTemplateColumns: "minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr)", alignItems: "start", boxSizing: "border-box", minBlockSize: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, paddingBlock: compactHeader ? screenHeaderRecipe.compactPaddingVertical : screenHeaderRecipe.paddingVertical }}>
       {/* Equal side columns sized by their controls and a title-size (18) heading, matching Native's measured
           centered header (2026-10-17: the fixed 1:2:1 split with a level3 heading wrapped short titles). Controls keep
@@ -221,12 +223,20 @@ export function useScreenBodyScrollRoom(): Readonly<{ style: React.CSSProperties
   return { style: { marginInline: "calc(-1 * var(--hjm-screen-body-inline, 0px))", paddingInline: "var(--hjm-screen-body-inline, 0px)" } };
 }
 
-export type SettingsScreenSection = Readonly<{ id: string; title: string; description?: string; children: ReactNode }>;
-export type SettingsScreenProps = Omit<ScreenLayoutProps, "children" | "scroll"> & Readonly<{ profile?: ReactNode; sections: readonly SettingsScreenSection[] }>;
-export function SettingsScreen({ profile, sections, ...props }: SettingsScreenProps) {
+/**
+ * `rows`: the group's rows, drawn as one List card named by `title` (2026-12-31 user: the default settings page is laid out as
+ * Diairy's). Every product wrapped its groups in List itself, and a one-row group left bare stood off the carded ones.
+ * Pass a keyed array or siblings, not a fragment. `children` follow the card: a caption or a failure notice, or a group
+ * the product draws whole.
+ */
+export type SettingsScreenSection = Readonly<{ id: string; title: string; description?: string; rows?: ReactNode; children?: ReactNode }>;
+export type SettingsScreenProps = Omit<ScreenLayoutProps, "children" | "scroll"> & Readonly<{ profile?: ReactNode; sections: readonly SettingsScreenSection[];
+  /** One quiet line that ends the page after every group: the app version. */
+  footnote?: string }>;
+export function SettingsScreen({ profile, sections, footnote, ...props }: SettingsScreenProps) {
   // Keep semantic section headings while using the smaller settings label role.
-  return <ScreenLayout {...props}><Stack gap="md">{profile}{sections.map(section =>
-    <Section className="hjm-settings-section" key={section.id} title={<Text variant="label" emphasis="strong" tone="muted">{section.title}</Text>} description={section.description}>{section.children}</Section>)}</Stack></ScreenLayout>;
+  return <ScreenLayout surface={sections.some(section => section.rows) ? "grouped" : "default"} {...props}><Stack gap="md">{profile}{sections.map(section =>
+    <Section className="hjm-settings-section" key={section.id} title={<Text variant="label" emphasis="strong" tone="muted">{section.title}</Text>} description={section.description}>{section.rows ? <Stack gap="xs"><List label={section.title}>{section.rows}</List>{section.children}</Stack> : section.children}</Section>)}{footnote ? <Text variant="caption" tone="muted">{footnote}</Text> : null}</Stack></ScreenLayout>;
 }
 
 /** Conversation rows own their inset; products supply routing/data and the optional virtualized host.

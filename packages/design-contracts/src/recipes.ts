@@ -52,6 +52,8 @@ export {
   quickActionsRecipe,
   listRecipe,
   cardEdge,
+  groupedCanvas,
+  groupedCanvasShare,
   listRowRecipe,
   loadMoreRecipe,
   menuRecipe,

@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.17.1
-- 검토일: 2026-10-20
+- 검토일: 2026-12-31
 - 근거: [반복 화면 조합](../../screen-patterns.md), Web·Native `src/screens.tsx`·`src/screen-flows.tsx`; 기존 개별 지침을 새 규격으로 통합. 예제 스토리는 2026-10-06 사용자 승인으로 스토리북 배포([승인 기록](../../../../../docs/STORYBOOK_NAVIGATION.md#21-2026-10-06-전체-승격과-규격-확정)). 스토리북 배포는 API 게시가 아니다(`적용` 참고)
 - 스토리북: `배포/컴포넌트/레이아웃/설정 화면`, `배포/화면/설정/앱 설정`
 
@@ -49,11 +49,17 @@
 
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `sections` | `readonly { id: string; title: string; description?: string; children: ReactNode }[]` | 필수 | 각 항목을 설정 그룹 하나로 그린다. `id`는 안정적인 key |
+| `sections` | `readonly { id: string; title: string; description?: string; rows?: ReactNode; children?: ReactNode }[]` | 필수 | 각 항목을 설정 그룹 하나로 그린다. `id`는 안정적인 key. `rows`(개발 소스·미게시 2026-12-31)는 그룹의 행이며 `title`을 이름으로 하는 List 카드 하나에 담긴다. `children`은 카드 아래의 캡션·실패 안내나, 제품이 통째로 그리는 그룹이다 |
 | `profile` | `ReactNode` | 없음 | 섹션 위 프로필 영역 |
+| `footnote` | `string` | 없음 | 모든 그룹 뒤, 화면 맨 끝의 작은 글 한 줄. 앱 버전 자리다(개발 소스·미게시 2026-12-31) |
 | 나머지 | `ScreenLayout`과 같음(`children`·`scroll` 제외) | — | `title` 필수, `state`·`stateAction`·`notice`·`footer`·`header`·`exit`(헤더 시작 쪽 화면 나가기 아이콘)·`actions`·`contentInset`. 화면 전체가 스크롤한다 |
 
-두 플랫폼 모두 그룹 위의 별도 구분선과 카드 배경을 두지 않는다. 행 구분은 List·Switch의 계약을 따른다.
+**기본 구성은 `rows`다(2026-12-31).** 그룹마다 카드 하나이고, 행이 하나뿐인 그룹도 같은 카드라 시작선이 맞는다. 행은 key가 있는
+배열이나 형제로 넘기고 Fragment나 `Stack`으로 묶지 않는다(List가 직접 자식 사이에 구분선을 둔다). `rows` 안에 List를 다시 넣지 않는다.
+`children`만 쓰는 기존 그룹은 전과 같이 카드 없이 그대로 그려진다. 게시 전 버전을 쓰는 앱은 `children`에 `List`를 직접 두면 같은 모양이다.
+`rows`를 쓰는 화면의 바탕은 `ScreenLayout surface="grouped"`가 기본이다. `bg`와 카드(`surface`)가 같은 색인 테마에서만 브랜드 색조를 30% 섞어
+카드를 띄우고(`groupedCanvas`), 이미 다른 테마는 `bg` 그대로다. 상태 표시줄·하단 바를 그리는 바깥 틀도 같은 함수로 칠한다. `surface`를 직접 주면 그 값이 이긴다.
+그룹 위의 별도 구분선은 두지 않는다.
 
 ## 배치
 
@@ -94,4 +100,5 @@ Web의 의미 있는 section heading과 Native의 header 역할은 유지한다.
 ## 근거
 
 - SettingsScreen 도입: 2026-09-23 소비 감사에서 제품마다 같은 설정 화면을 직접 조립하고 있었다.
-- 그룹 위 구분선·카드 배경 없음, 그룹 이름 `Text label / strong / muted`: 2026-10-08 실제 설정 화면 재검토(Spint 실화면) — 일반 Section의 큰 제목과 상단 구분선이 설정 행보다 강하게 보였다.
+- 그룹 카드 `rows`: 2026-12-31 사용자 지시("HJM 기본 구성도 변경해줘", 다에리 설정처럼). 앱마다 그룹을 List로 직접 감쌌고 오늘야구는 감싸지 않아 평평한 행이 이어졌다. 2026-10-08의 "카드 배경 없음"을 대체한다. 기존 화면이 이중 카드가 되지 않도록 `children`은 자동으로 감싸지 않는다.
+- 그룹 위 구분선 없음, 그룹 이름 `Text label / strong / muted`: 2026-10-08 실제 설정 화면 재검토(Spint 실화면) — 일반 Section의 큰 제목과 상단 구분선이 설정 행보다 강하게 보였다.

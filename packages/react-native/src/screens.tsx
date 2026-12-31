@@ -6,7 +6,7 @@ import { withAlpha } from "@hjmds/design-contracts/colors";
 import type { ComponentRef } from "react";
 import { iconTileRecipe, resolveIconTileFillEdge, notificationRowRecipe as notificationRecipe, type IconTileArtwork, type IconTileFrame, type IconTileShape, type IconTileSize } from "@hjmds/design-contracts/screen-patterns";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
-import { cornerAccessoryPlacements, iconButtonRecipe, topBarRecipe, type CornerAccessoryPlacement } from "@hjmds/design-contracts/recipes";
+import { cornerAccessoryPlacements, groupedCanvas, iconButtonRecipe, topBarRecipe, type CornerAccessoryPlacement } from "@hjmds/design-contracts/recipes";
 import { resolveComposerLimit, type ComposerLengthFeedback } from "@hjmds/design-contracts/communication";
 import { Progress } from "./feedback.js";
 import { resolveDesignProfileScreen, type DesignProfileScreenPresentation } from "@hjmds/design-contracts/design-profile-layout";
@@ -57,7 +57,7 @@ import { ScreenRefreshContext, type ScreenRefreshState } from "./internal/slot-c
 import { InheritedTextColorContext } from "./internal/text-colors.js";
 import { Stack, Text } from "./primitives.js";
 import { Heading } from "./heading.js";
-import { ListRow, type ListRowProps } from "./data-display.js";
+import { List, ListRow, type ListRowProps } from "./data-display.js";
 import type { ListRowPrivateProps } from "./internal/list-row-private.js";
 import type { FieldPrivateProps } from "./internal/field-private.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
@@ -150,8 +150,8 @@ export type ScreenLayoutProps = Readonly<{
   contentInset?: ScreenContentInset;
   /** Center a product prompt in the available body without inventing a query state. */
   contentAlignment?: "start" | "center";
-  /** Keep a product wallpaper supplied by the outer host visible. */
-  surface?: "default" | "transparent";
+  /** `transparent` keeps a product wallpaper supplied by the outer host visible; `grouped` sets carded groups off the page (groupedCanvas). */
+  surface?: "default" | "transparent" | "grouped";
   /** Explicit layout wins over the nearest design profile. */
   presentation?: DesignProfileScreenPresentation;
   /** @deprecated Screen headers no longer show supporting copy (2026-10-18). Move required guidance into body content. Retained until the next major API cleanup. */
@@ -467,7 +467,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     },
     predict: (from, to) => -contentRoomLost(from, to),
   });
-  const canvas = surface === "transparent" || designProfile?.material.canvas ? "transparent" : colors.bg;
+  const canvas = surface === "transparent" || designProfile?.material.canvas ? "transparent" : surface === "grouped" ? groupedCanvas(colors) : colors.bg;
   // A transparent screen in a Sheet stands on the sheet's colour.
   const ground = canvas === "transparent" ? glideScope?.ground : canvas;
   const bodyGlide = useBodyGlideScope(glideScope !== null && !screenScrolls && !bodyFollows && !isCentered ? glideScope : null, contentRoomLost, ground);
@@ -590,17 +590,26 @@ export function useScreenBodyScrollRoom() {
   return { style: room.viewport, contentContainerStyle: room.content };
 }
 
-export type SettingsScreenSection = Readonly<{ id: string; title: string; description?: string; children: ReactNode }>;
-export type SettingsScreenProps = Omit<ScreenLayoutProps, "children" | "scroll"> & Readonly<{ profile?: ReactNode; sections: readonly SettingsScreenSection[] }>;
-export function SettingsScreen({ profile, sections, ...props }: SettingsScreenProps) {
+/**
+ * `rows`: the group's rows, drawn as one List card named by `title` (2026-12-31 user: the default settings page is laid out as
+ * Diairy's). Every product wrapped its groups in List itself, and a one-row group left bare stood off the carded ones.
+ * Pass a keyed array or siblings, not a fragment. `children` follow the card: a caption or a failure notice, or a group
+ * the product draws whole.
+ */
+export type SettingsScreenSection = Readonly<{ id: string; title: string; description?: string; rows?: ReactNode; children?: ReactNode }>;
+export type SettingsScreenProps = Omit<ScreenLayoutProps, "children" | "scroll"> & Readonly<{ profile?: ReactNode; sections: readonly SettingsScreenSection[];
+  /** One quiet line that ends the page after every group: the app version. */
+  footnote?: string }>;
+export function SettingsScreen({ profile, sections, footnote, ...props }: SettingsScreenProps) {
   // Settings group labels are subordinate to the screen title. Generic Section uses
   // editorial headings, which overwhelmed ordinary rows in Spint (2026-10-08 QA).
-  return <ScreenLayout {...props}><Stack gap="md">{profile}{sections.map(section =>
+  return <ScreenLayout surface={sections.some(section => section.rows) ? "grouped" : "default"} {...props}><Stack gap="md">{profile}{sections.map(section =>
     <Stack key={section.id} gap="xs">
       <Text variant="label" emphasis="strong" tone="muted" accessibilityRole="header">{section.title}</Text>
       {section.description ? <Text variant="caption" tone="muted">{section.description}</Text> : null}
+      {section.rows ? <List label={section.title}>{section.rows}</List> : null}
       {section.children}
-    </Stack>)}</Stack></ScreenLayout>;
+    </Stack>)}{footnote ? <Text variant="caption" tone="muted">{footnote}</Text> : null}</Stack></ScreenLayout>;
 }
 
 /** Conversation rows own their inset; products supply routing/data and the optional virtualized host.

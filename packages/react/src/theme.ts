@@ -35,6 +35,7 @@ import { buttonRecipe, fieldRecipe, resolveButtonColors, resolveButtonEdgeOverha
 import {
   bottomNavigationRecipe,
   cardEdge,
+  groupedCanvas,
   chipRecipe,
   iconButtonRecipe,
   resolveIconButtonBadgeOffset,
@@ -155,6 +156,7 @@ export function createHjmThemeStyle(
   }
   // A `surface` card on a canvas of the same colour draws its hairline; on a grey grouped canvas none (cardEdge, 2026-12-09).
   // Inside an elevated overlay the ground is always `surface`, so those rules use `--hjm-color-border` directly.
+  style["--hjm-canvas-grouped"] = groupedCanvas(palette.theme);
   style["--hjm-card-edge"] = cardEdge(palette.theme.surface, palette.theme.bg, palette.theme.border) ?? "transparent";
   // State fills and quiet outlines read the active palette, so a product theme tints them (2026-12-23).
   style["--hjm-color-interaction-hover"] = resolveColorReference(semanticColors.interaction.hover, palette);
