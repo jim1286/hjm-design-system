@@ -47,6 +47,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [AuthScreenLayout](components/auth-screen-layout.md) | 레이아웃 | 로그인·가입 진입 화면의 배치에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Avatar](components/avatar.md) | 데이터 표시 | 사람·계정을 사진 또는 이니셜로 나타낼 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Badge](components/badge.md) | 데이터 표시 | 항목의 상태나 분류를 짧은 글자 하나로 붙일 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
+| [Barcode](components/barcode.md) | 데이터 표시 | 상품 번호나 회원 번호를 **매장 스캐너가 읽는 막대**로 보일 때 쓴다. | 미게시(2.10.3 이후) | Native | 개별 API 계약 참조 | 배포 |
 | [BezierEditor](components/bezier-editor.md) | 구성/직접 조작과 모션 | CSS `cubic-bezier` 이징 네 좌표를 슬라이더로 편집하고 곡선과 움직임 미리 보기를 함께 보여 줄 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [BottomCTA](components/bottom-cta.md) | 동작 | 화면의 결론 행동(저장·다음·결제·가입)을 본문 아래 하단 영역에 둘 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [BottomInfo](components/bottom-info.md) | 상태와 알림 | 주 행동 아래에 늘 붙어 있는 작은 조건 문장에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
@@ -117,7 +118,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [FollowProfileCard](components/follow-profile-card.md) | 구성/정보 표시 | 프로필 카드에서 팔로우·팔로잉 전환과 팔로워 수를 실제 mutation 결과와 함께 보여 줄 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Form](components/form.md) | 입력 | 여러 Field를 한 화면에 쌓고 한 번에 제출할 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Grid](components/grid.md) | 레이아웃 | 카드·타일처럼 같은 모양의 자식을 창 크기에 따라 열 수를 바꿔 배치할 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
-| [Handwriting](components/handwriting.md) | 데이터 표시 | 일기 한 줄·편지·카드 문구처럼 **사람이 쓴 글**을 손글씨로 보일 때 쓴다. | 미게시(2.10.3 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [Handwriting](components/handwriting.md) | 데이터 표시 | 일기 한 줄, 편지, 축하 카드, 오늘의 문장처럼 **사람이 쓴 글**을 보일 때 쓴다. | 미게시(2.10.3 이후) | Native | 개별 API 계약 참조 | 배포 |
 | [Heading](components/heading.md) | 글자와 아이콘 | 자리를 모르는 제목 글자 하나가 필요할 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [HistogramExplorer](components/histogram-explorer.md) | 구성/정보 표시 | 실제 관측값 배열의 분포를 동폭 구간 막대로 보여 주고, 사용자가 구간 수를 바꿔 볼 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Icon](components/icon.md) | 글자와 아이콘 | HJM semantic 이름(`search`, `back`, `chevronEnd`, `notifications` 등 48개)으로 고르는 그림 기호에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
@@ -145,6 +146,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [ListMotion](components/list-motion.md) | 데이터 표시 | 사용자가 짧은 목록에서 한 줄을 넣거나 빼거나 순서를 바꿨을 때 나머지 줄이 새 자리로 미끄러지게 한다(타순, 저장한 장소). 데이터는 바로 바뀌고 그림만 따라간다. | 2.10.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ListRow](components/list-row.md) | 데이터 표시 | 목록의 한 줄에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [LoadMore](components/load-more.md) | 탐색 | 이미 그린 항목을 그대로 둔 채 목록 끝에서 다음 페이지를 요청하는 footer에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
+| [MarqueeText](components/marquee-text.md) | 글자와 아이콘 | 곡 제목·공지 한 줄처럼 **칸보다 긴 한 줄**을 다 보여야 하는데 줄을 늘릴 수 없을 때 쓴다. | 미게시(2.10.3 이후) | Native | 개별 API 계약 참조 | 배포 |
 | [Masonry](components/masonry.md) | 레이아웃 | 높이가 서로 다른 카드(사진 피드, 핀보드, 갤러리)를 여러 열에 빈틈없이 쌓을 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [MediaSelectionScreen](components/media-selection-screen.md) | 레이아웃 | 고른 사진·영상을 큰 썸네일 격자로 보여 주고, 각 항목의 업로드 상태·재시도·취소·순서 이동·삭제와 "추가"·"완료" 행동을 한 화면에 묶을 때 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [MediaTransport](components/media-transport.md) | 구성/직접 조작과 모션 | 제품의 실제 오디오·영상 엔진에 재생·일시 정지·유한 길이 탐색 제어를 붙일 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
@@ -154,7 +156,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [MessageComposer](components/message-composer.md) | 입력 | 채팅·DM·댓글 입력창에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [ModerationScreen](components/moderation-screen.md) | 레이아웃 | 게시물·댓글·사용자 **신고** 화면에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [NestedKeyboardOwnersContext](components/nested-keyboard-owners-context.md) | — | 제품이 `useKeyboardAvoidanceHost`로 키보드 대응 영역을 직접 만들 때, 그 hook이 돌려준 `nestedOwners`를 이 context로 안쪽에 제공한다. | 2.9.0 | Native | 개별 API 계약 참조 | 배포 |
-| [NodeDiagram](components/node-diagram.md) | 데이터 표시 | 가계도·조직도·순서도처럼 **누가 누구 아래인지, 무엇 다음이 무엇인지**를 상자와 선으로 보일 때 쓴다. 자리는 부품이 정한다. | 미게시(2.10.3 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [NodeDiagram](components/node-diagram.md) | 데이터 표시 | 가계도·조직도·순서도처럼 **누가 누구 아래인지, 무엇 다음이 무엇인지**를 상자와 선으로 보일 때 쓴다. | 미게시(2.10.3 이후) | Native | 개별 API 계약 참조 | 배포 |
 | [Notice](components/notice.md) | 상태와 알림 | 저장된 항목·폼 안의 작은 성공 상태는 `appearance="status"`(1.37.0)를 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [NotificationInboxScreen](components/notification-inbox-screen.md) | 레이아웃 | 알림함 화면 전체 틀에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [NotificationItem](components/notification-item.md) | 데이터 표시 | 알림함의 알림 한 행에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
@@ -191,8 +193,9 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [ReplyMessage](components/reply-message.md) | 구성/입력과 작성 | 대화 타임라인의 메시지에 실제 메시지 id를 묶은 답장 동작을 붙일 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Result](components/result.md) | 상태와 알림 | 사용자 행동 뒤 흐름이 **끝난** 화면에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [RevealText](components/reveal-text.md) | — | **뽑기·추첨 결과**(점심 메뉴, 팀 나누기, 오늘의 질문)를 보일 때 후보 글자가 잠깐 깜빡이며 느려지다 결과에서 멈추게 한다. | 2.10.0 | Native | 개별 API 계약 참조 | 배포 |
+| [RulerPicker](components/ruler-picker.md) | 입력 | 키·몸무게·온도처럼 **눈금자를 밀어** 값을 고를 때 쓴다. | 미게시(2.10.3 이후) | Native | 개별 API 계약 참조 | 배포 |
 | [SavedItemsScreen](components/saved-items-screen.md) | 화면/콘텐츠 | 저장한 이미지·게시물을 컬렉션 표지 → 사진 격자 → 상세 순서로 탐색할 때 쓴다. | 1.17.1 | Web · Native | 개별 API 계약 참조 | 배포 |
-| [SceneBackdrop](components/scene-backdrop.md) | 시각 효과 | 비·눈·별·물결·방울·낙엽·꽃잎이 **천천히 움직이는 배경**을 이름으로 골라 내용 뒤에 깐다. | 미게시(2.10.3 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [SceneBackdrop](components/scene-backdrop.md) | 시각 효과 | 수면·명상·날씨·계절 화면처럼 **장면이 화면의 분위기인 곳**에서 내용 뒤에 천천히 움직이는 그림을 깐다. | 미게시(2.10.3 이후) | Native | 개별 API 계약 참조 | 배포 |
 | [ScratchReveal](components/scratch-reveal.md) | 입력 | 덮개를 손가락으로 **문질러 벗겨서** 아래 내용을 보는 자리에 쓴다. | 미게시(2.10.3 이후) | Native | 개별 API 계약 참조 | 배포 |
 | [ScreenLayout](components/screen-layout.md) | 레이아웃 | 한 라우트 화면의 뼈대가 필요할 때 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [SearchField](components/search-field.md) | 입력 | 목록·화면 안에서 검색어를 입력받을 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |

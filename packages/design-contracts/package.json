@@ -595,6 +595,24 @@
       "import": "./dist/piece-board.js",
       "default": "./dist/piece-board.js"
     },
+    "./components/barcode": {
+      "types": "./dist/barcode.d.ts",
+      "react-native": "./dist/barcode.js",
+      "import": "./dist/barcode.js",
+      "default": "./dist/barcode.js"
+    },
+    "./components/ruler-picker": {
+      "types": "./dist/ruler-picker.d.ts",
+      "react-native": "./dist/ruler-picker.js",
+      "import": "./dist/ruler-picker.js",
+      "default": "./dist/ruler-picker.js"
+    },
+    "./components/marquee-text": {
+      "types": "./dist/marquee-text.d.ts",
+      "react-native": "./dist/marquee-text.js",
+      "import": "./dist/marquee-text.js",
+      "default": "./dist/marquee-text.js"
+    },
     "./components/handwriting": {
       "types": "./dist/handwriting.d.ts",
       "react-native": "./dist/handwriting.js",

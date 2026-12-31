@@ -797,7 +797,7 @@ async function checkRenderer(renderer) {
     // Lucide became the only icon source (user instruction 2026-11-05): core controls draw their marks with them, so
     // the manifest no longer marks them optional and this gate treats them like react-native itself.
     // ./overlay-region opts into react-native-teleport (contained overlays, 2026-12-08).
-    const optionalEntries = new Set(["./design-profile", "./avatar-blobatar-motion", "./progressive-blur", "./effect-surface", "./icon-lucide", "./avatar-blobatar", "./sortable", "./swipe-actions", "./content-transition", "./carousel-motion", "./celebration", "./screen-transition", "./qr-code", "./node-diagram", "./scene-backdrop", "./thinking-orb", "./toast-liquid", "./statistic-motion", "./menu-morph", "./image-viewer", "./keyboard-controller", "./sheet-gesture", "./context-menu-native", "./overlay-region"]);
+    const optionalEntries = new Set(["./design-profile", "./avatar-blobatar-motion", "./progressive-blur", "./effect-surface", "./icon-lucide", "./avatar-blobatar", "./sortable", "./swipe-actions", "./content-transition", "./carousel-motion", "./celebration", "./screen-transition", "./qr-code", "./barcode", "./node-diagram", "./scene-backdrop", "./thinking-orb", "./toast-liquid", "./statistic-motion", "./menu-morph", "./image-viewer", "./keyboard-controller", "./sheet-gesture", "./context-menu-native", "./overlay-region"]);
     const compositionPeers = renderer.packageName === "@hjmds/react"
       ? { "./social-compositions": ["@number-flow/react"], "./toggle-feedback": ["@number-flow/react"], "./drawing-editor": ["lucide-react"] }
       // ./swipe-deck drags its top card with the Gesture Handler builder on Reanimated (2026-12-08 HJM extension design §1-2).

@@ -450,6 +450,9 @@ export const publicExportEntries = {
   MorphingMenu: [
     "./menu-morph"
   ],
+  MultiDateCalendar: [
+    "./calendar"
+  ],
   NativeSelect: [
     "./forms"
   ],

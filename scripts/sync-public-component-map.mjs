@@ -99,6 +99,11 @@ const supplemental = new Set([
   // 2026-12-31 Utilverse parts, Native Beta, own subpath: Handwriting (what a person wrote, in a 3.2 MB face only its users
   // carry; Text is the interface).
   "Handwriting",
+  // 2026-12-31 Utilverse parts, Native Beta, own subpaths: Barcode (bars a till scans; QRCode is for a phone camera),
+  // RulerPicker (one value slid under a needle; Slider is approximate), MarqueeText (a long line that passes).
+  "Barcode",
+  "MarqueeText",
+  "RulerPicker",
   // 2026-12-23 redesign, Beta, own subpaths: ProportionBar (one total split into parts; Progress is one value, BarChart has
   // axes), JourneyProgress (a traveller on a line, guessed or observed), RefreshingContent, and the compositions SheetSteps,
   // CompletionScreen and ListMotion/ListMotionRow (SortableCollection owns dragging).

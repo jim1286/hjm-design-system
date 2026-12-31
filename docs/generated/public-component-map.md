@@ -4,7 +4,7 @@
 
 ## @hjmds/react
 
-고유 공개 컴포넌트 및 provider 이름 260개. 재노출된 이름은 한 번만 센다.
+고유 공개 컴포넌트 및 provider 이름 261개. 재노출된 이름은 한 번만 센다.
 
 | 공개 API | 계약 | 역할 | import 경로 |
 | --- | --- | --- | --- |
@@ -156,6 +156,7 @@
 | ModerationForm | ModerationScreen | companion-or-alternative | ./screen-flows |
 | ModerationScreen | ModerationScreen | canonical | ./screen-flows |
 | MorphingMenu | Menu | optional-extension | ./menu-morph |
+| MultiDateCalendar | Calendar | companion-or-alternative | root, ./calendar |
 | NativeSelect | Select | companion-or-alternative | root, ./forms |
 | NavigationBar | TopBar | companion-or-alternative | ./navigation-bar |
 | Notice | Notice | canonical | root, ./feedback |
@@ -271,7 +272,7 @@
 
 ## @hjmds/react-native
 
-고유 공개 컴포넌트 및 provider 이름 277개. 재노출된 이름은 한 번만 센다.
+고유 공개 컴포넌트 및 provider 이름 281개. 재노출된 이름은 한 번만 센다.
 
 | 공개 API | 계약 | 역할 | import 경로 |
 | --- | --- | --- | --- |
@@ -294,6 +295,7 @@
 | Avatar | Avatar | canonical | root, ./data-display |
 | Badge | Badge | canonical | root, ./data-display |
 | BarChart | Chart | companion-or-alternative | ./chart |
+| Barcode | 별도 보조 기능 | supplemental | ./barcode |
 | BezierEditor | 별도 보조 기능 | supplemental | ./authoring-tools |
 | BottomCTA | BottomCTA | canonical | root, ./actions, ./bottom-cta |
 | BottomInfo | BottomInfo | canonical | root, ./bottom-info |
@@ -419,6 +421,7 @@
 | ListRow | ListRow | canonical | root, ./data-display |
 | ListSeparator | List | companion-or-alternative | root, ./data-display |
 | LoadMore | LoadMore | canonical | root, ./navigation, ./top-bar |
+| MarqueeText | 별도 보조 기능 | supplemental | ./marquee-text |
 | Masonry | Masonry | canonical | ./masonry |
 | MatrixTable | DataTable | companion-or-alternative | ./data-table |
 | MediaAlbumPageStatus | ChatMessage | companion-or-alternative | ./screens |
@@ -430,6 +433,7 @@
 | MessageComposer | MessageComposer | canonical | ./screens |
 | ModerationForm | ModerationScreen | companion-or-alternative | ./screen-flows |
 | ModerationScreen | ModerationScreen | canonical | ./screen-flows |
+| MultiDateCalendar | Calendar | companion-or-alternative | root, ./calendar |
 | NativeContextMenu | ContextMenu | optional-extension | ./context-menu-native |
 | NavigationBar | TopBar | companion-or-alternative | ./navigation-bar |
 | NestedKeyboardOwnersContext | 별도 보조 기능 | supplemental | ./keyboard |
@@ -477,6 +481,7 @@
 | ReplyMessage | 별도 보조 기능 | supplemental | ./communication |
 | Result | Result | canonical | root, ./feedback |
 | RevealText | 별도 보조 기능 | supplemental | ./content-transition |
+| RulerPicker | 별도 보조 기능 | supplemental | ./ruler-picker |
 | SavedItemsScreen | 별도 보조 기능 | supplemental | ./saved-items |
 | ScatterChart | Chart | companion-or-alternative | ./chart |
 | SceneBackdrop | 별도 보조 기능 | supplemental | ./scene-backdrop |

@@ -59,6 +59,9 @@ export const publicExportEntries = {
   BarChart: [
     "./chart"
   ],
+  Barcode: [
+    "./barcode"
+  ],
   BezierEditor: [
     "./authoring-tools"
   ],
@@ -444,6 +447,9 @@ export const publicExportEntries = {
     "./top-bar",
     "./navigation"
   ],
+  MarqueeText: [
+    "./marquee-text"
+  ],
   Masonry: [
     "./masonry"
   ],
@@ -477,6 +483,9 @@ export const publicExportEntries = {
   ],
   ModerationScreen: [
     "./screen-flows"
+  ],
+  MultiDateCalendar: [
+    "./calendar"
   ],
   NativeContextMenu: [
     "./context-menu-native"
@@ -621,6 +630,9 @@ export const publicExportEntries = {
   ],
   RevealText: [
     "./content-transition"
+  ],
+  RulerPicker: [
+    "./ruler-picker"
   ],
   SavedItemsScreen: [
     "./saved-items"

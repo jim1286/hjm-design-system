@@ -846,6 +846,19 @@
     },
     {
       "subpath": ".",
+      "name": "MultiDateCalendar",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
       "name": "Notice",
       "presentation": "none",
       "optionalPeers": [],
@@ -1883,6 +1896,19 @@
       }
     },
     {
+      "subpath": "./barcode",
+      "name": "Barcode",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./bottom-cta",
       "name": "BottomCTA",
       "presentation": "none",
@@ -1986,6 +2012,19 @@
     {
       "subpath": "./calendar",
       "name": "CalendarFoldHeader",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./calendar",
+      "name": "MultiDateCalendar",
       "presentation": "none",
       "optionalPeers": [],
       "takesAddress": false,
@@ -3493,6 +3532,19 @@
       }
     },
     {
+      "subpath": "./handwriting",
+      "name": "hjmHandwritingFonts",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./heading",
       "name": "Heading",
       "presentation": "none",
@@ -4243,6 +4295,19 @@
     {
       "subpath": "./list-motion",
       "name": "ListMotionRow",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./marquee-text",
+      "name": "MarqueeText",
       "presentation": "none",
       "optionalPeers": [],
       "takesAddress": false,
@@ -5044,6 +5109,19 @@
     {
       "subpath": "./refreshing-content",
       "name": "RefreshingContent",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./ruler-picker",
+      "name": "RulerPicker",
       "presentation": "none",
       "optionalPeers": [],
       "takesAddress": false,
