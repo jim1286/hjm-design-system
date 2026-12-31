@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Animated, Keyboard, Platform } from "react-native";
+import { Animated, Keyboard, Platform, TextInput } from "react-native";
 import { afterEach, expect, it, vi } from "vitest";
 import { Dialog, AlertDialog } from "../src/overlays.js";
 import { HjmNativeProvider } from "../src/provider.js";
@@ -40,6 +40,21 @@ it("uses current keyboard metrics on open and measured modal height after Androi
   expect(positioner().props.style.paddingBottom).toBe(200 + spacing.md);
   act(() => layer().props.onLayout({ nativeEvent: { layout: { height: 400 } } }));
   expect(positioner().props.style.paddingBottom).toBe(spacing.md);
+  dismiss.mockRestore();
+});
+
+it("does not open on the keyboard of the field it has just blurred", () => {
+  // The keyboard still answers metrics() while it goes down.
+  const dismiss = vi.spyOn(Keyboard, "dismiss").mockImplementation(() => undefined);
+  const before = Object.getOwnPropertyDescriptor(TextInput, "State");
+  Object.defineProperty(TextInput, "State", { configurable: true, value: { currentlyFocusedInput: () => ({}) } });
+  keyboard.__emit("keyboardDidShow", 200);
+  act(() => { renderer = create(tree("dialog")); });
+  expect(positioner().props.style.paddingBottom).toBe(spacing.md);
+  // A field of its own that takes it over lifts it.
+  act(() => keyboard.__emit("keyboardDidShow", 200));
+  expect(positioner().props.style.paddingBottom).toBe(200 + spacing.md);
+  if (before) Object.defineProperty(TextInput, "State", before); else Reflect.deleteProperty(TextInput, "State");
   dismiss.mockRestore();
 });
 

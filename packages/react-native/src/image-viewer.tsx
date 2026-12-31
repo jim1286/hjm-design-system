@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Image, Platform, View, useWindowDimensions, type ModalProps } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -9,6 +9,7 @@ import { Spinner } from "./internal/spinner.js";
 import { OverlayPresenter, type OverlayPresenterProps } from "./internal/overlay-containment.js";
 import { useParkedQuestions } from "./internal/overlay-nesting.js";
 import { useOverlayGate } from "./internal/overlay-gate.js";
+import { useViewerDismissal, type ImageViewerDismissDetail } from "./internal/viewer-dismissal.js";
 import { useOverlayContainment } from "./internal/overlay-region-context.js";
 import { WindowStatusBar } from "./internal/window-status-bar.js";
 import { Button, IconButton } from "./actions.js";
@@ -61,6 +62,12 @@ export type ImageViewerProps = {
   /** Per mounted image, including offscreen pages. Not an export approval or visibility proof. */
   onImageStatusChange?: (event: ImageViewerImageStatusEvent) => void;
   onClose: () => void;
+  /**
+   * The viewer is gone from the screen; called once for each closing, as Sheet `onDismissComplete`. Focus a field or open
+   * another overlay here, not in `onClose`: its window is still up then. Keep the viewer rendered with `open={false}`, or
+   * there is nothing left to tell. `left`: another screen is in front by now, so clean up only.
+   */
+  onDismissComplete?: (detail: ImageViewerDismissDetail) => void;
   /** Called once as the viewer opens, or starts over with other photos, with the photo it starts at; then whenever the photo changes. */
   onIndexChange?: (index: number) => void;
   safeAreaInsets: { top: number; bottom: number; left?: number; right?: number };
@@ -129,7 +136,7 @@ function validateImageViewer(props: ImageViewerProps) {
  * (useOverlayWindow), and could stay over the next screen with nothing in it.
  */
 export function ImageViewer(props: ImageViewerProps) {
-  const { shown } = useOverlayGate({ open: props.open, notifyLeave: () => props.onClose() });
+  const { shown, capture } = useOverlayGate({ open: props.open, notifyLeave: () => props.onClose() });
   if (shown) validateImageViewer(props);
   const [view, setView] = useState({ up: shown, mounted: shown, visit: 0 });
   // Opened again on its way down, it waits for the old window.
@@ -140,7 +147,8 @@ export function ImageViewer(props: ImageViewerProps) {
   // question opened from it is closed by the same owner, and frozen it would never hear of it.
   const last = useRef(props);
   if (current.up) last.current = props;
-  const down = useCallback(() => setView(previous => previous.up ? previous : { ...previous, mounted: false }), []);
+  const down = useViewerDismissal({ open: props.open, shown, up: current.up, mounted: current.mounted, capture, onDismissComplete: props.onDismissComplete,
+    unmount: () => setView(previous => previous.up ? previous : { ...previous, mounted: false }) });
   const closing = current.mounted && !current.up;
   // Kept here, not by the window: that one goes with the viewer, and a question opened from `actions` may outlive it.
   const parked = useParkedQuestions(current.up);

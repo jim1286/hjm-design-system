@@ -1,5 +1,5 @@
 import type { ComponentRef } from "react";
-import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { createContext, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions, type GestureResponderEvent, type ViewStyle } from "react-native";
 import { control, glyph, resolveScrim } from "@hjmds/design-contracts/foundations";
 import { chatMessageRecipe, holdMenuRecipe, screenPatternRecipe, type ChatReactionSummaryItem } from "@hjmds/design-contracts/screen-patterns";
@@ -34,14 +34,44 @@ type Props = ReactionPickerProps & Readonly<{ closeLabel: string; menuAction?: R
   previewSurface?: boolean;
   /** The option two quick taps on the content give; it only adds. */
   doubleTapValue?: string;
+  /** The content's photos carry the hold, the double tap and the menu's accessibility action themselves, so no ⋮ button is drawn. */
+  mediaHold?: boolean;
   /** Hangs on the content's lower edge without taking height. `null` keeps its place, so the content is not remounted when one comes. */
   attachment?: ReactNode;
   menuRef?: Ref<MessageReactionsHandle> }>;
-/** The platforms' own double-tap window. */
-const DOUBLE_TAP_MS = 300;
+/** True inside the hold menu's preview, a second copy of the content that is only looked at. */
+export const HoldMenuPreviewContext = createContext(false);
+
+/**
+ * A press on something that opens, inside content that also takes a double tap: it opens once the double-tap window has
+ * passed without a second tap. Taps that go on after the second one open nothing. Without `react` it opens at once.
+ */
+export function useHeldTap(react: (() => void) | undefined) {
+  const waiting = useRef<Readonly<{ timer: ReturnType<typeof setTimeout>; open: (() => void) | undefined }> | null>(null);
+  const reacted = useRef(false);
+  const drop = () => { if (waiting.current) clearTimeout(waiting.current.timer); waiting.current = null; };
+  useEffect(() => drop, []);
+  const wait = (open: (() => void) | undefined, ms: number) => {
+    drop();
+    waiting.current = { open, timer: setTimeout(() => { waiting.current = null; open?.(); }, ms) };
+  };
+  return {
+    /** A finger is down again: until it is known for a tap or a hold, nothing may open under it. */
+    press() { if (waiting.current) wait(waiting.current.open, screenPatternRecipe.reactionHoldMs + chatMessageRecipe.doubleTapMs); },
+    tap(open: (() => void) | undefined) {
+      if (!react) { open?.(); return; }
+      const first = waiting.current === null;
+      if (first) reacted.current = false;
+      else if (!reacted.current) { reacted.current = true; react(); }
+      wait(first ? open : undefined, chatMessageRecipe.doubleTapMs);
+    },
+    /** It became a hold: the tap before it opens nothing. */
+    drop,
+  };
+}
 
 /** Core RN composition: no optional context-menu/Expo dependency enters the screens subpath. */
-export function MessageReactions({ children, closeLabel, replyAction, menuAction, menuTitle, menuActions = [], reportAction, interactiveContent=false, align = "start", previewSurface = false, doubleTapValue, attachment, menuRef, ...picker }: Props) {
+export function MessageReactions({ children, closeLabel, replyAction, menuAction, menuTitle, menuActions = [], reportAction, interactiveContent=false, align = "start", previewSurface = false, doubleTapValue, mediaHold = false, attachment, menuRef, ...picker }: Props) {
   // Reply leads and report trails; legacy single menuAction keeps its place before report.
   const rows: MessageMenuAction[] = [
     ...(replyAction ? [{ id: "reply", ...replyAction }] : []),
@@ -133,7 +163,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   useImperativeHandle(menuRef, () => ({ open: () => { if (!picker.disabled) openAt(height / 2); } }), [picker.disabled, height, windowWidth]);
   const lastTap = useRef(0);
   const onTap = (time: number) => {
-    const second = time - lastTap.current <= DOUBLE_TAP_MS;
+    const second = time - lastTap.current <= chatMessageRecipe.doubleTapMs;
     lastTap.current = second ? 0 : time;
     if (second && picker.value !== doubleTapValue) picker.onValueChange(doubleTapValue!);
   };
@@ -165,7 +195,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
     {/* An interactive album must keep its own page buttons in the AX tree. A separate menu target
         preserves reaction/reply access instead of merging the whole album into one button. */}
     {/* Match the comment menu's vertical dots (2026-10-25 user decision): the same Lucide EllipsisVertical, independent of font metrics. */}
-    {interactiveContent?<IconButton label={picker.label} tone="ghost" size="small" disabled={picker.disabled??false} onPress={()=>openAt(height / 2)} accessibilityActions={replyAction&&!replyAction.disabled?[{name:"reply",label:replyAction.label}]:[]} onAccessibilityAction={event=>{if(event.nativeEvent.actionName==="reply"&&replyAction&&!replyAction.disabled)replyAction.onPress();}}><LucideGlyph icon={EllipsisVertical} size={glyph.sm} color={resolveIconButtonPresentation("ghost",palette).content}/></IconButton>:null}
+    {interactiveContent&&!mediaHold?<IconButton label={picker.label} tone="ghost" size="small" disabled={picker.disabled??false} onPress={()=>openAt(height / 2)} accessibilityActions={replyAction&&!replyAction.disabled?[{name:"reply",label:replyAction.label}]:[]} onAccessibilityAction={event=>{if(event.nativeEvent.actionName==="reply"&&replyAction&&!replyAction.disabled)replyAction.onPress();}}><LucideGlyph icon={EllipsisVertical} size={glyph.sm} color={resolveIconButtonPresentation("ghost",palette).content}/></IconButton>:null}
     <WindowModal visible={open} transparent statusBarTranslucent animationType={environment.reducedMotion ? "none" : "fade"}
       onRequestClose={close} onDismiss={() => { restore(); runQueuedAction(); }} onShow={() => { if (open) { setPresented(true); focusPicker(); } }}>
       <OverlayGround><View style={{ flex: 1 }}>
@@ -188,7 +218,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
             {/* On a surface of its own the preview stands on the page colour, whatever the thread itself stood on. */}
             <View style={{ maxHeight: previewRoom, ...(previewHeight > previewRoom ? { overflow: "hidden", borderRadius: previewSurface ? 0 : chatMessageRecipe.bubbleRadius } : {}) }}>
               <View testID="hjm-hold-menu-preview" onLayout={event => { const next = event.nativeEvent.layout.height; setPreviewHeight(held => steadySize(held, next)); }}>
-                {asDeclared(previewSurface ? <RaisedSurfaceContext.Provider value={false}>{children}</RaisedSurfaceContext.Provider> : children)}
+                <HoldMenuPreviewContext.Provider value={true}>{asDeclared(previewSurface ? <RaisedSurfaceContext.Provider value={false}>{children}</RaisedSurfaceContext.Provider> : children)}</HoldMenuPreviewContext.Provider>
               </View>
             </View>
           </View>

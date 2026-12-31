@@ -4255,6 +4255,15 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-chat-message__media-item > img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
 button.hjm-chat-message__media-item { cursor: pointer; }
 button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm-color-focus, currentColor); outline-offset: -2px; }
+/* Photos as overlapping cards (mediaLayout="stack", 2026-12-31): places and sizes inline from chatMessageRecipe.mediaStack. */
+.hjm-chat-message__stack { position: relative; max-inline-size: 100%; touch-action: pan-y; }
+.hjm-chat-message__stack-card { position: absolute; inset-block-start: 0; inset-inline-start: 0; box-sizing: border-box; overflow: hidden; pointer-events: none; border: var(--hjm-chat-media-gap) solid var(--hjm-color-bg); border-radius: var(--hjm-chat-bubble-radius); background: var(--hjm-color-bg); transition: transform var(--hjm-motion-normal, 200ms) ease-out, opacity var(--hjm-motion-normal, 200ms) ease-out; }
+.hjm-chat-message__stack-card > img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.hjm-chat-message__stack-face { position: absolute; inset-block-start: 0; inset-inline-start: 0; margin: 0; padding: 0; border: 0; border-radius: var(--hjm-chat-bubble-radius); background: none; }
+button.hjm-chat-message__stack-face { cursor: pointer; }
+.hjm-chat-message__stack-face:focus-visible { outline: 2px solid var(--hjm-color-focus, currentColor); outline-offset: -2px; }
+/* A hold on a photo opens the message menu, so the browser's own image menu and selection stay out of it. */
+.hjm-chat-message__stack, [data-media-hold] .hjm-chat-message__media-item { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* Paged media album (2026-10-18, mediaAlbumRecipe): one mounted page in the host's media width, counter row below. */
 .hjm-media-album { display: flex; flex-direction: column; max-inline-size: 100%; }
 .hjm-media-album__page { position: relative; display: block; inline-size: 100%; overflow: hidden; padding: 0; border: 0; background: transparent; }
@@ -4331,6 +4340,7 @@ button.hjm-chat-message__media-item:focus-visible { outline: 2px solid var(--hjm
 .hjm-message-composer__quick-item:disabled { opacity: 0.5; cursor: default; }
 .hjm-message-composer__trailing { display: inline-grid; place-items: center; }
 .hjm-message-composer__trailing > * { grid-area: 1 / 1; }
+.hjm-message-composer__visible[data-persistent] { display: flex; align-items: center; }
 
 .hjm-message-composer__reply-card { display: flex; flex-direction: column; gap: var(--hjm-space-sm); }
 /* The card grows outward from the input, which keeps the width it had before the reply (2026-12-23). A spread shadow,

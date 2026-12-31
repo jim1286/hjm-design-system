@@ -11,6 +11,9 @@ export type SheetScrollViewProps = ScrollViewProps & Readonly<{
 const horizontalMarginKeys = ["marginHorizontal", "marginLeft", "marginRight", "marginStart", "marginEnd"] as const;
 const wrapperLayoutKeys = ["flex", "flexGrow", "flexBasis", ...horizontalMarginKeys] as const;
 type WrapperLayout = Pick<ViewStyle, (typeof wrapperLayoutKeys)[number]>;
+// How the content container places its children, which are the pinned view's once there is one.
+const childLayoutKeys = ["gap", "rowGap", "columnGap", "alignItems", "justifyContent"] as const;
+type ChildLayout = Pick<ViewStyle, (typeof childLayoutKeys)[number]>;
 const noHorizontalMargins: WrapperLayout = { marginHorizontal: 0, marginLeft: 0, marginRight: 0, marginStart: 0, marginEnd: 0 };
 
 /** The scrollers of a Sheet's body lend their offsets to dismissal; deeper scrollers keep their own gesture. */
@@ -46,6 +49,9 @@ export const SheetScrollView = forwardRef<ComponentRef<typeof ScrollView>, Sheet
   const layout = StyleSheet.flatten(props.style as StyleProp<WrapperLayout>) ?? {};
   const wrapperLayout: WrapperLayout = Object.fromEntries(wrapperLayoutKeys.flatMap(key => layout[key] === undefined ? [] : [[key, layout[key]]]));
   const movesMargins = horizontalMarginKeys.some(key => layout[key] !== undefined);
+  const content = StyleSheet.flatten(props.contentContainerStyle as StyleProp<ChildLayout>) ?? {};
+  // Without these the rows of a photo grid lost the gap between them, and an empty list's line its centre (2026-12-31).
+  const childLayout: ChildLayout = Object.fromEntries(childLayoutKeys.flatMap(key => content[key] === undefined ? [] : [[key, content[key]]]));
   const ScrollHost = wiring ? Animated.ScrollView : ScrollView;
   return <View {...wiring?.wrapperProps}
     // Capture runs from outer to inner: the deepest scroller decides ownership before any responder claims it.
@@ -61,7 +67,7 @@ export const SheetScrollView = forwardRef<ComponentRef<typeof ScrollView>, Sheet
       onScrollEndDrag={event => { scrollProps?.onScrollEndDrag?.(event); props.onScrollEndDrag?.(event); }}>
       <SheetBodyScrollContext.Provider value={null}>
         {/* Pinned to the sheet while an iOS top overscroll moves it. */}
-        {pull ? <Animated.View style={[{ flexGrow: 1 }, { transform: [{ translateY: pull.pin }] }]}>{children}</Animated.View> : children}
+        {pull ? <Animated.View style={[{ flexGrow: 1 }, childLayout, { transform: [{ translateY: pull.pin }] }]}>{children}</Animated.View> : children}
       </SheetBodyScrollContext.Provider>
     </ScrollHost>
   </View>;

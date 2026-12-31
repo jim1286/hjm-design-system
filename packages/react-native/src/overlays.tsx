@@ -1398,6 +1398,8 @@ export function Sheet({
     left: suppliedSafeAreaInsets?.left ?? providerInsets.left,
   };
   const accessibleTitle = resolveOverlayAccessibleTitle(title, accessibilityTitle);
+  // An element is still not drawn (2026-10-17); a string with a fuller spoken name keeps its own words on screen.
+  const visibleTitle = typeof title === "string" ? title : accessibleTitle;
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const sizeRatio = sheetRecipe.sizes[size];
   const policy: SheetDismissPolicy = resolveSheetDismissPolicy(placement, dismissPolicy);
@@ -2256,13 +2258,14 @@ export function Sheet({
             {titleVisibility === "visible" && !titleInHeaderRow ? (
               <Text
                 accessibilityRole="header"
+                {...(visibleTitle === accessibleTitle ? {} : { accessibilityLabel: accessibleTitle })}
                 variant={sheetRecipe.visibleTitle.textVariant}
                 emphasis={sheetRecipe.visibleTitle.emphasis}
                 color={resolveColorReference(sheetRecipe.visibleTitle.color, palette)}
                 numberOfLines={2}
                 style={{ paddingBottom: sheetRecipe.visibleTitle.paddingBottom, writingDirection: environment.direction }}
               >
-                {accessibleTitle}
+                {visibleTitle}
               </Text>
             ) : null}
             {description || (policy.dismissible && closeVisible) ? (
@@ -2281,13 +2284,14 @@ export function Sheet({
               {titleInHeaderRow ? (
                 <Text
                   accessibilityRole="header"
+                  {...(visibleTitle === accessibleTitle ? {} : { accessibilityLabel: accessibleTitle })}
                   variant={sheetRecipe.visibleTitle.textVariant}
                   emphasis={sheetRecipe.visibleTitle.emphasis}
                   color={resolveColorReference(sheetRecipe.visibleTitle.color, palette)}
                   numberOfLines={2}
                   style={{ flex: 1, writingDirection: environment.direction }}
                 >
-                  {accessibleTitle}
+                  {visibleTitle}
                 </Text>
               ) : null}
               {description ? <View style={{ flex: 1 }}><Text tone="muted">{description}</Text></View> : null}

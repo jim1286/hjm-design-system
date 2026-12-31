@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.17.1
-- 검토일: 2026-10-20
+- 검토일: 2026-12-31
 - 근거: [반복 화면 조합](../../screen-patterns.md), Web·Native `src/screens.tsx`·`src/screen-flows.tsx`; 기존 개별 지침을 새 규격으로 통합. 예제 스토리는 2026-10-06 사용자 승인으로 스토리북 배포([승인 기록](../../../../../docs/STORYBOOK_NAVIGATION.md#21-2026-10-06-전체-승격과-규격-확정)). 스토리북 배포는 API 게시가 아니다(`적용` 참고)
 - 스토리북: `배포/컴포넌트/데이터 표시/채팅 말풍선`, `배포/구성/정보 표시/대화 메시지`, `배포/화면/소통/채팅`
 
@@ -91,12 +91,14 @@ import { Text } from "@hjmds/react-native/primitives";
 | `replyQuote` | `{ title, excerpt }` | 없음 | 미게시. 말풍선 맨 위에 HJM이 인용을 그린다: 제목(예: "서연에게 답장", 본문 글자) → 원문 한 줄(흐린 글자, 넘치면 말줄임) → 구분선 1 → 답장 본문. 자유 노드 `reply`보다 우선 사용한다 |
 | `replyLink` | `{ label, onPress() }` | 없음 | 인용과 같이 주면 말풍선 안 인용을 눌러 원문으로 이동한다(Native는 말풍선의 "원문으로 이동" 접근성 동작도 제공). 이전에는 버블 밖 ghost 버튼이었다 |
 | `media` | `{ id, label, preview, aspectRatio?, onPress? }[]` | 없음 | 미게시. 보낸 사진. 폭 `chatMessageRecipe.mediaWidth` 210, 한 장은 `aspectRatio`(기본 1), 여러 장은 정사각 칸(`resolveChatMediaColumns`: 2·4장 2열, 그 외 3열, 간격 2), 바깥 radius 14. 글 없이 사진만 보내면 말풍선 표면·꼬리를 그리지 않는다. 칸은 바탕을 칠하지 않는다. 받는 중 표시는 `preview`가 맡아, 받기 전에는 칸을 채우는 [Skeleton](skeleton.md)을(Web `<Skeleton height="100%" />`, Native `<Skeleton layoutStyle={{ flex: 1 }} />`, 기본 높이 32로는 띠만 보인다), 받은 뒤에는 사진만 그린다. 받지 못했을 때의 표시도 `preview`가 그리고 `label`로도 알린다(사진만 보낸 메시지는 말풍선 면이 없어, 그리지 않으면 빈칸만 남고 칸은 `label`로만 읽힌다). (HJM은 받기가 끝난 때를 모르고, 칸에 색을 남기면 투명한 그림과 덜 채우는 사진 뒤로 보인다). `onPress`가 있으면 사진마다 버튼(크게 보기는 제품) |
+| `mediaLayout` | `"grid"` · `"stack"` | `"grid"` | 미게시(2026-12-31). `media`가 두 장 이상일 때의 배치. `grid`는 위의 정사각 칸, `stack`은 겹친 카드 묶음이다(인스타그램 DM, 유틸버스 요청). 폭은 같은 210이고 앞 카드는 3:4, 뒤에 다음 사진이 두 장까지 끝 쪽으로 8씩 보인다(`chatMessageRecipe.mediaStack`). 옆으로 밀면 넘어가고(Web은 ←/→ 키도), 누르면 앞에 보이는 사진의 `onPress`를 부른다. 모든 카드가 같은 틀이라 `aspectRatio`는 쓰지 않으므로 `preview`는 칸을 채워 그린다(`cover`). 앞뒤 가까운 사진만 마운트한다. 한 장이면 `grid`와 같다 |
 | `mediaAlbum` | `{ count, renderPage(index), pageLabel(index, count), previousLabel, nextLabel, aspectRatio?, onPress?(index), index?·onIndexChange?·defaultIndex? }` | 없음 | 미게시. 한 장씩 넘기는 사진 묶음. `renderPage`는 화면에 보이는 장에만 호출되어 제품이 그 사진만 조회·디코딩한다(이미지 원본·권한·캐시는 제품). 폭 `mediaWidth` 210, 사진 칸 `aspectRatio`(기본 1)·radius 14, 그 아래 이전 아이콘 · 위치(예: 2/5) · 다음 아이콘 줄(작은 ghost IconButton, `mediaAlbumRecipe`). 글 없이 앨범만 보내면 `media`처럼 말풍선 표면·꼬리를 그리지 않는다. 넘김 버튼이 있어 말풍선은 `interactiveContent`로 다뤄진다. 넘긴 장은 길게 누르기 미리보기에서도 같다. 사진을 아직 못 그리는 장은 `renderPage`(또는 그 안 컴포넌트)에서 `MediaAlbumPageStatus`를 돌려준다(아래). `media`와 함께 주면 `TypeError` |
 | `contentSurface` | `"bubble"` · `"none"` | `"bubble"` | 미게시(2026-12-09). `none`이면 말풍선 표면·꼬리 없이 내용만 그린다(사진만 보낸 메시지와 같은 처리). 공유 카드·링크 미리보기처럼 메시지 자체가 카드일 때 쓴다. 수신 말풍선 면 안에 카드를 넣어 카드 둘레에 면이 생기던 유틸버스 DM을 계기로 추가했다. 글자 메시지에는 쓰지 않는다 |
 | `MediaAlbumPageStatus` | `{ kind: "loading", label }` 또는 `{ kind: "error", label, retry?: { label, onPress } }` | 없음 | 미게시, `@hjmds/react(-native)/screens`. 앨범 장의 불러오는 중(스피너, `label`은 접근성 이름)·실패(caption 문구는 alert로 알림 + 작은 secondary 다시 시도 Button) 표시. 칸 가운데에 한 묶음으로 놓인다(`mediaAlbumRecipe.pageStatus` 간격 4·안쪽 여백 8). 표시되는 동안 사진 칸은 접근성 이미지 이름과 `onPress` 열기를 내려놓아 안쪽 내용이 낭독기·포인터에 닿는다. 제품 장 컴포넌트는 상태가 바뀌어도 다시 마운트되지 않는다. 빈 `label`은 `TypeError` |
 | `replyAction` | `{ label, onPress(), disabled?, icon? }` | 없음 | `replySwipeDistance` 60px 이상이고 세로 이동의 2배를 넘는 가로 스와이프로 실행(`isReplySwipe`). `reactions`가 있으면 길게 누른 메뉴의 첫 항목으로도 보인다(미게시) |
 | `replyAction.swipeWithTimestamp` (Native) | `boolean` | `false` | 2.10.2(2026-12-29 유틸버스 단톡방, 인스타그램 DM 조작). `timestampPresentation="swipe"`와 함께 주면 수신·발신 모두 오른쪽으로 끌면 답장, 왼쪽으로 끌면 시각이다 |
-| `reactions.doubleTapValue` (Native) | 반응 `id` | 없음 | 2.10.2(2026-12-29). 말풍선을 두 번 빠르게(300ms) 누르면 그 반응을 준다. 이미 준 반응이면 그대로 두며, 취소는 길게 누른 메뉴에서 한다 |
+| `reactions.doubleTapValue` | 반응 `id` | 없음 | Native 2.10.2(2026-12-29), Web 미게시. 말풍선을 두 번 빠르게(300ms, `chatMessageRecipe.doubleTapMs`) 누르면 그 반응을 준다. 이미 준 반응이면 그대로 두며, 취소는 길게 누른 메뉴에서 한다. Web에서는 글자를 두 번 눌러 고르는 동작과 겹친다 |
+| `reactions.mediaHold` | `boolean` | `false` | 미게시(2026-12-31 유틸버스 DM 사진). `media` 사진을 길게 누르면 말풍선처럼 메뉴가 열리고 `doubleTapValue`가 사진에서도 듣는다. `doubleTapValue`가 있으면 사진의 `onPress`는 두 번째 누름을 기다렸다가(300ms) 부른다. Native는 누를 수 있는 사진 옆의 ⋮ 버튼을 그리지 않고, 화면 낭독기에는 사진의 동작으로 메뉴와 답장을 준다. `interactiveContent`가 참이면 Native에서는 적용되지 않는다. `mediaAlbum`에는 영향이 없다 |
 | `reactions.summary.onPress` (Native) | `() => void` | 없음 | 2.10.2(2026-12-29). 집계를 누르면 메뉴 대신 반응한 사람 목록 같은 다른 것을 연다. `label`은 그 행동을 말한다 |
 | `reactions.summary.placement` (Native) | `"beside"` · `"attached"` | `"beside"` | 2.10.2(2026-12-29 유틸버스, 인스타그램). `attached`는 집계를 시각 옆이 아니라 말풍선 아래 모서리에 겹쳐 붙인다(받은 글과 보낸 글 모두 시작 쪽). 반응이 없을 때도 빈 `items`로 넘겨 두면 첫 반응이 와도 말풍선이 다시 만들어지지 않는다. 이모지는 셋까지, 사람 수는 두 명부터 하나로 적는다 |
 | `reactions.more.onPress` (Native) | `() => void` | 없음 | 2.10.2(2026-12-29). `more`에 `options` 대신 주면 +가 줄을 펼치지 않고 메뉴를 닫은 뒤 제품의 이모지 목록을 연다. 이때 `value`는 `options`에 없는 이모지여도 된다 |
@@ -146,6 +148,9 @@ import { Text } from "@hjmds/react-native/primitives";
 
 ## 함정
 
+- `mediaLayout="stack"`에서 옆으로 끌기는 사진이 더 있는 방향만 묶음이 받는다. 첫 사진을 뒤로, 마지막 사진을 앞으로 끌면 Native는 메시지 행의 답장·시각 보기가 받는다. Web은 묶음 위에서 행의 끌기를 시작하지 않는다.
+- `mediaLayout="stack"`에 `reactions`만 주고 `mediaHold`를 주지 않으면 Native는 `mediaAlbum`처럼 ⋮ 버튼을 그린다.
+- 카드를 넘겨 분류하는 [SwipeDeck](swipe-deck.md)과 다르다. 묶음은 메시지 한 개의 사진을 넘겨 볼 뿐 선택을 만들지 않는다.
 - 사진이 여러 장이고 장마다 권한 확인·조회가 필요하면 `media`에 모든 `preview`를 넘기지 말고 `mediaAlbum`을 쓴다. `media`의 미리보기는 한 번에 모두 마운트된다(2026-10-18 Utilverse 소셜 사진: 대화 행마다 원본 10장을 받지 않으려고 제품 앨범을 따로 만들었다).
 
 - Native는 반응 모달 안에서 `children`을 미리보기로 한 번 더 렌더한다. 자식은 표시용 콘텐츠로 준다

@@ -21,6 +21,7 @@ import { SegmentedControl } from "./inputs.js";
 import { ChevronGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
 import { OverlayPresenter, type OverlayPresenterProps } from "./internal/overlay-containment.js";
 import { useOverlayGate } from "./internal/overlay-gate.js";
+import { useViewerDismissal } from "./internal/viewer-dismissal.js";
 import { useParkedQuestions } from "./internal/overlay-nesting.js";
 import { useOverlayContainment } from "./internal/overlay-region-context.js";
 import { Spinner } from "./internal/spinner.js";
@@ -594,7 +595,7 @@ function validateImageViewer(props: ImageViewerProps) {
  * item names: a host of untrusted code passes a `renderImage` that checks them.
  */
 export function ImageViewerCore(props: ImageViewerProps) {
-  const { shown } = useOverlayGate({ open: props.open, notifyLeave: () => props.onClose() });
+  const { shown, capture } = useOverlayGate({ open: props.open, notifyLeave: () => props.onClose() });
   if (shown) validateImageViewer(props);
   const [view, setView] = useState({ up: shown, mounted: shown, visit: 0 });
   // Opened again on its way down, it waits for the old window.
@@ -604,7 +605,8 @@ export function ImageViewerCore(props: ImageViewerProps) {
   // Owners often empty `items` as they close; the closing window keeps the photos it showed. `actions` stays live.
   const last = useRef(props);
   if (current.up) last.current = props;
-  const down = useCallback(() => setView(previous => previous.up ? previous : { ...previous, mounted: false }), []);
+  const down = useViewerDismissal({ open: props.open, shown, up: current.up, mounted: current.mounted, capture, onDismissComplete: props.onDismissComplete,
+    unmount: () => setView(previous => previous.up ? previous : { ...previous, mounted: false }) });
   const closing = current.mounted && !current.up;
   // Kept here, not by the window: that one goes with the viewer, and a question opened from `actions` may outlive it.
   const parked = useParkedQuestions(current.up);

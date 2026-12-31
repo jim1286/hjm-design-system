@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-07
+- 검토일: 2026-12-31
 - 근거: [Image](../../image.md), [GridReveal](../../grid-reveal.md), [ImageViewer](../../optional-adapters.md#behavior-boundaries), recipe `imageRecipe`(`src/image.ts`)
 - 스토리북: `배포/컴포넌트/데이터 표시/이미지` · `배포/컴포넌트/시각 효과/격자 등장 효과`
 
@@ -125,6 +125,7 @@ import { ImageViewer, ImageViewerTrigger } from "@hjmds/react-native/image-viewe
 | ImageViewer `items` | `id`·`uri`·`label` | — | 라벨 6종, `safeAreaInsets`가 필수 |
 | ImageViewer `initialIndex` | 0 이상 정수 | `0` | — |
 | ImageViewer `onClose` · `onIndexChange` | `() => void` · `(index: number) => void` | `onClose` 필수 | `onIndexChange`는 열릴 때와 사진 목록이 바뀌어 처음부터 다시 시작할 때 시작 번호를 한 번, 그 뒤로는 번호가 바뀔 때만 알린다(앱·웹 같음, 미게시) |
+| ImageViewer `onDismissComplete` | `(detail: { left?: true }) => void` | 없음 | 미게시(2026-12-31). 뷰어가 화면에서 사라진 뒤 닫힘마다 한 번. 입력칸 초점(키보드)·다음 창은 `onClose`가 아니라 여기서 연다. `onClose` 때는 뷰어 창이 아직 떠 있다. 뷰어를 `open={false}`로 남겨 두어야 온다(조건부로 언마운트하면 오지 않는다). Native의 `left: true`는 다른 화면이 앞에 있다는 뜻이라 그때는 정리만 한다([Sheet](sheet.md)와 같음). Web은 초점 복귀 뒤에 부르고 `left`를 주지 않는다 |
 | ImageViewer `safeAreaInsets` | `{ top: number; bottom: number; left?: number; right?: number }` | 필수, 좌우 0 | 버튼·caption·상태 안내를 물리적 좌우 안전 영역 안에 배치. 사진은 전체 갤러리 폭 사용 |
 | ImageViewer `supportedOrientations` | RN Modal의 orientation 배열 | 앱이 허용한 모든 방향 | 제품 manifest·기기 회전 잠금 범위 안에서 허용. Modal은 fullScreen |
 | ImageViewer `renderImage` | `(props: ImageViewerImageRenderProps) => ReactNode` | RN Image | Native 전용, 1.14.0 추가. `item`, 측정된 `width`·`height`, `onReady`·`onError`를 전달. 제품 이미지 host의 캐시·표시 이벤트를 연결 |
@@ -261,7 +262,7 @@ const geometry = resolveImageInspectionGeometry(
 사진·사진 선택 미리보기·도구 입력/결과가 대상이며 로고·장식·선택 행동을 가진 그림에는 자동 적용하지 않는다.
 
 Web은 `@hjmds/react/image-viewer`에서 `ImageViewer`를 import한다. Native와 같은 `open`,
-`items`(`id`, `uri`, `label`), `initialIndex`, `onClose`, `onIndexChange`, 라벨 6종을 받는다.
+`items`(`id`, `uri`, `label`), `initialIndex`, `onClose`, `onDismissComplete`, `onIndexChange`, 라벨 6종을 받는다.
 Native의 inset/inspection/이미지 상태 callback은 Web에 전달하지 않는다.
 Web의 `renderImage(item)`은 현재 사진 하나만 마운트하며, 권한 있는 이미지 host가 조회·로딩·오류·재시도를 소유한다.
 기본 host는 img 로드/오류와 재시도를 제공한다. Dialog와 같은 모달 focus·배경 격리·Escape·초점 복귀를 사용한다.

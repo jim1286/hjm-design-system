@@ -25,16 +25,16 @@ import { composerCopy, composerEndPendingLabel, composerPreviewNote, type Compos
 // The product screen owns the outer frame; the preview shows it so the example matches the usage guide.
 // The live status sits after the card: an always-mounted empty line inside it padded the Surface.
 export type { ComposerPurpose };
-type ComposerOptions = { purpose?: ComposerPurpose; initialState?: "idle" | "pending" | "error"; initialPhotos?: number };
+type ComposerOptions = { purpose?: ComposerPurpose; initialState?: "idle" | "pending" | "error"; initialPhotos?: number; /** Comments: takes one photo, and its button stays beside send. */ singlePhoto?: boolean };
 
-function ComposerContents({ purpose = "comment", initialState = "idle", initialPhotos = 0 }: ComposerOptions) {
+function ComposerContents({ purpose = "comment", initialState = "idle", initialPhotos = 0, singlePhoto = false }: ComposerOptions) {
   const { colors } = useHjmNativeTheme();
   const copy = composerCopy[purpose];
   const [value, setValue] = useState(initialState === "idle" ? "" : "내용을 확인해 주세요.");
   const [demoPending, setDemoPending] = useState(initialState === "pending");
   const [initialError, setInitialError] = useState(initialState === "error");
   const [reply, setReply] = useState(false);
-  // Only messages take photos (several at once); comments keep the reply target instead.
+  // Messages take several photos at once; a comment takes one, only with `singlePhoto`.
   const [photos, setPhotos] = useState<number[]>(() => purpose === "message" ? Array.from({ length: initialPhotos }, (_, index) => index) : []);
   const [sent, setSent] = useState<string[]>([]);
   // Reuse the action contract for duplicate/stale requests instead of a second send state machine.
@@ -55,8 +55,8 @@ function ComposerContents({ purpose = "comment", initialState = "idle", initialP
         sendIcon={<ArrowUp size={20} color={colors.onPrimary} />} sendPresentation="circle"
         context={error ? <StatusText announceOnMount tone="danger">전송하지 못했어요. 초안은 그대로예요. 다시 전송해 주세요.</StatusText> : null}
         {...(reply ? { replyTo: { author: "서연", excerpt: "오늘 어떤 하루였나요?", cancelLabel: copy.replyCancel, onCancel: () => setReply(false) } } : {})}
-        {...(purpose === "message" ? {
-          attachmentAction: { label: "사진 추가", icon: <Plus size={20} color={colors.text} />, onPress: () => setPhotos(current => [...current, (current.at(-1) ?? -1) + 1]) },
+        {...(purpose === "message" || singlePhoto ? {
+          ...(singlePhoto && photos.length ? {} : { attachmentAction: { persistent: singlePhoto, label: "사진 추가", icon: <Plus size={20} color={colors.text} />, onPress: () => setPhotos(current => [...current, (current.at(-1) ?? -1) + 1]) } }),
           attachments: photos.map((id, index) => ({ id: String(id), removeLabel: `사진 ${index + 1} 삭제`, preview: <PreviewPhoto index={id} square label={`선택한 사진 ${index + 1}`} /> })),
           onRemoveAttachment: (id: string) => setPhotos(current => current.filter(photo => String(photo) !== id)),
         } : {})} />
@@ -244,6 +244,23 @@ export function UnfilledPhotoPreview() {
     <ChatMessage direction="incoming" author="서연" timestamp="오후 2:30" media={[notebook]}>{null}</ChatMessage>
     <ChatMessage direction="outgoing" author="" timestamp="오후 2:31" media={[river]}>{null}</ChatMessage>
     <ChatMessage direction="outgoing" author="" timestamp="오후 2:32" media={[river]}><Text>글과 함께 보낸 그림이에요.</Text></ChatMessage>
+  </Stack></Container></ScrollView>;
+}
+
+const photoSamples = [require("../../shared/photos/river.jpg"), require("../../shared/photos/mountain.jpg"), require("../../shared/photos/valley.jpg"), require("../../shared/photos/photo-1040.jpg")];
+
+/** Photos of one message as in Instagram DMs: held and double-tapped like text, several of them as overlapping cards. */
+export function PhotoMessagePreview() {
+  const [reaction, setReaction] = useState<string | null>(null);
+  const [status, setStatus] = useState("");
+  const photos = photoSamples.map((source, index) => ({ id: String(index), label: `보낸 사진 ${index + 1}`, onPress: () => setStatus(`사진 ${index + 1} 크게 보기`), preview: <Image source={source} resizeMode="cover" style={cellPicture} /> }));
+  const reactions = { label: "메시지에 반응", closeLabel: "반응 닫기", value: reaction, onValueChange: setReaction, options: reactionOptions, doubleTapValue: "heart", mediaHold: true };
+  const replyAction = { label: "답장", onPress: () => setStatus("사진에 답장을 준비했어요.") };
+  return <ScrollView contentContainerStyle={{ paddingVertical: spacing.md }}><Container gutter="compact"><Stack gap="lg">
+    <Heading level="level3">사진 메시지</Heading>
+    <ChatMessage direction="incoming" author="서연" timestamp="오후 2:30" media={photos} mediaLayout="stack" replyAction={replyAction} reactions={reactions}>{null}</ChatMessage>
+    <ChatMessage direction="outgoing" author="" timestamp="오후 2:31" media={photos.slice(0, 1)} replyAction={replyAction} reactions={reactions}>{null}</ChatMessage>
+    <StatusText>{[status, reaction ? `내 반응 ${reactionOptions.find(option => option.id === reaction)?.emoji}` : ""].filter(Boolean).join(" · ")}</StatusText>
   </Stack></Container></ScrollView>;
 }
 

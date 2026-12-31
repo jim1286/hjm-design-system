@@ -131,6 +131,25 @@ it("native photo-only composer keeps attachments on send and locks removal while
   act(() => tree.unmount());
 });
 
+it("native composer keeps a persistent attachment button before send, once, and only in icon mode", async () => {
+  const {IconButton} = await import("../src/actions.js");
+  const props = {label:"댓글",sendLabel:"전송",value:"",onValueChange:vi.fn(),onSend:vi.fn(),sendIcon:<Text>↑</Text>,attachmentAction:{label:"사진 추가",icon:<Text>+</Text>,onPress:vi.fn(),persistent:true},onRemoveAttachment:vi.fn()};
+  const attachments = [{id:"one",removeLabel:"사진 삭제",preview:<Text>사진</Text>}];
+  const tree = render(<MessageComposer {...props}/>);
+  const labels = (next: object) => {
+    act(() => tree.update(<HjmNativeProvider><MessageComposer {...props} {...next}/></HjmNativeProvider>));
+    return tree.root.findAllByType(IconButton).map(node => node.props.label);
+  };
+  expect(labels({})).toEqual(["사진 추가"]);
+  expect(labels({value:"@서연 "})).toEqual(["사진 추가","전송"]);
+  expect(labels({attachments})).toEqual(["사진 삭제","사진 추가","전송"]);
+  expect(labels({attachments,sendIcon:undefined})).toEqual(["사진 삭제","사진 추가"]);
+  expect(labels({value:"@서연 ",attachmentAction:{...props.attachmentAction,persistent:false}})).toEqual(["전송"]);
+  labels({value:"@서연 ",pending:true});
+  expect(tree.root.findAllByType(IconButton).every(node => node.props.disabled)).toBe(true);
+  act(() => tree.unmount());
+});
+
 it("native hold opens a controlled reaction, same choice removes it and disabling cannot reopen a stale modal", async () => {
   const {ChatMessage} = await import("../src/screens.js");
   const {Pressable,Modal} = await import("react-native");

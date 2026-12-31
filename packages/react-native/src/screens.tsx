@@ -10,8 +10,9 @@ import { cornerAccessoryPlacements, iconButtonRecipe, topBarRecipe, type CornerA
 import { resolveComposerLimit, type ComposerLengthFeedback } from "@hjmds/design-contracts/communication";
 import { Progress } from "./feedback.js";
 import { resolveDesignProfileScreen, type DesignProfileScreenPresentation } from "@hjmds/design-contracts/design-profile-layout";
-import { AttachedReactions, attachedReactionsReach, MessageReactions, ReactionSummaryButton, ReactionSummaryText, omitReactionSummary, type MessageMenuAction, type MessageReactionsHandle } from "./internal/message-reactions.js";
+import { AttachedReactions, attachedReactionsReach, MessageReactions, ReactionSummaryButton, ReactionSummaryText, omitReactionSummary, useHeldTap, type MessageMenuAction, type MessageReactionsHandle } from "./internal/message-reactions.js";
 import { MediaAlbumView, useMediaAlbumIndex, type MediaAlbum } from "./internal/media-album.js";
+import { ChatMediaView, type ChatMediaDragOwner } from "./internal/chat-media.js";
 import { mediaAlbumRecipe, validateMediaSetChoice } from "@hjmds/design-contracts/screen-patterns";
 import { visibleControlHeight } from "@hjmds/design-contracts/components/design-system-provider";
 export type { MediaAlbum, MediaAlbumPageStatusProps } from "./internal/media-album.js";
@@ -50,7 +51,7 @@ import { BottomNavigationInsetContext } from "./internal/bottom-navigation-inset
 import { BottomEntryFocusBoundary, InitialFocusProvider, useInitialFocusScope } from "./internal/initial-focus.js";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { useScreenPullDismiss } from "./internal/screen-dismiss.js";
-import { commentThreadRecipe, isReplySwipe, timestampRevealOffset, canSubmitMessage, validateMessageAttachments, type MessageAttachmentDescriptor, resolveScreenContentState, resolveCompositionStateMinHeight, type CompositionStateHeight, screenPatternRecipe, chatMessageRecipe, composerQuickInsertRecipe, resolveChatMessageGroupDisplay, resolveChatMediaColumns, resolveChatReactionSummary, type ChatReactionSummary, typingIndicatorRecipe, chatDateSeparatorRecipe, screenHeaderRecipe, validateScreenExit, resolveScreenHostInsets, screenHostDefaults, type ScreenHostEdge, type ScreenHostSurface, type ChatMessageDescriptor, type MessageComposerDescriptor, type ScreenContentState, type ScreenContentInset, initialFocusDefaults, type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
+import { commentThreadRecipe, isReplySwipe, timestampRevealOffset, canSubmitMessage, validateMessageAttachments, type MessageAttachmentDescriptor, resolveScreenContentState, resolveCompositionStateMinHeight, type CompositionStateHeight, screenPatternRecipe, chatMessageRecipe, composerQuickInsertRecipe, resolveChatMessageGroupDisplay, type ChatMediaLayout, resolveChatReactionSummary, type ChatReactionSummary, typingIndicatorRecipe, chatDateSeparatorRecipe, screenHeaderRecipe, validateScreenExit, resolveScreenHostInsets, screenHostDefaults, type ScreenHostEdge, type ScreenHostSurface, type ChatMessageDescriptor, type MessageComposerDescriptor, type ScreenContentState, type ScreenContentInset, initialFocusDefaults, type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
 import { glyph, motion } from "@hjmds/design-contracts/foundations";
 import { ScreenRefreshContext, type ScreenRefreshState } from "./internal/slot-contexts.js";
 import { InheritedTextColorContext } from "./internal/text-colors.js";
@@ -685,7 +686,13 @@ export type MessageComposerProps = Omit<MessageComposerDescriptor, "attachmentCo
   sendIcon?: ReactNode;
   /** Reference comment layout: a filled circular send action inside the field. */
   sendPresentation?: "inline" | "circle";
-  attachmentAction?: Readonly<{ label: string; icon: ReactNode; onPress(): void; disabled?: boolean }>;
+  attachmentAction?: Readonly<{ label: string; icon: ReactNode; onPress(): void; disabled?: boolean;
+    /**
+     * Icon mode only: the button keeps its place in the field, before the send button, once there is something to send.
+     * A reply that opens with "@name " otherwise never shows it (2026-12-31 Utilverse comment photos). Default false:
+     * the send button takes its place.
+     */
+    persistent?: boolean }>;
   attachments?: readonly (MessageAttachmentDescriptor & Readonly<{ preview: ReactNode }>)[];
   onRemoveAttachment?: (id: string) => void;
 }>;
@@ -707,12 +714,14 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
   const { colors, tokens, environment } = useHjmNativeTheme();
   // The error is announced by TextArea's shared FieldMessage (internal/field-frame.tsx), on Android and iOS.
   const compactField: FieldPrivateProps = { hjmCompactMultiline: true, hjmHeld: pending, hjmDescriptionAlign: descriptionAlign };
+  // Drawn once: a kept button is not repeated at the end of the attachment strip.
+  const keepsAttach = !!sendIcon && !!attachmentAction?.persistent;
   const attach = attachmentAction ? <IconButton label={attachmentAction.label} tone="ghost" disabled={locked || (attachmentAction.disabled ?? false)} onPress={attachmentAction.onPress}>{attachmentAction.icon}</IconButton> : null;
   const send = sendIcon ? <IconButton label={sendLabel} size={sendPresentation === "circle" ? "small" : "medium"} shape="circle" tone={sendPresentation === "circle" ? "primary" : "ghost"} disabled={!canSend} loading={pending} onPress={() => { if (canSend) onSend(value); }}>{sendIcon}</IconButton> : <Button disabled={!canSend} loading={pending} onPress={() => { if (canSend) onSend(value); }}>{sendLabel}</Button>;
   const composerBody = <>{attachments.length ? <ScrollView horizontal style={{ direction: environment.direction }} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: tokens.spacing.sm, alignItems: "center" }}>
       {attachments.map(item => <View key={item.id} style={{ width: screenPatternRecipe.attachmentSize, height: screenPatternRecipe.attachmentSize }}>{/* Mask only the photo so the remove control is not clipped by rounded corners. */}<View style={{ width: "100%", height: "100%", overflow: "hidden", borderRadius: tokens.radius.md }}>{item.preview}</View>
         <View style={{ position: "absolute", top: 0, right: 0 }}><IconButton label={item.removeLabel} tone="ghost" size="small" disabled={locked || (item.disabled ?? false)} onPress={() => { if (!locked && !item.disabled) onRemoveAttachment?.(item.id); }}><View style={{ backgroundColor: colors.bg, borderRadius: tokens.radius.full, width: screenPatternRecipe.attachmentRemoveSize, height: screenPatternRecipe.attachmentRemoveSize, alignItems: "center", justifyContent: "center" }}><LucideGlyph icon={X} size={glyph.xs} color={colors.text} /></View></IconButton></View>
-      </View>)}{attach}</ScrollView> : null}
+      </View>)}{keepsAttach ? null : attach}</ScrollView> : null}
     <View style={{ flexDirection: "row", alignItems: "flex-end", gap: screenPatternRecipe.itemGap }}>{leading ? <View style={{ alignSelf: "center", flexShrink: 0, marginEnd: commentThreadRecipe.avatarGap - screenPatternRecipe.itemGap /* the field starts on the comments' text column */ }}>{leading}</View> : null}{/* One-row start like Web; public minVisibleLines keeps the editor floor (field-private.ts). */}<TextArea {...compactField} ref={inputRef} maxLength={maxLength} leadingAction={leadingAction} shape="large" accessibilityLabel={label} placeholder={placeholder} {...(description === undefined ? {} : {description})} {...(error === undefined ? {} : {error})} invalid={invalid} onBlur={onBlur} value={value} disabled={disabled}
       submitBehavior={submitMode === "send" ? "submit" : "newline"} onSubmitEditing={() => { if (submitMode === "send" && canSend) onSend(value); }}
       layoutStyle={{ flex: 1 }} onValueChange={onValueChange} minVisibleLines={screenPatternRecipe.composerMinLines} maxVisibleLines={screenPatternRecipe.composerMaxLines}
@@ -720,7 +729,7 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
         {/* Reserve the send button's diameter so typing the first character never resizes the field.
             A hidden duplicate button made two "send" controls; size from the recipe instead. The attach
             action is 44, so it lies over the frame's border: inside it, the empty field was 46 (2026-12-24). */}
-        <View style={{ minWidth: sendDiameter, minHeight: sendDiameter, alignItems: "center", justifyContent: "center" }}>{hasContent || pending ? send : attach}</View>
+        <View style={{ minWidth: sendDiameter, minHeight: sendDiameter, flexDirection: "row", alignItems: "center", justifyContent: "center" }}>{keepsAttach ? <>{attach}{hasContent || pending ? send : null}</> : hasContent || pending ? send : attach}</View>
       </View> } : {})} />
       {sendIcon ? null : send}
     </View></>;
@@ -744,9 +753,17 @@ export type ChatMessageProps = ChatMessageDescriptor & Readonly<{ children: Reac
    * group chat): dragging right replies and dragging left shows the time, for received and own messages alike. Omitted,
    * the time owns the swipe and the reply stays in the hold menu.
    */
-  swipeWithTimestamp?: boolean}>; replyLink?: Readonly<{label:string; onPress():void}>; /** HJM-drawn quote ("Replying to X" + one-line excerpt) heading the bubble; preferred over a custom `reply` node. */ replyQuote?: Readonly<{ title: string; excerpt: string }>; /** Photos sent in the message. Products own the image source, viewer and upload; HJM owns the layout. */ media?: readonly Readonly<{ id: string; label: string; preview: ReactNode; aspectRatio?: number; onPress?(): void }>[]; reactions?: ReactionPickerProps & Readonly<{ closeLabel: string; menuAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>; menuActions?: readonly MessageMenuAction[]; reportAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean; icon?: ReactNode }>; summary?: ChatMessageReactionSummary;
+  swipeWithTimestamp?: boolean}>; replyLink?: Readonly<{label:string; onPress():void}>; /** HJM-drawn quote ("Replying to X" + one-line excerpt) heading the bubble; preferred over a custom `reply` node. */ replyQuote?: Readonly<{ title: string; excerpt: string }>; /** Photos sent in the message. Products own the image source, viewer and upload; HJM owns the layout. */ media?: readonly Readonly<{ id: string; label: string; preview: ReactNode; aspectRatio?: number; onPress?(): void }>[]; /**
+   * Several `media` photos: `grid` (default) shows them all, `stack` as overlapping cards turned by a sideways drag
+   * (Instagram, 2026-12-31). Every card has the same frame, so `aspectRatio` applies to a single photo only.
+   */ mediaLayout?: ChatMediaLayout; reactions?: ReactionPickerProps & Readonly<{ closeLabel: string; menuAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>; menuActions?: readonly MessageMenuAction[]; reportAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean; icon?: ReactNode }>; summary?: ChatMessageReactionSummary;
   /** The option two quick taps on the bubble give (Instagram's heart). It only adds: taking it back is in the hold menu. */
-  doubleTapValue?: string }> }> & Readonly<{
+  doubleTapValue?: string;
+  /**
+   * Holding a `media` photo opens the menu and `doubleTapValue` works on it, as on a text bubble; its `onPress` then waits
+   * out the double-tap window. The ⋮ button that otherwise stands beside pressable photos is not drawn. Default `false`.
+   */
+  mediaHold?: boolean }> }> & Readonly<{
   /**
    * Paged alternative to `media` (2026-10-18, Utilverse): HJM mounts only the shown photo, so a product that authorizes
    * each image fetches one page at a time. Exclusive with `media` (validated at render): one message has one photo set.
@@ -763,7 +780,7 @@ export type ChatMessageReactionSummary = ChatReactionSummary & Readonly<{
   /** `attached` puts the reactions on the bubble's lower edge, at its start (Instagram); `beside` (default) next to its time. */
   placement?: "beside" | "attached";
 }>;
-export function ChatMessage({ direction, author, timestamp, timestampPresentation = "always", bubbleTail = true, groupPosition = "single", deliveryLabel, avatar, avatarAction, reply, replyQuote, media = [], mediaAlbum, actions, replyAction, replyLink, reactions, children, interactiveContent=false, contentSurface = "bubble" }: ChatMessageProps) {
+export function ChatMessage({ direction, author, timestamp, timestampPresentation = "always", bubbleTail = true, groupPosition = "single", deliveryLabel, avatar, avatarAction, reply, replyQuote, media = [], mediaLayout = "grid", mediaAlbum, actions, replyAction, replyLink, reactions, children, interactiveContent=false, contentSurface = "bubble" }: ChatMessageProps) {
   const { colors, tokens, environment } = useHjmNativeTheme();
   const display = resolveChatMessageGroupDisplay(groupPosition);
   const revealTime = timestampPresentation === "swipe" && !!timestamp;
@@ -780,6 +797,8 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
   const sharedSwipe = revealTime && !!replyAction?.swipeWithTimestamp && !replyAction.disabled;
   // The side the time is dragged out from: toward the open space, or always from the end edge when a reply owns the other way.
   const timeFromEnd = outgoing || sharedSwipe;
+  // A stack turns its photos with the same sideways drag; where it has no photo that way, the drag stays the row's.
+  const mediaDrag = useRef<ChatMediaDragOwner | null>(null);
   const gesture = useMemo(() => {
     const timeOffset = (dx: number, dy: number) => (timeFromEnd ? -1 : 1) * timestampRevealOffset(timeFromEnd ? -dx : dx, dy);
     const replies = !!replyAction && !replyAction.disabled && (!revealTime || sharedSwipe);
@@ -787,8 +806,8 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
     const replyIntent = (dx: number, dy: number) => replies && (sharedSwipe ? timestampRevealOffset(dx, dy) > 0 : Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 2);
     return PanResponder.create({
       // Capture horizontal intent before nested message Pressables can retain the touch.
-      onMoveShouldSetPanResponderCapture: (_, state) => revealTime && (timeOffset(state.dx, state.dy) !== 0 || (sharedSwipe && replyIntent(state.dx, state.dy))),
-      onMoveShouldSetPanResponder: (_, state) => (revealTime && timeOffset(state.dx, state.dy) !== 0) || replyIntent(state.dx, state.dy),
+      onMoveShouldSetPanResponderCapture: (_, state) => !mediaDrag.current?.(state.dx) && revealTime && (timeOffset(state.dx, state.dy) !== 0 || (sharedSwipe && replyIntent(state.dx, state.dy))),
+      onMoveShouldSetPanResponder: (_, state) => !mediaDrag.current?.(state.dx) && ((revealTime && timeOffset(state.dx, state.dy) !== 0) || replyIntent(state.dx, state.dy)),
       onPanResponderGrant: () => offset.stopAnimation(),
       onPanResponderMove: (_, state) => offset.setValue(!revealTime || (sharedSwipe && state.dx > 0) ? Math.max(-72, Math.min(72, state.dx)) : timeOffset(state.dx, state.dy)),
       onPanResponderRelease: (_, state) => { resetOffset(); if (replies && (!sharedSwipe || state.dx > 0) && isReplySwipe(state.dx, state.dy)) replyAction.onPress(); },
@@ -805,12 +824,18 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
     onAccessibilityAction: (event: AccessibilityActionEvent) => { if (event.nativeEvent.actionName === "reply" && canReply) replyAction!.onPress(); else if (event.nativeEvent.actionName === "openOriginal") quoteLink?.onPress(); },
   } : {};
   // Pressable photos and album page buttons keep their own targets, like any interactive bubble content.
-  const interactive = interactiveContent || media.some(item => !!item.onPress) || mediaAlbum !== undefined;
+  // A stack is turned through its own accessibility actions, so it keeps its place in the accessibility tree as well.
+  const stacked = mediaLayout === "stack" && media.length > 1;
+  const interactive = interactiveContent || media.some(item => !!item.onPress) || stacked || mediaAlbum !== undefined;
   const captionCarriesReply = interactive && !reactions;
   const menu = useRef<MessageReactionsHandle>(null);
   const summary = reactions?.summary;
   const reactionMenu = reactions ? omitReactionSummary(reactions) : undefined;
   const summaryItems = summary ? resolveChatReactionSummary(summary) : [];
+  // Content with controls of its own keeps the ⋮ button: a hold on those controls cannot reach the menu.
+  const mediaHold = !!reactions?.mediaHold && !reactions.disabled && media.length > 0 && !interactiveContent;
+  const doubleTapValue = reactions?.doubleTapValue;
+  const heldTap = useHeldTap(mediaHold && doubleTapValue !== undefined ? () => { if (reactions!.value !== doubleTapValue) reactions!.onValueChange(doubleTapValue); } : undefined);
   const openSummary = () => { if (summary?.onPress) summary.onPress(); else menu.current?.open(); };
   const attached = summary?.placement === "attached" && summaryItems.length > 0;
   const summaryButton = reactions && summary && summaryItems.length && !attached ? (summary.readOnly ? <ReactionSummaryText label={summary.label} items={summaryItems} /> : <ReactionSummaryButton label={summary.label} items={summaryItems} selected={reactions.value} disabled={reactions.disabled ?? false} onPress={openSummary} />) : null;
@@ -830,15 +855,13 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
   // A quoted reply heads the bubble and is divided from the answer, as in the measured reference.
   const quote = replyQuote ? <View style={{ gap: 2 }}><Text emphasis="strong">{replyQuote.title}</Text><Text tone="muted" numberOfLines={1}>{replyQuote.excerpt}</Text></View> : reply;
   // The quote stays inside the bubble; with replyLink a tap on it jumps to the original (2026-10-16 reference).
-  const columns = media.length ? resolveChatMediaColumns(media.length) : 1;
-  const tile = media.length > 1 ? (chatMessageRecipe.mediaWidth - chatMessageRecipe.mediaGap * (columns - 1)) / columns : chatMessageRecipe.mediaWidth;
   // The page index lives here so the hold-menu preview (a second render of the bubble) shows the same page.
   validateMediaSetChoice(media.length > 0, mediaAlbum !== undefined);
   const [albumIndex, setAlbumIndex] = useMediaAlbumIndex(mediaAlbum);
+  const [stackIndex, setStackIndex] = useState(0);
   const mediaBlock = mediaAlbum ? <MediaAlbumView album={mediaAlbum} index={albumIndex} onIndexChange={setAlbumIndex} width={chatMessageRecipe.mediaWidth} radius={chatMessageRecipe.bubbleRadius} />
-    : media.length ? <View style={{ width: chatMessageRecipe.mediaWidth, flexDirection: "row", flexWrap: "wrap", gap: chatMessageRecipe.mediaGap, borderRadius: chatMessageRecipe.bubbleRadius, overflow: "hidden" }}>
-    {media.map(item => { const size = { width: tile, aspectRatio: media.length > 1 ? 1 : item.aspectRatio ?? 1 }; return item.onPress ? <Pressable key={item.id} accessibilityRole="imagebutton" accessibilityLabel={item.label} onPress={item.onPress} style={size}>{item.preview}</Pressable> : <View key={item.id} accessible accessibilityRole="image" accessibilityLabel={item.label} style={size}>{item.preview}</View>; })}
-  </View> : null;
+    : media.length ? <ChatMediaView media={media} layout={mediaLayout} index={Math.min(stackIndex, media.length - 1)} onIndexChange={setStackIndex} dragOwner={mediaDrag}
+      {...(mediaHold ? { hold: { menuLabel: reactions!.label, openMenu: () => { heldTap.drop(); menu.current?.open(); }, press: heldTap.press, tap: heldTap.tap, ...(canReply ? { reply: { label: replyAction!.label, onPress: replyAction!.onPress } } : {}) } } : {})} /> : null;
   // A photo-only message drops the bubble surface so the photo itself is the message.
   const photoOnly = (media.length > 0 || mediaAlbum !== undefined) && !reply && !replyQuote && (children === null || children === undefined || children === false || children === "");
   const bare = photoOnly || contentSurface === "none";
@@ -875,7 +898,7 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
       {/* Stretch to the column's resolved width: a percentage max width here is unresolved while Yoga
           measures an auto-width column, so long bubbles pushed the time off screen. */}
       <View style={{ flexDirection: outgoing ? "row-reverse" : "row", alignItems: "flex-end", gap: chatMessageRecipe.metaGap, alignSelf: "stretch" }}>
-      {reactionMenu ? <MessageReactions {...reactionMenu} menuRef={menu} {...(summary?.placement === "attached" ? { attachment: attached ? <AttachedReactions overText={!bare} label={summary.label} items={summaryItems} disabled={reactionMenu.disabled ?? false} {...(summary.readOnly ? {} : { onPress: openSummary })} /> : null } : {})} align={outgoing ? "end" : "start"} interactiveContent={interactive} {...(timestamp ? { menuTitle: timestamp } : {})} {...(replyAction && !replyAction.disabled ? {replyAction} : {})}>
+      {reactionMenu ? <MessageReactions {...reactionMenu} mediaHold={mediaHold} menuRef={menu} {...(summary?.placement === "attached" ? { attachment: attached ? <AttachedReactions overText={!bare} label={summary.label} items={summaryItems} disabled={reactionMenu.disabled ?? false} {...(summary.readOnly ? {} : { onPress: openSummary })} /> : null } : {})} align={outgoing ? "end" : "start"} interactiveContent={interactive} {...(timestamp ? { menuTitle: timestamp } : {})} {...(replyAction && !replyAction.disabled ? {replyAction} : {})}>
         <View style={bare ? { flexShrink: 1 } : bubbleStyle}>{bubbleContent}</View>
       </MessageReactions> : <View style={bare ? { flexShrink: 1 } : bubbleStyle} accessible={!interactive} {...(interactive ? {} : replyAccessibility)}>{bubbleContent}</View>}
       {meta||actions||summaryButton?<View style={{ flexShrink: 0, ...(besideControls ? { minHeight: albumControlHeight, justifyContent: "center" } : {}) }}><Stack axis="inline" gap="xs" align="center" layoutStyle={{ flexShrink: 0 }}>{summaryButton}{meta?<Text variant="caption" tone="muted" {...(captionCarriesReply ? replyAccessibility : {})}>{meta}</Text>:null}{actions}</Stack></View>:null}

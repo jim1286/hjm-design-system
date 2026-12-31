@@ -225,3 +225,31 @@ describe("TopBar action group", () => {
     expect(topBarRecipe.actionGroup.segmentMinWidth).toBe(44);
   });
 });
+
+// 2026-12-31 Utilverse DM photos: Web and Native place the cards of a photo stack with the same numbers.
+describe("chat photo stack", () => {
+  it("shows each card behind by the same edge and fades the ones past the limit", async () => {
+    const { chatMessageRecipe, resolveChatMediaStackCard, resolveChatMediaStackFrame } = await import("../src/screen-patterns.js");
+    const { mediaWidth, mediaStack } = chatMessageRecipe;
+    const { width, travel } = resolveChatMediaStackFrame(5);
+    expect(width).toBe(mediaWidth - mediaStack.peek * mediaStack.maxBehind);
+    expect(resolveChatMediaStackFrame(2).width).toBe(mediaWidth - mediaStack.peek);
+    const endEdge = (distance: number) => { const card = resolveChatMediaStackCard(distance, 5); return width / 2 + card.offset + width * card.scale / 2; };
+    expect(resolveChatMediaStackCard(0, 5)).toEqual({ offset: 0, scale: 1, opacity: 1 });
+    expect(endEdge(1)).toBeCloseTo(width + mediaStack.peek);
+    expect(endEdge(2)).toBeCloseTo(mediaWidth);
+    expect(resolveChatMediaStackCard(3, 5).opacity).toBe(0);
+    expect(resolveChatMediaStackCard(-1, 5)).toEqual({ offset: -travel, scale: 1, opacity: 0 });
+    expect(() => resolveChatMediaStackFrame(0)).toThrow(RangeError);
+  });
+  it("turns one photo by distance or speed and stays inside the set", async () => {
+    const { resolveChatMediaStackFrame, resolveChatMediaStackIndex } = await import("../src/screen-patterns.js");
+    const far = resolveChatMediaStackFrame(3).travel;
+    expect(resolveChatMediaStackIndex(0, 3, { distance: far, velocity: 0 })).toBe(1);
+    expect(resolveChatMediaStackIndex(0, 3, { distance: 12, velocity: 0 })).toBe(0);
+    expect(resolveChatMediaStackIndex(1, 3, { distance: -12, velocity: -0.5 })).toBe(0);
+    // Let go while moving back again: not a turn.
+    expect(resolveChatMediaStackIndex(1, 3, { distance: 12, velocity: -0.5 })).toBe(1);
+    expect(resolveChatMediaStackIndex(2, 3, { distance: far, velocity: 1 })).toBe(2);
+  });
+});

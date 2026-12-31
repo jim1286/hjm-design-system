@@ -15,7 +15,7 @@
 게시물·기록 아래에서 댓글이나 특정 댓글에 대한 답글을 남기고, 실패하면 글과 답글 대상을 그대로 남겨 다시 등록하게 할 때 쓴다. 새 입력 엔진을 만들지 않고 MessageComposer를 쓴다.
 
 댓글 목록·답글 펼침·더 보기까지 포함한 화면은 [댓글 화면](../screens/common-comments.md)이 소유한다. 이 구성은 그 화면 하단 composer의 진행 중·실패·초안 유지만 따로 보인다.
-사진을 함께 보내는 대화는 [메시지 작성](purpose-input-message.md)을 쓴다.
+사진을 여러 장 함께 보내는 대화는 [메시지 작성](purpose-input-message.md)을 쓴다. 댓글이 사진을 한 장 받으면 아래 `attachmentAction`을 연결한다.
 
 ## 구성 요소
 
@@ -23,6 +23,7 @@
 | --- | --- | --- |
 | `MessageComposer` | 입력·전송. `pending`이면 전송 버튼이 스피너만 보이고 접근성 이름은 유지한다 | [MessageComposer](../components/message-composer.md) |
 | `replyTo` | 답글을 달 댓글 발췌와 취소 | [MessageComposer](../components/message-composer.md) |
+| `attachmentAction`(`persistent`)·`attachments`·`onRemoveAttachment` | 선택: 사진 한 장. 답글의 `@이름 `이 있어도 사진 버튼이 남고, 붙인 뒤에는 `attachmentAction`을 넘기지 않는다 | [MessageComposer](../components/message-composer.md) |
 | `context` 슬롯 + `Text tone="danger"` | 실패 문구를 입력 바로 위에 둔다 | [Text](../components/text.md) |
 | `Heading level="level5"` | 구획 제목(선택). 화면 composer 슬롯에 넣을 때는 두지 않는다 | [Heading](../components/heading.md) |
 | `createActionSession` | 전송 진행·중복 차단·재시도 | [계약](../../action-session.md) |

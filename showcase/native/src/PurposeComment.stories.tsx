@@ -6,6 +6,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {name:"기본"};
 export const Pending: Story = {name:"처리 중",args:{initialState:"pending"}};
 export const Failed: Story = {name:"실패 후 입력 유지",args:{initialState:"error"}};
+export const Photo: Story = {name:"사진 한 장",args:{singlePhoto:true}};
 export const Dark: Story = {name:"어두운 테마",globals:{theme:"dark"}};
 export const LargeText: Story = {name:"큰 글자",globals:{textScale:"2"}};
 export const BrandViolet: Story = {name:"제품 색 · 보라",args:{brand:"violet"}};

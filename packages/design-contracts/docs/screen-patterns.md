@@ -235,7 +235,7 @@ ScreenLayout은 작은 화면에서 back/title/action을 한 행에 두고 글�
 새 입력기·이모지 컴포넌트 대신 기존 조합을 확장했다. 하단 상시 이모지 입력 행은 제공하지 않는다.
 
 - `MessageComposer.sendIcon`을 주면 빈 입력에서는 `attachmentAction`을, 글이나 사진이 있으면
-  전송 아이콘을 입력창 안에 표시한다. 생략하면 기존 텍스트 전송 버튼을 유지한다.
+  전송 아이콘을 입력창 안에 표시한다. `attachmentAction.persistent`면 전송 아이콘 앞에 사진 버튼도 남긴다. `sendIcon`을 생략하면 기존 텍스트 전송 버튼을 유지한다.
 - `attachments`는 `{ id, preview, removeLabel }[]`, 삭제는 `onRemoveAttachment(id)`다.
   id는 비어 있지 않고 유일해야 하며 삭제 이름은 제품에서 번역한다. 여러 사진은 가로로 표시한다.
   사진만 있어도 전송 가능하고 pending/disabled일 때 전송·사진 선택·삭제를 잠근다.
@@ -517,3 +517,17 @@ spint 홈·알림·셀 세 화면이 `RefreshControl tintColor="transparent" col
 - `pullToDismiss`와 함께 쓰지 않는다(같은 맨 위 아래 당김). `scrollProps.refreshControl`과도 같이 주지 않는다(소유자 하나).
 - Web은 만들지 않는다. 브라우저 기본 당김(overscroll)이 있고 HJM Web에 당김 제스처 계약이 없어 같은 반복이 확인되지 않았다.
 
+## 2026-12-31 채팅 사진의 길게 누르기와 겹친 카드 묶음 (개발 소스·미게시)
+
+유틸버스 DM 사진을 인스타그램 조작에 맞추는 요청에서 두 격차가 나왔다. 누를 수 있는 사진은 누름을 혼자 받아 말풍선의
+길게 누르기·두 번 누르기가 닿지 않았고, 여러 장은 격자(`media`)나 한 장씩 넘기기(`mediaAlbum`)뿐이었다. 기본값은 그대로다.
+
+- `ChatMessage.reactions.mediaHold`: 사진이 메뉴와 `doubleTapValue`를 함께 받는다. 첫 누름은 `chatMessageRecipe.doubleTapMs`만큼 기다렸다가
+  `onPress`를 부른다. Native 메뉴의 미리보기 사진은 누를 수 없다(메뉴 위에 뷰어가 열리지 않게). Web에도 `doubleTapValue`를 더했다.
+- `ChatMessage.mediaLayout="stack"`: 자리·크기·넘김 판정은 `resolveChatMediaStackFrame`·`resolveChatMediaStackCard`·`resolveChatMediaStackIndex`가
+  소유하고 두 플랫폼이 같은 값을 쓴다. 값(`chatMessageRecipe.mediaStack`)은 HJM이 정한 것이며 인스타그램 실측이 아니다.
+  `mediaAlbum`과 달리 제품 버튼 문구가 필요 없고 가까운 사진을 미리 마운트한다. 장마다 권한을 확인해 한 장만 조회해야 하면 `mediaAlbum`을 쓴다.
+- 화면 낭독기: Native 묶음은 조절 가능한 요소 하나로 위아래 쓸기로 넘기고, 메뉴·답장은 동작으로 준다. Web은 앞 사진 버튼 하나가 초점을 유지한다.
+
+시험 파일은 contracts `screen-patterns.test.ts`, Native `chat-photos.test.tsx`, Web `chat-photos.browser.test.tsx`다. 작성만 했고 실행하지 않았으며
+실기기 확인도 하지 않았다.

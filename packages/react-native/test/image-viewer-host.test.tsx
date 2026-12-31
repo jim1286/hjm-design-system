@@ -213,6 +213,26 @@ it("closes on a long or fast downward pull and springs back from a short or upwa
   expect(onClose).toHaveBeenCalledTimes(2);
 });
 
+// 2026-12-31: a reply from the viewer focuses the message field, which works only once the viewer's window is gone.
+it("tells the owner once that its window is gone, and not when it was opened again meanwhile", () => {
+  Platform.OS = "ios";
+  try {
+    const onDismissComplete = vi.fn();
+    render({ onDismissComplete });
+    render({ onDismissComplete, open: false });
+    expect(onDismissComplete).not.toHaveBeenCalled();
+    act(() => tree!.root.findByType(Modal).props.onDismiss());
+    expect(onDismissComplete).toHaveBeenCalledExactlyOnceWith({});
+    render({ onDismissComplete, open: true });
+    render({ onDismissComplete, open: false });
+    const closing = tree!.root.findByType(Modal);
+    render({ onDismissComplete, open: true });
+    act(() => closing.props.onDismiss());
+    expect(tree!.root.findByType(Modal).props.visible).toBe(true);
+    expect(onDismissComplete).toHaveBeenCalledTimes(1);
+  } finally { Platform.OS = "android"; }
+});
+
 // 2026-12-23: unmounted at once, the viewer's window skipped its turn after a window opened from `actions`.
 it("lowers its window before unmounting, reports nothing meanwhile, and starts the next open at initialIndex", () => {
   Platform.OS = "ios";

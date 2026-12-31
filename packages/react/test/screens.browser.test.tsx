@@ -132,6 +132,32 @@ it("switches from attachment to send and retains removable photos until the prod
   await expect.element(page.getByRole("button",{name:"첫 사진 삭제"})).toBeDisabled();
 });
 
+it("keeps a persistent attachment button before send, once, and only in icon mode", async () => {
+  const add = vi.fn();
+  const props = {label:"댓글",sendLabel:"전송",value:"",onValueChange:vi.fn(),onSend:vi.fn(),sendIcon:<span>↑</span>,sendPresentation:"circle" as const,attachmentAction:{label:"사진 추가",icon:<span>+</span>,onPress:add,persistent:true},onRemoveAttachment:vi.fn()};
+  const draw = (next: object = {}) => act(async () => root.render(<HjmProvider><MessageComposer {...props} {...next}/></HjmProvider>));
+  const names = () => [...host.querySelectorAll('.hjm-message-composer__visible button')].map(node => node.getAttribute("aria-label"));
+  await draw();
+  expect(names()).toEqual(["사진 추가"]);
+  const field = host.querySelector("textarea")!.closest(".hjm-field__control")!;
+  const height = field.getBoundingClientRect().height;
+  await draw({value:"@서연 "});
+  expect(names()).toEqual(["사진 추가","전송"]);
+  expect(field.getBoundingClientRect().height).toBe(height);
+  const [first, second] = [...host.querySelectorAll('.hjm-message-composer__visible button')].map(node => node.getBoundingClientRect());
+  expect(second!.left).toBeGreaterThanOrEqual(first!.right);
+  await page.getByRole("button",{name:"사진 추가"}).click();
+  expect(add).toHaveBeenCalledOnce();
+  const attachments = [{id:"a",removeLabel:"사진 삭제",preview:<img alt="사진"/>}];
+  await draw({attachments});
+  expect(names()).toEqual(["사진 추가","전송"]);
+  expect(host.querySelectorAll('[aria-label="사진 추가"]')).toHaveLength(1);
+  await draw({attachments, sendIcon: undefined});
+  expect(host.querySelectorAll('.hjm-message-composer__attachments [aria-label="사진 추가"]')).toHaveLength(1);
+  await draw({value:"@서연 ",attachmentAction:{...props.attachmentAction,persistent:false}});
+  expect(names()).toEqual(["전송"]);
+});
+
 it("opens reactions through keyboard and hold, cancels moving gestures and toggles the same reaction off", async () => {
   const {ChatMessage} = await import("../src/screens.js");
   const change = vi.fn();

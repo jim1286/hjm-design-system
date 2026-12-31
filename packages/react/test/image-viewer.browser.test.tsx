@@ -55,6 +55,19 @@ it('tells the photo each session starts at, then only a change', async () => {
   expect(onIndexChange.mock.calls).toEqual([[0], [1], [0], [1], [0]]);
 });
 
+it('tells the owner once that it is gone, after focus went back', async () => {
+  let focused: Element | null = null;
+  const onDismissComplete = vi.fn(() => { focused = document.activeElement; });
+  const show = (open: boolean) => act(async () => root.render(<HjmProvider><button>Opener</button><ImageViewer open={open} onClose={() => undefined} items={items} onDismissComplete={onDismissComplete}
+    closeLabel="Close" previousLabel="Previous" nextLabel="Next" loadingLabel="Loading" errorLabel="Failed" retryLabel="Retry" /></HjmProvider>));
+  await show(false);
+  const opener = host.querySelector('button')!; opener.focus();
+  await show(true); await show(false);
+  await expect.poll(() => onDismissComplete.mock.calls.length).toBe(1);
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(focused).toBe(opener);
+});
+
 // 2026-10-30 user request (a default for every product): pulling an unzoomed photo down by touch closes the viewer.
 it('closes on a long downward touch pull, springs back from a short one and ignores mouse drags', async () => {
   await act(async () => root.render(<Fixture />));
