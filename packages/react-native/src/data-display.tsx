@@ -106,6 +106,7 @@ import {
   useState,
   type ComponentRef,
   type ReactNode,
+  type Ref,
 } from "react";
 import {
   Animated,
@@ -675,6 +676,11 @@ export type ListRowProps = Omit<
   "accessibilityLabel" | "accessibilityRole" | "children" | "disabled" | "style"
 > &
   Readonly<{
+    /**
+     * The row's press target, for `returnFocusRef` and `setAccessibilityFocus`. It is already forwarded with the other
+     * press props; RN 0.88 generated types leave `ref` out of `PressableProps`, so it is declared here.
+     */
+    ref?: Ref<ComponentRef<typeof View>>;
     title: string;
     /** Parts are drawn as one text, each in its own `tone`, or in `descriptionTone` without one, like `trailingText`. */
     description?: string | readonly ListRowValuePart[];
