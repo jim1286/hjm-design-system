@@ -32,7 +32,7 @@ function ChatMediaStack({ media, tap, index, onIndexChange }: ChatMediaStackProp
   const theme = useOptionalHjmTheme();
   const count = media.length;
   const { maxBehind, startDistance } = chatMessageRecipe.mediaStack;
-  const { width, height, travel } = resolveChatMediaStackFrame(count);
+  const { width, height, travel } = resolveChatMediaStackFrame(count, media.map(item => item.aspectRatio));
   const sign = theme?.environment.direction === "rtl" ? -1 : 1;
   const start = useRef<{ id: number; x: number; y: number; time: number; turning: boolean } | null>(null);
   /** A drag that turned the photo ends in a click on it. */

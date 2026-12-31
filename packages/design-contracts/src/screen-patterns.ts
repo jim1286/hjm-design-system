@@ -513,11 +513,14 @@ export function resolveChatMediaColumns(count: number): 1 | 2 | 3 {
 export type ChatMediaLayout = "grid" | "stack";
 
 /** The front card's size and how far it travels when it is turned away. The cards behind fill the rest of `mediaWidth`. */
-export function resolveChatMediaStackFrame(count: number): Readonly<{ width: number; height: number; travel: number }> {
+export function resolveChatMediaStackFrame(count: number, aspectRatios: readonly (number | undefined)[] = []): Readonly<{ width: number; height: number; travel: number }> {
   if (!Number.isSafeInteger(count) || count < 1) throw new RangeError("Chat media requires at least one item");
   const r = chatMessageRecipe.mediaStack;
   const width = chatMessageRecipe.mediaWidth - r.peek * Math.min(r.maxBehind, count - 1);
-  return { width, height: width / r.aspectRatio, travel: width * r.travel };
+  // One frame for the whole set, so it keeps its height as photos turn. A tall frame cut the text off both ends of a wide image.
+  const wide = aspectRatios.filter(ratio => ratio !== undefined && ratio > 1);
+  const aspectRatio = !wide.length ? r.aspectRatio : wide.length === count ? Math.min(...wide as number[]) : 1;
+  return { width, height: width / aspectRatio, travel: width * r.travel };
 }
 
 /**
