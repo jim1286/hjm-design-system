@@ -108,7 +108,8 @@ export const Agreement = forwardRef(function Agreement<Id extends string = strin
       style={layoutStyle}
       className={classNames("hjm-agreement", className)}
     >
-      <button
+      {/* One item is its own "all": two boxes for one consent read as two consents (2027-01-01). */}
+      {descriptor.items.length === 1 ? null : <button
         type="button"
         role="checkbox"
         aria-checked={state.all === "mixed" ? "mixed" : String(state.all === true) as "true" | "false"}
@@ -119,7 +120,7 @@ export const Agreement = forwardRef(function Agreement<Id extends string = strin
       >
         <Mark state={state.all} />
         <span>{descriptor.allLabel}</span>
-      </button>
+      </button>}
       <div className="hjm-agreement__list" style={{ "--hjm-agreement-beside": besideWidth(descriptor, requiredLabel, optionalLabel) } as CSSProperties}>
         {descriptor.items.map((item) => {
           const itemChecked = checked.has(item.id);

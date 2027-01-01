@@ -75,7 +75,8 @@ export function NotificationSentence({ sentence, time, lines, variant = "body", 
   const timeColor = { subtle: colors.textSub }[notificationRowRecipe.timeTone];
   const name = spoken === undefined ? {} : { accessible: true, accessibilityLabel: spoken };
   // A time broken inside ("3분 / 전") reads as two facts.
-  const shownTime = time.replaceAll(" ", "\u00a0");
+  // Both systems also break between a digit and Hangul, and Android inside a Hangul word ("15 / 시간 전", 2027-01-01 QA).
+  const shownTime = time.replaceAll(" ", "\u00a0").replace(/(?<=\S)(?=\p{Script=Hangul})|(?<=\p{Script=Hangul})(?=\S)/gu, "\u2060");
   const inline = <Text variant={variant} {...(style ? { style } : {})} {...name}
     {...(lines === undefined ? {} : { numberOfLines: lines + 1, onTextLayout: (event: Readonly<{ nativeEvent: Readonly<{ lines: readonly unknown[] }> }>) => { if (event.nativeEvent.lines.length > lines) setCutRun(run); } })}>
     {sentence}{" "}<NativeText allowFontScaling={textScaling.mode === "native"} style={{ color: timeColor }}>{shownTime}</NativeText>

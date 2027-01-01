@@ -127,7 +127,8 @@ export function Agreement<Id extends string = string>({
         even after the row became all or none (2026-09-30 audit). Mixed stays in
         accessibilityState, where TalkBack and VoiceOver announce it as state.
       */}
-      <Pressable
+      {/* One item is its own "all": two boxes for one consent read as two consents (2027-01-01). */}
+      {descriptor.items.length === 1 ? null : <Pressable
         accessibilityLabel={descriptor.allLabel}
         accessibilityRole="checkbox"
         accessibilityState={{ ...mixedCheckboxState(state.all), disabled: descriptor.disabled === true }}
@@ -148,7 +149,7 @@ export function Agreement<Id extends string = string>({
         {mark(state.all)}
         <Text
               fontRole="ui" style={{ flex: 1 }} variant={agreementRecipe.all.textVariant}>{descriptor.allLabel}</Text>
-      </Pressable>
+      </Pressable>}
       {descriptor.items.map((item, index) => (
         <View key={item.id} style={{ gap: spacing.xxs, paddingHorizontal: agreementRecipe.itemLayout.paddingHorizontal }}>
           <View ref={index === 0 ? rowRef : undefined}
