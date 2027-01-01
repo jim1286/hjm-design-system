@@ -126,7 +126,7 @@ import { NotificationInboxScreen, NotificationItem } from "@hjmds/react-native/s
 
 행위자 사진·답글 내용·팔로우 버튼이 있는 알림함은 같은 `screens` subpath의 [NotificationRow](../components/notification-row.md)를 쓴다.
 `preview`는 문장, `actorName`은 그 안의 굵은 이름, `metadata`는 문장 뒤의 지역화 시각, `detail`은 답글 한 줄이다.
-종류 배지는 `avatarBadge={{ render, tone }}`으로 Lucide 아이콘과 색조만 준다. 안 읽음은 행 바탕 하나로 보이며 `unreadLabel`을 읽어 준다(2027-01-01 사용자 승인, 점과 굵은 문장을 대신한다).
+종류 배지는 `avatarBadge={{ render, tone }}`으로 Lucide 아이콘과 색조만 준다. 안 읽음은 아바타 앞 점 하나로 보이며 `unreadLabel`을 읽어 준다(2027-01-01 사용자 승인, 바탕색과 굵은 문장을 쓰지 않는다).
 이동은 `action`, 프로필은 `avatarAction`, 팔로우 같은 별도 버튼은 `trailing`에 준다. 셋은 서로를 실행하지 않는다.
 단순 제목/설명 알림은 기존 `NotificationItem`을 그대로 사용한다. 두 API는 같은 알림함의 콘텐츠 밀도에 따른 선택이다.
 

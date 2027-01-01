@@ -174,9 +174,10 @@ export function createHjmThemeStyle(
   // State fills and quiet outlines read the active palette, so a product theme tints them (2026-12-23).
   style["--hjm-color-interaction-hover"] = resolveColorReference(semanticColors.interaction.hover, palette);
   style["--hjm-color-interaction-pressed"] = resolveColorReference(semanticColors.interaction.pressed, palette);
-  style["--hjm-notification-unread-background"] = resolveColorReference(notificationRowRecipe.unreadBackground, palette);
+  style["--hjm-notification-dot-color"] = resolveColorReference(notificationRowRecipe.unreadDot.color, palette);
+  style["--hjm-notification-dot-size"] = `${notificationRowRecipe.unreadDot.size}px`;
+  style["--hjm-notification-dot-gap"] = `${notificationRowRecipe.unreadDot.gap}px`;
   style["--hjm-notification-portrait-size"] = `${notificationRowRecipe.avatarSize}px`;
-  style["--hjm-notification-forced-mark"] = `${notificationRowRecipe.forcedColorsMark.width}px`;
   style["--hjm-color-quiet-border"] = resolveColorReference(semanticColors.border.controlSubtle, palette);
   // An overlay is told from the page by its shadow; where none shows (dark, a profile without shadows) by a hairline.
   const shadows = profileTokens?.shadow ?? shadow;

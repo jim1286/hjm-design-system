@@ -62,7 +62,7 @@ import { NotificationRow } from '@hjmds/react-native/screens';
 | avatarBadge | `{ render, tone? }` 또는 ReactNode | 없음 | 아바타 아래 끝 모서리의 종류 배지. `render`가 받은 `color`·`size`·`strokeWidth`를 Lucide 아이콘에 넘긴다. `tone`은 [Badge](badge.md)와 같고 기본 `brand`, 좋아요는 `danger`(빨간 하트) |
 | thumbnail | ReactNode | 없음 | 대상 썸네일 |
 | trailing | ReactNode | 없음 | 작은 팔로우 버튼처럼 행과 따로 누르는 컨트롤 하나. 눌러도 행이 열리지 않는다. `action`과 함께 쓴다 |
-| unread | boolean | false | 행 전체의 옅은 브랜드 바탕(`notificationRowRecipe.unreadBackground`). 점·글자·굵은 문장은 없다 |
+| unread | boolean | false | 아바타 앞 여백의 브랜드 점 하나(`notificationRowRecipe.unreadDot`). 바탕색·글자·굵은 문장은 없다 |
 | unreadLabel | string | 없음 | 안 읽음의 지역화 이름. 화면에는 그리지 않고 행 이름 뒤에 읽어 준다(`action.label`에 이미 있으면 생략). 빈 문자열은 TypeError |
 | action | `{ label: string, onActivate(): void, disabled?: boolean }` | 없음 | 미게시. 이동/권한은 제품이 결정하고 버튼 대상·포커스·피드백은 HJM 소유. 빈 label은 TypeError |
 | separator | boolean | false | 미게시. 같은 날짜 구역의 두 번째 행부터 true. 행 위에서 미리보기 시작점에 맞춘 구분선 |
@@ -81,7 +81,7 @@ import { NotificationRow } from '@hjmds/react-native/screens';
 
 배지의 크기·자리·둘레는 HJM이 소유하고 앱은 아이콘과 색조만 고른다. 앱은 별도 행 padding을 넣지 않는다.
 
-2027-01-01 사용자 승인: 누가·무엇을 했는지가 먼저 읽히도록 이름만 굵게, 시간은 문장 뒤로, 안 읽음은 바탕 하나로 정리했다.
+2027-01-01 사용자 승인: 누가·무엇을 했는지가 먼저 읽히도록 이름만 굵게, 시간은 문장 뒤로, 안 읽음은 표시 하나로 정리했다. 같은 날 사용자 결정으로 그 표시를 옅은 바탕에서 아바타 앞 점으로 바꾸고 모든 앱의 기본으로 했다(이어진 바탕이 조각난 판처럼 보였다).
 
 ## 꼭 지킬 것
 
@@ -94,8 +94,8 @@ import { NotificationRow } from '@hjmds/react-native/screens';
 | 항목 | Web | Native |
 | --- | --- | --- |
 | 낭독 숨김 | 루트 `aria-hidden="true"` | `accessibilityElementsHidden`, `importantForAccessibility="no-hide-descendants"` |
-| 배지 둘레 | 사진을 도려내 행 바탕이 그대로 보인다 | 화면·카드 바탕에 안 읽음 색을 합친 색을 칠한다 |
-| 강제 색상 모드 | 안 읽음 행의 시작 쪽에 3px 선 | 해당 없음 |
+| 배지 둘레 | 사진을 도려내 행 바탕이 그대로 보인다 | 화면·카드 바탕색을 칠한다 |
+| 강제 색상 모드 | 안 읽음 점이 강조색으로 남는다 | 해당 없음 |
 
 ## 관련 지침
 

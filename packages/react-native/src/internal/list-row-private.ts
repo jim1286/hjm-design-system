@@ -9,11 +9,11 @@ import type { ReactNode } from "react";
 export type ListRowPrivateProps = Readonly<{
   /** The drawn title: a regular sentence with the time after it (internal/notification-parts.tsx). `title` stays the spoken name. */
   hjmSentence?: Readonly<{ content: ReactNode; time: string }>;
-  /** Spoken right after the title: the unread name, which the row draws only as its ground. */
+  /** Spoken right after the title: the unread name, which the row draws only as its dot. */
   hjmSpokenUnread?: string;
   /** Spoken last: state and time. */
   hjmSpokenMeta?: string;
-  /** The row stands on notificationRowRecipe.unreadBackground. */
+  /** The row carries notificationRowRecipe.unreadDot. */
   hjmUnread?: boolean;
   /** `leading` is a NotificationPortrait: the frame takes its size, and does not clip the badge that stands past it. */
   hjmPortrait?: boolean;

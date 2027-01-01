@@ -1,6 +1,5 @@
 import { Children, isValidElement, useContext, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, Text as NativeText, View, type LayoutChangeEvent, type TextStyle } from "react-native";
-import { compositeColor } from "@hjmds/design-contracts/colors";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import type { TextVariant } from "@hjmds/design-contracts/foundations";
 import { badgeRecipe, listRowRecipe } from "@hjmds/design-contracts/recipes";
@@ -27,23 +26,22 @@ function isKindBadge(badge: NotificationBadgeContent): badge is NotificationKind
 
 /**
  * The actor's picture with the kind on its bottom-end corner. RN has no mask to cut the ring out of the picture as Web
- * does, so the ring is painted in the row's own ground: the page (or the card/sheet around it), under the unread tint.
- * The slot owns the size, so no product sets it.
+ * does, so the ring is painted in the row's own ground: the page (or the card/sheet around it).
+ * The slot owns the size, so no product sets it. The unread dot stands before the picture, in the row's gutter.
  */
 export function NotificationPortrait({ children, badge, unread }: Readonly<{ children: ReactNode; badge?: NotificationBadgeContent; unread: boolean }>) {
   const { colors, palette } = useHjmNativeTheme();
   const framed = useContext(SurfaceFrameContext) !== null, raised = useContext(RaisedSurfaceContext);
   const size = notificationRowRecipe.avatarSize;
   const { size: disc, glyph, ringWidth, offset } = notificationRowRecipe.badge;
-  const page = framed || raised ? colors.surface : colors.bg;
-  const { key, alpha = 1 } = notificationRowRecipe.unreadBackground;
-  const ground = unread ? compositeColor(palette.theme[key], alpha, page) : page;
+  const ground = framed || raised ? colors.surface : colors.bg;
   const outer = disc + ringWidth * 2;
   const kind = isKindBadge(badge) ? badge : undefined;
   const tone = kind ? badgeRecipe.tones[kind.tone ?? "brand"] : undefined;
   const ink = tone ? resolveColorReference(tone.content, palette) : colors.contentBrand;
   return <View style={{ flexShrink: 0, width: size, height: size }}>
     <View style={{ width: size, height: size, overflow: "hidden", borderRadius: size / 2, alignItems: "center", justifyContent: "center" }}><PortraitSizeContext.Provider value={size}>{children}</PortraitSizeContext.Provider></View>
+    {unread ? <NotificationDot start={-(notificationRowRecipe.unreadDot.gap + notificationRowRecipe.unreadDot.size)} /> : null}
     {badge ? <View testID="hjm-notification-badge" style={{ position: "absolute", bottom: offset - ringWidth, end: offset - ringWidth, width: outer, height: outer, borderRadius: outer / 2, alignItems: "center", justifyContent: "center", backgroundColor: ground }}>
       <View style={{ width: disc, height: disc, borderRadius: disc / 2, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: tone ? resolveColorReference(tone.background, palette) : colors.surface }}>
         {kind ? kind.render({ color: ink, size: glyph, strokeWidth: listRowRecipe.leadingIcon.plate.strokeWidth })
@@ -117,17 +115,16 @@ export function actorSentence(sentence: string, actorName: string | undefined, a
   return <>{sentence.slice(0, at)}<ActorRun action={action}>{actorName}</ActorRun>{sentence.slice(at + actorName.length)}</>;
 }
 
-/** What assistive technology hears for the unread ground, unless the product's own words already say it. */
+/** What assistive technology hears for the unread dot, unless the product's own words already say it. */
 export function spokenUnread(unread: boolean, unreadLabel: string | undefined, said: string): string | undefined {
   return unread && unreadLabel !== undefined && !said.includes(unreadLabel) ? unreadLabel : undefined;
 }
 
-/**
- * NotificationItem's unread ground. `bleed` is the gutter left beyond the row: past it the ground meets the screen edges.
- * No corner: rounded, three unread rows in a row read as three separate plates (2027-01-01).
- */
-export function NotificationGround({ bleed }: Readonly<{ bleed: number }>) {
+/** The unread mark, centred on its row's height. NotificationPortrait places it; a row without a picture places it itself. */
+export function NotificationDot({ start }: Readonly<{ start: number }>) {
   const { palette } = useHjmNativeTheme();
-  return <View testID="hjm-notification-ground" pointerEvents="none" style={[StyleSheet.absoluteFill, { start: -bleed, end: -bleed,
-    backgroundColor: resolveColorReference(notificationRowRecipe.unreadBackground, palette) }]} />;
+  const { size, color } = notificationRowRecipe.unreadDot;
+  return <View testID="hjm-notification-unread" pointerEvents="none" style={{ position: "absolute", start, top: 0, bottom: 0, justifyContent: "center" }}>
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: resolveColorReference(color, palette) }} />
+  </View>;
 }

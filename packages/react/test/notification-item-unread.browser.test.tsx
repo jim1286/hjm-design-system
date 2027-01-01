@@ -14,16 +14,13 @@ const render = (read: boolean, unreadLabel?: string) => act(async () => root.ren
   <NotificationItem read={read} statusLabel="댓글" timestamp="3분 전" title="새 댓글" href="#n1" {...(unreadLabel === undefined ? {} : { unreadLabel })} />
 </HjmProvider>));
 
-it("draws a named unread dot after the status line only for unread items that name it", async () => {
+it("draws one brand dot in the gutter of an unread item and speaks its name", async () => {
+  const dot = () => getComputedStyle(host.querySelector(".hjm-notification-item")!, "::before");
   await render(false, "읽지 않음");
-  const dot = host.querySelector<HTMLElement>("[data-hjm-unread-dot]")!;
-  expect(dot.getAttribute("role")).toBe("img");
-  expect(dot.getAttribute("aria-label")).toBe("읽지 않음");
-  expect(dot.getBoundingClientRect().width).toBe(notificationRowRecipe.unreadSize);
-  expect(dot.closest("a")).not.toBeNull();
+  expect(dot().width).toBe(`${notificationRowRecipe.unreadDot.size}px`);
+  expect(host.textContent).toContain("읽지 않음");
   await render(true, "읽지 않음");
-  expect(host.querySelector("[data-hjm-unread-dot]")).toBeNull();
-  await render(false);
-  expect(host.querySelector("[data-hjm-unread-dot]")).toBeNull();
+  expect(dot().content).toBe("none");
+  expect(host.textContent).not.toContain("읽지 않음");
   expect(() => act(() => root.render(<NotificationItem read={false} statusLabel="s" timestamp="t" title="x" unreadLabel=" " />))).toThrow(TypeError);
 });

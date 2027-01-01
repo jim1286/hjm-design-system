@@ -963,23 +963,24 @@ export function timestampRevealOffset(dx: number, dy: number): number {
  * Keep this geometry shared so inboxes do not recreate the same row per product. */
 const notificationRowGeometry = {
   gap: 12, contentGap: 4, avatarSize: 44, avatarBadgeSize: 20,
-  thumbnailSize: 44, unreadSize: 6, previewLines: 2, paddingBlock: 12, paddingInline: 16,
+  thumbnailSize: 44, previewLines: 2, paddingBlock: 12, paddingInline: 16,
 } as const;
 export const notificationRowRecipe = {
   ...notificationRowGeometry,
-  /** An unread row is found by its ground, before its dot or weight is read (2027-01-01). Half the selected tint, so the two never look alike. */
-  unreadBackground: themeColor("surfaceSelected", 0.5),
+  /**
+   * Unread is one brand dot in the gutter before the portrait, and nothing else. 2027-01-01 user decision, for every app:
+   * the tinted ground it replaces drew a run of unread rows as separate plates. `gap` is from the dot to the picture.
+   */
+  unreadDot: { size: 8, gap: 4, color: semanticColors.content.brand },
   /**
    * 2027-01-01 user decision: who and what first. The actor is the one 600 run in the sentence, the time follows it in
-   * the quiet ink, and the kind sits on the portrait. Unread is the ground alone for the eye; the dot, the bold sentence
-   * and the visible "unread" said the same thing three more times. Assistive tech still hears `unreadLabel`, and
-   * forced-colors, which drops the ground, draws `forcedColorsMark`.
+   * the quiet ink, and the kind sits on the portrait. Unread is the dot alone for the eye; a bold sentence and a visible
+   * "unread" said the same thing again. Assistive tech still hears `unreadLabel`.
    */
   actorFontWeight: fontWeight.semibold,
   timeTone: "subtle",
   detailLines: 1,
   badge: { size: 22, glyph: 12, ringWidth: 2, offset: -3 },
-  forcedColorsMark: { width: 3 },
   // Virtualized inboxes provide the section boundary; the shared row owns the text-aligned separator.
   separatorInsetStart: notificationRowGeometry.paddingInline + notificationRowGeometry.avatarSize + notificationRowGeometry.gap,
   interaction: { disabledOpacity: opacity.disabled, pressedOpacity: opacity.pressed },

@@ -334,7 +334,7 @@ export function NotificationInboxScreen({ filters, children, notice, rowPresenta
     notice={notice || filters ? <Stack gap="sm">{notice}{filters}</Stack> : undefined}>{children}</ScreenLayout>;
 }
 
-/** Read/unread is the ground for the eye and localized copy for assistive technology; rendering never marks an item read. */
+/** Read/unread is a dot for the eye and localized copy for assistive technology; rendering never marks an item read. */
 export type NotificationItemProps = Omit<ListRowProps, "description" | "selected"> & Readonly<{
   /** The member's name inside a string `title`, drawn strong. With `leadingAction`, pressing it opens the same profile as the picture (2026-12-31). */
   actorName?: string;
@@ -352,8 +352,8 @@ export type NotificationItemProps = Omit<ListRowProps, "description" | "selected
 export function NotificationItem({ actorName, read, statusLabel, timestamp, description, unreadLabel, avatarBadge, title, titleLines, leading, className, ...props }: NotificationItemProps) {
   if (unreadLabel !== undefined && unreadLabel.trim().length === 0) throw new TypeError("NotificationItem unreadLabel must not be empty");
   const spoken = [spokenUnread(!read, unreadLabel, statusLabel), statusLabel].filter(Boolean).join(", ");
-  return <ListRow {...props} className={classNames("hjm-notification-item", className)} data-unread={!read || undefined}
-    leading={leading ? <NotificationPortrait badge={avatarBadge}>{leading}</NotificationPortrait> : leading}
+  return <ListRow {...props} className={classNames("hjm-notification-item", className)} data-unread={!read || undefined} data-unread-dot={!read && !leading ? "" : undefined}
+    leading={leading ? <NotificationPortrait badge={avatarBadge} unread={!read}>{leading}</NotificationPortrait> : leading}
     title={<><NotificationSentence time={timestamp} lines={titleLines}>{typeof title === "string" ? actorSentence(title, actorName, props.leadingAction) : title}</NotificationSentence><VisuallyHidden>{`, ${spoken}`}</VisuallyHidden></>}
     description={description} />;
 }
@@ -639,7 +639,7 @@ export type NotificationRowProps = Readonly<{
   /** One control of its own, such as a small 팔로우 Button. It never activates the row. Use it with `action`, not inside an outer link. */
   trailing?: ReactNode;
   unread?: boolean;
-  /** Localized name of the unread state. The ground shows it; assistive technology hears this after `action.label`. */
+  /** Localized name of the unread state. The dot shows it; assistive technology hears this after `action.label`. */
   unreadLabel?: string;
   /** The section/list supplies the boundary; HJM aligns its divider with the preview column. */
   separator?: boolean;
@@ -655,7 +655,7 @@ export function NotificationRow({ preview, actorName, metadata, detail, avatar, 
   if (action && !action.label.trim()) throw new TypeError("NotificationRow action requires a localized label");
   if (unreadLabel !== undefined && !unreadLabel.trim()) throw new TypeError("NotificationRow unreadLabel must not be empty");
   const spoken = spokenUnread(unread, unreadLabel, action?.label ?? "");
-  const portrait = <NotificationPortrait badge={avatarBadge}>{avatar}</NotificationPortrait>;
+  const portrait = <NotificationPortrait badge={avatarBadge} unread={unread}>{avatar}</NotificationPortrait>;
   const copy = <span data-hjm-notification-copy="true" style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",gap:r.contentGap}}>
     <Text><NotificationSentence time={metadata} lines={r.previewLines}>{typeof preview === "string" ? actorSentence(preview, actorName, avatarAction) : preview}</NotificationSentence>{spoken?<VisuallyHidden>{`, ${spoken}`}</VisuallyHidden>:null}</Text>
     {detail?<Text tone="muted" style={{display:"-webkit-box",WebkitBoxOrient:"vertical",WebkitLineClamp:r.detailLines,overflow:"hidden"}}>{detail}</Text>:null}

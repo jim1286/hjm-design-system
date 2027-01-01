@@ -45,7 +45,7 @@ Flutter 앱에는 React 컴포넌트를 주입할 수 없다. 화면 역할과 �
 - `NotificationInboxScreen`: 필터는 상태가 바뀌어도 유지하고 본문만 교체한다. `NotificationItem`은
   기존 ListRow에 지역화한 읽음 상태와 시각을 조합한다. href/onClick(Web), onPress(Native)를
   그대로 사용하며 표시·탭·스크롤 자체가 읽음 처리를 실행하지 않는다. 안 읽음은 NotificationRow와 같은
-  바탕(`notificationRowRecipe.unreadBackground`)으로만 보이고, 상태 문구와 `unreadLabel`은 접근성 이름에 들어간다
+  점(`notificationRowRecipe.unreadDot`)으로만 보이고, 상태 문구와 `unreadLabel`은 접근성 이름에 들어간다
   (2027-01-01 사용자 승인).
 - `ChatMessage`: 발신/수신 정렬, 작성자, 아바타, 답장 인용, 전송 상태와 시각을 합성한다.
   기존 Asset/VoiceNote 등은 children에 넣고 영수증·반응·재시도는 제품이 넘긴다. 전체 타임라인을

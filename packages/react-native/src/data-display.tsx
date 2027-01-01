@@ -39,8 +39,7 @@ import {
 } from "@hjmds/design-contracts/components/tag";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import type { ListRowPrivateProps } from "./internal/list-row-private.js";
-import { NotificationGround, NotificationSentence } from "./internal/notification-parts.js";
-import { ScreenBodyInsetContext } from "./internal/screen-body-inset.js";
+import { NotificationDot, NotificationSentence } from "./internal/notification-parts.js";
 import { cardRecipe, resolveCardRadius, type CardTextSize } from "@hjmds/design-contracts/components/card";
 import {
   imageRecipe,
@@ -855,7 +854,7 @@ export function ListRow({
   const metrics = listRowRecipe.density[density];
   // The first and last row of a list in a card overlap their own padding with the card's: the two added up to a gap
   // nearly three times the sides' (2026-12-23 iOS captures). The row keeps its height and target.
-  const frameEdges = useContext(RowFrameEdgesContext), inFrame = useContext(SurfaceFrameContext) !== null, screenGutter = useContext(ScreenBodyInsetContext);
+  const frameEdges = useContext(RowFrameEdgesContext), inFrame = useContext(SurfaceFrameContext) !== null;
   const frameOverlap = {
     ...(inFrame && frameEdges.top > 0 ? { marginTop: -Math.min(frameEdges.top, metrics.paddingVertical) } : {}),
     ...(inFrame && frameEdges.bottom > 0 ? { marginBottom: -Math.min(frameEdges.bottom, metrics.paddingVertical) } : {}),
@@ -1060,8 +1059,8 @@ export function ListRow({
       ) : null}
     </>
   );
-  // What is left of the screen gutter beyond the row. A card keeps the ground inside itself.
-  const unreadGround = hjmUnread ? <NotificationGround bleed={inFrame ? 0 : Math.max(0, screenGutter - metrics.paddingHorizontal)} /> : null;
+  // With a picture the dot is the portrait's (internal/notification-parts.tsx); without one it stands in the row's own padding.
+  const unreadDot = hjmUnread && !hjmPortrait ? <NotificationDot start={Math.max(0, metrics.paddingHorizontal - notificationRowRecipe.unreadDot.gap - notificationRowRecipe.unreadDot.size)} /> : null;
   const rowStyle: StyleProp<ViewStyle> = [
     minimumTargetStyle,
     {
@@ -1100,7 +1099,7 @@ export function ListRow({
       style={rowStyle}
     >
       {({ pressed }) => <>
-        {separateActions ? null : unreadGround}
+        {separateActions ? null : unreadDot}
         {/* Inset from the row's bled edges with its own corner, so it reads as this row and not as a grey band. */}
         {pressed ? <View testID="hjm-list-row-pressed" pointerEvents="none" style={{
           position: "absolute", top: 0, bottom: 0,
@@ -1120,7 +1119,7 @@ export function ListRow({
       accessible={accessibilityLabel === undefined ? undefined : true}
       style={rowStyle}
     >
-      {separateActions ? null : unreadGround}
+      {separateActions ? null : unreadDot}
       {rowContent}
     </View>
   );
@@ -1144,7 +1143,7 @@ export function ListRow({
         layoutStyle,
       ]}
     >
-      {unreadGround}
+      {unreadDot}
       {leadingAction && leading ? <GlyphAppearanceProvider color={leadingInk} size={listRowRecipe.leadingIcon.glyph.size}><View style={{ paddingStart: metrics.paddingHorizontal, flexShrink: 0 }}><View ref={leadingRef} onLayout={measureLeading}><IdentityAction action={leadingAction} visibleSize={leadingFrameSize}><AvatarMaxSizeContext.Provider value={leadingFrameSize}>{leading}</AvatarMaxSizeContext.Provider></IdentityAction></View></View></GlyphAppearanceProvider> : null}
       {main}
       {trailingAction ? <View

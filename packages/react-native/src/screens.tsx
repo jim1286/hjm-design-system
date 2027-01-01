@@ -717,7 +717,7 @@ export function NotificationInboxScreen({ filters, children, notice, rowPresenta
     notice={notice || filters ? <Stack gap="sm">{notice}{filters}</Stack> : undefined}>{children}</ScreenLayout>;
 }
 
-/** Read/unread is the ground for the eye and localized copy for assistive technology; rendering never marks an item read. */
+/** Read/unread is a dot for the eye and localized copy for assistive technology; rendering never marks an item read. */
 export type NotificationItemProps = Omit<ListRowProps, "description" | "selected" | "titleStyle"> & Readonly<{
   /** The member's name inside `title`, drawn strong. With `leadingAction`, pressing it opens the same profile as the picture (2026-12-31). */
   actorName?: string;
@@ -1148,7 +1148,7 @@ export type NotificationRowProps = Readonly<{
   /** One control of its own, such as a small 팔로우 Button. It never activates the row. Use it with `action`, not inside an outer Pressable. */
   trailing?: ReactNode;
   unread?: boolean;
-  /** Localized name of the unread state. The ground shows it; assistive technology hears this after `action.label`. */
+  /** Localized name of the unread state. The dot shows it; assistive technology hears this after `action.label`. */
   unreadLabel?: string;
   /** The section/list supplies the boundary; HJM aligns its divider with the preview column. */
   separator?: boolean;
@@ -1159,7 +1159,7 @@ export type NotificationRowProps = Readonly<{
 
 /** Optional shared command host; passive previews remain compatible with existing router/gesture hosts. */
 export function NotificationRow({ preview, actorName, metadata, detail, avatar, avatarAction, avatarBadge, thumbnail, trailing, unread = false, unreadLabel, separator = false, action }: NotificationRowProps) {
-  const r = notificationRecipe, { colors, palette, tokens } = useHjmNativeTheme();
+  const r = notificationRecipe, { colors, tokens } = useHjmNativeTheme();
   if (action && !action.label.trim()) throw new TypeError("NotificationRow action requires a localized label");
   if (unreadLabel !== undefined && !unreadLabel.trim()) throw new TypeError("NotificationRow unreadLabel must not be empty");
   const spoken = spokenUnread(unread, unreadLabel, action?.label ?? "");
@@ -1172,7 +1172,7 @@ export function NotificationRow({ preview, actorName, metadata, detail, avatar, 
   </View>;
   const image = thumbnail?<View style={{width:r.thumbnailSize,height:r.thumbnailSize,flexShrink:0,overflow:"hidden",borderRadius:tokens.radius.sm}}>{thumbnail}</View>:null;
   const divider = separator?<View testID="hjm-notification-separator" style={{position:"absolute",top:0,start:r.separatorInsetStart,end:0,borderTopWidth:1,borderColor:colors.border}}/>:null;
-  const rowStyle = {flexDirection:"row" as const,alignItems:"center" as const,gap:r.gap,paddingVertical:r.paddingBlock,paddingHorizontal:r.paddingInline,width:"100%" as const,minWidth:0,...(unread?{backgroundColor:resolveColorReference(r.unreadBackground,palette)}:{})};
+  const rowStyle = {flexDirection:"row" as const,alignItems:"center" as const,gap:r.gap,paddingVertical:r.paddingBlock,paddingHorizontal:r.paddingInline,width:"100%" as const,minWidth:0,};
   const activate = () => {if(action&&!action.disabled)action.onActivate();};
   const opacity = (pressed:boolean) => action?.disabled?r.interaction.disabledOpacity:pressed?r.interaction.pressedOpacity:1;
   const commandLabel = action && (spoken ? `${action.label}, ${spoken}` : action.label);

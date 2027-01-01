@@ -20,12 +20,13 @@ function isKindBadge(badge: NotificationBadgeContent): badge is NotificationKind
 
 /**
  * The actor's picture with the kind on its bottom-end corner. The ring is a hole in the picture, not a painted line, so
- * it is always the ground below it: unread tint, hover, dark or a card. The slot owns the size, so no product sets it.
+ * it is always the ground below it: hover, dark or a card. The unread dot
+ * stands before it, in the row's gutter. The slot owns the size, so no product sets it.
  */
-export function NotificationPortrait({ children, badge }: Readonly<{ children: ReactNode; badge?: NotificationBadgeContent }>) {
+export function NotificationPortrait({ children, badge, unread }: Readonly<{ children: ReactNode; badge?: NotificationBadgeContent; unread: boolean }>) {
   const recipe = notificationRowRecipe.badge;
   const kind = isKindBadge(badge) ? badge : undefined;
-  return <span className="hjm-notification-portrait" data-badged={badge ? "" : undefined} style={{
+  return <span className="hjm-notification-portrait" data-badged={badge ? "" : undefined} data-unread={unread ? "" : undefined} style={{
     "--hjm-notification-badge-size": `${recipe.size}px`,
     "--hjm-notification-badge-glyph": `${recipe.glyph}px`,
     "--hjm-notification-badge-ring": `${recipe.ringWidth}px`,

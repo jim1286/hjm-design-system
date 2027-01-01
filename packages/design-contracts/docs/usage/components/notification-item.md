@@ -10,7 +10,7 @@
 
 ## 언제 쓰나
 
-알림함의 알림 한 행에 쓴다. [ListRow](list-row.md)에 읽음 여부(바탕)와
+알림함의 알림 한 행에 쓴다. [ListRow](list-row.md)에 읽음 여부(점)와
 제목 뒤 시각을 더한 조합이다. 탭 동작·링크는 ListRow 그대로다.
 
 ## 쓰지 않을 때
@@ -67,7 +67,7 @@ import { NotificationItem } from "@hjmds/react-native/screens";
 
 | prop | 내용 |
 | --- | --- |
-| `read` | 읽음 여부(필수). 안 읽음이면 행에 옅은 브랜드 바탕이 깔린다. 점이나 굵은 제목은 없다 |
+| `read` | 읽음 여부(필수). 안 읽음이면 `leading` 앞 여백에 브랜드 점 하나가 선다. 바탕색이나 굵은 제목은 없다 |
 | `statusLabel` | 지역화 읽음 상태 문구(필수). 화면에 그리지 않고 접근성 이름에만 넣는다. 여기에 알림 종류를 넣던 제품은 눈에 보이는 종류를 `avatarBadge`로 옮긴다 |
 | `timestamp` | 제품이 포맷한 상대·절대 시각 문자열(필수). 제목 바로 뒤에 옅은 글자로 붙는다 |
 | `actorName` | 선택. 문자열 제목 안의 행위자 이름. 제목에서 이 이름만 굵다(600) |
@@ -80,7 +80,7 @@ import { NotificationItem } from "@hjmds/react-native/screens";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | ListRow 크기·density와 내용 높이를 따른다. `leading`의 아바타는 `size`와 무관하게 44다. 안 읽음 바탕은 화면 끝까지 닿고 이어진 안 읽음 행은 한 면으로 보인다(모서리를 둥글리지 않는다) | `ListRow`, `notificationRowRecipe.unreadBackground` |
+| 크기 | ListRow 크기·density와 내용 높이를 따른다. `leading`의 아바타는 `size`와 무관하게 44다. 안 읽음 점은 행 안쪽 여백에 서므로, 목록이 화면 여백에서 잘리지 않게 `rowPresentation="preview"`로 두고 목록 콘텐츠에 좌우 여백을 준다 | `ListRow`, `notificationRowRecipe.unreadDot` |
 | 간격 | ListRow 내부 간격; 행을 카드 padding으로 다시 감싸지 않고, 행 사이를 띄우지 않는다 | `ListRow` |
 | 순서·정렬 | leading(+배지) → 제목과 시각 → `description` → trailing | Web·Native `NotificationItem` |
 | 고정·스크롤 | 목록이 스크롤; 행 자체는 고정하지 않는다 | `NotificationInboxScreen` |
@@ -88,7 +88,7 @@ import { NotificationItem } from "@hjmds/react-native/screens";
 
 ## 꼭 지킬 것
 
-- 안 읽음 점을 `trailing`에 "•" 글자나 제품 View로 그리지 않는다. 바탕이 이미 말한다.
+- 안 읽음 점을 `trailing`에 "•" 글자나 제품 View로 다시 그리지 않는다. HJM 점이 이미 말한다.
 - Native 누르는 행의 접근성 이름은 제목 → 안 읽음 이름 → 설명 → `statusLabel · timestamp` 순으로 합성된다.
 - 표시·탭·스크롤이 읽음 처리를 하지 않는다. 읽음 mutation은 제품이 `onPress`/`onClick` 또는 화면 정책에서 실행하고 `read`를 갱신한다.
 - `selected`는 받지 않는다(타입에서 제외). 선택 목록이 필요하면 ListRow를 쓴다.
@@ -106,4 +106,4 @@ import { NotificationItem } from "@hjmds/react-native/screens";
 
 ## 근거
 
-2027-01-01 사용자 승인: 누가·무엇을 했는지가 먼저 읽히도록 이름만 굵게, 시각은 제목 뒤로, 안 읽음은 바탕 하나로 정리했다. 굵은 제목·점·“상태 · 시각” 줄을 대신한다.
+2027-01-01 사용자 승인: 누가·무엇을 했는지가 먼저 읽히도록 이름만 굵게, 시각은 제목 뒤로, 안 읽음은 표시 하나로 정리했다. 그 표시는 같은 날 사용자 결정으로 옅은 바탕에서 `leading` 앞 점으로 바뀌었다. 굵은 제목·“상태 · 시각” 줄을 대신한다.
