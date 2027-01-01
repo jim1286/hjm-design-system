@@ -82,6 +82,7 @@ import {
   type ViewProps,
   type StyleProp,
   type ViewStyle,
+  type LayoutChangeEvent,
 } from "react-native";
 
 import { PressableSurface } from "./internal/pressable-surface.js";
@@ -847,6 +848,15 @@ type ToastSurfaceProps = Readonly<{
   placement: ToastPlacement;
   layout?: ToastLayout;
   renderToneIcon?: (props: ToastToneIconRenderProps) => ReactNode;
+  /** Its place among several toasts of one region. */
+  stack?: Readonly<{
+    /** Lies under the front toast. */
+    covered: boolean;
+    frontHeight: number;
+    /** On the front toast of a folded stack. */
+    onExpand?: (() => void) | undefined;
+    onMeasure: (height: number) => void;
+  }>;
   style?: StyleProp<ViewStyle>;
 }>;
 
@@ -918,9 +928,15 @@ function ToastSurface({
   placement,
   layout = "panel",
   renderToneIcon,
+  stack,
   style,
 }: ToastSurfaceProps) {
   const resolved = snapshot.descriptor;
+  const covered = stack?.covered ?? false;
+  // On a folded stack the press opens it; the toast's own press works once the stack is open. Undo and close stay live.
+  const expand = stack?.onExpand;
+  const press = expand ? { accessibilityLabel: resolved.announcement, onPress: expand }
+    : resolved.press ? { accessibilityLabel: resolved.press.accessibilityLabel, onPress } : null;
   const row = layout === "row";
   // Row anatomy (ToastLayout): neutral carries no glyph, and a plain confirmation that times out has nothing to close.
   const showsToneGlyph = !row || resolved.tone !== "neutral";
@@ -1042,6 +1058,8 @@ function ToastSurface({
     <LucideGlyph icon={X} size={glyph[toastRecipe.close.glyph]} color={material.close} />
   </IconButton>;
 
+  const edgeWidth = managedMotion || lifted ? 0 : resolveOverlayEdgeWidth(toastRecipe.surface, theme.environment.theme, surfaceShadow.opacity > 0);
+
   return (
     <Animated.View
       {...(managedMotion ? {} : swipePan.panHandlers)}
@@ -1057,7 +1075,7 @@ function ToastSurface({
           backgroundColor: managedMotion ? "transparent" : background,
           borderColor: border,
           borderRadius: surfaceRadius,
-          borderWidth: managedMotion || lifted ? 0 : resolveOverlayEdgeWidth(toastRecipe.surface, theme.environment.theme, surfaceShadow.opacity > 0),
+          borderWidth: edgeWidth,
           gap: toastRecipe.surface.gap,
           maxWidth: toastRecipe.surface.maxWidth,
           minHeight: managedMotion ? liquidToastRecipe.minHeight : toastRecipe.surface.minHeight,
@@ -1074,19 +1092,21 @@ function ToastSurface({
           transform: managedMotion ? [] : [{ translateY }, { translateY: drag }],
           width: "100%",
         },
+        // Under the front toast: its size, so a taller one does not stick out.
+        covered ? { height: stack?.frontHeight, minHeight: 0 } : null,
         style,
       ]}
     >
-      {resolved.press ? (
+      {press ? (
         // A sibling hit surface lets text/media/padding activate the card while the
         // explicit controls stay separate accessibility targets. Liquid's parent
         // PanResponder can cancel this Pressable when it claims an upward swipe.
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={resolved.press.accessibilityLabel}
-          accessibilityHint={resolved.announcement}
+          accessibilityLabel={press.accessibilityLabel}
+          {...(expand ? { accessibilityState: { expanded: false } } : { accessibilityHint: resolved.announcement })}
           disabled={snapshot.phase !== "visible" || suspended}
-          onPress={onPress}
+          onPress={press.onPress}
           onFocus={() => { setPressFocused(true); pauseFocus(); }}
           onBlur={() => { setPressFocused(false); resumeFocus(); }}
           style={({ pressed }) => ({
@@ -1112,8 +1132,11 @@ function ToastSurface({
           absolute close). The user asked for one panel everywhere ("the panel becomes the toast"), so the liquid
           surface now carries the same media/badge · copy · close columns; only its chrome stays transparent. */}
       <View
-        pointerEvents={resolved.press ? "box-none" : "auto"}
+        pointerEvents={press ? "box-none" : "auto"}
+        // The copy keeps its own height while the surface is cut to the front toast's, so the list knows where to put it.
+        {...(stack ? { onLayout: (event: LayoutChangeEvent) => stack.onMeasure(event.nativeEvent.layout.height + 2 * (toastRecipe.surface.padding.block + edgeWidth)) } : {})}
         style={{
+          opacity: covered ? 0 : 1,
           // Start-aligned so a multi-line or large-text toast keeps its badge beside the title (Web does the same).
           alignItems: "flex-start",
           direction: theme.environment.direction,
@@ -1124,7 +1147,7 @@ function ToastSurface({
         {resolved.media !== null ? (
           // Product media replaces the tone badge in the same column; it is decorative, the copy carries meaning.
           <View
-            pointerEvents={resolved.press ? "none" : "auto"}
+            pointerEvents={press ? "none" : "auto"}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             style={{
@@ -1141,7 +1164,7 @@ function ToastSurface({
           </View>
         ) : resolved.title || !showsToneGlyph || renderedToneIcon === undefined ? null : (
           <View
-            pointerEvents={resolved.press ? "none" : "auto"}
+            pointerEvents={press ? "none" : "auto"}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             style={{
@@ -1157,8 +1180,8 @@ function ToastSurface({
             {renderedToneIcon}
           </View>
         )}
-        <View pointerEvents={resolved.press ? "box-none" : "auto"} style={{ flex: 1, gap: toastRecipe.content.gap, minHeight: toastRecipe.anchor.blockSize, minWidth: 0 }}>
-          <View pointerEvents={resolved.press ? "none" : "auto"} style={{ gap: toastRecipe.content.gap, marginTop: firstLineInset }}>
+        <View pointerEvents={press ? "box-none" : "auto"} style={{ flex: 1, gap: toastRecipe.content.gap, minHeight: toastRecipe.anchor.blockSize, minWidth: 0 }}>
+          <View pointerEvents={press ? "none" : "auto"} style={{ gap: toastRecipe.content.gap, marginTop: firstLineInset }}>
             {resolved.title ? (
               <Text
                 style={{
@@ -1394,10 +1417,10 @@ export type ToastRegionProps = Readonly<{
    */
   topOffset?: number;
   /**
-   * Top placements only. `true` (default): toasts start under the lowest ScreenLayout header inside the region. `false`:
-   * they start right under the top safe area (the Dynamic Island / status bar) over every screen's header, the system
-   * banner position most iOS apps use, so one product shows its toasts at one height on every screen (2026-12-09
-   * Utilverse owner: "토스트 위치는 다 동일하게 … 최상단에 … 다이나믹 아일랜드 아래쪽").
+   * Top placements only. `false` (default): toasts start right under the top safe area over every screen's header, so
+   * every product shows them at one height on every screen (2027-01-01 user decision, 2026-12-09 in Utilverse; the
+   * measured headers put a toast under the tallest covered screen's search row). A swipe uncovers the header. `true`:
+   * they start under the lowest ScreenLayout header inside the region.
    */
   clearScreenHeaders?: boolean;
   /** Anatomy of every toast in this region; see ToastLayout. Native only. */
@@ -1513,6 +1536,51 @@ function PresentedToast({ adapter, width, availableHeight, windowOrigin, ...prop
     onDismiss={props.onDismiss} onExitComplete={props.onExitComplete} /></>;
 }
 
+type ToastPlace = Readonly<{ offset: number; scale: number; covered: boolean }>;
+
+/** Moves one toast of a region to its place in the stack or the list. A leaving toast has no place: it stays where it was. */
+function ToastSlot({ place, inFlow, bottom, order, align, children }: Readonly<{
+  place: ToastPlace | null;
+  /** The front toast gives the region its height; the others lie over it. */
+  inFlow: boolean;
+  bottom: boolean;
+  order: number;
+  align: "flex-start" | "center" | "flex-end";
+  children: (covered: boolean) => ReactNode;
+}>) {
+  const reducedMotion = useHjmNativeTheme().environment.reducedMotion;
+  const last = useRef<ToastPlace>({ offset: 0, scale: 1, covered: false });
+  if (place) last.current = place;
+  const { offset, scale, covered } = last.current;
+  const [motion] = useState(() => ({ offset: new Animated.Value(offset), scale: new Animated.Value(scale) }));
+  useEffect(() => {
+    if (reducedMotion) {
+      motion.offset.setValue(offset);
+      motion.scale.setValue(scale);
+      return;
+    }
+    const move = Animated.parallel([
+      Animated.spring(motion.offset, { toValue: offset, ...spring.settle, useNativeDriver: true }),
+      Animated.spring(motion.scale, { toValue: scale, ...spring.settle, useNativeDriver: true }),
+    ]);
+    move.start();
+    return () => move.stop();
+  }, [motion, offset, reducedMotion, scale]);
+  return (
+    <Animated.View
+      pointerEvents={covered ? "none" : "box-none"}
+      accessibilityElementsHidden={covered}
+      importantForAccessibility={covered ? "no-hide-descendants" : "auto"}
+      style={[
+        { alignItems: align, alignSelf: "stretch", transform: [{ translateY: motion.offset }, { scale: motion.scale }], transformOrigin: bottom ? "top" : "bottom", zIndex: order },
+        inFlow ? null : { position: "absolute", start: 0, end: 0, ...(bottom ? { bottom: 0 } : { top: 0 }) },
+      ]}
+    >
+      {children(covered)}
+    </Animated.View>
+  );
+}
+
 /** Bounded FIFO region with one clock, app-state pause and teardown interruption. */
 export function ToastRegion({
   presentationAdapter,
@@ -1522,7 +1590,8 @@ export function ToastRegion({
   toasts,
   defaultToasts = [],
   onToastsChange,
-  maxVisible = toastBehaviorDefaults.maxVisible,
+  // The liquid presentation draws one toast.
+  maxVisible = presentationAdapter ? 1 : toastBehaviorDefaults.maxVisible,
   maxQueued = toastBehaviorDefaults.maxQueued,
   duplicatePolicy = toastBehaviorDefaults.duplicatePolicy,
   timerUpdatePolicy = toastBehaviorDefaults.timerUpdatePolicy,
@@ -1532,7 +1601,7 @@ export function ToastRegion({
   avoidKeyboard = true,
   keyboardOffset = 0,
   topOffset = 0,
-  clearScreenHeaders = true,
+  clearScreenHeaders = false,
   layout = "panel",
   renderToneIcon,
   layoutStyle,
@@ -1776,6 +1845,45 @@ export function ToastRegion({
     [publish, dismiss, pause, resume],
   );
 
+  // The newest toast lies in front. A leaving one has no place any more, so the next comes forward at once.
+  const live = snapshot.visible.filter((entry) => entry.phase === "visible").map((entry) => entry.descriptor.id).reverse();
+  const [expanded, setExpanded] = useState(false);
+  // Any touch on an open list starts its reading time anew.
+  const [touches, setTouches] = useState(0);
+  const [heights, setHeights] = useState<Readonly<Record<string, number>>>({});
+  const measure = useCallback((id: string, height: number) => {
+    setHeights(current => current[id] === height ? current : { ...current, [id]: height });
+  }, []);
+  const expand = useCallback(() => {
+    flushTime();
+    store.pauseAll("stack");
+    setExpanded(true);
+  }, [flushTime, store]);
+  const stacked = live.length > 1;
+  useEffect(() => {
+    if (!expanded) return;
+    const fold = () => {
+      flushTime();
+      store.resumeAll("stack");
+      setExpanded(false);
+    };
+    if (!stacked) { fold(); return; }
+    const timeout = setTimeout(fold, toastRecipe.stack.readingMs);
+    return () => clearTimeout(timeout);
+  }, [expanded, flushTime, stacked, store, touches]);
+  const open = expanded && stacked;
+  const heightOf = (id: string) => heights[id] ?? toastRecipe.surface.minHeight;
+  const frontHeight = live[0] === undefined ? 0 : heightOf(live[0]);
+  const listHeight = live.reduce((total, id) => total + heightOf(id) + toastRecipe.viewport.gap, -toastRecipe.viewport.gap);
+  const placeOf = (id: string): ToastPlace | null => {
+    const depth = live.indexOf(id);
+    if (depth < 0) return null;
+    const away = bottomPlacement ? -1 : 1;
+    return open
+      ? { offset: away * live.slice(0, depth).reduce((total, above) => total + heightOf(above) + toastRecipe.viewport.gap, 0), scale: 1, covered: false }
+      : { offset: away * depth * toastRecipe.stack.peek, scale: 1 - depth * toastRecipe.stack.scaleStep, covered: depth > 0 };
+  };
+
   const suspended = occluded || !appActive;
   const width = viewportWidth ?? Math.max(0, viewport.width - safeLeft - safeRight - toastRecipe.viewport.inset * 2);
   // Before the viewport is measured, a top region's origin is estimated with its top edge (safe area and `topOffset`, or
@@ -1819,34 +1927,49 @@ export function ToastRegion({
             direction: theme.environment.direction,
             elevation: toastRecipe.viewport.layer,
             end: toastRecipe.viewport.inset + safeEnd,
-            flexDirection: placementContract.stackFrom === "bottom" ? "column-reverse" : "column",
-            gap: toastRecipe.viewport.gap,
+            justifyContent: bottomPlacement ? "flex-end" : "flex-start",
+            // Android drops touches outside the parent, so the region is as tall as what it shows.
+            ...(stacked ? { minHeight: open ? listHeight : frontHeight + (live.length - 1) * toastRecipe.stack.peek } : {}),
             position: hasChildren ? "absolute" : "relative",
             start: toastRecipe.viewport.inset + safeStart,
             zIndex: toastRecipe.viewport.layer,
             ...(bottomPlacement ? { bottom: blockOffset } : { top: blockOffset }),
           }}
         >
-          {snapshot.visible.map((entry) => (
-            <PresentedToast
-              key={entry.descriptor.id}
-              adapter={presentationAdapter}
-              width={width}
-              availableHeight={availableHeight}
-              windowOrigin={windowOrigin}
-              suspended={suspended}
-              onAction={() => invokeAction(entry.descriptor.id)}
-              onPress={() => invokePress(entry.descriptor.id)}
-              onDismiss={(reason) => dismiss(entry.descriptor.id, reason)}
-              onExitComplete={() => completeExit(entry.descriptor.id)}
-              onPause={(reason) => { controller.pause(entry.descriptor.id, reason); }}
-              onResume={(reason) => { controller.resume(entry.descriptor.id, reason); }}
-              placement={placement}
-              layout={layout}
-              {...(renderToneIcon === undefined ? {} : { renderToneIcon })}
-              snapshot={entry}
-            />
-          ))}
+          {snapshot.visible.map((entry, order) => {
+            const id = entry.descriptor.id;
+            return (
+              <ToastSlot
+                key={id}
+                place={placeOf(id)}
+                inFlow={live.length > 0 ? live[0] === id : order === snapshot.visible.length - 1}
+                bottom={bottomPlacement}
+                order={order}
+                align={inlineAlignment}
+              >
+                {covered => (
+                  <PresentedToast
+                    adapter={presentationAdapter}
+                    width={width}
+                    availableHeight={availableHeight}
+                    windowOrigin={windowOrigin}
+                    suspended={suspended}
+                    onAction={() => invokeAction(id)}
+                    onPress={() => invokePress(id)}
+                    onDismiss={(reason) => dismiss(id, reason)}
+                    onExitComplete={() => completeExit(id)}
+                    onPause={(reason) => { setTouches(count => count + 1); controller.pause(id, reason); }}
+                    onResume={(reason) => { controller.resume(id, reason); }}
+                    placement={placement}
+                    layout={layout}
+                    {...(renderToneIcon === undefined ? {} : { renderToneIcon })}
+                    stack={{ covered, frontHeight, onExpand: stacked && !open && live[0] === id ? expand : undefined, onMeasure: height => measure(id, height) }}
+                    snapshot={entry}
+                  />
+                )}
+              </ToastSlot>
+            );
+          }).reverse()}
         </View>
       </View>
     </ToastRegionContext.Provider>

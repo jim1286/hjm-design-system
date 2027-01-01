@@ -2879,7 +2879,8 @@ export const toastRecipe = {
     "action",
     "close",
   ] as const,
-  defaults: { tone: "neutral", placement: "bottom", durationMs: 3000 },
+  // Every product shows its toasts at the top (2027-01-01 user decision).
+  defaults: { tone: "neutral", placement: "top", durationMs: 3000 },
   adaptive: { web: "fixed-viewport", native: "safe-area-overlay" },
   viewport: {
     layer: layer.toast,
@@ -2888,6 +2889,11 @@ export const toastRecipe = {
     maxWidth: 420,
     safeAreaMode: "additive",
   },
+  /**
+   * Several toasts: the newest in front, each older one showing `peek` of its far edge, `scaleStep` smaller. A press
+   * opens them into a list; their clocks wait and the list folds again `readingMs` after the last touch.
+   */
+  stack: { peek: spacing.xs, scaleStep: 0.05, readingMs: 5000 },
   placements: {
     top: { blockEdge: "top", inlineEdge: "center", stackFrom: "top" },
     "top-start": { blockEdge: "top", inlineEdge: "start", stackFrom: "top" },
@@ -3044,6 +3050,7 @@ export const toastRecipe = {
     maxWidth: number;
     safeAreaMode: "additive";
   };
+  stack: { peek: number; scaleStep: number; readingMs: number };
   placements: Record<
     ToastPlacement,
     {

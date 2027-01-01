@@ -612,7 +612,7 @@ export declare const behaviorRegistry: {
             readonly minimumDurationMs: 3000;
             readonly priority: "normal";
             readonly dismissOnAction: true;
-            readonly maxVisible: 1;
+            readonly maxVisible: 3;
             readonly maxQueued: 20;
             readonly duplicatePolicy: "update";
             readonly timerUpdatePolicy: "preserve";

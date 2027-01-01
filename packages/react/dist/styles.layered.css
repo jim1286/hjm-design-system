@@ -3758,7 +3758,14 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 @media (hover: hover) and (pointer: fine) { .hjm-toast__action:hover { text-decoration: underline; text-underline-offset: 0.2em; } }
 /* Enters from the edge it is anchored to and leaves the same way. A finger moves it along that axis; closing starts where
    the finger let go. Transitions, not keyframes, so a toast closed while entering turns around in place. */
-.hjm-toast { --hjm-toast-edge: 1; transform: translateY(var(--hjm-toast-drag, 0px)); transition: opacity var(--hjm-toast-enter-duration) var(--hjm-toast-enter-easing), transform var(--hjm-toast-enter-duration) var(--hjm-toast-enter-easing); touch-action: pan-x; }
+.hjm-toast { --hjm-toast-edge: 1; transform: translateY(var(--hjm-toast-drag, 0px)); translate: 0 var(--hjm-toast-offset, 0px); scale: var(--hjm-toast-scale, 1); transform-origin: top; max-block-size: var(--hjm-toast-clip, none); transition: opacity var(--hjm-toast-enter-duration) var(--hjm-toast-enter-easing), transform var(--hjm-toast-enter-duration) var(--hjm-toast-enter-easing), translate var(--hjm-toast-enter-duration) var(--hjm-toast-enter-easing), scale var(--hjm-toast-enter-duration) var(--hjm-toast-enter-easing); touch-action: pan-x; }
+.hjm-toast-viewport[data-placement^="top"] .hjm-toast { transform-origin: bottom; }
+/* Several toasts: the front one is in flow, the older ones lie under it at the offsets ToastProvider measures. */
+.hjm-toast-viewport .hjm-toast:not([data-front]) { position: absolute; inset-inline: 0; }
+.hjm-toast-viewport[data-placement^="top"] .hjm-toast:not([data-front]) { inset-block-start: 0; }
+.hjm-toast-viewport[data-placement^="bottom"] .hjm-toast:not([data-front]) { inset-block-end: 0; }
+.hjm-toast[data-covered] { pointer-events: none; }
+.hjm-toast[data-covered] > * { opacity: 0; }
 .hjm-toast-viewport[data-placement^="top"] .hjm-toast { --hjm-toast-edge: -1; }
 @starting-style { .hjm-toast { opacity: 0; transform: translateY(calc(var(--hjm-toast-distance) * var(--hjm-toast-edge))); } }
 @media (prefers-reduced-motion: reduce) { .hjm-toast { transition-property: opacity; } }

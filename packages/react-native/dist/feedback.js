@@ -334,8 +334,13 @@ function ToastProgressRow({ progress }) {
         }) }));
 }
 // UI control labels keep the ui font even when their metric variant is body; content still uses reading.
-function ToastSurface({ snapshot, managedMotion = false, announces = true, suspended = false, onDismiss, onAction, onPress, onExitComplete, onPause, onResume, placement, layout = "panel", renderToneIcon, style, }) {
+function ToastSurface({ snapshot, managedMotion = false, announces = true, suspended = false, onDismiss, onAction, onPress, onExitComplete, onPause, onResume, placement, layout = "panel", renderToneIcon, stack, style, }) {
     const resolved = snapshot.descriptor;
+    const covered = stack?.covered ?? false;
+    // On a folded stack the press opens it; the toast's own press works once the stack is open. Undo and close stay live.
+    const expand = stack?.onExpand;
+    const press = expand ? { accessibilityLabel: resolved.announcement, onPress: expand }
+        : resolved.press ? { accessibilityLabel: resolved.press.accessibilityLabel, onPress } : null;
     const row = layout === "row";
     // Row anatomy (ToastLayout): neutral carries no glyph, and a plain confirmation that times out has nothing to close.
     const showsToneGlyph = !row || resolved.tone !== "neutral";
@@ -449,6 +454,7 @@ function ToastSurface({ snapshot, managedMotion = false, announces = true, suspe
         // The 44 target overhangs: block so it centres on the anchor without stretching the row, inline-end so the glyph
         // (not the hit area) ends at the md padding edge like the badge's start inset (toastRecipe.close).
         layoutStyle: { marginVertical: -toastRecipe.close.blockOverhang, marginEnd: -toastRecipe.close.inlineOverhang }, children: _jsx(LucideGlyph, { icon: X, size: glyph[toastRecipe.close.glyph], color: material.close }) });
+    const edgeWidth = managedMotion || lifted ? 0 : resolveOverlayEdgeWidth(toastRecipe.surface, theme.environment.theme, surfaceShadow.opacity > 0);
     return (_jsxs(Animated.View, { ...(managedMotion ? {} : swipePan.panHandlers), onLayout: event => { height.current = event.nativeEvent.layout.height; }, accessible: false, onTouchCancel: () => onResume("pointer"), onTouchEnd: () => onResume("pointer"), onTouchStart: () => onPause("pointer"), style: [
             {
                 alignItems: "stretch",
@@ -456,7 +462,7 @@ function ToastSurface({ snapshot, managedMotion = false, announces = true, suspe
                 backgroundColor: managedMotion ? "transparent" : background,
                 borderColor: border,
                 borderRadius: surfaceRadius,
-                borderWidth: managedMotion || lifted ? 0 : resolveOverlayEdgeWidth(toastRecipe.surface, theme.environment.theme, surfaceShadow.opacity > 0),
+                borderWidth: edgeWidth,
                 gap: toastRecipe.surface.gap,
                 maxWidth: toastRecipe.surface.maxWidth,
                 minHeight: managedMotion ? liquidToastRecipe.minHeight : toastRecipe.surface.minHeight,
@@ -473,17 +479,20 @@ function ToastSurface({ snapshot, managedMotion = false, announces = true, suspe
                 transform: managedMotion ? [] : [{ translateY }, { translateY: drag }],
                 width: "100%",
             },
+            // Under the front toast: its size, so a taller one does not stick out.
+            covered ? { height: stack?.frontHeight, minHeight: 0 } : null,
             style,
-        ], children: [resolved.press ? (
+        ], children: [press ? (
             // A sibling hit surface lets text/media/padding activate the card while the
             // explicit controls stay separate accessibility targets. Liquid's parent
             // PanResponder can cancel this Pressable when it claims an upward swipe.
-            _jsx(Pressable, { accessibilityRole: "button", accessibilityLabel: resolved.press.accessibilityLabel, accessibilityHint: resolved.announcement, disabled: snapshot.phase !== "visible" || suspended, onPress: onPress, onFocus: () => { setPressFocused(true); pauseFocus(); }, onBlur: () => { setPressFocused(false); resumeFocus(); }, style: ({ pressed }) => ({
+            _jsx(Pressable, { accessibilityRole: "button", accessibilityLabel: press.accessibilityLabel, ...(expand ? { accessibilityState: { expanded: false } } : { accessibilityHint: resolved.announcement }), disabled: snapshot.phase !== "visible" || suspended, onPress: press.onPress, onFocus: () => { setPressFocused(true); pauseFocus(); }, onBlur: () => { setPressFocused(false); resumeFocus(); }, style: ({ pressed }) => ({
                     position: "absolute", top: 0, bottom: 0, start: 0, end: 0,
                     borderRadius: surfaceRadius,
                     borderWidth: pressFocused || pressed ? toastRecipe.states.focus.width : 0,
                     borderColor: resolveColorReference(toastRecipe.states.focus.color, theme.palette),
-                }) })) : null, !announces || Platform.OS === "ios" ? null : (_jsx(Text, { accessibilityLabel: resolved.announcement, accessibilityLiveRegion: resolved.priority === "high" ? "assertive" : "polite", accessibilityRole: resolved.priority === "high" ? "alert" : undefined, accessible: true, style: { height: 1, opacity: 0, position: "absolute", width: 1 }, children: resolved.announcement })), _jsxs(View, { pointerEvents: resolved.press ? "box-none" : "auto", style: {
+                }) })) : null, !announces || Platform.OS === "ios" ? null : (_jsx(Text, { accessibilityLabel: resolved.announcement, accessibilityLiveRegion: resolved.priority === "high" ? "assertive" : "polite", accessibilityRole: resolved.priority === "high" ? "alert" : undefined, accessible: true, style: { height: 1, opacity: 0, position: "absolute", width: 1 }, children: resolved.announcement })), _jsxs(View, { pointerEvents: press ? "box-none" : "auto", ...(stack ? { onLayout: (event) => stack.onMeasure(event.nativeEvent.layout.height + 2 * (toastRecipe.surface.padding.block + edgeWidth)) } : {}), style: {
+                    opacity: covered ? 0 : 1,
                     // Start-aligned so a multi-line or large-text toast keeps its badge beside the title (Web does the same).
                     alignItems: "flex-start",
                     direction: theme.environment.direction,
@@ -491,7 +500,7 @@ function ToastSurface({ snapshot, managedMotion = false, announces = true, suspe
                     gap: toastRecipe.surface.gap,
                 }, children: [resolved.media !== null ? (
                     // Product media replaces the tone badge in the same column; it is decorative, the copy carries meaning.
-                    _jsx(View, { pointerEvents: resolved.press ? "none" : "auto", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: {
+                    _jsx(View, { pointerEvents: press ? "none" : "auto", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: {
                             alignItems: "center",
                             borderRadius: theme.tokens.radius.full,
                             flexShrink: 0,
@@ -499,7 +508,7 @@ function ToastSurface({ snapshot, managedMotion = false, announces = true, suspe
                             justifyContent: "center",
                             overflow: "hidden",
                             width: toastRecipe.media.size,
-                        }, children: resolved.media })) : resolved.title || !showsToneGlyph || renderedToneIcon === undefined ? null : (_jsx(View, { pointerEvents: resolved.press ? "none" : "auto", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: {
+                        }, children: resolved.media })) : resolved.title || !showsToneGlyph || renderedToneIcon === undefined ? null : (_jsx(View, { pointerEvents: press ? "none" : "auto", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: {
                             alignItems: "center",
                             backgroundColor: "transparent",
                             borderRadius: theme.tokens.radius[toastRecipe.icon.badgeRadius],
@@ -507,7 +516,7 @@ function ToastSurface({ snapshot, managedMotion = false, announces = true, suspe
                             height: toastRecipe.icon.badgeDiameter,
                             justifyContent: "center",
                             width: toastRecipe.icon.badgeDiameter,
-                        }, children: renderedToneIcon })), _jsxs(View, { pointerEvents: resolved.press ? "box-none" : "auto", style: { flex: 1, gap: toastRecipe.content.gap, minHeight: toastRecipe.anchor.blockSize, minWidth: 0 }, children: [_jsxs(View, { pointerEvents: resolved.press ? "none" : "auto", style: { gap: toastRecipe.content.gap, marginTop: firstLineInset }, children: [resolved.title ? (_jsx(Text, { style: {
+                        }, children: renderedToneIcon })), _jsxs(View, { pointerEvents: press ? "box-none" : "auto", style: { flex: 1, gap: toastRecipe.content.gap, minHeight: toastRecipe.anchor.blockSize, minWidth: 0 }, children: [_jsxs(View, { pointerEvents: press ? "none" : "auto", style: { gap: toastRecipe.content.gap, marginTop: firstLineInset }, children: [resolved.title ? (_jsx(Text, { style: {
                                             color: material.foreground,
                                             fontWeight: toastRecipe.title.fontWeight,
                                         }, variant: toastRecipe.title.textVariant, children: resolved.title })) : null, _jsx(Text, { style: { color: resolved.title ? material.secondary : material.foreground }, variant: toastRecipe.description.textVariant, children: resolved.description }), resolved.progress ? _jsx(ToastProgressRow, { progress: resolved.progress }) : null] }), resolved.action && !row ? (
@@ -704,8 +713,36 @@ function PresentedToast({ adapter, width, availableHeight, windowOrigin, ...prop
     const Surface = selected.Surface;
     return _jsxs(_Fragment, { children: [announcer, _jsx(Surface, { anchor: selected.anchor, snapshot: props.snapshot, width: width, availableHeight: availableHeight, ...(windowOrigin === undefined ? {} : { windowOrigin }), suspended: props.suspended ?? false, body: _jsx(ToastSurface, { ...props, announces: false, managedMotion: true }), fallback: fallback, onPause: props.onPause, onResume: props.onResume, onDismiss: props.onDismiss, onExitComplete: props.onExitComplete })] });
 }
+/** Moves one toast of a region to its place in the stack or the list. A leaving toast has no place: it stays where it was. */
+function ToastSlot({ place, inFlow, bottom, order, align, children }) {
+    const reducedMotion = useHjmNativeTheme().environment.reducedMotion;
+    const last = useRef({ offset: 0, scale: 1, covered: false });
+    if (place)
+        last.current = place;
+    const { offset, scale, covered } = last.current;
+    const [motion] = useState(() => ({ offset: new Animated.Value(offset), scale: new Animated.Value(scale) }));
+    useEffect(() => {
+        if (reducedMotion) {
+            motion.offset.setValue(offset);
+            motion.scale.setValue(scale);
+            return;
+        }
+        const move = Animated.parallel([
+            Animated.spring(motion.offset, { toValue: offset, ...spring.settle, useNativeDriver: true }),
+            Animated.spring(motion.scale, { toValue: scale, ...spring.settle, useNativeDriver: true }),
+        ]);
+        move.start();
+        return () => move.stop();
+    }, [motion, offset, reducedMotion, scale]);
+    return (_jsx(Animated.View, { pointerEvents: covered ? "none" : "box-none", accessibilityElementsHidden: covered, importantForAccessibility: covered ? "no-hide-descendants" : "auto", style: [
+            { alignItems: align, alignSelf: "stretch", transform: [{ translateY: motion.offset }, { scale: motion.scale }], transformOrigin: bottom ? "top" : "bottom", zIndex: order },
+            inFlow ? null : { position: "absolute", start: 0, end: 0, ...(bottom ? { bottom: 0 } : { top: 0 }) },
+        ], children: children(covered) }));
+}
 /** Bounded FIFO region with one clock, app-state pause and teardown interruption. */
-export function ToastRegion({ presentationAdapter, occluded = false, children, accessibilityLabel, toasts, defaultToasts = [], onToastsChange, maxVisible = toastBehaviorDefaults.maxVisible, maxQueued = toastBehaviorDefaults.maxQueued, duplicatePolicy = toastBehaviorDefaults.duplicatePolicy, timerUpdatePolicy = toastBehaviorDefaults.timerUpdatePolicy, overflowPolicy = toastBehaviorDefaults.overflowPolicy, placement = toastRecipe.defaults.placement, safeAreaInsets = {}, avoidKeyboard = true, keyboardOffset = 0, topOffset = 0, clearScreenHeaders = true, layout = "panel", renderToneIcon, layoutStyle, }) {
+export function ToastRegion({ presentationAdapter, occluded = false, children, accessibilityLabel, toasts, defaultToasts = [], onToastsChange, 
+// The liquid presentation draws one toast.
+maxVisible = presentationAdapter ? 1 : toastBehaviorDefaults.maxVisible, maxQueued = toastBehaviorDefaults.maxQueued, duplicatePolicy = toastBehaviorDefaults.duplicatePolicy, timerUpdatePolicy = toastBehaviorDefaults.timerUpdatePolicy, overflowPolicy = toastBehaviorDefaults.overflowPolicy, placement = toastRecipe.defaults.placement, safeAreaInsets = {}, avoidKeyboard = true, keyboardOffset = 0, topOffset = 0, clearScreenHeaders = false, layout = "panel", renderToneIcon, layoutStyle, }) {
     if (presentationAdapter && (presentationAdapter.kind !== "liquid" || placement !== "top" || maxVisible !== 1)) {
         throw new TypeError("Liquid Toast requires top placement and maxVisible=1");
     }
@@ -938,6 +975,49 @@ export function ToastRegion({ presentationAdapter, occluded = false, children, a
     // per render made every region render look like a new controller, and a Utilverse consumer reloaded in a loop
     // (2026-12-08). It depends only on the store-bound callbacks, so it stays the same for the region's lifetime.
     const controller = useMemo(() => ({ publish, dismiss, pause, resume }), [publish, dismiss, pause, resume]);
+    // The newest toast lies in front. A leaving one has no place any more, so the next comes forward at once.
+    const live = snapshot.visible.filter((entry) => entry.phase === "visible").map((entry) => entry.descriptor.id).reverse();
+    const [expanded, setExpanded] = useState(false);
+    // Any touch on an open list starts its reading time anew.
+    const [touches, setTouches] = useState(0);
+    const [heights, setHeights] = useState({});
+    const measure = useCallback((id, height) => {
+        setHeights(current => current[id] === height ? current : { ...current, [id]: height });
+    }, []);
+    const expand = useCallback(() => {
+        flushTime();
+        store.pauseAll("stack");
+        setExpanded(true);
+    }, [flushTime, store]);
+    const stacked = live.length > 1;
+    useEffect(() => {
+        if (!expanded)
+            return;
+        const fold = () => {
+            flushTime();
+            store.resumeAll("stack");
+            setExpanded(false);
+        };
+        if (!stacked) {
+            fold();
+            return;
+        }
+        const timeout = setTimeout(fold, toastRecipe.stack.readingMs);
+        return () => clearTimeout(timeout);
+    }, [expanded, flushTime, stacked, store, touches]);
+    const open = expanded && stacked;
+    const heightOf = (id) => heights[id] ?? toastRecipe.surface.minHeight;
+    const frontHeight = live[0] === undefined ? 0 : heightOf(live[0]);
+    const listHeight = live.reduce((total, id) => total + heightOf(id) + toastRecipe.viewport.gap, -toastRecipe.viewport.gap);
+    const placeOf = (id) => {
+        const depth = live.indexOf(id);
+        if (depth < 0)
+            return null;
+        const away = bottomPlacement ? -1 : 1;
+        return open
+            ? { offset: away * live.slice(0, depth).reduce((total, above) => total + heightOf(above) + toastRecipe.viewport.gap, 0), scale: 1, covered: false }
+            : { offset: away * depth * toastRecipe.stack.peek, scale: 1 - depth * toastRecipe.stack.scaleStep, covered: depth > 0 };
+    };
     const suspended = occluded || !appActive;
     const width = viewportWidth ?? Math.max(0, viewport.width - safeLeft - safeRight - toastRecipe.viewport.inset * 2);
     // Before the viewport is measured, a top region's origin is estimated with its top edge (safe area and `topOffset`, or
@@ -965,13 +1045,17 @@ export function ToastRegion({ presentationAdapter, occluded = false, children, a
                         direction: theme.environment.direction,
                         elevation: toastRecipe.viewport.layer,
                         end: toastRecipe.viewport.inset + safeEnd,
-                        flexDirection: placementContract.stackFrom === "bottom" ? "column-reverse" : "column",
-                        gap: toastRecipe.viewport.gap,
+                        justifyContent: bottomPlacement ? "flex-end" : "flex-start",
+                        // Android drops touches outside the parent, so the region is as tall as what it shows.
+                        ...(stacked ? { minHeight: open ? listHeight : frontHeight + (live.length - 1) * toastRecipe.stack.peek } : {}),
                         position: hasChildren ? "absolute" : "relative",
                         start: toastRecipe.viewport.inset + safeStart,
                         zIndex: toastRecipe.viewport.layer,
                         ...(bottomPlacement ? { bottom: blockOffset } : { top: blockOffset }),
-                    }, children: snapshot.visible.map((entry) => (_jsx(PresentedToast, { adapter: presentationAdapter, width: width, availableHeight: availableHeight, windowOrigin: windowOrigin, suspended: suspended, onAction: () => invokeAction(entry.descriptor.id), onPress: () => invokePress(entry.descriptor.id), onDismiss: (reason) => dismiss(entry.descriptor.id, reason), onExitComplete: () => completeExit(entry.descriptor.id), onPause: (reason) => { controller.pause(entry.descriptor.id, reason); }, onResume: (reason) => { controller.resume(entry.descriptor.id, reason); }, placement: placement, layout: layout, ...(renderToneIcon === undefined ? {} : { renderToneIcon }), snapshot: entry }, entry.descriptor.id))) })] }) }));
+                    }, children: snapshot.visible.map((entry, order) => {
+                        const id = entry.descriptor.id;
+                        return (_jsx(ToastSlot, { place: placeOf(id), inFlow: live.length > 0 ? live[0] === id : order === snapshot.visible.length - 1, bottom: bottomPlacement, order: order, align: inlineAlignment, children: covered => (_jsx(PresentedToast, { adapter: presentationAdapter, width: width, availableHeight: availableHeight, windowOrigin: windowOrigin, suspended: suspended, onAction: () => invokeAction(id), onPress: () => invokePress(id), onDismiss: (reason) => dismiss(id, reason), onExitComplete: () => completeExit(id), onPause: (reason) => { setTouches(count => count + 1); controller.pause(id, reason); }, onResume: (reason) => { controller.resume(id, reason); }, placement: placement, layout: layout, ...(renderToneIcon === undefined ? {} : { renderToneIcon }), stack: { covered, frontHeight, onExpand: stacked && !open && live[0] === id ? expand : undefined, onMeasure: height => measure(id, height) }, snapshot: entry })) }, id));
+                    }).reverse() })] }) }));
 }
 export function useToastRegion() {
     const controller = useContext(ToastRegionContext);

@@ -10118,7 +10118,7 @@ export declare const recipeRegistry: {
         readonly slots: readonly ["viewport", "root", "toneMark", "icon", "media", "content", "title", "description", "progress", "action", "close"];
         readonly defaults: {
             readonly tone: "neutral";
-            readonly placement: "bottom";
+            readonly placement: "top";
             readonly durationMs: 3000;
         };
         readonly adaptive: {
@@ -10131,6 +10131,11 @@ export declare const recipeRegistry: {
             readonly inset: 16;
             readonly maxWidth: 420;
             readonly safeAreaMode: "additive";
+        };
+        readonly stack: {
+            readonly peek: 8;
+            readonly scaleStep: 0.05;
+            readonly readingMs: 5000;
         };
         readonly placements: {
             readonly top: {

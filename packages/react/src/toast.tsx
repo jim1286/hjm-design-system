@@ -30,6 +30,7 @@ import { exitingProps } from "./internal/overlay-origin-motion.js";
 import {
   createContext,
   forwardRef,
+  useCallback,
   useContext,
   useEffect,
   useId,
@@ -191,6 +192,11 @@ type ToastCardProps = Readonly<{
   onFocusResume?(): void;
   locale?: string;
   className?: string;
+  /** On the front toast of a folded stack: the press opens it; the toast's own press works once it is open. */
+  onExpand?: (() => void) | undefined;
+  /** Lies under the front toast. */
+  covered?: boolean;
+  front?: boolean;
   /**
    * Remaining HTML attributes of the public controlled `Toast` (id, data-*, style, handlers).
    * Spread first so the card's role, labelling, tone and state attributes always win;
@@ -212,6 +218,9 @@ const ToastCard = forwardRef<HTMLDivElement, ToastCardProps>(function ToastCard(
     onFocusResume,
     locale,
     className,
+    onExpand,
+    covered = false,
+    front,
     htmlProps,
   },
   ref,
@@ -242,7 +251,9 @@ const ToastCard = forwardRef<HTMLDivElement, ToastCardProps>(function ToastCard(
       data-tone={descriptor.tone}
       data-summary={descriptor.title ? "true" : undefined}
       data-state={phase}
-      {...exitingProps(phase === "visible")}
+      {...exitingProps(phase === "visible" && !covered)}
+      data-covered={covered ? "true" : undefined}
+      data-front={front ? "true" : undefined}
       lang={locale ?? htmlProps?.lang}
       role="group"
       aria-labelledby={descriptor.title ? titleId : undefined}
@@ -262,7 +273,15 @@ const ToastCard = forwardRef<HTMLDivElement, ToastCardProps>(function ToastCard(
       >
         {descriptor.announcement}
       </span>
-      {descriptor.press ? (
+      {onExpand ? (
+        <button
+          type="button"
+          className="hjm-toast__press"
+          aria-label={descriptor.announcement}
+          aria-expanded={false}
+          onClick={onExpand}
+        />
+      ) : descriptor.press ? (
         // A sibling button covers the card without nesting action/close buttons in a button.
         <button
           type="button"
@@ -438,6 +457,7 @@ function ToastPortal({ children, container }: ToastPortalProps) {
 function renderStoreToast(
   snapshot: ToastSessionSnapshot,
   store: ToastStore,
+  stack: Readonly<{ order: number; front: boolean; covered: boolean; onExpand: (() => void) | undefined; onTouch(): void }>,
   locale?: string,
 ): ReactNode {
   if (snapshot.phase !== "visible" && snapshot.phase !== "closing") return null;
@@ -448,10 +468,14 @@ function renderStoreToast(
       descriptor={snapshot.descriptor}
       phase={snapshot.phase}
       {...(locale === undefined ? {} : { locale })}
+      front={stack.front}
+      covered={stack.covered}
+      onExpand={stack.onExpand}
+      htmlProps={{ style: { zIndex: stack.order } }}
       onAction={() => store.invokeAction(id)}
       onPress={() => store.invokePress(id)}
       onDismiss={(reason) => store.dismiss(id, reason)}
-      onPointerPause={() => store.pause(id, "pointer")}
+      onPointerPause={() => { stack.onTouch(); store.pause(id, "pointer"); }}
       onPointerResume={() => store.resume(id, "pointer")}
       onFocusPause={() => store.pause(id, "focus")}
       onFocusResume={() => store.resume(id, "focus")}
@@ -526,7 +550,13 @@ export function ToastProvider({
     activeStore.getSnapshot,
     activeStore.getSnapshot,
   );
-  const viewportRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  // State too: the portal mounts one render after the provider, and the stack is arranged once its node is there.
+  const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
+  const attachViewport = useCallback((node: HTMLDivElement | null) => {
+    viewportRef.current = node;
+    setViewport(node);
+  }, []);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const viewportFocusedRef = useRef(false);
   const hotkeyHelpId = useId().replaceAll(":", "");
@@ -591,6 +621,51 @@ export function ToastProvider({
     }, 100);
     return () => clearInterval(timer);
   }, [activeStore, hasRunningTimer]);
+
+  // The newest toast lies in front; a leaving one keeps the place it had.
+  const live = snapshot.visible.filter((entry) => entry.phase === "visible").map((entry) => entry.descriptor.id).reverse();
+  const stacked = live.length > 1;
+  const [expanded, setExpanded] = useState(false);
+  // Any touch on an open list starts its reading time anew.
+  const [touches, setTouches] = useState(0);
+  const open = expanded && stacked;
+  const liveIds = live.join("\u0000");
+  useEffect(() => {
+    if (!expanded) return;
+    const fold = () => {
+      activeStore.resumeAll("stack");
+      setExpanded(false);
+    };
+    if (!stacked) { fold(); return; }
+    const timer = setTimeout(fold, toastRecipe.stack.readingMs);
+    return () => clearTimeout(timer);
+  }, [activeStore, expanded, stacked, touches]);
+  useLayoutEffect(() => {
+    if (!viewport) return;
+    const arrange = () => {
+      const cards = [...viewport.querySelectorAll<HTMLElement>('.hjm-toast[data-state="visible"]')];
+      cards.forEach((card) => card.style.removeProperty("--hjm-toast-clip"));
+      const heights = cards.map((card) => card.offsetHeight);
+      const frontHeight = heights[0] ?? 0;
+      const away = toastRecipe.placements[placement].blockEdge === "bottom" ? -1 : 1;
+      let listed = 0;
+      cards.forEach((card, depth) => {
+        const height = heights[depth] ?? 0;
+        // Folded, the far edges show `peek` of each, whatever the heights; a taller one is cut to the front toast.
+        const offset = open ? listed : frontHeight - Math.min(height, frontHeight) + depth * toastRecipe.stack.peek;
+        listed += height + toastRecipe.viewport.gap;
+        card.style.setProperty("--hjm-toast-offset", `${away * offset}px`);
+        card.style.setProperty("--hjm-toast-scale", String(open ? 1 : 1 - depth * toastRecipe.stack.scaleStep));
+        if (!open && depth > 0) card.style.setProperty("--hjm-toast-clip", `${frontHeight}px`);
+      });
+    };
+    arrange();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(arrange);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+    // `snapshot`: an updated toast may have grown.
+  }, [liveIds, open, placement, snapshot, viewport]);
 
   const closingIds = snapshot.visible
     .filter((entry) => entry.phase === "closing")
@@ -684,7 +759,7 @@ export function ToastProvider({
       {snapshot.visible.length > 0 ? (
         <ToastPortal {...(portalContainer === undefined ? {} : { container: portalContainer })}>
           <div
-            ref={viewportRef}
+            ref={attachViewport}
             className="hjm-toast-viewport"
             data-placement={placement}
             role="region"
@@ -699,12 +774,22 @@ export function ToastProvider({
             {hotkeyHelp === undefined ? null : (
               <span id={hotkeyHelpId} className="hjm-visually-hidden">{hotkeyHelp}</span>
             )}
-            {snapshot.visible.map((entry) =>
-              renderStoreToast(
+            {snapshot.visible.map((entry, order) => {
+              const id = entry.descriptor.id;
+              const front = stacked || live.length === 1 ? live[0] === id : order === snapshot.visible.length - 1;
+              return renderStoreToast(
                 entry,
                 activeStore,
-                localeByIdRef.current.get(entry.descriptor.id),
-              ))}
+                {
+                  order,
+                  front,
+                  covered: !open && live.indexOf(id) > 0,
+                  onExpand: front && stacked && !open ? () => { activeStore.pauseAll("stack"); setExpanded(true); } : undefined,
+                  onTouch: () => setTouches((count) => count + 1),
+                },
+                localeByIdRef.current.get(id),
+              );
+            }).reverse()}
           </div>
         </ToastPortal>
       ) : null}

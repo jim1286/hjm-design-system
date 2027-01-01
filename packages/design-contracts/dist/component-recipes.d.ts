@@ -4629,7 +4629,7 @@ export declare const toastRecipe: {
     readonly slots: readonly ["viewport", "root", "toneMark", "icon", "media", "content", "title", "description", "progress", "action", "close"];
     readonly defaults: {
         readonly tone: "neutral";
-        readonly placement: "bottom";
+        readonly placement: "top";
         readonly durationMs: 3000;
     };
     readonly adaptive: {
@@ -4642,6 +4642,15 @@ export declare const toastRecipe: {
         readonly inset: 16;
         readonly maxWidth: 420;
         readonly safeAreaMode: "additive";
+    };
+    /**
+     * Several toasts: the newest in front, each older one showing `peek` of its far edge, `scaleStep` smaller. A press
+     * opens them into a list; their clocks wait and the list folds again `readingMs` after the last touch.
+     */
+    readonly stack: {
+        readonly peek: 8;
+        readonly scaleStep: 0.05;
+        readonly readingMs: 5000;
     };
     readonly placements: {
         readonly top: {

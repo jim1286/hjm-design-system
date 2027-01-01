@@ -7,7 +7,8 @@ export const toastBehaviorDefaults = {
     minimumDurationMs: 3000,
     priority: "normal",
     dismissOnAction: true,
-    maxVisible: 1,
+    // 2027-01-01 (user decision): several toasts lie on each other, three at most, and a press opens them.
+    maxVisible: 3,
     maxQueued: 20,
     duplicatePolicy: "update",
     timerUpdatePolicy: "preserve",

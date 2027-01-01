@@ -205,10 +205,10 @@ export type ToastRegionProps = Readonly<{
      */
     topOffset?: number;
     /**
-     * Top placements only. `true` (default): toasts start under the lowest ScreenLayout header inside the region. `false`:
-     * they start right under the top safe area (the Dynamic Island / status bar) over every screen's header, the system
-     * banner position most iOS apps use, so one product shows its toasts at one height on every screen (2026-12-09
-     * Utilverse owner: "토스트 위치는 다 동일하게 … 최상단에 … 다이나믹 아일랜드 아래쪽").
+     * Top placements only. `false` (default): toasts start right under the top safe area over every screen's header, so
+     * every product shows them at one height on every screen (2027-01-01 user decision, 2026-12-09 in Utilverse; the
+     * measured headers put a toast under the tallest covered screen's search row). A swipe uncovers the header. `true`:
+     * they start under the lowest ScreenLayout header inside the region.
      */
     clearScreenHeaders?: boolean;
     /** Anatomy of every toast in this region; see ToastLayout. Native only. */

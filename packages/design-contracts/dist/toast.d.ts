@@ -5,7 +5,9 @@ export type ToastId = string;
 /** `liquid` is deprecated (2027-01-01): use `standard`. */
 export type ToastPresentation = "standard" | "liquid";
 export type ToastAnnouncementPriority = "normal" | "high";
-export type ToastPauseReason = "pointer" | "focus" | "window" | "gesture" | "programmatic" | "presentation" | "occlusion";
+export type ToastPauseReason = "pointer" | "focus" | "window" | "gesture"
+/** The stack is open and being read. */
+ | "stack" | "programmatic" | "presentation" | "occlusion";
 export type ToastDismissReason = "timeout" | "action" | "press" | "close-action" | "escape" | "swipe" | "programmatic" | "queue-overflow" | "interrupted";
 export type ToastDuplicatePolicy = "update" | "ignore";
 export type ToastTimerUpdatePolicy = "preserve" | "restart";
@@ -99,7 +101,7 @@ export declare const toastBehaviorDefaults: {
     readonly minimumDurationMs: 3000;
     readonly priority: "normal";
     readonly dismissOnAction: true;
-    readonly maxVisible: 1;
+    readonly maxVisible: 3;
     readonly maxQueued: 20;
     readonly duplicatePolicy: "update";
     readonly timerUpdatePolicy: "preserve";

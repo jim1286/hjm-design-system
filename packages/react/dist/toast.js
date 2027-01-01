@@ -8,7 +8,7 @@ import { resolveSheetOverdrag, sheetDragRecipe } from "@hjmds/design-contracts/c
 import { PortalGround } from "./internal/portal-ground.js";
 import { createVelocityTracker, cssEasing, springTiming } from "./internal/motion.js";
 import { exitingProps } from "./internal/overlay-origin-motion.js";
-import { createContext, forwardRef, useContext, useEffect, useId, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, } from "react";
+import { createContext, forwardRef, useCallback, useContext, useEffect, useId, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, } from "react";
 import { createPortal } from "react-dom";
 import { classNames } from "./internal.js";
 import { renderLucideNodes, semanticIconNodes } from "./semantic-lucide.js";
@@ -114,7 +114,7 @@ function useToastSwipe(enabled, { onDismiss, onPause, onResume }) {
         },
     };
 }
-const ToastCard = forwardRef(function ToastCard({ descriptor, phase, onAction, onPress, onDismiss, onPointerPause, onPointerResume, onFocusPause, onFocusResume, locale, className, htmlProps, }, ref) {
+const ToastCard = forwardRef(function ToastCard({ descriptor, phase, onAction, onPress, onDismiss, onPointerPause, onPointerResume, onFocusPause, onFocusResume, locale, className, onExpand, covered = false, front, htmlProps, }, ref) {
     const baseId = useId().replaceAll(":", "");
     const reduced = useOptionalHjmTheme()?.environment.reducedMotion;
     const titleId = `${baseId}-toast-title`;
@@ -127,11 +127,11 @@ const ToastCard = forwardRef(function ToastCard({ descriptor, phase, onAction, o
         }
     };
     const swipe = useToastSwipe(phase === "visible", { onDismiss: () => onDismiss("swipe"), onPause: onPointerPause, onResume: onPointerResume });
-    return (_jsxs("div", { ...htmlProps, style: { ...cardMotion, "--hjm-toast-distance": reduced ? "0px" : `${distance}px`, ...htmlProps?.style }, onPointerDown: (event) => { htmlProps?.onPointerDown?.(event); swipe.onPointerDown(event); }, onPointerMove: (event) => { htmlProps?.onPointerMove?.(event); swipe.onPointerMove(event); }, onPointerUp: (event) => { htmlProps?.onPointerUp?.(event); swipe.onPointerUp(event); }, onPointerCancel: (event) => { htmlProps?.onPointerCancel?.(event); swipe.onPointerCancel(event); }, onClickCapture: (event) => { htmlProps?.onClickCapture?.(event); swipe.onClickCapture(event); }, ref: ref, className: classNames("hjm-toast", className), "data-tone": descriptor.tone, "data-summary": descriptor.title ? "true" : undefined, "data-state": phase, ...exitingProps(phase === "visible"), lang: locale ?? htmlProps?.lang, role: "group", "aria-labelledby": descriptor.title ? titleId : undefined, "aria-describedby": descriptionId, onPointerEnter: (event) => { htmlProps?.onPointerEnter?.(event); onPointerPause?.(); }, onPointerLeave: (event) => { htmlProps?.onPointerLeave?.(event); onPointerResume?.(); }, onFocusCapture: (event) => { htmlProps?.onFocusCapture?.(event); onFocusPause?.(); }, onBlurCapture: (event) => {
+    return (_jsxs("div", { ...htmlProps, style: { ...cardMotion, "--hjm-toast-distance": reduced ? "0px" : `${distance}px`, ...htmlProps?.style }, onPointerDown: (event) => { htmlProps?.onPointerDown?.(event); swipe.onPointerDown(event); }, onPointerMove: (event) => { htmlProps?.onPointerMove?.(event); swipe.onPointerMove(event); }, onPointerUp: (event) => { htmlProps?.onPointerUp?.(event); swipe.onPointerUp(event); }, onPointerCancel: (event) => { htmlProps?.onPointerCancel?.(event); swipe.onPointerCancel(event); }, onClickCapture: (event) => { htmlProps?.onClickCapture?.(event); swipe.onClickCapture(event); }, ref: ref, className: classNames("hjm-toast", className), "data-tone": descriptor.tone, "data-summary": descriptor.title ? "true" : undefined, "data-state": phase, ...exitingProps(phase === "visible" && !covered), "data-covered": covered ? "true" : undefined, "data-front": front ? "true" : undefined, lang: locale ?? htmlProps?.lang, role: "group", "aria-labelledby": descriptor.title ? titleId : undefined, "aria-describedby": descriptionId, onPointerEnter: (event) => { htmlProps?.onPointerEnter?.(event); onPointerPause?.(); }, onPointerLeave: (event) => { htmlProps?.onPointerLeave?.(event); onPointerResume?.(); }, onFocusCapture: (event) => { htmlProps?.onFocusCapture?.(event); onFocusPause?.(); }, onBlurCapture: (event) => {
             htmlProps?.onBlurCapture?.(event);
             if (!event.currentTarget.contains(event.relatedTarget))
                 onFocusResume?.();
-        }, onKeyDown: handleKeyDown, children: [_jsx("span", { className: "hjm-visually-hidden", role: descriptor.priority === "high" ? "alert" : "status", children: descriptor.announcement }), descriptor.press ? (
+        }, onKeyDown: handleKeyDown, children: [_jsx("span", { className: "hjm-visually-hidden", role: descriptor.priority === "high" ? "alert" : "status", children: descriptor.announcement }), onExpand ? (_jsx("button", { type: "button", className: "hjm-toast__press", "aria-label": descriptor.announcement, "aria-expanded": false, onClick: onExpand })) : descriptor.press ? (
             // A sibling button covers the card without nesting action/close buttons in a button.
             _jsx("button", { type: "button", className: "hjm-toast__press", "aria-label": descriptor.press.accessibilityLabel, "aria-describedby": descriptionId, disabled: phase !== "visible", onClick: onPress })) : null, descriptor.media === null ? descriptor.title ? null : (_jsx("span", { className: "hjm-toast__icon", "aria-hidden": "true", children: _jsx(ToneGlyph, { tone: descriptor.tone }) })) : (
             // Product media (mascot, avatar) takes the badge column; it is decorative, the copy carries meaning.
@@ -185,11 +185,11 @@ function ToastPortal({ children, container }) {
     children = _jsx(PortalGround, { children: children });
     return createPortal(theme ? (_jsx("div", { className: "hjm-root hjm-portal", "data-hjm-portal": "toast", "data-motion": theme.environment.reducedMotion ? "reduced" : "full", "data-theme": theme.environment.theme, "data-text-scale": theme.environment.textScale, "data-large-text": isLargeTextScale(theme.environment.textScale) ? "true" : undefined, dir: theme.environment.direction, style: createHjmThemeStyle(theme), children: children })) : children, container ?? document.body);
 }
-function renderStoreToast(snapshot, store, locale) {
+function renderStoreToast(snapshot, store, stack, locale) {
     if (snapshot.phase !== "visible" && snapshot.phase !== "closing")
         return null;
     const id = snapshot.descriptor.id;
-    return (_jsx(ToastCard, { descriptor: snapshot.descriptor, phase: snapshot.phase, ...(locale === undefined ? {} : { locale }), onAction: () => store.invokeAction(id), onPress: () => store.invokePress(id), onDismiss: (reason) => store.dismiss(id, reason), onPointerPause: () => store.pause(id, "pointer"), onPointerResume: () => store.resume(id, "pointer"), onFocusPause: () => store.pause(id, "focus"), onFocusResume: () => store.resume(id, "focus") }, id));
+    return (_jsx(ToastCard, { descriptor: snapshot.descriptor, phase: snapshot.phase, ...(locale === undefined ? {} : { locale }), front: stack.front, covered: stack.covered, onExpand: stack.onExpand, htmlProps: { style: { zIndex: stack.order } }, onAction: () => store.invokeAction(id), onPress: () => store.invokePress(id), onDismiss: (reason) => store.dismiss(id, reason), onPointerPause: () => { stack.onTouch(); store.pause(id, "pointer"); }, onPointerResume: () => store.resume(id, "pointer"), onFocusPause: () => store.pause(id, "focus"), onFocusResume: () => store.resume(id, "focus") }, id));
 }
 export function ToastProvider({ children, label, placement = toastRecipe.defaults.placement, store, initialToasts = [], maxVisible, maxQueued, duplicatePolicy, timerUpdatePolicy, overflowPolicy, portalContainer, locale, bottomOffset = 0, topOffset = 0, hotkey, hotkeyHelp, }) {
     if (label.trim().length === 0)
@@ -238,6 +238,12 @@ export function ToastProvider({ children, label, placement = toastRecipe.default
         throw new Error("ToastProvider could not create a store");
     const snapshot = useSyncExternalStore(activeStore.subscribe, activeStore.getSnapshot, activeStore.getSnapshot);
     const viewportRef = useRef(null);
+    // State too: the portal mounts one render after the provider, and the stack is arranged once its node is there.
+    const [viewport, setViewport] = useState(null);
+    const attachViewport = useCallback((node) => {
+        viewportRef.current = node;
+        setViewport(node);
+    }, []);
     const previousFocusRef = useRef(null);
     const viewportFocusedRef = useRef(false);
     const hotkeyHelpId = useId().replaceAll(":", "");
@@ -302,6 +308,57 @@ export function ToastProvider({ children, label, placement = toastRecipe.default
         }, 100);
         return () => clearInterval(timer);
     }, [activeStore, hasRunningTimer]);
+    // The newest toast lies in front; a leaving one keeps the place it had.
+    const live = snapshot.visible.filter((entry) => entry.phase === "visible").map((entry) => entry.descriptor.id).reverse();
+    const stacked = live.length > 1;
+    const [expanded, setExpanded] = useState(false);
+    // Any touch on an open list starts its reading time anew.
+    const [touches, setTouches] = useState(0);
+    const open = expanded && stacked;
+    const liveIds = live.join("\u0000");
+    useEffect(() => {
+        if (!expanded)
+            return;
+        const fold = () => {
+            activeStore.resumeAll("stack");
+            setExpanded(false);
+        };
+        if (!stacked) {
+            fold();
+            return;
+        }
+        const timer = setTimeout(fold, toastRecipe.stack.readingMs);
+        return () => clearTimeout(timer);
+    }, [activeStore, expanded, stacked, touches]);
+    useLayoutEffect(() => {
+        if (!viewport)
+            return;
+        const arrange = () => {
+            const cards = [...viewport.querySelectorAll('.hjm-toast[data-state="visible"]')];
+            cards.forEach((card) => card.style.removeProperty("--hjm-toast-clip"));
+            const heights = cards.map((card) => card.offsetHeight);
+            const frontHeight = heights[0] ?? 0;
+            const away = toastRecipe.placements[placement].blockEdge === "bottom" ? -1 : 1;
+            let listed = 0;
+            cards.forEach((card, depth) => {
+                const height = heights[depth] ?? 0;
+                // Folded, the far edges show `peek` of each, whatever the heights; a taller one is cut to the front toast.
+                const offset = open ? listed : frontHeight - Math.min(height, frontHeight) + depth * toastRecipe.stack.peek;
+                listed += height + toastRecipe.viewport.gap;
+                card.style.setProperty("--hjm-toast-offset", `${away * offset}px`);
+                card.style.setProperty("--hjm-toast-scale", String(open ? 1 : 1 - depth * toastRecipe.stack.scaleStep));
+                if (!open && depth > 0)
+                    card.style.setProperty("--hjm-toast-clip", `${frontHeight}px`);
+            });
+        };
+        arrange();
+        if (typeof ResizeObserver === "undefined")
+            return;
+        const observer = new ResizeObserver(arrange);
+        observer.observe(viewport);
+        return () => observer.disconnect();
+        // `snapshot`: an updated toast may have grown.
+    }, [liveIds, open, placement, snapshot, viewport]);
     const closingIds = snapshot.visible
         .filter((entry) => entry.phase === "closing")
         .map((entry) => entry.descriptor.id)
@@ -386,6 +443,16 @@ export function ToastProvider({ children, label, placement = toastRecipe.default
         "--hjm-toast-bottom-offset": typeof bottomOffset === "number" ? `${bottomOffset}px` : bottomOffset,
         "--hjm-toast-top-offset": typeof topOffset === "number" ? `${topOffset}px` : topOffset,
     };
-    return (_jsxs(ToastContext.Provider, { value: api, children: [children, snapshot.visible.length > 0 ? (_jsx(ToastPortal, { ...(portalContainer === undefined ? {} : { container: portalContainer }), children: _jsxs("div", { ref: viewportRef, className: "hjm-toast-viewport", "data-placement": placement, role: "region", "aria-label": label, "aria-describedby": hotkeyHelp === undefined ? undefined : hotkeyHelpId, "aria-keyshortcuts": hotkey, tabIndex: hotkey === undefined ? undefined : -1, onFocusCapture: handleViewportFocus, onBlurCapture: handleViewportBlur, style: viewportStyle, children: [hotkeyHelp === undefined ? null : (_jsx("span", { id: hotkeyHelpId, className: "hjm-visually-hidden", children: hotkeyHelp })), snapshot.visible.map((entry) => renderStoreToast(entry, activeStore, localeByIdRef.current.get(entry.descriptor.id)))] }) })) : null] }));
+    return (_jsxs(ToastContext.Provider, { value: api, children: [children, snapshot.visible.length > 0 ? (_jsx(ToastPortal, { ...(portalContainer === undefined ? {} : { container: portalContainer }), children: _jsxs("div", { ref: attachViewport, className: "hjm-toast-viewport", "data-placement": placement, role: "region", "aria-label": label, "aria-describedby": hotkeyHelp === undefined ? undefined : hotkeyHelpId, "aria-keyshortcuts": hotkey, tabIndex: hotkey === undefined ? undefined : -1, onFocusCapture: handleViewportFocus, onBlurCapture: handleViewportBlur, style: viewportStyle, children: [hotkeyHelp === undefined ? null : (_jsx("span", { id: hotkeyHelpId, className: "hjm-visually-hidden", children: hotkeyHelp })), snapshot.visible.map((entry, order) => {
+                            const id = entry.descriptor.id;
+                            const front = stacked || live.length === 1 ? live[0] === id : order === snapshot.visible.length - 1;
+                            return renderStoreToast(entry, activeStore, {
+                                order,
+                                front,
+                                covered: !open && live.indexOf(id) > 0,
+                                onExpand: front && stacked && !open ? () => { activeStore.pauseAll("stack"); setExpanded(true); } : undefined,
+                                onTouch: () => setTouches((count) => count + 1),
+                            }, localeByIdRef.current.get(id));
+                        }).reverse()] }) })) : null] }));
 }
 //# sourceMappingURL=toast.js.map
