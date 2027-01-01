@@ -1,5 +1,13 @@
 # @hjmds/react-native
 
+## 2.12.1
+
+### Patch Changes
+
+- 194201a: LineScore shows every inning of an extra-inning game in narrower cells; what still does not fit fades at its start.
+- f539570: Column names of a long DataTable, and the two names of a ComparisonTable on Native, stay at the top while the screen scrolls.
+- 8a29d13: Toasts sit at the top, right under the status bar on every screen (`placement` default `top`, `clearScreenHeaders` default `false`). Several toasts stack, three at most, and a press opens them (`maxVisible` default 3, `toastRecipe.stack`, pause reason `stack`).
+
 ## 2.12.0
 
 ### Minor Changes
