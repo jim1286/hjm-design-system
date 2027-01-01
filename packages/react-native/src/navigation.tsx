@@ -801,6 +801,12 @@ export type BottomNavigationProps<
    * frame in the capsule's paint and height; pass an icon-only `IconButton` (it carries the accessible name).
    */
   leadingAction?: ReactNode;
+  /**
+   * Capsule only: the material the capsule is made of, drawn behind its destinations in place of the opaque surface, its
+   * line and its shadow (a system glass view, for example). It fills the capsule and owns its own edge. Unreleased
+   * (2027-01-01, Unairplane): HJM does not depend on a glass library, so the product hands the view over.
+   */
+  renderSurface?: () => ReactNode;
   configuration?: BottomNavigationConfiguration;
   safeAreaBottom?: number;
   /**
@@ -843,6 +849,7 @@ export function BottomNavigation<
   getItemTestID,
   primaryAction,
   leadingAction,
+  renderSurface,
   configuration = {},
   safeAreaBottom = 0,
   placement = "inline",
@@ -869,6 +876,7 @@ export function BottomNavigation<
   const hasLeadingAction = leadingAction !== undefined && leadingAction !== null && leadingAction !== false;
   validateBottomNavigationLeadingAction(hasLeadingAction, presentation);
   const capsule = presentation.presentation === "capsule";
+  if (renderSurface && !capsule) throw new TypeError("BottomNavigation renderSurface requires the capsule presentation");
   const inlinePrimaryAction = capsule && presentation.primaryActionPlacement === "inline" && primaryAction
     ? primaryAction : null;
   const inlineActionIndex = resolveBottomNavigationInlineActionIndex(resolved.items.length);
@@ -889,7 +897,7 @@ export function BottomNavigation<
   // Floating/capsule presentations own elevation; a flat bar must never gain
   // one just because a profile has a floating token. Keep router state outside.
   // The raised plank's lower edge is its elevation; a floating shadow under it reads as two objects.
-  const surfaceShadow = presentationRecipe.shadow && !raised
+  const surfaceShadow = presentationRecipe.shadow && !raised && !renderSurface
     ? theme.designProfile?.tokens.shadow.floating ?? presentationRecipe.shadow
     : null;
   const centerGap =
@@ -903,7 +911,7 @@ export function BottomNavigation<
     : presentationRecipe.radius ? theme.tokens.radius[presentationRecipe.radius] : 0;
   const surfacePadding = shapeRecipe?.surfacePadding ?? 0;
   // A floating frame stands on its shadow; it takes a line in a dark theme, or where the profile has no shadow.
-  const frameWidth = "darkBorderWidth" in presentationRecipe
+  const frameWidth = renderSurface ? 0 : "darkBorderWidth" in presentationRecipe
     ? resolveOverlayEdgeWidth(presentationRecipe, theme.environment.theme, surfaceShadow !== null && surfaceShadow.opacity > 0)
     : presentationRecipe.borderWidth;
   // The tile or capsule behind the current destination travels to the next one, as in Tabs.
@@ -1078,16 +1086,20 @@ export function BottomNavigation<
               minWidth: 0,
               padding: tile ? tileRecipe.padding : capsule ? capsulePadding : surfacePadding,
               gap: tile ? tileRecipe.gap : 0,
-              backgroundColor: capsule ? surfaceBackground : undefined,
+              backgroundColor: capsule && !renderSurface ? surfaceBackground : undefined,
               borderRadius: capsule ? radius.full : undefined,
               borderWidth: capsule ? frameWidth : 0,
               borderColor: surfaceBorder,
             },
           ]}
         >
+          {renderSurface ? <View testID="hjm-bottom-navigation-surface" pointerEvents="none" accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants" style={{ bottom: 0, left: 0, position: "absolute", right: 0, top: 0 }}>{renderSurface()}</View> : null}
           {travellingMark.measured && markFill ? <PhysicalLayer><Animated.View testID="hjm-bottom-navigation-mark" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
             ...travellingMark.style,
-            backgroundColor: resolveColorReference(markFill, theme.palette),
+            // Over the product's own material an opaque fill would be a hole in the glass; the ink at a low strength stays part of it.
+            ...(renderSurface ? { backgroundColor: theme.palette.theme.text, opacity: theme.environment.theme === "dark" ? 0.18 : 0.08 }
+              : { backgroundColor: resolveColorReference(markFill, theme.palette) }),
             borderRadius: tile ? theme.tokens.radius[tileRecipe.radius] : radius.full,
             ...(raised ? { borderBottomWidth: raisedRecipe.selectedDepth, borderBottomColor: selectedDepthColor } : {}),
           }} /></PhysicalLayer> : null}

@@ -20,6 +20,11 @@ export type SheetPanelProps = Readonly<{
   /** Map/canvas layout owns the available height, not the panel's content. */
   maximumHeight?: number;
   height?: number;
+  /**
+   * `false` opens folded to the handle and `peek`, for a scene whose details wait until asked for (unreleased,
+   * 2027-01-01 Unairplane window view). The reader's own folding owns the state from then on.
+   */
+  defaultExpanded?: boolean;
   onHeightChange?: (height: number) => void;
   layoutStyle?: HjmCompositionStyleProp;
   /**
@@ -37,6 +42,12 @@ export type SheetPanelProps = Readonly<{
    * scrolling body holds the rest. Omit it for the handle-only fold.
    */
   peek?: ReactNode;
+  /**
+   * Product material in place of the opaque surface, its edge and shadow, such as a system glass view over a scene
+   * (unreleased, 2027-01-01 Unairplane). It is clipped to the panel's top corners. The product owns legibility over it;
+   * wrap the panel in a dark `HjmNativeProvider` when the material is dark.
+   */
+  renderSurface?: () => ReactNode;
   /** Domain navigation, such as horizontal letter paging; vertical ownership remains here. */
   contentGesture?: Parameters<typeof Gesture.Exclusive>[number];
   handleActions?: ViewProps["accessibilityActions"];
@@ -45,12 +56,12 @@ export type SheetPanelProps = Readonly<{
 }>;
 
 /** A nonmodal, bottom-anchored sheet. The map behind it keeps pointer and accessibility access. */
-export function SheetPanel({ children, handleLabel, maximumHeight, height, onHeightChange,
-  layoutStyle, safeAreaBottom = 0, overlay, peek, contentGesture, handleActions, onHandleAction, testID }: SheetPanelProps) {
+export function SheetPanel({ children, handleLabel, maximumHeight, height, defaultExpanded = true, onHeightChange,
+  layoutStyle, safeAreaBottom = 0, overlay, peek, renderSurface, contentGesture, handleActions, onHandleAction, testID }: SheetPanelProps) {
   const theme = useHjmNativeTheme();
   const { tokens, palette, designProfile, environment } = theme;
   const reduced = environment.reducedMotion;
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const innerScrollYield = useInnerScrollYield();
   const translateY = useSharedValue(0);
   const collapsedBy = useSharedValue(0);
@@ -104,14 +115,18 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
   const bodyGesture = contentGesture ? Gesture.Exclusive(bodyDrag, contentGesture, Gesture.Native()) : Gesture.Exclusive(bodyDrag, Gesture.Native());
   const onScroll = useAnimatedScrollHandler(event => { scrollY.value = Math.max(0, event.contentOffset.y); });
   const motion = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.value }] }));
+  // The covered space under a folded panel is still panel, so the body's first line showed there cut in half (2027-01-01
+  // Unairplane). It comes in over the first third of the way up.
+  const bodyReveal = useAnimatedStyle(() => ({ opacity: collapsedBy.value > 0 ? clamp((1 - translateY.value / collapsedBy.value) * 3, 0, 1) : 1 }));
   useEffect(() => () => cancelAnimation(translateY), [translateY]);
   const shadow = designProfile?.tokens.shadow.floating ?? sheetRecipe.content.shadow;
   const radius = tokens.radius[sheetRecipe.content.radius];
-  const edgeWidth = resolveOverlayEdgeWidth(sheetRecipe.content, environment.theme, shadow.opacity > 0);
+  const edgeWidth = renderSurface ? 0 : resolveOverlayEdgeWidth(sheetRecipe.content, environment.theme, shadow.opacity > 0);
   // Re-measured panels keep their snap: folded stays folded at the new distance, open stays open.
   const refold = () => {
     const previous = collapsedBy.get();
-    const wasCollapsed = previous > 0 && translateY.get() > previous / 2;
+    // Nothing is measured before the first layout, so the opening state decides it.
+    const wasCollapsed = previous > 0 ? translateY.get() > previous / 2 : !expanded;
     const next = Math.max(0, measured.current.panel - edgeWidth - control.minTouchTarget - measured.current.peek - safeAreaBottom);
     cancelAnimation(translateY);
     collapsedBy.set(next); translateY.set(wasCollapsed ? next : 0); setExpanded(!wasCollapsed);
@@ -126,15 +141,18 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
     borderTopLeftRadius: radius, borderTopRightRadius: radius,
     // As the modal bottom Sheet: the panel runs into the screen's bottom edge, so no line closes it there.
     ...(edgeWidth ? { borderWidth: edgeWidth, borderBottomWidth: 0, borderColor: resolveColorReference(sheetRecipe.content.border, palette) } : {}),
-    backgroundColor: resolveColorReference(sheetRecipe.content.background, palette),
-    shadowColor: shadow.color, shadowOpacity: shadow.opacity, shadowRadius: shadow.radius,
-    shadowOffset: { width: 0, height: shadow.offsetY }, ...resolveNativeShadowElevation(shadow, designProfile !== undefined, 8),
+    ...(renderSurface ? {} : { backgroundColor: resolveColorReference(sheetRecipe.content.background, palette),
+      shadowColor: shadow.color, shadowOpacity: shadow.opacity, shadowRadius: shadow.radius,
+      shadowOffset: { width: 0, height: shadow.offsetY }, ...resolveNativeShadowElevation(shadow, designProfile !== undefined, 8) }),
   }, layoutStyle, motion]} onLayout={event => {
     const measuredHeight = event.nativeEvent.layout.height;
     measured.current.panel = measuredHeight;
     refold();
     onHeightChange?.(measuredHeight);
   }}>
+    {renderSurface ? <View testID={testID ? `${testID}-surface` : undefined} pointerEvents="none" accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { overflow: "hidden", borderTopLeftRadius: radius, borderTopRightRadius: radius }]}>
+      {renderSurface()}</View> : null}
     <GestureDetector gesture={drag}><Pressable testID={testID ? `${testID}-handle` : undefined}
       accessibilityRole={handleActions?.length ? "adjustable" : "button"} accessibilityLabel={handleLabel}
       accessibilityState={{ expanded }} accessibilityActions={[{ name: "activate" }, ...(handleActions ?? [])]}
@@ -155,7 +173,7 @@ export function SheetPanel({ children, handleLabel, maximumHeight, height, onHei
       accessibilityElementsHidden={!expanded} importantForAccessibility={expanded ? "auto" : "no-hide-descendants"}>{overlay}</View> : null}
     <GestureDetector gesture={bodyGesture}><Animated.ScrollView testID={testID ? `${testID}-scroll` : undefined} {...innerScrollYield}
       accessibilityElementsHidden={!expanded} importantForAccessibility={expanded ? "auto" : "no-hide-descendants"}
-      style={{ flexGrow: height === undefined ? 0 : 1, flexShrink: 1, overflow: "hidden" }}
+      style={[{ flexGrow: height === undefined ? 0 : 1, flexShrink: 1, overflow: "hidden" }, bodyReveal]}
       contentContainerStyle={{ flexGrow: 1, paddingHorizontal: sheetRecipe.content.paddingHorizontal, paddingBottom: sheetRecipe.content.paddingBottom + safeAreaBottom }}
       onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator bounces={false} overScrollMode="never" contentInsetAdjustmentBehavior="never">
       {children}
