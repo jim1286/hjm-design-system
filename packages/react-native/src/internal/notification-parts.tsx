@@ -1,5 +1,5 @@
 import { Children, isValidElement, useContext, useRef, useState, type ReactNode } from "react";
-import { StyleSheet, Text as NativeText, View, type LayoutChangeEvent, type TextStyle } from "react-native";
+import { Text as NativeText, View, type LayoutChangeEvent, type TextStyle } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import type { TextVariant } from "@hjmds/design-contracts/foundations";
 import { badgeRecipe, listRowRecipe } from "@hjmds/design-contracts/recipes";

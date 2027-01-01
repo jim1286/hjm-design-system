@@ -4332,21 +4332,15 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-settings-section { gap: var(--hjm-space-xs); }
 .hjm-settings-section > .hjm-section__content { background: transparent; }
 .hjm-settings-section .hjm-list-row { background: transparent; }
-/* Unread (notificationRowRecipe.unreadBackground) is the ground alone. NotificationRow owns its gutter, so its box is the
-   ground. NotificationItem stands in the screen gutter: its ground is a layer that crosses what is left of that gutter and
-   meets the screen edges like the Row's. Away from a screen body, or in a card, it keeps the row surface. It has no corner:
-   rounded, three unread rows in a row read as three separate plates (2027-01-01). */
+/* Unread (notificationRowRecipe.unreadDot) is one dot in the gutter before the portrait. A NotificationItem without a
+   portrait keeps it in its own padding. */
 .hjm-notification-item { position: relative; }
 /* The leading frame is the portrait's own size, so the words start where the Row's do. */
 :is(.hjm-notification-item, .hjm-list-row-frame:has(> .hjm-notification-item)) { --hjm-list-row-leading-size: var(--hjm-notification-portrait-size); }
-[data-hjm-notification-row][data-unread="true"] { background-color: var(--hjm-notification-unread-background); }
-:is(.hjm-notification-item[data-unread="true"]:not(.hjm-list-row-frame > *), .hjm-list-row-frame:has(> .hjm-notification-item[data-unread="true"])) { --hjm-notification-bleed: max(0px, var(--hjm-notification-gutter, 0px) - var(--hjm-list-row-inline)); position: relative; isolation: isolate; }
-.hjm-screen__body { --hjm-notification-gutter: var(--hjm-screen-body-inline); }
-:is(.hjm-surface, .hjm-card, .hjm-sheet, .hjm-side-panel, .hjm-dialog, .hjm-alert-dialog, .hjm-popover) { --hjm-notification-gutter: 0px; }
-:is(.hjm-notification-item[data-unread="true"]:not(.hjm-list-row-frame > *), .hjm-list-row-frame:has(> .hjm-notification-item[data-unread="true"]))::before { content: ""; position: absolute; z-index: -1; inset-block: 0; inset-inline: calc(-1 * var(--hjm-notification-bleed)); background: var(--hjm-notification-unread-background); }
-/* Forced colors drop the tint, so the unread ground becomes a bar on the start edge. */
+.hjm-notification-portrait[data-unread]::before, .hjm-notification-item[data-unread-dot]::before { content: ""; position: absolute; inset-block: calc(50% - var(--hjm-notification-dot-size) / 2) auto; inset-inline-start: calc(-1 * (var(--hjm-notification-dot-size) + var(--hjm-notification-dot-gap))); inline-size: var(--hjm-notification-dot-size); block-size: var(--hjm-notification-dot-size); border-radius: var(--hjm-radius-full); background: var(--hjm-notification-dot-color); }
+.hjm-notification-item[data-unread-dot]::before { inset-inline-start: max(0px, var(--hjm-list-row-inline) - var(--hjm-notification-dot-size) - var(--hjm-notification-dot-gap)); }
 @media (forced-colors: active) {
-  :is([data-hjm-notification-row][data-unread="true"], .hjm-notification-item[data-unread="true"]:not(.hjm-list-row-frame > *), .hjm-list-row-frame:has(> .hjm-notification-item[data-unread="true"]))::before { content: ""; position: absolute; z-index: 0; inset-block: 0; inset-inline: 0 auto; inline-size: var(--hjm-notification-forced-mark); border-radius: 0; background: Highlight; forced-color-adjust: none; }
+  :is(.hjm-notification-portrait[data-unread], .hjm-notification-item[data-unread-dot])::before { background: Highlight; forced-color-adjust: none; }
   .hjm-notification-portrait__badge { border: 1px solid CanvasText; }
 }
 /* The time follows the sentence on its line; `data-time-line` (measured) gives it its own when the sentence is cut. */
@@ -4509,6 +4503,7 @@ button.hjm-chat-message__stack-face { cursor: pointer; }
 .hjm-image-choice__tile:focus-visible { outline: 2px solid var(--hjm-color-focus, currentColor); outline-offset: 2px; }
 .hjm-image-choice__tile:disabled { opacity: 0.5; cursor: default; }
 .hjm-image-choice__image { display: flex; align-items: center; justify-content: center; inline-size: 100%; block-size: 100%; overflow: hidden; border-radius: var(--hjm-image-choice-radius); background: var(--hjm-color-surface); }
+.hjm-image-choice[data-size="small"] .hjm-image-choice__image { background: transparent; }
 .hjm-image-choice__image > img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
 .hjm-image-choice__check { position: absolute; inset-block-start: 0; inset-inline-end: 0; inline-size: var(--hjm-image-choice-check); block-size: var(--hjm-image-choice-check); border-radius: 50%; background: var(--hjm-color-primary); color: var(--hjm-color-on-primary); font-size: 12px; display: grid; place-items: center; }
 .hjm-message-composer__leading { margin-inline-end: calc(var(--hjm-message-composer-leading-gap) - var(--hjm-message-composer-gap)); flex: 0 0 auto; align-self: center; display: inline-flex; }

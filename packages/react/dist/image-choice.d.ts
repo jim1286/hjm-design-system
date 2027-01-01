@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
-import { type ImageChoiceItemDescriptor, type ImageChoiceItemLabelLines } from "@hjmds/design-contracts/components/image-choice";
+import { type ImageChoiceItemDescriptor, type ImageChoiceItemLabelLines, type ImageChoiceSize } from "@hjmds/design-contracts/components/image-choice";
 export type ImageChoiceItem = ImageChoiceItemDescriptor & Readonly<{
     image: ReactNode;
 }>;
@@ -24,6 +24,10 @@ type Base = Readonly<{
     itemLabelLines?: ImageChoiceItemLabelLines;
     items: readonly ImageChoiceItem[];
     disabled?: boolean;
+    /** `small`: symbols and colour dots, 44 targets without a plate or check. Default `medium`. */
+    size?: ImageChoiceSize;
+    /** Tiles per row when an even split matters (12 as 6 + 6). Fewer are used where they do not fit. */
+    columns?: number;
     className?: string;
     /**
      * Long lists (hundreds of people): only the rows near the viewport are mounted. Tiles keep their size; the column

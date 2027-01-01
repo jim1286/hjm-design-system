@@ -1,7 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { Children, isValidElement, useContext, useRef, useState } from "react";
-import { StyleSheet, Text as NativeText, View } from "react-native";
-import { compositeColor } from "@hjmds/design-contracts/colors";
+import { Text as NativeText, View } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { badgeRecipe, listRowRecipe } from "@hjmds/design-contracts/recipes";
 import { notificationRowRecipe } from "@hjmds/design-contracts/screen-patterns";
@@ -16,22 +15,20 @@ function isKindBadge(badge) {
 }
 /**
  * The actor's picture with the kind on its bottom-end corner. RN has no mask to cut the ring out of the picture as Web
- * does, so the ring is painted in the row's own ground: the page (or the card/sheet around it), under the unread tint.
- * The slot owns the size, so no product sets it.
+ * does, so the ring is painted in the row's own ground: the page (or the card/sheet around it).
+ * The slot owns the size, so no product sets it. The unread dot stands before the picture, in the row's gutter.
  */
 export function NotificationPortrait({ children, badge, unread }) {
     const { colors, palette } = useHjmNativeTheme();
     const framed = useContext(SurfaceFrameContext) !== null, raised = useContext(RaisedSurfaceContext);
     const size = notificationRowRecipe.avatarSize;
     const { size: disc, glyph, ringWidth, offset } = notificationRowRecipe.badge;
-    const page = framed || raised ? colors.surface : colors.bg;
-    const { key, alpha = 1 } = notificationRowRecipe.unreadBackground;
-    const ground = unread ? compositeColor(palette.theme[key], alpha, page) : page;
+    const ground = framed || raised ? colors.surface : colors.bg;
     const outer = disc + ringWidth * 2;
     const kind = isKindBadge(badge) ? badge : undefined;
     const tone = kind ? badgeRecipe.tones[kind.tone ?? "brand"] : undefined;
     const ink = tone ? resolveColorReference(tone.content, palette) : colors.contentBrand;
-    return _jsxs(View, { style: { flexShrink: 0, width: size, height: size }, children: [_jsx(View, { style: { width: size, height: size, overflow: "hidden", borderRadius: size / 2, alignItems: "center", justifyContent: "center" }, children: _jsx(PortraitSizeContext.Provider, { value: size, children: children }) }), badge ? _jsx(View, { testID: "hjm-notification-badge", style: { position: "absolute", bottom: offset - ringWidth, end: offset - ringWidth, width: outer, height: outer, borderRadius: outer / 2, alignItems: "center", justifyContent: "center", backgroundColor: ground }, children: _jsx(View, { style: { width: disc, height: disc, borderRadius: disc / 2, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: tone ? resolveColorReference(tone.background, palette) : colors.surface }, children: kind ? kind.render({ color: ink, size: glyph, strokeWidth: listRowRecipe.leadingIcon.plate.strokeWidth })
+    return _jsxs(View, { style: { flexShrink: 0, width: size, height: size }, children: [_jsx(View, { style: { width: size, height: size, overflow: "hidden", borderRadius: size / 2, alignItems: "center", justifyContent: "center" }, children: _jsx(PortraitSizeContext.Provider, { value: size, children: children }) }), unread ? _jsx(NotificationDot, { start: -(notificationRowRecipe.unreadDot.gap + notificationRowRecipe.unreadDot.size) }) : null, badge ? _jsx(View, { testID: "hjm-notification-badge", style: { position: "absolute", bottom: offset - ringWidth, end: offset - ringWidth, width: outer, height: outer, borderRadius: outer / 2, alignItems: "center", justifyContent: "center", backgroundColor: ground }, children: _jsx(View, { style: { width: disc, height: disc, borderRadius: disc / 2, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: tone ? resolveColorReference(tone.background, palette) : colors.surface }, children: kind ? kind.render({ color: ink, size: glyph, strokeWidth: listRowRecipe.leadingIcon.plate.strokeWidth })
                         : _jsx(GlyphAppearanceProvider, { color: ink, size: glyph, children: _jsx(IconInkProvider, { color: ink, children: badge }) }) }) }) : null] });
 }
 /** The words of an inline text node, to notice that the sentence changed. */
@@ -53,7 +50,8 @@ export function NotificationSentence({ sentence, time, lines, variant = "body", 
     const timeColor = { subtle: colors.textSub }[notificationRowRecipe.timeTone];
     const name = spoken === undefined ? {} : { accessible: true, accessibilityLabel: spoken };
     // A time broken inside ("3분 / 전") reads as two facts.
-    const shownTime = time.replaceAll(" ", "\u00a0");
+    // Both systems also break between a digit and Hangul, and Android inside a Hangul word ("15 / 시간 전", 2027-01-01 QA).
+    const shownTime = time.replaceAll(" ", "\u00a0").replace(/(?<=\S)(?=\p{Script=Hangul})|(?<=\p{Script=Hangul})(?=\S)/gu, "\u2060");
     const inline = _jsxs(Text, { variant: variant, ...(style ? { style } : {}), ...name, ...(lines === undefined ? {} : { numberOfLines: lines + 1, onTextLayout: (event) => { if (event.nativeEvent.lines.length > lines)
                 setCutRun(run); } }), children: [sentence, " ", _jsx(NativeText, { allowFontScaling: textScaling.mode === "native", style: { color: timeColor }, children: shownTime })] });
     if (lines === undefined)
@@ -85,17 +83,14 @@ export function actorSentence(sentence, actorName, action) {
         return sentence;
     return _jsxs(_Fragment, { children: [sentence.slice(0, at), _jsx(ActorRun, { action: action, children: actorName }), sentence.slice(at + actorName.length)] });
 }
-/** What assistive technology hears for the unread ground, unless the product's own words already say it. */
+/** What assistive technology hears for the unread dot, unless the product's own words already say it. */
 export function spokenUnread(unread, unreadLabel, said) {
     return unread && unreadLabel !== undefined && !said.includes(unreadLabel) ? unreadLabel : undefined;
 }
-/**
- * NotificationItem's unread ground. `bleed` is the gutter left beyond the row: past it the ground meets the screen edges.
- * No corner: rounded, three unread rows in a row read as three separate plates (2027-01-01).
- */
-export function NotificationGround({ bleed }) {
+/** The unread mark, centred on its row's height. NotificationPortrait places it; a row without a picture places it itself. */
+export function NotificationDot({ start }) {
     const { palette } = useHjmNativeTheme();
-    return _jsx(View, { testID: "hjm-notification-ground", pointerEvents: "none", style: [StyleSheet.absoluteFill, { start: -bleed, end: -bleed,
-                backgroundColor: resolveColorReference(notificationRowRecipe.unreadBackground, palette) }] });
+    const { size, color } = notificationRowRecipe.unreadDot;
+    return _jsx(View, { testID: "hjm-notification-unread", pointerEvents: "none", style: { position: "absolute", start, top: 0, bottom: 0, justifyContent: "center" }, children: _jsx(View, { style: { width: size, height: size, borderRadius: size / 2, backgroundColor: resolveColorReference(color, palette) } }) });
 }
 //# sourceMappingURL=notification-parts.js.map

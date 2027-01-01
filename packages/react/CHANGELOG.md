@@ -1,5 +1,20 @@
 # @hjmds/react
 
+## 2.13.0
+
+### Minor Changes
+
+- b0f8ab9: `CommentThreadRow` keeps 12 between the avatar and the words (`commentThreadRecipe.avatarGap`, was 8; `replyIndent` follows to 44), and the ⋮ button gives the empty 8 on each side of its dots to the words and the like (`menuOverlap`), so the comment column is wider and the dots stand nearer the like.
+- 4d5199a: `ImageChoiceGroup` takes `size="small"` (36 picture, 44 target, ring only) for colour dots and symbols, and `columns` for an even split.
+- f09afb9: `CommentThreadItem.repliesPage` takes `place: "start"` for replies that are older than the ones shown. The "more" action then stands above them and opens the branch whole; below them, it let older replies slide in over what was being read.
+- f09afb9: An unread `NotificationRow` and `NotificationItem` carry one brand dot in the gutter before the portrait instead of a tinted ground (user decision, every app). `notificationRowRecipe.unreadDot` replaces `unreadBackground`, `unreadSize` and `forcedColorsMark`. The row's side padding is 24 instead of 16 (`notificationRowRecipe.paddingInline`), so the dot keeps 12 from the screen edge; align section titles with it. Drop a product's own dot in `trailing`.
+
+### Patch Changes
+
+- fff2e12: Dialog and AlertDialog paint the theme surface by default (`surface="elevated"`), so a tinted canvas no longer tints them. Pass `surface="canvas"` for the page colour.
+- 7b4e36e: A grouped Menu is one surface from edge to edge instead of a surface card on a canvas panel.
+- 066c18d: An Agreement with one item draws no "all" row. A Korean time at the end of a notification sentence no longer breaks inside.
+
 ## 2.12.1
 
 ### Patch Changes

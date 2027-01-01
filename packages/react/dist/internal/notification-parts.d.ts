@@ -10,11 +10,13 @@ export type NotificationKindBadge = Readonly<{
 export type NotificationBadgeContent = ReactNode | NotificationKindBadge;
 /**
  * The actor's picture with the kind on its bottom-end corner. The ring is a hole in the picture, not a painted line, so
- * it is always the ground below it: unread tint, hover, dark or a card. The slot owns the size, so no product sets it.
+ * it is always the ground below it: hover, dark or a card. The unread dot
+ * stands before it, in the row's gutter. The slot owns the size, so no product sets it.
  */
-export declare function NotificationPortrait({ children, badge }: Readonly<{
+export declare function NotificationPortrait({ children, badge, unread }: Readonly<{
     children: ReactNode;
     badge?: NotificationBadgeContent;
+    unread: boolean;
 }>): import("react").JSX.Element;
 /**
  * The sentence with its time right after it. `lines` cuts the sentence, never the time: when the two do not fit in that

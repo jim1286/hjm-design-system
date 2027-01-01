@@ -406,7 +406,8 @@ export type CommentThreadItem = Readonly<{
      */
     repliesPage?: Readonly<{
         onLoadMore(): void;
-        pending?: boolean;
+        pending?: boolean; /** Where the replies still to read belong. "start" means they are older than the ones shown: the action stands above them, and opens the branch whole (2027-01-01 Spint QA: older replies slid in above an action that stood below). Default "end". */
+        place?: "start" | "end";
     }>;
     id: string;
     parentId: string | null;

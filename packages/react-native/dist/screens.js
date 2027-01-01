@@ -721,7 +721,7 @@ export function CompositionLayout({ title, titleSize = "default", headingLevel =
 }
 /** Optional shared command host; passive previews remain compatible with existing router/gesture hosts. */
 export function NotificationRow({ preview, actorName, metadata, detail, avatar, avatarAction, avatarBadge, thumbnail, trailing, unread = false, unreadLabel, separator = false, action }) {
-    const r = notificationRecipe, { colors, palette, tokens } = useHjmNativeTheme();
+    const r = notificationRecipe, { colors, tokens } = useHjmNativeTheme();
     if (action && !action.label.trim())
         throw new TypeError("NotificationRow action requires a localized label");
     if (unreadLabel !== undefined && !unreadLabel.trim())
@@ -731,7 +731,7 @@ export function NotificationRow({ preview, actorName, metadata, detail, avatar, 
     const copy = _jsxs(View, { style: { flex: 1, minWidth: 0, gap: r.contentGap }, children: [_jsx(View, { style: { flexDirection: "row" }, children: _jsx(NotificationSentence, { sentence: typeof preview === "string" ? actorSentence(preview, actorName, avatarAction) : preview, time: metadata, lines: r.previewLines, spoken: action || !spoken || typeof preview !== "string" ? undefined : `${preview}, ${metadata}, ${spoken}` }) }), detail ? _jsx(Text, { tone: "muted", numberOfLines: r.detailLines, children: detail }) : null] });
     const image = thumbnail ? _jsx(View, { style: { width: r.thumbnailSize, height: r.thumbnailSize, flexShrink: 0, overflow: "hidden", borderRadius: tokens.radius.sm }, children: thumbnail }) : null;
     const divider = separator ? _jsx(View, { testID: "hjm-notification-separator", style: { position: "absolute", top: 0, start: r.separatorInsetStart, end: 0, borderTopWidth: 1, borderColor: colors.border } }) : null;
-    const rowStyle = { flexDirection: "row", alignItems: "center", gap: r.gap, paddingVertical: r.paddingBlock, paddingHorizontal: r.paddingInline, width: "100%", minWidth: 0, ...(unread ? { backgroundColor: resolveColorReference(r.unreadBackground, palette) } : {}) };
+    const rowStyle = { flexDirection: "row", alignItems: "center", gap: r.gap, paddingVertical: r.paddingBlock, paddingHorizontal: r.paddingInline, width: "100%", minWidth: 0, };
     const activate = () => { if (action && !action.disabled)
         action.onActivate(); };
     const opacity = (pressed) => action?.disabled ? r.interaction.disabledOpacity : pressed ? r.interaction.pressedOpacity : 1;

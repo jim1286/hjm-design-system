@@ -148,7 +148,7 @@ export type NotificationInboxScreenProps = Omit<ScreenLayoutProps, "children"> &
     children: ReactNode;
 }>;
 export declare function NotificationInboxScreen({ filters, children, notice, rowPresentation, ...props }: NotificationInboxScreenProps): import("react").JSX.Element;
-/** Read/unread is the ground for the eye and localized copy for assistive technology; rendering never marks an item read. */
+/** Read/unread is a dot for the eye and localized copy for assistive technology; rendering never marks an item read. */
 export type NotificationItemProps = Omit<ListRowProps, "description" | "selected"> & Readonly<{
     /** The member's name inside a string `title`, drawn strong. With `leadingAction`, pressing it opens the same profile as the picture (2026-12-31). */
     actorName?: string;
@@ -379,7 +379,7 @@ export type NotificationRowProps = Readonly<{
     /** One control of its own, such as a small 팔로우 Button. It never activates the row. Use it with `action`, not inside an outer link. */
     trailing?: ReactNode;
     unread?: boolean;
-    /** Localized name of the unread state. The ground shows it; assistive technology hears this after `action.label`. */
+    /** Localized name of the unread state. The dot shows it; assistive technology hears this after `action.label`. */
     unreadLabel?: string;
     /** The section/list supplies the boundary; HJM aligns its divider with the preview column. */
     separator?: boolean;

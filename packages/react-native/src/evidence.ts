@@ -168,7 +168,7 @@ const activeNativeEntries: readonly ComponentCatalogEntry[] = componentCatalog.f
 export const reactNativeRendererEvidence = {
   schemaVersion: reactNativeRendererEvidenceSchemaVersion,
   packageName: "@hjmds/react-native",
-  packageVersion: "2.12.1",
+  packageVersion: "2.13.0",
   surface: "native",
   components: activeNativeEntries.map(derivedClaim),
 } as const satisfies ReactNativeRendererEvidenceManifest;

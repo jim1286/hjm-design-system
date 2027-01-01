@@ -194,7 +194,7 @@ export function NotificationItem({ actorName, read, statusLabel, timestamp, desc
     if (unreadLabel !== undefined && unreadLabel.trim().length === 0)
         throw new TypeError("NotificationItem unreadLabel must not be empty");
     const spoken = [spokenUnread(!read, unreadLabel, statusLabel), statusLabel].filter(Boolean).join(", ");
-    return _jsx(ListRow, { ...props, className: classNames("hjm-notification-item", className), "data-unread": !read || undefined, leading: leading ? _jsx(NotificationPortrait, { badge: avatarBadge, children: leading }) : leading, title: _jsxs(_Fragment, { children: [_jsx(NotificationSentence, { time: timestamp, lines: titleLines, children: typeof title === "string" ? actorSentence(title, actorName, props.leadingAction) : title }), _jsx(VisuallyHidden, { children: `, ${spoken}` })] }), description: description });
+    return _jsx(ListRow, { ...props, className: classNames("hjm-notification-item", className), "data-unread": !read || undefined, "data-unread-dot": !read && !leading ? "" : undefined, leading: leading ? _jsx(NotificationPortrait, { badge: avatarBadge, unread: !read, children: leading }) : leading, title: _jsxs(_Fragment, { children: [_jsx(NotificationSentence, { time: timestamp, lines: titleLines, children: typeof title === "string" ? actorSentence(title, actorName, props.leadingAction) : title }), _jsx(VisuallyHidden, { children: `, ${spoken}` })] }), description: description });
 }
 /** Caller supplies a virtualized timeline and keyboard-aware composer; no implicit auto-scroll or send. */
 export function ChatScreen({ composer, jumpToLatest, avatar, avatarAction, scroll = "content", ...props }) {
@@ -327,7 +327,7 @@ export function NotificationRow({ preview, actorName, metadata, detail, avatar, 
     if (unreadLabel !== undefined && !unreadLabel.trim())
         throw new TypeError("NotificationRow unreadLabel must not be empty");
     const spoken = spokenUnread(unread, unreadLabel, action?.label ?? "");
-    const portrait = _jsx(NotificationPortrait, { badge: avatarBadge, children: avatar });
+    const portrait = _jsx(NotificationPortrait, { badge: avatarBadge, unread: unread, children: avatar });
     const copy = _jsxs("span", { "data-hjm-notification-copy": "true", style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: r.contentGap }, children: [_jsxs(Text, { children: [_jsx(NotificationSentence, { time: metadata, lines: r.previewLines, children: typeof preview === "string" ? actorSentence(preview, actorName, avatarAction) : preview }), spoken ? _jsx(VisuallyHidden, { children: `, ${spoken}` }) : null] }), detail ? _jsx(Text, { tone: "muted", style: { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: r.detailLines, overflow: "hidden" }, children: detail }) : null] });
     const image = thumbnail ? _jsx("span", { style: { width: r.thumbnailSize, height: r.thumbnailSize, flexShrink: 0, overflow: "hidden", borderRadius: "var(--hjm-radius-sm)" }, children: thumbnail }) : null;
     const divider = separator ? _jsx("span", { "data-hjm-notification-separator": "true", style: { position: "absolute", insetBlockStart: 0, insetInlineStart: r.separatorInsetStart, insetInlineEnd: 0, borderBlockStart: "1px solid var(--hjm-color-border)" } }) : null;

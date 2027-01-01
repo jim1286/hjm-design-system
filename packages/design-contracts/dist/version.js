@@ -1,3 +1,3 @@
 /** Package release shown by documentation surfaces. Kept in sync by a test. */
-export const designSystemVersion = "2.12.1";
+export const designSystemVersion = "2.13.0";
 //# sourceMappingURL=version.js.map

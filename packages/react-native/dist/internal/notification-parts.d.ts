@@ -12,8 +12,8 @@ export type NotificationKindBadge = Readonly<{
 export type NotificationBadgeContent = ReactNode | NotificationKindBadge;
 /**
  * The actor's picture with the kind on its bottom-end corner. RN has no mask to cut the ring out of the picture as Web
- * does, so the ring is painted in the row's own ground: the page (or the card/sheet around it), under the unread tint.
- * The slot owns the size, so no product sets it.
+ * does, so the ring is painted in the row's own ground: the page (or the card/sheet around it).
+ * The slot owns the size, so no product sets it. The unread dot stands before the picture, in the row's gutter.
  */
 export declare function NotificationPortrait({ children, badge, unread }: Readonly<{
     children: ReactNode;
@@ -44,14 +44,11 @@ type ActorAction = Readonly<{
  * for assistive technology.
  */
 export declare function actorSentence(sentence: string, actorName: string | undefined, action: ActorAction | undefined): ReactNode;
-/** What assistive technology hears for the unread ground, unless the product's own words already say it. */
+/** What assistive technology hears for the unread dot, unless the product's own words already say it. */
 export declare function spokenUnread(unread: boolean, unreadLabel: string | undefined, said: string): string | undefined;
-/**
- * NotificationItem's unread ground. `bleed` is the gutter left beyond the row: past it the ground meets the screen edges.
- * No corner: rounded, three unread rows in a row read as three separate plates (2027-01-01).
- */
-export declare function NotificationGround({ bleed }: Readonly<{
-    bleed: number;
+/** The unread mark, centred on its row's height. NotificationPortrait places it; a row without a picture places it itself. */
+export declare function NotificationDot({ start }: Readonly<{
+    start: number;
 }>): import("react").JSX.Element;
 export {};
 //# sourceMappingURL=notification-parts.d.ts.map

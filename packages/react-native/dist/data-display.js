@@ -21,8 +21,7 @@ import { control, fontWeight, glyph, overlayMotion, opacity as opacityScale, rad
 import { resolveDescriptionListColumnCount, resolveDescriptionListDescriptor, } from "@hjmds/design-contracts/components/description-list";
 import { resolveStatisticDescriptor, validateStatisticGroup, validateStatisticGroupDensity, } from "@hjmds/design-contracts/components/statistic";
 import { resolveTagDescriptor, resolveTagPresentation, tagRecipe, } from "@hjmds/design-contracts/components/tag";
-import { NotificationGround, NotificationSentence } from "./internal/notification-parts.js";
-import { ScreenBodyInsetContext } from "./internal/screen-body-inset.js";
+import { NotificationDot, NotificationSentence } from "./internal/notification-parts.js";
 import { cardRecipe, resolveCardRadius } from "@hjmds/design-contracts/components/card";
 import { imageRecipe, nativeResizeModes, resolveImageAspectRatio, resolveImageDescriptor, resolveImageFallbackAccessibilityLabel, } from "@hjmds/design-contracts/components/image";
 import { resolveTimelineDescriptor, timelineDefaults, timelineRecipe, validateTimelineSelection, } from "@hjmds/design-contracts/components/timeline";
@@ -301,7 +300,7 @@ export function ListRow({ title, tone = listRowRecipe.defaults.tone, description
     const metrics = listRowRecipe.density[density];
     // The first and last row of a list in a card overlap their own padding with the card's: the two added up to a gap
     // nearly three times the sides' (2026-12-23 iOS captures). The row keeps its height and target.
-    const frameEdges = useContext(RowFrameEdgesContext), inFrame = useContext(SurfaceFrameContext) !== null, screenGutter = useContext(ScreenBodyInsetContext);
+    const frameEdges = useContext(RowFrameEdgesContext), inFrame = useContext(SurfaceFrameContext) !== null;
     const frameOverlap = {
         ...(inFrame && frameEdges.top > 0 ? { marginTop: -Math.min(frameEdges.top, metrics.paddingVertical) } : {}),
         ...(inFrame && frameEdges.bottom > 0 ? { marginBottom: -Math.min(frameEdges.bottom, metrics.paddingVertical) } : {}),
@@ -397,8 +396,8 @@ export function ListRow({ title, tone = listRowRecipe.defaults.tone, description
                     style: { textAlign: "right", fontWeight: listRowRecipe.trailing.fontWeight, color: resolveColorReference(trailingTextTone ? listRowRecipe.valueTones[trailingTextTone] : listRowRecipe.trailing.textColor, theme.palette) }, variant: textVariants.trailing, children: typeof trailingValue === "string" ? trailingValue : trailingValue?.map((part, index) => part.tone === undefined ? part.text : (_jsx(Text, { numeric: "tabular", variant: textVariants.trailing, style: { fontWeight: listRowRecipe.trailing.fontWeight, color: resolveColorReference(listRowRecipe.valueTones[part.tone], theme.palette) }, children: part.text }, index))) })) : trailing })) : null, selectionMark ? (_jsx(ChosenMark, { markTestID: "hjm-list-row-selection", selected: selected, followsTrailing: Boolean(trailing || trailingText), rowGap: listRowRecipe.gap })) : null, accessory ? (_jsx(View, { testID: "hjm-list-row-accessory", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", 
                 // A preceding trailing value or check pulls the chevron to the tighter accessory gap (iOS detail → chevron).
                 style: { flexShrink: 0, ...(trailing || trailingText || selectionMark ? { marginStart: accessory.gap - listRowRecipe.gap } : {}) }, children: _jsx(ChevronGlyph, { direction: "end", size: glyph[accessory.glyph], color: resolveColorReference(accessory.color, theme.palette), strokeWidth: iconRecipe.weights[accessory.weight] }) })) : null] }));
-    // What is left of the screen gutter beyond the row. A card keeps the ground inside itself.
-    const unreadGround = hjmUnread ? _jsx(NotificationGround, { bleed: inFrame ? 0 : Math.max(0, screenGutter - metrics.paddingHorizontal) }) : null;
+    // With a picture the dot is the portrait's (internal/notification-parts.tsx); without one it stands in the row's own padding.
+    const unreadDot = hjmUnread && !hjmPortrait ? _jsx(NotificationDot, { start: Math.max(0, metrics.paddingHorizontal - notificationRowRecipe.unreadDot.gap - notificationRowRecipe.unreadDot.size) }) : null;
     const rowStyle = [
         minimumTargetStyle,
         {
@@ -424,13 +423,13 @@ export function ListRow({ title, tone = listRowRecipe.defaults.tone, description
             disabled,
             ...(selectedProp === undefined ? {} : { selected: selectedProp }),
             ...(completed === undefined ? {} : { checked: completed }),
-        }, disabled: disabled, onPress: onPress, style: rowStyle, children: ({ pressed }) => _jsxs(_Fragment, { children: [separateActions ? null : unreadGround, pressed ? _jsx(View, { testID: "hjm-list-row-pressed", pointerEvents: "none", style: {
+        }, disabled: disabled, onPress: onPress, style: rowStyle, children: ({ pressed }) => _jsxs(_Fragment, { children: [separateActions ? null : unreadDot, pressed ? _jsx(View, { testID: "hjm-list-row-pressed", pointerEvents: "none", style: {
                         position: "absolute", top: 0, bottom: 0,
                         start: separateActions && leadingAction ? 0 : listRowRecipe.states.pressedInset,
                         end: separateActions && trailingAction ? 0 : listRowRecipe.states.pressedInset,
                         borderRadius: theme.tokens.radius[listRowRecipe.states.pressedRadius],
                         backgroundColor: resolveColorReference(listRowRecipe.states.pressedBackground, theme.palette),
-                    } }) : null, rowContent] }) })) : (_jsxs(View, { ...props, accessibilityHint: accessibilityHint, accessibilityLabel: accessibilityLabel, accessible: accessibilityLabel === undefined ? undefined : true, style: rowStyle, children: [separateActions ? null : unreadGround, rowContent] }));
+                    } }) : null, rowContent] }) })) : (_jsxs(View, { ...props, accessibilityHint: accessibilityHint, accessibilityLabel: accessibilityLabel, accessible: accessibilityLabel === undefined ? undefined : true, style: rowStyle, children: [separateActions ? null : unreadDot, rowContent] }));
     if (!separateActions)
         return main;
     return (_jsxs(View, { ...containerProps, style: [
@@ -446,7 +445,7 @@ export function ListRow({ title, tone = listRowRecipe.defaults.tone, description
                 ...frameOverlap,
             },
             layoutStyle,
-        ], children: [unreadGround, leadingAction && leading ? _jsx(GlyphAppearanceProvider, { color: leadingInk, size: listRowRecipe.leadingIcon.glyph.size, children: _jsx(View, { style: { paddingStart: metrics.paddingHorizontal, flexShrink: 0 }, children: _jsx(View, { ref: leadingRef, onLayout: measureLeading, children: _jsx(IdentityAction, { action: leadingAction, visibleSize: leadingFrameSize, children: _jsx(AvatarMaxSizeContext.Provider, { value: leadingFrameSize, children: leading }) }) }) }) }) : null, main, trailingAction ? _jsx(View, { style: [
+        ], children: [unreadDot, leadingAction && leading ? _jsx(GlyphAppearanceProvider, { color: leadingInk, size: listRowRecipe.leadingIcon.glyph.size, children: _jsx(View, { style: { paddingStart: metrics.paddingHorizontal, flexShrink: 0 }, children: _jsx(View, { ref: leadingRef, onLayout: measureLeading, children: _jsx(IdentityAction, { action: leadingAction, visibleSize: leadingFrameSize, children: _jsx(AvatarMaxSizeContext.Provider, { value: leadingFrameSize, children: leading }) }) }) }) }) : null, main, trailingAction ? _jsx(View, { style: [
                     // The action box ends on the content edge, so an `edge="end"` IconButton puts its glyph on that line.
                     { flexShrink: 0, paddingEnd: metrics.paddingHorizontal },
                     trailingActionStyle,

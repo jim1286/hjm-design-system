@@ -79,7 +79,7 @@ export function Agreement({ descriptor, checkedIds: controlledChecked, defaultCh
         return item.detail !== undefined && label !== undefined && detail !== undefined
             && descriptionInset + label + spacing.xs + detail > rowWidth;
     });
-    return (_jsxs(View, { accessibilityLabel: descriptor.accessibilityLabel, accessibilityRole: "none", style: [{ gap: agreementRecipe.gap }, layoutStyle], children: [_jsxs(Pressable, { accessibilityLabel: descriptor.allLabel, accessibilityRole: "checkbox", accessibilityState: { ...mixedCheckboxState(state.all), disabled: descriptor.disabled === true }, disabled: descriptor.disabled === true, onPress: () => commit(toggleAgreementAll(descriptor, checked)), style: ({ pressed }) => ({
+    return (_jsxs(View, { accessibilityLabel: descriptor.accessibilityLabel, accessibilityRole: "none", style: [{ gap: agreementRecipe.gap }, layoutStyle], children: [descriptor.items.length === 1 ? null : _jsxs(Pressable, { accessibilityLabel: descriptor.allLabel, accessibilityRole: "checkbox", accessibilityState: { ...mixedCheckboxState(state.all), disabled: descriptor.disabled === true }, disabled: descriptor.disabled === true, onPress: () => commit(toggleAgreementAll(descriptor, checked)), style: ({ pressed }) => ({
                     alignItems: "center",
                     opacity: descriptor.disabled ? agreementRecipe.states.disabledOpacity : pressed ? opacityToken.pressed : 1,
                     backgroundColor: resolveColorReference(agreementRecipe.all.background, theme.palette),
