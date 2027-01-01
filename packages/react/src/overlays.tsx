@@ -146,9 +146,8 @@ export type DialogProps = ModalOpenState<Readonly<{ reason: DialogOpenChangeReas
     portalContainer?: HTMLElement;
     className?: string;
     /**
-     * `canvas` (default) paints the page colour with the floating outline. `elevated` paints the theme surface without
-     * an outline, for a dialog over a page whose background is the canvas colour in a dark theme
-     * (dialogRecipe.content.elevatedBackground), as on Native.
+     * `elevated` (default since 2027-01-01) paints the theme surface without an outline. `canvas` paints the page colour
+     * with the floating outline (dialogRecipe.content.background), as on Native.
      */
     surface?: "canvas" | "elevated";
   }>;
@@ -177,7 +176,7 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
     defaultOpen,
     onOpenChange,
     className,
-    surface = "canvas",
+    surface = "elevated",
   },
   forwardedRef,
 ) {
@@ -364,7 +363,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
       defaultOpen,
       onOpenChange,
       className,
-      surface = "canvas",
+      surface = "elevated",
     },
     forwardedRef,
   ) {

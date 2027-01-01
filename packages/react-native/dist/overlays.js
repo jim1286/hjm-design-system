@@ -174,7 +174,7 @@ function resolveOverlayAccessibleTitle(title, accessibilityTitle) {
     throw new TypeError("An element `title` requires `accessibilityTitle` for the modal accessible name");
 }
 /** Native modal boundary with one reasoned close intent for each user attempt. */
-export function Dialog({ open, defaultOpen, onOpenChange, title, accessibilityTitle, description, children, primaryAction, secondaryAction, dismissible = true, busy: externalBusy = false, onActionError, size = dialogRecipe.defaults.size, motionOrigin, closeLabel, returnFocusRef, contentStyle, onShow, initialFocus = initialFocusDefaults.overlay, overlayLayer, scrollEnabled = true, surface = "canvas", ...modalProps }) {
+export function Dialog({ open, defaultOpen, onOpenChange, title, accessibilityTitle, description, children, primaryAction, secondaryAction, dismissible = true, busy: externalBusy = false, onActionError, size = dialogRecipe.defaults.size, motionOrigin, closeLabel, returnFocusRef, contentStyle, onShow, initialFocus = initialFocusDefaults.overlay, overlayLayer, scrollEnabled = true, surface = "elevated", ...modalProps }) {
     const [actionPending, setActionPending] = useState(null);
     const actionRun = useRef(null);
     const busy = externalBusy || actionPending !== null;
@@ -480,7 +480,7 @@ function findParkedQuestion(parked, request) {
     });
 }
 /** Contract session owns duplicate confirms, busy dismissal, error and settlement. */
-export function AlertDialog({ open, defaultOpen, onOpenChange, request, confirmDisabled = false, icon, size = alertDialogRecipe.defaults.size, returnFocusRef, onResult, contentStyle, onShow, surface = "canvas", ...modalProps }) {
+export function AlertDialog({ open, defaultOpen, onOpenChange, request, confirmDisabled = false, icon, size = alertDialogRecipe.defaults.size, returnFocusRef, onResult, contentStyle, onShow, surface = "elevated", ...modalProps }) {
     // Prompt-style content with one text entry is focused on open; confirm-only dialogs have no field to choose.
     const initialFocus = initialFocusDefaults.overlay;
     validateAlertDialogRequest(request);

@@ -97,9 +97,8 @@ export type DialogProps = NativeModalProps & ReasonedOpenProps<DialogOpenChangeR
      */
     scrollEnabled?: boolean;
     /**
-     * `canvas` (default) paints the page colour with the floating outline. `elevated` paints the theme surface without
-     * an outline, for a dialog over a page whose background is the canvas colour in a dark theme
-     * (dialogRecipe.content.elevatedBackground).
+     * `elevated` (default since 2027-01-01) paints the theme surface without an outline. `canvas` paints the page colour
+     * with the floating outline (dialogRecipe.content.background).
      */
     surface?: "canvas" | "elevated";
 }>;
@@ -129,9 +128,8 @@ export type AlertDialogProps = NativeModalProps & ReasonedOpenProps<AlertDialogO
     /** Layout-only placement; semantic size and the recipe own appearance. */
     contentStyle?: HjmCompositionStyleProp;
     /**
-     * `canvas` (default) paints the page colour with the floating outline. `elevated` paints the theme surface without
-     * an outline, for a dialog over a page whose background is the canvas colour in a dark theme
-     * (dialogRecipe.content.elevatedBackground).
+     * `elevated` (default since 2027-01-01) paints the theme surface without an outline. `canvas` paints the page colour
+     * with the floating outline (dialogRecipe.content.background).
      */
     surface?: "canvas" | "elevated";
 }>;

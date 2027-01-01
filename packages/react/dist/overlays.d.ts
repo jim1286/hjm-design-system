@@ -58,9 +58,8 @@ export type DialogProps = ModalOpenState<Readonly<{
     portalContainer?: HTMLElement;
     className?: string;
     /**
-     * `canvas` (default) paints the page colour with the floating outline. `elevated` paints the theme surface without
-     * an outline, for a dialog over a page whose background is the canvas colour in a dark theme
-     * (dialogRecipe.content.elevatedBackground), as on Native.
+     * `elevated` (default since 2027-01-01) paints the theme surface without an outline. `canvas` paints the page colour
+     * with the floating outline (dialogRecipe.content.background), as on Native.
      */
     surface?: "canvas" | "elevated";
 }>;

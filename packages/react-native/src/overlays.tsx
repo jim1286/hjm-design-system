@@ -375,9 +375,8 @@ export type DialogProps = NativeModalProps &
      */
     scrollEnabled?: boolean;
     /**
-     * `canvas` (default) paints the page colour with the floating outline. `elevated` paints the theme surface without
-     * an outline, for a dialog over a page whose background is the canvas colour in a dark theme
-     * (dialogRecipe.content.elevatedBackground).
+     * `elevated` (default since 2027-01-01) paints the theme surface without an outline. `canvas` paints the page colour
+     * with the floating outline (dialogRecipe.content.background).
      */
     surface?: "canvas" | "elevated";
   }>;
@@ -405,7 +404,7 @@ export function Dialog({
   initialFocus = initialFocusDefaults.overlay,
   overlayLayer,
   scrollEnabled = true,
-  surface = "canvas",
+  surface = "elevated",
   ...modalProps
 }: DialogProps) {
   const [actionPending, setActionPending] = useState<OverlayAction | null>(null);
@@ -766,9 +765,8 @@ export type AlertDialogProps = NativeModalProps &
     /** Layout-only placement; semantic size and the recipe own appearance. */
     contentStyle?: HjmCompositionStyleProp;
     /**
-     * `canvas` (default) paints the page colour with the floating outline. `elevated` paints the theme surface without
-     * an outline, for a dialog over a page whose background is the canvas colour in a dark theme
-     * (dialogRecipe.content.elevatedBackground).
+     * `elevated` (default since 2027-01-01) paints the theme surface without an outline. `canvas` paints the page colour
+     * with the floating outline (dialogRecipe.content.background).
      */
     surface?: "canvas" | "elevated";
   }>;
@@ -837,7 +835,7 @@ export function AlertDialog({
   onResult,
   contentStyle,
   onShow,
-  surface = "canvas",
+  surface = "elevated",
   ...modalProps
 }: AlertDialogProps) {
   // Prompt-style content with one text entry is focused on open; confirm-only dialogs have no field to choose.

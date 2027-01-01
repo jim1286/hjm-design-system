@@ -2103,8 +2103,9 @@ export const dialogRecipe = {
     content: {
         background: semanticColors.canvas,
         /**
-         * `surface="elevated"`: the dialog over a canvas-coloured page in a dark theme, the Sheet rule (sheetRecipe
-         * elevatedBackground). A canvas card on a black page was one black plane told apart only by its outline (2026-12-07
+         * `surface="elevated"`, the default of Dialog and AlertDialog since 2027-01-01: on a product's tinted canvas the card
+         * took the tint and looked bluish beside its white buttons (Diairy, user decision for every app). Sheet still
+         * defaults to the canvas. A canvas card on a black page was one black plane told apart only by its outline (2026-12-07
          * Utilverse 번뚝 review); iOS paints alerts in its elevated system background, which is the theme's `surface`. The
          * fill separates the card, so the elevated dialog draws no outline.
          */
