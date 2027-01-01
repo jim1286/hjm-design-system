@@ -9,6 +9,7 @@ import { textRecipe } from "@hjmds/design-contracts/recipes";
 import { resolveDatavizDivergingColors } from "@hjmds/design-contracts/dataviz";
 import { useHjmNativeTheme } from "./provider.js";
 import { useGroundFill } from "./internal/surface-fill.js";
+import { StickyHeader } from "./internal/sticky-header.js";
 import { physicalScrollOffset, readingScrollOffset, scrollToX } from "./internal/reading-scroll.js";
 /*
  * Table family companions (2026-10-14): layouts products kept hand-building next to DataTable.
@@ -78,10 +79,12 @@ export function MatrixTable({ ids, labelOf, getCell, highlightId = null, heatCol
 }
 export function ComparisonTable({ rows, sides, showSideNames = true, accessibilityLabel, layoutStyle }) {
     const { colors, color } = usePalette(), ground = useGroundFill();
-    return _jsxs(View, { accessibilityLabel: accessibilityLabel, style: [{ borderRadius: 12, backgroundColor: ground, paddingVertical: spacing.xs }, layoutStyle], children: [showSideNames && _jsx(View, { style: { flexDirection: "row", gap: spacing.sm, justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.xs }, children: sides.map((side, index) => _jsx(NativeText, { numberOfLines: 1, style: { flexShrink: 1, color: side.color, fontSize: 13, fontWeight: textRecipe.emphasis.medium }, children: side.name }, index)) }), rows.map((row, rowIndex) => {
+    const frame = useRef(null);
+    const names = sides.map((side, index) => _jsx(NativeText, { numberOfLines: 1, style: { flexShrink: 1, color: side.color, fontSize: 13, fontWeight: textRecipe.emphasis.medium }, children: side.name }, index));
+    return _jsxs(View, { ref: frame, accessibilityLabel: accessibilityLabel, style: [{ borderRadius: 12, backgroundColor: ground, paddingVertical: spacing.xs }, layoutStyle], children: [showSideNames && _jsx(View, { style: { flexDirection: "row", gap: spacing.sm, justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.xs }, children: names }), rows.map((row, rowIndex) => {
                 const { winner, shares } = resolveComparisonRow(row);
                 const shown = row.display ?? [row.values[0] === null ? "—" : String(row.values[0]), row.values[1] === null ? "—" : String(row.values[1])];
                 return _jsxs(View, { accessible: true, accessibilityLabel: `${row.label} ${sides[0].name} ${shown[0]}, ${sides[1].name} ${shown[1]}`, style: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: rowIndex === 0 && !showSideNames ? 0 : 1, borderColor: color(dataTableRecipe.row.borderBottom), gap: spacing.xs }, children: [_jsxs(View, { style: { flexDirection: "row", alignItems: "center" }, children: [_jsx(NativeText, { style: { flex: 1, color: winner === 0 ? colors.text : colors.textSub, fontSize: 16, fontWeight: winner === 0 ? textRecipe.emphasis.medium : textRecipe.emphasis.regular, ...num }, children: shown[0] }), _jsx(NativeText, { style: { color: colors.text, fontSize: 13, fontWeight: textRecipe.emphasis.medium }, children: row.label }), _jsx(NativeText, { style: { flex: 1, textAlign: "right", color: winner === 1 ? colors.text : colors.textSub, fontSize: 16, fontWeight: winner === 1 ? textRecipe.emphasis.medium : textRecipe.emphasis.regular, ...num }, children: shown[1] })] }), _jsx(View, { style: { flexDirection: "row", gap: spacing.sm, height: 5 }, children: [0, 1].map(index => _jsx(View, { style: { flex: 1, flexDirection: index === 0 ? "row-reverse" : "row", backgroundColor: colors.surfaceAlt, borderRadius: 2 }, children: _jsx(View, { style: { width: `${shares[index] * 100}%`, borderRadius: 2, backgroundColor: sides[index].color, opacity: winner === null || winner === index ? 1 : 0.6 } }) }, index)) })] }, row.id);
-            })] });
+            }), _jsx(StickyHeader, { frame: frame, height: 36, keep: 48, arrive: 24, children: _jsx(View, { style: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, justifyContent: "space-between", paddingHorizontal: spacing.md, backgroundColor: ground, borderBottomWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom) }, children: names }) })] });
 }
 //# sourceMappingURL=table-family.js.map

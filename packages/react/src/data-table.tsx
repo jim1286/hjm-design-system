@@ -99,8 +99,21 @@ function selectedRowKeysFrom<RowKey extends string>(
 
 /** Every table owns its scroll box, so a narrow screen scrolls the table instead of cutting words or widening the page. */
 function TableScroll({ pinned, maxBodyHeight, children }: Readonly<{ pinned: boolean; maxBodyHeight?: number | undefined; children: ReactNode }>) {
+  // A scroll box holds its own sticky header. A table that fits needs no box, so its header can stay at the top of the page
+  // (2027-01-01); a wider one keeps the box, and `maxBodyHeight` is what pins its header.
+  const box = useRef<HTMLDivElement>(null), [fits, setFits] = useState(false);
+  useLayoutEffect(() => {
+    const host = box.current, table = host?.firstElementChild;
+    if (!host || !table || maxBodyHeight !== undefined) { setFits(false); return; }
+    const measure = () => setFits(table.scrollWidth <= host.clientWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(host); observer.observe(table);
+    return () => observer.disconnect();
+  }, [maxBodyHeight]);
   return (
-    <div className="hjm-data-table__scroll" data-pinned={pinned || undefined} data-bounded={maxBodyHeight !== undefined || undefined} style={maxBodyHeight !== undefined ? { maxBlockSize: maxBodyHeight } : undefined}>
+    <div ref={box} className="hjm-data-table__scroll" data-fits={fits || undefined} data-pinned={pinned || undefined} data-bounded={maxBodyHeight !== undefined || undefined} style={maxBodyHeight !== undefined ? { maxBlockSize: maxBodyHeight } : undefined}>
       {children}
     </div>
   );

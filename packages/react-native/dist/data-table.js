@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { resolveDensityDefault } from "@hjmds/design-contracts/components/design-system-provider";
-import { Children, isValidElement, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text as NativeText, View } from "react-native";
+import { Children, isValidElement, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Animated, Pressable, ScrollView, Text as NativeText, View } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { dataTableColumnDefaults, dataTableDefaults, dataTableFamilyRecipe, dataTableFirstSortDirection, dataTableRecipe, getNextDataTableSortState, resolveDataTableBody, resolveDataTableHeaderBands, splitPinnedDataTableColumns, validateDataTableColumns, validateDataTableRows, validateDataTableSortState, } from "@hjmds/design-contracts/components/data-table";
 import { spacing, glyph } from "@hjmds/design-contracts/foundations";
@@ -14,6 +14,8 @@ import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import ArrowDown from "lucide-react-native/icons/arrow-down";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { isWebRenderer } from "./internal/web-a11y.js";
+import { attachScrollValue, ScreenScrollStageContext, StickyHeader } from "./internal/sticky-header.js";
 import { physicalScrollOffset, readingScrollOffset, scrollToX } from "./internal/reading-scroll.js";
 import { resolveActiveRowStyle, resolveCurrentLabelStyle, resolveCurrentRowStyle } from "./internal/selection-treatment.js";
 import { selectionTreatmentContract } from "@hjmds/design-contracts/contracts";
@@ -209,12 +211,21 @@ export function DataTable({ columns, rows, labels, renderCell, getCellText, sort
     // Distance from the reading start, which both rows share whatever their widths are at the time of an event.
     const scrolled = useRef(0), headerFrame = useRef({ viewport: 0, content: 0 });
     // A body mounted again (rows after an empty or loading table) is back at its start, and no event says so.
+    // What the pinned header's columns stand by, and, left to right, attached natively so they never part from the rows.
+    const stage = useContext(ScreenScrollStageContext), followsNatively = direction === "ltr" && !isWebRenderer;
+    const [across] = useState(() => new Animated.Value(0)), detachAcross = useRef(null);
     const bodyScroll = useCallback((node) => {
-        if (node) {
-            scrolled.current = 0;
-            setAtEnd(false);
-        }
-    }, []);
+        detachAcross.current?.();
+        detachAcross.current = null;
+        if (!node)
+            return;
+        if (scrolled.current !== 0)
+            across.setValue(0);
+        scrolled.current = 0;
+        setAtEnd(false);
+        if (stage && followsNatively)
+            detachAcross.current = attachScrollValue(node, "x", across);
+    }, [across, followsNatively, stage]);
     function followBody() {
         const { viewport, content } = headerFrame.current;
         if (viewport <= 0 || content <= viewport)
@@ -225,6 +236,8 @@ export function DataTable({ columns, rows, labels, renderCell, getCellText, sort
         const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
         scrolled.current = readingScrollOffset(contentOffset.x, contentSize.width, layoutMeasurement.width, direction);
         followBody();
+        if (!followsNatively)
+            across.setValue(scrolled.current);
         setAtEnd(scrolled.current + layoutMeasurement.width >= contentSize.width - 4);
     }
     const body = useMemo(() => resolveDataTableBody(rows, rowGroups), [rows, rowGroups]);
@@ -262,7 +275,7 @@ export function DataTable({ columns, rows, labels, renderCell, getCellText, sort
     // top, and VoiceOver and the browser take a whole group at a time, so the pinned rows, which carry the row buttons,
     // stand after and below a full-width part that holds the headers. That part must stay a real view (`collapsable`).
     // Under a fixed header they stand there too, so a group name is drawn over the scrolling half in both.
-    const columnsBody = _jsxs(_Fragment, { children: [_jsxs(View, { collapsable: false, style: { flexDirection: "row" }, children: [!fixedHeader && _jsx(View, { pointerEvents: "none", style: { position: "absolute", start: 0, end: 0, top: 0, height: headerSpace, backgroundColor: headerBackground } }), pinned.length > 0 && (fixedHeader ? _jsx(View, { style: { width: pinnedPartWidth } }) : _jsx(View, { style: [pinnedEdge, { alignSelf: "flex-start" }], children: headerRow(pinned, "pinned") })), _jsxs(View, { style: { flex: 1 }, children: [_jsx(ScrollView, { ref: bodyScroll, horizontal: true, showsHorizontalScrollIndicator: false, onScroll: onScroll, scrollEventThrottle: 16, children: _jsxs(View, { children: [!fixedHeader && headerRow(scrolling, "scrolling"), bodyRows("scrolling"), summary(scrolling, "scrolling")] }) }), overflow && !atEnd && _jsx(View, { pointerEvents: "none", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", end: 0, top: headerSpace, bottom: 0, width: 24, flexDirection: "row" }, children: [0.15, 0.35, 0.55, 0.8].map(alpha => _jsx(View, { style: { flex: 1, backgroundColor: ground, opacity: alpha } }, alpha)) })] })] }), pinnedRows] });
+    const columnsBody = _jsxs(_Fragment, { children: [_jsxs(View, { collapsable: false, style: { flexDirection: "row" }, children: [!fixedHeader && _jsx(View, { pointerEvents: "none", style: { position: "absolute", start: 0, end: 0, top: 0, height: headerSpace, backgroundColor: headerBackground } }), pinned.length > 0 && (fixedHeader ? _jsx(View, { style: { width: pinnedPartWidth } }) : _jsx(View, { style: [pinnedEdge, { alignSelf: "flex-start" }], children: headerRow(pinned, "pinned") })), _jsxs(View, { style: { flex: 1 }, children: [_jsx(ScrollView, { ref: bodyScroll, horizontal: true, showsHorizontalScrollIndicator: false, onScroll: onScroll, scrollEventThrottle: 16, children: _jsxs(View, { children: [!fixedHeader && headerRow(scrolling, "scrolling"), bodyRows("scrolling"), summary(scrolling, "scrolling")] }) }), overflow && !atEnd && _jsx(View, { pointerEvents: "none", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", end: 0, top: headerSpace, bottom: 0, width: 24, flexDirection: "row" }, children: [0.15, 0.35, 0.55, 0.8].map(alpha => _jsx(View, { style: { flex: 1, backgroundColor: ground, opacity: alpha } }, alpha)) })] })] }), pinnedRows, !fixedHeader && _jsx(StickyHeader, { frame: tableRef, height: headerSpace, keep: rowHeight, children: _jsxs(View, { style: { flexDirection: "row", height: headerSpace, overflow: "hidden", backgroundColor: headerBackground, borderBottomWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom) }, children: [pinned.length > 0 && _jsx(View, { style: pinnedEdge, children: headerRow(pinned, "pinned") }), _jsx(View, { style: { flex: 1, overflow: "hidden" }, children: _jsx(Animated.View, { style: { position: "absolute", start: 0, top: 0, transform: [{ translateX: direction === "rtl" ? across : Animated.multiply(across, -1) }] }, children: headerRow(scrolling, "scrolling") }) })] }) })] });
     return _jsxs(View, { ref: rootRef, style: [{ gap: spacing.sm, direction }, layoutStyle], children: [_jsx(ScrollView, { horizontal: true, scrollEnabled: false, pointerEvents: "none", "aria-hidden": true, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", left: 0, right: 0, top: 0, height: 0, opacity: 0 }, children: _jsx(View, { style: { flexDirection: "row" }, children: columns.map((column, index) => {
                         // Each text at its own width: a header stretched to its cells had the sort mark's room added to the cells' width, and
                         // a five-column score table missed its card by 3 (2026-12-23 Utilverse 볼링 점수표).

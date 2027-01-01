@@ -13,6 +13,7 @@ import { resolveDatavizDivergingColors } from "@hjmds/design-contracts/dataviz";
 import { useHjmNativeTheme } from "./provider.js";
 import { useGroundFill } from "./internal/surface-fill.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
+import { StickyHeader } from "./internal/sticky-header.js";
 import { physicalScrollOffset, readingScrollOffset, scrollToX } from "./internal/reading-scroll.js";
 
 /*
@@ -171,9 +172,11 @@ export type ComparisonTableProps = Readonly<{
 
 export function ComparisonTable({ rows, sides, showSideNames = true, accessibilityLabel, layoutStyle }: ComparisonTableProps) {
   const { colors, color } = usePalette(), ground = useGroundFill();
-  return <View accessibilityLabel={accessibilityLabel} style={[{ borderRadius: 12, backgroundColor: ground, paddingVertical: spacing.xs }, layoutStyle]}>
+  const frame = useRef<ComponentRef<typeof View>>(null);
+  const names = sides.map((side, index) => <NativeText key={index} numberOfLines={1} style={{ flexShrink: 1, color: side.color, fontSize: 13, fontWeight: textRecipe.emphasis.medium }}>{side.name}</NativeText>);
+  return <View ref={frame} accessibilityLabel={accessibilityLabel} style={[{ borderRadius: 12, backgroundColor: ground, paddingVertical: spacing.xs }, layoutStyle]}>
     {showSideNames && <View style={{ flexDirection: "row", gap: spacing.sm, justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.xs }}>
-      {sides.map((side, index) => <NativeText key={index} numberOfLines={1} style={{ flexShrink: 1, color: side.color, fontSize: 13, fontWeight: textRecipe.emphasis.medium }}>{side.name}</NativeText>)}
+      {names}
     </View>}
     {rows.map((row, rowIndex) => {
       const { winner, shares } = resolveComparisonRow(row);
@@ -192,5 +195,9 @@ export function ComparisonTable({ rows, sides, showSideNames = true, accessibili
         </View>
       </View>;
     })}
+    {/* Whose numbers these are, once the names above have scrolled away, also where the product draws them itself (2027-01-01). */}
+    <StickyHeader frame={frame} height={36} keep={48} arrive={24}>
+      <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, justifyContent: "space-between", paddingHorizontal: spacing.md, backgroundColor: ground, borderBottomWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom) }}>{names}</View>
+    </StickyHeader>
   </View>;
 }

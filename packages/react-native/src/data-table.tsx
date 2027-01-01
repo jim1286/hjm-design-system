@@ -1,7 +1,7 @@
 import { resolveDensityDefault } from "@hjmds/design-contracts/components/design-system-provider";
 import type { ComponentRef } from "react";
-import { Children, isValidElement, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { Pressable, ScrollView, Text as NativeText, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { Children, isValidElement, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { Animated, Pressable, ScrollView, Text as NativeText, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import {
   dataTableColumnDefaults, dataTableDefaults, dataTableFamilyRecipe, dataTableFirstSortDirection, dataTableRecipe, getNextDataTableSortState,
@@ -20,6 +20,8 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import ArrowDown from "lucide-react-native/icons/arrow-down";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { isWebRenderer } from "./internal/web-a11y.js";
+import { attachScrollValue, ScreenScrollStageContext, StickyHeader } from "./internal/sticky-header.js";
 import { physicalScrollOffset, readingScrollOffset, scrollToX } from "./internal/reading-scroll.js";
 import { resolveActiveRowStyle, resolveCurrentLabelStyle, resolveCurrentRowStyle } from "./internal/selection-treatment.js";
 import { selectionTreatmentContract } from "@hjmds/design-contracts/contracts";
@@ -285,9 +287,18 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   // Distance from the reading start, which both rows share whatever their widths are at the time of an event.
   const scrolled = useRef(0), headerFrame = useRef({ viewport: 0, content: 0 });
   // A body mounted again (rows after an empty or loading table) is back at its start, and no event says so.
+  // What the pinned header's columns stand by, and, left to right, attached natively so they never part from the rows.
+  const stage = useContext(ScreenScrollStageContext), followsNatively = direction === "ltr" && !isWebRenderer;
+  const [across] = useState(() => new Animated.Value(0)), detachAcross = useRef<(() => void) | null>(null);
   const bodyScroll = useCallback((node: ComponentRef<typeof ScrollView> | null) => {
-    if (node) { scrolled.current = 0; setAtEnd(false); }
-  }, []);
+    detachAcross.current?.();
+    detachAcross.current = null;
+    if (!node) return;
+    if (scrolled.current !== 0) across.setValue(0);
+    scrolled.current = 0;
+    setAtEnd(false);
+    if (stage && followsNatively) detachAcross.current = attachScrollValue(node, "x", across);
+  }, [across, followsNatively, stage]);
   function followBody() {
     const { viewport, content } = headerFrame.current;
     if (viewport <= 0 || content <= viewport) return;
@@ -297,6 +308,7 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
     scrolled.current = readingScrollOffset(contentOffset.x, contentSize.width, layoutMeasurement.width, direction);
     followBody();
+    if (!followsNatively) across.setValue(scrolled.current);
     setAtEnd(scrolled.current + layoutMeasurement.width >= contentSize.width - 4);
   }
   const body = useMemo(() => resolveDataTableBody(rows, rowGroups), [rows, rowGroups]);
@@ -358,7 +370,17 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
         {[0.15, 0.35, 0.55, 0.8].map(alpha => <View key={alpha} style={{ flex: 1, backgroundColor: ground, opacity: alpha }} />)}
       </View>}
     </View>
-  </View>{pinnedRows}</>;
+  </View>{pinnedRows}
+    {/* A long table scrolls with its screen, so its column names stay under the screen's bar (2027-01-01). */}
+    {!fixedHeader && <StickyHeader frame={tableRef} height={headerSpace} keep={rowHeight}>
+      <View style={{ flexDirection: "row", height: headerSpace, overflow: "hidden", backgroundColor: headerBackground, borderBottomWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom) }}>
+        {pinned.length > 0 && <View style={pinnedEdge}>{headerRow(pinned, "pinned")}</View>}
+        <View style={{ flex: 1, overflow: "hidden" }}>
+          <Animated.View style={{ position: "absolute", start: 0, top: 0, transform: [{ translateX: direction === "rtl" ? across : Animated.multiply(across, -1) }] }}>{headerRow(scrolling, "scrolling")}</Animated.View>
+        </View>
+      </View>
+    </StickyHeader>}
+  </>;
   return <View ref={rootRef} style={[{ gap: spacing.sm, direction }, layoutStyle]}>
     <ScrollView horizontal scrollEnabled={false} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", left: 0, right: 0, top: 0, height: 0, opacity: 0 }}>
       <View style={{ flexDirection: "row" }}>{columns.map((column, index) => {

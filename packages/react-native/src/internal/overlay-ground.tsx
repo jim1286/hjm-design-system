@@ -15,6 +15,7 @@ import { HostInlineInsetContext, ScreenBodyInsetContext, ScreenBodyScrollContext
 import { ScreenFooterContext, ScreenHeaderEdgeReporterContext } from "./screen-footer.js";
 import { BodyOffsetReporterContext, ContentBelowContext, ContentBelowReporterContext } from "./scroll-edge-fade.js";
 import { SheetBodyContext, SheetBodyScrollContext } from "./sheet-body-scroll.js";
+import { ScreenScrollStageContext } from "./sticky-header.js";
 import { AuthScreenHeroContext, DangerActionContext, FieldErrorRevealContext, FieldInvalidContext, ListItemLeadingContext, ListItemMotionContext, MediaAlbumPageContext, ProfileEditContext, ScreenRefreshContext } from "./slot-contexts.js";
 import { FrameContentContext, noFrameEdges, RowFrameEdgesContext, SurfaceFrameContext } from "./surface-frame.js";
 import { InheritedTextAlignContext } from "./text-align.js";
@@ -42,7 +43,7 @@ const cuts: readonly Cut[] = [
   cut(GlyphAppearanceContext, null), cut(IconInkContext, null),
   cut(FieldInvalidContext, false), cut(DangerActionContext, false),cut(FieldErrorRevealContext, null), cut(CalendarPaintContext, null), cut(AuthScreenHeroContext, {}), cut(ProfileEditContext, undefined),
   // The screen it covers: its body, footer, bars and refresh, and a Sheet's pull.
-  cut(ScreenBodyInsetContext, 0), cut(ScreenBodyScrollContext, null), cut(ScreenBodyViewportContext, null),
+  cut(ScreenBodyInsetContext, 0), cut(ScreenBodyScrollContext, null), cut(ScreenBodyViewportContext, null), cut(ScreenScrollStageContext, null),
   cut(ScreenFooterContext, null), cut(ScreenHeaderEdgeReporterContext, null), cut(ScreenRefreshContext, null),
   cut(ContentBelowContext, undefined), cut(ContentBelowReporterContext, null), cut(BodyOffsetReporterContext, null),
   cut(BottomNavigationInsetContext, 0), cut(BottomNavigationInsetReporterContext, null), cut(NavigationReselectContext, null), cut(HostTopTintContext, null), cut(HostTopForgetContext, null),
