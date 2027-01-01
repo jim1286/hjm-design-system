@@ -566,12 +566,16 @@ export const commentThreadRecipe = {
     // 2026-12-09 user decision (Utilverse): a reply's photo is the same size as its comment's; the 24 measured from
     // Instagram read as a lesser member. Kept as its own field because products pass it to their avatar.
     replyAvatarSize: 32,
-    avatarGap: spacing.xs,
+    // 2027-01-01 user decision: 12, not the measured 8. A mark worn on the avatar (Spint's flower) hangs 6 out and all but
+    // touched the words.
+    avatarGap: spacing.sm,
+    // Words to the trailing actions.
+    trailingGap: spacing.xs,
     // 2026-10-20 Spint feedback: separate comment blocks and identity/body/action lines for readability.
     lineGap: spacing.xxs,
     rowGap: spacing.lg,
     // Replies align with the parent's text column instead of an arbitrary section inset.
-    replyIndent: 32 + spacing.xs,
+    replyIndent: 32 + spacing.sm,
     // 2026-10-25 user policy: every product opens and extends a reply branch five replies at a time (Spint's hand-built
     // "more" link and Burntok's flat list differed). Server-paged products request this page size.
     replyPageSize: 5,
@@ -579,6 +583,11 @@ export const commentThreadRecipe = {
     // 2026-10-25 Spint review: like and ⋮ read as two far-apart islands. Trailing actions use the `small` IconButton
     // (36 frame + 4 hitSlop = the same 44 target), so the visible gap shrinks while the touch target does not.
     actionButtonSize: "small",
+    /**
+     * The ⋮ glyph is a few points wide in a 36 frame, so the frame's empty sides read as a hole between the words, the dots
+     * and the heart. The neighbours take this much of each side (2027-01-01 user decision); the heart stays on top there.
+     */
+    menuOverlap: spacing.xs,
     likeColumnWidth: 36,
     /**
      * The count rises into the heart button's frame by the space under its glyph ((36 − 20) / 2), so it sits right under

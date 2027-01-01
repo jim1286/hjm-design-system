@@ -643,12 +643,18 @@ export declare function resolveOnboardingStep(total: number, index: number): {
 export declare const commentThreadRecipe: {
     readonly avatarSize: 32;
     readonly replyAvatarSize: 32;
-    readonly avatarGap: 8;
+    readonly avatarGap: 12;
+    readonly trailingGap: 8;
     readonly lineGap: 4;
     readonly rowGap: 20;
     readonly replyIndent: number;
     readonly replyPageSize: 5;
     readonly actionButtonSize: "small";
+    /**
+     * The ⋮ glyph is a few points wide in a 36 frame, so the frame's empty sides read as a hole between the words, the dots
+     * and the heart. The neighbours take this much of each side (2027-01-01 user decision); the heart stays on top there.
+     */
+    readonly menuOverlap: 8;
     readonly likeColumnWidth: 36;
     /**
      * The count rises into the heart button's frame by the space under its glyph ((36 − 20) / 2), so it sits right under

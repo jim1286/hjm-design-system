@@ -10930,12 +10930,14 @@ export declare const recipeRegistry: {
     readonly commentThreadRecipe: {
         readonly avatarSize: 32;
         readonly replyAvatarSize: 32;
-        readonly avatarGap: 8;
+        readonly avatarGap: 12;
+        readonly trailingGap: 8;
         readonly lineGap: 4;
         readonly rowGap: 20;
         readonly replyIndent: number;
         readonly replyPageSize: 5;
         readonly actionButtonSize: "small";
+        readonly menuOverlap: 8;
         readonly likeColumnWidth: 36;
         readonly likeCountRise: number;
         readonly mediaMaxWidth: 160;
