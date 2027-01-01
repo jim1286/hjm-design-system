@@ -1,7 +1,7 @@
 import type { ComponentRef } from "react";
 import { resolveEntryFocus, type EntryFocusEvent, type EntryFocusPhase, type InitialFocusCandidate, type InitialFocusMode } from "@hjmds/design-contracts/screen-patterns";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
-import { TextInput } from "react-native";
+import { Platform, TextInput } from "react-native";
 
 type Entry = { order: number; preference: boolean | undefined; focusable(): boolean; focus(): void };
 type Registry = { nextOrder(): number; register(entry: Entry, mounted: boolean): () => void };
@@ -134,6 +134,16 @@ export function InitialFocusProvider({ scope, children }: { scope: InitialFocusS
   return <EntryFocusEnabledContext.Provider value={scope.enabled}><OverlayLayerContext.Provider value={scope.layer}><ScopeActiveContext.Provider value={scope.active}><InitialFocusContext.Provider value={scope.registry}>{children}</InitialFocusContext.Provider></ScopeActiveContext.Provider></OverlayLayerContext.Provider></EntryFocusEnabledContext.Provider>;
 }
 
+/**
+ * A pushed screen's fields exist before Android attaches them to the window; asked then, the field takes focus and the
+ * system drops the keyboard request ("view is not served"; Choose Window, 2027-01-02: 1 opening in 8, more on a slow
+ * transition). The host's own `autoFocus` asks again as the view attaches, and does nothing once it is attached.
+ */
+function focusOnEntry(field: ComponentRef<typeof TextInput> | null) {
+  if (Platform.OS === "android") field?.setNativeProps({ autoFocus: true });
+  field?.focus();
+}
+
 /** Registers a text field with the nearest scope. `preference` is the field's public `initialFocusTarget`. */
 export function useInitialFocusTarget(input: RefObject<ComponentRef<typeof TextInput> | null>, preference: boolean | undefined, focusable: () => boolean) {
   const registry = useContext(InitialFocusContext);
@@ -145,7 +155,7 @@ export function useInitialFocusTarget(input: RefObject<ComponentRef<typeof TextI
     // Only the first registration of this field instance counts as "appeared"; a later `preference` change does not.
     const mounted = order.current === null;
     order.current ??= registry.nextOrder();
-    return registry.register({ order: order.current, preference, focusable: () => focusableRef.current(), focus: () => input.current?.focus() }, mounted);
+    return registry.register({ order: order.current, preference, focusable: () => focusableRef.current(), focus: () => focusOnEntry(input.current) }, mounted);
   }, [registry, preference, input]);
 }
 
